@@ -34,6 +34,7 @@ import {
   type CustomFieldDef, type ShowOnTarget, CUSTOM_FIELD_TABS, type CustomFieldTabKey,
   parseShowOn,
 } from "../../lib/customerModel";
+import { brandColor } from "../../config/brand";
 
 type FieldType = CustomFieldDef["field_type"];
 
@@ -42,7 +43,7 @@ const TYPE_META: Record<FieldType, { icon: typeof Type; label: string; color: st
   number: { icon: Hash, label: "Number", color: "#2563EB" },
   date: { icon: Calendar, label: "Date", color: "#7C3AED" },
   boolean: { icon: ToggleLeft, label: "Yes/No", color: "#0F766E" },
-  enum: { icon: ListChecks, label: "Pick list", color: "#EF6C33" },
+  enum: { icon: ListChecks, label: "Pick list", color: brandColor("#EF6C33") },
 };
 
 /** What each `show_on` target means, in the words the card it lands on uses. */

@@ -14,6 +14,7 @@ import { useState } from "react";
 import { IadmModal } from "../../components/IadmModal";
 import { CUSTOM_SIZE, chosenSize, defaultDesignName, sizeText, sizesFor } from "../canvasSizes";
 import type { PageSize } from "../schema";
+import { brandColor } from "../../config/brand";
 
 export interface NewDesignDialogProps {
   kind: "canvas" | "media";
@@ -38,7 +39,7 @@ export function NewDesignDialog({ kind, onClose, onCreate, onTemplates }: NewDes
   const [name, setName] = useState(defaultDesignName(mode));
   const Thing = kind === "media" ? "Media" : "Canvas";
   const create = () => onCreate(chosenSize(mode, sizeId, custom), name.trim() || defaultDesignName(mode));
-  const tile = (on: boolean): React.CSSProperties => ({ display: "flex", alignItems: "center", gap: 10, textAlign: "left", border: `${on ? 2 : 1}px solid ${on ? "#EF6C33" : "#E2E8F0"}`, background: on ? "#FFF7F2" : "#fff", borderRadius: 10, padding: on ? "9px 11px" : "10px 12px", cursor: "pointer", fontSize: 13, color: "#0F172A" });
+  const tile = (on: boolean): React.CSSProperties => ({ display: "flex", alignItems: "center", gap: 10, textAlign: "left", border: brandColor(`${on ? 2 : 1}px solid ${on ? "#EF6C33" : "#E2E8F0"}`), background: on ? "#FFF7F2" : "#fff", borderRadius: 10, padding: on ? "9px 11px" : "10px 12px", cursor: "pointer", fontSize: 13, color: "#0F172A" });
 
   return (
     <IadmModal open onClose={onClose} product="spark" eyebrow={kind === "media" ? "MEDIA STUDIO" : "CANVAS STUDIO"} title={`New ${Thing}`} size="lg"

@@ -19,7 +19,7 @@ import { ForecastChart } from "../../components/spark/sales/ForecastChart";
 import { SalesSectionPlanCard } from "../../components/spark/sales/SalesPlanCard";
 import { ForecastReasonsView } from "../../components/spark/salesAuthority/ForecastReasonsPanel";
 import { useSalesFeature } from "../../components/propertyMeasure/useSalesFeature";
-import { IA_CORE_BLUE_80, PRODUCT_COLORS } from "../../config/productTheme";
+import { PLATFORM_BLUE_80, PRODUCT_COLORS } from "../../config/productTheme";
 import { getForecast } from "../../lib/salesApi";
 import { money, openStages, type SalesStage } from "../../lib/salesBoard";
 import {
@@ -192,7 +192,7 @@ export function SparkForecastReportPage() {
 
           <Section title={W.reasons} data-report-reasons>
             {reasonsOpen && data.reasons ? (
-              <ForecastReasonsView data={data.reasons} money={money} wonColor={PRODUCT_COLORS.spark} lostColor={IA_CORE_BLUE_80}
+              <ForecastReasonsView data={data.reasons} money={money} wonColor={PRODUCT_COLORS.spark} lostColor={PLATFORM_BLUE_80}
                 onOpenDeal={(id) => navigate(`${DEALS}?deal=${id}`)} />
             ) : (
               <SalesSectionPlanCard tier="business" title="Know why you win and lose" body={W.reasonsAdds} dataKey="reasons" />

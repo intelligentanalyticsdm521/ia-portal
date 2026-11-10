@@ -2,6 +2,7 @@ import React from 'react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { isLocked, useSeoExtras, type BingCrawlIssues, type OldPages, type SearchLeads } from './seoExtrasApi';
+import { brandColor } from "../../../config/brand";
 
 /**
  * SEO > Search Performance: "Searches that brought leads and bookings" (the
@@ -131,7 +132,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div style={{ background: '#F8FAFC', borderRadius: 8, padding: '8px 10px' }}>
       <div style={{ fontSize: 10, color: '#5A7A8A' }}>{label}</div>
-      <div style={{ fontSize: 18, fontWeight: 700, color: '#0C4A60' }}>{value}</div>
+      <div style={{ fontSize: 18, fontWeight: 700, color: brandColor('#0C4A60') }}>{value}</div>
     </div>
   );
 }

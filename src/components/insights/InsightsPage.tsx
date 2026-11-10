@@ -33,8 +33,9 @@ import {
 } from "./insightsParts";
 import { useProductAccess } from "../../hooks/useProductAccess";
 import { featureContext, planWallLocks, requirementLabel } from "../navVisibility";
+import { brandColor } from "../../config/brand";
 
-const ORANGE = "#EF6C33";
+const ORANGE = brandColor("#EF6C33");
 const SKY = "#2D9CDB";
 
 /** Is the product's Intelligence key outside this plan? (The page itself walls it too.) */

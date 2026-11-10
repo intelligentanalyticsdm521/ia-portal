@@ -21,6 +21,7 @@ import { pricingModeOf, PROPERTY_MAPS_WORDS as PW } from "../../lib/propertyMeas
 import { PROPERTY_MEASURE_KEY, useSalesFeature } from "./useSalesFeature";
 import type { CatalogOffering } from "../oliver/ProposalCatalogPicker";
 import { AddressStep, MapStep, PriceStep, lookupsLine, useMeasureWork, type MeasureResult } from "./MeasureWorkspace";
+import { brandColor } from "../../config/brand";
 
 export type { MeasureResult } from "./MeasureWorkspace";
 export { KIND_LABELS } from "./MeasureWorkspace";
@@ -43,7 +44,7 @@ export function MeasurePropertyDialog(props: {
   if (gate.locked) {
     return (
       <IadmModal open onClose={props.onClose} product="spark" eyebrow="Property Maps" title={PW.mapTitle} size="info" z={70}>
-        <FeatureLocked name="Property Maps" requiredPlan={gate.needs} accent="#EF6C33"
+        <FeatureLocked name="Property Maps" requiredPlan={gate.needs} accent={brandColor("#EF6C33")}
           description="Type the address, see it from above with the parking lot, sidewalks, lawn and roof already outlined, adjust them, and every shape becomes a priced line on your quote: square feet, acres or linear feet.">
           <div style={{ height: 420, background: "#1f2937", borderRadius: 8 }} />
         </FeatureLocked>

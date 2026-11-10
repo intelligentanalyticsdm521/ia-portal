@@ -19,7 +19,7 @@
 // instead of Next-button-only.
 
 import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, tourSections, TOUR_TARGET_OPEN_MS } from "../../lib/tourTarget";
-import { IA_CORE_BLUE, colorAsText, textOnColor } from "../../config/productTheme";
+import { PLATFORM_BLUE, colorAsText, textOnColor } from "../../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X, ChevronLeft } from "lucide-react";
@@ -98,7 +98,7 @@ interface RunnerProps {
   accent?: string;
 }
 
-export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = IA_CORE_BLUE }: RunnerProps) {
+export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLATFORM_BLUE }: RunnerProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const [stepIdx, setStepIdx] = useState(() => flowStart(flow));

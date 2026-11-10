@@ -1,5 +1,6 @@
 // Buttons matching ARION's .abtn pattern (sky/dark/outline) + ghost & danger.
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { brandColor } from "../../../config/brand";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md";
@@ -32,7 +33,7 @@ export function Button({ variant = "primary", size = "md", loading, children, di
   // dark header was #0B1C24 on #0B1C24 (Brandon W-OB-05: "nothing in the head
   // on the calendars is black").
   const variants: Record<Variant, React.CSSProperties> = {
-    primary:   { background: "#0C4A60", color: "#fff" },                                                  // ia-core-blue
+    primary:   { background: brandColor("#0C4A60"), color: "#fff" },                                                  // ia-core-blue
     secondary: {                                                                                           // outline
       background: "var(--iadm-head-btn-bg, #fff)",
       color: "var(--iadm-head-fg, #0B1C24)",

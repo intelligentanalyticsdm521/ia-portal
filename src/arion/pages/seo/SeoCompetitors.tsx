@@ -28,6 +28,7 @@ import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
 import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import { linkStrengthOf, LINK_STRENGTH_LABEL, LINK_STRENGTH_PENDING } from '../../utils/linkStrength';
+import { brandColor } from "../../../config/brand";
 
 type ModalTab = 'added' | 'trust-analysis' | 'content-gap' | 'share-of-voice' | 'add';
 
@@ -182,7 +183,7 @@ export function SeoCompetitors() {
           label="Top competitor link strength (ours)"
           value={strongest ? (linkStrengthOf(strongest) ?? '—') : '—'}
           sub={strongest ? strongest.domain : (competitors.length ? LINK_STRENGTH_PENDING : 'No competitors yet')}
-          accent="#EF6C33"
+          accent={brandColor("#EF6C33")}
         />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginTop: 12 }}>
@@ -206,7 +207,7 @@ export function SeoCompetitors() {
           sub={shareOfTop10?.you != null
             ? `${shareOfTop10.yourTop10} of ${shareOfTop10.places} page-one places on your keywords`
             : 'Counted from our rank checks once they have read your competitors'}
-          accent="#0C4A60"
+          accent={brandColor("#0C4A60")}
         />
       </div>
 
@@ -436,7 +437,7 @@ function CompetitorDetailModal({
                   <YAxis tick={{ fontSize: 10, fill: '#5A7A8A' }} />
                   <RTooltip contentStyle={{ fontSize: 11, borderRadius: 6 }} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="you" name={ourDomain} fill="#EF6C33" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="you" name={ourDomain} fill={brandColor("#EF6C33")} radius={[4, 4, 0, 0]} />
                   <Bar dataKey="them" name={competitor.domain} fill="#2D9CDB" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -578,7 +579,7 @@ function DomainTrustLeaderboard({ competitors, ourTrust, ourDomain }: { competit
           <RTooltip contentStyle={{ fontSize: 11, borderRadius: 6 }} formatter={(v: any) => [String(v), LINK_STRENGTH_LABEL]} />
           <Bar dataKey="dt" radius={[0, 4, 4, 0]} label={{ position: 'right', fontSize: 10, fill: '#0B1C24', fontWeight: 600 }}>
             {entries.map((e, i) => (
-              <Cell key={i} fill={e.isYou ? '#EF6C33' : '#2D9CDB'} />
+              <Cell key={i} fill={e.isYou ? brandColor('#EF6C33') : '#2D9CDB'} />
             ))}
           </Bar>
         </BarChart>
@@ -590,7 +591,7 @@ function DomainTrustLeaderboard({ competitors, ourTrust, ourDomain }: { competit
 function CompetitorCard({ competitor, rank, maxKeywords, onClick }: { competitor: any; rank: number; maxKeywords: number; onClick: () => void }) {
   const dt = linkStrengthOf(competitor);
   const kw = Number(competitor.keywords) || 0;
-  const dtColor = dt == null ? '#5A7A8A' : dt >= 70 ? '#1D9E75' : dt >= 40 ? '#EF6C33' : '#D85A30';
+  const dtColor = dt == null ? '#5A7A8A' : dt >= 70 ? '#1D9E75' : dt >= 40 ? brandColor('#EF6C33') : '#D85A30';
   const kwPct = maxKeywords > 0 ? (kw / maxKeywords) * 100 : 0;
   return (
     <div
@@ -641,7 +642,7 @@ function ShareOfVoice({ share, ourDomain }: { share: ShareOfTop10; ourDomain: st
     ...share.competitors.map((c) => ({ name: c.domain, value: c.share ?? 0, top10: c.top10 ?? 0, isYou: false })),
   ].filter((e) => e.value > 0);
 
-  const COLORS = ['#EF6C33', '#2D9CDB', '#1D9E75', '#7B61FF', '#FEC82C', '#D85A30', '#0C4A60', '#4285F4', '#94A3B8', '#6B9402', '#C55'];
+  const COLORS = [brandColor('#EF6C33'), '#2D9CDB', '#1D9E75', '#7B61FF', '#FEC82C', '#D85A30', brandColor('#0C4A60'), '#4285F4', '#94A3B8', '#6B9402', '#C55'];
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, alignItems: 'center' }}>
@@ -649,7 +650,7 @@ function ShareOfVoice({ share, ourDomain }: { share: ShareOfTop10; ourDomain: st
         <ResponsiveContainer>
           <PieChart>
             <Pie data={entries} dataKey="value" nameKey="name" innerRadius={50} outerRadius={90} stroke="#fff" strokeWidth={2}>
-              {entries.map((e, i) => <Cell key={i} fill={e.isYou ? '#EF6C33' : COLORS[(i + 1) % COLORS.length]} />)}
+              {entries.map((e, i) => <Cell key={i} fill={e.isYou ? brandColor('#EF6C33') : COLORS[(i + 1) % COLORS.length]} />)}
             </Pie>
             <RTooltip contentStyle={{ fontSize: 11, borderRadius: 6 }} formatter={(v: any, n: any) => [`${v}%`, n]} />
           </PieChart>
@@ -658,7 +659,7 @@ function ShareOfVoice({ share, ourDomain }: { share: ShareOfTop10; ourDomain: st
       <div>
         {entries.map((e, i) => (
           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, marginBottom: 6 }}>
-            <span style={{ width: 10, height: 10, borderRadius: 2, background: e.isYou ? '#EF6C33' : COLORS[(i + 1) % COLORS.length] }} />
+            <span style={{ width: 10, height: 10, borderRadius: 2, background: e.isYou ? brandColor('#EF6C33') : COLORS[(i + 1) % COLORS.length] }} />
             <span style={{ flex: 1, color: '#0B1C24', fontWeight: e.isYou ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.name}{e.isYou ? ' (you)' : ''}</span>
             <span style={{ color: '#5A7A8A', fontSize: 10 }}>{e.top10} on page one</span>
             <span style={{ width: 48, textAlign: 'right', fontWeight: 600, color: '#0B1C24' }}>{e.value.toFixed(1)}%</span>
@@ -799,7 +800,7 @@ function TrustAnalysisTab({ competitors, ourTrust, ourDomain }: { competitors: a
   const topCompDT = topComp ? linkStrengthOf(topComp) as number : 0;
 
   const benchmarkData = [
-    { name: 'You', value: ours, color: '#EF6C33' },
+    { name: 'You', value: ours, color: brandColor('#EF6C33') },
     { name: 'Avg Competitor', value: avgComp, color: '#2D9CDB' },
     { name: 'Top Competitor', value: topCompDT, color: '#D85A30' },
   ];
@@ -809,7 +810,7 @@ function TrustAnalysisTab({ competitors, ourTrust, ourDomain }: { competitors: a
   return (
     <div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 16 }}>
-        <div style={{ background: '#F8FAFC', borderLeft: '3px solid #EF6C33', borderRadius: 6, padding: '10px 12px' }}>
+        <div style={{ background: '#F8FAFC', borderLeft: brandColor('3px solid #EF6C33'), borderRadius: 6, padding: '10px 12px' }}>
           <div style={{ fontSize: 9, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600 }}>Your link strength</div>
           <div style={{ fontSize: 22, fontWeight: 700, color: '#0B1C24', marginTop: 4 }}>{ours}</div>
           <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>{ourDomain}</div>
@@ -846,7 +847,7 @@ function TrustAnalysisTab({ competitors, ourTrust, ourDomain }: { competitors: a
         <div style={{ fontSize: 11, color: '#5A7A8A', marginTop: 8, lineHeight: 1.6 }}>
           <strong>{LINK_STRENGTH_LABEL}</strong> is our 0-100 figure for how strongly other websites link to a site, from the link checks.
           {gapToTop > 15 && <span style={{ color: '#D85A30', fontWeight: 600 }}> Your top competitor leads by {gapToTop} points — focus on acquiring high-authority backlinks.</span>}
-          {gapToTop > 0 && gapToTop <= 15 && <span style={{ color: '#EF6C33' }}> You're within striking distance of the top competitor ({gapToTop} points back).</span>}
+          {gapToTop > 0 && gapToTop <= 15 && <span style={{ color: brandColor('#EF6C33') }}> You're within striking distance of the top competitor ({gapToTop} points back).</span>}
           {gapToTop <= 0 && scored.length > 0 && <span style={{ color: '#1D9E75', fontWeight: 600 }}> You lead the tracked competitive set on link strength.</span>}
         </div>
       </div>
@@ -1006,9 +1007,9 @@ function ShareOfVoiceTab({ share, ourDomain }: { share: ShareOfTop10; ourDomain:
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 16 }}>
-        <div style={{ background: '#F8FAFC', borderLeft: '3px solid #EF6C33', borderRadius: 6, padding: '10px 12px' }}>
+        <div style={{ background: '#F8FAFC', borderLeft: brandColor('3px solid #EF6C33'), borderRadius: 6, padding: '10px 12px' }}>
           <div style={{ fontSize: 9, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600 }}>Your Share</div>
-          <div style={{ fontSize: 22, fontWeight: 700, color: '#EF6C33', marginTop: 4 }}>{measured ? `${share!.you}%` : '—'}</div>
+          <div style={{ fontSize: 22, fontWeight: 700, color: brandColor('#EF6C33'), marginTop: 4 }}>{measured ? `${share!.you}%` : '—'}</div>
           <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>{measured ? `${share!.yourTop10} of ${share!.places} page-one places` : 'not counted yet'}</div>
         </div>
         <div style={{ background: '#F8FAFC', borderLeft: '3px solid #D85A30', borderRadius: 6, padding: '10px 12px' }}>
@@ -1039,13 +1040,13 @@ function ShareOfVoiceTab({ share, ourDomain }: { share: ShareOfTop10; ourDomain:
             </thead>
             <tbody>
               {rows.map((e, i) => (
-                <tr key={i} style={{ borderBottom: '1px solid #f1f5f9', background: e.isYou ? 'rgba(239,108,51,0.05)' : 'transparent' }}>
+                <tr key={i} style={{ borderBottom: '1px solid #f1f5f9', background: e.isYou ? brandColor('rgba(239,108,51,0.05)') : 'transparent' }}>
                   <td style={{ padding: '8px 6px', color: '#94A3B8', fontWeight: 600 }}>#{i + 1}</td>
-                  <td style={{ padding: '8px 6px', fontWeight: e.isYou ? 700 : 500, color: e.isYou ? '#EF6C33' : '#0B1C24' }}>
+                  <td style={{ padding: '8px 6px', fontWeight: e.isYou ? 700 : 500, color: e.isYou ? brandColor('#EF6C33') : '#0B1C24' }}>
                     {e.name}{e.isYou ? ' (you)' : ''}
                   </td>
                   <td style={{ textAlign: 'right', padding: '8px 6px', fontWeight: 600 }}>{e.top10 ?? '—'}</td>
-                  <td style={{ textAlign: 'right', padding: '8px 6px', fontWeight: 600, color: e.isYou ? '#EF6C33' : '#0B1C24' }}>{e.share != null ? `${e.share.toFixed(1)}%` : '—'}</td>
+                  <td style={{ textAlign: 'right', padding: '8px 6px', fontWeight: 600, color: e.isYou ? brandColor('#EF6C33') : '#0B1C24' }}>{e.share != null ? `${e.share.toFixed(1)}%` : '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -1089,7 +1090,7 @@ function AddCompetitorTab({
         </div>
       )}
       {atLimit && (
-        <div style={{ fontSize: 12, color: '#EF6C33', marginBottom: 12, padding: '6px 10px', background: 'rgba(239,108,51,0.08)', borderRadius: 4 }}>
+        <div style={{ fontSize: 12, color: brandColor('#EF6C33'), marginBottom: 12, padding: '6px 10px', background: brandColor('rgba(239,108,51,0.08)'), borderRadius: 4 }}>
           You've reached your tier's competitor limit. Upgrade to Authority for up to 10 competitors, or contact IA Consulting for custom tracking.
         </div>
       )}

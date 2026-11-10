@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useArionContext } from '../useArionContext';
 import { IadmModal } from '../../components/IadmModal';
 import { useFeatureGate } from '../../hooks/useFeatureGate';
+import { brandColor } from "../../config/brand";
 
 /* ── Lock SVG ── */
 function LockIcon({ size = 20 }: { size?: number }) {
@@ -322,7 +323,7 @@ export function ConsultingUpsell({ headline, subtext, serviceType, triggerPage }
   return (
     <div className="upsell-card">
       <div className="upsell-icon">
-        <svg viewBox="0 0 18 18" fill="none" width="18" height="18"><path d="M9 2L16 6V12L9 16L2 12V6L9 2Z" stroke="#EF6C33" strokeWidth="1.4" fill="none"/></svg>
+        <svg viewBox="0 0 18 18" fill="none" width="18" height="18"><path d="M9 2L16 6V12L9 16L2 12V6L9 2Z" stroke={brandColor("#EF6C33")} strokeWidth="1.4" fill="none"/></svg>
       </div>
       <div className="upsell-body">
         <div className="upsell-t">{headline}</div>

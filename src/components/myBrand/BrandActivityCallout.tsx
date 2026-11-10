@@ -25,9 +25,10 @@ import { useEnabledServices } from "../../hooks/useEnabledServices";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { usageChipLabel, type UsageShare } from "../../lib/usageChip";
+import { brandColor } from "../../config/brand";
 
 // My Brand carries the SPARK product accent — see PRODUCT_ACCENT in IadmModal.tsx.
-const ACCENT = "#EF6C33";
+const ACCENT = brandColor("#EF6C33");
 
 interface PostTarget {
   platform: string;
@@ -149,7 +150,7 @@ export function BrandActivityCallout({ variant, className }: { variant: "today" 
   return (
     <div
       className={`rounded-xl border border-slate-200 px-4 py-3${className ? ` ${className}` : ""}`}
-      style={{ background: "linear-gradient(90deg, rgba(239,108,51,0.08), #ffffff)" }}
+      style={{ background: brandColor("linear-gradient(90deg, rgba(239,108,51,0.08), #ffffff)") }}
     >
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">

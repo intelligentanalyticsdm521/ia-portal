@@ -29,6 +29,7 @@ import {
   type CustomerLocation, type PersonRole, type CustomerRole,
   ROLE_LABEL, ROLE_HELP, ROLE_ORDER, personName,
 } from "../../lib/customerModel";
+import { brandColor } from "../../config/brand";
 
 interface ContactSearchRow {
   id: number;
@@ -60,7 +61,7 @@ export interface RolesCardProps {
 
 export function RolesCard({
   customerKind, customerId, locations, scopeLocationId = null,
-  title, subtitle, onOpenPerson, onChanged, accent = "#EF6C33",
+  title, subtitle, onOpenPerson, onChanged, accent = brandColor("#EF6C33"),
 }: RolesCardProps) {
   const { get, post, del, ready } = useSparkApi();
   const [roles, setRoles] = useState<PersonRole[]>([]);

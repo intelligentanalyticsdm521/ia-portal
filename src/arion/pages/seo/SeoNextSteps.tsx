@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { useSeoExtras, type NextSteps } from './seoExtrasApi';
+import { brandColor } from "../../../config/brand";
 
 /**
  * SEO > Overview > "What to do next" (SCOPE_ARION_REDESIGN step 3; the
@@ -35,7 +36,7 @@ export function SeoNextSteps() {
         <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
           {data.steps.map((s, i) => (
             <li key={s.id} style={{ display: 'grid', gridTemplateColumns: '28px 1fr auto', gap: 10, alignItems: 'center', background: '#F8FAFC', borderRadius: 8, padding: '10px 12px' }}>
-              <span aria-hidden style={{ width: 24, height: 24, borderRadius: 12, background: '#0C4A60', color: '#fff', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' }}>{i + 1}</span>
+              <span aria-hidden style={{ width: 24, height: 24, borderRadius: 12, background: brandColor('#0C4A60'), color: '#fff', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' }}>{i + 1}</span>
               <div>
                 <div style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24' }}>{s.title}</div>
                 <div style={{ fontSize: 12, color: '#3A5563', marginTop: 2, lineHeight: 1.5 }}>{s.why}</div>

@@ -6,6 +6,7 @@ import { ReportButton } from '../../../components/insights/ReportButton';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import type { PluginAutoUpdateToggleBody } from '../../../lib/arionApi';
 import { ConfirmDialog, type ConfirmAsk } from '../../../components/ConfirmDialog';
+import { brandColor } from "../../../config/brand";
 
 type UpdateItem = {
   kind: 'plugin' | 'theme' | 'core';
@@ -632,7 +633,7 @@ function PluginInventoryTable({
                           : onUpdateCore()}
                         style={{
                           padding: '5px 12px', fontSize: 11, fontWeight: 600,
-                          background: '#EF6C33', color: '#fff',
+                          background: brandColor('#EF6C33'), color: '#fff',
                           border: 'none', borderRadius: 5,
                           cursor: !pluginConnected || isBusy ? 'not-allowed' : 'pointer',
                           opacity: !pluginConnected || isBusy ? 0.5 : 1,

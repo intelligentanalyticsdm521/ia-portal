@@ -18,6 +18,7 @@ import { useActiveAccount } from "../../auth/useAccessToken";
 import { AlertTriangle, ChevronRight, Tag, Copy, X as XIcon, Layers } from "lucide-react";
 import { sparkGet } from "../../lib/sparkApi";
 import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
+import { brandColor } from "../../config/brand";
 
 type ResolveAction = "add_root" | "add_variant" | "duplicate" | "reject";
 
@@ -147,7 +148,7 @@ export function LeadgenTermReviewModal({ open, entry, token, apiBase, onClose, o
         <div className="flex items-center justify-between gap-3 px-5 py-3 text-white"
              style={{ background: "linear-gradient(to right, #0B1C24, #1a3540)" }}>
           <div className="min-w-0">
-            <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "#EF6C33" }}>
+            <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: brandColor("#EF6C33") }}>
               SPARK · TERM REVIEW
             </div>
             <h2 className="mt-0.5 truncate text-base font-semibold">

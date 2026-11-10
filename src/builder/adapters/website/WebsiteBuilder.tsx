@@ -57,6 +57,7 @@ import type { FieldContext } from "../../../arion/components/SectionFieldInputs"
 import type {
   SectionCatalogEntry, SectionFieldSpec, SitePageSettings, SitePageSeo,
 } from "../../../lib/arionApi";
+import { brandColor } from "../../../config/brand";
 
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -120,7 +121,7 @@ const GHOST: React.CSSProperties = {
   borderRadius: 4, padding: "6px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer",
 };
 const PRIMARY: React.CSSProperties = {
-  border: "none", background: "#EF6C33", color: "#fff", borderRadius: 4,
+  border: "none", background: brandColor("#EF6C33"), color: "#fff", borderRadius: 4,
   padding: "6px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer",
 };
 
@@ -991,7 +992,7 @@ export function WebsiteBuilder({ pageId, api, onClose, onSaved }: WebsiteBuilder
                     onClick={askPublish}
                     title="Put these changes on your website, where anybody can see them"
                     style={{
-                      border: "none", background: "#EF6C33", color: "#fff", borderRadius: 4,
+                      border: "none", background: brandColor("#EF6C33"), color: "#fff", borderRadius: 4,
                       padding: "5px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer",
                     }}>
                     Publish these changes
@@ -1020,7 +1021,7 @@ export function WebsiteBuilder({ pageId, api, onClose, onSaved }: WebsiteBuilder
                 {ok}{" "}
                 {liveUrl && (
                   <a href={liveUrl} target="_blank" rel="noreferrer" title="Open the live page"
-                    style={{ color: "#0C4A60", textDecoration: "underline" }}>
+                    style={{ color: brandColor("#0C4A60"), textDecoration: "underline" }}>
                     See it <ExternalLink size={10} />
                   </a>
                 )}
@@ -1151,8 +1152,8 @@ export function WebsiteBuilder({ pageId, api, onClose, onSaved }: WebsiteBuilder
                     onClick={() => setAsking({ ...asking, value: n })}
                     style={{
                       width: 38, height: 38, borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: "pointer",
-                      border: "1px solid " + (asking.value === n ? "#0C4A60" : "#CBD5E1"),
-                      background: asking.value === n ? "#0C4A60" : "#fff",
+                      border: "1px solid " + (asking.value === n ? brandColor("#0C4A60") : "#CBD5E1"),
+                      background: asking.value === n ? brandColor("#0C4A60") : "#fff",
                       color: asking.value === n ? "#fff" : "#334155",
                     }}>{n}</button>
                 ))}

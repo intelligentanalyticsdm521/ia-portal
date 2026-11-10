@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { Sparkles, Clock, Search } from "lucide-react";
+import { brandColor } from "../../config/brand";
 
 interface HeatRow { dow: number; hour: number; sends: number; opens: number; rate: number; }
 interface Recommendation { dow: number; hour: number; rate: number; sends: number; opens: number; label: string; }
@@ -117,7 +118,7 @@ export function SparkStellaPage() {
                     const intensity = maxRate > 0 && cell ? cell.rate / maxRate : 0;
                     const bg = lowSample
                       ? "rgb(248, 250, 252)"  // slate-50
-                      : `rgba(239, 108, 51, ${0.15 + intensity * 0.75})`;
+                      : brandColor(`rgba(239, 108, 51, ${0.15 + intensity * 0.75})`);
                     return (
                       <td key={h} title={cell ? `${DOW_LABELS[d]} ${h}:00 — ${cell.sends} sends, ${cell.opens} opens, ${cell.rate}% rate` : ""}
                         className="w-7 h-6 border border-white"

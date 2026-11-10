@@ -9,6 +9,7 @@ import { ConsultingUpsell } from '../../components/Ui';
 import { AnalyticsNotConnected } from '../../analytics/AnalyticsNotConnected';
 import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
+import { brandColor } from "../../../config/brand";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Filler, Tooltip);
 
@@ -62,7 +63,7 @@ export function AnalyticsAudience() {
     labels: ['New', 'Returning'],
     datasets: [{
       data: [newUsers, returningUsers],
-      backgroundColor: ['#2D9CDB', '#EF6C33'],
+      backgroundColor: ['#2D9CDB', brandColor('#EF6C33')],
       borderWidth: 0,
     }],
   };
@@ -75,7 +76,7 @@ export function AnalyticsAudience() {
   const browserValues = [...top3.map((b: any) => b.sessions || b.users || 0), ...(otherSum > 0 ? [otherSum] : [])];
   const browserColorMap: Record<string, string> = {
     Chrome: '#2D9CDB',
-    Safari: '#EF6C33',
+    Safari: brandColor('#EF6C33'),
     Edge: ARION_COLORS.coreBlueMid,
     Other: '#FEC82C',
   };
@@ -95,7 +96,7 @@ export function AnalyticsAudience() {
   const daySessions = dayBreakdown.map((d: any) => d.sessions || 0);
   const medianSessions = [...daySessions].sort((a: number, b: number) => a - b)[Math.floor(daySessions.length / 2)] || 0;
   const dayLabels = dayBreakdown.map((d: any) => d.day || d.dayOfWeek || '');
-  const dayColors = daySessions.map((s: number) => s >= medianSessions ? '#2D9CDB' : '#EF6C33');
+  const dayColors = daySessions.map((s: number) => s >= medianSessions ? '#2D9CDB' : brandColor('#EF6C33'));
 
   const prevDayBreakdown = compare !== 'none' ? (data.comparison?.dayOfWeekBreakdown ?? []) : [];
   const prevDaySessions = dayLabels.map((label: string) => {
@@ -219,7 +220,7 @@ export function AnalyticsAudience() {
                       </div>
                     )}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#EF6C33' }} />
+                      <div style={{ width: 10, height: 10, borderRadius: '50%', background: brandColor('#EF6C33') }} />
                       <span style={{ fontSize: 11 }}>
                         Returning: {formatNumber(returningUsers)} ({retPct}%)
                       </span>

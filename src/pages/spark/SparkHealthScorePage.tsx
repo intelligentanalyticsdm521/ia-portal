@@ -18,6 +18,7 @@ import {
   Search,
   type LucideIcon,
 } from "lucide-react";
+import { brandColor } from "../../config/brand";
 
 type Tier = "champion" | "engaged" | "warm" | "cold" | "at_risk";
 
@@ -107,7 +108,7 @@ export function SparkHealthScorePage() {
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
         <div className="rounded-lg border border-slate-200 bg-white p-3">
           <div className="text-[10px] uppercase font-semibold text-slate-500 tracking-wide">Average</div>
-          <div className="mt-1 text-2xl font-bold" style={{ color: "#EF6C33" }}>{dist.average}</div>
+          <div className="mt-1 text-2xl font-bold" style={{ color: brandColor("#EF6C33") }}>{dist.average}</div>
           <div className="text-[10px] text-slate-400">across {dist.total_scored.toLocaleString()} contacts</div>
         </div>
         {TIER_ORDER.map((t) => {

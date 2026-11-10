@@ -26,6 +26,7 @@ import {
 } from "recharts";
 import { LeadgenTermReviewModal } from "../../components/admin/LeadgenTermReviewModal";
 import { productColor } from "../../config/productTheme";
+import { brandColor } from "../../config/brand";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Config / shared helpers
@@ -507,7 +508,7 @@ function SourceAblationTab({ token }: { token: string }) {
                 <XAxis dataKey="source" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Bar dataKey="unique_domains" fill="#EF6C33" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="unique_domains" fill={brandColor("#EF6C33")} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -825,7 +826,7 @@ function HunterBalanceTab({ token }: { token: string }) {
         <BigStat
           label="Credits available"
           value={loading || !balance ? "—" : balance.available.toLocaleString()}
-          accent="#EF6C33"
+          accent={brandColor("#EF6C33")}
         />
         <BigStat
           label="Used this process"

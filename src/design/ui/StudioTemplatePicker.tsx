@@ -21,6 +21,7 @@ import { TemplateLibrary } from "../../builder/TemplateLibrary";
 import type { IadmModalProduct } from "../../components/IadmModal";
 import type { BrandKit } from "../../lib/brandKit";
 import { TEMPLATE_SOURCES, categoriesFor, isBlankPick, studioEntries, type StudioKind, type StudioTemplate } from "../studioTemplates";
+import { brandColor } from "../../config/brand";
 
 const STUDIO: Record<StudioKind, { eyebrow: string; product: IadmModalProduct; search: string; empty: string }> = {
   canvas: { eyebrow: "CANVAS STUDIO", product: "spark", search: "Search: try “holiday”, “offer” or “story”", empty: "No templates of your own yet. Inside the canvas, Save as template keeps one here for everyone in your business." },
@@ -96,7 +97,7 @@ export function StudioTemplatePicker(p: StudioTemplatePickerProps) {
       {asking.error && <span style={{ color: "#B91C1C", fontSize: 12 }}>{asking.error}</span>}
       <span style={{ display: "flex", gap: 8 }}>
         <button type="submit" data-testid="studio-template-ask-ok" disabled={asking.busy || (asking.what === "rename" && !asking.name.trim())}
-          style={{ border: 0, borderRadius: 6, padding: "6px 12px", fontWeight: 700, fontSize: 12, cursor: "pointer", background: asking.what === "delete" ? "#DC2626" : "#0C4A60", color: "#fff" }}>
+          style={{ border: 0, borderRadius: 6, padding: "6px 12px", fontWeight: 700, fontSize: 12, cursor: "pointer", background: asking.what === "delete" ? "#DC2626" : brandColor("#0C4A60"), color: "#fff" }}>
           {asking.busy ? "Working…" : asking.what === "rename" ? "Rename" : "Yes, delete it"}
         </button>
         <button type="button" onClick={() => setAsking(null)} disabled={asking.busy}

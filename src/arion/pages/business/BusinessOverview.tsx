@@ -10,6 +10,7 @@ import { IadmModal, IadmButton } from '../../../components/IadmModal';
 import type { GbpVerificationOption } from '../../../lib/arionApi';
 import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
+import { brandColor } from "../../../config/brand";
 
 function fmtNum(n: any): string { return n == null || isNaN(Number(n)) ? '--' : Number(n).toLocaleString(); }
 
@@ -201,8 +202,8 @@ export function BusinessOverview() {
             data={trend}
             lines={[
               { dataKey: 'Impressions', color: '#2D9CDB', name: 'Impressions' },
-              { dataKey: 'Website clicks', color: '#EF6C33', name: 'Website clicks' },
-              { dataKey: 'Directions', color: '#0C4A60', name: 'Directions' },
+              { dataKey: 'Website clicks', color: brandColor('#EF6C33'), name: 'Website clicks' },
+              { dataKey: 'Directions', color: brandColor('#0C4A60'), name: 'Directions' },
               { dataKey: 'Calls', color: '#FEC82C', name: 'Calls' },
             ]}
             height={240}

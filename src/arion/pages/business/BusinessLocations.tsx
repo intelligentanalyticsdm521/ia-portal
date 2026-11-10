@@ -4,6 +4,7 @@ import { useFeatureGate } from '../../../hooks/useFeatureGate';
 import { useArionData } from '../../useArionData';
 import { Card, EmptyPanel, Loading, InfoCard, TierGate, ConsultingUpsell } from '../../components/Ui';
 import type { BusinessLocation } from '../../../lib/arionApi';
+import { brandColor } from "../../../config/brand";
 
 /**
  * Business Locations — Onboarding V3 Phase 3
@@ -192,7 +193,7 @@ export function BusinessLocations() {
                             />
                           )}
                           <div>
-                            <div style={{ fontWeight: 600, color: '#0C4A60' }}>
+                            <div style={{ fontWeight: 600, color: brandColor('#0C4A60') }}>
                               {loc.display_name || '(Unnamed location)'}
                             </div>
                             {loc.primary_category && (

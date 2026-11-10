@@ -18,6 +18,7 @@ import { featureContext, planWallLocks, requirementLabel } from "../navVisibilit
 import {
   AI_FEATURES_KEY, AI_WRITER_KEY, AI_WRITER_STYLES, SOCIAL_AI_KEY, aiWriterMessage, draftCopy, draftPrompt, improveCopy, socialDraft, suggestSubjects, writeEmail,
 } from "../../lib/aiWriter";
+import { brandColor } from "../../config/brand";
 
 /** What is being written. */
 export type AiWriteKind = "subject" | "email" | "sms" | "social" | "text";
@@ -43,7 +44,7 @@ export interface AiWriteAssistProps {
   align?: "left" | "right" | "inline";
 }
 
-const ACCENT = "#EF6C33";
+const ACCENT = brandColor("#EF6C33");
 
 const BRIEF_WORDS: Record<AiWriteKind, { label: string; placeholder: string }> = {
   subject: { label: "What is the email about?", placeholder: "Spring clean-up bookings are open, first ten get 10% off" },

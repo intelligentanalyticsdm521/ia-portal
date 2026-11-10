@@ -9,6 +9,8 @@
 // want"): the values are the IA Brand Standards v2.1 palette. Before this, ARION,
 // SPARK, STELLA, FORGE and ARGUS carried colors that were not the brand's.
 
+import { brandColor } from "./brand";
+
 export type ProductThemeKey =
   | "arion" | "oliver" | "spark" | "stella" | "forge" | "argus" | "consulting";
 
@@ -38,6 +40,18 @@ export const ARGUS_INK = "#3E5600";
 
 /** IA orange, the fallback for anything not owned by a single product. */
 export const IA_ACCENT = IA_ACTION_ORANGE;
+
+/**
+ * The same tokens as PLATFORM CHROME for the brand of this page's address
+ * (brand by host, part 2, 10 Nov 2026; config/brand.ts brandColor): exactly
+ * the IA values above on the IA address, IDA's Midnight / Ultraviolet family on
+ * portal.getida.ai. Chrome (tours, buttons, charts' platform accents) reads
+ * these; Intelligent Analytics the agency (consulting) keeps IA_CORE_BLUE.
+ */
+export const PLATFORM_BLUE = brandColor(IA_CORE_BLUE);
+export const PLATFORM_BLUE_80 = brandColor(IA_CORE_BLUE_80);
+export const PLATFORM_BLUE_MID = brandColor(IA_CORE_BLUE_MID);
+export const PLATFORM_ACCENT = brandColor(IA_ACCENT);
 
 /** Brand color for a product key, or the IA accent when unknown. */
 export function productColor(key: string | undefined | null): string {

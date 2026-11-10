@@ -3,11 +3,12 @@ import {
   PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from 'recharts';
+import { brandColor } from "../../config/brand";
 
 const COLORS = {
   sky: '#2D9CDB',
   skyDark: '#1A7DB5',
-  orange: '#EF6C33',
+  orange: brandColor('#EF6C33'),
   green: '#16A34A',
   red: '#DC2626',
   muted: '#5A7A8A',

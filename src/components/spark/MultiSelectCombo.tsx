@@ -15,8 +15,9 @@
 // no fixed option list, so what you type becomes the value.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, X } from "lucide-react";
+import { brandColor } from "../../config/brand";
 
-const SPARK_ORANGE = "#EF6C33";
+const SPARK_ORANGE = brandColor("#EF6C33");
 
 export interface ComboOption {
   value: string | number;

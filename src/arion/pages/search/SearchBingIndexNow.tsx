@@ -1,6 +1,7 @@
 import React from 'react';
 import { useArionContext } from '../../useArionContext';
 import { Card, EmptyPanel, HealthRow, InfoCard, ConsultingUpsell } from '../../components/Ui';
+import { brandColor } from "../../../config/brand";
 
 function StatusPill({ kind, children }: { kind: 'ok' | 'warn' | 'err' | 'neutral'; children: React.ReactNode }) {
   const palette = {
@@ -29,7 +30,7 @@ function CopyBlock({ label, value, multiline }: { label: string; value: string; 
     <div style={{ marginBottom: 10 }}>
       <div style={{ fontSize: 10, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 4 }}>{label}</div>
       <div style={{ display: 'flex', gap: 6, alignItems: multiline ? 'flex-start' : 'center' }}>
-        <code style={{ flex: 1, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 11, background: '#0B1C24', color: '#A8CDD8', padding: '8px 10px', borderRadius: 4, wordBreak: 'break-all', whiteSpace: multiline ? 'pre-wrap' : 'nowrap', overflowX: 'auto' }}>
+        <code style={{ flex: 1, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 11, background: '#0B1C24', color: brandColor('#A8CDD8'), padding: '8px 10px', borderRadius: 4, wordBreak: 'break-all', whiteSpace: multiline ? 'pre-wrap' : 'nowrap', overflowX: 'auto' }}>
           {value}
         </code>
         <button onClick={onCopy} className="abtn" style={{ fontSize: 11, padding: '6px 10px', flexShrink: 0 }}>
@@ -190,7 +191,7 @@ export function SearchBingIndexNow() {
             <CopyBlock label="File contents (the key itself)" value={keyInfo.key} />
             <CopyBlock label="Final URL (this must return 200 when visited)" value={keyInfo.keyLocation} />
 
-            <div style={{ marginTop: 16, padding: '12px 14px', background: '#F0F9FF', borderLeft: '3px solid #2D9CDB', borderRadius: 4, fontSize: 12, color: '#0C4A60', lineHeight: 1.6 }}>
+            <div style={{ marginTop: 16, padding: '12px 14px', background: '#F0F9FF', borderLeft: '3px solid #2D9CDB', borderRadius: 4, fontSize: 12, color: brandColor('#0C4A60'), lineHeight: 1.6 }}>
               <div style={{ fontWeight: 600, marginBottom: 6 }}>Putting this file on <code>{host}</code></div>
               This is ours to do, not yours — it goes in a place only your website's host can reach.
               Tell us the key above is waiting and we will put the file in place, usually the same

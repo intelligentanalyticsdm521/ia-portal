@@ -40,6 +40,7 @@
  */
 import { useState } from "react";
 import { ChevronLeft, FolderOpen, Plus, Sparkles, X } from "lucide-react";
+import { brandColor } from "../config/brand";
 
 /** Flexbox, or a grid with even cells. Elementor's first question. */
 export type SectionLayout = "flex" | "grid";
@@ -241,7 +242,7 @@ function PreviewArt({ cells, rows = 1 }: { cells: number[]; rows?: number }) {
 }
 
 /** The area's own stylesheet, kept beside it. Injected once by the canvas. */
-export const ADDSECTION_CSS = `
+export const ADDSECTION_CSS = brandColor(`
 .bxc-addarea { position: relative; margin: 18px 24px; padding: 34px 16px 30px; text-align: center;
   border: 2px dashed #D5D8DC; border-radius: 3px; background: transparent; }
 .bxc-addarea-drop { border-color: #2D9CDB; background: #F2F9FD; }
@@ -272,6 +273,6 @@ export const ADDSECTION_CSS = `
 .bxc-addarea-presets { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 520px; margin: 0 auto; }
 .bxc-addarea-preset { width: 90px; border: none; background: transparent; padding: 4px; cursor: pointer; border-radius: 3px; }
 .bxc-addarea-preset:hover span span { background: #0C4A60 !important; }
-`;
+`);
 
 export default AddSection;

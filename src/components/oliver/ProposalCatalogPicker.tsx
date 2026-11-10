@@ -47,6 +47,7 @@
 // came from. line_items_json passes unknown keys through untouched, so this
 // needs no API or migration change.
 import { useMemo, useState } from "react";
+import { brandColor } from "../../config/brand";
 
 export interface CatalogPrice {
   price_id: string;
@@ -494,7 +495,7 @@ export function CatalogueMultiPicker({ offerings, what, loading, onAdd, onCancel
           title={chosen.length
             ? `Put ${chosen.length} ${what} on the page, at their catalog prices`
             : "Tick something first, or choose the whole catalog"}
-          style={{ ...PICK_BTN, borderColor: "#EF6C33", color: chosen.length ? "#EF6C33" : "#94A3B8", fontWeight: 700 }}
+          style={{ ...PICK_BTN, borderColor: brandColor("#EF6C33"), color: chosen.length ? brandColor("#EF6C33") : "#94A3B8", fontWeight: 700 }}
           onClick={() => onAdd(chosen)}>
           {chosen.length ? `Add ${chosen.length} ${what}` : `Add ${what}`}
         </button>

@@ -2,6 +2,7 @@ import { useArionContext } from '../useArionContext';
 import { useArionData } from '../useArionData';
 import { useIsFounder } from '../../hooks/useIsFounder';
 import { AddWebsiteLink } from './AddWebsiteLink';
+import { brandColor } from "../../config/brand";
 
 interface ArionPageHeaderProps {
   section: string;
@@ -146,7 +147,7 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
           onClick={handleWpAdmin}
           title="IA staff only — clients do everything from the Portal."
           style={{
-            background: '#0C4A60', color: '#fff', border: 'none',
+            background: brandColor('#0C4A60'), color: '#fff', border: 'none',
             padding: '7px 14px', borderRadius: 6, fontSize: 12,
             fontWeight: 600, cursor: 'pointer',
           }}

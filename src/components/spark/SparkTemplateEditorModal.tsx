@@ -25,6 +25,7 @@ import { Save, Trash2, AlertTriangle } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { IadmModal, IadmButton } from "../IadmModal";
 import { slugifyTemplateKey } from "../../builder/adapters/email/templateDoc";
+import { brandColor } from "../../config/brand";
 
 interface SmsTemplate {
   id?: number;
@@ -237,7 +238,7 @@ export function SparkTemplateEditorModal({ open, onClose, templateId, onChanged 
         </div>
       </div>
 
-      <style>{`
+      <style>{brandColor(`
         .spark-input {
           width: 100%;
           border: 1px solid #cbd5e1;
@@ -250,7 +251,7 @@ export function SparkTemplateEditorModal({ open, onClose, templateId, onChanged 
           border-color: #EF6C33;
           box-shadow: 0 0 0 1px #EF6C33;
         }
-      `}</style>
+      `)}</style>
     </IadmModal>
   );
 }

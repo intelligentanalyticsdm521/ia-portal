@@ -40,6 +40,7 @@ import {
   mustPickLocation, defaultLocationId, formatLocationAddress, jobSummary,
   siteContactFor, personName, resolveBillTo,
 } from "../../lib/customerModel";
+import { brandColor } from "../../config/brand";
 
 export interface PickedCustomer {
   kind: "company" | "person";
@@ -271,14 +272,14 @@ export function CustomerLocationPicker({
         {lockedCustomer ? (
           <div style={{ ...inputS, display: "flex", alignItems: "center", gap: 8, background: "#F8FAFC" }}>
             {lockedCustomer.kind === "company"
-              ? <Building2 className="h-3.5 w-3.5" style={{ color: "#0C4A60" }} />
+              ? <Building2 className="h-3.5 w-3.5" style={{ color: brandColor("#0C4A60") }} />
               : <span style={{ width: 14 }} />}
             <strong>{lockedCustomer.name}</strong>
           </div>
         ) : customer ? (
           <div style={{ ...inputS, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              {customer.kind === "company" && <Building2 className="h-3.5 w-3.5" style={{ color: "#0C4A60" }} />}
+              {customer.kind === "company" && <Building2 className="h-3.5 w-3.5" style={{ color: brandColor("#0C4A60") }} />}
               <strong>{customer.name}</strong>
             </span>
             <button
@@ -324,7 +325,7 @@ export function CustomerLocationPicker({
                     )}
                   >
                     <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                      <MapPin className="h-3.5 w-3.5" style={{ color: "#0C4A60", flexShrink: 0 }} />
+                      <MapPin className="h-3.5 w-3.5" style={{ color: brandColor("#0C4A60"), flexShrink: 0 }} />
                       <span style={{ minWidth: 0 }}>
                         <strong>{hit.location.name}</strong>
                         <span style={{ color: "#5A7A8A" }}> · {formatLocationAddress(hit.location)}</span>
@@ -348,7 +349,7 @@ export function CustomerLocationPicker({
               <button key={`${row.customer_kind}:${row.customer_id}`} type="button" style={optS} onClick={() => pickCustomer(row)}>
                 <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                   {row.customer_kind === "company"
-                    ? <Building2 className="h-3.5 w-3.5" style={{ color: "#0C4A60", flexShrink: 0 }} />
+                    ? <Building2 className="h-3.5 w-3.5" style={{ color: brandColor("#0C4A60"), flexShrink: 0 }} />
                     : <span style={{ width: 14, flexShrink: 0 }} />}
                   <strong style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{row.name}</strong>
                   {row.email && <span style={{ color: "#5A7A8A", fontSize: 12 }}>· {row.email}</span>}
@@ -361,7 +362,7 @@ export function CustomerLocationPicker({
             {onCreateCustomer && (
               <button
                 type="button"
-                style={{ ...optS, borderTop: "1px solid #E2E8F0", color: "#0C4A60", fontWeight: 600 }}
+                style={{ ...optS, borderTop: "1px solid #E2E8F0", color: brandColor("#0C4A60"), fontWeight: 600 }}
                 onClick={() => onCreateCustomer(typed.trim())}
               >
                 <span style={{ display: "flex", alignItems: "center", gap: 8 }}><Plus className="h-3.5 w-3.5" /> New customer</span>
@@ -391,7 +392,7 @@ export function CustomerLocationPicker({
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <span style={labelS}>
             Location{" "}
-            <span style={{ color: "#EF6C33", textTransform: "none", letterSpacing: 0 }}>
+            <span style={{ color: brandColor("#EF6C33"), textTransform: "none", letterSpacing: 0 }}>
               · {customer?.name} has {locations.length}, pick {multi ? "one or more" : "one"}
             </span>
           </span>
@@ -426,7 +427,7 @@ export function CustomerLocationPicker({
                   </span>
                   {site.pays_for_itself
                     ? <span style={badge("#FFF3E9", "#9A4318")}>Own invoice</span>
-                    : l.is_default ? <span style={badge("#E8F4FB", "#0C4A60")}>Default</span> : null}
+                    : l.is_default ? <span style={badge("#E8F4FB", brandColor("#0C4A60"))}>Default</span> : null}
                 </span>
                 <span style={{ fontSize: 12, color: "#334155" }}>{formatLocationAddress(l)}</span>
                 <span style={{ fontSize: 11, color: "#5A7A8A" }}>

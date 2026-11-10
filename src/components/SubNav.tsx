@@ -31,7 +31,7 @@ import { pageEntitled } from "../arion/arionNavMap";
 import { ROLE_NAV, navRowActive, plainRowShadowed } from "../lib/agentNav";
 import { waitingByJob } from "../lib/team";
 import { useNeedsYou } from "../hooks/useNeedsYou";
-import { BRAND } from "../config/brand";
+import { BRAND, brandColor } from "../config/brand";
 
 export interface SubNavItem extends VisibilityRules {
   key: string;
@@ -1586,9 +1586,9 @@ export function SubNav({ config }: SubNavProps) {
       {productLocked && !isOffGatedProduct(productKey) && (
         <div
           className="mx-3 mb-3 rounded-md px-3 py-2.5"
-          style={{ background: "#EF6C3318", border: "1px solid #EF6C3355" }}
+          style={{ background: brandColor("#EF6C3318"), border: brandColor("1px solid #EF6C3355") }}
         >
-          <div className="text-[11px] font-bold" style={{ color: "#EF6C33" }}>
+          <div className="text-[11px] font-bold" style={{ color: brandColor("#EF6C33") }}>
             🔒 Not included in your plan
           </div>
           <div className="mt-1 text-[10px] leading-snug text-[#D5E8F0]/80">
@@ -1598,7 +1598,7 @@ export function SubNav({ config }: SubNavProps) {
             type="button"
             onClick={() => navigate("/app/settings/plan-pricing")}
             className="mt-2 w-full rounded px-2 py-1 text-[10px] font-bold text-white"
-            style={{ background: "#EF6C33" }}
+            style={{ background: brandColor("#EF6C33") }}
           >
             Add {config.productName}
           </button>

@@ -35,8 +35,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSparkApi } from '../../hooks/useSparkApi';
 import { SetupChecklistCard, type SetupChecklistRow } from '../SetupChecklistCard';
+import { brandColor } from "../../config/brand";
 
-const SPARK_ORANGE = '#EF6C33';
+const SPARK_ORANGE = brandColor('#EF6C33');
 const SPARK_ORANGE_TINT = '#FFF6F0';
 
 interface Step {

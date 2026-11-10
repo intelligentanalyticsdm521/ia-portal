@@ -18,6 +18,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { FIRST_RUN_STEPS, nextStep } from "./firstRunModel";
+import { brandColor } from "../config/brand";
 
 export interface FirstRunProps {
   /** Closed — and whether "Don't show me this again" was ticked on the way out. */
@@ -68,7 +69,7 @@ export function FirstRun({ onDone, noun }: FirstRunProps) {
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 18 }}>
           {FIRST_RUN_STEPS.map((_, n) => (
             <span key={n} aria-hidden="true" style={{
-              width: 7, height: 7, borderRadius: 999, background: n === i ? "#0C4A60" : "#CBD5E1",
+              width: 7, height: 7, borderRadius: 999, background: n === i ? brandColor("#0C4A60") : "#CBD5E1",
             }} />
           ))}
           <button type="button" onClick={close} title="Skip this — you can bring it back with the ? at the top"
@@ -78,7 +79,7 @@ export function FirstRun({ onDone, noun }: FirstRunProps) {
           <button type="button"
             onClick={() => { const n = nextStep(i); if (n === null) close(); else setI(n); }}
             title={last ? "Start building" : "Next"}
-            style={{ border: "none", background: "#EF6C33", color: "#fff", borderRadius: 5, padding: "8px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+            style={{ border: "none", background: brandColor("#EF6C33"), color: "#fff", borderRadius: 5, padding: "8px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
             {last ? "Start building" : "Next"}
           </button>
         </div>
@@ -95,7 +96,7 @@ export function FirstRun({ onDone, noun }: FirstRunProps) {
             type="checkbox"
             checked={dontShowAgain}
             onChange={(e) => setDontShowAgain(e.target.checked)}
-            style={{ width: 14, height: 14, cursor: "pointer", accentColor: "#0C4A60" }}
+            style={{ width: 14, height: 14, cursor: "pointer", accentColor: brandColor("#0C4A60") }}
           />
           Don't show me this again
         </label>

@@ -61,6 +61,7 @@ import {
 import {
   buildPick, type CatalogOffering, type CatalogPrice,
 } from "../../../components/oliver/ProposalCatalogPicker";
+import { brandColor } from "../../../config/brand";
 
 /* ══════════════════════════════════════════════════════════════════════════
    What the adapter is handed
@@ -551,8 +552,8 @@ function Ask({ label, value, min, max, onChange, help }: {
           <button key={n} type="button" title={`${n}`} onClick={() => onChange(n)}
             style={{
               width: 32, height: 32, borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: "pointer",
-              border: "1px solid " + (value === n ? "#0C4A60" : "#CBD5E1"),
-              background: value === n ? "#0C4A60" : "#fff", color: value === n ? "#fff" : "#334155",
+              border: "1px solid " + (value === n ? brandColor("#0C4A60") : "#CBD5E1"),
+              background: value === n ? brandColor("#0C4A60") : "#fff", color: value === n ? "#fff" : "#334155",
             }}>{n}</button>
         ))}
         <span style={{ fontSize: 11, color: "#94A3B8", marginLeft: 6 }}>{help}</span>
@@ -920,7 +921,7 @@ function FromTheWebsite({ items, posts, error, onLoad, onUse }: {
                   })}
                   style={{
                     textAlign: "left", fontSize: 11, padding: "5px 7px", borderRadius: 4, cursor: "pointer",
-                    border: "1px solid " + (on ? "#0C4A60" : "#E2E8F0"),
+                    border: "1px solid " + (on ? brandColor("#0C4A60") : "#E2E8F0"),
                     background: on ? "#EFF6FF" : "#fff",
                   }}>
                   <span style={{ fontWeight: 600, display: "block" }}>{post.title}</span>
@@ -929,7 +930,7 @@ function FromTheWebsite({ items, posts, error, onLoad, onUse }: {
               );
             })}
           </div>
-          <button type="button" style={{ ...miniBtn, background: "#0C4A60", color: "#fff", borderColor: "#0C4A60" }}
+          <button type="button" style={{ ...miniBtn, background: brandColor("#0C4A60"), color: "#fff", borderColor: brandColor("#0C4A60") }}
             disabled={!picked.size}
             title={picked.size ? `Put ${picked.size} of them on the page` : "Choose one first"}
             onClick={() => { onUse(posts.filter((x) => picked.has(x.post_id))); setPicked(new Set()); }}>

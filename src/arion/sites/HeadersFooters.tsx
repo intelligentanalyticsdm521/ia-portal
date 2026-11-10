@@ -41,11 +41,12 @@ import { changeSiteDesign, type BrowserStore } from './siteDesignStore';
 import { useAccountWebTemplates, useSiteDesign, useSiteRef, startingSite } from './StudioStarts';
 import { closeStudio, openStudio, studioTarget } from './studioRoute';
 import { builderSiteKey } from './siteEnv';
+import { brandColor } from "../../config/brand";
 
 const store = (): BrowserStore | null => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
 const btn: React.CSSProperties = { fontSize: 13, padding: '6px 12px', borderRadius: 6, border: '1px solid var(--border, #CBD5E1)', background: 'var(--surface, #fff)', cursor: 'pointer', fontWeight: 600, minHeight: 36, color: 'var(--text-primary, #0B1C24)' };
 const primary: React.CSSProperties = { ...btn, background: '#2563EB', borderColor: '#2563EB', color: '#fff' };
-const orange: React.CSSProperties = { ...btn, background: '#EF6C33', borderColor: '#EF6C33', color: '#fff', minHeight: 40 };
+const orange: React.CSSProperties = { ...btn, background: brandColor('#EF6C33'), borderColor: brandColor('#EF6C33'), color: '#fff', minHeight: 40 };
 const field: React.CSSProperties = { fontSize: 14, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border, #CBD5E1)', minHeight: 40, background: 'var(--surface, #fff)', color: 'var(--text-primary, #0B1C24)', boxSizing: 'border-box' };
 
 const shortDay = (iso?: string) => {

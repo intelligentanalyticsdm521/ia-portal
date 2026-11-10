@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { MoonStar, Save, Clock, CheckCircle2, XCircle, RefreshCw } from "lucide-react";
+import { brandColor } from "../../config/brand";
 
 type BlockAction = "queue" | "reject";
 
@@ -289,7 +290,7 @@ export function SparkQuietHoursPage() {
             />
             <div className="mt-3 flex items-center justify-center gap-3 text-[10px] text-slate-600">
               <span className="flex items-center gap-1">
-                <span className="inline-block h-2 w-2 rounded-sm" style={{ background: "#EF6C33" }} /> Quiet
+                <span className="inline-block h-2 w-2 rounded-sm" style={{ background: brandColor("#EF6C33") }} /> Quiet
               </span>
               <span className="flex items-center gap-1">
                 <span className="inline-block h-2 w-2 rounded-sm" style={{ background: "#E2E8F0" }} /> Allowed
@@ -336,7 +337,7 @@ function ClockRing({ startHour, endHour, enabled }: { startHour: number; endHour
           <path
             key={h}
             d={arcPath(h)}
-            fill={quiet ? "#EF6C33" : "#E2E8F0"}
+            fill={quiet ? brandColor("#EF6C33") : "#E2E8F0"}
             stroke="white"
             strokeWidth={1.5}
           >

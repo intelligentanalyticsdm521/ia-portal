@@ -20,6 +20,7 @@ import { useOliverLocations } from "../../hooks/useOliverLocations";
 import { withLocation, rowLocationId, rowLocationName, locationNameOf } from "../../lib/oliverLocations";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { brandColor } from "../../config/brand";
 
 interface AssignedWorker {
   worker_id: string;
@@ -1139,7 +1140,7 @@ function AssignmentRow({
           />
           <span style={{ fontSize: 11, color: "#5A7A8A" }}>hr</span>
           <button onClick={save} disabled={saving}
-            style={{ fontSize: 11, padding: "3px 8px", border: "none", background: "#0C4A60", color: "#fff", borderRadius: 4, cursor: "pointer" }}>
+            style={{ fontSize: 11, padding: "3px 8px", border: "none", background: brandColor("#0C4A60"), color: "#fff", borderRadius: 4, cursor: "pointer" }}>
             {saving ? "…" : "Save"}
           </button>
           <button onClick={() => { setVal(worker.actualHours != null ? String(worker.actualHours) : ""); setEditing(false); }}

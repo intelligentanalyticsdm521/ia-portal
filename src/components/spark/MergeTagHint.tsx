@@ -15,8 +15,9 @@
 // is a hint that drifts.
 import { Sparkles } from "lucide-react";
 import { BUSINESS_NAME_FALLBACK_WARNING, businessNameLacksFallback } from "../../lib/mergeTagWarnings";
+import { brandColor } from "../../config/brand";
 
-const SPARK_ORANGE = "#EF6C33";
+const SPARK_ORANGE = brandColor("#EF6C33");
 
 interface Props {
   /** Label of this field's own insert button, so the hint names what is on screen. */

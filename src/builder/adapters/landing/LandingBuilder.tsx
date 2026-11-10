@@ -37,6 +37,7 @@ import {
   LANDING_TEMPLATES, LANDING_PREMADE_SECTIONS, LANDING_PREMADE_TAGS, landingLibrary,
   landingTemplateByKey, applyLandingBrand, type LandingBusiness,
 } from "./landingTemplates";
+import { brandColor } from "../../../config/brand";
 
 export interface LandingApi {
   get: <T>(p: string) => Promise<T>;
@@ -443,7 +444,7 @@ const ghostBtn: React.CSSProperties = {
   background: "transparent", color: "#fff", borderRadius: 4, padding: "5px 10px",
   fontSize: 12, fontWeight: 600, cursor: "pointer",
 };
-const orangeBtn: React.CSSProperties = { ...ghostBtn, background: "#EF6C33", borderColor: "#EF6C33" };
+const orangeBtn: React.CSSProperties = { ...ghostBtn, background: brandColor("#EF6C33"), borderColor: brandColor("#EF6C33") };
 const panel: React.CSSProperties = {
   display: "flex", flexDirection: "column", gap: 6,
   border: "1px solid #E2E8F0", borderRadius: 6, padding: 10, background: "#F8FAFC",

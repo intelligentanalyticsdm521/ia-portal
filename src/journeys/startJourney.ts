@@ -10,7 +10,7 @@
 // (D-TOUR-FIND-MENU-NOT-SHOWN, 31 Oct 2026); nothing it opens changes data.
 // The Self Guided half clicks each one with you; nothing it opens changes data.
 import type { Journey, JourneyStep } from "./types";
-import { IA_CORE_BLUE } from "../config/productTheme";
+import { PLATFORM_BLUE } from "../config/productTheme";
 
 const STEPS: JourneyStep[] = [
   {
@@ -190,7 +190,7 @@ const STEPS: JourneyStep[] = [
 export const START_JOURNEY: Journey = {
   product: "platform",
   productLabel: "Getting started",
-  accent: IA_CORE_BLUE,
+  accent: PLATFORM_BLUE,
   tourId: "journey_start_tour_v1",
   interactiveId: "journey_start_interactive_v1",
   tourTitle: "Getting started: Tour",

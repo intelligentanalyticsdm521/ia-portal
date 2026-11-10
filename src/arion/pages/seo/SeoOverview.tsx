@@ -49,6 +49,7 @@ import type {
 } from '../../../lib/arionApi';
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
 import { SeoNextSteps } from './SeoNextSteps';
+import { brandColor } from "../../../config/brand";
 
 type EngineFilter = 'all' | string;
 
@@ -341,8 +342,8 @@ export function SeoOverview() {
           deltaFormat="percentage"
           deltaIsGoodWhenPositive={true}
           sparklineData={visibilitySparkline}
-          sparklineColor="#EF6C33"
-          accent="#EF6C33"
+          sparklineColor={brandColor("#EF6C33")}
+          accent={brandColor("#EF6C33")}
           termKey="search_visibility"
         />
         <SeoStatCard
@@ -397,8 +398,8 @@ export function SeoOverview() {
               deltaFormat="percentage"
               deltaIsGoodWhenPositive={true}
               sparklineData={visibilitySparkline}
-              sparklineColor="#EF6C33"
-              accent="#EF6C33"
+              sparklineColor={brandColor("#EF6C33")}
+              accent={brandColor("#EF6C33")}
             />
             <SeoStatCard label="Top 30" value={top30Count} delta={top30Delta} deltaFormat="signed" deltaIsGoodWhenPositive={true} sparklineData={top30Sparkline} sparklineColor="#4285F4" accent="#4285F4" />
             <SeoStatCard label="Top 100" value={top100Count} delta={top100Delta} deltaFormat="signed" deltaIsGoodWhenPositive={true} sparklineData={top100Sparkline} sparklineColor="#7B61FF" accent="#7B61FF" />
@@ -439,9 +440,9 @@ export function SeoOverview() {
       >
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 16 }}>
           <div style={{ display: 'grid', gap: 8 }}>
-            <SeoStatCard label="Tracked" value={competitors.length} sub="competitors" accent="#EF6C33" />
+            <SeoStatCard label="Tracked" value={competitors.length} sub="competitors" accent={brandColor("#EF6C33")} />
             {topComp && (
-              <SeoStatCard label="Top Competitor" value={(topComp as any).domain ?? '—'} sub={`${LINK_STRENGTH_LABEL} ${linkStrengthOf(topComp) ?? '—'}`} accent="#0C4A60" />
+              <SeoStatCard label="Top Competitor" value={(topComp as any).domain ?? '—'} sub={`${LINK_STRENGTH_LABEL} ${linkStrengthOf(topComp) ?? '—'}`} accent={brandColor("#0C4A60")} />
             )}
           </div>
           <CompetitorsMiniTable competitors={competitors as any[]} ours={typeof comp?.ourLinkStrength === 'number' ? comp.ourLinkStrength : null} />
@@ -468,9 +469,9 @@ export function SeoOverview() {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${aiOpen.length}, 1fr)`, gap: 12 }}>
             {aiOpen.map((c) => (
-              <div key={c.engineId} style={{ background: '#F8FAFC', borderRadius: 6, padding: '12px 14px', borderLeft: '3px solid #0C4A60' }}>
+              <div key={c.engineId} style={{ background: '#F8FAFC', borderRadius: 6, padding: '12px 14px', borderLeft: brandColor('3px solid #0C4A60') }}>
                 <div style={{ fontSize: 11, fontWeight: 600, color: '#0B1C24' }}>{c.label}</div>
-                <div style={{ fontSize: c.checked ? 20 : 13, fontWeight: 700, color: '#0C4A60', marginTop: 4 }}>
+                <div style={{ fontSize: c.checked ? 20 : 13, fontWeight: 700, color: brandColor('#0C4A60'), marginTop: 4 }}>
                   {c.checked ? c.current.mentions : 'Not checked yet'}
                 </div>
                 <div style={{ fontSize: 9, color: '#5A7A8A', marginTop: 2 }}>
@@ -493,7 +494,7 @@ export function SeoOverview() {
           <SeoStatCard label="New Backlinks" value={mmNewBacklinks} sub="past 30 days" accent="#1D9E75" termKey="backlinks_new" />
           <SeoStatCard label="Lost Backlinks" value={mmLostBacklinks} sub="past 30 days" accent="#D85A30" termKey="backlinks_lost" />
           <SeoStatCard label="Page Changes" value={mmPageChanges} sub="on watched pages" accent="#4285F4" termKey="page_changes" />
-          <SeoStatCard label="Competitor Moves" value={mmMoves} sub="≥5 position swings" accent="#EF6C33" termKey="competitor_moves" />
+          <SeoStatCard label="Competitor Moves" value={mmMoves} sub="≥5 position swings" accent={brandColor("#EF6C33")} termKey="competitor_moves" />
         </div>
       </WidgetContainer>
 
@@ -585,7 +586,7 @@ function AiHeroCard({ card, gate }: {
   card: SeoAiEngineCard;
   gate: 'available' | 'upgrade_growth' | 'upgrade_authority';
 }) {
-  const accent = '#0C4A60';
+  const accent = brandColor('#0C4A60');
   const box: React.CSSProperties = { background: '#F8FAFC', borderRadius: 8, padding: '14px 18px', borderLeft: `3px solid ${accent}`, minHeight: 110, position: 'relative' };
   const title = <div style={{ fontSize: 10, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600 }}>{card.label}</div>;
 
@@ -639,7 +640,7 @@ function AiHeroCard({ card, gate }: {
 // no score: the card says so instead of rating a missing number "At Risk".
 export function healthWords(score: number | null) {
   if (score == null) return { value: 0, color: '#94A3B8', label: 'No audit yet' };
-  const color = score >= 80 ? '#1D9E75' : score >= 50 ? '#EF6C33' : '#D85A30';
+  const color = score >= 80 ? '#1D9E75' : score >= 50 ? brandColor('#EF6C33') : '#D85A30';
   const label = score >= 80 ? 'Strong' : score >= 50 ? 'Needs Attention' : 'At Risk';
   return { value: score, color, label };
 }
@@ -772,7 +773,7 @@ function HealthScoreDonut({ score }: { score: number | null }) {
 function IssuesBarChart({ errors, warnings, notices }: { errors: number; warnings: number; notices: number }) {
   const data = [
     { name: 'Errors', value: errors, fill: '#D85A30' },
-    { name: 'Warnings', value: warnings, fill: '#EF6C33' },
+    { name: 'Warnings', value: warnings, fill: brandColor('#EF6C33') },
     { name: 'Notices', value: notices, fill: '#4285F4' },
   ];
   return (
@@ -892,7 +893,7 @@ function ProjectSettingsCard({
         <div style={{
           fontSize: 10,
           fontWeight: 600,
-          color: '#0C4A60',
+          color: brandColor('#0C4A60'),
           background: '#E8F1F4',
           padding: '4px 10px',
           borderRadius: 12,

@@ -5,7 +5,7 @@ import { PageHeader, Button } from "../../components/oliver/ui";
 import { LogoPicker } from "../../components/oliver/LogoPicker";
 import PhoneInput from "../../components/PhoneInput";
 import { QuickBooksCard } from "./QuickBooksCard";
-import { BRAND } from "../../config/brand";
+import { BRAND, brandColor } from "../../config/brand";
 
 interface TenantSettings {
   tenantName?: string;
@@ -370,7 +370,7 @@ export function OliverSettingsPage() {
 
       {stripeMessage && (
         <div className="card" style={{ background: "#E8F4FB", border: "1px solid rgba(45,156,219,0.3)" }}>
-          <div style={{ fontSize: 12, color: "#0C4A60" }}>{stripeMessage}</div>
+          <div style={{ fontSize: 12, color: brandColor("#0C4A60") }}>{stripeMessage}</div>
         </div>
       )}
 

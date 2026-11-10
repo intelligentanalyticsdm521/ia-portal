@@ -53,6 +53,7 @@ import {
   type InsertSpot, type SectionBox,
 } from "./insertPosition";
 import type { BuilderCopy } from "./copy";
+import { brandColor } from "../config/brand";
 
 /**
  * WHERE A DROP WOULD LAND — the indicator line's own coordinates (§11.8).
@@ -1031,7 +1032,7 @@ function SectionHost({
   );
 }
 
-const CANVAS_CSS = `
+const CANVAS_CSS = brandColor(`
 .bxc-sec { position: relative; }
 /* SELECTED: a 1px SOLID line and no change to the fill (D-172). Ours was a
    2px line plus a pale tint across the whole section, which reads as a
@@ -1152,6 +1153,6 @@ const CANVAS_CSS = `
 .bxc-chrome::after { content: "from your theme — the same on every page"; position: absolute; top: 4px; right: 8px;
   font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: #64748B; background: #F1F5F9;
   border-radius: 999px; padding: 1px 8px; }
-`;
+`);
 
 export default Canvas;

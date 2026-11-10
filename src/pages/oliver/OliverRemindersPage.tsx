@@ -5,6 +5,7 @@ import {
   PageHeader, FilterBar, DataTable, EmptyState, Button,
   StatusBadge, type Column,
 } from "../../components/oliver/ui";
+import { brandColor } from "../../config/brand";
 
 interface OverdueRow {
   invoice_id: string;
@@ -320,7 +321,7 @@ export function OliverRemindersPage() {
       {selected.size > 0 && (
         <div className="card" style={{ background: "#E8F4FB", border: "1px solid rgba(45,156,219,0.3)", marginBottom: 8, padding: "10px 14px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-            <div style={{ fontSize: 12, color: "#0C4A60" }}>
+            <div style={{ fontSize: 12, color: brandColor("#0C4A60") }}>
               <strong>{selected.size}</strong> selected
             </div>
             <div style={{ display: "flex", gap: 6 }}>

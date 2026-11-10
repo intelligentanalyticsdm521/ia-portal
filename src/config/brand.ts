@@ -353,6 +353,28 @@ export const BRAND: Brand = brandForKey(BRAND_KEY, viteEnv, "VITE_");
 
 export const BRAND_THEME: BrandTheme = themeForKey(BRAND_KEY);
 
+/**
+ * A PLATFORM-CHROME color written in page code (inline styles, chart series,
+ * SVG fills, <style> text) for the brand of this page's address (brand by
+ * host, part 2, 10 Nov 2026). The stylesheet recolor (lib/brandChrome.ts)
+ * cannot reach these, so page code wraps them: brandColor("#EF6C33").
+ *   ia  = the value exactly as written: the IA theme's colorMap is empty, so
+ *         this is the identity function and IA pages are byte for byte today's.
+ *   ida = IA's colors replaced through IDA_THEME.colorMap, the same table the
+ *         stylesheet recolor uses (any form: #RRGGBB, #RRGGBBAA, rgb(), rgba(),
+ *         inside a longer value such as "1px solid #0C4A60").
+ * Product colors are not in the map and pass through. NOT for a business's own
+ * content (its brand kit, website, email or document designs): those keep the
+ * colors the business has. test/brand-colors-guard.test.mjs fails on a new
+ * hard-coded IA platform color outside this file and its allowlist.
+ */
+export const brandColor: (value: string) => string = makeRecolor(BRAND_THEME.colorMap);
+
+/** brandColor for a given brand (tests, and the IA-unchanged proof). */
+export function brandColorFor(key: BrandKey): (value: string) => string {
+  return makeRecolor(themeForKey(key).colorMap);
+}
+
 /** A brand host or domain, escaped for use inside a RegExp. */
 export function escapeRegExp(value: string): string {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

@@ -18,6 +18,7 @@ import {
   Copy,
   Check,
 } from "lucide-react";
+import { brandColor } from "../../config/brand";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -155,7 +156,7 @@ const SECTIONS: Section[] = [
 ];
 
 const METHOD_COLORS: Record<Method, string> = {
-  GET: "#0F766E", POST: "#EF6C33", PUT: "#2563EB", PATCH: "#9333EA", DELETE: "#DC2626",
+  GET: "#0F766E", POST: brandColor("#EF6C33"), PUT: "#2563EB", PATCH: "#9333EA", DELETE: "#DC2626",
 };
 
 export function SparkApiReferencePage() {

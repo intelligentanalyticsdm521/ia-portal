@@ -8,6 +8,7 @@
 // Caller gets back { fromISO, toISO, preset } and uses fromISO/toISO in API calls.
 
 import { useState, useRef, useEffect } from "react";
+import { brandColor } from "../../../config/brand";
 
 export type RangePreset =
   | "today"
@@ -269,7 +270,7 @@ export function TimeRangeSelector({ value, onChange, mode = "history" }: Props) 
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
                 <button onClick={() => setShowCustom(false)} style={{ fontSize: 11, padding: "5px 10px", border: "1px solid #ddd", borderRadius: 4, background: "#fff", cursor: "pointer" }}>Cancel</button>
                 <button onClick={applyCustom} disabled={!customFrom || !customTo}
-                  style={{ fontSize: 11, padding: "5px 10px", border: "none", borderRadius: 4, background: "#0C4A60", color: "#fff", cursor: "pointer" }}>
+                  style={{ fontSize: 11, padding: "5px 10px", border: "none", borderRadius: 4, background: brandColor("#0C4A60"), color: "#fff", cursor: "pointer" }}>
                   Apply
                 </button>
               </div>

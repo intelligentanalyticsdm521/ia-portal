@@ -37,6 +37,7 @@ import {
   type Step,
   type SparkLookups,
 } from "./sparkStepEditor";
+import { brandColor } from "../../config/brand";
 
 type Tab = "overview" | "steps" | "activity";
 
@@ -534,7 +535,7 @@ export function SparkTaskEditorModal({ open, onClose, taskId, onChanged }: Props
             </div>
           )}
 
-          <style>{`
+          <style>{brandColor(`
             .task-input {
               width: 100%;
               border: 1px solid #cbd5e1;
@@ -544,7 +545,7 @@ export function SparkTaskEditorModal({ open, onClose, taskId, onChanged }: Props
               font-family: inherit;
             }
             .task-input:focus { outline: none; border-color: #EF6C33; box-shadow: 0 0 0 1px #EF6C33; }
-          `}</style>
+          `)}</style>
         </div>
       </div>
     </IadmModal>

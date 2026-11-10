@@ -44,6 +44,7 @@ import {
   STELLA_PICK_SENTENCE, isSelfServeBillingProduct, type OffGatedProduct, type OffReason,
 } from '../lib/productAccess';
 import type { PlanNoticeState } from './ProductPlanStatus';
+import { brandColor } from "../config/brand";
 
 export function ProductEndedNotice({ product, variant = 'page' }: {
   product: OffGatedProduct;
@@ -140,7 +141,7 @@ export function ProductEndedNotice({ product, variant = 'page' }: {
           className={variant === 'nav'
             ? 'mt-2 w-full rounded px-2 py-1 text-[10px] font-bold text-white disabled:opacity-60'
             : 'mt-5 inline-flex items-center justify-center rounded-md bg-[#EF6C33] px-5 py-2 text-sm font-semibold text-white hover:bg-[#d95e2b] disabled:opacity-60'}
-          style={variant === 'nav' ? { background: '#EF6C33' } : undefined}
+          style={variant === 'nav' ? { background: brandColor('#EF6C33') } : undefined}
         >
           {busy ? (notice.action.kind === 'update_card' ? 'Opening…' : 'Opening checkout…') : notice.action.label}
         </button>
@@ -159,7 +160,7 @@ export function ProductEndedNotice({ product, variant = 'page' }: {
     return (
       <div
         className="mx-3 mb-3 rounded-md px-3 py-2.5"
-        style={{ background: '#EF6C3318', border: '1px solid #EF6C3355' }}
+        style={{ background: brandColor('#EF6C3318'), border: brandColor('1px solid #EF6C3355') }}
         data-product-ended={product}
         data-variant="nav"
       >

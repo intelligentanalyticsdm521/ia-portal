@@ -16,6 +16,7 @@ import { isSystemCampaign, rowNumbers, openRateText, clickRateText, type Campaig
 // Draft / Ready / Archived, Used by, and the campaign window (27 Oct 2026, D-CAMPAIGN-SENDS-DESIGN).
 import { lifecycleOf, lifecycleBadgeClass, LIFECYCLE_WORDS, sendStateNote, usedByText } from "../../lib/campaignWindow";
 import { SparkCampaignWindow } from "../../components/spark/SparkCampaignWindow";
+import { brandColor } from "../../config/brand";
 
 /** lumen.campaign_ab_test rows, as GET /api/v1/ab-tests returns them. */
 interface AbTestRow {
@@ -187,7 +188,7 @@ export function SparkCampaignsPage() {
           fetcher={fetchPerf}
           metrics={perfMetrics}
           fullReportRoute="/app/services/spark_ia_insights_trends?area=campaign_performance"
-          accent="#EF6C33"
+          accent={brandColor("#EF6C33")}
           initialRange="last30"
           compact
         />

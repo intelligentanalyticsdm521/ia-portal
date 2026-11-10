@@ -14,6 +14,7 @@ import {
   rangeForPreset,
   type TimeRange,
 } from "../../components/oliver/ui";
+import { brandColor } from "../../config/brand";
 
 interface RevenueSummary {
   total_revenue: number;
@@ -202,7 +203,7 @@ export function OliverReportsPage() {
               <XAxis dataKey="month" stroke="#64748B" fontSize={12} />
               <YAxis stroke="#64748B" fontSize={12} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
               <Tooltip formatter={(v) => fmtMoney(Number(v))} />
-              <Line type="monotone" dataKey="revenue" stroke="#1A7DB5" strokeWidth={3} dot={{ fill: "#0C4A60", r: 4 }} />
+              <Line type="monotone" dataKey="revenue" stroke="#1A7DB5" strokeWidth={3} dot={{ fill: brandColor("#0C4A60"), r: 4 }} />
             </LineChart>
           </ResponsiveContainer>
         )}
@@ -267,7 +268,7 @@ export function OliverReportsPage() {
                 <XAxis type="number" stroke="#64748B" fontSize={12} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
                 <YAxis type="category" dataKey="job_type" stroke="#64748B" fontSize={11} width={80} />
                 <Tooltip formatter={(v) => fmtMoney(Number(v))} />
-                <Bar dataKey="revenue" fill="#0C4A60" radius={[0, 6, 6, 0]} />
+                <Bar dataKey="revenue" fill={brandColor("#0C4A60")} radius={[0, 6, 6, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -287,7 +288,7 @@ export function OliverReportsPage() {
                 <XAxis dataKey="month" stroke="#64748B" fontSize={12} />
                 <YAxis stroke="#64748B" fontSize={12} tickFormatter={(v) => `${v}%`} />
                 <Tooltip formatter={(v) => `${Number(v)}%`} />
-                <Line type="monotone" dataKey="conversion_pct" stroke="#10B981" strokeWidth={3} dot={{ fill: "#0C4A60", r: 4 }} />
+                <Line type="monotone" dataKey="conversion_pct" stroke="#10B981" strokeWidth={3} dot={{ fill: brandColor("#0C4A60"), r: 4 }} />
               </LineChart>
             </ResponsiveContainer>
           )}

@@ -15,6 +15,7 @@ import { TrendingUp, Lock } from "lucide-react";
 import type { BuilderDocument } from "../../builder/model";
 import { pricedLinesOf } from "./smartPricingLines";
 import { SMART_PRICING_KEY, useSalesFeature } from "./useSalesFeature";
+import { brandColor } from "../../config/brand";
 
 export interface SmartAnswer { count: number; low: number; high: number; won: number; lost: number; sentence: string; per_unit: boolean }
 export interface SmartPricing { lines: Record<string, SmartAnswer | null>; total: SmartAnswer | null; locked: boolean; needs: string }
@@ -63,7 +64,7 @@ export function SmartPricePanel({ smart, doc, noTotal = false }: { smart: SmartP
       <div data-smart-price-locked style={{ ...box, background: "#F8FAFC", border: "1px solid #E2E8F0", color: "#475569" }}>
         <Lock size={11} style={{ display: "inline", marginRight: 4, verticalAlign: -1 }} />
         What your past proposals say about these prices comes with <strong>{smart.needs}</strong>.{" "}
-        <a href="/app/settings/plan-pricing" style={{ color: "#EF6C33", fontWeight: 600 }}>View plans</a>
+        <a href="/app/settings/plan-pricing" style={{ color: brandColor("#EF6C33"), fontWeight: 600 }}>View plans</a>
       </div>
     );
   }

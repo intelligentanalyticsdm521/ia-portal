@@ -20,7 +20,7 @@
 // a screen reader. Only the card is reachable by keyboard.
 import type { ReactNode } from "react";
 import { Lock } from "lucide-react";
-import { IA_ACCENT } from "../config/productTheme";
+import { PLATFORM_ACCENT } from "../config/productTheme";
 
 export interface FeatureLockedProps {
   /** Human name of the surface, e.g. "Newsletter Studio". */
@@ -41,7 +41,7 @@ export default function FeatureLocked({
   name,
   description,
   requiredPlan,
-  accent = IA_ACCENT,
+  accent = PLATFORM_ACCENT,
   children,
   extra,
 }: FeatureLockedProps) {

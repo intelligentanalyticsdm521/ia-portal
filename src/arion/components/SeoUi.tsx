@@ -8,6 +8,7 @@ import React from 'react';
 import { ResponsiveContainer, LineChart, Line, AreaChart, Area, XAxis, YAxis, Tooltip as RTooltip, CartesianGrid } from 'recharts';
 import type { SeoRangeCode } from '../../lib/arionApi';
 import { GlossaryIcon } from './Glossary';
+import { brandColor } from "../../config/brand";
 
 export const SEO_RANGE_OPTIONS: Array<{ code: SeoRangeCode; label: string }> = [
   { code: '7d', label: 'Last 7 days' },
@@ -291,7 +292,7 @@ export const POSITION_BUCKET_COLORS: Record<string, string> = {
   top2_3: '#2D9CDB',
   top4_5: '#2D9CDB',
   top6_10: '#FEC82C',
-  top11_30: '#EF6C33',
+  top11_30: brandColor('#EF6C33'),
   top31_100: '#D85A30',
   notRanking: '#94A3B8',
 };

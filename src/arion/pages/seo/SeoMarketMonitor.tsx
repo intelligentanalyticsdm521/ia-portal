@@ -26,6 +26,7 @@ import { GlossaryIcon, GlossaryPanel } from '../../components/Glossary';
 import { MarketMonitorWatchlistModal } from './MarketMonitorWatchlistModal';
 import type { SeoMarketMonitorMove, SeoMarketMonitorBacklink, SeoMarketMonitorPageChange, SeoMarketMonitorJobStatus } from '../../../lib/arionApi';
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
+import { brandColor } from "../../../config/brand";
 
 type SubSection = 'backlinks' | 'page_changes' | 'competitor_moves';
 
@@ -110,7 +111,7 @@ export function SeoMarketMonitor({ view = 'competitors' }: { view?: MarketMonito
               <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 4 }}>Large ranking swings by your competitors</div>
             </div>}
           </div>
-          <button style={{ padding: '10px 24px', background: '#EF6C33', color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+          <button style={{ padding: '10px 24px', background: brandColor('#EF6C33'), color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             {links ? 'Upgrade to Growth' : 'Upgrade to Authority'}
           </button>
         </div>
@@ -151,7 +152,7 @@ export function SeoMarketMonitor({ view = 'competitors' }: { view?: MarketMonito
           <SeoStatCard termKey="backlinks_lost" label="Lost Backlinks" value={String(lostBacklinks.length)} sub="past 30 days" accent="#C55" />
         </>) : (<>
           <SeoStatCard termKey="page_changes" label="Page Changes" value={String(pageChanges.length)} sub="on watched pages" accent="#4285F4" />
-          <SeoStatCard termKey="competitor_moves" label="Competitor Moves" value={String(moves.length)} sub="≥5 position swings" accent="#EF6C33" />
+          <SeoStatCard termKey="competitor_moves" label="Competitor Moves" value={String(moves.length)} sub="≥5 position swings" accent={brandColor("#EF6C33")} />
         </>)}
       </div>
 
@@ -183,7 +184,7 @@ export function SeoMarketMonitor({ view = 'competitors' }: { view?: MarketMonito
           description="Ranking swings greater than 5 positions across your tracked competitors and keywords"
           primaryStat={String(moves.length)}
           primaryLabel="large moves"
-          accent="#EF6C33"
+          accent={brandColor("#EF6C33")}
           onViewDetails={() => setOpenModal('competitor_moves')}
           termKey="competitor_moves"
           jobStatus={jobStatus.moves}
@@ -707,7 +708,7 @@ function ChangesByTypeChart({ pageChanges }: { pageChanges: SeoMarketMonitorPage
   }
   const pieData = [
     { name: 'Your site', value: own, color: '#1D9E75' },
-    ...Array.from(byComp.entries()).map(([name, value], i) => ({ name, value, color: ['#EF6C33', '#2D9CDB', '#7B61FF', '#D85A30', '#FEC82C', '#94A3B8'][i % 6] })),
+    ...Array.from(byComp.entries()).map(([name, value], i) => ({ name, value, color: [brandColor('#EF6C33'), '#2D9CDB', '#7B61FF', '#D85A30', '#FEC82C', '#94A3B8'][i % 6] })),
   ].filter((d) => d.value > 0);
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, alignItems: 'center' }}>

@@ -29,6 +29,7 @@ import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
 import { canonicalEngineLabel } from '../../utils/engineLabel';
 import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
+import { brandColor } from "../../../config/brand";
 
 type SortKey = 'keyword' | 'currentPosition' | 'positionChange' | 'searchVolume' | 'cpc' | 'competition';
 
@@ -244,9 +245,9 @@ export function SeoRankings() {
           sub={`of ${stats?.totalKeywords || 0} total`}
           delta={delta.top10Count != null ? Number(delta.top10Count) : null}
           deltaIsGoodWhenPositive={true}
-          accent="#EF6C33"
+          accent={brandColor("#EF6C33")}
           sparklineData={distribution.map((d: any) => ({ date: d.date, value: (d.top1 || 0) + (d.top2_3 || 0) + (d.top4_5 || 0) + (d.top6_10 || 0) }))}
-          sparklineColor="#EF6C33"
+          sparklineColor={brandColor("#EF6C33")}
         />
         <SeoStatCard
           termKey="traffic_forecast"
@@ -599,7 +600,7 @@ function PageDetailModal({ page, onClose, onSelectKeyword }: { page: PageRow; on
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10, marginBottom: 16 }}>
             <PageMetric label="Keywords" value={page.keywordCount} accent="#2D9CDB" />
             <PageMetric label="Top 10" value={page.top10Count} accent="#1D9E75" />
-            <PageMetric label="Avg Position" value={page.avgPosition ?? '—'} accent="#EF6C33" />
+            <PageMetric label="Avg Position" value={page.avgPosition ?? '—'} accent={brandColor("#EF6C33")} />
             <PageMetric label="Traffic Forecast" value={page.trafficForecast.toLocaleString()} accent="#7B61FF" />
             <PageMetric label="Movement" value={`↑${page.jumped} ↓${page.dropped}`} accent="#5A7A8A" />
           </div>
@@ -1120,13 +1121,13 @@ function SeoKeywordDetailModal({ siteId, keywordId, onClose }: { siteId: string;
                 <SeoStatCard label="Avg Position" value={record.currentPosition != null ? String(Math.round(record.currentPosition)) : 'Not ranking'} accent="#2D9CDB" />
                 <SeoStatCard label="Ranking On" value={`${record.rankingEngineCount} / ${record.engineCount}`} sub="search engines" accent="#1D9E75" />
                 <SeoStatCard label="Search Volume" value={record.searchVolume ? formatNum(record.searchVolume) : '—'} sub="monthly searches" accent="#FEC82C" />
-                <SeoStatCard label="CPC" value={record.cpc ? `$${Number(record.cpc).toFixed(2)}` : '—'} sub="Google Ads benchmark" accent="#EF6C33" />
+                <SeoStatCard label="CPC" value={record.cpc ? `$${Number(record.cpc).toFixed(2)}` : '—'} sub="Google Ads benchmark" accent={brandColor("#EF6C33")} />
               </div>
 
               <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 10 }}>Position over time by search engine</div>
               <div style={{ display: 'grid', gap: 14 }}>
                 {record.perEngine.map((e, i) => {
-                  const palette = ['#2D9CDB', '#EF6C33', 'rgba(12,74,96,0.8)', '#FEC82C', '#E64A28', '#1D9E75'];
+                  const palette = ['#2D9CDB', brandColor('#EF6C33'), brandColor('rgba(12,74,96,0.8)'), '#FEC82C', '#E64A28', '#1D9E75'];
                   const color = palette[i % palette.length];
                   return (
                     <div key={e.engineId} style={{ border: '1px solid #eef2f5', borderRadius: 8, padding: '12px 16px' }}>

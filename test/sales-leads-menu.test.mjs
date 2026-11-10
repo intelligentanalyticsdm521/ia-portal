@@ -124,7 +124,10 @@ describe("2. Deals: the forecast on top", () => {
   test("the chart's colors are the SPARK chart order: Coral, then IA Core Blue 80%", () => {
     const chart = read("src/components/spark/sales/ForecastChart.tsx");
     assert.match(chart, /export const WON_COLOR = PRODUCT_COLORS\.spark;/);
-    assert.match(chart, /export const EXPECTED_COLOR = IA_CORE_BLUE_80;/);
+    // Brand by host, part 2: IA Core Blue 80% on the IA address (PLATFORM_BLUE_80 is
+    // exactly IA_CORE_BLUE_80 there), its IDA equivalent on portal.getida.ai.
+    assert.match(chart, /export const EXPECTED_COLOR = PLATFORM_BLUE_80;/);
+    assert.match(read("src/config/productTheme.ts"), /export const PLATFORM_BLUE_80 = brandColor\(IA_CORE_BLUE_80\);/);
     assert.match(read("src/config/productTheme.ts"), /spark: "#E64A28"/);
     assert.match(chart, /data-forecast-legend/, "a legend for the two series");
   });
