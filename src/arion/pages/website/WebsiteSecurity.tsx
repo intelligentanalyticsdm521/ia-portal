@@ -1,6 +1,7 @@
 import { Card, HealthRow, InfoCard, Loading, EmptyPanel, ConsultingUpsell } from '../../components/Ui';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
+import { BRAND } from "../../../config/brand";
 
 export function WebsiteSecurity() {
   const { selectedSite, activeSiteId, arionApi, loading } = useArionContext();
@@ -27,7 +28,7 @@ export function WebsiteSecurity() {
       <Card title="WordPress Updates">
         <HealthRow status={wpVersion !== '--' ? 'ok' : 'warn'} label="WordPress Version" value={wpVersion} />
         <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>
-          WordPress updates are managed by Intelligent Analytics.
+          WordPress updates are managed by {BRAND.platformName}.
         </div>
       </Card>
 
@@ -55,14 +56,14 @@ export function WebsiteSecurity() {
             </table>
             <InfoCard title="Plugin Management">
               <p style={{ margin: 0 }}>
-                Plugins are managed by Intelligent Analytics and updated during weekly maintenance windows.
+                Plugins are managed by {BRAND.platformName} and updated during weekly maintenance windows.
               </p>
             </InfoCard>
           </>
         ) : (
           <InfoCard title="Plugin Management">
             <p style={{ margin: 0 }}>
-              Plugin information is managed by Intelligent Analytics.
+              Plugin information is managed by {BRAND.platformName}.
               Plugins are updated during weekly maintenance windows.
             </p>
           </InfoCard>

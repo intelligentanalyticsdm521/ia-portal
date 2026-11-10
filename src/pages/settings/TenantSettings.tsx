@@ -25,6 +25,7 @@ import {
   type CardState, type GatedProduct, type PlanRow,
 } from '../../lib/productAccess';
 import { PRODUCT_COLORS as THEME } from "../../config/productTheme";
+import { BRAND } from "../../config/brand";
 
 /* ------------------------------------------------------------------ */
 /*  Types & constants                                                  */
@@ -1610,7 +1611,7 @@ function InternalTrafficCard({ siteId }: { siteId: string | null }) {
             <div key={e.ip} className="flex items-center justify-between rounded border border-gray-100 bg-gray-50 px-2.5 py-1.5">
               <span className="font-mono text-[11px] text-gray-700">{e.ip}</span>
               {e.source === 'platform' ? (
-                <span className="text-[10px] text-gray-400" title="Managed by Intelligent Analytics for every site">Intelligent Analytics</span>
+                <span className="text-[10px] text-gray-400" title={`Managed by ${BRAND.platformName} for every site`}>{BRAND.platformName}</span>
               ) : (
                 <button
                   type="button"

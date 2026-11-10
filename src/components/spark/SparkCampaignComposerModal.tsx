@@ -44,6 +44,7 @@ import { AiWriteAssist } from "./AiWriteAssist";
 import { SparkCampaignSentPanel } from "./SparkCampaignSentPanel";
 import { SparkCampaignStatusStrip } from "./SparkCampaignWindow";
 import { textToParagraphs } from "../../lib/aiWriter";
+import { BRAND } from "../../config/brand";
 
 const SPARK_COLOR = PRODUCT_COLORS.spark;
 
@@ -1291,7 +1292,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                           No senders yet — set one up under{" "}
                           <a href="/app/services/spark_senders" className="text-[#EF6C33] hover:underline">Senders</a>.
                           It walks you through the whole thing, domain included.
-                          Until then campaigns send from the Intelligent Analytics address.
+                          Until then campaigns send from the {BRAND.platformName} address.
                         </p>
                       )}
                       {fromEmail && (

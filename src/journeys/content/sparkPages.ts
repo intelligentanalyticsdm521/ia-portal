@@ -5,6 +5,7 @@
 // walkthrough ever sends an email to a real person — the campaign exercise
 // stops at "save as draft".
 import type { PageContentMap } from "../pageGuide";
+import { BRAND } from "../../config/brand";
 
 export const SPARK_PAGES: PageContentMap = {
   // ── Dashboard ───────────────────────────────────────────────────────────
@@ -1087,7 +1088,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Two options, and the honest difference",
         body:
-          "The Intelligent Analytics option gives you an address like yourbusiness@ia-dm.com. It works instantly because we already own and have proved that domain — there is genuinely nothing for you to do. Your own business email looks better to customers and is the one we recommend, but a domain is not something we can change on your behalf, so somebody has to add four records to it once. Start on option one if you want to send today; move to option two when you have ten minutes and access to your domain.",
+          "The " + BRAND.platformName + " option gives you an address like yourbusiness@" + BRAND.senderDomain + ". It works instantly because we already own and have proved that domain — there is genuinely nothing for you to do. Your own business email looks better to customers and is the one we recommend, but a domain is not something we can change on your behalf, so somebody has to add four records to it once. Start on option one if you want to send today; move to option two when you have ten minutes and access to your domain.",
       },
       {
         title: "Sending and receiving are different jobs",
@@ -1183,7 +1184,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "next",
         title: "Step 7 — switching sending on",
         body:
-          "The last step connects your domain to the service that issues the send and registers your address on it. Verified has never meant ready — this is the part that makes it true. If it says the final step is pending an Intelligent Analytics administrator, that is ours to finish, not yours: your records are right, and your emails keep going out from the Intelligent Analytics address until it is done.",
+          "The last step connects your domain to the service that issues the send and registers your address on it. Verified has never meant ready — this is the part that makes it true. If it says the final step is pending an " + BRAND.platformName + " administrator, that is ours to finish, not yours: your records are right, and your emails keep going out from the " + BRAND.platformName + " address until it is done.",
         placement: "top",
       },
     ],

@@ -51,6 +51,7 @@ import {
 } from '../../components/onboardingWizard';
 import { DEFAULT_BRAND_INTAKE, type BrandIntake } from '../../types/brandIntake';
 import { BrandIntakeStep } from '../../components/BrandIntakeStep';
+import { BRAND } from "../../config/brand";
 
 const API_BASE = (import.meta.env.VITE_ARION_API_BASE_URL as string)
   || 'https://app-arion-api-prod-e6fuc9gzd8f3hqfe.centralus-01.azurewebsites.net';
@@ -84,7 +85,7 @@ function ArionWebsiteBuildFlow() {
     <div className="min-h-screen bg-gray-50">
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto max-w-4xl px-6 py-4">
-          <span className="text-xl font-bold text-gray-900">Intelligent Analytics</span>
+          <span className="text-xl font-bold text-gray-900">{BRAND.platformName}</span>
           <span className="ml-3 text-sm text-gray-500">{signedUp ? <>After payment &gt; Build your website</> : 'After payment'}</span>
         </div>
       </header>
@@ -203,7 +204,7 @@ export function ArionOnboardingFlow() {
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto max-w-3xl px-6 py-4 flex items-center justify-between">
           <div>
-            <span className="text-xl font-bold text-gray-900">Intelligent Analytics</span>
+            <span className="text-xl font-bold text-gray-900">{BRAND.platformName}</span>
             {sessionInfo && (
               <span className="ml-3 inline-flex items-center rounded-full bg-[#EF6C33]/10 px-3 py-1 text-xs font-medium text-[#EF6C33]">
                 {sessionInfo.plan.name} · {sessionInfo.billing_cycle}
@@ -447,7 +448,7 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto max-w-3xl px-6 py-4 text-xl font-bold text-gray-900">Intelligent Analytics</div>
+        <div className="mx-auto max-w-3xl px-6 py-4 text-xl font-bold text-gray-900">{BRAND.platformName}</div>
       </header>
       <main className="mx-auto max-w-xl px-6 py-12">
         <div className="text-center mb-8">
@@ -468,7 +469,7 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
           <div>
             <span className="block text-xs font-semibold text-gray-600 mb-2">Your website</span>
             <div className="grid grid-cols-3 gap-2">
-              {wsBtn('existing_ia', 'Existing IA site', 'Hosted by Intelligent Analytics')}
+              {wsBtn('existing_ia', 'Existing IA site', `Hosted by ${BRAND.platformName}`)}
               {wsBtn('migrate', 'Migrate a site', "You have one elsewhere; we'll move it")}
               {wsBtn('new', 'I need a new site', 'Start fresh with ARION')}
             </div>

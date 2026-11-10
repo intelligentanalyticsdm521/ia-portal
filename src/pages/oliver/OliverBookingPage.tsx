@@ -55,6 +55,7 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { CalendarSyncCard } from "./CalendarSyncCard";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { Copy, ExternalLink, Calendar as CalendarIcon, Link2, Globe, Pencil, Mail, MessageSquare } from "lucide-react";
+import { BRAND } from "../../config/brand";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types — match the oliver-api responses
@@ -203,7 +204,7 @@ interface AvailabilityWindow {
 // returned the correct path form all along. The URL now comes from the API
 // (`page.url`, built by oliver-api lib/bookingLinks.js, the one home for it) and
 // the host below is only used to render the shape of a page not yet published.
-const BOOKING_HOST_SUFFIX = "book.ia-dm.com";
+const BOOKING_HOST_SUFFIX = BRAND.bookingHost;
 
 // THE PUBLIC LINK IS PRO AND UP (Brandon, 3 Nov 2026): "Bookings through the
 // portal work as they do now ... if they want a booking link that's included in

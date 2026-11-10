@@ -14,6 +14,7 @@ import {
 } from '../lib/emergencyActAs';
 import { getActAsTenantId } from '../lib/actAsSession';
 import { setupReturnFrom } from '../arion/build/signInLink';
+import { BRAND } from "../config/brand";
 
 /**
  * Clear stale MSAL interaction-tracking flags from session/local storage.
@@ -557,7 +558,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     const isWelcome = new URLSearchParams(window.location.search).get('welcome') === '1';
     return (
       <div className="mx-auto flex max-w-xl flex-col gap-6 px-6 py-16">
-        <img src="/ia-lockup-horiz-white.svg" alt="Intelligent Analytics" className="h-12 w-auto self-start" />
+        <img src={BRAND.logoHorizontalOnDark} alt={BRAND.platformName} className="h-12 w-auto self-start" />
         <div>
           <h1 className="text-2xl font-semibold">
             {isWelcome ? "Let's finish setting up your account" : 'Sign in'}
@@ -643,10 +644,10 @@ export function AppGate({ children }: { children: React.ReactNode }) {
           </button>
         </div>
         <p className="mt-4 text-xs text-gray-500">
-          If this continues, contact <a href="mailto:info@intelligentanalyticsdm.com"
+          If this continues, contact <a href={`mailto:${BRAND.contactEmail}`}
             className="underline"
           >
-            info@intelligentanalyticsdm.com
+            {BRAND.contactEmail}
           </a>
           .
         </p>

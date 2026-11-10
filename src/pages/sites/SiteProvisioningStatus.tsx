@@ -15,6 +15,7 @@ import { useParams } from 'react-router-dom';
 import { useAppState } from '../../app/AppState';
 import { useAccessToken } from '../../auth/useAccessToken';
 import { ArionApiError, getProvisioningStatus, type ProvisioningStatusResponse } from '../../lib/arionApi';
+import { BRAND } from "../../config/brand";
 
 type ProvisioningPhase =
   | 'queued'
@@ -213,7 +214,7 @@ export function SiteProvisioningStatus() {
             <p className="mt-2 text-sm text-red-800">{status?.error || 'An unexpected error occurred during provisioning.'}</p>
             <p className="mt-4 text-sm text-red-800">Our team has been notified.</p>
             <div className="mt-6">
-              <a href="mailto:support@intelligentanalyticsdm.com" className="rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white">Contact support</a>
+              <a href={`mailto:${BRAND.supportEmail}`} className="rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white">Contact support</a>
             </div>
           </div>
         )}

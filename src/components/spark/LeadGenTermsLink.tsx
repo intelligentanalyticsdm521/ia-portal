@@ -9,10 +9,11 @@
 // stays routed as the canonical copy: the parity test pins it to the markdown,
 // and the version and effective date a client accepted are recorded from it.
 import { ScrollText } from "lucide-react";
+import { BRAND } from "../../config/brand";
 
 export const LEADGEN_TERMS_ROUTE = "/app/spark/leadgen/terms";
 /** The public copy of the same terms on the marketing site (one document, two doors). */
-export const LEAD_USE_TERMS_PUBLIC_URL = "https://intelligentanalyticsdm.com/terms-and-conditions/#lead-use-terms";
+export const LEAD_USE_TERMS_PUBLIC_URL = `${BRAND.marketingSiteUrl}/terms-and-conditions/#lead-use-terms`;
 
 export function LeadGenTermsLink({ className = "" }: { className?: string }) {
   return (

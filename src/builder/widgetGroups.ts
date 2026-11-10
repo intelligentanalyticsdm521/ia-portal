@@ -37,6 +37,7 @@ import {
   BUILDER_ADAPTERS, WIDGET_CATEGORIES, widgetDescription, widgetLabel, widgetsFor,
   type BuilderAdapter, type WidgetCategory, type WidgetDef,
 } from "./registry";
+import { BRAND } from "../config/brand";
 
 /**
  * The groups, in the order the panel draws them.
@@ -60,6 +61,13 @@ export type PanelGroup = WidgetCategory;
 
 /** Where a widget whose category the panel cannot draw goes, so it is never lost. */
 export const LAST_GROUP: PanelGroup = "Intelligent Analytics";
+
+/** The words shown for a group. The platform's own group is keyed
+ *  "Intelligent Analytics" (an identifier every widget's category uses); what
+ *  people read is the platform brand (RB1, src/config/brand.ts). */
+export function groupLabel(group: PanelGroup): string {
+  return group === LAST_GROUP ? BRAND.platformName : group;
+}
 
 /** The group this widget sits in: its own category, and nothing else. */
 export function groupFor(w: Pick<WidgetDef, "category">): PanelGroup {

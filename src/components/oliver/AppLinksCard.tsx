@@ -31,13 +31,14 @@ import { Copy, Check, ExternalLink, Share2, Mail, MessageSquare, QrCode, Smartph
 // of that fallback used to exist; do not make a fifth.
 import { OLIVER_API_BASE } from "../../lib/oliverApi";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
+import { BRAND } from "../../config/brand";
 
 type AppKind = "customer" | "crew" | "booking";
 
 const APPS: Array<{ kind: AppKind; host: string; name: string; who: string }> = [
-  { kind: "customer", host: "customer.ia-dm.com", name: "Customer app", who: "Your customers — jobs, quotes, invoices" },
-  { kind: "crew", host: "crew.ia-dm.com", name: "Crew app", who: "Your team in the field — today's jobs, proof of work" },
-  { kind: "booking", host: "book.ia-dm.com", name: "Booking page", who: "Anyone — book an appointment with you" },
+  { kind: "customer", host: BRAND.customerAppHost, name: "Customer app", who: "Your customers — jobs, quotes, invoices" },
+  { kind: "crew", host: BRAND.crewAppHost, name: "Crew app", who: "Your team in the field — today's jobs, proof of work" },
+  { kind: "booking", host: BRAND.bookingHost, name: "Booking page", who: "Anyone — book an appointment with you" },
 ];
 
 // On a dev machine the three apps run on their Vite / built-bundle ports, so

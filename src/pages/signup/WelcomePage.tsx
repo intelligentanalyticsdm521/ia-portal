@@ -16,6 +16,7 @@
 
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { BRAND } from "../../config/brand";
 
 type Status = 'loading' | 'success' | 'used' | 'expired' | 'invalid' | 'error';
 type ResendStatus = 'idle' | 'sending' | 'sent' | 'rate_limited' | 'failed';
@@ -236,7 +237,7 @@ export function WelcomePage() {
                   <p className="text-xs text-rose-600 mb-3">
                     We couldn't send a new link just now. Please try again, or
                     email{' '}
-                    <a href="mailto:support@intelligentanalyticsdm.com" className="underline">support</a>.
+                    <a href={`mailto:${BRAND.supportEmail}`} className="underline">support</a>.
                   </p>
                 )}
                 {resendStatus === 'rate_limited' && (
@@ -288,7 +289,7 @@ export function WelcomePage() {
         {status === 'invalid' && (
           <p className="text-sm text-slate-600">
             We couldn't verify this activation link. Double-check the email or contact{' '}
-            <a href="mailto:support@intelligentanalyticsdm.com" className="underline">support</a>.
+            <a href={`mailto:${BRAND.supportEmail}`} className="underline">support</a>.
             {errorMsg && <span className="block mt-2 text-xs text-slate-400">code: {errorMsg}</span>}
           </p>
         )}

@@ -12,6 +12,7 @@ import { GlobalSearch } from './GlobalSearch';
 import { GuidedTourLauncher } from './GuidedTourLauncher';
 import { LocationPicker } from './oliver/LocationPicker';
 import { DEV_AUTH } from '../lib/devAuth';
+import { BRAND } from "../config/brand";
 
 export function HeaderBar() {
   const { active, bootstrap } = useAppState();
@@ -66,7 +67,7 @@ export function HeaderBar() {
           </button>
         )}
         <Link to="/app/overview" className="flex shrink-0 items-center gap-3">
-          <img src="/ia-lockup-horiz-blue.svg" alt="Intelligent Analytics" className="h-8 w-auto max-w-none max-md:h-7" />
+          <img src={BRAND.logoHorizontal} alt={BRAND.platformName} className="h-8 w-auto max-w-none max-md:h-7" />
         </Link>
         </div>
 

@@ -55,6 +55,7 @@ import {
 import { fetchArionSeoAddons, fetchHostingerExistingDomains, type ArionSeoAddonEntry, type HostingerExistingDomain } from "../../lib/onboardingApi";
 import { SparkBodyEditor } from "../spark/SparkBodyEditor";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { BRAND } from "../../config/brand";
 
 const ARION_API_BASE_URL = (import.meta.env.VITE_ARION_API_BASE_URL as string)
   || "https://app-arion-api-prod-e6fuc9gzd8f3hqfe.centralus-01.azurewebsites.net";
@@ -3476,7 +3477,7 @@ function SparkSection({ v, setV, profile, owner, sparkTier }: {
               className="mt-0.5"
             />
             <div className="flex-1">
-              <div className="text-sm font-semibold">Show "Powered by Intelligent Analytics" footer</div>
+              <div className="text-sm font-semibold">Show "Powered by {BRAND.platformName}" footer</div>
               <div className="text-[11px] text-slate-600 mt-0.5">
                 {isLiteTier
                   ? "Lite tier always shows the IA footer per your subscription. Upgrade to Standard or higher to remove it."

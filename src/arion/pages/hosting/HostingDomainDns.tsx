@@ -6,6 +6,7 @@ import { useArionContext } from '../../useArionContext';
 import { useFeatureGate } from '../../../hooks/useFeatureGate';
 import { useArionData } from '../../useArionData';
 import { DomainHealthPanel } from './DomainHealthPanel';
+import { BRAND } from "../../../config/brand";
 
 // Session-scoped acknowledgement: "I understand DNS edits could break my site."
 // Persisted to sessionStorage so it survives page nav during a single login but
@@ -31,7 +32,7 @@ function DnsWarningModal({ onConfirm, onCancel }: { onConfirm: () => void; onCan
           DNS records control where your domain sends traffic and how your email is delivered. An incorrect change can take your website offline or stop email from being delivered.
         </p>
         <p style={{ fontSize: 13, color: '#5A7A8A', lineHeight: 1.6, marginTop: 10 }}>
-          <strong style={{ color: '#0B1C24' }}>We recommend reaching out to Intelligent Analytics to update DNS records.</strong> Our team will review the change, apply it safely, and roll back if anything breaks.
+          <strong style={{ color: '#0B1C24' }}>We recommend reaching out to {BRAND.platformName} to update DNS records.</strong> Our team will review the change, apply it safely, and roll back if anything breaks.
         </p>
         <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: 16, padding: '10px 12px', background: '#F8FAFC', borderRadius: 6, cursor: 'pointer' }}>
           <input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)} style={{ marginTop: 3 }} />

@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { tierDisplayName } from "../../lib/tierLabels";
+import { BRAND } from "../../config/brand";
 
 interface FeeBreakdown {
   tier: string;
@@ -179,14 +180,14 @@ export function OliverFeesPage() {
             <div className="font-semibold text-slate-800 mb-1">Stripe processing fee</div>
             Charged by Stripe directly to your connected Stripe account at their
             standard US card rate, and deducted from each payment before payout.
-            Intelligent Analytics does not set, receive, or control this amount.
+            {BRAND.platformName} does not set, receive, or control this amount.
             Rates for non-US cards, currency conversion, chargebacks, and
             alternative payment methods are set by Stripe and may differ — see
             your Stripe dashboard for the authoritative schedule.
           </div>
           <div>
             <div className="font-semibold text-slate-800 mb-1">
-              Intelligent Analytics platform fee
+              {BRAND.platformName} platform fee
             </div>
             Collected at the time the customer pays, as a Stripe Connect
             application fee on the same transaction — there is no separate
@@ -201,7 +202,7 @@ export function OliverFeesPage() {
             return the processing fees already charged on it. Stripe's fee is
             governed by your Stripe agreement and is generally not returned on a
             refund, and Stripe may charge a separate dispute fee; those amounts
-            are between you and Stripe. The Intelligent Analytics platform fee
+            are between you and Stripe. The {BRAND.platformName} platform fee
             on a refunded transaction is likewise retained.
           </div>
           <div>

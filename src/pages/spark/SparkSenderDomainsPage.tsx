@@ -50,6 +50,7 @@ import {
   Send, AlertTriangle, Inbox, ShieldCheck, Loader2,
 } from "lucide-react";
 import { productColor } from "../../config/productTheme";
+import { BRAND } from "../../config/brand";
 
 type Status = "pending" | "verified" | "failed";
 
@@ -253,7 +254,7 @@ export function SparkSenderDomainsPage() {
   const [stepError, setStepError] = useState<string | null>(null);
 
   // Option 1
-  const [platformDomain, setPlatformDomain] = useState<string>("ia-dm.com");
+  const [platformDomain, setPlatformDomain] = useState<string>(BRAND.senderDomain);
   const [iaLocal, setIaLocal] = useState("");
   const [iaDisplayName, setIaDisplayName] = useState("");
   const [iaAvail, setIaAvail] = useState<{ checking: boolean; available: boolean | null; reason: string | null }>({ checking: false, available: null, reason: null });
@@ -608,7 +609,7 @@ export function SparkSenderDomainsPage() {
   }
 
   async function deactivate(id: number) {
-    if (!confirm("Remove this sender? Emails will go back to using the Intelligent Analytics address.")) return;
+    if (!confirm(`Remove this sender? Emails will go back to using the ${BRAND.platformName} address.`)) return;
     try {
       await del(`/api/v1/sender-domains/${id}`);
       if (selectedId === id) setSelectedId(null);
@@ -726,7 +727,7 @@ export function SparkSenderDomainsPage() {
         <div className="mb-3 rounded border border-slate-200 bg-slate-50 p-3 text-sm flex items-center justify-between">
           <div className="flex items-center gap-2 text-slate-700">
             {senderMode === "ia_default" ? (
-              <><Sparkles className="h-4 w-4 text-[#EF6C33]" /> Sending from an Intelligent Analytics address.</>
+              <><Sparkles className="h-4 w-4 text-[#EF6C33]" /> Sending from an {BRAND.platformName} address.</>
             ) : (
               <><Send className="h-4 w-4 text-[#EF6C33]" /> Sending from your own business address.</>
             )}
@@ -868,7 +869,7 @@ export function SparkSenderDomainsPage() {
                 <div className="rounded border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 flex items-start gap-2">
                   <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0" />
                   <div>
-                    This is the Intelligent Analytics email domain. It's already set up and checked — there's nothing for you
+                    This is the {BRAND.platformName} email domain. It's already set up and checked — there's nothing for you
                     to add anywhere, and no waiting.
                   </div>
                 </div>
@@ -976,7 +977,7 @@ export function SparkSenderDomainsPage() {
         >
           <div className="flex items-center gap-2 mb-2">
             <Sparkles className="h-5 w-5 text-[#EF6C33]" />
-            <div className="text-base font-semibold text-slate-900">Use an Intelligent Analytics address</div>
+            <div className="text-base font-semibold text-slate-900">Use an {BRAND.platformName} address</div>
           </div>
           <p className="text-sm text-slate-600">
             You get your own address on our email domain — something like{" "}
@@ -1422,7 +1423,7 @@ export function SparkSenderDomainsPage() {
                 </div>
                 <div className="text-sm text-slate-700 mt-1">
                   {a.link_blocked
-                    ? `Your records are correct and ${a.address} is saved. The last step happens on our side — connecting ${wlDomainRow?.domain || domainOf(wlFrom)} to the sending service — and it needs an Intelligent Analytics administrator to grant one permission. We can see it's pending; nothing more is needed from you. Until then your emails keep going out from the Intelligent Analytics address.`
+                    ? `Your records are correct and ${a.address} is saved. The last step happens on our side — connecting ${wlDomainRow?.domain || domainOf(wlFrom)} to the sending service — and it needs an ${BRAND.platformName} administrator to grant one permission. We can see it's pending; nothing more is needed from you. Until then your emails keep going out from the ${BRAND.platformName} address.`
                     : a.reason || "We couldn't switch sending on."}
                 </div>
                 {!a.link_blocked && a.reason && (

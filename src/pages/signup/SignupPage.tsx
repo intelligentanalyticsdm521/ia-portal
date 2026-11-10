@@ -35,6 +35,7 @@ import {
 } from '../../lib/signupCart';
 import { WaitlistModal } from '../../components/signup/WaitlistModal';
 import { PRODUCT_COLORS as THEME } from '../../config/productTheme';
+import { BRAND } from "../../config/brand";
 
 const PRODUCT_COPY: Record<SignupProduct, { title: string; sub: string }> = {
   arion:  { title: 'Get your AI-built website live in minutes', sub: "Pick a plan. Pay. Answer a few questions — we handle the rest." },
@@ -138,7 +139,7 @@ const PLATFORM_CARDS: PlatformCardSpec[] = [
     status: 'active',
     select: {
       kind: 'external',
-      url: 'https://intelligentanalyticsdm.com/get-started/',
+      url: `${BRAND.marketingSiteUrl}/get-started/`,
     },
   },
 ];
@@ -537,7 +538,7 @@ export function SignupPage() {
       <div className="min-h-screen bg-gray-50">
         <header className="border-b border-gray-200 bg-white">
           <div className="mx-auto max-w-6xl px-6 py-4 flex items-center justify-between">
-            <a href="/" className="text-xl font-bold text-gray-900">Intelligent Analytics</a>
+            <a href="/" className="text-xl font-bold text-gray-900">{BRAND.platformName}</a>
             <a href="/" className="text-sm text-gray-600 hover:text-gray-900">Already have an account? Sign in</a>
           </div>
         </header>
@@ -689,7 +690,7 @@ export function SignupPage() {
     <div className="min-h-screen bg-gray-50">
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto max-w-6xl px-6 py-4 flex items-center justify-between">
-          <a href="/" className="text-xl font-bold text-gray-900">Intelligent Analytics</a>
+          <a href="/" className="text-xl font-bold text-gray-900">{BRAND.platformName}</a>
           <a href="/" className="text-sm text-gray-600 hover:text-gray-900">Already have an account? Sign in</a>
         </div>
       </header>
