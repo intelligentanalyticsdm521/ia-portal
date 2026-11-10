@@ -7,6 +7,7 @@ import {
   type AccountInfo
 } from '@azure/msal-browser';
 import { authScopes } from './msalConfig';
+import { resolveAuthRedirects } from './redirectOrigins';
 
 let pca: IPublicClientApplication | null = null;
 let initPromise: Promise<void> | null = null;
@@ -58,15 +59,29 @@ function buildConfigFromEnv(): Configuration {
     import.meta.env.VITE_AUTH_KNOWN_AUTHORITIES as string | undefined
   );
 
-  const postLogoutRedirectUri =
-    (import.meta.env.VITE_AUTH_POST_LOGOUT_REDIRECT_URI as string | undefined) || '/';
+  // Brand by host (10 Nov 2026): one build serves the IA and IDA addresses, so
+  // sign-in returns to the address the person is on when that origin is in
+  // VITE_AUTH_REDIRECT_ORIGINS (see ./redirectOrigins.ts); otherwise the
+  // configured addresses, exactly as before.
+  const resolved = resolveAuthRedirects({
+    origin: typeof window !== 'undefined' ? window.location.origin : '',
+    configuredRedirectUri: redirectUri,
+    configuredPostLogoutRedirectUri:
+      (import.meta.env.VITE_AUTH_POST_LOGOUT_REDIRECT_URI as string | undefined) || '/',
+    allowedOriginsCsv: import.meta.env.VITE_AUTH_REDIRECT_ORIGINS as string | undefined,
+  });
+  const postLogoutRedirectUri = resolved.postLogoutRedirectUri;
+  logAuthEvent('config.redirect', {
+    redirect_uri: resolved.redirectUri,
+    follows_origin: resolved.followsOrigin,
+  });
 
   return {
     auth: {
       clientId,
       authority,
       knownAuthorities,
-      redirectUri,
+      redirectUri: resolved.redirectUri,
       postLogoutRedirectUri,
       // IMPORTANT: this setting allows MSAL to return to the original URL after processing the callback.
       // Many apps land back on "/" after login; therefore redirect processing must not be limited to /auth/callback.

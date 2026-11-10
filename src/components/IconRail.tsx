@@ -179,7 +179,7 @@ export function IconRail({ activeProduct, onSelect, compact = false }: IconRailP
     // Widened 64px -> 96px (2026-07-27, Brandon): the plain-English labels
     // ("Invoicing & Administration", "Ledger & Reporting") were
     // clipping/cramped at the old width. Buttons follow at 56px -> 88px.
-    <div data-rail={compact ? "icons" : "full"} className={`flex ${compact ? "w-16" : "w-24"} flex-col items-center bg-[#0B1C24] py-3`}>
+    <div data-rail={compact ? "icons" : "full"} className={`flex ${compact ? "w-16" : "w-24"} flex-col items-center bg-[rgb(var(--iadm-rail))] py-3`}>
       <div className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto" data-tour="left-rail">
         {products.map((p) => {
           const isActive = activeProduct === p.key;
@@ -208,7 +208,7 @@ export function IconRail({ activeProduct, onSelect, compact = false }: IconRailP
               aria-disabled={locked}
               className={`relative flex ${compact ? "min-h-[48px] w-14 justify-center" : "w-[88px]"} flex-col items-center gap-1 rounded-md px-1 py-2 transition-colors ${
                 isActive
-                  ? "bg-white/10 text-white"
+                  ? "bg-[rgb(var(--iadm-rail-active))] text-white"
                   : locked
                     ? "text-white/25 hover:bg-white/5 hover:text-white/40"
                     : "text-white/50 hover:bg-white/5 hover:text-white/80"
@@ -219,7 +219,7 @@ export function IconRail({ activeProduct, onSelect, compact = false }: IconRailP
               {isActive && (
                 <span
                   className="absolute left-0 top-1/2 h-6 w-[2.5px] -translate-y-1/2 rounded-r-sm"
-                  style={{ background: p.key === "stella" ? "#4C5BD4" : "#EF6C33" }}
+                  style={{ background: p.key === "stella" ? "#4C5BD4" : "rgb(var(--iadm-orange))" }}
                 />
               )}
               <span className="relative flex h-6 w-6 items-center justify-center">
@@ -227,8 +227,8 @@ export function IconRail({ activeProduct, onSelect, compact = false }: IconRailP
                 {locked && (
                   <span
                     aria-hidden
-                    className="absolute -right-1 -top-1 flex h-3 w-3 items-center justify-center rounded-full bg-[#0B1C24] text-[8px] leading-none"
-                    style={{ color: "#EF6C33" }}
+                    className="absolute -right-1 -top-1 flex h-3 w-3 items-center justify-center rounded-full bg-[rgb(var(--iadm-rail))] text-[8px] leading-none"
+                    style={{ color: "rgb(var(--iadm-orange))" }}
                   >
                     🔒
                   </span>
@@ -238,7 +238,7 @@ export function IconRail({ activeProduct, onSelect, compact = false }: IconRailP
               {locked && !compact && (
                 <span
                   className="text-[8px] font-bold leading-none tracking-wide"
-                  style={{ color: "#EF6C33" }}
+                  style={{ color: "rgb(var(--iadm-orange))" }}
                 >
                   {lockWords.badge}
                 </span>

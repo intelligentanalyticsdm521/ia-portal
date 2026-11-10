@@ -16,7 +16,7 @@
 
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { BRAND } from "../../config/brand";
+import { BRAND, isPortalHost } from "../../config/brand";
 
 type Status = 'loading' | 'success' | 'used' | 'expired' | 'invalid' | 'error';
 type ResendStatus = 'idle' | 'sending' | 'sent' | 'rate_limited' | 'failed';
@@ -120,10 +120,12 @@ export function WelcomePage() {
             // External URL or in-app? The activate endpoint always returns an
             // absolute https URL on portal.intelligentanalyticsdm.com — if the
             // current host matches, use the in-app navigator to avoid a full
-            // page reload.
+            // page reload. Brand by host (10 Nov 2026): any Portal address
+            // (BRAND_HOSTS) is this same app, so the person stays on the
+            // address their email link opened (IDA stays IDA).
             try {
               const url = new URL(target);
-              if (url.host === window.location.host) {
+              if (url.host === window.location.host || isPortalHost(url.host)) {
                 navigate(url.pathname + url.search);
               } else {
                 window.location.href = target;

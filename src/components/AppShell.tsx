@@ -430,7 +430,7 @@ export function AppShell() {
               role="dialog"
               aria-modal="true"
               aria-label="Menu"
-              className="iadm-nav-sheet fixed inset-x-0 top-0 z-[70] flex flex-col bg-[#0B1C24]"
+              className="iadm-nav-sheet fixed inset-x-0 top-0 z-[70] flex flex-col bg-[rgb(var(--iadm-rail))]"
               style={{
                 bottom: "var(--iadm-tabbar-h)",
                 paddingTop: "env(safe-area-inset-top)",

@@ -1,0 +1,49 @@
+{
+  "name": "IDA Portal",
+  "short_name": "IDA",
+  "description": "Your business, in one place.",
+  "start_url": "/app",
+  "scope": "/",
+  "id": "/app",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0F1630",
+  "icons": [
+    { "src": "/ida-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/ida-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/ida-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/ida-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/ida-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    {
+      "name": "New invoice",
+      "short_name": "Invoice",
+      "description": "Bill a customer",
+      "url": "/app/services/oliver_invoices?new=invoice",
+      "icons": [{ "src": "/ida-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Snap a receipt",
+      "short_name": "Receipt",
+      "description": "Photograph a receipt into your books",
+      "url": "/app/services/stella_ledger_receipts?new=receipt",
+      "icons": [{ "src": "/ida-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "New job",
+      "short_name": "Job",
+      "description": "Book work on the board",
+      "url": "/app/services/oliver_job_board?new=job",
+      "icons": [{ "src": "/ida-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "New contact",
+      "short_name": "Contact",
+      "description": "Add a lead or customer",
+      "url": "/app/services/spark_contacts?new=contact",
+      "icons": [{ "src": "/ida-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
