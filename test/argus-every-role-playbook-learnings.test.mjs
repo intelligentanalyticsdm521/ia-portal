@@ -105,10 +105,10 @@ const view = (role, tab, data) => ui.render(ui.RoleKnowledgeView, {
 /** The Playbook tab as the page draws it: the panel, then the job description's steps. */
 const playbookTab = (role, data) => view(role, "playbook", data) + ui.render(ui.RoleSteps, { job: job(role) });
 
-test("the 12 roles: ARION 4, SPARK 4, OLIVER 3, ARGUS 1", () => {
+test("the 12 roles: ARION 6, SPARK 2, OLIVER 3, ARGUS 1 (SE Marketing and Social Marketing are ARION, 10 Nov 2026)", () => {
   assert.deepEqual(ROLE_KEYS, [
-    "arion.seo", "arion.social", "arion.blog", "arion.reviews",
-    "spark.bulk", "spark.paid_social", "spark.sem", "spark.promotions",
+    "arion.seo", "arion.social", "arion.blog", "arion.reviews", "arion.paid_social", "arion.sem",
+    "spark.bulk", "spark.promotions",
     "oliver.outreach", "oliver.assistant", "oliver.scheduling", "argus.research",
   ]);
 });
@@ -230,6 +230,6 @@ test("Plan tab: Blog and Social plan the month; every other role says what start
   assert.equal(words["oliver.assistant"], "Virtual Assistant does not plan a month ahead. When a new inquiry comes in, it writes the reply.");
   assert.equal(words["oliver.scheduling"], "Scheduling does not plan a month ahead. When a job is made, it suggests who on your crew takes it.");
   assert.equal(words["spark.bulk"], "Bulk Marketing does not plan a month ahead. It writes every Monday at 9:00 AM.");
-  for (const r of ["arion.seo", "spark.paid_social", "spark.sem", "spark.promotions"]) assert.equal(words[r], `${NAME[r]} does not plan a month ahead. Not built yet.`, r);
+  for (const r of ["arion.seo", "arion.paid_social", "arion.sem", "spark.promotions"]) assert.equal(words[r], `${NAME[r]} does not plan a month ahead. Not built yet.`, r);
   assert.equal(words["argus.research"], `Research does not plan a month ahead. ${BANNER_WORDS.researchIsChat}`);
 });

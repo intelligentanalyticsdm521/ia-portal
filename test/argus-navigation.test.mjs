@@ -79,8 +79,8 @@ describe("2. Agents: the Overview, then one row per role", () => {
     assert.equal(rows[0].key, "argus_agents");
     assert.equal(rows[0].label, "Overview");
     assert.deepEqual(rows.slice(1).map((r) => r.label), [
-      "ARION - Social", "ARION - Blog", "ARION - Reviews", "ARION - SEO",
-      "SPARK - Bulk Marketing", "SPARK - Social Marketing", "SPARK - Promotions", "SPARK - SE Marketing",
+      "ARION - Social", "ARION - Blog", "ARION - Reviews", "ARION - SEO", "ARION - Social Marketing", "ARION - SE Marketing",
+      "SPARK - Bulk Marketing", "SPARK - Promotions",
       "OLIVER - Customer Outreach", "OLIVER - Scheduling", "OLIVER - Virtual Assistant", "ARGUS - Research",
     ]);
   });
@@ -132,6 +132,10 @@ describe("3. the old addresses still land", () => {
     assert.equal(agentPageRedirect("oliver", "?tab=today"), "/app/services/argus_agent_oliver?role=oliver.outreach");
     // Another agent's role is not this page's: the agent's first role.
     assert.equal(agentPageRedirect("arion", "?job=spark.bulk"), "/app/services/argus_agent_arion?role=arion.social");
+    // SE Marketing and Social Marketing moved from SPARK to ARION (10 Nov 2026): an old link lands on the role at its new home.
+    assert.equal(agentPageRedirect("spark", "?role=spark.sem"), "/app/services/argus_agent_arion?role=arion.sem");
+    assert.equal(agentPageRedirect("spark", "?role=spark.paid_social&tab=plan"), "/app/services/argus_agent_arion?role=arion.paid_social&tab=plan");
+    assert.equal(agentPageRedirect("spark", "?role=arion.sem"), "/app/services/argus_agent_spark?role=spark.bulk", "another agent's role named on SPARK's page is not a move");
   });
 
   test("an address that already names one of the agent's roles stays", () => {
@@ -157,7 +161,7 @@ describe("3. the old addresses still land", () => {
     assert.equal(roleTabFrom("know"), "settings");
     assert.equal(roleRoute("arion.social", "plan"), "/app/services/argus_agent_arion?role=arion.social&tab=plan");
     assert.equal(roleRoute("oliver.assistant", "needs-you"), "/app/services/argus_agent_oliver?role=oliver.assistant");
-    assert.deepEqual(rolesOf("arion").map((r) => r.short), ["Social", "Blog", "Reviews", "SEO"]);
+    assert.deepEqual(rolesOf("arion").map((r) => r.short), ["Social", "Blog", "Reviews", "SEO", "Social Marketing", "SE Marketing"]);
     assert.equal(roleNavOf("spark.campaign_from_brief").role, "spark.bulk");
   });
 });

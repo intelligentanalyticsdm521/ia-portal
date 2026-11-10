@@ -27,7 +27,7 @@ test("ARION numbers on the page: 5 pages on Free, storage 1/10/50/200 GB, 3 webs
 });
 
 // When arion-api is beside this repo, the page's prices are its ARION_PLANS prices.
-const ARION = ["cB-arion", "arion-api"].map((d) => path.resolve(ROOT, "..", d, "lib", "pricing.js")).find((p) => fs.existsSync(p));
+const ARION = ["ic-arion", "cB-arion", "arion-api"].map((d) => path.resolve(ROOT, "..", d, "lib", "pricing.js")).find((p) => fs.existsSync(p));
 test("the page's prices are arion-api's ARION_PLANS (when arion-api is beside this repo)", async (t) => {
   if (!ARION) { t.skip("arion-api is not beside this repo"); return; }
   const { getCatalog } = await import(new URL(`file:///${ARION.split(path.sep).join("/")}`).href);

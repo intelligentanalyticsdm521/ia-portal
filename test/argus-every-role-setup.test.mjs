@@ -35,7 +35,7 @@ const page = read("src/pages/argus/ArgusAgentPage.tsx");
 const panelSrc = read("src/components/argus/knowledge/ArionSetupPanel.tsx");
 
 const READERS = ["arion.blog", "arion.social", "arion.reviews", "spark.bulk", "oliver.outreach", "oliver.assistant", "argus.research"];
-const NOT_YET = ["arion.seo", "spark.paid_social", "spark.promotions", "spark.sem", "oliver.scheduling"];
+const NOT_YET = ["arion.seo", "arion.paid_social", "arion.sem", "spark.promotions", "oliver.scheduling"];
 
 // The hooks that sign in and call the servers, stood in for.
 const STUBS = {
