@@ -30,8 +30,8 @@ export const TOPIC: HelpTopic = {
     {
       heading: "What they are",
       text: [
-        "A booking page is your services and open times. A customer picks one and it books straight into OLIVER. On Pro and up each page also has a public link, a button for your website, an embed code and a QR code, and customers don't need an account.",
-        "On Standard, customers book your page from the customer portal (Book a visit), and you confirm each booking. The public link comes with Pro.",
+        "A booking page is your services and open times. A customer picks one and it books straight into OLIVER. With booking pages each page also has a public link, a button for your website, an embed code and a QR code, and customers don't need an account.",
+        "Booking pages come with Pro and Business. On Payments and Standard they are an add-on. On Standard without the add-on, customers book your page from the customer portal (Book a visit), and you confirm each booking.",
         "The customer portal is your customers' own sign-in: their jobs, quotes and invoices, and paying online. The crew portal is the same for your workers: their schedule and jobs.",
       ],
     },
@@ -44,7 +44,7 @@ export const TOPIC: HelpTopic = {
         "Under Anything else you need to know?, add the questions you want answered.",
         "Choose Show the price on the booking page? and set When you're available (your opening hours come from your business profile).",
         "Check the Live preview, then click Publish booking page.",
-        "On Pro and up, Your booking link now shows the link, the website button, the embed code and the QR code, and each card on the Booking page has Copy link, Open, Edit and Switch off. On Standard, Your booking link says customers book from your customer portal, and each card has Edit and Switch off.",
+        "On Pro and up, or with the booking pages add-on, Your booking link now shows the link, the website button, the embed code and the QR code, and each card on the Booking page has Copy link, Open, Edit and Switch off. On Standard without the add-on, Your booking link says customers book from your customer portal, and each card has Edit and Switch off.",
       ],
     },
     {
