@@ -13,8 +13,8 @@
 // SEO is an ADD-ON — base tiers are the website / hosting / analytics / GBP
 // product and promise NO keyword tracking, SE Ranking or AI search; every
 // SE Ranking-powered surface (incl. Market Monitor, Authority only) lives in
-// the four-tier SEO add-on ladder. Base: Lite $19.99 / Standard $34.99 /
-// Pro $69.99 / Business $129.99 (3 sites, +$29.99 each additional). SEO:
+// the four-tier SEO add-on ladder. Base (10 Nov 2026): Free / Standard $49.99 /
+// Pro $99.99 / Business $199.99 (3 websites, +$29.99 each extra). SEO:
 // Starter $24.99 / Essentials $49.99 / Growth $99.99 / Authority $199.99.
 // Form → SPARK / OLIVER is a platform rule (own both products), not a tier
 // feature, so it is not listed on any tier. Stripe is the price authority —
@@ -36,15 +36,19 @@ interface Props { service?: PortalService; status?: ServiceStatus; }
 type BaseKey = "lite" | "standard" | "pro" | "business";
 interface BaseTier { key: BaseKey; name: string; monthly: number; badge?: string; highlight?: boolean; sites: string; bullets: string[]; }
 
+// 10 Nov 2026 (SCOPE_ARION_CATALOG_2026-11-10 with both amendments, approved): Free / Standard $49.99 /
+// Pro $99.99 / Business $199.99 (key `lite` is Free). The numbers are platform-api's catalog (the same
+// copy as arion-api lib/pricing.js ARION_PLANS); test/arion-spark-plan-pricing.test.mjs pins them.
+// Existing businesses keep the price they pay. Items not built yet say "(coming soon)".
 const BASE_TIERS: BaseTier[] = [
-  { key: "lite", name: "Lite", monthly: 19.99, sites: "1 site",
-    bullets: ["AI website builder + managed WordPress hosting", "Domain, DNS + SSL", "Backups + security monitoring", "IA Plugin + forms", "Basic Core Web Vitals", "IA Insights — Health, Trends + website reports"] },
-  { key: "standard", name: "Standard", monthly: 34.99, sites: "1 site",
-    bullets: ["Everything in Lite", "Google Analytics 4 + Search Console", "Bing Webmaster + IndexNow", "Hosting performance + vulnerability scans", "My Brand (Standard)", "GA4 / GSC reporting in IA Insights"] },
-  { key: "pro", name: "Pro", monthly: 69.99, badge: "Most Popular", highlight: true, sites: "1 site + staging",
-    bullets: ["Everything in Standard", "Google Business Profile suite (locations, reviews w/ AI replies, posts, services, performance)", "Bing Places + Apple Business Connect", "Staging environment", "My Brand Pro", "IA Insights Intelligence reports"] },
-  { key: "business", name: "Business", monthly: 129.99, sites: "3 sites included",
-    bullets: ["Everything in Pro", "3 sites included · additional sites $29.99/mo each", "Full Analytics + IA Insight Reports", "My Brand Business", "Roles, approvals + governance"] },
+  { key: "lite", name: "Free", monthly: 0, sites: "1 website on a free IDA address",
+    bullets: ["Up to 5 pages in Website Studio", "Forms that send your leads to SPARK", "Hosting, SSL, basic backups and site health", "Google Business Profile: connect and view", "1 social network, 10 posts a month", "Design Studio", "1 GB storage", "Your own domain, no badge and a mailbox: custom domain add-on ($9.99 a month)", "AI: pay as you go"] },
+  { key: "standard", name: "Standard", monthly: 49.99, sites: "1 website on your own domain",
+    bullets: ["Unlimited pages", "Full backups, firewall, vulnerability scans and speed", "Google Analytics, Search Console and Bing", "Google Business Profile: locations, posts, services and performance", "Your reviews in one place", "Facebook and Instagram, 30 days ahead", "Media Library and brand voice", "1 business mailbox (coming soon)", "10 GB storage"] },
+  { key: "pro", name: "Pro", monthly: 99.99, badge: "Most Popular", highlight: true, sites: "1 website + staging",
+    bullets: ["Everything in Standard", "Change your site by asking ARGUS (AI usage)", "Audience, content and conversion analytics, Insights Intelligence", "Bing Places and Apple listings", "X and LinkedIn, 90 days ahead (TikTok, YouTube, comments and messages coming soon)", "Image Studio and background remover", "Online Store included", "3 business mailboxes (coming soon)", "50 GB storage", "ARION agent add-on ($10 a month), Free AI usage plan"] },
+  { key: "business", name: "Business", monthly: 199.99, sites: "3 websites included",
+    bullets: ["Everything in Pro", "3 websites included, $29.99 a month each extra", "Analytics reports", "Multiple locations", "Several accounts per network, unlimited scheduling, approvals, CSV export", "ARION agent included, Lite AI usage plan", "10 business mailboxes (coming soon)", "200 GB storage"] },
 ];
 
 // SEO add-on ladder — mirrors arion-api/lib/seoOnboarding.js TIER_CONFIG
@@ -78,34 +82,45 @@ function normSeo(v: string | null | undefined): SeoKey | null {
 }
 
 // Base-tier feature matrix. No SEO / keyword / AI-search rows on purpose —
-// those are the add-on. `lite` = ARION Lite (ARION keeps the name).
+// those are the add-on. `lite` = ARION Free (10 Nov 2026; the plan key stays).
 interface FeatureRow { label: string; lite: boolean; std: boolean; pro: boolean; biz: boolean; status?: "built" | "scaffold" | "v2"; }
 const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
-  { section: "Website & Hosting", rows: [
-    { label: "AI website builder + managed WordPress hosting", lite: true, std: true, pro: true, biz: true, status: "built" },
-    { label: "Domain, DNS + SSL", lite: true, std: true, pro: true, biz: true, status: "built" },
-    { label: "Backups + restore points", lite: true, std: true, pro: true, biz: true, status: "built" },
-    { label: "Security monitoring + locked core plugins", lite: true, std: true, pro: true, biz: true, status: "built" },
-    { label: "IA Plugin + forms", lite: true, std: true, pro: true, biz: true, status: "built" },
-    { label: "Core Web Vitals", lite: true, std: true, pro: true, biz: true, status: "built" },
-    { label: "Hosting performance + vulnerability scans", lite: false, std: true, pro: true, biz: true, status: "built" },
-    { label: "Staging environment", lite: false, std: false, pro: true, biz: true, status: "built" },
-    { label: "3 sites included (+$29.99/mo each additional)", lite: false, std: false, pro: false, biz: true, status: "built" } ] },
+  { section: "Website", rows: [
+    { label: "Website Studio: pages, posts, menus, brand and layout, forms to SPARK", lite: true, std: true, pro: true, biz: true, status: "built" },
+    { label: "Pages (Free: up to 5)", lite: true, std: true, pro: true, biz: true, status: "built" },
+    { label: "Your own domain (Free: custom domain add-on)", lite: false, std: true, pro: true, biz: true, status: "built" },
+    { label: "Staging", lite: false, std: false, pro: true, biz: true, status: "built" },
+    { label: "Change your site by asking ARGUS (AI usage)", lite: false, std: false, pro: true, biz: true, status: "built" },
+    { label: "Online Store: shop and donations (Free and Standard: add-on, coming soon)", lite: false, std: false, pro: true, biz: true, status: "built" },
+    { label: "Websites: 1 / 1 / 1 / 3 ($29.99 a month each extra)", lite: true, std: true, pro: true, biz: true, status: "built" } ] },
+  { section: "Hosting & Security", rows: [
+    { label: "Hosting, SSL and backups (basic on Free, full from Standard)", lite: true, std: true, pro: true, biz: true, status: "built" },
+    { label: "Firewall, vulnerability scans and speed", lite: false, std: true, pro: true, biz: true, status: "built" },
+    { label: "Storage: 1 / 10 / 50 / 200 GB", lite: true, std: true, pro: true, biz: true, status: "built" },
+    { label: "Business email: 1 / 3 / 10 mailboxes (Free: 1 with the custom domain add-on)", lite: false, std: true, pro: true, biz: true, status: "v2" } ] },
   { section: "Search & Analytics", rows: [
-    { label: "Google Analytics 4 dashboard", lite: false, std: true, pro: true, biz: true, status: "built" },
-    { label: "Google Search Console (performance, indexing, sitemaps)", lite: false, std: true, pro: true, biz: true, status: "built" },
-    { label: "Bing Webmaster + IndexNow", lite: false, std: true, pro: true, biz: true, status: "built" },
-    { label: "Full Analytics + IA Insight Reports", lite: false, std: false, pro: false, biz: true, status: "built" } ] },
-  { section: "Business Profile & Brand", rows: [
-    { label: "Google Business Profile suite (locations, reviews w/ AI replies, posts, services, performance)", lite: false, std: false, pro: true, biz: true, status: "built" },
-    { label: "Bing Places + Apple Business Connect", lite: false, std: false, pro: true, biz: true, status: "built" },
-    { label: "My Brand", lite: false, std: true, pro: true, biz: true, status: "built" } ] },
-  { section: "IA Insights", rows: [
-    { label: "Health + Trends + Reports (for the data your tier connects)", lite: true, std: true, pro: true, biz: true, status: "built" },
-    { label: "Intelligence reports", lite: false, std: false, pro: true, biz: true, status: "built" } ] },
-  { section: "Team & Admin", rows: [
-    { label: "Support portal", lite: true, std: true, pro: true, biz: true, status: "built" },
-    { label: "Roles, approvals + governance", lite: false, std: false, pro: false, biz: true, status: "built" } ] },
+    { label: "Site health", lite: true, std: true, pro: true, biz: true, status: "built" },
+    { label: "Google Analytics, Search Console and Bing", lite: false, std: true, pro: true, biz: true, status: "built" },
+    { label: "Audience, content, conversions and Insights Intelligence", lite: false, std: false, pro: true, biz: true, status: "built" },
+    { label: "Analytics reports", lite: false, std: false, pro: false, biz: true, status: "built" } ] },
+  { section: "Google Profile, Listings & Reviews", rows: [
+    { label: "Google Business Profile: connect and view", lite: true, std: true, pro: true, biz: true, status: "built" },
+    { label: "Full Google Business Profile (locations, posts, services, performance) and reviews", lite: false, std: true, pro: true, biz: true, status: "built" },
+    { label: "Bing Places and Apple listings", lite: false, std: false, pro: true, biz: true, status: "built" },
+    { label: "Multiple locations", lite: false, std: false, pro: false, biz: true, status: "built" } ] },
+  { section: "Social Media", rows: [
+    { label: "1 network, 10 posts a month", lite: true, std: false, pro: false, biz: false, status: "built" },
+    { label: "Facebook and Instagram, 30 days ahead, 30 days of analytics", lite: false, std: true, pro: true, biz: true, status: "built" },
+    { label: "X and LinkedIn, 90 days ahead, 90 days of analytics", lite: false, std: false, pro: true, biz: true, status: "built" },
+    { label: "Several accounts per network, unlimited scheduling, approvals, CSV export", lite: false, std: false, pro: false, biz: true, status: "built" } ] },
+  { section: "Creative Studio", rows: [
+    { label: "Design Studio", lite: true, std: true, pro: true, biz: true, status: "built" },
+    { label: "Media Library and brand voice", lite: false, std: true, pro: true, biz: true, status: "built" },
+    { label: "Image Studio and background remover", lite: false, std: false, pro: true, biz: true, status: "built" } ] },
+  { section: "AI & Insights", rows: [
+    { label: "Insights: Health, Trends, Reports", lite: true, std: true, pro: true, biz: true, status: "built" },
+    { label: "ARION agent (Pro: $10 a month add-on, Business: included)", lite: false, std: false, pro: true, biz: true, status: "built" },
+    { label: "Included AI usage (Pro: Free plan, Business: Lite plan)", lite: false, std: false, pro: true, biz: true, status: "built" } ] },
 ];
 const STATUS_PILL: Record<string, { label: string; cls: string }> = {
   built: { label: "Available", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
@@ -377,7 +392,7 @@ function FullFeatureTable() {
           <thead>
             <tr className="text-left text-slate-600 border-b border-slate-200">
               <th className="py-2 pl-1 font-semibold">Feature</th>
-              <th className="text-center px-2 font-semibold">Lite</th>
+              <th className="text-center px-2 font-semibold">Free</th>
               <th className="text-center px-2 font-semibold">Standard</th>
               <th className="text-center px-2 font-semibold">Pro</th>
               <th className="text-center px-2 font-semibold">Business</th>

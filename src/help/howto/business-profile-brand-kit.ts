@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
     "why is make one here locked",
   ],
   minutes: 5,
-  updated: "2026-11-06",
+  updated: "2026-11-10",
   sections: [
     {
       heading: "Which is which",
@@ -84,7 +84,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Upload my logo: drop your logo on the box, or press Choose a file and pick a PNG, JPG or SVG (15 MB at most; a clear background works best). It shows on a light and a dark background. Use my logo's colors fills the step's main, second and accent colors from your logo; change any of them below.",
         "I don't have one: make one here: press Make my logo. Pick a starter already in your business name (Monogram, Wordmark, Emblem, Badge or Mark beside the name) or the blank card, then Load. Media Studio's logo editor opens inside setup in your colors and fonts. Ask ARGUS in its top bar writes words or makes a picture mark. Press Use this logo: it is kept, and setup shows Your logo is set with Change it. Back to setup leaves without keeping it.",
-        "This choice comes with ARION Pro and up (Creative Studio: Media, Social and Canvas Studio). On Lite or Standard it shows locked with See Pro: it opens Plan & Pricing in a new tab, with Back to setup at the top. When you come back, setup checks your plan again, and the choice opens once the plan includes it.",
+        "This choice comes with ARION Standard and up (Media Studio). On Free it shows locked with See Standard: it opens Plan & Pricing in a new tab, with Back to setup at the top. When you come back, setup checks your plan again, and the choice opens once the plan includes it.",
         "Skip for now: your business name shows as text in your website's header. Add a logo any time here, in Brand kit.",
         "Press Next to pick a look: every look shows your logo.",
       ],
