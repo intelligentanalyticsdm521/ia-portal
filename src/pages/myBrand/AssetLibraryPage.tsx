@@ -3,14 +3,14 @@
 // Unified view of every brand asset the tenant has produced or uploaded:
 // AI-generated images, Template Studio designs, logos, color palettes,
 // font pairs. Filterable by kind, searchable, sortable (all client-side over
-// one fetch); supports uploads (images, drag-drop inside the Upload modal),
+// one fetch); supports uploads (pictures, and videos in pieces since 10 Nov 2026, drag-drop inside the Upload modal),
 // send-to-social, and a detail modal showing the full asset + metadata
 // (prompt, source, dimensions, usage count, voice score where applicable).
 //
 // Backed by LUMEN-API My Brand endpoints (wave 1):
 //   GET    /api/v1/my-brand/assets?limit=&offset=
 //   DELETE /api/v1/my-brand/assets/:assetId
-//   POST   /api/v1/my-brand/assets/upload  (multipart)
+//   POST   /api/v1/my-brand/assets/upload  (JSON data URL; a video: /assets/video/*, lib/mediaUploadTransport.ts)
 //   GET    /api/v1/my-brand/assets/:assetId/usage
 //
 // "Send to Social" navigates to the Composer with ?asset_ids=…
@@ -18,19 +18,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Upload, Trash2, Download, Send, ArrowRight, Image as ImageIcon,
-  Loader2, AlertCircle, CheckSquare, Square, Wand2, FileText,
+  Loader2, AlertCircle, CheckSquare, Square, Wand2, FileText, Film, Play,
 } from "lucide-react";
 import { useMsal } from "@azure/msal-react";
-import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
-import { acquireApiToken } from "../../lib/msalToken";
-import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
-import { getCurrentTenantOverride, useClientTenantIdOverride } from "../../lib/tenantContext";
+import { useClientTenantIdOverride } from "../../lib/tenantContext";
+import { uploadBrandAsset } from "../../lib/mediaUploadTransport";
 import { useActiveAccount } from "../../auth/useAccessToken";
 import { DesignHubDoor } from "../../design/ui/DesignHubDoor";
 import { MediaStudioNew } from "../../design/ui/MediaStudioNew";
+import { ACCEPTED_MEDIA_MIME, MEDIA_WORDS, mediaFileProblem, videoTypeOf } from "../../lib/mediaUpload";
 
 // ────────────────────────────────────────────────────────────────────────────
 // Types — kept lenient so a backend that ships partial fields still renders.
@@ -38,6 +37,7 @@ import { MediaStudioNew } from "../../design/ui/MediaStudioNew";
 
 type AssetKind =
   | "image"
+  | "video"
   | "template"
   | "logo"
   | "color_palette"
@@ -50,6 +50,8 @@ interface BrandAsset {
   title: string | null;
   thumbnail_url: string | null;
   preview_url: string | null;
+  /** A video's poster picture (the frame the browser drew at upload). */
+  poster_url: string | null;
   source: string | null;           // 'ai_generated' | 'uploaded' | 'template_studio' | 'brand_kit' | ...
   prompt: string | null;           // populated for AI-generated images
   width: number | null;
@@ -84,8 +86,11 @@ function normalizeAsset(row: Record<string, unknown>): BrandAsset {
     filename: (row.filename as string | null) ?? null,
     title: (row.title as string | null)
       ?? (typeof metadata?.prompt === "string" ? (metadata.prompt as string).slice(0, 60) : null),
-    thumbnail_url: (row.thumbnail_url as string | null) ?? (row.url as string | null) ?? null,
+    // A video's tile is its poster picture, never the video file in an <img>.
+    thumbnail_url: (row.thumbnail_url as string | null)
+      ?? (row.kind === "video" ? ((row.poster_url as string | null) ?? null) : ((row.url as string | null) ?? null)),
     preview_url: (row.preview_url as string | null) ?? (row.url as string | null) ?? null,
+    poster_url: (row.poster_url as string | null) ?? null,
     source: (row.source as string | null) ?? null,
     prompt: (row.prompt as string | null)
       ?? (typeof metadata?.prompt === "string" ? (metadata.prompt as string) : null),
@@ -132,91 +137,14 @@ const KIND_TABS: Array<{ key: KindFilter; label: string }> = [
 
 const KIND_BADGE: Record<AssetKind, { label: string; color: string; bg: string }> = {
   image:         { label: "Image",    color: "#1d4ed8", bg: "#dbeafe" },
+  video:         { label: "Video",    color: "#be123c", bg: "#ffe4e6" },
   template:      { label: "Template", color: "#6d28d9", bg: "#ede9fe" },
   logo:          { label: "Logo",     color: "#b45309", bg: "#fef3c7" },
   color_palette: { label: "Palette",  color: "#0e7490", bg: "#cffafe" },
   font_pair:     { label: "Fonts",    color: "#9d174d", bg: "#fce7f3" },
 };
 
-const ACCEPTED_UPLOAD_MIME = "image/jpeg,image/png,image/webp,image/svg+xml";
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10MB
-
-// Mirrors the private SPARK_API_BASE in src/lib/sparkApi.ts (not exported —
-// keeping the shared client untouched, so the fallback chain is repeated here).
-const LUMEN_API_BASE =
-  (import.meta.env.VITE_SPARK_API_BASE as string) ||
-  (import.meta.env.VITE_LUMEN_API_BASE as string) ||
-  "https://app-lumen-api-prod-c6afftekgua4axh9.centralus-01.azurewebsites.net";
-
-// ────────────────────────────────────────────────────────────────────────────
-// Upload helper — same auth + tenant seams as the shared sparkFetch client
-// (token via acquireApiToken, tenant precedence: explicit override > view-as
-// override > AppState activeTenantId > JWT tid last-resort), but multipart
-// FormData, so it must NOT set the JSON Content-Type sparkFetch hardcodes
-// (the browser supplies the multipart boundary). sparkApi.ts keeps its fetch
-// core private, so this lives page-locally instead of forking shared code.
-// ────────────────────────────────────────────────────────────────────────────
-
-async function uploadBrandAsset(
-  msal: IPublicClientApplication,
-  account: AccountInfo,
-  payload: { file: File },
-  tenantOverride: string | null
-): Promise<void> {
-  const token = await acquireApiToken(msal, account);
-  const viewAsTid = getCurrentTenantOverride();
-  const tenantId =
-    (tenantOverride && tenantOverride.trim()) ||
-    (viewAsTid && viewAsTid.trim()) ||
-    readActiveTenantId() ||
-    decodeTid(token);
-
-  // JSON base64 body — the server endpoint is JSON (no multipart parser
-  // in LUMEN); the old FormData version posted to a route that never
-  // existed, so Library uploads 404'd silently since wave 2.
-  const dataUrl: string = await new Promise((resolve, reject) => {
-    const rd = new FileReader();
-    rd.onload = () => resolve(String(rd.result));
-    rd.onerror = () => reject(new Error("could not read file"));
-    rd.readAsDataURL(payload.file);
-  });
-
-  const res = await fetch(`${LUMEN_API_BASE}/api/v1/my-brand/assets/upload`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "x-tenant-id": tenantId,
-      "Content-Type": "application/json",
-      ...emergencyActAsHeaders(),
-    },
-    body: JSON.stringify({ data: dataUrl, filename: payload.file.name }),
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Upload failed (${res.status}): ${text || res.statusText}`);
-  }
-}
-
-// The user's REAL active IADM tenant (AppState → STORAGE_KEYS.activeTenantId).
-// Same read the shared API clients use (sparkApi.ts readActiveTenantId). The
-// shared CIAM JWT `tid` resolves to the FOUNDER tenant for every user, so it
-// is only the last-resort fallback below — never the primary scope.
-function readActiveTenantId(): string {
-  try {
-    return (localStorage.getItem("iadm.portal.activeTenantId") || "").trim();
-  } catch {
-    return "";
-  }
-}
-
-function decodeTid(token: string): string {
-  try {
-    const payload = JSON.parse(atob(token.split(".")[1]));
-    return payload.tid || "";
-  } catch {
-    return "";
-  }
-}
+// Pictures and videos (10 Nov 2026): the accepted types and limits live in lib/mediaUpload.ts.
 
 // ────────────────────────────────────────────────────────────────────────────
 // Page component.
@@ -379,7 +307,7 @@ export function AssetLibraryPage() {
     <SparkPageShell
       title="Media Studio"
       subtitle="Your logo and icons, and every picture in one place: images, templates, logos, palettes, fonts."
-      help="+ New Media makes a logo, icon or banner: Blank Media at the size you pick, or Start from a Template (logo starters made from your business name). Templates shows them all with a picture of each. Filter the library by kind, search by name or tag, then open any asset to send it to social, download, or delete it. Click Upload to add your own JPG, PNG, WEBP, or SVG images (max 10MB, drag-drop inside the upload window)."
+      help="+ New Media makes a logo, icon or banner: Blank Media at the size you pick, or Start from a Template (logo starters made from your business name). Templates shows them all with a picture of each. Filter the library by kind, search by name or tag, then open any asset to send it to social, download, or delete it. Click Upload to add your own JPG, PNG, WEBP, or SVG pictures (up to 10 MB) or MP4, MOV, or WEBM videos for reels (up to 500 MB, or your plan's limit), drag-drop inside the upload window. Files count toward your plan's storage."
       actions={
         <div className="flex items-center gap-2">
           {/* Approved mockup screen 5: Templates, Upload, + New Media. */}
@@ -387,7 +315,7 @@ export function AssetLibraryPage() {
             <button
               type="button"
               onClick={() => setUploadOpen(true)}
-              title="Add your own JPG, PNG, WEBP or SVG pictures"
+              data-tour="media-upload"
               className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               <Upload className="h-3.5 w-3.5" />
@@ -748,6 +676,21 @@ function AssetThumb({ asset }: { asset: BrandAsset }) {
       </div>
     );
   }
+  // A video shows its poster picture with a play mark, or a film mark when it has none.
+  if (asset.kind === "video") {
+    return (
+      <div className="relative aspect-square w-full bg-slate-900">
+        {asset.thumbnail_url ? (
+          <img src={asset.thumbnail_url} alt={asset.title || asset.filename || ""} className="h-full w-full object-cover" loading="lazy" />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-slate-400"><Film className="h-10 w-10" /></div>
+        )}
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white"><Play className="h-4 w-4" /></span>
+        </span>
+      </div>
+    );
+  }
   // A PDF saved from Canvas Studio (Save to Media Library) is a document, not a picture.
   if (asset.mime_type === "application/pdf") {
     return (
@@ -988,6 +931,17 @@ function DetailPreview({ asset }: { asset: BrandAsset }) {
       </div>
     );
   }
+  if (asset.kind === "video" && asset.preview_url) {
+    return (
+      <video
+        src={asset.preview_url}
+        poster={asset.poster_url || undefined}
+        controls
+        playsInline
+        className="max-h-full max-w-full"
+      />
+    );
+  }
   if (asset.mime_type === "application/pdf") {
     return (
       <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-slate-500">
@@ -1052,7 +1006,9 @@ function UploadAssetModal(props: { onClose: () => void; onUploaded: () => void }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const isVideo = !!file && !!videoTypeOf(file);
 
   useEffect(() => {
     if (!file) { setPreview(null); return; }
@@ -1061,15 +1017,7 @@ function UploadAssetModal(props: { onClose: () => void; onUploaded: () => void }
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  const validate = useCallback((f: File): string | null => {
-    if (!ACCEPTED_UPLOAD_MIME.split(",").includes(f.type)) {
-      return "Only JPG, PNG, WEBP, or SVG images are allowed.";
-    }
-    if (f.size > MAX_UPLOAD_BYTES) {
-      return `File is too large — max ${MAX_UPLOAD_BYTES / (1024 * 1024)}MB.`;
-    }
-    return null;
-  }, []);
+  const validate = useCallback((f: File): string | null => mediaFileProblem(f), []);
 
   const pickFile = useCallback((f: File) => {
     const err = validate(f);
@@ -1090,12 +1038,13 @@ function UploadAssetModal(props: { onClose: () => void; onUploaded: () => void }
     setBusy(true);
     setError(null);
     try {
-      await uploadBrandAsset(instance, account, { file }, tenantOverride);
+      await uploadBrandAsset(instance, account, { file, tags, onProgress: setProgress }, tenantOverride);
       onUploaded();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   }, [file, account, instance, tags, tenantOverride, onUploaded]);
 
@@ -1106,7 +1055,7 @@ function UploadAssetModal(props: { onClose: () => void; onUploaded: () => void }
       product="spark"
       eyebrow="MY BRAND · ASSET"
       title="Upload asset"
-      subtitle="Drag-drop or click to pick an image. JPG, PNG, WEBP, SVG · max 10MB."
+      subtitle={`Drag-drop or click to pick a picture or a video. ${MEDIA_WORDS.hint}`}
       size="info"
       footer={
         <>
@@ -1118,7 +1067,7 @@ function UploadAssetModal(props: { onClose: () => void; onUploaded: () => void }
             disabled={!file || busy || !account}
             icon={busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
           >
-            {busy ? "Uploading…" : "Upload asset"}
+            {busy ? (progress != null ? `Uploading… ${progress}%` : "Uploading…") : "Upload asset"}
           </IadmButton>
         </>
       }
@@ -1134,7 +1083,9 @@ function UploadAssetModal(props: { onClose: () => void; onUploaded: () => void }
             (dragOver ? "border-[#EF6C33] bg-[#EF6C33]/10" : "border-slate-300 bg-slate-50 hover:bg-slate-100")
           }
         >
-          {preview ? (
+          {preview && isVideo ? (
+            <video src={preview} muted playsInline controls className="max-h-40 max-w-full rounded" />
+          ) : preview ? (
             <img src={preview} alt="" className="max-h-40 max-w-full rounded object-contain" />
           ) : (
             <Upload className="h-8 w-8 text-slate-400" />
@@ -1144,13 +1095,13 @@ function UploadAssetModal(props: { onClose: () => void; onUploaded: () => void }
           </div>
           <div className="text-xs text-slate-500">
             {file
-              ? `${file.type || "image"} · ${(file.size / 1024).toFixed(1)} KB`
-              : "JPG, PNG, WEBP, SVG · max 10MB"}
+              ? `${file.type || (isVideo ? "video" : "image")} · ${file.size >= 1024 * 1024 ? `${(file.size / (1024 * 1024)).toFixed(1)} MB` : `${(file.size / 1024).toFixed(1)} KB`}`
+              : MEDIA_WORDS.hint}
           </div>
           <input
             ref={inputRef}
             type="file"
-            accept={ACCEPTED_UPLOAD_MIME}
+            accept={ACCEPTED_MEDIA_MIME}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) pickFile(f); }}
             className="hidden"
           />

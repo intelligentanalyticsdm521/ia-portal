@@ -44,7 +44,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "What Creative Studio is",
       text: [
-        "Creative Studio is the part of Digital Presence where you make things in your brand. It has three pages: Social Studio (the calendar of your social posts, and writing them), Canvas Studio (social posts, flyers and infographics on a free canvas, from templates in your brand) and Media Studio (your logo, icons and banners, made with + New Media or Make or edit your logo, and every picture you keep). Your brand itself (logo, colors, text styles and voice) is a setting: Settings (the gear) → ARION → Brand kit.",
+        "Creative Studio is the part of Digital Presence where you make things in your brand. It has three pages: Social Studio (the calendar of your social posts, and writing them), Canvas Studio (social posts, flyers and infographics on a free canvas, from templates in your brand) and Media Studio (your logo, icons and banners, made with + New Media or Make or edit your logo, and every picture and video you keep: Upload takes JPG, PNG, WEBP or SVG pictures and MP4, MOV or WEBM videos, and every file counts toward your plan's storage: 10 GB on Standard, 50 GB on Pro, 200 GB on Business). Your brand itself (logo, colors, text styles and voice) is a setting: Settings (the gear) → ARION → Brand kit.",
         "Blog posts belong to your website, so they live under Digital Presence → Website → Posts.",
         "Which plan has what (10 Nov 2026): Canvas Studio (Design Studio) is on every ARION plan, Free included. Media Studio (your Media Library) and your brand voice come with ARION Standard and up. Social Studio is on every plan: Free posts to 1 network, 10 posts a month; Standard has Facebook and Instagram scheduled up to 30 days ahead; Pro adds X and LinkedIn and 90 days ahead; Business adds several accounts per network and approvals. Image Studio and the background remover come with Pro. A page or a choice your plan does not have says which plan has it, with the way to change your plan in Account menu (top right) → Business settings → Plan & Pricing.",
       ],
@@ -57,7 +57,7 @@ export const TOPIC: HelpTopic = {
         "Under Content type, pick Post, Story or Reel. Stories and Reels go to Facebook and Instagram only.",
         "Under Destinations, pick the channels it goes to. A channel that is not connected says Not connected; its Connect a channel link connects it.",
         "Under Body, type your post in What do you want to share today?. Customize per platform lets you write a different version for each channel. The preview shows how it looks on each.",
-        "Add a picture with Upload or Add from Asset Library.",
+        "Add a picture with Upload or Add from Asset Library. A Reel needs a video: Upload takes an MP4, MOV or WEBM video (up to 250 MB on Standard and 500 MB on Pro and Business), or pick one you keep in your Media Library.",
         "Under Schedule, pick Publish now, or Schedule for later and choose the day and time.",
         "Press Publish (or Schedule). Cancel closes the composer and nothing is posted.",
       ],

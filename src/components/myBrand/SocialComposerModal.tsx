@@ -52,9 +52,13 @@ import {
   Image as ImageIcon, Upload, X as XIcon,
   Clock, CheckCircle2, AlertTriangle, Sparkles, ExternalLink, Loader2,
 } from "lucide-react";
-import { useAccessToken } from "../../auth/useAccessToken";
+import { useAccessToken, useActiveAccount } from "../../auth/useAccessToken";
 import { useAppState } from "../../app/AppState";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { useMsal } from "@azure/msal-react";
+import { useClientTenantIdOverride } from "../../lib/tenantContext";
+import { uploadBrandAsset } from "../../lib/mediaUploadTransport";
+import { ACCEPTED_MEDIA_MIME, mediaFileProblem, videoTypeOf } from "../../lib/mediaUpload";
 import { AiWriteAssist } from "../spark/AiWriteAssist";
 import { isTierGateError, type TierGateError } from "../../hooks/useOliverApi";
 import { planRefusalSentence } from "../../lib/planRefusal";
@@ -112,6 +116,8 @@ interface BrandAsset {
   asset_id: string;
   kind: string;
   url: string | null;
+  /** A video's poster picture (Media Library video upload, 10 Nov 2026). */
+  poster_url?: string | null;
   mime_type: string | null;
   width_px: number | null;
   height_px: number | null;
@@ -509,8 +515,9 @@ export function SocialComposerModal({
         const out = unwrap<{ rows: BrandAsset[] }>(
           await spark.get("/api/v1/my-brand/assets?limit=100&offset=0"),
         );
-        // Pictures only: a PDF a design was saved as (kind 'template') cannot go on a post.
-        setPickerAssets((out?.rows || []).filter((a) => !a.kind || a.kind === "image" || a.kind === "logo"));
+        // Pictures and videos: a PDF a design was saved as (kind 'template') cannot go on a post.
+        // A video is what a reel, TikTok and YouTube post (10 Nov 2026).
+        setPickerAssets((out?.rows || []).filter((a) => !a.kind || a.kind === "image" || a.kind === "logo" || a.kind === "video"));
       } catch {
         setPickerAssets([]);
       } finally {
@@ -532,15 +539,48 @@ export function SocialComposerModal({
   // `local:` ids were filtered from the payload), so a picture uploaded here
   // never reached Facebook or Instagram. It now stores the picture in the
   // Asset Library (the same upload every media picker uses) and attaches the
-  // real asset.
+  // real asset. A video (10 Nov 2026) goes through the Media Library's own
+  // uploader (lib/mediaUploadTransport.ts), in pieces, with its poster.
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
+  const { instance: msalInstance } = useMsal();
+  const activeAccount = useActiveAccount();
+  const uploadTenantOverride = useClientTenantIdOverride();
   function onUploadClick() { fileInputRef.current?.click(); }
   async function onFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!/^image\//.test(file.type)) { setError("Upload a picture (PNG, JPG or WebP)."); return; }
+    const problem = mediaFileProblem(file);
+    if (problem) { setError(problem); return; }
+    if (videoTypeOf(file)) {
+      if (!activeAccount) { setError("Sign in again, then upload the video."); return; }
+      setUploading(true);
+      setError(null);
+      try {
+        const up = await uploadBrandAsset(msalInstance, activeAccount, { file, onProgress: setUploadPct }, uploadTenantOverride);
+        if (!up.assetId) throw new Error("The video was not stored. Please try again.");
+        const asset: BrandAsset = {
+          asset_id: up.assetId,
+          kind: "video",
+          url: up.url,
+          poster_url: up.poster_url,
+          mime_type: up.mime_type,
+          width_px: up.width,
+          height_px: up.height,
+          created_at: new Date().toISOString(),
+        };
+        setAttachedAssets((prev) => (prev.length >= maxAttachments ? prev : [...prev, asset]));
+        setPickerAssets([]);
+      } catch (err) {
+        setError(err instanceof Error && err.message ? err.message : "The video was not stored. Please try again.");
+      } finally {
+        setUploading(false);
+        setUploadPct(null);
+      }
+      return;
+    }
     setUploading(true);
     setError(null);
     try {
@@ -980,25 +1020,21 @@ export function SocialComposerModal({
                     className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
                   >
                     <Upload className="h-3.5 w-3.5" />
-                    {uploading ? "Uploading…" : "Upload"}
+                    {uploading ? (uploadPct != null ? `Uploading… ${uploadPct}%` : "Uploading…") : "Upload"}
                   </button>
-                  <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onFileSelected} />
+                  <input ref={fileInputRef} type="file" accept={ACCEPTED_MEDIA_MIME} className="hidden" onChange={onFileSelected} />
                 </div>
               </div>
 
               {attachedAssets.length === 0 ? (
                 <div className="rounded-md border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-xs text-slate-500">
-                  No attachments. Add an image, logo, or generated design from your Asset Library.
+                  No attachments. Add an image, logo, video, or generated design from your Asset Library.
                 </div>
               ) : (
                 <div className="grid grid-cols-3 gap-2 md:grid-cols-5">
                   {attachedAssets.map((a) => (
                     <div key={a.asset_id} className="group relative aspect-square overflow-hidden rounded-md border border-slate-200 bg-slate-100">
-                      {a.url ? (
-                        <img src={a.url} alt={a.kind} className="h-full w-full object-cover" />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center text-[10px] text-slate-400">{a.kind}</div>
-                      )}
+                      <AttachmentPicture a={a} />
                       <button
                         type="button"
                         onClick={() => detachAsset(a.asset_id)}
@@ -1154,11 +1190,7 @@ export function SocialComposerModal({
                       attached ? "border-emerald-500 ring-2 ring-emerald-200" : "border-slate-200 hover:border-slate-400"
                     } bg-slate-100 transition-all disabled:opacity-50`}
                   >
-                    {a.url ? (
-                      <img src={a.url} alt={a.kind} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-[10px] text-slate-400">{a.kind}</div>
-                    )}
+                    <AttachmentPicture a={a} />
                     {attached && (
                       <div className="absolute right-1 top-1 rounded-full bg-emerald-500 p-0.5 text-white">
                         <CheckCircle2 className="h-3 w-3" />
@@ -1267,11 +1299,36 @@ function PreviewCard({ def, text, connected, selected, attachments, overflow }: 
       </div>
       {attachments[0]?.url && (
         <div className="mb-2 aspect-video w-full overflow-hidden rounded-md bg-slate-100">
-          <img src={attachments[0].url} alt="" className="h-full w-full object-cover" />
+          {attachments[0].kind === "video"
+            ? <AttachmentPicture a={attachments[0]} />
+            : <img src={attachments[0].url} alt="" className="h-full w-full object-cover" />}
         </div>
       )}
       <p className="whitespace-pre-wrap text-[12px] leading-snug text-slate-700">{visibleText || <span className="italic text-slate-400">Start typing to see a preview…</span>}</p>
     </div>
+  );
+}
+
+/** One attached or pickable file: a picture, or a video's poster (or the video itself) with a play mark. */
+function AttachmentPicture({ a }: { a: BrandAsset }) {
+  if (a.kind === "video") {
+    return (
+      <div className="relative h-full w-full bg-slate-900">
+        {a.poster_url ? (
+          <img src={a.poster_url} alt="video" className="h-full w-full object-cover" />
+        ) : a.url ? (
+          <video src={a.url} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+        ) : null}
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <span className="rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white">Video</span>
+        </span>
+      </div>
+    );
+  }
+  return a.url ? (
+    <img src={a.url} alt={a.kind} className="h-full w-full object-cover" />
+  ) : (
+    <div className="flex h-full w-full items-center justify-center text-[10px] text-slate-400">{a.kind}</div>
   );
 }
 
