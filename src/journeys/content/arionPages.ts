@@ -496,7 +496,7 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_templates: {
     title: "Canvas Studio: designs already in your brand",
     body:
-      "Canvas Studio is the free canvas for social posts, flyers and graphics, already in your brand colors and fonts (logos and icons are made in Media Studio). The page lists Your designs, each with a picture of it; hover one for Rename, Duplicate and Delete. + New Canvas starts a NEW design: Blank Canvas at the size you pick (social sizes, print sizes with bleed, Presentation or Custom) with a name, or Start from a Template. Templates shows every template with a picture of it: click one to look, then Load it; it opens as a new design and the template never changes. Every design saves to your account as you go. Creative Studio (Media, Social and Canvas Studio) comes with ARION Pro and up; on Lite and Standard the page says so, with the plan change.",
+      "Canvas Studio is the free canvas for social posts, flyers and graphics, already in your brand colors and fonts (logos and icons are made in Media Studio). The page lists Your designs, each with a picture of it; hover one for Rename, Duplicate and Delete. + New Canvas starts a NEW design: Blank Canvas at the size you pick (social sizes, print sizes with bleed, Presentation or Custom) with a name, or Start from a Template. Templates shows every template with a picture of it: click one to look, then Load it; it opens as a new design and the template never changes. Every design saves to your account as you go. Canvas Studio is on every ARION plan, Free included.",
     onPage: [
       {
         title: "+ New Canvas",
@@ -574,7 +574,7 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_assets: {
     title: "Media Studio: your logo, icons and pictures",
     body:
-      "Media Studio is where your logo, icons and banners are made, and where every picture is kept: uploads, generated images, logos and finished designs. + New Media starts a NEW one: Blank Media (Logo, Wide logo, Icon, Banner or Custom) or Start from a Template (logo starters made from your business name, icons, banners). Templates shows them all with a picture of each. Make or edit your logo opens the logo saved on your account (or starts one), and it saves as you go; Set as business logo puts it on your website, invoices, proposals and emails. Your colors, fonts and logo themselves live in Brand kit (the link under the logo box). Creative Studio (Media, Social and Canvas Studio) comes with ARION Pro and up; on Lite and Standard the page says so, with the plan change. Setting up your website, I don't have one: make one here opens this logo editor inside setup; Use this logo keeps it in your Media Library and sets it as your logo in Brand kit.",
+      "Media Studio is where your logo, icons and banners are made, and where every picture is kept: uploads, generated images, logos and finished designs. + New Media starts a NEW one: Blank Media (Logo, Wide logo, Icon, Banner or Custom) or Start from a Template (logo starters made from your business name, icons, banners). Templates shows them all with a picture of each. Make or edit your logo opens the logo saved on your account (or starts one), and it saves as you go; Set as business logo puts it on your website, invoices, proposals and emails. Your colors, fonts and logo themselves live in Brand kit (the link under the logo box). Media Studio comes with ARION Standard and up; on Free the page says so, with the plan change. Setting up your website, I don't have one: make one here opens this logo editor inside setup; Use this logo keeps it in your Media Library and sets it as your logo in Brand kit.",
     onPage: [
       {
         title: "+ New Media",
@@ -651,7 +651,7 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_calendar: {
     title: "Social Studio — the calendar, then every post",
     body:
-      "What's scheduled and what's already gone out, across your connected channels. + New post opens the composer: where it goes, the words, a picture, then Publish now or Schedule for later. Below the calendar is every post with how it did, and the Google Business posts. Click a post on the calendar to reschedule or cancel it. Creative Studio (Media, Social and Canvas Studio) comes with ARION Pro and up; on Lite and Standard the page says so, with the plan change.",
+      "What's scheduled and what's already gone out, across your connected channels. + New post opens the composer: where it goes, the words, a picture, then Publish now or Schedule for later. Below the calendar is every post with how it did, and the Google Business posts. Click a post on the calendar to reschedule or cancel it. Social Studio is on every ARION plan: Free posts to 1 network, 10 posts a month; Standard schedules Facebook and Instagram up to 30 days ahead; Pro adds X and LinkedIn and 90 days.",
     onPage: [
       {
         title: "New post",

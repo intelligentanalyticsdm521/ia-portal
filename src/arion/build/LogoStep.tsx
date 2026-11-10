@@ -206,7 +206,7 @@ export function LogoStep({ api, brand, setBrand, businessName, siteId, answers, 
                     <span className="text-xs" data-testid="build-logo-locked">
                       {lockedWords(cs)}{' '}
                       <a className="font-semibold text-blue-700 underline" data-testid="build-logo-upgrade" href={upgradeHref(`${window.location.pathname}${window.location.search}`)} target="_blank" rel="opener"
-                        onClick={(e) => e.stopPropagation()}>See Pro</a>
+                        onClick={(e) => e.stopPropagation()}>See {String(cs?.needs || "ARION Standard").replace(/^ARION /, "")}</a>
                     </span>
                   ) : <span className="text-xs text-slate-500">{c.sub}</span>}
                 </div>

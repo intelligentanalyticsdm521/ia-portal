@@ -32,9 +32,13 @@ export const TOPIC: HelpTopic = {
     "show me around crm and marketing",
     "where are my marketing tools",
     "what order should I set up spark",
+    "what does each spark plan include",
+    "how many emails can I send",
+    "how many contacts can I have",
+    "is there a free spark plan",
   ],
-  minutes: 5,
-  updated: "2026-10-31",
+  minutes: 7,
+  updated: "2026-11-10",
   sections: [
     {
       heading: "What it is",
@@ -57,6 +61,20 @@ export const TOPIC: HelpTopic = {
         "Let it run for you. Open CRM & Marketing → Journeys & Automations → Journeys, the workflows that email, wait and add calls on their own.",
         "Work your leads and calls. Open CRM & Marketing → Leads → Lead Inbox, then CRM & Marketing → Outreach → Call list, then CRM & Marketing → Sales → Deals.",
         "See how it is going. Open CRM & Marketing → Insights → Overview.",
+      ],
+    },
+    {
+      heading: "Your plan: what each one includes",
+      text: [
+        "SPARK has four plans: Free, Standard, Pro and Business. Each includes contacts, emails and texts every month; Plan & Pricing shows each plan's monthly price. A business that already pays for SPARK keeps its price, and keeps its own monthly emails, contacts and texts wherever they are more than its plan includes.",
+        "Included each month: Free 500 contacts and 1,000 emails; Standard 2,500 contacts and 10,000 emails; Pro 10,000 contacts, 50,000 emails and 500 texts; Business 25,000 contacts, 150,000 emails and 1,500 texts.",
+        "More than your plan includes: extra contacts and extra emails are sold by the thousand on any plan, so you never have to move up a plan just for volume. Until they can be bought, a send past your plan's emails says how many your plan includes, and the rest can go next month.",
+        "Free: contacts, lists and import, forms and QR codes, email campaigns and templates, sent from a shared IDA sender with a Sent with IDA line. Your own sending domain (it comes with a mailbox and takes the line off) and Newsletter Studio are add-ons on Free.",
+        "Standard adds companies, custom fields, the customer lifecycle and merge, lead sources and visitor tracking, deliverability and 1 sending domain, Newsletter Studio and the reviews hub. Texting is an add-on on Standard.",
+        "Pro adds texting, segments, auto-tag and routing, landing pages, Email Studio and A/B tests, the full journey builder, workflows, tasks and webhooks, Sales (pipelines, deals, forecast, proposals and the call list), the referral program and audiences for ads. The SPARK agent is an add-on on Pro, and Pro comes with the Free AI usage plan.",
+        "Business adds Contact 360, the health score and scoring rules, approvals, anomaly alerts and re-score steps, unlimited pipelines and the team sales tools, NPS surveys, the SPARK agent and the Lite AI usage plan.",
+        "Leads are bought the same way as before, beside any plan. More senders or mailboxes (sales@, admin@) and direct mail postcards are coming soon.",
+        "To see or change your plan: Account menu (top right) → Business settings → Plan & Pricing.",
       ],
     },
     {

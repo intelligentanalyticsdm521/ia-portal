@@ -36,7 +36,8 @@ export function makeOneOpens(answer: CreativeStudioAnswer | null | undefined): b
 
 /** The words on the locked choice (the mockup's screen 5). */
 export function lockedWords(answer: CreativeStudioAnswer | null | undefined): string {
-  return `Comes with ${answer?.needs || "ARION Pro"} (Creative Studio: Media, Social and Canvas Studio).`;
+  // 10 Nov 2026 (SCOPE_ARION_CATALOG_2026-11-10): the logo editor is Media Studio's (my_brand_assets), Standard and up.
+  return `Comes with ${answer?.needs || "ARION Standard"} (Media Studio).`;
 }
 
 /**
