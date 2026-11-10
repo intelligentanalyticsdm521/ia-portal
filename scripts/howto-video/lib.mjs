@@ -74,6 +74,28 @@ export function tourHash(steps) {
   return crypto.createHash("sha256").update(JSON.stringify(shape)).digest("hex").slice(0, 16);
 }
 
+/**
+ * Re-record when a screen changes: compares every topic's Tour fingerprint now with
+ * the one its stored video was made from (howto/index.json).
+ *   current: [{ topicId, tourHash }]   index: { topics: { id: { tourHash } } }
+ * Returns { toRecord: [{ topicId, reason: "new"|"changed", was, now }], unchanged: [ids],
+ * gone: [ids whose Tour no longer exists: their video must come off the Help page] }. PURE.
+ */
+export function staleTopics(current, index) {
+  const have = (index && index.topics) || {};
+  const toRecord = [], unchanged = [];
+  const seen = new Set();
+  for (const c of current || []) {
+    seen.add(c.topicId);
+    const was = have[c.topicId]?.tourHash || null;
+    if (!was) toRecord.push({ topicId: c.topicId, reason: "new", was: null, now: c.tourHash });
+    else if (was !== c.tourHash) toRecord.push({ topicId: c.topicId, reason: "changed", was, now: c.tourHash });
+    else unchanged.push(c.topicId);
+  }
+  const gone = Object.keys(have).filter((id) => !seen.has(id)).sort();
+  return { toRecord, unchanged, gone };
+}
+
 /** The two frames every video is made in. */
 export const FORMATS = Object.freeze({
   landscape: { name: "16x9", width: 1280, height: 720 },
