@@ -12,22 +12,29 @@
 //   --static    no Portal: a plain stand-in page draws each Tour step (title, words,
 //               menu path) so the narration, captions, timing and both frames can be
 //               checked. The video says "Stand-in page" in its corner.
-//   Voice: AZURE_SPEECH_KEY + AZURE_SPEECH_REGION (+ AZURE_SPEECH_VOICE, default
-//   en-US-Ava:DragonHDLatestNeural). Without them the video is silent, the SSML is
-//   written next to it, and manifest.json says "voice": null.
+//   --store <dir>  keep the recording in the store: Azure Blob when HOWTO_VIDEO_CONTAINER_URL
+//               + HOWTO_VIDEO_SAS are set, else the folder <dir> (store.mjs). A live run
+//               (--base-url) also updates howto/index.json, which the re-record check reads.
+//   Voice (voice.mjs): Azure Speech HD when AZURE_SPEECH_KEY + AZURE_SPEECH_REGION are set
+//   (+ AZURE_SPEECH_VOICE, default en-US-Ava:DragonHDLatestNeural); otherwise the stub
+//   voice: silence exactly as long as the words would take, never billed. manifest.json
+//   says which voice spoke, the characters billed, and the cost when
+//   AZURE_SPEECH_HD_USD_PER_MILLION_CHARS is set.
 //   Tools: Playwright (PLAYWRIGHT_MODULE, else the Portal's or a sibling repo's), ffmpeg
-//   (FFMPEG_PATH, else on PATH) for the mp4 with the caption track.
+//   (FFMPEG_PATH, else on PATH) for the mp4 with the audio and caption tracks.
 //
 // Outputs in --out: <topic>-16x9.mp4, <topic>-9x16.mp4 (or .webm when ffmpeg is missing),
-// <topic>.vtt, narration/step-N.ssml (+ .mp3 with a voice), manifest.json (with tourHash:
-// re-record when the Tour's hash changes).
+// <topic>.vtt, narration/step-N.ssml + all.wav, manifest.json (with tourHash:
+// re-record when the Tour's hash changes; check-tours.mjs does that for every topic).
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync, readdirSync, renameSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, renameSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
-import { narrationOf, ssmlFor, estimateMs, vttOf, tourHash, FORMATS, DEFAULT_VOICE } from "./lib.mjs";
+import { narrationOf, vttOf, tourHash, FORMATS } from "./lib.mjs";
+import { voiceFromEnv, joinWavs, costOf } from "./voice.mjs";
+import { storeFromEnv, recordingPath, readIndex, writeIndex, CONTENT_TYPES } from "./store.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..");
@@ -56,31 +63,9 @@ function ffmpegPath() {
   try { execFileSync(p, ["-version"], { stdio: "ignore" }); return p; } catch { return null; }
 }
 
-function tourOf(topic) {
+export function tourOf(topic) {
   const out = execFileSync(process.execPath, ["--import", "./scripts/test-ts-loader.mjs", "scripts/howto-video/export-tour.mjs", topic], { cwd: ROOT, encoding: "utf8" });
   return JSON.parse(out);
-}
-
-async function speak(ssml, file) {
-  const key = process.env.AZURE_SPEECH_KEY;
-  const region = process.env.AZURE_SPEECH_REGION;
-  if (!key || !region) return false;
-  const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
-    method: "POST",
-    headers: { "Ocp-Apim-Subscription-Key": key, "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": "audio-24khz-96kbitrate-mono-mp3", "User-Agent": "ia-howto-video" },
-    body: ssml,
-  });
-  if (!res.ok) throw new Error(`Azure Speech answered ${res.status}`);
-  writeFileSync(file, Buffer.from(await res.arrayBuffer()));
-  return true;
-}
-
-function mediaMs(ffmpeg, file) {
-  try { execFileSync(ffmpeg, ["-i", file], { stdio: "pipe" }); } catch (e) {
-    const m = /Duration: (\d+):(\d+):(\d+\.\d+)/.exec(String(e.stderr || ""));
-    if (m) return Math.round(((+m[1]) * 3600 + (+m[2]) * 60 + Number(m[3])) * 1000);
-  }
-  return null;
 }
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -144,44 +129,34 @@ async function recordFrame(pw, { frame, steps, durations, title, outDir, baseUrl
   return { file: path.join(tmp, webm), missing };
 }
 
-async function main() {
-  const topic = arg("topic");
-  const outDir = path.resolve(String(arg("out", path.join(ROOT, "howto-video-out"))));
-  const baseUrl = typeof arg("base-url") === "string" ? arg("base-url") : null;
-  const storage = typeof arg("storage") === "string" ? arg("storage") : null;
-  if (!topic || topic === true) throw new Error("Name a Help topic: --topic <id>.");
-  if (!baseUrl && !arg("static")) throw new Error("Pass --base-url <a running Portal> or --static.");
+/**
+ * Records one topic's Tour in both frames and keeps it in the store; updates howto/index.json.
+ * Used by this script and by check-tours.mjs (re-record what changed).
+ */
+export async function recordTopic({ topic, tour = null, outDir, baseUrl = null, storage = null, voice = voiceFromEnv(), store = null, log = console.log }) {
   mkdirSync(path.join(outDir, "narration"), { recursive: true });
-
-  const tour = tourOf(topic);
+  tour = tour || tourOf(topic);
   const steps = tour.steps;
   const lines = narrationOf(steps);
-  const voice = process.env.AZURE_SPEECH_VOICE || DEFAULT_VOICE;
   const ffmpeg = ffmpegPath();
-  let voiced = !!(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION);
-  const durations = [];
+
+  // One clip per step; the step lasts as long as its clip (+ a short gap).
+  const clips = [], durations = [];
+  let chars = 0;
   for (const l of lines) {
-    const ssml = ssmlFor(l.text, voice);
-    writeFileSync(path.join(outDir, "narration", `step-${l.index + 1}.ssml`), ssml);
-    let ms = null;
-    if (voiced) {
-      const mp3 = path.join(outDir, "narration", `step-${l.index + 1}.mp3`);
-      await speak(ssml, mp3);
-      ms = ffmpeg ? mediaMs(ffmpeg, mp3) : null;
-    }
-    durations.push((ms || estimateMs(l.text)) + 400);
+    const out = await voice.synthesize(l.text);
+    writeFileSync(path.join(outDir, "narration", `step-${l.index + 1}.ssml`), out.ssml);
+    clips.push(out.wav);
+    durations.push(out.ms + 400);
+    chars += out.chars;
   }
   const cues = [];
   let t = 0;
   for (let i = 0; i < lines.length; i++) { cues.push({ startMs: t, endMs: t + durations[i] - 200, text: lines[i].text }); t += durations[i]; }
-  const vtt = path.join(outDir, `${topic}.vtt`);
+  const vtt = path.join(outDir, `${tour.topicId}.vtt`);
   writeFileSync(vtt, vttOf(cues));
-
-  if (voiced && ffmpeg) {
-    const list = lines.map((l) => `file '${path.join(outDir, "narration", `step-${l.index + 1}.mp3`).replace(/\\/g, "/")}'`).join("\n");
-    writeFileSync(path.join(outDir, "narration", "list.txt"), list);
-    execFileSync(ffmpeg, ["-y", "-f", "concat", "-safe", "0", "-i", path.join(outDir, "narration", "list.txt"), "-c", "copy", path.join(outDir, "narration", "all.mp3")], { stdio: "ignore" });
-  } else voiced = false;
+  const track = path.join(outDir, "narration", "all.wav");
+  writeFileSync(track, joinWavs(clips, durations));
 
   const pw = await loadPlaywright();
   const outputs = {};
@@ -189,11 +164,11 @@ async function main() {
   for (const frame of [FORMATS.landscape, FORMATS.portrait]) {
     const rec = await recordFrame(pw, { frame, steps, durations, title: tour.title, outDir, baseUrl, storage });
     missing[frame.name] = rec.missing;
-    const base = path.join(outDir, `${topic}-${frame.name}`);
+    const base = path.join(outDir, `${tour.topicId}-${frame.name}`);
     if (ffmpeg) {
-      const args = ["-y", "-i", rec.file, ...(voiced ? ["-i", path.join(outDir, "narration", "all.mp3")] : []), "-i", vtt,
-        "-map", "0:v", ...(voiced ? ["-map", "1:a"] : []), "-map", `${voiced ? 2 : 1}:s`,
-        "-c:v", "libx264", "-pix_fmt", "yuv420p", ...(voiced ? ["-c:a", "aac"] : []), "-c:s", "mov_text", "-metadata:s:s:0", "language=eng", "-shortest", `${base}.mp4`];
+      // Every video carries an audio track (silent with the stub voice) and the caption track.
+      const args = ["-y", "-i", rec.file, "-i", track, "-i", vtt, "-map", "0:v", "-map", "1:a", "-map", "2:s",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-c:s", "mov_text", "-metadata:s:s:0", "language=eng", "-shortest", `${base}.mp4`];
       execFileSync(ffmpeg, args, { stdio: "ignore" });
       outputs[frame.name] = `${base}.mp4`;
     } else {
@@ -201,13 +176,45 @@ async function main() {
       outputs[frame.name] = `${base}.webm`;
     }
   }
+  const hash = tourHash(steps);
   const manifest = {
-    topicId: tour.topicId, title: tour.title, tourHash: tourHash(steps), steps: steps.length, totalMs: t,
-    mode: baseUrl ? "live" : "static stand-in", baseUrl, voice: voiced ? voice : null, captions: path.basename(vtt), outputs,
+    topicId: tour.topicId, title: tour.title, tourHash: hash, steps: steps.length, totalMs: t,
+    mode: baseUrl ? "live" : "static stand-in", baseUrl,
+    voice: { kind: voice.name, name: voice.voice, billed: voice.billed, ...costOf(voice.billed ? chars : 0, process.env.AZURE_SPEECH_HD_USD_PER_MILLION_CHARS) },
+    narrationChars: chars, captions: path.basename(vtt), outputs: Object.fromEntries(Object.entries(outputs).map(([k, v]) => [k, path.basename(v)])),
     targetsNotFound: missing, recordedAt: new Date().toISOString(),
   };
   writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(manifest, null, 2));
-  console.log(JSON.stringify(manifest, null, 2));
+
+  if (store) {
+    const files = {};
+    for (const f of [...Object.values(outputs), vtt, path.join(outDir, "manifest.json")]) {
+      const name = recordingPath(tour.topicId, hash, path.basename(f));
+      files[path.basename(f)] = await store.put(name, readFileSync(f), CONTENT_TYPES[path.extname(f)] || "application/octet-stream");
+    }
+    // Only a live recording of the real app goes on the index the Help page reads; a stand-in never does.
+    if (baseUrl) {
+      const index = await readIndex(store);
+      index.topics[tour.topicId] = { tourHash: hash, recordedAt: manifest.recordedAt, files, voice: manifest.voice, totalMs: t, targetsNotFound: missing };
+      await writeIndex(store, index);
+    }
+    manifest.stored = { kind: store.kind, where: store.where, files, indexed: !!baseUrl };
+  }
+  log(JSON.stringify(manifest, null, 2));
+  return manifest;
 }
 
-main().catch((e) => { console.error(e.message); process.exit(1); });
+async function main() {
+  const topic = arg("topic");
+  const outDir = path.resolve(String(arg("out", path.join(ROOT, "howto-video-out"))));
+  const baseUrl = typeof arg("base-url") === "string" ? arg("base-url") : null;
+  const storage = typeof arg("storage") === "string" ? arg("storage") : null;
+  if (!topic || topic === true) throw new Error("Name a Help topic: --topic <id>.");
+  if (!baseUrl && !arg("static")) throw new Error("Pass --base-url <a running Portal> or --static.");
+  const store = arg("store") ? storeFromEnv(process.env, String(arg("store"))) : null;
+  await recordTopic({ topic, outDir, baseUrl, storage, store });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => { console.error(e.message); process.exit(1); });
+}
