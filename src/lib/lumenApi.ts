@@ -22,6 +22,7 @@ import { acquireApiToken } from "./msalToken";
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import { getCurrentTenantOverride } from "./tenantContext";
 import { planRefusalFromBody } from "./planRefusal";
+import { requireResolvedBusiness } from "./founderTenant";
 
 const LUMEN_API_BASE =
   (import.meta.env.VITE_LUMEN_API_BASE as string) ||
@@ -35,14 +36,7 @@ async function getToken(msal: IPublicClientApplication, account: AccountInfo): P
   return acquireApiToken(msal, account);
 }
 
-function getTenantId(token: string): string {
-  try {
-    const payload = JSON.parse(atob(token.split(".")[1]));
-    return payload.tid || "";
-  } catch {
-    return "";
-  }
-}
+// (Owner split: no token-tid fallback here; see requireResolvedBusiness.)
 
 // The user's REAL active IADM tenant (AppState → STORAGE_KEYS.activeTenantId).
 // CRITICAL (2026-07-09): the shared CIAM JWT `tid` is identical for every user
@@ -73,7 +67,9 @@ async function lumenFetch<T>(
     (tenantOverride && tenantOverride.trim()) ||
     (viewAsTid && viewAsTid.trim()) ||
     readActiveTenantId() ||
-    getTenantId(token);
+    "";
+  // Owner split: never the token's tid (the same IA id on every token).
+  requireResolvedBusiness(tenantId);
 
   const res = await fetch(`${LUMEN_API_BASE}${path}`, {
     ...init,
