@@ -50,7 +50,7 @@ test("the one module is env-overridable, with the literal as the documented defa
   const src = fs.readFileSync(path.join(SRC, "lib", "founderTenant.ts"), "utf8");
   assert.match(src, /VITE_FOUNDER_TENANT_ID/,
     "a browser bundle has no runtime env; VITE_ is the equivalent, and a second agency needs one");
-  assert.match(src, /FOUNDER_TENANT_ID_DEFAULT = '8c9527b9-8999-4b31-a306-f3d4ccc39fbd'/,
+  assert.match(src, /HOUSE_AGENCY_TENANT_ID_DEFAULT = '8c9527b9-8999-4b31-a306-f3d4ccc39fbd'/,
     "the literal is the DEFAULT, because nothing sets the var today and removing it would break the founder's own plan page");
   assert.match(src, /toLowerCase\(\)/, "comparisons are case-insensitive — the id is spelled both ways across the platform");
 });
@@ -58,8 +58,8 @@ test("the one module is env-overridable, with the literal as the documented defa
 test("the two former sites read the module, and each reads the RIGHT thing from it", () => {
   const plan = fs.readFileSync(path.join(SRC, "lib", "currentPlan.ts"), "utf8");
   assert.match(plan, /from "\.\/founderTenant"/);
-  assert.match(plan, /isFounderTenantId\(tenantId\)/,
-    "plan defaults follow the CONFIGURED founder tenant — a second agency gets its own defaults");
+  assert.match(plan, /isHouseAgencyTenantId\(tenantId\)/,
+    "owner split: plan defaults follow the CONFIGURED house agency (IA), which stays exempt");
 
   const dev = fs.readFileSync(path.join(SRC, "lib", "devAuth.ts"), "utf8");
   assert.match(dev, /FOUNDER_TENANT_ID_DEFAULT/,
@@ -68,9 +68,9 @@ test("the two former sites read the module, and each reads the RIGHT thing from 
     "refusing the configured value would break a dev env pointed at a fixture agency — every backend's devAuth makes the same choice");
 });
 
-test("PLATFORM_OWNER_TENANT_ID keeps working — callers import it from currentPlan", () => {
+test("owner split: the IA-valued PLATFORM_OWNER_TENANT_ID re-export is gone; the plan helpers are still read", () => {
   const plan = fs.readFileSync(path.join(SRC, "lib", "currentPlan.ts"), "utf8");
-  assert.match(plan, /export \{ FOUNDER_TENANT_ID_DEFAULT as PLATFORM_OWNER_TENANT_ID \}/);
+  assert.ok(!/as PLATFORM_OWNER_TENANT_ID/.test(plan), "it named IA, which is no longer the platform owner");
   // And somebody actually imports it, so the re-export is not decoration.
   const importers = walk("").filter((rel) =>
     /PLATFORM_OWNER_TENANT_ID|isPlatformOwner/.test(fs.readFileSync(path.join(SRC, rel), "utf8"))

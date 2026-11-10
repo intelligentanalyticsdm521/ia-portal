@@ -8,6 +8,7 @@ import { acquireApiToken } from "./msalToken";
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import { getCurrentTenantOverride } from "./tenantContext";
 import { planRefusalFromBody } from "./planRefusal";
+import { requireResolvedBusiness } from "./founderTenant";
 
 // Exported (2026-09-01): pages that hand the USER a LUMEN-API URL to paste
 // elsewhere — the tracking snippet, the iCal share link — used to re-derive
@@ -26,14 +27,7 @@ async function getToken(msal: IPublicClientApplication, account: AccountInfo): P
   return acquireApiToken(msal, account);
 }
 
-function getTenantId(token: string): string {
-  try {
-    const payload = JSON.parse(atob(token.split(".")[1]));
-    return payload.tid || "";
-  } catch {
-    return "";
-  }
-}
+// (Owner split: no token-tid fallback here; see requireResolvedBusiness.)
 
 // The user's REAL active IADM tenant (AppState → STORAGE_KEYS.activeTenantId).
 // CRITICAL (2026-07-09): the shared CIAM JWT `tid` is the same for every user
@@ -67,7 +61,9 @@ async function sparkHeaders(
     (tenantOverride && tenantOverride.trim()) ||
     (viewAsTid && viewAsTid.trim()) ||
     readActiveTenantId() ||
-    getTenantId(token);
+    "";
+  // Owner split: never the token's tid (the same IA id on every token).
+  requireResolvedBusiness(tenantId);
 
   return {
     Authorization: `Bearer ${token}`,

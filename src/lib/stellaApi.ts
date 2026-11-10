@@ -19,6 +19,7 @@ import { getCurrentTenantOverride } from "./tenantContext";
 import { OLIVER_API_BASE } from "./oliverApi";
 import { apiBodySentence } from "./apiErrorMessage";
 import { planRefusalFromBody } from "./planRefusal";
+import { requireResolvedBusiness } from "./founderTenant";
 
 /**
  * A failed STELLA call, as an Error a person can read.
@@ -124,7 +125,9 @@ async function stellaFetch<T>(
     (explicitOverride && explicitOverride.trim()) ||
     (contextTid && contextTid.trim()) ||
     (bypassTenantOverride ? "" : readActiveTenantId()) ||
-    getTenantId(token);
+    // Owner split: token tid only for the explicit bypass; else refused.
+    (bypassTenantOverride ? getTenantId(token) : "");
+  requireResolvedBusiness(tenantId);
 
   const res = await fetch(`${STELLA_API_BASE}${path}`, {
     ...init,
@@ -252,7 +255,9 @@ export async function stellaUpload<T>(
     (explicit && explicit.trim()) ||
     (contextTid && contextTid.trim()) ||
     (bypass ? "" : readActiveTenantId()) ||
-    getTenantId(token);
+    // Owner split: token tid only for the explicit bypass; else refused.
+    (bypass ? getTenantId(token) : "");
+  requireResolvedBusiness(tenantId);
 
   const res = await fetch(`${STELLA_API_BASE}${path}`, {
     method: "POST",
@@ -300,6 +305,8 @@ export async function getStellaAuthHeaders(
     (explicit && explicit.trim()) ||
     (contextTid && contextTid.trim()) ||
     (bypass ? "" : readActiveTenantId()) ||
-    getTenantId(token);
+    // Owner split: token tid only for the explicit bypass; else refused.
+    (bypass ? getTenantId(token) : "");
+  requireResolvedBusiness(tenantId);
   return { Authorization: `Bearer ${token}`, "x-tenant-key": tenantId, ...emergencyActAsHeaders() };
 }

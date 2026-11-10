@@ -11,6 +11,7 @@ import { acquireApiToken } from "./msalToken";
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import { getCurrentTenantOverride } from "./tenantContext";
 import { planRefusalFromBody } from "./planRefusal";
+import { requireResolvedBusiness } from "./founderTenant";
 
 // Exported: stellaApi.ts reuses this host since the 2026-08 fold put the
 // STELLA ledger routes on oliver-api (no standalone stella-api service).
@@ -79,7 +80,10 @@ async function oliverFetch<T>(
     (explicitOverride && explicitOverride.trim()) ||
     (contextTid && contextTid.trim()) ||
     (bypassTenantOverride ? "" : readActiveTenantId()) ||
-    getTenantId(token);
+    // Owner split: the token's tid only for the explicit founder-endpoint
+    // bypass; otherwise an unknown business is refused, never sent as IA.
+    (bypassTenantOverride ? getTenantId(token) : "");
+  requireResolvedBusiness(tenantId);
 
   const res = await fetch(`${OLIVER_API_BASE}${path}`, {
     ...init,
@@ -183,7 +187,13 @@ export async function oliverFetchRaw(
   init?: RequestInit
 ): Promise<Response> {
   const token = await getToken(msal, account);
-  const tenantId = getTenantId(token);
+  // Owner split: the same precedence as oliverFetch. This used the token's
+  // tid alone — Intelligent Analytics' id on every token — so a download was
+  // always asked for as IA, whichever business was on screen.
+  const contextTid = getCurrentTenantOverride();
+  const tenantId = requireResolvedBusiness(
+    (contextTid && contextTid.trim()) || readActiveTenantId()
+  );
   return fetch(`${OLIVER_API_BASE}${path}`, {
     ...init,
     headers: {

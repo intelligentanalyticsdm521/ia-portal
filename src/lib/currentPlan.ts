@@ -1,4 +1,4 @@
-import { isFounderTenantId } from "./founderTenant";
+import { isHouseAgencyTenantId } from "./founderTenant";
 
 // lib/currentPlan.ts — shared "what plan is this tenant on" helpers.
 //
@@ -8,10 +8,11 @@ import { isFounderTenantId } from "./founderTenant";
 // subscription, and the Plan & Pricing pages tag it + bill it as line items.
 // SEAMS PACK 4B — the id lives in ONE module per repo (lib/founderTenant.ts).
 // Re-exported under its existing name because callers import it from here.
-export { FOUNDER_TENANT_ID_DEFAULT as PLATFORM_OWNER_TENANT_ID } from "./founderTenant";
+// Owner split: the old PLATFORM_OWNER_TENANT_ID re-export named IA and had
+// no importer; it is gone. IA is the house agency and stays exempt.
 
 export function isPlatformOwner(tenantId: string | null | undefined): boolean {
-  return isFounderTenantId(tenantId);
+  return isHouseAgencyTenantId(tenantId);
 }
 
 // Founder defaults, per product, when isPlatformOwner is true.
