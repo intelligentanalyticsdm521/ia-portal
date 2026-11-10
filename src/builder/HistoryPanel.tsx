@@ -9,6 +9,7 @@
  */
 import { X } from "lucide-react";
 import type { HistoryStep } from "./history";
+import { brandColor } from "../config/brand";
 
 export interface HistoryPanelProps {
   steps: HistoryStep[];
@@ -76,7 +77,7 @@ export function HistoryPanel(p: HistoryPanelProps) {
             >
               <span style={{
                 width: 6, height: 6, borderRadius: 999, flex: "0 0 auto",
-                background: s.current ? "#0C4A60" : s.ahead ? "#CBD5E1" : "#94A3B8",
+                background: s.current ? brandColor("#0C4A60") : s.ahead ? "#CBD5E1" : "#94A3B8",
               }} />
               <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {s.label}

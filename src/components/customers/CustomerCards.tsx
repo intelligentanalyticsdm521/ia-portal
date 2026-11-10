@@ -20,6 +20,7 @@ import {
   type CustomerLocation, type PersonRole, type BillingProfile,
   formatLocationAddress, personName, siteContactFor,
 } from "../../lib/customerModel";
+import { brandColor } from "../../config/brand";
 
 const cardCls = "rounded-lg border border-slate-200 bg-white p-4";
 const headCls = "flex items-start justify-between gap-3";
@@ -39,7 +40,7 @@ export type LocationRow = CustomerLocation & {
 // ── Billing ────────────────────────────────────────────────────────────────
 
 export function BillingCard({
-  customerKind, customerId, people, accent = "#EF6C33", onChanged,
+  customerKind, customerId, people, accent = brandColor("#EF6C33"), onChanged,
 }: {
   customerKind: "company" | "person";
   customerId: string;
@@ -204,7 +205,7 @@ function Field({ label, value, empty }: { label: string; value: string | null; e
 
 export function LocationsCard({
   customerKind, customerId, customerName, locations, roles, jobCounts,
-  collapsedWhenSingle = false, accent = "#EF6C33", onOpenLocation, onChanged,
+  collapsedWhenSingle = false, accent = brandColor("#EF6C33"), onOpenLocation, onChanged,
 }: {
   customerKind: "company" | "person";
   customerId: string;
@@ -369,7 +370,7 @@ export interface NoteRow {
  * of the URL shapes, which is what lets the location page reuse it verbatim.
  */
 export function NotesCard({
-  path, title = "Notes", subtitle, accent = "#EF6C33", emptyText,
+  path, title = "Notes", subtitle, accent = brandColor("#EF6C33"), emptyText,
 }: {
   path: string;
   title?: string;

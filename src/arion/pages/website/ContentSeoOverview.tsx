@@ -5,6 +5,7 @@ import { useArionData } from '../../useArionData';
 import { Card, Loading, ConsultingUpsell, InfoCard } from '../../components/Ui';
 import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
+import { brandColor } from "../../../config/brand";
 
 /**
  * Content SEO — the consolidated storytelling page.
@@ -189,7 +190,7 @@ export function ContentSeoOverview() {
   // Problem donut (computed after guard — no hook needed)
   const problemData = [
     { name: 'Missing meta desc', value: missingMeta, color: '#D85A30' },
-    { name: 'Missing focus keyword', value: missingFK, color: '#EF6C33' },
+    { name: 'Missing focus keyword', value: missingFK, color: brandColor('#EF6C33') },
     { name: 'Low score (<50)', value: lowScoreCount, color: '#F59E0B' },
     { name: 'Marked noindex', value: noindexCount, color: '#5A7A8A' },
   ].filter((d) => d.value > 0);
@@ -442,7 +443,7 @@ export function ContentSeoOverview() {
             </div>
           ) : noReadabilityCount > 0 ? (
             <div style={{ padding: '12px 14px', background: '#EFF6FF', borderLeft: '3px solid #0284c7', borderRadius: 4, fontSize: 12, color: '#0B1C24', lineHeight: 1.6 }}>
-              <strong style={{ color: '#0C4A60' }}>How easy your writing is to read has not been worked out yet.</strong> Your website only works that score out when a post is saved again, and your {noReadabilityCount} existing posts have not been saved since we switched the scoring on.
+              <strong style={{ color: brandColor('#0C4A60') }}>How easy your writing is to read has not been worked out yet.</strong> Your website only works that score out when a post is saved again, and your {noReadabilityCount} existing posts have not been saved since we switched the scoring on.
               <div style={{ marginTop: 6, fontSize: 11, color: '#5A7A8A' }}>
                 Opening a post under Website → Pages and saving it gives that post its score. To
                 have all {noReadabilityCount} done in one go, tell us and we will run it for you.

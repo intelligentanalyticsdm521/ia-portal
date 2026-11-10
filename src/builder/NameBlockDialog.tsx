@@ -22,6 +22,7 @@
  * radius six months from now.
  */
 import { useEffect, useRef, useState } from "react";
+import { brandColor } from "../config/brand";
 
 export interface NameBlockDialogProps {
   title: string;
@@ -102,7 +103,7 @@ export function NameBlockDialog(p: NameBlockDialogProps) {
           <button type="button" disabled={!ok} data-block-save
             onClick={() => p.onSave(name.trim(), note.trim())}
             title={ok ? "Keep this, so you can drop it into any document" : "Give it a name first"}
-            style={{ border: "none", background: ok ? "#0C4A60" : "#CBD5E1", color: "#fff", borderRadius: 5, padding: "8px 14px", fontSize: 12, fontWeight: 700, cursor: ok ? "pointer" : "not-allowed" }}>
+            style={{ border: "none", background: ok ? brandColor("#0C4A60") : "#CBD5E1", color: "#fff", borderRadius: 5, padding: "8px 14px", fontSize: 12, fontWeight: 700, cursor: ok ? "pointer" : "not-allowed" }}>
             {p.confirmLabel || "Save it"}
           </button>
         </div>

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { Plus, Trash2, Star, Share2, Pencil, Search, Play, Save, X } from "lucide-react";
+import { brandColor } from "../../config/brand";
 
 type EntityKind = "contact" | "deal" | "lead" | "campaign";
 
@@ -45,7 +46,7 @@ const ENTITY_KINDS: EntityKind[] = ["contact", "deal", "lead", "campaign"];
 const ENTITY_BADGE: Record<EntityKind, string> = {
   contact: "#0EA5E9",
   deal: "#7C3AED",
-  lead: "#EF6C33",
+  lead: brandColor("#EF6C33"),
   campaign: "#059669",
 };
 

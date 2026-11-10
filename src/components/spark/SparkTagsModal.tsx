@@ -27,8 +27,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, Trash2, Merge, Check, X, AlertTriangle, Lock, Users, Search } from "lucide-react";
 import { IadmModal, IadmButton } from "../IadmModal";
+import { brandColor } from "../../config/brand";
 
-const SPARK_ORANGE = "#EF6C33";
+const SPARK_ORANGE = brandColor("#EF6C33");
 
 // A small, legible palette. Free colour choice produces twelve indistinguishable
 // greys within a month; a fixed set keeps a tag list scannable.

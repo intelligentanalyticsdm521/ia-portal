@@ -8,6 +8,7 @@ import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import { mergeSearchPerformance } from '../../utils/searchPerformanceMerge';
 import { SeoSearchLeads, SeoOldPages } from '../seo/SeoSearchExtras';
+import { brandColor } from "../../../config/brand";
 
 // Format a raw country code to a readable label. GSC uses ISO 3166-1 alpha-3.
 function countryLabel(code: string): string {
@@ -69,7 +70,7 @@ export function SearchPerformance() {
   const hasLowCtr = queries.some((q: any) => Number(q.ctr) < 2 && Number(q.impressions) >= 100);
 
   // Device donut — locked colors per brand
-  const DEVICE_COLORS: Record<string, string> = { DESKTOP: '#2D9CDB', MOBILE: '#EF6C33', TABLET: '#0C4A60' };
+  const DEVICE_COLORS: Record<string, string> = { DESKTOP: '#2D9CDB', MOBILE: brandColor('#EF6C33'), TABLET: brandColor('#0C4A60') };
   const deviceChartData = devices.map(dv => ({
     name: dv.device === 'DESKTOP' ? 'Desktop' : dv.device === 'MOBILE' ? 'Mobile' : dv.device === 'TABLET' ? 'Tablet' : (dv.device || 'Other'),
     value: dv.clicks || 0,
@@ -144,7 +145,7 @@ export function SearchPerformance() {
                 data={dateChartData}
                 lines={[
                   { dataKey: 'clicks', color: '#2D9CDB', name: 'Clicks' },
-                  { dataKey: 'impressionsScaled', color: '#EF6C33', name: 'Impressions ÷ 100', dashed: true },
+                  { dataKey: 'impressionsScaled', color: brandColor('#EF6C33'), name: 'Impressions ÷ 100', dashed: true },
                 ]}
                 height={240}
               />

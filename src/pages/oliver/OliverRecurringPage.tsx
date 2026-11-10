@@ -11,6 +11,7 @@ import {
 import { CustomerModal } from "../../components/oliver/customer/CustomerModal";
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
+import { brandColor } from "../../config/brand";
 
 interface Subscription {
   id: string;
@@ -303,7 +304,7 @@ export function OliverRecurringPage() {
               </span>
             ))}
             {overflow > 0 && (
-              <span title={items.slice(3).join(", ")} style={{ fontSize: 11, padding: "2px 8px", borderRadius: 10, background: "#E0EAF1", color: "#0C4A60", fontWeight: 600 }}>
+              <span title={items.slice(3).join(", ")} style={{ fontSize: 11, padding: "2px 8px", borderRadius: 10, background: "#E0EAF1", color: brandColor("#0C4A60"), fontWeight: 600 }}>
                 +{overflow} more
               </span>
             )}
@@ -416,15 +417,15 @@ export function OliverRecurringPage() {
 
       {syncMsg && (
         <div className="card" style={{ background: "#E8F4FB", borderColor: "rgba(45,156,219,0.3)" }}>
-          <div style={{ fontSize: 12, color: "#0C4A60" }}>{syncMsg}</div>
+          <div style={{ fontSize: 12, color: brandColor("#0C4A60") }}>{syncMsg}</div>
         </div>
       )}
 
       <div className="stat-row">
-        <div className="stat-card" style={{ background: "linear-gradient(135deg, #1A3A4A 0%, #0C4A60 100%)", color: "#fff" }}>
-          <div className="stat-lbl" style={{ color: "#A8CDD8" }}>Estimated MRR</div>
+        <div className="stat-card" style={{ background: brandColor("linear-gradient(135deg, #1A3A4A 0%, #0C4A60 100%)"), color: "#fff" }}>
+          <div className="stat-lbl" style={{ color: brandColor("#A8CDD8") }}>Estimated MRR</div>
           <div className="stat-val" style={{ color: "#fff" }}>{fmtMoney(mrr)}</div>
-          <div className="stat-delta" style={{ color: "#A8CDD8" }}>{active.length} active subscription{active.length === 1 ? "" : "s"}</div>
+          <div className="stat-delta" style={{ color: brandColor("#A8CDD8") }}>{active.length} active subscription{active.length === 1 ? "" : "s"}</div>
         </div>
         <div className="stat-card">
           <div className="stat-lbl">Trialing</div>
@@ -881,7 +882,7 @@ function SubscriptionDrawer({ mode, subId, api, onClose, onSaved }: {
                       <input type="number" min={1} value={it.quantity} disabled={it._deleted} style={{ ...inS, width: 64 }}
                         onChange={(e) => setEditItems((prev) => prev.map((x) => x.item_id === it.item_id ? { ...x, quantity: Math.max(1, Number(e.target.value) || 1) } : x))} />
                       <button onClick={() => setEditItems((prev) => prev.map((x) => x.item_id === it.item_id ? { ...x, _deleted: !x._deleted } : x))}
-                        style={{ color: it._deleted ? "#0C4A60" : "#dc2626", fontSize: 12, background: "none", border: "none", cursor: "pointer" }}>
+                        style={{ color: it._deleted ? brandColor("#0C4A60") : "#dc2626", fontSize: 12, background: "none", border: "none", cursor: "pointer" }}>
                         {it._deleted ? "Undo" : "Remove"}
                       </button>
                     </div>

@@ -57,6 +57,7 @@ import type {
 } from '../../../lib/arionApi';
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
 import { NO_CHECK_YET, HOW_WE_SCORE_TITLE, HOW_WE_SCORE_SUB, SEARCH_NO_CHECK_INTRO, SEARCH_NO_ANSWER, visibilityText, visibilityBars, checkedEngines } from './seoAiWords';
+import { brandColor } from "../../../config/brand";
 
 // ────────────────────────────────────────────────────────────────
 // Constants & helpers
@@ -714,7 +715,7 @@ function TierGatedPreview({ needs }: { needs: string }) {
             </div>
           ))}
         </div>
-        <button style={{ padding: '10px 24px', background: '#EF6C33', color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+        <button style={{ padding: '10px 24px', background: brandColor('#EF6C33'), color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
           Upgrade to {needs}
         </button>
       </div>
@@ -884,7 +885,7 @@ function CompetitorMentionsWidget({ mentions }: { mentions: SeoAiCompetitorMenti
             <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: '#5A7A8A' }} />
             <YAxis dataKey="name" type="category" width={130} tick={{ fontSize: 10, fill: '#0B1C24' }} />
             <RTooltip contentStyle={{ fontSize: 11, borderRadius: 6 }} />
-            <Bar dataKey="count" fill="#EF6C33" radius={[0, 4, 4, 0]} />
+            <Bar dataKey="count" fill={brandColor("#EF6C33")} radius={[0, 4, 4, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -1419,7 +1420,7 @@ function PromptsTab({ data }: { data: SeoAiSearchResponse }) {
               <td style={{ padding: '8px 6px', fontWeight: 600, color: p.enginesMentioning.size > 0 ? '#1D9E75' : '#D85A30' }}>
                 {p.enginesMentioning.size} engine{p.enginesMentioning.size === 1 ? '' : 's'}
               </td>
-              <td style={{ padding: '8px 6px', color: p.enginesWithCompetitors.size > 0 ? '#EF6C33' : '#5A7A8A' }}>
+              <td style={{ padding: '8px 6px', color: p.enginesWithCompetitors.size > 0 ? brandColor('#EF6C33') : '#5A7A8A' }}>
                 {p.enginesWithCompetitors.size} engine{p.enginesWithCompetitors.size === 1 ? '' : 's'}
               </td>
               <td style={{ padding: '8px 6px' }}>{p.totalCitations}</td>

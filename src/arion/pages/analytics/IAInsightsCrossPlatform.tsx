@@ -3,6 +3,7 @@ import { useAnalyticsData } from '../../analytics/useAnalyticsData';
 import { formatNumber } from '../../analytics/chartConfig';
 import { ConsultingUpsell } from '../../components/Ui';
 import { AnalyticsNotConnected } from '../../analytics/AnalyticsNotConnected';
+import { brandColor } from "../../../config/brand";
 
 export function IAInsightsCrossPlatform() {
   const { selectedSite, activeSiteId } = useArionContext();
@@ -23,7 +24,7 @@ export function IAInsightsCrossPlatform() {
   /* ── Funnel stages ── */
   const stages = [
     { label: 'Website Sessions', value: data?.summary?.totalSessions || 0, color: '#2D9CDB', available: true },
-    { label: 'Form Submissions', value: 0, color: '#EF6C33', available: true },
+    { label: 'Form Submissions', value: 0, color: brandColor('#EF6C33'), available: true },
     { label: 'SPARK Contacts', value: 0, color: '#E64A28', available: false },
     { label: 'Quotes Created', value: 0, color: '#FEC82C', available: false },
     { label: 'Jobs Won', value: 0, color: 'rgba(254,200,44,0.7)', available: false },
@@ -42,7 +43,7 @@ export function IAInsightsCrossPlatform() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
         {[
           { label: 'Website Sessions', value: formatNumber(data?.summary?.totalSessions || 0), accent: '#2D9CDB' },
-          { label: 'Form Submissions', value: '0', accent: '#EF6C33' },
+          { label: 'Form Submissions', value: '0', accent: brandColor('#EF6C33') },
           { label: 'SPARK Contacts', value: '--', accent: '#E64A28' },
           { label: 'OLIVER Jobs', value: '--', accent: '#FEC82C' },
         ].map((card) => (

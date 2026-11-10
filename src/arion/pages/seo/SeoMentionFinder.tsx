@@ -4,6 +4,7 @@ import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { AddonUpsell, DetailsModal } from '../../components/Ui';
 import { isLocked, shortDay, useSeoExtras, type LinkAsk, type Mention, type SiteMentions } from './seoExtrasApi';
+import { brandColor } from "../../../config/brand";
 
 /** The lists whose rows are fixed by asking someone for a link (or a correction). */
 const ASK_WORD: Record<string, string> = {
@@ -89,7 +90,7 @@ export function SeoMentionFinder() {
                   {items.map((x) => (
                     <li key={x.id} style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 10, alignItems: 'center', background: '#F8FAFC', borderRadius: 8, padding: '8px 10px' }}>
                       <div style={{ minWidth: 0 }}>
-                        <a href={x.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, fontWeight: 600, color: '#0C4A60', wordBreak: 'break-word' }}>
+                        <a href={x.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, fontWeight: 600, color: brandColor('#0C4A60'), wordBreak: 'break-word' }}>
                           {x.title || x.domain} <ExternalLink size={11} style={{ verticalAlign: '-1px' }} />
                         </a>
                         <div style={{ fontSize: 11, color: '#5A7A8A' }}>{x.domain} · found {shortDay(x.firstSeen)}{x.status !== 'open' ? ` · ${x.statusWords}${x.changedBy ? ` (${x.changedBy})` : ''}` : ''}</div>

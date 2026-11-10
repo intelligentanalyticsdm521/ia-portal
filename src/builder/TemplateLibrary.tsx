@@ -52,6 +52,7 @@ import {
   loadButtonLabel, makePreviewCache, moveSelection, nextMounted, purposeChips,
   selectedEntry, type TemplateEntry,
 } from "./templateLibraryModel";
+import { brandColor } from "../config/brand";
 
 export interface TemplateLibraryProps {
   open: boolean;
@@ -485,7 +486,7 @@ const ghost: React.CSSProperties = {
  * everything a mouse can, so `:focus-within` sits beside `:hover` on the same
  * rule rather than being someone's follow-up ticket.
  */
-const CSS = `
+const CSS = brandColor(`
 .tl-wrap { display: flex; flex-direction: column; gap: 10px; padding: 16px; height: 100%; min-height: 0; }
 .tl-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tl-search { display: flex; align-items: center; gap: 6px; border: 1px solid #CBD5E1; border-radius: 6px; padding: 7px 10px; background: #fff; flex: 1; max-width: 420px; }
@@ -529,6 +530,6 @@ const CSS = `
 .tl-act button { border: 1px solid #CBD5E1; background: #fff; color: #0B1C24; border-radius: 6px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
 .tl-act button:hover { border-color: #0C4A60; }
 .tl-empty { grid-column: 1 / -1; border: 1px dashed #CBD5E1; border-radius: 8px; padding: 28px; text-align: center; font-size: 12px; color: #5A7A8A; }
-`;
+`);
 
 export default TemplateLibrary;

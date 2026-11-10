@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { isLocked, shortDay, useSeoExtras, type ContentGap } from './seoExtrasApi';
+import { brandColor } from "../../../config/brand";
 
 const STATUS_WORDS: Record<string, string> = { open: 'To do', planned: 'Planned', covered: 'You have a page now', dismissed: 'Not for us' };
 
@@ -57,7 +58,7 @@ export function SeoContentGap() {
         {!canCheck ? ` The next check can run on ${shortDay(g.canCheckFrom)}.` : ''}
       </div>
       {g.lastRun?.note && <Box>{g.lastRun.note}</Box>}
-      {msg && msg !== g.lastRun?.note && <div role="status" style={{ fontSize: 12, color: '#0C4A60', marginBottom: 8 }}>{msg}</div>}
+      {msg && msg !== g.lastRun?.note && <div role="status" style={{ fontSize: 12, color: brandColor('#0C4A60'), marginBottom: 8 }}>{msg}</div>}
       {g.gaps.length === 0 ? (
         g.lastRun?.note ? null : <Box>{g.lastRun ? 'No gaps: every service you sell that a competitor has a page for, you have one for too.' : 'Press Check now to compare your pages with your competitors\'.'}</Box>
       ) : (

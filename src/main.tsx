@@ -7,11 +7,18 @@ import { AuthProvider } from './auth/AuthProvider';
 import { initMsal } from './auth/pca';
 import { installDevAuthFetch } from './lib/devAuth';
 import { registerShellWorker } from './lib/shellWorker';
+import { applyBrandChrome } from './lib/brandChrome';
 
 // LOCAL DEV ONLY — attach x-dev-tenant to loopback API calls so the Portal can
 // run without CIAM. No-op unless VITE_DEV_AUTH=1, and Vite compiles it out of a
 // production build entirely. Must run before anything issues a fetch.
 installDevAuthFetch();
+
+// Brand by host (10 Nov 2026): the web address decides the brand. For the
+// Intelligent Analytics address this does nothing (index.html and the
+// stylesheet already are IA); for the IDA address it swaps the tab title and
+// icons and recolors the platform chrome before the first render.
+applyBrandChrome();
 
 // 2026-06-13 — Stale-chunk recovery. When the Portal redeploys, the JS chunk
 // hashes in the new build don't match the chunks the user's already-loaded

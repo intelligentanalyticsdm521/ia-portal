@@ -17,6 +17,7 @@ import {
   ApproveMilestoneModal,
   type MilestoneShape,
 } from "../../components/oliver/ApproveMilestoneModal";
+import { brandColor } from "../../config/brand";
 
 interface QuoteRow {
   id: string;
@@ -441,7 +442,7 @@ export function OliverQuotesPage({ embedded = false, createSignal = 0, createCar
             return (
               <div className="card" style={{ background: "#E8F4FB", border: "1px solid rgba(45,156,219,0.3)", marginBottom: 8, padding: "10px 14px" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                  <div style={{ fontSize: 12, color: "#0C4A60" }}>
+                  <div style={{ fontSize: 12, color: brandColor("#0C4A60") }}>
                     <strong>{selected.size}</strong> selected · {draftCount} draft{draftCount === 1 ? "" : "s"} can be sent
                   </div>
                   <div style={{ display: "flex", gap: 6 }}>

@@ -10,6 +10,7 @@ import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload'
 import { useJobWriter, useTeamJob } from '../../../hooks/useTeam';
 import { JobControls } from '../../../components/argus/team/JobRow';
 import { agentRoute, jobRowState, reviewRepliesIntro, shownMode } from '../../../lib/team';
+import { brandColor } from "../../../config/brand";
 
 // Google review replies — ARION's Reviews role, switched where the reviews are
 // (contract ARGUS employees phase 1 §F.5, §G). The old auto-reply card posted
@@ -119,7 +120,7 @@ export function BusinessReviews() {
     name: s + '★',
     value: reviews.filter((r: any) => r.starRating === s).length,
   }));
-  const distColors = ['#1D9E75', '#2D9CDB', '#EF6C33', '#D85A30', '#B71C1C'];
+  const distColors = ['#1D9E75', '#2D9CDB', brandColor('#EF6C33'), '#D85A30', '#B71C1C'];
 
   const setReply = (id: string, patch: Partial<{ text: string; saving: boolean; drafting: boolean; draftErr: string | null }>) =>
     setReplyState(prev => {
@@ -199,7 +200,7 @@ export function BusinessReviews() {
                   </div>
                   {r.comment && <p style={{ fontSize: 12, color: '#5A7A8A', marginTop: 6, marginBottom: 4, whiteSpace: 'pre-wrap' }}>{r.comment}</p>}
                   {r.replyComment && !replyState[r.reviewId] && (
-                    <div style={{ marginTop: 8, padding: '8px 12px', background: '#F0F9FF', borderLeft: '3px solid #2D9CDB', borderRadius: 4, fontSize: 11, color: '#0C4A60' }}>
+                    <div style={{ marginTop: 8, padding: '8px 12px', background: '#F0F9FF', borderLeft: '3px solid #2D9CDB', borderRadius: 4, fontSize: 11, color: brandColor('#0C4A60') }}>
                       <strong>Your reply:</strong> {r.replyComment}
                     </div>
                   )}

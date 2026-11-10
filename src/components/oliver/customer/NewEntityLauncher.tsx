@@ -25,6 +25,7 @@ import { PhoneInput } from "../../PhoneInput";
 // customer, and which of their buildings?"; it is now the same component the
 // create panels and the invoice form use.
 import { CustomerLocationPicker, type CustomerLocationSelection } from "../../customers/CustomerLocationPicker";
+import { brandColor } from "../../../config/brand";
 
 interface ContactRow {
   contact_id: string;
@@ -314,7 +315,7 @@ function KindCard({
         borderRadius: 10, cursor: "pointer",
       }}
     >
-      <div style={{ fontSize: 14, fontWeight: 700, color: selected ? "#0C4A60" : "#0B1C24" }}>{title}</div>
+      <div style={{ fontSize: 14, fontWeight: 700, color: selected ? brandColor("#0C4A60") : "#0B1C24" }}>{title}</div>
       <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2, marginBottom: 8 }}>{tagline}</div>
       <div style={{ fontSize: 12, color: "#374151", lineHeight: 1.5 }}>{body}</div>
     </button>

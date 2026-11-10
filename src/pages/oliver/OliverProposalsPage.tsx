@@ -18,6 +18,7 @@ import {
   ApproveMilestoneModal,
   type MilestoneShape,
 } from "../../components/oliver/ApproveMilestoneModal";
+import { brandColor } from "../../config/brand";
 
 export interface Proposal {
   proposal_id: string;
@@ -747,7 +748,7 @@ export function ProposalDetailDrawer({
           style={{
             display: "inline-flex", alignItems: "center", gap: 6, border: "none", borderRadius: 4,
             padding: "8px 14px", fontSize: 12, fontWeight: 700, color: "#fff",
-            background: "#EF6C33", cursor: "pointer",
+            background: brandColor("#EF6C33"), cursor: "pointer",
           }}
         >
           {proposalSummary?.status === "draft" ? "Edit in the builder" : "Open in the builder"}

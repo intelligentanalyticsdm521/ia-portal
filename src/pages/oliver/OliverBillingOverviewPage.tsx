@@ -13,6 +13,7 @@ import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload
 import {
   PageHeader, TimeRangeSelector, rangeForPreset, type TimeRange,
 } from "../../components/oliver/ui";
+import { brandColor } from "../../config/brand";
 
 interface PaymentMethodBucket { method: string; amount: number; count: number; }
 interface TopCustomer { contact_id: string; customer_name: string | null; email: string | null; total_paid: number; payment_count: number; }
@@ -80,7 +81,7 @@ const METHOD_LABELS: Record<string, string> = {
 };
 
 // Pie slice colors — staged from brand teal to accent so the donut feels coherent
-const METHOD_COLORS = ["#1A7DB5", "#0C4A60", "#10B981", "#F59E0B", "#9333EA", "#94A3B8"];
+const METHOD_COLORS = ["#1A7DB5", brandColor("#0C4A60"), "#10B981", "#F59E0B", "#9333EA", "#94A3B8"];
 
 export function OliverBillingOverviewPage() {
   // Reports covering THIS function (Brandon 2026-08-14). Above any early
@@ -186,11 +187,11 @@ export function OliverBillingOverviewPage() {
 
       {/* ── Hero stat row ────────────────────────────────────────────────── */}
       <div className="stat-row">
-        <div className="stat-card" style={{ background: "linear-gradient(135deg, #1A3A4A 0%, #0C4A60 100%)", color: "#fff" }}>
-          <div className="stat-lbl" style={{ color: "#A8CDD8" }}>Revenue (window)</div>
+        <div className="stat-card" style={{ background: brandColor("linear-gradient(135deg, #1A3A4A 0%, #0C4A60 100%)"), color: "#fff" }}>
+          <div className="stat-lbl" style={{ color: brandColor("#A8CDD8") }}>Revenue (window)</div>
           <div className="stat-val" style={{ color: "#fff" }}>{fmtMoney(billing?.revenue, 2)}</div>
           <div className="stat-delta" style={{
-            color: deltaPct == null ? "#A8CDD8" : (deltaIsPositive ? "#86EFAC" : "#FCA5A5"),
+            color: deltaPct == null ? brandColor("#A8CDD8") : (deltaIsPositive ? "#86EFAC" : "#FCA5A5"),
             fontWeight: 600,
           }}>
             {deltaPct == null

@@ -3,6 +3,7 @@ import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { DetailsModal } from '../../components/Ui';
 import { shortDay, useSeoExtras, type AuditFinding, type AuditFixes, type FixPreview } from './seoExtrasApi';
+import { brandColor } from "../../../config/brand";
 
 const LIMITS = { title: [30, 60], description: [70, 160] } as const;
 const SEV: Record<string, string> = { error: '#B42318', warning: '#B54708', notice: '#5A7A8A' };
@@ -50,7 +51,7 @@ export function SeoAuditFixPanel() {
           This website is not connected for changes from here, so every finding shows How to.
         </div>
       )}
-      {msg && <div role="status" style={{ fontSize: 12, color: '#0C4A60', marginBottom: 8 }}>{msg}</div>}
+      {msg && <div role="status" style={{ fontSize: 12, color: brandColor('#0C4A60'), marginBottom: 8 }}>{msg}</div>}
       {data.fixable.length > 0 && (
         <ul style={{ listStyle: 'none', margin: '0 0 10px', padding: 0, display: 'grid', gap: 6 }}>
           {fixable.map((f) => (
@@ -80,7 +81,7 @@ export function SeoAuditFixPanel() {
       )}
       {data.howTo.length > 0 && (
         <details>
-          <summary style={{ fontSize: 12, fontWeight: 600, color: '#0C4A60', cursor: 'pointer' }}>How to fix the rest ({data.howTo.length} kind{data.howTo.length === 1 ? '' : 's'} of finding)</summary>
+          <summary style={{ fontSize: 12, fontWeight: 600, color: brandColor('#0C4A60'), cursor: 'pointer' }}>How to fix the rest ({data.howTo.length} kind{data.howTo.length === 1 ? '' : 's'} of finding)</summary>
           <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'grid', gap: 6 }}>
             {data.howTo.map((h) => (
               <li key={h.issueKey} style={{ background: '#F8FAFC', borderRadius: 8, padding: '8px 10px' }}>
@@ -94,7 +95,7 @@ export function SeoAuditFixPanel() {
       )}
       {data.fixes.length > 0 && (
         <details style={{ marginTop: 8 }}>
-          <summary style={{ fontSize: 12, fontWeight: 600, color: '#0C4A60', cursor: 'pointer' }}>Changes made from here ({data.fixes.length})</summary>
+          <summary style={{ fontSize: 12, fontWeight: 600, color: brandColor('#0C4A60'), cursor: 'pointer' }}>Changes made from here ({data.fixes.length})</summary>
           <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'grid', gap: 6 }}>
             {data.fixes.map((x) => (
               <li key={x.id} style={{ fontSize: 11, color: '#3A5563', background: '#F8FAFC', borderRadius: 8, padding: '6px 10px' }}>

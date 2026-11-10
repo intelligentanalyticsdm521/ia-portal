@@ -13,6 +13,7 @@ import { useAccessToken } from "../../auth/useAccessToken";
 import { useAppState } from "../../app/AppState";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { CheckCircle, XCircle, Circle, Play, RefreshCw, Activity, AlertCircle } from "lucide-react";
+import { brandColor } from "../../config/brand";
 
 type Status = "idle" | "running" | "pass" | "fail" | "skipped";
 
@@ -279,7 +280,7 @@ function TestRow({
 }) {
   const status = result?.status || "idle";
   const Icon = status === "pass" ? CheckCircle : status === "fail" ? XCircle : status === "running" ? RefreshCw : Circle;
-  const color = status === "pass" ? "#16A34A" : status === "fail" ? "#DC2626" : status === "running" ? "#EF6C33" : "#94A3B8";
+  const color = status === "pass" ? "#16A34A" : status === "fail" ? "#DC2626" : status === "running" ? brandColor("#EF6C33") : "#94A3B8";
   return (
     <li className="py-2 flex items-center gap-2">
       <Icon className={`h-4 w-4 flex-shrink-0 ${status === "running" ? "animate-spin" : ""}`} style={{ color }} />

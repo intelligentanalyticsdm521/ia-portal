@@ -11,6 +11,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
+import { brandColor } from "../../config/brand";
 
 export interface LineItem {
   id?: string;                 // present for persisted items
@@ -308,14 +309,14 @@ export function CatalogLineItemPicker({
               <button
                 type="button"
                 onClick={() => setPickerOpen(true)}
-                style={{ fontSize: 12, padding: "6px 12px", background: "#0C4A60", color: "#fff", border: "none", borderRadius: 4, cursor: "pointer" }}
+                style={{ fontSize: 12, padding: "6px 12px", background: brandColor("#0C4A60"), color: "#fff", border: "none", borderRadius: 4, cursor: "pointer" }}
               >
                 + Add from catalog
               </button>
               <button
                 type="button"
                 onClick={addCustomLine}
-                style={{ fontSize: 12, padding: "6px 12px", background: "#fff", color: "#0C4A60", border: "1px solid #cbd5e1", borderRadius: 4, cursor: "pointer" }}
+                style={{ fontSize: 12, padding: "6px 12px", background: "#fff", color: brandColor("#0C4A60"), border: "1px solid #cbd5e1", borderRadius: 4, cursor: "pointer" }}
               >
                 + Add custom line
               </button>
@@ -367,7 +368,7 @@ export function CatalogLineItemPicker({
                               onClick={() => addCatalogItem(o, -1)}
                               style={{
                                 fontSize: 11, padding: "4px 10px", background: "#fff",
-                                color: "#0C4A60", border: "1px dashed rgba(45,156,219,0.28)",
+                                color: brandColor("#0C4A60"), border: "1px dashed rgba(45,156,219,0.28)",
                                 borderRadius: 4, cursor: "pointer",
                               }}
                             >
@@ -386,7 +387,7 @@ export function CatalogLineItemPicker({
                                 style={{
                                   fontSize: 11, padding: "4px 10px",
                                   background: isRecurring ? "#FEF3C7" : "#E8F4FB",
-                                  color: isRecurring ? "#92400E" : "#0C4A60",
+                                  color: isRecurring ? "#92400E" : brandColor("#0C4A60"),
                                   border: `1px solid ${isRecurring ? "rgba(217,119,6,0.4)" : "rgba(45,156,219,0.28)"}`,
                                   borderRadius: 4, cursor: "pointer",
                                 }}

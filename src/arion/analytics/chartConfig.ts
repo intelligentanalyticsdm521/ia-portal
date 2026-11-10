@@ -1,10 +1,11 @@
+import { brandColor } from "../../config/brand";
 // ARION Analytics — Chart.js configuration and brand colors
 // 5-position visualization color order from brand standards
 
 export const ARION_COLORS = {
   sky: '#2D9CDB',       // Position 1 — primary
-  orange: '#EF6C33',    // Position 2 — IA Action Orange
-  coreBlueMid: 'rgba(12,74,96,0.8)', // Position 3 — IA Core Blue at 80%
+  orange: brandColor('#EF6C33'),    // Position 2 — IA Action Orange
+  coreBlueMid: brandColor('rgba(12,74,96,0.8)'), // Position 3 — IA Core Blue at 80%
   gold: '#FEC82C',      // Position 4 — OLIVER Signal Gold
   coral: '#E64A28',     // Position 5 — SPARK Coral
 } as const;
@@ -24,7 +25,7 @@ export const DELTA_COLORS = {
 
 export const CHART_FILLS = {
   skyLight: 'rgba(45,156,219,0.07)',
-  orangeLight: 'rgba(239,108,51,0.07)',
+  orangeLight: brandColor('rgba(239,108,51,0.07)'),
 };
 
 // Channel colors — each channel maps to its position in the palette

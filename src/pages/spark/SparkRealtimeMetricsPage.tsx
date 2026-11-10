@@ -15,6 +15,7 @@ import {
   Activity, Mail, MessageSquare, FormInput, UserPlus, Briefcase,
   Webhook, AlertCircle, Pause, Play, RefreshCw, Clock,
 } from "lucide-react";
+import { brandColor } from "../../config/brand";
 
 interface Bucket { bucket: string; n: number }
 interface RealtimeData {
@@ -100,7 +101,7 @@ export function SparkRealtimeMetricsPage() {
     { key: "emails",      label: "Emails sent",         icon: Mail,          value: t.emails_today           || 0, color: "#2563EB", sparkKey: "email" },
     { key: "sms",         label: "SMS sent",            icon: MessageSquare, value: t.sms_today              || 0, color: "#0EA5E9", sparkKey: "sms" },
     { key: "forms",       label: "Form submissions",    icon: FormInput,     value: t.form_submissions_today || 0, color: "#16A34A", sparkKey: "forms" },
-    { key: "contacts",    label: "New contacts",        icon: UserPlus,      value: t.new_contacts_today     || 0, color: "#EF6C33" },
+    { key: "contacts",    label: "New contacts",        icon: UserPlus,      value: t.new_contacts_today     || 0, color: brandColor("#EF6C33") },
     { key: "leads",       label: "New leads",           icon: Briefcase,     value: t.new_leads_today        || 0, color: "#9333EA" },
     { key: "activity",    label: "Activity events",     icon: Activity,      value: t.activities_today       || 0, color: "#64748B", sparkKey: "activity" },
     { key: "webhooks",    label: "Webhook deliveries",  icon: Webhook,       value: t.webhook_deliveries_today || 0, color: "#0F766E" },

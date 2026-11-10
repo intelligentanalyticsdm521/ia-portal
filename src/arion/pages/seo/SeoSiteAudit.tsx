@@ -22,6 +22,7 @@ import { AddonUpsell, EmptyPanel, Loading, ConsultingUpsell, InfoCard } from '..
 import { GlossaryIcon } from '../../components/Glossary';
 import type { SeoAuditResponse, SeoAuditHistorySnapshot, SeoAuditTopIssue, SeoAuditPageDetail, SeoPluginAuditResponse, SeoPluginAuditIssue } from '../../../lib/arionApi';
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
+import { brandColor } from "../../../config/brand";
 
 type DetailTab = 'issue-report' | 'crawled-pages' | 'found-resources' | 'found-links' | 'audit-comparison';
 type HistoryTab = 'weekly' | 'monthly' | 'quarterly';
@@ -320,7 +321,7 @@ function CardSeeDetailsButton({ color, onClick }: { color: string; onClick: () =
 }
 
 function HealthScoreGaugeCard({ score, source, scoreLabel, delta, onClick }: { score: number; source?: string; scoreLabel?: string; delta: number | null; onClick: () => void }) {
-  const color = score >= 80 ? '#1D9E75' : score >= 50 ? '#EF6C33' : '#D85A30';
+  const color = score >= 80 ? '#1D9E75' : score >= 50 ? brandColor('#EF6C33') : '#D85A30';
   const label = score >= 80 ? 'Strong' : score >= 50 ? 'Needs Attention' : 'At Risk';
   const pieData = [{ name: 'Score', value: score }, { name: 'Rest', value: 100 - score }];
   return (
@@ -365,12 +366,12 @@ function IssuesCard({ issues, delta, onClick }: { issues: { errors: number; warn
       <div style={{ fontSize: 32, fontWeight: 700, color: '#0B1C24', marginTop: 4 }}>{total}</div>
       <div style={{ display: 'flex', height: 8, marginTop: 10, borderRadius: 4, overflow: 'hidden' }}>
         <div style={{ width: `${(issues.errors / Math.max(total, 1)) * 100}%`, background: '#D85A30' }} />
-        <div style={{ width: `${(issues.warnings / Math.max(total, 1)) * 100}%`, background: '#EF6C33' }} />
+        <div style={{ width: `${(issues.warnings / Math.max(total, 1)) * 100}%`, background: brandColor('#EF6C33') }} />
         <div style={{ width: `${(issues.notices / Math.max(total, 1)) * 100}%`, background: '#4285F4' }} />
       </div>
       <div style={{ display: 'flex', gap: 14, marginTop: 8, fontSize: 10 }}>
         <IssueBadge color="#D85A30" count={issues.errors} delta={delta?.errors} label="Errors" />
-        <IssueBadge color="#EF6C33" count={issues.warnings} delta={delta?.warnings} label="Warnings" />
+        <IssueBadge color={brandColor("#EF6C33")} count={issues.warnings} delta={delta?.warnings} label="Warnings" />
         <IssueBadge color="#4285F4" count={issues.notices} delta={delta?.notices} label="Notices" />
       </div>
       <CardSeeDetailsButton color="#D85A30" onClick={onClick} />
@@ -412,7 +413,7 @@ function CrawledPagesCard({ count, delta, onClick }: { count: number; delta: num
 
 function PageHealthCard({ healthy, withIssues, total, onClick }: { healthy: number; withIssues: number; total: number; onClick: () => void }) {
   const healthyPct = total > 0 ? Math.round((healthy / total) * 100) : 0;
-  const color = healthyPct >= 80 ? '#1D9E75' : healthyPct >= 50 ? '#EF6C33' : '#D85A30';
+  const color = healthyPct >= 80 ? '#1D9E75' : healthyPct >= 50 ? brandColor('#EF6C33') : '#D85A30';
   return (
     <div style={{ background: '#F8FAFC', borderLeft: `3px solid ${color}`, borderRadius: 8, padding: '14px 16px', minHeight: 160, display: 'flex', flexDirection: 'column' }}>
       <div style={{ fontSize: 10, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600 }}>Page Health</div>
@@ -567,7 +568,7 @@ function AwaitingData({ message }: { message: string }) {
 function IssueBreakdownWidget({ issues }: { issues: { errors: number; warnings: number; notices: number; passed: number; total?: number } }) {
   const data = [
     { name: 'Errors', value: issues.errors, color: '#D85A30' },
-    { name: 'Warnings', value: issues.warnings, color: '#EF6C33' },
+    { name: 'Warnings', value: issues.warnings, color: brandColor('#EF6C33') },
     { name: 'Notices', value: issues.notices, color: '#4285F4' },
     { name: 'Passed', value: issues.passed, color: '#1D9E75' },
   ];
@@ -692,7 +693,7 @@ function HttpStatusWidget({ data }: { data: NonNullable<SeoAuditResponse['httpSt
     { label: '1XX', key: '1xx' as const, color: '#94A3B8' },
     { label: '2XX', key: '2xx' as const, color: '#1D9E75' },
     { label: '3XX', key: '3xx' as const, color: '#4285F4' },
-    { label: '4XX', key: '4xx' as const, color: '#EF6C33' },
+    { label: '4XX', key: '4xx' as const, color: brandColor('#EF6C33') },
     { label: '5XX', key: '5xx' as const, color: '#D85A30' },
   ];
   const pieData = rows.map((r) => ({ name: r.label, value: buckets[r.key], color: r.color }));
@@ -777,7 +778,7 @@ function DomainMetricsWidget({ data }: { data: NonNullable<SeoAuditResponse['dom
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
       <DomainMetricCell label="Link strength (ours)" value={data.linkStrength ?? '—'} sub="0 to 100, our formula" color="#2D9CDB" />
-      <DomainMetricCell label="Websites linking to you" value={data.referringDomains != null ? data.referringDomains.toLocaleString() : '—'} sub="linking websites" color="#EF6C33" />
+      <DomainMetricCell label="Websites linking to you" value={data.referringDomains != null ? data.referringDomains.toLocaleString() : '—'} sub="linking websites" color={brandColor("#EF6C33")} />
       <DomainMetricCell label="Links" value={data.backlinks != null ? data.backlinks.toLocaleString() : '—'} sub="links to your website" color="#1D9E75" />
       <DomainMetricCell label="Checked" value={checked ?? '—'} sub={`from ${from}`} color="#5A7A8A" />
     </div>
@@ -800,7 +801,7 @@ function PageDistributionWidget({ data }: { data: NonNullable<SeoAuditResponse['
   const redirectData = Object.entries(data.redirects).map(([k, v]) => ({ name: `${k}`, value: v }));
   const panels = [
     { title: 'Page Depth (clicks from home)', data: depthData, color: '#2D9CDB' },
-    { title: 'Server Response Time', data: responseData, color: '#EF6C33' },
+    { title: 'Server Response Time', data: responseData, color: brandColor('#EF6C33') },
     { title: 'Redirects per Page', data: redirectData, color: '#7B61FF' },
   ];
   return (
@@ -832,7 +833,7 @@ function TopIssuesTable({ issues, onIssueClick }: { issues: SeoAuditTopIssue[]; 
       </div>
     );
   }
-  const severityColor = (s: string) => s === 'error' ? '#D85A30' : s === 'warning' ? '#EF6C33' : '#4285F4';
+  const severityColor = (s: string) => s === 'error' ? '#D85A30' : s === 'warning' ? brandColor('#EF6C33') : '#4285F4';
   return (
     <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
       <thead>
@@ -954,7 +955,7 @@ function IssueReportTab({ audit, initialCategory }: { audit: SeoAuditResponse; i
       {/* Summary bar */}
       <div style={{ display: 'flex', gap: 10, marginBottom: 14 }}>
         <SummaryChip color="#D85A30" label="Errors" count={totalErrors} />
-        <SummaryChip color="#EF6C33" label="Warnings" count={totalWarnings} />
+        <SummaryChip color={brandColor("#EF6C33")} label="Warnings" count={totalWarnings} />
         <SummaryChip color="#4285F4" label="Notices" count={totalNotices} />
         <div style={{ marginLeft: 'auto', fontSize: 11, color: '#5A7A8A', alignSelf: 'center' }}>
           {filtered.length} of {all.length} issue types
@@ -1088,11 +1089,11 @@ function CrawledPagesTab({ audit, onPageDetail }: { audit: SeoAuditResponse; onP
               <td style={{ padding: '6px 6px', maxWidth: 420, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 <a href={p.url} target="_blank" rel="noreferrer" style={{ color: '#2D9CDB', textDecoration: 'none' }}>{p.url}</a>
               </td>
-              <td style={{ textAlign: 'right', padding: '6px 6px', color: p.status >= 400 ? '#D85A30' : p.status >= 300 ? '#EF6C33' : '#0B1C24', fontWeight: 500 }}>{p.status}</td>
+              <td style={{ textAlign: 'right', padding: '6px 6px', color: p.status >= 400 ? '#D85A30' : p.status >= 300 ? brandColor('#EF6C33') : '#0B1C24', fontWeight: 500 }}>{p.status}</td>
               <td style={{ textAlign: 'right', padding: '6px 6px' }}>{p.depth}</td>
-              <td style={{ textAlign: 'right', padding: '6px 6px', color: p.loadMs > 1000 ? '#EF6C33' : '#5A7A8A' }}>{p.loadMs}</td>
+              <td style={{ textAlign: 'right', padding: '6px 6px', color: p.loadMs > 1000 ? brandColor('#EF6C33') : '#5A7A8A' }}>{p.loadMs}</td>
               <td style={{ textAlign: 'right', padding: '6px 6px', color: p.errors > 0 ? '#D85A30' : '#94A3B8', fontWeight: p.errors > 0 ? 600 : 400 }}>{p.errors}</td>
-              <td style={{ textAlign: 'right', padding: '6px 6px', color: p.warnings > 0 ? '#EF6C33' : '#94A3B8', fontWeight: p.warnings > 0 ? 600 : 400 }}>{p.warnings}</td>
+              <td style={{ textAlign: 'right', padding: '6px 6px', color: p.warnings > 0 ? brandColor('#EF6C33') : '#94A3B8', fontWeight: p.warnings > 0 ? 600 : 400 }}>{p.warnings}</td>
               <td style={{ textAlign: 'center', padding: '6px 6px' }}>
                 {p.indexable ? (
                   <span style={{ fontSize: 10, color: '#1D9E75', fontWeight: 600 }}>✓</span>
@@ -1141,7 +1142,7 @@ function FoundResourcesTab({ audit }: { audit: SeoAuditResponse }) {
     <div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 16 }}>
         <SummaryStat label="Total Images" value={totals.images.toLocaleString()} sub="across all pages" color="#7B61FF" />
-        <SummaryStat label="CSS Total" value={`${Math.round(totals.cssSizeBytes / 1024).toLocaleString()} KB`} sub="combined CSS weight" color="#EF6C33" />
+        <SummaryStat label="CSS Total" value={`${Math.round(totals.cssSizeBytes / 1024).toLocaleString()} KB`} sub="combined CSS weight" color={brandColor("#EF6C33")} />
         <SummaryStat label="JS Total" value={`${Math.round(totals.jsSizeBytes / 1024).toLocaleString()} KB`} sub="combined JS weight" color="#FEC82C" />
       </div>
 
@@ -1169,7 +1170,7 @@ function FoundResourcesTab({ audit }: { audit: SeoAuditResponse }) {
                 <td style={{ textAlign: 'right', padding: '6px 6px' }}>{Math.round(p.imgSize / 1024)}</td>
                 <td style={{ textAlign: 'right', padding: '6px 6px' }}>{Math.round(p.cssSize / 1024)}</td>
                 <td style={{ textAlign: 'right', padding: '6px 6px' }}>{Math.round(p.jsSize / 1024)}</td>
-                <td style={{ textAlign: 'right', padding: '6px 6px', fontWeight: 600, color: totalKB > 2000 ? '#D85A30' : totalKB > 1000 ? '#EF6C33' : '#0B1C24' }}>{totalKB}</td>
+                <td style={{ textAlign: 'right', padding: '6px 6px', fontWeight: 600, color: totalKB > 2000 ? '#D85A30' : totalKB > 1000 ? brandColor('#EF6C33') : '#0B1C24' }}>{totalKB}</td>
               </tr>
             );
           })}
@@ -1197,7 +1198,7 @@ function FoundLinksTab({ audit }: { audit: SeoAuditResponse }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 16 }}>
         <SummaryStat label="Total Links" value={totals.total.toLocaleString()} sub="across all pages" color="#2D9CDB" />
         <SummaryStat label="Internal" value={totals.internal.toLocaleString()} sub="on-site links" color="#1D9E75" />
-        <SummaryStat label="External" value={totals.external.toLocaleString()} sub="outbound links" color="#EF6C33" />
+        <SummaryStat label="External" value={totals.external.toLocaleString()} sub="outbound links" color={brandColor("#EF6C33")} />
         <SummaryStat label="Nofollow" value={totals.nofollow.toLocaleString()} sub="rel='nofollow'" color="#5A7A8A" />
       </div>
 
@@ -1273,7 +1274,7 @@ function SummaryStat({ label, value, sub, color }: { label: string; value: strin
 }
 
 function SeverityBadge({ severity }: { severity: string }) {
-  const color = severity === 'error' ? '#D85A30' : severity === 'warning' ? '#EF6C33' : '#4285F4';
+  const color = severity === 'error' ? '#D85A30' : severity === 'warning' ? brandColor('#EF6C33') : '#4285F4';
   return (
     <span style={{ fontSize: 9, fontWeight: 600, background: color, color: '#fff', padding: '2px 8px', borderRadius: 3, textTransform: 'uppercase' }}>
       {severity}
@@ -1347,7 +1348,7 @@ function TopPagesByIssuesTable({
               <a href={p.url} target="_blank" rel="noreferrer" style={{ color: '#2D9CDB', textDecoration: 'none' }}>{p.url}</a>
             </td>
             <td style={{ textAlign: 'right', padding: '7px 4px', fontWeight: p.errors > 0 ? 600 : 400, color: p.errors > 0 ? '#D85A30' : '#94A3B8' }}>{p.errors}</td>
-            <td style={{ textAlign: 'right', padding: '7px 4px', fontWeight: p.warnings > 0 ? 600 : 400, color: p.warnings > 0 ? '#EF6C33' : '#94A3B8' }}>{p.warnings}</td>
+            <td style={{ textAlign: 'right', padding: '7px 4px', fontWeight: p.warnings > 0 ? 600 : 400, color: p.warnings > 0 ? brandColor('#EF6C33') : '#94A3B8' }}>{p.warnings}</td>
             <td style={{ textAlign: 'right', padding: '7px 4px', fontWeight: p.notices > 0 ? 600 : 400, color: p.notices > 0 ? '#4285F4' : '#94A3B8' }}>{p.notices}</td>
             <td style={{ textAlign: 'right', padding: '7px 4px' }}>
               <button
@@ -1393,7 +1394,7 @@ function IssueCategoriesWidget({
             <YAxis tick={{ fontSize: 9, fill: '#5A7A8A' }} tickLine={false} width={28} />
             <RTooltip contentStyle={{ fontSize: 10, borderRadius: 4 }} />
             <Bar dataKey="Errors" stackId="a" fill="#D85A30" />
-            <Bar dataKey="Warnings" stackId="a" fill="#EF6C33" />
+            <Bar dataKey="Warnings" stackId="a" fill={brandColor("#EF6C33")} />
             <Bar dataKey="Notices" stackId="a" fill="#4285F4" />
           </BarChart>
         </ResponsiveContainer>
@@ -1404,7 +1405,7 @@ function IssueCategoriesWidget({
             <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
               <th style={{ textAlign: 'left', padding: '5px 4px', fontSize: 9, color: '#94A3B8', fontWeight: 600, textTransform: 'uppercase' }}>Category</th>
               <th style={{ textAlign: 'right', padding: '5px 4px', fontSize: 9, color: '#D85A30', fontWeight: 600 }}>Err</th>
-              <th style={{ textAlign: 'right', padding: '5px 4px', fontSize: 9, color: '#EF6C33', fontWeight: 600 }}>Warn</th>
+              <th style={{ textAlign: 'right', padding: '5px 4px', fontSize: 9, color: brandColor('#EF6C33'), fontWeight: 600 }}>Warn</th>
               <th style={{ textAlign: 'right', padding: '5px 4px', fontSize: 9, color: '#4285F4', fontWeight: 600 }}>Note</th>
             </tr>
           </thead>
@@ -1417,7 +1418,7 @@ function IssueCategoriesWidget({
               >
                 <td style={{ padding: '6px 4px', color: '#0B1C24' }}>{c.name}</td>
                 <td style={{ textAlign: 'right', padding: '6px 4px', fontWeight: c.errorsCount > 0 ? 600 : 400, color: c.errorsCount > 0 ? '#D85A30' : '#94A3B8' }}>{c.errorsCount}</td>
-                <td style={{ textAlign: 'right', padding: '6px 4px', fontWeight: c.warningsCount > 0 ? 600 : 400, color: c.warningsCount > 0 ? '#EF6C33' : '#94A3B8' }}>{c.warningsCount}</td>
+                <td style={{ textAlign: 'right', padding: '6px 4px', fontWeight: c.warningsCount > 0 ? 600 : 400, color: c.warningsCount > 0 ? brandColor('#EF6C33') : '#94A3B8' }}>{c.warningsCount}</td>
                 <td style={{ textAlign: 'right', padding: '6px 4px', fontWeight: c.noticesCount > 0 ? 600 : 400, color: c.noticesCount > 0 ? '#4285F4' : '#94A3B8' }}>{c.noticesCount}</td>
               </tr>
             ))}
@@ -1565,13 +1566,13 @@ function PageOverviewTab({ page, issues }: { page: Record<string, any>; issues: 
   const warningCount = issues.filter((i) => i.severity === 'warning').reduce((s, i) => s + (i.count || 1), 0);
   const noticeCount = issues.filter((i) => i.severity === 'notice').reduce((s, i) => s + (i.count || 1), 0);
 
-  const overallColor = errorCount > 0 ? '#D85A30' : warningCount > 0 ? '#EF6C33' : '#1D9E75';
+  const overallColor = errorCount > 0 ? '#D85A30' : warningCount > 0 ? brandColor('#EF6C33') : '#1D9E75';
   const overallLabel = errorCount > 0 ? 'Errors Present' : warningCount > 0 ? 'Warnings Present' : 'Healthy';
 
   const titleWarn = titleLen != null && (titleLen < 30 || titleLen > 60);
   const descWarn = descLen != null && (descLen < 70 || descLen > 160);
 
-  const statusColor = status != null && status >= 400 ? '#D85A30' : status != null && status >= 300 ? '#EF6C33' : '#1D9E75';
+  const statusColor = status != null && status >= 400 ? '#D85A30' : status != null && status >= 300 ? brandColor('#EF6C33') : '#1D9E75';
 
   return (
     <div>
@@ -1586,7 +1587,7 @@ function PageOverviewTab({ page, issues }: { page: Record<string, any>; issues: 
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 16 }}>
         <SummaryStat label="Errors" value={errorCount} sub="issues found" color="#D85A30" />
-        <SummaryStat label="Warnings" value={warningCount} sub="issues found" color="#EF6C33" />
+        <SummaryStat label="Warnings" value={warningCount} sub="issues found" color={brandColor("#EF6C33")} />
         <SummaryStat label="Notices" value={noticeCount} sub="issues found" color="#4285F4" />
         <SummaryStat label="Load Time" value={loadMs != null ? `${loadMs} ms` : '—'} sub="server response" color="#2D9CDB" />
       </div>
@@ -1605,13 +1606,13 @@ function PageOverviewTab({ page, issues }: { page: Record<string, any>; issues: 
           label="Title"
           value={title || '—'}
           sub={titleLen != null ? `${titleLen} chars${titleWarn ? ' — outside 30–60 range' : ''}` : null}
-          valueColor={titleWarn ? '#EF6C33' : undefined}
+          valueColor={titleWarn ? brandColor('#EF6C33') : undefined}
         />
         <FactCard
           label="Meta Description"
           value={description || '—'}
           sub={descLen != null ? `${descLen} chars${descWarn ? ' — outside 70–160 range' : ''}` : null}
-          valueColor={descWarn ? '#EF6C33' : undefined}
+          valueColor={descWarn ? brandColor('#EF6C33') : undefined}
         />
         <FactCard label="Page Size" value={size != null ? `${Math.round(size / 1024).toLocaleString()} KB` : '—'} />
         <FactCard label="Word Count" value={wordCount != null ? wordCount.toLocaleString() : '—'} />
@@ -1719,14 +1720,14 @@ function PageMetadataTab({ page }: { page: Record<string, any> }) {
         <div style={{ background: '#F8FAFC', borderRadius: 6, padding: 12, border: '1px solid #e2e8f0' }}>
           <div style={{ fontSize: 9, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600, marginBottom: 6 }}>Title</div>
           <div style={{ fontSize: 12, color: '#0B1C24', wordBreak: 'break-word' }}>{title || <span style={{ color: '#D85A30' }}>No title set</span>}</div>
-          <div style={{ fontSize: 10, color: titleWarn ? '#EF6C33' : '#94A3B8', marginTop: 6 }}>
+          <div style={{ fontSize: 10, color: titleWarn ? brandColor('#EF6C33') : '#94A3B8', marginTop: 6 }}>
             {titleLen != null ? `${titleLen} characters` : 'Length unknown'}{titleWarn ? ' · Outside recommended 30–60 range' : ''}
           </div>
         </div>
         <div style={{ background: '#F8FAFC', borderRadius: 6, padding: 12, border: '1px solid #e2e8f0' }}>
           <div style={{ fontSize: 9, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600, marginBottom: 6 }}>Meta Description</div>
           <div style={{ fontSize: 12, color: '#0B1C24', wordBreak: 'break-word' }}>{description || <span style={{ color: '#D85A30' }}>No description set</span>}</div>
-          <div style={{ fontSize: 10, color: descWarn ? '#EF6C33' : '#94A3B8', marginTop: 6 }}>
+          <div style={{ fontSize: 10, color: descWarn ? brandColor('#EF6C33') : '#94A3B8', marginTop: 6 }}>
             {descLen != null ? `${descLen} characters` : 'Length unknown'}{descWarn ? ' · Outside recommended 70–160 range' : ''}
           </div>
         </div>
@@ -1818,7 +1819,7 @@ function PageResourcesTab({ page }: { page: Record<string, any> }) {
     <div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 16 }}>
         <SummaryStat label="Images" value={imgCount != null ? imgCount : '—'} sub={`${imgKB.toLocaleString()} KB${brokenAlt ? ` · ${brokenAlt} missing alt` : ''}`} color="#7B61FF" />
-        <SummaryStat label="CSS Files" value={cssCount != null ? cssCount : '—'} sub={`${cssKB.toLocaleString()} KB`} color="#EF6C33" />
+        <SummaryStat label="CSS Files" value={cssCount != null ? cssCount : '—'} sub={`${cssKB.toLocaleString()} KB`} color={brandColor("#EF6C33")} />
         <SummaryStat label="JS Files" value={jsCount != null ? jsCount : '—'} sub={`${jsKB.toLocaleString()} KB`} color="#FEC82C" />
       </div>
 
@@ -1902,7 +1903,7 @@ function PageLinksTab({ page }: { page: Record<string, any> }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 16 }}>
         <SummaryStat label="Total Links" value={totalLinks != null ? totalLinks.toLocaleString() : '—'} sub="outbound + inbound" color="#2D9CDB" />
         <SummaryStat label="Internal Out" value={outInternal != null ? outInternal.toLocaleString() : '—'} sub="on-site outbound" color="#1D9E75" />
-        <SummaryStat label="External Out" value={outExternal != null ? outExternal.toLocaleString() : '—'} sub="off-site outbound" color="#EF6C33" />
+        <SummaryStat label="External Out" value={outExternal != null ? outExternal.toLocaleString() : '—'} sub="off-site outbound" color={brandColor("#EF6C33")} />
         <SummaryStat label="Nofollow Out" value={nofollowOut != null ? nofollowOut.toLocaleString() : '—'} sub="rel='nofollow'" color="#5A7A8A" />
       </div>
 
@@ -1951,7 +1952,7 @@ function LinkList({ title, items, highlight }: { title: string; items: any[]; hi
                 <td style={{ padding: '6px 6px', maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#5A7A8A' }}>{anchor || '—'}</td>
                 <td style={{ textAlign: 'center', padding: '6px 6px', fontSize: 10 }}>
                   {nofollow && <span style={{ color: '#5A7A8A', marginRight: 4 }}>nofollow</span>}
-                  {external && <span style={{ color: '#EF6C33' }}>external</span>}
+                  {external && <span style={{ color: brandColor('#EF6C33') }}>external</span>}
                   {!nofollow && !external && <span style={{ color: '#1D9E75' }}>follow</span>}
                 </td>
               </tr>
@@ -1975,7 +1976,7 @@ function LinkList({ title, items, highlight }: { title: string; items: any[]; hi
 // page opens; the plugin's own limits are printed under the list.
 const SEVERITY_WORDS: Record<string, { label: string; color: string }> = {
   error: { label: 'Error', color: '#D85A30' },
-  warning: { label: 'Warning', color: '#EF6C33' },
+  warning: { label: 'Warning', color: brandColor('#EF6C33') },
   notice: { label: 'Notice', color: '#2D9CDB' },
 };
 
@@ -2082,7 +2083,7 @@ function RecheckButton({ siteId, running, onQueued }: { siteId: string; running:
       <button
         onClick={press}
         disabled={busy || running}
-        style={{ padding: '7px 16px', fontSize: 12, fontWeight: 600, background: busy || running ? '#94A3B8' : '#0C4A60', color: '#fff', border: 'none', borderRadius: 6, cursor: busy || running ? 'default' : 'pointer' }}
+        style={{ padding: '7px 16px', fontSize: 12, fontWeight: 600, background: busy || running ? '#94A3B8' : brandColor('#0C4A60'), color: '#fff', border: 'none', borderRadius: 6, cursor: busy || running ? 'default' : 'pointer' }}
       >
         {running ? 'Audit running…' : busy ? 'Starting…' : 'Recheck'}
       </button>

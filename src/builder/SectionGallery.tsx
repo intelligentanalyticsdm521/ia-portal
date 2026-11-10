@@ -21,6 +21,7 @@ import {
 import { PREMADE_SECTIONS, PREMADE_TAGS, searchSections, type PremadeSection } from "./templates";
 import { panelGroups } from "./widgetGroups";
 import type { Section } from "./model";
+import { brandColor } from "../config/brand";
 
 export interface SavedTemplate {
   id: string;
@@ -103,7 +104,7 @@ export function SectionGallery(p: SectionGalleryProps) {
           <button type="button" style={btn} onClick={p.onClose} title="Close without adding anything">Cancel</button>
           <button
             type="button"
-            style={{ ...btn, background: "#EF6C33", borderColor: "#EF6C33", color: "#fff" }}
+            style={{ ...btn, background: brandColor("#EF6C33"), borderColor: brandColor("#EF6C33"), color: "#fff" }}
             disabled={!pickedSection}
             title={pickedSection ? `Add “${pickedSection.name}” to the page` : "Choose a section first"}
             onClick={() => { if (pickedSection) { p.onPlaceSection(pickedSection); p.onClose(); } }}
@@ -173,7 +174,7 @@ export function SectionGallery(p: SectionGalleryProps) {
                     textAlign: "left", background: s.locked ? "#F8FAFC" : "#fff", borderRadius: 10, padding: 0,
                     cursor: s.locked ? "not-allowed" : "pointer", overflow: "hidden",
                     opacity: s.locked ? 0.62 : 1,
-                    border: "1px solid " + (picked === s.key ? "#0C4A60" : "#E2E8F0"),
+                    border: "1px solid " + (picked === s.key ? brandColor("#0C4A60") : "#E2E8F0"),
                     boxShadow: picked === s.key ? "0 8px 24px rgba(0,0,0,0.08)" : "none",
                   }}>
                   {p.thumb ? p.thumb(s.key) : <SectionThumb kind={s.key} />}
@@ -247,33 +248,33 @@ function SectionThumb({ kind }: { kind: string }) {
       return <div style={wrap}>{<div style={{ height: 22, background: "#0B1C24", borderRadius: 3 }} />}{bar("70%", 10, "#CBD5E1")}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>{bar("100%")}{bar("100%")}{bar("100%")}{bar("100%")}</div></div>;
     case "title_light":
-      return <div style={wrap}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 6, borderBottom: "2px solid #EF6C33" }}>
-        <div style={{ width: 18, height: 18, borderRadius: 4, background: "#0C4A60" }} />{bar("40%")}</div>{bar("80%", 14, "#CBD5E1")}{bar("60%")}</div>;
+      return <div style={wrap}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 6, borderBottom: brandColor("2px solid #EF6C33") }}>
+        <div style={{ width: 18, height: 18, borderRadius: 4, background: brandColor("#0C4A60") }} />{bar("40%")}</div>{bar("80%", 14, "#CBD5E1")}{bar("60%")}</div>;
     case "terms": case "billing":
-      return <div style={wrap}>{bar("45%", 8, "#0C4A60")}{[0, 1, 2, 3].map((i) => (
+      return <div style={wrap}>{bar("45%", 8, brandColor("#0C4A60"))}{[0, 1, 2, 3].map((i) => (
         <div key={i} style={{ display: "flex", gap: 6 }}>{bar("12px", 6, "#CBD5E1")}{bar("100%")}</div>))}</div>;
     case "pricing":
-      return <div style={wrap}>{bar("45%", 8, "#0C4A60")}{bar("100%", 10, "#0C4A60")}{bar("100%")}{bar("100%", 6, "#F8FAFC")}{bar("100%")}</div>;
+      return <div style={wrap}>{bar("45%", 8, brandColor("#0C4A60"))}{bar("100%", 10, brandColor("#0C4A60"))}{bar("100%")}{bar("100%", 6, "#F8FAFC")}{bar("100%")}</div>;
     case "acceptance":
-      return <div style={wrap}>{bar("45%", 8, "#0C4A60")}{bar("90%")}
+      return <div style={wrap}>{bar("45%", 8, brandColor("#0C4A60"))}{bar("90%")}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 6 }}>
-          <div style={{ height: 34, border: "1px dashed #A8CDD8", borderRadius: 4, background: "#fff" }} />
+          <div style={{ height: 34, border: brandColor("1px dashed #A8CDD8"), borderRadius: 4, background: "#fff" }} />
           <div style={{ height: 34, border: "1px dashed #CBD5E1", borderRadius: 4, background: "#fff" }} /></div></div>;
     case "property_plan": case "at_a_glance":
       return <div style={{ ...wrap, display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 10px", alignContent: "start" }}>
-        <div style={{ gridColumn: "span 2" }}>{bar("70%", 8, "#0C4A60")}</div>
+        <div style={{ gridColumn: "span 2" }}>{bar("70%", 8, brandColor("#0C4A60"))}</div>
         {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <div key={i}>{bar("100%", 6, i % 2 ? "#E2E8F0" : "#CBD5E1")}</div>)}</div>;
     case "cards":
       return <div style={{ ...wrap, display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 }}>
         <div style={{ border: "1px solid #E2E8F0", borderRadius: 4, background: "#fff" }} />
-        <div style={{ border: "2px solid #EF6C33", borderRadius: 4, background: "#fff" }} />
+        <div style={{ border: brandColor("2px solid #EF6C33"), borderRadius: 4, background: "#fff" }} />
         <div style={{ border: "1px solid #E2E8F0", borderRadius: 4, background: "#fff" }} /></div>;
     case "multisite":
-      return <div style={wrap}>{bar("50%", 8, "#0C4A60")}{bar("100%")}{bar("80%")}{bar("40%", 8, "#0C4A60")}{bar("100%")}</div>;
+      return <div style={wrap}>{bar("50%", 8, brandColor("#0C4A60"))}{bar("100%")}{bar("80%")}{bar("40%", 8, brandColor("#0C4A60"))}{bar("100%")}</div>;
     case "totals":
-      return <div style={wrap}>{bar("100%")}{bar("100%")}<div style={{ height: 2, background: "#0C4A60" }} />{bar("60%", 10, "#CBD5E1")}</div>;
+      return <div style={wrap}>{bar("100%")}{bar("100%")}<div style={{ height: 2, background: brandColor("#0C4A60") }} />{bar("60%", 10, "#CBD5E1")}</div>;
     default:
-      return <div style={wrap}>{bar("60%", 8, "#0C4A60")}{bar("100%")}{bar("100%")}{bar("70%")}</div>;
+      return <div style={wrap}>{bar("60%", 8, brandColor("#0C4A60"))}{bar("100%")}{bar("100%")}{bar("70%")}</div>;
   }
 }
 

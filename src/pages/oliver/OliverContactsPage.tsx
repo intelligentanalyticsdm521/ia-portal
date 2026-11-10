@@ -25,6 +25,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { type MixedCustomerRow, hasMoney } from "../../lib/customerModel";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { ContactActions } from "../../components/mobile/ContactActions";
+import { brandColor } from "../../config/brand";
 
 // The pills are the FINANCIAL half of the one filter vocabulary
 // (lib/customerViews.js FINANCIAL_FILTERS). They are sent to the server now
@@ -606,7 +607,7 @@ export function OliverContactsPage() {
                     sortAccessor: (c) => c.name.toLowerCase(),
                     render: (c) => (
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                        <Building2 size={14} color="#0C4A60" />
+                        <Building2 size={14} color={brandColor("#0C4A60")} />
                         <strong style={{ color: "#0B1C24" }}>{c.name}</strong>
                         {c.domain && <span style={{ fontSize: 11, color: "#5A7A8A" }}>{c.domain}</span>}
                       </span>

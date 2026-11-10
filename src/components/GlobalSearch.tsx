@@ -24,7 +24,7 @@ import { searchHelpTree } from "../help/helpTree";
 import { useHelpTree } from "../help/useHelpTree";
 import { docRoute } from "../help/helpDocs";
 import { launchJourneyStep } from "./walkthroughs/walkthroughLaunchBus";
-import { IA_CORE_BLUE, IA_CORE_BLUE_MID, PRODUCT_COLORS } from "../config/productTheme";
+import { IA_CORE_BLUE, PLATFORM_BLUE, PLATFORM_BLUE_MID, PRODUCT_COLORS } from "../config/productTheme";
 
 interface SearchableRoute {
   key: string;
@@ -183,7 +183,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   const productAccent: Record<string, string> = {
     OLIVER: PRODUCT_COLORS.oliver, SPARK: PRODUCT_COLORS.spark, ARION: PRODUCT_COLORS.arion,
     LUMEN: PRODUCT_COLORS.spark, STELLA: PRODUCT_COLORS.stella, FORGE: PRODUCT_COLORS.forge,
-    ARGUS: PRODUCT_COLORS.argus, Shared: IA_CORE_BLUE, CONSULTING: IA_CORE_BLUE,
+    ARGUS: PRODUCT_COLORS.argus, Shared: PLATFORM_BLUE, CONSULTING: IA_CORE_BLUE,
   };
 
   return (
@@ -226,7 +226,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
             >
               <span
                 className="inline-block h-2 w-2 rounded-full flex-shrink-0"
-                style={{ background: productAccent[r.product] || IA_CORE_BLUE_MID }}
+                style={{ background: productAccent[r.product] || PLATFORM_BLUE_MID }}
               />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium text-slate-900 truncate">{r.label}</div>

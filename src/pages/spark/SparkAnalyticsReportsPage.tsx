@@ -16,6 +16,7 @@ import {
   BarChart3, LineChart, PieChart, Star, Share2, Play, Plus, Trash2, Pencil,
   X, Check, ArrowUp, ArrowDown,
 } from "lucide-react";
+import { brandColor } from "../../config/brand";
 
 // ── Types ──────────────────────────────────────────────────────────────
 
@@ -429,7 +430,7 @@ function SectionCard({ title, result }: { title: string; result: SectionResult }
 
 function kindColor(kind: string) {
   switch (kind) {
-    case "bar": return "#EF6C33";
+    case "bar": return brandColor("#EF6C33");
     case "line": return "#0EA5E9";
     case "metric_group": return "#7C3AED";
     case "metric": return "#0F766E";

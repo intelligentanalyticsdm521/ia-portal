@@ -3,12 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import type { SeoCompetitorsResponse } from '../../../lib/arionApi';
+import { brandColor } from "../../../config/brand";
 
 /** How many competitors get a column (the ones holding the most of page one). */
 const COLUMNS = 4;
 
 const place = (p: number | null | undefined) => (p == null ? '—' : String(p));
-const tone = (p: number | null | undefined) => (p == null ? '#94A3B8' : p <= 3 ? '#1D9E75' : p <= 10 ? '#0C4A60' : '#5A7A8A');
+const tone = (p: number | null | undefined) => (p == null ? '#94A3B8' : p <= 3 ? '#1D9E75' : p <= 10 ? brandColor('#0C4A60') : '#5A7A8A');
 
 /**
  * SEO > Keywords & Rankings > Rankings: "You and your competitors", shown by
@@ -62,12 +63,12 @@ export function SeoVsCompetitors() {
             <thead>
               <tr style={{ textAlign: 'left', color: '#5A7A8A', borderBottom: '1px solid #e2e8f0' }}>
                 <th style={{ padding: '6px 8px', fontWeight: 600 }}>Keyword</th>
-                <th style={{ padding: '6px 8px', fontWeight: 700, color: '#0C4A60' }}>You</th>
+                <th style={{ padding: '6px 8px', fontWeight: 700, color: brandColor('#0C4A60') }}>You</th>
                 {comps.map((c) => <th key={c.domain} style={{ padding: '6px 8px', fontWeight: 600 }} title={c.domain}>{c.competitor || c.domain}</th>)}
               </tr>
               <tr style={{ color: '#5A7A8A', fontSize: 11, borderBottom: '1px solid #e2e8f0' }}>
                 <td style={{ padding: '4px 8px' }}>Share of page one</td>
-                <td style={{ padding: '4px 8px', fontWeight: 700, color: '#0C4A60' }}>{data?.shareOfTop10?.you != null ? `${data.shareOfTop10.you}%` : '—'}</td>
+                <td style={{ padding: '4px 8px', fontWeight: 700, color: brandColor('#0C4A60') }}>{data?.shareOfTop10?.you != null ? `${data.shareOfTop10.you}%` : '—'}</td>
                 {comps.map((c) => <td key={c.domain} style={{ padding: '4px 8px' }}>{c.shareOfTop10 != null ? `${c.shareOfTop10}%` : '—'}</td>)}
               </tr>
             </thead>

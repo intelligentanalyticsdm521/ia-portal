@@ -9,6 +9,7 @@ import {
   StatusBadge, Button, type Column,
 } from "../../components/oliver/ui";
 import { ContactActions } from "../../components/mobile/ContactActions";
+import { brandColor } from "../../config/brand";
 
 interface ServiceRequest {
   id: string;
@@ -603,12 +604,12 @@ export function OliverServiceRequestsPage() {
           {selected.size > 0 && (
             <div className="card" style={{ background: "#E8F4FB", border: "1px solid rgba(45,156,219,0.3)", marginBottom: 8, padding: "10px 14px" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                <div style={{ fontSize: 12, color: "#0C4A60" }}>
+                <div style={{ fontSize: 12, color: brandColor("#0C4A60") }}>
                   <strong>{selected.size}</strong> selected
                 </div>
                 {bulkAsk ? (
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <span style={{ fontSize: 12, color: "#0C4A60" }}>
+                    <span style={{ fontSize: 12, color: brandColor("#0C4A60") }}>
                       {bulkAsk === "cancelled"
                         ? `Cancel ${selected.size} request${selected.size === 1 ? "" : "s"}? The customer${selected.size === 1 ? " is" : "s are"} not told.`
                         : `Mark ${selected.size} request${selected.size === 1 ? "" : "s"} as quoted?`}

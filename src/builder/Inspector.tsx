@@ -76,6 +76,7 @@ import {
   Swatches, miniBtn,
   FIELD, INPUT, L, ROW, type InspectorTab,
 } from "./StyleGroups";
+import { brandColor } from "../config/brand";
 
 /**
  * THE PANEL'S TITLE IS CENTRED (D-172, round 3).
@@ -740,8 +741,8 @@ export function Inspector(p: InspectorProps) {
                       onClick={() => patchWidgetStyle(
                         { rowGap: gapsLinked ? (widgetLayer.gap ?? 0) : undefined }, "rowGap")}
                       style={{
-                        border: "1px solid " + (gapsLinked ? "#0C4A60" : "#CBD5E1"),
-                        background: gapsLinked ? "#0C4A60" : "#fff",
+                        border: "1px solid " + (gapsLinked ? brandColor("#0C4A60") : "#CBD5E1"),
+                        background: gapsLinked ? brandColor("#0C4A60") : "#fff",
                         color: gapsLinked ? "#fff" : "#64748B",
                         borderRadius: 4, padding: "1px 4px", cursor: "pointer",
                         display: "inline-flex", alignItems: "center",

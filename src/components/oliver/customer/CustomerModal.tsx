@@ -47,6 +47,7 @@ import { RolesCard } from "../../customers/RolesCard";
 import { FilesCard } from "../../customers/FilesCard";
 import { LocationPanel } from "../../customers/LocationPanel";
 import type { PersonRole, BillingProfile } from "../../../lib/customerModel";
+import { brandColor } from "../../../config/brand";
 
 type Tab = "overview" | "jobs" | "quotes" | "proposals" | "invoices" | "payments" | "subscriptions";
 
@@ -1415,7 +1416,7 @@ function InvoiceRowActions({
           title="Charge the default card on file"
           style={{
             fontSize: 10, padding: "3px 8px",
-            background: "#0C4A60", color: "#fff",
+            background: brandColor("#0C4A60"), color: "#fff",
             border: "none", borderRadius: 3, cursor: busy ? "wait" : "pointer",
           }}
         >
@@ -1427,7 +1428,7 @@ function InvoiceRowActions({
           title="Generate a payment link, copy it to your clipboard, then email or text it to the customer"
           style={{
             fontSize: 10, padding: "3px 8px",
-            background: "#fff", color: "#0C4A60",
+            background: "#fff", color: brandColor("#0C4A60"),
             border: "1px solid rgba(45,156,219,0.3)", borderRadius: 3, cursor: busy ? "wait" : "pointer",
           }}
         >

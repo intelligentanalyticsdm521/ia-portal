@@ -55,6 +55,7 @@ import {
    arithmetic is one pure module the tests execute — same shape, and the same
    reason, as the repeater's above: this file draws and does not decide. */
 import { controlIsShown } from "./controlCondition";
+import { brandColor } from "../config/brand";
 
 /**
  * The control types the PANEL draws.
@@ -369,7 +370,7 @@ export function RepeaterControl({ control, controls, props, onPatch }: RepeaterC
       <button type="button" data-repeater-add={control.key}
         onClick={() => { press({ kind: "add" }); setOpen(rows.length); }}
         style={{ width: "100%", padding: "6px 8px", border: "1px dashed #B9CBD6", borderRadius: 4,
-          background: "#F6FAFC", cursor: "pointer", font: "inherit", fontSize: 12, color: "#0C4A60" }}>
+          background: "#F6FAFC", cursor: "pointer", font: "inherit", fontSize: 12, color: brandColor("#0C4A60") }}>
         Add Item
       </button>
     </div>

@@ -33,6 +33,7 @@ import { CONTENT_RULES } from '../../../components/iainsights/arionContentRules'
 import { LOCAL_RULES } from '../../../components/iainsights/arionLocalRules';
 import { TECHNICAL_RULES } from '../../../components/iainsights/arionTechnicalRules';
 import { PRESENCE_RULES } from '../../../components/iainsights/arionPresenceRules';
+import { brandColor } from "../../../config/brand";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Filler, Tooltip);
 
@@ -265,8 +266,8 @@ export function ArgusInsightBox({ reportKey, data: d, searchData, gbpData, gbpRe
             <>
               {ins.observations.slice(0, 5).map((obs, i) => (
                 <div key={i} style={{ display: 'flex', gap: 10, marginBottom: 12 }}>
-                  <div style={{ width: 22, height: 22, borderRadius: '50%', background: '#EF6C33', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>{i + 1}</div>
-                  <p style={{ color: '#A8CDD8', fontSize: 12, lineHeight: 1.6, margin: 0 }}>{obs}</p>
+                  <div style={{ width: 22, height: 22, borderRadius: '50%', background: brandColor('#EF6C33'), color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>{i + 1}</div>
+                  <p style={{ color: brandColor('#A8CDD8'), fontSize: 12, lineHeight: 1.6, margin: 0 }}>{obs}</p>
                 </div>
               ))}
             </>
@@ -296,10 +297,10 @@ export function ArgusInsightBox({ reportKey, data: d, searchData, gbpData, gbpRe
           <>
             {top.length > 0 && (
               <>
-                <div style={{ color: '#EF6C33', fontSize: 10, fontWeight: 700, letterSpacing: 0.5, marginBottom: 10 }}>
+                <div style={{ color: brandColor('#EF6C33'), fontSize: 10, fontWeight: 700, letterSpacing: 0.5, marginBottom: 10 }}>
                   {top.length === 1 ? 'TOP PRIORITY' : `TOP ${top.length} PRIORITIES`}
                 </div>
-                {top.map((p, i) => renderPair(p, i, '#EF6C33'))}
+                {top.map((p, i) => renderPair(p, i, brandColor('#EF6C33')))}
               </>
             )}
             {rest.length > 0 && (
@@ -354,8 +355,8 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
         {[
           { label: 'Total Impressions', value: impressionsReal != null ? formatNumber(impressionsReal) : '--', sub: impressionsReal != null ? 'Search Console · search appearances' : 'Connect Search Console', accent: '#2D9CDB' },
           { label: 'Website Visits', value: sessionsReal != null ? formatNumber(sessionsReal) : '--', sub: sessionsReal != null ? 'GA4 · actual visitors' : 'Connect Google Analytics', accent: '#2D9CDB' },
-          { label: 'Visit Rate', value: visitRate != null ? visitRate + '%' : '--', sub: haveBoth ? impressions + ' saw → ' + sessions + ' visited' : 'Needs both of the above', accent: '#EF6C33' },
-          { label: 'GBP Impressions', value: '--', sub: 'Connect GBP for local data', accent: 'rgba(12,74,96,0.8)' },
+          { label: 'Visit Rate', value: visitRate != null ? visitRate + '%' : '--', sub: haveBoth ? impressions + ' saw → ' + sessions + ' visited' : 'Needs both of the above', accent: brandColor('#EF6C33') },
+          { label: 'GBP Impressions', value: '--', sub: 'Connect GBP for local data', accent: brandColor('rgba(12,74,96,0.8)') },
         ].map(c => (
           <div key={c.label} style={{ background: '#F8FAFC', borderRadius: 6, padding: '10px 12px', borderLeft: '3px solid ' + c.accent }}>
             <div style={{ fontSize: 9, color: '#5A7A8A', textTransform: 'uppercase' }}>{c.label}</div>
@@ -440,7 +441,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
       </div>
       {/* Geographic callout if concentrated */}
       {d?.cities?.[0] && d.cities[0].sessions > sessions * 0.3 && (
-        <div style={{ background: '#F0F9FF', borderLeft: '3px solid #2D9CDB', borderRadius: 4, padding: '10px 14px', marginBottom: 16, fontSize: 12, color: '#0C4A60' }}>
+        <div style={{ background: '#F0F9FF', borderLeft: '3px solid #2D9CDB', borderRadius: 4, padding: '10px 14px', marginBottom: 16, fontSize: 12, color: brandColor('#0C4A60') }}>
           {Math.round(d.cities[0].sessions / sessions * 100)}% of your traffic comes from {d.cities[0].city}. Is this your target market, or are you missing audiences in other areas?
         </div>
       )}
@@ -481,7 +482,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
         {[
           { label: 'Traffic Quality Index', value: tqi + '/100', sub: tqi > 60 ? 'Healthy' : tqi > 40 ? 'Needs attention' : 'Low quality', accent: tqi > 60 ? '#1D9E75' : '#D85A30' },
           { label: 'High-Intent Sessions', value: String(highIntent), sub: '3+ pages AND >60s duration', accent: '#2D9CDB' },
-          { label: 'Return Visitor Rate', value: returnRate + '%', sub: 'vs industry avg 15-25%', accent: returnRate >= 15 ? '#1D9E75' : '#EF6C33' },
+          { label: 'Return Visitor Rate', value: returnRate + '%', sub: 'vs industry avg 15-25%', accent: returnRate >= 15 ? '#1D9E75' : brandColor('#EF6C33') },
           { label: 'Peak Engagement Day', value: peakDay.day, sub: peakDay.sessions + ' sessions', accent: '#2D9CDB' },
         ].map(c => (
           <div key={c.label} style={{ background: '#F8FAFC', borderRadius: 6, padding: '10px 12px', borderLeft: '3px solid ' + c.accent }}>
@@ -574,8 +575,8 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
 
   const funnelStages = [
     { label: 'Page View', count: sessions, pct: 100, color: '#2D9CDB' },
-    { label: 'Scroll Event', count: scrolled, pct: Math.round(scrolled / sessions * 100), color: '#EF6C33' },
-    { label: 'Engaged (30s+)', count: engaged, pct: Math.round(engaged / sessions * 100), color: 'rgba(12,74,96,0.8)' },
+    { label: 'Scroll Event', count: scrolled, pct: Math.round(scrolled / sessions * 100), color: brandColor('#EF6C33') },
+    { label: 'Engaged (30s+)', count: engaged, pct: Math.round(engaged / sessions * 100), color: brandColor('rgba(12,74,96,0.8)') },
     { label: '3+ Pages', count: multiPage, pct: Math.round(multiPage / sessions * 100), color: '#FEC82C' },
     { label: 'Form View (est.)', count: formViews, pct: Math.round(formViews / sessions * 100), color: '#E64A28' },
     { label: 'Form Submit', count: formSubmits, pct: 0, color: '#888' },
@@ -598,7 +599,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 16 }}>
         {[
           { label: 'Session→Engagement', value: formatPct(engaged / sessions), accent: '#2D9CDB' },
-          { label: 'Engagement→Intent', value: multiPage > 0 ? formatPct(multiPage / engaged) : '0%', accent: '#EF6C33' },
+          { label: 'Engagement→Intent', value: multiPage > 0 ? formatPct(multiPage / engaged) : '0%', accent: brandColor('#EF6C33') },
           { label: 'Intent→Submit', value: '0%', accent: '#D85A30' },
           { label: 'Overall Conversion', value: '0%', accent: '#D85A30' },
         ].map(c => (
@@ -671,7 +672,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
                 <td style={{ textAlign: 'right', padding: '6px 8px', color: bounceColor(p.bounceRate) }}>{formatPct(p.bounceRate)}</td>
                 <td style={{ textAlign: 'right', padding: '6px 8px' }}>{formatDuration(p.avgDuration || 0)}</td>
                 <td style={{ textAlign: 'center', padding: '6px 8px', fontWeight: 600, color: intentColor }}>{intent}</td>
-                <td style={{ padding: '6px 8px', fontSize: 10, color: '#0C4A60' }}>{action}</td>
+                <td style={{ padding: '6px 8px', fontSize: 10, color: brandColor('#0C4A60') }}>{action}</td>
               </tr>
             );
           })}
@@ -746,7 +747,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
           { label: 'Expected CTR Gap', value: missedClicks > 0 ? '~' + missedClicks + ' clicks/mo' : '0', sub: 'Missed vs expected CTR', accent: '#D85A30' },
           { label: 'Search Impressions', value: formatNumber(impressions), sub: formatNumber(gscClicks) + ' clicks · ' + actualCtr.toFixed(2) + '% CTR', accent: '#2D9CDB' },
           { label: 'Quick Win Keywords', value: String(quickWins), sub: 'Position 11-20, >50 impressions', accent: '#1D9E75' },
-          { label: 'Avg Position', value: avgPos > 0 ? String(Math.round(avgPos)) : '--', sub: 'Across all tracked queries', accent: '#EF6C33' },
+          { label: 'Avg Position', value: avgPos > 0 ? String(Math.round(avgPos)) : '--', sub: 'Across all tracked queries', accent: brandColor('#EF6C33') },
         ].map(c => (
           <div key={c.label} style={{ background: '#F8FAFC', borderRadius: 6, padding: '10px 12px', borderLeft: '3px solid ' + c.accent }}>
             <div style={{ fontSize: 9, color: '#5A7A8A', textTransform: 'uppercase' }}>{c.label}</div>
@@ -780,7 +781,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
                 <XAxis dataKey="position" type="number" domain={[1, 30]} tick={{ fontSize: 10, fill: '#5A7A8A' }} tickLine={false} label={{ value: 'Position', position: 'insideBottomRight', offset: -4, fontSize: 10, fill: '#5A7A8A' }} />
                 <YAxis tick={{ fontSize: 10, fill: '#5A7A8A' }} tickLine={false} label={{ value: 'CTR (%)', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#5A7A8A' }} />
                 <RTooltip contentStyle={{ fontSize: 11, borderRadius: 6 }} formatter={(v: any, name: any) => [v == null ? '--' : `${v}%`, String(name) === 'benchmark' ? 'Benchmark' : 'Your CTR']} />
-                <RLine type="monotone" dataKey="benchmark" stroke="#EF6C33" strokeWidth={2} strokeDasharray="4 4" dot={false} name="Benchmark" />
+                <RLine type="monotone" dataKey="benchmark" stroke={brandColor("#EF6C33")} strokeWidth={2} strokeDasharray="4 4" dot={false} name="Benchmark" />
                 <RLine type="monotone" dataKey="actual" stroke="#2D9CDB" strokeWidth={2} dot={{ r: 6, fill: '#2D9CDB' }} name="Your CTR" connectNulls={false} />
               </LineChart>
             </ResponsiveContainer>
@@ -1060,7 +1061,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
             <div style={{ background: '#F8FAFC', borderRadius: 8, padding: '20px', textAlign: 'center', border: '1px dashed rgba(45,156,219,0.3)' }}>
               <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 4 }}>Keyword Rankings & Quick Wins</div>
               <div style={{ fontSize: 12, color: '#5A7A8A', marginBottom: 12 }}>Add SEO Tools to unlock keyword opportunity data, position tracking, and quick-win keyword identification.</div>
-              <button style={{ padding: '8px 20px', background: '#EF6C33', color: '#fff', border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Add SEO Tools</button>
+              <button style={{ padding: '8px 20px', background: brandColor('#EF6C33'), color: '#fff', border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Add SEO Tools</button>
             </div>
           );
         }
@@ -1084,7 +1085,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
           .sort((a: any, b: any) => (b.searchVolume || 0) - (a.searchVolume || 0))
           .slice(0, 5);
 
-        const palette = ['#2D9CDB', '#EF6C33', 'rgba(12,74,96,0.8)', '#FEC82C', '#E64A28'];
+        const palette = ['#2D9CDB', brandColor('#EF6C33'), brandColor('rgba(12,74,96,0.8)'), '#FEC82C', '#E64A28'];
 
         return (
           <>
@@ -1195,7 +1196,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
 
       {/* 80/20 analysis */}
       <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>Content concentration (80/20 rule)</div>
-      <div style={{ background: '#F0F9FF', borderLeft: '3px solid #2D9CDB', borderRadius: 4, padding: '12px 16px', marginBottom: 16, fontSize: 12, color: '#0C4A60', lineHeight: 1.6 }}>
+      <div style={{ background: '#F0F9FF', borderLeft: '3px solid #2D9CDB', borderRadius: 4, padding: '12px 16px', marginBottom: 16, fontSize: 12, color: brandColor('#0C4A60'), lineHeight: 1.6 }}>
         Your top {top20pct} pages drive <strong>{top20Share}%</strong> of all pageviews. The remaining {pages.length - top20pct} pages share just {100 - top20Share}% of traffic.
       </div>
 
@@ -1259,7 +1260,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
                 <td style={{ textAlign: 'right', padding: '5px 8px' }}>{p.views}</td>
                 <td style={{ textAlign: 'right', padding: '5px 8px', color: '#D85A30' }}>{formatDuration(p.avgDuration || 0)}</td>
                 <td style={{ textAlign: 'right', padding: '5px 8px', color: '#D85A30' }}>{formatPct(p.bounceRate)}</td>
-                <td style={{ padding: '5px 8px', fontSize: 10, color: '#0C4A60' }}>Add depth + internal links</td>
+                <td style={{ padding: '5px 8px', fontSize: 10, color: brandColor('#0C4A60') }}>Add depth + internal links</td>
               </tr>
             ))}
           </tbody>
@@ -1278,7 +1279,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
             <div style={{ background: '#F8FAFC', borderRadius: 8, padding: '16px', textAlign: 'center', border: '1px dashed rgba(45,156,219,0.3)' }}>
               <div style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24', marginBottom: 4 }}>Content Decay Detection</div>
               <div style={{ fontSize: 11, color: '#5A7A8A', marginBottom: 10 }}>Add SEO Tools to detect pages losing rankings over time.</div>
-              <button style={{ padding: '6px 16px', background: '#EF6C33', color: '#fff', border: 'none', borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: 'pointer' }}>Add SEO Tools</button>
+              <button style={{ padding: '6px 16px', background: brandColor('#EF6C33'), color: '#fff', border: 'none', borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: 'pointer' }}>Add SEO Tools</button>
             </div>
           );
         }
@@ -1318,7 +1319,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
                     <td style={{ textAlign: 'right', padding: '6px 8px' }}>{row.currentPosition}</td>
                     <td style={{ textAlign: 'right', padding: '6px 8px', color: '#D85A30', fontWeight: 600 }}>-{row.change}</td>
                     <td style={{ textAlign: 'right', padding: '6px 8px' }}>{formatNumber(row.searchVolume || 0)}</td>
-                    <td style={{ padding: '6px 8px', fontSize: 10, color: '#0C4A60' }}>Refresh content + internal links</td>
+                    <td style={{ padding: '6px 8px', fontSize: 10, color: brandColor('#0C4A60') }}>Refresh content + internal links</td>
                   </tr>
                 ))}
               </tbody>
@@ -1379,7 +1380,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
   const postsArr: any[] = posts?.posts || [];
 
   const dist = [5, 4, 3, 2, 1].map(s => ({ name: s + '★', value: reviewsArr.filter(r => r.starRating === s).length }));
-  const distColors = ['#1D9E75', '#2D9CDB', '#EF6C33', '#D85A30', '#B71C1C'];
+  const distColors = ['#1D9E75', '#2D9CDB', brandColor('#EF6C33'), '#D85A30', '#B71C1C'];
 
   return (
     <div>
@@ -1387,8 +1388,8 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 16 }}>
         {[
           { label: 'GBP Impressions', value: formatNumber(impressions), sub: 'People who saw your listing', accent: '#2D9CDB' },
-          { label: 'Website Clicks', value: formatNumber(websiteClicks), sub: 'Clicked through from GBP', accent: '#EF6C33' },
-          { label: 'Phone Calls', value: formatNumber(calls), sub: 'Called from Google', accent: 'rgba(12,74,96,0.8)' },
+          { label: 'Website Clicks', value: formatNumber(websiteClicks), sub: 'Clicked through from GBP', accent: brandColor('#EF6C33') },
+          { label: 'Phone Calls', value: formatNumber(calls), sub: 'Called from Google', accent: brandColor('rgba(12,74,96,0.8)') },
           { label: 'Directions', value: formatNumber(directions), sub: 'Requested directions', accent: '#FEC82C' },
         ].map(c => (
           <div key={c.label} style={{ background: '#F8FAFC', borderRadius: 6, padding: '10px 12px', borderLeft: '3px solid ' + c.accent }}>
@@ -1401,7 +1402,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
 
       {/* Section 1: Local discovery vs website traffic */}
       <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>Local discovery vs website traffic</div>
-      <div style={{ background: '#F0F9FF', borderLeft: '3px solid #2D9CDB', borderRadius: 4, padding: '12px 16px', marginBottom: 16, fontSize: 12, color: '#0C4A60', lineHeight: 1.7 }}>
+      <div style={{ background: '#F0F9FF', borderLeft: '3px solid #2D9CDB', borderRadius: 4, padding: '12px 16px', marginBottom: 16, fontSize: 12, color: brandColor('#0C4A60'), lineHeight: 1.7 }}>
         <strong>{formatNumber(impressions)}</strong> people saw your listing in Google · <strong>{websiteClicks}</strong> ({impressions > 0 ? Math.round((websiteClicks / impressions) * 100) : 0}%) clicked to the website · <strong>{calls}</strong> ({impressions > 0 ? Math.round((calls / impressions) * 100) : 0}%) called directly · <strong>{formatNumber(sessions)}</strong> total website sessions.
         {calls > formSubmissions && formSubmissions >= 0 && (
           <div style={{ marginTop: 8 }}>
@@ -1415,8 +1416,8 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 16 }}>
         {[
           { label: 'Desktop Search', value: desktopSearch, color: '#2D9CDB' },
-          { label: 'Mobile Search', value: mobileSearch, color: '#EF6C33' },
-          { label: 'Desktop Maps', value: desktopMaps, color: '#0C4A60' },
+          { label: 'Mobile Search', value: mobileSearch, color: brandColor('#EF6C33') },
+          { label: 'Desktop Maps', value: desktopMaps, color: brandColor('#0C4A60') },
           { label: 'Mobile Maps', value: mobileMaps, color: '#FEC82C' },
         ].map(s => (
           <div key={s.label} style={{ background: '#F8FAFC', borderRadius: 6, padding: 10 }}>
@@ -1639,7 +1640,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
                 </span>
               </td>
               <td style={{ textAlign: 'right', padding: '6px 8px', color: '#5A7A8A' }}>{row.metric}</td>
-              <td style={{ textAlign: 'right', padding: '6px 8px', fontSize: 10, color: '#0C4A60' }}>{row.action}</td>
+              <td style={{ textAlign: 'right', padding: '6px 8px', fontSize: 10, color: brandColor('#0C4A60') }}>{row.action}</td>
             </tr>
           ))}
         </tbody>
@@ -1651,7 +1652,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
         <div style={{ fontSize: 12, color: '#5A7A8A', marginBottom: 6 }}>Compare your presence score against competitors</div>
         <div style={{ fontSize: 11, color: '#5A7A8A', marginBottom: 12 }}>Requires: SEO Tools with at least 1 competitor added</div>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-          <button style={{ padding: '8px 16px', background: '#EF6C33', color: '#fff', border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Add SEO Tools</button>
+          <button style={{ padding: '8px 16px', background: brandColor('#EF6C33'), color: '#fff', border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Add SEO Tools</button>
           <button style={{ padding: '8px 16px', background: '#fff', color: '#0B1C24', border: '1px solid #ddd', borderRadius: 6, fontSize: 12, cursor: 'pointer' }}>Learn More</button>
         </div>
         {/* Greyed preview */}
@@ -1819,13 +1820,13 @@ export function IAInsightsReports() {
   const reports = [
     // Row 1
     { key: 'visibility', title: 'Visibility & Reach', desc: 'How findable you are across every channel — and who you\'re invisible to', color: '#2D9CDB', hasData: true },
-    { key: 'audience', title: 'Audience Intelligence', desc: 'Who\'s visiting, whether they\'re the right people, and when to reach them', color: '#EF6C33', hasData: true },
-    { key: 'conversion', title: 'Conversion Intelligence', desc: 'The complete path from visit to action — and exactly where it breaks', color: 'rgba(12,74,96,0.8)', hasData: true },
+    { key: 'audience', title: 'Audience Intelligence', desc: 'Who\'s visiting, whether they\'re the right people, and when to reach them', color: brandColor('#EF6C33'), hasData: true },
+    { key: 'conversion', title: 'Conversion Intelligence', desc: 'The complete path from visit to action — and exactly where it breaks', color: brandColor('rgba(12,74,96,0.8)'), hasData: true },
     { key: 'search', title: 'Search Intelligence', desc: 'Your full search presence, quick wins, and the clicks you should be getting', color: '#2D9CDB', hasData: true },
     // Row 2
-    { key: 'content', title: 'Content Intelligence', desc: 'Which content earns its place and which is wasted effort', color: 'rgba(12,74,96,0.8)', hasData: true },
+    { key: 'content', title: 'Content Intelligence', desc: 'Which content earns its place and which is wasted effort', color: brandColor('rgba(12,74,96,0.8)'), hasData: true },
     { key: 'local', title: 'Local Presence & Reputation', desc: 'How your business appears in Google Maps, local search, and review platforms — and whether that presence is building or losing trust', color: '#2D9CDB', hasData: gbpConnectedLive, statusText: gbpConnectedLive ? undefined : 'Requires Google Business Profile connection' },
-    { key: 'tech', title: 'Technical & Site Health', desc: 'PageSpeed, Core Web Vitals, security, uptime, and SEO health across your website infrastructure', color: '#EF6C33', hasData: true },
+    { key: 'tech', title: 'Technical & Site Health', desc: 'PageSpeed, Core Web Vitals, security, uptime, and SEO health across your website infrastructure', color: brandColor('#EF6C33'), hasData: true },
     { key: 'presence', title: 'Business Presence Score', desc: 'Your holistic online health across search, maps, website, and reviews', color: '#999', hasData: true },
   ];
 
@@ -1844,7 +1845,7 @@ export function IAInsightsReports() {
             <span style={{ color: '#fff', fontSize: 18, fontWeight: 500 }}>IA Insights</span>
             <span style={{ background: 'rgba(151,204,4,0.15)', color: '#97CC04', fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 3 }}>Powered by ARGUS</span>
           </div>
-          <p style={{ color: '#A8CDD8', fontSize: 13, marginTop: 6, lineHeight: 1.5, maxWidth: 700 }}>
+          <p style={{ color: brandColor('#A8CDD8'), fontSize: 13, marginTop: 6, lineHeight: 1.5, maxWidth: 700 }}>
             ARION's intelligence layer. ARGUS analyzes every data point collected across your website, search presence, business profile, and content to surface the insights that matter.
           </p>
           <p style={{ color: '#667788', fontSize: 11, marginTop: 8 }}>Reports auto-generate quarterly · Next: July 1, 2026</p>

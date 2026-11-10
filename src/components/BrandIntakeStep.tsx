@@ -28,6 +28,7 @@ import {
   type PositioningTerritory,
   type VisualDirection,
 } from "../types/brandIntake";
+import { brandColor } from "../config/brand";
 
 const MAX_VOICE_TRAITS = 3;
 
@@ -48,7 +49,7 @@ export function BrandIntakeStep({
   value,
   onChange,
   intro = "These 12 quick answers shape every piece of AI-generated copy and design across your sites, campaigns, and customer messages. Skip anything you're not sure about — we'll guess sensibly from your other answers.",
-  accentColor = "#EF6C33",
+  accentColor = brandColor("#EF6C33"),
 }: BrandIntakeStepProps) {
   // Defensive — if a parent forgot to seed full defaults, coerce here too.
   const v: BrandIntake = {

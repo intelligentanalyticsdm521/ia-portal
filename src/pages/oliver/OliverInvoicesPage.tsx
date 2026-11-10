@@ -21,6 +21,7 @@ import { depositReceivedOf, depositReceivedLabel } from "../../lib/onsiteMoney";
 import { isChangeOrderHeader } from "../../lib/onsiteJob";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { invoiceToOpen } from "../../lib/invoiceDeepLink";
+import { brandColor } from "../../config/brand";
 
 /**
  * The $0 "Change order: {reason}" line an accepted change order leaves on the
@@ -560,7 +561,7 @@ export function OliverInvoicesPage() {
             return (
               <div className="card" style={{ background: "#E8F4FB", border: "1px solid rgba(45,156,219,0.3)", marginBottom: 8, padding: "10px 14px" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                  <div style={{ fontSize: 12, color: "#0C4A60" }}>
+                  <div style={{ fontSize: 12, color: brandColor("#0C4A60") }}>
                     <strong>{selected.size}</strong> selected
                     <span style={{ color: "#5A7A8A", marginLeft: 8 }}>
                       ({draftCount} draft{draftCount === 1 ? "" : "s"} · {sentCount} sent)

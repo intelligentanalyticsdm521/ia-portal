@@ -8,7 +8,7 @@
 // `keep` drops a step the business cannot see (navVisibility stepsShown: a page
 // cut from the product has no menu row to point at).
 import type { TourDef } from "../components/GuidedTour";
-import { IA_CORE_BLUE } from "../config/productTheme";
+import { PLATFORM_BLUE } from "../config/productTheme";
 import type { InteractiveFlow } from "../components/walkthroughs/InteractiveWalkthroughRunner";
 import type { HelpTopic } from "../help/howto/types";
 import { ALL_JOURNEYS } from "./index";
@@ -67,5 +67,5 @@ export function topicSelfGuided(topic: HelpTopic, journeys: Journey[] = ALL_JOUR
 
 /** The accent of the journey a topic's first step belongs to. */
 export function topicAccent(topic: HelpTopic, journeys: Journey[] = ALL_JOURNEYS): string {
-  return resolveSteps([...topic.tour, ...topic.selfGuided], journeys)[0]?.journey.accent || IA_CORE_BLUE;
+  return resolveSteps([...topic.tour, ...topic.selfGuided], journeys)[0]?.journey.accent || PLATFORM_BLUE;
 }

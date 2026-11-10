@@ -29,7 +29,7 @@ export const FALLBACK_GRACE_MS = 1500;
 export const FALLBACK_GRACE_AFTER_ROUTE_MS = 4000;
 /** How long the highlight keeps re-checking where its target is after a stop opens. */
 export const TARGET_FOLLOW_MS = 6000;
-import { IA_CORE_BLUE, textOnColor } from "../config/productTheme";
+import { PLATFORM_BLUE, textOnColor } from "../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { atRoute } from "../lib/routeMatch";
@@ -104,7 +104,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
   /** Measured card height — see tooltipStyle; an assumed one was the bug. */
   const cardEl = useRef<HTMLDivElement | null>(null);
   const [cardH, setCardH] = useState(0);
-  const accent = tour.accent || IA_CORE_BLUE;
+  const accent = tour.accent || PLATFORM_BLUE;
 
   const step = tour.steps[stepIdx];
 

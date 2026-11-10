@@ -107,6 +107,7 @@ import { ProposalApprovalChip } from "../../components/spark/salesAuthority/Prop
 import { sendAnswerWords } from "../../lib/salesAuthority";
 import { PhoneStop } from "../../components/mobile/PhoneStop";
 import { useIsPhone } from "../../hooks/useBreakpoint";
+import { brandColor } from "../../config/brand";
 
 export interface ProposalApi {
   get: <T>(p: string) => Promise<T>;
@@ -2947,7 +2948,7 @@ const LBL: React.CSSProperties = { fontSize: 10, fontWeight: 600, letterSpacing:
 const INPUT: React.CSSProperties = { border: "1px solid #CBD5E1", borderRadius: 4, padding: "6px 8px", fontSize: 12, background: "#fff", color: "#0B1C24", width: "100%" };
 const miniBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 4, border: "1px solid #CBD5E1", background: "#fff", borderRadius: 4, padding: "5px 9px", fontSize: 11, fontWeight: 600, color: "#334155", cursor: "pointer" };
 const goldBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, background: "#FEC82C", border: "1px solid #FEC82C", color: "#1A3A4A", borderRadius: 4, padding: "7px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
-const orangeBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, background: "#EF6C33", border: "1px solid #EF6C33", color: "#fff", borderRadius: 4, padding: "7px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
+const orangeBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, background: brandColor("#EF6C33"), border: brandColor("1px solid #EF6C33"), color: "#fff", borderRadius: 4, padding: "7px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
 const ghostBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, background: "transparent", border: "1px solid rgba(255,255,255,0.25)", color: "#fff", borderRadius: 4, padding: "7px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
 const ghostDark: React.CSSProperties = { ...miniBtn, padding: "7px 12px", fontSize: 12 };
 

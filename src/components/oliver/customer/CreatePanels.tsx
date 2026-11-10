@@ -23,6 +23,7 @@ import { useOliverLocations } from "../../../hooks/useOliverLocations";
 // oliver's schema keeps them apart for exactly this reason.)
 import { CustomerLocationPicker } from "../../customers/CustomerLocationPicker";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
+import { brandColor } from "../../../config/brand";
 
 type Api = {
   get: <T>(p: string) => Promise<T>;
@@ -1032,7 +1033,7 @@ function BillingCard({
         borderRadius: 8, cursor: "pointer",
       }}
     >
-      <div style={{ fontSize: 13, fontWeight: 700, color: selected ? "#0C4A60" : "#0B1C24" }}>{title}</div>
+      <div style={{ fontSize: 13, fontWeight: 700, color: selected ? brandColor("#0C4A60") : "#0B1C24" }}>{title}</div>
       <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2 }}>{subtitle}</div>
     </button>
   );

@@ -21,6 +21,7 @@ import { ChangeOrdersCard } from "./ChangeOrdersCard";
 import {
   JOB_LINES_LOCKED_LINE, jobFinishedAndInvoiced, jobMoney, jobOffersCreateInvoice, jobTakesChangeOrders,
 } from "../../../lib/onsiteJob";
+import { brandColor } from "../../../config/brand";
 
 interface JobDetail {
   id: string;
@@ -933,7 +934,7 @@ function AddWorkerControl({
           type="button" onClick={openPicker}
           style={{
             fontSize: 12, padding: "6px 12px",
-            background: "#0C4A60", color: "#fff",
+            background: brandColor("#0C4A60"), color: "#fff",
             border: "none", borderRadius: 4, cursor: "pointer",
           }}
         >
@@ -985,7 +986,7 @@ function AddWorkerControl({
                     type="button" onClick={() => assign(w.id)} disabled={busy === w.id}
                     style={{
                       fontSize: 11, padding: "4px 10px",
-                      background: "#fff", color: "#0C4A60",
+                      background: "#fff", color: brandColor("#0C4A60"),
                       border: "1px solid rgba(45,156,219,0.3)",
                       borderRadius: 4, cursor: busy ? "wait" : "pointer",
                     }}
@@ -1043,7 +1044,7 @@ function AssignmentRow({
             style={{ width: 70, padding: "4px 6px", fontSize: 12, border: "1px solid rgba(45,156,219,0.28)", borderRadius: 4, textAlign: "right" }} />
           <span style={{ fontSize: 11, color: "#5A7A8A" }}>hr</span>
           <button onClick={save} disabled={saving}
-            style={{ fontSize: 11, padding: "3px 8px", border: "none", background: "#0C4A60", color: "#fff", borderRadius: 4, cursor: "pointer" }}>
+            style={{ fontSize: 11, padding: "3px 8px", border: "none", background: brandColor("#0C4A60"), color: "#fff", borderRadius: 4, cursor: "pointer" }}>
             {saving ? "…" : "Save"}
           </button>
           <button onClick={() => { setVal(worker.actualHours != null ? String(worker.actualHours) : ""); setEditing(false); }}

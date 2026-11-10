@@ -10,6 +10,7 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   BarChart, Bar, PieChart, Pie, Cell,
 } from 'recharts';
+import { brandColor } from "../../../config/brand";
 
 /**
  * Security Overview — visual-first security posture for the site.
@@ -305,7 +306,7 @@ export function SecurityOverview() {
                   <XAxis type="number" tick={{ fontSize: 10, fill: '#5A7A8A' }} allowDecimals={false} />
                   <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: '#5A7A8A' }} width={160} />
                   <Tooltip contentStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="count" fill="#EF6C33" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="count" fill={brandColor("#EF6C33")} radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

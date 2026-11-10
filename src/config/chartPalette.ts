@@ -15,21 +15,22 @@
 // The hexes are copied from the palette page's script data, not computed, so a
 // chart and the page Brandon approved show the same color.
 import { PRODUCT_COLORS, IA_ACCENT } from "./productTheme";
+import { brandColor } from "./brand";
 
 export type ChartProduct = "arion" | "spark" | "oliver" | "stella" | "forge" | "argus";
 
 /** IA Core Blue #0C4A60 at 80%, as a solid chart color. */
-export const IA_CORE_BLUE_80 = "#3D6E80";
+export const IA_CORE_BLUE_80 = brandColor("#3D6E80");
 /** IA Action Orange (never SPARK's color: SPARK is Coral Red #E64A28). */
-export const IA_ACTION_ORANGE = IA_ACCENT;
+export const IA_ACTION_ORANGE = brandColor(IA_ACCENT);
 
 export const CHART_PALETTES: Readonly<Record<ChartProduct, readonly string[]>> = Object.freeze({
-  arion: ["#2D9CDB", "#EF6C33", "#3D6E80", "#8CC9EB", "#F6AE8F", "#A8CDD8", "#206D99", "#A74C24"],
-  spark: ["#E64A28", "#3D6E80", "#EF6C33", "#F19B89", "#A8CDD8", "#F6AE8F", "#A1341C", "#A74C24"],
-  oliver: ["#FEC82C", "#3D6E80", "#EF6C33", "#FEE18B", "#A8CDD8", "#F6AE8F", "#B28C1F", "#A74C24"],
-  stella: ["#4C5BD4", "#EF6C33", "#3D6E80", "#9DA5E7", "#F6AE8F", "#A8CDD8", "#354094", "#A74C24"],
-  forge: ["#27AE7A", "#3D6E80", "#EF6C33", "#88D2B6", "#A8CDD8", "#F6AE8F", "#1B7A55", "#A74C24"],
-  argus: ["#97CC04", "#3D6E80", "#EF6C33", "#C6E375", "#A8CDD8", "#F6AE8F", "#6A8F03", "#A74C24"],
+  arion: ["#2D9CDB", brandColor("#EF6C33"), brandColor("#3D6E80"), "#8CC9EB", "#F6AE8F", brandColor("#A8CDD8"), "#206D99", "#A74C24"],
+  spark: ["#E64A28", brandColor("#3D6E80"), brandColor("#EF6C33"), "#F19B89", brandColor("#A8CDD8"), "#F6AE8F", "#A1341C", "#A74C24"],
+  oliver: ["#FEC82C", brandColor("#3D6E80"), brandColor("#EF6C33"), "#FEE18B", brandColor("#A8CDD8"), "#F6AE8F", "#B28C1F", "#A74C24"],
+  stella: ["#4C5BD4", brandColor("#EF6C33"), brandColor("#3D6E80"), "#9DA5E7", "#F6AE8F", brandColor("#A8CDD8"), "#354094", "#A74C24"],
+  forge: ["#27AE7A", brandColor("#3D6E80"), brandColor("#EF6C33"), "#88D2B6", brandColor("#A8CDD8"), "#F6AE8F", "#1B7A55", "#A74C24"],
+  argus: ["#97CC04", brandColor("#3D6E80"), brandColor("#EF6C33"), "#C6E375", brandColor("#A8CDD8"), "#F6AE8F", "#6A8F03", "#A74C24"],
 });
 
 /** The eight chart colors for a platform, in the agreed order. A key that is no platform gets the IA colors only. */
@@ -37,7 +38,7 @@ export function chartPalette(product: string | null | undefined): string[] {
   const k = String(product || "").toLowerCase() as ChartProduct;
   const set = CHART_PALETTES[k];
   if (set) return [...set];
-  return [IA_ACTION_ORANGE, IA_CORE_BLUE_80, "#A8CDD8", "#F6AE8F", "#A74C24", "#0C4A60", "#D5E8F0", "#5A7A8A"];
+  return [IA_ACTION_ORANGE, IA_CORE_BLUE_80, brandColor("#A8CDD8"), "#F6AE8F", "#A74C24", brandColor("#0C4A60"), "#D5E8F0", "#5A7A8A"];
 }
 
 /** The platform's own color (position 1), always equal to productTheme's primary. */
@@ -49,7 +50,7 @@ export function chartPrimary(product: string | null | undefined): string {
 export const DELTA_COLORS = Object.freeze({ up: "#1D9E75", down: "#D85A30" });
 
 /** Insight status colors: doing well (blue), focus (orange), major focus (darker orange). */
-export const INSIGHT_COLORS = Object.freeze({ well: "#1A7DB5", focus: "#EF6C33", major: "#B8461A" });
+export const INSIGHT_COLORS = Object.freeze({ well: "#1A7DB5", focus: brandColor("#EF6C33"), major: "#B8461A" });
 
 /** Score-band dot colors (the bands of insightsParts.band: 80+, 65-79, 45-64, under 45). */
 export const BAND_DOT_COLORS = Object.freeze({ green: "#16a34a", yellow: "#eab308", orange: "#f97316", red: "#dc2626", none: "#94a3b8" });

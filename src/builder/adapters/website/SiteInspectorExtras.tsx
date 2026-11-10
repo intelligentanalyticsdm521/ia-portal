@@ -42,6 +42,7 @@ import { LOCK_PROP, NODE_PROP } from "./siteModel";
 import {
   catalogueHeading, catalogueRowFor, takesCatalogue, type SiteCatalogue,
 } from "./siteCatalogue";
+import { brandColor } from "../../../config/brand";
 
 export interface SiteFieldDeps {
   field: FieldContext;
@@ -258,8 +259,8 @@ function CountRow({ value, min, max, onSet }: { value: number; min: number; max:
           <button key={n} type="button" title={`Show ${n}`} onClick={() => onSet(n)}
             style={{
               width: 30, height: 30, borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: "pointer",
-              border: "1px solid " + (value === n ? "#0C4A60" : "#CBD5E1"),
-              background: value === n ? "#0C4A60" : "#fff",
+              border: "1px solid " + (value === n ? brandColor("#0C4A60") : "#CBD5E1"),
+              background: value === n ? brandColor("#0C4A60") : "#fff",
               color: value === n ? "#fff" : "#334155",
             }}>{n}</button>
         ))}
@@ -323,7 +324,7 @@ function CataloguePicker({
           >
             <span style={{ fontWeight: 700 }}>{s.name}</span>
             {s.price ? (
-              <span style={{ color: "#0C4A60" }}>
+              <span style={{ color: brandColor("#0C4A60") }}>
                 {" · "}{s.price}{s.period ? ` ${s.period}` : ""}
               </span>
             ) : null}

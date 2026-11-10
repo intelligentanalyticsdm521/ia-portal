@@ -2,6 +2,7 @@ import React from 'react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { isLocked, shortDay, useSeoExtras, type GridBusiness, type GridPoint, type SiteGrid } from './seoExtrasApi';
+import { brandColor } from "../../../config/brand";
 
 const cellColor = (p: GridPoint) => {
   if (p.state === 'claimed' || p.state === 'posted') return { bg: '#E2E8F0', fg: '#5A7A8A' };
@@ -9,7 +10,7 @@ const cellColor = (p: GridPoint) => {
   if (p.position == null) return { bg: '#FDE2DE', fg: '#B42318' };
   if (p.position <= 3) return { bg: '#1D9E75', fg: '#fff' };
   if (p.position <= 10) return { bg: '#F2C14E', fg: '#3D2E00' };
-  return { bg: '#EF6C33', fg: '#fff' };
+  return { bg: brandColor('#EF6C33'), fg: '#fff' };
 };
 const cellText = (p: GridPoint) => (p.state === 'done' ? (p.position == null ? '20+' : String(p.position)) : p.state === 'claimed' || p.state === 'posted' ? '…' : '×');
 
@@ -86,7 +87,7 @@ export function SeoMapGrid() {
               })}
             </div>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 10, color: '#5A7A8A', marginTop: 6 }}>
-              <Legend c="#1D9E75" t="1-3 (map pack)" /><Legend c="#F2C14E" t="4-10" /><Legend c="#EF6C33" t="11-20" /><Legend c="#FDE2DE" t="not in first 20" />
+              <Legend c="#1D9E75" t="1-3 (map pack)" /><Legend c="#F2C14E" t="4-10" /><Legend c={brandColor("#EF6C33")} t="11-20" /><Legend c="#FDE2DE" t="not in first 20" />
               <span>Outlined: your location. {g.grid.spacingKm ? `${(g.grid.spacingKm / 1.609344).toFixed(1)} miles apart.` : ''}</span>
             </div>
           </div>
@@ -157,7 +158,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub: string
   return (
     <div style={{ background: '#F8FAFC', borderRadius: 8, padding: '8px 10px' }}>
       <div style={{ fontSize: 10, color: '#5A7A8A' }}>{label}</div>
-      <div style={{ fontSize: 16, fontWeight: 700, color: '#0C4A60' }}>{value}</div>
+      <div style={{ fontSize: 16, fontWeight: 700, color: brandColor('#0C4A60') }}>{value}</div>
       <div style={{ fontSize: 10, color: '#5A7A8A' }}>{sub}</div>
     </div>
   );

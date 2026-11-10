@@ -2,6 +2,7 @@ import React from 'react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { Card, EmptyPanel, ConsultingUpsell } from '../../components/Ui';
+import { brandColor } from "../../../config/brand";
 
 // ---------------- helpers ----------------
 
@@ -276,7 +277,7 @@ export function SearchIndexing() {
           </div>
           {/* Bing */}
           <div>
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.3, color: '#EF6C33', marginBottom: 8 }}>Bing Webmaster Tools</div>
+            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.3, color: brandColor('#EF6C33'), marginBottom: 8 }}>Bing Webmaster Tools</div>
             {bingSitemaps.length > 0 ? (
               <table className="tbl" style={{ fontSize: 11 }}>
                 <thead>
@@ -513,7 +514,7 @@ export function SearchIndexing() {
             ))}
           </div>
           {bingStats.quota && (
-            <div style={{ marginTop: 14, padding: '10px 14px', background: '#F0F9FF', borderLeft: '3px solid #2D9CDB', borderRadius: 4, fontSize: 12, color: '#0C4A60' }}>
+            <div style={{ marginTop: 14, padding: '10px 14px', background: '#F0F9FF', borderLeft: '3px solid #2D9CDB', borderRadius: 4, fontSize: 12, color: brandColor('#0C4A60') }}>
               Bing URL submission quota — <strong>{bingStats.quota.dailyRemaining ?? '--'}</strong> remaining today · <strong>{bingStats.quota.monthlyRemaining ?? '--'}</strong> remaining this month.
             </div>
           )}

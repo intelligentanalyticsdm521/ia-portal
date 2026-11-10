@@ -17,6 +17,7 @@ import {
   formatDelta,
 } from '../../analytics/chartConfig';
 import { Card, ConsultingUpsell } from '../../components/Ui';
+import { brandColor } from "../../../config/brand";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Filler, Tooltip);
 
@@ -181,7 +182,7 @@ export function AnalyticsOverview() {
                     const pad = sessionsByDay.length - comp.length;
                     return pad > 0 ? [...Array(pad).fill(null), ...comp] : comp;
                   })(),
-                  borderColor: '#EF6C33',
+                  borderColor: brandColor('#EF6C33'),
                   borderDash: [4, 3],
                   borderWidth: 1.5,
                   fill: false,

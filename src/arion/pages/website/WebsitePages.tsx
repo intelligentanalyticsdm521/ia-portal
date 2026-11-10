@@ -20,6 +20,7 @@ import { PlatformPages } from '../../sites/PlatformPages';
 import { useOnPlatform } from '../../sites/useOnPlatform';
 import { SITE_PAGE_TEMPLATES, siteLibrary } from '../../../builder/adapters/website/siteTemplates';
 import { TemplateLibrary } from '../../../builder/TemplateLibrary';
+import { brandColor } from "../../../config/brand";
 
 /**
  * ARION → Website → Pages
@@ -677,7 +678,7 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
   if (!selectedSite) return <EmptyPanel message="No website selected." />;
 
   const newButton = (
-    <button type="button" className="abtn abtn-orange" data-testid="pages-new" data-tour="pages-new" style={{ minHeight: 44, background: '#EF6C33', color: '#fff', border: 'none', borderRadius: 8, padding: '0 16px', fontWeight: 700, cursor: 'pointer' }} onClick={() => setNewPage(true)}>
+    <button type="button" className="abtn abtn-orange" data-testid="pages-new" data-tour="pages-new" style={{ minHeight: 44, background: brandColor('#EF6C33'), color: '#fff', border: 'none', borderRadius: 8, padding: '0 16px', fontWeight: 700, cursor: 'pointer' }} onClick={() => setNewPage(true)}>
       + New page
     </button>
   );

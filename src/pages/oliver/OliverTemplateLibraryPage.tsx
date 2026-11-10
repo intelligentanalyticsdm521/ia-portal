@@ -8,6 +8,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { PageHeader, Button } from "../../components/oliver/ui";
 import { TemplateEditor, type Tpl, DOC_TYPES } from "../../components/oliver/TemplateEditor";
+import { brandColor } from "../../config/brand";
 
 interface ListResp {
   templates: Tpl[];
@@ -93,13 +94,13 @@ export function OliverTemplateLibraryPage() {
 
       {data && (
         <div className="card" style={{ background: "#E8F4FB", border: "1px solid rgba(45,156,219,0.3)" }}>
-          <div style={{ fontSize: 12, color: "#0C4A60" }}>
+          <div style={{ fontSize: 12, color: brandColor("#0C4A60") }}>
             {data.used} of {data.limit == null ? "unlimited" : data.limit} templates used.
             {data.limit != null && !data.canCreate && (
-              <> Tier limit reached — <Link to="/app/services/oliver_usage" style={{ fontWeight: 700, textDecoration: "underline", color: "#0C4A60" }}>upgrade</Link> for more.</>
+              <> Tier limit reached — <Link to="/app/services/oliver_usage" style={{ fontWeight: 700, textDecoration: "underline", color: brandColor("#0C4A60") }}>upgrade</Link> for more.</>
             )}{" "}
             Logo & brand color come from your{" "}
-            <Link to="/app/settings?tab=Organization" style={{ fontWeight: 700, textDecoration: "underline", color: "#0C4A60" }}>business profile</Link>{" "}
+            <Link to="/app/settings?tab=Organization" style={{ fontWeight: 700, textDecoration: "underline", color: brandColor("#0C4A60") }}>business profile</Link>{" "}
             unless a template overrides them.
           </div>
         </div>

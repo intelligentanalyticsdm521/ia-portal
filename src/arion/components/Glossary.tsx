@@ -19,6 +19,7 @@
  * both pages will show the same tooltip.
  */
 import React from 'react';
+import { brandColor } from "../../config/brand";
 
 export interface GlossaryTerm {
   title: string;
@@ -267,7 +268,7 @@ export function GlossaryIcon({ termKey, size = 13 }: { termKey: string; size?: n
           <div style={{ fontWeight: 700, fontSize: 12, color: '#fff', marginBottom: 4 }}>{term.title}</div>
           <div style={{ color: '#D5E8F0', marginBottom: term.context ? 8 : 0 }}>{term.description}</div>
           {term.context && (
-            <div style={{ color: '#A8CDD8', fontSize: 11, lineHeight: 1.55, borderTop: '1px solid rgba(168,205,216,0.25)', paddingTop: 8 }}>
+            <div style={{ color: brandColor('#A8CDD8'), fontSize: 11, lineHeight: 1.55, borderTop: '1px solid rgba(168,205,216,0.25)', paddingTop: 8 }}>
               {term.context}
             </div>
           )}

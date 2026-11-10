@@ -6,12 +6,12 @@
 // axis, bars from a shared baseline, a 2px gap between a month's two bars, a
 // legend, a value above each bar while there are few months, and each bar's
 // own tooltip. The table beside it on the report is the same numbers in rows.
-import { IA_CORE_BLUE_80, PRODUCT_COLORS } from "../../../config/productTheme";
+import { PLATFORM_BLUE_80, PRODUCT_COLORS } from "../../../config/productTheme";
 import { FORECAST_WORDS as W, monthLabel, shortMoney, type ForecastMonth } from "../../../lib/salesForecast";
 import { money } from "../../../lib/salesBoard";
 
 export const WON_COLOR = PRODUCT_COLORS.spark;
-export const EXPECTED_COLOR = IA_CORE_BLUE_80;
+export const EXPECTED_COLOR = PLATFORM_BLUE_80;
 
 export function ForecastChart({ months }: { months: ForecastMonth[] }) {
   if (!months.length) return <p className="text-xs text-slate-500" data-forecast-chart="empty">{W.noMonths}</p>;

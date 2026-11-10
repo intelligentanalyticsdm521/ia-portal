@@ -11,6 +11,7 @@ import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianG
 import { Mail, AlertCircle, Shield, Check, X, RefreshCw } from "lucide-react";
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
+import { brandColor } from "../../config/brand";
 
 interface Dashboard {
   overall: {
@@ -168,7 +169,7 @@ export function SparkDeliverabilityPage() {
                 <Tooltip />
                 <Area type="monotone" dataKey="delivered" stroke="#10B981" fill="#D1FAE5" />
                 <Area type="monotone" dataKey="opened"    stroke="#3B82F6" fill="#DBEAFE" />
-                <Area type="monotone" dataKey="clicked"   stroke="#EF6C33" fill="#FFEDD5" />
+                <Area type="monotone" dataKey="clicked"   stroke={brandColor("#EF6C33")} fill="#FFEDD5" />
                 <Area type="monotone" dataKey="bounced"   stroke="#F43F5E" fill="#FEE2E2" />
               </AreaChart>
             </ResponsiveContainer>

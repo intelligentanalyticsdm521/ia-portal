@@ -1,0 +1,22 @@
+// test/signup-brand-portal.test.mjs: brand by host, part 2 (Brandon, 10 Nov 2026).
+// Every self-serve sign-up step tells oliver-api the brand of the address the
+// page is on (BRAND_KEY: portal.getida.ai = "ida"), so the new business keeps
+// it (core.tenants.signup_brand) and its later email says IDA. oliver-api
+// checks it against the request's address and refuses any other value.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const src = fs.readFileSync(path.join(ROOT, "src/lib/signupCheckout.ts"), "utf8");
+
+test("the sign-up client names the page's brand on checkout, cart checkout and complete", () => {
+  assert.match(src, /import \{ BRAND_KEY \} from "\.\.\/config\/brand";/);
+  assert.match(src, /const withSignupBrand = <T extends object>\(body: T\) => \(\{ \.\.\.body, signup_brand: BRAND_KEY \}\);/);
+  assert.match(src, /"\/signup\/checkout", \{\n\s+method: "POST",\n\s+body: JSON\.stringify\(withSignupBrand\(input\)\),/);
+  assert.match(src, /"\/signup\/checkout-cart", \{\n\s+method: "POST",\n\s+body: JSON\.stringify\(withSignupBrand\(input\)\),/);
+  assert.match(src, /"\/signup\/complete",\n\s+\{ method: "POST", body: JSON\.stringify\(withSignupBrand\(\{ session_id: sessionId, profile \}\)\) \},/);
+  assert.equal((src.match(/JSON\.stringify\(withSignupBrand\(/g) || []).length, 3);
+});

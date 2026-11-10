@@ -26,8 +26,9 @@
 // some would, it is a tag. Getting that wrong gives every contact an empty box.
 import { useCallback, useEffect, useState } from "react";
 import { Plus, SlidersHorizontal, X } from "lucide-react";
+import { brandColor } from "../../config/brand";
 
-const SPARK_ORANGE = "#EF6C33";
+const SPARK_ORANGE = brandColor("#EF6C33");
 type FieldType = "string" | "number" | "date" | "boolean" | "enum";
 
 interface CustomFieldValue {

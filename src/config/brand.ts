@@ -8,6 +8,11 @@
 // change. Today's values are the defaults: with no VITE_BRAND_* setting,
 // nothing on screen changes.
 //
+// 10 Nov 2026 (brand by host): the web address now picks the brand at runtime
+// (see "THE WEB ADDRESS DECIDES THE BRAND" below). BRAND_DEFAULTS stays the
+// Intelligent Analytics white label exactly; BRAND is the brand for the
+// address the page is on, so every reader of BRAND follows the host.
+//
 // NOT HERE: Intelligent Analytics THE AGENCY (consulting, Consultant Mode,
 // "Book an Intelligent Analytics consultation", IA's own website sample).
 // Those stay as IA and are listed in test/fixtures/brand-allowlist.json.
@@ -69,20 +74,306 @@ export const BRAND_SETTINGS: Readonly<Record<BrandField, string>> = Object.freez
   logoIcon: "BRAND_LOGO_ICON",
 });
 
-/** Build the brand from a settings bag. `prefix` is "VITE_" in the browser. */
-export function brandFrom(env: Record<string, unknown> = {}, prefix = ""): Brand {
+/**
+ * Build the brand from a settings bag. `prefix` is "VITE_" in the browser.
+ * `base` is the brand a missing or blank setting falls back to.
+ */
+export function brandFrom(
+  env: Record<string, unknown> = {},
+  prefix = "",
+  base: Brand = BRAND_DEFAULTS,
+): Brand {
   const out = {} as Record<BrandField, string>;
   for (const field of Object.keys(BRAND_DEFAULTS) as BrandField[]) {
     const v = env?.[prefix + BRAND_SETTINGS[field]];
-    out[field] = typeof v === "string" && v.trim() ? v.trim() : BRAND_DEFAULTS[field];
+    out[field] = typeof v === "string" && v.trim() ? v.trim() : base[field];
   }
   return Object.freeze(out);
+}
+
+// ── THE WEB ADDRESS DECIDES THE BRAND (Brandon 10 Nov 2026) ─────────────────
+// "portal.getida.ai and portal.intelligentanalyticsdm.com are the same app;
+// the address decides the brand." One Portal build serves two brands:
+//   ia  = Intelligent Analytics' white label: exactly today's look and wording
+//         (BRAND_DEFAULTS, byte for byte, and no theme change at all). Current
+//         clients sign in at portal.intelligentanalyticsdm.com and see no change.
+//   ida = the IDA platform brand (portal.getida.ai). Approved look:
+//         knowledge-base/walks/MOCKUP_IDA_BRAND_2026-11-10.html.
+// A host not listed takes VITE_BRAND_DEFAULT ("ia" when unset, so dev and any
+// build without the setting are unchanged). Extra hosts (UAT, previews) come
+// from VITE_BRAND_HOSTS, a CSV of host=key pairs. ida.localhost is listed so
+// the IDA brand can be clicked locally the way a user reaches it: by address.
+
+export type BrandKey = "ia" | "ida";
+export const BRAND_KEYS: readonly BrandKey[] = Object.freeze(["ia", "ida"] as BrandKey[]);
+
+/** The white-label brand: today's values, never overridden by a setting. */
+export const IA_BRAND: Brand = BRAND_DEFAULTS;
+
+/**
+ * The IDA platform brand. Fields marked TODO(Brandon) keep Intelligent
+ * Analytics' WORKING value until he decides (no invented addresses, and mail
+ * keeps going out through the sender that works today). Each can be set
+ * without a code change through its VITE_BRAND_* setting, which fills the IDA
+ * brand only (IDA_PENDING_FIELDS lists them).
+ */
+export const IDA_BRAND: Brand = Object.freeze({
+  platformName: "IDA",
+  platformShortName: "IDA",
+  legalEntityName: BRAND_DEFAULTS.legalEntityName, // TODO(Brandon): IDA's legal entity name
+  supportEmail: BRAND_DEFAULTS.supportEmail, // TODO(Brandon): IDA support address
+  contactEmail: BRAND_DEFAULTS.contactEmail, // TODO(Brandon): IDA contact address
+  senderName: BRAND_DEFAULTS.senderName, // TODO(Brandon): IDA sender name (mail still sends as IA)
+  senderDomain: BRAND_DEFAULTS.senderDomain, // TODO(Brandon): IDA sending domain
+  noReplyAddress: BRAND_DEFAULTS.noReplyAddress, // TODO(Brandon)
+  unsubscribeAddress: BRAND_DEFAULTS.unsubscribeAddress, // TODO(Brandon)
+  appDomain: BRAND_DEFAULTS.appDomain, // TODO(Brandon): IDA app domain (booking, customer, crew apps)
+  customerAppHost: BRAND_DEFAULTS.customerAppHost, // TODO(Brandon)
+  crewAppHost: BRAND_DEFAULTS.crewAppHost, // TODO(Brandon)
+  bookingHost: BRAND_DEFAULTS.bookingHost, // TODO(Brandon)
+  portalUrl: "https://portal.getida.ai",
+  marketingSiteUrl: "https://getida.ai",
+  logoHorizontal: "/ida-lockup-horiz-on-dark.svg",
+  logoHorizontalOnDark: "/ida-lockup-horiz-on-light.svg",
+  logoLockup: "/ida-lockup-horiz-on-light.svg",
+  logoIcon: "/ida-icon.svg",
+});
+
+/** IDA fields still carrying Intelligent Analytics' value, waiting on Brandon. */
+export const IDA_PENDING_FIELDS: readonly BrandField[] = Object.freeze(
+  (Object.keys(IDA_BRAND) as BrandField[]).filter((f) => IDA_BRAND[f] === BRAND_DEFAULTS[f]),
+);
+
+/** Host -> brand. Lower-case host names, no port. */
+export const BRAND_HOSTS: Readonly<Record<string, BrandKey>> = Object.freeze({
+  "portal.intelligentanalyticsdm.com": "ia",
+  "portal.getida.ai": "ida",
+  "ida.localhost": "ida",
+});
+
+function asBrandKey(v: unknown): BrandKey | null {
+  const k = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return (BRAND_KEYS as readonly string[]).includes(k) ? (k as BrandKey) : null;
+}
+
+/** "Portal.GetIDA.ai:443." -> "portal.getida.ai" */
+export function normalizeHost(host: unknown): string {
+  return String(host ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z]+:\/\//, "")
+    .replace(/\/.*$/, "")
+    .replace(/:\d+$/, "")
+    .replace(/\.$/, "");
+}
+
+/** "a.test=ida, b.test=ia" -> { "a.test": "ida", "b.test": "ia" } (bad pairs dropped). */
+export function parseBrandHosts(csv: unknown): Record<string, BrandKey> {
+  const out: Record<string, BrandKey> = {};
+  for (const pair of String(csv ?? "").split(",")) {
+    const [h, k] = pair.split("=");
+    const host = normalizeHost(h);
+    const key = asBrandKey(k);
+    if (host && key) out[host] = key;
+  }
+  return out;
+}
+
+/**
+ * The brand for a host. Listed hosts win (VITE_BRAND_HOSTS adds to the list
+ * and can re-point a host); any other host, localhost included, takes
+ * VITE_BRAND_DEFAULT, and "ia" when that is unset or not a brand.
+ */
+export function brandKeyForHost(host: unknown, env: Record<string, unknown> = {}, prefix = ""): BrandKey {
+  const h = normalizeHost(host);
+  const extra = parseBrandHosts(env?.[prefix + "BRAND_HOSTS"]);
+  return extra[h] ?? BRAND_HOSTS[h] ?? asBrandKey(env?.[prefix + "BRAND_DEFAULT"]) ?? "ia";
+}
+
+/** True for a listed Portal address (the same app under either brand). */
+export function isPortalHost(host: unknown): boolean {
+  return Object.prototype.hasOwnProperty.call(BRAND_HOSTS, normalizeHost(host));
+}
+
+/** The brand for a key. IA is fixed; the BRAND_* settings fill IDA's fields. */
+export function brandForKey(key: BrandKey, env: Record<string, unknown> = {}, prefix = ""): Brand {
+  return key === "ida" ? brandFrom(env, prefix, IDA_BRAND) : IA_BRAND;
+}
+
+// ── THEME: tab title, tab icon, install manifest and colors per brand ───────
+// The IA theme is what index.html and the stylesheet already are, so the IA
+// brand changes nothing at runtime (applyBrandChrome returns early for it).
+// The IDA theme follows the mockup: "Midnight replaces today's blue,
+// Ultraviolet replaces today's orange", Aqua is the accent (focus, glow), the
+// rail is Midnight, Ink #0B1020 replaces IA's ink. Product colors (ARION,
+// SPARK, OLIVER, STELLA, FORGE, ARGUS) are never remapped.
+
+export interface BrandTheme {
+  documentTitle: string;
+  appTitle: string;
+  themeColor: string;
+  /** index.html <link href> (tab icons, home-screen icon, manifest) -> this brand's file. */
+  links: Readonly<Record<string, string>>;
+  /** CSS variables set on <html> (space-separated RGB channels, as index.css declares them). */
+  cssVars: Readonly<Record<string, string>>;
+  /** IA color (upper-case #RRGGBB) -> this brand's color, for the stylesheet recolor. */
+  colorMap: Readonly<Record<string, string>>;
+}
+
+export const IA_THEME: BrandTheme = Object.freeze({
+  documentTitle: "IADM Portal",
+  appTitle: "IA Portal",
+  themeColor: "#0F172A",
+  links: Object.freeze({}),
+  cssVars: Object.freeze({}),
+  colorMap: Object.freeze({}),
+});
+
+/** IDA palette (approved 10 Nov 2026). Hover and tint shades are derived from it. */
+export const IDA_COLORS = Object.freeze({
+  midnight: "#0F1630",
+  ultraviolet: "#8B3DFF",
+  aqua: "#22C3D6",
+  ink: "#0B1020",
+  slate: "#5A6478",
+  mist: "#EEF1F8",
+  /** Ultraviolet 12% darker: the pressed / hover shade of an Ultraviolet button. */
+  ultravioletHover: "#7A36E0",
+  /** Midnight at 80% on white: what IA's Core Blue 80 hover becomes. */
+  midnight80: "#3F4559",
+  /** The mockup's light border (secondary button): what IA's Core Blue Mid becomes. */
+  line: "#D6DCEB",
+});
+
+export const IDA_THEME: BrandTheme = Object.freeze({
+  documentTitle: "IDA Portal",
+  appTitle: "IDA Portal",
+  themeColor: IDA_COLORS.midnight,
+  links: Object.freeze({
+    "/favicon.svg": "/ida-favicon.svg",
+    "/favicon.ico": "/ida-favicon-32.png",
+    "/favicon-32.png": "/ida-favicon-32.png",
+    "/icon-192.png": "/ida-icon-192.png",
+    "/apple-touch-icon.png": "/ida-apple-touch-icon.png",
+    "/manifest.webmanifest": "/ida-manifest.webmanifest",
+  }),
+  cssVars: Object.freeze({
+    "--iadm-orange": "139 61 255",
+    "--iadm-dark-blue": "15 22 48",
+    "--iadm-light-blue": "34 195 214",
+    "--iadm-rail": "15 22 48",
+    // The mockup's active rail item: Ultraviolet at 22%.
+    "--iadm-rail-active": "139 61 255 / 0.22",
+  }),
+  colorMap: Object.freeze({
+    // IA Action Orange and its hover shades -> Ultraviolet
+    "#EF6C33": IDA_COLORS.ultraviolet,
+    "#D75A25": IDA_COLORS.ultravioletHover,
+    "#D85F2A": IDA_COLORS.ultravioletHover,
+    "#D85A25": IDA_COLORS.ultravioletHover,
+    "#D95E2B": IDA_COLORS.ultravioletHover,
+    "#D95D27": IDA_COLORS.ultravioletHover,
+    // IA Core Blue, its hover, 80% and Mid -> Midnight family
+    "#0C4A60": IDA_COLORS.midnight,
+    "#0A3D50": IDA_COLORS.ink,
+    "#083747": IDA_COLORS.ink,
+    "#3D6E80": IDA_COLORS.midnight80,
+    "#A8CDD8": IDA_COLORS.line,
+    // IA light blue (focus rings) -> Aqua; IA ink -> IDA ink
+    "#ABDFF1": IDA_COLORS.aqua,
+    "#0B1C24": IDA_COLORS.ink,
+  }),
+});
+
+export function themeForKey(key: BrandKey): BrandTheme {
+  return key === "ida" ? IDA_THEME : IA_THEME;
+}
+
+function hexToRgb(hex: string): [number, number, number] | null {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/**
+ * A recolor function for one color map: it rewrites every mapped color inside
+ * a CSS value, in the #RRGGBB / #RRGGBBAA, rgb(r g b / a) and rgba(r, g, b, a)
+ * forms, keeping the alpha and the separators. Colors not in the map are left
+ * exactly as they were.
+ */
+export function makeRecolor(colorMap: Readonly<Record<string, string>>): (value: string) => string {
+  const byRgb = new Map<string, [number, number, number]>();
+  const byHex = new Map<string, string>();
+  for (const [from, to] of Object.entries(colorMap || {})) {
+    const f = hexToRgb(from);
+    const t = hexToRgb(to);
+    if (!f || !t) continue;
+    byRgb.set(f.join(","), t);
+    byHex.set(from.replace("#", "").toUpperCase(), to.replace("#", "").toUpperCase());
+  }
+  if (!byHex.size) return (value) => value;
+  return (value) => (value ? recolorWith(value, byHex, byRgb) : value);
+}
+
+/** One-off form of makeRecolor (tests and single values). */
+export function recolorCssValue(value: string, colorMap: Readonly<Record<string, string>>): string {
+  return makeRecolor(colorMap)(value);
+}
+
+function recolorWith(
+  value: string,
+  byHex: Map<string, string>,
+  byRgb: Map<string, [number, number, number]>,
+): string {
+  let out = value.replace(/#([0-9a-f]{6})([0-9a-f]{2})?\b/gi, (whole, hex: string, alpha: string | undefined) => {
+    const to = byHex.get(hex.toUpperCase());
+    return to ? `#${to}${alpha ?? ""}` : whole;
+  });
+  out = out.replace(
+    /(rgba?\(\s*)(\d{1,3})(\s*,\s*|\s+)(\d{1,3})(\s*,\s*|\s+)(\d{1,3})/gi,
+    (whole, open: string, r: string, s1: string, g: string, s2: string, b: string) => {
+      const to = byRgb.get(`${Number(r)},${Number(g)},${Number(b)}`);
+      return to ? `${open}${to[0]}${s1}${to[1]}${s2}${to[2]}` : whole;
+    },
+  );
+  return out;
 }
 
 const viteEnv: Record<string, unknown> =
   ((import.meta as unknown as { env?: Record<string, unknown> }).env) ?? {};
 
-export const BRAND: Brand = brandFrom(viteEnv, "VITE_");
+const currentHost: string =
+  typeof window !== "undefined" && window.location ? window.location.hostname : "";
+
+/** The brand for the address this page is on (decided once, at load). */
+export const BRAND_KEY: BrandKey = brandKeyForHost(currentHost, viteEnv, "VITE_");
+
+export const BRAND: Brand = brandForKey(BRAND_KEY, viteEnv, "VITE_");
+
+export const BRAND_THEME: BrandTheme = themeForKey(BRAND_KEY);
+
+/**
+ * A PLATFORM-CHROME color written in page code (inline styles, chart series,
+ * SVG fills, <style> text) for the brand of this page's address (brand by
+ * host, part 2, 10 Nov 2026). The stylesheet recolor (lib/brandChrome.ts)
+ * cannot reach these, so page code wraps them: brandColor("#EF6C33").
+ *   ia  = the value exactly as written: the IA theme's colorMap is empty, so
+ *         this is the identity function and IA pages are byte for byte today's.
+ *   ida = IA's colors replaced through IDA_THEME.colorMap, the same table the
+ *         stylesheet recolor uses (any form: #RRGGBB, #RRGGBBAA, rgb(), rgba(),
+ *         inside a longer value such as "1px solid #0C4A60").
+ * Product colors are not in the map and pass through. NOT for a business's own
+ * content (its brand kit, website, email or document designs): those keep the
+ * colors the business has. test/brand-colors-guard.test.mjs fails on a new
+ * hard-coded IA platform color outside this file and its allowlist.
+ */
+export const brandColor: (value: string) => string = makeRecolor(BRAND_THEME.colorMap);
+
+/** brandColor for a given brand (tests, and the IA-unchanged proof). */
+export function brandColorFor(key: BrandKey): (value: string) => string {
+  return makeRecolor(themeForKey(key).colorMap);
+}
 
 /** A brand host or domain, escaped for use inside a RegExp. */
 export function escapeRegExp(value: string): string {

@@ -20,6 +20,7 @@ import {
   Download,
 } from "lucide-react";
 import { PRODUCT_COLORS as THEME } from "../../config/productTheme";
+import { brandColor } from "../../config/brand";
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -283,7 +284,7 @@ export function SparkAuditLogPage() {
                   <div
                     key={r.d}
                     className="flex-1 min-w-[2px] rounded-sm"
-                    style={{ height: `${pct}%`, background: "#EF6C33" }}
+                    style={{ height: `${pct}%`, background: brandColor("#EF6C33") }}
                     title={`${r.d}: ${r.count.toLocaleString()}`}
                   />
                 );
@@ -419,7 +420,7 @@ export function SparkAuditLogPage() {
                   <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
                     <div
                       className="h-full rounded-full"
-                      style={{ width: `${pct}%`, background: "#EF6C33" }}
+                      style={{ width: `${pct}%`, background: brandColor("#EF6C33") }}
                     />
                   </div>
                 </li>

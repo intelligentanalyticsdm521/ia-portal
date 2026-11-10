@@ -22,6 +22,7 @@ import {
   Check,
   AlertCircle,
 } from "lucide-react";
+import { brandColor } from "../../config/brand";
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -420,7 +421,7 @@ export function SparkSmsCampaignsPage() {
             setCreating(true);
           }}
           className="text-sm px-3 py-1.5 rounded text-white flex items-center gap-1"
-          style={{ background: "#EF6C33" }}
+          style={{ background: brandColor("#EF6C33") }}
         >
           <Plus className="h-4 w-4" /> New campaign
         </button>
@@ -459,7 +460,7 @@ export function SparkSmsCampaignsPage() {
               setCreating(true);
             }}
             className="mt-4 text-xs px-3 py-1.5 rounded text-white"
-            style={{ background: "#EF6C33" }}
+            style={{ background: brandColor("#EF6C33") }}
           >
             Create campaign
           </button>
@@ -616,7 +617,7 @@ function CampaignDetailCard({
             <button
               onClick={onSendNow}
               className="text-xs flex items-center gap-1 px-2 py-1 rounded text-white"
-              style={{ background: "#EF6C33" }}
+              style={{ background: brandColor("#EF6C33") }}
               title="Send this campaign immediately"
             >
               <Send className="h-3 w-3" /> Send now
@@ -702,7 +703,7 @@ function CampaignDetailCard({
                   ? "#DC2626"
                   : c.status === "sent"
                     ? "#10B981"
-                    : "#EF6C33",
+                    : brandColor("#EF6C33"),
             }}
           />
         </div>
@@ -1016,7 +1017,7 @@ function CampaignFormCard({
             (form.body_mode === "template" && !form.template_id.trim())
           }
           className="text-xs px-3 py-1.5 rounded text-white disabled:opacity-50"
-          style={{ background: "#EF6C33" }}
+          style={{ background: brandColor("#EF6C33") }}
         >
           {submitting ? "Saving…" : mode === "create" ? "Create" : "Save changes"}
         </button>

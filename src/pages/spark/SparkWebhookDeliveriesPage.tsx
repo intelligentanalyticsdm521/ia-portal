@@ -18,6 +18,7 @@ import {
   XCircle,
   Clock,
 } from "lucide-react";
+import { brandColor } from "../../config/brand";
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -318,7 +319,7 @@ export function SparkWebhookDeliveriesPage() {
                     <span className="text-slate-500 tabular-nums flex-shrink-0">{r.count.toLocaleString()}</span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-                    <div className="h-full rounded-full" style={{ width: `${pct}%`, background: "#EF6C33" }} />
+                    <div className="h-full rounded-full" style={{ width: `${pct}%`, background: brandColor("#EF6C33") }} />
                   </div>
                 </li>
               );

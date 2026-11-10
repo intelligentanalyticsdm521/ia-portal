@@ -9,6 +9,7 @@
 // immediately server-side and returns the hosted URL.
 import { useId, useRef, useState } from "react";
 import { Button } from "./ui";
+import { brandColor } from "../../config/brand";
 
 interface Api {
   get: <T>(p: string) => Promise<T>;
@@ -174,7 +175,7 @@ export function LogoPicker({ value, onChange, api, website }: Props) {
           >
             <span style={{
               display: "inline-block", marginBottom: 8, padding: "6px 14px", borderRadius: 6,
-              background: "#0C4A60", color: "#fff", fontSize: 12, fontWeight: 600,
+              background: brandColor("#0C4A60"), color: "#fff", fontSize: 12, fontWeight: 600,
             }}>
               {busy ? "Uploading…" : "Choose file"}
             </span>
@@ -206,7 +207,7 @@ export function LogoPicker({ value, onChange, api, website }: Props) {
                     onClick={() => onChange(c.url)}
                     title={c.label}
                     style={{
-                      border: `2px solid ${selected ? "#0C4A60" : "#E2E8F0"}`,
+                      border: brandColor(`2px solid ${selected ? "#0C4A60" : "#E2E8F0"}`),
                       borderRadius: 6, padding: 6, background: "#fff", cursor: "pointer",
                       display: "flex", flexDirection: "column", alignItems: "center", gap: 4,
                     }}
@@ -216,7 +217,7 @@ export function LogoPicker({ value, onChange, api, website }: Props) {
                         style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
                         onError={(e) => { e.currentTarget.parentElement!.parentElement!.style.display = "none"; }} />
                     </div>
-                    <span style={{ fontSize: 9, color: selected ? "#0C4A60" : "#94A3B8", fontWeight: selected ? 700 : 500 }}>
+                    <span style={{ fontSize: 9, color: selected ? brandColor("#0C4A60") : "#94A3B8", fontWeight: selected ? 700 : 500 }}>
                       {selected ? "Selected" : c.label.slice(0, 18)}
                     </span>
                   </button>

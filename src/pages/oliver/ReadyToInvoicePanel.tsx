@@ -35,6 +35,7 @@ import {
   batchSummary, billToAddressLine, groupJobsByLocation, invoiceCount, orderForScreen,
   paysForItself, type ReadyGroup,
 } from "../../lib/readyToInvoice";
+import { brandColor } from "../../config/brand";
 
 export interface BatchResult {
   created: Array<{ bill_to_key: string; invoiceId: string; invoiceNumber: string; total: number }>;
@@ -267,7 +268,7 @@ function PayerCard({ group, picked, onToggle }: { group: ReadyGroup; picked: boo
             {own && (
               <span
                 title="This location has its own billing profile, so it is billed on its own invoice"
-                style={{ fontSize: 10, fontWeight: 700, borderRadius: 999, padding: "2px 8px", background: "#E8F4FB", color: "#0C4A60" }}
+                style={{ fontSize: 10, fontWeight: 700, borderRadius: 999, padding: "2px 8px", background: "#E8F4FB", color: brandColor("#0C4A60") }}
               >
                 Pays for itself
               </span>

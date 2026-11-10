@@ -32,6 +32,7 @@ import { PREVIEW_DEVICES } from "./responsive";
 import {
   CONTAINER_LAYOUT_CONTROLS, CONTAINER_STYLE_CONTROLS, CONTAINER_ADVANCED_CONTROLS,
 } from "./widgets/families/container";
+import { brandColor } from "../config/brand";
 
 /**
  * A CONTROL'S LABEL (D-172).
@@ -300,7 +301,7 @@ export function DeviceSegment({ device, onDevice }: { device: Device; onDevice: 
             style={{
               display: "inline-flex", alignItems: "center", justifyContent: "center",
               width: 18, height: 16, border: "none", background: "transparent", cursor: "pointer",
-              color: on ? "#0C4A60" : "#BFC7CE", padding: 0,
+              color: on ? brandColor("#0C4A60") : "#BFC7CE", padding: 0,
             }}
           ><Icon size={11} /></button>
         );
@@ -334,8 +335,8 @@ export function Switcher({ on, onChange, name, testId }: {
       onClick={() => onChange(!on)}
       style={{
         width: 34, height: 18, borderRadius: 999, padding: 2, cursor: "pointer",
-        border: "1px solid " + (on ? "#0C4A60" : "#CBD5E1"),
-        background: on ? "#0C4A60" : "#EEF2F6",
+        border: "1px solid " + (on ? brandColor("#0C4A60") : "#CBD5E1"),
+        background: on ? brandColor("#0C4A60") : "#EEF2F6",
         display: "inline-flex", justifyContent: on ? "flex-end" : "flex-start",
       }}
     >
@@ -376,7 +377,7 @@ export function IconChoice<T extends string>({ value, options, onPick, name, tes
             style={{
               display: "inline-flex", alignItems: "center", justifyContent: "center",
               width: 28, height: 24, border: "none", cursor: "pointer",
-              background: on ? "#0C4A60" : "#fff",
+              background: on ? brandColor("#0C4A60") : "#fff",
               color: on ? "#fff" : "#515962",
             }}
           >{o.icon}</button>
@@ -457,7 +458,7 @@ export function Slider<U extends UnitLabel = UnitLabel>({
                 onClick={() => onUnit(u === (offered[0] ?? "px") ? undefined : u)}
                 style={{
                   border: "none", background: "transparent", cursor: "pointer", padding: "0 2px",
-                  fontSize: 10, fontWeight: on ? 700 : 400, color: on ? "#0C4A60" : "#BFC7CE",
+                  fontSize: 10, fontWeight: on ? 700 : 400, color: on ? brandColor("#0C4A60") : "#BFC7CE",
                 }}
               >{u}</button>
             );
@@ -529,8 +530,8 @@ function SidesPad({
             ? "All four sides move together. Click to set each side on its own."
             : "Each side is on its own. Click to move all four together."}
           style={{
-            marginLeft: "auto", border: "1px solid " + (linked ? "#0C4A60" : "#CBD5E1"),
-            background: linked ? "#0C4A60" : "#fff", color: linked ? "#fff" : "#64748B",
+            marginLeft: "auto", border: "1px solid " + (linked ? brandColor("#0C4A60") : "#CBD5E1"),
+            background: linked ? brandColor("#0C4A60") : "#fff", color: linked ? "#fff" : "#64748B",
             borderRadius: 4, padding: "2px 5px", cursor: "pointer", display: "inline-flex", alignItems: "center",
           }}
         >{linked ? <Link2 size={11} /> : <Unlink size={11} />}</button>
@@ -1468,8 +1469,8 @@ export function RatioPicker({
           onClick={() => onPick(p.widths)}
           style={{
             borderRadius: 4, padding: "4px 8px", fontSize: 11, fontWeight: 600, cursor: "pointer",
-            border: "1px solid " + (matches(p.widths) ? "#0C4A60" : "#CBD5E1"),
-            background: matches(p.widths) ? "#0C4A60" : "#fff",
+            border: "1px solid " + (matches(p.widths) ? brandColor("#0C4A60") : "#CBD5E1"),
+            background: matches(p.widths) ? brandColor("#0C4A60") : "#fff",
             color: matches(p.widths) ? "#fff" : "#334155",
           }}
         >{p.label}</button>
@@ -1479,7 +1480,7 @@ export function RatioPicker({
         onClick={() => onPick(undefined)}
         style={{
           borderRadius: 4, padding: "4px 8px", fontSize: 11, fontWeight: 600,
-          border: "1px dashed #CBD5E1", background: "#fff", color: current ? "#0C4A60" : "#CBD5E1",
+          border: "1px dashed #CBD5E1", background: "#fff", color: current ? brandColor("#0C4A60") : "#CBD5E1",
           cursor: current ? "pointer" : "default",
         }}
       >{custom ? "Custom — clear" : "Equal"}</button>
@@ -1512,7 +1513,7 @@ export function Swatches({ value, swatches, onPick }: { value: string; swatches?
             border: value.toLowerCase() === c.toLowerCase() ? "2px solid #0B1C24" : "1px solid #CBD5E1",
           }} />
       ))}
-      <label title="Any color you like" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "#0C4A60", cursor: "pointer" }}>
+      <label title="Any color you like" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: brandColor("#0C4A60"), cursor: "pointer" }}>
         <input type="color" value={value || "#ffffff"} onChange={(e) => onPick(e.target.value)}
           style={{ width: 20, height: 20, padding: 0, border: "1px dashed #CBD5E1", borderRadius: 4, background: "transparent" }} />
         Any color

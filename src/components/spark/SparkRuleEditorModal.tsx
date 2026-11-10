@@ -27,6 +27,7 @@ import { useEffect, useState } from "react";
 import { Save, Trash2, AlertTriangle, Plus } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { IadmModal, IadmButton } from "../IadmModal";
+import { brandColor } from "../../config/brand";
 
 export type RuleType = "scoring" | "routing" | "autotag";
 
@@ -404,7 +405,7 @@ export function SparkRuleEditorModal({ open, onClose, ruleType, ruleId, onChange
               </label>
             </div>
           )}
-        <style>{`
+        <style>{brandColor(`
           .rule-input {
             width: 100%;
             border: 1px solid #cbd5e1;
@@ -413,7 +414,7 @@ export function SparkRuleEditorModal({ open, onClose, ruleType, ruleId, onChange
             font-size: 13px;
           }
           .rule-input:focus { outline: none; border-color: #EF6C33; box-shadow: 0 0 0 1px #EF6C33; }
-        `}</style>
+        `)}</style>
       </div>
     </IadmModal>
   );

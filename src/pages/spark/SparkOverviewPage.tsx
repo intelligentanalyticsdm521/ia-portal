@@ -27,6 +27,7 @@ import { SuggestionsCard } from "../../components/spark/SuggestionsCard";
 // Center (UnifiedSetupCard, Brandon 2026-06-17); this is the list you come back
 // to, and it hides itself once there is nothing left on it.
 import { SparkSetupChecklist } from "../../components/spark/SparkSetupChecklist";
+import { brandColor } from "../../config/brand";
 
 // ─ Types ──────────────────────────────────────────────────────────────────────
 interface UsageResponse {
@@ -133,7 +134,7 @@ export function SparkOverviewPage() {
             body: "Upload a CSV or add contacts manually so campaigns + automations have someone to talk to.",
             cta: { label: "Import contacts", to: "/app/services/spark_contact_import" },
             show: !!usage && usage.usage.contacts_count === 0,
-            accent: "#EF6C33",
+            accent: brandColor("#EF6C33"),
           },
           {
             id: "spark_no_campaign",
@@ -142,7 +143,7 @@ export function SparkOverviewPage() {
             body: "Pick a template, choose a list, and you're live — most teams send the first one in under 10 minutes.",
             cta: { label: "Open campaigns", to: "/app/services/spark_campaigns" },
             show: !!usage && usage.usage.emails_sent === 0,
-            accent: "#EF6C33",
+            accent: brandColor("#EF6C33"),
           },
           {
             id: "spark_sender_domain",

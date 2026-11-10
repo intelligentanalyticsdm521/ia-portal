@@ -15,6 +15,11 @@ body {
     --iadm-light-blue: 171 223 241; /* #abdff1 */
     --iadm-light-gray: 225 221 219; /* #e1dddb */
     --iadm-bg: 255 255 255; /* #ffffff */
+    /* The left rail and the phone menu sheet (IA ink #0B1C24), and the active
+       rail item's fill (white at 10%). Brand by host (10 Nov 2026): the IDA
+       address re-points these from src/lib/brandChrome.ts; IA never does. */
+    --iadm-rail: 11 28 36; /* #0b1c24 */
+    --iadm-rail-active: 255 255 255 / 0.1;
   }
 
   body {
