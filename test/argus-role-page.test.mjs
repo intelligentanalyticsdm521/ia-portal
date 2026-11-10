@@ -165,7 +165,7 @@ describe("3. When it writes", () => {
     assert.equal(whenItWrites(job({ job_key: "arion.reviews", trigger_words: "" }), "arion.reviews").schedule, "When a new Google review comes in, it writes the reply.");
     assert.equal(whenItWrites(job({ job_key: "oliver.outreach", trigger_words: "When a quote or invoice is sent" }), "oliver.outreach").schedule, "When a quote or invoice is sent");
     assert.equal(whenItWrites(null, "argus.research").schedule, "When you ask in AI Projects and Chat.");
-    assert.equal(whenItWrites(null, "spark.sem").schedule, "Coming soon.", "a role with no job yet");
+    assert.equal(whenItWrites(null, "arion.sem").schedule, "Coming soon.", "a role with no job yet");
     assert.deepEqual(whenItWrites(job({ job_key: "arion.seo", state: "planned" }), "arion.seo"), { scheduled: false, schedule: "Not built yet.", next: null, writes: null }, "never a schedule it does not run on");
   });
 });

@@ -42,7 +42,7 @@ export const TOPIC: HelpTopic = {
       heading: "What ARGUS is",
       text: [
         "ARGUS is the Agents & Automations part of the Portal. Its menu has four sections: AI Projects and Chat, Agents, Workflows and Insights.",
-        "Each product has an agent, and each agent has roles: one job each, with its own row under Agents. ARION's are ARION - Social, ARION - Blog, ARION - Reviews and ARION - SEO. SPARK's are SPARK - Bulk Marketing (email and text campaigns), with Social Marketing, Promotions and SE Marketing coming. OLIVER's are Customer Outreach, Scheduling and Virtual Assistant. ARGUS's own role, ARGUS - Research, works inside AI Projects and Chat.",
+        "Each product has an agent, and each agent has roles: one job each, with its own row under Agents. ARION's are ARION - Social, ARION - Blog, ARION - Reviews and ARION - SEO, with ARION - Social Marketing (boosted posts) and ARION - SE Marketing (Google search ads) coming. SPARK's are SPARK - Bulk Marketing (email and text campaigns), with Promotions coming. OLIVER's are Customer Outreach, Scheduling and Virtual Assistant. ARGUS's own role, ARGUS - Research, works inside AI Projects and Chat.",
         "A role does nothing until you switch it on, and every new role starts set to Ask me first: its drafts wait for your yes in Needs you.",
       ],
     },

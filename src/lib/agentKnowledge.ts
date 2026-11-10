@@ -40,8 +40,8 @@ export function hasKnowledge(jobKey: string | null | undefined): boolean {
  *   oliver.outreach           oliver-api lib/qtcAgent/runner.js -> drafting.js
  *   oliver.assistant          LUMEN src/services/responder/drafting.js draftReply
  *   argus.research            LUMEN src/services/argus/research.js answerPrompt
- * Not here: a role that does no work yet (ARION's SEO; SPARK's Social
- * Marketing, Promotions and SE Marketing: Not built yet) and OLIVER's
+ * Not here: a role that does no work yet (ARION's SEO, Social Marketing and
+ * SE Marketing; SPARK's Promotions: Not built yet) and OLIVER's
  * Scheduling, whose pick calls no model, so there is nothing to read it.
  */
 export const PLAYBOOK_READERS: readonly string[] = Object.freeze([

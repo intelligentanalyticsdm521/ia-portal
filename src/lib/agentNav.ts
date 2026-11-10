@@ -36,10 +36,10 @@ export const ROLE_NAV: ReadonlyArray<RoleNav> = Object.freeze([
   { role: "arion.blog", agent: "arion", short: "Blog" },
   { role: "arion.reviews", agent: "arion", short: "Reviews" },
   { role: "arion.seo", agent: "arion", short: "SEO" },
+  { role: "arion.paid_social", agent: "arion", short: "Social Marketing" },
+  { role: "arion.sem", agent: "arion", short: "SE Marketing" },
   { role: "spark.bulk", agent: "spark", short: "Bulk Marketing" },
-  { role: "spark.paid_social", agent: "spark", short: "Social Marketing" },
   { role: "spark.promotions", agent: "spark", short: "Promotions" },
-  { role: "spark.sem", agent: "spark", short: "SE Marketing" },
   { role: "oliver.outreach", agent: "oliver", short: "Customer Outreach" },
   { role: "oliver.scheduling", agent: "oliver", short: "Scheduling" },
   { role: "oliver.assistant", agent: "oliver", short: "Virtual Assistant" },
@@ -111,8 +111,12 @@ export function agentPageRedirect(agent: AgentKey, search: string): string | nul
   const q = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const role = q.get("role");
   if (role && roleNavOf(role)?.agent === agent && roleNavOf(role)?.role === role) return null;
-  const named = roleNavOf(q.get("job") || role);
-  const target = named && named.agent === agent ? named : rolesOf(agent)[0];
+  const asked = q.get("job") || role;
+  const named = roleNavOf(asked);
+  // A role that moved agent (SPARK SE Marketing and Social Marketing became ARION's, 10 Nov 2026):
+  // an old link on the old agent's page lands on the role at its new home.
+  const moved = !!named && named.agent !== agent && String(asked || "").split(".")[0] === agent;
+  const target = named && (named.agent === agent || moved) ? named : rolesOf(agent)[0];
   if (!target) return AGENTS_OVERVIEW_ROUTE;
   const tab = q.get("tab");
   return roleRoute(target.role, tab ? roleTabFrom(tab) : null);

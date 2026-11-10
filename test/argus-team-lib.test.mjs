@@ -124,8 +124,8 @@ test("the role cards: every role of 2.1 in order, a role with no job is coming s
     job({ job_key: "spark.bulk", employee_key: "spark", display_name: "Bulk Marketing" }),
   ];
   const cards = roleCards("arion", jobs);
-  assert.deepEqual(cards.map((c) => c.key), ["arion.seo", "arion.social", "arion.blog", "arion.reviews"]);
-  assert.deepEqual(cards.map((c) => c.soon), [true, false, false, true]);
+  assert.deepEqual(cards.map((c) => c.key), ["arion.seo", "arion.social", "arion.blog", "arion.reviews", "arion.paid_social", "arion.sem"]);
+  assert.deepEqual(cards.map((c) => c.soon), [true, false, false, true, true, true]);
   assert.equal(cards[1].name, "Social Media");
   assert.equal(cards[1].line, "Posts.", "the server's sentence wins");
   assert.equal(cards[2].jobs[0].job_key, "arion.blog_posts", "an old key sits in the role that absorbed it");
@@ -134,7 +134,9 @@ test("the role cards: every role of 2.1 in order, a role with no job is coming s
   assert.deepEqual(stella.map((c) => [c.name, c.soon]), [["Accounting", true], ["Database Management", true]]);
   const extra = roleCards("oliver", [job({ job_key: "oliver.new_thing", employee_key: "oliver", display_name: "A new thing" })]);
   assert.ok(extra.some((c) => c.key === "oliver.new_thing" && !c.soon), "a role this build doesn't know is shown, never dropped");
-  assert.equal(ROLES.filter((r) => r.agent === "spark").map((r) => r.name).join(", "), "Bulk Marketing, Social Marketing, SE Marketing, Promotions");
+  assert.equal(ROLES.filter((r) => r.agent === "spark").map((r) => r.name).join(", "), "Bulk Marketing, Promotions");
+  assert.equal(ROLES.filter((r) => r.agent === "arion").map((r) => r.name).join(", "), "SEO, Social Media, Blog Posts, Reviews, Social Marketing, SE Marketing",
+    "SE Marketing and Social Marketing are ARION (Brandon, 10 Nov 2026)");
   const deleted = roleCards("arion", [job({ job_key: "arion.brand_changes", employee_key: "web", display_name: "Brand changes", state: "locked" })]);
   assert.equal(deleted.some((c) => c.jobs.length > 0), false, "a job the rename deleted is never shown as a role");
 });
@@ -513,7 +515,7 @@ test("Run it now calls each runner's own route, by role, with the key the server
   assert.equal(runNowCall("oliver.outreach").path, "/qtc-agent/run");
   assert.equal(runNowCall("oliver.crew_suggestions").path, "/fieldops-agent/run");
   assert.equal(runNowCall("oliver.scheduling").path, "/fieldops-agent/run");
-  for (const k of ["spark.inquiry_reply", "oliver.assistant", "spark.lead_digest", "oliver.review_asks", "arion.brand_changes", "arion.seo_fixes", "arion.seo", "arion.google_posts", "argus.research", "spark.paid_social"]) {
+  for (const k of ["spark.inquiry_reply", "oliver.assistant", "spark.lead_digest", "oliver.review_asks", "arion.brand_changes", "arion.seo_fixes", "arion.seo", "arion.google_posts", "argus.research", "arion.paid_social", "spark.paid_social"]) {
     assert.equal(runNowCall(k), null, `${k} has no Run it now`);
   }
 });
