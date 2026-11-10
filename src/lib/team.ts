@@ -164,7 +164,7 @@ export const ROLES: ReadonlyArray<RoleDef> = Object.freeze([
   { key: "arion.social", agent: "arion", name: "Social Media", line: "Writes your posts with their pictures, schedules them, and learns what worked." },
   { key: "arion.blog", agent: "arion", name: "Blog Posts", line: "Writes your blog posts with their pictures, and learns what worked." },
   { key: "arion.reviews", agent: "arion", name: "Reviews", line: "Writes a reply to each new review in your voice." },
-  // SE Marketing and Social Marketing are ARION (Brandon, 10 Nov 2026: "ARION is all digital presence"; platform migration 136).
+  // SE Marketing and Social Marketing are ARION (Brandon, 10 Nov 2026: "ARION is all digital presence"; platform migration 166 (built as 136)).
   { key: "arion.paid_social", agent: "arion", name: "Social Marketing", line: "Picks your best posts to boost and runs the boosts, within your budget.", soon: true },
   { key: "arion.sem", agent: "arion", name: "SE Marketing", line: "Runs your Google Ads campaigns, within your budget.", soon: true },
   { key: "spark.bulk", agent: "spark", name: "Bulk Marketing", line: "Writes, sends and adjusts your email and text campaigns." },
@@ -195,7 +195,7 @@ export const LEGACY_JOB_ROLE: Readonly<Record<string, string>> = Object.freeze({
   "oliver.quote_payment_followups": "oliver.outreach",
   "oliver.review_asks": "oliver.outreach",
   "oliver.crew_suggestions": "oliver.scheduling",
-  // Moved to ARION (platform migration 136, 10 Nov 2026): a row still filed under the SPARK key reads as the ARION role.
+  // Moved to ARION (platform migration 166 (built as 136), 10 Nov 2026): a row still filed under the SPARK key reads as the ARION role.
   "spark.paid_social": "arion.paid_social",
   "spark.sem": "arion.sem",
 });
