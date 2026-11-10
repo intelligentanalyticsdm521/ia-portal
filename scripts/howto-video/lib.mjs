@@ -1,0 +1,81 @@
+// scripts/howto-video/lib.mjs - the How-to video maker's pure parts (HH4,
+// SCOPE_HOWTO_VIDEO_MAKER_2026-11-10). PROTOTYPE: no screen, nothing in the app uses it.
+//
+//   narrationOf(steps)      the words spoken per Tour step (title + body, plain)
+//   ssmlFor(text, voice)    Azure Speech SSML for one step (DragonHD supports <voice>, <p>, <s>, <break>)
+//   estimateMs(text)        a step's length when there is no voice yet (150 words a minute + a pause)
+//   vttOf(cues)             WebVTT captions from [{ startMs, endMs, text }]
+//   tourHash(steps)         a fingerprint of what the video shows: when the Tour's words, targets
+//                           or routes change, the hash changes and the video is re-recorded
+//
+// Azure facts (learn.microsoft.com, page updated 24 Sep 2026): HD voices are named
+// voicename:DragonHDLatestNeural (e.g. en-US-Ava:DragonHDLatestNeural), work with the
+// same REST API as other voices, real-time synthesis only; DragonHD supports <break>.
+
+import crypto from "node:crypto";
+
+export const DEFAULT_VOICE = "en-US-Ava:DragonHDLatestNeural";
+
+const plain = (s) => String(s ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").replace(/\s+([.,!?;:])/g, "$1").trim();
+
+/** One narration line per step. */
+export function narrationOf(steps) {
+  return (steps || []).map((s, i) => {
+    const title = plain(s.title);
+    const body = plain(s.body);
+    const text = body.toLowerCase().startsWith(title.toLowerCase()) ? body : [title.replace(/[.:]?$/, "."), body].filter(Boolean).join(" ");
+    return { index: i, title, text };
+  });
+}
+
+const xml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+
+export function ssmlFor(text, voice = DEFAULT_VOICE) {
+  if (!/^[a-z]{2}-[A-Za-z]{2}-[A-Za-z0-9-]+(:[A-Za-z]+)?$/.test(voice)) throw new Error(`not a voice name: ${voice}`);
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="${xml(voice)}"><p>${xml(plain(text))}</p><break time="600ms"/></voice></speak>`;
+}
+
+export function estimateMs(text) {
+  const words = plain(text).split(" ").filter(Boolean).length;
+  return Math.max(2500, Math.round((words / 150) * 60000) + 800);
+}
+
+const ts = (ms) => {
+  const t = Math.max(0, Math.round(ms));
+  const h = Math.floor(t / 3600000), m = Math.floor((t % 3600000) / 60000), s = Math.floor((t % 60000) / 1000), x = t % 1000;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(x).padStart(3, "0")}`;
+};
+
+/** Captions: lines of at most 42 characters, two lines per cue, the step's time shared by its cues. */
+export function vttOf(cues) {
+  const out = ["WEBVTT", ""];
+  let n = 0;
+  for (const c of cues || []) {
+    const lines = [];
+    let cur = "";
+    for (const w of plain(c.text).split(" ").filter(Boolean)) {
+      if (cur && (cur + " " + w).length > 42) { lines.push(cur); cur = w; } else cur = cur ? cur + " " + w : w;
+    }
+    if (cur) lines.push(cur);
+    const groups = [];
+    for (let i = 0; i < lines.length; i += 2) groups.push(lines.slice(i, i + 2).join("\n"));
+    const span = (c.endMs - c.startMs) / Math.max(1, groups.length);
+    groups.forEach((g, i) => {
+      n += 1;
+      out.push(String(n), `${ts(c.startMs + i * span)} --> ${ts(c.startMs + (i + 1) * span)}`, g, "");
+    });
+  }
+  return out.join("\n");
+}
+
+/** What the video shows, fingerprinted (words, targets, routes, placement). */
+export function tourHash(steps) {
+  const shape = (steps || []).map((s) => [plain(s.title), plain(s.body), s.targetSelector || "", s.route || "", s.placement || ""]);
+  return crypto.createHash("sha256").update(JSON.stringify(shape)).digest("hex").slice(0, 16);
+}
+
+/** The two frames every video is made in. */
+export const FORMATS = Object.freeze({
+  landscape: { name: "16x9", width: 1280, height: 720 },
+  portrait: { name: "9x16", width: 720, height: 1280 },
+});
