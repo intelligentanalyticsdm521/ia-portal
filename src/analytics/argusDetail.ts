@@ -2,17 +2,66 @@
 //
 // The line items under the cross-platform journey: which channel produced the
 // impressions, which source produced the leads and the revenue, which product
-// fired the events, which integration went quiet. Client-generated demo until
-// the ARGUS metrics endpoint ships.
+// fired the events. argusDetailFrom builds the ones the products' real numbers
+// can fill; demoArgusDetail (seeded) is only the dev-only labeled sample.
 
 import { genSeries } from "./demoSeries";
 import type { DetailPayload, DetailReport, DetailItem } from "./detail";
+import type { MetricsPayload } from "./arionDashboards";
+import { byMonth, type ArgusSources } from "./argusDashboards";
 
 const mom = (s: number[]) => {
   const c = s[s.length - 1], p = s[s.length - 2];
   return p ? ((c - p) / Math.abs(p)) * 100 : null;
 };
 
+/**
+ * ARGUS's reports from the products' real numbers (11 Nov 2026; before this
+ * every one was demoArgusDetail, seeded and unlabeled):
+ *
+ *   Impressions by Channel   ARION's Google Search, Google Business Profile and
+ *                            Bing series, on ARGUS's months
+ *   Leads by Source          SPARK's own Leads by Source (spark_lead_sources)
+ *
+ * Attributed Revenue by Source and Platform Events by Product have no reader
+ * yet, so they are not drawn.
+ */
+export function argusDetailFrom(src: ArgusSources, axis: string[], now: Date = new Date()): DetailPayload {
+  const reports: DetailPayload = {};
+  if (!axis.length) return reports;
+  const onAxis = (p: MetricsPayload | null | undefined, series: Array<number | null> | undefined) => {
+    const m = byMonth(p, series, now);
+    return axis.map((ym) => m.get(ym) ?? null);
+  };
+  const finish = (items: DetailItem[]) =>
+    items.filter((it) => it.series.some((v) => v != null)).map((it) => ({ ...it, momPct: it.series.length >= 2 ? mom(it.series as number[]) : null }));
+
+  const arion = src.arion || null;
+  if (arion?.metrics) {
+    const channels: Array<[string, string]> = [["gsc_impressions", "Google Search (website)"], ["gbp_impressions", "Google Business Profile"], ["bing_impressions", "Bing"]];
+    const items = finish(channels.map(([k, name]) => ({ name, series: onAxis(arion, arion.metrics[k]).map((v) => (v == null ? null : Math.round(v))) })));
+    if (items.length) {
+      reports.argus_impressions_by_channel = {
+        id: "argus_impressions_by_channel", section: "customer_journey.top_funnel", label: "Impressions by Channel",
+        itemLabel: "Channel", primaryLabel: "Impressions", format: "number", higherIsBetter: true, items,
+      };
+    }
+  }
+  const leads = src.spark?.detail?.spark_lead_sources;
+  if (leads?.items?.length) {
+    const items = finish(leads.items.map((it) => ({ ...it, series: onAxis(src.spark, it.series) })));
+    if (items.length) {
+      reports.argus_leads_by_source = {
+        id: "argus_leads_by_source", section: "customer_journey.mid_funnel", label: "Leads by Source",
+        itemLabel: leads.itemLabel || "Source", primaryLabel: leads.primaryLabel || "Leads", format: leads.format || "count",
+        higherIsBetter: true, columns: leads.columns, items,
+      };
+    }
+  }
+  return reports;
+}
+
+/** The seeded sample: only behind the dev-only flag, and labeled Sample on screen (insightsDemo.ts). */
 export function demoArgusDetail(seed: string): DetailPayload {
   const reports: DetailPayload = {};
   const add = (id: string, meta: Omit<DetailReport, "id" | "items">, items: DetailItem[]) => {

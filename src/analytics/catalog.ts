@@ -36,7 +36,7 @@ export const met = (
 export function buildDashboards(
   defs: DashboardDef[],
   payload: MetricsPayload,
-  unmeasuredFor: (dashKey: string) => { reason: string; kind: "connect" | "plan" },
+  unmeasuredFor: (dashKey: string) => { reason: string; kind: "connect" | "plan" | "data" },
 ): DashboardScore[] {
   const M = payload?.metrics || {};
   return defs.map((dash): DashboardScore => {

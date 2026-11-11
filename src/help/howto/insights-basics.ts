@@ -39,7 +39,7 @@ export const TOPIC: HelpTopic = {
       heading: "What Insights are",
       text: [
         "Insights turn your own data into scores out of 100 and reports. Each score shows the change since last month and one sentence on what moved it.",
-        "The Business Pulse is one score for the whole business, from your Digital Presence, CRM & Marketing and Invoicing & Administration scores. Its sentence says which product moved it.",
+        "The Business Pulse is one score for the whole business, from your Digital Presence, CRM & Marketing and Invoicing & Administration scores. Its sentence says which product moved it. A product with no numbers yet is left out, never filled in.",
       ],
     },
     {
@@ -58,6 +58,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "A score with nothing connected yet says so (Not connected yet, or No score yet). Connecting the account it needs, like Google Analytics, fills it in.",
         "Treat the Business Pulse as a dashboard light: it tells you where to look. The areas take you to the report. The How To \"Reading your Insights\" explains an area page.",
+        "Insights never shows a made-up number as yours. A number nothing counts yet says Not enough data yet, and where a page shows sample numbers it says Sample data.",
         "Intelligence areas (where things are heading) can need a bigger plan; their heading says which.",
       ],
     },

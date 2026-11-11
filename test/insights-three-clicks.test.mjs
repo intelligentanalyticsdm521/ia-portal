@@ -24,7 +24,8 @@
 // Fixtures: test/fixtures/arion-insights-metrics.json is the dev arion-api's
 // answer for the Summit Lawn fixture site (source "demo", synthetic, captured
 // 23 Oct 2026); stella-insights-detail.json is oliver-api's (D-177). SPARK,
-// OLIVER and ARGUS use their seeded demo series, as their dev pages do.
+// OLIVER use their seeded demo series, as their dev pages do; ARGUS reads those as
+// the business's real payloads (it never seeds its own since round 3, 11 Nov 2026).
 //
 // MUTATIONS RUN (edit -> this test -> restore):
 //   M1 insightsNav.summaryLinks: drop the per-report "chip" links   -> 1 "2 via the section cards" RED
@@ -48,8 +49,8 @@ import { demoSparkMetrics } from "../src/analytics/sparkDashboards.ts";
 import { demoSparkDetail } from "../src/analytics/sparkDetail.ts";
 import { demoOliverMetrics } from "../src/analytics/oliverDashboards.ts";
 import { demoOliverDetail } from "../src/analytics/oliverDetail.ts";
-import { demoArgusMetrics } from "../src/analytics/argusDashboards.ts";
-import { demoArgusDetail } from "../src/analytics/argusDetail.ts";
+import { argusMetricsFrom } from "../src/analytics/argusDashboards.ts";
+import { argusDetailFrom } from "../src/analytics/argusDetail.ts";
 import { readMenus } from "../scripts/gen-help-index.mjs";
 
 const ROOT = process.cwd();
@@ -62,7 +63,16 @@ const arion = arionData(ARION, { seed: SEED, sparkPayload: null, oliverPayload: 
 const spark = sparkData(null, { demo: true, seed: SEED, arionPayload: null, oliverPayload: null });
 const oliver = oliverData(null, { seed: SEED, arionPayload: null, sparkPayload: null });
 const stella = stellaData(STELLA.detail, { month: "2026-08", basis: "cash" });
-const argus = argusData({ seed: SEED, arionPayload: ARION, sparkPayload: null, oliverPayload: null, others: [arion.model, spark.model, oliver.model, stella.model] });
+// ARGUS reads only the products' real payloads (Insights round 3, 11 Nov 2026): SPARK's
+// and OLIVER's series stand in for LUMEN's answer as the hook keeps it (no month names).
+const NOW = new Date(Date.UTC(2026, 9, 15));
+const asServed = (p) => ({ source: "prod", metrics: p.metrics, detail: p.detail });
+const ARGUS_SRC = {
+  arion: ARION,
+  spark: asServed({ ...demoSparkMetrics(SEED), detail: demoSparkDetail(SEED) }),
+  oliver: asServed({ ...demoOliverMetrics(SEED), detail: demoOliverDetail(SEED) }),
+};
+const argus = argusData({ seed: SEED, arionPayload: ARION, sparkPayload: ARGUS_SRC.spark, oliverPayload: ARGUS_SRC.oliver, others: [arion.model, spark.model, oliver.model, stella.model], now: NOW });
 const MODELS = { arion: arion.model, spark: spark.model, oliver: oliver.model, stella: stella.model, argus: argus.model };
 
 /** Every report payload the product's pages hold, trend and modelled. */
@@ -71,7 +81,11 @@ const DETAILS = {
   spark: [demoSparkDetail(SEED), buildIntelligenceMirror({ ...demoSparkMetrics(SEED), detail: demoSparkDetail(SEED) }, SPARK_MIRROR).detail],
   oliver: [demoOliverDetail(SEED), buildIntelligenceMirror({ ...demoOliverMetrics(SEED), detail: demoOliverDetail(SEED) }, OLIVER_MIRROR).detail],
   stella: [STELLA.detail],
-  argus: [demoArgusDetail(SEED), buildIntelligenceMirror({ ...demoArgusMetrics(SEED), detail: demoArgusDetail(SEED) }, ARGUS_MIRROR).detail],
+  argus: (() => {
+    const metrics = argusMetricsFrom(ARGUS_SRC, NOW);
+    const detail = argusDetailFrom(ARGUS_SRC, metrics.months, NOW);
+    return [detail, buildIntelligenceMirror({ ...metrics, detail }, ARGUS_MIRROR).detail];
+  })(),
 };
 
 const keyOf = (a) => [a.product, a.view, a.group || "", a.area || "", a.tab || "", a.report || "", a.q || ""].join("|");
@@ -105,7 +119,8 @@ describe("1. every report is 3 clicks or fewer from Insights, 2 through the sect
     const entries = reportEntries(model);
 
     test(`${product}: it has reports to walk to, and none sits outside an area`, () => {
-      assert.ok(entries.length >= (product === "stella" ? 11 : 10), `${product} has only ${entries.length} reports`);
+      // ARGUS holds only the reports real numbers fill (round 3): Impressions by channel, Leads by source and their three Intelligence reads.
+      assert.ok(entries.length >= (product === "stella" ? 11 : product === "argus" ? 5 : 10), `${product} has only ${entries.length} reports`);
       assert.deepEqual(orphanReports(allAreas(model), ...DETAILS[product]).map((r) => `${r.id}@${r.section}`), [],
         "a report whose section is in no area is unreachable");
     });

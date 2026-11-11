@@ -25,7 +25,7 @@ export const ARGUS_DASHBOARDS: DashboardDef[] = [
     question: "Is the whole funnel — from found to paid — healthy?",
     sections: [
       { key: "top_funnel", label: "Getting Found", weight: 0.3, metrics: [
-        met("journey_impressions", "Total Impressions", "number", "line", true, 0.5, "Everywhere you appeared — search, maps, social."),
+        met("journey_impressions", "Total Impressions", "number", "line", true, 0.5, "Times you appeared in Google and Bing search and on your Google Business Profile."),
         met("journey_visits", "Website Visits", "number", "line", true, 0.5, "People who arrived on your site."),
       ]},
       { key: "mid_funnel", label: "Becoming Leads", weight: 0.35, metrics: [
@@ -55,8 +55,16 @@ export const ARGUS_DASHBOARDS: DashboardDef[] = [
   },
 ];
 
-function unmeasuredForArgus(): { reason: string; kind: "connect" | "plan" } {
-  return { reason: "Connect more products so ARGUS can see across them.", kind: "connect" };
+/**
+ * Why an ARGUS number is blank. The Customer Journey reads ARION and SPARK, so a
+ * blank there means one of them has no numbers for it yet. Nothing counts
+ * events, automation runs or integration health month by month for the Portal
+ * yet (argus.platform_events has no monthly reader), so that area says "Not
+ * enough data yet" rather than drawing a made-up line (11 Nov 2026).
+ */
+export function unmeasuredForArgus(dashKey: string): { reason: string; kind: "connect" | "plan" | "data" } {
+  if (dashKey === "automation_data") return { reason: "Not enough data yet: ARGUS does not count these month by month yet.", kind: "data" };
+  return { reason: "Not enough data yet.", kind: "data" };
 }
 
 // ── Cross-platform dashboard, built from the other platforms' scores ──
@@ -112,6 +120,116 @@ export function buildArgusDashboards(payload: MetricsPayload, platforms: Platfor
   return [crossPlatformDashboard(platforms), ...own];
 }
 
+// ── ARGUS's own numbers, from the products' real ones ──
+//
+// Until 11 Nov 2026 every ARGUS number (the journey, events, automation runs,
+// integration health) came from demoArgusMetrics: a series seeded from the
+// business id, drawn with no label (Brandon's walk, round 2 note (d); memory
+// feedback_no_fabricated_catalog). ARGUS has no metrics endpoint, but the
+// products it sits above do, and the Customer Journey is made of their numbers:
+//
+//   Total Impressions   ARION gsc_impressions + bing_impressions + gbp_impressions
+//   Website Visits      ARION ga_sessions (the Sessions card on ARION Insights)
+//   Leads Captured      SPARK leads_new
+//   New Customers       SPARK customers_new
+//   Visit to Lead Rate  leads / visits, where both have the month
+//   Lead to Customer    customers / leads, where both have the month
+//
+// Attributed Revenue (revenue traced to a channel), Platform Events, Automation
+// Runs, Healthy Integrations and Data Freshness have no reader yet, so they are
+// left out of the payload and the page says "Not enough data yet".
+
+export interface ArgusSources {
+  arion?: MetricsPayload | null;
+  spark?: MetricsPayload | null;
+  oliver?: MetricsPayload | null;
+}
+
+const YM = /^(\d{4})-(\d{2})/;
+
+function ymOf(d: Date): string {
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** `n` month labels ("2026-11") ending at `end`'s month, oldest first. */
+export function monthsEnding(n: number, end: Date): string[] {
+  const out: string[] = [];
+  for (let k = n - 1; k >= 0; k--) out.push(ymOf(new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - k, 1))));
+  return out;
+}
+
+/**
+ * The month each point of a series belongs to. A payload that names its months
+ * (ARION; point i is months[i], as platformHistory reads it) uses them; one that
+ * does not (the SPARK and OLIVER hook keeps only the series) ends this month,
+ * as LUMEN's window does (productMetrics monthLabelsBack).
+ */
+export function seriesMonths(p: MetricsPayload | null | undefined, len: number, now: Date): string[] {
+  const names = Array.isArray(p?.months) ? p!.months.map((m) => String(m)) : [];
+  if (names.length >= len && names.slice(0, len).every((m) => YM.test(m))) return names.slice(0, len).map((m) => m.slice(0, 7));
+  return monthsEnding(len, now);
+}
+
+/** A series as month -> value, its months read as seriesMonths does. */
+export function byMonth(p: MetricsPayload | null | undefined, series: Array<number | null> | undefined, now: Date): Map<string, number | null> {
+  const out = new Map<string, number | null>();
+  if (!Array.isArray(series)) return out;
+  const months = seriesMonths(p, series.length, now);
+  series.forEach((v, i) => out.set(months[i], v == null || !isFinite(Number(v)) ? null : Number(v)));
+  return out;
+}
+
+const hasNumber = (s: Array<number | null> | undefined) => Array.isArray(s) && s.some((v) => v != null);
+
+/**
+ * ARGUS's monthly payload from the products' real payloads (see the table
+ * above). Months are the latest 13 any input names; a metric with no input is
+ * left out, so it reads "Not enough data yet". `source` is "prod": every number
+ * is the business's own.
+ */
+export function argusMetricsFrom(src: ArgusSources, now: Date = new Date(), months = 13): MetricsPayload {
+  const arion = src.arion || null, spark = src.spark || null;
+  const read = (p: MetricsPayload | null, key: string) => (p && hasNumber(p.metrics?.[key]) ? byMonth(p, p.metrics[key], now) : null);
+  const inputs = {
+    gsc: read(arion, "gsc_impressions"), bing: read(arion, "bing_impressions"), gbp: read(arion, "gbp_impressions"),
+    visits: read(arion, "ga_sessions"), leads: read(spark, "leads_new"), customers: read(spark, "customers_new"),
+  };
+  const seen = new Set<string>();
+  for (const m of Object.values(inputs)) if (m) for (const k of m.keys()) seen.add(k);
+  const axis = [...seen].sort().slice(-months);
+  const metrics: Record<string, Array<number | null>> = {};
+  const put = (key: string, s: Array<number | null>) => { if (s.some((v) => v != null)) metrics[key] = s; };
+  const at = (m: Map<string, number | null> | null) => axis.map((ym) => (m ? m.get(ym) ?? null : null));
+
+  const impr = [inputs.gsc, inputs.bing, inputs.gbp].filter(Boolean) as Array<Map<string, number | null>>;
+  if (impr.length) {
+    put("journey_impressions", axis.map((ym) => {
+      const vals = impr.map((m) => m.get(ym)).filter((v): v is number => v != null);
+      return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0)) : null;
+    }));
+  }
+  const visits = at(inputs.visits), leads = at(inputs.leads), customers = at(inputs.customers);
+  if (inputs.visits) put("journey_visits", visits);
+  if (inputs.leads) put("journey_leads", leads);
+  if (inputs.customers) put("journey_customers", customers);
+  if (inputs.visits && inputs.leads) {
+    put("journey_visit_to_lead", axis.map((_, i) => (visits[i] && leads[i] != null ? Number(((leads[i]! / visits[i]!) * 100).toFixed(2)) : null)));
+  }
+  if (inputs.leads && inputs.customers) {
+    put("journey_lead_to_customer", axis.map((_, i) => (leads[i] && customers[i] != null ? Number(((customers[i]! / leads[i]!) * 100).toFixed(1)) : null)));
+  }
+  return { source: "prod", months: axis, metrics };
+}
+
+/** Does this payload hold any number at all? */
+export function hasAnyNumber(p: MetricsPayload | null | undefined): boolean {
+  return !!p && Object.values(p.metrics || {}).some(hasNumber);
+}
+
+/** A product with no payload, scored as nothing: every area "Not connected", never a seeded series. */
+export const NO_METRICS: MetricsPayload = Object.freeze({ source: "prod", months: [], metrics: {} }) as MetricsPayload;
+
+/** The seeded sample: only behind the dev-only flag, and labeled Sample on screen (insightsDemo.ts). */
 export function demoArgusMetrics(seed: string): MetricsPayload {
   const specs: Record<string, SeriesSpec> = {
     journey_impressions:   { base: 9200, drift: 0.03, dir: 1, integer: true, noise: 0.1 },

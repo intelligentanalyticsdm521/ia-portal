@@ -10,7 +10,7 @@ export const ARGUS_PAGES: PageContentMap = {
   argus_health: {
     title: "Insights — the Business Pulse, then every product",
     body:
-      "The Business Pulse first, with one sentence on which product moved it, then ARGUS's cross-platform areas, then every product's areas, each card opening that area. Treat the Pulse as a dashboard light: it tells you where to look, and the areas take you to the report.",
+      "The Business Pulse first, with one sentence on which product moved it, then ARGUS's cross-platform areas, then every product's areas, each card opening that area. Treat the Pulse as a dashboard light: it tells you where to look, and the areas take you to the report. Every number is your own: the Pulse counts the products that have numbers, the customer journey comes from ARION (impressions, website visits) and SPARK (leads, customers), and a number nothing counts yet (attributed revenue, events, automation runs, connected accounts) says Not enough data yet. With no numbers in any product, the page says what will fill it.",
     onPage: [
       { title: "The Business Pulse", body: "One score for the whole business, from your Digital Presence, CRM & Marketing and Invoicing & Administration scores, with one sentence on which product moved it.", targetSelector: '[data-tour="insights-scores"]', placement: "bottom" },
       { title: "Every product's areas", body: "ARGUS's own areas first (across your products), then each product's areas. Each product's heading links to that product's Insights.", targetSelector: '[data-tour="insights-area-card"]', placement: "bottom" },

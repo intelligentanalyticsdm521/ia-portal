@@ -14,9 +14,12 @@
 //
 // Each product keeps its own rule for a missing payload, as its pages had it:
 // ARION shows nothing without its server payload; SPARK shows its seeded sample
-// only behind the dev-only flag (SPARK pack 1, 2026-09-08); OLIVER and ARGUS
-// fall back to their seeded series, as they did. STELLA has reports and no
-// scores (stellaDashboards.ts declares no metrics yet).
+// only behind the dev-only flag (SPARK pack 1, 2026-09-08); OLIVER falls back to
+// its seeded series, as it did. ARGUS reads only the products' real numbers
+// (argusMetricsFrom, hotfix 11 Nov 2026); its seeded series is the dev-only
+// labeled sample, as SPARK's is. The Business Pulse leaves out a product with no
+// numbers. STELLA has reports and no scores (stellaDashboards.ts declares no
+// metrics yet).
 import type { DashboardScore } from "./scoring";
 import type { DetailPayload } from "./detail";
 import type { MetricsPayload } from "./arionDashboards";
@@ -26,8 +29,8 @@ import { buildSparkDashboards, demoSparkMetrics } from "./sparkDashboards";
 import { demoSparkDetail } from "./sparkDetail";
 import { buildOliverDashboards, demoOliverMetrics } from "./oliverDashboards";
 import { demoOliverDetail } from "./oliverDetail";
-import { buildArgusDashboards, demoArgusMetrics, type PlatformRollup } from "./argusDashboards";
-import { demoArgusDetail } from "./argusDetail";
+import { buildArgusDashboards, demoArgusMetrics, argusMetricsFrom, hasAnyNumber, NO_METRICS, type PlatformRollup } from "./argusDashboards";
+import { demoArgusDetail, argusDetailFrom } from "./argusDetail";
 import { STELLA_DASHBOARDS } from "./stellaDashboards";
 import { buildIntelligenceMirror, ARION_MIRROR, SPARK_MIRROR, OLIVER_MIRROR, ARGUS_MIRROR, type MirrorConfig } from "./intelligenceMirror";
 import { platformHealth, priorIntelligence, demoBusinessPulse, rollupScore, type DemoPulse } from "./healthSummary";
@@ -58,7 +61,7 @@ const diff = (a: number | null, b: number | null) => (a != null && b != null ? a
 
 /** The Business Pulse tile, the review email's first block. */
 export function pulseTile(pulse: DemoPulse | null, none?: string): ScoreTile {
-  if (!pulse) {
+  if (!pulse || pulse.pulse == null) {
     return {
       key: "pulse", label: "Business Pulse", score: null, prior: null, sentence: null, href: "/app/services/argus_health",
       none: none || "This needs numbers from your other products too. It appears once ARION and OLIVER have a month behind them.",
@@ -141,7 +144,7 @@ export function sparkData(
   // The cross-product Pulse only with real numbers from every product (or the dev flag).
   const crossProductReal = !!(opts.arionPayload && real && opts.oliverPayload);
   const pulse = crossProductReal || opts.demo
-    ? demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: real, oliverPayload: opts.oliverPayload })
+    ? demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: real, oliverPayload: opts.oliverPayload, sample: opts.demo && !crossProductReal })
     : null;
   return productData("spark", buildSparkDashboards(metrics), detail, intel, prior, pulse);
 }
@@ -188,9 +191,14 @@ function rollup(label: string, key: string, ds: DashboardScore[]): PlatformRollu
 
 /**
  * ARGUS: the cross-platform areas (the three products rolled up, the customer
- * journey, automation and data) exactly as ArgusHealthPage / ArgusTrendsPage /
- * ArgusIntelligencePage built them, with the Business Pulse first, and every
+ * journey, automation and data), with the Business Pulse first, and every
  * product's own areas beside them (`others`, each built by its function above).
+ *
+ * Every number is the business's own (hotfix 11 Nov 2026): a product with no
+ * payload rolls up as "Not connected", the journey is built from ARION's and
+ * SPARK's real series (argusMetricsFrom), and what nothing counts yet reads
+ * "Not enough data yet". `sample` (the dev-only flag, labeled on screen) draws
+ * the seeded series instead. `hasNumbers` is false when there is nothing real.
  */
 export function argusData(opts: {
   seed: string;
@@ -198,19 +206,25 @@ export function argusData(opts: {
   sparkPayload: MetricsPayload | null;
   oliverPayload: MetricsPayload | null;
   others: ProductInsightsModel[];
-}): ProductInsightsData {
+  sample?: boolean;
+  now?: Date;
+}): ProductInsightsData & { hasNumbers: boolean } {
   const seed = opts.seed || "argus";
+  const sample = opts.sample === true;
+  const src = (p: MetricsPayload | null, demo: () => MetricsPayload) => p || (sample ? demo() : NO_METRICS);
   const platforms: PlatformRollup[] = [
-    rollup("ARION", "arion", buildArionDashboards(opts.arionPayload || demoArionMetricsClient(seed))),
-    rollup("SPARK", "spark", buildSparkDashboards(opts.sparkPayload || demoSparkMetrics(seed))),
-    rollup("OLIVER", "oliver", buildOliverDashboards(opts.oliverPayload || demoOliverMetrics(seed))),
+    rollup("ARION", "arion", buildArionDashboards(src(opts.arionPayload, () => demoArionMetricsClient(seed)))),
+    rollup("SPARK", "spark", buildSparkDashboards(src(opts.sparkPayload, () => demoSparkMetrics(seed)))),
+    rollup("OLIVER", "oliver", buildOliverDashboards(src(opts.oliverPayload, () => demoOliverMetrics(seed)))),
   ];
-  const argusPayload = demoArgusMetrics(seed);
-  const detail = demoArgusDetail(seed);
+  const sources = { arion: opts.arionPayload, spark: opts.sparkPayload, oliver: opts.oliverPayload };
+  const argusPayload = sample ? demoArgusMetrics(seed) : argusMetricsFrom(sources, opts.now);
+  const detail = sample ? demoArgusDetail(seed) : argusDetailFrom(sources, argusPayload.months, opts.now);
   const trendDs = buildArgusDashboards(argusPayload, platforms);
   const { intel, prior } = mirror(argusPayload, ARGUS_MIRROR, detail);
-  const pulse = demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: opts.sparkPayload, oliverPayload: opts.oliverPayload });
+  const pulse = demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: opts.sparkPayload, oliverPayload: opts.oliverPayload, sample });
   const data = productData("argus", trendDs, detail, intel, prior, pulse);
   data.model.others = opts.others;
-  return data;
+  const hasNumbers = sample || [opts.arionPayload, opts.sparkPayload, opts.oliverPayload].some(hasAnyNumber);
+  return { ...data, hasNumbers };
 }
