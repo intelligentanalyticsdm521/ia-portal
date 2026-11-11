@@ -130,7 +130,8 @@ describe("5. tours", () => {
     // The rows that share a key start on their first row's step.
     // 11 Nov 2026: Ask IDA's full page (the top of the rail); its tour is Ask IDA's walkthrough.
     assert.equal(byId.get("argus_chat").tourStep, "askida.page");
-    assert.equal(byId.get("argus_agent_arion").tourStep, "argus.role_arion.social");
+    // 11 Nov 2026: the role rows are in Settings > IDA.
+    assert.equal(byId.get("argus_agent_arion").tourStep, "settings.role_arion.social");
   });
   test("the RII pages carry their on-page stops", () => {
     const stops = (k) => (SPARK_PAGES[k].onPage || []).map((o) => o.title).join(" | ");

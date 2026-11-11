@@ -13,7 +13,7 @@
 // menu row, an alert, an email) lands on the role it names or the agent's
 // first role (lib/agentNav.ts agentPageRedirect, in ServiceRouter).
 //
-//   Breadcrumb   ARGUS > Agents > ARION - Social
+//   Breadcrumb   Settings > IDA > Agents > ARION - Social (11 Nov 2026; was ARGUS > Agents)
 //   Banner card  How it works (Off | Ask me first | Automatic) · How it learns
 //                your business (Add your process document | Answer a few
 //                questions, and where its Playbook came from) · When it writes
@@ -53,6 +53,7 @@
 // written Playbook before it works (lib/agentKnowledge.ts PLAYBOOK_READERS;
 // Brandon, 31 Oct 2026: "allow them to add the process document, or answer a
 // few questions"), not only ARION's Blog and Social.
+import { IDA_AGENTS_ROUTE, IDA_SETTINGS_ROUTE } from "../../lib/idaSettings";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, ChevronRight, ListTree, X } from "lucide-react";
@@ -92,7 +93,7 @@ import { USAGE_PLAN_ROUTE } from "../../lib/usagePlan";
 import type { ArionLearnedVoice } from "../../lib/arionApi";
 import type { AgentRunRow, AgentRunsPayload, AgentSettingsResponse } from "../../components/agents/types";
 import {
-  AGENTS_OVERVIEW_ROUTE, AGENT_FEATURE_KEY, AGENT_JOB_HOMES, AGENT_SOURCES, agentTrial,
+  AGENT_FEATURE_KEY, AGENT_JOB_HOMES, AGENT_SOURCES, agentTrial,
   NOT_SWITCHED_ON_WORDS, trialWords,
   PLAN_PRICING_ROUTE, RUNS_PATHS, agentLoadWords, agentName, agentOfHold, agentOfJobView, agentOfRow, agentRow, agentStanding,
   holdLine, holdsFromSettings, mergeHolds, roleHold, roleDef,
@@ -521,9 +522,12 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
   return (
     <OliverPageWrapper title={label} loading={false} error={null}>
       <nav className="mb-3 flex items-center gap-1 text-xs text-slate-600" aria-label="Breadcrumb" data-breadcrumb>
-        <span>ARGUS</span>
+        {/* 11 Nov 2026 (approved Settings > IDA): the agents' setup is Settings > IDA > Agents. */}
+        <Link to="/app/settings" className="hover:underline">Settings</Link>
         <ChevronRight className="h-3 w-3" />
-        <Link to={AGENTS_OVERVIEW_ROUTE} className="font-semibold text-slate-700 hover:underline">Agents</Link>
+        <Link to={IDA_SETTINGS_ROUTE} className="hover:underline">IDA</Link>
+        <ChevronRight className="h-3 w-3" />
+        <Link to={IDA_AGENTS_ROUTE} className="font-semibold text-slate-700 hover:underline">Agents</Link>
         <ChevronRight className="h-3 w-3" />
         <span className="font-semibold text-slate-900" aria-current="page">{label}</span>
       </nav>

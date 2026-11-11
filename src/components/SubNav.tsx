@@ -21,6 +21,7 @@ import { useAppState } from "../app/AppState";
 import { useEffectiveTenantId } from "../lib/tenantContext";
 import { useArgusDoEnabled } from "../hooks/useArgusDo";
 import { FORGE_SOFTWARE, screenRoute, softwareRoot, visibleScreens } from "../pages/forge/forgeSoftware";
+import { ARGUS_RAIL_LABEL, FORGE_RAIL_LABEL } from "../config/railLabels";
 import { FEATURE_GATING_ENABLED } from "../config/featureFlags";
 import { productColor } from "../config/productTheme";
 import { useProductAccess } from "../hooks/useProductAccess";
@@ -766,7 +767,9 @@ const CONSULTING_NAV: SubNavConfig = {
 // HESTIA is the first: non-profit case management. MS Moments is tenant #1.
 // ─────────────────────────────────────────────────────────────────────────────
 const FORGE_NAV: SubNavConfig = {
-  productName: "Integrations & Software",
+  // 11 Nov 2026 (approved Settings > IDA): FORGE is the custom software built for a business; its
+  // integrations and webhooks moved to ARGUS (Connections). The name is config/railLabels.ts.
+  productName: FORGE_RAIL_LABEL,
   tagline: "FORGE",
   groups: [
     // ONE collapsible section per BUILD, generated from the software registry
@@ -780,7 +783,7 @@ const FORGE_NAV: SubNavConfig = {
     // builds you get HESTIA, Fundraising, Reporting, OtherBuild, Fundraising…
     // and no way to tell which section belongs to which software.
     ...FORGE_SOFTWARE.map((sw) => ({
-      label: `${sw.name} — ${sw.tagline}`,
+      label: `${sw.name} - ${sw.tagline}`, // 11 Nov 2026: no em dash on screen (was "HESTIA — Non-Profit")
       icon: Heart,
       collapsible: true,
       sectionId: `forge_${sw.slug}`,
@@ -794,24 +797,9 @@ const FORGE_NAV: SubNavConfig = {
           route: screenRoute(sw.slug, sc.path),
         })),
     })),
-    // Integrations belongs to the FORGE LINE, not to any one build, so it is
-    // its own top-level section — a sibling of the software sections, never a
-    // child of one. It carries no softwareKey, so it stays visible to a tenant
-    // who owns no builds at all.
-    {
-      label: "Integrations",
-      icon: Server,
-      collapsible: true,
-      sectionId: "forge_line_integrations",
-      landingRoute: "/app/services/forge_integrations",
-      items: [
-        { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations" },
-        // Process-flow phase 3 (2026-10-15): webhook connections in and out,
-        // made once and used in any flow (scope 0.1). Gated by the platform's
-        // Custom flow steps (flow_custom_steps, a Business plan on any product).
-        { key: "flow_custom_steps", label: "Webhook connections", route: "/app/services/flow_custom_steps" },
-      ],
-    },
+    // 11 Nov 2026 (Brandon: integrations, webhooks "and whatnot" move from FORGE to ARGUS): the
+    // Integrations section (Integrations, Webhook connections) is ARGUS > Connections now; its
+    // keys and addresses are unchanged (AppShell PLATFORM_PAGE_PRODUCT keeps the rail on ARGUS).
   ],
 };
 
@@ -958,6 +946,32 @@ const SETTINGS_NAV: SubNavConfig = {
   productName: "Settings",
   tagline: "Per-product configuration",
   groups: [
+    // 11 Nov 2026 (Brandon, approved walks/MOCKUP_IDA_SETTINGS_2026-11-11.html: "IDA = AI,
+    // platforms = agents"): Settings > IDA, five tabs (What IDA may do, Agents, How IDA works for
+    // you, Usage and limits, What IDA did), a view of argus_settings (gate-exempt when ARGUS is off).
+    // The agents' rows moved here from ARGUS > Agents: the same keys, addresses and role pages, so
+    // every role page opens in Settings with this group open. lib/idaSettings.ts holds the words.
+    {
+      label: "IDA", icon: Sparkles, collapsible: true, sectionId: "settings_ida",
+      items: [
+        { key: "argus_settings", id: "ida_settings", label: "IDA settings", route: "/app/services/argus_settings?view=ida&tab=do" },
+        { key: "argus_agents", id: "ida_agents", label: "Agents", route: "/app/services/argus_settings?view=ida&tab=agents" },
+        { key: "argus_agent_arion", id: "role_arion.social", label: "ARION - Social", route: "/app/services/argus_agent_arion?role=arion.social", needRole: "arion.social" },
+        { key: "argus_agent_arion", id: "role_arion.blog", label: "ARION - Blog", route: "/app/services/argus_agent_arion?role=arion.blog", needRole: "arion.blog" },
+        { key: "argus_agent_arion", id: "role_arion.reviews", label: "ARION - Reviews", route: "/app/services/argus_agent_arion?role=arion.reviews", needRole: "arion.reviews" },
+        { key: "argus_agent_arion", id: "role_arion.seo", label: "ARION - SEO", route: "/app/services/argus_agent_arion?role=arion.seo", needRole: "arion.seo" },
+        { key: "argus_agent_arion", id: "role_arion.paid_social", label: "ARION - Social Marketing", route: "/app/services/argus_agent_arion?role=arion.paid_social", needRole: "arion.paid_social" },
+        { key: "argus_agent_arion", id: "role_arion.sem", label: "ARION - SE Marketing", route: "/app/services/argus_agent_arion?role=arion.sem", needRole: "arion.sem" },
+        { key: "argus_agent_spark", id: "role_spark.bulk", label: "SPARK - Bulk Marketing", route: "/app/services/argus_agent_spark?role=spark.bulk", needRole: "spark.bulk" },
+        { key: "argus_agent_spark", id: "role_spark.promotions", label: "SPARK - Promotions", route: "/app/services/argus_agent_spark?role=spark.promotions", needRole: "spark.promotions" },
+        { key: "argus_agent_oliver", id: "role_oliver.outreach", label: "OLIVER - Customer Outreach", route: "/app/services/argus_agent_oliver?role=oliver.outreach", needRole: "oliver.outreach" },
+        { key: "argus_agent_oliver", id: "role_oliver.scheduling", label: "OLIVER - Scheduling", route: "/app/services/argus_agent_oliver?role=oliver.scheduling", needRole: "oliver.scheduling" },
+        { key: "argus_agent_oliver", id: "role_oliver.assistant", label: "OLIVER - Virtual Assistant", route: "/app/services/argus_agent_oliver?role=oliver.assistant", needRole: "oliver.assistant" },
+        { key: "argus_agent_argus", id: "role_argus.research", label: "ARGUS - Research", route: "/app/services/argus_agent_argus?role=argus.research", needRole: "argus.research" },
+        // STELLA's agent page (no role in the menu yet) opens in Settings too.
+        { key: "argus_agent_stella", label: "STELLA agent", route: "/app/services/argus_agent_stella", merged: true },
+      ],
+    },
     {
       label: "ARION", icon: Monitor, collapsible: true, sectionId: "settings_arion",
       items: [
@@ -1066,9 +1080,8 @@ const SETTINGS_NAV: SubNavConfig = {
         // live. Now the real settings page: Agents, Workflows, the usage plan.
         // NEVER add this key to ARGUS_NAV (SETTINGS_KEYS would hijack it).
         { key: "argus_settings", label: "ARGUS settings", route: "/app/services/argus_settings" },
-        // 6 Nov 2026 (SCOPE_ARGUS_DOES_IT_2026-11-06, approved mockup tab 6): the rules for
-        // what ARGUS may do on its own, a view of the same page (its key gates it).
-        { key: "argus_settings", id: "argus_permissions", label: "What IDA may do", route: "/app/services/argus_settings?view=permissions", argusDo: true },
+        // 6 Nov 2026 the What IDA may do row sat here (?view=permissions); 11 Nov 2026 it is the
+        // first tab of Settings > IDA (above), and the old address redirects there.
       ],
     },
   ],
@@ -1097,7 +1110,8 @@ export const SETTINGS_KEYS = new Set<string>(
 // any deep links, but no nav entry surfaces it.
 const ARGUS_NAV: SubNavConfig = {
   productName: "ARGUS",
-  tagline: "AI & Agents",
+  // 11 Nov 2026 (approved Settings > IDA): ARGUS is the backend and the integrations agent.
+  tagline: ARGUS_RAIL_LABEL,
   groups: [
     // 31 Oct 2026 (Brandon, SCOPE_ARGUS_NAVIGATION_2026-10-31, approved "yes,
     // build it"): "Lets do like AI Projects & Chat. Then put the chats in here,
@@ -1113,29 +1127,9 @@ const ARGUS_NAV: SubNavConfig = {
     // and Chat left this menu. The chats and projects are Ask IDA's full page, its own entry at
     // the top of the left rail (IconRail "ida"); IDA is the AI, ARGUS keeps agents, workflows
     // and automations. The address (/app/services/argus_chat?view=new|chats|projects) is unchanged.
-    {
-      label: "Agents", icon: Users, collapsible: true, sectionId: "argus_agents",
-      // The Overview, then one row per role (lib/agentNav.ts ROLE_NAV, written
-      // out for the help index as above), every one shown: a role that is off,
-      // not built or not in the plan says why on its page (show, don't hide).
-      // The old per-product rows redirect to the product's first role
-      // (lib/agentNav.ts agentPageRedirect).
-      items: [
-        { key: "argus_agents", label: "Overview", route: "/app/services/argus_agents" },
-        { key: "argus_agent_arion", id: "role_arion.social", label: "ARION - Social", route: "/app/services/argus_agent_arion?role=arion.social", needRole: "arion.social" },
-        { key: "argus_agent_arion", id: "role_arion.blog", label: "ARION - Blog", route: "/app/services/argus_agent_arion?role=arion.blog", needRole: "arion.blog" },
-        { key: "argus_agent_arion", id: "role_arion.reviews", label: "ARION - Reviews", route: "/app/services/argus_agent_arion?role=arion.reviews", needRole: "arion.reviews" },
-        { key: "argus_agent_arion", id: "role_arion.seo", label: "ARION - SEO", route: "/app/services/argus_agent_arion?role=arion.seo", needRole: "arion.seo" },
-        { key: "argus_agent_arion", id: "role_arion.paid_social", label: "ARION - Social Marketing", route: "/app/services/argus_agent_arion?role=arion.paid_social", needRole: "arion.paid_social" },
-        { key: "argus_agent_arion", id: "role_arion.sem", label: "ARION - SE Marketing", route: "/app/services/argus_agent_arion?role=arion.sem", needRole: "arion.sem" },
-        { key: "argus_agent_spark", id: "role_spark.bulk", label: "SPARK - Bulk Marketing", route: "/app/services/argus_agent_spark?role=spark.bulk", needRole: "spark.bulk" },
-        { key: "argus_agent_spark", id: "role_spark.promotions", label: "SPARK - Promotions", route: "/app/services/argus_agent_spark?role=spark.promotions", needRole: "spark.promotions" },
-        { key: "argus_agent_oliver", id: "role_oliver.outreach", label: "OLIVER - Customer Outreach", route: "/app/services/argus_agent_oliver?role=oliver.outreach", needRole: "oliver.outreach" },
-        { key: "argus_agent_oliver", id: "role_oliver.scheduling", label: "OLIVER - Scheduling", route: "/app/services/argus_agent_oliver?role=oliver.scheduling", needRole: "oliver.scheduling" },
-        { key: "argus_agent_oliver", id: "role_oliver.assistant", label: "OLIVER - Virtual Assistant", route: "/app/services/argus_agent_oliver?role=oliver.assistant", needRole: "oliver.assistant" },
-        { key: "argus_agent_argus", id: "role_argus.research", label: "ARGUS - Research", route: "/app/services/argus_agent_argus?role=argus.research", needRole: "argus.research" },
-      ],
-    },
+    // 11 Nov 2026 (Brandon, approved Settings > IDA: "IDA = AI, platforms = agents"): the Agents
+    // section (Overview and one row per role) moved to Settings > IDA with the same keys and
+    // addresses; the Overview's address opens Settings > IDA > Agents.
     {
       label: "Workflows", icon: Zap, collapsible: true, sectionId: "argus_workflow",
       items: [
@@ -1144,6 +1138,18 @@ const ARGUS_NAV: SubNavConfig = {
         // makes something happen on its own, its own row (catalog key
         // argus_automations, platform-api 059), no longer a tab on Workflows.
         { key: "argus_automations",    label: "Automations", route: "/app/services/argus_automations" },
+      ],
+    },
+    {
+      // 11 Nov 2026 (Brandon: integrations, webhooks "and whatnot" move from FORGE to ARGUS; "That's
+      // the paid piece for argus. Connect your Quickbooks, connect your 3rd party website"): the keys
+      // and addresses are FORGE's as before (catalog rows forge_integrations, flow_custom_steps).
+      label: "Connections", icon: Server, collapsible: true, sectionId: "argus_connections",
+      items: [
+        { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations" },
+        // Process-flow phase 3 (2026-10-15): webhook connections in and out, made once and used in
+        // any flow. Gated by the platform's Custom flow steps (flow_custom_steps, a Business plan).
+        { key: "flow_custom_steps", label: "Webhook connections", route: "/app/services/flow_custom_steps" },
       ],
     },
     {
@@ -1228,7 +1234,12 @@ const ROUTE_TO_SECTION: Record<string, string> = (() => {
   return map;
 })();
 
-function getDefaultSection(path: string): string | null {
+function getDefaultSection(path: string, search = ""): string | null {
+  // 11 Nov 2026 (approved Settings > IDA): one address, two Settings groups. ?view=ida is
+  // Settings > IDA; the plain address is Settings > ARGUS.
+  if (path === "/app/services/argus_settings") {
+    return new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("view") === "ida" ? "settings_ida" : "settings_argus";
+  }
   // Exact nav route wins — this is the authoritative answer whenever the
   // path IS a nav destination. The legacy chain below still handles retired
   // routes and deep links that aren't in the nav any more.
@@ -1498,7 +1509,7 @@ export function SubNav({ config }: SubNavProps) {
   // Single active section at a time (for any product with sectionIds)
   const [activeSection, setActiveSection] = useState<string | null>(() => {
     if (!hasSectionIds) return null;
-    return getDefaultSection(location.pathname);
+    return getDefaultSection(location.pathname, location.search);
   });
 
   // Keep the open section in sync with the URL (2026-07-27).
@@ -1514,9 +1525,9 @@ export function SubNav({ config }: SubNavProps) {
   // everything on the page they're already on keeps that state.
   useEffect(() => {
     if (!hasSectionIds) return;
-    const target = getDefaultSection(location.pathname);
+    const target = getDefaultSection(location.pathname, location.search);
     if (target) setActiveSection((prev) => (prev === target ? prev : target));
-  }, [location.pathname, hasSectionIds]);
+  }, [location.pathname, location.search, hasSectionIds]);
 
   // Legacy expanded set for non-ARION products
   const [expanded, setExpanded] = useState<Set<number>>(() => {
@@ -1538,8 +1549,14 @@ export function SubNav({ config }: SubNavProps) {
    *   - If we ARE already on the landing route, treat the click as a toggle
    *     (collapse it, or re-expand).
    */
+  // A header whose landing shares its path with the page open but names another ?view= (Settings >
+  // ARGUS's ARGUS settings vs Settings > IDA, 11 Nov 2026) is another page: it navigates too.
+  const otherPage = (landingRoute: string) => {
+    if (location.pathname !== landingRoute) return true;
+    return new URLSearchParams(location.search).get("view") !== null;
+  };
   const toggleSection = (sectionId: string, landingRoute?: string) => {
-    if (landingRoute && location.pathname !== landingRoute) {
+    if (landingRoute && otherPage(landingRoute)) {
       setActiveSection(sectionId);
       navigate(landingRoute);
       return;
@@ -1599,7 +1616,8 @@ export function SubNav({ config }: SubNavProps) {
         </div>
       )}
 
-      {productKey === "argus" && <ArgusNeedCounts onCounts={setNeedCounts} pathname={location.pathname + location.search} />}
+      {/* 11 Nov 2026: the role rows (with their Needs you counts) are in Settings > IDA; read on its pages only. */}
+      {(productKey === "argus" || (productKey === "settings" && /^\/app\/services\/argus_(agent|settings)/.test(location.pathname))) && <ArgusNeedCounts onCounts={setNeedCounts} pathname={location.pathname + location.search} />}
 
       {/* Scrollable nav groups */}
       <nav className="flex-1 overflow-y-auto px-2 py-2" data-tour="sub-nav">
@@ -1668,7 +1686,7 @@ export function SubNav({ config }: SubNavProps) {
                           `flex items-center gap-2 rounded px-2 py-1.5 text-[13px] transition-colors ${
                             // A row whose address carries a query (?role=, ?view=) is open only on its own values.
                             // A plain row sharing its page with such a row (ARGUS settings, What ARGUS may do) steps back while that one is open.
-                            ((item.route.includes("?") ? navRowActive(item.route, location.pathname, location.search) : isActive) && !plainRowShadowed(item.route, group.items.map((o) => o.route), location.pathname, location.search))
+                            ((item.route.includes("?") ? navRowActive(item.route, location.pathname, location.search) : isActive) && !plainRowShadowed(item.route, config.groups.flatMap((g) => g.items.map((o) => o.route)), location.pathname, location.search))
                               || (item.activeRoutes || []).some((r) => location.pathname.startsWith(r))
                               ? "bg-white/10 font-medium text-white"
                               : "text-[#D5E8F0]/80 hover:bg-white/5 hover:text-white"

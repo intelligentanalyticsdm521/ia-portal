@@ -236,5 +236,6 @@ test("the How To says the screen's own words: the five labels, the test button, 
   assert.match(text, /Notifications are working on this device\./);
   assert.match(text, /Add to Home Screen/);
   assert.match(text, /Ledger & Reporting → Ledger → Inbox/);
-  assert.match(text, /Agents & Automations → Agents/);
+  // 11 Nov 2026 (approved Settings > IDA): the role rows are in Settings > IDA.
+  assert.match(text, /Settings \(the gear\) → IDA/);
 });

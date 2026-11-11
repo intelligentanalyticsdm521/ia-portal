@@ -81,7 +81,7 @@ export const HELP_GROUPS: ReadonlyArray<{ key: HelpGroup; label: string; product
   { key: "oliver", label: "OLIVER", product: "Invoicing & Administration", journey: "oliver" },
   { key: "stella", label: "STELLA", product: "Ledger & Reporting", journey: "stella" },
   { key: "arion", label: "ARION", product: "Digital Presence", journey: "arion" },
-  { key: "argus", label: "ARGUS", product: "Agents & Automations", journey: "argus" },
+  { key: "argus", label: "ARGUS", product: "Automations", journey: "argus" },
   { key: "insights", label: "Insights", product: "Every product", journey: null },
 ]);
 

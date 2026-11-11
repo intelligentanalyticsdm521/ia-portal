@@ -30,8 +30,8 @@ export const LAYER_LABELS: Record<PortalService['section'], string> = {
   OLIVER: 'OLIVER — Operations',
   LUMEN: 'SPARK — CRM',
   MY_BRAND: 'Creative Studio',
-  FORGE: 'FORGE — Integrations & Software',
-  ARGUS: 'ARGUS — AI & Agents',
+  FORGE: 'FORGE — Custom Software',
+  ARGUS: 'ARGUS — Automations',
   CONSULTING: 'CONSULTING — Projects'
 };
 
@@ -464,7 +464,8 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'forge_coming', displayName: 'FORGE Overview', section: 'FORGE', route: '/app/services/forge_coming', description: 'FORGE integration hub — coming soon. The home for cross-product integrations and data plumbing.' },
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming "Coming soon"
   // placeholder (ServiceRouter redirects that old key here). Settings nav only.
-  { key: 'argus_settings', displayName: 'ARGUS settings', section: 'ARGUS', route: '/app/services/argus_settings', description: 'Where you set up your agents, the workflows that run for your business, and your usage plan.' },
+  // 11 Nov 2026 (approved Settings > IDA): the same key is Settings > IDA (?view=ida) and Settings > ARGUS.
+  { key: 'argus_settings', displayName: 'ARGUS settings', section: 'ARGUS', route: '/app/services/argus_settings', description: 'Where you set up the workflows and automations that run for your business, your outside apps and the health watch. What IDA may do and the agents are in Settings > IDA.' },
   { key: 'spark_config_backup', displayName: 'Configuration Backup', section: 'LUMEN', route: '/app/services/spark_config_backup', description: 'Export and import the business SPARK configuration (dashboards, reports, fields, rules, templates).' },
   // ── FORGE › HESTIA — non-profit case management (MS Moments is tenant #1) ──
   // Gated on the per-software key `forge_hestia`, not the `forge` line key.
@@ -493,7 +494,8 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
     section: 'FORGE',
    
     route: '/app/services/forge_integrations',
-    description: 'Integration health and sync status (placeholder).'
+    // 11 Nov 2026: ARGUS > Connections > Integrations (moved from FORGE; the key is unchanged).
+    description: 'Your outside apps: what is connected today and the webhook connections your workflows use.'
   },
   // CONSULTING — IA Work & Deliverables (platform-level, always enabled for all tenants)
   { key: 'consulting_overview', displayName: 'Overview', section: 'CONSULTING', route: '/app/services/consulting_overview', description: 'Summary of active engagements, tasks, deliverables, and upcoming events.' },

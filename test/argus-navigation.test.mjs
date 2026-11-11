@@ -42,18 +42,22 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
 const subnav = read("src/components/SubNav.tsx");
 const MENU = readMenus().argus;
+// 11 Nov 2026 (Brandon, approved Settings > IDA: "IDA = AI, platforms = agents"): the Agents section
+// (the Overview, then one row per role) moved from ARGUS to Settings > IDA with the same keys,
+// addresses and role pages; ARGUS (the rail's Automations) keeps Workflows, Connections and Insights.
+const IDA_GROUP = readMenus().settings.groups.find((g) => g.label === "IDA");
 
 describe("1. the sections", () => {
   test("every ARGUS section is collapsible, with an icon and a sectionId: no italic heading (MUTATION M1)", () => {
     // 11 Nov 2026 (approved Ask IDA mockup): AI Projects and Chat left this menu for Ask IDA's own rail entry.
-    assert.deepEqual(MENU.groups.map((g) => g.label), ["Agents", "Workflows", "Insights"]);
+    assert.deepEqual(MENU.groups.map((g) => g.label), ["Workflows", "Connections", "Insights"]);
     for (const g of MENU.groups) {
       assert.equal(g.collapsible, true, `${g.label} is collapsible`);
       assert.ok(g.sectionId, `${g.label} has a sectionId`);
     }
     const argus = subnav.slice(subnav.indexOf("const ARGUS_NAV"), subnav.indexOf("export const SUB_NAV_CONFIGS"));
     assert.equal(/collapsible: false/.test(argus), false);
-    for (const label of ["Agents", "Workflows", "Insights"]) {
+    for (const label of ["Workflows", "Connections", "Insights"]) {
       assert.match(argus, new RegExp(`label: "${label}", icon: [A-Za-z0-9]+, collapsible: true, sectionId: "argus_[a-z_]+"`), label);
     }
   });
@@ -68,19 +72,26 @@ describe("1. the sections", () => {
   });
 
   test("Workflows: Workflows and Automations; Insights: the one Insights row, Trends and Cross-Platform merged", () => {
-    assert.deepEqual(MENU.groups[1].items.map((i) => i.key), ["argus_workflows", "argus_automations"]);
+    assert.deepEqual(MENU.groups[0].items.map((i) => i.key), ["argus_workflows", "argus_automations"]);
+    // Connections (11 Nov 2026, moved from FORGE): Integrations and Webhook connections, their keys unchanged.
+    assert.deepEqual(MENU.groups[1].items.map((i) => [i.key, i.label]), [["forge_integrations", "Integrations"], ["flow_custom_steps", "Webhook connections"]]);
     const insights = MENU.groups[2];
     assert.deepEqual(insights.items.filter((i) => !i.merged).map((i) => [i.key, i.label]), [["argus_health", "Insights"]]);
     assert.deepEqual(insights.items.filter((i) => i.merged).map((i) => i.key), ["argus_trends", "argus_cross_platform"]);
   });
 });
 
-describe("2. Agents: the Overview, then one row per role", () => {
+describe("2. Settings > IDA: IDA settings, Agents, then one row per role", () => {
   test("the rows are the mockup's, in its order, named '<PRODUCT> - <short name>'", () => {
-    const rows = MENU.groups[0].items;
-    assert.equal(rows[0].key, "argus_agents");
-    assert.equal(rows[0].label, "Overview");
-    assert.deepEqual(rows.slice(1).map((r) => r.label), [
+    assert.ok(IDA_GROUP, "Settings has an IDA group");
+    assert.equal(IDA_GROUP.collapsible, true);
+    assert.equal(IDA_GROUP.sectionId, "settings_ida");
+    const rows = IDA_GROUP.items.filter((r) => !r.merged);
+    assert.deepEqual(rows.slice(0, 2).map((r) => [r.key, r.label, r.route]), [
+      ["argus_settings", "IDA settings", "/app/services/argus_settings?view=ida&tab=do"],
+      ["argus_agents", "Agents", "/app/services/argus_settings?view=ida&tab=agents"],
+    ]);
+    assert.deepEqual(rows.slice(2).map((r) => r.label), [
       "ARION - Social", "ARION - Blog", "ARION - Reviews", "ARION - SEO", "ARION - Social Marketing", "ARION - SE Marketing",
       "SPARK - Bulk Marketing", "SPARK - Promotions",
       "OLIVER - Customer Outreach", "OLIVER - Scheduling", "OLIVER - Virtual Assistant", "ARGUS - Research",
@@ -88,7 +99,7 @@ describe("2. Agents: the Overview, then one row per role", () => {
   });
 
   test("the rows written out in SubNav are lib/agentNav.ts's (the help index reads the written rows)", () => {
-    const rows = MENU.groups[0].items.slice(1);
+    const rows = IDA_GROUP.items.filter((r) => !r.merged).slice(2);
     assert.equal(rows.length, ROLE_NAV.length);
     ROLE_NAV.forEach((r, i) => {
       assert.equal(rows[i].label, roleNavLabel(r));
@@ -108,7 +119,8 @@ describe("2. Agents: the Overview, then one row per role", () => {
     assert.match(subnav, /const needs = useNeedsYou\(NEED_SOURCES\);/);
     assert.match(subnav, /onCounts\(waitingByJob\(needs\.rows, ROLE_NAV\.map\(\(r\) => r\.role\)\)\);/);
     assert.match(subnav, /\{item\.needRole && !item\.locked && \(needCounts\[item\.needRole\] \|\| 0\) > 0 && \(/);
-    assert.match(subnav, /\{productKey === "argus" && <ArgusNeedCounts onCounts=\{setNeedCounts\}/);
+    // Read on ARGUS pages and on Settings > IDA's pages (the role rows' home since 11 Nov 2026), never on every settings page.
+    assert.match(subnav, /\{\(productKey === "argus" \|\| \(productKey === "settings" && \/\^\\\/app\\\/services\\\/argus_\(agent\|settings\)\/\.test\(location\.pathname\)\)\) && <ArgusNeedCounts onCounts=\{setNeedCounts\}/);
     assert.equal(/setInterval\s*\(/.test(subnav), false, "never polled");
   });
 

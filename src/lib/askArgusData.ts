@@ -270,7 +270,7 @@ async function flowAnswer(q: string, flowName: string | undefined, src: DataSour
     // One card: the workflow itself, opened in the builder from Workflows; its tour is the builder's.
     pages: [{
       id: `flow:${chosen.flow_id}`, name: `Open ${chosen.name}`, answer: "",
-      path: `${card(index, "argus_workflows", src.features)?.path || "Agents & Automations > Workflows > Workflows"} > ${chosen.name}`,
+      path: `${card(index, "argus_workflows", src.features)?.path || "Automations > Workflows > Workflows"} > ${chosen.name}`,
       route: `/app/services/argus_workflows?flow=${encodeURIComponent(chosen.flow_id)}`, stepId: page?.stepId || null, needs: null,
     }],
     note: FREE_NOTE,
@@ -394,7 +394,7 @@ async function approvalsAnswer(src: DataSources, index: HelpIndex): Promise<Loca
 
 // -- the plan and the usage meter -------------------------------------------------------------
 
-const PRODUCT_WORDS: Record<string, string> = { spark: "CRM & Marketing (SPARK)", oliver: "Invoicing & Administration (OLIVER)", arion: "Digital Presence (ARION)", stella: "Ledger & Reporting (STELLA)", argus: "Agents & Automations (ARGUS)" };
+const PRODUCT_WORDS: Record<string, string> = { spark: "CRM & Marketing (SPARK)", oliver: "Invoicing & Administration (OLIVER)", arion: "Digital Presence (ARION)", stella: "Ledger & Reporting (STELLA)", argus: "Automations (ARGUS)" };
 const TIER_WORDS: Record<string, string> = { lite: "Lite", standard: "Standard", pro: "Pro", business: "Business", active: "Active" };
 
 async function planAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnswer> {

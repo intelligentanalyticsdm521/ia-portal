@@ -381,7 +381,7 @@ export function ArgusWorkflowsPage() {
         <div className="space-y-3">
           {workflows.length === 0 && jobs.length === 0 && !jobsLoading && (
             <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-700 ring-1 ring-slate-200">
-              No workflows yet. A website chat workflow appears here once it is set up for your website, and a role appears here once you switch it on in ARGUS → Agents.
+              No workflows yet. A website chat workflow appears here once it is set up for your website, and a role appears here once you switch it on in Settings → IDA → Agents.
             </div>
           )}
           {workflows.map((w) => {

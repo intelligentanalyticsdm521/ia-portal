@@ -31,7 +31,7 @@ const STEPS: JourneyStep[] = [
     keywords: ["left rail", "product rail"],
     explain: {
       title: "The left rail: one button per product",
-      body: "Each button is a product, named for what it does: Digital Presence (your website, SEO, listings and Creative Studio), Invoicing & Administration, CRM & Marketing, Ledger & Reporting, Integrations & Software and Agents & Automations. Home is at the top. A product you don't have shows a lock; you can still open it and look around.",
+      body: "Each button is a product, named for what it does: Digital Presence (your website, SEO, listings and Creative Studio), Invoicing & Administration, CRM & Marketing, Ledger & Reporting, Custom Software and Automations. Home is at the top. A product you don't have shows a lock; you can still open it and look around.",
       targetSelector: '[data-tour="left-rail"]',
       placement: "right",
     },

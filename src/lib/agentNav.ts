@@ -161,7 +161,11 @@ export function navRowActive(route: string, pathname: string, search: string): b
   const have = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   for (const [k, v] of want.entries()) {
     // An address with no ?view= is the chats view (chatViewFrom), so the Chats row is open there.
-    const got = have.get(k) ?? (k === "view" ? "chats" : null);
+    // Settings > IDA (11 Nov 2026): its menu has IDA settings (tab=do) and Agents (tab=agents); IDA settings
+    // is the open row on every other tab too, and with no ?tab= (lib/idaSettings.ts idaTabFrom).
+    const idaTab = k === "tab" && path.endsWith("/argus_settings");
+    const raw = have.get(k);
+    const got = idaTab ? (raw === "agents" ? "agents" : "do") : raw ?? (k === "view" ? "chats" : null);
     if (got !== v) return false;
   }
   return true;

@@ -89,7 +89,9 @@ const LAST_PRODUCT_KEY = "iadm.portal.lastProduct.v1";
 const TAB_PRODUCTS = new Set<ProductKey>(["arion", "oliver", "spark", "stella", "forge", "argus"]);
 
 /** Platform pages whose key names no product, and the rail product whose menu lists them. */
-const PLATFORM_PAGE_PRODUCT: Record<string, ProductKey> = { flow_custom_steps: "forge" };
+// 11 Nov 2026 (approved Settings > IDA): Integrations and Webhook connections moved from FORGE to
+// ARGUS > Connections; their keys (forge_integrations, flow_custom_steps) are unchanged.
+const PLATFORM_PAGE_PRODUCT: Record<string, ProductKey> = { flow_custom_steps: "argus", forge_integrations: "argus" };
 
 /** Derive the active product from the current URL path */
 function deriveProduct(pathname: string): ProductKey {
@@ -130,9 +132,9 @@ function deriveProduct(pathname: string): ProductKey {
   // the moment you entered Image Studio (Brandon's "nav bar doesn't work").
   if (keyMatch && keyMatch[1].startsWith("my_brand_")) return "arion";
 
-  // A platform page whose key names no product (process-flow phase 3:
-  // flow_custom_steps is Integrations -> Webhook connections) keeps the rail
-  // on the product whose menu lists it.
+  // A platform page whose key names no product, or names the product it moved from (process-flow
+  // phase 3: flow_custom_steps; 11 Nov 2026: forge_integrations, both ARGUS > Connections now),
+  // keeps the rail on the product whose menu lists it.
   if (keyMatch && PLATFORM_PAGE_PRODUCT[keyMatch[1]]) return PLATFORM_PAGE_PRODUCT[keyMatch[1]];
 
   // Ask IDA's full chat page (11 Nov 2026): its own entry at the top of the rail, not ARGUS's.
