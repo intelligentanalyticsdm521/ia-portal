@@ -93,7 +93,12 @@ function projectLastUsed(state: AskArgusState, projectId: string): string {
   return chatsIn(state, projectId).map((c) => c.updated_at).sort().pop() || "";
 }
 
-/** State B's lists: what "This chat", "Chats" or "Projects" shows at the top of the panel. */
+/** The strong line under the panel's lists: IDA Midnight at 60%. */
+const LISTS_EDGE = { borderBottomColor: `${IDA_DARK}99` };
+
+/** State B's lists: what "This chat", "Chats" or "Projects" shows at the top of the panel.
+ *  A strong line under the lists sets them apart from the chat (Brandon, walk 11 Nov 2026,
+ *  step 1.3: "make the border between the projects/chat more prominent"). */
 function PanelLists({ list, state, current, onChat, onProject, onNewProject }: {
   list: PanelList;
   state: AskArgusState;
@@ -115,9 +120,10 @@ function PanelLists({ list, state, current, onChat, onProject, onNewProject }: {
     const mine = current?.project_id || null;
     const two = [...projects].sort((a, b) => (a.id === mine ? -1 : b.id === mine ? 1 : projectLastUsed(state, a.id) < projectLastUsed(state, b.id) ? 1 : -1)).slice(0, THIS_CHAT_PROJECTS);
     return (
-      <div className="flex flex-col gap-1 border-b border-slate-200 bg-slate-50 px-3 py-2.5" data-ida-lists="this" data-tour="ida-panel-lists">
+      <div className="flex flex-col gap-1 border-b-2 bg-slate-100 px-3 py-2.5 shadow-[0_3px_6px_-3px_rgba(15,22,48,0.25)]" style={LISTS_EDGE} data-ida-lists="this" data-tour="ida-panel-lists">
         {two.length > 0 && <ListHead>{PROJECTS_HEAD}</ListHead>}
         {two.map((p) => <ListItem key={p.id} folder on={p.id === mine} label={p.name} small={countWords(p.id)} onClick={() => onProject(p.id)} data={{ "data-project-row": p.id }} />)}
+        {two.length > 0 && <hr className="my-1 border-t" style={{ borderTopColor: `${IDA_DARK}33` }} data-ida-lists-divider />}
         <ListHead>{RECENT_HEAD}</ListHead>
         {chats.length === 0 && <p className="px-2 text-xs text-slate-500">No chats yet. Your first question starts one.</p>}
         {chats.slice(0, THIS_CHAT_RECENT).map(chatRow)}
@@ -126,14 +132,14 @@ function PanelLists({ list, state, current, onChat, onProject, onNewProject }: {
   }
   if (list === "chats") {
     return (
-      <div className="flex max-h-[40%] flex-col gap-1 overflow-y-auto border-b border-slate-200 bg-slate-50 px-3 py-2.5" data-ida-lists="chats" data-tour="ida-panel-lists">
+      <div className="flex max-h-[40%] flex-col gap-1 overflow-y-auto border-b-2 bg-slate-100 px-3 py-2.5 shadow-[0_3px_6px_-3px_rgba(15,22,48,0.25)]" style={LISTS_EDGE} data-ida-lists="chats" data-tour="ida-panel-lists">
         {chats.length === 0 && <p className="px-2 text-xs text-slate-500">No chats yet. Your first question starts one.</p>}
         {chats.map(chatRow)}
       </div>
     );
   }
   return (
-    <div className="flex max-h-[40%] flex-col gap-1 overflow-y-auto border-b border-slate-200 bg-slate-50 px-3 py-2.5" data-ida-lists="projects" data-tour="ida-panel-lists">
+    <div className="flex max-h-[40%] flex-col gap-1 overflow-y-auto border-b-2 bg-slate-100 px-3 py-2.5 shadow-[0_3px_6px_-3px_rgba(15,22,48,0.25)]" style={LISTS_EDGE} data-ida-lists="projects" data-tour="ida-panel-lists">
       {projects.length === 0 && <p className="px-2 text-xs text-slate-500">No projects yet. A project is a folder you make for chats that belong together.</p>}
       {projects.map((p) => (
         <div key={p.id} className="flex flex-col gap-0.5">

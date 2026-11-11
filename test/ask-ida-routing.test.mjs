@@ -232,3 +232,13 @@ describe("E. where the screens are wired", () => {
     }
   });
 });
+
+test("Panel: a prominent line between the lists and the chat, and between Projects and Recent chats (Brandon, walk 11 Nov 2026, step 1.3)", () => {
+  const panel = readFileSync(new URL("../src/components/argus/AskArgusPanel.tsx", import.meta.url), "utf8");
+  const lists = panel.match(/data-ida-lists="(this|chats|projects)"/g) || [];
+  assert.equal(lists.length, 3);
+  assert.equal((panel.match(/border-b-2 bg-slate-100[^"]*" style=\{LISTS_EDGE\}/g) || []).length, 3, "all three lists end in the strong line");
+  assert.match(panel, /const LISTS_EDGE = \{ borderBottomColor: `\$\{IDA_DARK\}99` \}/);
+  assert.doesNotMatch(panel, /border-b border-slate-200 bg-slate-50 px-3 py-2\.5" data-ida-lists=/, "never the old faint line");
+  assert.match(panel, /data-ida-lists-divider/, "Projects and Recent chats are divided");
+});
