@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { SectionDiffRow } from '../../lib/arionApi';
 import { smallButton } from './SectionFieldInputs';
 import { costLine } from '../utils/siteBuilderCopy';
+import { IDA_ACTION } from '../../builder/AskIdaButton';
 
 /**
  * "Ask ARGUS to change it" — the instruction box and the before/after.
@@ -164,11 +165,12 @@ export function AskArgusBox({
           }}>
             <button
               type="button"
-              className="abtn abtn-sky"
+              data-ask-ida-action
               // 44px, like Use this / No thanks below it and the sticky Save
               // bar. This one shipped at 40 and was the only control in the
               // flow that was — measured at 375px, not guessed.
-              style={{ minHeight: 44 }}
+              // IDA's own Ultraviolet, never ARION's sky (walk 11 Nov 2026 step 1.6).
+              style={{ ...IDA_ACTION, minHeight: 44, justifyContent: 'center', fontSize: 14, padding: '0 16px', opacity: busy || !text.trim() ? 0.6 : 1 }}
               disabled={busy || !text.trim()}
               onClick={() => onAsk(text.trim())}
             >
@@ -204,7 +206,7 @@ export function AskArgusBox({
             display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center',
             marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)',
           }}>
-            <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} disabled={busy} onClick={onApprove}>
+            <button type="button" data-ask-ida-action style={{ ...IDA_ACTION, minHeight: 44, justifyContent: 'center', fontSize: 14, padding: '0 16px', opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={onApprove}>
               {busy ? 'Working…' : 'Use this'}
             </button>
             <button type="button" style={{ ...smallButton, minHeight: 44 }} disabled={busy} onClick={onDiscard}>

@@ -18,7 +18,8 @@
  * buttons — a different editor behind them. "Replace means delete."
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Sparkles, UserRound, Building2, MapPin, Plus, X } from "lucide-react";
+import { ChevronDown, UserRound, Building2, MapPin, Plus, X } from "lucide-react";
+import { AskIdaButton, IDA_ACTION } from "../AskIdaButton";
 import { IadmModal } from "../../components/IadmModal";
 import { useBrandKit } from "../../brand/BrandKitProvider";
 import { useLumenApi } from "../../hooks/useLumenApi";
@@ -1381,16 +1382,8 @@ function ProposalBlockEditor({ api, proposalId = null, revision = null, projectI
         onAskArgus={() => setAskOpen(true)}
         /* OUR ANGIE: one door to the AI, in the bar (D-172). */
         askArgus={
-          <button type="button" data-builder-argus onClick={() => setAskOpen(true)}
-            title="Ask IDA"
-            aria-label="Ask IDA"
-            style={{
-              display: "inline-flex", alignItems: "center", justifyContent: "center",
-              width: 28, height: 28, borderRadius: 4, border: "1px solid rgba(255,255,255,0.25)",
-              background: "transparent", color: "#FEC82C", cursor: "pointer",
-            }}>
-            <Sparkles size={15} />
-          </button>
+          /* IDA's own brand, never OLIVER gold (walk 11 Nov 2026 step 1.6). */
+          <AskIdaButton data-builder-argus title="Ask IDA" onClick={() => setAskOpen(true)} />
         }
         title={
           <input
@@ -1584,10 +1577,8 @@ function ProposalBlockEditor({ api, proposalId = null, revision = null, projectI
               refreshKey={approvalTick} onDecided={(m) => setSaved(m)} />
             {revision ? (
             <>
-              <button type="button" onClick={() => setAskOpen(true)} style={goldBtn}
-                title="Ask IDA to write, rewrite or build a section. Uses your AI and agent usage.">
-                <Sparkles size={13} /> Ask IDA
-              </button>
+              <AskIdaButton variant="label" onClick={() => setAskOpen(true)}
+                title="Ask IDA to write, rewrite or build a section. Uses your AI and agent usage." />
               <SaveOptions busy={busy}>
                 <button type="button" data-save-draft="1" data-builder-anchor="save" style={saveRow}
                   onClick={() => { void saveRevision(false); }} disabled={busy}
@@ -2895,7 +2886,7 @@ function AskArgusModal({ api, context, onClose, onAccept }: {
   }
 
   return (
-    <IadmModal open onClose={onClose} product="argus" eyebrow="Ask IDA" z={70}
+    <IadmModal open onClose={onClose} product="argus" brand="ida" eyebrow="Ask IDA" z={70}
       title="Have IDA draft this for you"
       subtitle="IDA writes sections you can then edit like anything else. It never invents a price."
       size="info"
@@ -2903,9 +2894,9 @@ function AskArgusModal({ api, context, onClose, onAccept }: {
         <>
           <button type="button" style={ghostDark} onClick={onClose} title="Close without adding anything">Cancel</button>
           {result
-            ? <button type="button" style={orangeBtn} title="Add these sections to the end of the document"
+            ? <button type="button" style={IDA_ACTION} data-ask-ida-action title="Add these sections to the end of the document"
               onClick={() => onAccept(result.sections)}>Add {result.sections.length} section{result.sections.length === 1 ? "" : "s"}</button>
-            : <button type="button" style={orangeBtn} disabled={busy || !instruction.trim()} onClick={ask}
+            : <button type="button" style={IDA_ACTION} data-ask-ida-action disabled={busy || !instruction.trim()} onClick={ask}
               title="Send this to IDA. Uses your AI and agent usage.">{busy ? "Thinking…" : "Ask IDA"}</button>}
         </>
       }>
@@ -2947,7 +2938,6 @@ function AskArgusModal({ api, context, onClose, onAccept }: {
 const LBL: React.CSSProperties = { fontSize: 10, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: "#5A7A8A" };
 const INPUT: React.CSSProperties = { border: "1px solid #CBD5E1", borderRadius: 4, padding: "6px 8px", fontSize: 12, background: "#fff", color: "#0B1C24", width: "100%" };
 const miniBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 4, border: "1px solid #CBD5E1", background: "#fff", borderRadius: 4, padding: "5px 9px", fontSize: 11, fontWeight: 600, color: "#334155", cursor: "pointer" };
-const goldBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, background: "#FEC82C", border: "1px solid #FEC82C", color: "#1A3A4A", borderRadius: 4, padding: "7px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
 const orangeBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, background: brandColor("#EF6C33"), border: brandColor("1px solid #EF6C33"), color: "#fff", borderRadius: 4, padding: "7px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
 const ghostBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, background: "transparent", border: "1px solid rgba(255,255,255,0.25)", color: "#fff", borderRadius: 4, padding: "7px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
 const ghostDark: React.CSSProperties = { ...miniBtn, padding: "7px 12px", fontSize: 12 };

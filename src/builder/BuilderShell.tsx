@@ -32,6 +32,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BuilderFrame } from "./BuilderFrame";
+import { useLocation } from "react-router-dom";
+import { builderProduct, type BuilderProduct } from "../lib/builderProduct";
 import { WidgetPane } from "./WidgetPane";
 import { StructureWindow } from "./Navigator";
 import { STRUCTURE_PRESETS, type SectionLayout, type StructurePreset } from "./AddSection";
@@ -123,6 +125,13 @@ export interface BuilderShellProps extends InspectorSlots {
   open: boolean;
   onClose: () => void;
   adapter: BuilderAdapter;
+  /**
+   * The product whose color this builder wears (Brandon, walk 11 Nov 2026 step
+   * 1.6: "The website studio is all yellows which is OLIVER"). Leave it out and
+   * the builder wears the product of the page it was opened from, then the
+   * adapter's home product (lib/builderProduct.ts). Website Studio passes "arion".
+   */
+  product?: BuilderProduct;
   /** Modal chrome. */
   title: ReactNode;
   /**
@@ -355,6 +364,10 @@ export function BuilderShell(p: BuilderShellProps) {
 }
 
 function BuilderShellEditor(p: BuilderShellProps) {
+  /* THE PRODUCT'S COLOR (walk 11 Nov 2026 step 1.6): handed in, else the page
+     it was opened from, else the adapter's home product. Never "oliver" for all. */
+  const { pathname } = useLocation();
+  const product = builderProduct({ kind: p.adapter, pathname, explicit: p.product });
   /**
    * THE HISTORY, held in a ref as well as in state — and this is D-40's fix.
    *
@@ -1315,7 +1328,7 @@ function BuilderShellEditor(p: BuilderShellProps) {
     <BuilderFrame
       open={p.open}
       onClose={p.onClose}
-      product="oliver"
+      product={product}
       title={p.title}
       headerActions={p.headerActions}
       footer={p.footer}

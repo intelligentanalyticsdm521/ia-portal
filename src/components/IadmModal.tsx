@@ -25,6 +25,8 @@ import {
 import { PRODUCT_COLORS as THEME } from "../config/productTheme";
 // 9 Nov 2026: an open modal tells the Ask ARGUS bubble to step aside (it covered the footer buttons).
 import { openModal } from "../lib/modalOpen";
+// 11 Nov 2026 (Brandon, walk step 1.6): an Ask IDA panel wears IDA's own brand.
+import { IDA_DARK, IDA_GLOW, IdaOrb } from "./ida/IdaParts";
 
 export type IadmModalProduct = "spark" | "oliver" | "arion" | "argus" | "stella" | "forge";
 
@@ -90,6 +92,14 @@ interface Props {
    * bar instead. Opt-in, so no other call site moves.
    */
   wrapHeader?: boolean;
+  /**
+   * An Ask IDA panel (11 Nov 2026, Brandon's walk step 1.6: "ask IDA, needs our
+   * branding"): the header is IDA Midnight with the HD IDA node beside the
+   * eyebrow, in IDA Aqua, the same as the main chat's head
+   * (components/ida/IdaParts.tsx IdaHead). IDA is not a product, so the
+   * product's accent is not used. Opt-in, so no other call site moves.
+   */
+  brand?: "ida";
   children: ReactNode;
 }
 
@@ -140,7 +150,7 @@ const HEADER_FG_RESET = {
 
 export function IadmModal({
   open, onClose, product, eyebrow, title, subtitle,
-  headerActions, chrome, footer, size = "lg", z, wrapHeader = false, children,
+  headerActions, chrome, footer, size = "lg", z, wrapHeader = false, brand, children,
 }: Props) {
   // Mobile app scope (23 Oct 2026): "Modals become full-screen sheets on a
   // phone." Every size, the builder included, takes the whole screen below
@@ -171,7 +181,8 @@ export function IadmModal({
     delete t.dataset.iadmModalDown;
   }
 
-  const accent = PRODUCT_ACCENT[product];
+  const ida = brand === "ida";
+  const accent = ida ? IDA_GLOW : PRODUCT_ACCENT[product];
   const eyebrowText = eyebrow ?? product.toUpperCase();
   const dims = MODAL_SIZES[size];
   // The one size whose width changes with the screen: on a wide monitor a
@@ -231,17 +242,24 @@ export function IadmModal({
             ? "flex items-center gap-2 px-3 py-2"
             : `flex items-center justify-between ${sheet ? "px-4 py-2" : "px-5 py-3"} ${wrapHeader || sheet ? "flex-wrap gap-x-3 gap-y-2" : "gap-3"}`}
           style={{
-            ...HEADER_FG_VARS, color: "var(--iadm-head-fg)", background: "linear-gradient(to right, #0B1C24, #1a3540)",
+            ...HEADER_FG_VARS, color: "var(--iadm-head-fg)", background: ida ? IDA_DARK : "linear-gradient(to right, #0B1C24, #1a3540)",
             ...(sheet ? { paddingTop: "calc(8px + env(safe-area-inset-top))" } : null),
+            /* A builder's bar (the only `chrome`) wears its product's color as
+               the rule under it (walk 11 Nov 2026 step 1.6): Website Studio
+               ARION blue, Document Studio OLIVER yellow, SPARK's studios coral. */
+            ...(chrome ? { borderBottom: `3px solid ${accent}` } : null),
           }}
+          data-ida-head={ida ? "" : undefined}
+          data-modal-product={ida ? "ida" : product}
         >
           {chrome ?? (
             <>
           <div className="min-w-0" style={wrapHeader && !sheet ? { flex: `1 1 ${HEADER_TITLE_MIN_PX}px` } : sheet ? { flex: "1 1 55%" } : undefined}>
             <div
-              className="text-[10px] font-bold uppercase tracking-wider"
+              className={`text-[10px] font-bold uppercase tracking-wider${ida ? " flex items-center gap-1.5" : ""}`}
               style={{ color: accent }}
             >
+              {ida && <IdaOrb size={16} />}
               {eyebrowText}
             </div>
             <h2 className="mt-0.5 truncate text-base font-semibold">{title}</h2>
