@@ -62,6 +62,7 @@ export function PageSettingsSheet({
   onSaveSettings: (params: {
     slug?: string; template?: string; parentId?: number; makeHomePage?: boolean;
     excerpt?: string; categories?: string[]; tags?: string[]; featuredImageId?: number;
+    allowComments?: boolean;
   }) => Promise<void>;
   /** Only supplied on a blog post: choosing the picture that goes with it. */
   onPickFeaturedImage?: () => void;
@@ -306,6 +307,26 @@ export function PageSettingsSheet({
                       {busy === 'settings' ? 'Saving…' : 'Save these details'}
                     </button>
                   </div>
+
+                  {/* Comments (11 Nov 2026): off on every post unless the website
+                      allows them (Settings > ARION > Publishing), and then only
+                      on a post whose own switch is on. Saved as it is flipped. */}
+                  {settings.comments?.siteAllows && (
+                    <div style={{ marginTop: 18 }} data-testid="post-comments">
+                      <label style={{ display: 'flex', gap: 10, alignItems: 'center', minHeight: 44, cursor: 'pointer' }}>
+                        <input
+                          type="checkbox" data-testid="post-allow-comments"
+                          checked={!!settings.comments.allowed} disabled={busy !== null}
+                          onChange={(e) => void onSaveSettings({ allowComments: e.target.checked })}
+                          style={{ width: 18, height: 18 }}
+                        />
+                        <span style={{ fontSize: 13, fontWeight: 600 }}>Allow comments on this post</span>
+                      </label>
+                      <div style={helpStyle}>
+                        Off unless you turn it on. Visitors can leave a comment under this post only while it is on.
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

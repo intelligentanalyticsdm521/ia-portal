@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 129,
   "pages_with_tour": 229,
-  "topics": 35
+  "topics": 36
  },
  "excluded": {
   "router_keys": {
@@ -6107,7 +6107,7 @@
     "Publishing"
    ],
    "route": "/app/services/arion_publishing",
-   "answer": "How your website goes live: static files or WordPress, and the tracking codes on every page.",
+   "answer": "How your website goes live: static files or WordPress, the tracking codes on every page, and Comments (Allow comments, off unless you turn it on).",
    "asks": [
     "publish my website",
     "static or wordpress",
@@ -6116,7 +6116,11 @@
     "tracking code",
     "add a script"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "comments",
+    "blog comments",
+    "comment settings"
+   ],
    "feature": {
     "key": "arion_publishing",
     "product": "arion",
@@ -8817,6 +8821,46 @@
    "inMenu": false,
    "parent": "arion_website_pages",
    "topic": "design-studio-web-page"
+  },
+  {
+   "id": "topic:website-comments",
+   "kind": "topic",
+   "name": "Comments",
+   "product": "arion",
+   "area": "Settings (the gear)",
+   "section": "ARION",
+   "path": [
+    "Settings (the gear)",
+    "ARION",
+    "Publishing"
+   ],
+   "route": "/app/services/arion_publishing",
+   "answer": "Comments on your website are off unless you turn them on. The switch is Allow comments, in Settings (the gear) → ARION → Publishing, on the Comments card. While it is off nobody can leave a comment anywhere on your website, and the platform checks every day and turns comments back off if anything on your website turns them on. When it is on, each post still starts with comments off: you switch them on for one post at a time.",
+   "asks": [
+    "how do I turn off comments",
+    "turn on comments on my website",
+    "stop comments on my blog",
+    "allow comments on a post",
+    "why can't people comment on my posts",
+    "spam comments on my website",
+    "where is the comments setting"
+   ],
+   "synonyms": [
+    "Turn comments on or off on your website"
+   ],
+   "feature": {
+    "key": "arion_publishing",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "settings.arion_publishing",
+   "inMenu": false,
+   "parent": "arion_publishing",
+   "topic": "website-comments"
   },
   {
    "id": "topic:creative-studio-posts",

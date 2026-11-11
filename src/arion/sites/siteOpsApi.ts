@@ -77,6 +77,26 @@ export interface PublishingState {
   live: Record<PublishEnv, { releaseId: string; version: number; at: string; files: number } | null>;
 }
 
+/**
+ * Allow comments (11 Nov 2026, arion-api routes/arion/comments.js). Off by
+ * default; the platform keeps it off on the website every day.
+ */
+export interface CommentsLogRow { source: 'setting' | 'daily_check' | 'provision' | string; outcome: string; allowComments: boolean; closed: number; settingsFixed: string[]; detail: string | null; by: string | null; at: string | null }
+export interface CommentsState {
+  siteId: string;
+  allowComments: boolean;
+  switchedAt: string | null;
+  switchedBy: string | null;
+  staticSite: boolean;
+  /** What the website holds now; null on a static website. */
+  website: { reached: boolean; allowComments?: boolean; openItems?: number; pluginVersion?: string; lastEnforced?: { at: string | null; source: string; closed: number; settingsFixed: string[] } | null; problem: string | null } | null;
+  history: CommentsLogRow[];
+  /** Only on a save. */
+  changed?: boolean;
+  applied?: boolean;
+  message?: string;
+}
+
 export interface PublishResult {
   releaseId: string; version: number; env: PublishEnv; kind: string; status: string;
   files: number; bytes: number; uploaded: number; removed: number; unchanged: number; url: string | null;
@@ -223,6 +243,8 @@ export function useSiteOps() {
       publishing: async (siteId: string) => (await request<{ data: PublishingState }>(`${site(siteId)}/publishing`)).data,
       setPublishMode: async (siteId: string, mode: 'static' | 'wordpress') => (await request<{ data: { mode: string } }>(`${site(siteId)}/publishing/mode`, { method: 'PUT', body: { mode } })).data,
       setTracking: async (siteId: string, tracking: Tracking) => (await request<{ data: { tracking: Tracking; note: string } }>(`${site(siteId)}/publishing/tracking`, { method: 'PUT', body: tracking })).data,
+      comments: async (siteId: string) => (await request<{ data: CommentsState }>(`${site(siteId)}/comments`, { timeoutMs: 45_000 })).data,
+      setComments: async (siteId: string, allowComments: boolean) => (await request<{ data: CommentsState }>(`${site(siteId)}/comments`, { method: 'PUT', body: { allowComments }, timeoutMs: 90_000 })).data,
       publish: async (siteId: string, env: PublishEnv, files: Record<string, string | { base64: string }>, note?: string) =>
         (await request<{ data: PublishResult }>(`${site(siteId)}/publish`, { method: 'POST', body: { env, files, note }, timeoutMs: 180_000 })).data,
       history: async (siteId: string, env: PublishEnv) => (await request<{ data: ReleaseRow[] }>(`${site(siteId)}/publish/history?env=${env}`)).data,

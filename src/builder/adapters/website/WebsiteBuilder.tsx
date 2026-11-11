@@ -1064,7 +1064,10 @@ export function WebsiteBuilder({ pageId, api, onClose, onSaved }: WebsiteBuilder
           error={settingsErr}
           onSaveSettings={async (params) => {
             setSettingsBusy("settings"); setSettingsErr(null);
-            try { await api.saveSettings(pageId, params); setOk("Saved."); await load(); }
+            // The sheet shows what the website answered (11 Nov 2026: the post's
+            // Allow comments switch stayed unticked after a save that landed,
+            // because the sheet kept the settings it opened with).
+            try { const saved: any = await api.saveSettings(pageId, params); if (saved?.data) setSettings(saved.data); setOk("Saved."); await load(); }
             catch (e: any) { setSettingsErr(messageFrom(e, "Your website would not take that. Nothing was saved.")); }
             finally { setSettingsBusy(null); }
           }}
