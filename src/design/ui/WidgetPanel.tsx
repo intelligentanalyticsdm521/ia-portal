@@ -9,7 +9,7 @@ import {
   FileCode, Files, Filter, FlipHorizontal2, GalleryHorizontalEnd, GalleryVerticalEnd, Grid3x3, Heading1, Heading2, ImagePlus, Info, LayoutGrid,
   Library, LibraryBig, Link2, List, ListOrdered, ListTree, ListVideo, LoaderCircle, LogIn, MapPin, MenuSquare, MessageSquare, MessagesSquare,
   PanelRight, PanelTop, PenLine, Play, ReceiptText, Ruler, ScrollText, Search, Sparkles, Spline, Square, SquareDashedBottomCode, Stars, Table2,
-  Target, TextQuote, UserCircle, Wallet, BarChart3,
+  Target, TextQuote, UserCircle, Wallet, BarChart3, Lock,
   Anchor, BadgeCheck, Bell, Box, Calculator, ChartBar, Code, CodeXml, FileText, Form, GalleryHorizontal, Hash, Heading, HeartHandshake,
   IdCard, Image, Images, ListChecks, ListCollapse, Map, Megaphone, Menu, Minus, MousePointerClick, MoveVertical, Music, Navigation,
   Newspaper, Package, PanelBottom, PanelsTopLeft, QrCode, Quote, Receipt, Rotate3d, Rows2, SeparatorHorizontal, Shapes, Share2,
@@ -120,7 +120,7 @@ export function WidgetPanel(p: WidgetPanelProps) {
                   style={{ ...smallBtn, padding: "9px 6px", display: "grid", justifyItems: "center", gap: 4, textAlign: "center", minHeight: 62, cursor: lock ? "not-allowed" : p.draggable ? "grab" : "pointer", opacity: lock ? 0.55 : 1, background: lock ? "#F8FAFC" : "#fff", position: "relative" }}>
                   <TileIcon type={d.type} />
                   <span style={{ fontSize: 12, lineHeight: 1.2 }}>{d.type === "group" ? "Container" : d.label}</span>
-                  {lock && <span style={{ fontSize: 9, fontWeight: 700, color: "#7C2D12", background: "#FFEDD5", borderRadius: 4, padding: "1px 4px" }}>{host?.plan || lockPlan(p.mode, p.answer)}</span>}
+                  {lock && <span data-ds-lock-badge style={{ fontSize: 9, fontWeight: 700, color: "#7C2D12", background: "#FFEDD5", borderRadius: 4, padding: "1px 4px", display: "inline-flex", alignItems: "center", gap: 3 }}><Lock size={9} strokeWidth={2.4} aria-hidden="true" />{host?.plan || lockPlan(p.mode, p.answer)}</span>}
                 </button>
               );
             })}

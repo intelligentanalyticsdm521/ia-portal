@@ -122,6 +122,7 @@ describe("3. Document Studio's tiles: the Property Maps padlock and real icons",
     const s = read("src/design/ui/WidgetPanel.tsx");
     assert.match(s, /const host = p\.hostLocks\?\.\[d\.type\] \?\? null;/);
     assert.match(s, /host\?\.plan \|\| lockPlan/);
+    assert.match(s, /data-ds-lock-badge[^>]*><Lock size=\{9\}/, "a locked tile wears the padlock beside its plan");
     const b = read("src/design/ui/DesignBuilder.tsx");
     assert.match(b, /hostLocks=\{props\.widgetLocks \?\? null\}/);
   });
