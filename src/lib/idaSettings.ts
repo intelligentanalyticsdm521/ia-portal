@@ -136,14 +136,15 @@ export const IDA_REGISTRY: Readonly<Record<IdaProduct, RegistryArea[]>> = Object
     { area: "Quotes and proposals", lines: [on("send.proposal", "Send proposals", "ask", { limitLabel: "Most per proposal" })] },
     { area: "Invoices and payments", lines: [
       on("send.invoice", "Send invoices", "ask", { limitLabel: "Most per invoice" }),
-      on("send.invoice_reminder", "Send payment reminders", "ask", { limitLabel: "Most per day" }),
+      // The approved mockup's default: Always, up to 10 a day (LUMEN carries the default limit).
+      on("send.invoice_reminder", "Send payment reminders", "always", { limitLabel: "Most per day" }),
       soon("money.refund", "Refunds", "never"),
     ] },
     { area: "Jobs and crew", lines: [soon("oliver.job_schedule", "Schedule and reschedule jobs"), soon("oliver.crew_assign", "Assign crew"), soon("oliver.on_my_way", "Text customers on-my-way", "always")] },
   ],
   stella: [
     { area: "Books", lines: [
-      on("internal.bank_lines", "Sort bank lines into categories", "ask", { note: "Internal only" }),
+      on("internal.bank_lines", "Sort bank lines into categories", "always", { note: "Internal only" }),
       soon("stella.match_payments", "Match payments to invoices", "always"),
       soon("stella.monthly_reports", "Run and send monthly reports"),
     ] },

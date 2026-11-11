@@ -43,7 +43,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "IDA is the AI you talk to. Each product is an agent she calls: ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS. Before IDA does any work for you, she checks this list.",
         "Always means she goes ahead (within the limit). Ask first means she shows you a card and waits for Allow once, Always allow, Change something or No. Never means she does not do it and says so.",
-        "The list starts with the defaults: looking at your data to answer, writing drafts, and proposing changes to your website pages (nothing changes until you press Approve) are Always; everything that sends or charges is Ask first. When you press Always allow on one of IDA's cards, that line changes here.",
+        "The list starts with the defaults: looking at your data to answer, writing drafts, proposing changes to your website pages (nothing changes until you press Approve), sorting bank lines, and sending payment reminders up to 10 a day are Always; everything else that sends or charges is Ask first. When you press Always allow on one of IDA's cards, that line changes here.",
         "Only an admin can change these. Every action IDA takes is recorded with who allowed it and when, on the What IDA did tab.",
       ],
     },

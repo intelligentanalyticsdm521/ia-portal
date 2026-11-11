@@ -116,7 +116,9 @@ describe("2. What IDA may do", () => {
     assert.equal(line("arion.social_post").live, false, "the Portal's copy says Coming: no switch");
     assert.equal(line("read").live, true, "a live line the server did not send still shows, at its default");
     const oliver = blocks.find((b) => b.product === "oliver");
-    assert.equal(blockWords(oliver), "3 things IDA can do, 1 on Always, 4 coming");
+    // send.invoice (set) and payment reminders (the mockup's default Always) are on Always.
+    assert.equal(blockWords(oliver), "3 things IDA can do, 2 on Always, 4 coming");
+    assert.equal(blockWords(blocks.find((b) => b.product === "stella")), "1 thing IDA can do, 1 on Always, 4 coming", "bank lines: Always by default");
   });
   test("a line the server adds (a new feature) shows in its product and area without a new screen; one with no product is not shown", () => {
     const blocks = idaBlocks([rule("spark.tag_new", { label: "Tag new contacts", product: "spark", area: "Contacts", live: true }), rule("x.y", { product: "nowhere", area: "A" })]);

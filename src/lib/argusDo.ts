@@ -617,10 +617,11 @@ export const KIND_ORDER: readonly string[] = Object.freeze([
 export const DEFAULT_MODES: Readonly<Record<string, PermissionMode>> = Object.freeze({
   read: "always",
   draft: "always",
-  "internal.bank_lines": "ask",
+  // 11 Nov 2026 (approved IDA settings mockup, its defaults): bank lines and payment reminders (10 a day) Always.
+  "internal.bank_lines": "always",
   "send.invoice": "ask",
   "send.proposal": "ask",
-  "send.invoice_reminder": "ask",
+  "send.invoice_reminder": "always",
   "send.inquiry_reply": "ask",
   "send.campaign": "ask",
   "helpers.turn_on": "ask",

@@ -222,7 +222,10 @@ describe("4. the rules the screens keep", () => {
     assert.equal(DEFAULT_MODES["money.refund"], "never");
     assert.equal(DEFAULT_MODES.read, "always");
     assert.equal(DEFAULT_MODES.draft, "always");
-    for (const k of ["internal.bank_lines", "send.invoice", "send.proposal", "send.invoice_reminder", "send.inquiry_reply", "send.campaign", "helpers.turn_on", "website.publish"]) assert.equal(DEFAULT_MODES[k], "ask", k);
+    for (const k of ["send.invoice", "send.proposal", "send.inquiry_reply", "send.campaign", "helpers.turn_on", "website.publish"]) assert.equal(DEFAULT_MODES[k], "ask", k);
+    // 11 Nov 2026 (approved IDA settings mockup, its defaults): bank lines and payment reminders Always.
+    assert.equal(DEFAULT_MODES["internal.bank_lines"], "always");
+    assert.equal(DEFAULT_MODES["send.invoice_reminder"], "always");
     // 11 Nov 2026 (Settings > IDA): the website proposals' own kind, Always as when they were drafts.
     assert.equal(DEFAULT_MODES["website.edit"], "always");
     assert.equal(KIND_ORDER.length, 12);
