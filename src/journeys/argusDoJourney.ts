@@ -16,66 +16,70 @@
 //                work), reads the answer, and shows where a permission card would
 //                be. It never presses Allow once, Always, Do it or Turn it on.
 //
+// 11 Nov 2026 (approved Ask IDA mockup): this section moved to Ask IDA's walkthrough
+// (askIdaJourney.ts) with the chat; the words say IDA (ARGUS is a product IDA routes work to);
+// What ARGUS may do keeps its name until the screens' rename (plan item 1.9).
+//
 // Only a business ARGUS can do work for sees these screens (GET
 // /argus/do/enabled); for everyone else each stop says so (whenMissing) and
 // the Tour goes on.
 import type { JourneyStep } from "./types";
 
 const NEW_CHAT = "/app/services/argus_chat?view=new";
-export const ARGUS_DO_SECTION = "Ask ARGUS to do it";
-const NOT_ON = "ARGUS doing work is being turned on business by business. Until it is on for yours, this shows the chat as it is today. Press Next.";
+export const ARGUS_DO_SECTION = "Ask IDA to do it";
+const NOT_ON = "IDA doing work is being turned on business by business. Until it is on for yours, this shows the chat as it is today. Press Next.";
 
 export const ARGUS_DO_STEPS: JourneyStep[] = [
   {
     id: "argusdo.ask",
-    label: "Ask ARGUS to do it",
+    label: "Ask IDA to do it",
     sectionLabel: ARGUS_DO_SECTION,
     route: NEW_CHAT,
     keywords: ["ask argus to do it", "have argus do it", "argus do it for me", "allow argus", "argus permission", "turn something on with argus", "undo what argus did"],
     explain: {
-      title: "Ask ARGUS to do it",
-      body: "Ask ARGUS anything about your business, or ask it to do the work: chase late invoices, send an invoice, answer an inquiry, write and schedule a campaign, or sort your bank lines. It does it once you allow it. Each question asked with no chat open starts a new chat, here or in the Ask ARGUS button at the bottom right of every page, and the chat you are in is the same in both. Asking is free; doing work uses your AI usage, and ARGUS says roughly how much before you allow it.",
-      targetSelector: `a[href='${NEW_CHAT}']`,
+      title: "Ask IDA to do it",
+      body: "Ask IDA anything about your business, or ask it to do the work: chase late invoices, send an invoice, answer an inquiry, write and schedule a campaign, or sort your bank lines. It does it once you allow it. Each question asked with no chat open starts a new chat, here or in the Ask IDA button at the bottom right of every page, and the chat you are in is the same in both. IDA Basic answers for free; IDA Advanced does the work and uses your AI usage, and IDA says roughly how much before you allow it.",
+      targetSelector: '[data-tour="rail-ask-ida"]',
       placement: "right",
     },
     onPage: [
       {
-        title: "Ask anything, or ask me to do it",
-        body: "Type in the box and press Send (or Enter). A question about your business is answered from your own data with a link that opens where it lives, like Open the forecast in Insights, and where the answer came from. How do I and where is questions are answered from Help, free.",
+        title: "Ask anything, or ask IDA to do it",
+        body: "Type in the box and press the arrow (or Enter). A question about your business is answered from your own data with a link that opens where it lives, like Open the forecast in Insights, and where the answer came from. How do I and where is questions are answered from Help, free.",
         targetSelector: '[data-tour="argus-do-message"]',
         placement: "top",
         whenMissing: NOT_ON,
       },
       {
         title: "Suggestions you can act on",
-        body: "Ask how to do better, like How can we increase sales?, and ARGUS answers with cards from your own numbers. Do it asks ARGUS to do that one; Show me first shows you before anything is done; Turn it on turns on a helper, like Quote follow-up, so it happens on its own next time.",
+        body: "Ask how to do better, like How can we increase sales?, and IDA answers with cards from your own numbers. Do it asks IDA to do that one; Show me first shows you before anything is done; Turn it on turns on a helper, like Quote follow-up, so it happens on its own next time.",
         targetSelector: '[data-tour="argus-do-chat"]',
         placement: "left",
         whenMissing: NOT_ON,
       },
       {
         title: "Nothing goes out until you allow it",
-        body: "Before ARGUS sends, schedules or turns anything on, it shows a card: what it will do, See it links to check first, roughly how much AI usage it uses and how long you can undo it. Allow once does it this time. Always allow (with its limit, like campaigns under 200 people) lets that kind go ahead next time. Change something opens a box: say what to change and ARGUS asks again. No stops it, and nothing is done.",
+        body: "Before IDA sends, schedules or turns anything on, it shows a card: what it will do, See it links to check first, roughly how much AI usage it uses and how long you can undo it. Allow once does it this time. Always allow (with its limit, like campaigns under 200 people) lets that kind go ahead next time. Change something opens a box: say what to change and IDA asks again. No stops it, and nothing is done.",
         targetSelector: '[data-tour="argus-do-permission"], [data-tour="argus-do-chat"]',
         placement: "left",
-        whenMissing: "The card shows when ARGUS is about to do something. Ask it to do something to see one. Press Next.",
+        whenMissing: "The card shows when IDA is about to do something. Ask it to do something to see one. Press Next.",
       },
       {
         title: "Done, with Undo",
-        body: "When it is done, ARGUS lists its steps and says Done with what it did. Open it goes to the page where the work lives, and the chat stays open. Undo takes it back while it still can, for example until a campaign sends. If something could not be done, the card says Not done and why, and nothing went out. Times are in your business's own time zone.",
+        body: "When it is done, IDA lists its steps and says Done with what it did. Open it goes to the page where the work lives, and the chat stays open. Undo takes it back while it still can, for example until a campaign sends. If something could not be done, the card says Not done and why, and nothing went out. Times are in your business's own time zone.",
         targetSelector: '[data-tour="argus-do-done"], [data-tour="argus-do-chat"]',
         placement: "left",
-        whenMissing: "The Done card shows after ARGUS does something. Press Next.",
+        whenMissing: "The Done card shows after IDA does something. Press Next.",
       },
       {
         title: "A new chat for each ask",
-        body: "New chat at the top left starts another chat (+ New chat in the Ask ARGUS window does the same). Each chat has its own conversation with ARGUS and is listed under Chats with where it started and when, like Started in Ask ARGUS · just now.",
+        body: "+ New chat at the top left of the full page starts another chat (+ New chat in the side panel does the same). Each chat has its own conversation with IDA and is listed under Chats, newest first, with when it was last used.",
         targetSelector: '[data-tour="argus-new-chat"]',
         placement: "right",
       },
       {
         title: "The same chat on every page",
-        body: "Press Ask ARGUS at the bottom right of any page to carry on: it opens the chat you were last in, says Ask anything, or ask me to do it, and a link it gives opens that page with the chat still open. A chat started on your phone is in the list on your computer. What ARGUS may do, under Settings (the gear) → ARGUS, is the list of what it may do without asking. Each morning Home shows ARGUS, this morning: what it did yesterday, what is waiting for your OK with Allow, and this month's AI usage.",
+        body: "Press Ask IDA at the bottom right of any page to carry on: it opens the chat you were last in, and a link it gives opens that page with the chat still open. A chat started on your phone is in the list on your computer. What ARGUS may do, under Settings (the gear) → ARGUS, is the list of what it may do without asking. Each morning Home shows ARGUS, this morning: what it did yesterday, what is waiting for your OK with Allow, and this month's AI usage.",
         targetSelector: '[data-tour="ask-argus-bubble"]',
         placement: "left",
       },
@@ -96,7 +100,7 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
         advance: "click",
         waitForMs: 4000,
         title: "Send it",
-        body: "Press Send. ARGUS is working on it shows while it reads your data.",
+        body: "Press the arrow. IDA is working on it shows while it reads your data.",
         placement: "top",
         whenMissing: NOT_ON,
       },
@@ -114,7 +118,7 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 4000,
         title: "When you ask for work",
-        body: "Ask for work, like Chase my late invoices, and ARGUS shows a card before it does anything: Allow once, Always allow, Change something or No. This practice stops here and presses none of them. Press Next to finish.",
+        body: "Ask for work, like Chase my late invoices, and IDA shows a card before it does anything: Allow once, Always allow, Change something or No. This practice stops here and presses none of them. Press Next to finish.",
         placement: "left",
         whenMissing: NOT_ON,
       },
@@ -124,27 +128,27 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
   // src/components/argus/do/ArgusDoCards.tsx and LUMEN services/argus/doer/playbooks/proposal.js.
   {
     id: "argusdo.proposal",
-    label: "Make a proposal by asking ARGUS",
+    label: "Make a proposal by asking IDA",
     sectionLabel: ARGUS_DO_SECTION,
     route: NEW_CHAT,
     keywords: ["make a proposal by asking argus", "argus make a proposal", "new proposal for a customer", "proposal by talking", "write a proposal with argus", "standard text for a service", "save as the standard text"],
     explain: {
-      title: "Make a proposal by asking ARGUS",
-      body: "Press Ask ARGUS at the bottom right of any page and say who it is for and what, like New proposal for Billy Joe for snow removal, add sidewalk staking. ARGUS finds the customer (or adds them), asks only the sizes your services are priced by (or opens Property Maps), picks your default template in your brand kit, uses each service's standard text, and makes a draft in Quotes & Proposals. Nothing is sent until you say yes. A whole proposal uses a very small part of your AI usage, or none.",
+      title: "Make a proposal by asking IDA",
+      body: "Press Ask IDA at the bottom right of any page and say who it is for and what, like New proposal for Billy Joe for snow removal, add sidewalk staking. IDA finds the customer (or adds them), asks only the sizes your services are priced by (or opens Property Maps), picks your default template in your brand kit, uses each service's standard text, and makes a draft in Quotes & Proposals. Nothing is sent until you say yes. A whole proposal uses a very small part of your AI usage, or none.",
       targetSelector: '[data-tour="ask-argus-bubble"]',
       placement: "left",
     },
     onPage: [
       {
         title: "Who it is for",
-        body: "ARGUS looks for the customer in your customers by name, nickname or company. Pick the right one, or Someone else. When nobody matches, it asks to add them: Name, Phone or email and Service address, then Add.",
+        body: "IDA looks for the customer in your customers by name, nickname or company. Pick the right one, or Someone else. When nobody matches, it asks to add them: Name, Phone or email and Service address, then Add.",
         targetSelector: '[data-tour="argus-do-card-customer_pick"], [data-tour="argus-do-card-customer_form"], [data-tour="argus-do-chat"]',
         placement: "left",
         whenMissing: "The pick list shows after you ask for a proposal. Press Next.",
       },
       {
         title: "How big is it?",
-        body: "ARGUS asks only for the sizes your services are priced by, like Sidewalk (ft). A saved measurement is offered first. Or press Measure it on the map: Property Maps opens on the customer's address; save your shapes there, come back and press I saved it.",
+        body: "IDA asks only for the sizes your services are priced by, like Sidewalk (ft). A saved measurement is offered first. Or press Measure it on the map: Property Maps opens on the customer's address; save your shapes there, come back and press I saved it.",
         targetSelector: '[data-tour="argus-do-card-sizes"], [data-tour="argus-do-card-measured"], [data-tour="argus-do-card-map"], [data-tour="argus-do-chat"]',
         placement: "left",
         whenMissing: "This card shows when a service is priced by a size. Press Next.",
@@ -154,7 +158,7 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
         body: "Your default proposal template is picked; tap another and press Use this template. The theme is your brand kit. Each service uses its standard text. A service without one offers Write it with AI (written only from your service list) or I'll write it, with Save as the standard text ticked so the next proposal reuses it. Press Use these words.",
         targetSelector: '[data-tour="argus-do-card-template"], [data-tour="argus-do-card-words"], [data-tour="argus-do-chat"]',
         placement: "left",
-        whenMissing: "These cards show as ARGUS builds the proposal. Press Next.",
+        whenMissing: "These cards show as IDA builds the proposal. Press Next.",
       },
       {
         title: "Your draft",
@@ -180,7 +184,7 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
         advance: "click",
         waitForMs: 4000,
         title: "Send it",
-        body: "Press Send. ARGUS looks for the customer and your services.",
+        body: "Press the arrow. IDA looks for the customer and your services.",
         placement: "top",
         whenMissing: NOT_ON,
       },
@@ -189,7 +193,7 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 20000,
         title: "Read the first card",
-        body: "ARGUS asks who it is for, or offers to add them. Each card you answer is the next step. This practice stops here and presses nothing, so no customer is added and no proposal is made. Press Next to finish.",
+        body: "IDA asks who it is for, or offers to add them. Each card you answer is the next step. This practice stops here and presses nothing, so no customer is added and no proposal is made. Press Next to finish.",
         placement: "left",
         whenMissing: NOT_ON,
       },

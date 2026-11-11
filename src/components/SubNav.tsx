@@ -5,7 +5,7 @@ import {
   MapPin, Star, ChevronDown, Settings,
   Users, Megaphone, Briefcase, Heart, Target, Sparkles,
   Wrench, UserCircle, CreditCard, LineChart, Zap, Palette, Lock,
-  Wallet, Tag, MessageSquare, UserPlus,
+  Wallet, Tag, UserPlus,
 } from "lucide-react";
 import type { ProductKey } from "./IconRail";
 import {
@@ -1109,18 +1109,10 @@ const ARGUS_NAV: SubNavConfig = {
     // Collapsible sections like OLIVER's, no italic headings. The rows' keys
     // are the catalog keys they always were (argus_chat, argus_agent_<agent>),
     // so the plan wall and the product gate are unchanged; `id` names each row.
-    {
-      label: "AI Projects and Chat", icon: MessageSquare, collapsible: true, sectionId: "argus_ai_chat",
-      // ARGUS AI (argus_chat): the chats and projects, each a view of the one
-      // page (lib/agentNav.ts CHAT_VIEWS). Written out, not mapped, so the help
-      // index and the tours read the rows (scripts/gen-help-index.mjs readMenus);
-      // test/argus-navigation.test.mjs holds them to lib/agentNav.ts.
-      items: [
-        { key: "argus_chat", id: "argus_chat_new",      label: "New chat", route: "/app/services/argus_chat?view=new" },
-        { key: "argus_chat", id: "argus_chat_chats",    label: "Chats",    route: "/app/services/argus_chat?view=chats" },
-        { key: "argus_chat", id: "argus_chat_projects", label: "Projects", route: "/app/services/argus_chat?view=projects" },
-      ],
-    },
+    // 11 Nov 2026 (approved Ask IDA mockup, walks/MOCKUP_ASK_IDA_CHAT_2026-11-10.html): AI Projects
+    // and Chat left this menu. The chats and projects are Ask IDA's full page, its own entry at
+    // the top of the left rail (IconRail "ida"); IDA is the AI, ARGUS keeps agents, workflows
+    // and automations. The address (/app/services/argus_chat?view=new|chats|projects) is unchanged.
     {
       label: "Agents", icon: Users, collapsible: true, sectionId: "argus_agents",
       // The Overview, then one row per role (lib/agentNav.ts ROLE_NAV, written
@@ -1177,6 +1169,8 @@ const ARGUS_NAV: SubNavConfig = {
 // stays in ARION_NAV and ARION Settings — see arion_brand entries below.
 
 export const SUB_NAV_CONFIGS: Record<ProductKey, SubNavConfig | null> = {
+  // Ask IDA's full page has its own projects and chats on its left (approved mockup, state C): no sub-nav.
+  ida: null,
   overview: null, // overview uses the flat Overview page, no sub-nav
   arion: ARION_NAV,
   oliver: OLIVER_NAV,

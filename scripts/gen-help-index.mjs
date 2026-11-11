@@ -143,6 +143,8 @@ export function menuTree() {
     tree[root] = kids;
   }
   tree.Home = [];
+  // A rail entry with no menu of its own is a root too (Ask IDA, 11 Nov 2026: the full chat page).
+  for (const r of Object.values(rail)) if (!(r.label in tree) && r.label !== "Home") tree[r.label] = [];
   // The account menu: <MenuSection label="..."> holds <MenuItem ... label="..." />; All settings is the last link.
   const menu = read("src/components/AccountMenu.tsx");
   const account = [];

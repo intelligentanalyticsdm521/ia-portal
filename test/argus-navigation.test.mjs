@@ -45,29 +45,31 @@ const MENU = readMenus().argus;
 
 describe("1. the sections", () => {
   test("every ARGUS section is collapsible, with an icon and a sectionId: no italic heading (MUTATION M1)", () => {
-    assert.deepEqual(MENU.groups.map((g) => g.label), ["AI Projects and Chat", "Agents", "Workflows", "Insights"]);
+    // 11 Nov 2026 (approved Ask IDA mockup): AI Projects and Chat left this menu for Ask IDA's own rail entry.
+    assert.deepEqual(MENU.groups.map((g) => g.label), ["Agents", "Workflows", "Insights"]);
     for (const g of MENU.groups) {
       assert.equal(g.collapsible, true, `${g.label} is collapsible`);
       assert.ok(g.sectionId, `${g.label} has a sectionId`);
     }
     const argus = subnav.slice(subnav.indexOf("const ARGUS_NAV"), subnav.indexOf("export const SUB_NAV_CONFIGS"));
     assert.equal(/collapsible: false/.test(argus), false);
-    for (const label of ["AI Projects and Chat", "Agents", "Workflows", "Insights"]) {
+    for (const label of ["Agents", "Workflows", "Insights"]) {
       assert.match(argus, new RegExp(`label: "${label}", icon: [A-Za-z0-9]+, collapsible: true, sectionId: "argus_[a-z_]+"`), label);
     }
   });
 
-  test("AI Projects and Chat: New chat, Chats, Projects, each a view of ARGUS AI (argus_chat)", () => {
-    const chat = MENU.groups[0];
-    assert.deepEqual(chat.items.map((i) => [i.label, i.key, i.route]), CHAT_VIEWS.map((v) => [v.label, "argus_chat", chatViewRoute(v.key)]));
-    assert.deepEqual(chat.items.map((i) => i.route), [
+  test("the chat is Ask IDA's full page: no ARGUS menu row; its views (New chat, Chats, Projects) keep their addresses", () => {
+    assert.equal(MENU.groups.flatMap((g) => g.items).some((i) => i.key === "argus_chat"), false);
+    assert.deepEqual(CHAT_VIEWS.map((v) => chatViewRoute(v.key)), [
       "/app/services/argus_chat?view=new", "/app/services/argus_chat?view=chats", "/app/services/argus_chat?view=projects",
     ]);
+    assert.match(read("src/components/IconRail.tsx"), /\{ key: "ida", label: "Ask IDA", tagline: "IDA", icon: PRODUCT_ICONS\.ida \}/);
+    assert.match(read("src/components/AppShell.tsx"), /if \(key === "ida"\) return `\$\{ASK_IDA_ROUTE\}\?view=chats`;/);
   });
 
   test("Workflows: Workflows and Automations; Insights: the one Insights row, Trends and Cross-Platform merged", () => {
-    assert.deepEqual(MENU.groups[2].items.map((i) => i.key), ["argus_workflows", "argus_automations"]);
-    const insights = MENU.groups[3];
+    assert.deepEqual(MENU.groups[1].items.map((i) => i.key), ["argus_workflows", "argus_automations"]);
+    const insights = MENU.groups[2];
     assert.deepEqual(insights.items.filter((i) => !i.merged).map((i) => [i.key, i.label]), [["argus_health", "Insights"]]);
     assert.deepEqual(insights.items.filter((i) => i.merged).map((i) => i.key), ["argus_trends", "argus_cross_platform"]);
   });
@@ -75,7 +77,7 @@ describe("1. the sections", () => {
 
 describe("2. Agents: the Overview, then one row per role", () => {
   test("the rows are the mockup's, in its order, named '<PRODUCT> - <short name>'", () => {
-    const rows = MENU.groups[1].items;
+    const rows = MENU.groups[0].items;
     assert.equal(rows[0].key, "argus_agents");
     assert.equal(rows[0].label, "Overview");
     assert.deepEqual(rows.slice(1).map((r) => r.label), [
@@ -86,7 +88,7 @@ describe("2. Agents: the Overview, then one row per role", () => {
   });
 
   test("the rows written out in SubNav are lib/agentNav.ts's (the help index reads the written rows)", () => {
-    const rows = MENU.groups[1].items.slice(1);
+    const rows = MENU.groups[0].items.slice(1);
     assert.equal(rows.length, ROLE_NAV.length);
     ROLE_NAV.forEach((r, i) => {
       assert.equal(rows[i].label, roleNavLabel(r));
@@ -204,10 +206,10 @@ describe("5. Projects: create, archive, restore, delete", () => {
   test("the page: New chat, Chats and Projects views; Projects lists archived ones apart with Restore; the picker hides them", () => {
     const page = read("src/pages/argus/AskArgusPage.tsx");
     assert.match(page, /const view = chatViewFrom\(params\.get\("view"\)\);/);
-    assert.match(page, /\{view === "projects" \? \(\s*<ProjectsView/);
+    assert.match(page, /\{view === "projects" \? \(\s*<div className="min-h-0 flex-1 overflow-y-auto p-4">\s*<ProjectsView/);
     assert.match(page, /onArchive=\{\(p, archived\) => setState\(\(s\) => archiveProject\(s, p\.id, archived\)\)\}/);
     assert.match(page, /data-projects-archived/);
-    assert.match(page, /\{activeProjects\(state\)\.map\(\(p\) => \{/, "the chat list shows projects in use");
+    assert.match(page, /\{activeProjects\(state\)\.map\(\(p\) => \(\s*<ListItem key=\{p\.id\} folder/, "the chat list shows projects in use");
     assert.match(page, /state\.projects\.filter\(\(p\) => !p\.archived_at \|\| p\.id === c\.project_id\)/);
     assert.match(page, /if \(!loaded \|\| newArrival\.current === location\.key\) return;\s*newArrival\.current = location\.key;\s*if \(view === "new"\) \{\s*session\.newDraft\(\);/, "New chat opens empty each time");
   });

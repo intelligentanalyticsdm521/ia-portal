@@ -117,7 +117,8 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // Overview and one page per agent. Replaced the three employee rows
   // (argus_team_web / _marketer / _office, deleted; their links redirect).
   // ARGUS → ARGUS AI (agents phase B, scope §2.6-2.7; renamed 21 Oct 2026, key unchanged). "Ask ARGUS" is the chat bubble.
-  { key: 'argus_chat', displayName: 'AI Projects and Chat', section: 'ARGUS', route: '/app/services/argus_chat', description: 'Your AI assistant. Uses your AI usage. Answers from your own data and the web, with sources, and work handed to the agent that does it. Nothing is posted or sent until you say yes.' },
+  // 11 Nov 2026 (approved Ask IDA mockup): Ask IDA's full chat page; the key, section and address are unchanged.
+  { key: 'argus_chat', displayName: 'Ask IDA', section: 'ARGUS', route: '/app/services/argus_chat', description: 'Ask IDA, the full chat page: your projects and chats, the conversation, and where IDA sent each part. IDA Basic answers for free; IDA Advanced does the work and uses your AI usage. Nothing is posted or sent until you say yes.' },
   { key: 'argus_agents', displayName: 'Agents — Overview', section: 'ARGUS', route: '/app/services/argus_agents', description: 'Every agent, switched on or not: its roles, what it did this week, and how much of your usage it used.' },
   { key: 'argus_agent_arion', displayName: 'ARION', section: 'ARGUS', route: '/app/services/argus_agent_arion', description: 'Your digital presence: SEO, social posts, blog posts and review replies.' },
   { key: 'argus_agent_spark', displayName: 'SPARK', section: 'ARGUS', route: '/app/services/argus_agent_spark', description: 'Your marketing: email and text campaigns, boosted posts, ads and promotions.' },

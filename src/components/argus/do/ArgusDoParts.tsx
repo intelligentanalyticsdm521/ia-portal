@@ -1,4 +1,4 @@
-// ArgusDoParts - one ARGUS turn drawn as the approved mockup draws it (scope
+// ArgusDoParts - one IDA turn drawn as the approved mockups draw it (scope
 // SCOPE_ARGUS_DOES_IT_2026-11-06, mockup https://claude.ai/artifact/RaDF1hEfeqYytbJ1P4JXpH
 // tabs 1 to 5), the same in the Ask ARGUS bubble, on ARGUS AI and on Home's
 // daily summary:
@@ -15,27 +15,35 @@
 //   card         a playbook's card (the proposal job, ARGUS runs the business 9 Nov 2026):
 //                drawn by ArgusDoCards.tsx; its answer goes through onCard
 //
+// Ask IDA (approved mockup walks/MOCKUP_ASK_IDA_CHAT_2026-11-10.html, 11 Nov 2026): the turn
+// sits beside IDA's orb; its top says where IDA routed it ("IDA asked OLIVER" for a look-up,
+// "IDA sent this to" with a card per product, in the product's color, with its status:
+// lib/idaRouting.ts routesOfTurn); a permission card under a route card keeps its title for
+// screen readers only (the route card already says it); Allow once is the action color.
+//
 // No button here sends anything itself: each calls its handler (components/argus/do/ArgusDoChat.tsx
 // hands the shared store's calls in), so a test can press every one.
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, ArrowRight, Check, ExternalLink, Loader2, Undo2, X } from "lucide-react";
-import { TONE, productColor, textOnColor } from "../../../config/productTheme";
+import { TONE, textOnColor } from "../../../config/productTheme";
 import {
   answeredWords, permissionButtons, showMeFirstAsk, undoLabel,
   type CardAnswer, type DoLink, type Part, type PermissionChoice, type PermissionRequest,
 } from "../../../lib/argusDo";
 import type { Answered, DoState } from "../../../lib/argusDoStore";
 import { PlaybookCardView } from "./ArgusDoCards";
+import { IDA_ACCENT, IdaOrb, RouteBlock } from "../../ida/IdaParts";
+import { routesOfTurn } from "../../../lib/idaRouting";
 
 const BTN = "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50";
 const PLAIN = `${BTN} border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
-const OK = `${BTN} border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800`;
+/** Allow once: the action color (Ultraviolet on the IDA address, IA orange on the IA address). */
+const OK_STYLE = { background: IDA_ACCENT, borderColor: IDA_ACCENT, color: textOnColor(IDA_ACCENT) };
 
 function GoButton({ children, onClick, disabled, ...rest }: { children: React.ReactNode; onClick: () => void; disabled?: boolean } & Record<`data-${string}`, string | boolean | undefined>) {
-  const accent = productColor("argus");
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className={BTN} style={{ background: accent, borderColor: accent, color: textOnColor(accent) }} {...rest}>
+    <button type="button" onClick={onClick} disabled={disabled} className={BTN} style={OK_STYLE} {...rest}>
       {children}
     </button>
   );
@@ -73,17 +81,18 @@ export interface PermissionCardProps {
   busy?: boolean;
   onChoose: (requestId: string, choice: PermissionChoice, change?: string) => void;
   onOpen?: (href: string) => void;
+  /** false: a route card above already says what it is (the title stays for screen readers). */
+  titled?: boolean;
 }
 
 /** The permission card (mockup tabs 3 and 4). Change something opens a box; its Send sends the change. */
-export function PermissionCard({ request, answered = null, busy = false, onChoose, onOpen }: PermissionCardProps) {
+export function PermissionCard({ request, answered = null, busy = false, onChoose, onOpen, titled = true }: PermissionCardProps) {
   const titleId = useId();
   const boxId = useId();
   const [changing, setChanging] = useState(false);
   const [change, setChange] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { if (changing) box.current?.focus(); }, [changing]);
-  const accent = productColor("argus");
   const done = !!answered && !answered.sending;
   const sendChange = () => {
     const words = change.trim();
@@ -98,10 +107,9 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
       aria-labelledby={titleId}
       data-do-permission={request.id}
       data-tour="argus-do-permission"
-      className="rounded-xl border-2 bg-white px-3 py-2.5 text-[13px] text-slate-800"
-      style={{ borderColor: accent }}
+      className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] text-slate-800"
     >
-      <h4 id={titleId} className="text-[13px] font-bold text-slate-900">{request.title}</h4>
+      <h4 id={titleId} className={titled ? "text-[13px] font-bold text-slate-900" : "sr-only"}>{request.title}</h4>
       {request.bullets.length > 0 && (
         <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12px]">
           {request.bullets.map((b, i) => <li key={i}><DoText text={b} /></li>)}
@@ -124,7 +132,7 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
           <div className="mt-2 flex flex-wrap gap-1.5" aria-busy={busy || undefined}>
             {permissionButtons(request).map((b) => {
               const disabled = busy || !!answered?.sending;
-              if (b.key === "allow_once") return <button key={b.key} type="button" disabled={disabled} onClick={() => onChoose(request.id, "allow_once")} className={OK} data-do-choice="allow_once">{b.label}</button>;
+              if (b.key === "allow_once") return <button key={b.key} type="button" disabled={disabled} onClick={() => onChoose(request.id, "allow_once")} className={BTN} style={OK_STYLE} data-do-choice="allow_once">{b.label}</button>;
               if (b.key === "change") return <button key={b.key} type="button" disabled={disabled} aria-expanded={changing} aria-controls={boxId} onClick={() => setChanging((c) => !c)} className={PLAIN} data-do-choice="change">{b.label}</button>;
               return <button key={b.key} type="button" disabled={disabled} onClick={() => onChoose(request.id, b.key as PermissionChoice)} className={PLAIN} data-do-choice={b.key}>{b.label}</button>;
             })}
@@ -132,7 +140,7 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
           {answered?.sending && <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-slate-600" role="status"><Loader2 className="h-3 w-3 animate-spin" aria-hidden />Sending your answer...</p>}
           {changing && (
             <form id={boxId} className="mt-2" onSubmit={(e) => { e.preventDefault(); sendChange(); }} data-do-change-box>
-              <label className="block text-[11px] font-semibold text-slate-700" htmlFor={`${boxId}-t`}>What should ARGUS change?</label>
+              <label className="block text-[11px] font-semibold text-slate-700" htmlFor={`${boxId}-t`}>What should IDA change?</label>
               <textarea
                 id={`${boxId}-t`}
                 ref={box}
@@ -202,8 +210,10 @@ export interface ArgusDoPartsProps {
   onCard?: (cardId: string, answer: CardAnswer, words: string) => void;
 }
 
-/** One ARGUS turn, part by part. */
+/** One IDA turn, part by part, beside IDA's orb, with where IDA routed it on top. */
 export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, onUndo, onOpen, cards = {}, onCard }: ArgusDoPartsProps) {
+  const hops = routesOfTurn(parts, answered, cards);
+  const routed = new Set(hops.filter((h) => !h.lookup).map((h) => h.what));
   // The text, links, sources and suggestions sit in ARGUS's bubble; the cards stand on their own (as the mockup draws them).
   const groups: Array<{ card: boolean; parts: Array<{ p: Part; i: number }> }> = [];
   parts.forEach((p, i) => {
@@ -213,15 +223,19 @@ export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, o
     else groups.push({ card, parts: [{ p, i }] });
   });
   return (
-    <div className="space-y-2" data-do-turn>
-      {groups.map((g, gi) => g.card ? (
-        <div key={gi}>{g.parts.map(({ p, i }) => <CardPart key={i} p={p} answered={answered} undone={undone} busy={busy} onChoose={onChoose} onUndo={onUndo} onOpen={onOpen} cards={cards} onCard={onCard} />)}</div>
-      ) : (
-        <div key={gi} className="max-w-[92%] rounded-xl px-3 py-2 text-[13px] leading-snug text-slate-800" style={{ background: `${productColor("argus")}1F` }} data-chat-answer>
-          <div className="mb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">ARGUS</div>
-          {g.parts.map(({ p, i }) => <BubblePart key={i} p={p} busy={busy} onAsk={onAsk} onOpen={onOpen} />)}
-        </div>
-      ))}
+    <div className="flex items-start gap-2" data-do-turn>
+      <span className="pt-1"><IdaOrb /></span>
+      <div className="min-w-0 flex-1 space-y-2">
+        {hops.length > 0 && <RouteBlock hops={hops} onOpen={onOpen} />}
+        {groups.map((g, gi) => g.card ? (
+          <div key={gi} className="space-y-2">{g.parts.map(({ p, i }) => <CardPart key={i} p={p} answered={answered} undone={undone} busy={busy} onChoose={onChoose} onUndo={onUndo} onOpen={onOpen} cards={cards} onCard={onCard} routed={routed} />)}</div>
+        ) : (
+          <div key={gi} className="rounded-[14px_14px_14px_4px] border border-slate-200 bg-white px-3 py-2 text-[13px] leading-snug text-slate-800" data-chat-answer>
+            <span className="sr-only">IDA: </span>
+            {g.parts.map(({ p, i }) => <BubblePart key={i} p={p} busy={busy} onAsk={onAsk} onOpen={onOpen} />)}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -266,7 +280,7 @@ function BubblePart({ p, busy, onAsk, onOpen }: { p: Part; busy: boolean; onAsk:
   }
 }
 
-function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, onCard }: {
+function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, onCard, routed }: {
   p: Part;
   answered: Record<string, Answered>;
   undone: Record<string, { sending: boolean; words: string | null }>;
@@ -276,6 +290,8 @@ function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, 
   onOpen?: (href: string) => void;
   cards: DoState["cards"];
   onCard?: (cardId: string, answer: CardAnswer, words: string) => void;
+  /** Titles a route card above already says. */
+  routed: ReadonlySet<string>;
 }) {
   switch (p.type) {
     case "card":
@@ -289,10 +305,10 @@ function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, 
         />
       );
     case "permission":
-      return <PermissionCard request={p.request} answered={answered[p.request.id] || null} busy={busy} onChoose={onChoose} onOpen={onOpen} />;
+      return <PermissionCard request={p.request} answered={answered[p.request.id] || null} busy={busy} onChoose={onChoose} onOpen={onOpen} titled={!routed.has(p.request.title)} />;
     case "steps":
       return (
-        <ul className="space-y-0.5 text-[12px] text-slate-700" data-do-part="steps" aria-label="What ARGUS did">
+        <ul className="space-y-0.5 text-[12px] text-slate-700" data-do-part="steps" aria-label="What IDA did">
           {p.items.map((s, i) => (
             <li key={i} className="flex items-start gap-1.5" data-do-step={s.state}>
               {s.state === "done" && <Check className={`mt-0.5 h-3.5 w-3.5 flex-shrink-0 ${TONE.ok.icon}`} aria-label="Done" />}

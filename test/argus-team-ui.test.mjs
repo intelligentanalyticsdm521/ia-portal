@@ -89,11 +89,12 @@ test("replace means delete: the employee page, its routes, catalog rows, menu ro
   assert.equal(/employeeFromServiceKey|EMPLOYEE_NAME|EMPLOYEE_KEYS|yourEmployee/.test(stripComments(lib + router + list + workflows)), false);
 });
 
-test("the menu (31 Oct 2026): AI Projects and Chat, then Agents — Overview, then one row per role; no Your team group", () => {
+test("the menu (11 Nov 2026): Agents (Overview, then one row per role), then Workflows; the chat is Ask IDA's, not ARGUS's; no Your team group", () => {
   const argus = subnav.slice(subnav.indexOf("const ARGUS_NAV"), subnav.indexOf("export const SUB_NAV_CONFIGS"));
-  const chat = argus.indexOf('label: "AI Projects and Chat"');
+  // Approved Ask IDA mockup (11 Nov 2026): the chats and projects are Ask IDA's full page, at the top of the rail.
+  assert.equal(argus.includes('label: "AI Projects and Chat"'), false, "AI Projects and Chat left the ARGUS menu");
   const agents = argus.indexOf('label: "Agents"');
-  assert.ok(chat > 0 && chat < agents && agents < argus.indexOf('label: "Workflows"'), "AI Projects and Chat, then Agents, then Workflows");
+  assert.ok(agents > 0 && agents < argus.indexOf('label: "Workflows"'), "Agents, then Workflows");
   assert.equal(/label: "Your team"/.test(argus), false);
   assert.match(argus, /\{ key: "argus_agents", label: "Overview", route: "\/app\/services\/argus_agents" \}/);
   // Each role row is gated by its product's agent page key, as the agent rows were.

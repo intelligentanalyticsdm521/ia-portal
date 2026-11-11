@@ -32,11 +32,13 @@ const TREE = menuTree();
 /** The scope's topics, by id (1 Nov 2026: cold-email-setup, lead-journey and call-list became set-up-lead-gen; 2 Nov 2026: sales-addon joined; 6 Nov 2026: ai-website-build joined (ai-website-in-minutes folded into it 7 Nov), ask-argus-do-it and argus-permissions joined, the website interview scope; 9 Nov 2026: what-reaches-your-phone joined, Runs itself). */
 const SCOPE_TOPICS = [
   "find-your-way-around", "business-profile-brand-kit", "team-roles-agency", "what-reaches-your-phone",
+  // 11 Nov 2026: Ask IDA's group (the approved Ask IDA chat): ask-ida took in ask-argus-projects; ask-argus-do-it moved in.
+  "ask-ida", "ask-argus-do-it",
   "spark-basics", "contacts-companies", "set-up-lead-gen", "first-lead-run", "email-campaign", "newsletter-studio", "pipeline-deals", "sales-addon", "property-maps",
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal",
   "stella-basics", "bank-inbox", "import-statement", "reports-close-month",
   "arion-basics", "ai-website-build", "design-studio-web-page", "creative-studio-posts", "seo-basics",
-  "argus-basics", "ask-argus-projects", "ask-argus-do-it", "argus-permissions", "agents-playbook-needs-you",
+  "argus-basics", "argus-permissions", "agents-playbook-needs-you",
   "insights-basics", "reading-insights",
 ];
 
@@ -199,7 +201,7 @@ describe("4. Ask ARGUS answers each topic at a high level, with the three ways i
       "upload a statement pdf": "import-statement",
       "how do I give my agency access": "team-roles-agency",
       "what is the lead journey": "set-up-lead-gen",
-      "how do I start a project": "ask-argus-projects",
+      "how do I start a project": "ask-ida",
       "how do I find my way around": "find-your-way-around",
     };
     const bad = [];
@@ -324,9 +326,10 @@ describe("7. the ARGUS navigation (SCOPE_ARGUS_NAVIGATION_2026-10-31): the help 
   });
   test("the ARGUS topics' Tours and Self Guided walks open the new rows", () => {
     const routes = (t) => [...new Set(topicTour(t).steps.map((s) => s.route))];
-    assert.deepEqual(routes(topicById("ask-argus-projects")), ["/app/services/argus_chat?view=new", "/app/services/argus_chat?view=chats", "/app/services/argus_chat?view=projects"]);
+    // 11 Nov 2026: Ask ARGUS and Projects is Ask IDA's How To; its Tour opens anywhere (the bubble), then the full page and Projects.
+    assert.deepEqual(routes(topicById("ask-argus-projects")), [undefined, "/app/services/argus_chat?view=chats", "/app/services/argus_chat?view=projects"]);
     assert.deepEqual(routes(topicById("agents-playbook-needs-you")), ["/app/services/argus_agents", "/app/services/argus_agent_arion?role=arion.social"]);
-    assert.equal(topicSelfGuided(topicById("ask-argus-projects")).steps[0].route, "/app/services/argus_chat?view=projects");
+    assert.ok(topicSelfGuided(topicById("ask-argus-projects")).steps.some((s) => s.route === "/app/services/argus_chat?view=projects"), "its Self Guided ends on Projects");
     assert.equal(topicSelfGuided(topicById("agents-playbook-needs-you")).steps[0].route, "/app/services/argus_agent_arion?role=arion.social");
     const sel = topicTour(topicById("agents-playbook-needs-you")).steps.map((s) => s.targetSelector);
     for (const part of ["how", "learns", "when"]) assert.ok(sel.includes(`[data-banner-part="${part}"]`), part);
@@ -345,8 +348,8 @@ describe("7. the ARGUS navigation (SCOPE_ARGUS_NAVIGATION_2026-10-31): the help 
   test("a row that shares its key has its own copy when it has one (journeys/pageGuide.ts)", () => {
     const steps = ALL_JOURNEYS.find((j) => j.product === "argus").steps;
     const by = (id) => steps.find((s) => s.id === id);
-    assert.equal(by("argus.argus_chat_chats").explain.title, "Chats — every chat you've had");
-    assert.equal(by("argus.argus_chat_new").explain.title, "New chat — ask ARGUS AI", "no copy of its own: its key's");
+    // 11 Nov 2026: the chat rows (argus_chat_*) left the ARGUS menu; their copy is Ask IDA's walkthrough.
+    assert.equal(by("argus.argus_chat_new"), undefined);
     assert.ok(by("argus.role_arion.social").onPage.length > 0);
     assert.equal(by("argus.role_arion.blog").onPage, undefined, "the page's stops are shown once, on ARION - Social");
     assert.equal(by("argus.role_arion.blog").explain.title, "ARION - Blog");

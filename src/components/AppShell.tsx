@@ -18,6 +18,7 @@ import { useAppState } from "../app/AppState";
 import { useLeadgenAccess } from "../hooks/useLeadgenAccess";
 import { isActingAsClient } from "../lib/actingAsClient";
 import { ArgusChatbot } from "./argus/ArgusChatbot";
+import { ASK_IDA_KEY, ASK_IDA_ROUTE } from "../lib/askIda";
 import { EmergencyActAsBanner } from "./EmergencyActAsBanner";
 import { EmergencyActAsToast } from "./EmergencyActAsToast";
 import { ViewAsTenantBanner } from "./ViewAsTenantBanner";
@@ -131,6 +132,9 @@ function deriveProduct(pathname: string): ProductKey {
   // on the product whose menu lists it.
   if (keyMatch && PLATFORM_PAGE_PRODUCT[keyMatch[1]]) return PLATFORM_PAGE_PRODUCT[keyMatch[1]];
 
+  // Ask IDA's full chat page (11 Nov 2026): its own entry at the top of the rail, not ARGUS's.
+  if (keyMatch && keyMatch[1] === ASK_IDA_KEY) return "ida";
+
   const map: Record<string, ProductKey> = {
     arion: "arion",
     oliver: "oliver",
@@ -170,6 +174,7 @@ function deriveProduct(pathname: string): ProductKey {
  *  opens a page their own menu does not hold. */
 function defaultRouteFor(key: ProductKey, isFounder: boolean, allowedServiceKeys: string[] | null): string {
   if (key === "overview") return "/app/overview";
+  if (key === "ida") return `${ASK_IDA_ROUTE}?view=chats`;
   if (key === "consulting") {
     return isFounder
       ? "/app/admin/consulting/clients"
@@ -494,7 +499,9 @@ export function AppShell() {
         <main
           ref={mainRef}
           className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#F2F6F9]"
-          style={isPhoneNav ? { paddingBottom: "calc(var(--iadm-tabbar-h) + 16px)" } : undefined}
+          // Ask IDA's bubble sits bottom right over the page (approved mockup: "in a corner the page keeps
+          // clear, so it never covers a list or a button"): the page's end scrolls clear of it.
+          style={{ paddingBottom: isPhoneNav ? "calc(var(--iadm-tabbar-h) + 16px + 64px)" : "72px" }}
         >
           {/* 2026-09-01 — help offered FROM the page you are stuck on, not only
               from the header's Learn menu (which you have to already suspect
@@ -509,6 +516,11 @@ export function AppShell() {
           <HomeScreenCard />
           <Outlet />
         </main>
+
+        {/* Ask IDA (approved mockup walks/MOCKUP_ASK_IDA_CHAT_2026-11-10.html): the bubble and its
+            small chat float bottom right; the side panel docks HERE, in the page's row, so the
+            page narrows beside it and nothing is covered (components/argus/ArgusChatbot.tsx). */}
+        <ArgusChatbot />
       </div>
 
       {isPhoneNav && (
@@ -534,9 +546,6 @@ export function AppShell() {
 
       {/* "A newer version is ready" — copied from the crew app (sw.js waits for the tap). */}
       <UpdateToast />
-
-      {/* F-120 — floating ARGUS chatbot, always available on authenticated pages */}
-      <ArgusChatbot />
 
       {/* Phase 2 followup #4 — one-shot success toast after entering emergency
           mode. Reads the sessionStorage stash set by FounderTenantPicker just

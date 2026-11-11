@@ -61,9 +61,10 @@ describe("A. the rules, pure", () => {
   test("A2 the list line: where it started and when (just now, today, yesterday, Nov 6)", () => {
     const now = new Date(2026, 10, 9, 15, 0);
     const at = (d) => d.toISOString();
-    assert.equal(chatListLine({ via: "bubble", updated_at: at(new Date(2026, 10, 9, 14, 59, 30)) }, now), "Started in Ask ARGUS · just now");
-    assert.equal(chatListLine({ via: "bubble", updated_at: at(new Date(2026, 10, 8, 9, 0)) }, now), "Started in Ask ARGUS · yesterday");
-    assert.equal(chatListLine({ updated_at: at(new Date(2026, 10, 6, 9, 0)) }, now), "AI Projects and Chat · Nov 6");
+    // 11 Nov 2026: both are Ask IDA (the approved mockup); the line says which size it started in.
+    assert.equal(chatListLine({ via: "bubble", updated_at: at(new Date(2026, 10, 9, 14, 59, 30)) }, now), "Started in the Ask IDA bubble · just now");
+    assert.equal(chatListLine({ via: "bubble", updated_at: at(new Date(2026, 10, 8, 9, 0)) }, now), "Started in the Ask IDA bubble · yesterday");
+    assert.equal(chatListLine({ updated_at: at(new Date(2026, 10, 6, 9, 0)) }, now), "Started on Ask IDA's full page · Nov 6");
     assert.equal(chatWhenWords(at(new Date(2026, 10, 9, 8, 0)), now), "today");
     assert.equal(chatWhenWords(at(new Date(2025, 10, 4, 8, 0)), now), "Nov 4, 2025");
     assert.equal(chatWhenWords("not a date", now), "");
@@ -189,7 +190,7 @@ before(async () => {
           document.body.appendChild(host);
           const root = createRoot(host);
           const kids = [];
-          if (props.bubble !== false) kids.push(createElement("div", { key: "b", "data-side": "bubble" }, createElement(AskArgusPanel, { open: true, onClose: () => {} })));
+          if (props.bubble !== false) kids.push(createElement("div", { key: "b", "data-side": "bubble" }, createElement(AskArgusPanel, { size: "panel", onSize: () => {}, onFullPage: () => {} })));
           if (props.page !== false) kids.push(createElement("div", { key: "p", "data-side": "page" }, createElement(AskArgusPage)));
           act(() => { root.render(createElement(MemoryRouter, { initialEntries: [props.at || "/app/services/argus_chat?view=chats"] }, ...kids)); });
           return { host, unmount: () => { act(() => root.unmount()); host.remove(); } };
@@ -278,13 +279,13 @@ const rows = (h) => [...side(h, "page").querySelectorAll("[data-chat-row]")];
 const rowWords = (h) => rows(h).map((r) => text(r));
 async function askBubble(h, words) {
   const b = side(h, "bubble");
-  const box = b.querySelector("[data-do-input]") || b.querySelector('textarea[aria-label="Message Ask ARGUS"]');
+  const box = b.querySelector("[data-do-input]") || b.querySelector('textarea[aria-label="Message Ask IDA"]');
   await type(box, words);
-  await click(b.querySelector("[data-do-send]") || [...b.querySelectorAll("button")].find((x) => text(x) === "Send"));
+  await click(b.querySelector("[data-do-send]") || b.querySelector('button[aria-label="Send"]'));
 }
 async function askPage(h, words) {
   const p = side(h, "page");
-  const box = p.querySelector("[data-do-input]") || p.querySelector('textarea[aria-label="Message ARGUS"]');
+  const box = p.querySelector("[data-do-input]") || p.querySelector('textarea[aria-label="Message IDA"]');
   await type(box, words);
   await click(p.querySelector("[data-do-send]") || p.querySelector('[data-tour="argus-send"]'));
 }
@@ -301,36 +302,40 @@ beforeEach(() => {
   m = null;
 });
 
-describe("B. a question in the bubble starts a new chat, listed with Started in Ask ARGUS", () => {
-  test("B1 no chat open: the ask starts a NEW chat named from it; the list shows it with the line; the open chat wears the chip; it is saved", async () => {
+// 11 Nov 2026 (approved Ask IDA mockup, walks/MOCKUP_ASK_IDA_CHAT_2026-11-10.html): the chat beside the
+// page is the docked side panel (state B, it has + New chat and the lists), the page is Ask IDA's full
+// page (state C). The lists name each chat and when it was last used ("now", "today", "Mon").
+describe("B. a question in the bubble starts a new chat, listed on the full page", () => {
+  test("B1 no chat open: the ask starts a NEW chat named from it; the full page lists it, open; it is saved as started in the bubble", async () => {
     lumen(OFF);
     chatsDoc({ chats: [{ id: "old", title: "Why did bookings drop?", project_id: null, context: null, messages: [{ id: "m1", from: "you", text: "Why did bookings drop?", at: "2026-11-04T10:00:00Z" }], created_at: "2026-11-04T10:00:00Z", updated_at: "2026-11-04T10:00:00Z" }], projects: [] });
     m = ui.mount();
     await settle();
-    // The page opened the newest chat, so the bubble shows it too: + New chat for a new question.
+    // The page opened the newest chat, so the panel shows it too: + New chat for a new question.
     await click(side(m.host, "bubble").querySelector("[data-ask-argus-new]"));
     await askBubble(m.host, "Where is my call list?");
     const words = rowWords(m.host);
     assert.equal(words.length, 2, "the bubble's chat is in the list");
-    assert.match(words[0], /^Where is my call list\? Started in Ask ARGUS · just now$/);
-    assert.match(words[1], /^Why did bookings drop\? AI Projects and Chat · /);
+    assert.equal(words[0], "Where is my call list? now");
+    assert.match(words[1], /^Why did bookings drop\? /);
     assert.equal(rows(m.host)[0].getAttribute("data-chat-started"), "ask-argus");
+    assert.equal(rows(m.host)[0].getAttribute("title"), "Started in the Ask IDA bubble · just now", "where it started, on the row's tip");
     assert.equal(rows(m.host)[0].getAttribute("aria-current"), "true", "the page shows the chat the bubble is in");
     const head = side(m.host, "page").querySelector("[data-chat-head]");
-    assert.equal(text(head.querySelector("[data-chat-started-chip]")), STARTED_IN_ASK_ARGUS);
-    assert.match(text(head), /Where is my call list\?/);
-    assert.equal(text(side(m.host, "bubble").querySelector("[data-ask-argus-page]")), "Where is my call list?", "the bubble's header names the chat");
+    assert.match(text(head), /^Where is my call list\?/);
+    assert.equal(side(m.host, "bubble").querySelector('[data-ida-lists="this"] [data-chat-row][aria-current]').getAttribute("data-chat-row"), rows(m.host)[0].getAttribute("data-chat-row"), "the panel marks the same chat");
     await ui.act(async () => { await new Promise((r) => setTimeout(r, 1200)); await ticks(); });
     const saved = chatsServer.doc.chats.find((c) => c.title === "Where is my call list?");
     assert.ok(saved, "saved to the server: a phone and a computer read the same list");
     assert.equal(saved.via, "bubble");
   });
-  test("B2 a chat opened on the page shows no chip; the old hiding rule is gone from the code", async () => {
+  test("B2 the open chat's head has no Started chip (the mockup's head: the orb, the title, its project, Panel); the old hiding rule is gone", async () => {
     lumen(OFF);
     chatsDoc({ chats: [{ id: "p1", title: "Spring cleanup email", project_id: null, context: null, messages: [{ id: "m", from: "you", text: "x", at: "2026-11-06T10:00:00Z" }], created_at: "2026-11-06T10:00:00Z", updated_at: "2026-11-06T10:00:00Z" }], projects: [] });
     m = ui.mount();
     await settle();
     assert.equal(side(m.host, "page").querySelector("[data-chat-started-chip]"), null);
+    assert.ok(side(m.host, "page").querySelector('[data-chat-head] [data-ida-size="panel"]'), "Panel in the head");
     assert.doesNotMatch(read("src/lib/askArgus.ts"), /!isBubbleChat\(c\)/);
   });
 });
@@ -340,18 +345,20 @@ describe("C. the bubble and the page show the same chat", () => {
     { id: "a", title: "Overdue invoices this week", project_id: null, context: null, messages: [{ id: "ma", from: "you", text: "Overdue invoices this week", at: "2026-11-08T10:00:00Z" }], created_at: "2026-11-08T10:00:00Z", updated_at: "2026-11-08T10:00:00Z", via: "bubble" },
     { id: "b", title: "Spring cleanup email", project_id: null, context: null, messages: [{ id: "mb", from: "you", text: "Spring cleanup email", at: "2026-11-06T10:00:00Z" }], created_at: "2026-11-06T10:00:00Z", updated_at: "2026-11-06T10:00:00Z" },
   ], projects: [] };
-  test("C1 open a chat on the page: the bubble shows it; a question in the bubble goes into that chat", async () => {
+  const panelOpen = (h) => side(h, "bubble").querySelector('[data-ida-lists="this"] [data-chat-row][aria-current]')?.getAttribute("data-chat-row") || null;
+  test("C1 open a chat on the page: the panel shows it; a question in the panel goes into that chat", async () => {
     lumen(OFF);
     chatsDoc(two);
     m = ui.mount();
     await settle();
     await click(side(m.host, "page").querySelector('[data-chat-row="b"]'));
-    assert.equal(text(side(m.host, "bubble").querySelector("[data-ask-argus-page]")), "Spring cleanup email");
+    assert.equal(panelOpen(m.host), "b");
+    assert.match(text(side(m.host, "bubble")), /Spring cleanup email/);
     await askBubble(m.host, "how do I export my contacts");
     assert.equal(rows(m.host).length, 2, "no new chat: it went into the open one");
-    assert.match(text(side(m.host, "page").querySelector('[aria-label="Chat"]')), /how do I export my contacts/, "the page shows what was asked in the bubble");
+    assert.match(text(side(m.host, "page").querySelector('[aria-label="Chat"]')), /how do I export my contacts/, "the page shows what was asked in the panel");
   });
-  test("C2 + New chat in the bubble: an empty chat; the next question starts another chat", async () => {
+  test("C2 + New chat in the panel: an empty chat; the next question starts another chat", async () => {
     lumen(OFF);
     chatsDoc(two);
     m = ui.mount();
@@ -371,11 +378,31 @@ describe("C. the bubble and the page show the same chat", () => {
     ui.forgetChatSessions();
     m = ui.mount({ page: false });
     await settle();
-    assert.equal(text(side(m.host, "bubble").querySelector("[data-ask-argus-page]")), "Spring cleanup email");
+    assert.equal(panelOpen(m.host), "b");
+  });
+  test("C4 Chats in the panel lists every chat; Projects lists the folders; a chat opened there opens on the page", async () => {
+    lumen(OFF);
+    chatsDoc({ ...two, projects: [{ id: "proj-1", name: "Winter snow routes", instructions: "", pinned: [], created_at: "2026-11-01T10:00:00Z", updated_at: "2026-11-01T10:00:00Z" }] });
+    m = ui.mount();
+    await settle();
+    const b = side(m.host, "bubble");
+    await click(b.querySelector('[data-ida-list="chats"]'));
+    assert.deepEqual([...b.querySelectorAll('[data-ida-lists="chats"] [data-chat-row]')].map((r) => r.getAttribute("data-chat-row")), ["a", "b"], "newest first");
+    await click(b.querySelector('[data-ida-lists="chats"] [data-chat-row="b"]'));
+    assert.equal(side(m.host, "page").querySelector("[data-chat-row][aria-current]").getAttribute("data-chat-row"), "b");
+    await click(b.querySelector('[data-ida-list="projects"]'));
+    assert.equal(text(b.querySelector('[data-ida-lists="projects"] [data-project-row="proj-1"]')), "Winter snow routes 0 chats");
+    await click(b.querySelector('[data-ida-lists="projects"] [data-project-row="proj-1"]'));
+    await click(b.querySelector('[data-project-new-chat="proj-1"]'));
+    await askBubble(m.host, "Which routes are full?");
+    await ui.act(async () => { await new Promise((r) => setTimeout(r, 1200)); await ticks(); });
+    assert.equal(chatsServer.doc.chats.find((c) => c.title === "Which routes are full?")?.project_id, "proj-1", "a chat started from a project lives in it");
+    // The full page's left column: the project, its chats, then the others.
+    assert.ok(side(m.host, "page").querySelector('[data-project="proj-1"]'));
   });
 });
 
-describe("D. ARGUS does it: each chat its own conversation", () => {
+describe("D. IDA does it: each chat its own conversation", () => {
   test("D1 a new chat's first question starts its own conversation, kept on the chat; New chat starts another; going back sends the first one's id", async () => {
     let n = 0;
     lumen({ ...ON, "GET /api/v1/argus/do/conversations/latest": { data: { conversationId: null, turns: [] } }, "POST /api/v1/argus/do": (b) => turn(`answer ${b.message}`, b.conversationId || `conv-${(n += 1)}`) });
@@ -387,16 +414,16 @@ describe("D. ARGUS does it: each chat its own conversation", () => {
     await click(side(m.host, "bubble").querySelector("[data-ask-argus-new]"));
     await askBubble(m.host, "Email the quiet customers");
     assert.equal(doAsks()[1].body.conversationId, undefined);
-    assert.deepEqual(rowWords(m.host).map((w) => w.split(" Started")[0]), ["Email the quiet customers", "Chase my late invoices"]);
+    assert.deepEqual(rowWords(m.host).map((w) => w.replace(/ now$/, "")), ["Email the quiet customers", "Chase my late invoices"]);
     const first = rows(m.host)[1];
     await click(first);
     await askPage(m.host, "and the ones from last month");
     assert.equal(doAsks()[2].body.conversationId, "conv-1", "the first chat's own conversation");
-    assert.match(text(side(m.host, "bubble")), /answer and the ones from last month/, "the bubble shows the chat open on the page");
+    assert.match(text(side(m.host, "bubble")), /answer and the ones from last month/, "the panel shows the chat open on the page");
     await ui.act(async () => { await new Promise((r) => setTimeout(r, 1200)); await ticks(); });
     assert.deepEqual(chatsServer.doc.chats.map((c) => [c.title, c.do_conversation_id]).sort(), [["Chase my late invoices", "conv-1"], ["Email the quiet customers", "conv-2"]]);
   });
-  test("D2 the old shared conversation is one chat, Ask ARGUS history, started in Ask ARGUS, with its turns; it is added once", async () => {
+  test("D2 the old shared conversation is one chat, Ask ARGUS history, started in the bubble, with its turns; it is added once", async () => {
     window.localStorage.setItem("iadm.argusDo.conversation.biz-1", "conv-old");
     lumen({ ...ON, "GET /api/v1/argus/do/conversations/conv-old": { data: { conversationId: "conv-old", turns: [{ id: "t1", from: "you", text: "What are my projected sales next quarter?", parts: null, at: "2026-11-06T15:00:00Z" }, { id: "t2", from: "argus", text: null, parts: [{ type: "text", text: "About $41,000." }], at: "2026-11-06T15:00:05Z" }] } } });
     chatsDoc();
@@ -405,7 +432,8 @@ describe("D. ARGUS does it: each chat its own conversation", () => {
     await settle();
     const r = rows(m.host);
     assert.equal(r.length, 1);
-    assert.match(text(r[0]), /^Ask ARGUS history Started in Ask ARGUS · /);
+    assert.match(text(r[0]), /^Ask ARGUS history /);
+    assert.match(r[0].getAttribute("title"), /^Started in the Ask IDA bubble · /);
     await click(r[0]);
     assert.match(text(side(m.host, "page")), /projected sales next quarter/);
     assert.match(text(side(m.host, "page")), /About \$41,000\./);
@@ -427,50 +455,64 @@ describe("D. ARGUS does it: each chat its own conversation", () => {
   });
 });
 
-describe("E. phone: the chat list, then the chat full width with Back to chats", () => {
+describe("E. the full page: three columns on a wide screen, stacked in one column under 1000 wide", () => {
   const two = { chats: [
     { id: "a", title: "Overdue invoices this week", project_id: null, context: null, messages: [{ id: "ma", from: "you", text: "Overdue invoices this week", at: "2026-11-08T10:00:00Z" }], created_at: "2026-11-08T10:00:00Z", updated_at: "2026-11-08T10:00:00Z", via: "bubble" },
   ], projects: [] };
-  test("E1 at 390 wide: the list first; a tap opens the chat full width with Back to chats at the top left; Back returns", async () => {
-    setWidth(390);
+  const order = (page) => [...page.querySelector("[data-ask-ida-page]").children].map((c) => c.getAttribute("aria-label"));
+  test("E1 at 1280 wide: projects and chats, the conversation, Where this went, side by side", async () => {
     lumen(OFF);
     chatsDoc(two);
     m = ui.mount({ bubble: false });
     await settle();
     const page = side(m.host, "page");
-    assert.equal(page.querySelector("[data-chats-layout]").getAttribute("data-chats-layout"), "phone-list");
-    assert.ok(page.querySelector('[aria-label="Your chats"]'));
-    assert.equal(page.querySelector('[aria-label="Chat"]'), null, "the chat is not beside the list on a phone");
-    await click(page.querySelector('[data-chat-row="a"]'));
-    assert.equal(page.querySelector('[aria-label="Your chats"]'), null, "the chat takes the whole width");
-    const back = page.querySelector("[data-back-to-chats]");
-    assert.equal(text(back), "Back to chats");
-    const main = back.parentElement;
-    assert.equal(main.firstElementChild, back, "Back to chats is first, at the top left");
-    assert.match(text(page.querySelector('[aria-label="Chat"]')), /Overdue invoices this week/);
-    await click(back);
-    assert.ok(page.querySelector('[aria-label="Your chats"]'));
-    assert.equal(page.querySelector('[aria-label="Chat"]'), null);
+    assert.equal(page.querySelector("[data-chats-layout]").getAttribute("data-chats-layout"), "three-columns");
+    assert.deepEqual(order(page), ["Your chats", "Chat", "Where this went"]);
+    assert.match(read("src/pages/argus/AskArgusPage.tsx"), /min-\[1000px\]:grid-cols-\[250px_minmax\(0,1fr\)_270px\]/, "the mockup's columns from 1000 wide");
+    assert.match(text(page.querySelector('[aria-label="Where this went"]')), /^Where this went IDA's routing for this chat/);
   });
-  test("E2 at 800 wide (a tablet) the list stays beside the chat, with no Back to chats", async () => {
-    setWidth(800);
-    lumen(OFF);
-    chatsDoc(two);
+  test("E2 at 800 (a tablet) and 390 (a phone): the same three parts, stacked in one column, chats first", async () => {
+    for (const w of [800, 390]) {
+      setWidth(w);
+      lumen(OFF);
+      chatsDoc(two);
+      m = ui.mount({ bubble: false });
+      await settle();
+      const page = side(m.host, "page");
+      assert.equal(page.querySelector("[data-chats-layout]").getAttribute("data-chats-layout"), "stacked", `${w}`);
+      assert.deepEqual(order(page), ["Your chats", "Chat", "Where this went"], `${w}`);
+      await click(page.querySelector('[data-chat-row="a"]'));
+      assert.match(text(page.querySelector('[aria-label="Chat"]')), /Overdue invoices this week/);
+      m.unmount();
+      m = null;
+      ui.forgetChatSessions();
+    }
+  });
+});
+
+describe("G. the full page opened straight from the rail", () => {
+  test("G1 the open chat's conversation shows, and Where this went lists it, even though IDA's does-it answer comes after the page draws", async () => {
+    // Render check 11 Nov 2026: the column read the chat's conversation before the server said IDA can
+    // do work, keyed the chat's store with no conversation, and the chat then showed empty.
+    window.localStorage.setItem("ask-argus:current:v1:biz-1", "c1");
+    lumen({ ...ON, "GET /api/v1/argus/do/conversations/conv-1": { data: { conversationId: "conv-1", turns: [
+      { id: "t1", from: "you", text: "Who owes me money?", parts: null, at: "2026-11-11T10:00:00Z" },
+      { id: "t2", from: "argus", text: null, parts: [{ type: "text", text: "3 invoices are past due." }, { type: "link", label: "Open Invoices", href: "/app/services/oliver_invoices" }], at: "2026-11-11T10:00:05Z" },
+    ] } } });
+    chatsDoc({ chats: [{ id: "c1", title: "Who owes me money?", project_id: null, context: null, messages: [], created_at: "2026-11-11T10:00:00Z", updated_at: "2026-11-11T10:00:05Z", do_conversation_id: "conv-1" }], projects: [] });
     m = ui.mount({ bubble: false });
     await settle();
+    await settle();
     const page = side(m.host, "page");
-    assert.equal(page.querySelector("[data-chats-layout]").getAttribute("data-chats-layout"), "side-by-side");
-    assert.ok(page.querySelector('[aria-label="Your chats"]'));
-    assert.ok(page.querySelector('[aria-label="Chat"]'));
-    assert.equal(page.querySelector("[data-back-to-chats]"), null);
-    assert.match(read("src/pages/argus/AskArgusPage.tsx"), /md:grid-cols-\[240px_minmax\(0,1fr\)\]/, "side by side from the tablet width up");
+    assert.match(text(page.querySelector('[aria-label="Chat"]')), /3 invoices are past due\./);
+    assert.match(text(page.querySelector('[aria-label="Where this went"]')), /OLIVER Open Invoices · done/);
   });
 });
 
 describe("F. words", () => {
   test("F1 no em dash and never 'tenant' or 'credits' in the new words", () => {
-    for (const f of ["src/lib/askArgusSession.ts", "src/lib/argusDoChats.ts", "src/lib/askArgusOpen.ts", "src/components/argus/do/ArgusDoPanel.tsx"]) {
-      const code = read(f).replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const f of ["src/lib/askArgusSession.ts", "src/lib/argusDoChats.ts", "src/lib/askArgusOpen.ts", "src/components/argus/AskArgusPanel.tsx", "src/lib/askIda.ts", "src/lib/idaRouting.ts", "src/components/ida/IdaParts.tsx", "src/journeys/askIdaJourney.ts", "src/help/howto/ask-ida.ts"]) {
+      const code = read(f).replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^import [\s\S]*?;$/gm, "");
       const strings = [...code.matchAll(/"([^"\n]*)"|`([^`]*)`|>([^<>{}]*[A-Za-z][^<>{}]*)</g)].map((x) => x[1] ?? x[2] ?? x[3]);
       for (const s of strings) {
         assert.doesNotMatch(s, /—/, `${f}: ${s}`);

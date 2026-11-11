@@ -8,15 +8,14 @@ import type { HelpTopic } from "./types";
 export const TOPIC: HelpTopic = {
   id: "argus-basics",
   group: "argus",
-  title: "ARGUS basics: AI Projects and Chat, agents and Workflows",
+  title: "ARGUS basics: agents, Workflows and automations",
   short: "ARGUS basics",
   answer:
-    "ARGUS is Agents & Automations: AI Projects and Chat (ARGUS AI, your AI assistant), the agents that do work for you, the Workflows that run on their own, and Insights across all your products. The agents start at {path}. That page shows every agent, which of its roles are on, what it did this week and how much of your usage it used; each role has its own row under it.",
+    "ARGUS is Agents & Automations: the agents that do work for you, the Workflows that run on their own, your automations, and Insights across all your products. You ask for work in Ask IDA, which sends it to the right product. The agents start at {path}. That page shows every agent, which of its roles are on, what it did this week and how much of your usage it used; each role has its own row under it.",
   learn: "To learn what each part does:",
   path: ["Agents & Automations", "Agents", "Overview"],
   open: { label: "Open Agents", route: "/app/services/argus_agents" },
   tour: [
-    "argus.argus_chat_new",
     "argus.argus_agents",
     "argus.role_arion.social",
     "argus.argus_workflows",
@@ -41,7 +40,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "What ARGUS is",
       text: [
-        "ARGUS is the Agents & Automations part of the Portal. Its menu has four sections: AI Projects and Chat, Agents, Workflows and Insights.",
+        "ARGUS is the Agents & Automations part of the Portal. Its menu has three sections: Agents, Workflows and Insights. The chats and projects are Ask IDA, at the top of the left rail.",
         "Each product has an agent, and each agent has roles: one job each, with its own row under Agents. ARION's are ARION - Social, ARION - Blog, ARION - Reviews and ARION - SEO, with ARION - Social Marketing (boosted posts) and ARION - SE Marketing (Google search ads) coming. SPARK's are SPARK - Bulk Marketing (email and text campaigns), with Promotions coming. OLIVER's are Customer Outreach, Scheduling and Virtual Assistant. ARGUS's own role, ARGUS - Research, works inside AI Projects and Chat.",
         "A role does nothing until you switch it on, and every new role starts set to Ask me first: its drafts wait for your yes in Needs you.",
       ],
@@ -49,7 +48,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: find your way around",
       steps: [
-        "Open Agents & Automations → AI Projects and Chat → New chat: ask ARGUS AI about your own business, or have an agent do a piece of work. Chats and Projects, under it, hold your chats and your projects.",
+        "Press Ask IDA at the top of the left rail: ask IDA about your own business, or have it send a piece of work to an agent. Its left side holds your chats and your projects.",
         "Open Agents & Automations → Agents → Overview: every agent, which roles are on, what each did this week and the usage it used.",
         "Press Open Your business under Tell your agents about the business. Every agent reads what you save there.",
         "Open a role, for example Agents & Automations → Agents → ARION - Social. The banner card at the top has How it works: Off, Ask me first or Automatic.",
@@ -62,8 +61,8 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       text: [
         "Switching a role on is always your own step. Choose Ask me first until you trust what it writes.",
-        "Agents and ARGUS AI use your AI and agent usage. The meter is in Account menu (top right) → Business settings → AI and agent usage.",
-        "Ask ARGUS, the chat bubble at the bottom right of every page, answers where things are and how they work, and is free.",
+        "Agents and IDA Advanced use your AI and agent usage. The meter is in Account menu (top right) → Business settings → AI and agent usage.",
+        "Ask IDA, the chat bubble at the bottom right of every page, answers where things are and how they work for free (IDA Basic).",
       ],
     },
   ],

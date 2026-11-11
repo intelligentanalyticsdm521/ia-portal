@@ -156,7 +156,8 @@ test("the catalog, the menu and the page guide say Workflows", () => {
 test("the words checklist: no jargon, no 'tenant', no vendor (P1)", () => {
   // The Workflows page's own words: up to the next page's copy. (31 Oct 2026: the agent
   // pages between argus_chat and argus_settings name the Playbook, which is their screen's word.)
-  const words = [page, guide.slice(guide.indexOf("argus_workflows:"), guide.indexOf("argus_chat:"))].flatMap(screenWords);
+  // 11 Nov 2026: the chat's copy left this file (journeys/askIdaJourney.ts); the note where it was ends the slice.
+  const words = [page, guide.slice(guide.indexOf("argus_workflows:"), guide.indexOf("11 Nov 2026: AI Projects and Chat left the ARGUS menu"))].flatMap(screenWords);
   assert.ok(words.some((w) => w.includes("Nothing needs you right now.")), "the extractor must see the page's words");
   const BANNED = /\b(tenant|playbooks?|node|nodes|intent|confidence|HMAC|webhooks?|payload|JSON)\b|anthropic|claude|openai|gpt-|sonnet|haiku|opus/i;
   assert.deepEqual(words.filter((w) => BANNED.test(w)), []);

@@ -358,28 +358,25 @@ test("Needs you and History on a role's page read the engine, this role's own fl
 
 /* ── SOURCE-PINNED: Ask ARGUS ───────────────────────────────────────────── */
 
-test("ARGUS AI is the page under ARGUS (21 Oct 2026; it was called Ask ARGUS): menu row, catalog row, same key and route, help copy", () => {
+test("Ask IDA's full page is the old ARGUS AI page (11 Nov 2026, approved Ask IDA mockup): its own rail entry, same key and route, help copy", () => {
   assert.equal(ARGUS_AI_KEY, "argus_chat", "the catalog key is unchanged");
   assert.equal(ARGUS_AI_ROUTE, "/app/services/argus_chat", "so every old link lands on it");
   assert.equal(ASK_ARGUS_KEY, ARGUS_AI_KEY, "the old names point at the same page");
   assert.equal(ASK_ARGUS_ROUTE, ARGUS_AI_ROUTE);
-  assert.equal(ARGUS_AI_TITLE, "ARGUS AI");
+  assert.equal(ARGUS_AI_TITLE, "Ask IDA's full page");
   assert.equal(ARGUS_AI_INTRO, "Your AI assistant. Uses your AI usage.");
-  assert.equal(ARGUS_AI_BUBBLE_LINE, "For quick how-do-I questions, use Ask ARGUS (the chat bubble), which is free.");
-  // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): its menu rows are AI Projects and Chat's New chat, Chats and Projects, the same key.
-  assert.match(read("src/components/SubNav.tsx"), /\{ key: "argus_chat", id: "argus_chat_new",\s+label: "New chat", route: "\/app\/services\/argus_chat\?view=new" \}/);
-  assert.doesNotMatch(read("src/components/SubNav.tsx"), /label: "Ask ARGUS"/, "Ask ARGUS is the bubble, never a menu row");
-  assert.match(read("src/config/serviceCatalog.ts"), /\{ key: 'argus_chat', displayName: 'AI Projects and Chat', section: 'ARGUS', route: '\/app\/services\/argus_chat'/);
+  assert.equal(ARGUS_AI_BUBBLE_LINE, "For quick how-do-I questions, use the Ask IDA bubble, which is free (IDA Basic).");
+  // The chat is no menu row: Ask IDA is its own entry at the top of the left rail (components/IconRail.tsx "ida").
+  assert.equal(read("src/components/SubNav.tsx").includes('key: "argus_chat"'), false, "no menu row: the rail entry is its one home");
+  assert.doesNotMatch(read("src/components/SubNav.tsx"), /label: "Ask (ARGUS|IDA)"/, "Ask IDA is the bubble and the rail entry, never a menu row");
+  assert.match(read("src/components/IconRail.tsx"), /\{ key: "ida", label: "Ask IDA", tagline: "IDA", icon: PRODUCT_ICONS\.ida \}/);
+  assert.match(read("src/config/serviceCatalog.ts"), /\{ key: 'argus_chat', displayName: 'Ask IDA', section: 'ARGUS', route: '\/app\/services\/argus_chat'/);
   assert.match(read("src/pages/ServiceRouter.tsx"), /if \(service\.key === ARGUS_AI_KEY\) \{[\s\S]*?<AskArgusPage \/>/);
-  // 31 Oct 2026 (Brandon: "Lets do like AI Projects & Chat"): the page's title and heading are the menu section's name; its assistant is still ARGUS AI.
-  assert.match(chatPage, /<OliverPageWrapper title=\{AI_PROJECTS_AND_CHAT\}/);
-  assert.match(chatPage, /<h1 className="text-xl font-bold text-slate-900">\{AI_PROJECTS_AND_CHAT\}<\/h1>/);
-  assert.doesNotMatch(chatPage, /<h1[^>]*>\{ARGUS_AI_TITLE\}<\/h1>/, "the heading no longer says ARGUS AI");
-  assert.equal(AI_PROJECTS_AND_CHAT, "AI Projects and Chat");
-  // ARGUS does it (6 Nov 2026 click): where the bubble does work too, the header says so; elsewhere it stays the questions line.
-  assert.equal(ARGUS_AI_BUBBLE_LINE_DO, "Ask ARGUS (the chat bubble) answers questions for free, and does work for you when you allow it.");
-  assert.match(chatPage, /data-research-bubble-line>\{doOn \? ARGUS_AI_BUBBLE_LINE_DO : ARGUS_AI_BUBBLE_LINE\}<\/p>/, "the header points at the bubble");
-  assert.match(read("src/journeys/content/argusPages.ts"), /argus_chat: \{/);
+  assert.match(chatPage, /<div className="px-3 pb-4 md:px-5" data-ask-ida-full-page>\s*<h1 className="sr-only">\{ASK_IDA_TITLE\}<\/h1>/, "the full width, titled Ask IDA");
+  assert.doesNotMatch(chatPage, /<h1[^>]*>\{ARGUS_AI_TITLE\}<\/h1>/, "the heading never says ARGUS AI");
+  assert.equal(AI_PROJECTS_AND_CHAT, "AI Projects and Chat", "the old section name, kept for old words only");
+  assert.equal(ARGUS_AI_BUBBLE_LINE_DO, "IDA Basic answers questions for free; IDA Advanced does work for you when you allow it.");
+  assert.match(read("src/journeys/askIdaJourney.ts"), /id: "askida\.page"/);
   assert.match(read("src/lib/productAccess.ts"), /'argus_chat', 'argus_agents',/);
   const fixture = JSON.parse(read("test/fixtures/feature-keys.json"));
   assert.ok(fixture.keys.includes("argus_chat"), "a catalog key (platform-api seed)");
@@ -418,19 +415,22 @@ test("ARGUS's Research role is ARGUS AI: its page's banner opens it, the Overvie
   assert.match(read("src/pages/argus/ArgusAgentsOverviewPage.tsx"), /c\.key === CHAT_ROLE_KEY \? "in ARGUS AI"/);
 });
 
-test("the bubble IS Ask ARGUS: it opens its panel in place (never a navigate), lazy-loaded, out of a builder's way", () => {
+test("the bubble IS Ask IDA: it opens its small chat in place, lazy-loaded, out of a builder's way; only Full page navigates", () => {
   const code = stripComments(launcher);
-  assert.match(code, /onClick=\{\(\) => \{ setOpened\(true\); setOpen\(true\); \}\}/);
+  assert.match(code, /onClick=\{\(\) => \{ setOpened\(true\); chatSize\.set\(size === "small" \? "closed" : "small"\); \}\}/);
   assert.match(code, /const AskArgusPanel = lazy\(\(\) => import\("\.\/AskArgusPanel"\)\);/);
-  assert.match(code, /<AskArgusPanel open=\{open\} onClose=\{\(\) => setOpen\(false\)\} newChatAsk=\{newChatAsk\} \/>/);
+  assert.match(code, /<AskArgusPanel size=\{size\} onSize=\{\(s\) => chatSize\.set\(s\)\} onFullPage=\{fullPage\} newChatAsk=\{newChatAsk\} \/>/);
   assert.match(code, /if \(builderOpen\) return null;/);
-  for (const gone of ["navigate(", "useNavigate", "ARGUS_AI_ROUTE", "ASK_ARGUS_ROUTE", "mailto:"]) {
-    assert.equal(code.includes(gone), false, `${gone} is not in the bubble: it opens in place`);
+  // Full page (the approved mockup's button) is the one navigate: the chat page, the same chat open.
+  assert.equal((code.match(/navigate\(/g) || []).length, 1, "one navigate: Full page");
+  assert.match(code, /const fullPage = \(\) => \{ chatSize\.set\("closed"\); navigate\(`\$\{ASK_IDA_ROUTE\}\?view=chats`\); \};/);
+  for (const gone of ["ARGUS_AI_ROUTE", "ASK_ARGUS_ROUTE", "mailto:"]) {
+    assert.equal(code.includes(gone), false, `${gone} is not in the bubble`);
   }
   const p = stripComments(panel);
   assert.match(p, /data-app-chrome/, "a printed statement never carries the panel");
   assert.match(p, /const route = routeBubble\(text, pathname, free\.localDeps\);\s*assertFree\(route\);/);
-  assert.match(p, /newChat\(s, \{ id, now: nowIso\(\), via: "bubble" \}\)/, "its chats are marked as started in Ask ARGUS");
+  assert.match(p, /newChat\(s, \{ id, now: nowIso\(\), via: "bubble", projectId: draftProject \}\)/, "its chats are marked as started in the bubble (in the project it was started from)");
   // 9 Nov 2026: one session with AI Projects and Chat (lib/askArgusSession.ts), loaded from the server first.
   assert.match(p, /const \{ session, snap \} = useAskArgusChats\(businessId\);/, "on the server, the same copy as AI Projects and Chat's");
   assert.match(stripComments(read("src/lib/askArgusSession.ts")), /void firstLoad\(api, opts\.cache\)\.then/);

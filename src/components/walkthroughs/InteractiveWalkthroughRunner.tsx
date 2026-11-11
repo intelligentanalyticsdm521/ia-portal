@@ -63,7 +63,7 @@ export interface InteractiveFlow {
   id: string;
   // argus/forge added 2026-09-01 alongside their journeys — this union has to
   // admit every JourneyProduct or journeyToInteractive() cannot type-check.
-  product: "oliver" | "spark" | "arion" | "stella" | "consulting" | "argus" | "forge" | "settings" | "platform";
+  product: "oliver" | "spark" | "arion" | "stella" | "consulting" | "argus" | "forge" | "settings" | "platform" | "ida";
   title: string;
   oneLiner: string;
   estimatedMinutes: number;

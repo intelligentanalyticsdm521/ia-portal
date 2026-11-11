@@ -94,7 +94,8 @@ function docProblems(tree, make = sectionDoc) {
 
 describe("1. the groups are the left rail", () => {
   test("Getting started, the rail's groups in its order with its labels, then the gear", () => {
-    assert.deepEqual(TREE.map((g) => g.label), ["Getting started", "Digital Presence", "Invoicing & Administration", "CRM & Marketing", "Ledger & Reporting", "Integrations & Software", "Agents & Automations", "Consulting", "Settings"]);
+    // 11 Nov 2026: Ask IDA, the top of the rail (approved Ask IDA mockup), its own group after Getting started.
+    assert.deepEqual(TREE.map((g) => g.label), ["Getting started", "Ask IDA", "Digital Presence", "Invoicing & Administration", "CRM & Marketing", "Ledger & Reporting", "Integrations & Software", "Agents & Automations", "Consulting", "Settings"]);
     assert.deepEqual(railGroups().slice(1, -1).map((r) => r.label), RAIL);
     assert.match(read("src/components/IconRail.tsx"), />Settings<\/span>/, "the gear's label");
   });
@@ -136,10 +137,14 @@ describe("2. Lead Gen and Agents live in their walkthroughs", () => {
       if (g.selfStepId) assert.equal(journeyToInteractive(g.journey).sections, true, g.label);
     }
   });
-  test("Agents & Automations: AI Projects and Chat, Agents (Overview, the role page and its tabs), Workflows, Insights, Ask ARGUS to do it", () => {
+  test("Ask IDA: the bubble, panel and full page, then Ask IDA to do it; Agents & Automations: Agents (Overview, the role page and its tabs), Workflows, Insights", () => {
+    const ida = TREE.find((g) => g.label === "Ask IDA");
+    assert.deepEqual(ida.sections.map((s) => s.label), ["Ask IDA: bubble, side panel, full page", "Ask IDA to do it"]);
+    assert.deepEqual(ida.sections[0].pages, ["The Ask IDA bubble", "The side panel", "The full chat page", "Projects"]);
+    assert.deepEqual(ida.sections.flatMap((s) => s.howTos.map((t) => t.id)), ["ask-ida", "ask-argus-do-it"]);
     const argus = TREE.find((g) => g.label === "Agents & Automations");
-    // 6 Nov 2026: Ask ARGUS to do it, its own section (journeys/argusDoJourney.ts, scope SCOPE_ARGUS_DOES_IT_2026-11-06).
-    assert.deepEqual(argus.sections.map((s) => s.label), ["AI Projects and Chat", "Agents", "Workflows", "Insights", "Ask ARGUS to do it"]);
+    // 11 Nov 2026: the chat and Ask IDA to do it moved to Ask IDA's group.
+    assert.deepEqual(argus.sections.map((s) => s.label), ["Agents", "Workflows", "Insights"]);
     const agents = argus.sections.find((s) => s.label === "Agents");
     assert.ok(agents.pages.includes("Overview") && agents.pages.includes("ARION - Social"));
     const sel = journeyToTour(argus.journey).steps.filter((s) => s.sectionLabel === "Agents").map((s) => s.targetSelector);

@@ -52,7 +52,8 @@ test("MUTATION guard: ARGUS counts as off only when the plan answer says its swi
 
 test("Ask ARGUS reads ARGUS's switch-on as the agent pages do and shows quickStartsFor", () => {
   const page = read("src/pages/argus/AskArgusPage.tsx");
-  assert.match(page, /const \{ payload \} = useProductAccess\(location\.pathname\);/);
+  // 11 Nov 2026: Ask IDA's full page also reads which products the business has (a request for one it lacks).
+  assert.match(page, /const \{ payload, isLockedOnRail \} = useProductAccess\(location\.pathname\);/);
   assert.match(page, /const argusOff = argusIsOff\(payload\?\.agents\?\.argus \|\| featuresOf\(payload\)\?\.\[AGENT_FEATURE_KEY\.argus\] \|\| null\);/);
   assert.match(page, /\{quickStartsFor\(argusOff\)\.map\(\(q\) => \(/);
   assert.doesNotMatch(page, /\{QUICK_STARTS\.map/, "never every suggestion whatever ARGUS's switch");

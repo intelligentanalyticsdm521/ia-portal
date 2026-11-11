@@ -79,16 +79,16 @@ export const TICKETS_PATH = "/api/v1/argus/tickets";
 /** ARGUS's Research role (scope 2.1): it is this chat, never a card with a switch. */
 export const CHAT_ROLE_KEY = "argus.research";
 
-/** The chat bubble's name (bottom right, every page). */
-export const ASK_ARGUS_TITLE = "Ask ARGUS";
-/** The menu page's name and its header. */
-export const ARGUS_AI_TITLE = "ARGUS AI";
+/** The chat bubble's name (bottom right, every page). 11 Nov 2026: Ask IDA (lib/askIda.ts), approved mockup. */
+export const ASK_ARGUS_TITLE = "Ask IDA";
+/** The page's name in sentences: since 11 Nov 2026 it is Ask IDA's full page, its own entry at the top of the left rail. */
+export const ARGUS_AI_TITLE = "Ask IDA's full page";
 export const ARGUS_AI_INTRO =
   "Your AI assistant. Uses your AI usage.";
 /** The one line in the page's header that points at the bubble. */
-export const ARGUS_AI_BUBBLE_LINE = "For quick how-do-I questions, use Ask ARGUS (the chat bubble), which is free.";
+export const ARGUS_AI_BUBBLE_LINE = "For quick how-do-I questions, use the Ask IDA bubble, which is free (IDA Basic).";
 /** The same line where ARGUS does work too (ARGUS does it, 6 Nov 2026): the bubble now does work, not only questions. */
-export const ARGUS_AI_BUBBLE_LINE_DO = "Ask ARGUS (the chat bubble) answers questions for free, and does work for you when you allow it.";
+export const ARGUS_AI_BUBBLE_LINE_DO = "IDA Basic answers questions for free; IDA Advanced does work for you when you allow it.";
 
 // -- the shapes -------------------------------------------------------------------
 
@@ -489,9 +489,9 @@ export function chatsIn(state: AskArgusState, projectId: string | null): Chat[] 
 // -- the chat list's words (mockup "Every Ask ARGUS is a new chat") ----------------------------------
 
 /** The chip on an open chat, and the start of its list line, when it began in the bubble. */
-export const STARTED_IN_ASK_ARGUS = "Started in Ask ARGUS";
+export const STARTED_IN_ASK_ARGUS = "Started in the Ask IDA bubble";
 /** The list line's start for a chat begun on the page itself. */
-export const STARTED_ON_PAGE = "AI Projects and Chat";
+export const STARTED_ON_PAGE = "Started on Ask IDA's full page";
 /** The phone's way back from an open chat to the list (top left). */
 export const BACK_TO_CHATS = "Back to chats";
 /** The one chat the old shared ARGUS does it conversation becomes, so nothing is lost. */

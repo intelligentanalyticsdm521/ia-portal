@@ -48,7 +48,8 @@ import { TOPIC as aiWebsiteBuild } from "./howto/ai-website-build";
 import { TOPIC as creativeStudioPosts } from "./howto/creative-studio-posts";
 import { TOPIC as seoBasics } from "./howto/seo-basics";
 import { TOPIC as argusBasics } from "./howto/argus-basics";
-import { TOPIC as askArgusProjects } from "./howto/ask-argus-projects";
+// 11 Nov 2026: Ask IDA (approved mockup) takes in Ask ARGUS and Projects (MERGED_TOPICS below).
+import { TOPIC as askIda } from "./howto/ask-ida";
 import { TOPIC as agentsPlaybookNeedsYou } from "./howto/agents-playbook-needs-you";
 // 6 Nov 2026: ARGUS does it (scope SCOPE_ARGUS_DOES_IT_2026-11-06): asking ARGUS to do the work, and its rules.
 import { TOPIC as askArgusDoIt } from "./howto/ask-argus-do-it";
@@ -61,17 +62,19 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone,
+  askIda, askArgusDoIt,
   sparkBasics, contactsCompanies, setUpLeadGen, firstLeadRun, emailCampaign, newsletterStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
   arionBasics, aiWebsiteBuild, designStudioWebPage, creativeStudioPosts, seoBasics,
-  argusBasics, askArgusProjects, askArgusDoIt, argusPermissions, agentsPlaybookNeedsYou,
+  argusBasics, argusPermissions, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);
 
 /** The Help page's groups: the heading, and the product name as the rail says it. */
 export const HELP_GROUPS: ReadonlyArray<{ key: HelpGroup; label: string; product: string | null; journey: string | null }> = Object.freeze([
   { key: "start", label: "Getting started", product: null, journey: "platform" },
+  { key: "ida", label: "Ask IDA", product: "Ask IDA", journey: "ida" },
   { key: "spark", label: "SPARK", product: "CRM & Marketing", journey: "spark" },
   { key: "oliver", label: "OLIVER", product: "Invoicing & Administration", journey: "oliver" },
   { key: "stella", label: "STELLA", product: "Ledger & Reporting", journey: "stella" },
@@ -97,6 +100,8 @@ export const MERGED_TOPICS: Readonly<Record<string, { topic: string; step: strin
   "call-list": { topic: "set-up-lead-gen", step: "leadgen.call_list" },
   // 7 Nov 2026: one How To for the AI website (the Thursday release joined two).
   "ai-website-in-minutes": { topic: "ai-website-build", step: "arion.newsite_build" },
+  // 11 Nov 2026: Ask ARGUS and Projects is Ask IDA's How To (the chats and projects are its full page).
+  "ask-argus-projects": { topic: "ask-ida", step: "askida.page" },
 });
 
 export function topicById(id: string | null | undefined): HelpTopic | null {

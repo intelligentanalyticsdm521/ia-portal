@@ -462,8 +462,10 @@ export function createArgusDoApi(t: DoTransport): ArgusDoApi {
 
 export interface DoFailure { words: string; tone: "warn" | "bad" }
 
-export const DO_FAILED_WORDS = "ARGUS couldn't answer just now. Try again in a minute.";
-export const DO_OFF_WORDS = "ARGUS can't do work for your business yet. You can still ask where things are and how they work.";
+// Ask IDA (11 Nov 2026): the chat is IDA's; ARGUS is a product IDA routes work to. What ARGUS
+// may do (the rules page) is renamed with the rest of the screens in plan item 1.9, not here.
+export const DO_FAILED_WORDS = "IDA couldn't answer just now. Try again in a minute.";
+export const DO_OFF_WORDS = "IDA can't do work for your business yet. You can still ask where things are and how they work.";
 
 /** The server's sentence inside "SPARK API 4xx: {...}", when it wrote one. */
 function serverSentence(msg: string): string | null {
@@ -489,25 +491,28 @@ export function doFailure(err: unknown): DoFailure {
   if (/"code"\s*:\s*"not_enabled"/.test(msg)) return { words: DO_OFF_WORDS, tone: "warn" };
   if (status === 402 || /usage is used up|out of credits/i.test(msg)) return { words: sentence && !/credit/i.test(sentence) ? sentence : OUT_OF_CREDITS_WORDS, tone: "warn" };
   if (status === 404 && !sentence) return { words: DO_OFF_WORDS, tone: "warn" };
-  if (status && status >= 400 && status < 500) return { words: sentence || "ARGUS couldn't do that. Try asking another way.", tone: "warn" };
+  if (status && status >= 400 && status < 500) return { words: sentence || "IDA couldn't do that. Try asking another way.", tone: "warn" };
   return { words: DO_FAILED_WORDS, tone: "bad" };
 }
 
 // -- the words on the screens ------------------------------------------------------------------------
 
-export const DO_TITLE = "Ask ARGUS";
-/** Mockup tab 1: the panel's second line. */
-export const DO_SUBTITLE = "Ask anything, or ask me to do it";
-export const DO_PLACEHOLDER = 'Ask anything, or "do it for me"...';
+export const DO_TITLE = "Ask IDA";
 /** Mockup tab 3: while a permission card waits, the box is for what to change. */
 export const DO_CHANGE_PLACEHOLDER = "Or tell me what to change...";
-export const DO_INTRO = "Ask about your business, or ask me to do something. Asking is free. Doing work uses your AI usage, and I say roughly how much and wait for your OK before I do anything.";
-export const DO_BUSY_WORDS = "ARGUS is working on it...";
+export const DO_INTRO = "Ask about your business, or ask me to do something. IDA Basic answers and guides for free. IDA Advanced does the work and uses your AI usage: I say roughly how much and wait for your OK before I do anything.";
+export const DO_BUSY_WORDS = "IDA is working on it...";
 /** The examples from the approved scope (the forecast, increasing sales, the late invoices). */
 export const DO_STARTS: ReadonlyArray<string> = Object.freeze([
   "What are my projected sales next quarter?",
   "How can we increase sales?",
   "Chase my late invoices",
+]);
+/** The full chat page's quick asks above the box (the approved Ask IDA mockup, state C). */
+export const DO_PAGE_STARTS: ReadonlyArray<string> = Object.freeze([
+  "Who owes me money?",
+  "Write this month's posts",
+  "Make a proposal",
 ]);
 
 /** What a pressed choice says on the card afterwards. */
@@ -770,4 +775,4 @@ export function takeLegacyConversationId(storage: DoStorage | null, businessId: 
 }
 
 /** A chat whose conversation the server will not open here (another person's, or gone). */
-export const DO_GONE_WORDS = "This chat's conversation with ARGUS can't be opened here. Press + New chat to start another.";
+export const DO_GONE_WORDS = "This chat's conversation with IDA can't be opened here. Press + New chat to start another.";
