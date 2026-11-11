@@ -5,6 +5,7 @@
 // ARION's plan catalog comes from arion-api (lib/onboardingApi.ts). Every
 // purchase, ARION included, goes through `/signup/checkout-cart` below.
 import { BRAND_KEY } from "../config/brand";
+import { clearDemoVisit, withDemoVisit } from "./demoVisit";
 const OLIVER_API_BASE =
   (import.meta.env.VITE_OLIVER_API_BASE as string) ||
   "https://app-oliver-api-prod-eaffhyhqgrgbcfh0.centralus-01.azurewebsites.net";
@@ -101,7 +102,9 @@ export interface SignupCheckoutInput {
 // the address this page is on (portal.getida.ai = "ida"), so the new business
 // keeps it (core.tenants.signup_brand) and its later email says IDA. oliver-api
 // checks it against the request's address and refuses anything else.
-const withSignupBrand = <T extends object>(body: T) => ({ ...body, signup_brand: BRAND_KEY });
+// Talk to IDA demo attribution (11 Nov 2026, lib/demoVisit.ts): the demo visit this sign-up came
+// from (the Start free link's ?demo=, kept for this tab only) rides along as demo_visit_id.
+const withSignupBrand = <T extends object>(body: T) => withDemoVisit({ ...body, signup_brand: BRAND_KEY });
 
 export function createSignupCheckout(input: SignupCheckoutInput) {
   return j<{ checkout_url: string; session_id: string }>("/signup/checkout", {
@@ -208,9 +211,12 @@ export interface SignupProfileInput {
    */
   brandIntake?: Record<string, unknown>;
 }
-export function createSignupComplete(sessionId: string, profile: SignupProfileInput) {
-  return j<{ tenant_id: string; product: string; email?: string; already?: boolean }>(
+export async function createSignupComplete(sessionId: string, profile: SignupProfileInput) {
+  const out = await j<{ tenant_id: string; product: string; email?: string; already?: boolean }>(
     "/signup/complete",
     { method: "POST", body: JSON.stringify(withSignupBrand({ session_id: sessionId, profile })) },
   );
+  // The business exists and carries its demo visit: one visit, one sign-up.
+  clearDemoVisit();
+  return out;
 }

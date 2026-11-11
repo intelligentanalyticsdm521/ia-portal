@@ -14,7 +14,8 @@ const src = fs.readFileSync(path.join(ROOT, "src/lib/signupCheckout.ts"), "utf8"
 
 test("the sign-up client names the page's brand on checkout, cart checkout and complete", () => {
   assert.match(src, /import \{ BRAND_KEY \} from "\.\.\/config\/brand";/);
-  assert.match(src, /const withSignupBrand = <T extends object>\(body: T\) => \(\{ \.\.\.body, signup_brand: BRAND_KEY \}\);/);
+  // 11 Nov 2026: the same body also carries the Talk to IDA demo visit when there is one (lib/demoVisit.ts).
+  assert.match(src, /const withSignupBrand = <T extends object>\(body: T\) => withDemoVisit\(\{ \.\.\.body, signup_brand: BRAND_KEY \}\);/);
   assert.match(src, /"\/signup\/checkout", \{\n\s+method: "POST",\n\s+body: JSON\.stringify\(withSignupBrand\(input\)\),/);
   assert.match(src, /"\/signup\/checkout-cart", \{\n\s+method: "POST",\n\s+body: JSON\.stringify\(withSignupBrand\(input\)\),/);
   assert.match(src, /"\/signup\/complete",\n\s+\{ method: "POST", body: JSON\.stringify\(withSignupBrand\(\{ session_id: sessionId, profile \}\)\) \},/);

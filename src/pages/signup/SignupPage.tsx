@@ -36,6 +36,7 @@ import {
 import { WaitlistModal } from '../../components/signup/WaitlistModal';
 import { PRODUCT_COLORS as THEME } from '../../config/productTheme';
 import { BRAND } from "../../config/brand";
+import { keepDemoVisitFromAddress } from "../../lib/demoVisit";
 
 const PRODUCT_COPY: Record<SignupProduct, { title: string; sub: string }> = {
   arion:  { title: 'Get your AI-built website live in minutes', sub: "Pick a plan. Pay. Answer a few questions — we handle the rest." },
@@ -207,6 +208,9 @@ function perYear(row: CatalogEntryWithPricing | null | undefined, cycle: 'monthl
 }
 
 export function SignupPage() {
+  // The Talk to IDA demo's Start free link (?demo=<visitId>): kept for the sign-up, never shown
+  // (lib/demoVisit.ts). Read once, before anything else reads the address.
+  useState(keepDemoVisitFromAddress);
   const params = useMemo(readParams, []);
 
   /** State 1 (selector) ↔ State 2 (platform pricing) is driven by this
