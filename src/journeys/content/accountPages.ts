@@ -71,6 +71,92 @@ export const INSTALL_APP_STEP: JourneyStep = {
   ],
 };
 
+// Business groups, phase 1 (approved mockup MOCKUP_BUSINESS_GROUP_2026-11-11, built 11 Nov 2026,
+// Gate B): the Tours and Self Guided of the How Tos "Run several businesses from one sign-in"
+// (help/howto/business-group.ts) and "One bill for your business group" (help/howto/group-bill.ts).
+// Words read 11 Nov 2026 from components/BusinessPicker.tsx, pages/businesses/AllBusinessesPage.tsx,
+// pages/businesses/AddBusinessPage.tsx and components/billing/GroupBillCard.tsx. The practice never
+// presses Add (it makes a real business) and never changes a plan (the bill's picker is a preview).
+const GROUP_SECTION = "Your businesses";
+
+export const BUSINESS_PICKER_STEP: JourneyStep = {
+  ...step(
+    "settings_business_picker",
+    "Business picker",
+    "/app/overview",
+    "The business picker: each of your businesses, one sign-in",
+    "When you own or run more than one company, the business picker at the top of every page switches between them: plans, money, customers, everything follows the business you pick. All businesses shows them side by side with one bill. ARION's site picker is different: it only changes which website of this business you are editing.",
+    GROUP_SECTION,
+    [
+      { targetSelector: '[data-tour="business-picker"]', advance: "click", waitForMs: 6000, title: "Open the business picker", body: "Press the business name at the top of the page.", placement: "bottom", whenMissing: "The business picker shows when you run two or more businesses, or can add one." },
+      { targetSelector: '[data-tour="business-picker-menu"]', advance: "next", waitForMs: 4000, title: "Your businesses", body: "Each business you run, with its plan for each product. Press a business to work in it: the page reloads in that business. Add a business to your group is at the bottom.", placement: "left" },
+      { targetSelector: '[data-tour="business-picker-all"]', advance: "click", waitForMs: 4000, title: "All businesses", body: "Press All businesses to see every business side by side.", placement: "left", whenMissing: "All businesses shows once two of your businesses are in one group." },
+      { targetSelector: '[data-tour="all-businesses-tiles"]', route: "/app/businesses", advance: "next", waitForMs: 6000, title: "A tile per business", body: "Each business's key numbers this month, from the products it has. Open works in that business.", placement: "bottom" },
+      { targetSelector: '[data-tour="all-businesses-usage"]', route: "/app/businesses", advance: "next", waitForMs: 4000, title: "One AI usage allowance", body: "Your businesses share one AI usage allowance: each business's included allowance added together. The bar shows how much each business used this month.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "The business picker", body: "Switches between the businesses you run. All businesses shows them side by side.", targetSelector: '[data-tour="business-picker"]', placement: "bottom", whenMissing: "The business picker shows when you run two or more businesses, or can add one." },
+  ],
+};
+
+export const ALL_BUSINESSES_STEP: JourneyStep = {
+  ...step(
+    "settings_all_businesses",
+    "All businesses",
+    "/app/businesses",
+    "All businesses: your group at a glance",
+    "A tile per business with this month's key numbers, an Open button to work in it, and the AI usage your businesses share, split by business. Each business keeps its own customers, money, books and websites; this page only puts them side by side.",
+    GROUP_SECTION,
+  ),
+  onPage: [
+    { title: "A tile per business", body: "Up to three numbers from the products each business has: revenue and open invoices from OLIVER, new contacts from SPARK, website leads from ARION.", targetSelector: '[data-tour="all-businesses-tiles"]', placement: "bottom" },
+    { title: "One AI usage allowance for the group", body: "The allowance is each business's included allowance added together, and every business draws from it. The bar and the sentence show each business's share this month.", targetSelector: '[data-tour="all-businesses-usage"]', placement: "top" },
+  ],
+};
+
+export const ADD_BUSINESS_STEP: JourneyStep = {
+  ...step(
+    "settings_add_business",
+    "Add a business",
+    "/app/businesses/add",
+    "Add a business to your group",
+    "For a different company (its own LLC, its own books). It is made under your sign-in with the products and plans you pick, and joins your group: one bill, the lower plan of each product half price, one AI usage allowance. A new location or brand of the same company stays in that business: add a website or a location there instead.",
+    GROUP_SECTION,
+    [
+      { targetSelector: '[data-tour="add-business-name"]', advance: "input", waitForMs: 6000, title: "The new company's name", body: "Type the name of the new company. Then press Next.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-business-products"]', advance: "next", waitForMs: 4000, title: "Its products and plans", body: "Pick a plan for each product the new business needs and leave the rest Off. Each business picks its own plans.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-business-discount"]', advance: "next", waitForMs: 4000, title: "What it costs in your group", body: "The green line says which plans are half price: in each product the business on the lower plan pays half.", placement: "top", whenMissing: "Pick a plan for at least one product and the line appears." },
+      { targetSelector: '[data-tour="add-business-submit"]', advance: "next", waitForMs: 4000, title: "Add is your step", body: "Add makes the new business and adds it to your bill, so press it only for a real company. To stop here, leave the page: nothing is made.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "Name and products", body: "The new company's name, and a plan for each product it needs.", targetSelector: '[data-tour="add-business-products"]', placement: "bottom" },
+    { title: "The discount line", body: "Which of the new plans are the lower plans in your group, and so half price.", targetSelector: '[data-tour="add-business-discount"]', placement: "top", whenMissing: "Pick a plan for at least one product and the line appears." },
+  ],
+};
+
+export const GROUP_BILL_STEP: JourneyStep = {
+  ...step(
+    "settings_group_bill",
+    "Your group's bill",
+    "/app/settings/plan-pricing",
+    "One bill for your group",
+    "At the top of Plan & Pricing: every business's plan for each product and what it costs a month. For each product two or more of your businesses use, the highest plan is full price and every other business pays half. A product only one business uses is full price.",
+    GROUP_SECTION,
+    [
+      { targetSelector: '[data-tour="group-bill"]', advance: "next", waitForMs: 6000, title: "One bill for your group", body: "A row per business per product. A half-price row shows the full price crossed out, what it costs now, and 50% off, lower plan.", placement: "bottom", whenMissing: "The group's bill shows when this business is in a group and you run every business in it." },
+      { targetSelector: '[data-tour="group-bill-plan"]', advance: "input", waitForMs: 4000, title: "Try a different plan", body: "Pick another plan in any row. The bill shows what it would be, and the discount follows the lower plan.", placement: "bottom" },
+      { targetSelector: '[data-tour="group-bill-preview"]', advance: "next", waitForMs: 4000, title: "Nothing has changed yet", body: "This is a preview. A plan changes in that business's own Plan & Pricing: Open goes there. Undo puts the bill back.", placement: "top", whenMissing: "Pick a different plan in the table first." },
+      { targetSelector: '[data-tour="group-bill-savings"]', advance: "next", waitForMs: 4000, title: "What you save", body: "What the half-price plans save you each month.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "One bill for your group", body: "Each business's plan per product, and what each costs a month.", targetSelector: '[data-tour="group-bill"]', placement: "bottom", whenMissing: "The group's bill shows when this business is in a group and you run every business in it." },
+    { title: "The total", body: "Everything your businesses pay together each month.", targetSelector: '[data-tour="group-bill-total"]', placement: "left" },
+  ],
+};
+
 export const ACCOUNT_STEPS: JourneyStep[] = [
   step("portal_overview", "Home", "/app/overview", "Home — where every day starts", "Every product you have, and what needs you today. Until your business is set up, Finish setup sits near the top: it walks you through your profile and each product, saves as you go, and goes away when you finish. The left rail opens each product; the account menu at the top right holds your settings."),
   step("settings_hub", "All settings", "/app/settings", "All settings — one page for your business's setup", "Every business setting in one place: your business, brand, plan, AI and agent usage, team, connected accounts, sender domain, phone and texting. Open any tile to change it."),
@@ -90,6 +176,10 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   step("settings_account", "Account Settings", "/app/account", "Account Settings", "Your name, the address you sign in with, what reaches your phone (the Notifications tab), and how to change your password."),
   NOTIFICATIONS_STEP,
   INSTALL_APP_STEP,
+  BUSINESS_PICKER_STEP,
+  ALL_BUSINESSES_STEP,
+  ADD_BUSINESS_STEP,
+  GROUP_BILL_STEP,
   step("team_access", "Team access", "/app/team-access", "Team access — who sees which product", "Which products each person on your team can open."),
   step("sites_new", "Add a website", "/app/sites/new", "Add a website", "Adds another website to your account and shows its setup as it goes.", "Digital Presence"),
   step("consulting_client_projects", "Your projects", "/app/consulting/projects", "Your projects — the work we are doing for you", "Each project with its milestones and what is next.", "Consulting"),

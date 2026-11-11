@@ -22,6 +22,7 @@ import { ChevronLeft } from 'lucide-react';
 import { useAppState } from '../../app/AppState';
 import { safeReturn } from '../../arion/build/logoRules';
 import { OliverAddonsPanel } from '../oliver/OliverAddonsPanel';
+import { GroupBillCard } from '../../components/billing/GroupBillCard';
 import {
   OrganizationTab,
   SubscriptionBillingTab,
@@ -91,6 +92,9 @@ export function PlanPricingSettingsPage() {
           <button type="button" onClick={backToSetup} className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">Back to setup</button>
         </div>
       )}
+      {/* Business groups (11 Nov 2026): one bill for the group, 50% off the lower plan. Shows
+          nothing for a business on its own. */}
+      <GroupBillCard />
       <SubscriptionBillingTab />
       {ownedProducts.has('oliver') && (
         <div className="mt-6 border-t pt-5">

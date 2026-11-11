@@ -136,6 +136,9 @@ const ConsultingClientsPageAdmin = lazy(() => import('./pages/consulting/Consult
 const ConsultingRequestsBoardPageAdmin = lazy(() => import('./pages/consulting/ConsultingWorkBoardPage'));
 // Sept-A F7 — founder-only client-facing error log viewer.
 const ErrorLogPageAdmin = lazy(() => import('./pages/admin/ErrorLogPage'));
+// Business groups, phase 1 (11 Nov 2026): All businesses and Add a business to your group.
+const AllBusinessesPage = lazy(() => import('./pages/businesses/AllBusinessesPage'));
+const AddBusinessPage = lazy(() => import('./pages/businesses/AddBusinessPage'));
 // Foundation §3A3 — founder queue for ARION website change requests.
 const SiteRequestsPageAdmin = lazy(() => import('./pages/admin/SiteRequestsPage'));
 // IL-1 — the founder's Intelligence Layer card: can we trust the model yet,
@@ -264,6 +267,11 @@ export function App() {
 
             {/* Overview */}
             <Route path="overview" element={<OverviewPage />} />
+
+            {/* Business groups (approved mockup MOCKUP_BUSINESS_GROUP_2026-11-11): the top-bar
+                business picker's All businesses, and Add a business to your group. */}
+            <Route path="businesses" element={<Suspense fallback={null}><AllBusinessesPage /></Suspense>} />
+            <Route path="businesses/add" element={<Suspense fallback={null}><AddBusinessPage /></Suspense>} />
 
             {/* Profile */}
             <Route path="profile" element={<ProfileViewPage />} />

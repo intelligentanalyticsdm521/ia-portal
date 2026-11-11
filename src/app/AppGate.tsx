@@ -197,6 +197,12 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         // multiple tenants (e.g. test invitations that slipped through
         // the new founder-team guard in onboardClient.js / verify.js).
         //
+        // 11 Nov 2026 (business groups, approved mockup MOCKUP_BUSINESS_GROUP_2026-11-11): a
+        // business owner with several businesses DOES get a picker now, the client business picker
+        // (components/BusinessPicker.tsx), and its pick is honored below like the founder's. The
+        // TENANT picker screen above stays super-user only, and a person still lands on home in a
+        // new tab.
+        //
         // Order of preference:
         //   (a) explicit per-tab "act as" via sessionStorage — super-user
         //       picker writes here so a swap is scoped to the tab and gone
@@ -307,8 +313,12 @@ export function AppGate({ children }: { children: React.ReactNode }) {
           // Super-user: per-tab session swap first, then HOME by default.
           tenantToSelect = sessionMatch?.tenantId || homeMatch?.tenantId || tenants[0].tenantId;
         } else {
-          // Non-super-user: ALWAYS auto-route to home tenant.
-          tenantToSelect = homeMatch?.tenantId || tenants[0].tenantId;
+          // Non-super-user: the business this tab was switched to with the business picker
+          // (business groups, 11 Nov 2026: components/BusinessPicker.tsx writes the same per-tab
+          // key as the founder picker), else home. Only ever one of THEIR OWN memberships:
+          // sessionMatch is looked up in `tenants`, which is the person's own list from
+          // session/verify, so a stale or foreign key falls through to home.
+          tenantToSelect = sessionMatch?.tenantId || homeMatch?.tenantId || tenants[0].tenantId;
         }
 
         if (!tenantToSelect) {

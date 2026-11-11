@@ -17,6 +17,9 @@ import { TOPIC as teamRolesAgency } from "./howto/team-roles-agency";
 import { TOPIC as whatReachesYourPhone } from "./howto/what-reaches-your-phone";
 // 11 Nov 2026: IDA apps, install on a phone or computer (SCOPE_IDA_APPS_DESKTOP_MOBILE_2026-11-10).
 import { TOPIC as installTheApp } from "./howto/install-the-app";
+// 11 Nov 2026: business groups, phase 1 (MOCKUP_BUSINESS_GROUP_2026-11-11): the business picker and the group bill.
+import { TOPIC as businessGroup } from "./howto/business-group";
+import { TOPIC as groupBill } from "./howto/group-bill";
 import { TOPIC as sparkBasics } from "./howto/spark-basics";
 import { TOPIC as contactsCompanies } from "./howto/contacts-companies";
 import { TOPIC as firstLeadRun } from "./howto/first-lead-run";
@@ -63,7 +66,7 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
-  findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone, installTheApp,
+  findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone, installTheApp, businessGroup, groupBill,
   askIda, askArgusDoIt,
   sparkBasics, contactsCompanies, setUpLeadGen, firstLeadRun, emailCampaign, newsletterStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
