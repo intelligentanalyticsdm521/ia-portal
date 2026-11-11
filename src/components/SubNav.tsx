@@ -303,6 +303,11 @@ const ARION_NAV: SubNavConfig = {
         // command center. A permanent "Get Started" nav entry was clutter once
         // onboarding completed.
         { key: "arion_dashboard", label: "Dashboard", route: "/app/services/arion_dashboard" },
+        // 11 Nov 2026 (Brandon): "Social Studio" is renamed Social Hub (posts, the
+        // calendar and accounts; + New post opens the post builder) and sits in
+        // ARION's menu, not inside Creative Studio. Same key and address as before,
+        // so every plan sees what it did and every old link still opens it.
+        { key: "my_brand_calendar", label: "Social Hub", route: "/app/services/my_brand_calendar" },
       ],
     },
     {
@@ -392,7 +397,7 @@ const ARION_NAV: SubNavConfig = {
         // Matrix 1: Google Business Profile, Bing Places and Apple = Pro
         // (requireArionTier /gbp, /business, /my-business, /sites/:id/apple -> pro).
         // 22 Oct 2026: Bing Places + Apple Maps are Listings (All / Google /
-        // Bing / Apple); profile posts moved to Social Studio as the Google channel.
+        // Bing / Apple); profile posts moved to Social Hub as the Google channel.
         { key: "arion_business_overview", label: "Overview", route: "/app/services/arion_business_overview" },
         { key: "arion_business_locations", label: "Locations", route: "/app/services/arion_business_locations" },
         { key: "arion_business_reviews", label: "Reviews", route: "/app/services/arion_business_reviews" },
@@ -414,14 +419,15 @@ const ARION_NAV: SubNavConfig = {
       // Canvas Studio (the free-form canvas: flyers, posts) and Media Studio (logos,
       // icons, the media library). Brand kit is a SETTING: it moved to Settings > ARION
       // (same address, so every old link still opens it).
+      // 11 Nov 2026 (Brandon): Creative Studio is Canvas Studio and Media Studio only,
+      // the one Design Studio; Social Studio is Social Hub, at the top of ARION's menu.
       label: "Creative Studio", icon: Palette, collapsible: true, sectionId: "arion_my_brand",
-      landingRoute: "/app/services/my_brand_calendar",
+      landingRoute: "/app/services/my_brand_templates",
       items: [
-        // 6 Nov 2026 (Brandon): "Creative Studio is pro+": all three pages start at
+        // 6 Nov 2026 (Brandon): "Creative Studio is pro+": all its pages start at
         // ARION Pro (platform-api migration 120); Business adds depth INSIDE the
         // pages, which LUMEN tierCheck gates per action. Judged against platform-api's
         // derived My Brand tier. Website Studio and the analytics stay on Standard.
-        { key: "my_brand_calendar", label: "Social Studio", route: "/app/services/my_brand_calendar" },
         { key: "my_brand_templates", label: "Canvas Studio", route: "/app/services/my_brand_templates" },
         { key: "my_brand_assets", label: "Media Studio", route: "/app/services/my_brand_assets" },
       ],

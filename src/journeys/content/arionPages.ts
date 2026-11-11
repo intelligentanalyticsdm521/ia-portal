@@ -420,7 +420,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_business_overview: {
     title: "Google Business Profile — for a local business this outranks your website",
     body:
-      "When someone searches for what you do near where they are, Google shows map listings first. That listing — hours, photos, services, reviews — does more work than your homepage. If you fix one thing this month, make it this. Google posts now live in Social Studio.",
+      "When someone searches for what you do near where they are, Google shows map listings first. That listing (hours, photos, services, reviews) does more work than your homepage. If you fix one thing this month, make it this. Google posts now live in Social Hub.",
   },
   arion_business_locations: {
     body:
@@ -655,9 +655,9 @@ export const ARION_PAGES: PageContentMap = {
     ],
   },
   my_brand_calendar: {
-    title: "Social Studio — the calendar, then every post",
+    title: "Social Hub: the calendar, then every post",
     body:
-      "What's scheduled and what's already gone out, across your connected channels. + New post opens the composer: where it goes, the words, a picture, then Publish now or Schedule for later. Below the calendar is every post with how it did, and the Google Business posts. Click a post on the calendar to reschedule or cancel it. Social Studio is on every ARION plan: Free posts to 1 network, 10 posts a month; Standard schedules Facebook and Instagram up to 30 days ahead; Pro adds X and LinkedIn and 90 days.",
+      "What's scheduled and what's already gone out, across your connected channels. + New post opens the post builder: where it goes, the words, a picture (made right there with Create this with Canvas Studio), then Publish now or Schedule for later. Below the calendar is every post with how it did, and the Google Business posts. Click a post on the calendar to reschedule or cancel it. Social Hub is on every ARION plan: Free posts to 1 network, 10 posts a month; Standard schedules Facebook and Instagram up to 30 days ahead; Pro adds X and LinkedIn and 90 days.",
     onPage: [
       {
         title: "New post",
@@ -666,9 +666,9 @@ export const ARION_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        title: "Design a post",
-        body: "Opens a canvas at the post's size, in your brand. Ask IDA, in its top bar, writes the words or makes the picture; Use in a new post opens the composer with the picture attached.",
-        targetSelector: '[data-testid="social-design-door"]',
+        // 11 Nov 2026 (Brandon): the picture is made from inside the post, so this stop has no button on the page to point at.
+        title: "The post's picture",
+        body: "In the post builder, Create this with Canvas Studio opens Canvas Studio at the post's size: square for a feed post, tall for a Story or a Reel. Ask IDA, in its top bar, writes the words or makes the picture. Use in this post brings the picture back to the post you are writing. A photo already on the post has Edit in Media Studio, which works the same way.",
         placement: "bottom",
       },
     ],
@@ -680,7 +680,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 6000,
         title: "Start a post",
-        body: "Press New post. The composer opens.",
+        body: "Press New post. The post builder opens.",
         placement: "bottom",
       },
       {
@@ -690,6 +690,14 @@ export const ARION_PAGES: PageContentMap = {
         title: "Write it",
         body: "Type a line in What do you want to share today?. The preview shows how it looks on each channel you picked under Destinations.",
         placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="social-canvas-create"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Make the picture here",
+        body: "Create this with Canvas Studio opens Canvas Studio at this post's size (the line under the buttons says which). Ask IDA, in its top bar, writes the words (Write words) or makes the picture (Make a picture), using your AI and agent usage. Use in this post brings the picture back here, with your words as you left them. This practice does not open it: press Next.",
+        placement: "bottom",
       },
       {
         targetSelector: '[data-tour="social-schedule"]',
@@ -706,14 +714,6 @@ export const ARION_PAGES: PageContentMap = {
         title: "Cancel this practice post",
         body: "Press Cancel. Nothing is posted. When you write a real one, press Publish or Schedule instead.",
         placement: "top",
-      },
-      {
-        targetSelector: '[data-testid="social-design-door"]',
-        advance: "next",
-        waitForMs: 4000,
-        title: "Design the picture",
-        body: "Design a post opens a canvas at the post's size. Ask IDA, in its top bar, writes the words (Write words) or makes the picture (Make a picture), using your AI and agent usage. This practice does not open it: press Next.",
-        placement: "bottom",
       },
     ],
   },

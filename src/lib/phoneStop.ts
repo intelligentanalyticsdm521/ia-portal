@@ -80,7 +80,7 @@ export function emailLinkBody(path: string, title: string): { path: string; titl
  * (components/flows/FlowBuilderModal.tsx).
  */
 export const PHONE_STOP_PAGES: Readonly<Record<string, { title: string; noun: StopNoun }>> = Object.freeze({
-  my_brand_calendar: { title: "Social Studio", noun: "design" },
+  my_brand_calendar: { title: "Social Hub", noun: "design" },
   my_brand_templates: { title: "Canvas Studio", noun: "design" },
   my_brand_assets: { title: "Media Studio", noun: "design" },
   my_brand_compose: { title: "Social post", noun: "design" },

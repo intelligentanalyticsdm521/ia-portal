@@ -160,7 +160,7 @@ export const METRIC_GUIDE: Readonly<Record<string, MetricGuide>> = Object.freeze
   gbp_posts: G(
     "Posts you published on your Google Business Profile. Posts fade after about a week, so a steady rhythm keeps the listing looking active.",
     "Publish one Google post a week: a service highlight, a photo of recent work or a seasonal offer.",
-    "If posting keeps slipping, plan a month of posts at once in Social Studio and schedule them, so it does not depend on remembering.",
+    "If posting keeps slipping, plan a month of posts at once in Social Hub and schedule them, so it does not depend on remembering.",
   ),
   // ══ ARION: Audience & Conversion ══
   ga_sessions: G(
@@ -419,7 +419,7 @@ export const METRIC_GUIDE: Readonly<Record<string, MetricGuide>> = Object.freeze
   social_posts: G(
     "How many posts you published this month. Platforms favor pages that post steadily.",
     "Schedule next week's posts in one sitting.",
-    "If posting keeps slipping, plan a month at a time in Social Studio, or let your agent draft them for approval.",
+    "If posting keeps slipping, plan a month at a time in Social Hub, or let your agent draft them for approval.",
   ),
   // ══ SPARK: Contact Health ══
   contacts_total: G(

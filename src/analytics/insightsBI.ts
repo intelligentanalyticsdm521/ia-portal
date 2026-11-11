@@ -795,7 +795,7 @@ export const RECORD_PAGES: Record<BIProduct, Record<string, { label: string; rou
     audience_conversion: { label: "Website Analytics", route: "/app/services/arion_analytics_overview" },
     content: { label: "Website Analytics, Content", route: "/app/services/arion_analytics_content" },
     technical: { label: "Site Audit", route: "/app/services/arion_seo_site_audit" },
-    social_presence: { label: "Social Studio", route: "/app/services/my_brand_calendar" },
+    social_presence: { label: "Social Hub", route: "/app/services/my_brand_calendar" },
     visibility_trajectory: { label: "Keywords & Rankings", route: "/app/services/arion_seo_rankings" },
     conversion_forecast: { label: "Website Analytics", route: "/app/services/arion_analytics_overview" },
     local_momentum: { label: "Business Profile", route: "/app/services/arion_business_overview" },

@@ -59,7 +59,7 @@ export function AiWriteAssist({ kind, value, source, limit, onApply, tour, align
   const { pathname } = useLocation();
   const { payload } = useProductAccess(pathname);
   const ctx = useMemo(() => featureContext(payload), [payload]);
-  // A social post is Creative Studio's (Social Studio's key, its own LUMEN
+  // A social post is Social Hub's (its key, its own LUMEN
   // door); everything else is SPARK's AI Writer (23 Oct 2026).
   // And every AI action needs the business's AI usage (ai_features, from Pro,
   // 21 Oct 2026): without it the button said "Write with AI" and the server

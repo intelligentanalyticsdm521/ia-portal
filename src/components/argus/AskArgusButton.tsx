@@ -1,6 +1,6 @@
 // AskArgusButton - a context-aware door into ARGUS -> ARGUS AI (scope
 // SCOPE_PLATFORM_AGENTS_2026-10-15 section 2.6; agents phase B): "Ask about this
-// post" on Social Studio, "Ask about this month" on an Insights report, "Draft a
+// post" on Social Hub, "Ask about this month" on an Insights report, "Draft a
 // reply" on an inquiry. It opens a new chat with the thing already in it.
 //
 // The thing travels in the router's state (lib/askArgus.ts CONTEXT_STATE_KEY),
