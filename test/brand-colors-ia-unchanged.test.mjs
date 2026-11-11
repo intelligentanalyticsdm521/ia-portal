@@ -132,6 +132,10 @@ export const WARNING_USAGES = Object.freeze([
   // Insights (every product): Focus on and Major focus
   ["src/config/chartPalette.ts", "INSIGHT_COLORS.focus (Focus on)", "text"],
   ["src/config/chartPalette.ts", "INSIGHT_COLORS.major (Major focus; was darker orange #B8461A)", "strong"],
+  // Insights BI v2 (11 Nov 2026): the Focus dot, its badge and its notice
+  ["src/config/chartPalette.ts", "INSIGHT_COLORS.focusMark (Focus dot and bar)", "mark"],
+  ["src/config/chartPalette.ts", "INSIGHT_COLORS.focusFill (Focus badge)", "fill"],
+  ["src/config/chartPalette.ts", "INSIGHT_COLORS.focusTint (Focus notice background)", "tint"],
 ]);
 // Not in page code, also warnings now amber: Platform Admin > Client-Facing Error Log's warning icon
 // (src/pages/PlatformAdminPage.tsx, text-iadm-warningText) and the ARION ".warn-notice" box

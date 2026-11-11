@@ -6,6 +6,7 @@
 // to whatever genuinely moved.
 
 import type { DashboardScore, DataPointScore, SectionScore } from "./scoring";
+import { METRIC_GUIDE } from "./metricGuide";
 
 export interface InsightPair {
   id: string;
@@ -49,30 +50,16 @@ export function changeWords(dp: Pick<DataPointScore, "movementPct" | "higherIsBe
   return `${v} ${fmtPct(pct)}`;
 }
 
-/** Recommendation text keyed by data-point key; falls back to a generic line. */
-const RECS: Record<string, string> = {
-  gsc_clicks: "Focus on the queries losing clicks — refresh those page titles and meta descriptions first.",
-  gsc_impressions: "Publish or refresh content around the topics you're slipping on to rebuild impressions.",
-  gsc_avg_position: "Strengthen the pages behind your falling keywords with internal links and updated content.",
-  kw_top10: "Push the page-two keywords with the most volume over the line — they need the least work.",
-  gbp_action_rate: "Add photos, hours and a compelling description to your Google profile so viewers act.",
-  gbp_calls: "Make sure your phone number is prominent on the profile and site, and answer during business hours.",
-  gbp_rating: "Ask recent happy customers for a review — steady positive reviews lift the average.",
-  gbp_review_velocity: "Re-launch your post-job review request; text requests convert far better than email.",
-  gbp_response_rate: "Reply to every unanswered review this week — response rate is a published ranking signal.",
-  gbp_posts: "Publish one GBP post a week — a service highlight, photo, or seasonal offer keeps you fresh.",
-  ga_conversion_rate: "Review the top landing pages for a clear call-to-action and a short, easy form.",
-  ga_engagement_rate: "Check whether a recent change slowed the page or buried the content people came for.",
-  ga_bounce_rate: "Match your page content to the search intent that brings people there.",
-  form_submissions: "Shorten your forms and make the submit button obvious on mobile.",
-  content_gap_count: "Create pages for the searches you get impressions for but don't yet answer.",
-  content_fresh_ratio: "Refresh your oldest high-traffic pages — decayed content loses rankings.",
-  psi_mobile_perf: "Compress the hero image and defer non-critical scripts to lift mobile speed.",
-  lcp_ms: "Your largest element is loading slowly — optimize the hero image or the web font it waits on.",
-  cwv_pass: "Fix the failing Core Web Vital (usually LCP) — it's a direct ranking factor.",
-  security_vulns: "Update the flagged plugins immediately; out-of-date plugins are the top compromise route.",
-  broken_links: "Fix or redirect the dead links — they waste crawl budget and frustrate visitors.",
-};
+/**
+ * Recommendation text keyed by data-point key: the "Try a small change" of the
+ * metric guide (metricGuide.ts, Insights BI v2, 11 Nov 2026), which carries an
+ * entry for every metric ARION, SPARK and OLIVER score. The guide also holds
+ * what each metric means and the "Revisit your strategy" action. A key with no
+ * entry falls back to a generic line.
+ */
+export const RECS: Readonly<Record<string, string>> = Object.freeze(
+  Object.fromEntries(Object.entries(METRIC_GUIDE).map(([k, g]) => [k, g.small])),
+);
 
 function recFor(dp: DataPointScore): string {
   return RECS[dp.key] || `Investigate what changed in ${dp.label.toLowerCase()} this month and address the cause.`;

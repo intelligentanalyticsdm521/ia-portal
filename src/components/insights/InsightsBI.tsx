@@ -1,1022 +1,1322 @@
-// InsightsBI — the IA Insights pages for ARION, SPARK and OLIVER, built to the
-// mockups Brandon approved on 1 Nov 2026 (knowledge-base/scopes-and-research/
-// MOCKUP_{SPARK,ARION,OLIVER}_INSIGHTS_BI_2026-11-01.html, colors from
-// MOCKUP_PLATFORM_PALETTES_2026-11-01.html).
+// InsightsBI — the IA Insights pages for ARION, SPARK and OLIVER, v2: a BI
+// tool, built to knowledge-base/walks/MOCKUP_INSIGHTS_BI_v2_2026-11-11.html,
+// approved by Brandon 11 Nov 2026 with five changes (MASTER_TRACKER, "BRANDON
+// APPROVED Insights BI v2 mockup ... WITH CHANGES"):
+//   1. mobile friendly: on a phone the KPI band swipes, the visuals stack and
+//      the page scrolls; a desktop page never scrolls;
+//   2. Doing well and Focus, 3 to 5 each, are a big section of the page (the
+//      "IDA says" panel), not small cards;
+//   3. each item opens "What this means": what the number is and what the
+//      change means, in plain words (analytics/metricGuide);
+//   4. Focus items say what to do: "Try a small change" and "Revisit your strategy";
+//   5. every chart and every report has "What is this?" and a one-line product
+//      note on whether the number is doing well or badly.
 //
-//   Overview      the Business Pulse page: platform, trend and intelligence
-//                 scores with what moved each, the 12-month platform line,
-//                 a card for every Trends and Intelligence area.
-//   Trends /      a left area list (score pill, score-band dot, the plain
-//   Intelligence  question, Major focus tag). Overview first: What the data
-//                 says (Doing well | Focus on) and every area ordered by need.
-//                 An area: section chips, filters, active filter chips,
-//                 Insights, KPI tiles, charts, What changed most, every report.
-//   Report        filters kept, totals, Needs a look, top 4 over time, the
-//                 full sortable table; every row opens its own detail.
+//   level 1  Overview / Trends / Intelligence: slicer bar, KPI band, IDA says,
+//            six visuals, cross-filter on click
+//   level 2  one area: its KPIs, IDA says for the area, six visuals
+//   level 3  one report as a full table: sort, search, filter, export, with
+//            every report of the area (or of every area) on the left
 //
 // Every number is the scored dashboards and detail payloads the Insights pages
-// already load (analytics/insightsData). The links drawn are
-// analytics/insightsBI.biLinksAt's, which test/insights-bi.test.mjs walks.
-import { useMemo, useState, type ReactNode } from "react";
+// already load (analytics/insightsData). The addresses and the links drawn are
+// analytics/insightsBI's; test/insights-bi.test.mjs walks them.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronDown, Lock } from "lucide-react";
+import { ChevronLeft, HelpCircle, Lock, X } from "lucide-react";
 import type { ProductInsightsData } from "../../analytics/insightsData";
-import type { AreaGroup, AreaModel, AreaSectionModel, ProductInsightsModel } from "../../analytics/insightsNav";
-import { reportEntries, matchesSearch } from "../../analytics/insightsNav";
+import type { AreaGroup, AreaModel, ProductInsightsModel } from "../../analytics/insightsNav";
+import { reportEntries } from "../../analytics/insightsNav";
 import type { DetailReport } from "../../analytics/detail";
-import { pluralize } from "../../analytics/detail";
 import type { ValueFormat } from "../../analytics/scoring";
-import { deriveDeepReport, fmtV, monthLabels, type DeepReportData } from "../../analytics/deepReport";
+import { deriveDeepReport, monthLabels, type DeepReportData } from "../../analytics/deepReport";
 import { deepConfigFor } from "../../analytics/deepConfigs";
 import { reportNotesFor } from "../../analytics/reportNotes";
+import { CHART_HELP, guideFor, plainWords, productNote, scoreNote, type ChartKind } from "../../analytics/metricGuide";
 import {
-  COMPARE_LABEL, RANGES, RANGE_LABEL, STATUS_WORD,
-  activeFilters, areaAddress, areaDimensions, areaReportGroups, areaSeriesLength, areaStatus, areaTiles,
-  biHref, biggestChanges, compareFits, findBIArea, groupAddress, groupInsights, groupWhy, insightTarget,
-  insightsFor, itemHistory, itemProjection, landingInsights, leadDataPoint, orderByNeed,
-  projectionOf, recordsPage, reportAddress, reportRows, reportTotal, sectionOfReport, tileTarget, windowRead,
-  type ActiveFilter, type AreaInsights, type AreaStatus, type BIAddress, type BIInsight, type CompareMode,
-  type Dimension, type KpiTile, type RangeMonths, type ReportRow,
+  AGAINST, COMPARE_LABEL, RANGES, RANGE_LABEL, RANGE_SHORT, TARGETS,
+  activeFilters, areaAddress, areaDataPoints, areaDimensions, areaKpis, areaReportGroups, areaReportCount,
+  areaVisuals, biHref, catalogueAddress, catalogueReport, compareFits, findBIArea, findDataPoint, findReport,
+  fmtValue, groupAddress, groupInsights, groupVisuals, insightHeadline, insightMeaning, insightReport, insightTarget,
+  kpiAgainst, kpiOf, levelOf, modelSeriesLength, overviewAddress, overviewVisuals, panelInsights, projectionOf,
+  recordsPage, reportAddress, reportName, reportRows, reportTotal, sectionOfReport, unusualMonths,
+  type ActiveFilter, type AreaInsights, type BIAddress, type BIInsight, type BIProduct, type Dimension, type Kpi,
+  type ReportRow, type VisualSpec,
 } from "../../analytics/insightsBI";
-import { chartPalette, DELTA_COLORS, INSIGHT_COLORS } from "../../config/chartPalette";
+import { BI_COMPARE_GRAY, BI_DATA_COLORS, DELTA_COLORS, INSIGHT_COLORS } from "../../config/chartPalette";
+import { BRAND, brandColor } from "../../config/brand";
 import { bandDotColor } from "./insightsParts";
 import { DeepReportView } from "./DeepReportView";
 import { useIntelligenceLock } from "./InsightsPage";
+import { BarList, Bullet, Columns, Donut, Funnel, LineChart, Measured, Movers, Spark, type BarItem, type LineSeries } from "./biCharts";
 
-// ── theme ────────────────────────────────────────────────────────────────────
+// ── chrome: the brand of the address (IA chrome on the IA address, IDA chrome on IDA) ──
 
-/** Each product's accent (borders, the open chip) and its surface tint, as on the mockups. */
-const THEME: Record<string, { accent: string; tint: string }> = {
-  arion: { accent: "#2D9CDB", tint: "#E8F4FB" },
-  spark: { accent: "#E64A28", tint: "#FDE8DC" },
-  // OLIVER Signal Gold is too light for a line of text; the mockup's darker gold carries it.
-  oliver: { accent: "#B8860B", tint: "#FFF8E1" },
-};
-const themeOf = (p: string) => THEME[p] || THEME.spark;
-const KIND_COLOR = { well: INSIGHT_COLORS.well, focus: INSIGHT_COLORS.focus, major: INSIGHT_COLORS.major };
-const STATUS_COLOR: Record<AreaStatus, string> = { major: INSIGHT_COLORS.major, focus: INSIGHT_COLORS.focus, well: INSIGHT_COLORS.well, none: "#94a3b8" };
+const ACCENT = brandColor("#EF6C33");
+const ACCENT_TINT = brandColor("#EF6C331A");
+const CHROME = brandColor("#0C4A60");
+const LINE = "#E2E6EF";
+const MUTED = "#7A8397";
+const SLATE = "#5A6478";
+const INK = "#0B1020";
+const WHO = BRAND.platformShortName;
+
+type Mode = "phone" | "tablet" | "desk";
+type Tone = "good" | "bad" | "flat" | "none";
+
+const toneColor = (t: Tone) => (t === "good" ? INSIGHT_COLORS.wellText : t === "bad" ? INSIGHT_COLORS.focus : SLATE);
 const groupName = (g: AreaGroup) => (g === "intelligence" ? "Intelligence" : "Trends");
 
+/** Month names for a series of n months ending this month, short and with the year. */
+function monthsBack(n: number): { short: string[]; long: string[] } {
+  const short = monthLabels(Math.min(n, 12)).slice(-n);
+  const now = new Date();
+  const long: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (n - 1 - i), 1));
+    long.push(d.toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }));
+  }
+  while (short.length < n) short.unshift("");
+  return { short, long };
+}
+
+const pctText = (p: number | null | undefined) => (p == null || !isFinite(p) ? "" : `${Math.abs(p) < 10 ? Math.abs(p).toFixed(1) : Math.abs(p).toFixed(0)}%`);
+
+/** The change on a KPI tile: points for percent and score numbers, % for the rest. */
+function deltaText(k: Kpi): string {
+  if (k.changePct == null) return "";
+  if (k.points != null && (k.format === "percent" || k.format === "score")) return `${Math.abs(k.points).toFixed(1)} pts`;
+  return pctText(k.changePct);
+}
+
+// ── the one-screen layout ───────────────────────────────────────────────────
+
 /**
- * Words on screen carry no em dash (Brandon's rule). Some of the existing
- * model's sentences (insightGen, reportNotes, the dashboards' questions) were
- * written with one; on these pages it reads as a comma. The words are
- * otherwise the model's own.
+ * Desktop: the page is exactly the height of the window below the header, and
+ * never scrolls (Brandon, 10 Nov 2026). A phone, a tablet or a short window
+ * keeps the normal page scroll (his change 1, 11 Nov 2026).
  */
-const EM_DASH = new RegExp(`\\s*${String.fromCharCode(0x2014)}\\s*`, "g");
-export function plain(s: string | null | undefined): string {
-  return String(s ?? "").replace(EM_DASH, ", ");
+function useLayout(ref: React.RefObject<HTMLDivElement | null>, level: number): { mode: Mode; height: number | null; width: number } {
+  const [st, setSt] = useState<{ mode: Mode; height: number | null; width: number }>({ mode: "desk", height: null, width: 1400 });
+  useEffect(() => {
+    const read = () => {
+      if (typeof window === "undefined") return;
+      const w = window.innerWidth, vh = window.innerHeight;
+      const el = ref.current;
+      const main = el?.closest("main");
+      const top = el ? el.getBoundingClientRect().top + (main ? main.scrollTop : 0) : 0;
+      const cw = el ? el.getBoundingClientRect().width : w;
+      const mode: Mode = w < 768 ? "phone" : w >= 1100 && vh >= 640 && cw >= 900 ? "desk" : "tablet";
+      setSt({ mode, height: mode === "desk" ? Math.max(560, Math.floor(vh - Math.max(0, top) - 12)) : null, width: cw });
+    };
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, [ref, level]);
+  return st;
 }
 
-function fmt(v: number | null | undefined, format: ValueFormat | "text"): string {
-  return fmtV(v ?? null, format);
-}
+// ── tooltip: one for the page, reading data-tip="Title|line|line" ───────────
 
-function Delta({ pct, good, suffix }: { pct: number | null; good: boolean | null; suffix?: string }) {
-  if (pct == null) return <span className="text-xs text-slate-400">{suffix ? "No change to compare" : "—"}</span>;
-  const color = good == null ? "#64748b" : good ? DELTA_COLORS.up : DELTA_COLORS.down;
+function Tooltip({ root }: { root: React.RefObject<HTMLDivElement | null> }) {
+  const [tip, setTip] = useState<{ x: number; y: number; lines: string[] } | null>(null);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const move = (e: MouseEvent) => {
+      const t = (e.target as Element | null)?.closest?.("[data-tip]");
+      const s = t?.getAttribute("data-tip");
+      if (!s) { setTip((p) => (p ? null : p)); return; }
+      setTip({ x: e.clientX, y: e.clientY, lines: s.split("|") });
+    };
+    const leave = () => setTip(null);
+    el.addEventListener("mousemove", move);
+    el.addEventListener("mouseleave", leave);
+    return () => { el.removeEventListener("mousemove", move); el.removeEventListener("mouseleave", leave); };
+  }, [root]);
+  if (!tip) return null;
+  const left = Math.min((typeof window !== "undefined" ? window.innerWidth : 1200) - 290, tip.x + 14);
+  const top = tip.y + 16 + 90 > (typeof window !== "undefined" ? window.innerHeight : 800) ? tip.y - 70 : tip.y + 16;
   return (
-    <span className="text-xs tabular-nums" style={{ color }}>
-      {pct >= 0 ? "▲ " : "▼ "}{Math.abs(pct).toFixed(1)}%{suffix ? ` ${suffix}` : ""}
-    </span>
+    <div role="tooltip" className="pointer-events-none fixed z-[80] max-w-[280px] rounded-lg px-2.5 py-2 text-xs leading-snug text-white shadow-lg" style={{ left, top, background: "#0F1630" }}>
+      <div className="font-semibold">{tip.lines[0]}</div>
+      {tip.lines.slice(1).map((l, i) => <div key={i} className="text-[#D6DBF0]">{l}</div>)}
+    </div>
   );
 }
 
-function PointsDelta({ score, prior }: { score: number | null; prior: number | null }) {
-  if (score == null || prior == null) return <span className="text-xs text-slate-400">{score == null ? "" : "First month: nothing to compare yet"}</span>;
-  const d = score - prior;
-  if (d === 0) return <span className="text-xs text-slate-500">No change since last month</span>;
-  return <span className="text-xs tabular-nums" style={{ color: d > 0 ? DELTA_COLORS.up : DELTA_COLORS.down }}>{d > 0 ? "▲ " : "▼ "}{Math.abs(d)} since last month</span>;
-}
+// ── popups ──────────────────────────────────────────────────────────────────
 
-function ScoreDot({ score }: { score: number | null }) {
-  return <span aria-hidden="true" className="inline-block h-[9px] w-[9px] flex-shrink-0 rounded-full" style={{ background: bandDotColor(score) }} title={score == null ? "No score yet" : `Score ${score}`} />;
-}
-
-function StatusDot({ status }: { status: AreaStatus }) {
-  return <span aria-hidden="true" className="inline-block h-[9px] w-[9px] flex-shrink-0 rounded-full" style={{ background: STATUS_COLOR[status] }} />;
-}
-
-function Pill({ score }: { score: number | null }) {
-  return <span className="ml-auto rounded-full bg-slate-100 px-[7px] py-px text-[11px] font-semibold tabular-nums text-slate-700">{score ?? "—"}</span>;
-}
-
-function Panel({ title, sub, action, children, className = "", tour }: { title: ReactNode; sub?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; tour?: string }) {
+function Popup({ title, onClose, children, label, wide }: { title: ReactNode; onClose: () => void; children: ReactNode; label: string; wide?: boolean }) {
+  const box = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", key);
+    box.current?.focus();
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
   return (
-    <section className={`min-w-0 rounded-[10px] border border-slate-200 bg-white px-3.5 py-3 ${className}`} data-tour={tour}>
-      <div className="mb-1.5 flex items-baseline justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="m-0 text-sm font-semibold text-slate-900">{title}</h3>
-          {sub && <div className="text-xs text-slate-500">{sub}</div>}
+    <div className="fixed inset-0 z-[75] flex items-end justify-center bg-[rgba(15,22,48,0.45)] sm:items-center sm:p-6" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} data-bi-popup={label}
+        className={`max-h-[88vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl outline-none sm:rounded-2xl ${wide ? "sm:max-w-[640px]" : "sm:max-w-[560px]"}`}>
+        <div className="mb-3 flex items-start gap-3">
+          <h2 className="m-0 min-w-0 flex-1 text-[17px] font-semibold leading-snug text-slate-900">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="-mr-1 -mt-1 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>
         </div>
-        {action}
+        {children}
       </div>
-      {children}
+    </div>
+  );
+}
+
+function PopSection({ heading, children, tour }: { heading: string; children: ReactNode; tour?: string }) {
+  return (
+    <section className="mb-4" data-tour={tour}>
+      <h3 className="m-0 mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{heading}</h3>
+      <div className="text-[13.5px] leading-relaxed text-slate-800">{children}</div>
     </section>
   );
 }
 
-const lnk = "whitespace-nowrap text-xs font-medium text-[#2f6fb3] hover:underline";
-
-// ── charts (plain SVG: real series only) ────────────────────────────────────
-
-interface LineSeries { label: string; data: Array<number | null>; color: string; dashed?: boolean; fill?: string }
-
-function LineChart({ labels, series, band, height = 220, format }: {
-  labels: string[];
-  series: LineSeries[];
-  band?: { low: Array<number | null>; high: Array<number | null>; color: string };
-  height?: number;
-  format: ValueFormat;
-}) {
-  const W = 600, H = height, padL = 46, padR = 10, padT = 10, padB = 24;
-  const all = [...series.flatMap((s) => s.data), ...(band ? [...band.low, ...band.high] : [])].filter((v): v is number => v != null && isFinite(v));
-  if (!all.length || labels.length < 1) return <div className="flex h-[120px] items-center justify-center text-xs text-slate-400">No data for this period yet.</div>;
-  const max = Math.max(...all), min0 = Math.min(...all, 0);
-  const span = max - min0 || 1;
-  const n = labels.length;
-  const x = (i: number) => padL + (n === 1 ? (W - padL - padR) / 2 : (i * (W - padL - padR)) / (n - 1));
-  const y = (v: number) => padT + (1 - (v - min0) / span) * (H - padT - padB);
-  const path = (d: Array<number | null>) => {
-    let out = "", pen = false;
-    d.forEach((v, i) => {
-      if (v == null || !isFinite(v)) { pen = false; return; }
-      out += `${pen ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)} `;
-      pen = true;
-    });
-    return out.trim();
-  };
-  const ticks = [min0, min0 + span / 2, max];
-  const every = Math.max(1, Math.ceil(n / 8));
-  let bandPath = "";
-  if (band) {
-    const top = band.high.map((v, i) => (v == null ? null : [x(i), y(v)] as const)).filter(Boolean) as Array<readonly [number, number]>;
-    const bot = band.low.map((v, i) => (v == null ? null : [x(i), y(v)] as const)).filter(Boolean) as Array<readonly [number, number]>;
-    if (top.length && bot.length) bandPath = `M${top.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" L")} L${bot.reverse().map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" L")} Z`;
-  }
+function NoteLine({ note, className = "" }: { note: { text: string; tone: Tone }; className?: string }) {
   return (
-    <div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H }} preserveAspectRatio="none" role="img" aria-label={series.map((s) => s.label).join(", ")}>
-        {ticks.map((t, i) => (
-          <g key={i}>
-            <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="#e2e8f0" strokeWidth={1} />
-            <text x={padL - 6} y={y(t) + 3} textAnchor="end" fontSize={10} fill="#64748b">{fmt(t, format)}</text>
-          </g>
+    <div className={`flex min-w-0 items-center gap-1.5 text-[11.5px] ${className}`} data-bi-note={note.tone}>
+      <span aria-hidden="true" className="inline-block h-[7px] w-[7px] flex-shrink-0 rounded-full" style={{ background: note.tone === "good" ? INSIGHT_COLORS.well : note.tone === "bad" ? INSIGHT_COLORS.focusMark : BI_COMPARE_GRAY }} />
+      <span className="min-w-0 truncate" style={{ color: toneColor(note.tone) }} title={note.text}>{note.text}</span>
+    </div>
+  );
+}
+
+function MeaningPopup({ it, product, a, onClose, actionsFirst }: { it: BIInsight; product: string; a: BIAddress; onClose: () => void; actionsFirst?: boolean }) {
+  const mean = insightMeaning(it, product);
+  const actions = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { if (actionsFirst) actions.current?.scrollIntoView({ block: "start" }); }, [actionsFirst]);
+  const focus = it.kind !== "well";
+  const report = insightReport(a, it);
+  const tag = it.kind === "major" ? "Major focus" : it.kind === "focus" ? "Focus" : "Doing well";
+  const tagColor = it.kind === "major" ? INSIGHT_COLORS.major : it.kind === "focus" ? INSIGHT_COLORS.focus : INSIGHT_COLORS.wellText;
+  return (
+    <Popup label="What this means" onClose={onClose} title={<><span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider" style={{ color: tagColor }}>{tag} · {it.area.label}</span>{mean.title}</>}>
+      <PopSection heading="What it is" tour="insights-meaning-what">
+        {mean.what && <p className="m-0 mb-1.5 font-medium">{mean.what}</p>}
+        <p className="m-0">{mean.why}</p>
+      </PopSection>
+      <PopSection heading="What the change means">
+        {mean.change.map((c, i) => <p key={i} className="m-0 mb-1.5">{c}</p>)}
+      </PopSection>
+      {focus ? (
+        <div ref={actions} data-tour="insights-actions">
+          <h3 className="m-0 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">What to do about it</h3>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div className="rounded-xl border p-3" style={{ borderColor: INSIGHT_COLORS.focusFill, background: INSIGHT_COLORS.focusTint }} data-bi-action="small">
+              <div className="mb-1 text-[12px] font-semibold" style={{ color: INSIGHT_COLORS.major }}>Try a small change</div>
+              <div className="text-[13px] leading-relaxed text-slate-800">{mean.guide.small}</div>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-3" data-bi-action="strategy">
+              <div className="mb-1 text-[12px] font-semibold text-slate-900">Revisit your strategy</div>
+              <div className="text-[13px] leading-relaxed text-slate-800">{mean.guide.strategy}</div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <PopSection heading="Keep it going"><p className="m-0">{mean.keep}</p></PopSection>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link to={insightTarget(a, it)} onClick={onClose} className="rounded-lg px-3 py-2 text-[13px] font-semibold text-white" style={{ background: ACCENT }}>See the numbers ›</Link>
+        {report && <Link to={report} onClick={onClose} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] font-semibold text-slate-800 hover:bg-slate-50">Open the full report ›</Link>}
+      </div>
+    </Popup>
+  );
+}
+
+interface WhatIs { title: string; kind: ChartKind; lines: string[]; note: { text: string; tone: Tone } }
+
+function WhatIsPopup({ w, onClose }: { w: WhatIs; onClose: () => void }) {
+  return (
+    <Popup label="What is this" onClose={onClose} title={<><span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">What is this?</span>{w.title}</>}>
+      <PopSection heading="How to read it"><p className="m-0">{CHART_HELP[w.kind]}</p></PopSection>
+      {w.lines.length > 0 && <PopSection heading="What it measures">{w.lines.map((l, i) => <p key={i} className="m-0 mb-1.5">{l}</p>)}</PopSection>}
+      <PopSection heading="How you are doing"><NoteLine note={w.note} className="!text-[13.5px] [&>span:last-child]:whitespace-normal" /></PopSection>
+    </Popup>
+  );
+}
+
+// ── small parts ─────────────────────────────────────────────────────────────
+
+function WhatIsButton({ onClick, tour }: { onClick: () => void; tour?: string }) {
+  return (
+    <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} data-tour={tour} data-bi-whatis
+      className="inline-flex flex-shrink-0 items-center gap-1 rounded-full p-1 text-[11px] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="What is this?" title="What is this?">
+      <HelpCircle className="h-3.5 w-3.5" />
+    </button>
+  );
+}
+
+function Crumbs({ parts }: { parts: Array<{ label: string; href?: string }> }) {
+  return (
+    <nav aria-label="Breadcrumb" className="truncate text-[11.5px] text-slate-500">
+      {parts.map((p, i) => (
+        <span key={i}>
+          {i > 0 && <span className="mx-1.5 text-slate-300">›</span>}
+          {p.href ? <Link to={p.href} className="hover:underline" style={{ color: ACCENT }}>{p.label}</Link> : <b className="font-semibold text-slate-700">{p.label}</b>}
+        </span>
+      ))}
+    </nav>
+  );
+}
+
+function Tabs({ a, m, locked }: { a: BIAddress; m: ProductInsightsModel; locked: { locked: boolean; needs: string } }) {
+  const cur = a.view === "overview" ? "overview" : a.view === "catalogue" ? "" : a.group || "trends";
+  const tabs: Array<[string, string, BIAddress]> = [["overview", "Overview", overviewAddress(a)], ["trends", "Trends", groupAddress(a, "trends")]];
+  if (m.intelligence.length) tabs.push(["intelligence", "Intelligence", groupAddress(a, "intelligence")]);
+  return (
+    <div role="tablist" aria-label={`${m.name} Insights`} data-tour="insights-tabs" className="flex flex-shrink-0 gap-0.5 rounded-[9px] border bg-white p-[3px]" style={{ borderColor: LINE }}>
+      {tabs.map(([k, label, to]) => (
+        <Link key={k} to={biHref(to)} role="tab" aria-selected={cur === k}
+          className="inline-flex items-center gap-1 rounded-md px-3 py-[5px] text-[13px] font-medium"
+          style={cur === k ? { background: CHROME, color: "#fff" } : { color: SLATE }}
+          title={k === "intelligence" && locked.locked ? `Needs ${locked.needs}` : undefined}>
+          {label}{k === "intelligence" && locked.locked && <Lock className="h-3 w-3" aria-label={`Needs ${locked.needs}`} />}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function Seg<T extends string | number>({ label, value, options, onPick, tour }: { label: string; value: T; options: Array<{ v: T; label: string; disabled?: string }>; onPick: (v: T) => void; tour?: string }) {
+  return (
+    <div className="flex flex-shrink-0 items-center gap-1.5" data-tour={tour}>
+      <span className="hidden whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 min-[1380px]:inline">{label}</span>
+      <div role="group" aria-label={label} className="flex h-7 overflow-hidden rounded-[7px] border" style={{ borderColor: LINE }}>
+        {options.map((o, i) => (
+          <button key={String(o.v)} type="button" aria-pressed={o.v === value} disabled={!!o.disabled} title={o.disabled}
+            onClick={() => onPick(o.v)}
+            className={`whitespace-nowrap px-2.5 text-[12px] ${i < options.length - 1 ? "border-r" : ""} disabled:cursor-not-allowed disabled:text-slate-300`}
+            style={{ borderColor: LINE, ...(o.v === value ? { background: ACCENT_TINT, color: ACCENT, fontWeight: 600 } : { background: "#fff", color: SLATE }) }}>
+            {o.label}
+          </button>
         ))}
-        {labels.map((l, i) => (i % every === 0 || i === n - 1) && (
-          <text key={i} x={x(i)} y={H - 6} textAnchor="middle" fontSize={10} fill="#64748b">{l}</text>
-        ))}
-        {bandPath && <path d={bandPath} fill={band!.color} opacity={0.6} stroke="none" />}
-        {series.map((s, si) => (
-          <g key={si}>
-            {s.fill && <path d={`${path(s.data)} L${x(s.data.length - 1).toFixed(1)} ${y(min0).toFixed(1)} L${x(s.data.findIndex((v) => v != null)).toFixed(1)} ${y(min0).toFixed(1)} Z`} fill={s.fill} opacity={0.7} stroke="none" />}
-            <path d={path(s.data)} fill="none" stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? "6 4" : undefined} strokeLinejoin="round" />
-            {s.data.map((v, i) => v != null && isFinite(v) && <circle key={i} cx={x(i)} cy={y(v)} r={2.5} fill={s.color}><title>{`${s.label}, ${labels[i]}: ${fmt(v, format)}`}</title></circle>)}
-          </g>
-        ))}
-      </svg>
-      {series.length > 1 && (
-        <div className="mt-1 flex flex-wrap gap-3 text-[11px] text-slate-600">
-          {series.map((s) => (
-            <span key={s.label} className="inline-flex items-center gap-1.5">
-              <svg width="18" height="6" aria-hidden="true"><line x1="0" x2="18" y1="3" y2="3" stroke={s.color} strokeWidth="2" strokeDasharray={s.dashed ? "4 3" : undefined} /></svg>
-              {s.label}
-            </span>
+      </div>
+    </div>
+  );
+}
+
+// ── the KPI band ────────────────────────────────────────────────────────────
+
+interface Tile { k: Kpi | null; hero?: { label: string; score: number | null; prior: number | null; spark: Array<number | null> }; to?: string; onClick?: () => void; on?: boolean; dim?: boolean }
+
+function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; mode: Mode }) {
+  const cls = `group relative grid h-[76px] min-w-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[16px_1fr_16px] gap-x-1.5 rounded-[10px] border px-3 pb-2 pt-[9px] text-left transition-shadow hover:shadow-md ${mode === "phone" ? "w-[152px] flex-shrink-0 snap-start" : ""}`;
+  const style: React.CSSProperties = { borderColor: t.on ? ACCENT : LINE, boxShadow: t.on ? `inset 0 0 0 1px ${ACCENT}` : undefined, opacity: t.dim ? 0.4 : 1 };
+  let body: ReactNode;
+  let tip = "";
+  if (t.hero) {
+    const d = t.hero.score != null && t.hero.prior != null ? t.hero.score - t.hero.prior : null;
+    Object.assign(style, { background: CHROME, borderColor: CHROME, color: "#fff" });
+    tip = `${t.hero.label}|${t.hero.score ?? "No score yet"} of 100${d != null ? `|${d >= 0 ? "Up" : "Down"} ${Math.abs(d)} since last month` : ""}`;
+    body = (
+      <>
+        <span className="col-span-2 truncate text-[11.5px] text-[#C5CCE6]">{t.hero.label}</span>
+        <span className="self-center whitespace-nowrap text-[23px] font-semibold leading-7 tracking-tight">{t.hero.score ?? "n/a"}</span>
+        <span className="self-center"><Spark data={t.hero.spark} color="#22C3D6" w={mode === "phone" ? 54 : 70} /></span>
+        <span className="col-span-2 truncate text-[11.5px] text-[#C5CCE6]">
+          {d == null ? "First month: nothing to compare" : d === 0 ? "No change since last month" : <><b style={{ color: d > 0 ? "#5FE0B4" : "#FF9C7A" }}>{d > 0 ? "▲" : "▼"} {Math.abs(d)}</b> since last month</>}
+        </span>
+      </>
+    );
+  } else if (t.k) {
+    const k = t.k;
+    const good = k.good == null ? MUTED : k.good ? DELTA_COLORS.up : DELTA_COLORS.down;
+    style.background = "#fff";
+    tip = `${k.label}|${fmtValue(k.value, k.format)} ${k.area?.group === "intelligence" ? "now" : RANGE_LABEL[a.range].toLowerCase()}${k.prior != null ? `|${fmtValue(k.prior, k.format)} ${COMPARE_LABEL[a.compare].toLowerCase()}` : ""}${k.unmeasured ? `|${plainWords(k.unmeasured)}` : ""}`;
+    body = (
+      <>
+        <span className="col-span-2 truncate text-[11.5px]" style={{ color: SLATE }}>{k.label}</span>
+        <span className={`self-center whitespace-nowrap font-semibold leading-7 tracking-tight text-slate-900 ${fmtValue(k.value, k.format).length > 7 ? "text-[18px]" : "text-[23px]"}`}>{k.unmeasured ? "n/a" : fmtValue(k.value, k.format)}</span>
+        <span className="self-center"><Spark data={k.spark} color={color} w={mode === "phone" ? 54 : 70} /></span>
+        <span className="col-span-2 truncate text-[11.5px] text-slate-500">
+          {k.unmeasured ? "Not connected yet" : k.changePct == null ? "No change to compare" : Math.abs(k.changePct) < 0.05 ? "No change" : <><b style={{ color: good }}>{(k.points ?? k.changePct) >= 0 ? "▲" : "▼"} {deltaText(k)}</b> {kpiAgainst(k, a)}</>}
+        </span>
+      </>
+    );
+  }
+  const inner = <>{body}</>;
+  if (t.to) return <Link to={t.to} className={cls} style={style} data-tip={tip} data-bi-kpi={t.hero ? "score" : t.k?.key}>{inner}</Link>;
+  return <button type="button" onClick={t.onClick} className={cls} style={style} data-tip={tip} data-bi-kpi={t.hero ? "score" : t.k?.key} aria-pressed={t.on}>{inner}</button>;
+}
+
+function KpiBand({ tiles, a, color, mode }: { tiles: Tile[]; a: BIAddress; color: string; mode: Mode }) {
+  return (
+    <div data-tour="insights-kpis" data-bi-kpis
+      className={mode === "phone" ? "-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" : "grid flex-shrink-0 auto-cols-[minmax(0,1fr)] grid-flow-col gap-2.5"}>
+      {tiles.map((t, i) => <KpiTile key={i} t={t} a={a} color={color} mode={mode} />)}
+    </div>
+  );
+}
+
+// ── IDA says: Doing well and Focus, 3 to 5 each (change 2) ──────────────────
+
+function InsightRow({ it, a, onMeaning }: { it: BIInsight; a: BIAddress; onMeaning: (it: BIInsight, actions?: boolean) => void }) {
+  const well = it.kind === "well";
+  const dot = well ? INSIGHT_COLORS.well : it.kind === "major" ? INSIGHT_COLORS.major : INSIGHT_COLORS.focusMark;
+  const value = it.dp && it.dp.current != null && it.area.group === "trends" ? fmtValue(it.dp.current, it.dp.format) : null;
+  return (
+    <li className="flex min-w-0 gap-2.5 rounded-lg px-2 py-[7px] hover:bg-slate-50" data-bi-insight={it.kind}>
+      <span aria-hidden="true" className="mt-[5px] inline-block h-[9px] w-[9px] flex-shrink-0 rounded-full" style={{ background: dot }} />
+      <div className="min-w-0 flex-1">
+        <button type="button" onClick={() => onMeaning(it)} className="block w-full text-left text-[13px] font-semibold leading-snug text-slate-900 hover:underline">
+          {insightHeadline(it)}
+          {it.kind === "major" && <span className="ml-1.5 rounded px-1.5 py-px align-[1px] text-[10px] font-bold uppercase tracking-wide text-white" style={{ background: INSIGHT_COLORS.major }}>Major</span>}
+        </button>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-slate-500">
+          <span className="truncate">{it.area.label}{it.section ? `, ${it.section.label}` : ""}</span>
+          <button type="button" onClick={() => onMeaning(it)} className="font-medium hover:underline" style={{ color: ACCENT }} data-tour="insights-what-means">What this means</button>
+          {!well && <button type="button" onClick={() => onMeaning(it, true)} className="font-medium hover:underline" style={{ color: INSIGHT_COLORS.focus }} data-tour="insights-what-to-do">What to do</button>}
+          <Link to={insightTarget(a, it)} className="font-medium hover:underline" style={{ color: ACCENT }}>See it ›</Link>
+        </div>
+      </div>
+      {value && <span className="mt-px flex-shrink-0 text-[13px] font-semibold tabular-nums text-slate-700">{value}</span>}
+    </li>
+  );
+}
+
+function IdaSays({ ins, a, sub, onMeaning, mode, empty }: { ins: AreaInsights; a: BIAddress; sub: string; onMeaning: (it: BIInsight, actions?: boolean) => void; mode: Mode; empty?: string }) {
+  const col = (kind: "well" | "focus", list: BIInsight[]) => (
+    <div className={`flex min-h-0 flex-col ${mode === "desk" ? "flex-1" : ""}`} data-tour={kind === "well" ? "insights-well" : "insights-focus"} data-bi-panel={kind}>
+      <div className="flex items-center gap-2 px-2 pb-1 pt-1">
+        <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full" style={{ background: kind === "well" ? INSIGHT_COLORS.well : INSIGHT_COLORS.focusMark }} />
+        <h3 className="m-0 text-[11px] font-bold uppercase tracking-wider" style={{ color: kind === "well" ? INSIGHT_COLORS.wellText : INSIGHT_COLORS.focus }}>{kind === "well" ? "Doing well" : "Focus"}</h3>
+        <span className="text-[11px] text-slate-400">{list.length}</span>
+      </div>
+      {list.length ? (
+        <ul className={`m-0 list-none p-0 ${mode === "desk" ? "min-h-0 flex-1 overflow-y-auto" : ""}`}>{list.map((it) => <InsightRow key={it.id} it={it} a={a} onMeaning={onMeaning} />)}</ul>
+      ) : (
+        <p className="m-0 px-2 py-1 text-[12px] text-slate-500">{empty || (kind === "well" ? "Nothing moved up enough to call out this month." : "Nothing is slipping enough to call out this month.")}</p>
+      )}
+    </div>
+  );
+  return (
+    <section aria-label={`${WHO} says`} data-tour="insights-ida-says" data-bi-ida-says
+      className={`flex min-h-0 min-w-0 flex-col rounded-[10px] border bg-white ${mode === "desk" ? "h-full" : ""}`} style={{ borderColor: LINE }}>
+      <div className="flex items-center gap-2 rounded-t-[10px] px-3 py-2" style={{ background: ACCENT_TINT }}>
+        <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full" style={{ background: `linear-gradient(135deg, ${ACCENT}, #22C3D6)` }} />
+        <h2 className="m-0 whitespace-nowrap text-[13px] font-bold" style={{ color: ACCENT }}>{WHO} says</h2>
+        <span className="min-w-0 truncate text-[11.5px] text-slate-500">{sub}</span>
+      </div>
+      <div className={`flex min-h-0 flex-1 flex-col gap-1 p-1.5 ${mode === "tablet" ? "sm:flex-row" : ""}`}>
+        {col("well", ins.well)}
+        <div className={mode === "tablet" ? "hidden" : "mx-2 h-px flex-shrink-0 bg-slate-100"} />
+        {col("focus", ins.focus)}
+      </div>
+    </section>
+  );
+}
+
+// ── one visual ──────────────────────────────────────────────────────────────
+
+interface VizModel {
+  title: string;
+  sub?: string;
+  legend?: Array<{ name: string; color: string; dash?: boolean; square?: boolean }>;
+  link?: { label: string; href: string; tip?: string };
+  go?: string;
+  body: (w: number, h: number) => ReactNode;
+  note: { text: string; tone: Tone };
+  help: { kind: ChartKind; lines: string[] };
+  html?: boolean;
+}
+
+function VisualFrame({ v, mode, onWhatIs, tour }: { v: VizModel; mode: Mode; onWhatIs: () => void; tour?: string }) {
+  const navigate = useNavigate();
+  return (
+    <div data-tour={tour} data-bi-visual={v.title}
+      className={`flex min-h-0 min-w-0 flex-col rounded-[10px] border bg-white px-3 pb-2 pt-2.5 ${v.go ? "cursor-pointer hover:shadow-md" : ""} ${mode === "desk" ? "" : mode === "phone" ? "h-[250px]" : "h-[280px]"}`}
+      style={{ borderColor: LINE }}
+      onClick={v.go ? (e) => { if (!(e.target as Element).closest("a,button,[role=button],[role=link]")) navigate(v.go!); } : undefined}>
+      <div className="flex min-h-[20px] flex-shrink-0 items-baseline gap-2">
+        <h3 className="m-0 min-w-0 flex-1 truncate text-[13px] font-semibold text-slate-900" title={v.sub ? `${v.title}, ${v.sub}` : v.title}>
+          {v.title}{v.sub && <span className="ml-2 hidden text-[11.5px] font-normal text-slate-500 min-[1700px]:inline">{v.sub}</span>}
+        </h3>
+        <WhatIsButton onClick={onWhatIs} />
+        {v.link && <Link to={v.link.href} className="flex-shrink-0 whitespace-nowrap text-[11.5px] font-medium hover:underline" style={{ color: ACCENT }} data-tip={v.link.tip}>{v.link.label}</Link>}
+      </div>
+      {v.legend && (
+        <div className="flex h-4 flex-shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap text-[11px] text-slate-600">
+          {v.legend.map((l) => (
+            <span key={l.name}><i className={`mr-1 inline-block align-middle ${l.square ? "h-2.5 w-2.5 rounded-sm" : "h-[3px] w-2.5 rounded-sm"}`}
+              style={{ background: l.dash ? `repeating-linear-gradient(90deg, ${l.color} 0 4px, transparent 4px 7px)` : l.color }} />{l.name}</span>
           ))}
         </div>
       )}
+      <Measured className="mt-1 flex-1" fallback={{ w: 340, h: 180 }}>{(w, h) => v.body(w, h)}</Measured>
+      <NoteLine note={v.note} className="mt-1 flex-shrink-0" />
     </div>
   );
 }
 
-/** Horizontal bars, each a link that filters the page (or clears that filter). */
-function BarList({ rows, format, color, hrefFor, selected }: {
-  rows: Array<{ name: string; value: number | null }>;
-  format: ValueFormat;
-  color: string;
-  hrefFor: (name: string) => string;
-  selected?: string;
-}) {
-  const max = Math.max(...rows.map((r) => Math.abs(r.value ?? 0)), 1);
-  return (
-    <div className="space-y-1" data-insights-bars>
-      {rows.map((r) => {
-        const on = !selected || selected === r.name;
-        return (
-          <Link key={r.name} to={hrefFor(r.name)} data-insights-bar={r.name} aria-pressed={selected === r.name}
-            className="group grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-2 rounded px-1 py-0.5 text-xs hover:bg-slate-50">
-            <span className="truncate text-slate-700" title={r.name}>{r.name}</span>
-            <span className="h-3.5 rounded-sm bg-slate-100">
-              <span className="block h-full rounded-sm" style={{ width: `${Math.max(2, (Math.abs(r.value ?? 0) / max) * 100)}%`, background: on ? color : "#dde3e9" }} />
-            </span>
-            <span className="tabular-nums text-slate-600">{fmt(r.value, format)}</span>
-          </Link>
-        );
-      })}
-    </div>
-  );
+// ── building the visuals ────────────────────────────────────────────────────
+
+interface Ctx {
+  m: ProductInsightsModel;
+  a: BIAddress;
+  P: { line: string; marks: readonly string[]; soft: string };
+  filters: ActiveFilter[];
+  dims: Dimension[];
+  go: (to: string) => void;
 }
 
-/** A donut of shares; each slice and its legend line filter the page. */
-function Donut({ rows, format, colors, hrefFor, selected }: {
-  rows: Array<{ name: string; value: number | null }>;
-  format: ValueFormat;
-  colors: string[];
-  hrefFor: (name: string) => string;
-  selected?: string;
-}) {
-  const navigate = useNavigate();
-  const vals = rows.map((r) => Math.max(0, r.value ?? 0));
-  const tot = vals.reduce((s, v) => s + v, 0);
-  if (!tot) return <div className="flex h-[120px] items-center justify-center text-xs text-slate-400">No data for this period yet.</div>;
-  let a = 0;
-  const cx = 60, cy = 60, r = 52, ir = 32;
-  const pt = (g: number, rr: number) => [cx + rr * Math.sin(g), cy - rr * Math.cos(g)];
-  return (
-    <div className="flex flex-wrap items-center gap-4" data-insights-donut>
-      <svg viewBox="0 0 120 120" width="140" height="140" role="img" aria-label="Share by item">
-        {rows.map((row, i) => {
-          const v = vals[i];
-          if (!v) return null;
-          const a0 = a, a1 = a + (v / tot) * Math.PI * 2;
-          a = a1;
-          const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1 - 1e-6, r), [x2, y2] = pt(a1 - 1e-6, ir), [x3, y3] = pt(a0, ir);
-          const lg = a1 - a0 > Math.PI ? 1 : 0;
-          const on = !selected || selected === row.name;
-          return (
-            <path key={row.name} d={`M${x0} ${y0}A${r} ${r} 0 ${lg} 1 ${x1} ${y1}L${x2} ${y2}A${ir} ${ir} 0 ${lg} 0 ${x3} ${y3}Z`}
-              fill={on ? colors[i % colors.length] : "#dde3e9"} stroke="#fff" strokeWidth={1} className="cursor-pointer"
-              onClick={() => navigate(hrefFor(row.name))}>
-              <title>{`${row.name}: ${fmt(row.value, format)}`}</title>
-            </path>
-          );
-        })}
-      </svg>
-      <div className="min-w-0 flex-1 space-y-0.5">
-        {rows.map((row, i) => (
-          <Link key={row.name} to={hrefFor(row.name)} data-insights-slice={row.name} aria-pressed={selected === row.name}
-            className="flex items-center gap-2 rounded px-1 py-0.5 text-xs hover:bg-slate-50">
-            <span className="inline-block h-2.5 w-2.5 flex-shrink-0 rounded-sm" style={{ background: !selected || selected === row.name ? colors[i % colors.length] : "#dde3e9" }} />
-            <span className="min-w-0 flex-1 truncate text-slate-700">{row.name}</span>
-            <span className="tabular-nums text-slate-500">{fmt(row.value, format)}</span>
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Spark({ series, color }: { series: Array<number | null>; color: string }) {
-  const pts = series.filter((v): v is number => v != null && isFinite(v));
-  if (pts.length < 2) return <span className="text-[10px] text-slate-300">—</span>;
-  const mx = Math.max(...pts), mn = Math.min(...pts), sp = mx - mn || 1;
-  const d = pts.map((v, i) => `${i ? "L" : "M"}${(1 + (i * 88) / (pts.length - 1)).toFixed(1)} ${(20 - ((v - mn) / sp) * 18).toFixed(1)}`).join(" ");
-  return <svg width="90" height="22" viewBox="0 0 90 22" aria-hidden="true"><path d={d} fill="none" stroke={color} strokeWidth={1.5} /></svg>;
-}
-
-/** The months a chart draws for a window: the range itself, or the last six for a one-month range (one point draws no line). */
-function chartWindow(len: number, range: RangeMonths): { from: number; note: string | null } {
-  const n = range === 1 ? Math.min(6, len) : Math.min(range, len);
-  return { from: Math.max(0, len - n), note: range === 1 ? "The last 6 months, so the latest month has a line to sit on" : null };
-}
-
-// ── the filter bar and chips ────────────────────────────────────────────────
-
-function FilterBar({ a, dims, seriesLen, onlyPeriod }: { a: BIAddress; dims: Dimension[]; seriesLen: number; onlyPeriod?: boolean }) {
-  const navigate = useNavigate();
-  const go = (patch: Partial<BIAddress>) => navigate(biHref({ ...a, ...patch, item: undefined }), { replace: false });
-  const fits = (c: CompareMode) => compareFits(seriesLen, a.range, c);
-  const sel = "rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[13px] text-slate-900";
-  const lab = "grid gap-0.5 text-[11px] uppercase tracking-wider text-slate-500";
-  return (
-    <div data-tour="insights-filters" data-insights-filters className="mb-2.5 flex flex-wrap items-end gap-2 rounded-[10px] border border-slate-200 bg-white px-3 py-2.5">
-      <label className={lab}>Date range
-        <select className={sel} value={a.range} onChange={(e) => go({ range: Number(e.target.value) as RangeMonths })} data-insights-range>
-          {RANGES.map((r) => <option key={r} value={r}>{RANGE_LABEL[r]}</option>)}
-        </select>
-      </label>
-      <label className={lab}>Compare to
-        <select className={sel} value={a.compare} onChange={(e) => go({ compare: e.target.value as CompareMode })} data-insights-compare>
-          {(["prev", "yoy"] as CompareMode[]).map((c) => <option key={c} value={c} disabled={!fits(c)}>{COMPARE_LABEL[c]}{fits(c) ? "" : " (not enough history)"}</option>)}
-        </select>
-      </label>
-      {!onlyPeriod && dims.map((d) => (
-        <label key={d.param} className={lab}>{d.label}
-          <select className={sel} value={a[d.param] || ""} onChange={(e) => go({ [d.param]: e.target.value || undefined } as Partial<BIAddress>)} data-insights-slicer={d.param}>
-            <option value="">All</option>
-            {d.values.map((v) => <option key={v} value={v}>{v}</option>)}
-          </select>
-        </label>
-      ))}
-      {!fits(a.compare) && (
-        <p className="m-0 w-full text-xs text-slate-500" data-insights-compare-note>
-          {COMPARE_LABEL[a.compare]} needs {a.compare === "prev" ? a.range * 2 : a.range + 12} months of history and this data holds {seriesLen}, so changes are left blank. Pick a shorter range{a.compare === "yoy" ? " or the previous period" : ""}.
-        </p>
-      )}
-      {!onlyPeriod && dims.length === 0 && <p className="m-0 w-full text-xs text-slate-500">This area's data has no breakdown to filter by yet.</p>}
-    </div>
-  );
-}
-
-function FilterChips({ a, filters }: { a: BIAddress; filters: ActiveFilter[] }) {
-  if (!filters.length) return <div className="mb-3 flex min-h-[26px] items-center text-xs text-slate-500">Tip: click any bar or slice to filter the whole page. Click it again to clear.</div>;
-  return (
-    <div className="mb-3 flex min-h-[26px] flex-wrap items-center gap-1.5" data-insights-active-filters>
-      {filters.map((f) => (
-        <Link key={f.dim.param} to={biHref({ ...a, [f.dim.param]: undefined, item: undefined })} className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs text-slate-800">
-          <b className="font-medium">{f.dim.label}:</b> {f.value} ✕
-        </Link>
-      ))}
-      <Link to={biHref({ ...a, fa: undefined, fb: undefined, item: undefined })} className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs text-slate-800">Clear all</Link>
-    </div>
-  );
-}
-
-// ── insights items ──────────────────────────────────────────────────────────
-
-function InsightItem({ a, it, kind }: { a: BIAddress; it: BIInsight; kind: "well" | "focus" | "major" }) {
-  const col = KIND_COLOR[kind];
-  const target = insightTarget(a, it);
-  return (
-    <div className="grid gap-1 border border-l-4 border-slate-200 bg-white px-3 py-2.5" style={{ borderLeftColor: col }} data-insights-item={kind}>
-      <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: col }}>
-        {kind === "major" ? "Major focus" : kind === "focus" ? "Focus" : "Doing well"} · {it.area.label}{it.section ? ` › ${it.section.label}` : ""}
-      </div>
-      <div className="text-sm text-slate-900">{plain(it.text)}</div>
-      <div className="text-[13px] text-slate-500"><b className="font-semibold text-slate-700">What to do:</b> {plain(it.rec)}</div>
-      <Link to={target.href} className={`${lnk} justify-self-start`}>{target.label} ›</Link>
-    </div>
-  );
-}
-
-function InsightColumns({ a, ins, emptyWell, emptyFocus }: { a: BIAddress; ins: AreaInsights; emptyWell: string; emptyFocus: string }) {
-  return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <div className="grid content-start gap-2" data-insights-well>
-        <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: INSIGHT_COLORS.well }}>Doing well</div>
-        {ins.well.length ? ins.well.map((x) => <InsightItem key={x.id} a={a} it={x} kind="well" />) : <div className="text-xs text-slate-500">{emptyWell}</div>}
-      </div>
-      <div className="grid content-start gap-2" data-insights-focus>
-        <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: INSIGHT_COLORS.focus }}>Focus on</div>
-        {ins.focus.length ? ins.focus.map((x) => <InsightItem key={x.id} a={a} it={x} kind={x.kind === "major" ? "major" : "focus"} />) : <div className="text-xs text-slate-500">{emptyFocus}</div>}
-      </div>
-    </div>
-  );
-}
-
-// ── the left area list (a dropdown under 900px) ─────────────────────────────
-
-function AreaList({ model, a, areas, gi, theme }: { model: ProductInsightsModel; a: BIAddress; areas: AreaModel[]; gi: Record<string, AreaInsights>; theme: { accent: string; tint: string } }) {
-  const navigate = useNavigate();
-  const g = a.group || "trends";
-  const cur = a.area || "overview";
-  const item = (key: string, href: string, title: ReactNode, q: ReactNode) => {
-    const on = cur === key;
-    return (
-      <Link key={key} to={href} data-insights-side={`${g}:${key}`} aria-current={on ? "page" : undefined}
-        className="block rounded-lg border px-2.5 py-2 text-left" style={{ borderColor: on ? theme.accent : "#dde3e9", background: on ? theme.tint : "#fff" }}>
-        <div className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-900">{title}</div>
-        <div className="mt-0.5 text-[11px] text-slate-500">{q}</div>
-      </Link>
-    );
-  };
-  return (
-    <>
-      <label className="mb-3 grid gap-1 text-[11px] uppercase tracking-wider text-slate-500 min-[900px]:hidden" data-tour="insights-area-list-phone">
-        Area
-        <select className="rounded-md border border-slate-200 bg-white px-2 py-2 text-sm normal-case tracking-normal text-slate-900"
-          value={cur} onChange={(e) => {
-            const x = areas.find((ar) => ar.key === e.target.value);
-            navigate(biHref(x ? areaAddress(a, x) : groupAddress(a, g)));
-          }} data-insights-area-select>
-          <option value="overview">Overview: what to focus on first</option>
-          {areas.map((x) => <option key={x.key} value={x.key}>{x.label} ({x.score ?? "no score"}){areaStatus(x, gi) === "major" ? ", Major focus" : ""}</option>)}
-        </select>
-      </label>
-      <aside aria-label={`${model.name} ${groupName(g)} areas`} className="hidden content-start gap-1 min-[900px]:grid" data-tour="insights-area-list">
-        {item("overview", biHref(groupAddress(a, g)), "Overview", "What to focus on first")}
-        {areas.map((x) => item(
-          x.key, biHref(areaAddress(a, x)),
-          <><ScoreDot score={x.score} />{x.label}<Pill score={x.score} /></>,
-          <>{plain(x.question)}{areaStatus(x, gi) === "major" && <span className="font-semibold" style={{ color: INSIGHT_COLORS.major }}> · Major focus</span>}</>,
-        ))}
-      </aside>
-    </>
-  );
-}
-
-// ── Overview (Business Pulse) ───────────────────────────────────────────────
-
-function BigScore({ label, score, prior, sentence, go, tour }: { label: string; score: number | null; prior: number | null; sentence: string; go?: { href: string; label: string }; tour?: string }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4" data-insights-tile={tour}>
-      <div className="text-xs text-slate-500">{label}</div>
-      <div className="text-[40px] font-semibold leading-tight tabular-nums text-slate-900">{score ?? "—"}</div>
-      <PointsDelta score={score} prior={prior} />
-      <p className="mb-0 mt-1.5 text-[13px] text-slate-500">{plain(sentence)}</p>
-      {go && <Link to={go.href} className={lnk}>{go.label} ›</Link>}
-    </div>
-  );
-}
-
-function AreaCardLink({ a, area, locked }: { a: BIAddress; area: AreaModel; locked?: string }) {
-  return (
-    <Link to={biHref(areaAddress(a, area))} data-insights-card={`${area.group}:${area.key}`} data-tour="insights-area-card"
-      className="block rounded-[10px] border border-slate-200 bg-white p-3 text-left hover:border-slate-400">
-      <div className="text-xs text-slate-500">{area.label}</div>
-      <div className="text-[22px] font-semibold tabular-nums text-slate-900">{area.score ?? "—"}</div>
-      <div className="text-xs text-slate-500">{plain(area.question)}</div>
-      {locked && <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500"><Lock size={10} />{locked}</div>}
-    </Link>
-  );
-}
-
-function OverviewPage({ data, a, extras }: { data: ProductInsightsData; a: BIAddress; extras?: ReactNode }) {
-  const m = data.model;
-  const theme = themeOf(m.product);
-  const lock = useIntelligenceLock(m.product);
-  const tile = (k: string) => data.tiles.find((t) => t.key === k);
-  const platform = tile("platform"), trend = tile("trend"), intel = tile("intelligence");
-  const first = "This is the first month we can score, so there is no change to explain yet.";
-  const none = "No score yet: it needs a month of data to compare.";
-  const sentence = (score: number | null | undefined, why: string | null | undefined) => (score == null ? none : why || first);
-  const hist = data.history || [];
-  return (
-    <div>
-      <div className="mb-1 text-xs text-slate-500">{m.name} › Insights</div>
-      <h1 className="m-0 text-[22px] font-semibold text-slate-900">Overview</h1>
-      <p className="mb-3.5 mt-0 text-slate-500">Your Business Pulse: how {m.name} is doing overall, what is trending, and what the models expect next.</p>
-      <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3" data-tour="insights-scores" data-insights-strip>
-        <BigScore tour="platform" label="Platform score" score={platform?.score ?? null} prior={platform?.prior ?? null} sentence={sentence(platform?.score, platform?.sentence)} />
-        <BigScore tour="trend" label="Trend score" score={trend?.score ?? null} prior={trend?.prior ?? null}
-          sentence={sentence(trend?.score, groupWhy(m.trends, trend?.score ?? null, trend?.prior ?? null))}
-          go={{ href: biHref(groupAddress(a, "trends")), label: "Open Trends" }} />
-        <BigScore tour="intelligence" label="Intelligence score" score={intel?.score ?? null} prior={intel?.prior ?? null}
-          sentence={sentence(intel?.score, groupWhy(m.intelligence, intel?.score ?? null, intel?.prior ?? null))}
-          go={{ href: biHref(groupAddress(a, "intelligence")), label: "Open Intelligence" }} />
-      </div>
-      <Panel title="Platform score, last 12 months" className="mb-3" tour="insights-platform-line">
-        {hist.length >= 2
-          ? <LineChart labels={hist.map((h) => h.label)} series={[{ label: "Platform score", data: hist.map((h) => h.score), color: chartPalette(m.product)[0], fill: theme.tint }]} format="score" height={180} />
-          : <div className="text-xs text-slate-500">The line appears once there are two months to draw.</div>}
-      </Panel>
-      <h3 className="mb-2 mt-4 text-[15px] font-semibold text-slate-900">Trends areas</h3>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-2.5">
-        {m.trends.map((x) => <AreaCardLink key={x.key} a={a} area={x} />)}
-      </div>
-      {m.intelligence.length > 0 && (
-        <>
-          <h3 className="mb-2 mt-4 flex items-center gap-2 text-[15px] font-semibold text-slate-900">
-            Intelligence areas
-            {lock.locked && <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500"><Lock size={11} />Needs {lock.needs}</span>}
-          </h3>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-2.5">
-            {m.intelligence.map((x) => <AreaCardLink key={x.key} a={a} area={x} locked={lock.locked ? lock.needs : undefined} />)}
-          </div>
-        </>
-      )}
-      {extras}
-    </div>
-  );
-}
-
-// ── Trends / Intelligence: the Overview landing ─────────────────────────────
-
-function GroupLanding({ m, a, areas, gi }: { m: ProductInsightsModel; a: BIAddress; areas: AreaModel[]; gi: Record<string, AreaInsights> }) {
-  const g = a.group || "trends";
-  const isT = g === "trends";
-  const lead = landingInsights(areas, gi);
-  return (
-    <div className="min-w-0">
-      <div className="mb-1 text-xs text-slate-500">{m.name} › Insights › {groupName(g)}</div>
-      <h1 className="m-0 text-[22px] font-semibold text-slate-900">{groupName(g)} overview</h1>
-      <p className="mb-3.5 mt-0 text-slate-500">
-        {isT ? "What you are doing well, what to focus on, and what to do about it, across every area." : "What the models expect next, what looks unusual, and where the biggest opportunities are."}
-      </p>
-      <p className="mb-3 mt-0 text-xs text-slate-500">These read this month against last month, the way your scores do. Open an area to pick a date range.</p>
-      <Panel title="What the data says" sub="Your biggest items of focus, and what is working" className="mb-3.5" tour="insights-landing">
-        <InsightColumns a={a} ins={lead} emptyWell="Nothing stands out yet." emptyFocus="Nothing major right now." />
-      </Panel>
-      <h3 className="mb-2 mt-3.5 text-[15px] font-semibold text-slate-900">Every area, what needs you first</h3>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-2.5" data-tour="insights-area-needs">
-        {orderByNeed(areas, gi).map((x) => {
-          const st = areaStatus(x, gi);
-          const it = gi[x.key] || { well: [], focus: [] };
-          const f = it.focus[0], w = it.well[0];
-          return (
-            <Link key={x.key} to={biHref(areaAddress(a, x))} data-insights-need={`${x.key}:${st}`}
-              className="block rounded-[10px] border border-slate-200 bg-white p-3 text-left hover:border-slate-400">
-              <div className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-900"><StatusDot status={st} />{x.label}<Pill score={x.score} /></div>
-              <div className="text-xs" style={{ color: STATUS_COLOR[st] }}>{STATUS_WORD[st]}</div>
-              {w && <div className="mt-1 text-xs text-slate-700"><span style={{ color: INSIGHT_COLORS.well }}>▲</span> {plain(w.text)}</div>}
-              {f && <div className="mt-1 text-xs text-slate-700"><span style={{ color: f.kind === "major" ? INSIGHT_COLORS.major : INSIGHT_COLORS.focus }}>●</span> {plain(f.text)}</div>}
-            </Link>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-// ── an area's dashboard ─────────────────────────────────────────────────────
-
-function KpiTileView({ a, area, t }: { a: BIAddress; area: AreaModel; t: KpiTile }) {
-  return (
-    <Link to={tileTarget(a, area, t.section)} data-insights-kpi={t.key}
-      className="block rounded-[10px] border border-slate-200 bg-white p-3 text-left hover:border-slate-400">
-      <div className="text-xs text-slate-500">{t.label}</div>
-      {t.unmeasured ? (
-        <>
-          <div className="my-0.5 text-[24px] font-semibold text-slate-400">—</div>
-          <div className="text-[11px] text-amber-700">{plain(t.unmeasured)}</div>
-        </>
-      ) : (
-        <>
-          <div className="my-0.5 text-[24px] font-semibold tabular-nums text-slate-900">{fmt(t.value, t.format)}</div>
-          <Delta pct={t.changePct} good={t.good} suffix={t.against} />
-        </>
-      )}
-    </Link>
-  );
-}
-
-function AreaDashboard({ m, a, area, gi, answers }: { m: ProductInsightsModel; a: BIAddress; area: AreaModel; gi: Record<string, AreaInsights>; answers: Record<string, string> }) {
-  const theme = themeOf(m.product);
-  const pal = chartPalette(m.product);
-  const isT = area.group === "trends";
-  const dims = useMemo(() => areaDimensions(area), [area]);
-  const filters = activeFilters(dims, a);
-  const sec = area.sections.find((s) => s.key === a.section) || null;
-  const ins = insightsFor(gi, area, sec?.key);
-  const tiles = areaTiles(area, sec?.key, a);
-  const seriesLen = areaSeriesLength(area);
-  const lead = leadDataPoint(area, sec?.key) || leadDataPoint(area);
-  const [dimA, dimB] = dims;
-  const toggle = (d: Dimension) => (name: string) => biHref({ ...a, [d.param]: a[d.param] === name ? undefined : name, item: undefined });
-
-  // The trend panel: the lead data point, or the filtered item's own line when a filter names one.
-  const filtered = filters.map((f) => ({ f, it: f.dim.primary.items.find((x) => x.name === f.value) })).find((x) => x.it);
-  const leadSeries = filtered ? itemHistory(filtered.f.dim.primary, filtered.it!) : lead?.series || [];
-  const leadLabel = filtered ? `${filtered.f.value}, ${filtered.f.dim.primary.label}` : lead?.label || area.label;
-  const leadFormat: ValueFormat = filtered ? filtered.f.dim.primary.format : lead?.format || "number";
-  const win = chartWindow(leadSeries.length, a.range);
-  const allLabels = monthLabels(leadSeries.length || 12);
-  const labels = allLabels.slice(win.from);
-  const w = windowRead(leadSeries, a.range, a.compare);
-  const cmpSeries = w.prevSeries && a.range > 1 ? w.prevSeries : null;
-
-  let trendChart: ReactNode;
-  if (isT) {
-    trendChart = (
-      <LineChart labels={labels} format={leadFormat}
-        series={[
-          { label: "This period", data: leadSeries.slice(win.from), color: pal[0] },
-          ...(cmpSeries ? [{ label: COMPARE_LABEL[a.compare], data: cmpSeries, color: pal[5], dashed: true }] : []),
-        ]} />
-    );
-  } else {
-    const hist = leadSeries.slice(win.from);
-    const f = projectionOf(leadSeries);
-    const pad = Array(Math.max(0, hist.length - 1)).fill(null);
-    const last = hist[hist.length - 1] ?? null;
-    const projLabels = [...labels, ...monthLabels(leadSeries.length + 3).slice(-3)];
-    trendChart = (
-      <LineChart labels={projLabels} format={leadFormat}
-        band={f ? { low: [...pad, last, ...f.bandLow], high: [...pad, last, ...f.bandHigh], color: theme.tint } : undefined}
-        series={[
-          { label: "History", data: hist, color: pal[1] },
-          ...(f ? [{ label: "Projection", data: [...pad, last, ...f.projected], color: pal[0], dashed: true }] : []),
-        ]} />
-    );
+function kpiNote(ctx: Ctx, k: Kpi | null, who = ctx.m.name): { text: string; tone: Tone } {
+  if (!k) return { text: `${who}: not enough data yet.`, tone: "none" };
+  if (k.area?.group === "intelligence") {
+    const ch = k.changePct;
+    if (ch == null) return { text: `${who}: no model reading for ${k.label.toLowerCase()} yet.`, tone: "none" };
+    return { text: `${who}: ${k.label} is ${ch >= 0 ? "heading the right way" : "heading the wrong way"}, ${pctText(ch)} ${kpiAgainst(k, ctx.a)}.`, tone: ch >= 0 ? "good" : "bad" };
   }
+  return productNote({ who, label: k.label, changePct: k.changePct, higherIsBetter: k.higherIsBetter, against: AGAINST[ctx.a.compare], format: k.format, points: k.points, from: k.prior, to: k.value });
+}
 
-  const barRows = dimA ? reportRows(dimA.primary, a).map((r) => ({ name: r.name, value: r.cur })) : [];
-  const donutRows = dimB ? reportRows(dimB.primary, a).map((r) => ({ name: r.name, value: r.cur })) : [];
-  const donutAsBars = dimB ? (dimB.primary.format === "percent" || dimB.primary.format === "position" || dimB.primary.format === "rating" || dimB.primary.format === "score" || donutRows.some((r) => (r.value ?? 0) < 0)) : false;
-  const changes = dimA ? biggestChanges(reportRows(dimA.primary, a)) : [];
-  const groups = areaReportGroups(area, sec?.key);
-  const nReports = groups.reduce((s, g) => s + g.reports.length, 0);
+function dpKpi(ctx: Ctx, areas: AreaModel[], key: string): Kpi | null {
+  const hit = findDataPoint(areas, key);
+  return hit ? kpiOf(hit.area, hit.section, hit.dp, ctx.a) : null;
+}
+
+/** The 12 months a chart draws, and where the chosen range sits in them. */
+function chartMonths(len: number, range: number) {
+  const n = Math.min(12, len);
+  const { short, long } = monthsBack(n);
+  return { n, short, long, hl: [Math.max(0, n - range), n - 1] as [number, number] };
+}
+
+function reportNote(ctx: Ctx, report: DetailReport, rows: ReportRow[]): { text: string; tone: Tone } {
+  const t = reportTotal(report, rows, deepConfigFor(report.id)?.noTotal);
+  if (!t) return { text: `${ctx.m.name}: ${rows.length} ${rows.length === 1 ? "row" : "rows"} in this report.`, tone: "none" };
+  const ch = t.prev != null && t.prev !== 0 ? ((t.value - t.prev) / Math.abs(t.prev)) * 100 : null;
+  const label = `${t.label === "Total" ? "the total" : "the average"} ${report.primaryLabel ? plainWords(report.primaryLabel).toLowerCase() : ""}`.replace(/\s+$/, "");
+  return productNote({ who: ctx.m.name, label: label[0].toUpperCase() + label.slice(1), changePct: ch, higherIsBetter: report.higherIsBetter, against: AGAINST[ctx.a.compare], format: report.format, points: AVG(report) && t.prev != null ? t.value - t.prev : null, from: t.prev, to: t.value });
+}
+const AVG = (r: DetailReport) => ["percent", "position", "rating", "score"].includes(r.format);
+
+function reportHelp(report: DetailReport, answers: Record<string, string>): string[] {
+  const n = reportNotesFor(report.id);
+  return [n?.about, n?.reading, answers[report.id]].filter((x): x is string => !!x).map(plainWords);
+}
+
+function metricHelp(area: AreaModel, key: string): string[] {
+  for (const s of area.dash.sections) {
+    const dp = s.dataPoints.find((d) => d.key === key);
+    if (dp) {
+      const g = guideFor(dp.key, plainWords(dp.label), dp.what, dp.higherIsBetter);
+      return [dp.what ? `${plainWords(dp.label)}: ${plainWords(dp.what)}` : plainWords(dp.label), g.why];
+    }
+  }
+  return [];
+}
+
+function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>, gi: Record<string, AreaInsights>): VizModel | null {
+  const { m, a, P } = ctx;
+  switch (spec.kind) {
+    case "line": {
+      const area = spec.area;
+      const pts = spec.keys.map((k) => findDataPoint([area, ...m.trends, ...m.intelligence], k)).filter((x): x is NonNullable<typeof x> => !!x);
+      if (!pts.length) return null;
+      const len = Math.max(...pts.map((p) => p.dp.series.length));
+      const cm = chartMonths(len, a.range);
+      const multi = pts.length > 1;
+      const cols = [P.line, P.marks[1], P.marks[2]];
+      const series: LineSeries[] = pts.map((p, i) => ({ name: plainWords(p.dp.label), color: cols[i % 3], data: p.dp.series.slice(-cm.n), wash: !multi }));
+      if (!multi) {
+        const s = pts[0].dp.series, off = a.compare === "yoy" ? 12 : a.range, n = s.length;
+        const cmp = Array.from({ length: cm.n }, (_, i) => { const j = n - cm.n + i - off; return j >= 0 ? s[j] : null; });
+        if (cmp.some((v) => v != null)) series.unshift({ name: COMPARE_LABEL[a.compare], color: BI_COMPARE_GRAY, data: cmp, thin: true });
+      }
+      const k = kpiOf(pts[0].area, pts[0].section, pts[0].dp, a);
+      return {
+        title: spec.title, sub: multi ? "12 months" : `12 months, with ${COMPARE_LABEL[a.compare].toLowerCase()}`,
+        legend: series.map((s) => ({ name: s.name, color: s.color })),
+        link: spec.id === "main" ? undefined : { label: "Details ›", href: biHref(areaAddress(a, pts[0].area, pts[0].dp.key)), tip: `Open ${pts[0].area.label}` },
+        body: (w, h) => <LineChart W={w} H={h} labels={cm.short} long={cm.long} series={series} fmt={pts[0].dp.format} hl={cm.hl} />,
+        note: kpiNote(ctx, k), help: { kind: multi ? "multi" : "trend", lines: pts.flatMap((p) => metricHelp(p.area, p.dp.key)).slice(0, multi ? 3 : 2) },
+      };
+    }
+    case "forecast": {
+      const hit = findDataPoint([spec.area], spec.key);
+      if (!hit) return null;
+      const hist = hit.dp.series.slice(-12);
+      const fc = projectionOf(hist);
+      // labels: the last 12 past months and three projected months
+      const lab: string[] = [], lng: string[] = [];
+      const now = new Date();
+      for (let i = 0; i < hist.length + 3; i++) {
+        const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (hist.length - 1 - i), 1));
+        lab.push(d.toLocaleString("en-US", { month: "short", timeZone: "UTC" }));
+        lng.push(d.toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }));
+      }
+      const act = [...hist, null, null, null];
+      const pr = [...hist.map((_, i) => (i === hist.length - 1 ? hist[i] : null)), ...(fc ? fc.projected : [null, null, null])];
+      const band: Array<[number, number] | null> = [...hist.map(() => null), ...(fc ? fc.projected.map((_, i) => [fc.bandLow[i], fc.bandHigh[i]] as [number, number]) : [null, null, null])];
+      const k = kpiOf(spec.area, hit.section, hit.dp, a);
+      return {
+        title: spec.title, sub: "12 months actual, next 3 projected",
+        legend: [{ name: "Actual", color: P.line }, { name: "Projected, with likely range", color: P.line, dash: true }],
+        body: (w, h) => <LineChart W={w} H={h} labels={lab} long={lng} fmt={hit.dp.format} split={hist.length - 1} band={band}
+          series={[{ name: "Actual", color: P.line, data: act, noDot: true }, { name: "Projected", color: P.line, data: pr, dash: true }]} />,
+        note: kpiNote(ctx, k), help: { kind: "forecast", lines: metricHelp(spec.area, spec.key) },
+      };
+    }
+    case "anomaly": {
+      const hit = findDataPoint([spec.area], spec.key);
+      if (!hit) return null;
+      const s = hit.dp.series.slice(-12);
+      const flags = unusualMonths(s);
+      const cm = chartMonths(s.length, a.range);
+      return {
+        title: spec.title, sub: `${plainWords(hit.dp.label)}, amber dots are unusual months`,
+        body: (w, h) => <LineChart W={w} H={h} labels={cm.short} long={cm.long} fmt={hit.dp.format} flags={flags} series={[{ name: plainWords(hit.dp.label), color: P.line, data: s }]} />,
+        note: { text: `${m.name}: ${flags.length ? `${flags.length} unusual ${flags.length === 1 ? "month" : "months"} in the last year, worth a look.` : "no unusual months in the last year."}`, tone: flags.length ? "bad" : "good" },
+        help: { kind: "anomaly", lines: metricHelp(spec.area, spec.key) },
+      };
+    }
+    case "scores": {
+      const selArea = a.sel;
+      const level1 = levelOf(a) === 1;
+      const items: BarItem[] = spec.areas.filter((x) => x.score != null).map((x) => ({
+        name: x.label, v: x.score!, pv: x.prior, dot: bandDotColor(x.score), color: P.marks[0],
+        tip: `${x.label}|${x.score} of 100${x.prior != null ? `, ${x.prior} last month` : ""}|${plainWords(x.question)}`,
+        selected: selArea === x.key, dimmed: !!selArea && selArea !== x.key,
+        onPick: level1 ? () => ctx.go(biHref({ ...a, sel: selArea === x.key ? undefined : x.key })) : undefined,
+        onOpen: () => ctx.go(biHref(areaAddress(a, x))), openLabel: `Open ${x.label}`,
+      }));
+      const low = spec.areas.filter((x) => x.score != null).sort((p, q) => p.score! - q.score!)[0];
+      return {
+        title: spec.title, sub: level1 ? "click a bar to filter, › to open" : undefined,
+        link: a.view === "overview" ? { label: "All areas ›", href: biHref(groupAddress(a, "trends")) } : undefined,
+        body: (w, h) => <div style={{ color: ACCENT }}><BarList W={w} H={h} items={items} fmt="score" color={P.marks[0]} labelWidth={170} /></div>,
+        note: low ? scoreNote(m.name, `${low.label}, the lowest area,`, low.score, low.prior) : { text: `${m.name}: no area has a score yet.`, tone: "none" },
+        help: { kind: "scores", lines: [] },
+      };
+    }
+    case "movers": {
+      let kp = spec.kpis;
+      if (a.sel) kp = kp.filter((k) => k.area?.key === a.sel);
+      const shown = kp.slice(0, 8);
+      const good = kp.filter((k) => k.good).length, bad = kp.filter((k) => k.good === false).length;
+      return {
+        title: spec.title, sub: AGAINST[a.compare],
+        body: (w, h) => <Movers W={w} H={h} items={shown.slice(0, Math.max(3, Math.floor(h / 26))).map((k) => ({
+          label: k.label, changePct: k.changePct!, good: !!k.good,
+          tip: `${k.label}|${fmtValue(k.value, k.format)} vs ${fmtValue(k.prior, k.format)}|${k.good ? "Moving the right way" : "Moving the wrong way"}`,
+          onOpen: k.area ? () => ctx.go(biHref(areaAddress(a, k.area!, k.key))) : undefined,
+        }))} />,
+        note: { text: `${m.name}: ${good} ${good === 1 ? "number" : "numbers"} moved the right way and ${bad} the wrong way ${AGAINST[a.compare]}.`, tone: good >= bad ? "good" : "bad" },
+        help: { kind: "movers", lines: [] },
+      };
+    }
+    case "bars":
+    case "donut": {
+      const report = spec.report;
+      const dim = spec.dim;
+      const sel = dim ? ctx.filters.find((f) => f.dim.label === dim.label)?.value : undefined;
+      let rows = reportRows(report, a).filter((r) => r.cur != null);
+      if (!spec.kind.startsWith("d") && !("keepOrder" in spec && spec.keepOrder)) rows = rows.sort((x, y) => (y.cur ?? 0) - (x.cur ?? 0));
+      const cols = spec.kind === "donut" ? [P.marks[1], P.marks[0], P.marks[2]] : null;
+      const pick = (name: string) => (dim ? () => ctx.go(biHref({ ...a, [dim.param]: sel === name ? undefined : name })) : undefined);
+      const items: BarItem[] = rows.map((r, i) => ({
+        name: r.name, v: r.cur!, pv: r.prev, color: cols ? cols[i % 3] : undefined,
+        tip: `${r.name}|${fmtValue(r.cur, report.format)}${r.prev != null ? ` vs ${fmtValue(r.prev, report.format)} ${COMPARE_LABEL[a.compare].toLowerCase()}` : ""}${r.share != null ? `|${r.share.toFixed(0)}% of the total` : ""}${dim ? "|Click to filter the page" : ""}`,
+        selected: sel === r.name, dimmed: !!sel && sel !== r.name, onPick: pick(r.name),
+      }));
+      return {
+        title: spec.title, sub: RANGE_LABEL[a.range].toLowerCase(),
+        link: { label: "Full table ›", href: biHref(reportAddress(a, spec.area, report)), tip: reportName(report) },
+        body: (w, h) => spec.kind === "donut"
+          ? <Donut W={w} H={h} items={items} fmt={report.format} />
+          : <BarList W={w} H={h} items={items.slice(0, Math.max(3, Math.floor(h / 24)))} fmt={report.format} color={P.marks[0]} />,
+        note: reportNote(ctx, report, rows), help: { kind: spec.kind === "donut" ? "donut" : "bars", lines: reportHelp(report, answers) },
+      };
+    }
+    case "funnel": {
+      const all = [spec.area, ...m.trends];
+      const steps = spec.steps.map((s) => ({ ...s, k: dpKpi(ctx, all, s.key) })).filter((s) => s.k && s.k.value != null);
+      const out = steps.map((s) => ({ name: s.label, v: s.k!.value! }));
+      if (spec.derived) {
+        const base = dpKpi(ctx, all, spec.derived.from), rate = dpKpi(ctx, all, spec.derived.rate);
+        if (base?.value != null && rate?.value != null) out.splice(spec.derived.at, 0, { name: spec.derived.label, v: (base.value * rate.value) / 100 });
+      }
+      if (out.length < 2) return null;
+      const last = steps[steps.length - 1]?.k || null;
+      return {
+        title: spec.title, sub: `${RANGE_LABEL[a.range].toLowerCase()}, a month on average`,
+        link: { label: "Details ›", href: biHref(areaAddress(a, steps[steps.length - 1].k!.area || spec.area, steps[steps.length - 1].key)) },
+        body: (w, h) => <Funnel W={w} H={h} steps={out} color={P.marks[0]} />,
+        note: kpiNote(ctx, last), help: { kind: "funnel", lines: steps.map((s) => `${s.label}: ${plainWords(s.k!.dp?.what || "")}`) },
+      };
+    }
+    case "columns": {
+      const area = spec.area;
+      const cols = [P.marks[1], P.marks[0], P.marks[2]];
+      let stacks: Array<{ name: string; color: string; data: Array<number | null> }> = [];
+      let fmt: ValueFormat = "count";
+      let note: { text: string; tone: Tone } = { text: `${m.name}: not enough data yet.`, tone: "none" };
+      let help: string[] = [];
+      let link: VizModel["link"];
+      if (spec.report) {
+        const r = spec.report;
+        fmt = r.format;
+        const rows = reportRows(r, a).filter((x) => x.history.some((v) => v != null)).sort((x, y) => (y.cur ?? 0) - (x.cur ?? 0)).slice(0, 3);
+        const len = Math.max(0, ...rows.map((x) => x.history.length));
+        stacks = rows.map((x, i) => ({ name: x.name, color: cols[i % 3], data: x.history.slice(-Math.min(12, len)) }));
+        note = reportNote(ctx, r, reportRows(r, a));
+        help = reportHelp(r, answers);
+        link = { label: "Full table ›", href: biHref(reportAddress(a, area, r)), tip: reportName(r) };
+      } else if (spec.keys?.length) {
+        const pts = spec.keys.map((k) => findDataPoint([area], k)).filter((x): x is NonNullable<typeof x> => !!x);
+        if (!pts.length) return null;
+        fmt = pts[0].dp.format === "percent" ? "percent" : pts[0].dp.format;
+        const n = Math.min(12, Math.max(...pts.map((p) => p.dp.series.length)));
+        if (spec.bands) {
+          // Cumulative counts (top 3, top 10, top 30) drawn as their own bands: 1 to 3, 4 to 10, 11 to 30.
+          const s = pts.map((p) => p.dp.series.slice(-n));
+          stacks = s.map((arr, i) => ({ name: spec.names?.[i] || plainWords(pts[i].dp.label), color: cols[i % 3], data: arr.map((v, j) => (v == null ? null : i === 0 ? v : Math.max(0, v - (s[i - 1][j] ?? 0)))) }));
+        } else {
+          stacks = pts.map((p, i) => ({ name: spec.names?.[i] || plainWords(p.dp.label), color: pts.length === 1 ? P.marks[0] : cols[i % 3], data: p.dp.series.slice(-n) }));
+        }
+        note = kpiNote(ctx, kpiOf(area, pts[0].section, pts[0].dp, a));
+        help = pts.flatMap((p) => metricHelp(area, p.dp.key)).slice(0, 3);
+        link = { label: "Details ›", href: biHref(areaAddress(a, area, pts[0].dp.key)) };
+        if (levelOf(a) === 2) link = undefined;
+      }
+      if (!stacks.length) return null;
+      const n = Math.max(...stacks.map((s) => s.data.length));
+      const cm = chartMonths(n, a.range);
+      return {
+        title: spec.title, sub: "by month",
+        legend: stacks.length > 1 ? stacks.map((s) => ({ name: s.name, color: s.color, square: true })) : undefined,
+        link,
+        body: (w, h) => <Columns W={w} H={h} labels={cm.short} long={cm.long} stacks={stacks} fmt={fmt} hl={cm.hl} />,
+        note, help: { kind: "columns", lines: help },
+      };
+    }
+    case "bullet": {
+      const items = spec.keys.map((k) => findDataPoint([spec.area], k)).filter((x): x is NonNullable<typeof x> => !!x).map((p) => {
+        const w = kpiOf(spec.area, p.section, p.dp, a);
+        return { name: plainWords(p.dp.label), v: w.value ?? 0, target: TARGETS[p.dp.key] ?? 80, fmt: (p.dp.format === "percent" ? "percent" : "score") as ValueFormat };
+      });
+      if (!items.length) return null;
+      const on = items.filter((i) => i.v >= i.target).length;
+      return {
+        title: spec.title, sub: "bar = now, line = target",
+        body: (w, h) => <Bullet W={w} H={h} items={items} color={P.marks[0]} soft={P.soft} />,
+        note: { text: `${m.name}: ${on} of ${items.length} on target${on < items.length ? `; ${items.filter((i) => i.v < i.target).map((i) => i.name).slice(0, 2).join(" and ")} below` : ""}.`, tone: on === items.length ? "good" : "bad" },
+        help: { kind: "bullet", lines: ["Targets: Google calls a PageSpeed score of 90 and up good; Core Web Vitals should pass for every visitor; fresh content 40% and up, an SEO score of 80 and up and alt text on 90% of images are what the model treats as healthy."] },
+      };
+    }
+    case "toplist": {
+      const r = spec.report;
+      const sel = ctx.filters.find((f) => f.dim.label === r.itemLabel)?.value;
+      let rows = reportRows(r, a, ctx.filters);
+      const kw = !!spec.keyword;
+      // Keyword positions: a smaller number is better, so a move up the page is the last month's position minus this one's.
+      const climbed = (x: ReportRow) => { const r = x.history.filter((v): v is number => v != null); return r.length >= 2 ? r[r.length - 2] - r[r.length - 1] : -Infinity; };
+      if (kw) rows = rows.slice().sort((x, y) => climbed(y) - climbed(x));
+      else rows = rows.slice().sort((x, y) => (y.cur ?? -1) - (x.cur ?? -1));
+      const mx = Math.max(1, ...rows.map((x) => x.cur ?? 0));
+      const full = biHref(reportAddress(a, spec.area, r));
+      return {
+        title: spec.title, sub: `of ${r.items.length} ${r.itemLabel.toLowerCase()}${r.items.length === 1 ? "" : "s"}`.replace(/ys$/, "ies").replace(/ss$/, "sses"),
+        link: { label: kw ? `All ${r.items.length} keywords ›` : "Full table ›", href: full, tip: reportName(r) },
+        html: true,
+        body: (_w, h) => {
+          const n = Math.max(3, Math.floor((h - 22) / 24));
+          return (
+            <table className="w-full table-fixed border-collapse text-[12px]" data-bi-toplist>
+              <colgroup><col /><col style={{ width: kw ? 62 : "26%" }} /><col style={{ width: 68 }} /><col style={{ width: 62 }} /></colgroup>
+              <thead><tr className="text-left text-[10.5px] uppercase tracking-wider text-slate-500">
+                <th className="border-b px-1.5 pb-1 font-semibold" style={{ borderColor: LINE }}>{r.itemLabel}</th>
+                <th className="border-b px-1.5 pb-1 font-semibold" style={{ borderColor: LINE }}>{kw ? "Position" : ""}</th>
+                <th className="border-b px-1.5 pb-1 text-right font-semibold" style={{ borderColor: LINE }}>{kw ? "Change" : "Now"}</th>
+                <th className="border-b px-1.5 pb-1 text-right font-semibold" style={{ borderColor: LINE }}>{kw ? "Searches" : "Change"}</th>
+              </tr></thead>
+              <tbody>
+                {rows.slice(0, n).map((x) => {
+                  const pos = x.history.filter((v) => v != null).slice(-1)[0];
+                  const prevPos = x.history.filter((v) => v != null).slice(-2)[0];
+                  const moved = pos != null && prevPos != null ? Math.round((prevPos as number) - (pos as number)) : null;
+                  return (
+                    <tr key={x.name} className="h-6 cursor-pointer hover:bg-slate-50" onClick={() => ctx.go(biHref(reportAddress(a, spec.area, r, x.name)))} data-bi-row={x.name}>
+                      <td className="truncate border-b border-slate-100 px-1.5" title={x.name} style={{ fontWeight: sel === x.name ? 650 : 400 }}>{x.name}</td>
+                      {kw ? <td className="border-b border-slate-100 px-1.5 font-semibold tabular-nums">{pos != null ? Math.round(pos as number) : "n/a"}</td>
+                        : <td className="border-b border-slate-100 px-1.5"><span className="inline-block h-1.5 rounded-r" style={{ width: `${Math.max(4, ((x.cur ?? 0) / mx) * 100)}%`, background: P.marks[0] }} /></td>}
+                      {kw ? <td className="border-b border-slate-100 px-1.5 text-right tabular-nums" style={{ color: moved == null || moved === 0 ? SLATE : moved > 0 ? DELTA_COLORS.up : DELTA_COLORS.down }}>{moved == null ? "n/a" : moved === 0 ? "0" : `${moved > 0 ? "▲" : "▼"} ${Math.abs(moved)}`}</td>
+                        : <td className="border-b border-slate-100 px-1.5 text-right font-semibold tabular-nums">{fmtValue(x.cur, r.format)}</td>}
+                      {kw ? <td className="border-b border-slate-100 px-1.5 text-right tabular-nums">{x.item.extra?.volume != null ? Number(x.item.extra.volume).toLocaleString("en-US") : "n/a"}</td>
+                        : <td className="border-b border-slate-100 px-1.5 text-right tabular-nums" style={{ color: x.good == null ? SLATE : x.good ? DELTA_COLORS.up : DELTA_COLORS.down }}>{x.changePct == null ? "n/a" : `${x.changePct >= 0 ? "+" : "-"}${Math.abs(x.changePct).toFixed(0)}%`}</td>}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          );
+        },
+        note: reportNote(ctx, r, reportRows(r, a)), help: { kind: "toplist", lines: reportHelp(r, answers) },
+      };
+    }
+    case "reports": {
+      const groups = areaReportGroups(spec.area);
+      const total = areaReportCount(spec.area);
+      return {
+        title: spec.title, sub: `${total} full ${total === 1 ? "table" : "tables"}`, html: true,
+        body: () => (
+          <div className="absolute inset-0 flex flex-col gap-px overflow-y-auto" data-tour="insights-area-reports">
+            {groups.map((g) => (
+              <Link key={g.section.key} to={biHref(reportAddress(a, spec.area, g.reports[0]))} className="flex min-h-[26px] items-center gap-2 rounded-md px-1.5 text-[12px] text-slate-800 hover:bg-slate-50">
+                <span className="min-w-0 flex-1 truncate">{g.section.label}</span>
+                <em className="rounded-full bg-slate-100 px-1.5 text-[11px] not-italic text-slate-500">{g.reports.length}</em>
+              </Link>
+            ))}
+            <Link to={biHref(reportAddress(a, spec.area, groups[0].reports[0]))} className="flex min-h-[26px] items-center px-1.5 text-[12px] font-semibold" style={{ color: ACCENT }}>All {total} reports ›</Link>
+          </div>
+        ),
+        note: { text: `${m.name}: every report in ${spec.area.label} opens as a full table you can sort, search and export.`, tone: "none" },
+        help: { kind: "reports", lines: [] },
+      };
+    }
+    case "mini": {
+      const area = spec.area;
+      const dp = areaDataPoints(area)[0];
+      const intel = area.group === "intelligence";
+      const s = dp ? dp.series.slice(-12) : [];
+      const fc = intel && dp ? projectionOf(s) : null;
+      const ins = gi[area.key] || { well: [], focus: [] };
+      const k = dp ? kpiOf(area, area.sections.find((x) => x.section?.dataPoints.some((d) => d.key === dp.key)) || null, dp, a) : null;
+      const d = area.score != null && area.prior != null ? area.score - area.prior : null;
+      return {
+        title: area.label,
+        sub: dp ? plainWords(dp.label) : "Not connected yet",
+        go: biHref(areaAddress(a, area)),
+        body: (w, h) => (
+          <div className="flex h-full flex-col">
+            <div className="flex items-baseline gap-2">
+              <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full" style={{ background: bandDotColor(area.score) }} />
+              <span className="text-[22px] font-semibold tabular-nums text-slate-900">{area.score ?? "n/a"}</span>
+              {d != null && d !== 0 && <span className="text-[11.5px] font-semibold" style={{ color: d > 0 ? DELTA_COLORS.up : DELTA_COLORS.down }}>{d > 0 ? "▲" : "▼"} {Math.abs(d)}</span>}
+              <span className="ml-auto truncate text-[11px] text-slate-500">{ins.well.length} doing well · {ins.focus.length} to focus on</span>
+            </div>
+            <div className="min-h-0 flex-1">
+              {dp ? <LineChart W={w} H={Math.max(30, h - 30)} bare labels={Array.from({ length: s.length + (fc ? 3 : 0) }, () => "")}
+                fmt={dp.format} band={fc ? [...s.map(() => null), ...fc.projected.map((_, i) => [fc.bandLow[i], fc.bandHigh[i]] as [number, number])] : undefined}
+                series={fc ? [{ name: "Actual", color: P.line, data: [...s, null, null, null], noDot: true }, { name: "Projected", color: P.line, dash: true, data: [...s.map((_, i) => (i === s.length - 1 ? s[i] : null)), ...fc.projected] }]
+                  : [{ name: plainWords(dp.label), color: P.line, data: s, wash: true }]} />
+                : <div className="flex h-full items-center text-xs text-slate-400">Connect its data to see this area.</div>}
+            </div>
+          </div>
+        ),
+        note: area.score == null ? scoreNote(m.name, area.label, null, null) : k && (k.changePct != null) ? kpiNote(ctx, k) : scoreNote(m.name, area.label, area.score, area.prior),
+        help: { kind: "mini", lines: [plainWords(area.question)].filter(Boolean) },
+      };
+    }
+  }
+  return null;
+}
+
+// ── levels 1 and 2 ──────────────────────────────────────────────────────────
+
+function DashboardPage({ data, a, answers, mode, width, sample }: { data: ProductInsightsData; a: BIAddress; answers: Record<string, string>; mode: Mode; width: number; sample?: boolean }) {
+  const m = data.model;
+  const navigate = useNavigate();
+  const P = BI_DATA_COLORS[m.product as BIProduct];
+  const level = levelOf(a);
+  const lock = useIntelligenceLock(m.product);
+  const g: AreaGroup | null = a.view === "overview" ? null : a.group || "trends";
+  const groupAreasList = g === "intelligence" ? m.intelligence : m.trends;
+  const area = level === 2 ? findBIArea(m, a.group, a.area) : null;
+  const gi = useMemo(() => groupInsights(area ? (area.group === "intelligence" ? m.intelligence : m.trends) : groupAreasList), [area, m, groupAreasList]);
+  const dims = useMemo(() => (area ? areaDimensions(area) : []), [area]);
+  const filters = activeFilters(dims, a);
+  const ctx: Ctx = { m, a, P, filters, dims, go: (to) => navigate(to) };
+  const [pop, setPop] = useState<{ it: BIInsight; actions?: boolean } | null>(null);
+  const [whatIs, setWhatIs] = useState<WhatIs | null>(null);
+
+  // Specs, KPIs and the panel for this page.
+  let title = "", question = "";
+  let crumbs: Array<{ label: string; href?: string }>;
+  let tiles: Tile[] = [];
+  let specs: VisualSpec[] = [];
+  let ins: AreaInsights;
+  let sub: string;
+  let metric: string | null = null;
+  const tileOf = (k: Kpi | null): Tile => ({
+    k, dim: !!a.sel && !!k?.area && k.area.key !== a.sel,
+    to: k?.area ? biHref(areaAddress(a, k.area, k.unmeasured ? undefined : k.key)) : undefined,
+  });
+  const tileFor = (key: string) => tileOf(dpKpi(ctx, [...m.trends, ...m.intelligence], key));
+  if (level === 1 && a.view === "overview") {
+    const t = data.tiles.find((x) => x.key === "platform");
+    title = `${m.name} Insights`;
+    question = "What matters right now";
+    crumbs = [{ label: m.name }, { label: "Insights" }, { label: "Overview" }];
+    tiles = [{ k: null, hero: { label: `${m.name} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: (data.history || []).map((h) => h.score) }, to: biHref(groupAddress(a, "trends")) },
+      ...overviewKpiKeys(m.product as BIProduct).map(tileFor).filter((x) => x.k)];
+    specs = overviewVisuals(m, a);
+    ins = panelInsights(m.trends, gi, a.sel);
+    sub = "Latest month against your 3-month average";
+  } else if (level === 1) {
+    const t = data.tiles.find((x) => x.key === (g === "intelligence" ? "intelligence" : "trend"));
+    title = groupName(g!);
+    question = g === "intelligence" ? "Where things are heading, by area" : "How each area is moving, by area";
+    crumbs = [{ label: `${m.name} Insights`, href: biHref(overviewAddress(a)) }, { label: groupName(g!) }];
+    tiles = [{ k: null, hero: { label: `${groupName(g!)} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: [] }, to: undefined },
+      ...groupAreasList.map((x) => { const dp = areaDataPoints(x)[0]; return dp ? tileOf(kpiOf(x, null, dp, a)) : null; }).filter((x): x is Tile => !!x).slice(0, 5)];
+    specs = groupVisuals(groupAreasList, a, g!);
+    ins = panelInsights(groupAreasList, gi, a.sel);
+    sub = g === "intelligence" ? "What the models read from your last 12 months" : "Latest month against your 3-month average";
+  } else {
+    const ar = area!;
+    const v = areaVisuals(ar, a.metric);
+    metric = v.metric;
+    title = ar.label;
+    question = plainWords(ar.question);
+    crumbs = [{ label: `${m.name} Insights`, href: biHref(overviewAddress(a)) }, { label: groupName(ar.group), href: biHref(groupAddress(a, ar.group)) }, { label: ar.label }];
+    tiles = [{ k: null, hero: { label: `${ar.label} score`, score: ar.score, prior: ar.prior, spark: [] } },
+      ...areaKpis(ar, a, 5).map((k) => ({ k, on: k.key === metric, onClick: k.unmeasured ? undefined : () => navigate(biHref({ ...a, metric: k.key }), { replace: true }) }))];
+    specs = v.visuals;
+    ins = panelInsights([ar], gi);
+    sub = ar.group === "intelligence" ? "What the models read for this area" : "Latest month against your 3-month average";
+  }
+  const visuals = specs.map((s) => ({ s, v: buildVisual(s, ctx, answers, gi) })).filter((x): x is { s: VisualSpec; v: VizModel } => !!x.v);
+
+  // Slicers
+  const len = area ? modelSeriesLength([area]) : modelSeriesLength(groupAreasList);
+  const cmpOpts = (["prev", "yoy"] as const).map((c) => ({ v: c, label: COMPARE_LABEL[c], disabled: compareFits(len, a.range, c) ? undefined : `Needs ${c === "prev" ? a.range * 2 : a.range + 12} months of history; this has ${len}` }));
+  const cmpFits = compareFits(len, a.range, a.compare);
+  const selArea = a.sel ? groupAreasList.find((x) => x.key === a.sel) : null;
+  const chip = selArea
+    ? { label: selArea.label, open: biHref(areaAddress(a, selArea)), clear: biHref({ ...a, sel: undefined }) }
+    : filters[0] ? { label: `${filters.map((f) => f.value).join(" and ")}`, note: `Charts by ${filters.map((f) => f.dim.label.toLowerCase()).join(" and ")} show only ${filters.length > 1 ? "these" : "it"}; the other numbers are the whole area.`, clear: biHref({ ...a, fa: undefined, fb: undefined }) } : null;
+  const changed = a.range !== 3 || a.compare !== "prev" || !!a.sel || !!a.fa || !!a.fb;
+  const firstReport = area ? area.sections.flatMap((s) => s.reports)[0] : undefined;
+  const allReports = area ? (firstReport ? biHref(reportAddress(a, area, firstReport)) : biHref(catalogueAddress(a))) : biHref(catalogueAddress(a));
+  const hasReports = area ? areaReportCount(area) > 0 : reportEntries(m).length > 0;
+
+  const desk = mode === "desk";
+  // Three visuals a row where the canvas is wide enough for a readable chart (about 260px each), else two.
+  const cols = mode === "phone" ? 1 : mode === "tablet" ? 2 : width >= 1180 ? 3 : 2;
+  const rows = Math.ceil(visuals.length / cols);
+  const backTo = level === 2 ? biHref(area!.group === "intelligence" ? groupAddress(a, "intelligence") : a.sel ? overviewAddress(a) : groupAddress(a, "trends")) : null;
 
   return (
-    <div className="min-w-0" data-insights-area={`${area.group}:${area.key}`}>
-      <div className="mb-1 text-xs text-slate-500">{m.name} › Insights › {groupName(area.group)}</div>
-      <h1 className="m-0 text-[22px] font-semibold text-slate-900">{area.label}</h1>
-      <p className="mb-3.5 mt-0 text-slate-500">{plain(area.question)}</p>
-
-      <div className="mb-3 flex flex-wrap gap-1.5" data-tour="insights-section-chips" data-insights-sections>
-        <Link to={biHref(areaAddress(a, area))} aria-current={!sec ? "true" : undefined} data-insights-section=""
-          className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs text-slate-800"
-          style={{ borderColor: !sec ? theme.accent : "#dde3e9", background: !sec ? theme.tint : "#eef2f5" }}>All sections</Link>
-        {area.sections.map((s) => (
-          <Link key={s.key} to={biHref(areaAddress(a, area, s.key))} aria-current={sec?.key === s.key ? "true" : undefined} data-insights-section={s.key}
-            className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs text-slate-800"
-            style={{ borderColor: sec?.key === s.key ? theme.accent : "#dde3e9", background: sec?.key === s.key ? theme.tint : "#eef2f5" }}>
-            <ScoreDot score={s.score} />{s.label} <b className="font-medium">{s.score ?? "—"}</b>
-          </Link>
-        ))}
+    <div className={`flex min-h-0 flex-col gap-2.5 ${desk ? "h-full" : ""}`} data-bi-level={level}>
+      {/* Row A: back, breadcrumbs, title, tabs, All reports */}
+      <div className="flex flex-shrink-0 flex-wrap items-end gap-x-3 gap-y-2">
+        {backTo && <Link to={backTo} className="inline-flex h-[30px] flex-shrink-0 items-center gap-1 self-center rounded-lg border bg-white px-2.5 text-[12.5px] text-slate-700 hover:text-slate-900" style={{ borderColor: LINE }} data-bi-back><ChevronLeft className="h-3.5 w-3.5" />Back</Link>}
+        <div className="min-w-0 flex-1 basis-full sm:basis-auto">
+          <Crumbs parts={crumbs} />
+          <h1 className="m-0 mt-px truncate text-[19px] font-semibold leading-6 tracking-tight text-slate-900">
+            {title}<em className="ml-2.5 text-[12.5px] font-normal not-italic text-slate-500">{question}</em>
+          </h1>
+        </div>
+        {sample && <span className="self-center rounded-full border px-2.5 py-0.5 text-[11px]" style={{ color: INSIGHT_COLORS.focus, background: INSIGHT_COLORS.focusTint, borderColor: INSIGHT_COLORS.focusFill }} data-bi-sample>Sample data, not your numbers</span>}
+        <Tabs a={a} m={m} locked={lock} />
+        {hasReports && <Link to={allReports} className="inline-flex h-8 flex-shrink-0 items-center whitespace-nowrap rounded-lg border bg-white px-3 text-[13px] font-medium text-slate-800 hover:text-slate-900" style={{ borderColor: LINE }} data-tour="insights-all-reports" data-bi-all-reports>All reports</Link>}
       </div>
 
-      <FilterBar a={a} dims={dims} seriesLen={seriesLen} />
-      <FilterChips a={a} filters={filters} />
-
-      <Panel title={`Insights for ${sec ? sec.label : area.label}`} sub="From your data, the way a consultant would read it" className="mb-3" tour="insights-box">
-        <InsightColumns a={a} ins={ins} emptyWell="Nothing stands out yet." emptyFocus="Nothing needs you here." />
-      </Panel>
-
-      <div className="mb-3 grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2.5" data-tour="insights-kpis">
-        <Link to={biHref(areaAddress(a, area, sec?.key))} data-insights-kpi="score" className="block rounded-[10px] p-3 text-left" style={{ background: theme.tint }}>
-          <div className="text-xs text-slate-500">{sec ? sec.label : area.label} score</div>
-          <div className="my-0.5 text-[24px] font-semibold tabular-nums text-slate-900">{(sec ? sec.score : area.score) ?? "—"}</div>
-          {sec ? <Delta pct={sec.movementPct} good={sec.movementPct == null ? null : sec.movementPct >= 0} suffix="since last month" /> : <PointsDelta score={area.score} prior={area.prior} />}
-        </Link>
-        {tiles.map((t) => <KpiTileView key={t.key} a={a} area={area} t={t} />)}
+      {/* Row B: slicers */}
+      <div className="flex h-[42px] flex-shrink-0 items-center gap-2 overflow-x-auto rounded-[10px] border bg-white px-2.5 [scrollbar-width:none]" style={{ borderColor: LINE }} data-tour="insights-slicers" data-bi-slicers>
+        {level === 2 && (
+          <>
+            <select aria-label="Area" value={area!.key} data-tour="insights-area-select" onChange={(e) => { const x = findBIArea(m, area!.group, e.target.value); if (x) navigate(biHref(areaAddress(a, x))); }}
+              className="h-7 max-w-[180px] flex-shrink-0 rounded-[7px] border bg-white px-1.5 text-[12.5px] font-semibold" style={{ borderColor: LINE }}>
+              {(area!.group === "intelligence" ? m.intelligence : m.trends).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+            </select>
+            <span className="h-[22px] w-px flex-shrink-0 bg-slate-200" />
+          </>
+        )}
+        <Seg label="Date range" value={a.range} onPick={(r) => navigate(biHref({ ...a, range: r }), { replace: true })} options={RANGES.map((r) => ({ v: r, label: RANGE_SHORT[r] }))} tour="insights-range" />
+        <Seg label="Compare to" value={a.compare} onPick={(c) => navigate(biHref({ ...a, compare: c }), { replace: true })} options={cmpOpts} />
+        <span className="h-[22px] w-px flex-shrink-0 bg-slate-200" />
+        {chip ? (
+          <span className="inline-flex min-w-0 flex-shrink-0 items-center gap-1.5 rounded-full py-[3px] pl-2.5 pr-1 text-[12px]" style={{ background: ACCENT_TINT, color: ACCENT }} data-bi-chip title={"note" in chip ? chip.note : undefined}>
+            Filtered to <b className="max-w-[200px] truncate font-semibold">{chip.label}</b>
+            {"open" in chip && chip.open && <Link to={chip.open} className="rounded-full bg-white px-2 py-px text-[11.5px]" style={{ color: ACCENT }}>Open ›</Link>}
+            <Link to={chip.clear} replace aria-label="Clear the filter" className="rounded-full bg-white px-2 py-px text-[11.5px]" style={{ color: ACCENT }}>✕</Link>
+          </span>
+        ) : (
+          <span className="min-w-0 truncate whitespace-nowrap text-[11.5px] text-slate-500">
+            {!cmpFits ? `Not enough history to compare ${RANGE_LABEL[a.range].toLowerCase()} with ${COMPARE_LABEL[a.compare].toLowerCase()} yet.` : level === 2 && dims.length ? "Click a bar or slice to filter the page" : level === 1 ? "Click a bar in Score by area to filter the page" : RANGE_LABEL[a.range]}
+          </span>
+        )}
+        {chip && "note" in chip && <span className="hidden min-w-0 truncate text-[11.5px] text-slate-500 min-[1280px]:inline" data-bi-filter-note>{chip.note}</span>}
+        <span className="flex-1" />
+        {changed && <Link to={biHref({ ...a, range: 3, compare: "prev", sel: undefined, fa: undefined, fb: undefined })} replace className="inline-flex h-7 flex-shrink-0 items-center rounded-lg border bg-white px-2.5 text-[12px] text-slate-700" style={{ borderColor: LINE }}>Reset</Link>}
       </div>
-      {filters.length > 0 && <p className="-mt-1 mb-3 text-xs text-slate-500" data-insights-tiles-note>The score and tiles are for the whole area: the data does not split them by {filters.map((f) => f.dim.label.toLowerCase()).join(" or ")} yet. The charts and reports below are filtered.</p>}
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <Panel title={isT ? `${leadLabel} over time` : `${leadLabel}: history and projection`}
-          sub={isT
-            ? (cmpSeries ? `Solid line this period, dashed line ${COMPARE_LABEL[a.compare].toLowerCase()}` : win.note || "This period")
-            : "Shaded band is the likely range"}>
-          {trendChart}
-        </Panel>
-        {dimA && (
-          <Panel title={dimA.primary.label} sub="Click a bar to filter the page"
-            action={<Link to={biHref(reportAddress(a, area, dimA.primary))} className={lnk}>Open report ›</Link>}>
-            <BarList rows={barRows} format={dimA.primary.format} color={pal[1]} hrefFor={toggle(dimA)} selected={a[dimA.param]} />
-          </Panel>
-        )}
-        {dimB && (
-          <Panel title={dimB.primary.label} sub={donutAsBars ? "Click a bar to filter the page" : "Click a slice to filter the page"}
-            action={<Link to={biHref(reportAddress(a, area, dimB.primary))} className={lnk}>Open report ›</Link>}>
-            {donutAsBars
-              ? <BarList rows={donutRows} format={dimB.primary.format} color={pal[2]} hrefFor={toggle(dimB)} selected={a[dimB.param]} />
-              : <Donut rows={donutRows} format={dimB.primary.format} colors={pal} hrefFor={toggle(dimB)} selected={a[dimB.param]} />}
-          </Panel>
-        )}
-        {dimA && (
-          <Panel title={isT ? "What changed most" : "Unusual changes and opportunities"} sub="Ranked by size of the change"
-            action={<Link to={biHref(reportAddress(a, area, dimA.primary))} className={lnk}>Open report ›</Link>}>
-            {changes.length ? (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-[13px] tabular-nums">
-                  <thead><tr className="text-[11px] uppercase tracking-wider text-slate-500">
-                    <th className="border-b border-slate-200 px-2 py-1.5 text-left font-medium">{dimA.label}</th>
-                    <th className="border-b border-slate-200 px-2 py-1.5 text-right font-medium">This period</th>
-                    <th className="border-b border-slate-200 px-2 py-1.5 text-right font-medium">Change</th>
-                  </tr></thead>
-                  <tbody>
-                    {changes.map((r) => (
-                      <tr key={r.name} style={a[dimA.param] === r.name ? { background: theme.tint } : undefined}>
-                        <td className="border-b border-slate-100 px-2 py-1.5"><Link to={biHref(reportAddress(a, area, dimA.primary, r.name))} className="hover:underline">{r.name}</Link></td>
-                        <td className="border-b border-slate-100 px-2 py-1.5 text-right">{fmt(r.cur, dimA.primary.format)}</td>
-                        <td className="border-b border-slate-100 px-2 py-1.5 text-right" style={{ color: r.good ? DELTA_COLORS.up : DELTA_COLORS.down }}>{r.changePct! >= 0 ? "+" : ""}{r.changePct!.toFixed(1)}%</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : <div className="text-xs text-slate-500">Nothing to compare for this period: the compare window does not fit the data.</div>}
-          </Panel>
-        )}
+      {/* KPI band */}
+      <KpiBand tiles={tiles} a={a} color={P.line} mode={mode} />
+
+      {/* IDA says + visuals */}
+      <div className={desk ? "grid min-h-0 flex-1 gap-2.5" : "flex flex-col gap-2.5"} style={desk ? { gridTemplateColumns: "minmax(290px, 27%) minmax(0, 1fr)" } : undefined}>
+        <IdaSays ins={ins} a={a} sub={sub} mode={mode} onMeaning={(it, actions) => setPop({ it, actions })}
+          empty={level === 2 && area?.score == null ? "This area has no score yet, so there is nothing to call out." : undefined} />
+        <div data-tour="insights-visuals" data-bi-visuals className="grid min-h-0 gap-2.5"
+          style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: desk ? `repeat(${Math.max(1, rows)}, minmax(0, 1fr))` : undefined }}>
+          {visuals.map(({ s, v }, i) => (
+            <VisualFrame key={s.id} v={v} mode={mode} tour={i === 0 ? "insights-first-visual" : undefined}
+              onWhatIs={() => setWhatIs({ title: v.title, kind: v.help.kind, lines: v.help.lines, note: v.note })} />
+          ))}
+          {!visuals.length && <div className="rounded-[10px] border bg-white p-4 text-sm text-slate-500" style={{ borderColor: LINE }}>No charts yet: this needs connected data and a month to compare.</div>}
+        </div>
       </div>
-      {!dimA && <p className="mt-2 text-xs text-slate-500">This area's reports are lists without a monthly breakdown, so there is no bar or slice chart to draw.</p>}
 
-      <ReportCatalog a={a} area={area} groups={groups} n={nReports} answers={answers} filters={filters} />
+      {pop && <MeaningPopup it={pop.it} product={m.name} a={a} actionsFirst={pop.actions} onClose={() => setPop(null)} />}
+      {whatIs && <WhatIsPopup w={whatIs} onClose={() => setWhatIs(null)} />}
     </div>
   );
 }
 
-function ReportCatalog({ a, area, groups, n, answers, filters }: {
-  a: BIAddress; area: AreaModel;
-  groups: Array<{ section: AreaSectionModel; reports: DetailReport[] }>;
-  n: number; answers: Record<string, string>; filters: ActiveFilter[];
-}) {
-  return (
-    <section className="mt-3 rounded-[10px] border border-slate-200 bg-white px-3.5 py-3" data-tour="insights-report-catalog" data-insights-catalog>
-      <h3 className="m-0 text-sm font-semibold text-slate-900">Every report in {area.label} ({n})</h3>
-      <div className="text-xs text-slate-500">The detailed reports behind this dashboard. Each one opens with your filters, and every row in it opens its own detail.</div>
-      {!n && <div className="mt-2 text-xs text-slate-500">No in-depth report for {a.section ? "this section" : "this area"} yet. A report appears here once a connected source sends line-by-line detail.</div>}
-      {groups.map(({ section, reports }) => (
-        <div key={section.key} className="mt-2.5">
-          <div className="text-[11px] uppercase tracking-wider text-slate-500">{section.label}</div>
-          <div className="mt-1.5 grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-2.5">
-            {reports.map((r) => <ReportCard key={r.id} a={a} area={area} r={r} answer={answers[r.id]} filters={filters} />)}
-          </div>
-        </div>
-      ))}
-    </section>
-  );
+function overviewKpiKeys(p: BIProduct): string[] {
+  return ({ arion: ["gsc_clicks", "ga_sessions", "ga_conversions", "gbp_calls", "psi_mobile_perf"], spark: ["leads_new", "leads_qualified", "lead_conversion_rate", "open_rate", "contacts_new"], oliver: ["revenue_collected", "outstanding_ar", "jobs_completed", "quote_win_rate", "repeat_rate"] } as Record<BIProduct, string[]>)[p];
 }
 
-function ReportCard({ a, area, r, answer, filters }: { a: BIAddress; area: AreaModel; r: DetailReport; answer?: string; filters: ActiveFilter[] }) {
-  const rows = reportRows(r, a, filters);
-  const top = rows.filter((x) => x.cur != null).sort((x, y) => (y.cur! - x.cur!))[0];
-  const deep = useMemo(() => safeDeep(r), [r]);
-  const callout = deep?.opportunities.find((o) => o.total > 0);
-  const note = reportNotesFor(r.id)?.about || answer || "";
-  return (
-    <Link to={biHref(reportAddress(a, area, r))} data-insights-report-card={r.id} className="block rounded-[10px] border border-slate-200 bg-white p-3 text-left hover:border-slate-400">
-      <div className="font-semibold text-slate-900">{plain(r.label)}</div>
-      {note && <div className="text-xs text-slate-500">{plain(note)}</div>}
-      <div className="mt-1.5 text-xs text-slate-500">
-        {top
-          ? <>Top {r.itemLabel.toLowerCase()}: <b className="text-slate-900">{top.name}</b> ({fmt(top.cur, r.format)})</>
-          : <>{rows.length} {pluralize(r.itemLabel, rows.length)}</>}
-        {callout && <> · <span style={{ color: DELTA_COLORS.down }}>{plain(callout.title)} ({callout.total})</span></>}
-      </div>
-    </Link>
-  );
+// ── level 3: the full table ─────────────────────────────────────────────────
+
+export interface ExtraReport {
+  /** Opened as ?report=more:<id>. */
+  id: string;
+  label: string;
+  /** A product page this entry opens instead (Contact scoring, the SEO report). */
+  href?: string;
+  /** Drawn in the table's place (the Lead pool card). */
+  render?: ReactNode;
 }
+
+type SortKey = "name" | "cur" | "prev" | "changePct" | "share" | `x:${string}` | `m:${number}`;
 
 function safeDeep(r: DetailReport): DeepReportData | null {
   try { return deriveDeepReport(r, deepConfigFor(r.id)); } catch { return null; }
 }
 
-// ── a report ────────────────────────────────────────────────────────────────
-
-type SortKey = "name" | "cur" | "prev" | "changePct";
-
-function ReportView({ m, a, area, report, answers }: { m: ProductInsightsModel; a: BIAddress; area: AreaModel; report: DetailReport; answers: Record<string, string> }) {
-  const pal = chartPalette(m.product);
-  const theme = themeOf(m.product);
-  const dims = useMemo(() => areaDimensions(area), [area]);
-  const filters = activeFilters(dims, a);
-  const cfg = deepConfigFor(report.id);
-  const deep = useMemo(() => safeDeep(report), [report]);
-  const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 }>({ k: "cur", dir: -1 });
-  const rows = reportRows(report, a, filters);
-  const total = reportTotal(report, rows, cfg?.noTotal);
-  const sorted = rows.slice().sort((x, y) => {
-    const xv = x[sort.k], yv = y[sort.k];
-    if (xv == null && yv == null) return 0;
-    if (xv == null) return 1;
-    if (yv == null) return -1;
-    return (xv > yv ? 1 : xv < yv ? -1 : 0) * sort.dir;
-  });
-  const hasSeries = rows.some((r) => r.cur != null);
-  const best = rows.filter((r) => r.cur != null).sort((x, y) => (report.higherIsBetter ? y.cur! - x.cur! : x.cur! - y.cur!))[0];
-  const sec = sectionOfReport(area, report.id);
-  const top4 = rows.filter((r) => r.cur != null).sort((x, y) => y.cur! - x.cur!).slice(0, 4);
-  const len = Math.max(0, ...top4.map((r) => r.history.length));
-  const win = chartWindow(len, a.range);
-  const labels = monthLabels(len || 12).slice(win.from);
-  const bandOf = (v: number | null) => (cfg?.bands && v != null ? cfg.bands.find((b) => b.test(v))?.label ?? "" : "");
-  const callouts = (deep?.opportunities || []).filter((o) => o.total > 0);
-  const flagged = Object.entries(deep?.flags || {});
-  const note = reportNotesFor(report.id)?.about || answers[report.id] || "";
-  const cmpWord = a.compare === "prev" ? "Previous period" : "Last year";
-  const th = (k: SortKey, label: string, right = false) => (
-    <th className={`cursor-pointer whitespace-nowrap border-b border-slate-200 px-2 py-1.5 text-[11px] font-medium uppercase tracking-wider text-slate-500 ${right ? "text-right" : "text-left"}`}
-      aria-sort={sort.k === k ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
-      <button type="button" onClick={() => setSort({ k, dir: sort.k === k ? (sort.dir === 1 ? -1 : 1) : -1 })} className="uppercase">{label}</button>
-    </th>
-  );
-  const extraCols = !hasSeries ? feedColumns(report) : [];
-  return (
-    <div className="min-w-0" data-insights-report={report.id}>
-      <div className="mb-1 text-xs text-slate-500">
-        <Link to={biHref(areaAddress(a, area, a.section))} className="text-[#2f6fb3] hover:underline">{m.name} › Insights › {groupName(area.group)} › {area.label}</Link>
-        {sec && <> › {sec.label}</>}
-      </div>
-      <h1 className="m-0 text-[22px] font-semibold text-slate-900">{plain(report.label)}</h1>
-      <p className="mb-3.5 mt-0 text-slate-500">{plain(note)}{note ? " " : ""}Your filters came with you.</p>
-      <FilterBar a={a} dims={dims} seriesLen={areaSeriesLength(area)} />
-      <FilterChips a={a} filters={filters} />
-
-      <div className="mb-3 grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2.5">
-        {total && <div className="rounded-[10px] p-3" style={{ background: theme.tint }}><div className="text-xs text-slate-500">{total.label}{a.range > 1 ? ", a month on average" : ""}</div><div className="my-0.5 text-[24px] font-semibold tabular-nums text-slate-900">{fmt(total.value, report.format)}</div></div>}
-        {best && <div className="rounded-[10px] border border-slate-200 bg-white p-3"><div className="text-xs text-slate-500">Top {report.itemLabel.toLowerCase()}</div><div className="my-0.5 text-lg font-semibold text-slate-900">{best.name}</div></div>}
-        <div className="rounded-[10px] border border-slate-200 bg-white p-3"><div className="text-xs text-slate-500">Rows in this report</div><div className="my-0.5 text-[24px] font-semibold tabular-nums text-slate-900">{rows.length}</div></div>
-      </div>
-
-      {(callouts.length > 0 || flagged.length > 0) && (
-        <section className="mb-3 rounded-[10px] border bg-white px-3.5 py-3" style={{ borderColor: DELTA_COLORS.down }} data-insights-needs-look>
-          <h3 className="m-0 text-sm font-semibold text-slate-900">Needs a look: {[...callouts.map((c) => `${plain(c.title)} (${c.total})`), ...(flagged.length ? [`Flagged (${flagged.length})`] : [])].join(" · ")}</h3>
-          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-            {[...callouts.flatMap((c) => c.items.slice(0, 3).map((it) => it.name)), ...flagged.slice(0, 3).map(([name]) => name)]
-              .filter((v, i, arr) => arr.indexOf(v) === i)
-              .map((name) => <Link key={name} to={biHref(reportAddress(a, area, report, name))} className={lnk}>{name} ›</Link>)}
-          </div>
-        </section>
-      )}
-
-      {top4.length > 0 && (
-        <Panel title="Over time, top 4" className="mb-3" sub={win.note || undefined}
-          action={<Link to={biHref(areaAddress(a, area, a.section))} className={lnk}>‹ Back to the dashboard</Link>}>
-          <LineChart labels={labels} format={report.format}
-            series={top4.map((r, i) => ({ label: r.name, data: r.history.slice(win.from), color: pal[i] }))} height={230} />
-        </Panel>
-      )}
-
-      <Panel title={`Every ${report.itemLabel.toLowerCase()}`} sub="Click a column to sort. Click a row to open its detail." tour="insights-report-table">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-[13px] tabular-nums" data-insights-table>
-            <thead>
-              <tr>
-                {th("name", report.itemLabel)}
-                {cfg?.bands && hasSeries && <th className="whitespace-nowrap border-b border-slate-200 px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wider text-slate-500">Group</th>}
-                {hasSeries && th("cur", "This period", true)}
-                {hasSeries && th("prev", cmpWord, true)}
-                {hasSeries && th("changePct", "Change", true)}
-                {hasSeries && !rows.every((r) => r.share == null) && <th className="whitespace-nowrap border-b border-slate-200 px-2 py-1.5 text-right text-[11px] font-medium uppercase tracking-wider text-slate-500">Share</th>}
-                {hasSeries && <th className="border-b border-slate-200 px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wider text-slate-500">Trend</th>}
-                {extraCols.map((c) => <th key={c.key} className="whitespace-nowrap border-b border-slate-200 px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wider text-slate-500">{c.label}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((r) => (
-                <tr key={r.name} data-insights-row={r.name}>
-                  <td className="border-b border-slate-100 px-2 py-1.5"><Link to={biHref(reportAddress(a, area, report, r.name))} className="text-[#2f6fb3] hover:underline">{r.name}</Link></td>
-                  {cfg?.bands && hasSeries && <td className="border-b border-slate-100 px-2 py-1.5"><span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-px text-xs">{bandOf(r.history.filter((v) => v != null).slice(-1)[0] ?? null)}</span></td>}
-                  {hasSeries && <td className="border-b border-slate-100 px-2 py-1.5 text-right">{fmt(r.cur, report.format)}</td>}
-                  {hasSeries && <td className="border-b border-slate-100 px-2 py-1.5 text-right">{fmt(r.prev, report.format)}</td>}
-                  {hasSeries && <td className="border-b border-slate-100 px-2 py-1.5 text-right" style={{ color: r.good == null ? undefined : r.good ? DELTA_COLORS.up : DELTA_COLORS.down }}>{r.changePct == null ? "—" : `${r.changePct >= 0 ? "+" : ""}${r.changePct.toFixed(1)}%`}</td>}
-                  {hasSeries && !rows.every((x) => x.share == null) && <td className="border-b border-slate-100 px-2 py-1.5 text-right">{r.share == null ? "—" : `${r.share.toFixed(1)}%`}</td>}
-                  {hasSeries && <td className="border-b border-slate-100 px-2 py-1.5"><Spark series={r.history} color={pal[1]} /></td>}
-                  {extraCols.map((c) => <td key={c.key} className="border-b border-slate-100 px-2 py-1.5">{fmtExtra(r.item.extra?.[c.key], c.format)}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {!rows.length && <div className="mt-2 text-xs text-slate-500">No rows match the filters.</div>}
-      </Panel>
-
-      {deep && (
-        <details className="mt-3 rounded-[10px] border border-slate-200 bg-white px-3.5 py-3" data-insights-full-analysis>
-          <summary className="cursor-pointer text-sm font-semibold text-slate-900">The full analysis of this report <ChevronDown className="inline h-4 w-4 text-slate-400" /></summary>
-          <div className="mt-3"><DeepReportView deep={deep} /></div>
-        </details>
-      )}
-    </div>
-  );
-}
-
-function feedColumns(report: DetailReport): Array<{ key: string; label: string; format: ValueFormat | "text" }> {
-  if (report.columns?.length) return report.columns.map((c) => ({ key: c.key, label: c.label, format: c.format }));
+function extraColumns(report: DetailReport): Array<{ key: string; label: string; format: ValueFormat | "text" }> {
+  if (report.columns?.length) return report.columns.map((c) => ({ key: c.key, label: plainWords(c.label), format: c.format }));
   const keys: string[] = [];
-  for (const it of report.items) for (const k of Object.keys(it.extra || {})) if (!keys.includes(k)) keys.push(k);
-  return keys.map((k) => ({ key: k, label: k.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " "), format: "text" as const }));
+  for (const it of report.items) for (const k of Object.keys(it.extra || {})) if (!keys.includes(k) && k !== "lowerIsBetter") keys.push(k);
+  return keys.map((k) => ({ key: k, label: k.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()), format: "text" as const }));
 }
 
-function fmtExtra(v: number | string | undefined, format: ValueFormat | "text"): string {
-  if (v == null || v === "") return "—";
-  if (format === "text" || typeof v === "string") return String(v);
-  return fmt(v, format);
+function cellText(v: number | string | null | undefined, format: ValueFormat | "text"): string {
+  if (v == null || v === "") return "";
+  if (format === "text" || typeof v === "string") return plainWords(String(v));
+  return fmtValue(v, format);
 }
 
-// ── a row's detail ──────────────────────────────────────────────────────────
+function TablePage({ data, a, answers, mode, extras }: { data: ProductInsightsData; a: BIAddress; answers: Record<string, string>; mode: Mode; extras: ExtraReport[] }) {
+  const m = data.model;
+  const navigate = useNavigate();
+  const P = BI_DATA_COLORS[m.product as BIProduct];
+  const desk = mode === "desk";
+  const extraOpen = a.report?.startsWith("more:") ? extras.find((x) => `more:${x.id}` === a.report) : undefined;
+  const scoped = a.view === "group";
+  const areaHit = scoped ? findBIArea(m, a.group, a.area) : null;
+  const picked = scoped ? (areaHit ? { area: areaHit, report: findReport(areaHit, a.report) } : null) : catalogueReport(m, a);
+  const area = picked?.area || null;
+  const report = picked?.report || null;
+  const dims = useMemo(() => (area ? areaDimensions(area) : []), [area]);
+  const filters = scoped ? activeFilters(dims, a) : [];
+  const ctx: Ctx = { m, a, P, filters, dims, go: (to) => navigate(to) };
+  const [q, setQ] = useState(a.q || "");
+  const [rq, setRq] = useState("");
+  const [flt, setFlt] = useState("");
+  const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 } | null>(null);
+  const [view, setView] = useState<"table" | "analysis">("table");
+  const [whatIs, setWhatIs] = useState<WhatIs | null>(null);
+  useEffect(() => { setFlt(""); setSort(null); setView("table"); }, [report?.id]);
 
-function ItemView({ m, a, area, report, row }: { m: ProductInsightsModel; a: BIAddress; area: AreaModel; report: DetailReport; row: ReportRow | null; }) {
-  const theme = themeOf(m.product);
-  const pal = chartPalette(m.product);
-  const name = a.item!;
-  const dims = areaDimensions(area);
-  const dim = dims.find((d) => d.label === report.itemLabel && d.values.includes(name));
-  const it = report.items.find((x) => x.name === name);
-  const hist = it ? itemHistory(report, it) : [];
-  const proj = it ? itemProjection(report, it) : [];
-  const labels = monthLabels(hist.length + proj.length || 12);
-  const page = recordsPage(m.product as "arion" | "spark" | "oliver", area);
-  const extras = Object.entries(it?.extra || {});
-  const cmpWord = a.compare === "prev" ? "Previous period" : "Last year";
-  const sec = sectionOfReport(area, report.id);
-  return (
-    <div className="min-w-0" data-insights-item-detail={name}>
-      <div className="mb-1 text-xs text-slate-500">
-        <Link to={biHref(areaAddress(a, area, a.section))} className="text-[#2f6fb3] hover:underline">{m.name} › Insights › {groupName(area.group)} › {area.label}</Link>
-        {" › "}<Link to={biHref(reportAddress(a, area, report))} className="text-[#2f6fb3] hover:underline">{report.label}</Link>{" › "}{name}
-      </div>
-      <h1 className="m-0 text-[22px] font-semibold text-slate-900">{name}</h1>
-      <p className="mb-3.5 mt-0 text-slate-500">{report.itemLabel} in {report.label}{sec ? `, ${sec.label}` : ""}. Its trend, how it compares, and the records behind the number.</p>
-      {!it && <div className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">This row is not in the report for this period.</div>}
-      <div className="mb-3 grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2.5">
-        <div className="rounded-[10px] p-3" style={{ background: theme.tint }}>
-          <div className="text-xs text-slate-500">This period{a.range > 1 ? ", a month on average" : ""}</div>
-          <div className="my-0.5 text-[24px] font-semibold tabular-nums text-slate-900">{fmt(row?.cur ?? null, report.format)}</div>
-          <Delta pct={row?.changePct ?? null} good={row?.good ?? null} />
+  // The report list on the left.
+  const entries = scoped && area
+    ? area.sections.flatMap((s) => s.reports.map((r) => ({ area, section: s, report: r })))
+    : reportEntries(m).map((e) => ({ area: e.area, section: e.section, report: e.report }));
+  const words = rq.toLowerCase().split(/\s+/).filter(Boolean);
+  const shownEntries = entries.filter((e) => !words.length || words.every((w) => [reportName(e.report), e.section.label, e.area.label, answers[e.report.id] || ""].join(" ").toLowerCase().includes(w)));
+  const hrefOf = (e: { area: AreaModel; report: DetailReport }) => biHref(scoped ? reportAddress(a, e.area, e.report) : catalogueAddress(a, e.area, e.report));
+
+  let body: ReactNode = null;
+  let title = "Reports";
+  let em = "";
+  let csv: (() => string) | null = null;
+  if (extraOpen) {
+    title = extraOpen.label;
+    body = <div className="min-h-0 flex-1 overflow-y-auto p-3">{extraOpen.render}</div>;
+  } else if (report && area) {
+    const sec = sectionOfReport(area, report.id);
+    title = reportName(report);
+    em = `${groupName(area.group)}, ${area.label}${sec ? `, ${sec.label}` : ""}`;
+    const rows = reportRows(report, a, filters);
+    const ex = extraColumns(report);
+    const hasSeries = rows.some((r) => r.cur != null);
+    const len = Math.min(12, Math.max(0, ...rows.map((r) => r.history.length)));
+    const mon = monthsBack(len);
+    // The filter: a text column with a few values (keyword intent, a campaign...), else which way it moved.
+    const textCol = ex.find((c) => c.format === "text" && (() => { const vs = new Set(report.items.map((it) => String(it.extra?.[c.key] ?? "")).filter(Boolean)); return vs.size >= 2 && vs.size <= 12; })());
+    const fltOpts = textCol ? [...new Set(report.items.map((it) => String(it.extra?.[textCol.key] ?? "")).filter(Boolean))] : hasSeries ? ["Moving the right way", "Moving the wrong way"] : [];
+    const qw = q.toLowerCase();
+    let shown = rows.filter((r) => {
+      if (flt && textCol && String(r.item.extra?.[textCol.key] ?? "") !== flt) return false;
+      if (flt && !textCol) { if (flt === "Moving the right way" && r.good !== true) return false; if (flt === "Moving the wrong way" && r.good !== false) return false; }
+      if (!qw) return true;
+      return [r.name, ...ex.map((c) => String(r.item.extra?.[c.key] ?? ""))].join(" ").toLowerCase().includes(qw);
+    });
+    const valOf = (r: ReportRow, k: SortKey): number | string | null => {
+      if (k === "name") return r.name.toLowerCase();
+      if (k.startsWith("x:")) { const v = r.item.extra?.[k.slice(2)]; return v == null ? null : typeof v === "number" ? v : String(v).toLowerCase(); }
+      if (k.startsWith("m:")) { const i = Number(k.slice(2)); return r.history.slice(-len)[i] ?? null; }
+      return (r as unknown as Record<string, number | null>)[k] ?? null;
+    };
+    const srt = sort || (hasSeries ? { k: (report.id === "keyword_movement" ? "cur" : "cur") as SortKey, dir: (report.id === "keyword_movement" || !report.higherIsBetter ? 1 : -1) as 1 | -1 } : null);
+    if (srt) shown = shown.slice().sort((x, y) => {
+      const A = valOf(x, srt.k), B = valOf(y, srt.k);
+      if (A == null && B == null) return 0;
+      if (A == null) return 1;
+      if (B == null) return -1;
+      return (typeof A === "number" && typeof B === "number" ? A - B : String(A).localeCompare(String(B))) * srt.dir;
+    });
+    const cmpWord = COMPARE_LABEL[a.compare];
+    const head: Array<{ k: SortKey; label: string; num?: boolean }> = [
+      { k: "name", label: report.itemLabel },
+      ...ex.map((c) => ({ k: `x:${c.key}` as SortKey, label: c.label, num: c.format !== "text" })),
+      ...(hasSeries ? [
+        { k: "cur" as SortKey, label: a.range === 1 ? "Latest month" : `${RANGE_SHORT[a.range]}, a month`, num: true },
+        { k: "prev" as SortKey, label: cmpWord, num: true },
+        { k: "changePct" as SortKey, label: "Change", num: true },
+        ...(rows.some((r) => r.share != null) ? [{ k: "share" as SortKey, label: "Share", num: true }] : []),
+        ...mon.short.map((l, i) => ({ k: `m:${i}` as SortKey, label: l, num: true })),
+      ] : []),
+    ];
+    const cell = (r: ReportRow, h: { k: SortKey }): { text: string; color?: string } => {
+      if (h.k === "name") return { text: r.name };
+      if (h.k.startsWith("x:")) { const c = ex.find((x) => `x:${x.key}` === h.k)!; return { text: cellText(r.item.extra?.[c.key], c.format) }; }
+      if (h.k === "cur") return { text: fmtValue(r.cur, report.format) };
+      if (h.k === "prev") return { text: r.prev == null ? "" : fmtValue(r.prev, report.format) };
+      if (h.k === "changePct") return { text: r.changePct == null ? "" : `${r.changePct >= 0 ? "+" : "-"}${Math.abs(r.changePct).toFixed(1)}%`, color: r.good == null ? undefined : r.good ? DELTA_COLORS.up : DELTA_COLORS.down };
+      if (h.k === "share") return { text: r.share == null ? "" : `${r.share.toFixed(1)}%` };
+      const i = Number(h.k.slice(2));
+      const v = r.history.slice(-len)[i];
+      return { text: v == null ? "" : fmtValue(v, report.format) };
+    };
+    csv = () => {
+      const esc = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+      return [head.map((h) => esc(h.k.startsWith("m:") ? mon.long[Number(h.k.slice(2))] : h.label)).join(","), ...shown.map((r) => head.map((h) => {
+        if (h.k === "name") return esc(r.name);
+        if (h.k.startsWith("x:")) { const v = r.item.extra?.[h.k.slice(2)]; return v == null ? "" : esc(String(v)); }
+        const v = valOf(r, h.k);
+        return v == null ? "" : typeof v === "number" ? String(+v.toFixed(2)) : esc(String(v));
+      }).join(","))].join("\n");
+    };
+    const note = reportNote(ctx, report, rows);
+    const deep = view === "analysis" ? safeDeep(report) : null;
+    const about = reportNotesFor(report.id)?.about || answers[report.id] || "";
+    body = (
+      <>
+        <div className="flex flex-shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2.5" style={{ borderColor: LINE }} data-tour="insights-table-tools">
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search this table" aria-label="Search this table" data-bi-table-search
+            className="h-[30px] w-[200px] rounded-[7px] border bg-white px-2.5 text-[12.5px]" style={{ borderColor: LINE }} />
+          {fltOpts.length > 0 && (
+            <select value={flt} onChange={(e) => setFlt(e.target.value)} aria-label="Filter the rows" className="h-[30px] rounded-[7px] border bg-white px-2 text-[12.5px]" style={{ borderColor: LINE }} data-bi-table-filter>
+              <option value="">{textCol ? `All: ${textCol.label}` : "All rows"}</option>
+              {fltOpts.map((o) => <option key={o} value={o}>{plainWords(o)}</option>)}
+            </select>
+          )}
+          {hasSeries && <Seg label="Date range" value={a.range} onPick={(r) => navigate(biHref({ ...a, range: r }), { replace: true })} options={RANGES.map((r) => ({ v: r, label: RANGE_SHORT[r] }))} />}
+          {filters.length > 0 && <span className="rounded-full px-2.5 py-0.5 text-[11.5px]" style={{ background: ACCENT_TINT, color: ACCENT }}>Filtered to {filters.map((f) => f.value).join(" and ")}</span>}
+          <span className="ml-auto whitespace-nowrap text-[12px] text-slate-600"><b>{shown.length}</b> of {rows.length} rows{hasSeries ? " · click a column to sort" : ""}</span>
+          <div role="group" aria-label="View" className="flex h-[30px] overflow-hidden rounded-[7px] border" style={{ borderColor: LINE }}>
+            {(["table", "analysis"] as const).map((v) => (
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className="px-2.5 text-[12px]"
+                style={view === v ? { background: ACCENT_TINT, color: ACCENT, fontWeight: 600 } : { background: "#fff", color: SLATE }}>{v === "table" ? "Table" : "Full analysis"}</button>
+            ))}
+          </div>
         </div>
-        <div className="rounded-[10px] border border-slate-200 bg-white p-3">
-          <div className="text-xs text-slate-500">{cmpWord}</div>
-          <div className="my-0.5 text-[24px] font-semibold tabular-nums text-slate-900">{fmt(row?.prev ?? null, report.format)}</div>
+        <div className="flex flex-shrink-0 items-center gap-2 border-b px-3 py-1.5" style={{ borderColor: LINE }}>
+          <NoteLine note={note} className="min-w-0 flex-1" />
+          {about && <span className="hidden min-w-0 max-w-[45%] truncate text-[11.5px] text-slate-500 min-[1280px]:inline" title={plainWords(about)}>{plainWords(about)}</span>}
         </div>
-        {dim ? (
-          <Link to={biHref({ ...areaAddress(a, area), [dim.param]: name })} data-insights-show-only className="block rounded-[10px] border border-slate-200 bg-white p-3 hover:border-slate-400">
-            <div className="text-xs text-slate-500">Filter the dashboard</div>
-            <div className="my-0.5 text-base font-semibold text-slate-900">Show only {name} ›</div>
-          </Link>
+        {view === "analysis" ? (
+          <div className="min-h-0 flex-1 overflow-y-auto p-3" data-bi-analysis>{deep ? <DeepReportView deep={deep} /> : <p className="text-sm text-slate-500">This report has no further analysis.</p>}</div>
         ) : (
-          <div className="rounded-[10px] border border-dashed border-slate-300 bg-white p-3" data-insights-show-only-off>
-            <div className="text-xs text-slate-500">Filter the dashboard</div>
-            <div className="my-0.5 text-xs text-slate-500">{report.itemLabel} is not one of this area's filters, so it cannot narrow the dashboard yet.</div>
+          <div className={`min-h-0 overflow-auto ${desk ? "flex-1" : "max-h-[70vh]"}`} data-tour="insights-report-table">
+            <table className="w-full border-separate border-spacing-0 text-[12.5px]" data-bi-table={report.id}>
+              <thead>
+                <tr>
+                  {head.map((h, i) => (
+                    <th key={h.k} scope="col" aria-sort={srt?.k === h.k ? (srt.dir === 1 ? "ascending" : "descending") : "none"}
+                      className={`sticky top-0 z-[1] cursor-pointer select-none whitespace-nowrap border-b bg-[#F7F8FC] px-2.5 py-2 text-[10.5px] font-semibold uppercase tracking-wider text-slate-600 hover:text-slate-900 ${h.num ? "text-right" : "text-left"} ${i === 0 ? "left-0 z-[2]" : ""}`}
+                      style={{ borderColor: LINE }} onClick={() => setSort({ k: h.k, dir: srt?.k === h.k ? (srt.dir === 1 ? -1 : 1) : h.num ? -1 : 1 })}>
+                      {h.label}{srt?.k === h.k ? (srt.dir === 1 ? " ▲" : " ▼") : ""}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((r) => (
+                  <tr key={r.name} className="cursor-pointer hover:[&>td]:bg-[#FAFBFE]" onClick={() => navigate(biHref({ ...a, item: r.name }), { replace: true })} data-bi-row={r.name}>
+                    {head.map((h, i) => {
+                      const c = cell(r, h);
+                      return <td key={h.k} className={`whitespace-nowrap border-b border-slate-100 px-2.5 py-1.5 ${h.num ? "text-right tabular-nums" : ""} ${i === 0 ? "sticky left-0 max-w-[260px] truncate bg-white font-semibold text-slate-900" : "text-slate-700"}`} style={{ color: c.color }} title={i === 0 ? r.name : undefined}>{c.text}</td>;
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!shown.length && <p className="px-3 py-3 text-xs text-slate-500">No rows match.</p>}
           </div>
         )}
+      </>
+    );
+  }
+
+  const exportCsv = () => {
+    if (!csv) return;
+    const blob = new Blob([csv()], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${title.replace(/[^a-z0-9]+/gi, "_")}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const back = scoped && area ? biHref(areaAddress(a, area)) : biHref(overviewAddress(a));
+  const crumbs: Array<{ label: string; href?: string }> = [{ label: `${m.name} Insights`, href: biHref(overviewAddress(a)) }];
+  if (scoped && area) crumbs.push({ label: groupName(area.group), href: biHref(groupAddress(a, area.group)) }, { label: area.label, href: biHref(areaAddress(a, area)) });
+  else crumbs.push({ label: "All reports" });
+  crumbs.push({ label: title });
+
+  // Row detail (an old ?item= address opens it too).
+  const row = report && a.item ? reportRows(report, a).find((r) => r.name === a.item) || null : null;
+
+  const list = (
+    <div className={`flex min-h-0 flex-col rounded-[10px] border bg-white ${desk ? "" : "max-h-[50vh]"}`} style={{ borderColor: LINE }} data-tour="insights-report-list">
+      <input type="search" value={rq} onChange={(e) => setRq(e.target.value)} placeholder={`Find a report (${entries.length})`} aria-label="Find a report"
+        className="m-2.5 h-[30px] rounded-[7px] border px-2.5 text-[12.5px]" style={{ borderColor: LINE }} data-bi-report-search />
+      <div className="min-h-0 overflow-y-auto px-1.5 pb-2.5">
+        {(() => {
+          let la = "", ls = "";
+          const out: ReactNode[] = [];
+          for (const e of shownEntries) {
+            if (!scoped && `${e.area.group}:${e.area.key}` !== la) { la = `${e.area.group}:${e.area.key}`; ls = ""; out.push(<h5 key={`a${la}`} className="mx-1.5 mb-0.5 mt-3 text-[11.5px] font-semibold tracking-wide text-slate-900">{groupName(e.area.group)}: {e.area.label}</h5>); }
+            if (e.section.key !== ls) { ls = e.section.key; out.push(<h5 key={`s${la}${ls}`} className="mx-1.5 mb-0.5 mt-2.5 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">{e.section.label}</h5>); }
+            const on = report?.id === e.report.id && area?.key === e.area.key && !extraOpen;
+            out.push(<Link key={`${e.area.group}:${e.report.id}`} to={hrefOf(e)} data-bi-list={e.report.id} aria-current={on ? "page" : undefined}
+              className="block rounded-md px-2 py-[5px] text-[12.5px] text-slate-800 hover:bg-slate-50" style={on ? { background: ACCENT_TINT, color: ACCENT, fontWeight: 600 } : undefined}>{reportName(e.report)}</Link>);
+          }
+          if (extras.length && !words.length) {
+            out.push(<h5 key="more" className="mx-1.5 mb-0.5 mt-3 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">More reports</h5>);
+            for (const x of extras) {
+              const to = x.href || biHref({ ...a, report: `more:${x.id}`, item: undefined });
+              out.push(<Link key={`x${x.id}`} to={to} className="block rounded-md px-2 py-[5px] text-[12.5px] text-slate-800 hover:bg-slate-50" style={extraOpen?.id === x.id ? { background: ACCENT_TINT, color: ACCENT, fontWeight: 600 } : undefined} data-bi-more={x.id}>{x.label}{x.href ? " ›" : ""}</Link>);
+            }
+          }
+          if (!shownEntries.length) out.push(<p key="none" className="mx-2 text-xs text-slate-500">No report matches.</p>);
+          return out;
+        })()}
       </div>
-      <Panel title={`${name} over time`} className="mb-3" action={<Link to={biHref(reportAddress(a, area, report))} className={lnk}>‹ Back to {report.label}</Link>}>
-        {hist.filter((v) => v != null).length >= 1
-          ? <LineChart labels={labels} format={report.format}
-              series={[
-                { label: name, data: [...hist, ...proj.map(() => null)], color: pal[0], fill: theme.tint },
-                ...(proj.length ? [{ label: "Projection", data: [...hist.slice(0, -1).map(() => null), hist[hist.length - 1] ?? null, ...proj], color: pal[0], dashed: true }] : []),
-              ]} />
-          : <div className="text-xs text-slate-500">This row is a list entry with no monthly numbers.</div>}
-      </Panel>
-      {extras.length > 0 && (
-        <Panel title="Details" className="mb-3">
-          <dl className="grid grid-cols-[minmax(0,10rem)_1fr] gap-x-3 gap-y-1 text-[13px]">
-            {extras.map(([k, v]) => (
-              <div key={k} className="contents">
-                <dt className="text-slate-500">{k.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ")}</dt>
-                <dd className="m-0 text-slate-900">{String(v)}</dd>
-              </div>
-            ))}
-          </dl>
-        </Panel>
-      )}
-      <Panel title="The records behind it" tour="insights-records">
-        <p className="m-0 text-[13px] text-slate-700" data-insights-records-note>
-          The Insights data holds the monthly numbers for this row, not the records behind them, so they are not listed here yet.
-          {page && <> They are on <Link to={page.route} className="font-semibold text-[#2f6fb3] hover:underline">{page.label}</Link>, which opens the whole list (it cannot be filtered to this row from here yet).</>}
-        </p>
-      </Panel>
+    </div>
+  );
+
+  return (
+    <div className={`flex min-h-0 flex-col gap-2.5 ${desk ? "h-full" : ""}`} data-bi-level={3}>
+      <div className="flex flex-shrink-0 flex-wrap items-end gap-x-3 gap-y-2">
+        <Link to={back} className="inline-flex h-[30px] flex-shrink-0 items-center gap-1 self-center rounded-lg border bg-white px-2.5 text-[12.5px] text-slate-700" style={{ borderColor: LINE }} data-bi-back><ChevronLeft className="h-3.5 w-3.5" />Back</Link>
+        <div className="min-w-0 flex-1 basis-full sm:basis-auto">
+          <Crumbs parts={crumbs} />
+          <h1 className="m-0 mt-px truncate text-[19px] font-semibold leading-6 tracking-tight text-slate-900">{title}{em && <em className="ml-2.5 text-[12.5px] font-normal not-italic text-slate-500">{em}</em>}</h1>
+        </div>
+        {scoped && area ? <Link to={biHref(catalogueAddress(a, area, report || undefined))} className="inline-flex h-8 items-center rounded-lg border bg-white px-3 text-[13px] font-medium text-slate-800" style={{ borderColor: LINE }}>Show reports from every area</Link>
+          : area && report ? <Link to={biHref(reportAddress(a, area, report))} className="inline-flex h-8 items-center rounded-lg border bg-white px-3 text-[13px] font-medium text-slate-800" style={{ borderColor: LINE }}>Only {area.label}</Link> : null}
+        {report && <WhatIsButton tour="insights-report-whatis" onClick={() => setWhatIs({ title: reportName(report), kind: report.kind === "feed" || !report.items.some((it) => it.series?.length) ? "toplist" : "bars", lines: reportHelp(report, answers), note: reportNote(ctx, report, reportRows(report, a, filters)) })} />}
+        {csv && <button type="button" onClick={exportCsv} className="inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-semibold text-white" style={{ background: ACCENT }} data-tour="insights-export" data-bi-export>Export CSV</button>}
+      </div>
+      <div className={desk ? "grid min-h-0 flex-1 gap-2.5" : "flex flex-col gap-2.5"} style={desk ? { gridTemplateColumns: "236px minmax(0, 1fr)" } : undefined}>
+        {list}
+        <div className="flex min-h-0 min-w-0 flex-col rounded-[10px] border bg-white" style={{ borderColor: LINE }}>
+          {body || <p className="p-4 text-sm text-slate-500">That report has nothing to show for this period yet. Pick another on the left.</p>}
+        </div>
+      </div>
+      {report && area && a.item && <RowPopup m={m} a={a} area={area} report={report} row={row} name={a.item} P={P} onClose={() => navigate(biHref({ ...a, item: undefined }), { replace: true })} />}
+      {whatIs && <WhatIsPopup w={whatIs} onClose={() => setWhatIs(null)} />}
     </div>
   );
 }
 
-// ── the old catalogue address ───────────────────────────────────────────────
-
-function CataloguePage({ m, a, answers, extras }: { m: ProductInsightsModel; a: BIAddress; answers: Record<string, string>; extras?: ReactNode }) {
-  const navigate = useNavigate();
-  const entries = reportEntries(m);
-  const shown = entries.filter((e) => matchesSearch(e, a.q, answers));
+function RowPopup({ m, a, area, report, row, name, P, onClose }: { m: ProductInsightsModel; a: BIAddress; area: AreaModel; report: DetailReport; row: ReportRow | null; name: string; P: Ctx["P"]; onClose: () => void }) {
+  const dim = areaDimensions(area).find((d) => d.label === report.itemLabel && d.values.includes(name));
+  const page = recordsPage(m.product as BIProduct, area);
+  const hist = row?.history.slice(-12) || [];
+  const proj = row?.projection || [];
+  const n = hist.length + proj.length;
+  const lab: string[] = [], lng: string[] = [];
+  const now = new Date();
+  for (let i = 0; i < n; i++) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (hist.length - 1 - i), 1));
+    lab.push(d.toLocaleString("en-US", { month: "short", timeZone: "UTC" }));
+    lng.push(d.toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }));
+  }
+  const ex = extraColumns(report).map((c) => [c.label, cellText(row?.item.extra?.[c.key], c.format)] as const).filter(([, v]) => v);
   return (
-    <div className="min-w-0">
-      <div className="mb-1 text-xs text-slate-500">{m.name} › Insights</div>
-      <h1 className="m-0 text-[22px] font-semibold text-slate-900">Every report</h1>
-      <p className="mb-3 mt-0 text-slate-500">Every {m.name} report, searchable. Each one opens in its area under Trends or Intelligence.</p>
-      {extras}
-      <label className="mt-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
-        <input type="search" value={a.q || ""} onChange={(e) => navigate(biHref({ ...a, q: e.target.value || undefined }), { replace: true })}
-          placeholder="Search every report: a name, a question, an area" aria-label="Search every report" data-insights-search data-tour="insights-report-search"
-          className="w-full border-0 bg-transparent text-sm outline-none" />
-      </label>
-      <div className="mt-2 text-xs text-slate-500">{a.q ? `${shown.length} of ${entries.length} reports match` : `${entries.length} ${entries.length === 1 ? "report" : "reports"}`}</div>
-      <div className="mt-2 divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white">
-        {shown.map((e) => (
-          <Link key={`${e.area.group}:${e.report.id}`} to={biHref(reportAddress(a, e.area, e.report))} data-insights-row={e.report.id} className="block px-4 py-2.5 hover:bg-slate-50">
-            <div className="text-[13.5px] font-semibold text-slate-900">{plain(e.report.label)}</div>
-            <div className="text-xs text-slate-500">{groupName(e.area.group)} › {e.area.label} › {e.section.label}{answers[e.report.id] ? ` · ${plain(answers[e.report.id])}` : ""}</div>
-          </Link>
-        ))}
+    <Popup label="Row detail" wide onClose={onClose} title={<><span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">{report.itemLabel} in {reportName(report)}</span>{name}</>}>
+      {!row && <p className="mb-3 text-[13px] text-slate-600">This row is not in the report for this period.</p>}
+      {row && (
+        <>
+          <div className="mb-3 grid grid-cols-3 gap-2">
+            {[[a.range === 1 ? "Latest month" : `${RANGE_LABEL[a.range]}, a month`, fmtValue(row.cur, report.format)], [COMPARE_LABEL[a.compare], row.prev == null ? "n/a" : fmtValue(row.prev, report.format)], ["Change", row.changePct == null ? "n/a" : `${row.changePct >= 0 ? "+" : "-"}${Math.abs(row.changePct).toFixed(1)}%`]].map(([l, v], i) => (
+              <div key={l} className="rounded-xl border border-slate-200 p-2.5">
+                <div className="text-[11px] text-slate-500">{l}</div>
+                <div className="text-[18px] font-semibold tabular-nums" style={i === 2 && row.good != null ? { color: row.good ? DELTA_COLORS.up : DELTA_COLORS.down } : { color: INK }}>{v}</div>
+              </div>
+            ))}
+          </div>
+          {hist.some((v) => v != null) && (
+            <div className="mb-3 h-[180px]">
+              <Measured className="h-full" fallback={{ w: 520, h: 180 }}>{(w, h) => (
+                <LineChart W={w} H={h} labels={lab} long={lng} fmt={report.format} split={proj.length ? hist.length - 1 : undefined}
+                  series={[{ name, color: P.line, data: [...hist, ...proj.map(() => null)], wash: true }, ...(proj.length ? [{ name: "Projected", color: P.line, dash: true, data: [...hist.map((_, i) => (i === hist.length - 1 ? hist[i] : null)), ...proj] }] : [])]} />
+              )}</Measured>
+            </div>
+          )}
+          {ex.length > 0 && (
+            <dl className="mb-3 grid grid-cols-[minmax(0,10rem)_1fr] gap-x-3 gap-y-1 text-[13px]">
+              {ex.map(([k, v]) => <div key={k} className="contents"><dt className="text-slate-500">{k}</dt><dd className="m-0 text-slate-900">{v}</dd></div>)}
+            </dl>
+          )}
+        </>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {dim ? <Link to={biHref({ ...areaAddress(a, area), [dim.param]: name })} onClick={onClose} className="rounded-lg px-3 py-2 text-[13px] font-semibold text-white" style={{ background: ACCENT }} data-bi-show-only>Show only {name} on the dashboard ›</Link>
+          : <span className="text-[12px] text-slate-500" data-bi-show-only-off>{report.itemLabel} is not one of this area's filters, so it cannot narrow the dashboard.</span>}
+        {page && <Link to={page.route} onClick={onClose} className="rounded-lg border border-slate-200 px-3 py-2 text-[13px] font-semibold text-slate-800" data-bi-records>The records are on {page.label} ›</Link>}
       </div>
-    </div>
+    </Popup>
   );
 }
 
 // ── one product's Insights ──────────────────────────────────────────────────
 
-export function InsightsBIView({ data, address, answers, overviewExtras, catalogueExtras }: {
+export function InsightsBIView({ data, address, answers, extraReports = [], sample }: {
   data: ProductInsightsData;
   address: BIAddress;
   answers: Record<string, string>;
-  overviewExtras?: ReactNode;
-  catalogueExtras?: ReactNode;
+  /** Reports that live on their own pages, listed under More reports at level 3. */
+  extraReports?: ExtraReport[];
+  /** The numbers are sample data (a business with nothing to measure yet). */
+  sample?: boolean;
 }) {
-  const m = data.model;
-  const a = address;
-  if (a.view === "overview") return <div className="mx-auto max-w-[1500px] p-1 pb-16" data-insights-product={m.product}><OverviewPage data={data} a={a} extras={overviewExtras} /></div>;
-  if (a.view === "catalogue") return <div className="mx-auto max-w-[1500px] p-1 pb-16" data-insights-product={m.product}><CataloguePage m={m} a={a} answers={answers} extras={catalogueExtras} /></div>;
-  const g = a.group || "trends";
-  const areas = g === "intelligence" ? m.intelligence : m.trends;
-  return <GroupPage m={m} a={a} areas={areas} answers={answers} />;
-}
-
-function GroupPage({ m, a, areas, answers }: { m: ProductInsightsModel; a: BIAddress; areas: AreaModel[]; answers: Record<string, string> }) {
-  const gi = useMemo(() => groupInsights(areas), [areas]);
-  const theme = themeOf(m.product);
-  const area = findBIArea(m, a.group, a.area);
-  const report = area && a.report ? area.sections.flatMap((s) => s.reports).find((r) => r.id === a.report) || null : null;
-  let body: ReactNode;
-  if (!area) body = <GroupLanding m={m} a={{ ...a, area: undefined }} areas={areas} gi={gi} />;
-  else if (report && a.item) {
-    const row = reportRows(report, a, []).find((r) => r.name === a.item) || null;
-    body = <ItemView m={m} a={a} area={area} report={report} row={row} />;
-  } else if (report) body = <ReportView m={m} a={a} area={area} report={report} answers={answers} />;
-  else {
-    body = (
-      <>
-        {a.report && <div className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">That report has nothing to show for this period yet, so its area is open instead.</div>}
-        <AreaDashboard m={m} a={a} area={area} gi={gi} answers={answers} />
-      </>
-    );
-  }
+  const root = useRef<HTMLDivElement | null>(null);
+  const level = levelOf(address);
+  const { mode, height, width } = useLayout(root, level);
   return (
-    <div className="mx-auto max-w-[1500px] p-1 pb-16" data-insights-product={m.product} data-insights-group={a.group}>
-      <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-[230px_minmax(0,1fr)]">
-        <AreaList model={m} a={a} areas={areas} gi={gi} theme={theme} />
-        {body}
-      </div>
+    <div ref={root} className="mx-auto w-full max-w-[1680px] px-3 pb-3 md:px-4" data-insights-product={data.model.product} data-bi-mode={mode}
+      style={mode === "desk" && height ? { height, overflow: "hidden" } : undefined}>
+      {level === 3
+        ? <TablePage data={data} a={address} answers={answers} mode={mode} extras={extraReports} />
+        : <DashboardPage data={data} a={address} answers={answers} mode={mode} width={width} sample={sample} />}
+      <Tooltip root={root} />
     </div>
   );
 }

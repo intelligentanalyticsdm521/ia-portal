@@ -248,6 +248,10 @@ body {
 .insights-shell { width: 100%; max-width: 1600px; margin-left: auto; margin-right: auto; }
 @media (min-width: 1024px) { .insights-shell { width: 80%; } }
 .arion-page .insights-shell { width: 100%; }
+/* Insights BI v2 (approved by Brandon 11 Nov 2026): a one-screen BI dashboard
+   uses the whole content area on every product, ARION included (the mockup's
+   canvas), so ARION's 80% page cap is lifted on those pages only. */
+.arion-page:has([data-insights-product]) { max-width: none; padding-left: 0; padding-right: 0; }
 
 /* Stat row + cards */
 /* OLIVER pages reuse the ARION design system — same look across products. */

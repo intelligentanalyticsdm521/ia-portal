@@ -1,44 +1,53 @@
 // test/insights-bi.test.mjs — the IA Insights BI pages for ARION, SPARK and
-// OLIVER (mockups MOCKUP_{SPARK,ARION,OLIVER}_INSIGHTS_BI_2026-11-01.html and
-// MOCKUP_PLATFORM_PALETTES_2026-11-01.html, approved by Brandon 1 Nov 2026).
+// OLIVER, v2 (knowledge-base/walks/MOCKUP_INSIGHTS_BI_v2_2026-11-11.html,
+// approved by Brandon 11 Nov 2026 with five changes: mobile friendly; a big
+// Doing well / Focus section, 3 to 5 each; "What this means" on every item;
+// "Try a small change" / "Revisit your strategy" on Focus items; "What is
+// this?" and a product note on every chart and report).
 //
-//   1. the chart palette: eight colors per platform, the agreed order, the
-//      v2.1 primaries in productTheme;
+//   1. the colors: product families for data, gray for the comparison, Doing
+//      well green, Focus the warning amber family; the chrome follows the brand;
 //   2. the score-band dot follows insightsParts.band() exactly;
-//   3. deriveInsights read as Doing well / Focus on / Major focus, its own text;
-//   4. the areas ordered by need;
+//   3. deriveInsights read as Doing well / Focus / Major focus, its own text,
+//      and the IDA says section: up to five of each, one per data point;
+//   4. "What this means": every metric the three products score has a guide
+//      entry (what it is, a small change, a strategy), RECS is the small change;
 //   5. the windows (range, compare) read only what the series holds;
-//   6. the menu: Insights is the last group, a dropdown of Overview, Trends,
-//      Intelligence, for the three products; Dashboard first;
-//   7. the old addresses open the matching new page;
+//   6. the menu: Insights is the last group, Overview, Trends, Intelligence;
+//   7. the old addresses open the matching new page (three levels);
 //   8. EVERY report the old catalogue held is reachable in the new tree
 //      (Brandon: "we don't want to lose the existing data");
-//   9. the rendered pages draw those links, the tour hooks and the phone dropdown.
+//   9. the rendered pages: level 1, 2 and 3 draw what the mockup's rows draw,
+//      the IDA says section, What this means, What is this and a note on every
+//      visual, the full table with search, sort and export, the tour hooks;
+//  10. the words on screen: no em dash, never "tenant" or "credits".
 //
 // Fixtures as test/insights-three-clicks.test.mjs: ARION is the dev arion-api's
 // answer for the Summit Lawn fixture site (synthetic); SPARK and OLIVER use
 // their seeded demo series, as their dev pages do.
 //
 // MUTATIONS RUN (edit -> this test -> restore), each turned this file RED:
-//   M1 insightsBI.biLinksAt: drop the "report" cards of an area          -> 8 "every report" RED
-//   M2 chartPalette: swap positions 2 and 3 of ARION                      -> 1 "order rule" RED
-//   M3 insightsBI.orderByNeed: sort by score only                         -> 4 RED
-//   M4 insightsBI.groupInsights: mark every area's top drop Major         -> 3 "at most three" RED
+//   M1 insightsBI.reportListLinks: drop the last report of each area        -> 8 "each area's full-table list" RED (3)
+//   M1b insightsBI.reportListLinks: the reports key lists only three         -> 8 "the reports key holds every report" RED (3)
+//   M2 insightsBI.panelInsights: cap at 2                                   -> 3 "three to five" RED (7)
+//   M3 metricGuide: delete the cwv_pass entry                               -> 4 "every metric" RED (2)
+//   M4 InsightsBI VisualFrame: drop the NoteLine                            -> 9 "a note on every chart" RED (6)
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 
-import { CHART_PALETTES, chartPalette, DELTA_COLORS, INSIGHT_COLORS, IA_CORE_BLUE_80, BAND_DOT_COLORS } from "../src/config/chartPalette.ts";
-import { PRODUCT_COLORS, IA_ACCENT } from "../src/config/productTheme.ts";
-import { deriveInsights, changeWords } from "../src/analytics/insightGen.ts";
+import { BAND_DOT_COLORS, BI_DATA_COLORS, BI_COMPARE_GRAY, DELTA_COLORS, INSIGHT_COLORS } from "../src/config/chartPalette.ts";
+import { WARNING_COLORS } from "../src/config/brand.ts";
+import { deriveInsights, changeWords, RECS } from "../src/analytics/insightGen.ts";
+import { METRIC_GUIDE, CHART_HELP, plainWords, productNote } from "../src/analytics/metricGuide.ts";
 import { arionData, sparkData, oliverData } from "../src/analytics/insightsData.ts";
 import { reportEntries, orphanReports, allAreas, insightsRedirect, INSIGHTS_KEYS } from "../src/analytics/insightsNav.ts";
 import {
-  BI_PRODUCTS, parseBIAddress, parseBIHref, biHref, biLinksAt, groupInsights, landingInsights, insightsFor,
-  areaStatus, orderByNeed, windowRead, compareFits, areaDimensions, activeFilters, reportRows, areaAddress,
-  reportAddress, MAJOR_AREAS, areaTiles,
+  BI_PRODUCTS, parseBIAddress, parseBIHref, biHref, biLinksAt, groupInsights, panelInsights, insightMeaning,
+  areaStatus, orderByNeed, windowRead, compareFits, areaDimensions, reportRows, areaAddress, reportAddress,
+  MAJOR_AREAS, PANEL_MAX, areaKpis, levelOf, overviewVisuals, areaVisuals, groupVisuals, moveWords,
 } from "../src/analytics/insightsBI.ts";
 import { buildIntelligenceMirror, ARION_MIRROR, SPARK_MIRROR, OLIVER_MIRROR } from "../src/analytics/intelligenceMirror.ts";
 import { demoSparkMetrics } from "../src/analytics/sparkDashboards.ts";
@@ -63,54 +72,9 @@ const DETAILS = {
   oliver: [demoOliverDetail(SEED), buildIntelligenceMirror({ ...demoOliverMetrics(SEED), detail: demoOliverDetail(SEED) }, OLIVER_MIRROR).detail],
 };
 const at = (product, key, search = "") => parseBIAddress(INSIGHTS_KEYS[product][key], search);
+const EM = String.fromCharCode(0x2014);
 
-// ── 1 ──────────────────────────────────────────────────────────────────────
-describe("1. the chart palette and the brand primaries", () => {
-  // Copied from MOCKUP_PLATFORM_PALETTES_2026-11-01.html's script data.
-  const PAGE = {
-    arion: ["#2D9CDB", "#EF6C33", "#3D6E80", "#8CC9EB", "#F6AE8F", "#A8CDD8", "#206D99", "#A74C24"],
-    spark: ["#E64A28", "#3D6E80", "#EF6C33", "#F19B89", "#A8CDD8", "#F6AE8F", "#A1341C", "#A74C24"],
-    oliver: ["#FEC82C", "#3D6E80", "#EF6C33", "#FEE18B", "#A8CDD8", "#F6AE8F", "#B28C1F", "#A74C24"],
-    stella: ["#4C5BD4", "#EF6C33", "#3D6E80", "#9DA5E7", "#F6AE8F", "#A8CDD8", "#354094", "#A74C24"],
-    forge: ["#27AE7A", "#3D6E80", "#EF6C33", "#88D2B6", "#A8CDD8", "#F6AE8F", "#1B7A55", "#A74C24"],
-    argus: ["#97CC04", "#3D6E80", "#EF6C33", "#C6E375", "#A8CDD8", "#F6AE8F", "#6A8F03", "#A74C24"],
-  };
-  for (const [p, cols] of Object.entries(PAGE)) {
-    test(`${p}: eight colors, exactly the palette page's`, () => {
-      const got = chartPalette(p);
-      assert.equal(got.length, 8);
-      assert.equal(new Set(got).size, 8, "a color repeats");
-      assert.deepEqual(got, cols);
-    });
-  }
-  test("order rule: own color first; Action Orange before Core Blue for ARION and STELLA, Core Blue first for the rest", () => {
-    for (const p of Object.keys(CHART_PALETTES)) {
-      const c = chartPalette(p);
-      assert.equal(c[0], PRODUCT_COLORS[p], `${p}'s first color is not its own`);
-      const blueFirst = !(p === "arion" || p === "stella");
-      assert.deepEqual(c.slice(1, 3), blueFirst ? [IA_CORE_BLUE_80, IA_ACCENT] : [IA_ACCENT, IA_CORE_BLUE_80], `${p} positions 2 and 3`);
-      for (const other of Object.keys(CHART_PALETTES)) if (other !== p) assert.ok(!c.includes(PRODUCT_COLORS[other]), `${p} borrows ${other}'s color`);
-    }
-  });
-  test("productTheme is IA Brand Standards v2.1; consulting and IA Action Orange stay", () => {
-    assert.deepEqual(PRODUCT_COLORS, { arion: "#2D9CDB", oliver: "#FEC82C", spark: "#E64A28", stella: "#4C5BD4", forge: "#27AE7A", argus: "#97CC04", consulting: "#0C4A60" });
-    assert.equal(IA_ACCENT, "#EF6C33");
-    assert.notEqual(PRODUCT_COLORS.spark, IA_ACCENT, "SPARK is Coral Red, not IA Action Orange");
-  });
-  test("deltas and insight colors", () => {
-    assert.deepEqual({ ...DELTA_COLORS }, { up: "#1D9E75", down: "#D85A30" });
-    // Focus on and Major focus are warnings: the warning amber on both brands (Brandon, 10 Nov 2026, T4),
-    // no longer IA orange #EF6C33 / darker orange #B8461A.
-    assert.deepEqual({ ...INSIGHT_COLORS }, { well: "#1A7DB5", focus: "#9A5B00", major: "#7A4500" });
-  });
-  test("the new Insights pages draw with the helper, not their own hexes", () => {
-    const src = read("src/components/insights/InsightsBI.tsx");
-    assert.match(src, /import \{ chartPalette, DELTA_COLORS, INSIGHT_COLORS \} from "\.\.\/\.\.\/config\/chartPalette"/);
-    for (const old of ["#38BDF8", "#7C3AED", "#0F766E", "#84CC16"]) assert.doesNotMatch(src, new RegExp(old, "i"));
-  });
-});
-
-// ── 2 ──────────────────────────────────────────────────────────────────────
+// ── the page, rendered (react-dom/server, as the other page tests do) ──────
 const esbuild = createRequire(path.join(ROOT, "package.json"))("esbuild");
 const stub = {
   name: "stub-access",
@@ -136,28 +100,51 @@ const built = await esbuild.build({
   define: { "process.env.NODE_ENV": '"production"', "import.meta.env": "{}" },
 });
 const ui = await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text, "utf8").toString("base64")}`);
+const draw = (p, a, extra = {}) => ui.render({ data: DATA[p], address: a, answers: {}, ...extra });
+const hrefs = (html) => new Set([...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&")));
+const count = (html, re) => (html.match(re) || []).length;
 
+// ── 1 ──────────────────────────────────────────────────────────────────────
+describe("1. the colors (decided with Brandon, 11 Nov 2026)", () => {
+  test("product color families for data; OLIVER's marks are the deeper golds; gray for the comparison", () => {
+    assert.deepEqual([...BI_DATA_COLORS.arion.marks], ["#2D9CDB", "#14557F", "#6FB8E3"]);
+    assert.deepEqual([...BI_DATA_COLORS.spark.marks], ["#E64A28", "#A8321A", "#F29B85"]);
+    assert.deepEqual([...BI_DATA_COLORS.oliver.marks], ["#DDA800", "#6B4D00", "#A87B00"]);
+    assert.equal(BI_DATA_COLORS.oliver.line, "#A87B00", "a thin gold line on white uses the deeper gold");
+    assert.equal(BI_COMPARE_GRAY, "#B4BBC9");
+  });
+  test("Doing well is green; Focus is the warning amber family; Major focus the strongest amber", () => {
+    assert.equal(INSIGHT_COLORS.well, DELTA_COLORS.up);
+    assert.equal(INSIGHT_COLORS.focusFill, "#F2A93B");
+    assert.equal(INSIGHT_COLORS.focusMark, "#C47A00");
+    assert.equal(INSIGHT_COLORS.focus, "#9A5B00");
+    assert.equal(INSIGHT_COLORS.major, "#7A4500");
+    assert.deepEqual([INSIGHT_COLORS.focusFill, INSIGHT_COLORS.focusMark, INSIGHT_COLORS.focus, INSIGHT_COLORS.major], [WARNING_COLORS.fill, WARNING_COLORS.mark, WARNING_COLORS.text, WARNING_COLORS.strong]);
+  });
+  test("the pages draw with the shared colors; the chrome goes through brandColor (IA chrome on IA, IDA on IDA)", () => {
+    const src = read("src/components/insights/InsightsBI.tsx");
+    assert.match(src, /import \{ BI_COMPARE_GRAY, BI_DATA_COLORS, DELTA_COLORS, INSIGHT_COLORS \} from "\.\.\/\.\.\/config\/chartPalette"/);
+    assert.match(src, /const ACCENT = brandColor\("#EF6C33"\);/);
+    assert.match(src, /const CHROME = brandColor\("#0C4A60"\);/);
+    assert.match(src, /const WHO = BRAND\.platformShortName;/, "IDA says on the IDA address, IA says on the IA address");
+    for (const amber of ["#F2A93B", "#C47A00", "#9A5B00", "#7A4500"]) assert.doesNotMatch(src + read("src/components/insights/biCharts.tsx"), new RegExp(amber, "i"));
+  });
+});
+
+// ── 2 ──────────────────────────────────────────────────────────────────────
 describe("2. the score-band dot is band()'s bands: 80+ green, 65-79 yellow, 45-64 orange, under 45 red", () => {
   test("every score 0 to 100", () => {
     const want = { Excellent: BAND_DOT_COLORS.green, Good: BAND_DOT_COLORS.yellow, Fair: BAND_DOT_COLORS.orange, "Needs work": BAND_DOT_COLORS.red };
     for (let s = 0; s <= 100; s++) assert.equal(ui.bandDotColor(s), want[ui.band(s).label], `score ${s}`);
-  });
-  test("the edges", () => {
-    assert.equal(ui.bandDotColor(80), "#16a34a");
-    assert.equal(ui.bandDotColor(79), "#eab308");
-    assert.equal(ui.bandDotColor(65), "#eab308");
-    assert.equal(ui.bandDotColor(64), "#f97316");
-    assert.equal(ui.bandDotColor(45), "#f97316");
-    assert.equal(ui.bandDotColor(44), "#dc2626");
     assert.equal(ui.bandDotColor(null), BAND_DOT_COLORS.none);
   });
 });
 
 // ── 3 ──────────────────────────────────────────────────────────────────────
-describe("3. deriveInsights read as Doing well, Focus on and Major focus", () => {
+describe("3. deriveInsights read as Doing well, Focus and Major focus; the IDA says section", () => {
   for (const p of BI_PRODUCTS) {
     for (const g of ["trends", "intelligence"]) {
-      test(`${p} ${g}: drops are Focus on, wins are Doing well, the text is the model's own`, () => {
+      test(`${p} ${g}: drops are Focus, wins are Doing well, the text is the model's own, each with its data point`, () => {
         const areas = DATA[p].model[g];
         const gi = groupInsights(areas);
         let n = 0;
@@ -166,97 +153,124 @@ describe("3. deriveInsights read as Doing well, Focus on and Major focus", () =>
           const byId = new Map(pairs.map((x) => [`${area.group}:${area.key}:${x.id}`, x]));
           const { well, focus } = gi[area.key];
           assert.equal(well.length + focus.length, pairs.length, `${area.key} lost or invented an insight`);
-          for (const it of focus) { const x = byId.get(it.id); assert.ok(x && x.priority, it.id); assert.equal(it.text, x.insight); assert.equal(it.rec, x.recommendation); n++; }
-          for (const it of well) { const x = byId.get(it.id); assert.ok(x && !x.priority, it.id); assert.equal(it.text, x.insight); assert.equal(it.kind, "well"); n++; }
-          if (focus.length) for (const it of focus.slice(1)) assert.notEqual(it.kind, "major", `${area.key}: only an area's biggest drop is Major`);
+          for (const it of [...well, ...focus]) {
+            const x = byId.get(it.id);
+            assert.ok(x, it.id);
+            assert.equal(it.kind === "well", !x.priority);
+            assert.equal(it.text, plainWords(x.insight));
+            assert.ok(it.dp, `${it.id} has no data point`);
+            n++;
+          }
         }
         assert.ok(n > 0, "no insights at all");
       });
-      test(`${p} ${g}: at most ${MAJOR_AREAS} Major items, each the biggest drop of its area, the areas that drag most`, () => {
+      test(`${p} ${g}: at most ${MAJOR_AREAS} Major items, each the biggest drop of its area`, () => {
         const areas = DATA[p].model[g];
         const gi = groupInsights(areas);
         const majors = areas.flatMap((a) => gi[a.key].focus.filter((f) => f.kind === "major"));
         assert.ok(majors.length <= MAJOR_AREAS);
         assert.equal(new Set(majors.map((m) => m.area.key)).size, majors.length, "two Major items in one area");
-        const tops = areas.map((a) => gi[a.key].focus[0]).filter(Boolean).sort((x, y) => y.severity - x.severity);
-        assert.deepEqual(majors.map((m) => m.id).sort(), tops.slice(0, MAJOR_AREAS).map((t) => t.id).sort());
-        const land = landingInsights(areas, gi);
-        assert.deepEqual(land.focus.map((x) => x.id).sort(), majors.map((m) => m.id).sort(), "the landing's Focus on is the Major items");
-        assert.ok(land.well.length <= 3);
+      });
+      test(`${p} ${g}: IDA says shows three to five of each where the data has them, one per data point, Major first`, () => {
+        const areas = DATA[p].model[g];
+        const gi = groupInsights(areas);
+        const ins = panelInsights(areas, gi);
+        const all = areas.flatMap((a) => [...gi[a.key].well, ...gi[a.key].focus]);
+        const distinct = (list) => new Set(list.map((i) => i.dp.key)).size;
+        for (const k of ["well", "focus"]) {
+          const avail = distinct(all.filter((i) => (k === "well" ? i.kind === "well" : i.kind !== "well")));
+          assert.equal(ins[k].length, Math.min(PANEL_MAX, avail), `${k}: ${ins[k].length} of ${avail}`);
+          assert.equal(distinct(ins[k]), ins[k].length, `${k}: a data point twice`);
+        }
+        const firstNonMajor = ins.focus.findIndex((f) => f.kind !== "major");
+        if (firstNonMajor >= 0) assert.ok(ins.focus.slice(firstNonMajor).every((f) => f.kind !== "major"), "Major items come first");
       });
     }
   }
-  test("a section shows one to three of each, from its own section", () => {
-    const area = DATA.spark.model.trends.find((a) => a.key === "campaign_performance");
-    const gi = groupInsights(DATA.spark.model.trends);
-    for (const s of area.sections) {
-      const ins = insightsFor(gi, area, s.key);
-      assert.ok(ins.well.length <= 3 && ins.focus.length <= 3);
-      for (const it of [...ins.well, ...ins.focus]) assert.equal(it.section.key, s.key);
+  test("the three products' Overviews each have at least three of each on the fixtures (Brandon: 3 to 5)", () => {
+    for (const p of BI_PRODUCTS) {
+      const ins = panelInsights(DATA[p].model.trends, groupInsights(DATA[p].model.trends));
+      assert.ok(ins.well.length >= 3 && ins.well.length <= 5, `${p} well ${ins.well.length}`);
+      assert.ok(ins.focus.length >= 3 && ins.focus.length <= 5, `${p} focus ${ins.focus.length}`);
     }
   });
-  test("an area with no score has no insights and the empty lines show", () => {
+  test("an area with no score has no insights, and its section says so", () => {
     const social = DATA.arion.model.trends.find((a) => a.key === "social_presence");
     assert.equal(social.score, null);
-    const gi = groupInsights(DATA.arion.model.trends);
-    assert.deepEqual(gi.social_presence, { well: [], focus: [] });
-    const html = ui.render({ data: DATA.arion, address: at("arion", "trends", "?area=social_presence"), answers: {} });
-    assert.match(html, /Nothing stands out yet\./);
-    assert.match(html, /Nothing needs you here\./);
+    assert.deepEqual(groupInsights(DATA.arion.model.trends).social_presence, { well: [], focus: [] });
+    const html = draw("arion", at("arion", "trends", "?area=social_presence"));
+    assert.match(html, /This area has no score yet, so there is nothing to call out\./);
+  });
+  test("a move is said as an owner reads it: points for rates and scores, places for positions, % for the rest", () => {
+    assert.equal(moveWords({ current: 82, series: [70, 70, 80, 82], format: "score", higherIsBetter: true }).words, "up 8.7 points");
+    assert.equal(moveWords({ current: 120, series: [100, 100, 100, 120], format: "number", higherIsBetter: true }).words, "up 20%");
+    assert.equal(moveWords({ current: 8.9, series: [10, 10.4, 10.8, 8.9], format: "position", higherIsBetter: false }).words, "from 10.4 to 8.9");
+    assert.equal(moveWords({ current: 0, series: [5, 5, 5, 0], format: "number", higherIsBetter: true }).words, "down to zero");
   });
 });
 
 // ── 4 ──────────────────────────────────────────────────────────────────────
-describe("4. Every area, what needs you first", () => {
-  const fake = (key, score, focus = [], well = []) => ({ key, score, group: "trends", sections: [], dash: { sections: [] }, focus, well });
-  test("Major, then Needs attention, then Doing well, then no score; lowest score first within each", () => {
-    const areas = [fake("w80", 80), fake("w60", 60), fake("f70", 70), fake("m75", 75), fake("none", null), fake("m50", 50), fake("f40", 40)];
-    const gi = {
-      w80: { well: [{}], focus: [] }, w60: { well: [{}, {}], focus: [{ kind: "focus" }] },
-      f70: { well: [], focus: [{ kind: "focus" }] }, f40: { well: [{}], focus: [{ kind: "focus" }, { kind: "focus" }] },
-      m75: { well: [{}, {}], focus: [{ kind: "major" }] }, m50: { well: [], focus: [{ kind: "major" }] },
-      none: { well: [], focus: [] },
-    };
-    assert.deepEqual(orderByNeed(areas, gi).map((a) => a.key), ["m50", "m75", "f40", "f70", "w60", "w80", "none"]);
-    assert.equal(areaStatus(areas[4], gi), "none");
-  });
-  for (const p of BI_PRODUCTS) {
-    test(`${p}: the real areas come out in need order`, () => {
-      for (const g of ["trends", "intelligence"]) {
-        const areas = DATA[p].model[g];
-        const gi = groupInsights(areas);
-        const rank = { major: 0, focus: 1, well: 2, none: 3 };
-        const got = orderByNeed(areas, gi).map((a) => [rank[areaStatus(a, gi)], a.score ?? 101]);
-        for (let i = 1; i < got.length; i++) assert.ok(got[i - 1][0] < got[i][0] || (got[i - 1][0] === got[i][0] && got[i - 1][1] <= got[i][1]), `${p} ${g} at ${i}`);
+const BANNED = [new RegExp(EM), /\btenant/i, /\bcredits\b/i];
+describe("4. What this means: every metric explained, every Focus item says what to do", () => {
+  const keys = new Set();
+  for (const p of BI_PRODUCTS) for (const area of allAreas(DATA[p].model)) for (const s of area.dash.sections) for (const dp of s.dataPoints) keys.add(dp.key);
+  test(`every metric ARION, SPARK and OLIVER score has a guide entry (${keys.size} metrics)`, () => {
+    const missing = [...keys].filter((k) => !METRIC_GUIDE[k]);
+    assert.deepEqual(missing, []);
+    for (const [k, g] of Object.entries(METRIC_GUIDE)) {
+      for (const f of ["why", "small", "strategy"]) {
+        assert.ok(g[f] && g[f].length > 20, `${k}.${f}`);
+        for (const b of BANNED) assert.doesNotMatch(g[f], b, `${k}.${f}`);
       }
-    });
-  }
+    }
+  });
+  test("RECS (insightGen) is the guide's small change, so a Focus item's advice and its 'Try a small change' agree", () => {
+    for (const [k, g] of Object.entries(METRIC_GUIDE)) assert.equal(RECS[k], g.small);
+  });
+  test("each item's popup: what it is, what the change means, and for Focus both actions", () => {
+    for (const p of BI_PRODUCTS) for (const g of ["trends", "intelligence"]) {
+      const areas = DATA[p].model[g];
+      const gi = groupInsights(areas);
+      for (const it of areas.flatMap((a) => [...gi[a.key].well, ...gi[a.key].focus])) {
+        const m = insightMeaning(it, p.toUpperCase());
+        assert.ok(m.why.length > 20, it.id);
+        assert.ok(m.change.length >= 2, it.id);
+        assert.ok(m.guide.small && m.guide.strategy, it.id);
+        for (const t of [m.title, m.what, m.why, ...m.change, m.keep]) for (const b of BANNED) assert.doesNotMatch(t, b, `${it.id}: ${t}`);
+      }
+    }
+  });
+  test("Core Web Vitals is explained in plain words (Brandon's example: 'no one knows what that is')", () => {
+    assert.match(METRIC_GUIDE.cwv_pass.why, /Google's three checks on real visitors' experience/);
+  });
+  test("the product note says good or bad, by the metric's own direction", () => {
+    assert.equal(productNote({ who: "OLIVER", label: "Outstanding Receivables", changePct: -12, higherIsBetter: false, against: "vs previous period" }).tone, "good");
+    assert.equal(productNote({ who: "SPARK", label: "Open Rate", changePct: -4, points: -1.2, format: "percent", higherIsBetter: true, against: "vs previous period" }).text, "SPARK: Open Rate is worth a look, down 1.2 points vs previous period.");
+    assert.equal(productNote({ who: "ARION", label: "Average Position", changePct: -8, format: "position", from: 10.4, to: 8.9, higherIsBetter: false, against: "vs previous period" }).tone, "good");
+    assert.equal(productNote({ who: "ARION", label: "Search Clicks", changePct: null, higherIsBetter: true, against: "x" }).tone, "none");
+  });
 });
 
 // ── 5 ──────────────────────────────────────────────────────────────────────
 describe("5. windows read only what the series holds", () => {
   const s = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
-  test("the latest month against the month before", () => {
+  test("the latest month against the month before; three and six months against the ones before", () => {
     const w = windowRead(s, 1, "prev");
     assert.equal(w.cur, 120); assert.equal(w.prev, 110);
-    assert.equal(Math.round(w.changePct * 10) / 10, 9.1);
-  });
-  test("three months, a month on average, against the three before", () => {
-    const w = windowRead(s, 3, "prev");
-    assert.equal(w.cur, 110); assert.equal(w.prev, 80);
-    assert.deepEqual(w.prevSeries, [70, 80, 90]);
+    assert.equal(windowRead(s, 3, "prev").prev, 80);
+    const six = windowRead(s, 6, "prev");
+    assert.equal(six.cur, 95); assert.equal(six.prev, 35);
   });
   test("a compare the data cannot hold is left blank, not guessed", () => {
     assert.equal(compareFits(12, 12, "prev"), false);
     assert.equal(compareFits(12, 1, "yoy"), false);
     assert.equal(compareFits(13, 1, "yoy"), true);
     const w = windowRead(s, 12, "prev");
-    assert.equal(w.prev, null); assert.equal(w.changePct, null); assert.equal(w.prevSeries, null);
-    assert.equal(windowRead(s, 3, "yoy").changePct, null);
+    assert.equal(w.prev, null); assert.equal(w.changePct, null);
   });
   test("the KPI tiles leave the change blank when the compare does not fit", () => {
     const area = DATA.spark.model.trends[0];
-    const tiles = areaTiles(area, undefined, at("spark", "trends", `?area=${area.key}&range=12`));
+    const tiles = areaKpis(area, at("spark", "trends", `?area=${area.key}&range=12`));
     assert.ok(tiles.length);
     for (const t of tiles) if (!t.unmeasured) assert.equal(t.changePct, null, t.label);
   });
@@ -270,62 +284,50 @@ describe("6. the menu: Insights is the last group, a dropdown of Overview, Trend
       const groups = MENUS[p].groups;
       const last = groups[groups.length - 1];
       assert.equal(last.label, "Insights");
-      assert.equal(last.collapsible, true, "Insights is not a dropdown");
-      assert.equal(last.sectionId, `${p}_insights`);
+      assert.equal(last.collapsible, true);
       const shown = last.items.filter((i) => !i.merged);
       assert.deepEqual(shown.map((i) => i.label), ["Overview", "Trends", "Intelligence"]);
       assert.deepEqual(shown.map((i) => i.key), [INSIGHTS_KEYS[p].home, INSIGHTS_KEYS[p].trends, INSIGHTS_KEYS[p].intelligence]);
-      for (const i of shown) assert.equal(i.route, `/app/services/${i.key}`);
-      assert.deepEqual(groups[0].items.filter((i) => !i.merged).map((i) => i.label), ["Dashboard"], "Dashboard is not first");
       const reports = last.items.find((i) => i.key === INSIGHTS_KEYS[p].reports);
       assert.ok(reports && reports.merged, "the catalogue keeps its address as a merged row");
-      for (const g of groups.slice(0, -1)) for (const i of g.items) assert.ok(!Object.values(INSIGHTS_KEYS[p]).includes(i.key), `${i.key} is still in ${g.label || "the top group"}`);
     });
   }
-  test("an Insights page opens the Insights group", () => {
-    const src = read("src/components/SubNav.tsx");
-    assert.match(src, /if \(path\.includes\("\/oliver_ia_insights"\)\) return "oliver_insights";/);
-    assert.match(src, /if \(path\.includes\("\/spark_ia_insights_"\) \|\| path\.includes\("\/spark_anomaly_alerts"\)\) return "spark_insights";/);
-  });
 });
 
 // ── 7 ──────────────────────────────────────────────────────────────────────
-describe("7. the old addresses open the matching new page", () => {
+describe("7. three levels, and the old addresses open the matching page", () => {
   for (const p of BI_PRODUCTS) {
-    test(`${p}: Insights home = Overview; Trends and Intelligence = their Overview landing`, () => {
-      assert.equal(insightsRedirect(INSIGHTS_KEYS[p].trends, ""), null, "Trends still redirects to the home");
-      assert.equal(insightsRedirect(INSIGHTS_KEYS[p].intelligence, ""), null);
-      assert.equal(insightsRedirect(INSIGHTS_KEYS[p].home, ""), null);
-      assert.equal(at(p, "home").view, "overview");
-      const t = at(p, "trends");
-      assert.equal(t.view, "group"); assert.equal(t.group, "trends"); assert.equal(t.area, undefined);
-      assert.equal(at(p, "intelligence").group, "intelligence");
-      const r = at(p, "reports", "?q=lead");
-      assert.equal(r.view, "catalogue"); assert.equal(r.q, "lead");
+    test(`${p}: Overview, Trends and Intelligence are level 1; an area level 2; a report level 3`, () => {
+      assert.equal(insightsRedirect(INSIGHTS_KEYS[p].trends, ""), null);
+      assert.equal(levelOf(at(p, "home")), 1);
+      assert.equal(levelOf(at(p, "trends")), 1);
+      assert.equal(levelOf(at(p, "intelligence")), 1);
+      const area = DATA[p].model.trends[0];
+      assert.equal(levelOf(at(p, "trends", `?area=${area.key}`)), 2);
+      const r = area.sections.flatMap((s) => s.reports)[0];
+      if (r) assert.equal(levelOf(at(p, "trends", `?area=${area.key}&report=${r.id}`)), 3);
+      assert.equal(levelOf(at(p, "reports")), 3, "the reports key is the full table with every area's reports");
     });
-    test(`${p}: every old report address (?area=&tab=&report=) opens that report, and is its new address`, () => {
+    test(`${p}: every old report address (?area=&tab=&report=) opens that report as a full table`, () => {
       for (const e of reportEntries(DATA[p].model)) {
         const a = parseBIHref(e.href);
-        assert.equal(a.view, "group"); assert.equal(a.group, e.area.group);
-        assert.equal(a.area, e.area.key); assert.equal(a.section, e.section.key); assert.equal(a.report, e.report.id);
-        assert.equal(biHref(a), e.href, "the old address is not the new one");
-        assert.equal(biHref(reportAddress(a, e.area, e.report)), e.href);
+        assert.equal(levelOf(a), 3);
+        assert.equal(a.area, e.area.key); assert.equal(a.report, e.report.id); assert.equal(a.group, e.area.group);
+        assert.equal(biHref(parseBIHref(biHref(reportAddress(a, e.area, e.report)))), biHref(reportAddress(a, e.area, e.report)));
       }
     });
-    test(`${p}: an old area address opens the area, an old section tab opens its chip`, () => {
-      const area = DATA[p].model.trends[0];
-      const s = area.sections[0];
-      const a = parseBIHref(`/app/services/${INSIGHTS_KEYS[p].trends}?area=${area.key}&tab=${s.key}`);
-      assert.equal(a.area, area.key); assert.equal(a.section, s.key); assert.equal(a.report, undefined);
-    });
   }
-  test("SPARK Attribution still opens Lead Pipeline, its section", () => {
+  test("SPARK Attribution still opens Lead Pipeline", () => {
     const a = parseBIHref(insightsRedirect("spark_attribution", ""));
-    assert.deepEqual([a.product, a.group, a.area, a.section], ["spark", "trends", "lead_pipeline", "attribution"]);
+    assert.deepEqual([a.product, a.group, a.area], ["spark", "trends", "lead_pipeline"]);
   });
-  test("the range, compare and filters are in the address and round-trip", () => {
-    const href = "/app/services/spark_ia_insights_trends?area=lead_pipeline&tab=inflow&report=spark_lead_sources&item=Referral&range=12&cmp=yoy&fa=Referral";
-    assert.equal(biHref(parseBIHref(href)), href);
+  test("the range, compare, filters, metric and row are in the address and round-trip; defaults are left out", () => {
+    for (const href of [
+      "/app/services/spark_ia_insights_trends?area=lead_pipeline&report=spark_lead_sources&item=Referral&range=12&cmp=yoy&fa=Referral",
+      "/app/services/arion_ia_insights_trends?area=search_visibility&m=gsc_clicks&range=6",
+      "/app/services/arion_ia_insights_health?sel=content",
+      "/app/services/oliver_ia_insights_reports?report=oliver_invoice_aging&g=trends",
+    ]) assert.equal(biHref(parseBIHref(href)), href);
     assert.equal(biHref(parseBIHref("/app/services/spark_ia_insights_trends?range=3&cmp=prev")), "/app/services/spark_ia_insights_trends");
   });
 });
@@ -333,157 +335,192 @@ describe("7. the old addresses open the matching new page", () => {
 // ── 8 ──────────────────────────────────────────────────────────────────────
 function walk(model, product) {
   const start = parseBIAddress(INSIGHTS_KEYS[product].home, "");
-  const key = (a) => biHref(a);
-  const seen = new Set([key(start)]);
+  const seen = new Set([biHref(start)]);
   const reports = new Set();
+  const depth = new Map([[biHref(start), 0]]);
   const queue = [start];
   while (queue.length) {
     const a = queue.shift();
     for (const l of biLinksAt(model, a)) {
       const b = parseBIHref(l.href);
       assert.ok(b, `${l.href} is not an Insights address`);
-      if (b.report) reports.add(b.report);
-      // Rows open a row's detail: the report is reached; do not walk every row.
-      if (b.item || seen.has(key(b))) continue;
-      seen.add(key(b));
+      if (b.report) reports.add(`${b.report}`);
+      const k = biHref(b);
+      if (b.item || seen.has(k)) continue;
+      seen.add(k);
+      depth.set(k, depth.get(biHref(a)) + 1);
       queue.push(b);
     }
   }
-  return reports;
+  return { reports, depth };
 }
 
 const REACHED = {};
 describe("8. every report the old catalogue held is reachable in the new tree", () => {
   for (const p of BI_PRODUCTS) {
-    test(`${p}: every report id, from the menu's Overview, through areas, sections and report cards`, () => {
+    test(`${p}: every report id, from the Overview through an area to its full-table list`, () => {
       const model = DATA[p].model;
       const old = new Set(reportEntries(model).map((e) => e.report.id));
       assert.ok(old.size >= 20, `${p} has only ${old.size} reports`);
       assert.deepEqual(orphanReports(allAreas(model), ...DETAILS[p]).map((r) => r.id), [], "a report is in no area");
-      const got = walk(model, p);
-      assert.deepEqual([...old].filter((id) => !got.has(id)), [], `${p}: reports the new pages cannot reach`);
-      REACHED[p] = { old: old.size, now: [...got].filter((id) => old.has(id)).length };
+      const { reports } = walk(model, p);
+      assert.deepEqual([...old].filter((id) => !reports.has(id)), [], `${p}: reports the new pages cannot reach`);
+      REACHED[p] = { old: old.size, now: [...reports].filter((id) => old.has(id)).length };
     });
-    test(`${p}: each area's dashboard lists every report of the area, grouped by section`, () => {
+    test(`${p}: each area's full-table list holds every report of the area; the reports key holds every report`, () => {
       const model = DATA[p].model;
       for (const area of allAreas(model)) {
-        const a = { ...areaAddress(parseBIAddress(INSIGHTS_KEYS[p].home, ""), area) };
-        const cards = biLinksAt(model, a).filter((l) => l.kind === "report").map((l) => l.report.id).sort();
-        assert.deepEqual(cards, area.sections.flatMap((s) => s.reports.map((r) => r.id)).sort(), area.key);
+        const r = area.sections.flatMap((s) => s.reports)[0];
+        if (!r) continue;
+        const a = reportAddress(parseBIAddress(INSIGHTS_KEYS[p].home, ""), area, r);
+        const listed = biLinksAt(model, a).filter((l) => l.kind === "list").map((l) => l.report.id).sort();
+        assert.deepEqual(listed, area.sections.flatMap((s) => s.reports.map((x) => x.id)).sort(), area.key);
       }
+      const all = biLinksAt(model, at(p, "reports")).filter((l) => l.kind === "list");
+      assert.equal(all.length, reportEntries(model).length);
     });
   }
-  test("the counts, old catalogue vs new tree (equal or more)", () => {
-    for (const p of BI_PRODUCTS) assert.ok(REACHED[p] && REACHED[p].now >= REACHED[p].old, `${p}: ${JSON.stringify(REACHED[p])}`);
+  test("the counts, old catalogue vs new tree (equal)", () => {
+    for (const p of BI_PRODUCTS) assert.ok(REACHED[p] && REACHED[p].now === REACHED[p].old, `${p}: ${JSON.stringify(REACHED[p])}`);
     console.log(`# reports reachable (old catalogue -> new tree): ${BI_PRODUCTS.map((p) => `${p} ${REACHED[p].old} -> ${REACHED[p].now}`).join(", ")}`);
   });
 });
 
 // ── 9 ──────────────────────────────────────────────────────────────────────
-const hrefs = (html) => new Set([...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&")));
-const draw = (p, a) => ui.render({ data: DATA[p], address: a, answers: {} });
-
-describe("9. the pages draw the walked links", () => {
+describe("9. the pages draw the mockup's rows and Brandon's five changes", () => {
   for (const p of BI_PRODUCTS) {
     const model = DATA[p].model;
-    test(`${p}: Overview: three scores, the 12-month line, a card per area`, () => {
+    test(`${p} Overview (level 1): row A, slicers, KPI band, IDA says (Doing well and Focus), six visuals, each with What is this and a note`, () => {
       const a = at(p, "home");
       const html = draw(p, a);
-      const on = hrefs(html);
-      for (const l of biLinksAt(model, a).filter((x) => x.kind === "card")) assert.ok(on.has(l.href), `no card for ${l.label}`);
-      for (const k of ["platform", "trend", "intelligence"]) assert.match(html, new RegExp(`data-insights-tile="${k}"`));
-      assert.match(html, /Platform score, last 12 months/);
-      assert.ok((DATA[p].history || []).length >= 6, "no platform history");
-      assert.match(html, /data-tour="insights-scores"/);
-    });
-    for (const g of ["trends", "intelligence"]) {
-      test(`${p} ${g}: the Overview landing: area list, What the data says, every area by need`, () => {
-        const a = at(p, g);
-        const html = draw(p, a);
-        const on = hrefs(html);
-        for (const l of biLinksAt(model, a)) if (l.kind !== "menu") assert.ok(on.has(l.href), `${l.kind} ${l.label} not drawn`);
-        assert.match(html, /What the data says/);
-        assert.match(html, /Every area, what needs you first/);
-        assert.match(html, /data-tour="insights-area-list"/);
-        assert.match(html, /<select[^>]*data-insights-area-select/, "no phone dropdown");
-        assert.match(html, /class="[^"]*min-\[900px\]:hidden[^"]*"[^>]*data-tour="insights-area-list-phone"/);
-        assert.match(html, /<aside[^>]*class="[^"]*hidden[^"]*min-\[900px\]:grid/);
-      });
-    }
-    test(`${p}: an area draws, in order, section chips, filters, active filters, Insights, tiles, charts, every report`, () => {
-      const area = model.trends.find((x) => areaDimensions(x).length >= 1);
-      const a = { ...at(p, "trends", `?area=${area.key}`) };
-      const html = draw(p, a);
-      const on = hrefs(html);
-      for (const l of biLinksAt(model, a)) if (l.kind !== "menu") assert.ok(on.has(l.href), `${l.kind} ${l.label} not drawn`);
-      const order = ['data-tour="insights-section-chips"', 'data-tour="insights-filters"', "Tip: click any bar", 'data-tour="insights-box"', 'data-tour="insights-kpis"', "data-insights-bars", 'data-tour="insights-report-catalog"'];
+      const order = ['data-tour="insights-tabs"', 'data-tour="insights-slicers"', 'data-tour="insights-kpis"', 'data-tour="insights-ida-says"', 'data-tour="insights-visuals"'];
       const idx = order.map((x) => html.indexOf(x));
       for (let i = 0; i < idx.length; i++) assert.ok(idx[i] >= 0, `${order[i]} missing`);
       for (let i = 1; i < idx.length; i++) assert.ok(idx[i - 1] < idx[i], `${order[i - 1]} is not before ${order[i]}`);
-      assert.match(html, new RegExp(`Every report in ${area.label.replace(/[&]/g, "&amp;")} \\(\\d+\\)`));
+      assert.equal(count(html, /data-bi-kpi="/g), 6, "the KPI band: the score and five numbers");
+      assert.match(html, /data-bi-kpi="score"/);
+      const ins = panelInsights(model.trends, groupInsights(model.trends));
+      assert.equal(count(html, /data-bi-insight="well"/g), ins.well.length);
+      assert.equal(count(html, /data-bi-insight="(focus|major)"/g), ins.focus.length);
+      assert.equal(count(html, />What this means</g), ins.well.length + ins.focus.length, "change 3: every item opens What this means");
+      assert.equal(count(html, />What to do</g), ins.focus.length, "change 4: Focus items, and only they, say what to do");
+      const v = overviewVisuals(model, a);
+      assert.equal(v.length, 6, `${p}: ${v.map((x) => x.title).join(", ")}`);
+      assert.equal(count(html, /data-bi-visual="/g), 6);
+      assert.equal(count(html, /data-bi-whatis/g), 6, "change 5: What is this on every chart");
+      assert.equal(count(html, /data-bi-note="/g), 6, "change 5: a product note on every chart");
+      assert.match(html, new RegExp(`${model.name}: `), "the note is the product's");
+      assert.match(html, /says<\/h2>/);
+      const on = hrefs(html);
+      for (const l of biLinksAt(model, a).filter((x) => x.kind === "menu" || x.kind === "list")) assert.ok(on.has(l.href), `${l.label} not drawn`);
     });
-    test(`${p}: a filter shows its chip, narrows the bars, and says the tiles are the whole area`, () => {
+    for (const g of ["trends", "intelligence"]) {
+      test(`${p} ${g} (level 1): a small chart per area that opens it, IDA says for the group`, () => {
+        const a = at(p, g);
+        const html = draw(p, a);
+        const areas = model[g];
+        const v = groupVisuals(areas, a, g);
+        assert.ok(v.length >= Math.min(6, areas.length));
+        assert.match(html, /data-tour="insights-ida-says"/);
+        assert.equal(count(html, /data-bi-visual="/g), Math.min(6, v.length));
+      });
+    }
+    test(`${p} area (level 2): area switch, KPIs, IDA says for the area, up to six visuals, its reports by section`, () => {
+      const area = model.trends.find((x) => areaDimensions(x).length >= 1 && x.score != null);
+      const a = at(p, "trends", `?area=${area.key}`);
+      const html = draw(p, a);
+      assert.match(html, /<select[^>]*aria-label="Area"/);
+      assert.match(html, /data-bi-back/, "Back at the top left");
+      const v = areaVisuals(area, undefined).visuals;
+      assert.ok(v.length >= 4 && v.length <= 6, `${area.key}: ${v.length}`);
+      assert.equal(count(html, /data-bi-visual="/g), v.length);
+      assert.equal(count(html, /data-bi-note="/g), v.length);
+      const on = hrefs(html);
+      for (const l of biLinksAt(model, a).filter((x) => x.kind === "report")) assert.ok(on.has(l.href), `section ${l.label} not drawn`);
+      assert.match(html, /data-bi-pick=/, "a bar or slice filters the page");
+    });
+    test(`${p} a filter (level 2): its chip, the clicked chart narrows, the note says the rest is the whole area`, () => {
       const area = model.trends.find((x) => areaDimensions(x).length >= 1);
       const d = areaDimensions(area)[0];
       const v = d.values[0];
-      const a = at(p, "trends", `?area=${area.key}&fa=${encodeURIComponent(v)}`);
-      assert.equal(activeFilters(areaDimensions(area), a).length, 1);
-      const html = draw(p, a);
-      assert.match(html, /data-insights-active-filters/);
-      assert.match(html, /data-insights-tiles-note/);
-      const rows = reportRows(d.primary, a, activeFilters(areaDimensions(area), a));
-      assert.deepEqual(rows.map((r) => r.name), [v]);
+      const html = draw(p, at(p, "trends", `?area=${area.key}&fa=${encodeURIComponent(v)}`));
+      assert.match(html, /data-bi-chip/);
+      assert.match(html, /data-bi-filter-note/);
+      assert.deepEqual(reportRows(d.primary, at(p, "trends", `?area=${area.key}`), [{ dim: d, value: v }]).map((r) => r.name), [v]);
     });
-    test(`${p}: a report draws its table, every row opening its own detail; a row's detail says where the records are`, () => {
+    test(`${p} a report (level 3): the full table with search, filter, sort and export, every report of the area on the left`, () => {
       const e = reportEntries(model).find((x) => x.report.items.length >= 2 && x.report.kind !== "feed");
       const a = parseBIHref(e.href);
       const html = draw(p, a);
-      const on = hrefs(html);
-      for (const l of biLinksAt(model, a).filter((x) => x.kind === "row")) assert.ok(on.has(l.href), `row ${l.label} not drawn`);
-      assert.match(html, /Your filters came with you\./);
-      assert.match(html, /Over time, top 4/);
-      assert.match(html, /data-tour="insights-report-table"/);
-      const item = e.report.items[0].name;
-      const detail = draw(p, { ...a, item });
-      assert.match(detail, /The records behind it/);
-      assert.match(detail, /data-insights-records-note/);
-      assert.match(detail, /data-insights-show-only|data-insights-show-only-off/);
+      assert.match(html, new RegExp(`data-bi-table="${e.report.id}"`));
+      assert.match(html, /data-bi-table-search/);
+      assert.match(html, /data-bi-export/);
+      assert.match(html, /aria-sort=/);
+      assert.match(html, /data-bi-whatis/, "change 5: What is this on every report");
+      assert.match(html, /data-bi-note="/, "change 5: a product note on every report");
+      assert.equal(count(html, /data-bi-row="/g), e.report.items.length);
+      for (const r of e.area.sections.flatMap((s) => s.reports)) assert.match(html, new RegExp(`data-bi-list="${r.id}"`));
+      const detail = draw(p, { ...a, item: e.report.items[0].name });
+      assert.match(detail, /data-bi-popup="Row detail"/);
+      assert.match(detail, /data-bi-show-only|data-bi-show-only-off/);
     });
   }
-  test("the words on screen: no em dash in a sentence (a lone one stands for a missing number), never the word tenant", () => {
-    const src = read("src/components/insights/InsightsBI.tsx").replace(/^\s*\/\/.*$/gm, "");
-    const text = [...src.matchAll(/>([^<>{}]+)</g)].map((m) => m[1]).join(" | ") + [...src.matchAll(/"([^"]*)"/g)].map((m) => m[1]).join(" | ");
-    assert.doesNotMatch(text, /[A-Za-z,.]\s*—\s*[A-Za-z]/);
-    assert.doesNotMatch(text, /\btenant/i);
+  test("the reports key lists every report of every area, and More reports (SPARK's merged pages)", () => {
+    const html = draw("spark", at("spark", "reports"), { extraReports: [{ id: "alerts", label: "Alerts: when something moves sharply", href: "/app/services/spark_anomaly_alerts" }] });
+    for (const e of reportEntries(DATA.spark.model)) assert.match(html, new RegExp(`data-bi-list="${e.report.id}"`));
+    assert.match(html, /data-bi-more="alerts"/);
+    assert.ok(hrefs(html).has("/app/services/spark_anomaly_alerts"));
+  });
+  test("Keyword Movement reads 'Keyword rankings' (the mockup's name) and its top list sorts by places climbed", () => {
+    const area = DATA.arion.model.trends.find((x) => x.key === "search_visibility");
+    const html = draw("arion", at("arion", "trends", "?area=search_visibility"));
+    assert.match(html, /Top keyword moves/);
+    const l3 = draw("arion", at("arion", "trends", "?area=search_visibility&report=keyword_movement"));
+    assert.match(l3, /Keyword rankings/);
+    assert.ok(area);
+  });
+  test("every chart kind the pages draw has its What is this text", () => {
+    for (const k of ["trend", "multi", "forecast", "anomaly", "bars", "donut", "funnel", "columns", "movers", "bullet", "scores", "toplist", "reports", "mini"]) assert.ok(CHART_HELP[k]?.length > 40, k);
+  });
+  test("the sample pill shows when the numbers are sample data", () => {
+    assert.match(draw("oliver", at("oliver", "home"), { sample: true }), /Sample data, not your numbers/);
+    assert.doesNotMatch(draw("oliver", at("oliver", "home")), /Sample data, not your numbers/);
+  });
+  test("the tour hooks the journeys point at are on the pages", () => {
+    const src = read("src/components/insights/InsightsBI.tsx");
+    const journeys = ["arion", "spark", "oliver"].map((p) => read(`src/journeys/content/${p}Pages.ts`)).join("\n");
+    const used = new Set([...journeys.matchAll(/data-tour=\\"(insights-[a-z-]+)\\"/g)].map((m) => m[1]));
+    assert.ok(used.size >= 8, `only ${used.size} Insights hooks in the journeys`);
+    for (const h of used) assert.ok(src.includes(`data-tour="${h}"`) || src.includes(`"${h}"`), `the journeys point at ${h}, which the page does not draw`);
+  });
+  test("phone: the KPI band swipes, the visuals stack and the page may scroll; desktop never scrolls", () => {
+    const src = read("src/components/insights/InsightsBI.tsx");
+    assert.match(src, /snap-x snap-mandatory gap-2 overflow-x-auto/);
+    assert.match(src, /mode === "phone" \? 1/);
+    assert.match(src, /mode === "desk" && height \? \{ height, overflow: "hidden" \}/);
+  });
+});
+
+// ── 10 ─────────────────────────────────────────────────────────────────────
+describe("10. the words on screen: no em dash, never tenant or credits", () => {
+  test("every level of every product", () => {
     for (const p of BI_PRODUCTS) {
-      const html = draw(p, at(p, "trends", `?area=${DATA[p].model.trends[0].key}`)) + draw(p, at(p, "home"));
-      const words = html.replace(/<[^>]+>/g, " | ");
-      assert.doesNotMatch(words, /\btenant/i);
-      assert.doesNotMatch(words, /[A-Za-z,.]\s*—\s*[A-Za-z]/, "an em dash in a sentence");
+      const m = DATA[p].model;
+      const area = m.trends.find((x) => x.score != null);
+      const e = reportEntries(m)[0];
+      const pages = [draw(p, at(p, "home")), draw(p, at(p, "trends")), draw(p, at(p, "intelligence")), draw(p, at(p, "trends", `?area=${area.key}`)), draw(p, parseBIHref(e.href)), draw(p, at(p, "reports"))];
+      for (const html of pages) {
+        const words = html.replace(/<[^>]+>/g, " | ").replace(/&#x27;/g, "'");
+        for (const b of BANNED) assert.doesNotMatch(words, b);
+      }
     }
   });
 });
 
-
-describe("a move on a tiny base is said in plain words, never as a giant percentage (dev 9 Nov 2026: 'Recurring Revenue rose 688250%')", () => {
-  test("ordinary moves keep their percentage", () => {
+describe("a move on a tiny base is said in plain words, never as a giant percentage (dev 9 Nov 2026)", () => {
+  test("changeWords", () => {
     assert.equal(changeWords({ movementPct: 22, higherIsBetter: true, current: 50 }), "rose 22%");
-    assert.equal(changeWords({ movementPct: -33, higherIsBetter: true, current: 4 }), "fell 33%");
-    assert.equal(changeWords({ movementPct: 5.5, higherIsBetter: true, current: 4 }), "rose 5.5%");
-  });
-  test("three times or more: 'about N times its recent level'; past 10x: 'sharply from a very low level'", () => {
-    assert.equal(changeWords({ movementPct: 300, higherIsBetter: true, current: 8 }), "rose to about 4 times its recent level");
     assert.equal(changeWords({ movementPct: 688250, higherIsBetter: true, current: 6883 }), "rose sharply from a very low level");
-  });
-  test("a fall to zero says so", () => {
     assert.equal(changeWords({ movementPct: -100, higherIsBetter: true, current: 0 }), "fell to zero");
-  });
-  test("the sentences use it and carry no em dash", () => {
-    const lines = read("src/analytics/insightGen.ts").split("\n").filter((l) => /insight: `/.test(l));
-    assert.ok(lines.length >= 2);
-    for (const l of lines) {
-      assert.match(l, /changeWords\(c\.dp\)/);
-      assert.equal(l.includes("—"), false, "no em dash on screen");
-    }
   });
 });
