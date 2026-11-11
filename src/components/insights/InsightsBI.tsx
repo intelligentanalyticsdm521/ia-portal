@@ -39,7 +39,7 @@ import {
   areaVisuals, biHref, catalogueAddress, catalogueReport, compareFits, findBIArea, findDataPoint, findReport,
   fmtValue, groupAddress, groupInsights, groupVisuals, insightHeadline, insightMeaning, insightReport, insightTarget,
   kpiAgainst, kpiOf, levelOf, modelSeriesLength, overviewAddress, overviewVisuals, panelInsights, projectionOf,
-  recordsPage, reportAddress, reportName, reportRows, reportTotal, sectionOfReport, unusualMonths,
+  recordsPage, reportAddress, reportName, reportRows, reportTotal, sectionOfReport, sectionReport, unusualMonths,
   type ActiveFilter, type AreaInsights, type BIAddress, type BIInsight, type BIProduct, type Dimension, type Kpi,
   type ReportRow, type VisualSpec,
 } from "../../analytics/insightsBI";
@@ -768,12 +768,12 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
         body: () => (
           <div className="absolute inset-0 flex flex-col gap-px overflow-y-auto" data-tour="insights-area-reports">
             {groups.map((g) => (
-              <Link key={g.section.key} to={biHref(reportAddress(a, spec.area, g.reports[0]))} className="flex min-h-[26px] items-center gap-2 rounded-md px-1.5 text-[12px] text-slate-800 hover:bg-slate-50">
+              <Link key={g.section.key} to={biHref(reportAddress(a, spec.area, sectionReport(spec.area, g.section)!))} data-bi-section={g.section.key} className="flex min-h-[26px] items-center gap-2 rounded-md px-1.5 text-[12px] text-slate-800 hover:bg-slate-50">
                 <span className="min-w-0 flex-1 truncate">{g.section.label}</span>
                 <em className="rounded-full bg-slate-100 px-1.5 text-[11px] not-italic text-slate-500">{g.reports.length}</em>
               </Link>
             ))}
-            <Link to={biHref(reportAddress(a, spec.area, groups[0].reports[0]))} className="flex min-h-[26px] items-center px-1.5 text-[12px] font-semibold" style={{ color: ACCENT }}>All {total} reports ›</Link>
+            <Link to={biHref(reportAddress(a, spec.area, sectionReport(spec.area, groups[0].section)!))} className="flex min-h-[26px] items-center px-1.5 text-[12px] font-semibold" style={{ color: ACCENT }}>All {total} reports ›</Link>
           </div>
         ),
         note: { text: `${m.name}: every report in ${spec.area.label} opens as a full table you can sort, search and export.`, tone: "none" },

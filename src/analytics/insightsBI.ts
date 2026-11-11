@@ -675,6 +675,67 @@ export function areaReportGroups(area: AreaModel): Array<{ section: AreaSectionM
   return area.sections.filter((s) => s.reports.length).map((section) => ({ section, reports: section.reports }));
 }
 
+/**
+ * The report a section row opens (level 2 "Reports in this area"). A section's
+ * reports are sorted by label, so its first report is often not the one its
+ * name promises (Keyword Rankings opened Competitive Share of Voice; defect
+ * found clicking the IDA release candidate on dev). The pick, in order: the report
+ * whose name is the section's name; the section's representative report below;
+ * the first report. Every section that holds (or, with the live payloads from
+ * arion-api lib/arionMetrics.js and LUMEN iaInsights/productMetrics.js, can
+ * hold) more than one report has an entry here or a name match
+ * (test/insights-bi.test.mjs, section 8). Keys are area.section.
+ */
+export const SECTION_REPORT: Readonly<Record<string, string>> = {
+  // ARION, Trends
+  "search_visibility.search_traffic": "query_performance",
+  "search_visibility.domain_authority": "referring_domains",
+  "local_presence.discovery": "gbp_discovery_split",
+  "audience_conversion.traffic_volume": "channel_breakdown",
+  "audience_conversion.engagement_quality": "engagement_by_channel",
+  "audience_conversion.audience_mix": "device_breakdown",
+  "content.page_performance": "top_pages",
+  "content.content_quality": "content_library",
+  "technical.speed_cwv": "core_web_vitals",
+  "technical.health_seo": "audit_issues",
+  "technical.security": "vulnerabilities",
+  // ARION, Intelligence
+  "visibility_trajectory.search_forecast": "query_forecast",
+  "visibility_trajectory.search_anomalies": "query_anomaly",
+  "visibility_trajectory.ranking_opportunities": "keyword_opp",
+  // SPARK, Trends
+  "contact_health.growth": "spark_contact_sources",
+  "contact_health.hygiene": "spark_list_hygiene",
+  "lead_pipeline.inflow": "spark_lead_sources",
+  "deliverability.delivery": "spark_email_events",
+  "automation_retention.automation": "spark_automations",
+  "automation_retention.retention": "spark_engagement_cohorts",
+  // SPARK, Intelligence
+  "campaign_roi.campaign_opportunities": "spark_automations_opp",
+  // OLIVER, Trends
+  "revenue_cash.revenue": "oliver_revenue_by_service",
+  "revenue_cash.collections": "oliver_invoice_aging",
+  "jobs_operations.throughput": "oliver_jobs_by_service",
+  "jobs_operations.reliability": "oliver_job_reliability",
+  "sales_pipeline.quoting": "oliver_pending_quotes",
+  "sales_pipeline.winning": "oliver_quotes_by_service",
+  "crew_capacity.capacity": "oliver_booked_ahead",
+  "customer_retention.recurring": "oliver_subscription_health",
+  // OLIVER, Intelligence
+  "pipeline_revenue.pipeline_opportunities": "oliver_quotes_opp",
+};
+
+const nameKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+export function sectionReport(area: AreaModel, section: AreaSectionModel): DetailReport | null {
+  const reps = section.reports;
+  if (!reps.length) return null;
+  const named = reps.find((r) => nameKey(reportName(r)) === nameKey(section.label));
+  if (named) return named;
+  const id = SECTION_REPORT[`${area.key}.${section.key}`];
+  return reps.find((r) => r.id === id) || reps[0];
+}
+
 export function areaReportCount(area: AreaModel): number {
   return area.sections.reduce((n, s) => n + s.reports.length, 0);
 }
@@ -1018,8 +1079,11 @@ export function biLinksAt(m: ProductInsightsModel, a: BIAddress): BILink[] {
     if (!area) return out;
     out.push({ kind: "crumb", href: biHref(groupAddress(a, area.group)), label: area.group === "intelligence" ? "Intelligence" : "Trends" });
     for (const x of groupAreas(m, area.group)) out.push({ kind: "area", href: biHref(areaAddress(a, x)), label: x.label, area: x });
-    // "Reports in this area": one row per section, opening its first report (its full list is on the left at level 3).
-    for (const g of areaReportGroups(area)) out.push({ kind: "report", href: biHref(reportAddress(a, area, g.reports[0])), label: g.section.label, area, report: g.reports[0] });
+    // "Reports in this area": one row per section, opening the report its name promises (sectionReport; its full list is on the left at level 3).
+    for (const g of areaReportGroups(area)) {
+      const r = sectionReport(area, g.section)!;
+      out.push({ kind: "report", href: biHref(reportAddress(a, area, r)), label: g.section.label, area, report: r });
+    }
     return out;
   }
   out.push(...reportListLinks(m, a));

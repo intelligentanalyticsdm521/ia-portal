@@ -32,6 +32,7 @@
 //   M2 insightsBI.panelInsights: cap at 2                                   -> 3 "three to five" RED (7)
 //   M3 metricGuide: delete the cwv_pass entry                               -> 4 "every metric" RED (2)
 //   M4 InsightsBI VisualFrame: drop the NoteLine                            -> 9 "a note on every chart" RED (6)
+//   M5 insightsBI.sectionReport: return the section's first report          -> 8 "Keyword Rankings opens Keyword rankings" + arion, oliver section rows RED (3)
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -43,11 +44,13 @@ import { WARNING_COLORS } from "../src/config/brand.ts";
 import { deriveInsights, changeWords, RECS } from "../src/analytics/insightGen.ts";
 import { METRIC_GUIDE, CHART_HELP, plainWords, productNote } from "../src/analytics/metricGuide.ts";
 import { arionData, sparkData, oliverData } from "../src/analytics/insightsData.ts";
+import { REPORT_NOTES } from "../src/analytics/reportNotes.ts";
 import { reportEntries, orphanReports, allAreas, insightsRedirect, INSIGHTS_KEYS } from "../src/analytics/insightsNav.ts";
 import {
   BI_PRODUCTS, parseBIAddress, parseBIHref, biHref, biLinksAt, groupInsights, panelInsights, insightMeaning,
   areaStatus, orderByNeed, windowRead, compareFits, areaDimensions, reportRows, areaAddress, reportAddress,
   MAJOR_AREAS, PANEL_MAX, areaKpis, levelOf, overviewVisuals, areaVisuals, groupVisuals, moveWords,
+  sectionReport, SECTION_REPORT, reportName,
 } from "../src/analytics/insightsBI.ts";
 import { buildIntelligenceMirror, ARION_MIRROR, SPARK_MIRROR, OLIVER_MIRROR } from "../src/analytics/intelligenceMirror.ts";
 import { demoSparkMetrics } from "../src/analytics/sparkDashboards.ts";
@@ -380,6 +383,76 @@ describe("8. every report the old catalogue held is reachable in the new tree", 
       assert.equal(all.length, reportEntries(model).length);
     });
   }
+  // Defect found clicking the IDA release candidate on dev: the Keyword Rankings
+  // row under Reports in this area opened Competitive Share of Voice (the
+  // section's first report by label), not the report its name says.
+  test("a section row in Reports in this area opens the report its name says (Keyword Rankings opens Keyword rankings)", () => {
+    const model = DATA.arion.model;
+    const a = at("arion", "trends", "?area=search_visibility");
+    const row = biLinksAt(model, a).find((l) => l.kind === "report" && l.label === "Keyword Rankings");
+    assert.ok(row, "the Keyword Rankings row");
+    assert.equal(row.report.id, "keyword_movement");
+    const opened = parseBIHref(row.href);
+    assert.equal(opened.report, "keyword_movement");
+    assert.equal(levelOf(opened), 3);
+    // The rendered row links there, and the level 3 view it opens is Keyword rankings, selected in the Keyword Rankings section.
+    const html2 = draw("arion", a);
+    const tag = (html2.match(/<a[^>]*data-bi-section="keyword_rankings"[^>]*>/) || [])[0];
+    assert.ok(tag, "the rendered Keyword Rankings row");
+    assert.equal(tag.match(/href="([^"]+)"/)[1].replace(/&amp;/g, "&"), row.href);
+    const html3 = draw("arion", opened, {});
+    assert.match(html3, /<h1[^>]*>Keyword rankings<em[^>]*>Trends, Search Visibility, Keyword Rankings<\/em>/);
+    assert.match(html3, /data-bi-list="keyword_movement" aria-current="page"/);
+    assert.doesNotMatch(html3, /data-bi-list="share_of_voice" aria-current="page"/);
+  });
+  for (const p of BI_PRODUCTS) {
+    test(`${p}: every section row opens a report of that section; a section of several reports opens its name match or its chosen report`, () => {
+      const model = DATA[p].model;
+      const words = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const home = parseBIAddress(INSIGHTS_KEYS[p].home, "");
+      for (const area of allAreas(model)) {
+        const rows = biLinksAt(model, areaAddress(home, area)).filter((l) => l.kind === "report");
+        for (const s of area.sections.filter((x) => x.reports.length)) {
+          const key = `${area.key}.${s.key}`;
+          const row = rows.find((l) => l.label === s.label);
+          assert.ok(row, `${key}: no row`);
+          assert.ok(s.reports.some((r) => r.id === row.report.id), `${key} opens ${row.report.id}, not one of its reports`);
+          assert.equal(parseBIHref(row.href).report, row.report.id);
+          assert.equal(row.report.id, sectionReport(area, s).id);
+          const nameMatch = s.reports.find((r) => words(reportName(r)) === words(s.label));
+          if (nameMatch) assert.equal(row.report.id, nameMatch.id, `${key}: a report named as the section opens`);
+          else if (s.reports.length > 1) {
+            assert.ok(SECTION_REPORT[key], `${key} holds ${s.reports.length} reports and has no chosen report (add it to SECTION_REPORT)`);
+            assert.equal(row.report.id, SECTION_REPORT[key], `${key}: the chosen report opens`);
+          }
+        }
+      }
+    });
+  }
+  test("every SECTION_REPORT entry names a section that exists and a report the payloads carry (the fixtures, or REPORT_NOTES for live-only reports)", () => {
+    const sections = new Set();
+    const where = new Map();
+    for (const p of BI_PRODUCTS) for (const area of allAreas(DATA[p].model)) for (const s of area.sections) {
+      sections.add(`${area.key}.${s.key}`);
+      for (const r of s.reports) where.set(r.id, `${area.key}.${s.key}`);
+    }
+    for (const [key, id] of Object.entries(SECTION_REPORT)) {
+      assert.ok(sections.has(key), `${key}: no such section`);
+      assert.ok(where.has(id) || REPORT_NOTES[id], `${key}: ${id} is no report`);
+      if (where.has(id)) assert.equal(where.get(id), key, `${id} is filed under ${where.get(id)}, not ${key}`);
+    }
+  });
+  test("a section opens its chosen report when the live payload adds reports that sort first (OLIVER Revenue on dev: Discount Codes sorted above Revenue by Service Line)", () => {
+    const area = DATA.oliver.model.trends.find((x) => x.key === "revenue_cash");
+    const sec = area.sections.find((s) => s.key === "revenue");
+    const coupons = { ...sec.reports[0], id: "oliver_coupons", label: "Discount Codes and What They Are Costing" };
+    const live = { ...sec, reports: [coupons, ...sec.reports] };
+    assert.equal(sectionReport(area, live).id, "oliver_revenue_by_service");
+    const growth = DATA.spark.model.trends.find((x) => x.key === "contact_health");
+    const g = growth.sections.find((s) => s.key === "growth");
+    const scoring = { ...g.reports[0], id: "spark_contact_scoring", label: "Contacts by Engagement Score" };
+    assert.equal(sectionReport(growth, { ...g, reports: [scoring, ...g.reports] }).id, "spark_contact_sources");
+  });
   test("the counts, old catalogue vs new tree (equal)", () => {
     for (const p of BI_PRODUCTS) assert.ok(REACHED[p] && REACHED[p].now === REACHED[p].old, `${p}: ${JSON.stringify(REACHED[p])}`);
     console.log(`# reports reachable (old catalogue -> new tree): ${BI_PRODUCTS.map((p) => `${p} ${REACHED[p].old} -> ${REACHED[p].now}`).join(", ")}`);
