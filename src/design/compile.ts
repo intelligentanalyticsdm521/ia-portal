@@ -109,6 +109,7 @@ export function documentCss(doc: DesignDoc): string {
 @page{size:${size.width}${u} ${size.height}${u};margin:${m}${u}${boxes}}
 body{font-size:13.5px}
 .ds-s{padding:18px 0}
+:where(header,footer,nav).ds-s{padding-top:1rem;padding-bottom:1rem}
 main{max-width:${Math.round(toPx(size.width - 2 * m))}px;margin:0 auto}
 .ds-in{max-width:none;gap:1.25rem}
 .ds-pbb{break-before:page}
@@ -120,6 +121,12 @@ main{max-width:${Math.round(toPx(size.width - 2 * m))}px;margin:0 auto}
 `);
 }
 
+// The header/footer/nav band rule is :where()-wrapped (specificity 0,1,0, the
+// same as a section's own .d-<id> rule, which comes later): typed as
+// header.ds-s it out-ranked every header and footer section's own padding on
+// every published site (DEFECT 11 Nov 2026, getida.ai's footer: 88 px set,
+// 16 px published). documentCss repeats it after its .ds-s rule so printed
+// documents keep the same bands.
 export const BASE_CSS = minCss(`
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
@@ -130,7 +137,7 @@ p{margin:0 0 1em}
 .ds-skip{position:absolute;left:-9999px;top:0}
 .ds-skip:focus{left:1rem;top:1rem;z-index:99;background:var(--ds-bg);color:var(--ds-text);padding:.5rem 1rem}
 .ds-s{position:relative;padding:clamp(2.5rem,6vw,5rem) 1.25rem}
-header.ds-s,footer.ds-s,nav.ds-s{padding-top:1rem;padding-bottom:1rem}
+:where(header,footer,nav).ds-s{padding-top:1rem;padding-bottom:1rem}
 header.ds-s{z-index:20}
 .ds-in{position:relative;z-index:1;display:grid;gap:2rem;max-width:var(--ds-content,1200px);margin:0 auto;align-items:start}
 .ds-full>.ds-in{max-width:none}
