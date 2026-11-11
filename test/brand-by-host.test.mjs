@@ -240,3 +240,15 @@ test("the brand chrome is applied before the first render, and IA returns before
   const chrome = read("src/lib/brandChrome.ts");
   assert.match(chrome, /if \(key === "ia"\) return;\n  try \{/, "IA returns first");
 });
+
+// 11 Nov 2026 (release 12 Nov): the IDA brand switch is HELD until Brandon says
+// "switch". The production build must not turn IDA on for an unlisted address
+// (the Static Web App's own name, any other domain bound to it). portal.getida.ai
+// stays IDA by its listed host. At the switch: set ida in .env.production and here.
+test("held: the production build gives an unlisted address IA, not IDA", () => {
+  const m = /^VITE_BRAND_DEFAULT=(.*)$/m.exec(read(".env.production"));
+  assert.ok(m, ".env.production names VITE_BRAND_DEFAULT");
+  assert.equal(m[1].trim(), "ia", "the IDA switch is held: unlisted hosts stay IA");
+  assert.equal(brandKeyForHost("green-mud-0d1055e10.azurestaticapps.net", { VITE_BRAND_DEFAULT: m[1] }, "VITE_"), "ia");
+  assert.equal(brandKeyForHost("portal.getida.ai", { VITE_BRAND_DEFAULT: m[1] }, "VITE_"), "ida", "the IDA address is listed");
+});
