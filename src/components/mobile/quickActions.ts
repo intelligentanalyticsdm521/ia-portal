@@ -13,6 +13,12 @@
  * the tap that opens the camera is the user's own tap (a browser will not
  * open a camera from a page that has just loaded).
  *
+ * IDA apps (SCOPE_IDA_APPS_DESKTOP_MOBILE_2026-11-10, built 11 Nov 2026;
+ * Brandon: "easy proposals and quotes"): OLIVER's list starts with Quick
+ * quote (the New quote form of Quotes & Proposals) and Proposal from a
+ * template (the proposal builder, which starts by asking blank or which
+ * template; on a phone its editing says "Open this on a tablet or computer").
+ *
  * Pure (no React) so node --test can read it.
  */
 export type QuickProduct = "oliver" | "stella" | "spark" | "arion";
@@ -30,6 +36,8 @@ export interface QuickAction {
 }
 
 export const QUICK_ACTIONS: readonly QuickAction[] = [
+  { key: "quick_quote", label: "Quick quote", product: "oliver", route: "/app/services/oliver_quotes?new=quote", hint: "Price a job from your price list and send it" },
+  { key: "proposal_template", label: "Proposal from a template", product: "oliver", route: "/app/services/oliver_quotes?new=proposal", hint: "Start from a saved proposal" },
   { key: "new_invoice", label: "New invoice", product: "oliver", route: "/app/services/oliver_invoices?new=invoice", hint: "Bill a customer" },
   { key: "new_job", label: "New job", product: "oliver", route: "/app/services/oliver_job_board?new=job", hint: "Book work on the board" },
   { key: "new_customer", label: "New customer", product: "oliver", route: "/app/services/oliver_contacts?new=customer", hint: "Add someone you work for" },

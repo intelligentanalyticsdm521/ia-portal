@@ -22,3 +22,19 @@ export function onAskArgusOpen(fn: (opts: AskArgusOpen) => void): () => void {
   window.addEventListener(ASK_ARGUS_OPEN_EVENT, on);
   return () => window.removeEventListener(ASK_ARGUS_OPEN_EVENT, on);
 }
+
+// The bubble tells the page whether it is open (the phone tab bar's Ask tab lights up while it is;
+// IDA apps, 11 Nov 2026).
+export const ASK_ARGUS_STATE_EVENT = "iadm:ask-argus-state";
+
+export function announceAskArgusOpen(open: boolean): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<{ open: boolean }>(ASK_ARGUS_STATE_EVENT, { detail: { open } }));
+}
+
+export function onAskArgusState(fn: (open: boolean) => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const on = (e: Event) => fn(Boolean((e as CustomEvent<{ open: boolean }>).detail?.open));
+  window.addEventListener(ASK_ARGUS_STATE_EVENT, on);
+  return () => window.removeEventListener(ASK_ARGUS_STATE_EVENT, on);
+}

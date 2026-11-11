@@ -33,7 +33,8 @@ test("IadmModal publishes while open; the bubble hides while a modal is open", (
   assert.match(modal, /useEffect\(\(\) => \(open \? openModal\(\) : undefined\), \[open\]\);/);
   const bubble = readFileSync(new URL("../src/components/argus/ArgusChatbot.tsx", import.meta.url), "utf8");
   assert.match(bubble, /useSyncExternalStore\(subscribeModalOpen, modalIsOpen, modalIsOpenOnServer\)/);
-  assert.match(bubble, /\{!open && !modalOpen && \(/);
+  // 11 Nov 2026 (IDA apps): on a phone the tab bar's Ask opens the chat, so the bubble is not drawn there either.
+  assert.match(bubble, /\{!open && !modalOpen && !phoneBar && \(/);
 });
 
 test("the setup wizard header: Finish setup for an owner, Client Onboarding for the founder, never the id", () => {

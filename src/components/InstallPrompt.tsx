@@ -22,6 +22,7 @@
 
 import { useEffect, useState } from 'react';
 import { isStandalone, isIosSafari, canInstallNow, onInstallStateChange, promptInstall } from '../lib/pwaInstall';
+import { BRAND_THEME } from '../config/brand';
 
 function ShareIcon() {
   return (
@@ -72,7 +73,7 @@ export function InstallPrompt({ reason }: { reason?: string }) {
 
   return (
     <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-      <p className="font-medium">Add the Portal to your home screen</p>
+      <p className="font-medium">Add {BRAND_THEME.installName} to your home screen</p>
       {reason && <p className="mt-1">{reason}</p>}
       {canInstall ? (
         <button
@@ -86,7 +87,7 @@ export function InstallPrompt({ reason }: { reason?: string }) {
       ) : (
         <p className="mt-1">
           In Safari, tap the share button <ShareIcon />, choose{' '}
-          <span className="font-medium">Add to Home Screen</span> <PlusSquareIcon />, then open the Portal
+          <span className="font-medium">Add to Home Screen</span> <PlusSquareIcon />, then open {BRAND_THEME.installName}
           from that icon.
         </p>
       )}

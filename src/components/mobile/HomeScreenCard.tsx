@@ -11,12 +11,17 @@
  * Shown on Home only (never on every page), dismissible, and the dismissal is
  * remembered on this device. The install half is lib/pwaInstall.ts, shared
  * with Settings → Notifications' InstallPrompt.
+ *
+ * Brand by host (IDA apps, 11 Nov 2026): the name and icon follow the address:
+ * "Add the Portal to your home screen" with IA's icon on the IA address (as
+ * before), "Add IDA to your home screen" with the IDA icon on the IDA address.
  */
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { X } from "lucide-react";
 import { canInstallNow, isIos, isIosSafari, isStandalone, onInstallStateChange, promptInstall } from "../../lib/pwaInstall";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { BRAND_THEME } from "../../config/brand";
 
 export const HOME_SCREEN_CARD_DISMISSED_KEY = "iadm.portal.homeScreenCard.dismissed.v1";
 
@@ -56,7 +61,7 @@ export function HomeScreenCard() {
   return (
     <section
       data-home-screen-card
-      aria-label="Add to your home screen"
+      aria-label={`Add ${BRAND_THEME.installName} to your home screen`}
       className="relative mx-4 mb-3 rounded-xl border border-sky-200 bg-sky-50 p-4 pr-12 text-sm text-slate-800 md:mx-6"
     >
       <button
@@ -69,9 +74,9 @@ export function HomeScreenCard() {
         <X className="h-4 w-4" />
       </button>
       <div className="flex items-start gap-3">
-        <img src="/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-xl" />
+        <img src={BRAND_THEME.appIcon} alt="" className="h-11 w-11 shrink-0 rounded-xl" data-install-icon />
         <div className="min-w-0">
-          <p className="font-semibold text-slate-900">Add the Portal to your home screen</p>
+          <p className="font-semibold text-slate-900">Add {BRAND_THEME.installName} to your home screen</p>
           <p className="mt-0.5 text-slate-600">It opens full screen like an app, with your jobs, invoices and books one tap away.</p>
           {canInstall ? (
             <button

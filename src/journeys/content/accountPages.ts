@@ -50,6 +50,27 @@ export const NOTIFICATIONS_STEP: JourneyStep = {
   ],
 };
 
+// IDA apps (SCOPE_IDA_APPS_DESKTOP_MOBILE_2026-11-10, built 11 Nov 2026): the Tour and Self Guided of
+// the How To "Install IDA on your phone or computer" (help/howto/install-the-app.ts). The account menu's
+// Install the app opens the browser's own install window (Chrome, Edge) or this How To (Safari,
+// Firefox). The practice only points: installing is the person's own choice, so it is Next, never a press.
+export const INSTALL_APP_STEP: JourneyStep = {
+  ...step(
+    "settings_install_app",
+    "Install the app",
+    "/app/overview",
+    "Install the app: its own window and icon",
+    "The Portal installs like an app, with its own icon: on your computer it opens in its own window from the taskbar or Dock; on your phone it opens full screen from the Home screen. It is the same Portal, with every change the day it ships. Chrome or Edge: account menu, Install the app, then Install. Safari on a Mac: File, then Add to Dock. iPhone: Share, then Add to Home Screen. Android: Add to home screen on Home's card, or the browser menu (three dots), then Install app. On a phone it is for the basics: what to work on, reports, quick quotes and Ask; Creative Studio and the workflow builders open on a tablet or computer.",
+    "Your account",
+    [
+      { targetSelector: '[data-tour="account-menu"]', advance: "next", waitForMs: 6000, title: "Install the app is in the account menu", body: "Open the account menu at the top right. Under My account, Install the app opens your browser's own install window in Chrome or Edge. In Safari or Firefox it opens the How To with the steps for your browser. Installing is your choice: nothing installs until you press Install in your browser's window.", placement: "bottom" },
+    ],
+  ),
+  onPage: [
+    { title: "Install the app", body: "The account menu (top right) has Install the app under My account.", targetSelector: '[data-tour="account-menu"]', placement: "bottom" },
+  ],
+};
+
 export const ACCOUNT_STEPS: JourneyStep[] = [
   step("portal_overview", "Home", "/app/overview", "Home — where every day starts", "Every product you have, and what needs you today. Until your business is set up, Finish setup sits near the top: it walks you through your profile and each product, saves as you go, and goes away when you finish. The left rail opens each product; the account menu at the top right holds your settings."),
   step("settings_hub", "All settings", "/app/settings", "All settings — one page for your business's setup", "Every business setting in one place: your business, brand, plan, AI and agent usage, team, connected accounts, sender domain, phone and texting. Open any tile to change it."),
@@ -68,6 +89,7 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   step("settings_tutorials", "Tutorials", "/app/settings/tutorials", "Tutorials: your switches for the built-in help", "Turn the welcome walk-through and builder tips on or off, run onboarding again, and see when you last took each walkthrough. These are yours: nobody else in your business is affected."),
   step("settings_account", "Account Settings", "/app/account", "Account Settings", "Your name, the address you sign in with, what reaches your phone (the Notifications tab), and how to change your password."),
   NOTIFICATIONS_STEP,
+  INSTALL_APP_STEP,
   step("team_access", "Team access", "/app/team-access", "Team access — who sees which product", "Which products each person on your team can open."),
   step("sites_new", "Add a website", "/app/sites/new", "Add a website", "Adds another website to your account and shows its setup as it goes.", "Digital Presence"),
   step("consulting_client_projects", "Your projects", "/app/consulting/projects", "Your projects — the work we are doing for you", "Each project with its milestones and what is next.", "Consulting"),

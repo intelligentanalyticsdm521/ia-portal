@@ -11,6 +11,7 @@ import { DocumentBrandFrame } from "../../components/oliver/DocumentBrandFrame";
 import { QuoteCreateForm } from "./QuoteCreateForm";
 import { QuoteDetailDrawer } from "./OliverQuotesPage";
 import { CreateProposalDrawer, ProposalDetailDrawer, type Proposal } from "./OliverProposalsPage";
+import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 
 // ONE list for quotes and proposals — the whole point of combining the pages.
 //
@@ -104,6 +105,8 @@ export function OliverQuotesProposalsPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState<null | "quote" | "proposal">(null);
+  // The phone's + (Quick quote, Proposal from a template; IDA apps 11 Nov 2026): ?new=quote|proposal.
+  useQuickAddParam(["quote", "proposal"], (what) => setCreateOpen(what === "proposal" ? "proposal" : "quote"));
   // "Create a proposal" opens the builder, which asks blank-or-template as its
   // own first step (founder 2026-08-24's requirement, in one place instead of
   // two — see openProposalBuilder below).

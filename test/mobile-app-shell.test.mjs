@@ -71,7 +71,8 @@ describe("A. one breakpoint system", () => {
 describe("B. quick actions (Brandon, 23 Oct 2026)", () => {
   test("each product's actions are the ones he named", () => {
     const by = (p) => QUICK_ACTIONS.filter((a) => a.product === p).map((a) => a.label);
-    assert.deepEqual(by("oliver"), ["New invoice", "New job", "New customer"]);
+    // IDA apps, 11 Nov 2026 ("easy proposals and quotes"): Quick quote and Proposal from a template first.
+    assert.deepEqual(by("oliver"), ["Quick quote", "Proposal from a template", "New invoice", "New job", "New customer"]);
     assert.deepEqual(by("stella"), ["Snap a receipt", "Record an expense"]);
     assert.deepEqual(by("spark"), ["New contact", "Write a newsletter"]);
     assert.deepEqual(by("arion"), ["New post", "Reply to reviews"]);
@@ -100,6 +101,8 @@ describe("B. quick actions (Brandon, 23 Oct 2026)", () => {
       customer: "src/pages/oliver/OliverContactsPage.tsx",
       receipt: "src/pages/stella/accounting/ReceiptsPage.tsx",
       expense: "src/pages/stella/StellaShell.tsx",
+      quote: "src/pages/oliver/OliverQuotesProposalsPage.tsx",
+      proposal: "src/pages/oliver/OliverQuotesProposalsPage.tsx",
     };
     for (const [what, file] of Object.entries(readers)) {
       assert.match(read(file), new RegExp(`useQuickAddParam\\([^)]*"${what}"`), `${file} opens on ?new=${what}`);
@@ -204,9 +207,9 @@ describe("E. the shell", () => {
     assert.match(shell, /compact=\{isIconNav\}/);
     assert.match(shell, /data-subnav-host=\{isIconNav \? "overlay" : undefined\}/);
   });
-  test("the tab bar is Home, product, Search, Quick add, Menu", () => {
+  test("the tab bar is Home, Reports, Quick add, Ask, Menu (IDA apps, 11 Nov 2026)", () => {
     const bar = read("src/components/mobile/MobileTabBar.tsx");
-    const order = ["<span>Home</span>", "TAB_PRODUCT_LABEL[product]", "<span>Search</span>", 'aria-label="Quick add"', "<span>Menu</span>"];
+    const order = ["<span>Home</span>", "<span>Reports</span>", 'aria-label="Quick add"', "{askLabel}", "<span>Menu</span>"];
     let at = -1;
     for (const o of order) { const i = bar.indexOf(o); assert.ok(i > at, `${o} in order`); at = i; }
   });

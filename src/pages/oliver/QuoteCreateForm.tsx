@@ -297,8 +297,8 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
         Writing a proposal instead?{" "}
         <a href="/app/services/oliver_proposals" style={{ color: "#0B6E8C", fontWeight: 600 }}>
           Open the proposal editor
-        </a>{" "}
-        — it adds a narrative, terms, tracked sending and click-to-accept.
+        </a>
+        : it adds a narrative, terms, tracked sending and click-to-accept.
       </div>
 
       {templates.length > 0 && (

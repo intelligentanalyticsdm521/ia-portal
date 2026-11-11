@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { canInstallNow, isStandalone, onInstallStateChange, promptInstall } from '../lib/pwaInstall';
 import {
   User,
   Bell,
@@ -13,7 +14,10 @@ import {
   ChevronRight,
   Palette,
   Sparkles,
-  Mail, Gauge } from 'lucide-react';
+  Mail, Gauge, MonitorSmartphone } from 'lucide-react';
+
+/** The How To the install entry opens when the browser cannot install with one press. */
+export const INSTALL_HOWTO_ROUTE = '/app/help/install-the-app';
 
 /**
  * AccountMenu — the hamburger ☰ at the top right of every page.
@@ -108,6 +112,7 @@ export function AccountMenu({
                 the tab and this duplicate are gone. */}
             <MenuItem to="/app/account" icon={<User className="h-4 w-4" />} label="Account Settings" onClick={close} />
             <MenuItem to="/app/settings/tutorials" icon={<Sparkles className="h-4 w-4" />} label="Tutorials" onClick={close} />
+            <InstallAppItem label="Install the app" onDone={close} />
           </MenuSection>
 
           {/* Business — applies to whole organization */}
@@ -180,6 +185,42 @@ export function AccountMenu({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * "Install the app" (IDA apps, SCOPE_IDA_APPS_DESKTOP_MOBILE_2026-11-10 desktop step 1, built
+ * 11 Nov 2026): the Portal installed from the browser, in its own window with its own icon
+ * (IDA's on the IDA address, IA's on the IA address: the manifest follows the address).
+ *   Chrome / Edge that offer the install   the browser's own install window (beforeinstallprompt)
+ *   any other browser (Safari, Firefox)    the How To "Install IDA on your phone or computer"
+ *   already running as the installed app   nothing
+ * A menu row, never a modal over the page.
+ */
+function InstallAppItem({ label, onDone }: { label: string; onDone: () => void }) {
+  const navigate = useNavigate();
+  const [installed] = useState(() => isStandalone());
+  const [canInstall, setCanInstall] = useState(() => canInstallNow());
+  useEffect(() => onInstallStateChange(() => setCanInstall(canInstallNow())), []);
+  if (installed) return null;
+  return (
+    <li>
+      <button
+        type="button"
+        role="menuitem"
+        data-install-app={canInstall ? 'prompt' : 'howto'}
+        data-tour="install-app"
+        className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+        onClick={() => {
+          onDone();
+          if (canInstall) void promptInstall();
+          else navigate(INSTALL_HOWTO_ROUTE);
+        }}
+      >
+        <span className="text-gray-400"><MonitorSmartphone className="h-4 w-4" /></span>
+        <span className="flex-1 truncate">{label}</span>
+      </button>
+    </li>
   );
 }
 

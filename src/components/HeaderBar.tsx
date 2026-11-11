@@ -83,6 +83,17 @@ export function HeaderBar() {
             <span>Search…</span>
             <kbd className="hidden lg:inline-block text-[10px] font-mono bg-white/10 px-1 py-0.5 rounded">⌘K</kbd>
           </button>
+          {/* A phone's Search (IDA apps, 11 Nov 2026): the tab bar's Search slot became Reports,
+              so search is an icon here, the same search. */}
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className="flex h-11 w-11 items-center justify-center rounded-full text-white/80 hover:bg-white/10 md:hidden"
+            aria-label="Search"
+            data-phone-search
+          >
+            <Search className="h-5 w-5" />
+          </button>
 
           {/* F-119 — guided tours launcher */}
           <GuidedTourLauncher />

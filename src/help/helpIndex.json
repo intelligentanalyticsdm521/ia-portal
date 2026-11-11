@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 129,
   "pages_with_tour": 229,
-  "topics": 34
+  "topics": 35
  },
  "excluded": {
   "router_keys": {
@@ -7760,6 +7760,48 @@
    "inMenu": false,
    "parent": null,
    "topic": "what-reaches-your-phone"
+  },
+  {
+   "id": "topic:install-the-app",
+   "kind": "topic",
+   "name": "Install the app",
+   "product": null,
+   "area": "Account menu (top right)",
+   "section": null,
+   "path": [
+    "Account menu (top right)",
+    "Install the app"
+   ],
+   "route": "/app/overview",
+   "answer": "IDA installs like an app, with its own icon: on a computer it opens in its own window from the taskbar or Dock, on a phone full screen from the Home screen. Install it from Account menu (top right) → Install the app, or on a phone from the Add to your home screen card on Home. It is the same Portal, so every change reaches it the day it ships.",
+   "asks": [
+    "install the app",
+    "install ida",
+    "desktop app",
+    "download the app",
+    "app for my computer",
+    "app for my phone",
+    "mobile app",
+    "add ida to my home screen",
+    "add to dock",
+    "is there an app"
+   ],
+   "synonyms": [
+    "Install IDA on your phone or computer"
+   ],
+   "feature": {
+    "key": "portal_overview",
+    "product": null,
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "settings.portal_overview",
+   "inMenu": false,
+   "parent": "portal_overview",
+   "topic": "install-the-app"
   },
   {
    "id": "topic:spark-basics",

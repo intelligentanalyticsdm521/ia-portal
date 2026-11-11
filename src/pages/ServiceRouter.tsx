@@ -40,6 +40,8 @@ import { insightsRedirect } from '../analytics/insightsNav';
 import { movedStellaTarget } from './stella/stellaNavMap';
 import { movedWorkflowTarget } from '../components/flows/productWorkflowsLinks';
 import { PageErrorBoundary } from '../components/PageErrorBoundary';
+import { PhonePageGate } from '../components/mobile/PhoneStop';
+import { phoneStopForPage } from '../lib/phoneStop';
 import { ComingSoonBanner } from '../components/ComingSoonBanner';
 
 
@@ -716,6 +718,9 @@ function ServiceRouterInner() {
       case 'my_brand_analytics': return <Navigate to="/app/services/arion_ia_insights_health" replace />;
       default: break;
     }
+    // On a phone, Creative Studio says "Open this on a tablet or computer" (IDA apps, 11 Nov 2026).
+    const stop = phoneStopForPage(service.key);
+    if (page && stop) page = <PhonePageGate title={stop.title} subtitle="Creative Studio" noun={stop.noun}>{page}</PhonePageGate>;
     if (page) {
       return (
         <PageErrorBoundary scope={`my-brand/${service.key}`}>

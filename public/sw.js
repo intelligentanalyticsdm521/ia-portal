@@ -34,12 +34,22 @@
  * worker, the version string sweeps the old caches in activate.
  */
 
-const SW_VERSION = 'v2';
+const SW_VERSION = 'v3';
 const CACHE_PREFIX = 'iadm-portal-shell-';
 const CACHE = `${CACHE_PREFIX}${SW_VERSION}`;
 const OFFLINE_URL = '/offline.html';
 /** Fetched at install so the offline page can be shown with no network. */
-const SHELL = [OFFLINE_URL, '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/favicon.svg', '/icon-ia.svg'];
+/**
+ * Brand by host (IDA apps, 11 Nov 2026): the IDA address installs IDA's icons and its notifications
+ * carry the IDA icon; every other address keeps IA's, exactly as before. The list is the IDA hosts of
+ * src/config/brand.ts BRAND_HOSTS (test/ida-apps.test.mjs keeps them equal).
+ */
+const IDA_HOSTS = ['portal.getida.ai', 'ida.localhost'];
+const IS_IDA = IDA_HOSTS.includes(String((self.location && self.location.hostname) || '').toLowerCase());
+const NOTIFY_ICON = IS_IDA ? '/ida-icon-192.png' : '/icon-192.png';
+const SHELL = IS_IDA
+  ? [OFFLINE_URL, '/ida-icon-192.png', '/ida-icon-512.png', '/ida-apple-touch-icon.png', '/ida-favicon.svg', '/ida-icon.svg']
+  : [OFFLINE_URL, '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/favicon.svg', '/icon-ia.svg'];
 const MAX_ASSETS = 400;
 
 /**
@@ -64,7 +74,7 @@ function staleCaches(names, current = CACHE) {
   return names.filter((n) => n.startsWith(CACHE_PREFIX) && n !== current);
 }
 
-self.__sw = { SW_VERSION, CACHE, CACHE_PREFIX, SHELL, OFFLINE_URL, classify, staleCaches };
+self.__sw = { SW_VERSION, CACHE, CACHE_PREFIX, SHELL, OFFLINE_URL, classify, staleCaches, IDA_HOSTS, IS_IDA, NOTIFY_ICON };
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -161,8 +171,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
+      icon: NOTIFY_ICON,
+      badge: NOTIFY_ICON,
       // A tag collapses repeats of the same kind of alert instead of stacking
       // five "your search is done" notifications.
       tag: payload.tag,

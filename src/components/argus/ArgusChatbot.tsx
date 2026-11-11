@@ -18,7 +18,8 @@ import { Suspense, lazy, useEffect, useState, useSyncExternalStore } from "react
 import { MessageSquare } from "lucide-react";
 import { builderIsOpen, builderIsOpenOnServer, subscribeBuilderOpen } from "../../builder/builderOpen";
 import { productColor } from "../../config/productTheme";
-import { onAskArgusOpen } from "../../lib/askArgusOpen";
+import { announceAskArgusOpen, onAskArgusOpen } from "../../lib/askArgusOpen";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { modalIsOpen, modalIsOpenOnServer, subscribeModalOpen } from "../../lib/modalOpen";
 
 const AskArgusPanel = lazy(() => import("./AskArgusPanel"));
@@ -30,6 +31,11 @@ export function ArgusChatbot() {
   const modalOpen = useSyncExternalStore(subscribeModalOpen, modalIsOpen, modalIsOpenOnServer);
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
+  // On a phone the tab bar's Ask tab opens the chat (IDA apps, 11 Nov 2026), so the floating
+  // bubble is not drawn over the page there.
+  const { navMode } = useBreakpoint();
+  const phoneBar = navMode === "sheet";
+  useEffect(() => { announceAskArgusOpen(open); }, [open]);
   // Opened from a screen (a phone stop's "Or ask ARGUS to change it", lib/askArgusOpen.ts), on a new chat.
   const [newChatAsk, setNewChatAsk] = useState(0);
   useEffect(() => onAskArgusOpen((o) => {
@@ -41,7 +47,7 @@ export function ArgusChatbot() {
   if (builderOpen) return null;
   return (
     <>
-      {!open && !modalOpen && (
+      {!open && !modalOpen && !phoneBar && (
         <button
           type="button"
           onClick={() => { setOpened(true); setOpen(true); }}

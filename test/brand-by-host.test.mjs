@@ -146,7 +146,11 @@ test("the IDA logo files exist, are IDA's, and name no IA brand", () => {
   assert.match(read("public/ida-lockup-horiz-on-light.svg"), /fill="#0F1630">IDA/, "Midnight wordmark on white");
   const mark = read("public/ida-mark.svg");
   assert.match(mark, /<line /, "the full mark has the lines");
-  assert.doesNotMatch(read("public/ida-favicon.svg"), /<line /, "the favicon is center + dots, no lines (mockup)");
+  // 11 Nov 2026: the tab icon is the APPROVED IDA icon set (knowledge-base sales-and-marketing/IDA_brand/icons,
+  // favicon.svg: the HD art on Midnight, lines and all), replacing the 10 Nov center-and-dots placeholder.
+  const fav = read("public/ida-favicon.svg");
+  assert.match(fav, /<title>IDA icon<\/title>/, "the approved IDA favicon");
+  assert.match(fav, /fill="#0F1630"/, "on Midnight");
 });
 
 test("the IA theme is exactly what index.html already is (so IA changes nothing)", () => {

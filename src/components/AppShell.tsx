@@ -5,6 +5,9 @@ import { Menu, X } from "lucide-react";
 import { useBreakpoint } from "../hooks/useBreakpoint";
 import { MobileTabBar, TABBAR_HEIGHT } from "./mobile/MobileTabBar";
 import { QuickAddSheet } from "./mobile/QuickAddSheet";
+import { ReportsSheet } from "./mobile/ReportsSheet";
+import { isReportRoute } from "./mobile/phoneReports";
+import { onAskArgusState, openAskArgus } from "../lib/askArgusOpen";
 import { HomeScreenCard } from "./mobile/HomeScreenCard";
 import { OfflineBanner } from "./mobile/OfflineBanner";
 import { UpdateToast } from "./mobile/UpdateToast";
@@ -80,7 +83,7 @@ function applyConsultingNavFilter(
   return { ...config, groups: filteredGroups };
 }
 
-/** The phone tab bar's product slot remembers the last product used, per browser. */
+/** Quick add puts the last product used first (the tab bar's product slot until 11 Nov 2026), per browser. */
 const LAST_PRODUCT_KEY = "iadm.portal.lastProduct.v1";
 const TAB_PRODUCTS = new Set<ProductKey>(["arion", "oliver", "spark", "stella", "forge", "argus"]);
 
@@ -198,6 +201,10 @@ export function AppShell() {
   // the menu sliding over; tablet landscape and desktop = the rail as it was.
   const { navMode } = useBreakpoint();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  // IDA apps (11 Nov 2026): the tab bar's Reports sheet and Ask (the bubble's chat, full screen).
+  const [reportsOpen, setReportsOpen] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
+  useEffect(() => onAskArgusState(setAskOpen), []);
   // The tab bar's product slot: the product in use, or the last one used
   // (Home, Settings and Consulting are not products you work in).
   const [lastProduct, setLastProduct] = useState<ProductKey | null>(() => {
@@ -213,6 +220,7 @@ export function AppShell() {
     setActiveProduct(p);
     setMobileNavOpen(false);
     setQuickAddOpen(false);
+    setReportsOpen(false);
     if (TAB_PRODUCTS.has(p)) {
       setLastProduct(p);
       try { localStorage.setItem(LAST_PRODUCT_KEY, p); } catch { /* private mode: the slot just forgets */ }
@@ -514,21 +522,18 @@ export function AppShell() {
       {isPhoneNav && (
         <>
           <MobileTabBar
-            homeActive={activeProduct === "overview" && !mobileNavOpen}
-            product={tabProduct}
-            productActive={!mobileNavOpen && tabProduct !== null && activeProduct === tabProduct}
-            onHome={() => { setMobileNavOpen(false); navigate("/app/overview"); }}
-            onProduct={() => {
-              setMobileNavOpen(false);
-              if (tabProduct) navigate(defaultRouteFor(tabProduct, effectiveIsFounder, roleInfo.allowedServiceKeys));
-              else setMobileNavOpen(true);
-            }}
-            onSearch={() => { setMobileNavOpen(false); window.dispatchEvent(new CustomEvent("iadm:open-search")); }}
-            onQuickAdd={() => { setMobileNavOpen(false); setQuickAddOpen(true); }}
+            homeActive={activeProduct === "overview" && !mobileNavOpen && !reportsOpen && !askOpen}
+            reportsActive={!mobileNavOpen && !askOpen && (reportsOpen || isReportRoute(location.pathname))}
+            askOpen={askOpen && !mobileNavOpen}
+            onHome={() => { setMobileNavOpen(false); setReportsOpen(false); navigate("/app/overview"); }}
+            onReports={() => { setMobileNavOpen(false); setQuickAddOpen(false); setReportsOpen(true); }}
+            onQuickAdd={() => { setMobileNavOpen(false); setReportsOpen(false); setQuickAddOpen(true); }}
+            onAsk={() => { setMobileNavOpen(false); setReportsOpen(false); setQuickAddOpen(false); openAskArgus(); }}
             onMenu={() => (mobileNavOpen ? closeNav() : setMobileNavOpen(true))}
             menuOpen={mobileNavOpen}
           />
           <QuickAddSheet open={quickAddOpen} onClose={() => setQuickAddOpen(false)} currentProduct={tabProduct ?? ""} />
+          <ReportsSheet open={reportsOpen} onClose={() => setReportsOpen(false)} />
         </>
       )}
 

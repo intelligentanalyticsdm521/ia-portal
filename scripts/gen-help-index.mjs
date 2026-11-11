@@ -143,11 +143,12 @@ export function menuTree() {
     tree[root] = kids;
   }
   tree.Home = [];
-  // The account menu: <MenuSection label="..."> holds <MenuItem ... label="..." />; All settings is the last link.
+  // The account menu: <MenuSection label="..."> holds <MenuItem ... label="..." /> (and <InstallAppItem label="..." />,
+  // "Install the app", 11 Nov 2026); All settings is the last link.
   const menu = read("src/components/AccountMenu.tsx");
   const account = [];
   for (const sec of menu.matchAll(/<MenuSection label="([^"]+)">([\s\S]*?)<\/MenuSection>/g)) {
-    const items = [...sec[2].matchAll(/<MenuItem\b[\s\S]*?\blabel="([^"]+)"/g)].map((m) => m[1]);
+    const items = [...sec[2].matchAll(/<(?:MenuItem|InstallAppItem)\b[\s\S]*?\blabel="([^"]+)"/g)].map((m) => m[1]);
     account.push({ label: sec[1], items });
     // "Account menu (top right) → Help" names an item of the My account section directly.
     account.push(...items.map((label) => ({ label })));

@@ -218,6 +218,12 @@ export interface BrandTheme {
   cssVars: Readonly<Record<string, string>>;
   /** IA color (upper-case #RRGGBB) -> this brand's color, for the stylesheet recolor. */
   colorMap: Readonly<Record<string, string>>;
+  // The installed app (SCOPE_IDA_APPS_DESKTOP_MOBILE_2026-11-10, built 11 Nov 2026): the words and
+  // icon of "Add ... to your home screen" on the phone's install card.
+  /** What is installed, in a sentence: "Add the Portal to your home screen". */
+  installName: string;
+  /** The home-screen icon the install card shows (the manifest's 192 icon). */
+  appIcon: string;
 }
 
 export const IA_THEME: BrandTheme = Object.freeze({
@@ -227,6 +233,9 @@ export const IA_THEME: BrandTheme = Object.freeze({
   links: Object.freeze({}),
   cssVars: Object.freeze({}),
   colorMap: Object.freeze({}),
+  // Today's words and icon, unchanged (HomeScreenCard said "Add the Portal to your home screen").
+  installName: "the Portal",
+  appIcon: "/icon-192.png",
 });
 
 /** IDA palette (approved 10 Nov 2026). Hover and tint shades are derived from it. */
@@ -250,8 +259,10 @@ export const IDA_THEME: BrandTheme = Object.freeze({
   appTitle: "IDA Portal",
   themeColor: IDA_COLORS.midnight,
   links: Object.freeze({
+    // The approved IDA icon set (knowledge-base sales-and-marketing/IDA_brand/icons, 11 Nov 2026):
+    // the HD art at 180 and up, the same art drawn for 16 and 32 in the favicons.
     "/favicon.svg": "/ida-favicon.svg",
-    "/favicon.ico": "/ida-favicon-32.png",
+    "/favicon.ico": "/ida-favicon.ico",
     "/favicon-32.png": "/ida-favicon-32.png",
     "/icon-192.png": "/ida-icon-192.png",
     "/apple-touch-icon.png": "/ida-apple-touch-icon.png",
@@ -283,6 +294,9 @@ export const IDA_THEME: BrandTheme = Object.freeze({
     "#ABDFF1": IDA_COLORS.aqua,
     "#0B1C24": IDA_COLORS.ink,
   }),
+  // The phone app (MOCKUP_IDA_MOBILE_APP_2026-11-10): "Add IDA to your home screen", the HD icon.
+  installName: "IDA",
+  appIcon: "/ida-icon-192.png",
 });
 
 // ── WARNING: "needs attention", one amber on both brands ───────────────────

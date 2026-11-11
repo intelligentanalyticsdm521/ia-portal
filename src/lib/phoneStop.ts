@@ -69,3 +69,24 @@ export function fullLink(origin: string, path: string): string {
 export function emailLinkBody(path: string, title: string): { path: string; title: string } {
   return { path, title: String(title || "").slice(0, 120) };
 }
+
+/**
+ * Creative Studio on a phone (IDA apps, 11 Nov 2026; Brandon 10 Nov: "the creative studio is
+ * basically desktop or online only, same with the Workflow builders"; MOCKUP_IDA_MOBILE_APP_2026-11-10
+ * screen 6 lists Creative Studio under "Open on a computer"). These whole pages show the stop on a
+ * phone, inline in the page (pages/ServiceRouter.tsx). A tablet and a computer keep them. The
+ * Workflow builders keep their list and on/off on a phone; their canvas already stops
+ * (components/flows/FlowBuilderModal.tsx).
+ */
+export const PHONE_STOP_PAGES: Readonly<Record<string, { title: string; noun: StopNoun }>> = Object.freeze({
+  my_brand_calendar: { title: "Social Studio", noun: "design" },
+  my_brand_templates: { title: "Canvas Studio", noun: "design" },
+  my_brand_assets: { title: "Media Studio", noun: "design" },
+  my_brand_compose: { title: "Social post", noun: "design" },
+  my_brand_image_studio: { title: "Image Studio", noun: "design" },
+});
+
+/** The stop for a page key on a phone, or null when the page works on a phone. */
+export function phoneStopForPage(serviceKey: string | null | undefined): { title: string; noun: StopNoun } | null {
+  return (serviceKey && PHONE_STOP_PAGES[serviceKey]) || null;
+}

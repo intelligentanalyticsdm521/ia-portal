@@ -144,4 +144,18 @@ export function PhoneGate({ stop, children }: { stop: PhoneStopProps; children: 
   return <>{children}</>;
 }
 
+/**
+ * A whole page that is not for a phone (Creative Studio; lib/phoneStop.ts PHONE_STOP_PAGES): on a
+ * phone the stop as a card in the page, under the page's own header; otherwise the page.
+ */
+export function PhonePageGate({ title, subtitle, noun, children }: { title: string; subtitle?: string | null; noun: StopNoun; children: ReactNode }) {
+  const isPhone = useIsPhone();
+  if (!isPhone) return <>{children}</>;
+  return (
+    <div className="px-4 pb-4 pt-2" data-phone-page-stop>
+      <PhoneStop variant="inline" title={title} subtitle={subtitle} noun={noun} />
+    </div>
+  );
+}
+
 export default PhoneStop;
