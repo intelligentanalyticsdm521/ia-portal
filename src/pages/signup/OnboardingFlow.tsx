@@ -408,7 +408,7 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
               first time the Ledger is opened, so say what to expect. */}
           {product === 'stella' && (
             <p className="mt-2 text-sm text-gray-500">
-              STELLA is enabled — ledger + bank feeds. Your chart of accounts is created the first time you open the Ledger.
+              STELLA is enabled: ledger + bank feeds. Your chart of accounts is created the first time you open the Ledger.
             </p>
           )}
           {/* Fallback link in case the MSAL redirect doesn't fire (popup blocker, MSAL init failed, etc.) */}
@@ -438,7 +438,7 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
         <div className="text-center mb-8">
           <div className="text-xs uppercase tracking-wide text-[#EF6C33] font-bold">{freePlan ? 'OLIVER Payments · free' : `Payment received · ${productLabel}`}</div>
           <h1 className="mt-2 text-3xl font-bold text-gray-900">Tell us about your business</h1>
-          <p className="mt-2 text-gray-600">This sets up your account. You enter it once — it's shared across every product.</p>
+          <p className="mt-2 text-gray-600">This sets up your account. You enter it once and it's shared across every product.</p>
         </div>
         <div className="bg-white rounded-2xl shadow p-6 space-y-4">
           <Field label="Business name *">
@@ -478,7 +478,7 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
           <div className="border-t border-gray-200 pt-4">
             <button type="button" onClick={() => setShowBrandIntake((v) => !v)}
               className="w-full text-left flex items-center justify-between text-sm font-semibold text-gray-700 hover:text-gray-900">
-              <span>Brand direction <span className="text-xs font-normal text-gray-500">(optional — shapes AI-written copy)</span></span>
+              <span>Brand direction <span className="text-xs font-normal text-gray-500">(optional: shapes AI-written copy)</span></span>
               <span className="text-xs">{showBrandIntake ? '▴ Hide' : '▾ Add'}</span>
             </button>
             {showBrandIntake && (

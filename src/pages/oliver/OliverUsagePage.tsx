@@ -149,7 +149,7 @@ const TIERS: TierDef[] = [
 ];
 
 /** The one marketing sentence for the free plan (no fee numbers; Brandon, 21 Oct 2026). */
-export const PAYMENTS_PITCH = "OLIVER Payments — free. Fees apply on payments received.";
+export const PAYMENTS_PITCH = "OLIVER Payments is free. Fees apply on payments received.";
 export const FEES_PATH = "/app/services/oliver_fees";
 
 function annualPrice(monthly: number): number {

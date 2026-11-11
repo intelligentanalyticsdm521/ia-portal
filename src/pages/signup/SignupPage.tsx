@@ -36,10 +36,10 @@ import {
 import { WaitlistModal } from '../../components/signup/WaitlistModal';
 
 const PRODUCT_COPY: Record<SignupProduct, { title: string; sub: string }> = {
-  arion:  { title: 'Get your AI-built website live in minutes', sub: "Pick a plan. Pay. Answer a few questions — we handle the rest." },
-  oliver: { title: 'Run your field service on OLIVER', sub: 'Pick a plan — OLIVER Payments is free — a quick setup and you can send your first invoice.' },
+  arion:  { title: 'Get your AI-built website live in minutes', sub: "Pick a plan. Pay. Answer a few questions and we handle the rest." },
+  oliver: { title: 'Run your field service on OLIVER', sub: 'Pick a plan (OLIVER Payments is free), a quick setup, and you can send your first invoice.' },
   spark:  { title: 'Grow with SPARK CRM & marketing', sub: 'Choose your volume, pay, and start importing contacts and sending.' },
-  stella: { title: 'Keep your books next to your jobs with STELLA', sub: 'Pick a plan and pay — your ledger, reports and unit economics are ready right after setup.' },
+  stella: { title: 'Keep your books next to your jobs with STELLA', sub: 'Pick a plan and pay. Your ledger, reports and unit economics are ready right after setup.' },
 };
 
 /** Every platform that appears on State 1 (the selector grid). Only the
@@ -104,7 +104,7 @@ const PLATFORM_CARDS: PlatformCardSpec[] = [
     // $49.99), never a hardcoded number — same rule as the other three.
     key: 'stella',
     name: 'STELLA',
-    tagline: 'Bookkeeping + unit economics — books that live next to your jobs',
+    tagline: 'Bookkeeping + unit economics: books that live next to your jobs',
     fromUsd: null,
     accent: '#7C3AED',
     status: 'active',
@@ -113,7 +113,7 @@ const PLATFORM_CARDS: PlatformCardSpec[] = [
   {
     key: 'forge',
     name: 'FORGE',
-    tagline: 'Enterprise build platform — proposal-based, launching 2027.',
+    tagline: 'Enterprise build platform, proposal-based, launching 2027.',
     fromUsd: null,
     accent: '#0F766E',
     status: 'proposal-only',
@@ -122,7 +122,7 @@ const PLATFORM_CARDS: PlatformCardSpec[] = [
   {
     key: 'argus',
     name: 'ARGUS',
-    tagline: 'Cross-platform intelligence — proposal-based, launching 2027.',
+    tagline: 'Cross-platform intelligence, proposal-based, launching 2027.',
     fromUsd: null,
     accent: '#475569',
     status: 'proposal-only',
@@ -544,13 +544,13 @@ export function SignupPage() {
           <div className="text-center mb-10">
             <h1 className="text-4xl font-bold text-gray-900">Pick the platform that fits your business</h1>
             <p className="mt-3 text-lg text-gray-600">
-              Start with one. Add more later — bundle 2 or more platforms and save 5%.
+              Start with one. Add more later: bundle 2 or more platforms and save 5%.
             </p>
           </div>
 
           {params.cancelled && (
             <div className="mx-auto max-w-2xl mb-8 rounded-lg bg-amber-50 border border-amber-200 px-4 py-2 text-sm text-amber-900 text-center">
-              Checkout canceled — nothing was charged. Pick a platform to try again.
+              Checkout canceled. Nothing was charged. Pick a platform to try again.
             </div>
           )}
 
@@ -625,7 +625,9 @@ export function SignupPage() {
                     if (price == null) {
                       // Active products that haven't loaded yet — show
                       // skeleton instead of a fake number.
-                      if (card.status === 'active') {
+                      // Only a card priced from a catalog waits for one; IA Consulting (a quote) never
+                      // gets a price, so it said "Loading price…" for good (seen 11 Nov 2026).
+                      if (card.status === 'active' && cardPlatform) {
                         return <div className="mt-4 text-sm text-gray-400">Loading price…</div>;
                       }
                       return null;
@@ -657,7 +659,7 @@ export function SignupPage() {
                   >
                     {disabled
                       ? (isWaitlist ? '🔔 Get notified at launch' : (card.select.kind === 'disabled' ? card.select.reason : 'Unavailable'))
-                      : inCart ? '✓ In your plan — edit' :
+                      : inCart ? '✓ In your plan: edit' :
                         card.select.kind === 'external' ? 'Request a quote →' : 'Add to your plan →'}
                   </button>
                 </div>
@@ -708,7 +710,7 @@ export function SignupPage() {
 
         {params.cancelled && (
           <div className="mx-auto max-w-2xl mb-6 rounded-lg bg-amber-50 border border-amber-200 px-4 py-2 text-sm text-amber-900 text-center">
-            Checkout canceled — nothing was charged. Pick a plan to try again.
+            Checkout canceled. Nothing was charged. Pick a plan to try again.
           </div>
         )}
 
@@ -847,7 +849,7 @@ export function SignupPage() {
                           >
                             <div className="flex items-baseline justify-between">
                               <div className="text-sm font-bold text-gray-900">{SEO_LABELS[key] || key}</div>
-                              <div className="text-xs text-gray-500">{row && perMo > 0 ? `${money(perMo)}/mo` : '—'}</div>
+                              <div className="text-xs text-gray-500">{row && perMo > 0 ? `${money(perMo)}/mo` : '-'}</div>
                             </div>
                             <p className="mt-1 text-[11px] text-gray-600 leading-snug">{SEO_BLURBS[key] || ''}</p>
                           </button>
@@ -899,7 +901,7 @@ export function SignupPage() {
                       </button>
                     );
                   })}
-                  {(cat?.plans || []).length === 0 && <div className="col-span-4 text-center text-amber-600 text-sm">No plans available — Stripe prices not configured.</div>}
+                  {(cat?.plans || []).length === 0 && <div className="col-span-4 text-center text-amber-600 text-sm">No plans available: Stripe prices not configured.</div>}
                 </div>
                 {/* STELLA tier gating (blueprint §13: bank-connection counts,
                     Document Library at Pro, multi-entity at Business) is a later
@@ -936,7 +938,7 @@ export function SignupPage() {
                     <span className="text-xs text-gray-500">{volumes.length > 0 ? `${volumes[0].volume} – ${volumes[volumes.length - 1].volume}` : ''}</span>
                   </div>
                   {volumes.length === 0 ? (
-                    <p className="text-sm text-amber-600">No SPARK volumes available — Stripe prices not configured.</p>
+                    <p className="text-sm text-amber-600">No SPARK volumes available: Stripe prices not configured.</p>
                   ) : (
                     <>
                       <div className="flex items-baseline gap-3 mb-3">
@@ -988,7 +990,7 @@ export function SignupPage() {
                       <div className="text-xs font-bold uppercase tracking-wide text-gray-500">Standard</div>
                       <div className="mt-1 text-base font-bold text-gray-900">Included</div>
                       <ul className="mt-3 space-y-1.5 text-[11px] text-gray-700">
-                        {((cat?.volumes?.find((v) => v.volume === '5k')?.features) || ['Full CRM — contacts, companies, lists, tags', 'Email campaigns + templates + A/B tests', 'Forms with hosted page, embed + QR', 'Deliverability + IA Insights']).map((f) => (
+                        {((cat?.volumes?.find((v) => v.volume === '5k')?.features) || ['Full CRM: contacts, companies, lists, tags', 'Email campaigns + templates + A/B tests', 'Forms with hosted page, embed + QR', 'Deliverability + IA Insights']).map((f) => (
                           <li key={f} className="flex gap-1.5"><span className="text-[#EF6C33]">✓</span>{f}</li>
                         ))}
                       </ul>
@@ -1037,7 +1039,7 @@ export function SignupPage() {
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Lead Generation (optional)</label>
                   <select value={leadsPkg} onChange={(e) => setLeadsPkg(e.target.value as '' | 'essentials' | 'growth' | 'authority')} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
                     <option value="">No lead generation</option>
-                    {Object.entries(cat?.leads || {}).map(([k, v]) => <option key={k} value={k}>{v.name} — {money(perMonth(v, cycle))}/mo (incl. {v.included} leads)</option>)}
+                    {Object.entries(cat?.leads || {}).map(([k, v]) => <option key={k} value={k}>{v.name}: {money(perMonth(v, cycle))}/mo (incl. {v.included} leads)</option>)}
                   </select>
                   {leadsMeta && (() => {
                     const addonPerUnit = leadsMeta.addon_pricing
@@ -1045,7 +1047,7 @@ export function SignupPage() {
                       : leadsMeta.addon_unit_usd;
                     return (
                       <div className="mt-3">
-                        <label className="block text-xs text-gray-600 mb-1">Leads per month: <strong>{leadsCount}</strong> (includes {leadsMeta.included}; extra billed per {leadsMeta.increment} at {addonPerUnit != null ? money(addonPerUnit) : '—'}/mo)</label>
+                        <label className="block text-xs text-gray-600 mb-1">Leads per month: <strong>{leadsCount}</strong> (includes {leadsMeta.included}; extra billed per {leadsMeta.increment} at {addonPerUnit != null ? money(addonPerUnit) : '-'}/mo)</label>
                         <input type="range" min={leadsMeta.included} max={leadsMeta.included + leadsMeta.increment * 40} step={leadsMeta.increment}
                           value={leadsCount} onChange={(e) => setLeadsCount(Number(e.target.value))} className="w-full accent-[#EF6C33]" />
                       </div>
@@ -1211,7 +1213,7 @@ function CartBanner({
       <div className="border-t border-gray-100 bg-gray-50 px-5 py-3 flex items-center justify-between gap-3">
         <p className="text-[11px] text-gray-500">
           {bundle > 0
-            ? `Bundle discount auto-applies at checkout — ${bundle}% off every recurring invoice for as long as you keep ${cart.length} platforms.`
+            ? `Bundle discount auto-applies at checkout: ${bundle}% off every recurring invoice for as long as you keep ${cart.length} platforms.`
             : 'Add a second platform to unlock 5% off every recurring invoice.'}
         </p>
         <button

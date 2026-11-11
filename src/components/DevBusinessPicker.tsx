@@ -47,6 +47,7 @@ import { devBusinessOptions, findDevBusiness } from '../lib/devBusinesses';
 import { setActAsTenantId } from '../lib/actAsSession';
 import { DEV_AUTH, resolveDevTenant } from '../lib/devAuth';
 import { FOUNDER_TENANT_ID_DEFAULT } from '../lib/founderTenant';
+import { AnchoredMenu } from './AnchoredMenu';
 
 const KIND_LABEL: Record<string, string> = { agency: 'Agency', client: 'Client' };
 
@@ -60,6 +61,8 @@ export function DevBusinessPicker() {
 function DevBusinessPickerInner() {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  // The open list is drawn in document.body (AnchoredMenu), outside rootRef.
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   // What the header ACTUALLY sends right now — not what was picked, not the env
   // pin. The two can differ (an emergency act-as session outranks the pick), and
@@ -73,7 +76,7 @@ function DevBusinessPickerInner() {
     function onDocClick(e: MouseEvent) {
       if (!open) return;
       const target = e.target as Node | null;
-      if (target && rootRef.current && !rootRef.current.contains(target)) setOpen(false);
+      if (target && rootRef.current && !rootRef.current.contains(target) && !menuRef.current?.contains(target)) setOpen(false);
     }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') setOpen(false);
@@ -121,10 +124,13 @@ function DevBusinessPickerInner() {
       </button>
 
       {open && (
-        <div
-          className="absolute right-0 z-50 mt-2 w-[24rem] max-w-[90vw] rounded-md border border-gray-200 bg-white shadow-xl"
+        // Drawn on top of the page, like the founder list (HeaderBar's wrapper clips).
+        <AnchoredMenu
+          anchorRef={rootRef}
+          menuRef={menuRef}
+          className="z-[60] w-[24rem] max-w-[90vw] rounded-md border border-gray-200 bg-white shadow-xl"
           role="listbox"
-          aria-label="Dev business"
+          ariaLabel="Dev business"
         >
           <div className="border-b border-gray-100 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
             Local dev · Switch business
@@ -172,7 +178,7 @@ function DevBusinessPickerInner() {
             Local dev only — sets the <code>x-dev-tenant</code> header and reloads.
             Fixture businesses only; the founder business is refused by every dev seam.
           </div>
-        </div>
+        </AnchoredMenu>
       )}
     </div>
   );

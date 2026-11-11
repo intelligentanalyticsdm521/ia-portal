@@ -23,7 +23,7 @@ test("the label: OLIVER lite is Payments everywhere; other products keep Lite", 
 });
 
 test("the pitch: exactly Brandon's sentence, no fee numbers, See fees goes to the Fees page", () => {
-  assert.equal(PAYMENTS_PITCH, "OLIVER Payments — free. Fees apply on payments received.");
+  assert.equal(PAYMENTS_PITCH, "OLIVER Payments is free. Fees apply on payments received."); // no em dash on screen (11 Nov 2026)
   assert.doesNotMatch(PAYMENTS_PITCH, /\d/);
   // 22 Oct 2026: the public pricing page links the PUBLIC fees page (no sign-in).
   assert.equal(FEES_PATH, "/fees");
@@ -41,7 +41,7 @@ test("Plan & Pricing (OLIVER): Payments is $0 and Free, no fee numbers on the ca
   const src = read("src/pages/oliver/OliverUsagePage.tsx");
   assert.match(src, /key: "lite",\s*name: "Payments",\s*monthly: 0,/);
   assert.doesNotMatch(src, /name: "Invoicing"/);
-  assert.match(src, /export const PAYMENTS_PITCH = "OLIVER Payments — free\. Fees apply on payments received\.";/);
+  assert.match(src, /export const PAYMENTS_PITCH = "OLIVER Payments is free\. Fees apply on payments received\.";/);
   assert.match(src, /data-see-fees/);
   assert.match(src, /"Switch to PAYMENTS \(free\)"/);
   assert.match(src, /r\?\.mode === "free"/, "the page understands the no-checkout answer");
