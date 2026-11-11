@@ -39,7 +39,7 @@ import {
   areaVisuals, backFromArea, biHref, catalogueAddress, catalogueReport, compareFits, findBIArea, findDataPoint, findReport,
   fmtValue, groupAddress, groupInsights, groupVisuals, insightHeadline, insightKpi, insightMeaning, insightReport, insightTarget,
   kpiAgainst, kpiChange, kpiOf, levelOf, modelSeriesLength, overviewAddress, overviewKpiKeys, overviewVisuals, panelInsights, projectionOf,
-  recordsPage, reportAddress, reportHeadline, reportName, reportRows, reportTotal, sectionOfReport, sectionReport, sharesHomeKey, tabLinks, trailingGap, unusualMonths,
+  areaBlankLabel, recordsPage, reportAddress, reportHeadline, reportName, reportRows, reportTotal, sectionOfReport, sectionReport, sharesHomeKey, tabLinks, trailingGap, unusualMonths,
   windowSentence,
   type ActiveFilter, type AreaInsights, type BIAddress, type BIInsight, type BIProduct, type Dimension, type Kpi,
   type ReportRow, type VisualSpec,
@@ -949,7 +949,7 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
       return {
         title: area.label,
         // ARGUS Cross-Platform Performance has a score and no monthly line of its own: it is the products' scores.
-        sub: dp ? plainWords(dp.label) : area.score != null ? "Each product's score" : "Not connected yet",
+        sub: dp ? plainWords(dp.label) : area.score != null ? "Each product's score" : areaBlankLabel(area),
         go: biHref(areaAddress(a, area)),
         body: (w, h) => (
           <div className="flex h-full flex-col">
@@ -964,11 +964,11 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
                 fmt={dp.format} band={fc ? [...s.map(() => null), ...fc.projected.map((_, i) => [fc.bandLow[i], fc.bandHigh[i]] as [number, number])] : undefined}
                 series={fc ? [{ name: "Actual", color: P.line, data: [...s, null, null, null], noDot: true }, { name: "Projected", color: P.line, dash: true, data: [...s.map((_, i) => (i === s.length - 1 ? s[i] : null)), ...fc.projected] }]
                   : [{ name: plainWords(dp.label), color: P.line, data: s, wash: true }]} />
-                : <div className="flex h-full items-center text-xs text-slate-400">{area.score != null ? "Open it to see each product's score and areas." : "Connect its data to see this area."}</div>}
+                : <div className="flex h-full items-center text-xs text-slate-400">{area.score != null ? "Open it to see each product's score and areas." : areaBlankLabel(area) === "Not enough data yet" ? "Nothing counts these numbers month by month yet." : "Connect its data to see this area."}</div>}
             </div>
           </div>
         ),
-        note: area.score == null ? scoreNote(m.name, area.label, null, null) : k && (k.changePct != null) ? kpiNote(ctx, k) : scoreNote(m.name, area.label, area.score, area.prior),
+        note: area.score == null ? (areaBlankLabel(area) === "Not enough data yet" ? { text: `${m.name}: ${plainWords(area.label)}, not enough data yet. Nothing counts these month by month yet.`, tone: "none" as Tone } : scoreNote(m.name, area.label, null, null)) : k && (k.changePct != null) ? kpiNote(ctx, k) : scoreNote(m.name, area.label, area.score, area.prior),
         help: { kind: "mini", lines: [plainWords(area.question)].filter(Boolean) },
       };
     }
@@ -1157,7 +1157,7 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls }: { da
             <VisualFrame key={s.id} v={v} mode={mode} tour={i === 0 ? "insights-first-visual" : undefined}
               onWhatIs={() => setWhatIs({ title: v.title, kind: v.help.kind, lines: v.help.lines, note: v.note })} />
           ))}
-          {!visuals.length && <div className="rounded-[10px] border bg-white p-4 text-sm text-slate-500" style={{ borderColor: LINE }}>No charts yet: this needs connected data and a month to compare.</div>}
+          {!visuals.length && <div className="rounded-[10px] border bg-white p-4 text-sm text-slate-500" style={{ borderColor: LINE }}>{area && areaBlankLabel(area) === "Not enough data yet" ? "No charts yet: not enough data yet. Nothing counts these numbers month by month yet." : "No charts yet: this needs connected data and a month to compare."}</div>}
         </div>
       </div>
 

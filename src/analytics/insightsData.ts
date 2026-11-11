@@ -271,7 +271,7 @@ export function argusData(opts: {
   const detail = sample ? demoArgusDetail(seed) : argusDetailFrom(sources, argusPayload.months, opts.now);
   const trendDs = buildArgusDashboards(argusPayload, platforms);
   const { intel, prior } = mirror(argusPayload, ARGUS_MIRROR, detail);
-  const pulse = demoBusinessPulse(seed, { ...sources, sample });
+  const pulse = demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: opts.sparkPayload, oliverPayload: opts.oliverPayload, sample });
   const data = productData("argus", trendDs, detail, intel, prior, pulse);
   data.model.others = opts.others;
   const hasNumbers = sample || [opts.arionPayload, opts.sparkPayload, opts.oliverPayload].some(hasAnyNumber);

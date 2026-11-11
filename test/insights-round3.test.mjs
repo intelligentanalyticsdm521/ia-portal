@@ -16,12 +16,12 @@
 //      same months.
 //
 // Written to fail on the code before this change (checked: rel/ida-candidate-1112
-// c15d5339 with only this file added; see the register entry for the count).
+// c15d5339 with only this file added: 12 of its 13 tests fail there).
 //
 // MUTATIONS RUN (edit -> this test -> restore), each turned this file RED:
 //   M10 insightsData.argusData: demoArgusMetrics(seed) in place of argusMetricsFrom   -> 1 (4)
-//   M11 healthSummary.demoBusinessPulse: fall back to the seeded series again        -> 1 "the Pulse" (1)
-//   M12 metricGuide: delete journey_visits                                            -> 2 (1)
+//   M11 healthSummary.demoBusinessPulse: fall back to the seeded series again        -> 1 "the Pulse", "no numbers" (2)
+//   M12 metricGuide: delete journey_visits                                            -> 2 (2)
 //   M13 InsightsBI reportNote: ignore reportHeadline                                  -> 3 "the note" (1)
 //   M14 insightsBI.reportRows: drop the report's common end                           -> 3 "same months" (1)
 import { test, describe } from "node:test";
@@ -176,13 +176,28 @@ describe("1. ARGUS never draws a made-up number", () => {
     assert.equal(tile.score, p.pulse);
   });
 
+  test("ARGUS's own Business Pulse is the products' Pulse (found clicking: it read n/a beside three product scores)", () => {
+    const p = demoBusinessPulse(SEED, { arionPayload: ARION, sparkPayload: SPARK, oliverPayload: null });
+    assert.notEqual(p.pulse, null);
+    const tile = both.tiles.find((t) => t.key === "pulse");
+    assert.equal(tile.score, p.pulse);
+    assert.equal(tile.prior, p.prior);
+  });
+
   test("rendered: ARGUS's blank numbers say Not enough data yet; the dev-only sample says it is a sample", () => {
     const a = at("argus", "trends", "?area=customer_journey");
     const html = draw(arionOnly, a);
     assert.match(html, /Not enough data yet/);
     const own = draw(arionOnly, at("argus", "trends", "?area=automation_data"));
     assert.doesNotMatch(own, /Not connected yet/, "nothing to connect: nothing counts these yet");
+    assert.doesNotMatch(own, /needs connected data/, "nothing to connect: nothing counts these yet");
     assert.match(own, /Not enough data yet/);
+    // Its small chart on Trends says the same (found clicking: "Not connected yet ... It needs connected data").
+    const trends = draw(arionOnly, at("argus", "trends"));
+    const mini = trends.slice(trends.indexOf("Automation &amp; Data Health"));
+    assert.match(mini.slice(0, 1500), /Not enough data yet/);
+    assert.doesNotMatch(mini.slice(0, 1500), /It needs connected data/);
+    assert.doesNotMatch(mini.slice(0, 1500), /Connect its data/);
     const sample = argusData({ seed: SEED, arionPayload: null, sparkPayload: null, oliverPayload: null, others: [], sample: true, now: NOW });
     assert.equal(sample.hasNumbers, true);
     assert.match(draw(sample, at("argus", "home"), { sample: true }), /Sample data, not your numbers/);
@@ -271,7 +286,7 @@ describe("3. Sessions and Visits by channel state one total", () => {
       if (ch.short) assert.ok(note.includes(ch.words) || note.includes(ch.short), `${search}: note "${note}" vs card ${ch.short}`);
     }
   });
-  test("every row of a report reads the same months: a channel with nothing last month shows nothing, not an older month", () => {
+  test("every row of a report reads the same months: a channel with nothing last month reads zero, not an older month", () => {
     const report = {
       id: "channel_breakdown", section: "audience_conversion.traffic_volume", label: "Traffic by Channel", itemLabel: "Channel", primaryLabel: "Sessions", format: "number", higherIsBetter: true,
       items: [
@@ -283,7 +298,23 @@ describe("3. Sessions and Visits by channel state one total", () => {
     const rows = reportRows(report, a);
     const email = rows.find((r) => r.name === "Email");
     assert.equal(rows.find((r) => r.name === "Organic Search").cur, 120);
-    assert.equal(email.cur, null, `Email read ${email.cur} for this month`);
+    assert.equal(email.cur, 0, `Email read ${email.cur} for this month`);
+    // Over 3 months the rows add up to the months' totals (a missing month in a count is a zero).
+    const three = reportRows(report, at("arion", "home", "?range=3"));
+    assert.equal(three.find((r) => r.name === "Email").cur, 50 / 3);
+  });
+  test("Leads by source (SPARK, ARGUS) states the leads number too, as its card reads it (found clicking: 270% beside 222%)", () => {
+    const both = argusData({ seed: SEED, arionPayload: ARION, sparkPayload: SPARK, oliverPayload: null, others: [], now: NOW });
+    const a = at("argus", "home");
+    const html = draw(both, a);
+    const v = html.slice(html.indexOf('data-bi-visual="Leads by source"'));
+    const note = (v.match(/data-bi-note="[a-z]+"[\s\S]*?title="([^"]+)"/) || [])[1]?.replace(/&#x27;/g, "'");
+    assert.ok(note, "its note");
+    assert.match(note, /Leads Captured/);
+    assert.match(note, /, the same as the Leads Captured card; the bars split it by source\.$/);
+    const hit = findDataPoint(both.model.trends, "journey_leads");
+    const ch = kpiChange(kpiOf(hit.area, hit.section, hit.dp, a));
+    if (ch.short) assert.ok(note.includes(ch.words), `note "${note}" vs card ${ch.words}`);
   });
 });
 

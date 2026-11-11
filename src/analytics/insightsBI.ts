@@ -746,6 +746,12 @@ export function unmeasuredLabel(u: { kind?: string } | null | undefined): string
   return u?.kind === "data" ? "Not enough data yet" : "Not connected yet";
 }
 
+/** What an area with no number says: "Not enough data yet" when nothing counts any of its numbers yet, else "Not connected yet". */
+export function areaBlankLabel(area: AreaModel): string {
+  const dps = area.dash.sections.flatMap((s) => s.dataPoints);
+  return dps.length && dps.every((d) => d.unmeasured?.kind === "data") ? "Not enough data yet" : "Not connected yet";
+}
+
 /** Find a data point by key across areas (the first measured one). */
 export function findDataPoint(areas: AreaModel[], key: string): { area: AreaModel; section: AreaSectionModel | null; dp: DataPointScore } | null {
   for (const area of areas) for (const s of area.dash.sections) {
@@ -828,9 +834,12 @@ export function reportRows(report: DetailReport, a: BIAddress, filters: ActiveFi
   // month, so a channel with no visits last month added an older month into
   // the report's total and "this period" meant different months per row.
   const end = reportEnd(report);
+  // In a report of counts, a row with no number in a month the other rows have is a zero (a channel nobody came from).
+  const counted = reportMonths(report);
   const rows = report.items.filter((it) => rowPasses(report, it.name, filters)).map((it) => {
-    const history = itemHistory(report, it);
-    const w = real(history).length ? windowRead(history, a.range, a.compare, end) : null;
+    const raw = itemHistory(report, it);
+    const history = AVERAGED_FORMATS.has(report.format) ? raw : raw.map((v, i) => (v == null && counted[i] ? 0 : v));
+    const w = real(raw).length ? windowRead(history, a.range, a.compare, end) : null;
     const hib = it.extra?.lowerIsBetter ? false : report.higherIsBetter;
     const ch = w?.changePct ?? null;
     return {
@@ -843,6 +852,13 @@ export function reportRows(report: DetailReport, a: BIAddress, filters: ActiveFi
     if (total > 0) for (const r of rows) r.share = r.cur != null ? (r.cur / total) * 100 : null;
   }
   return rows;
+}
+
+/** For each month, does any row of the report have a number? */
+export function reportMonths(report: DetailReport): boolean[] {
+  const out: boolean[] = [];
+  for (const it of report.items) itemHistory(report, it).forEach((v, i) => { if (v != null && isFinite(v as number)) out[i] = true; });
+  return Array.from(out, (x) => !!x);
 }
 
 /** The report's latest month with a number in any row (as an index count), the end every row's window reads. */
@@ -866,6 +882,9 @@ export function reportEnd(report: DetailReport): number {
 export const REPORT_TOTAL_OF: Readonly<Record<string, string>> = Object.freeze({
   channel_breakdown: "ga_sessions",
   device_breakdown: "ga_sessions",
+  // Every lead (lumen.lead, by the month it came in) has one source, so Leads by source splits New Leads (found clicking round 3: its note said up 270% beside Leads up 222%).
+  spark_lead_sources: "leads_new",
+  argus_leads_by_source: "journey_leads",
 });
 
 /** The headline a split report's note states: the data point's own window read (the KPI card's number), or null. */
