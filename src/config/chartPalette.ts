@@ -50,12 +50,38 @@ export function chartPrimary(product: string | null | undefined): string {
 export const DELTA_COLORS = Object.freeze({ up: "#1D9E75", down: "#D85A30" });
 
 /**
- * Insight status colors: doing well (blue), focus (amber), major focus (darker amber). Focus and
- * Major focus are warnings, so they take the warning amber on both brands (Brandon, 10 Nov 2026,
- * T4; brand.ts WARNING_COLORS), not IA's orange: Focus = the warning text amber (5.43:1 on white),
- * Major focus = the strong amber (7.84:1).
+ * Insight status colors (Insights BI v2, approved by Brandon 11 Nov 2026: "Doing well green, Focus
+ * the amber warning family"). Doing well is the same green as an up change (DELTA_COLORS.up), its
+ * words the darker green (5.2:1 on white). Focus and Major focus are warnings, so they take the
+ * warning amber on both brands (Brandon, 10 Nov 2026, T4; brand.ts WARNING_COLORS), not IA's
+ * orange: Focus words = the warning text amber (5.43:1 on white), its dot = the mark amber, its
+ * badge = the fill amber, its notice = the tint; Major focus = the strong amber (7.84:1).
  */
-export const INSIGHT_COLORS = Object.freeze({ well: "#1A7DB5", focus: WARNING_COLORS.text, major: WARNING_COLORS.strong });
+export const INSIGHT_COLORS = Object.freeze({
+  well: "#1D9E75",
+  wellText: "#157A5A",
+  wellTint: "#E8F6F0",
+  focus: WARNING_COLORS.text,
+  focusMark: WARNING_COLORS.mark,
+  focusFill: WARNING_COLORS.fill,
+  focusTint: WARNING_COLORS.tint,
+  major: WARNING_COLORS.strong,
+});
+
+/**
+ * Insights BI v2 data colors (approved by Brandon 11 Nov 2026): each product's own color family
+ * for its data, gray for the comparison period. OLIVER's Signal Gold #FEC82C is too light to read
+ * as a thin line or a bar on white, so its marks use the deeper golds. `line` draws a trend line,
+ * `marks` the bars and slices in order, `soft` a bar's track or a selected row.
+ */
+export const BI_DATA_COLORS: Readonly<Record<"arion" | "spark" | "oliver", { line: string; marks: readonly string[]; soft: string }>> = Object.freeze({
+  arion: Object.freeze({ line: "#2D9CDB", marks: Object.freeze(["#2D9CDB", "#14557F", "#6FB8E3"]), soft: "#E8F4FB" }),
+  spark: Object.freeze({ line: "#E64A28", marks: Object.freeze(["#E64A28", "#A8321A", "#F29B85"]), soft: "#FDE8DC" }),
+  oliver: Object.freeze({ line: "#A87B00", marks: Object.freeze(["#DDA800", "#6B4D00", "#A87B00"]), soft: "#FFF6D6" }),
+});
+
+/** The comparison period's gray (lines, the prior-period tick on a bar). */
+export const BI_COMPARE_GRAY = "#B4BBC9";
 
 /** Score-band dot colors (the bands of insightsParts.band: 80+, 65-79, 45-64, under 45). */
 export const BAND_DOT_COLORS = Object.freeze({ green: "#16a34a", yellow: "#eab308", orange: "#f97316", red: "#dc2626", none: "#94a3b8" });

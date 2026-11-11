@@ -1537,7 +1537,7 @@
     "website score",
     "overview",
     "IA Insights — Health",
-    "Insights Overview: your Business Pulse",
+    "Insights Overview: what matters right now",
     "Overview"
    ],
    "feature": {
@@ -1577,7 +1577,7 @@
    ],
    "synonyms": [
     "IA Insights — Trends",
-    "Trends: what is working and what to focus on"
+    "Trends: how each area is moving"
    ],
    "feature": {
     "key": "arion_ia_insights_trends",
@@ -1659,7 +1659,7 @@
    ],
    "synonyms": [
     "IA Insights — Reports",
-    "Every ARION report, searchable"
+    "Every ARION report, as a full table"
    ],
    "feature": {
     "key": "arion_ia_insights_reports",
@@ -2477,7 +2477,7 @@
     "health",
     "overview",
     "IA Insights — Health",
-    "Insights Overview: your Business Pulse",
+    "Insights Overview: what matters right now",
     "Overview"
    ],
    "feature": {
@@ -2519,7 +2519,7 @@
    ],
    "synonyms": [
     "IA Insights — Trends",
-    "Trends: what is working and what to focus on"
+    "Trends: how each area is moving"
    ],
    "feature": {
     "key": "oliver_ia_insights_trends",
@@ -2602,7 +2602,7 @@
     "open reports"
    ],
    "synonyms": [
-    "Every OLIVER report, searchable"
+    "Every OLIVER report, as a full table"
    ],
    "feature": {
     "key": "oliver_ia_insights_reports",
@@ -4191,7 +4191,7 @@
     "marketing score",
     "overview",
     "IA Insights — Health",
-    "Insights Overview: your Business Pulse",
+    "Insights Overview: what matters right now",
     "Overview"
    ],
    "feature": {
@@ -4231,7 +4231,7 @@
    ],
    "synonyms": [
     "IA Insights — Trends",
-    "Trends: what is working and what to focus on"
+    "Trends: how each area is moving"
    ],
    "feature": {
     "key": "spark_ia_insights_trends",
@@ -4310,7 +4310,7 @@
     "find a report"
    ],
    "synonyms": [
-    "Every SPARK report, searchable"
+    "Every SPARK report, as a full table"
    ],
    "feature": {
     "key": "spark_ia_insights_reports",
@@ -9091,7 +9091,7 @@
     "Trends"
    ],
    "route": "/app/services/arion_ia_insights_trends",
-   "answer": "Insights is the last group of each product's menu: Overview, Trends and Intelligence. Take Digital Presence → Insights → Trends: it opens on what you are doing well and what to focus on, with every area ordered by what needs you first. An area shows its sections, filters, the insights for it, its numbers and charts, and every report in it; every row of a report opens its own detail.",
+   "answer": "Insights is the last group of each product's menu: Overview, Trends and Intelligence. Take Digital Presence → Insights → Trends: each page fits on one screen, with your key numbers, what you are doing well and what to focus on (three to five of each, each with What this means), and six charts. Click an area to open it, and a report to see every row as a full table you can sort, search and export.",
    "asks": [
     "how do I read my insights",
     "where are all reports",
@@ -9101,7 +9101,10 @@
     "find a report",
     "what moved my score",
     "how do I open a report",
-    "what should I focus on"
+    "what should I focus on",
+    "what does this number mean",
+    "what should I do about it",
+    "export a report"
    ],
    "synonyms": [
     "Reading your Insights"

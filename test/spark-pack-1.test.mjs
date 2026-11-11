@@ -207,7 +207,9 @@ test("SPARK Insights never falls back to demo data on its own", () => {
     assert.match(s, /insightsDemoAllowed\(\)/, `${rel} must gate demo data on the dev flag`);
     // The USAGE, not the import: deleting <SampleDataBadge /> and leaving the
     // import line kept this green while the label was gone (mutation check).
-    assert.match(s, /<SampleDataBadge \/>/, `${rel} must RENDER the sample-data label`);
+    // Insights BI v2 (11 Nov 2026): the label is the page's "Sample data, not your numbers" pill,
+    // drawn when `sample` is set (test/insights-bi.test.mjs renders it); the prop must be passed.
+    assert.match(s, /<SampleDataBadge \/>|sample=\{demo && !state\.payload\}/, `${rel} must RENDER the sample-data label`);
     assert.match(s, /InsightsEmpty/, `${rel} must have an honest empty state`);
     assert.match(s, /InsightsError/, `${rel} must distinguish "we could not load" from "you have nothing"`);
   }

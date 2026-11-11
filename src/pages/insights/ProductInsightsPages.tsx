@@ -1,8 +1,8 @@
 // ProductInsightsPages — each product's IA Insights (redesign of 23 Oct 2026,
-// SCOPE_INSIGHTS_DASHBOARD_REDESIGN_2026-10-23). Since 1 Nov 2026 ARION, SPARK
-// and OLIVER draw the approved BI pages (components/insights/InsightsBI:
-// Overview, Trends, Intelligence); STELLA and ARGUS keep InsightsView until
-// their own mockups are approved. One component per product,
+// SCOPE_INSIGHTS_DASHBOARD_REDESIGN_2026-10-23). ARION, SPARK and OLIVER draw
+// the Insights BI v2 pages (components/insights/InsightsBI, approved by Brandon
+// 11 Nov 2026: one-screen dashboards, area detail, full tables); STELLA and
+// ARGUS keep InsightsView until their own mockups are approved. One component per product,
 // because each fetches what that product's old Health / Trends / Intelligence /
 // Reports pages fetched, once per visit (convention_data_fetching): moving
 // between the home, an area and its tabs only changes the address.
@@ -21,9 +21,9 @@ import { useProductInsightsPayload } from "../../hooks/useProductInsightsPayload
 import { useProductAccess } from "../../hooks/useProductAccess";
 import { featureContext } from "../../components/navVisibility";
 import { InsightsView } from "../../components/insights/InsightsPage";
-import { InsightsBIView } from "../../components/insights/InsightsBI";
+import { InsightsBIView, type ExtraReport } from "../../components/insights/InsightsBI";
 import { parseBIAddress, type BIAddress, type BIProduct } from "../../analytics/insightsBI";
-import { InsightsEmpty, InsightsError, InsightsLoading, SampleDataBadge } from "../../components/insights/InsightsStateView";
+import { InsightsEmpty, InsightsError, InsightsLoading } from "../../components/insights/InsightsStateView";
 import { insightsDemoAllowed } from "../../components/insights/insightsDemo";
 import { SPARK_INSIGHT_SOURCES } from "../../components/insights/sparkInsightSources";
 import { SparkLeadPoolCard } from "../../components/spark/SparkLeadPoolCard";
@@ -51,12 +51,10 @@ function useBIAddress(product: BIProduct): BIAddress {
   const { serviceKey } = useParams<{ serviceKey: string }>();
   const { search } = useLocation();
   return useMemo(
-    () => parseBIAddress(serviceKey, search) || { product, view: "overview", range: 3, compare: "prev" },
+    () => parseBIAddress(serviceKey, search) || { product, view: "overview" as const, range: 3 as const, compare: "prev" as const },
     [serviceKey, search, product],
   );
 }
-
-const linkCls = "rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50";
 
 function Page({ children }: { children: ReactNode }) {
   return <div className="mx-auto max-w-[1500px] p-1">{children}</div>;
@@ -101,15 +99,10 @@ export function ArionIAInsights() {
     );
   }
   // ARION navigation (22 Oct 2026): SEO > Reports left the SEO menu; the SEO
-  // report and its schedule open from Insights (its address still works). With
-  // the catalogue out of the menu (1 Nov 2026) the link is on the Overview too.
-  const seoLink = (
-    <div data-tour="seo-report-link" className="mt-4 text-xs text-slate-500">
-      Your SEO report, its schedule and past reports:{" "}
-      <Link to="/app/services/arion_seo_reports" className="font-semibold text-sky-700">Open the SEO report →</Link>
-    </div>
-  );
-  return <InsightsBIView data={data} address={address} answers={REPORT_ANSWERS.arion} overviewExtras={seoLink} catalogueExtras={seoLink} />;
+  // report and its schedule open from Insights (its address still works). On
+  // the BI v2 pages it is under More reports in every full-table list.
+  const extras: ExtraReport[] = [{ id: "seo_report", label: "Your SEO report, its schedule and past reports", href: "/app/services/arion_seo_reports" }];
+  return <InsightsBIView data={data} address={address} answers={REPORT_ANSWERS.arion} extraReports={extras} />;
 }
 
 // ── SPARK ───────────────────────────────────────────────────────────────────
@@ -142,28 +135,19 @@ export function SparkIAInsights() {
       </Page>
     );
   }
-  return (
-    <>
-      {demo && !state.payload && <div className="mx-auto max-w-[1500px] px-1"><SampleDataBadge /></div>}
-      <InsightsBIView
-        data={data} address={address} answers={REPORT_ANSWERS.spark}
-        overviewExtras={
-          <>
-            {/* "Lead pool this month": the monthly re-score's section, the same payload as the monthly email. */}
-            <SparkLeadPoolCard className="mt-4" />
-            {/* Merged into Insights (no menu row of their own): Contact Scoring and the Activity Stream
-                (from AI Tools, 23 Oct 2026) and Alerts (an alert is a report, 13 Oct 2026). */}
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Link to="/app/services/spark_health_score" data-tour="insights-contact-scoring" className={linkCls}>Contact scoring: tier distribution &amp; per-contact lookup →</Link>
-              <Link to="/app/services/spark_intelligence" data-tour="insights-score-distribution" className={linkCls}>Score distribution: how your list splits by tier →</Link>
-              <Link to="/app/services/spark_activity_stream" data-tour="insights-activity-stream" className={linkCls}>Activity stream: every event, unfiltered →</Link>
-              <Link to="/app/services/spark_anomaly_alerts" data-tour="insights-alerts" className={linkCls}>Alerts: when something moves sharply →</Link>
-            </div>
-          </>
-        }
-      />
-    </>
-  );
+  // Merged into Insights (no menu row of their own): Contact Scoring and the
+  // Activity Stream (from AI Tools, 23 Oct 2026), Alerts (an alert is a report,
+  // 13 Oct 2026) and "Lead pool this month" (the monthly re-score's section,
+  // the same payload as the monthly email). On the BI v2 pages they are under
+  // More reports in every full-table list; the Lead pool draws in the table's place.
+  const extras: ExtraReport[] = [
+    { id: "lead_pool", label: "Lead pool this month", render: <SparkLeadPoolCard /> },
+    { id: "contact_scoring", label: "Contact scoring: tiers and a contact lookup", href: "/app/services/spark_health_score" },
+    { id: "score_distribution", label: "Score distribution by tier", href: "/app/services/spark_intelligence" },
+    { id: "activity_stream", label: "Activity stream: every event", href: "/app/services/spark_activity_stream" },
+    { id: "alerts", label: "Alerts: when something moves sharply", href: "/app/services/spark_anomaly_alerts" },
+  ];
+  return <InsightsBIView data={data} address={address} answers={REPORT_ANSWERS.spark} extraReports={extras} sample={demo && !state.payload} />;
 }
 
 // ── OLIVER ──────────────────────────────────────────────────────────────────
@@ -181,7 +165,9 @@ export function OliverIAInsights() {
   // The seeded series used to draw while the request was in flight, then jump
   // to the real numbers; now the page waits for the answer first.
   if (state.status === "loading") return <Page><InsightsLoading /></Page>;
-  return <InsightsBIView data={data} address={address} answers={REPORT_ANSWERS.oliver} />;
+  // OLIVER draws its seeded series for a business with nothing to measure yet
+  // (as its pages always did); the page now says so.
+  return <InsightsBIView data={data} address={address} answers={REPORT_ANSWERS.oliver} sample={!state.payload} />;
 }
 
 // ── STELLA ──────────────────────────────────────────────────────────────────

@@ -6,6 +6,8 @@ import type { HelpTopic } from "./types";
 // ARION, SPARK and OLIVER's platform scores) and src/components/SubNav.tsx (each product's Insights row).
 // Updated 1 Nov 2026 from src/components/insights/InsightsBI.tsx (ARION, SPARK and OLIVER:
 // Insights is the last group of the menu, Overview, Trends and Intelligence).
+// Updated 11 Nov 2026 from src/components/insights/InsightsBI.tsx (Insights BI v2: one-screen
+// dashboards; the Doing well and Focus section; What this means; What is this?).
 export const TOPIC: HelpTopic = {
   id: "insights-basics",
   group: "insights",
@@ -35,7 +37,7 @@ export const TOPIC: HelpTopic = {
     "where are my reports",
   ],
   minutes: 4,
-  updated: "2026-11-01",
+  updated: "2026-11-11",
   sections: [
     {
       heading: "What Insights are",
@@ -48,10 +50,10 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: find your scores",
       steps: [
         "For everything at once, open Agents & Automations → Insights → Insights. The Business Pulse is first, then ARGUS: across your products, then each product's areas, with a link to that product's Insights.",
-        "For your website and search, open Digital Presence → Insights → Overview: the Platform score, Trend score and Intelligence score, each with what moved it, the Platform score over the last 12 months, then one card per area.",
+        "For your website and search, open Digital Presence → Insights → Overview: one screen with your ARION score and key numbers, Doing well and Focus (three to five of each), and six charts. Click any item for What this means.",
         "For marketing, open CRM & Marketing → Insights → Overview.",
         "For jobs and billing, open Invoicing & Administration → Insights → Overview.",
-        "Insights is the last group of those three menus: Overview, then Trends and Intelligence, each opening on what to focus on first.",
+        "Insights is the last group of those three menus: Overview, then Trends and Intelligence, each a one-screen dashboard with a small chart per area. Click an area to open it, and All reports for every report as a full table.",
         "For your books, open Ledger & Reporting → Insights. Its page ends with All reports: every statement in one list, searchable.",
       ],
     },
@@ -59,7 +61,7 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       text: [
         "A score with nothing connected yet says so (Not connected yet, or No score yet). Connecting the account it needs, like Google Analytics, fills it in.",
-        "Treat the Business Pulse as a dashboard light: it tells you where to look. The areas take you to the report. The How To \"Reading your Insights\" explains Trends, Intelligence and an area's dashboard.",
+        "Treat the Business Pulse as a dashboard light: it tells you where to look. The areas take you to the report. The How To \"Reading your Insights\" explains the three levels: the dashboard, an area, and a report as a full table.",
         "Intelligence areas (where things are heading) can need a bigger plan; their heading says which.",
       ],
     },

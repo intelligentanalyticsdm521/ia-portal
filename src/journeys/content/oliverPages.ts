@@ -429,91 +429,85 @@ export const OLIVER_PAGES: PageContentMap = {
       "The policy behind the automation: reschedule rules, no-show handling, notification timing, whether review requests go out after a job. Turn review requests on if you do nothing else here.",
   },
 
-  // ── Insights (the last group of the menu since 1 Nov 2026: Overview, Trends, Intelligence) ────────────────
+  // ── Insights (the last group of the menu: Overview, Trends, Intelligence; Insights BI v2, 11 Nov 2026) ────────────────
   oliver_ia_insights_health: {
-    title: "Insights Overview: your Business Pulse",
+    title: "Insights Overview: what matters right now",
     body:
-      "Insights is the last group of the OLIVER menu: Overview, Trends and Intelligence. The Overview shows your Platform score, Trend score and Intelligence score, each with its change since last month and one plain sentence on what moved it, then the Platform score over the last 12 months, then a card for every area: Revenue & Cash, Jobs & Operations, Sales Pipeline, Crew & Capacity and Customer Retention, and the modeled Intelligence areas. A card opens that area's dashboard.",
+      "Insights is the last group of the OLIVER menu: Overview, Trends and Intelligence, also the tabs at the top of the page. The Overview fits on one screen: the date range and what to compare it with, a row of your key numbers (each with a small 12-month line and its change), the Doing well and Focus section (three to five of each, the most important part of the page), and six charts: Revenue collected, Score by area, Biggest changes, Revenue by service line, Receivables by how overdue and Jobs by service line. Every item in Doing well and Focus opens What this means: what the number is, what the change means and, for a Focus item, what to do (Try a small change, Revisit your strategy). Every chart has What is this? and a one-line note on whether you are doing well or badly. Click a bar in Score by area to filter the page; the arrow opens that area.",
     onPage: [
-      { title: "Your three scores", body: "Platform, Trend and Intelligence, each out of 100 with the change since last month and one sentence on what moved it. Read the sentence first: it says where to look.", targetSelector: "[data-tour=\"insights-scores\"]", placement: "bottom" },
-      { title: "The last 12 months", body: "Your Platform score month by month, so you can see whether this month is a blip or a trend.", targetSelector: "[data-tour=\"insights-platform-line\"]", placement: "bottom" },
-      { title: "Every area", body: "One card per Trends and Intelligence area, with its score and the question it answers. Click one to open its dashboard.", targetSelector: "[data-tour=\"insights-area-card\"]", placement: "bottom" },
+      { title: "The tabs", body: "Overview, Trends and Intelligence: the same three as the menu. All reports opens every report as a full table.", targetSelector: "[data-tour=\"insights-tabs\"]", placement: "bottom" },
+      { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months, and compare with the previous period or the same period last year. Every number and chart on the page follows. A compare your history cannot hold yet is grayed out.", targetSelector: "[data-tour=\"insights-slicers\"]", placement: "bottom" },
+      { title: "Your key numbers", body: "The OLIVER score first, then the numbers that matter most, each with its last 12 months and its change. Click one to open its area with that number on the main chart.", targetSelector: "[data-tour=\"insights-kpis\"]", placement: "bottom" },
+      { title: "Doing well and Focus", body: "Three to five of each: what is moving the right way, and what needs you, the biggest items marked Major. Click an item, or What this means, for a plain explanation; What to do gives a small change to try and a bigger rethink.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },
+      { title: "The charts", body: "Six charts of your real numbers. The question mark on each says what it shows, and the line under it says how you are doing. Hover for exact numbers; Details or Full table goes deeper.", targetSelector: "[data-tour=\"insights-visuals\"]", placement: "left" },
     ],
-    // Self Guided for "Insights basics" and "Reading your Insights" (Help; the BI pages of 1 Nov 2026): look and open only.
+    // Self Guided for "Insights basics" and "Reading your Insights" (Help; Insights BI v2, 11 Nov 2026): look and open only.
     doIt: [
       {
-        targetSelector: "[data-tour=\"insights-scores\"]",
+        targetSelector: "[data-tour=\"insights-slicers\"]",
         advance: "next",
         waitForMs: 8000,
-        title: "Read your scores",
-        body: "Each score is out of 100, with the change since last month and one sentence on what moved it. Read the sentence first: it says where to look.",
+        title: "Date range and compare",
+        body: "Every number on the page follows these: the months you look at, and what they are compared with.",
         placement: "bottom",
       },
       {
-        targetSelector: "[data-tour=\"insights-area-card\"]",
+        targetSelector: "[data-tour=\"insights-kpis\"]",
+        advance: "next",
+        waitForMs: 8000,
+        title: "Your key numbers",
+        body: "Your OLIVER score, then the numbers that matter most. Green arrows are moving the right way; red, the wrong way.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-tour=\"insights-ida-says\"]",
+        advance: "next",
+        waitForMs: 8000,
+        title: "Doing well and Focus",
+        body: "The most important part of the page: three to five things going well, and three to five to focus on, biggest first.",
+        placement: "right",
+      },
+      {
+        targetSelector: "[data-tour=\"insights-what-to-do\"]",
         advance: "click",
-        waitForMs: 6000,
-        title: "Open an area",
-        body: "Click an area card, Revenue & Cash for example. It opens that area's dashboard.",
-        placement: "bottom",
+        waitForMs: 8000,
+        title: "What to do about it",
+        body: "Click What to do on a Focus item, Collection Rate down 3 points for example.",
+        placement: "right",
       },
       {
-        targetSelector: "[data-tour=\"insights-section-chips\"]",
+        targetSelector: "[data-tour=\"insights-actions\"]",
         advance: "next",
         waitForMs: 8000,
-        title: "The sections",
-        body: "Each section of the area, with its score and a colored dot: green 80 and up, yellow 65 to 79, orange 45 to 64, red under 45. Click one to narrow the page to that section.",
-        placement: "bottom",
-      },
-      {
-        targetSelector: "[data-tour=\"insights-filters\"]",
-        advance: "next",
-        waitForMs: 8000,
-        title: "Filters",
-        body: "Pick a date range and what to compare it with. Where the area's reports carry a breakdown (a source, a channel, a service), its two filters are here too. Clicking a bar or a slice below filters the whole page.",
-        placement: "bottom",
-      },
-      {
-        targetSelector: "[data-tour=\"insights-box\"]",
-        advance: "next",
-        waitForMs: 8000,
-        title: "What the data says",
-        body: "Doing well in blue, Focus on in amber, the biggest items in darker amber as Major focus. Each one says what to do and opens its report.",
-        placement: "bottom",
-      },
-      {
-        targetSelector: "[data-tour=\"insights-report-catalog\"]",
-        advance: "next",
-        waitForMs: 8000,
-        title: "Every report",
-        body: "Every report in this area, grouped by section. Each opens with your filters, and every row in it opens its own detail.",
+        title: "Two ways to act",
+        body: "Try a small change: one thing to do this week. Revisit your strategy: the bigger rethink if the small change is not enough. Above them, what the number is and what the change means. Close it with the X when you are done.",
         placement: "top",
       },
     ],
   },
   oliver_ia_insights_trends: {
-    title: "Trends: what is working and what to focus on",
+    title: "Trends: how each area is moving",
     body:
-      "Trends opens on its Overview: What the data says, with Doing well and Focus on side by side (Major focus in darker amber), then every area ordered by what needs you first. The list on the left opens an area; on a phone it is a dropdown. An area shows its section chips, the filters, the Insights for that area, its numbers and charts, What changed most, and every report in it, grouped by section. Click a bar or a slice to filter the page; every report row opens its own detail.",
+      "Trends fits on one screen: your Trend score and each area's main number, the Doing well and Focus section for every Trends area, and a small chart for each area (Revenue & Cash, Jobs & Operations, Sales Pipeline, Crew & Capacity, and Customer Retention) with its score and its last 12 months. Click an area's chart to open it. An area opens on one screen too: its numbers (click one to chart it), its own Doing well and Focus, and six charts, then its reports by section. Click a bar or a slice to filter the page to that item; Full table opens a report, Receivables Aging for example, where you can search, sort, filter and export every row.",
     onPage: [
-      { title: "The areas", body: "Overview first, then every Trends area with its score, a dot colored by the score, and the question it answers. Major focus marks an area holding one of your biggest items.", targetSelector: "[data-tour=\"insights-area-list\"], [data-tour=\"insights-area-list-phone\"]", placement: "right" },
-      { title: "What the data says", body: "Doing well and Focus on, side by side. Each item says what to do and opens its report.", targetSelector: "[data-tour=\"insights-landing\"]", placement: "bottom" },
-      { title: "What needs you first", body: "Every area, Major focus first, then Needs attention, then Doing well.", targetSelector: "[data-tour=\"insights-area-needs\"]", placement: "top" },
+      { title: "Each area", body: "One small chart per area: its score, its main number over 12 months, and how many things are going well or need you. Click one to open the area.", targetSelector: "[data-tour=\"insights-first-visual\"]", placement: "bottom" },
+      { title: "Doing well and Focus", body: "Across every Trends area, the biggest moves either way. Each opens What this means.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },
+      { title: "Every report", body: "All reports opens every report as a full table: search, sort, filter and export, with the area's other reports on the left.", targetSelector: "[data-tour=\"insights-all-reports\"]", placement: "left" },
     ],
   },
   oliver_ia_insights_intelligence: {
     title: "Intelligence: where things are heading",
     body:
-      "The modeled view, in the same shape as Trends: its Overview says what the models expect, what looks unusual and where the biggest opportunities are, then every area ordered by need. An area's chart shows its history and the projection, with the likely range shaded.",
+      "The modeled view, in the same one-screen shape as Trends: the Intelligence score, the Doing well and Focus section from what the models read, and a small chart per area (Demand Forecast, Cash Pressure, Pipeline Revenue, Churn & Retention, and Crew Utilization) with its history and the next three months projected, the likely range shaded. An area shows its forecast, the months that were unusual and its reports as full tables. A projection is a reading of your last 12 months, not a promise.",
     onPage: [
-      { title: "The areas", body: "Overview first, then every Intelligence area with its score, its colored dot and the question it answers.", targetSelector: "[data-tour=\"insights-area-list\"], [data-tour=\"insights-area-list-phone\"]", placement: "right" },
-      { title: "What the data says", body: "What the models see going well, and the items to focus on first.", targetSelector: "[data-tour=\"insights-landing\"]", placement: "bottom" },
+      { title: "Each area", body: "Its score, its main number and the next three months projected. Click one to open the area.", targetSelector: "[data-tour=\"insights-first-visual\"]", placement: "bottom" },
+      { title: "What the models read", body: "What is heading the right way, and what is heading the wrong way, with what to do about it.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },
     ],
   },
   oliver_ia_insights_reports: {
-    title: "Every OLIVER report, searchable",
+    title: "Every OLIVER report, as a full table",
     body:
-      "Every OLIVER report in one list, searchable by name, question or area. Each opens in its area under Trends or Intelligence, the same report that area's Every report list opens.",
+      "Every OLIVER report from every area, listed on the left by area and section with a search. The open report is a full table: search it, filter it, click a column to sort, export it as a CSV, and click a row for its detail. Full analysis shows the report's longer reading. Only one area opens the same report with just that area's list.",
   },
 
   // Added 2026-09-01 — the last OLIVER nav pages with no teaching copy.
