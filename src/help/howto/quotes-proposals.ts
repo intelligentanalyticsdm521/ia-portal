@@ -88,6 +88,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "Where are proposal templates? On the Start your document step of Create a proposal. How your quotes, invoices and proposals look (your logo and colors) is set under Settings (the gear) → OLIVER → Document Design.",
         "A proposal opens in Document Studio, the same Design Studio as Website, Email and Newsletter Studio: widgets on the left (the Basic ones, the General ones, and the Document ones: Product Cards, Product Line Items, Totals, Signature, Property Maps, Custom Field, Terms), the document in the middle, and on the right This proposal (customer, the locations it covers, Good until, the total) with nothing selected, or the selected part's settings. Print / Save as PDF prints it.",
+        "What you change on a part's Style tab (size, weight, color, spacing, a section's background) is on the customer's copy and the PDF they sign too, exactly as you see it in Document Studio.",
         "Duplicate on an open quote copies it into a new draft. Delete removes a quote; a proposal already sent to a customer is archived instead, so the record of what you offered is kept.",
       ],
     },

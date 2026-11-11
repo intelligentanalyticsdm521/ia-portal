@@ -155,7 +155,7 @@ export const ARION_PAGES: PageContentMap = {
       },
       {
         title: "Edit a page",
-        body: "Edit opens that page in Website Studio, and only that page. Its header and footer show greyed at the top and bottom because they are shared: Edit header and Edit footer open them in their own Studio. Ask IDA, in its top bar, writes words or makes a picture for the page. Back returns to this list.",
+        body: "Edit opens that page in Website Studio, and only that page. Its header and footer show greyed at the top and bottom because they are shared: Edit header and Edit footer open them in their own Studio. Ask IDA, in its top bar, writes words or makes a picture for the page. Back returns to this list. On a WordPress website not built in Website Studio yet, a page's name opens it in the same Website Studio: Sections at the top of the widgets, This page on the right (Preview on your website, Page settings, Ask IDA to change this page), Save draft and Publish.",
         targetSelector: '[data-tour="pages-row-edit"]',
         placement: "left",
       },

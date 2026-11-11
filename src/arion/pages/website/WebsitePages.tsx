@@ -491,6 +491,8 @@ function PagesList({ onOpen, kind }: { onOpen: (pageId: number) => void; kind: P
                   <button
                     type="button"
                     className="wpp-rowtitle"
+                    // The Tour's "Edit a page" stop (the same anchor as Website Studio's own list).
+                    data-tour={p.status !== 'trash' && p.pageId === shown.find((x) => x.status !== 'trash')?.pageId ? 'pages-row-edit' : undefined}
                     onClick={() => (p.status === 'trash' ? restore(p) : onOpen(p.pageId))}
                   >
                     {p.title || '(no title)'}
