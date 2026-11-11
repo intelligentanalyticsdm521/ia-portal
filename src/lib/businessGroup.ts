@@ -110,6 +110,10 @@ export interface ListPreview {
   to: { tenant_id: string; name: string };
   tag: { id: number; name: string } | null;
   count: number;
+  /** People left out because they unsubscribed from marketing in the business they come from. */
+  skipped: number;
+  /** "3 people who unsubscribed are not copied." or "" */
+  skipped_words: string;
   rule_words: string;
   note: string;
   max: number;
@@ -119,6 +123,8 @@ export interface CopyResult {
   copied: number;
   list_id: number | null;
   copy_id: string;
+  skipped: number;
+  skipped_words: string;
   from: { tenant_id: string; name: string };
   to: { tenant_id: string; name: string };
   tag: { id: number; name: string } | null;
@@ -310,10 +316,13 @@ export function seenFromWords(a: { name: string; since_year: number | null }): s
   return `${since} Only the fact of being a customer shows here; ${a.name} notes, money and consent stay in ${a.name}.`;
 }
 
-/** Email and texts in plain words, for the "In <business>" card. */
-export function emailWords(c: { email?: string | null; email_unsubscribed?: boolean | null }): string {
+/** Email and texts in plain words, for the "In <business>" card. A copied person starts with
+ *  marketing emails off (marketing_optin false) until they say yes here (Brandon, 11 Nov 2026). */
+export function emailWords(c: { email?: string | null; email_unsubscribed?: boolean | null; marketing_optin?: boolean | null }): string {
   if (!c.email) return 'no email address';
-  return c.email_unsubscribed ? 'unsubscribed' : 'subscribed';
+  if (c.email_unsubscribed) return 'unsubscribed';
+  if (c.marketing_optin === false) return 'marketing emails off';
+  return 'subscribed';
 }
 export function textWords(c: { phone?: string | null; mobile_phone?: string | null; sms_unsubscribed?: boolean | null; sms_opt_out?: boolean | null; sms_consent?: boolean | null }): string {
   if (!c.phone && !c.mobile_phone) return 'no phone number';

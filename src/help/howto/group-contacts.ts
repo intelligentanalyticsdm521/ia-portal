@@ -68,7 +68,8 @@ export const TOPIC: HelpTopic = {
       heading: "What a copy does",
       steps: [
         "Each person becomes a new contact here with their name, email and phone numbers. Nothing else comes across: no notes, money, tags or lists.",
-        "Consent never copies: everyone starts as not asked here, whatever they said to the other business.",
+        "Consent never copies: everyone starts with marketing emails off here until they say yes here, and texts not asked, whatever they said to the other business.",
+        "Anyone who unsubscribed from marketing in the other business is not copied at all. The window says how many were left out, for example 2 people who unsubscribed are not copied.",
         "The people go into a new list here, From <business>: <tag>, so you can find them.",
         "The copy is logged with who did it and when: on each person's Activity in both businesses, and under Copies between your businesses when you press From another business again.",
         "No journey starts on its own and nothing is sent. Sending to them is your next step, like any list.",

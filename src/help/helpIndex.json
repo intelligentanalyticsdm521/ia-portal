@@ -6874,7 +6874,7 @@
     "From another business"
    ],
    "route": "/app/services/spark_lists",
-   "answer": "People your other business knows who are not contacts here yet, by one of its tags. Copy brings them in as new contacts in a new list, logged in both businesses; consent never copies, so everyone starts as not asked.",
+   "answer": "People your other business knows who are not contacts here yet, by one of its tags. Copy brings them in as new contacts in a new list, logged in both businesses; consent never copies, so everyone starts with marketing emails off, and people who unsubscribed are not copied.",
    "asks": [
     "list from my other business",
     "copy contacts to my other business",

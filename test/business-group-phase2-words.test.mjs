@@ -8,6 +8,8 @@
 //   W-M2 textWords treats sms_consent NULL as "said yes"                    -> W3 fails
 //   W-M3 the contact window calls the overlap without the group gate       -> W6 fails
 //   W-M4 the copy window moved back inside the page shell (DEFECT 11 Nov)  -> W7 fails
+//   W-M5 emailWords ignores marketing_optin false (copied reads subscribed) -> W3 fails
+//   W-M6 the skipped line removed from the copy window                     -> W8 fails
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -51,6 +53,9 @@ test("W3 the contact window: only the fact from the other business; consent here
     "A Maple Ridge Dental customer since 2024. Only the fact of being a customer shows here; Maple Ridge Dental notes, money and consent stay in Maple Ridge Dental.");
   assert.equal(emailWords({ email: "a@b.co", email_unsubscribed: false }), "subscribed");
   assert.equal(emailWords({ email: "a@b.co", email_unsubscribed: true }), "unsubscribed");
+  // A copied person: marketing emails off until they say yes here (Brandon, 11 Nov 2026).
+  assert.equal(emailWords({ email: "a@b.co", email_unsubscribed: false, marketing_optin: false }), "marketing emails off");
+  assert.equal(emailWords({ email: "a@b.co", marketing_optin: null }), "subscribed");
   assert.equal(textWords({ phone: "5155550100", sms_consent: null }), "not asked yet");
   assert.equal(textWords({ phone: "5155550100", sms_consent: true }), "said yes");
   assert.equal(textWords({ phone: "5155550100", sms_opt_out: true, sms_consent: true }), "asked us to stop");
@@ -94,6 +99,13 @@ test("W6 a business in no group makes no extra request: the contact window asks 
   assert.match(overlap, /\/business-group\/spark\/overlap\//);
   const lists = read("src/pages/spark/SparkListsPage.tsx");
   assert.match(lists, /\{inGroupView && \(/, "From another business only shows with a group view");
+});
+
+test("W8 the copy window says how many unsubscribed people were left out, and that copies start with marketing off", () => {
+  const modal = read("src/components/spark/CrossBusinessListModal.tsx");
+  assert.match(modal, /preview\?\.skipped_words \? <span[^>]*data-copy-skipped>\{preview\.skipped_words\}<\/span>/);
+  assert.match(modal, /everyone starts with marketing emails off until they say yes here\./);
+  assert.doesNotMatch(modal, /everyone starts as not asked/);
 });
 
 test("W7 the copy window lives outside the page shell, so a reload of the lists cannot close it (DEFECT 11 Nov 2026)", () => {

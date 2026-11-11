@@ -112,7 +112,7 @@ export function CrossBusinessListModal({ open, onClose, presetFrom = null, prese
             onClick={copy}
             disabled={busy || !preview || preview.count < 1 || preview.count > preview.max}
             data-tour="cross-business-copy"
-            title={`Makes a new list in ${hereName}. Consent is not copied: everyone starts as not asked.`}
+            title={`Makes a new list in ${hereName}. Consent is not copied: everyone starts with marketing emails off.`}
           >
             {busy ? 'Copying...' : preview ? (preview.count > 0 ? copyButtonWords(preview.count, preview.to.name) : 'Nothing to copy') : 'Copy contacts'}
           </IadmButton>
@@ -145,6 +145,7 @@ export function CrossBusinessListModal({ open, onClose, presetFrom = null, prese
             {preview
               ? <>&ldquo;{preview.rule_words}&rdquo;: <strong>{preview.count.toLocaleString('en-US')} {preview.count === 1 ? 'person' : 'people'}</strong>.</>
               : 'Counting...'}
+            {preview?.skipped_words ? <span className="block text-xs text-slate-500" data-copy-skipped>{preview.skipped_words}</span> : null}
           </p>
         )}
 
@@ -163,7 +164,8 @@ export function CrossBusinessListModal({ open, onClose, presetFrom = null, prese
         {done && (
           <div className="rounded-lg bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900" role="status" data-copy-done>
             Copied {done.copied.toLocaleString('en-US')} {done.copied === 1 ? 'contact' : 'contacts'} from {done.from.name} to {done.to.name}.
-            {' '}They are in a new list here, &ldquo;From {done.from.name}{done.tag ? `: ${done.tag.name}` : ''}&rdquo;, and everyone starts as not asked.
+            {' '}They are in a new list here, &ldquo;From {done.from.name}{done.tag ? `: ${done.tag.name}` : ''}&rdquo;, and everyone starts with marketing emails off until they say yes here.
+            {done.skipped_words ? ` ${done.skipped_words}` : ''}{' '}
             The copy is logged in both businesses.
           </div>
         )}

@@ -57,6 +57,7 @@ export function AlsoCustomerChips({ also }: { also: OverlapAnswer['also'] }) {
 interface HereContact {
   email?: string | null;
   email_unsubscribed?: boolean | null;
+  marketing_optin?: boolean | null;
   phone?: string | null;
   mobile_phone?: string | null;
   sms_unsubscribed?: boolean | null;
