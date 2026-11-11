@@ -259,7 +259,7 @@ export function Columns({ W, H, labels, long, stacks, fmt, hl }: { W: number; H:
 
 // ── movers: diverging bars of change ────────────────────────────────────────
 
-export function Movers({ W, H, items }: { W: number; H: number; items: Array<{ label: string; changePct: number; good: boolean; tip?: string; onOpen?: () => void }> }) {
+export function Movers({ W, H, items }: { W: number; H: number; items: Array<{ label: string; changePct: number; good: boolean; tip?: string; onOpen?: () => void; text?: string }> }) {
   if (!items.length) return <Empty W={W} H={H} text="Nothing moved enough to show." />;
   const n = items.length, rh = Math.min(30, H / n), LW = Math.min(128, W * 0.44), PW = 46, half = Math.max(12, (W - LW - 8 - PW * 2) / 2), cx = LW + 8 + PW + half;
   const mx = Math.max(...items.map((i) => Math.abs(i.changePct))) || 1, th = Math.max(6, Math.min(12, rh - 12));
@@ -268,7 +268,7 @@ export function Movers({ W, H, items }: { W: number; H: number; items: Array<{ l
       <line x1={cx} x2={cx} y1={2} y2={rh * n - 2} stroke="#D5DAE6" />
       {items.map((it, i) => {
         const cy = rh * i + rh / 2, w = Math.max(2, (half * Math.abs(it.changePct)) / mx), pos = it.changePct >= 0;
-        const txt = `${pos ? "+" : "-"}${Math.abs(it.changePct) < 10 ? Math.abs(it.changePct).toFixed(1) : Math.abs(it.changePct).toFixed(0)}%`;
+        const txt = it.text ?? `${pos ? "+" : "-"}${Math.abs(it.changePct) < 10 ? Math.abs(it.changePct).toFixed(1) : Math.abs(it.changePct).toFixed(0)}%`;
         return (
           <g key={`${it.label}:${i}`} data-tip={it.tip} onClick={it.onOpen} className={it.onOpen ? "cursor-pointer hover:opacity-80" : undefined} role={it.onOpen ? "link" : undefined}>
             <rect x={0} y={rh * i} width={W} height={rh} fill="transparent" />

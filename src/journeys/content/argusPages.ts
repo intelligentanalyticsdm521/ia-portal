@@ -6,55 +6,65 @@
 import type { PageContentMap } from "../pageGuide";
 
 export const ARGUS_PAGES: PageContentMap = {
-  // The Insights row (its own section since 31 Oct 2026, SCOPE_ARGUS_NAVIGATION).
+  // The Insights row (its own section since 31 Oct 2026, SCOPE_ARGUS_NAVIGATION); on the Insights BI pages since 11 Nov 2026.
   argus_health: {
-    title: "Insights — the Business Pulse, then every product",
+    title: "Insights: how the whole business is doing, across your products",
     body:
-      "The Business Pulse first, with one sentence on which product moved it, then ARGUS's cross-platform areas, then every product's areas, each card opening that area. Treat the Pulse as a dashboard light: it tells you where to look, and the areas take you to the report.",
+      "ARGUS Insights fits on one screen, like each product's Insights. The Business Pulse first (one score for the whole business), then the numbers that run across products: website visits, leads, new customers, attributed revenue and healthy integrations. Click any number for its 12-month trend against the months you compare with. Doing well and Focus are the biggest moves either way, each opening What this means and, for Focus, what to do. Then six charts: Score by product (each product's score; the arrow opens that product's own Insights), Score by area, Biggest changes, Found to paid, Leads by source and Revenue by source. Trends and Intelligence are the tabs at the top; All reports opens every ARGUS report as a full table.",
     onPage: [
-      { title: "The Business Pulse", body: "One score for the whole business, from your Digital Presence, CRM & Marketing and Invoicing & Administration scores, with one sentence on which product moved it.", targetSelector: '[data-tour="insights-scores"]', placement: "bottom" },
-      { title: "Every product's areas", body: "ARGUS's own areas first (across your products), then each product's areas. Each product's heading links to that product's Insights.", targetSelector: '[data-tour="insights-area-card"]', placement: "bottom" },
-      { title: "All reports", body: "Every report in one list, searchable by name, question or area.", targetSelector: '[data-tour="insights-all-reports"]', placement: "top" },
+      { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months and what to compare with. Every change on the page, in the numbers, in Doing well and Focus and in the charts, uses this one comparison.", targetSelector: '[data-tour="insights-slicers"]', placement: "bottom" },
+      { title: "The Business Pulse and your numbers", body: "The Business Pulse is out of 100, from every product's score. Click any number after it for its 12-month trend.", targetSelector: '[data-tour="insights-kpis"]', placement: "bottom" },
+      { title: "Doing well and Focus", body: "Across your products, what is moving the right way and what needs you, biggest first. Each opens What this means.", targetSelector: '[data-tour="insights-ida-says"]', placement: "right" },
+      { title: "Every product", body: "Score by product shows each product's score; the arrow opens that product's own Insights. A product with no score yet (STELLA) is listed under it.", targetSelector: '[data-tour="insights-first-visual"]', placement: "bottom" },
+      { title: "All reports", body: "Every ARGUS report as a full table: search, sort, filter and export.", targetSelector: '[data-tour="insights-all-reports"]', placement: "left" },
     ],
-    // Self Guided for "Insights basics" (Help, 31 Oct 2026): look and open only.
+    // Self Guided for "Insights basics" (Help): look and open only.
     doIt: [
       {
-        targetSelector: '[data-tour="insights-scores"]',
+        targetSelector: '[data-tour="insights-kpis"]',
         advance: "next",
         waitForMs: 8000,
         title: "Your Business Pulse",
-        body: "The Business Pulse is out of 100. The sentence under it says which product moved it since last month: that is the product to look at first.",
+        body: "The Business Pulse is out of 100. Click a number after it, Leads Captured for example, for its trend over the year; close it with the X, then click Next.",
         placement: "bottom",
       },
       {
-        targetSelector: '[data-tour="insights-area-card"]',
-        advance: "click",
-        waitForMs: 6000,
-        title: "Open an area",
-        body: "Click any area card. It opens on its Summary: the score, the one sentence on what moved it, its sections and the top priorities.",
-        placement: "bottom",
-      },
-      {
-        targetSelector: '[data-tour="insights-area-tabs"]',
+        targetSelector: '[data-tour="insights-first-visual"]',
         advance: "next",
         waitForMs: 8000,
-        title: "Sections and reports are tabs",
-        body: "Each section is a tab, and each report is a tab under it. Press Back in your browser to come back to all your scores.",
+        title: "Each product's score",
+        body: "Score by product: the lowest product is the one to look at first. Its arrow opens that product's Insights.",
         placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="insights-ida-says"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Doing well and Focus",
+        body: "Click any item for what it means; on a Focus item, What to do gives a small change to try and a bigger rethink. Click Finish.",
+        placement: "right",
       },
     ],
   },
 
   argus_trends: {
-    title: "An ARGUS Trends area — how the machinery is behaving over time",
+    title: "ARGUS Trends: how each cross-product area is moving",
     body:
-      "Automation health, event flow, workflow performance and the chains where one product triggers another. This is where you notice something has been quietly failing for two weeks, which is exactly the class of problem nobody notices from a single day's view.",
+      "One screen: each area's score and main number over 12 months (Cross-Platform Performance, Customer Journey, and Automation & Data Health), Doing well and Focus for them, Score by area and Biggest changes. Click an area's chart to open it. Cross-Platform Performance shows each product's score and each product's areas, and each area opens on that product's own Insights.",
+    onPage: [
+      { title: "Each area", body: "One small chart per area: its score and its main number over 12 months. Click one to open the area.", targetSelector: '[data-tour="insights-first-visual"]', placement: "bottom" },
+      { title: "Doing well and Focus", body: "Across the ARGUS Trends areas, the biggest moves either way, in the comparison picked at the top.", targetSelector: '[data-tour="insights-ida-says"]', placement: "right" },
+    ],
   },
 
   argus_cross_platform: {
-    title: "An ARGUS Intelligence area — the questions no single product can answer",
+    title: "ARGUS Intelligence: where the whole business is heading",
     body:
-      "Acquisition, marketing effectiveness, reputation impact, channel performance, customer lifetime value and business trajectory. Each needs data from more than one product at once — which is the entire reason these reports live here rather than inside ARION or SPARK.",
+      "The modeled view, in the same one-screen shape: Revenue Journey and Platform Connectivity & Data Quality, each with its history and the next three months projected (the likely range shaded), what is heading the right way and the wrong way, and the months that were unusual. A projection is a reading of your last 12 months, not a promise.",
+    onPage: [
+      { title: "Each area", body: "Its score, its main number and the next three months projected. Click one to open the area.", targetSelector: '[data-tour="insights-first-visual"]', placement: "bottom" },
+      { title: "What the models read", body: "What is heading the right way and the wrong way across your products, with what to do about it.", targetSelector: '[data-tour="insights-ida-says"]', placement: "right" },
+    ],
   },
 
   argus_workflows: {

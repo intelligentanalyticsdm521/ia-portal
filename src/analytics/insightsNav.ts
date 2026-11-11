@@ -160,18 +160,10 @@ export function insightsRedirect(serviceKey: string | null | undefined, search =
   if (serviceKey === "spark_attribution") return insightsHref({ product: "spark", view: "area", group: "trends", area: "lead_pipeline", tab: "attribution" });
   // STELLA's Intelligence has no areas yet: its address opens STELLA Insights.
   if (serviceKey === "stella_ia_insights_intelligence") return `${SERVICES}${INSIGHTS_KEYS.stella.home}`;
-  const role = insightsKeyRole(serviceKey);
-  if (!role) return null;
-  const k = INSIGHTS_KEYS[role.product];
-  const p = new URLSearchParams(qs.slice(1));
-  // ARION, SPARK and OLIVER (IA Insights BI, approved 1 Nov 2026): Trends and
-  // Intelligence with no area open are their own Overview landing pages
-  // (analytics/insightsBI), so they no longer send you to the home.
-  if (role.product === "arion" || role.product === "spark" || role.product === "oliver") return null;
-  // Trends / Intelligence with no area open: the old overview of area cards is the home's.
-  if ((role.role === "trends" || role.role === "intelligence") && serviceKey !== k.home && !p.get("area")) {
-    return `${SERVICES}${k.home}${qs}`;
-  }
+  // Every product's Insights is on the BI pages (ARION, SPARK and OLIVER since
+  // 1 Nov 2026; STELLA and ARGUS since 11 Nov 2026): Trends and Intelligence
+  // with no area open are their own summary pages (analytics/insightsBI), so
+  // every current Insights address stays where it is.
   return null;
 }
 
@@ -287,6 +279,8 @@ export interface ProductInsightsModel {
   keep?: Record<string, string>;
   /** ARGUS: every other product's areas, shown on the ARGUS home. */
   others?: ProductInsightsModel[];
+  /** The month each series point belongs to, when the server read a picked window (STELLA's month picker). */
+  monthLabels?: string[];
 }
 
 export function allAreas(m: ProductInsightsModel): AreaModel[] {

@@ -2,6 +2,7 @@ import type { PropsWithChildren, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { PortalService, ServiceStatus } from '../../config/serviceCatalog';
 import type { ArionSiteSummary } from '../../lib/arionApi';
+import { siteLabels } from '../../arion/siteLabel';
 
 export function ArionServiceLayout({
   service,
@@ -45,11 +46,11 @@ export function ArionServiceLayout({
                   onChange={(e) => onSelectSite(e.target.value)}
                   className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm"
                 >
-                  {sites.map((site) => (
+                  {(() => { const labels = siteLabels(sites); return sites.map((site, i) => (
                     <option key={site.siteId} value={site.siteId}>
-                      {site.primaryDomain || site.wpUrl}
+                      {labels[i]}
                     </option>
-                  ))}
+                  )); })()}
                 </select>
               </label>
             )}

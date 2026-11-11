@@ -1,4 +1,5 @@
 import { useArionContext } from '../useArionContext';
+import { siteLabels } from '../siteLabel';
 import { useArionData } from '../useArionData';
 import { useIsFounder } from '../../hooks/useIsFounder';
 import { AddWebsiteLink } from './AddWebsiteLink';
@@ -106,9 +107,9 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
                   borderRadius: 6, padding: '2px 6px', cursor: 'pointer', maxWidth: '100%',
                 }}
               >
-                {sites.map((s) => (
-                  <option key={s.siteId} value={s.siteId}>{s.primaryDomain || s.siteId}</option>
-                ))}
+                {(() => { const labels = siteLabels(sites); return sites.map((s, i) => (
+                  <option key={s.siteId} value={s.siteId}>{labels[i]}</option>
+                )); })()}
               </select>
             ) : domain ? (
               <a href={`https://${domain}`} target="_blank" rel="noopener noreferrer"

@@ -1,8 +1,11 @@
 // ProductInsightsPages — each product's IA Insights (redesign of 23 Oct 2026,
-// SCOPE_INSIGHTS_DASHBOARD_REDESIGN_2026-10-23). ARION, SPARK and OLIVER draw
-// the Insights BI v2 pages (components/insights/InsightsBI, approved by Brandon
-// 11 Nov 2026: one-screen dashboards, area detail, full tables); STELLA and
-// ARGUS keep InsightsView until their own mockups are approved. One component per product,
+// SCOPE_INSIGHTS_DASHBOARD_REDESIGN_2026-10-23). Every product draws the
+// Insights BI v2 pages (components/insights/InsightsBI, approved by Brandon
+// 11 Nov 2026: one-screen dashboards, area detail, full tables): ARION, SPARK
+// and OLIVER first; STELLA (in Raspberry, its statements' numbers) and ARGUS
+// (business health across products) since round 2 of his walk, 11 Nov 2026
+// ("STELLA insights are not the new design and neither is the ARGUS insights").
+// Their data sources are unchanged. One component per product,
 // because each fetches what that product's old Health / Trends / Intelligence /
 // Reports pages fetched, once per visit (convention_data_fetching): moving
 // between the home, an area and its tabs only changes the address.
@@ -20,15 +23,14 @@ import { useArionInsightsPayload } from "../../hooks/useArionInsightsPayload";
 import { useProductInsightsPayload } from "../../hooks/useProductInsightsPayload";
 import { useProductAccess } from "../../hooks/useProductAccess";
 import { featureContext } from "../../components/navVisibility";
-import { InsightsView } from "../../components/insights/InsightsPage";
 import { InsightsBIView, type ExtraReport } from "../../components/insights/InsightsBI";
-import { parseBIAddress, type BIAddress, type BIProduct } from "../../analytics/insightsBI";
+import { parseBIAddress, withReportDataPoints, type BIAddress, type BIProduct } from "../../analytics/insightsBI";
 import { InsightsEmpty, InsightsError, InsightsLoading } from "../../components/insights/InsightsStateView";
 import { insightsDemoAllowed } from "../../components/insights/insightsDemo";
 import { SPARK_INSIGHT_SOURCES } from "../../components/insights/sparkInsightSources";
 import { SparkLeadPoolCard } from "../../components/spark/SparkLeadPoolCard";
 import type { MetricsPayload } from "../../analytics/arionDashboards";
-import { parseInsightsAddress, type InsightsAddress, type InsightsProduct, type ProductInsightsModel } from "../../analytics/insightsNav";
+import type { ProductInsightsModel } from "../../analytics/insightsNav";
 import { arionData, argusData, oliverData, sparkData, stellaData } from "../../analytics/insightsData";
 import { REPORT_ANSWERS } from "../../analytics/reportAnswers";
 import { ReportActions as StellaReportActions } from "../stella/StellaReportsPage";
@@ -36,17 +38,7 @@ import { StellaPrintStyles } from "../stella/StatementExportBar";
 import { STELLA_RASPBERRY, STELLA_PETAL } from "../stella/StellaShell";
 import { currentMonth } from "../stella/stellaReportExports";
 
-/** The address this page is open at. */
-function useInsightsAddress(product: InsightsProduct): InsightsAddress {
-  const { serviceKey } = useParams<{ serviceKey: string }>();
-  const { search } = useLocation();
-  return useMemo(
-    () => parseInsightsAddress(serviceKey, search) || { product, view: "home" },
-    [serviceKey, search, product],
-  );
-}
-
-/** ARION, SPARK and OLIVER (IA Insights BI, approved 1 Nov 2026): the address as the BI pages read it. */
+/** The address as the BI pages read it (every product's Insights; the page parameters, siteId, month and basis, are kept). */
 function useBIAddress(product: BIProduct): BIAddress {
   const { serviceKey } = useParams<{ serviceKey: string }>();
   const { search } = useLocation();
@@ -177,7 +169,7 @@ type Basis = "cash" | "accrual";
 /** The month and the basis every STELLA report follows; kept in the address. */
 function StellaPeriodControls({ month, basis, onChange }: { month: string; basis: Basis; onChange: (m: string, b: Basis) => void }) {
   return (
-    <div data-tour="stella-report-period" className="stella-no-print flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+    <div data-tour="stella-report-period" className="stella-no-print flex flex-wrap items-center gap-3 rounded-[10px] border border-slate-200 bg-white px-3 py-1.5">
       <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
         Month
         <input
@@ -200,15 +192,18 @@ function StellaPeriodControls({ month, basis, onChange }: { month: string; basis
 }
 
 export function StellaIAInsights() {
-  const address = useInsightsAddress("stella");
+  const address = useBIAddress("stella");
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const month = address.keep?.month || currentMonth();
   const basis: Basis = address.keep?.basis === "accrual" ? "accrual" : "cash";
   const state = useProductInsightsPayload("stella", { month, basis });
   const period = state.status === "ready" ? state.payload.period : undefined;
-  const keep = address.keep;
-  const data = useMemo(() => stellaData(state.payload?.detail, keep), [state.payload, keep]);
+  // The statements' monthly series are STELLA's numbers on the BI page (withReportDataPoints); nothing is scored.
+  const data = useMemo(() => {
+    const d = stellaData(state.payload?.detail);
+    return { ...d, model: withReportDataPoints(d.model) };
+  }, [state.payload]);
 
   const setPeriod = (m: string, b: Basis) => {
     const q = new URLSearchParams(search);
@@ -226,15 +221,10 @@ export function StellaIAInsights() {
         </div>
       )}
       {state.status === "loading" ? <Page><InsightsLoading /></Page> : (
-        <InsightsView
-          model={data.model} tiles={data.tiles} address={address} answers={REPORT_ANSWERS.stella}
+        <InsightsBIView
+          data={data} address={address} answers={REPORT_ANSWERS.stella}
           controls={<StellaPeriodControls month={month} basis={basis} onChange={setPeriod} />}
           reportActions={period ? (r) => <StellaReportActions report={r} period={period} /> : undefined}
-          homeExtras={
-            <p className="mt-4 text-xs text-slate-500">
-              STELLA's areas have reports and no score yet: a score needs monthly snapshots of the books, which arrive with STELLA Trends.
-            </p>
-          }
         />
       )}
     </>
@@ -250,7 +240,7 @@ function productOff(products: Record<string, any> | null | undefined, p: string)
 }
 
 export function ArgusIAInsights() {
-  const address = useInsightsAddress("argus");
+  const address = useBIAddress("argus");
   const { activeTenantId } = useAppState();
   const { pathname } = useLocation();
   const { payload: access } = useProductAccess(pathname);
@@ -273,5 +263,5 @@ export function ArgusIAInsights() {
     return argusData({ seed, arionPayload, sparkPayload: spark.payload, oliverPayload: oliver.payload, others });
   }, [seed, arionPayload, spark.payload, oliver.payload, oliver.status, stella.payload, products, demo]);
 
-  return <InsightsView model={data.model} tiles={data.tiles} address={address} answers={REPORT_ANSWERS.argus} />;
+  return <InsightsBIView data={data} address={address} answers={REPORT_ANSWERS.argus} />;
 }

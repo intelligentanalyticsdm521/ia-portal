@@ -75,15 +75,30 @@ export const INSIGHT_COLORS = Object.freeze({
 });
 
 /**
- * Insights BI v2 data colors (approved by Brandon 11 Nov 2026): each product's own color family
- * for its data, gray for the comparison period. OLIVER's Signal Gold #FEC82C is too light to read
- * as a thin line or a bar on white, so its marks use the deeper golds. `line` draws a trend line,
- * `marks` the bars and slices in order, `soft` a bar's track or a selected row.
+ * Insights BI data colors, round 2 (Brandon's walk 11 Nov 2026, Part 2: "spark is a redish orange
+ * color so that gets a little confusing for the actual charts ... go with a softer/brighter subset
+ * of the SPARK branded colors for graphs that aren't the green/red").
+ *
+ * The rule: red and green mean bad and good (DELTA_COLORS, INSIGHT_COLORS), so a plain data series
+ * is never a red-looking or a green-looking shade. Each product's series are a softer, brighter
+ * tint of its own color, then the unified chart rule's second color (IA Core Blue at 80%, through
+ * brandColor, so the IDA address draws IDA's) as the contrast series, then a lighter tint:
+ *   ARION   sky blue tints
+ *   SPARK   peach and apricot (the SPARK palette's #F6AE8F family, brighter), never the Coral Red #E64A28
+ *           nor its light coral, which still read as the red of a drop next to it (seen on dev, 11 Nov 2026)
+ *   OLIVER  the brighter golds (Signal Gold #FEC82C is too light for a thin line, so the line is deeper)
+ *   STELLA  Raspberry tints (pink, not red)
+ *   ARGUS   Signal Lime reads as the "good" green, so ARGUS leads with Core Blue 80% and keeps a
+ *           soft lime as its second series
+ * `line` draws a trend line, `marks` the bars and slices in order, `soft` a bar's track or a selected row.
  */
-export const BI_DATA_COLORS: Readonly<Record<"arion" | "spark" | "oliver", { line: string; marks: readonly string[]; soft: string }>> = Object.freeze({
-  arion: Object.freeze({ line: "#2D9CDB", marks: Object.freeze(["#2D9CDB", "#14557F", "#6FB8E3"]), soft: "#E8F4FB" }),
-  spark: Object.freeze({ line: "#E64A28", marks: Object.freeze(["#E64A28", "#A8321A", "#F29B85"]), soft: "#FDE8DC" }),
-  oliver: Object.freeze({ line: "#A87B00", marks: Object.freeze(["#DDA800", "#6B4D00", "#A87B00"]), soft: "#FFF6D6" }),
+export type BIDataProduct = "arion" | "spark" | "oliver" | "stella" | "argus";
+export const BI_DATA_COLORS: Readonly<Record<BIDataProduct, { line: string; marks: readonly string[]; soft: string }>> = Object.freeze({
+  arion: Object.freeze({ line: "#2D9CDB", marks: Object.freeze(["#5AB4E6", IA_CORE_BLUE_80, "#A6D6F1"]), soft: "#E8F4FB" }),
+  spark: Object.freeze({ line: "#F39A62", marks: Object.freeze(["#F7AE7A", IA_CORE_BLUE_80, "#FBD3B5"]), soft: "#FDE8DC" }),
+  oliver: Object.freeze({ line: "#C99A06", marks: Object.freeze(["#F2C230", IA_CORE_BLUE_80, "#F8DD86"]), soft: "#FFF6D6" }),
+  stella: Object.freeze({ line: "#D2559A", marks: Object.freeze(["#DE7CB0", IA_CORE_BLUE_80, "#EEB6D3"]), soft: "#FCE8F2" }),
+  argus: Object.freeze({ line: IA_CORE_BLUE_80, marks: Object.freeze([IA_CORE_BLUE_80, "#B5D84A", brandColor("#A8CDD8")]), soft: "#F1F8E0" }),
 });
 
 /** The comparison period's gray (lines, the prior-period tick on a bar). */
