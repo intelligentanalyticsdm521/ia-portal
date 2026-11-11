@@ -17,6 +17,7 @@ import {
   subscribeEmergencyActAs,
   type EmergencyActAsState,
 } from "../lib/emergencyActAs";
+import { AnchoredMenu } from "./AnchoredMenu";
 
 const REASON_MIN_LENGTH = 10;
 
@@ -48,6 +49,8 @@ export function FounderTenantPicker() {
   const [switchingTo, setSwitchingTo] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const rootRef = useRef<HTMLDivElement | null>(null);
+  // The open list is drawn in document.body (AnchoredMenu), outside rootRef.
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   // Emergency-mode UI state — pill turns red while a session is active.
   const [emergency, setEmergency] = useState<EmergencyActAsState | null>(() =>
@@ -103,7 +106,7 @@ export function FounderTenantPicker() {
     function onDocClick(e: MouseEvent) {
       if (!open) return;
       const target = e.target as Node | null;
-      if (target && rootRef.current && !rootRef.current.contains(target)) {
+      if (target && rootRef.current && !rootRef.current.contains(target) && !menuRef.current?.contains(target)) {
         setOpen(false);
       }
     }
@@ -297,8 +300,12 @@ export function FounderTenantPicker() {
       </button>
 
       {open && (
-        <div
-          className="absolute right-0 mt-2 w-[28rem] max-w-[90vw] rounded-md border border-gray-200 bg-white shadow-xl z-50"
+        // Drawn on top of the page: HeaderBar's wrapper clips (overflow-hidden), so an absolute list
+        // inside it could not be seen or clicked (DEFECT 11 Nov 2026).
+        <AnchoredMenu
+          anchorRef={rootRef}
+          menuRef={menuRef}
+          className="w-[28rem] max-w-[90vw] rounded-md border border-gray-200 bg-white shadow-xl z-[60]"
           role="listbox"
         >
           <div className="border-b border-gray-100 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -411,7 +418,7 @@ export function FounderTenantPicker() {
             <br />
             Emergency act-as opens a 30-minute READ-ONLY session.
           </div>
-        </div>
+        </AnchoredMenu>
       )}
 
       {emergencyTarget && (

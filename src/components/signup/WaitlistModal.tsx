@@ -60,7 +60,7 @@ export function WaitlistModal({ open, onClose, productKey, productName, defaultE
       });
       setDone(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't send your request — please try again.");
+      setError(e instanceof Error ? e.message : "Couldn't send your request. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -73,7 +73,7 @@ export function WaitlistModal({ open, onClose, productKey, productName, defaultE
       product="argus"
       eyebrow={`${productName.toUpperCase()} · WAITLIST`}
       title={done ? "You're on the list" : `Get notified when ${productName} launches`}
-      subtitle={done ? undefined : "Drop your email and we'll email you the moment self-serve opens — usually a week or two before public launch."}
+      subtitle={done ? undefined : "Drop your email and we'll email you the moment self-serve opens, usually a week or two before public launch."}
       size="nav"
       footer={done ? (
         <IadmButton variant="primary" onClick={onClose}>Done</IadmButton>
@@ -91,7 +91,7 @@ export function WaitlistModal({ open, onClose, productKey, productName, defaultE
           <div className="text-center py-4">
             <div className="text-3xl mb-2">✓</div>
             <p className="text-sm text-slate-700">
-              Thanks — we'll let you know when <strong>{productName}</strong> is ready. In the meantime,
+              Thanks! We'll let you know when <strong>{productName}</strong> is ready. In the meantime,
               feel free to start with ARION, SPARK, OLIVER, or STELLA from the cards on this page.
             </p>
           </div>

@@ -224,7 +224,7 @@ export function ProvisioningStatus() {
   const etaText = isReady
     ? 'Done!'
     : isFailed
-    ? '—'
+    ? '-'
     : `~${Math.ceil(remainingSec / 60)} min remaining (upper bound)`;
 
   return (
@@ -247,7 +247,7 @@ export function ProvisioningStatus() {
               ? 'Redirecting to your portal in a moment...'
               : isFailed
               ? 'Please reach out and we will sort this out manually.'
-              : 'This may take up to 30 minutes for ARION sites. You can close this tab — we will email you when it is done.'}
+              : 'This may take up to 30 minutes for ARION sites. You can close this tab. We will email you when it is done.'}
           </p>
         </div>
 
@@ -286,7 +286,7 @@ export function ProvisioningStatus() {
                 Shown as the last step, done once the site is ready. */}
             {hasStella && (
               <StepRow
-                label="Enabling STELLA — ledger + bank feeds"
+                label="Enabling STELLA: ledger + bank feeds"
                 detail="Your chart of accounts is created the first time you open the Ledger."
                 reached={isReady}
                 isCurrent={!isReady}
