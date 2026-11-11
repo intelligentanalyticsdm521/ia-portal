@@ -64,6 +64,7 @@ import { useLumenApi } from "../../hooks/useLumenApi";
 import { MODES, widgetsForMode } from "../modes";
 import { BUILDER_FEATURE } from "../panel";
 import { WidgetPanel } from "./WidgetPanel";
+import type { WidgetLock } from "../../builder/tier";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
 import type { FeatureMap } from "../../lib/entitlements";
 import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type ModeId, type Section, type SlotValue, type StyleProps, type StyleSet, type WidgetNode } from "../schema";
@@ -191,6 +192,11 @@ export interface DesignBuilderProps {
    * result back through `inject`.
    */
   onPickWidget?: (type: string) => boolean;
+  /**
+   * The host's own plan locks on its tiles (Document Studio: Property Maps
+   * without SPARK Pro), drawn greyed with the padlock badge naming `plan`.
+   */
+  widgetLocks?: Record<string, WidgetLock & { plan?: string }> | null;
   /**
    * A change the host makes to the work (Document Studio: catalogue picks,
    * clauses and a property map's lines put after the selection; the
@@ -1391,7 +1397,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         >
           {narrow && <DrawerHead title="Widgets" onClose={() => setDrawer(null)} />}
           {/* Widgets only (parity spec item 2): sections are made on the page itself. */}
-          <WidgetPanel defs={panel} mode={mode} answer={planAnswer} draggable={!isCanvas} narrow={narrow} upgradeHref="/app/settings/plan-pricing"
+          <WidgetPanel defs={panel} mode={mode} answer={planAnswer} hostLocks={props.widgetLocks ?? null} draggable={!isCanvas} narrow={narrow} upgradeHref="/app/settings/plan-pricing"
             onDragStart={(type, e) => {
               // D-BUILDER-DRAG-FROM-PANEL: the canvas layer reads what is being dragged from here.
               payloadRef.current = { kind: "new", type };

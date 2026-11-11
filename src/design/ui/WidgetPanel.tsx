@@ -5,12 +5,19 @@
  */
 import { useState } from "react";
 import {
+  AlertCircle, AlignLeft, ArrowLeftRight, Braces, CalendarCheck, ChevronsDown, ChevronsUpDown, ClipboardList, Columns2, CreditCard, Database,
+  FileCode, Files, Filter, FlipHorizontal2, GalleryHorizontalEnd, GalleryVerticalEnd, Grid3x3, Heading1, Heading2, ImagePlus, Info, LayoutGrid,
+  Library, LibraryBig, Link2, List, ListOrdered, ListTree, ListVideo, LoaderCircle, LogIn, MapPin, MenuSquare, MessageSquare, MessagesSquare,
+  PanelRight, PanelTop, PenLine, Play, ReceiptText, Ruler, ScrollText, Search, Sparkles, Spline, Square, SquareDashedBottomCode, Stars, Table2,
+  Target, TextQuote, UserCircle, Wallet, BarChart3,
   Anchor, BadgeCheck, Bell, Box, Calculator, ChartBar, Code, CodeXml, FileText, Form, GalleryHorizontal, Hash, Heading, HeartHandshake,
   IdCard, Image, Images, ListChecks, ListCollapse, Map, Megaphone, Menu, Minus, MousePointerClick, MoveVertical, Music, Navigation,
   Newspaper, Package, PanelBottom, PanelsTopLeft, QrCode, Quote, Receipt, Rotate3d, Rows2, SeparatorHorizontal, Shapes, Share2,
   ShoppingBag, ShoppingCart, Signature, Star, Tag, TextCursorInput, Timer, Type, TypeOutline, Video, type LucideIcon,
 } from "lucide-react";
 import type { ModeId } from "../schema";
+import type { WidgetLock } from "../../builder/tier";
+import { WIDGETS_BY_KIND } from "../../builder/registry";
 import type { WidgetDef } from "../widgets/types";
 import { lockPlan, panelGroups, panelLock, type BuilderAnswer } from "../panel";
 import { field, smallBtn } from "./SlotEditors";
@@ -27,6 +34,29 @@ const ICONS: Record<string, LucideIcon> = {
   "page-break": SeparatorHorizontal, "proposal-block": FileText, "email-footer": PanelBottom,
 };
 
+/**
+ * A studio's own parts (Document Studio's `proposal:<kind>`, the WordPress
+ * page studio's `wp:<kind>`) keep the icon their widget definition names
+ * (builder/registry.ts `icon`), so a Price Table tile shows a card and a
+ * Property Maps tile a ruler, never the plain box (11 Nov 2026 loose end).
+ */
+const PART_ICONS: Record<string, LucideIcon> = {
+  Star, ReceiptText, CreditCard, MousePointerClick, Stars, ListTree, Quote, GalleryVerticalEnd, SquareDashedBottomCode, Images, Hash,
+  BarChart3, Share2, AlertCircle, LayoutGrid, ListOrdered, Ruler, Calculator, Table2, PenLine, Database, Square, Grid3x3, Columns2,
+  Heading, Image, AlignLeft, Play, Minus, MoveVertical, MapPin, Newspaper, ClipboardList, LogIn, GalleryHorizontalEnd, Menu, Sparkles,
+  Target, FlipHorizontal2, GalleryHorizontal, MessagesSquare, Files, FileCode, ListVideo, Wallet, LoaderCircle, Filter, Search, PanelTop,
+  ChevronsUpDown, List, Music, Braces, Code, Anchor, PanelRight, ChevronsDown, Spline, Type, Heading1, Heading2, TextQuote, ImagePlus,
+  Library, LibraryBig, UserCircle, MessageSquare, ArrowLeftRight, Info, CalendarCheck, MenuSquare, Receipt, Link2,
+};
+
+/** The registry icon a studio part tile wears, or null for an engine widget. */
+export function partIconName(type: string): string | null {
+  const m = /^(proposal|wp):(.+)$/.exec(type);
+  if (!m) return type === "proposal-terms" ? "ScrollText" : null;
+  const name = WIDGETS_BY_KIND[m[2]]?.icon ?? null;
+  return name && PART_ICONS[name] ? name : null;
+}
+
 /** The Container's own picture: a dashed box holding two small boxes. */
 function ContainerIcon() {
   return (
@@ -39,7 +69,8 @@ function ContainerIcon() {
 
 export function TileIcon({ type }: { type: string }) {
   if (type === "group") return <ContainerIcon />;
-  const I = ICONS[type] ?? Box;
+  const part = partIconName(type);
+  const I = (part ? (part === "ScrollText" ? ScrollText : PART_ICONS[part]) : null) ?? ICONS[type] ?? Box;
   return <I size={18} strokeWidth={1.8} aria-hidden="true" />;
 }
 
@@ -48,6 +79,12 @@ export interface WidgetPanelProps {
   mode: ModeId;
   /** The server's answer for this builder's higher-plan widgets (null: nothing said, every widget offered). */
   answer: BuilderAnswer | null;
+  /**
+   * The studio host's own locks (Document Studio: Property Maps without SPARK
+   * Pro; the WordPress page studio: the website plan's sections), with the
+   * plan the badge names. They win over the builder's own plan answer.
+   */
+  hostLocks?: Record<string, WidgetLock & { plan?: string }> | null;
   /** Tiles drag onto the page (website, documents, email). */
   draggable: boolean;
   narrow: boolean;
@@ -71,7 +108,8 @@ export function WidgetPanel(p: WidgetPanelProps) {
           <h4 style={h4}>{g.group}</h4>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
             {g.tiles.map((d) => {
-              const lock = panelLock(d, p.mode, p.answer);
+              const host = p.hostLocks?.[d.type] ?? null;
+              const lock = host ?? panelLock(d, p.mode, p.answer);
               return (
                 <button key={d.type} type="button" title={lock ? lock.sentence : d.hint ?? `Add ${d.label}`} data-ds-tile={d.type}
                   data-ds-locked={lock ? lock.reason : undefined} aria-disabled={lock ? true : undefined}
@@ -82,7 +120,7 @@ export function WidgetPanel(p: WidgetPanelProps) {
                   style={{ ...smallBtn, padding: "9px 6px", display: "grid", justifyItems: "center", gap: 4, textAlign: "center", minHeight: 62, cursor: lock ? "not-allowed" : p.draggable ? "grab" : "pointer", opacity: lock ? 0.55 : 1, background: lock ? "#F8FAFC" : "#fff", position: "relative" }}>
                   <TileIcon type={d.type} />
                   <span style={{ fontSize: 12, lineHeight: 1.2 }}>{d.type === "group" ? "Container" : d.label}</span>
-                  {lock && <span style={{ fontSize: 9, fontWeight: 700, color: "#7C2D12", background: "#FFEDD5", borderRadius: 4, padding: "1px 4px" }}>{lockPlan(p.mode, p.answer)}</span>}
+                  {lock && <span style={{ fontSize: 9, fontWeight: 700, color: "#7C2D12", background: "#FFEDD5", borderRadius: 4, padding: "1px 4px" }}>{host?.plan || lockPlan(p.mode, p.answer)}</span>}
                 </button>
               );
             })}

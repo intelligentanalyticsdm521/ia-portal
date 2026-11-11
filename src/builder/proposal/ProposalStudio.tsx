@@ -72,7 +72,7 @@ import {
   isPickerTile, nodesForClauses, nodesForPicks,
   type CatalogueTileKind,
 } from "./catalogueTiles";
-import { isPropertyMapsTile, propertyMapsTileLock } from "./propertyMapsTile";
+import { isPropertyMapsTile, propertyMapsTileLock, PROPERTY_MAPS_TILE_KIND } from "./propertyMapsTile";
 import { PROPOSAL_ANCHORS, requestItemAnchor } from "./refusalAnchors";
 import { makeContext, type LocationLite, type RenderContext } from "../render";
 import { documentTotals, money } from "../totals";
@@ -86,7 +86,9 @@ import {
 import { DesignBuilder, type HostEdit } from "../../design/ui/DesignBuilder";
 import { fromBuilderDocument, toBuilderDocument, widgetFrom } from "../../design/documents/bridge";
 import { insertWidgets } from "../../design/editOps";
-import { kindOfPart, TERMS_DOOR } from "../../design/documents/widgets";
+import { colorResolver } from "../../design/canvas";
+import type { StyleMapOpts } from "../../design/styleMap";
+import { kindOfPart, proposalPartType, TERMS_DOOR } from "../../design/documents/widgets";
 import type { StudioTemplate } from "../../design/studioTemplates";
 import type { DesignSite, WidgetNode } from "../../design/schema";
 import { WIDGETS_BY_KIND } from "../registry";
@@ -109,7 +111,7 @@ import { documentMoneySettings, totalsSettings } from "../totals";
 /* Measure the property and smart pricing (SPARK Sales Authority, 22 Oct 2026). */
 import { MeasurePropertyDialog, type MeasureResult } from "../../components/propertyMeasure/MeasurePropertyDialog";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
-import { PROPERTY_MAPS_KEY } from "../../lib/propertyMeasure/propertyMaps";
+import { PROPERTY_MAPS_KEY, propertyMapsAnswer } from "../../lib/propertyMeasure/propertyMaps";
 import { measuredNodes } from "../../components/propertyMeasure/measuredNodes";
 import { SmartPriceHint, SmartPricePanel, useSmartPricing } from "../../components/propertyMeasure/SmartPricing";
 // SPARK Sales Authority: manager approval before a proposal goes out.
@@ -304,14 +306,22 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
       },
     });
   }, []);
+  /** The Style tab's brand colors and fonts, said as the stored document's own (design/styleMap.ts). */
+  const lookOpts = useCallback((site: DesignSite): StyleMapOpts => {
+    const color = colorResolver(site.theme, kit);
+    return {
+      color: (v) => color(v, "") || undefined,
+      font: (v) => (v === "heading" ? kit.fonts.heading : v === "body" ? kit.fonts.body : v),
+    };
+  }, [kit]);
   /** Change the proposal document as it is in the studio now (same document by identity: nothing changes). */
   const editDoc = useCallback((fn: (bd: BuilderDocument) => BuilderDocument) => {
     queue((site) => {
-      const bd = toBuilderDocument(site.pages[0]);
+      const bd = toBuilderDocument(site.pages[0], lookOpts(site));
       const next = fn(bd);
       return { site: next === bd ? site : withDocument(site, next) };
     });
-  }, [queue]);
+  }, [queue, lookOpts]);
   /** Proposal widgets put after the selection (inside it when it is a Box), the last one selected. */
   const putNodes = useCallback((nodes: Widget[], o: { afterLastPriced?: boolean } = {}) => {
     if (!nodes.length) return;
@@ -1258,7 +1268,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
           name,
           description: note || `Your own block, saved from “${title.trim() || "a document"}”`,
           body: { title: null, tax_rate: 0, blocks: [] },
-          document: { v: 2, settings: { style: doc.settings.style }, sections: toBuilderDocument(one).sections.slice(0, 1) },
+          document: { v: 2, settings: { style: doc.settings.style }, sections: toBuilderDocument(one, lookOpts(picked!)).sections.slice(0, 1) },
         });
       } else {
         const w = wire();
@@ -1302,6 +1312,16 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
     if (isPickerTile(kind)) { setPickingCatalogue(kind as CatalogueTileKind); return true; }
     return false;
   }, [featureGate, refuse]);
+
+  /* THE PROPERTY MAPS PADLOCK (11 Nov 2026 loose end): the tile is drawn
+     locked, with the plan on its badge, until the plan answer says yes; the
+     same answer pickWidget refuses on. */
+  const propertyMapsEntry = featureGate.entry(PROPERTY_MAPS_KEY);
+  const partLocks = useMemo(() => {
+    const lock = propertyMapsTileLock(propertyMapsEntry);
+    return lock ? { [proposalPartType(PROPERTY_MAPS_TILE_KIND)]: { ...lock, plan: propertyMapsAnswer(propertyMapsEntry).needs } } : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [propertyMapsEntry?.allowed, propertyMapsEntry?.needs]);
 
   /** A proposal part's own settings: its controls from the proposal widget's definition, and its panels. */
   const partSettings = (n: WidgetNode) => {
@@ -1437,11 +1457,12 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
           onSiteChange={(site) => {
             const page = site.pages[0];
             if (!page) return;
-            setDoc(toBuilderDocument(page));
+            setDoc(toBuilderDocument(page, lookOpts(site)));
             if (page.title !== title) setTitle(page.title);
           }}
           templates={sectionTemplates}
           onPickWidget={pickWidget}
+          widgetLocks={partLocks}
           widgetContent={partSettings}
           pagePanel={proposalPanel}
           applyLabel={sendLabel}
