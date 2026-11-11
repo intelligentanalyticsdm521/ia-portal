@@ -15,12 +15,6 @@ import path from "node:path";
 
 const read = (p) => readFileSync(path.join(process.cwd(), "src", p), "utf8");
 
-test("the shell counts the adapter's outside additions as unsaved", () => {
-  const shell = read("builder/BuilderShell.tsx");
-  assert.match(shell, /unsavedOutside\?: boolean/);
-  assert.match(shell, /dirty=\{canUndo\(history\) \|\| !!p\.unsavedOutside\}/);
-});
-
 // ONE CREATIVE STUDIO (11 Nov 2026): the proposal is Document Studio, and what
 // it adds from outside the editor (Measure, the catalogue, terms) is a host
 // edit the studio commits as ONE undoable change, so it counts as unsaved like

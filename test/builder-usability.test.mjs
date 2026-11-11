@@ -37,28 +37,14 @@ import {
 } from "../src/builder/model.ts";
 import { makeContext, renderDocument, renderWidget } from "../src/builder/render.ts";
 import {
-  FLASH_MS, insertSpotFor, sectionAtViewport, selectionAt,
-} from "../src/builder/insertPosition.ts";
-import {
   SHORTCUT_HELP, isTypingTarget, matchShortcut, preventsDefault,
 } from "../src/builder/shortcuts.ts";
 import { FOCUSABLE_SELECTOR, firstTabTarget, nextTrapIndex } from "../src/builder/focusTrap.ts";
-import {
-  firstWords, hiddenOf, outline, rowLabel, sectionDropIndex, sectionRows,
-} from "../src/builder/navigatorModel.ts";
 import * as widgetGroups from "../src/builder/widgetGroups.ts";
 import {
   LAST_GROUP, PANEL_GROUPS, flatPanelMatches, groupFor,
   matchesWidgetQuery, openGroups, panelGroups, rank, unmappedKinds,
 } from "../src/builder/widgetGroups.ts";
-import { STRUCTURE_PRESETS, structureSumsTo100 } from "../src/builder/AddSection.tsx";
-import {
-  FIRST_RUN_STEPS, nextStep, shouldShowFirstRun,
-} from "../src/builder/firstRunModel.ts";
-import {
-  PROBLEMS_CTA, anchorSelector, firstWithFocus, focusSelector,
-} from "../src/builder/problems.ts";
-import { DEFAULT_COPY, resolveCopy } from "../src/builder/copy.ts";
 import { WIDGETS, widgetsFor, WIDGET_CATEGORIES } from "../src/builder/registry.ts";
 
 const SRC = path.join(process.cwd(), "src");
@@ -97,107 +83,6 @@ function threeSections() {
   doc = addWidget(doc, b.id, 0, makeWidget("paragraph", { text: "Three" }));
   return { doc, a, b, c };
 }
-
-describe("a widget lands where the author is, never at the end (D-11)", () => {
-  /* §11.12 (D-156) added `hostId` — THE address of the box a thing lands in,
-     which is a column's id at the top level and a container's below it. The
-     assertions keep the three old fields AND check the new one, because "after
-     the selected widget" and "in the right box" are two different promises and
-     a spot that got one right and the other wrong would put a card at the top
-     of a column instead of beside its neighbour in a row. */
-  test("a selected WIDGET puts the new one directly after it, in its own box", () => {
-    const { doc, b } = threeSections();
-    const spot = insertSpotFor(doc, { kind: "widget", sectionId: b.id, columnIndex: 0, widgetIndex: 0 });
-    assert.deepEqual(spot, { hostId: b.columns[0].id, sectionId: b.id, columnIndex: 0, index: 1 });
-  });
-
-  test("a selected widget INSIDE A BOX gets the next one beside it, not at the top of the column", () => {
-    const { doc, b } = threeSections();
-    const box = makeContainer(undefined, [makeWidget("paragraph", { text: "In a box" })]);
-    const withBox = addWidget(doc, b.id, 0, box);
-    const inner = box.children[0];
-    const spot = insertSpotFor(withBox, {
-      kind: "widget", sectionId: b.id, columnIndex: 0, widgetIndex: 0, id: inner.id,
-    });
-    assert.equal(spot.hostId, box.id, "landed outside the box it was told to land in");
-    assert.equal(spot.index, 1);
-  });
-
-  test("a selected widget in the SECOND column stays in the second column", () => {
-    const { doc, b } = threeSections();
-    const spot = insertSpotFor(doc, { kind: "widget", sectionId: b.id, columnIndex: 1, widgetIndex: 0 });
-    assert.equal(spot.columnIndex, 1);
-    assert.equal(spot.sectionId, b.id);
-  });
-
-  test("a stale selection past the end of a column is clamped, not sent to the end of the document", () => {
-    // A selection outlives the widget it pointed at (an undo, a delete from
-    // the outline). Without the clamp the index runs past the array and the
-    // widget quietly reappears at the bottom of the page — D-11 again.
-    const { doc, a } = threeSections();
-    const spot = insertSpotFor(doc, { kind: "widget", sectionId: a.id, columnIndex: 0, widgetIndex: 40 });
-    assert.deepEqual(spot, { hostId: a.columns[0].id, sectionId: a.id, columnIndex: 0, index: 1 });
-  });
-
-  test("a selected SECTION appends into its first column", () => {
-    const { doc, b } = threeSections();
-    const spot = insertSpotFor(doc, { kind: "section", sectionId: b.id });
-    assert.deepEqual(spot, { hostId: b.columns[0].id, sectionId: b.id, columnIndex: 0, index: 2 });
-  });
-
-  test("with NOTHING selected it goes into the section on screen", () => {
-    const { doc, b } = threeSections();
-    const spot = insertSpotFor(doc, null, b.id);
-    assert.equal(spot.sectionId, b.id, "it went somewhere other than what the author is looking at");
-  });
-
-  test("a visible-section id that no longer exists is ignored, not trusted", () => {
-    const { doc, c } = threeSections();
-    const spot = insertSpotFor(doc, null, "s-deleted");
-    assert.equal(spot.sectionId, c.id, "a stale measurement must not choose a section that is gone");
-  });
-
-  test("an empty document says so, so the caller makes a section", () => {
-    assert.equal(insertSpotFor(emptyDocument(), null, null), null);
-  });
-
-  test("what lands is SELECTED, so it can be typed into straight away", () => {
-    const { doc, b } = threeSections();
-    const spot = insertSpotFor(doc, { kind: "section", sectionId: b.id });
-    assert.deepEqual(selectionAt(spot), {
-      kind: "widget", sectionId: b.id, columnIndex: 0, widgetIndex: 2,
-    });
-  });
-
-  test("the glow is long enough to notice and short enough to stop", () => {
-    assert.ok(FLASH_MS >= 1000 && FLASH_MS <= 4000, `FLASH_MS is ${FLASH_MS}`);
-  });
-});
-
-describe("which section the author is looking at", () => {
-  const boxes = [
-    { id: "s1", top: 0, bottom: 200 },
-    { id: "s2", top: 200, bottom: 600 },
-    { id: "s3", top: 600, bottom: 900 },
-  ];
-
-  test("the one covering the middle of the window", () => {
-    assert.equal(sectionAtViewport(boxes, { top: 150, height: 300 }), "s2");
-    assert.equal(sectionAtViewport(boxes, { top: 0, height: 100 }), "s1");
-    assert.equal(sectionAtViewport(boxes, { top: 700, height: 200 }), "s3");
-  });
-
-  test("scrolled past everything, the NEAREST one — never nothing", () => {
-    // "I could not tell" and "put it at the end" are the same outcome for the
-    // author, and the end is exactly where D-11 put things.
-    assert.equal(sectionAtViewport(boxes, { top: 5000, height: 400 }), "s3");
-    assert.equal(sectionAtViewport(boxes, { top: -5000, height: 400 }), "s1");
-  });
-
-  test("no sections measured is the only null", () => {
-    assert.equal(sectionAtViewport([], { top: 0, height: 100 }), null);
-  });
-});
 
 /* ══════════════════════════════════════════════════════════════════════════
    2. D-18 — the keyboard actually does what the tooltips say
@@ -304,67 +189,6 @@ describe("the focus trap (D-19)", () => {
 });
 
 /* ══════════════════════════════════════════════════════════════════════════
-   4. D-12 — the outline
-   ══════════════════════════════════════════════════════════════════════════ */
-
-describe("the outline (D-12)", () => {
-  test("every section, then its widgets, in reading order", () => {
-    const { doc, a, b, c } = threeSections();
-    const rows = outline(doc);
-    assert.deepEqual(rows.map((r) => r.kind),
-      ["section", "widget", "section", "widget", "widget", "section"]);
-    assert.deepEqual(sectionRows(doc).map((r) => r.id), [a.id, b.id, c.id]);
-  });
-
-  test("a row is the widget's NAME, as the reference writes it (D-172)", () => {
-    // WAS "a row says what the widget ACTUALLY SAYS": "Heading · Scope of
-    // work". The reference's rows are "Heading", "Text Editor" — the element's
-    // name, full stop — and the words are on the page where they can be read
-    // properly rather than clipped to forty characters in a 240px window.
-    assert.equal(rowLabel(makeWidget("heading", { text: "Scope of work" })), "Heading");
-    assert.equal(rowLabel(makeWidget("paragraph", {})), "Text Editor");
-  });
-
-  test("it reaches into a repeat for the first thing in it", () => {
-    assert.equal(firstWords({ rows: [{ name: "Snow Removal — 1-2 inch" }] }), "Snow Removal — 1-2 inch");
-    assert.equal(firstWords({ items: ["Salt included"] }), "Salt included");
-    assert.equal(firstWords({}), "");
-  });
-
-  test("long words are clipped, so one row cannot push the eye out of the list", () => {
-    const long = "x".repeat(200);
-    assert.ok(firstWords({ text: long }).length <= 40);
-    assert.match(firstWords({ text: long }), /…$/);
-  });
-
-  test("hidden on DESKTOP means hidden everywhere — the cascade says so", () => {
-    assert.deepEqual(hiddenOf({ hidden: true }), { desktop: true, tablet: true, phone: true });
-    assert.deepEqual(hiddenOf({ phone: { hidden: true } }), { desktop: false, tablet: false, phone: true });
-    assert.deepEqual(hiddenOf(undefined), { desktop: false, tablet: false, phone: false });
-  });
-
-  test("dropping on a widget row moves the SECTION it belongs to", () => {
-    const { doc } = threeSections();
-    const rows = outline(doc);
-    // row 4 is the second widget of section B — dropping there means "after B".
-    assert.equal(sectionDropIndex(rows, 4), 1);
-    assert.equal(sectionDropIndex(rows, 0), 0);
-    assert.equal(sectionDropIndex(rows, 5), 2);
-  });
-
-  test("a locked widget is marked, so the outline explains why it has no delete", () => {
-    resetIds();
-    let doc = emptyDocument();
-    const s = makeSection({ label: "Footer" });
-    doc = addSection(doc, s);
-    doc = addWidget(doc, s.id, 0, makeWidget("email_footer", {}, { locked: true }));
-    const rows = outline(doc);
-    assert.equal(rows[1].locked, true);
-    assert.equal(rows[0].required, true);
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
    5. D-147 — the picker's groups and its search
    ══════════════════════════════════════════════════════════════════════════ */
 
@@ -460,21 +284,6 @@ describe("the widget picker groups the way the panel does (D-165)", () => {
     assert.ok(hits.some((h) => h.kind === "data_table"), "Table is not findable at all");
   });
 
-  test("the empty page's three choices are DELETED; the add area is what an empty page shows", () => {
-    /* WAS "the empty page's three choices point at three real groups" —
-       EMPTY_PAGE_CHOICES, three cards that each opened the widget pop-up
-       filtered to a group. Deleted 2026-09-19: an empty page shows the same
-       add area every other gap shows. */
-    assert.equal(widgetGroups.EMPTY_PAGE_CHOICES, undefined, "EMPTY_PAGE_CHOICES is back");
-    assert.ok(!/EMPTY_PAGE_CHOICES/.test(readSrc("builder/widgetGroups.ts")));
-    // PRESENT: the add area's own three views, and the "+" that starts them.
-    const add = readSrc("builder/AddSection.tsx");
-    assert.match(add, /data-builder-add="container"/);
-    assert.match(add, /data-builder-add="template"/);
-    assert.match(add, /Which layout would you like to use\?/);
-    assert.match(add, /Select your structure/);
-  });
-
   test("every group starts open, so the widgets are not behind three shut headings", () => {
     // Was "the first group only". Brandon opened the panel on 2026-09-19 and
     // saw two tiles; the reference editor's panel shows them all.
@@ -482,112 +291,6 @@ describe("the widget picker groups the way the panel does (D-165)", () => {
     assert.ok(groups.length > 1, "there is only one group, so this proves nothing");
     assert.deepEqual(openGroups(groups, ""), groups.map((g) => g.group));
     assert.deepEqual(openGroups(groups, "price"), groups.map((g) => g.group));
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   6. the first run, the problems, the copy
-   ══════════════════════════════════════════════════════════════════════════ */
-
-describe("the welcome box shows until the person says stop (D-154)", () => {
-  test("three steps, and the last one is the last", () => {
-    assert.equal(FIRST_RUN_STEPS.length, 3);
-    assert.equal(nextStep(0), 1);
-    assert.equal(nextStep(2), null);
-  });
-
-  test("it opens on EVERY builder open while Builder tips are on", () => {
-    assert.equal(shouldShowFirstRun(true), true);
-    // Not loaded yet is not "no": the switch defaults on, so a builder opened
-    // in the first half-second behaves like one opened later.
-    assert.equal(shouldShowFirstRun(undefined), true);
-  });
-
-  test("only an explicit off keeps it away", () => {
-    assert.equal(shouldShowFirstRun(false), false);
-  });
-
-  test("nothing in this module reads or writes a browser store any more", () => {
-    // The once-per-browser key is DELETED, not deprecated. A second mechanism
-    // would disagree with the server switch the first time somebody used two
-    // computers - which is the defect D-154 was raised about.
-    const code = withoutComments(readSrc("builder/firstRunModel.ts"));
-    assert.ok(!/localStorage/.test(code), "firstRunModel still touches localStorage");
-    assert.ok(!/getItem|setItem/.test(code));
-    assert.ok(!/FIRST_RUN_KEY/.test(code));
-  });
-
-  test("the steps name no other product", () => {
-    const words = FIRST_RUN_STEPS.map((s) => `${s.title} ${s.body}`).join(" ").toLowerCase();
-    for (const vendor of ["elementor", "gutenberg", "wix", "squarespace", "wordpress"]) {
-      assert.ok(!words.includes(vendor), `the walk-through says "${vendor}" on a screen`);
-    }
-  });
-});
-
-describe("problems point at the page (D-03 / D-20 / D-35)", () => {
-  test("a problem addresses the page by the two markers the canvas already edits through", () => {
-    assert.equal(focusSelector({ sectionId: "s1", widgetId: "w7", path: "rows.2.value" }),
-      '[data-widget="w7"] [data-edit="rows.2.value"]');
-    assert.equal(focusSelector({ sectionId: "s1", widgetId: "w7" }), '[data-widget="w7"]');
-  });
-
-  test("a refusal finds the button by the name the adapter put on it", () => {
-    assert.equal(anchorSelector("send"), '[data-builder-anchor="send"]');
-  });
-
-  test("a quote in an id cannot break the selector", () => {
-    assert.ok(!focusSelector({ sectionId: "s", widgetId: 'w"x' }).includes('w"x'));
-  });
-
-  test("the jump goes to the first problem that knows where it is", () => {
-    const list = [
-      { id: "a", message: "no total" },
-      { id: "b", message: "term missing", focus: { sectionId: "s1", widgetId: "w2", path: "text" } },
-    ];
-    assert.equal(firstWithFocus(list).id, "b");
-    assert.equal(firstWithFocus([]), null);
-    assert.equal(firstWithFocus(undefined), null);
-  });
-
-  /* WAS "the counter is written out, in plain words, singular and plural".
-     `problemsLabel` IS DELETED (§11.13.2, integration 2026-09-19): the
-     Details group went and the "N details still to fill in" counter went with
-     it, because a counter is the group coming back in a new place. What is
-     left is the JUMP, and the button's own words. */
-  test("the counter's sentence is GONE from the engine, not moved", () => {
-    const src = readSrc("builder/problems.ts");
-    assert.ok(!/export function problemsLabel/.test(src), "problemsLabel is back");
-    // The explanation may SAY the words; nothing may return them. Checked as
-    // a returned/assigned string rather than as any mention, because deleting
-    // the note that records the deletion to satisfy a grep is how the reason
-    // gets lost (the main session's own correction to the Details gate).
-    assert.ok(!/(return|=)\s*`?["'`][^"'`]*still to fill in/.test(src),
-      "something still builds the counter's sentence");
-    // The jump stays, and so do the button's words: Send refuses and goes there.
-    assert.match(PROBLEMS_CTA, /first/i);
-  });
-});
-
-describe("the engine's own words come from the adapter (D-30)", () => {
-  test("the defaults are generic — three of the four builders are not documents", () => {
-    assert.equal(DEFAULT_COPY.noun, "page");
-    assert.ok(!/document/i.test(DEFAULT_COPY.defaultFontLabel));
-  });
-
-  test("an adapter overrides only what it says, and keeps the rest", () => {
-    const copy = resolveCopy({ noun: "email", defaultFontLabel: "The email's own font" });
-    assert.equal(copy.noun, "email");
-    assert.equal(copy.defaultFontLabel, "The email's own font");
-    assert.equal(copy.outlineHeading, DEFAULT_COPY.outlineHeading);
-  });
-
-  test('"" MEANS EMPTY and undefined means "no opinion"', () => {
-    // An email has no pages. `pageBreakLabel: ""` hides the control; leaving it
-    // out keeps the default, and `||` would have confused the two.
-    assert.equal(resolveCopy({ pageBreakLabel: "" }).pageBreakLabel, "");
-    assert.equal(resolveCopy({}).pageBreakLabel, DEFAULT_COPY.pageBreakLabel);
-    assert.equal(resolveCopy(null).noun, DEFAULT_COPY.noun);
   });
 });
 
@@ -632,151 +335,6 @@ describe("a widget can be copied from its own handle (D-12)", () => {
     doc = addSection(doc, s);
     doc = addWidget(doc, s.id, 0, makeWidget("email_footer", {}, { locked: true }));
     assert.equal(duplicateWidget(doc, { sectionId: s.id, columnIndex: 0, widgetIndex: 0 }), doc);
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   8. THE SURFACES, pinned at the source
-   ══════════════════════════════════════════════════════════════════════════ */
-
-describe("the canvas carries the chrome the walk asked for", () => {
-  const canvas = readSrc("builder/Canvas.tsx");
-  const addbar = readSrc("builder/AddBar.tsx");
-
-  test('the strip between two sections is a DROP LINE with no "+" on it any more', () => {
-    /* WAS 'a "+" strip sits between every two sections and after the last'.
-       The pill that opened the widget pop-up is deleted (2026-09-19); the gap
-       between two containers shows nothing until something is dragged over it.
-       Adding is the add area's job — `AddSection`, in the page. */
-    assert.doesNotMatch(addbar, /data-builder-add="\+"/, "the + pill is back on the strip between sections");
-    assert.doesNotMatch(addbar, /<button/, "the drop line has a button on it again");
-    // PRESENT: the line itself, and the area that does the adding.
-    assert.match(canvas, /<AddBar/);
-    assert.match(addbar, /data-builder-addbar="between"/);
-    assert.match(addbar, /bxc-addline/);
-    assert.match(canvas, /<AddSection/);
-  });
-
-  test("EVERY empty box offers its own spot, a column included (D-11, D-156)", () => {
-    // WAS "an empty column". §11.12 made it every box at every depth, and it is
-    // ONE loop over `[data-bx-host]` rather than two — a column IS a box, and a
-    // second loop for the nested ones is a second place to forget something.
-    assert.match(canvas, /data-builder-addhere/);
-    assert.match(canvas, /if \(box\.querySelector\("\[data-widget\]"\)\) continue;/);
-    assert.match(canvas, /querySelectorAll<HTMLElement>\("\[data-bx-host\]"\)/);
-    // And a box that is NOT empty has NO "+" of its own: the corner button that
-    // fought its parent's for the same pixel is deleted, and a full box is
-    // added to by dragging into it or by selecting it and pressing a tile.
-    assert.doesNotMatch(canvas, /data-builder-addin/, "the corner + inside a full box is back");
-  });
-
-  test("THE SECTION TOOLBAR IS ON HOVER, not only on selection (D-12)", () => {
-    // The whole finding: "Hovering a section shows no chrome at all; there are
-    // no section handles."
-    assert.doesNotMatch(canvas, /\{selected && \(\s*<div className="bxc-toolbar"/,
-      "the toolbar is gated on the selection again");
-    assert.match(canvas, /\.bxc-sec:hover > \.bxc-toolbar/);
-  });
-
-  test("the section handle is THREE buttons, top centre: add, edit, delete", () => {
-    /* WAS "the toolbar is the slim one: drag, up, down, duplicate, delete,
-       settings" — six. The reference editor's container handle has three, and
-       Move up / Move down / Duplicate are on right-click (`builderMenu.ts`),
-       which is where the reference keeps them. */
-    for (const gone of [
-      "Move this section up", "Move this section down", "Duplicate this section",
-      "Settings for this section", "Light or dark text", "Mark as Recommended",
-    ]) assert.ok(!canvas.includes(gone), `"${gone}" is back on the section handle`);
-    // PRESENT: the three, in Elementor's own words, in order.
-    // ROUND 2: the grip's tooltip is "Edit Container", full stop — the
-    // reference's own, with no sentence about the drag glued onto it.
-    assert.ok(!canvas.includes("Edit Container — drag to move it"),
-      "the grip explains the drag again");
-    for (const title of ["Add Container", 'title="Edit Container"', "Delete Container"]) {
-      assert.ok(canvas.includes(title), `the handle has no "${title}"`);
-    }
-    const bar = canvas.slice(canvas.indexOf('<div className="bxc-toolbar"'), canvas.indexOf('ref={hostRef}'));
-    assert.equal((bar.match(/<button|<span/g) || []).length, 3, "the section handle is not three controls");
-    // And the one at the top centre, as in the reference, rather than floating
-    // over the first widget.
-    assert.match(canvas, /\.bxc-toolbar \{ position: absolute; top: -22px; left: 50%;/);
-  });
-
-  test("a widget's handle is the GRIP alone, and a container's is grip + x (D-12)", () => {
-    /* WAS "every widget has a handle with drag, duplicate and delete". The six
-       coloured squares on every box — grip, duplicate, delete, eye, padlock,
-       more — are deleted (2026-09-19, Brandon: "confusing"). */
-    for (const gone of [
-      "Make a copy of this ${noun}, right underneath", "Remove this from the page",
-      "bxc-wtool-eye", "bxc-wtool-lock", "bxc-wtool-more",
-    ]) assert.ok(!canvas.includes(gone), `"${gone}" is back on the widget handle`);
-    // PRESENT: the handle, the grip in it, and the "x" only on a container.
-    assert.match(canvas, /bxc-wtools/);
-    assert.match(canvas, /\[data-widget\]:hover > \.bxc-wtools/);
-    assert.match(canvas, /grip\.className = "bxc-grip"/);
-    assert.match(canvas, /if \(isBox && !locked\) \{/);
-    // ROUND 2: the handle NAMES the box the author picked, so the title is
-    // built rather than hardcoded — a Grid box reads "Delete Grid".
-    assert.ok(!/b\.title = "Delete Container"/.test(canvas), "every box is called Container again");
-    assert.match(canvas, /b\.title = `Delete \$\{boxName\}`/);
-    // §11.12 — ONE loop, so a box wears the same handle as everything else and
-    // only the words differ.
-    assert.match(canvas, /const isBox = el\.dataset\.kind === "container"/);
-    // Everything the six buttons did is on right-click, and that menu is one
-    // module both doors ask.
-    assert.match(canvas, /onContextMenu\(\{ kind: "widget", path \}/);
-  });
-
-  test("a part the law puts there cannot be deleted, and the handle says why", () => {
-    /* WAS "a locked widget's handle SAYS WHY rather than doing nothing", which
-       read the refusal the deleted ✕ on a locked widget raised. A locked
-       container now grows no ✕ at all (`isBox && !locked`), and the sentence
-       moved to the one delete that is still drawn: the section handle's. */
-    assert.match(canvas, /disabled=\{required\}/);
-    assert.match(canvas, /the law asks for both, so it stays/);
-    assert.match(canvas, /const required = section\.columns\.some\(\(c\) => c\.widgets\.some\(\(w\) => w\.locked\)\)/);
-  });
-
-  test("the new thing is scrolled to and glows (D-11)", () => {
-    assert.match(canvas, /scrollIntoView\(\{ block: "center", behavior: "smooth" \}\)/);
-    // ABSENT: the two-second glow. The reference does nothing after an
-    // insert beyond the widget appearing (D-172). PRESENT: the scroll,
-    // which is not chrome — it is how the author finds what just landed.
-    assert.doesNotMatch(canvas, /bxc-flash/, "the orange glow on a new widget is back");
-    assert.doesNotMatch(canvas, /bxc-flash-fade/, "the fading tint is back");
-    assert.match(canvas, /el\.scrollIntoView\(\{ block: "center", behavior: "smooth" \}\)/);
-  });
-
-  test("an empty page IS the add area, not three cards (D-148)", () => {
-    /* WAS "the empty page offers three choices, not a blank sheet" — the
-       `emptyChoices` cards, each opening the widget pop-up. Deleted: the add
-       area sits at the bottom of the page whether or not there is a page, so
-       an empty one and a full one offer the same door. */
-    assert.doesNotMatch(canvas, /emptyChoices/, "the three cards are back");
-    assert.doesNotMatch(canvas, /data-builder-empty/);
-    // PRESENT: the area is drawn OUTSIDE the section loop, so it is there with
-    // no sections at all.
-    const after = canvas.slice(canvas.indexOf("THE ADD AREA AT THE BOTTOM OF THE PAGE"));
-    assert.match(after, /<AddSection\s+onBlank=\{\(layout, preset\) => props\.onAddBlank\(doc\.sections\.length, layout, preset\)\}/);
-    assert.match(after, /onTemplate=\{\(\) => props\.onAddTemplate\(doc\.sections\.length\)\}/);
-  });
-
-  test("the section drag lands on the same strip the drop line uses", () => {
-    assert.match(canvas, /dropActive=\{!!dragId/);
-    assert.match(addbar, /bxc-addbar-drop/);
-  });
-
-  test("the phone still has everything, where dragging never fires", () => {
-    // HTML5 drag does not fire on touch, so every add has to be PRESSABLE.
-    // The add area is buttons all the way down: the round "+", the round
-    // folder, then Flexbox | Grid, then the eight structures.
-    const add = readSrc("builder/AddSection.tsx");
-    assert.match(add, /title="Add New Container"/);
-    assert.match(add, /title="Add Template"/);
-    assert.match(add, /data-addsection-choice="flex"/);
-    assert.match(add, /data-structure-preset=\{preset\.key\}/);
-    // And the empty container's "+" is a button too, not a drop target only.
-    assert.match(canvas, /b\.type = "button";[\s\S]{0,80}b\.className = "bxc-addhere"/);
   });
 });
 
@@ -837,65 +395,7 @@ describe("the frame never closes silently, and Tab stays inside (D-02 / D-19)", 
 });
 
 describe("the shell wires the rebuild without a second mechanism", () => {
-  const shell = readSrc("builder/BuilderShell.tsx");
   const pane = readSrc("builder/WidgetPane.tsx");
-
-  test("undo does NOT call the adapter from inside a state updater (D-40)", () => {
-    // "Cannot update a component while rendering a different component."
-    assert.doesNotMatch(shell, /setHistory\(\(h\) => \{[\s\S]{0,200}p\.onChange/);
-    assert.match(shell, /const n = undo\(historyRef\.current\)/);
-    assert.match(shell, /const n = redo\(historyRef\.current\)/);
-  });
-
-  test("the position of an insert comes from ONE module", () => {
-    assert.match(shell, /insertSpotFor\(doc, selection, visibleSectionId\)/);
-    // THREE call sites now, not one, and all three are `insertSpotFor`:
-    // a widget, a box (§11.12) and the slash command. The rule the original
-    // assertion protected is "nobody works the position out by hand", and that
-    // is what this says — counting to one was only ever a proxy for it.
-    assert.doesNotMatch(shell, /columnIndex: 0, index: 0 \}/,
-      "a spot was built by hand instead of asked for");
-  });
-
-  test("THERE IS ONE LIST OF WIDGETS, and it is the left panel", () => {
-    /* WAS "THE PANE AND THE PICKER SHARE ONE VOCABULARY" — two surfaces, one
-       grouping, because two groupings is how a panel and a pop-up start
-       disagreeing about where a widget lives. The pop-up is DELETED, which is
-       the stronger version of the same promise: there is nothing to disagree
-       with. */
-    assert.throws(() => readSrc("builder/WidgetPicker.tsx"), /ENOENT/, "WidgetPicker.tsx is back");
-    assert.doesNotMatch(shell, /WidgetPicker/, "the shell mounts a second list of widgets again");
-    for (const rel of ["builder/Canvas.tsx", "builder/AddSection.tsx", "builder/AddBar.tsx"]) {
-      assert.doesNotMatch(readSrc(rel), /data-widget-kind/, `${rel} draws a list of widgets on the page`);
-    }
-    // PRESENT: the one panel, asking the one grouping.
-    assert.match(pane, /panelGroups\(adapter, query\)/);
-    assert.match(pane, /data-widget-kind=\{w\.kind\}/);
-  });
-
-  test("the pane and a drag build a widget the SAME way", () => {
-    assert.match(shell, /const buildWidget = useCallback\(/);
-    assert.equal((shell.match(/makeWidget\(def\.kind, props\)/g) || []).length, 1,
-      "a second place that decides what a new widget starts with");
-  });
-
-  test("the slash command is DELETED — no '/' handler anywhere in the builder", () => {
-    /* WAS "the slash command's clear and insert are ONE document operation".
-       "/" on an empty line opened the widget pop-up; both are gone
-       (2026-09-19). Nothing replaces it: the widgets are in the left panel,
-       which has its own search box. */
-    for (const rel of ["builder/BuilderShell.tsx", "builder/Canvas.tsx"]) {
-      const code = readSrc(rel);
-      assert.ok(!/slash/i.test(code), `${rel} still mentions a slash command`);
-      assert.ok(!/=== "\/"/.test(code), `${rel} still watches for a "/" keystroke`);
-    }
-    // PRESENT: the search box in the panel, which is how a widget is found by
-    // typing now.
-    assert.match(pane, /data-pane-search/);
-    // ABSENT / PRESENT (D-172): the reference editor's own placeholder.
-    assert.doesNotMatch(pane, /placeholder="Search widgets"/, "the search box is ours again");
-    assert.match(pane, /placeholder=\{PANE_SEARCH_PLACEHOLDER\}/);
-  });
 
   /* WAS "the counter is a BUTTON that goes somewhere (D-35)" — the
      "N details still to fill in" button at the top of the left pane.
@@ -910,67 +410,11 @@ describe("the shell wires the rebuild without a second mechanism", () => {
       "LeftPane.tsx is back");
   });
 
-  test("the jump to the first blank still works, from the page (D-35)", () => {
-    assert.match(shell, /function jumpToProblem\(\)/);
-    assert.match(shell, /focusSelector\(problem\.focus!\)/);
-  });
-
-  test("a refusal is shown at the control that was pressed (D-20)", () => {
-    assert.match(shell, /<AnchoredToast/);
-    const toast = readSrc("builder/AnchoredToast.tsx");
-    assert.match(toast, /anchorSelector\(p\.anchor\)/);
-    assert.match(toast, /getBoundingClientRect\(\)/);
-  });
-
-  test("the outline is a FLOATING window, and hiding uses the styling pass's own flag", () => {
-    // §11.13.1 item 3 (D-165): "Structure" left the left panel. Same
-    // rows, same handlers, a window you can move and close — opened from
-    // the top bar and from Ctrl+I.
-    const nav = readSrc("builder/Navigator.tsx");
-    assert.match(nav, /export function StructureWindow/);
-    assert.match(nav, /data-builder-structure="open"/);
-    assert.match(nav, /data-structure-close/);
-    assert.match(shell, /<StructureWindow/);
-    assert.match(shell, /case "structure": setStructure\(\(v\) => !v\); return true;/);
-    // M-21 folded the two copies of this into ONE `setHidden`, used by the
-    // outline's eye, the widget handle's eye and the right-click menu — three
-    // ways in, one writer. The flag is still the styling pass's own.
-    assert.match(shell, /withLayer\(w\.style, preview, \{ hidden: hidden \? true : undefined \}\)/);
-    assert.match(shell, /withLayer\(sec\.style, preview, \{ hidden: hidden \? true : undefined \}\)/);
-    assert.equal((shell.match(/withLayer\([a-z]+\.style, preview, \{ hidden:/g) || []).length, 2,
-      "hiding is written in more than one place again");
-  });
-
   test("no drag-and-drop library, and no second picker component", () => {
     const pkg = JSON.parse(readFileSync(path.join(process.cwd(), "package.json"), "utf8"));
     const deps = { ...pkg.dependencies, ...pkg.devDependencies };
     for (const bad of ["react-dnd", "@dnd-kit/core", "react-beautiful-dnd", "sortablejs", "cmdk", "downshift"]) {
       assert.equal(deps[bad], undefined, `${bad} was added; the builder's own events are the one mechanism`);
-    }
-  });
-});
-
-describe("no screen in the rebuild names another product", () => {
-  const files = [
-    "builder/Canvas.tsx", "builder/AddBar.tsx", "builder/Navigator.tsx",
-    "builder/AddSection.tsx", "builder/FirstRun.tsx", "builder/AnchoredToast.tsx",
-    "builder/BuilderFrame.tsx", "builder/BuilderShell.tsx", "builder/WidgetPane.tsx",
-    "builder/widgetGroups.ts", "builder/copy.ts", "builder/problems.ts", "builder/firstRunModel.ts",
-    "builder/shortcuts.ts", "builder/navigatorModel.ts", "builder/insertPosition.ts",
-  ];
-  test("not Elementor, not Gutenberg, not Wix — in anything that renders", () => {
-    for (const rel of files) {
-      const code = withoutComments(readSrc(rel)).toLowerCase();
-      for (const vendor of ["elementor", "gutenberg", "wix", "squarespace", "mailchimp"]) {
-        assert.ok(!code.includes(vendor), `${rel} says "${vendor}" outside a comment`);
-      }
-    }
-  });
-
-  test('and nothing says "tenant" to a business owner', () => {
-    for (const rel of files) {
-      const code = withoutComments(readSrc(rel));
-      assert.ok(!/\btenant\b/i.test(code), `${rel} says "tenant"`);
     }
   });
 });
@@ -1065,16 +509,6 @@ describe("an unfilled merge field is a slot, not a word (D-03, B-A-5)", () => {
     for (const mode of ["view", "send"]) {
       assert.doesNotMatch(prose(mode), /bx-tok/, `${mode} mode grew an editor marker`);
     }
-  });
-
-  test("the canvas asks about a chip BEFORE it asks which widget was clicked", () => {
-    const canvas = readSrc("builder/Canvas.tsx");
-    const tok = canvas.indexOf('target.closest<HTMLElement>(".bx-tok")');
-    const widget = canvas.indexOf('const widgetEl = target.closest<HTMLElement>("[data-widget]");');
-    assert.ok(tok > 0 && tok < widget, "the caret would already be in the words");
-    // And with no adapter listening it is an ordinary edit — an engine that
-    // refused to edit text because nobody had registered would be worse.
-    assert.match(canvas, /onTokenClick \? target\.closest/);
   });
 });
 

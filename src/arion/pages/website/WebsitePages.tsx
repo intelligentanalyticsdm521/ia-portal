@@ -10,7 +10,7 @@ import {
   statusLinks, filterPages, paginate, stateSuffix, dateCell, rowActions,
   ROW_ACTION_LABEL, bulkActions, type PagesView, type RowAction,
 } from '../../utils/pagesTable';
-import { WebsiteBuilder, type WebsiteBuilderApi } from '../../../builder/adapters/website/WebsiteBuilder';
+import { WebsitePageStudio, type WebsiteBuilderApi } from '../../sites/WebsitePageStudio';
 import { DesignBuilderDoor } from '../../../design/ui/DesignBuilderDoor';
 import { closeStudio, openStudio, studioTarget } from '../../sites/studioRoute';
 import { NewPageFlow } from '../../sites/StudioStarts';
@@ -704,8 +704,9 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
       {onPlatform == null ? <Loading /> : onPlatform
         ? <PlatformPages siteId={sid} env={siteEnv} domain={(selectedSite as any)?.primaryDomain ?? null} onEdit={editPage} reload={listAt} />
         : <PagesList onOpen={open} kind={kind} />}
+      {/* A page of the website opens in Website Studio: the one Design Studio (11 Nov 2026). */}
       {pageId != null && api && (
-        <WebsiteBuilder
+        <WebsitePageStudio
           key={pageId}
           pageId={pageId}
           api={api}

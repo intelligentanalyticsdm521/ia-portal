@@ -52,7 +52,7 @@ export interface ScriptPart {
   code: string;
 }
 
-export type WidgetGroup = "Layout" | "Basic" | "General" | "Site" | "Media" | "Forms" | "Posts" | "Document" | "Design" | "Logo" | "Social" | "Shop";
+export type WidgetGroup = "Layout" | "Basic" | "General" | "Site" | "Media" | "Forms" | "Posts" | "Document" | "Design" | "Logo" | "Social" | "Shop" | "Sections";
 
 /**
  * What a website's header says about the business, read from its own widgets

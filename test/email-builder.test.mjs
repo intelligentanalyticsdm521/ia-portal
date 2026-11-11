@@ -62,7 +62,6 @@ import {
 } from "../src/builder/adapters/landing/landingRender.ts";
 import { widgetsFor, widgetDescription, WIDGETS_BY_KIND } from "../src/builder/registry.ts";
 import { isDeletedKind } from "../src/builder/upgrade.ts";
-import { repeatKeyFor } from "../src/builder/BuilderShell.tsx";
 
 import { FAMILY_RENDERED_KINDS } from "../src/builder/widgets/families/index.ts";
 
@@ -400,20 +399,6 @@ describe("an imported body keeps its links and loses everything else", () => {
     const doc = emailDoc([makeWidget("paragraph", { text: "5 < 6 & 7 > 6" })]);
     const html = renderEmailSection(doc.sections[0], view(doc));
     assert.ok(html.includes("5 &lt; 6 &amp; 7 &gt; 6"));
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   7. The guided count (the email templates themselves went with the adapter)
-   ══════════════════════════════════════════════════════════════════════════ */
-
-describe("article and product cards are counted, not hand-built", () => {
-  test("the guided count reaches the shell's own map, or the inspector cannot adjust it", () => {
-    assert.equal(repeatKeyFor("article_card"), "items");
-    assert.equal(repeatKeyFor("product_card"), "items");
-    assert.ok(WIDGETS_BY_KIND.article_card.count);
-    assert.match(WIDGETS_BY_KIND.article_card.count.label, /how many articles/i);
-    assert.match(WIDGETS_BY_KIND.product_card.count.label, /how many products/i);
   });
 });
 

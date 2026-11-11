@@ -31,7 +31,6 @@ import {
 } from "../src/builder/proposal/propertyMapsTile.ts";
 import { BUILDER_ADAPTERS, widgetsFor, WIDGETS_BY_KIND } from "../src/builder/registry.ts";
 import { panelGroups } from "../src/builder/widgetGroups.ts";
-import { insertNodesAt } from "../src/builder/insertPosition.ts";
 import { emptyDocument, makeSection } from "../src/builder/model.ts";
 import { makeWidget } from "../src/builder/treeOps.ts";
 import { UNRENDERED_KINDS } from "../src/builder/render.ts";
@@ -184,22 +183,6 @@ describe("the Property Maps tile is in Document Studio's Elements list and nowhe
 /* ── 3. Dropped where the author wants it ───────────────────────────────── */
 
 describe("the map and its lines land where the tile was dropped", () => {
-  test("insertNodesAt puts the nodes at the spot, in order, and the caret on the last", () => {
-    const a = makeWidget("heading", { text: "A" });
-    const b = makeWidget("paragraph", { text: "B" });
-    const section = makeSection({ label: "S" });
-    section.columns[0].widgets = [a, b];
-    const doc = { ...emptyDocument(), sections: [section] };
-    const pic = makeWidget("image", { src: "x" });
-    const line = makeWidget("paragraph", { text: "line" });
-    const spot = { hostId: section.columns[0].id, sectionId: section.id, columnIndex: 0, index: 1 };
-    const out = insertNodesAt(doc, spot, [pic, line]);
-    assert.ok(out.spot);
-    assert.deepEqual(out.doc.sections[0].columns[0].widgets.map((w) => w.id), [a.id, pic.id, line.id, b.id], "between A and B, where it was dropped");
-    assert.equal(out.selection.id, line.id);
-    assert.equal(insertNodesAt(doc, null, [pic]).doc, doc, "no spot: unchanged by identity");
-    assert.equal(insertNodesAt(doc, spot, []).doc, doc);
-  });
 
   // ONE CREATIVE STUDIO (11 Nov 2026): the tile is a Document Studio door.
   // Clicking it or dropping it asks the host first; the host refuses with the

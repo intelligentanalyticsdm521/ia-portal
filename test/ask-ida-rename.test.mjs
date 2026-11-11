@@ -105,10 +105,12 @@ describe("the words, one by one", () => {
     assert.equal(ARGUS_PAGES.argus_permissions.title, "What IDA may do");
   });
   test("the builders' door is Ask IDA", () => {
-    for (const f of ["src/builder/adapters/mybrand/StudioBuilder.tsx", "src/builder/adapters/website/WebsiteBuilder.tsx", "src/builder/Navigator.tsx", "src/design/ui/DesignBuilder.tsx"]) {
+    // 11 Nov 2026: the WordPress page editor, its Navigator and its add area (BuilderShell) are deleted; a WordPress
+    // page opens in the Design Studio, whose bar carries Ask IDA, and its own page door says "Ask IDA to change this page".
+    for (const f of ["src/builder/adapters/mybrand/StudioBuilder.tsx", "src/design/ui/DesignBuilder.tsx"]) {
       assert.match(read(f), /(title|aria-label)="Ask IDA"/, f);
     }
-    assert.match(read("src/builder/AddSection.tsx"), /title="Build with IDA" aria-label="Build with IDA"/);
+    assert.match(read("src/arion/sites/WebsitePageStudio.tsx"), /<AskIdaButton variant="label" data-wp-ask label="Ask IDA to change this page"/);
     assert.match(read("src/arion/components/AskArgus.tsx"), /Powered by IDA/);
     assert.match(read("src/arion/build/ArgusInterviewPanel.tsx"), /aria-label="Ask IDA"/);
   });

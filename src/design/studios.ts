@@ -27,8 +27,9 @@ import { MODES } from "./modes";
 import type { ModeId } from "./schema";
 import { WIDGETS } from "./widgets";
 import type { WidgetDef } from "./widgets/types";
+import { WORDPRESS_SUBSET } from "./wordpress/widgets";
 
-export type StudioId = "website" | "document" | "email" | "newsletter" | "landing" | "canvas" | "media";
+export type StudioId = "website" | "wordpress" | "document" | "email" | "newsletter" | "landing" | "canvas" | "media";
 
 export interface StudioConfig {
   id: StudioId;
@@ -48,6 +49,12 @@ export interface StudioConfig {
   widgets?: string[];
   /** One page that stands on its own (a landing page): no page list, no site settings. */
   onePage?: boolean;
+  /**
+   * The page's own settings are the host's (a WordPress page: its address,
+   * search words and layout live on the website, in Page settings), so the
+   * engine's Page | Style | Advanced fields for the page are not drawn.
+   */
+  hostPage?: boolean;
   /** The start screen's words. */
   start: { title: string; subtitle: string; eyebrow: string; search: string; empty: string; blankTitle: string; blankUse: string };
 }
@@ -78,6 +85,23 @@ export const STUDIOS: Record<StudioId, StudioConfig> = {
       title: "Start your page", subtitle: "Every one of these opens in your colors and fonts with your details already on it. Pick the one closest to what you need, change anything.",
       eyebrow: "WEBSITE STUDIO", search: "Search: try “services”, “about” or “offer”", empty: "No page templates of your own yet. In Website Studio, Save as template keeps one here.",
       blankTitle: "Start from an empty page", blankUse: "An empty page with your header and footer. You add every section yourself.",
+    },
+  },
+  /*
+   * Website Studio on a page of a WordPress website not built in Website
+   * Studio yet (ARION > Website > Pages, a row's Edit; 11 Nov 2026 loose end
+   * 1: "the last old shell"). The same studio, ARION blue, Publish; its
+   * widgets are the ones arion-api publishes to WordPress: the engine's own
+   * the bridge carries, the sections arion-api builds, and the website blocks
+   * (design/wordpress). One page, no site settings: WordPress draws the
+   * header and footer. It always opens on the page (never the start screen).
+   */
+  wordpress: {
+    id: "wordpress", name: "Website Studio", mode: "website", product: "arion", finalAction: "Publish", widgets: WORDPRESS_SUBSET, onePage: true, hostPage: true,
+    start: {
+      title: "Start your page", subtitle: "Pick a section to add, or build it from the widgets.",
+      eyebrow: "WEBSITE STUDIO", search: "Search: try “hero”, “services” or “contact”", empty: "",
+      blankTitle: "Start from an empty page", blankUse: "An empty page. You add every section yourself.",
     },
   },
   document: {

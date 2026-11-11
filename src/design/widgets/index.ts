@@ -12,6 +12,7 @@ import { DOCUMENT_WIDGETS } from "../documents/widgets";
 import { DESIGN_WIDGETS } from "./design";
 import { EMAIL_WIDGETS } from "../email/widgets";
 import { SHOP_WIDGETS } from "./shop";
+import { WORDPRESS_WIDGETS } from "../wordpress/widgets";
 
 const GROUPS: [string, WidgetDef[]][] = [
   ["basic", BASIC_WIDGETS],
@@ -23,6 +24,8 @@ const GROUPS: [string, WidgetDef[]][] = [
   ["email", EMAIL_WIDGETS],
   // The Shop and the donate button on OLIVER Payments (SCOPE_ARION_REDESIGN step 6).
   ["shop", SHOP_WIDGETS],
+  // Website Studio on a WordPress page: its parts, sections and blocks (one Design Studio, 11 Nov 2026).
+  ["wordpress", WORDPRESS_WIDGETS],
 ];
 
 export const WIDGETS: Record<string, WidgetDef> = {};

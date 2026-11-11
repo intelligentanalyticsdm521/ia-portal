@@ -349,7 +349,7 @@ describe("N-2 \u00b7 Ctrl+S is honoured in the proposal builder", () => {
     // and landing adapters were deleted with their shells (11 Nov 2026).
     const adapters = {
       "src/builder/proposal/ProposalStudio.tsx": BUILDER,
-      "src/builder/adapters/website/WebsiteBuilder.tsx": null,
+      "src/arion/sites/WebsitePageStudio.tsx": null,
     };
     for (const file of Object.keys(adapters)) {
       const src = adapters[file]

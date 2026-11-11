@@ -181,16 +181,16 @@ describe("D-16 · a link we cannot build absolutely is not shown", () => {
    ══════════════════════════════════════════════════════════════════════════ */
 
 describe("D-05 · a save never takes a page off the internet", () => {
-  const site = SRC("builder/adapters/website/WebsiteBuilder.tsx");
+  const site = SRC("arion/sites/WebsitePageStudio.tsx");
 
   test("Save on a LIVE page writes a draft beside it — it does not send status:draft", () => {
-    assert.match(site, /const saveNow = useCallback\(\(\) => \{\s*if \(isLive\) \{ void holdDraft\(\); return; \}/,
+    assert.match(site, /return isLive \? holdDraft\(\) : write\("draft"\);/,
       "the live branch must not reach `write`");
-    assert.match(site, /api\.saveDraft\(pageId, \{ sections: draftPayload\(\), title: detail\?\.title \}\)/);
+    assert.match(site, /api\.saveDraft\(pageId, \{ sections: toDraftPayload\(bd\), title: title \|\| undefined \}\)/);
   });
 
   test("the ONE way off the internet is explicit, and says what happens", () => {
-    assert.match(site, /void write\("draft", \{ unpublish: true \}\)/);
+    assert.match(site, /write\("draft", \{ unpublish: true \}\)/);
     assert.match(site, /Take it off the internet/);
     assert.match(site, /page not found/);
   });
@@ -267,21 +267,14 @@ describe("D-05 · a draft held beside a live page reopens as the page it was", (
 });
 
 describe("D-30 · each surface speaks its own medium", () => {
-  const cases = [
-    // The email and landing adapters are deleted (One Creative Studio): those
-    // surfaces are the Design Studio, which names itself per studio.
-    ["builder/adapters/website/WebsiteBuilder.tsx", "page", "Your website's own font"],
-  ];
-  for (const [file, noun, font] of cases) {
-    test(`${file} hands the engine its own nouns`, () => {
-      const src = SRC(file);
-      assert.match(src, new RegExp(`noun: "${noun}"`));
-      assert.match(src, new RegExp(font.replace(/'/g, "'")));
-      // "" HIDES the page-break control. A web page and an email have no pages,
-      // so renaming it would still be offering something that cannot happen.
-      assert.match(src, /pageBreakLabel: ""/);
-    });
-  }
+  /* The email, landing and WordPress-page adapters are deleted (One Creative
+     Studio, 11 Nov 2026): every surface is the Design Studio, which names
+     itself per studio (design/studios.ts) and offers only its own medium's
+     widgets: a web page has no page break to offer. */
+  test("Website Studio on a WordPress page offers no page break", async () => {
+    const { widgetsForStudio } = await import("../src/design/studios.ts");
+    assert.ok(!widgetsForStudio("wordpress").some((d) => d.type === "page-break"));
+  });
 
   /* WAS "the studio's pane talks about a picture, not a page" — the pane's
      `hint` line under the search box, in the adapter's words.
@@ -307,7 +300,7 @@ describe("D-30 · each surface speaks its own medium", () => {
       .replace(/^\s*\/\/.*$/gm, "")
       .replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
     for (const file of [
-      "builder/adapters/website/WebsiteBuilder.tsx",
+      "arion/sites/WebsitePageStudio.tsx",
       "design/ui/EmailStudio.tsx",
       "builder/adapters/mybrand/StudioBuilder.tsx",
       "builder/adapters/website/siteCatalogue.ts",
@@ -370,7 +363,8 @@ describe("D-34 / D-17 / D-14 · the landing surface answers", () => {
 
 describe("D-36 · one Save behaviour, and a tick", () => {
   test("every builder offers Ctrl+S through the engine's one map", () => {
-    assert.match(SRC("builder/adapters/website/WebsiteBuilder.tsx"), /onSave=\{/, "the website must hand the engine a save for Ctrl+S");
+    // Website Studio on a WordPress page (11 Nov 2026) is the Design Studio: Ctrl+S is its Save, the host's draft.
+    assert.match(SRC("arion/sites/WebsitePageStudio.tsx"), /onSaveDraft=\{\(\) => saveDraft\(\)\}/, "the website must hand the studio a save for Ctrl+S");
     // The Design Studio (email, landing, document): Ctrl+S is `save`, and a
     // studio with a draft home saves the draft there and stays open.
     const db = SRC("design/ui/DesignBuilder.tsx");

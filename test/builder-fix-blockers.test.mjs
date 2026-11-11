@@ -45,8 +45,6 @@ import {
 } from "../src/builder/model.ts";
 import { MAX_DEPTH } from "../src/builder/treeOps.ts";
 import { MAX_CONTAINER_DEPTH } from "../src/builder/render.ts";
-import * as place from "../src/builder/insertPosition.ts";
-import { insertSpotFor } from "../src/builder/insertPosition.ts";
 import { resolveCatalogCard } from "../src/builder/widgets/index.ts";
 import { panelGroups } from "../src/builder/widgetGroups.ts";
 
@@ -150,28 +148,6 @@ describe("V-1 · words typed inside a box reach the document", () => {
     // a sixth vocabulary for text.
     assert.equal(editWidgetText(doc, boxId, "text", "x"), doc);
   });
-
-  test("THE SHELL CALLS IT — no column scan is left in onEditText", () => {
-    const shell = readSrc("builder/BuilderShell.tsx");
-    const fn = shell.slice(shell.indexOf("const onEditText"), shell.indexOf("const changeSection"));
-    assert.ok(fn.includes("editWidgetText(doc, widgetId, path, value)"), "onEditText is not addressing by node id");
-    assert.ok(!/columns\[/.test(fn), "a column scan is still in onEditText");
-    assert.ok(!/findIndex/.test(fn), "an index hunt is still in onEditText");
-  });
-
-  test("the slash command is GONE, and the jump still counts no index", () => {
-    const shell = readSrc("builder/BuilderShell.tsx");
-    // ABSENT: "/" on an empty line opened a pop-up list of widgets. Deleted
-    // 2026-09-19 — the reference editor has no such thing, and half of V-1 was
-    // this command reaching into a column by hand.
-    assert.ok(!/slashCommit|setSlash|onSlashCommit/.test(shell), "the slash command is back in the shell");
-    assert.throws(() => readSrc("builder/WidgetPicker.tsx"), /ENOENT/,
-      "the pop-up list of widgets the slash command opened is back");
-    // PRESENT: the jump, which is the half of this test that still has a
-    // subject, and it still addresses the widget by node id.
-    const jump = shell.slice(shell.indexOf("function jumpToProblem"), shell.indexOf("const placeSection"));
-    assert.ok(jump.includes("pathOfNode(doc, widgetId)"), "the jump cannot select a widget at depth");
-  });
 });
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -260,76 +236,11 @@ describe("V-2 · the panel writes to the widget inside the box", () => {
     assert.ok(prop.includes("insertBeside(next, widget.id, line)"), "Use this plan does not place the line beside the card");
     assert.ok(prop.includes("removeWidgetsWhere(doc, (w) =>"), "Use this plan does not clear the old line at depth");
     // The website adapter's section fields, the same fix in its own file.
+    // Website Studio on a WordPress page (11 Nov 2026): a section's fields write onto THAT node, by id, as one host change.
     assert.ok(
-      readSrc("builder/adapters/website/WebsiteBuilder.tsx").includes("change(patchNode(doc, w.id, props))"),
-      "the website section fields still scan a column",
+      readSrc("arion/sites/WebsitePageStudio.tsx").includes("patchBlock(site, page, n.id, props)"),
+      "the website section fields do not write by node id",
     );
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   V-3 — the "+" inside a full box is DELETED, and an empty one has its own
-   ══════════════════════════════════════════════════════════════════════════ */
-
-describe("V-3 · the corner + inside a box is gone, and the middle one replaces it", () => {
-  test("the placement rule and its two numbers are NOT exported any more", () => {
-    // ABSENT. V-3 was a fight between two "+" buttons on the same pixel; the
-    // reference editor has neither of them, so on 2026-09-19 the button, the
-    // rule that placed it and the constants it was measured in were deleted
-    // rather than tidied. Read off the module object, so a re-export under a
-    // different name cannot slip back in unnoticed.
-    for (const gone of ["boxPlusPlacement", "BOX_PLUS_SIZE", "BOX_PLUS_STEP"]) {
-      assert.equal(place[gone], undefined, `insertPosition.ts exports ${gone} again`);
-    }
-    const src = readSrc("builder/insertPosition.ts");
-    assert.ok(!/BoxPlusPlacement/.test(src), "the BoxPlusPlacement type is back");
-  });
-
-  test("and the canvas paints no + inside a box that already has something in it", () => {
-    const canvas = readSrc("builder/Canvas.tsx");
-    // ABSENT: the class the corner button wore, and the level it carried.
-    assert.ok(!canvas.includes("bxc-addin"), "the corner + inside a box is back on the canvas");
-    assert.ok(!canvas.includes("data-addin-level"), "the nesting level is back on a + button");
-  });
-
-  test("PRESENT INSTEAD: an EMPTY container shows one + in its middle, and it selects that container", () => {
-    const canvas = readSrc("builder/Canvas.tsx");
-    // Only a box with nothing in it gets one — that is the `continue`.
-    assert.ok(canvas.includes('if (box.querySelector("[data-widget]")) continue;'),
-      "the + is drawn inside boxes that already hold something");
-    assert.ok(canvas.includes('b.className = "bxc-addhere"'), "the empty container has no + in its middle");
-    assert.ok(canvas.includes('b.setAttribute("data-builder-addhere", String(columnIndex))'),
-      "the empty container's + is not addressable");
-    // ABSENT: the instruction sentence we hung on it. The reference's empty
-    // container is a "+" and nothing else — no tooltip, no sentence (D-172).
-    // PRESENT: a short accessible name, so the button is still reachable.
-    assert.ok(!canvas.includes("Drag a widget here, or press and then choose one on the left"),
-      "the + carries an instruction sentence again");
-    assert.ok(canvas.includes('b.setAttribute("aria-label", "Add Widget")'),
-      "the + has no accessible name at all");
-    // Pressing it SELECTS, and the widgets are on the left. No list opens here.
-    assert.ok(canvas.includes('onSelect({ kind: "widget", ...path })'),
-      "pressing the + does not select the container it is in");
-    assert.ok(canvas.includes('document.querySelector<HTMLInputElement>(\'[data-builder-slot="pane"] input\')?.focus()'),
-      "pressing the + does not send the author to the left panel");
-  });
-
-  test("and a CONTAINER selected is what puts the next widget INSIDE it", () => {
-    // The rule that makes the middle "+" worth pressing: rule 0 of
-    // insertPosition. Executed, not read — a box selected, a widget asked for,
-    // and the spot comes back naming the box itself.
-    const { doc, boxId } = nested();
-    const spot = insertSpotFor(doc, { kind: "widget", sectionId: "s", columnIndex: 0, widgetIndex: 0, id: boxId });
-    assert.equal(spot.hostId, boxId, "a widget chosen with a container selected lands outside it");
-    assert.equal(spot.index, 2, "it does not land at the END of what is already in the container");
-  });
-
-  test("a widget beside a card in a row still lands in the row", () => {
-    // Unchanged by the deletion, and the reason the deletion is safe: the one
-    // placement rule already put things where the author was pointing.
-    const { doc, rowId, cardId } = nested();
-    const spot = insertSpotFor(doc, { kind: "widget", sectionId: "s", columnIndex: 0, widgetIndex: 0, id: cardId });
-    assert.equal(spot.hostId, rowId, "a widget added beside a card in a row would land outside the row");
   });
 });
 
@@ -370,22 +281,5 @@ describe("D-156 · how deep a box may go is ONE number", () => {
     assert.ok(!/boxMatches/.test(pane), "the panel is matching box presets again as well as widgets");
     // PRESENT: one call, in the one panel, and the groups it draws are that call's.
     assert.ok(pane.includes("panelGroups(adapter, query)"), "the panel does not ask the one grouping");
-  });
-
-  test("a box is asked for in the LEFT PANEL, and nowhere else", () => {
-    /* WAS "the slash command can ask for a Box, a Row or a Grid". The slash
-       command is deleted and so is the pop-up it opened. */
-    const shell = readSrc("builder/BuilderShell.tsx");
-    // ABSENT: both doors, and the handlers behind them.
-    for (const gone of ["slashCommitBox", "onPickBox", "WidgetPicker", "boxMatches"]) {
-      assert.ok(!shell.includes(gone), `the shell still wires ${gone}`);
-    }
-    // PRESENT: the Layout group offers Container and Grid as ordinary tiles,
-    // and the Grid tile makes a real grid container through the registry.
-    const layout = panelGroups("proposal").find((g) => g.group === "Layout");
-    assert.deepEqual(layout.widgets.map((w) => w.kind).sort(), ["container", "grid"],
-      "the Layout group is not Container and Grid");
-    assert.ok(readSrc("builder/registry.ts").includes("export function presetFor"),
-      "there is no one place that turns a Layout tile into a container");
   });
 });

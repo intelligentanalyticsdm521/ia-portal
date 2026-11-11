@@ -122,7 +122,7 @@ export function PageSettingsSheet({
     <div
       role="dialog" aria-modal="true" aria-label="Page settings"
       style={{
-        position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(15,23,42,0.45)',
+        position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(15,23,42,0.45)',
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}

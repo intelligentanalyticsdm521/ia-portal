@@ -56,7 +56,7 @@ export function htmlToParagraph(html: unknown): string {
 /* ── One widget ─────────────────────────────────────────────────────────── */
 
 /** What the engine draws for a proposal widget it has its own widget for. */
-function forward(w: BWidget): Pick<WidgetNode, "type" | "content" | "options"> | null {
+export function forward(w: BWidget): Pick<WidgetNode, "type" | "content" | "options"> | null {
   const p: Json = (w.props ?? {}) as Json;
   switch (w.kind) {
     case "heading": {
@@ -86,12 +86,12 @@ function forward(w: BWidget): Pick<WidgetNode, "type" | "content" | "options"> |
   }
 }
 
-function sameContent(a: Pick<WidgetNode, "content" | "options">, b: Pick<WidgetNode, "content" | "options">): boolean {
+export function sameContent(a: Pick<WidgetNode, "content" | "options">, b: Pick<WidgetNode, "content" | "options">): boolean {
   return JSON.stringify(a.content) === JSON.stringify(b.content) && JSON.stringify(a.options ?? {}) === JSON.stringify(b.options ?? {});
 }
 
 /** A proposal box's layout as the engine Box's options. */
-function boxOptions(w: BWidget): Record<string, string | number> {
+export function boxOptions(w: BWidget): Record<string, string | number> {
   const st = ((w as unknown as { style?: Json }).style ?? {}) as Json;
   const dir = st.direction === "grid" ? "grid" : st.direction === "row" || st.direction === "row-reverse" ? "row" : "column";
   const j = String(st.justify ?? "start");
@@ -220,7 +220,7 @@ export function widgetTo(n: WidgetNode, o: StyleMapOpts = {}): BWidget {
   return finish({ id: n.id, kind: kindOf(n), props: propsOf(n) } as BWidget);
 }
 
-function kindOf(n: WidgetNode): string {
+export function kindOf(n: WidgetNode): string {
   switch (n.type) {
     case "heading": return "heading";
     case "text": case "data-field": return "paragraph";
@@ -239,7 +239,7 @@ function kindOf(n: WidgetNode): string {
 
 const str = (v: SlotValue | undefined) => (v === null || v === undefined || typeof v === "object" ? "" : String(v));
 
-function propsOf(n: WidgetNode): Json {
+export function propsOf(n: WidgetNode): Json {
   const c = n.content ?? {};
   switch (n.type) {
     case "heading": {

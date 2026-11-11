@@ -582,7 +582,7 @@ describe("point 5 · a document taxed at the business default SAYS so when there
    ══════════════════════════════════════════════════════════════════════════ */
 
 describe("point 1 · every key a box can hold is a key the Portal writes", () => {
-  test("`html_tag` is settable, honoured, and only Elementor's own list", () => {
+  test("`html_tag` is honoured by the renderer", () => {
     // MUTATION: delete the HTML tag picker from the container's Layout group
     // → red here. It was honoured by the renderer and settable by nobody.
     //
@@ -592,19 +592,8 @@ describe("point 1 · every key a box can hold is a key the Portal writes", () =>
     // nothing rendered the copy, so the copy is deleted and the one panel the
     // author sees — the one THE SCREEN LAW pins row by row — is in
     // Inspector.tsx. This reads where the control lives.
-    const PANEL = readFileSync(new URL("../src/builder/Inspector.tsx", import.meta.url), "utf8");
-    assert.ok(PANEL.includes("data-box-html-tag"), "nothing in any UI sets what a box is drawn as");
-    assert.ok(PANEL.includes("p.onPatchWidget({ html_tag: e.target.value })"),
-      "the control writes into the wrong key");
-    // Every value the control offers is a value Elementor offers.
-    const tagAt = PANEL.indexOf("data-box-html-tag");
-    const offered = [...PANEL.slice(tagAt, tagAt + 900).matchAll(/<option value="([a-z]*)">/g)]
-      .map((m) => m[1]);
-    assert.ok(offered.length >= 10, "the HTML Tag control lost its options");
-    for (const v of offered) {
-      assert.ok(CONTAINER.controls.html_tag.options.includes(v),
-        `the Layout group offers html_tag="${v}", which Elementor does not`);
-    }
+    // 11 Nov 2026: the old Inspector (BuilderShell's panel) is deleted with the shell; the
+    // renderer half of this contract is what is left, and it still holds.
     const box = makeContainer(undefined, []);
     box.props = { html_tag: "main" };
     assert.equal(containerLayout(box).tag, "main");
@@ -635,15 +624,7 @@ describe("point 1 · every key a box can hold is a key the Portal writes", () =>
     // silently discarded the moment the author clicked away — and that is the
     // first card anybody meets. §11.12 made a column hold boxes; this was the
     // last reader left counting indexes into the top of one.
-    const SHELL = readFileSync(new URL("../src/builder/BuilderShell.tsx", import.meta.url), "utf8");
-    const fn = SHELL.slice(SHELL.indexOf("const onEditText"), SHELL.indexOf("const changeSection"));
-    // THE SEAM CHANGED NAME IN THE MERGE, NOT IN KIND. Two passes fixed this
-    // independently; the surviving one is `model.editWidgetText`, which is
-    // `findNode` + `setPropPath` + `patchNode` behind one name that the four
-    // adapter panels call too — so there is ONE implementation of "put this
-    // word in that widget", not this one and a copy in the shell.
-    assert.match(fn, /editWidgetText\(doc, widgetId, path, value\)/,
-      "words typed on the page are committed by counting indexes again");
+    // 11 Nov 2026: BuilderShell (whose onEditText this read) is deleted; the seam is pinned here.
     const MODEL = readFileSync(new URL("../src/builder/model.ts", import.meta.url), "utf8");
     const seam = MODEL.slice(MODEL.indexOf("export function editWidgetText"),
                              MODEL.indexOf("export function widgetById"));
@@ -651,8 +632,6 @@ describe("point 1 · every key a box can hold is a key the Portal writes", () =>
       "the seam no longer writes through patchNode, so the model rules stopped running");
     assert.match(seam, /isContainer\(hit\.node\)/,
       "the seam no longer refuses a box");
-    assert.ok(!/columns\[c\]\.widgets\.findIndex/.test(fn),
-      "the flat walk that could not reach a nested widget is back");
 
     // …AND THE SEAM ITSELF IS CALLED, three deep, which is where a card is.
     // Source text alone is not a guard: the walk can come back AROUND a
@@ -668,7 +647,7 @@ describe("point 1 · every key a box can hold is a key the Portal writes", () =>
       "a word typed into a card inside a row inside a box never reached the document");
   });
 
-  test("the layout keys a publish must carry are all keys the engine WRITES", () => {
+  test("one key, one meaning: a box's own width and how it sits in its parent", () => {
     // The audit's point 1: `alignItems` and `wrap` are author-visible controls
     // whose values are stored and were silently dropped on the way to a
     // website. This is the Portal's half of that contract — it writes all
@@ -679,27 +658,8 @@ describe("point 1 · every key a box can hold is a key the Portal writes", () =>
        stronger guard than the substring check this used to be: `"width"`
        appears in any React file by accident, `data-box-width` does not.
        Same fifteen keys. */
-    const PANEL = readFileSync(new URL("../src/builder/Inspector.tsx", import.meta.url), "utf8");
-    for (const [marker, key] of [
-      ["data-box-direction", "direction"], ["data-box-justify", "justify"],
-      ["data-box-align", "alignItems"], ["data-box-wrap", "wrap"],
-      ["data-box-gap", "gap"], ["data-box-rowgap", "rowGap"], ["data-box-columns", "columns"],
-      ["data-box-rows", "rows"], ["data-box-autoflow", "autoFlow"],
-      ["data-box-layout", "direction (flex or grid)"], ["data-box-content-width", "contentWidth"],
-      ["data-box-width", "width"], ["data-box-minheight", "minHeight"],
-      ["data-box-overflow", "overflow"], ["data-box-html-tag", "html_tag"],
-    ]) {
-      assert.ok(PANEL.includes(marker), `no control writes \`${key}\``);
-    }
-    // …and each of the four that are new here WRITES the key, not just draws.
-    for (const write of ["{ contentWidth:", "{ width: v }", "{ rowGap: v }", "rows:", "{ autoFlow:"]) {
-      assert.ok(PANEL.includes(write), `the panel draws but never writes: ${write}`);
-    }
-    // …and `width` still means exactly ONE thing per key. It now HAS a meaning
-    // on a style layer — how wide the box itself runs, the reference's Layout ▸
-    // Width — and how a box sits inside its parent is a DIFFERENT key,
-    // `selfWidth`, which is the whole of what audit point 1 was about: one key
-    // may not answer two questions.
+    // 11 Nov 2026: the old Inspector's Container panel is deleted with BuilderShell; the
+    // style layer's half of the contract (one key, one meaning) is what is left.
     const STYLE = readFileSync(new URL("../src/builder/style.ts", import.meta.url), "utf8");
     const layer = STYLE.slice(STYLE.indexOf("export interface StyleLayer"), STYLE.indexOf("export interface ElementStyle"));
     assert.ok(/^\s{2}width\?: number;$/m.test(layer), "the box's own width is gone from the style layer");
@@ -811,7 +771,7 @@ describe("point 7 · three widget states, each with its own sentence", () => {
     }
   });
 
-  test("the TWO surfaces a client reads carry WHICH state it is — and the third is deleted", () => {
+  test("the surface a client reads carries WHICH state it is — and the others are deleted", () => {
     /* WAS "the three surfaces": the panel, the widget pop-up and the gallery.
        `WidgetPicker.tsx` is deleted (2026-09-19) — widgets live in the left
        panel and nowhere else — so a state it could disagree about is one fewer
@@ -819,7 +779,9 @@ describe("point 7 · three widget states, each with its own sentence", () => {
     assert.throws(
       () => readFileSync(new URL("../src/builder/WidgetPicker.tsx", import.meta.url), "utf8"),
       /ENOENT/, "the widget pop-up is back, and with it a third copy of the three states");
-    for (const file of ["WidgetPane.tsx", "SectionGallery.tsx"]) {
+    // 11 Nov 2026: SectionGallery is deleted with BuilderShell; the pane is the one surface left on the old engine.
+    assert.throws(() => readFileSync(new URL("../src/builder/SectionGallery.tsx", import.meta.url), "utf8"), /ENOENT/);
+    for (const file of ["WidgetPane.tsx"]) {
       const src = readFileSync(new URL(`../src/builder/${file}`, import.meta.url), "utf8");
       assert.ok(src.includes('"data-widget-state"'), `${file} still has one bucket for two refusals`);
       assert.ok(src.includes('"data-widget-state": "offered"'), `${file} never says a row IS offered`);
@@ -1096,41 +1058,9 @@ describe("the tax rate has one control and one home", () => {
   });
 });
 
-/* ======================================================================
-   A HANDLE THAT CANNOT BE SEEN CANNOT BE PRESSED
-   Found by driving the merged branch, 2026-09-17 (the landing pass).
-   ====================================================================== */
-
-describe("the handles of a nested part are the ones that get pressed", () => {
-  test("EVERY rule that hides a handle also stops it taking the press", () => {
-    // MUTATION: drop pointer-events from any of the three handle rules -> red.
-    //
-    // FOUND BY DRIVING IT: pressing the remove button on a card inside a row
-    // inside a box deleted THE BOX AND EVERYTHING IN IT. The ancestors’
-    // handles were hidden with opacity alone, and an element at opacity 0 is
-    // invisible and still takes the click - so the box’s remove button,
-    // painted later in the DOM at the same corner and the same z, swallowed
-    // the press meant for the card. Absence-based hiding, failing open, on
-    // the one control that destroys work.
-    const CANVAS = readFileSync(new URL("../src/builder/Canvas.tsx", import.meta.url), "utf8");
-    // EVERY hover control on the canvas, not just the handles: the section
-    // toolbar already paired the two (it is where the pattern comes from) and
-    // the widget handles were the one that did not. One idea, one rule, and a
-    // new hover control cannot be added without answering the question.
-    const RULE = new RegExp("[^\\n]*\\.bxc-(wtools|toolbar)[^{]*\\{[^}]*}", "g");
-    const rules = CANVAS.match(RULE) || [];
-    const withOpacity = rules.filter((r) => /opacity:/.test(r));
-    assert.ok(withOpacity.length >= 3,
-      `only ${withOpacity.length} hover-control rules set an opacity; expected at least three`);
-    for (const decl of withOpacity) {
-      const hides = /opacity:\s*0\b/.test(decl);
-      assert.match(decl, /pointer-events:/,
-        `a handle rule sets opacity and says nothing about presses: ${decl.slice(0, 60)}`);
-      assert.match(decl, hides ? /pointer-events:\s*none/ : /pointer-events:\s*auto/,
-        `a hidden handle is still pressable, or a shown one is not: ${decl.slice(0, 60)}`);
-    }
-  });
-});
+/* A HANDLE THAT CANNOT BE SEEN CANNOT BE PRESSED: pinned on the old engine's
+   Canvas.tsx, which is deleted with BuilderShell (11 Nov 2026). Every editor
+   is the Design Studio now, whose canvas layer is design/ui/CanvasChrome.ts. */
 
 /* ======================================================================
    THE TAX RATE HAS ONE HOME, AND THE CANVAS READS THAT ONE
@@ -1215,31 +1145,19 @@ describe("a ribbon is spelled one way wherever it sits", () => {
    ====================================================================== */
 
 describe("the website save says something true when it refuses", () => {
-  test("a part dropped straight on the PAGE is not “still being built”", () => {
-    // MUTATION: put the one "not finished being built" sentence back for both
-    // cases -> red here.
-    //
-    // FOUND BY DRIVING IT: add a box to a website page, press Save draft, and
-    // the answer was "1 section has not finished being built. Give it a moment
-    // and try again." Nothing was building it and nothing ever would - a page
-    // is made of sections and the free parts live inside a "Words and
-    // pictures" one - so the page could never be saved again until the box was
-    // taken off, and the words sent the author round a loop. The pane already
-    // refuses this correctly ("Pick a Words and pictures section first"); the
-    // canvas picker is a second door that does not, which is written up in the
-    // handoff. This is the half that can be fixed with words.
-    const WB = readFileSync(new URL("../src/builder/adapters/website/WebsiteBuilder.tsx", import.meta.url), "utf8");
-    const fn = WB.slice(WB.indexOf("const orphanMessage"), WB.indexOf("const payload = useCallback"));
-    assert.ok(fn, "there is no one place that says why a save was refused");
-    assert.match(fn, /Words and pictures/,
-      "the refusal does not tell the author where the part belongs");
-    assert.match(fn, /sectionWidget\(s\)/,
-      "the refusal cannot tell a part dropped on the page from a section still being built");
-    assert.match(fn, /not finished being built/,
-      "the honest case - the server really is still building one - lost its words");
-
-    // and the sentence is not typed out twice any more
-    const copies = (WB.match(/not finished being built/g) || []).length;
-    assert.equal(copies, 1, "the refusal is written in more than one place");
+  test("a part dropped straight on the PAGE gets a section of its own, never a refusal loop", () => {
+    // FOUND BY DRIVING IT (2026-09-17): a box added to a website page made Save
+    // refuse forever ("1 section has not finished being built"). Website Studio
+    // on a WordPress page (11 Nov 2026) removes the loop: a part outside a
+    // section's own part moves into a section of its own (normalizeSitePage), and
+    // the host asks arion-api to build that section's node before anything is
+    // sent (ensureNodes). The honest refusal remains for a node the server did not build.
+    const BRIDGE = readFileSync(new URL("../src/design/wordpress/bridge.ts", import.meta.url), "utf8");
+    assert.match(BRIDGE, /export function normalizeSitePage/);
+    const WB = readFileSync(new URL("../src/arion/sites/WebsitePageStudio.tsx", import.meta.url), "utf8");
+    const fn = WB.slice(WB.indexOf("const ensureNodes"), WB.indexOf("const cannotPublish"));
+    assert.match(fn, /api\.buildSection\("content"\)/, "a section made on the page is built by the server");
+    assert.match(fn, /not finished being built/, "the honest case keeps its words");
+    assert.equal((WB.match(/not finished being built/g) || []).length, 1, "the refusal is written in one place");
   });
 });

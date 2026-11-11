@@ -120,7 +120,8 @@ describe("D-20 · a refusal has one home", () => {
  * the BARE call is caught, not just the qualified one.
  */
 // 2 Nov 2026: src/design (the Design Builder, its studios and doors) joins the zero list.
-const ZERO_TREES = ["builder", path.join("arion", "pages", "website"), "design"];
+// arion/sites holds Website Studio's WordPress page host (11 Nov 2026).
+const ZERO_TREES = ["builder", path.join("arion", "pages", "website"), path.join("arion", "sites"), "design"];
 const RATCHET_TREE = "pages/spark";
 const RATCHET = JSON.parse(
   readFileSync(path.join(process.cwd(), "test", "fixtures", "native-dialog-ratchet.json"), "utf8"),
@@ -194,7 +195,7 @@ describe("§11.11 · the builder surfaces ask in the app's own dialog", () => {
     const seen = [...ZERO_TREES, RATCHET_TREE]
       .flatMap((rel) => filesUnder(path.join(SRC_ROOT, rel)));
     assert.ok(seen.length > 40, `expected the three trees to hold real files, saw ${seen.length}`);
-    assert.ok(seen.some((f) => f.endsWith("WebsiteBuilder.tsx")));
+    assert.ok(seen.some((f) => f.endsWith("WebsitePageStudio.tsx")));
     assert.ok(seen.some((f) => f.endsWith("SparkLeadInboxPage.tsx")));
     assert.ok(seen.some((f) => f.endsWith("WebsiteUpdates.tsx")));
     assert.ok(seen.some((f) => f.endsWith("WebsiteSupport.tsx")));
@@ -294,7 +295,7 @@ describe("§11.11 · src/pages/spark native dialogs only ever go down", () => {
 
 describe("§11.11 · ONE confirm mechanism, and it is the app's modal", () => {
   const dialog = SRC("components/ConfirmDialog.tsx");
-  const website = SRC("builder/adapters/website/WebsiteBuilder.tsx");
+  const website = SRC("arion/sites/WebsitePageStudio.tsx");
 
   test("ConfirmDialog IS the IadmModal the Publish confirms already used", () => {
     assert.match(dialog, /size="confirm"/);
@@ -305,14 +306,16 @@ describe("§11.11 · ONE confirm mechanism, and it is the app's modal", () => {
     assert.match(dialog, /cancelLabel \|\| "Not now"/);
   });
 
-  test("the website builder asks its SIX questions through one piece of state", () => {
+  test("the website builder asks its questions through one piece of state", () => {
+    // 11 Nov 2026: five here (publish, discard, undo, take it off, bin); "close without
+    // saving" is the Design Studio's own leave question now, the same in every studio.
     const asks = [...website.matchAll(/setConfirmAsk\(\{/g)].length;
-    assert.ok(asks >= 6, `expected every question to go through setConfirmAsk, found ${asks}`);
+    assert.ok(asks >= 5, `expected every question to go through setConfirmAsk, found ${asks}`);
     assert.equal([...website.matchAll(/<ConfirmDialog /g)].length, 1,
       "one dialog in the tree, not one per question");
     // Publish came the other way — it was already a modal, and is now the same
     // modal as the rest rather than a seventh hand-rolled one.
-    assert.match(website, /const askPublish = useCallback/);
+    assert.match(website, /const publish = useCallback\(\(\): Promise<boolean>/);
     assert.equal(/confirmPublish/.test(website), false, "the bespoke publish modal is deleted");
   });
 

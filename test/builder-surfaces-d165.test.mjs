@@ -49,7 +49,7 @@ const LANDING_EXTRAS = [
 // deleted (Email Studio and Landing Page Studio are the Design Studio); the
 // WordPress website adapter is the one left on this shell.
 const ADAPTERS = [
-  ["website/WebsiteBuilder.tsx", 'data-page-settings="website"'],
+  ["../../arion/sites/WebsitePageStudio.tsx", 'data-page-settings="wordpress"'],
 ];
 
 describe("the left panel is widgets and nothing else (§11.13.1)", () => {
@@ -84,27 +84,12 @@ describe("page settings are the right panel with nothing selected", () => {
       // : …}`, each with its own copy of the selection to do it with. At
       // integration it moved into `Inspector.tsx`, ONCE, so what is asserted
       // here is that the adapter hands its panel over and nothing more.
-      assert.match(src, /documentExtras=\{\(/,
-        `${file} does not hand its page settings to the inspector`);
+      // Website Studio (11 Nov 2026): the Design Studio's right panel shows the host's
+      // `pagePanel` with nothing selected, and the element's settings the moment one is.
+      assert.match(src, /pagePanel=\{pagePanel\}/,
+        `${file} does not hand its page settings to the studio's right panel`);
     });
   }
-
-  test("ONE rule decides it, and it is the inspector's", () => {
-    const src = read("../Inspector.tsx");
-    // `documentExtras` is drawn in the no-selection branch and NOWHERE else.
-    // MUTATION: put `{p.documentExtras}` back above "Edit <name>" and this
-    // goes red — which is the defect it is here for, page settings sitting
-    // above a widget's own panel on every click.
-    const marker = "{p.documentExtras}";
-    assert.equal(src.split(marker).length - 1, 1,
-      "the inspector draws documentExtras more than once");
-    const at = src.indexOf(marker);
-    const branch = src.indexOf('data-inspector="page"');
-    const edit = src.indexOf("data-inspector={widget ?");
-    assert.ok(branch >= 0 && edit > branch, "the inspector's two branches have moved");
-    assert.ok(at > branch && at < edit,
-      "page settings are drawn outside the nothing-selected branch");
-  });
 
   test("the email page settings carry the subject, the preview line and the sender", () => {
     // Email Studio (design/ui/DesignBuilder.tsx): with nothing selected the

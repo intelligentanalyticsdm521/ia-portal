@@ -182,7 +182,7 @@ test('the cost is said before anything is sent, never as a number of credits (21
 
 const SRC = (rel) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
 /* 2026-09-16: the editor became the ONE builder's website adapter. */
-const WB = 'src/builder/adapters/website/WebsiteBuilder.tsx';
+const WB = 'src/arion/sites/WebsitePageStudio.tsx';
 const BUILDER_FILES = [
   'src/arion/components/AskArgus.tsx',
   'src/arion/components/SectionEditSheet.tsx',
@@ -275,9 +275,9 @@ test('a deleted page is its own list, not a draft and not live', () => {
 test('publishing asks first, and unpublishing goes back to a draft', () => {
   const src = SRC(WB);
   // The confirm is a real dialog with the consequence spelled out, not a toast.
-  assert.match(src, /Publish “\$\{detail\?\.title \|\| "this page"\}”\?/);
+  assert.match(src, /Publish “\$\{title \|\| "this page"\}”\?/);
   // The same ConfirmDialog every other question in this builder uses.
-  assert.match(src, /const askPublish = useCallback/);
+  assert.match(src, /const publish = useCallback\(\(\): Promise<boolean>/);
   assert.match(src, /<ConfirmDialog ask=\{confirmAsk\}/);
   assert.match(src, /where anybody can see (it|them)/);
   assert.match(src, /Yes, publish it/);
@@ -291,14 +291,14 @@ test('publishing asks first, and unpublishing goes back to a draft', () => {
   assert.match(src, /Take it off the internet/);
   assert.match(src, /page not found/);
   assert.match(src, /Nothing on the page is lost/);
-  assert.match(src, /void write\("draft", \{ unpublish: true \}\)/);
+  assert.match(src, /write\("draft", \{ unpublish: true \}\)/);
   // There are exactly two callers of `write("draft")`: the Unpublish confirm
   // above, and Save on a page that is ALREADY a draft — which is behind
   // `saveNow`'s live check, so it can never run on a live page.
-  assert.equal((src.match(/void write\("draft"/g) || []).length, 2);
+  assert.equal((src.match(/write\("draft"/g) || []).length, 2);
   assert.match(
     src,
-    /const saveNow = useCallback\(\(\) => \{\s*if \(isLive\) \{ void holdDraft\(\); return; \}\s*void write\("draft"\);/,
+    /return isLive \? holdDraft\(\) : write\("draft"\);/,
     'the bare status:draft save is unreachable on a live page',
   );
   // The live address is shown after a publish.

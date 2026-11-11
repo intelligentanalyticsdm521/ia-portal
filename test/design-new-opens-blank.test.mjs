@@ -173,7 +173,7 @@ describe("the doors use the rule", () => {
     assert.equal(entries[0].title, "Start from an empty page");
     assert.equal(entries[1].id, "t1");
     const b = read("src/design/ui/DesignBuilder.tsx");
-    assert.match(b, /const kind: StudioKind = studioId === "website" \? "page" : studioId;/);
+    assert.match(b, /const kind: StudioKind = studioId === "website" \|\| studioId === "wordpress" \? "page" : studioId;/);
     assert.match(b, /onBlank=\{\(\) => setSiteRaw\(props\.blank\(\)\)\}/);
     assert.match(read("src/design/ui/StudioTemplatePicker.tsx"), /page: \{ title: "Start your page",/);
     const door = read("src/design/ui/DesignBuilderDoor.tsx");

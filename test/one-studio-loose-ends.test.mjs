@@ -141,3 +141,101 @@ describe("3. Document Studio's tiles: the Property Maps padlock and real icons",
     assert.equal(partIconName("heading"), null, "engine widgets keep their own icons");
   });
 });
+
+/* ── 1. Website Studio for a WordPress site is the one Design Studio ──────── */
+
+import { toDocument, toPayload, toDraftPayload, sectionsWithoutNodes } from "../src/builder/adapters/website/siteModel.ts";
+import { siteOfPage, toSitePage, normalizeSitePage, WP_BLOCK } from "../src/design/wordpress/bridge.ts";
+import { STUDIOS, widgetsForStudio } from "../src/design/studios.ts";
+
+const wpPages = () => fs.readdirSync(FIX).filter((f) => f.startsWith("wordpress-page-")).map((f) => ({ name: f, page: JSON.parse(fs.readFileSync(path.join(FIX, f), "utf8")) }));
+const openPage = (page) => { resetIds(); const bd = toDocument(page.sections); return { bd, site: siteOfPage(bd, { title: page.title, name: "Summit Lawn & Landscape" }) }; };
+const studioWidgets = (site) => site.pages[0].sections.flatMap((s) => s.columns.flatMap(function f(c) { return (c.widgets ?? c.children ?? []).flatMap((w) => [w, ...(w.children ? f(w) : [])]); }));
+
+describe("1. Website Studio on a WordPress page: the one Design Studio, WordPress publishing unchanged", () => {
+  test("5 dev pages copied (hero, about, contact, every content kind, boxes)", () => assert.equal(wpPages().length, 5));
+  for (const { name, page } of wpPages()) {
+    test(`${name}: opened in the studio and saved untouched, the website gets exactly what it got before`, () => {
+      const { bd, site } = openPage(page);
+      const back = toSitePage(site.pages[0]);
+      assert.equal(JSON.stringify(back), JSON.stringify(bd));
+      assert.equal(JSON.stringify(toPayload(back)), JSON.stringify(toPayload(bd)));
+      assert.equal(JSON.stringify(toDraftPayload(back)), JSON.stringify(toDraftPayload(bd)));
+    });
+  }
+
+  test("a section's field typed in the studio is the field the website gets (hero headline)", () => {
+    const { site } = openPage(wpPages().find((p) => p.name === "wordpress-page-10.json").page);
+    const hero = studioWidgets(site).find((w) => w.type === WP_BLOCK && w.content.kind === "site_hero");
+    hero.ext.source.props.headline = "Autumn clean-up, booked in the studio";
+    const sent = toPayload(toSitePage(site.pages[0]));
+    assert.equal(sent[0].fields.headline, "Autumn clean-up, booked in the studio");
+    assert.ok(sent[0].node, "the node arion-api built rides back with it");
+  });
+
+  test("a heading's words and its Style tab size reach the block arion-api publishes", () => {
+    const { site } = openPage(wpPages().find((p) => p.name === "wordpress-page-3121.json").page);
+    const h = studioWidgets(site).find((w) => w.type === "heading");
+    h.content.text = "Book before November 30";
+    h.style = { base: { fontSize: 36 } };
+    const blocks = toPayload(toSitePage(site.pages[0]))[0].fields.blocks;
+    const b = JSON.stringify(blocks);
+    assert.match(b, /"text":"Book before November 30"/);
+    assert.match(b, /"__style":\{[^}]*"typography":\{"size":36\}/);
+  });
+
+  test("a page is made of sections: a widget put inside a section's own part moves into a section of its own (the host builds its node)", () => {
+    const { site } = openPage(wpPages().find((p) => p.name === "wordpress-page-10.json").page);
+    site.pages[0].sections[0].columns[0].widgets.push({ id: "wnew", type: "heading", content: { text: "Book now" }, options: { level: "h2" } });
+    const bd = toSitePage(site.pages[0]);
+    assert.equal(bd.sections.length, 5);
+    assert.deepEqual(bd.sections[1].columns[0].widgets.map((w) => w.kind), ["heading"]);
+    assert.equal(sectionsWithoutNodes(bd).length, 1, "one new section waits for its node from the server");
+    assert.equal(normalizeSitePage(bd), bd, "normalising twice changes nothing");
+  });
+
+  test("four columns become one column holding a row Box (the shape arion-api publishes)", () => {
+    const { site } = openPage(wpPages().find((p) => p.name === "wordpress-page-3121.json").page);
+    site.pages[0].sections.push({ id: "s4", columns: [1, 2, 3, 4].map((i) => ({ id: `s4c${i}`, widgets: [{ id: `s4w${i}`, type: "text", content: { body: `<p>Column ${i}</p>` } }] })) });
+    const bd = toSitePage(site.pages[0]);
+    const s = bd.sections[bd.sections.length - 1];
+    assert.equal(s.layout, 1);
+    assert.equal(s.columns[0].widgets[0].kind, "container");
+    assert.equal(s.columns[0].widgets[0].children.length, 4);
+  });
+
+  test("the WordPress config: Website Studio, ARION blue, Publish, one page, the host's page settings", () => {
+    const w = STUDIOS.wordpress;
+    assert.equal(w.name, "Website Studio");
+    assert.equal(w.mode, "website");
+    assert.equal(w.product, "arion");
+    assert.equal(w.finalAction, "Publish");
+    assert.equal(w.onePage, true);
+    assert.equal(w.hostPage, true);
+    const types = widgetsForStudio("wordpress").map((d) => d.type);
+    for (const t of ["group", "heading", "text", "image", "button", "wp-section:hero", "wp-section:contact", "wp:book_now", "wp:video"]) assert.ok(types.includes(t), t);
+    for (const t of ["form", "posts", "nav-menu", "shop-grid", "proposal:totals"]) assert.ok(!types.includes(t), `${t} cannot be published to WordPress, so it is not offered`);
+  });
+
+  test("Pages opens the one DesignBuilder in its WordPress config; the old shell is gone and nothing imports it", () => {
+    const pages = read("src/arion/pages/website/WebsitePages.tsx");
+    assert.match(pages, /<WebsitePageStudio/);
+    assert.doesNotMatch(pages, /WebsiteBuilder\b(?!Api)/);
+    const host = read("src/arion/sites/WebsitePageStudio.tsx");
+    assert.match(host, /<DesignBuilder[\s\S]*?mode="website"[\s\S]*?studio="wordpress"/);
+    assert.match(host, /applyLabel="Publish"/);
+    assert.match(host, /isLive \? holdDraft\(\) : write\("draft"\)/, "D-05: Save never takes a live page off the internet");
+    for (const f of ["src/builder/BuilderShell.tsx", "src/builder/adapters/website/WebsiteBuilder.tsx", "src/builder/Canvas.tsx", "src/builder/Inspector.tsx", "src/builder/Navigator.tsx"]) {
+      assert.equal(fs.existsSync(path.join(ROOT, f)), false, `${f} is deleted`);
+    }
+    const hits = [];
+    (function walk(d) {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const p = path.join(d, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (/\.(ts|tsx)$/.test(e.name) && /from "[^"]*\/(BuilderShell|WebsiteBuilder|Canvas|Inspector|Navigator)"/.test(fs.readFileSync(p, "utf8"))) hits.push(p);
+      }
+    })(path.join(ROOT, "src"));
+    assert.deepEqual(hits, []);
+  });
+});

@@ -22,7 +22,7 @@ import type { ModeId } from "./schema";
 import type { WidgetDef } from "./widgets/types";
 
 /** The groups, in the order the panel shows them. */
-export const PANEL_GROUP_ORDER = ["Basic", "General", "Site", "Shop", "Document", "Design", "Logo"] as const;
+export const PANEL_GROUP_ORDER = ["Sections", "Basic", "General", "Site", "Shop", "Document", "Design", "Logo"] as const;
 export type PanelGroup = (typeof PANEL_GROUP_ORDER)[number];
 
 /**
@@ -48,6 +48,8 @@ export function panelGroupOf(def: Pick<WidgetDef, "type" | "group">): PanelGroup
     case "Shop": return "Shop";
     case "Document": return "Document";
     case "Logo": return "Logo";
+    // Website Studio on a WordPress page: the sections arion-api builds (design/wordpress/widgets.ts).
+    case "Sections": return "Sections";
     default: return "Design";
   }
 }

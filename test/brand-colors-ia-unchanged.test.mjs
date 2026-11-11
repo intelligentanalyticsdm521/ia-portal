@@ -56,7 +56,8 @@ test("the IA address is the IA brand, and the IA theme maps no color at all", ()
 });
 
 test("IA: every wrapped page-code color comes back byte for byte as it was written", () => {
-  assert.ok(LITERALS.length >= 300, `found ${LITERALS.length} wrapped colors`);
+  // 11 Nov 2026: the old builder shell (BuilderShell, WebsiteBuilder and their panels) is deleted and took its colors with it.
+  assert.ok(LITERALS.length >= 250, `found ${LITERALS.length} wrapped colors`);
   const ia = brandColorFor("ia");
   for (const { file, line, value } of LITERALS) assert.equal(ia(value), value, `${file}:${line}`);
   for (const v of ["#EF6C33", "#ef6c33", "#EF6C3318", "rgba(239,108,51,0.08)", "rgb(12 74 96 / .5)", "1px solid #0C4A60"]) assert.equal(ia(v), v);

@@ -1,7 +1,6 @@
 {
   "src/builder/render.ts": { "count": 5, "class": "b", "why": "the renderer of a business's own website, email and document: the default accent and merge-field styling of the business's design" },
   "src/builder/adapters/website/siteTemplates.ts": { "count": 2, "class": "b", "why": "the default accent of a business's website templates" },
-  "src/builder/Inspector.tsx": { "count": 1, "class": "b", "why": "the swatch shown for a business design's accent when it has none (doc.settings.accent fallback); the panel's own chrome is wrapped" },
   "src/builder/StyleGroups.tsx": { "count": 1, "class": "b", "why": "the custom-CSS box's example text a business may paste into its own site; the panel's own chrome is wrapped" },
   "src/builder/widgets/families/f1-words/textEditor.ts": { "count": 2, "class": "b", "why": "widget defaults rendered into a business's website" },
   "src/builder/widgets/families/f4-moving/rating.ts": { "count": 1, "class": "b", "why": "widget default rendered into a business's website" },

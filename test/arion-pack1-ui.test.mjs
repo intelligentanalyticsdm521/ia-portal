@@ -33,7 +33,10 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
  * Nothing has been relaxed.
  */
 const BUILDER = path.resolve('src/builder/adapters/website');
-const readBuilder = (p) => fs.readFileSync(path.join(BUILDER, p), 'utf8');
+/* 11 Nov 2026: WebsiteBuilder (on the old BuilderShell) is DELETED; a WordPress
+   page opens in Website Studio, the one Design Studio, through its host
+   arion/sites/WebsitePageStudio.tsx. The rows read the host. */
+const readBuilder = (p) => fs.readFileSync(p === 'WebsiteBuilder.tsx' ? path.resolve('src/arion/sites/WebsitePageStudio.tsx') : path.join(BUILDER, p), 'utf8');
 const stripComments = (src) => src
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/^\s*\/\/.*$/gm, '')
@@ -49,7 +52,7 @@ test('the preview opens the WEBSITE, and always offers a real tab', () => {
   const src = readBuilder('WebsiteBuilder.tsx');
   // The link, not HTML we made up.
   assert.match(src, /previewUrl/);
-  assert.match(src, /src=\{previewUrl \|\| undefined\}/, 'the frame loads the website itself');
+  assert.match(src, /src=\{previewUrl\}/, 'the frame loads the website itself');
   assert.doesNotMatch(src, /srcDoc/, 'our own approximation of the page is gone');
   // A site that refuses to be framed would otherwise show a blank preview, and
   // a blank preview is the exact failure this replaced.
@@ -59,7 +62,7 @@ test('the preview opens the WEBSITE, and always offers a real tab', () => {
 
 test('a preview with no link is a failure, not a blank frame', () => {
   const src = readBuilder('WebsiteBuilder.tsx');
-  assert.match(src, /if \(!url\) throw new Error\('Your website built the preview but did not say where it is\.'\)/);
+  assert.match(src, /if \(!url\) throw new Error\(["']Your website built the preview but did not say where it is\.["']\)/);
 });
 
 /* ═════════════ 2. a website that cannot draw the page stops Save ══════════ */
@@ -70,7 +73,7 @@ test('Save is refused when the website said it cannot draw these pages', () => {
     'only a website that TOLD us stops the button');
   assert.match(src, /\|\| cannotPublish/, 'the Save button is disabled by it');
   // ...and the client is told why, in words, in the builder's own pane.
-  assert.match(src, /\{cannotPublish && \(/);
+  assert.match(src, /\{cannotPublish && /);
   assert.match(src, /cannot show pages built here/);
 });
 

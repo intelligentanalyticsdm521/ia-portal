@@ -115,8 +115,12 @@ export interface DesignBuilderProps {
   publishUrl?: string | null;
   /** Open THIS work (a proposal converted for Documents mode) instead of anything saved. */
   initial?: DesignSite | null;
-  /** Documents: hand the work back to the screen that opened it ("Use in the proposal"). */
-  onApply?: (site: DesignSite) => void;
+  /**
+   * Documents: hand the work back to the screen that opened it ("Use in the
+   * proposal"). A promise that answers true says the work is saved (Website
+   * Studio on a WordPress page: Publish wrote it to the website).
+   */
+  onApply?: (site: DesignSite) => void | Promise<boolean | void>;
   /** Logo mode: upload the SVG and make it the Brand kit's logo. */
   onSetBusinessLogo?: (svg: string, version: string) => Promise<void>;
   /** Logo/icon mode: keep the icon in the business's library. */
@@ -890,7 +894,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
        Design Studio"). The same picker every studio opens on
        (StudioTemplatePicker); the studio's own sample is a template like any
        other; the blank card is first. Nothing reopens from this browser. */
-    const kind: StudioKind = studioId === "website" ? "page" : studioId;
+    const kind: StudioKind = studioId === "website" || studioId === "wordpress" ? "page" : studioId;
     const sample: StudioTemplate = {
       id: "studio-sample", name: studioId === "newsletter" ? "Monthly newsletter" : studioId === "email" ? "Announcement" : studioId === "document" ? "Sample quote" : "Sample",
       source: "ia", categories: [], useCase: "Our sample, already in your colors, fonts and logo.", bestFor: "Anyone who wants a head start.", site: props.starter,
@@ -978,7 +982,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const apply = () => {
     if (!props.onApply) return;
     if (isEmail && stops.length) { setMessage(`Fix this first: ${stops.map((g) => g.title).join("; ")}.`); return; }
-    props.onApply(site);
+    const at = edits;
+    const r = props.onApply(site);
+    // A final action that answers true has saved the work (a WordPress page published): nothing is left to ask about on Back.
+    if (r && typeof (r as Promise<unknown>).then === "function") void (r as Promise<unknown>).then((ok) => { if (ok === true) setSavedEdits(at); }, () => undefined);
   };
   const sendTest = async () => {
     if (!props.onSendTest) return;
@@ -1601,7 +1608,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               ))}
             </div>
           )}
-          {!hit && !props.part && !props.post && !isCanvas && !isEmail && doc && !(mode === "website" && siteSettingsOpen) && (() => {
+          {!hit && !props.part && !props.post && !isCanvas && !isEmail && doc && !studio.hostPage && !(mode === "website" && siteSettingsOpen) && (() => {
             // Page settings (parity spec item 4, E17): Page | Style | Advanced, like every element.
             const setDoc = (patch: Partial<DesignDoc>) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, ...patch } : p)) });
             const setMeta = (patch: Partial<NonNullable<DesignDoc["meta"]>>) => {
