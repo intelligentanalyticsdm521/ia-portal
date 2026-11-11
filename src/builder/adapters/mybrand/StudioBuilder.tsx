@@ -31,10 +31,12 @@
  * appears anywhere under adapters/mybrand or the My Brand pages.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { builderProduct, type BuilderProduct } from "../../../lib/builderProduct";
+import { AskIdaButton, IDA_ACTION } from "../../AskIdaButton";
 import {
   AlertTriangle, Copy, Download, FileImage, FileText, FolderOpen, Layers, Loader2,
-  Palette, Plus, Save, Scaling, Send, Sparkles, Trash2,
+  Palette, Plus, Save, Scaling, Send, Trash2,
 } from "lucide-react";
 import { ARGUS_BUBBLE_CLEARANCE, BuilderFrame } from "../../BuilderFrame";
 import { WidgetPane } from "../../WidgetPane";
@@ -113,6 +115,8 @@ export interface StudioBuilderProps {
   startOnGallery?: boolean;
   /** Fires after every successful save so the library page refreshes. */
   onChanged?: () => void;
+  /** The product whose color it wears; the page it was opened from otherwise (lib/builderProduct.ts). */
+  product?: BuilderProduct;
 }
 
 /** The business facts a Custom Field may show here — everything but the logo. */
@@ -150,6 +154,11 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
   const oliver = useOliverApi();
   const spark = useSparkApi();
   const navigate = useNavigate();
+  /* THE PRODUCT'S COLOR (walk 11 Nov 2026 step 1.6: "the Creative Studio
+     branding should be whatever platform"): the page it was opened from, else
+     ARION, Creative Studio's home. Was "spark" typed in. */
+  const { pathname } = useLocation();
+  const product = builderProduct({ kind: "brand", pathname, explicit: p.product });
   const { kit } = useBrandKit();
   const { active } = useAppState();
   // The studio's smart tools follow the one feature list (2026-10-11). Until
@@ -1073,7 +1082,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
       <BuilderFrame
         open={p.open}
         onClose={p.onClose}
-        product="spark"
+        product={product}
         /* The walk: *"The modal title says 'New design' while the name field
            beside it says 'Spring cleanup promo'."* A design that came from a
            template is not new and is not untitled — the title says what is
@@ -1088,21 +1097,8 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
            what the panel's "Ask for it" box did; this is the same two actions
            behind the same one door every other builder's AI is behind. */
         askArgus={
-          <button type="button" data-builder-argus onClick={() => setAskOpen(true)}
-            title="Ask IDA"
-            aria-label="Ask IDA"
-            /* ARGUS's own gold as a Tailwind arbitrary class, never as a style
-               VALUE: `test/brand-kit.test.mjs`'s grep draws exactly that line —
-               our control chrome may carry our colour, a business's brand may
-               only come out of the kit — and the studio is a brand consumer. */
-            className="text-[#FEC82C]"
-            style={{
-              display: "inline-flex", alignItems: "center", justifyContent: "center",
-              width: 28, height: 28, borderRadius: 4, border: "1px solid rgba(255,255,255,0.25)",
-              background: "transparent", cursor: "pointer",
-            }}>
-            <Sparkles size={15} />
-          </button>
+          /* IDA's own brand, never ARGUS gold (walk 11 Nov 2026 step 1.6). */
+          <AskIdaButton data-builder-argus title="Ask IDA" onClick={() => setAskOpen(true)} />
         }
         headerActions={
           <>
@@ -1159,10 +1155,10 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
               Save as a template
             </IadmButton>
             <IadmButton variant="ghost" title="Close the studio" onClick={p.onClose}>Close</IadmButton>
-            <IadmButton variant="accent" product="spark" title="Save this design (⌘/Ctrl+S)" onClick={() => void save()} disabled={saving || !ready} icon={<Save className="h-3 w-3" />}>
+            <IadmButton variant="accent" product={product} title="Save this design (⌘/Ctrl+S)" onClick={() => void save()} disabled={saving || !ready} icon={<Save className="h-3 w-3" />}>
               {saving ? "Saving…" : "Save"}
             </IadmButton>
-            <IadmButton variant="accent" product="spark" title="Save it, render the picture and open the social composer with it attached" onClick={() => void useInAPost()} disabled={!!exporting || !ready} icon={<Send className="h-3 w-3" />}>
+            <IadmButton variant="accent" product={product} title="Save it, render the picture and open the social composer with it attached" onClick={() => void useInAPost()} disabled={!!exporting || !ready} icon={<Send className="h-3 w-3" />}>
               Use in a post
             </IadmButton>
           </div>
@@ -1460,7 +1456,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
           free-text answer. The list choices are inline in the pane (D-36). */}
       {chooser && !chooser.options && (
         <IadmModal
-          open onClose={() => setChooser(null)} product="spark"
+          open onClose={() => setChooser(null)} product={product}
           eyebrow="MY BRAND · DESIGN STUDIO" title={chooser.title} size="nav"
         >
           <div className="p-5">
@@ -1564,7 +1560,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
           one door. The same two calls, the same credits, the same words. */}
       {askOpen && (
         <IadmModal
-          open size="info" product="spark"
+          open size="info" product={product} brand="ida" eyebrow="Ask IDA"
           title="Ask IDA"
           onClose={() => { setAskOpen(false); setAiError(null); }}
         >
@@ -1584,11 +1580,11 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
                 onClick={() => void aiWrite()}>
                 {aiBusy === "write" ? "Writing…" : "Write copy · 1cr"}
               </IadmButton>
-              <IadmButton variant="accent" product="spark" disabled={!aiPrompt.trim() || !!aiBusy}
+              <button type="button" style={IDA_ACTION} data-ask-ida-action disabled={!aiPrompt.trim() || !!aiBusy}
                 title="Make a picture from your description — uses your AI and agent usage"
                 onClick={() => void aiGenerate()}>
                 {aiBusy === "image" ? "Making…" : "Make image · 8cr"}
-              </IadmButton>
+              </button>
             </div>
             {aiError && <div className="mt-2 rounded border border-red-200 bg-red-50 p-2 text-[11px] text-red-700">{aiError}</div>}
             {aiOptions.length > 0 && (
@@ -1610,7 +1606,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
 
       {resizeOpen && (
         <IadmModal
-          open onClose={() => setResizeOpen(false)} product="spark"
+          open onClose={() => setResizeOpen(false)} product={product}
           eyebrow="MY BRAND · DESIGN STUDIO" title="Resize this design"
           subtitle="Everything re-anchors itself — edges stay on edges, full-width bands stay full width."
           size="nav"
@@ -1648,7 +1644,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
 
       {exportOpen && (
         <IadmModal
-          open onClose={() => setExportOpen(false)} product="spark"
+          open onClose={() => setExportOpen(false)} product={product}
           eyebrow="MY BRAND · DESIGN STUDIO" title="Export this design"
           subtitle="Where should it go?" size="nav"
         >
@@ -1674,14 +1670,14 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
 
       {saveTemplateOpen && (
         <IadmModal
-          open onClose={() => setSaveTemplateOpen(false)} product="spark"
+          open onClose={() => setSaveTemplateOpen(false)} product={product}
           eyebrow="MY BRAND · DESIGN STUDIO" title="Save this as a template"
           subtitle="It joins your templates, ready to open and adjust next time."
           size="nav"
           footer={
             <>
               <IadmButton variant="ghost" title="Do not save a template" onClick={() => setSaveTemplateOpen(false)}>Cancel</IadmButton>
-              <IadmButton variant="accent" product="spark" title="Save this layout as one of your templates" onClick={() => void saveAsTemplate()} disabled={templateBusy}>
+              <IadmButton variant="accent" product={product} title="Save this layout as one of your templates" onClick={() => void saveAsTemplate()} disabled={templateBusy}>
                 {templateBusy ? "Saving…" : "Save the template"}
               </IadmButton>
             </>

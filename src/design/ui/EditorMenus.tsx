@@ -68,7 +68,7 @@ export function ContextMenu({ x, y, items, onPick, onClose }: { x: number; y: nu
 export const TOAST_MS = 7000;
 
 /** "Deleted Button. Undo": goes by itself after a few seconds. */
-export function Toast({ text, onUndo, onClose }: { text: string; onUndo?: () => void; onClose: () => void }) {
+export function Toast({ text, onUndo, onClose, accent = "#FFFFFF" }: { text: string; onUndo?: () => void; onClose: () => void; /** The studio's product color (walk 11 Nov 2026 step 1.6). */ accent?: string }) {
   // The builder redraws often and hands a new onClose each time; keying the
   // timer on onClose restarted it on every redraw, so the note never went
   // (seen on production 1 Nov 2026). The timer follows the text only.
@@ -78,7 +78,7 @@ export function Toast({ text, onUndo, onClose }: { text: string; onUndo?: () => 
   return (
     <div role="status" data-testid="ds-toast" style={{ position: "absolute", bottom: 64, left: "50%", transform: "translateX(-50%)", zIndex: 25, background: "#0F1F2A", color: "#fff", padding: "9px 14px", borderRadius: 8, fontSize: 13, display: "flex", gap: 12, alignItems: "center", boxShadow: "0 6px 20px rgba(0,0,0,.25)" }}>
       <span>{text}</span>
-      {onUndo && <button type="button" data-testid="ds-toast-undo" onClick={() => { onUndo(); onClose(); }} style={{ border: 0, background: "none", color: "#FEC82C", fontWeight: 700, cursor: "pointer", fontSize: 13 }}>Undo</button>}
+      {onUndo && <button type="button" data-testid="ds-toast-undo" onClick={() => { onUndo(); onClose(); }} style={{ border: 0, background: "none", color: accent, fontWeight: 700, cursor: "pointer", fontSize: 13 }}>Undo</button>}
     </div>
   );
 }

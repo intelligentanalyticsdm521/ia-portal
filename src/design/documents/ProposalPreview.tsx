@@ -13,6 +13,9 @@
  * oliver-api prints it as before.
  */
 import { useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { builderProduct } from "../../lib/builderProduct";
+import { productColor, textOnColor } from "../../config/productTheme";
 import type { BrandKit } from "../../lib/brandKit";
 import type { BuilderDocument } from "../../builder/model";
 import type { RenderContext } from "../../builder/render";
@@ -31,6 +34,9 @@ export function ProposalPreview({ doc, ctx, title, kit, onApply }: {
   onApply: (next: BuilderDocument) => void;
 }) {
   const [editing, setEditing] = useState(false);
+  // The Document Studio wears the product the proposal was opened from: OLIVER's yellow, SPARK Deals' coral (walk 11 Nov 2026 step 1.6).
+  const { pathname } = useLocation();
+  const accent = productColor(builderProduct({ kind: "document", pathname }));
   const viewCtx = useMemo(() => ({ ...ctx, mode: "view" as const }), [ctx]);
   const design = useMemo(() => fromBuilderDocument(doc, { title: title || "Proposal" }), [doc, title]);
   const extras = useMemo(() => ({ proposalCtx: viewCtx, currency: ctx.currency }), [viewCtx, ctx.currency]);
@@ -55,7 +61,7 @@ export function ProposalPreview({ doc, ctx, title, kit, onApply }: {
       <div style={{ display: "flex", gap: 8, padding: "10px 16px", alignItems: "center", flexWrap: "wrap" }}>
         <span style={{ fontSize: 12, color: "#475569", flex: 1, minWidth: 200 }}>The customer's copy, as the Design Builder draws it.</span>
         <button type="button" style={btn} onClick={print}>Print / Save as PDF</button>
-        <button type="button" style={{ ...btn, background: "#FEC82C", border: "none" }} onClick={() => setEditing(true)}>Open in Documents mode</button>
+        <button type="button" style={{ ...btn, background: accent, color: textOnColor(accent), border: "none" }} onClick={() => setEditing(true)}>Open in Documents mode</button>
       </div>
       <iframe title="Proposal preview" sandbox="allow-same-origin" srcDoc={html} style={{ flex: 1, border: 0, width: "100%" }} />
       {editing && (

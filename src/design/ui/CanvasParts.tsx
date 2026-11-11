@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BrandKit } from "../../lib/brandKit";
+import { productColor, textOnColor } from "../../config/productTheme";
 import { canvasPrintHtml, compileCanvas, type CompiledCanvas } from "../canvas";
 import { logoVersions, type LogoSet } from "../logo";
 import type { DesignDoc, Frame, StyleProps, WidgetNode } from "../schema";
@@ -535,7 +536,9 @@ export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessag
   }, [doc, kit, setMessage]);
 }
 
-export function LogoVersionsPanel({ doc, kit, onSetBusinessLogo, onSaveIcon }: {
+export function LogoVersionsPanel({ doc, kit, onSetBusinessLogo, onSaveIcon, accent = productColor("arion") }: {
+  /** The studio's product color for "Set as business logo" (walk 11 Nov 2026 step 1.6). */
+  accent?: string;
   doc: DesignDoc;
   kit: BrandKit;
   onSetBusinessLogo?: (svg: string, version: LogoSet["version"]) => Promise<void>;
@@ -587,7 +590,7 @@ export function LogoVersionsPanel({ doc, kit, onSetBusinessLogo, onSaveIcon }: {
             <button type="button" style={smallBtn} onClick={() => saveBlob(`logo-${s.version}.svg`, new Blob([s.compiled.svg], { type: "image/svg+xml" }))}>SVG</button>
             <button type="button" style={smallBtn} onClick={async () => { const { blob } = await rasterize(s.compiled, 2, "image/png"); saveBlob(`logo-${s.version}.png`, blob); }}>PNG</button>
             {onSetBusinessLogo && (s.version === "primary" || s.version === "horizontal") && (
-              <button type="button" style={{ ...smallBtn, background: "#FEC82C", border: "none", fontWeight: 700 }} disabled={!!busy}
+              <button type="button" style={{ ...smallBtn, background: accent, color: textOnColor(accent), border: "none", fontWeight: 700 }} disabled={!!busy}
                 onClick={async () => { setBusy(s.version); setSaid(null); try { await onSetBusinessLogo(s.compiled.svg, s.version); setSaid(`The ${LABEL[s.version].toLowerCase()} logo is now your business logo: the website header, invoices, proposals and emails use it.`); } catch (e) { setSaid(apiErrorMessage(e)); } finally { setBusy(null); } }}>
                 {busy === s.version ? "Saving…" : "Set as business logo"}
               </button>

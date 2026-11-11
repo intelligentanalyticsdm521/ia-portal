@@ -23,7 +23,8 @@
  * means delete."
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Sparkles, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
+import { AskIdaButton } from "../../AskIdaButton";
 import { IadmModal } from "../../../components/IadmModal";
 import { ConfirmDialog, type ConfirmAsk } from "../../../components/ConfirmDialog";
 import { useBrandKit } from "../../../brand/BrandKitProvider";
@@ -822,6 +823,8 @@ export function WebsiteBuilder({ pageId, api, onClose, onSaved }: WebsiteBuilder
           });
         }}
         adapter="website"
+        /* Website Studio is ARION's wherever it is opened from (walk 11 Nov 2026 step 1.6). */
+        product="arion"
         resetKey={resetKey}
         /* THE NAME IS TYPED HERE (Brandon, 2 Oct 2026): a new page is born
            "Untitled page" and gets its name in the bar, as in WordPress's
@@ -895,15 +898,8 @@ export function WebsiteBuilder({ pageId, api, onClose, onSaved }: WebsiteBuilder
            positions (D-172), not stacked in with the verbs. */
         onAskArgus={() => setAskOpen(true)}
         askArgus={
-          <button type="button" data-builder-argus onClick={() => setAskOpen(true)}
-            title="Ask IDA" aria-label="Ask IDA"
-            style={{
-              display: "inline-flex", alignItems: "center", justifyContent: "center",
-              width: 28, height: 28, borderRadius: 4, border: "1px solid rgba(255,255,255,0.25)",
-              background: "transparent", color: "#38BDF8", cursor: "pointer",
-            }}>
-            <Sparkles size={15} />
-          </button>
+          /* IDA's own brand, never ARION's sky (walk 11 Nov 2026 step 1.6). */
+          <AskIdaButton data-builder-argus title="Ask IDA" onClick={() => setAskOpen(true)} />
         }
         onPreviewDoc={() => { if (!busy) void runPreview(); }}
         headerActions={
@@ -1034,7 +1030,7 @@ export function WebsiteBuilder({ pageId, api, onClose, onSaved }: WebsiteBuilder
       />
 
       {askOpen && (
-        <IadmModal open onClose={() => { setAskOpen(false); void discardAsk(); }} product="arion" z={60}
+        <IadmModal open onClose={() => { setAskOpen(false); void discardAsk(); }} product="arion" brand="ida" z={60}
           eyebrow="Powered by IDA" title="Ask IDA to change this page"
           subtitle="Type what you want in plain English. You see exactly what would change before anything happens."
           size="info">

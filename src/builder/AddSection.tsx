@@ -39,7 +39,8 @@
  * so there is one place that knows what a box is.
  */
 import { useState } from "react";
-import { ChevronLeft, FolderOpen, Plus, Sparkles, X } from "lucide-react";
+import { ChevronLeft, FolderOpen, Plus, X } from "lucide-react";
+import { IDA_ACCENT, IDA_DARK, IdaOrb } from "../components/ida/IdaParts";
 import { brandColor } from "../config/brand";
 
 /** Flexbox, or a grid with even cells. Elementor's first question. */
@@ -175,7 +176,7 @@ export function AddSection(p: AddSectionProps) {
               <button type="button" className="bxc-addarea-btn bxc-addarea-ai" data-builder-add="ai"
                 title="Build with IDA" aria-label="Build with IDA"
                 onClick={p.onAskArgus}>
-                <Sparkles size={16} />
+                <IdaOrb size={26} />
               </button>
             )}
           </div>
@@ -254,9 +255,10 @@ export const ADDSECTION_CSS = brandColor(`
 .bxc-addarea-plus:hover { background: #12607c; }
 .bxc-addarea-folder { background: #69727D; }
 .bxc-addarea-folder:hover { background: #515962; }
-/* The reference's third button is its own colour, not a third grey one. */
-.bxc-addarea-ai { background: #84CC16; }
-.bxc-addarea-ai:hover { background: #65A30D; }
+/* The reference's third button is its own colour, not a third grey one: IDA's
+   own, Midnight with an Ultraviolet ring and the node (walk 11 Nov 2026 step 1.6). */
+.bxc-addarea-ai { background: ${IDA_DARK}; box-shadow: inset 0 0 0 2px ${IDA_ACCENT}; }
+.bxc-addarea-ai:hover { background: ${IDA_DARK}; }
 .bxc-addarea-title { margin-top: 14px; font-size: 12px; font-style: italic; color: #9DA5AE; }
 .bxc-addarea-q { font-size: 13px; color: #515962; margin: 0 28px 16px; }
 .bxc-addarea-corner { position: absolute; top: 8px; border: none; background: transparent; cursor: pointer;

@@ -19,7 +19,11 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Sparkles } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { builderProduct, type BuilderProduct } from "../../lib/builderProduct";
+import { productColor, textOnColor } from "../../config/productTheme";
+import { AskIdaButton, IDA_ACTION } from "../../builder/AskIdaButton";
+import { IDA_DARK, IdaOrb } from "../../components/ida/IdaParts";
 import type { BrandKit } from "../../lib/brandKit";
 import { compilePage, pagePathOf, previewHtml } from "../compile";
 import { brandChecks } from "../brandChecks";
@@ -135,6 +139,13 @@ export interface DesignBuilderProps {
   askSource?: AskSource;
   /** The name in the title bar ("Newsletter Studio"); the mode's label otherwise. */
   studioName?: string;
+  /**
+   * The product whose color the studio wears (Brandon, walk 11 Nov 2026 step
+   * 1.6: "The website studio is all yellows which is OLIVER"). Left out: Website
+   * Studio is ARION's, every other mode wears the page it was opened from, then
+   * its home product (lib/builderProduct.ts DESIGN_MODE_HOME).
+   */
+  product?: BuilderProduct;
   /** The top-left button's words ("Back to setup" when the AI website setup opens the logo editor); "Back" otherwise. */
   backLabel?: string;
   /**
@@ -249,7 +260,11 @@ const DEVICES: { key: "desktop" | "tablet" | "phone"; label: string; width: numb
 
 const bar: React.CSSProperties = { display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#0F1F2A", color: "#fff", flexWrap: "wrap" };
 const ghost: React.CSSProperties = { border: "1px solid rgba(255,255,255,.35)", background: "transparent", color: "#fff", borderRadius: 6, padding: "6px 11px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
-const gold: React.CSSProperties = { ...ghost, background: "#FEC82C", color: "#1A1A1A", border: "none" };
+/** The studio's own verbs (Publish, Save as draft, Use these changes) in its product's color (walk 11 Nov 2026 step 1.6). */
+function productBtn(product: BuilderProduct): React.CSSProperties {
+  const c = productColor(product);
+  return { ...ghost, background: c, color: textOnColor(c), border: "none" };
+}
 /** A pane as a full-screen drawer over the canvas (narrow layout). */
 const drawerStyle: React.CSSProperties = {
   position: "absolute", inset: 0, zIndex: 30, width: "100%", padding: "0 14px calc(80px + env(safe-area-inset-bottom))", borderWidth: 0,
@@ -326,6 +341,12 @@ export function DesignBuilder(props: DesignBuilderProps) {
 
 function DesignBuilderEditor(props: DesignBuilderProps) {
   const mode = props.mode ?? "website";
+  /* THE PRODUCT'S COLOR (walk 11 Nov 2026 step 1.6): Website Studio ARION blue,
+     Document Studio OLIVER yellow, SPARK's studios coral, Creative Studio the
+     product it was opened from. Every verb here was OLIVER gold. */
+  const { pathname } = useLocation();
+  const product = builderProduct({ kind: mode, pathname, explicit: props.product });
+  const gold = productBtn(product);
   // A design kept on the account that also has a copy in this browser: the
   // account did not answer when it was last saved, so the browser copy is the
   // newer one. It opens, and it goes to the account on the first autosave.
@@ -796,7 +817,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
 
   if (!site) {
     return (
-      <Shell onClose={props.onClose} backLabel={props.backLabel} title={props.studioName ?? MODES[mode].studio}>
+      <Shell onClose={props.onClose} backLabel={props.backLabel} product={product} title={props.studioName ?? MODES[mode].studio}>
         <div style={{ margin: "60px auto", maxWidth: 560, background: "#fff", borderRadius: 12, padding: 28, color: "#0F1F2A" }}>
           <h2 style={{ marginTop: 0 }} data-testid="ds-start-title">{isEmail ? (props.studioName === "Newsletter Studio" ? "Start an issue" : "Start an email") : isPage ? "Start a document" : isCanvas ? "Start a design" : "Start your website"}</h2>
           <p>{isEmail ? "Design custom, branded emails, beautifully and simply: a layout every inbox can show, in your brand, with the checks that keep it out of spam." : isCanvas ? "Flyers, posts and logos on a canvas, in your brand: drag things where you want them." : isPage ? "Proposals, quotes and reports from widgets, sized for the page, in your brand." : "Build pages from widgets. What you see here is exactly what publishes: clean pages that load fast, in your brand."}</p>
@@ -1177,7 +1198,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const sendTestButton = isEmail && props.onSendTest ? <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button> : null;
 
   return (
-    <Shell onClose={back} backLabel={props.backLabel} title={props.part ? partStudioTitle(props.part.kind, doc?.title ?? "") : studioTitle({ mode, studioName: props.studioName, name: doc?.title })} toolbar={
+    <Shell onClose={back} backLabel={props.backLabel} product={product} title={props.part ? partStudioTitle(props.part.kind, doc?.title ?? "") : studioTitle({ mode, studioName: props.studioName, name: doc?.title })} toolbar={
       <>
         {props.part && (
           <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>Preview under
@@ -1241,12 +1262,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         </span>
         <span style={{ flex: 1 }} />
         {/* ASK ARGUS: the old My Brand editor's bar button, in every studio (D-DESIGN-STUDIO-NO-ARGUS-CREATE). */}
-        <button type="button" data-testid="ds-ask-argus" data-tour="ds-ask-argus" aria-haspopup="dialog" aria-expanded={askOpen}
+        {/* IDA's own brand, never OLIVER gold (walk 11 Nov 2026 step 1.6: "ask IDA, needs our branding"). */}
+        <AskIdaButton variant="label" data-testid="ds-ask-argus" data-tour="ds-ask-argus" aria-haspopup="dialog" aria-expanded={askOpen}
           title="Ask IDA: write words or make a picture for this design"
-          style={{ ...ghost, color: "#FEC82C", borderColor: "rgba(254,200,44,.6)", display: "inline-flex", alignItems: "center", gap: 6 }}
-          onClick={() => { setAskOpen(true); setAskError(null); setAskOptions([]); }}>
-          <Sparkles size={14} aria-hidden="true" />Ask IDA
-        </button>
+          onClick={() => { setAskOpen(true); setAskError(null); setAskOptions([]); }} />
         {newsletterBar ? (
           <>
             {sendTestButton}
@@ -1427,7 +1446,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     ))}
                   </div>
                   <h4 style={h4}>Versions</h4>
-                  <LogoVersionsPanel doc={{ ...doc!, theme: site.theme }} kit={props.kit} onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon} />
+                  <LogoVersionsPanel accent={productColor(product)} doc={{ ...doc!, theme: site.theme }} kit={props.kit} onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon} />
                 </>
               )}
               <h4 style={h4}>Layers</h4>
@@ -1948,7 +1967,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
       {message && (
         <div role="status" style={{ position: "absolute", bottom: 14, left: "50%", transform: "translateX(-50%)", background: "#0F1F2A", color: "#fff", padding: "10px 16px", borderRadius: 8, fontSize: 13, maxWidth: "80%", display: "flex", gap: 12, alignItems: "center" }}>
           <span style={{ wordBreak: "break-all" }}>{message.split("|")[0]}</span>
-          {message.includes("|") && <a href={message.split("|")[1]} target="_blank" rel="noopener" style={{ color: "#FEC82C", fontWeight: 700 }}>Open the site</a>}<button type="button" style={ghost} onClick={() => setMessage(null)}>OK</button>
+          {message.includes("|") && <a href={message.split("|")[1]} target="_blank" rel="noopener" style={{ color: productColor(product), fontWeight: 700 }}>Open the site</a>}<button type="button" style={ghost} onClick={() => setMessage(null)}>OK</button>
         </div>
       )}
       {versionsOpen && props.versions && (
@@ -1995,7 +2014,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
           onMove={(id, onto) => { const next = moveOnto(site, page, id, onto); if (next !== site) commit(next); }}
           onContext={(id, x, y) => setMenu({ id, x, y })} />
       )}
-      {toast && <Toast text={toast.text} onUndo={toast.undo ? () => actionsRef.current?.undo() : undefined} onClose={() => setToast(null)} />}
+      {toast && <Toast accent={productColor(product)} text={toast.text} onUndo={toast.undo ? () => actionsRef.current?.undo() : undefined} onClose={() => setToast(null)} />}
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} onPick={(a) => runMenu(a, menu.id)}
           items={menuItems({
@@ -2099,11 +2118,12 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         return (
           <div role="dialog" aria-modal="true" aria-label="Ask IDA" data-testid="ds-ask" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); closeAsk(); } }}
             style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <div style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 480, maxWidth: "92%", boxShadow: "0 12px 40px rgba(0,0,0,.3)", display: "grid", gap: 10 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <Sparkles size={16} aria-hidden="true" color="#B45309" />
+            <div style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 480, maxWidth: "92%", boxShadow: "0 12px 40px rgba(0,0,0,.3)", display: "grid", gap: 10, overflow: "hidden" }}>
+              {/* IDA's own head: Midnight and the HD node, as the main chat's (walk 11 Nov 2026 step 1.6). */}
+              <div data-ida-head style={{ display: "flex", alignItems: "center", gap: 8, background: IDA_DARK, color: "#fff", margin: "-22px -22px 4px", padding: "12px 16px" }}>
+                <IdaOrb size={22} />
                 <strong style={{ fontSize: 16, flex: 1 }}>Ask IDA</strong>
-                <button type="button" aria-label="Close" data-testid="ds-ask-close" style={{ ...smallBtn, padding: "4px 10px" }} onClick={closeAsk}>Close</button>
+                <button type="button" aria-label="Close" data-testid="ds-ask-close" style={{ ...ghost, padding: "4px 10px" }} onClick={closeAsk}>Close</button>
               </div>
               <label style={label}>Say what you want, in plain words
                 <textarea autoFocus data-testid="ds-ask-prompt" style={{ ...field, minHeight: 74 }} value={askPrompt} onChange={(e) => setAskPrompt(e.target.value)}
@@ -2117,7 +2137,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                 <button type="button" data-testid="ds-ask-write" data-tour="ds-ask-write" style={{ ...smallBtn, padding: "8px 14px", fontWeight: 700 }}
                   disabled={!askPrompt.trim() || !!askBusy || g.write.state !== "allowed"} title={btnTitle("write", "Write a few options for the words; uses your AI and agent usage")}
                   onClick={() => { void askWrite(); }}>{askBusy === "write" ? "Writing…" : "Write words"}</button>
-                <button type="button" data-testid="ds-ask-picture" data-tour="ds-ask-picture" style={{ ...gold, fontSize: 13, padding: "8px 14px" }}
+                <button type="button" data-testid="ds-ask-picture" data-tour="ds-ask-picture" data-ask-ida-action style={{ ...IDA_ACTION, fontSize: 13, padding: "8px 14px" }}
                   disabled={!askPrompt.trim() || !!askBusy || g.picture.state !== "allowed"} title={btnTitle("picture", "Make one picture from your words; uses your AI and agent usage")}
                   onClick={() => { void askPicture(); }}>{askBusy === "picture" ? "Making it…" : "Make a picture"}</button>
               </div>
@@ -2138,7 +2158,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         );
       })()}
       {picking && (
-        <DesignMediaPicker current={picking.current} logoUrl={props.kit.logo_url} site={props.media ?? null}
+        <DesignMediaPicker accent={productColor(product)} current={picking.current} logoUrl={props.kit.logo_url} site={props.media ?? null}
           onDesign={doc ? imagesOf(doc) : []}
           onPick={(img) => { picking.resolve(img); setPicking(null); }}
           onClose={() => { picking.resolve(null); setPicking(null); }} />
@@ -2321,7 +2341,7 @@ export function studioTitle(o: { mode: ModeId; studioName?: string; name?: strin
   return `${studio} · ${n || "Untitled"}`;
 }
 
-function Shell({ title, toolbar, onClose, backLabel, children }: { title: string; toolbar?: React.ReactNode; onClose: () => void; backLabel?: string; children: React.ReactNode }) {
+function Shell({ title, toolbar, onClose, backLabel, product, children }: { title: string; toolbar?: React.ReactNode; onClose: () => void; backLabel?: string; product: BuilderProduct; children: React.ReactNode }) {
   // The Ask ARGUS bubble steps aside while a builder owns the screen.
   useEffect(() => openBuilder(), []);
   useEffect(() => {
@@ -2333,7 +2353,8 @@ function Shell({ title, toolbar, onClose, backLabel, children }: { title: string
   // sits in a stacking context the side menu would otherwise cover.
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={title} data-testid="design-builder" data-tour="ds-shell" style={{ position: "fixed", inset: 0, zIndex: 1200, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif" }}>
-      <div style={bar}>
+      {/* The bar wears its product's color as the rule under it, as every builder's does (walk 11 Nov 2026 step 1.6). */}
+      <div style={{ ...bar, borderBottom: `3px solid ${productColor(product)}` }} data-builder-product={product}>
         <button type="button" style={ghost} onClick={onClose} aria-label={backLabel ?? "Back"} data-tour="ds-back">← {backLabel ?? "Back"}</button>
         <strong style={{ fontSize: 14, marginRight: 8 }}>{title}</strong>
         {toolbar}

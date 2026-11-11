@@ -21,7 +21,8 @@
  * behaviour it offers already existed somewhere and is reached, not copied.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, ChevronsDownUp, Eye, EyeOff, Sparkles, X } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronsDownUp, Eye, EyeOff, X } from "lucide-react";
+import { AskIdaButton } from "./AskIdaButton";
 import * as Icons from "lucide-react";
 import type { BuilderDocument, Selection, WidgetPath } from "./model";
 import { dropTargetFor, outline, sectionDropIndex, type OutlineDrop, type OutlineRow } from "./navigatorModel";
@@ -438,14 +439,9 @@ export function StructureWindow({ onClose, ...nav }: StructureWindowProps) {
             only where a builder hands one in: a button that opens nothing is
             worse than none. */}
         {nav.onAskArgus && (
-          <button
-            type="button"
-            data-structure-argus
-            onClick={(e) => { e.stopPropagation(); nav.onAskArgus!(); }}
-            aria-label="Ask IDA"
-            title="Ask IDA"
-            style={{ border: "none", background: "transparent", cursor: "pointer", color: "#64748B", display: "inline-flex", padding: 2 }}
-          ><Sparkles size={13} /></button>
+          /* IDA's own node, never a grey Sparkles (walk 11 Nov 2026 step 1.6). */
+          <AskIdaButton variant="quiet" data-structure-argus title="Ask IDA"
+            onClick={(e) => { e.stopPropagation(); nav.onAskArgus!(); }} />
         )}
         {/* CENTRED, as the reference's is. */}
         <strong style={{ flex: 1, textAlign: "center", fontSize: 11.5, fontWeight: 700, color: "#0B1C24" }}>Structure</strong>
@@ -472,7 +468,7 @@ export function StructureWindow({ onClose, ...nav }: StructureWindowProps) {
           display: "flex", alignItems: "center", justifyContent: "center",
           fontSize: 11, lineHeight: 1, color: "#94A3B8",
         }}
-      >\u22EF</div>
+      >{"\u22EF"}</div>
     </div>
   );
 }

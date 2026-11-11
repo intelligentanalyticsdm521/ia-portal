@@ -16,6 +16,7 @@
  * Every picture comes back with its width and height (no layout shift) and a
  * description (alt text) the author is asked for.
  */
+import { productColor, textOnColor } from "../../config/productTheme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLumenApi } from "../../hooks/useLumenApi";
@@ -53,7 +54,9 @@ function sizeOf(src: string): Promise<{ width?: number; height?: number }> {
   });
 }
 
-export function DesignMediaPicker({ current, logoUrl, onDesign, site, onPick, onClose }: {
+export function DesignMediaPicker({ current, logoUrl, onDesign, site, onPick, onClose, accent = productColor("arion") }: {
+  /** The opening studio's product color for the verb (walk 11 Nov 2026 step 1.6); ARION's, whose pages open it, otherwise. */
+  accent?: string;
   current: ImageValue | null;
   logoUrl: string | null;
   /** Pictures already on this design. */
@@ -218,7 +221,7 @@ export function DesignMediaPicker({ current, logoUrl, onDesign, site, onPick, on
                 <label style={label}>Look<select style={field} value={style} onChange={(e) => setStyle(e.target.value)}><option value="photorealistic">Photo</option><option value="illustration">Illustration</option><option value="flat">Flat</option><option value="watercolor">Watercolor</option></select></label>
                 <label style={label}>Shape<select style={field} value={shape} onChange={(e) => setShape(e.target.value)}><option value="1024x1024">Square</option><option value="1536x1024">Wide</option><option value="1024x1536">Tall</option></select></label>
               </div>
-              <button type="button" disabled={busy} style={{ ...smallBtn, background: "#FEC82C", border: "none", fontWeight: 700, padding: "9px 14px", justifySelf: "start" }} onClick={() => void generate()}>{busy ? "Making it…" : "Make the picture"}</button>
+              <button type="button" disabled={busy} style={{ ...smallBtn, background: accent, color: textOnColor(accent), border: "none", fontWeight: 700, padding: "9px 14px", justifySelf: "start" }} onClick={() => void generate()}>{busy ? "Making it…" : "Make the picture"}</button>
               <span style={{ fontSize: 12, color: "#64748B" }}>Uses your AI usage. The picture is kept in your Creative Studio library.</span>
             </div>
           )}

@@ -49,9 +49,11 @@ describe("the bar has Ask IDA in every studio", () => {
     // Straight after the bar's spacer, with no condition around it (a `cond &&` or `? (` would hide it in some mode).
     const spacer = src.lastIndexOf("<span style={{ flex: 1 }} />", at);
     assert.ok(spacer > 0 && at - spacer < 400, "in the top bar, after the spacer");
-    const between = src.slice(spacer, src.lastIndexOf("<button", at));
+    // 11 Nov 2026 (walk step 1.6, "ask IDA, needs our branding"): the bar's door is the shared
+    // AskIdaButton (the IDA node and "Ask IDA" on IDA Midnight), not a hand-made gold button.
+    const between = src.slice(spacer, src.lastIndexOf("<AskIdaButton", at));
     assert.doesNotMatch(between.replace(/\{\/\*[\s\S]*?\*\/\}/g, ""), /&&|\?\s*\(|\{[a-zA-Z!]/, "nothing decides whether it is drawn");
-    assert.match(src.slice(at, at + 700), /Ask IDA\s*<\/button>/);
+    assert.match(src.slice(src.lastIndexOf("<AskIdaButton", at), at + 400), /^<AskIdaButton variant="label"[\s\S]*?\} \/>/);
   });
 
   test("the studios open the Design Builder in website, designhub, logo and social, and none of them takes the door away", () => {
