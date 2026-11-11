@@ -57,7 +57,7 @@ export function WebsiteAiUpdateCard({ onOpen }: { onOpen: () => void }) {
     <div data-testid="website-ai-update-card" className="mb-3.5 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
       <div className="min-w-[220px] flex-1">
         <div className="text-sm font-bold text-slate-900">Update my whole site with AI</div>
-        <div className="text-xs text-slate-500">Check your business details, answer a few questions from ARGUS, and get a new version of every page in your brand. The version you have now is kept.</div>
+        <div className="text-xs text-slate-500">Check your business details, answer a few questions from IDA, and get a new version of every page in your brand. The version you have now is kept.</div>
       </div>
       <button type="button" data-tour="website-ai-update" data-testid="website-ai-update" onClick={onOpen}
         className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#EF6C33] px-4 text-sm font-bold text-white hover:bg-[#d75a25]">

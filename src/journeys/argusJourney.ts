@@ -7,8 +7,8 @@ import type { Journey } from "./types";
 import { PRODUCT_COLORS } from "../config/productTheme";
 import { buildPageSteps } from "./pageGuide";
 import { ARGUS_PAGES } from "./content/argusPages";
-// 6 Nov 2026: Ask ARGUS to do it, its own section after the menu's pages (SCOPE_ARGUS_DOES_IT_2026-11-06).
-import { ARGUS_DO_STEPS } from "./argusDoJourney";
+// 11 Nov 2026: "Ask IDA to do it" (argusDoJourney.ts, 6 Nov 2026) moved to Ask IDA's walkthrough
+// (askIdaJourney.ts) with the chat, which left this menu (approved Ask IDA mockup).
 
 export const ARGUS_JOURNEY: Journey = {
   product: "argus",
@@ -18,6 +18,6 @@ export const ARGUS_JOURNEY: Journey = {
   interactiveId: "journey_argus_interactive_v1",
   tourTitle: "Agents & Automations: Tour",
   interactiveTitle: "Agents & Automations: Self Guided",
-  oneLiner: "AI Projects and Chat, your agents, Workflows and Insights",
-  steps: [...buildPageSteps("argus", ARGUS_PAGES), ...ARGUS_DO_STEPS],
+  oneLiner: "Your agents, Workflows and Insights",
+  steps: buildPageSteps("argus", ARGUS_PAGES),
 };

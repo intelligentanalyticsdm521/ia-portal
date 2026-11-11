@@ -434,7 +434,7 @@ export function StructureWindow({ onClose, ...nav }: StructureWindowProps) {
           style={{ border: "none", background: "transparent", cursor: "pointer", color: "#64748B", display: "inline-flex", padding: 2 }}
         ><ChevronsDownUp size={13} /></button>
         {/* THE SECOND TITLE-BAR ICON (D-172, round 2) — the reference's
-            `#elementor-navigator__ai-titles`, which ours is Ask ARGUS. Drawn
+            `#elementor-navigator__ai-titles`, which ours is Ask IDA. Drawn
             only where a builder hands one in: a button that opens nothing is
             worse than none. */}
         {nav.onAskArgus && (
@@ -442,8 +442,8 @@ export function StructureWindow({ onClose, ...nav }: StructureWindowProps) {
             type="button"
             data-structure-argus
             onClick={(e) => { e.stopPropagation(); nav.onAskArgus!(); }}
-            aria-label="Ask ARGUS"
-            title="Ask ARGUS"
+            aria-label="Ask IDA"
+            title="Ask IDA"
             style={{ border: "none", background: "transparent", cursor: "pointer", color: "#64748B", display: "inline-flex", padding: 2 }}
           ><Sparkles size={13} /></button>
         )}

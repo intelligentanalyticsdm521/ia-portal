@@ -20,7 +20,7 @@ import { useEffect, useState } from "react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { Button } from "../../components/oliver/ui";
-import { STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./stellaTheme";
+import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./stellaTheme";
 // STELLA pack 1, item 9 — one charge, several accounts.
 import { SplitEditor, emptySplit, splitsReady, splitsForApi, type SplitLine } from "./SplitEditor";
 
@@ -162,7 +162,7 @@ export function RecordTransactionModal({
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(11,28,36,0.4)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ width: 460, maxWidth: "calc(100vw - 32px)", background: "#fff", borderRadius: 8 }}>
-        <div style={{ padding: 18, borderBottom: `1px solid ${STELLA_LAVENDER}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ padding: 18, borderBottom: `1px solid ${STELLA_PETAL}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0B1C24" }}>
             {isIncome ? "Record income" : "Record expense"}
           </h2>
@@ -214,8 +214,8 @@ export function RecordTransactionModal({
               }}
               style={{
                 padding: "5px 9px", fontSize: 11, fontWeight: 600,
-                color: STELLA_INDIGO, background: "#fff",
-                border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, cursor: "pointer",
+                color: STELLA_RASPBERRY, background: "#fff",
+                border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, cursor: "pointer",
               }}
             >
               {splitting ? "Use one account instead" : "Split across accounts"}
@@ -256,8 +256,8 @@ export function RecordTransactionModal({
               data-tour="stella-record-personal"
               style={{
                 display: "flex", alignItems: "flex-start", gap: 8, padding: "10px 12px",
-                border: `1px solid ${reimbursable ? STELLA_INDIGO : STELLA_LAVENDER}`,
-                background: reimbursable ? "#EEF0FB" : "#fff",
+                border: `1px solid ${reimbursable ? STELLA_RASPBERRY : STELLA_PETAL}`,
+                background: reimbursable ? "#FDF1F7" : "#fff",
                 borderRadius: 6, cursor: "pointer",
               }}
             >
@@ -280,7 +280,7 @@ export function RecordTransactionModal({
           <button
             disabled
             title="Receipt OCR lands in the Ingestion phase"
-            style={{ ...mInput, textAlign: "left", color: "#94A3B8", background: "#F8FAFC", cursor: "not-allowed", border: "1px dashed #E8E9FA" }}
+            style={{ ...mInput, textAlign: "left", color: "#94A3B8", background: "#F8FAFC", cursor: "not-allowed", border: "1px dashed #FCE8F2" }}
           >
             Attach receipt (OCR lands in the Ingestion phase)
           </button>
@@ -291,7 +291,7 @@ export function RecordTransactionModal({
           )}
           <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
             <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-            <Button data-tour="stella-record-save" variant="primary" style={{ background: STELLA_INDIGO }} onClick={submit} disabled={saving || !valid}>
+            <Button data-tour="stella-record-save" variant="primary" style={{ background: STELLA_RASPBERRY }} onClick={submit} disabled={saving || !valid}>
               {saving ? "Saving…" : isIncome ? "Record income" : "Record expense"}
             </Button>
           </div>
@@ -303,4 +303,4 @@ export function RecordTransactionModal({
 
 // Literal colors on purpose — see the import-hygiene note in the docblock.
 const mLabel: React.CSSProperties = { display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 };
-const mInput: React.CSSProperties = { width: "100%", padding: "7px 10px", fontSize: 12, border: "1px solid #E8E9FA", borderRadius: 6, background: "#fff", color: "#0B1C24" };
+const mInput: React.CSSProperties = { width: "100%", padding: "7px 10px", fontSize: 12, border: "1px solid #FCE8F2", borderRadius: 6, background: "#fff", color: "#0B1C24" };

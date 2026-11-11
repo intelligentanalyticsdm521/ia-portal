@@ -4,7 +4,7 @@
 // and when" should have one answer rather than two places to check.
 import { useCallback, useEffect, useState } from "react";
 import { Download, FileSpreadsheet, FileText, Table2 } from "lucide-react";
-import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER } from "../StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { stellaExportDownload } from "./exportDownload";
 import { useMsal } from "@azure/msal-react";
@@ -75,7 +75,7 @@ export function StellaExportsPage() {
             {reports.map((r) => (
               <div key={r.saved_report_id} style={{
                 display: "flex", alignItems: "center", gap: 10, padding: "10px 12px",
-                border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8,
+                border: `1px solid ${STELLA_PETAL}`, borderRadius: 8,
               }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 600, color: "#0B1C24" }}>{r.name}</div>

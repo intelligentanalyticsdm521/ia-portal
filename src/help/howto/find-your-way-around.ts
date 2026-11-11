@@ -15,7 +15,7 @@ export const TOPIC: HelpTopic = {
   title: "Your first login: find your way around",
   short: "Find your way around",
   answer:
-    "Everything starts from {path}: the left rail has one button per product, each product's menu opens beside it, your name at the top right opens the account menu, the gear at the bottom of the rail holds each product's setup, Help (the ? at the top) has every topic, and Ask ARGUS is the bubble at the bottom right.",
+    "Everything starts from {path}: the left rail has one button per product, each product's menu opens beside it, your name at the top right opens the account menu, the gear at the bottom of the rail holds each product's setup, Help (the ? at the top) has every topic, and Ask IDA is the bubble at the bottom right (and the full chat page at the top of the rail).",
   learn: "To see each one in turn:",
   path: ["Home"],
   open: { label: "Open Home", route: "/app/overview" },
@@ -58,7 +58,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "What you see",
       text: [
-        "Every screen has the same frame: the left rail, the open product's menu beside it, the header across the top (Search, Help, and your name), and Ask ARGUS at the bottom right.",
+        "Every screen has the same frame: the left rail, the open product's menu beside it, the header across the top (Search, Help, and your name), and Ask IDA at the bottom right.",
       ],
     },
     {
@@ -70,16 +70,16 @@ export const TOPIC: HelpTopic = {
         "Click your name at the top right. The account menu has Account Settings and Help, then Business settings: Your business, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts and Email Sender Domain. Data & Privacy and All settings are at the bottom.",
         "Click the gear at the bottom of the rail. Settings opens with one group per product (ARION, OLIVER, SPARK, STELLA, ARGUS): the pages you set up once, like Settings (the gear) → SPARK → Senders.",
         "Click Help (the ? at the top). Every topic is listed by product, each with Tour, Self Guided and How To.",
-        "Click Ask ARGUS at the bottom right and ask in your own words, for example \"how do I create an email campaign\". It says what the thing is and where it lives, then offers Tour, Self Guided, How To and a button to open the page. It is free.",
+        "Click Ask IDA at the bottom right and ask in your own words, for example \"how do I create an email campaign\". It says what the thing is and where it lives, then offers Tour, Self Guided, How To and a button to open the page. It is free (IDA Basic).",
         "To go back to where you started, click Home at the top of the rail.",
       ],
     },
     {
       heading: "On a phone, a tablet and a computer",
       text: [
-        "On a phone you do everything by talking to ARGUS: Ask ARGUS and every chat (the chat list, then the chat), proposals ARGUS makes (read them, change them by asking, send them), anything that waits for your OK, and the daily screens: jobs, schedule, invoices, receipts, leads, calls and reviews. To change a website, an email or a workflow on a phone, ask ARGUS (for example \"change the headline to...\").",
+        "On a phone you do everything by talking to IDA: Ask IDA and every chat (the chat list, then the chat), proposals IDA makes (read them, change them by asking, send them), anything that waits for your OK, and the daily screens: jobs, schedule, invoices, receipts, leads, calls and reviews. To change a website, an email or a workflow on a phone, ask IDA (for example \"change the headline to...\").",
         "These are for a tablet or computer only: Design Studio editing (website pages, emails, newsletters and documents), the Workflow Builder canvas, the proposal builder's block editing (layout, sections and signatures), and the FORGE grid and its report tables.",
-        "Open one of those on a phone and it says Open this on a tablet or computer, with why (for example Editing a page by hand needs a bigger screen.). Email me the link emails you the link to that screen at your sign-in email, so you can open it on your computer. Or ask ARGUS to change it opens Ask ARGUS on a new chat, so you can ask for the change in your own words.",
+        "Open one of those on a phone and it says Open this on a tablet or computer, with why (for example Editing a page by hand needs a bigger screen.). Email me the link emails you the link to that screen at your sign-in email, so you can open it on your computer. Or ask IDA to change it opens Ask IDA on a new chat, so you can ask for the change in your own words.",
         "A tablet (768 pixels wide and up, including a phone held sideways when it is that wide) keeps every editor.",
       ],
     },

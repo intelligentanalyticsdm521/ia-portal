@@ -34,7 +34,8 @@ import type {
 // consulting/argus/forge joined 2026-09-01 — every product with a nav now has
 // a journey, so no page is left with nowhere to send someone for help.
 // "platform" joined 31 Oct 2026: the Getting started journey (find your way around), no menu of its own.
-export type JourneyProduct = "spark" | "oliver" | "arion" | "stella" | "consulting" | "argus" | "forge" | "settings" | "platform";
+// "ida" (11 Nov 2026): Ask IDA, its own entry at the top of the left rail (journeys/askIdaJourney.ts).
+export type JourneyProduct = "spark" | "oliver" | "arion" | "stella" | "consulting" | "argus" | "forge" | "settings" | "platform" | "ida";
 
 export interface JourneyStep {
   /** Stable, addressable id — e.g. "spark.contacts". Survives content edits;

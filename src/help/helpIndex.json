@@ -5601,50 +5601,6 @@
    "parent": null
   },
   {
-   "id": "argus_chat",
-   "kind": "page",
-   "name": "AI Projects and Chat",
-   "product": "argus",
-   "area": "Agents & Automations",
-   "section": "AI Projects and Chat",
-   "path": [
-    "Agents & Automations",
-    "AI Projects and Chat",
-    "New chat"
-   ],
-   "route": "/app/services/argus_chat?view=new",
-   "answer": "ARGUS AI, your AI assistant. Ask about your own numbers, posts, customers and reports, or the web, and get answers with sources, or ask an agent to draft a post, a campaign or a reply. New chat starts one, Chats lists them, and Projects keeps chats together, with instructions and documents that go with every question in them (Archive puts a project away, Restore brings it back). It uses your AI and agent usage. For quick how-do-I questions, use Ask ARGUS (the chat bubble), which is free.",
-   "asks": [
-    "where is argus ai",
-    "write a post with ai",
-    "research a question with sources",
-    "ask a question about my business",
-    "have an agent write a post",
-    "archive a project"
-   ],
-   "synonyms": [
-    "argus ai",
-    "ai assistant",
-    "research",
-    "ai chat",
-    "assistant",
-    "ai projects",
-    "New chat"
-   ],
-   "feature": {
-    "key": "argus_chat",
-    "product": null,
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "a Pro plan"
-   },
-   "related": [],
-   "tourStep": "argus.argus_chat_new",
-   "inMenu": true,
-   "parent": null
-  },
-  {
    "id": "argus_agents",
    "kind": "page",
    "name": "Overview",
@@ -5828,7 +5784,7 @@
     "ARGUS - Research"
    ],
    "route": "/app/services/argus_agent_argus?role=argus.research",
-   "answer": "ARGUS - Research: answers from your own data and the web, with sources. It works inside AI Projects and Chat.",
+   "answer": "ARGUS - Research: answers from your own data and the web, with sources. It works inside Ask IDA.",
    "asks": [
     "research agent",
     "where is argus - research",
@@ -6827,6 +6783,53 @@
    "parent": null
   },
   {
+   "id": "argus_chat",
+   "kind": "page",
+   "name": "Ask IDA",
+   "product": "argus",
+   "area": "Ask IDA",
+   "section": null,
+   "path": [
+    "Ask IDA"
+   ],
+   "route": "/app/services/argus_chat",
+   "answer": "Ask IDA, the full chat page: your projects and chats on the left, the conversation in the middle, and Where this went on the right. IDA Basic answers for free; IDA Advanced does the work and uses your AI usage.",
+   "asks": [
+    "where is ask ida",
+    "open the full chat page",
+    "where are my chats",
+    "where are my projects",
+    "where is ai projects and chat",
+    "where is argus ai"
+   ],
+   "synonyms": [
+    "ida",
+    "argus ai",
+    "ai assistant",
+    "research",
+    "ai chat",
+    "assistant",
+    "ai projects",
+    "ai projects and chat",
+    "full chat page"
+   ],
+   "feature": {
+    "key": "argus_chat",
+    "product": null,
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "a Pro plan"
+   },
+   "related": [],
+   "tourStep": "askida.page",
+   "inMenu": false,
+   "parent": null,
+   "routes": [
+    "/app/services/argus_chat"
+   ]
+  },
+  {
    "id": "portal_overview",
    "kind": "page",
    "name": "Home",
@@ -7615,7 +7618,7 @@
     "Home"
    ],
    "route": "/app/overview",
-   "answer": "Everything starts from Home: the left rail has one button per product, each product's menu opens beside it, your name at the top right opens the account menu, the gear at the bottom of the rail holds each product's setup, Help (the ? at the top) has every topic, and Ask ARGUS is the bubble at the bottom right.",
+   "answer": "Everything starts from Home: the left rail has one button per product, each product's menu opens beside it, your name at the top right opens the account menu, the gear at the bottom of the rail holds each product's setup, Help (the ? at the top) has every topic, and Ask IDA is the bubble at the bottom right (and the full chat page at the top of the rail).",
    "asks": [
     "how do I find my way around",
     "where do I start",
@@ -7802,6 +7805,96 @@
    "inMenu": false,
    "parent": "portal_overview",
    "topic": "install-the-app"
+  },
+  {
+   "id": "topic:ask-ida",
+   "kind": "topic",
+   "name": "Ask IDA, chats and projects",
+   "product": "argus",
+   "area": "Ask IDA",
+   "section": null,
+   "path": [
+    "Ask IDA"
+   ],
+   "route": "/app/services/argus_chat?view=chats",
+   "answer": "Ask IDA is one chat in three sizes: the bubble at the bottom right of every page opens a small chat, Panel docks it on the right beside the page, and Full page opens the full chat page (Ask IDA, at the top of the left rail) with your projects and chats on the left and Where this went on the right. IDA Basic answers and guides for free; IDA Advanced does the work and uses your AI usage. Projects are folders you make for chats that belong together.",
+   "asks": [
+    "what is ask ida",
+    "how do I ask ida a question",
+    "open the side panel",
+    "full chat page",
+    "where are my chats",
+    "make a project",
+    "how do I start a project",
+    "where are my documents in a project",
+    "archive a project",
+    "what does where this went mean",
+    "which product did the work",
+    "what is ida basic",
+    "where is ai projects and chat",
+    "what is ask argus"
+   ],
+   "synonyms": [
+    "Ask IDA: the bubble, the side panel and the full page"
+   ],
+   "feature": {
+    "key": "argus_chat",
+    "product": null,
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "a Pro plan"
+   },
+   "related": [],
+   "tourStep": "askida.page",
+   "inMenu": false,
+   "parent": "argus_chat",
+   "topic": "ask-ida"
+  },
+  {
+   "id": "topic:ask-argus-do-it",
+   "kind": "topic",
+   "name": "Ask IDA to do it",
+   "product": "argus",
+   "area": "Ask IDA",
+   "section": null,
+   "path": [
+    "Ask IDA"
+   ],
+   "route": "/app/services/argus_chat?view=new",
+   "answer": "Ask IDA anything about your business, or ask it to do the work, like chasing late invoices or writing and scheduling a campaign. It does it once you allow it. Use the Ask IDA bubble at the bottom right of any page, or Ask IDA at the top of the left rail. Each new question starts a new chat, and the chat you are in is the same in the bubble, the side panel and the full page. IDA Basic answers for free; IDA Advanced does the work and uses your AI usage (very little when IDA does it without an outside AI), and IDA says roughly how much before you allow it.",
+   "asks": [
+    "ask argus to do it for me",
+    "ask argus to do something",
+    "have argus send my invoices",
+    "argus chase late invoices",
+    "allow argus",
+    "what does allow once mean",
+    "always allow argus",
+    "undo what argus did",
+    "argus campaign from a sentence",
+    "how do I stop argus from sending",
+    "where did my ask argus chat go",
+    "start a new chat with argus",
+    "argus make a proposal",
+    "how much did we invoice this month"
+   ],
+   "synonyms": [
+    "Ask IDA to do it"
+   ],
+   "feature": {
+    "key": "argus_chat",
+    "product": null,
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "a Pro plan"
+   },
+   "related": [],
+   "tourStep": "askida.page",
+   "inMenu": false,
+   "parent": "argus_chat",
+   "topic": "ask-argus-do-it"
   },
   {
    "id": "topic:spark-basics",
@@ -8644,7 +8737,7 @@
     "Overview"
    ],
    "route": "/app/services/arion_website_overview",
-   "answer": "Your website is built with AI from your business details and a few questions from ARGUS. A new business does it right after paying for ARION, once it has created its sign-in; a business with a website updates it from Digital Presence → Website → Overview, with Update my whole site with AI at the top. That opens the steps: your business details, ARGUS's questions on the side, Brand, Look, Pages (with the Shop on ARION Pro) and Check and build, which reads back the website before it is built.",
+   "answer": "Your website is built with AI from your business details and a few questions from IDA. A new business does it right after paying for ARION, once it has created its sign-in; a business with a website updates it from Digital Presence → Website → Overview, with Update my whole site with AI at the top. That opens the steps: your business details, IDA's questions on the side, Brand, Look, Pages (with the Shop on ARION Pro) and Check and build, which reads back the website before it is built.",
    "asks": [
     "build my website with ai",
     "update my whole website",
@@ -8826,7 +8919,7 @@
     "Overview"
    ],
    "route": "/app/services/argus_agents",
-   "answer": "ARGUS is Agents & Automations: AI Projects and Chat (ARGUS AI, your AI assistant), the agents that do work for you, the Workflows that run on their own, and Insights across all your products. The agents start at Agents & Automations → Agents → Overview. That page shows every agent, which of its roles are on, what it did this week and how much of your usage it used; each role has its own row under it.",
+   "answer": "ARGUS is Agents & Automations: the agents that do work for you, the Workflows that run on their own, your automations, and Insights across all your products. You ask for work in Ask IDA, which sends it to the right product. The agents start at Agents & Automations → Agents → Overview. That page shows every agent, which of its roles are on, what it did this week and how much of your usage it used; each role has its own row under it.",
    "asks": [
     "what do agents do",
     "what is argus",
@@ -8839,7 +8932,7 @@
     "where are my workflows"
    ],
    "synonyms": [
-    "ARGUS basics: AI Projects and Chat, agents and Workflows"
+    "ARGUS basics: agents, Workflows and automations"
    ],
    "feature": {
     "key": "argus_agents",
@@ -8856,114 +8949,22 @@
    "topic": "argus-basics"
   },
   {
-   "id": "topic:ask-argus-projects",
-   "kind": "topic",
-   "name": "Ask ARGUS and Projects",
-   "product": "argus",
-   "area": "Agents & Automations",
-   "section": "AI Projects and Chat",
-   "path": [
-    "Agents & Automations",
-    "AI Projects and Chat",
-    "New chat"
-   ],
-   "route": "/app/services/argus_chat?view=new",
-   "answer": "There are two ways to ask. Ask ARGUS is the chat bubble at the bottom right of every page: it answers where things are and how they work, and it is free. ARGUS AI is your AI assistant, in AI Projects and Chat (Agents & Automations → AI Projects and Chat → New chat): it answers questions about your own business, has agents do the work, and keeps chats together in Projects with their own instructions and documents. ARGUS AI uses your AI usage.",
-   "asks": [
-    "how do I ask argus a question",
-    "how do I start a project",
-    "how do I make a project in argus",
-    "what is argus ai",
-    "where are my documents in a project",
-    "what is ask argus",
-    "add a document to a project",
-    "where are my chats",
-    "is ask argus free",
-    "start a new chat",
-    "archive a project",
-    "where is ai projects and chat",
-    "what does started in ask argus mean",
-    "argus chats on my phone"
-   ],
-   "synonyms": [
-    "Ask ARGUS, AI Projects and Chat, and Projects"
-   ],
-   "feature": {
-    "key": "argus_chat",
-    "product": null,
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "a Pro plan"
-   },
-   "related": [],
-   "tourStep": "argus.argus_chat_new",
-   "inMenu": false,
-   "parent": "argus_chat",
-   "topic": "ask-argus-projects"
-  },
-  {
-   "id": "topic:ask-argus-do-it",
-   "kind": "topic",
-   "name": "Ask ARGUS to do it",
-   "product": "argus",
-   "area": "Agents & Automations",
-   "section": "AI Projects and Chat",
-   "path": [
-    "Agents & Automations",
-    "AI Projects and Chat",
-    "New chat"
-   ],
-   "route": "/app/services/argus_chat?view=new",
-   "answer": "Ask ARGUS anything about your business, or ask it to do the work, like chasing late invoices or writing and scheduling a campaign. It does it once you allow it. Use the Ask ARGUS button at the bottom right of any page, or Agents & Automations → AI Projects and Chat → New chat. Each new question starts a new chat, listed in AI Projects and Chat, and the chat you are in is the same in both places. Asking is free; doing work uses your AI usage (very little when ARGUS does it without an outside AI), and ARGUS says roughly how much before you allow it.",
-   "asks": [
-    "ask argus to do it for me",
-    "ask argus to do something",
-    "have argus send my invoices",
-    "argus chase late invoices",
-    "allow argus",
-    "what does allow once mean",
-    "always allow argus",
-    "undo what argus did",
-    "argus campaign from a sentence",
-    "how do I stop argus from sending",
-    "where did my ask argus chat go",
-    "start a new chat with argus",
-    "argus make a proposal",
-    "how much did we invoice this month"
-   ],
-   "synonyms": [
-    "Ask ARGUS to do it"
-   ],
-   "feature": {
-    "key": "argus_chat",
-    "product": null,
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "a Pro plan"
-   },
-   "related": [],
-   "tourStep": "argus.argus_chat_new",
-   "inMenu": false,
-   "parent": "argus_chat",
-   "topic": "ask-argus-do-it"
-  },
-  {
    "id": "topic:argus-permissions",
    "kind": "topic",
-   "name": "What ARGUS may do",
+   "name": "What IDA may do",
    "product": "argus",
    "area": "Settings (the gear)",
    "section": "ARGUS",
    "path": [
     "Settings (the gear)",
     "ARGUS",
-    "What ARGUS may do"
+    "What IDA may do"
    ],
    "route": "/app/services/argus_settings?view=permissions",
-   "answer": "What ARGUS may do is the list of rules ARGUS follows before it does anything for you: for each kind of work, Always, Ask first or Never. It lives in Settings (the gear) → ARGUS → What ARGUS may do. You build it by answering ARGUS with Always allow, and you can change any line there.",
+   "answer": "What IDA may do is the list of rules IDA follows before it does anything for you: for each kind of work, Always, Ask first or Never. It lives in Settings (the gear) → ARGUS → What IDA may do. You build it by answering IDA with Always allow, and you can change any line there.",
    "asks": [
+    "what ida may do",
+    "what can ida do without asking",
     "what argus may do",
     "what can argus do without asking",
     "stop argus from sending without asking",
@@ -8974,7 +8975,7 @@
     "argus limit"
    ],
    "synonyms": [
-    "What ARGUS may do"
+    "What IDA may do"
    ],
    "feature": {
     "key": "argus_settings",

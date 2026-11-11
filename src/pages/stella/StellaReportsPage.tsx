@@ -30,7 +30,7 @@ import { useProductInsightsPayload, type StellaReportPeriod } from "../../hooks/
 import { AccountantPack } from "./accounting/AccountantPack";
 import { StatementExportBar, StellaPrintStyles } from "./StatementExportBar";
 import { Ten99Download, Ten99CsvDownload } from "./Ten99Download";
-import { STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import { statementExportFor, currentMonth } from "./stellaReportExports";
 import { InsightsFrame } from "../../components/insights/InsightsPage";
 import { stellaData } from "../../analytics/insightsData";
@@ -79,10 +79,10 @@ export function StellaReportsPage() {
           onChange={(e) => e.target.value && setMonth(e.target.value)}
           aria-label="Month the reports end on"
           title="The reports show the 13 months ending here; point-in-time statements are as of its last day"
-          style={{ padding: "6px 10px", fontSize: 12, border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, color: "#0B1C24" }}
+          style={{ padding: "6px 10px", fontSize: 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, color: "#0B1C24" }}
         />
       </label>
-      <div role="group" aria-label="Basis" style={{ display: "inline-flex", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8, overflow: "hidden" }}>
+      <div role="group" aria-label="Basis" style={{ display: "inline-flex", border: `1px solid ${STELLA_PETAL}`, borderRadius: 8, overflow: "hidden" }}>
         {(["cash", "accrual"] as Basis[]).map((b) => (
           <button
             key={b}
@@ -92,7 +92,7 @@ export function StellaReportsPage() {
             title={b === "cash" ? "Count income when the money arrives and costs when you pay them" : "Count income when you invoice and costs when you are billed"}
             style={{
               padding: "6px 14px", fontSize: 12, fontWeight: b === basis ? 700 : 500, border: 0, cursor: "pointer",
-              background: b === basis ? STELLA_INDIGO : "#fff", color: b === basis ? "#fff" : "#5A7A8A",
+              background: b === basis ? STELLA_RASPBERRY : "#fff", color: b === basis ? "#fff" : "#5A7A8A",
             }}
           >
             {b === "cash" ? "Cash basis" : "Accrual basis"}
@@ -183,7 +183,7 @@ function Ten99Forms({ report, year }: { report: DetailReport; year: number }) {
             onChange={(e) => setPick(e.target.value)}
             aria-label="Vendor for the 1099-NEC form"
             title="Pick the vendor whose 1099-NEC to download"
-            style={{ padding: "4px 6px", fontSize: 11, border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, color: "#0B1C24", background: "#fff", maxWidth: 160 }}
+            style={{ padding: "4px 6px", fontSize: 11, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, color: "#0B1C24", background: "#fff", maxWidth: 160 }}
           >
             {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
           </select>

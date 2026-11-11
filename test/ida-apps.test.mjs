@@ -16,6 +16,8 @@ import path from "node:path";
 import { BRAND_HOSTS, IA_THEME, IDA_THEME, themeForKey } from "../src/config/brand.ts";
 import { QUICK_ACTIONS, quickActionsFor } from "../src/components/mobile/quickActions.ts";
 import { PHONE_REPORTS, REPORT_GROUPS, isReportRoute, phoneReportsFor } from "../src/components/mobile/phoneReports.ts";
+import { INSIGHTS_KEYS } from "../src/analytics/insightsNav.ts";
+import { parseBIAddress } from "../src/analytics/insightsBI.ts";
 import { PHONE_STOP_PAGES, phoneStopForPage, STOP_TITLE } from "../src/lib/phoneStop.ts";
 import { DEMO_VISIT_KEY, captureDemoVisit, clearDemoVisit, parseDemoVisitId, readDemoVisit, withDemoVisit } from "../src/lib/demoVisit.ts";
 import { topicById } from "../src/help/topics.ts";
@@ -132,6 +134,19 @@ describe("3. the phone: Home, Reports, +, Ask, Menu", () => {
     assert.ok(isReportRoute("/app/services/spark_ia_insights_trends"));
     assert.ok(!isReportRoute("/app/services/oliver_invoices"));
   });
+  test("Reports opens the Insights BI v2 Overview (approved 11 Nov 2026) for ARION, SPARK and OLIVER, and each product's Insights home", () => {
+    for (const r of PHONE_REPORTS) {
+      assert.equal(r.route, `/app/services/${INSIGHTS_KEYS[r.product].home}`, `${r.key} opens ${r.product}'s Insights home`);
+      if (r.product === "arion" || r.product === "spark" || r.product === "oliver") {
+        const a = parseBIAddress(INSIGHTS_KEYS[r.product].home);
+        assert.equal(a?.view, "overview", `${r.key} lands on the BI v2 Overview`);
+      }
+    }
+    // Every BI v2 page (Trends, Intelligence, All reports) lights the Reports tab.
+    for (const p of ["arion", "spark", "oliver"]) {
+      for (const k of ["home", "trends", "intelligence", "reports"]) assert.ok(isReportRoute(`/app/services/${INSIGHTS_KEYS[p][k]}`), `${p} ${k}`);
+    }
+  });
   test("+ starts with Quick quote and Proposal from a template, and Quotes & Proposals opens them", () => {
     const first = quickActionsFor("overview").slice(0, 2);
     assert.deepEqual(first.map((a) => [a.label, a.route]), [
@@ -148,8 +163,10 @@ describe("3. the phone: Home, Reports, +, Ask, Menu", () => {
     assert.match(shell, /onAsk=\{\(\) => \{[^}]*openAskArgus\(\); \}\}/);
     assert.match(shell, /<ReportsSheet open=\{reportsOpen\}/);
     const bot = read("src/components/argus/ArgusChatbot.tsx");
-    assert.match(bot, /\{!open && !modalOpen && !phoneBar && \(/);
-    assert.match(bot, /announceAskArgusOpen\(open\)/);
+    // With the Ask IDA chat (11 Nov 2026) the bubble's own rule is showBubble; the phone bar keeps it off a phone,
+    // and the tab is lit while the chat is open at any size.
+    assert.match(bot, /\{showBubble && !phoneBar && \(/);
+    assert.match(bot, /announceAskArgusOpen\(size !== "closed"\)/);
     assert.match(read("src/components/mobile/MobileTabBar.tsx"), /export const ASK_TAB_LABEL = "Ask IDA";/, "plan 1.9: the chat is Ask IDA");
     assert.match(read("src/components/HeaderBar.tsx"), /data-phone-search/, "Search moved from the bar to the header");
   });

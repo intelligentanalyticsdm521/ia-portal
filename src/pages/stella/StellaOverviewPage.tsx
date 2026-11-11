@@ -34,7 +34,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
-import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import { StellaOverviewView, toNum, type LedgerOverview, type PlaidItemSummary } from "./StellaOverviewView";
 import { safeRead } from "./stellaSetupLoad";
 
@@ -115,14 +115,14 @@ export function StellaOverviewPage() {
           type="month"
           value={month}
           onChange={(e) => setMonth(e.target.value)}
-          style={{ padding: "6px 10px", fontSize: 12, border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, color: "#0B1C24" }}
+          style={{ padding: "6px 10px", fontSize: 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, color: "#0B1C24" }}
         />
       }
       error={error}
       loading={loading && !ov && !notLive}
     >
       {notLive ? (
-        <div style={{ background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 12, padding: "36px 28px", textAlign: "center" }}>
+        <div style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 12, padding: "36px 28px", textAlign: "center" }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: "#0B1C24" }}>The ledger service isn't reachable yet</div>
           <div style={{ fontSize: 12, color: "#5A7A8A", marginTop: 6, maxWidth: 480, margin: "6px auto 0", lineHeight: 1.55 }}>
             The Overview reads live totals from the STELLA ledger API, which is still being deployed on this environment.
@@ -130,7 +130,7 @@ export function StellaOverviewPage() {
           </div>
           <button
             onClick={() => reload()}
-            style={{ marginTop: 16, display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", fontSize: 12, fontWeight: 600, color: "#fff", background: STELLA_INDIGO, border: 0, borderRadius: 6, cursor: "pointer" }}
+            style={{ marginTop: 16, display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", fontSize: 12, fontWeight: 600, color: "#fff", background: STELLA_RASPBERRY, border: 0, borderRadius: 6, cursor: "pointer" }}
           >
             <RefreshCw size={12} /> Try again
           </button>

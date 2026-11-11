@@ -26,7 +26,7 @@ import { stellaUpload } from "../../../lib/stellaApi";
 import { useMsal } from "@azure/msal-react";
 import { useActiveAccount } from "../../../auth/useAccessToken";
 import { useClientTenantIdOverride } from "../../../lib/clientTenantContext";
-import { STELLA_LAVENDER, fmtMoney } from "../StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "../StellaShell";
 import {
   DbCard, DbError, DbButton, DbSelect, DbField, DbTable, DbEmpty,
   DbNotice, useNotice, Pill, DbModal, DbLoading,
@@ -214,7 +214,7 @@ export function BankStatementImport({ reconciliationId, coaAccountId, accounts, 
           <label data-tour="stella-reconcile-import" style={{
             display: "inline-flex", alignItems: "center", gap: 7, padding: "9px 14px", minHeight: 38,
             borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: busy ? "not-allowed" : "pointer",
-            opacity: busy ? 0.5 : 1, background: "#FFFFFF", color: "#4C5BD4", border: `1px solid ${STELLA_LAVENDER}`,
+            opacity: busy ? 0.5 : 1, background: "#FFFFFF", color: STELLA_RASPBERRY, border: `1px solid ${STELLA_PETAL}`,
           }}>
             <Upload size={14} />
             <span>{file ? file.name : chooseFileLabel(presets)}</span>
@@ -226,14 +226,14 @@ export function BankStatementImport({ reconciliationId, coaAccountId, accounts, 
                 if (f) runPreview(f);
               }} />
           </label>
-          {busy && <span style={{ fontSize: 12, color: "#4C5BD4" }}>Reading…</span>}
+          {busy && <span style={{ fontSize: 12, color: STELLA_RASPBERRY }}>Reading…</span>}
         </div>
 
         {preview && (
           <div style={{ marginTop: 16 }}>
             <div style={{
               display: "flex", gap: 20, flexWrap: "wrap", padding: "10px 14px", borderRadius: 8,
-              background: "#FAFBFF", border: `1px solid ${STELLA_LAVENDER}`, marginBottom: 12,
+              background: "#FFF8FB", border: `1px solid ${STELLA_PETAL}`, marginBottom: 12,
             }}>
               <Fact label="Layout" value={preview.format.preset_label} />
               <Fact label="Rows" value={String(preview.summary.rows)} />
@@ -419,8 +419,8 @@ function BookLineModal({ line, accounts, reconciliationId, onClose, onDone }: {
       <DbError error={error} />
       <div style={{ display: "grid", gap: 12 }}>
         <div style={{
-          padding: "10px 14px", borderRadius: 8, background: "#FAFBFF",
-          border: `1px solid ${STELLA_LAVENDER}`, fontSize: 12, color: "#334155",
+          padding: "10px 14px", borderRadius: 8, background: "#FFF8FB",
+          border: `1px solid ${STELLA_PETAL}`, fontSize: 12, color: "#334155",
         }}>
           <div style={{ fontWeight: 600 }}>{line.description || "(no description on the statement)"}</div>
           <div style={{ marginTop: 4, color: "#5A7A8A" }}>
@@ -460,7 +460,7 @@ function DbSelectFreeText({ value, onChange }: { value: string; onChange: (v: st
       onChange={(e) => onChange(e.target.value)}
       style={{
         width: "100%", padding: "8px 10px", fontSize: 12, borderRadius: 6,
-        border: `1px solid ${STELLA_LAVENDER}`, background: "#fff", color: "#0B1C24",
+        border: `1px solid ${STELLA_PETAL}`, background: "#fff", color: "#0B1C24",
       }}
     />
   );

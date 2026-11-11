@@ -19,7 +19,7 @@
 //      a FORGE report table
 //   C  at 800 (a tablet) no editor shows the stop
 //   D  the buttons: Email me the link posts the path and the title to LUMEN and
-//      says Sent; a failure shows the link to copy; Or ask ARGUS to change it opens
+//      says Sent; a failure shows the link to copy; Or ask IDA to change it opens
 //      the bubble on a new chat (lib/askArgusOpen.ts)
 //
 // Mutation-checked by hand (9 Nov 2026, the report lists each): the gate's phone
@@ -47,7 +47,7 @@ describe("A. the words and the link, pure", () => {
     assert.equal(STOP_TITLE, "Open this on a tablet or computer");
     assert.equal(stopWhy("page"), "Editing a page by hand needs a bigger screen.");
     assert.equal(EMAIL_ME_LABEL, "Email me the link");
-    assert.equal(ASK_ARGUS_LABEL, "Or ask ARGUS to change it");
+    assert.equal(ASK_ARGUS_LABEL, "Or ask IDA to change it");
     for (const n of ["email", "newsletter", "document", "design", "workflow", "proposal", "table", "report"]) {
       const w = stopWhy(n);
       assert.match(w, /bigger screen\.$/, n);
@@ -228,7 +228,7 @@ describe("B. at 390 wide (a phone) each editor shows the stop instead", () => {
       assert.match(words, /Open this on a tablet or computer/);
       assert.equal(text(s.querySelector("[data-phone-stop-why]")), stopWhy(noun));
       assert.equal(text(s.querySelector("[data-phone-stop-email]")), "Email me the link");
-      assert.equal(text(s.querySelector("[data-phone-stop-ask]")), "Or ask ARGUS to change it");
+      assert.equal(text(s.querySelector("[data-phone-stop-ask]")), "Or ask IDA to change it");
       assert.equal(document.querySelector('[data-testid="design-builder"], [data-builder-canvas], [data-editor-threw]'), null, "the editor never mounts on a phone");
       assert.equal(ui.builderIsOpen(), false, "it never says it owns the screen, so the Ask ARGUS bubble stays");
       if (name !== "forge") {
@@ -241,7 +241,7 @@ describe("B. at 390 wide (a phone) each editor shows the stop instead", () => {
     setWidth(390);
     m = ui.mount("website", { onClose: () => {} });
     await settle();
-    assert.match(text(stopOf()), /^Back Website Studio Home page Open this on a tablet or computer Editing a page by hand needs a bigger screen\. Email me the link Or ask ARGUS to change it$/);
+    assert.match(text(stopOf()), /^Back Website Studio Home page Open this on a tablet or computer Editing a page by hand needs a bigger screen\. Email me the link Or ask IDA to change it$/);
   });
 });
 
@@ -293,7 +293,7 @@ describe("D. the two buttons", () => {
     assert.equal(failed.querySelector("[data-phone-stop-link]").value, "http://localhost/app/services/arion_website?page=home");
     assert.doesNotMatch(text(stopOf()), /boom|500/);
   });
-  test("D3 Or ask ARGUS to change it opens the Ask ARGUS bubble on a new chat", async () => {
+  test("D3 Or ask IDA to change it opens the Ask IDA chat on a new chat", async () => {
     setWidth(390);
     const seen = [];
     const off = ui.onAskArgusOpen((o) => seen.push(o));
@@ -303,7 +303,7 @@ describe("D. the two buttons", () => {
     off();
     assert.deepEqual(seen, [{ newChat: true }]);
     const bot = read("src/components/argus/ArgusChatbot.tsx");
-    assert.match(bot, /useEffect\(\(\) => onAskArgusOpen\(\(o\) => \{\s*setOpened\(true\);\s*setOpen\(true\);\s*if \(o\.newChat\) setNewChatAsk\(\(n\) => n \+ 1\);/);
+    assert.match(bot, /useEffect\(\(\) => onAskArgusOpen\(\(o\) => \{\s*setOpened\(true\);\s*if \(chatSize\.get\(\) === "closed"\) chatSize\.set\("small"\);\s*if \(o\.newChat\) setNewChatAsk\(\(n\) => n \+ 1\);/);
   });
 });
 

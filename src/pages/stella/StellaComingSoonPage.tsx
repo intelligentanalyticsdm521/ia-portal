@@ -6,7 +6,7 @@
 // feature catalog's min_tier for the key (features[key] on /me/entitlements).
 import { Lock } from "lucide-react";
 import type { PortalService } from "../../config/serviceCatalog";
-import { STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 
 // Which Layer-3 module a locked key belongs to, for the sub-label + bullets.
 function moduleFor(key: string): { label: string; bullets: string[] } {
@@ -32,7 +32,7 @@ export function StellaComingSoonPage({ service, minTier = null }: { service: Por
       <div
         style={{
           background: "#fff",
-          border: `1px solid ${STELLA_LAVENDER}`,
+          border: `1px solid ${STELLA_PETAL}`,
           borderRadius: 12,
           padding: "40px 32px",
           textAlign: "center",
@@ -47,13 +47,13 @@ export function StellaComingSoonPage({ service, minTier = null }: { service: Por
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            background: STELLA_LAVENDER,
+            background: STELLA_PETAL,
           }}
         >
-          <Lock size={24} color={STELLA_INDIGO} />
+          <Lock size={24} color={STELLA_RASPBERRY} />
         </div>
 
-        <div style={{ fontSize: 11, fontWeight: 700, color: STELLA_INDIGO, letterSpacing: 0.5, textTransform: "uppercase" }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: STELLA_RASPBERRY, letterSpacing: 0.5, textTransform: "uppercase" }}>
           {mod.label}
         </div>
         <h1 style={{ margin: "6px 0 0", fontSize: 26, fontWeight: 700, color: "#0B1C24" }}>{service.displayName}</h1>
@@ -64,8 +64,8 @@ export function StellaComingSoonPage({ service, minTier = null }: { service: Por
               display: "inline-block",
               padding: "4px 12px",
               borderRadius: 99,
-              background: `${STELLA_INDIGO}18`,
-              color: STELLA_INDIGO,
+              background: `${STELLA_RASPBERRY}18`,
+              color: STELLA_RASPBERRY,
               fontSize: 12,
               fontWeight: 700,
             }}
@@ -78,8 +78,8 @@ export function StellaComingSoonPage({ service, minTier = null }: { service: Por
                 display: "inline-block",
                 padding: "4px 12px",
                 borderRadius: 99,
-                background: "#EEF2FF",
-                color: "#3730A3",
+                background: "#FDF1F7",
+                color: "#882659",
                 fontSize: 12,
                 fontWeight: 700,
               }}
@@ -95,7 +95,7 @@ export function StellaComingSoonPage({ service, minTier = null }: { service: Por
           <ul style={{ margin: "20px auto 0", padding: 0, listStyle: "none", display: "grid", gap: 8, maxWidth: 520, textAlign: "left" }}>
             {mod.bullets.map((b) => (
               <li key={b} style={{ fontSize: 12, color: "#334155", display: "flex", gap: 8, alignItems: "flex-start" }}>
-                <span style={{ color: STELLA_INDIGO, fontWeight: 700, lineHeight: 1.4 }}>•</span>
+                <span style={{ color: STELLA_RASPBERRY, fontWeight: 700, lineHeight: 1.4 }}>•</span>
                 <span style={{ lineHeight: 1.5 }}>{b}</span>
               </li>
             ))}

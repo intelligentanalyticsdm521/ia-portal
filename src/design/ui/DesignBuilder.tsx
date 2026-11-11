@@ -866,7 +866,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     const r = applyWords(site, page, askWords?.id ?? null, words, mode, addHere);
     if (!r.id) return;
     commit(r.site); setSelected(r.id); setTab("content");
-    setToast({ text: askWords ? `ARGUS's words are in the ${askLabel(askWords)}.` : "ARGUS's words are on the page.", undo: true });
+    setToast({ text: askWords ? `IDA's words are in the ${askLabel(askWords)}.` : "IDA's words are on the page.", undo: true });
     setAskPrompt(""); closeAsk();
   };
   const askPicture = async () => {
@@ -881,7 +881,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
       const placed = applyPicture(cur, page, askImage?.id ?? null, r.value, addHere, isCanvas && d ? canvasBoxOf(d) : undefined);
       if (!placed.id) return;
       commit(placed.site); setSelected(placed.id); setTab("content");
-      setToast({ text: askImage ? "ARGUS's picture is in the selected Image. It is kept in your library too." : "ARGUS's picture is on the page. It is kept in your library too.", undo: true });
+      setToast({ text: askImage ? "IDA's picture is in the selected Image. It is kept in your library too." : "IDA's picture is on the page. It is kept in your library too.", undo: true });
       setAskPrompt(""); closeAsk();
     } catch (e) {
       setAskError(aiWriterMessage(e));
@@ -1242,10 +1242,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         <span style={{ flex: 1 }} />
         {/* ASK ARGUS: the old My Brand editor's bar button, in every studio (D-DESIGN-STUDIO-NO-ARGUS-CREATE). */}
         <button type="button" data-testid="ds-ask-argus" data-tour="ds-ask-argus" aria-haspopup="dialog" aria-expanded={askOpen}
-          title="Ask ARGUS: write words or make a picture for this design"
+          title="Ask IDA: write words or make a picture for this design"
           style={{ ...ghost, color: "#FEC82C", borderColor: "rgba(254,200,44,.6)", display: "inline-flex", alignItems: "center", gap: 6 }}
           onClick={() => { setAskOpen(true); setAskError(null); setAskOptions([]); }}>
-          <Sparkles size={14} aria-hidden="true" />Ask ARGUS
+          <Sparkles size={14} aria-hidden="true" />Ask IDA
         </button>
         {newsletterBar ? (
           <>
@@ -2097,12 +2097,12 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         const writeTo = askWords ? `It replaces the words in the selected ${askLabel(askWords)}.` : `It adds a new ${mode === "logo" ? "Text mark" : "Heading (a Text block for longer words)"} ${isCanvas ? "on the design" : selected ? "after what you selected" : "on the page"}.`;
         const pictureTo = askImage ? "It goes into the selected Image." : `It adds a new Image ${isCanvas ? "on the design" : selected ? "after what you selected" : "on the page"}.`;
         return (
-          <div role="dialog" aria-modal="true" aria-label="Ask ARGUS" data-testid="ds-ask" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); closeAsk(); } }}
+          <div role="dialog" aria-modal="true" aria-label="Ask IDA" data-testid="ds-ask" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); closeAsk(); } }}
             style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <div style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 480, maxWidth: "92%", boxShadow: "0 12px 40px rgba(0,0,0,.3)", display: "grid", gap: 10 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <Sparkles size={16} aria-hidden="true" color="#B45309" />
-                <strong style={{ fontSize: 16, flex: 1 }}>Ask ARGUS</strong>
+                <strong style={{ fontSize: 16, flex: 1 }}>Ask IDA</strong>
                 <button type="button" aria-label="Close" data-testid="ds-ask-close" style={{ ...smallBtn, padding: "4px 10px" }} onClick={closeAsk}>Close</button>
               </div>
               <label style={label}>Say what you want, in plain words

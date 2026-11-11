@@ -11,7 +11,7 @@
  *                 and the card says so. None connected: says how.
  */
 import { Link } from "react-router-dom";
-import { fmtMoney, STELLA_INDIGO, STELLA_LAVENDER } from "./stellaTheme";
+import { fmtMoney, STELLA_RASPBERRY, STELLA_PETAL } from "./stellaTheme";
 
 export interface GlanceAccount {
   name?: string | null;
@@ -49,11 +49,11 @@ function monthLabel(m?: string | null): string {
 }
 
 const card: React.CSSProperties = {
-  background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 12, padding: "14px 16px",
+  background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 12, padding: "14px 16px",
 };
 const label: React.CSSProperties = { fontSize: 11, fontWeight: 700, color: "#5A7A8A", textTransform: "uppercase", letterSpacing: 0.4 };
 const link: React.CSSProperties = {
-  display: "inline-flex", alignItems: "center", minHeight: 44, fontSize: 13, fontWeight: 600, color: STELLA_INDIGO, textDecoration: "none",
+  display: "inline-flex", alignItems: "center", minHeight: 44, fontSize: 13, fontWeight: 600, color: STELLA_RASPBERRY, textDecoration: "none",
 };
 
 export function StellaGlanceCards({ overview }: { overview: GlanceOverview | null }) {
@@ -76,7 +76,7 @@ export function StellaGlanceCards({ overview }: { overview: GlanceOverview | nul
             <div style={{ fontSize: 18, fontWeight: 700, color: "#0B1C24", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(expenses)}</div>
           </div>
         </div>
-        <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${STELLA_LAVENDER}`, display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+        <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${STELLA_PETAL}`, display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
           <span style={{ fontSize: 13, color: "#0B1C24", fontWeight: 600 }}>{net >= 0 ? "Profit" : "Loss"}</span>
           <span style={{ fontSize: 22, fontWeight: 800, color: net >= 0 ? "#047857" : "#B91C1C", fontVariantNumeric: "tabular-nums" }}>
             {net < 0 ? "−" : ""}{fmtMoney(Math.abs(net))}

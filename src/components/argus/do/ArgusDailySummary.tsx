@@ -18,8 +18,8 @@ import { doFailure, yesterdayIso, type ArgusDoApi, type DoSummary, type SummaryL
 import { createDoStore } from "../../../lib/argusDoStore";
 import { ArgusDoParts, PermissionCard } from "./ArgusDoParts";
 
-export const SUMMARY_TITLE = "ARGUS, this morning";
-export const SUMMARY_EMPTY = "Nothing yet. Ask ARGUS to do something with the Ask ARGUS button, and what it did shows here each morning.";
+export const SUMMARY_TITLE = "IDA, this morning";
+export const SUMMARY_EMPTY = "Nothing yet. Ask IDA to do something with the Ask IDA button, and what it did shows here each morning.";
 
 function Lines({ lines }: { lines: SummaryLine[] }) {
   return (

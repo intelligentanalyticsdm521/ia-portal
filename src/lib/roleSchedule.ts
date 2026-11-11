@@ -50,7 +50,7 @@ export const MONTH_DAY_MAX = 28;
 export const SCHEDULE_WORDS = Object.freeze({
   title: "Schedule",
   ask: "Only when I ask",
-  askHint: "In AI Projects and Chat, or with Write now.",
+  askHint: "In Ask IDA, or with Write now.",
   weekly: "Weekly",
   biweekly: "Every other week",
   monthly: "Monthly",
@@ -209,7 +209,7 @@ export const TRIGGER_WORDS: Readonly<Record<string, string>> = Object.freeze({
   "oliver.outreach": "When a quote or invoice is sent, it writes the follow-up; after a job, the review ask.",
   "oliver.assistant": "When a new inquiry comes in, it writes the reply.",
   "oliver.scheduling": "When a job is made, it suggests who on your crew takes it.",
-  "argus.research": "When you ask in AI Projects and Chat.",
+  "argus.research": "When you ask in Ask IDA.",
 });
 
 export function whenItWrites(job: (Pick<JobView, "job_key" | "vars" | "trigger_words" | "enabled" | "state"> & { schedule?: ServerSchedule | null }) | null, roleKey: string): WhenItWrites {

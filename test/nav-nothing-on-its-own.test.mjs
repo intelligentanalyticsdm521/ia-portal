@@ -142,14 +142,12 @@ describe("3. the groups say what they hold", () => {
     assert.match(plan, /\{ownedProducts\.has\('oliver'\) && \(\s*<div className="mt-6 border-t pt-5">\s*<OliverAddonsPanel \/>/);
     assert.equal(existsSync(path.join(ROOT, "src/pages/oliver/OliverAddonsPage.tsx")), false);
   });
-  test("ARGUS (31 Oct 2026): AI Projects and Chat is the first section and New chat its first row, so the ARGUS icon opens the chat", () => {
+  test("ARGUS (11 Nov 2026): Agents is the first section and its Overview the first row; the chat is Ask IDA's own rail entry", () => {
     const groups = MENUS.argus.groups;
-    assert.equal(groups.some((g) => g.label === "ARGUS AI"), false);
-    assert.equal(groups[0].label, "AI Projects and Chat");
-    assert.deepEqual(groups[0].items.map((i) => i.label), ["New chat", "Chats", "Projects"]);
-    assert.equal(groups[0].items[0].key, "argus_chat");
-    assert.equal(groups[0].items[0].route, "/app/services/argus_chat?view=new");
-    assert.equal(groups[1].label, "Agents");
+    assert.equal(groups.some((g) => g.label === "ARGUS AI" || g.label === "AI Projects and Chat"), false);
+    assert.equal(groups[0].label, "Agents");
+    assert.equal(groups[0].items[0].route, "/app/services/argus_agents");
+    assert.equal(groups.flatMap((g) => g.items).some((i) => i.key === "argus_chat"), false, "one home: the chat is Ask IDA's full page");
   });
   test("Settings: no FORGE group (it held one Coming Soon row)", () => {
     assert.equal(MENUS.settings.groups.some((g) => g.sectionId === "settings_forge"), false);

@@ -34,7 +34,7 @@ import { Link } from "react-router-dom";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { DataTable, EmptyState, Button, FilterBar, type Column } from "../../components/oliver/ui";
 import { CheckCircle2, ListChecks } from "lucide-react";
-import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { TransactionDetailModal, type DetailTxn } from "./TransactionDetailModal";
 import type { CoaAccount } from "./RecordTransactionModal";
@@ -236,7 +236,7 @@ function CoaCombobox({
           fontSize: isPhone ? 16 : 11,
           color: "#0B1C24",
           background: "#fff",
-          border: `1px solid ${open ? STELLA_INDIGO : STELLA_LAVENDER}`,
+          border: `1px solid ${open ? STELLA_RASPBERRY : STELLA_PETAL}`,
           borderRadius: 6,
         }}
       />
@@ -245,7 +245,7 @@ function CoaCombobox({
           style={{
             position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, zIndex: 40,
             maxHeight: isPhone ? 300 : 230, overflowY: "auto", background: "#fff",
-            border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8,
+            border: `1px solid ${STELLA_PETAL}`, borderRadius: 8,
             boxShadow: "0 8px 24px rgba(11,28,36,0.14)",
           }}
         >
@@ -267,7 +267,7 @@ function CoaCombobox({
                   style={{
                     display: "block", width: "100%", textAlign: "left", padding: isPhone ? "12px 12px" : "6px 10px",
                     fontSize: isPhone ? 15 : 11, color: "#0B1C24", border: 0, cursor: "pointer",
-                    background: i === hi ? "#EEF0FB" : "transparent",
+                    background: i === hi ? "#FDF1F7" : "transparent",
                     fontWeight: a.coa_account_id === value ? 700 : 500,
                   }}
                 >
@@ -629,7 +629,7 @@ export function StellaLedgerInboxPage() {
             title={suggestionTitle(r.suggestion)}
             style={{ display: "inline-flex", flexDirection: "column", gap: 1 }}
           >
-            <span style={{ fontSize: 11, fontWeight: 600, color: r.suggestion.personal ? "#92400E" : STELLA_INDIGO }}>
+            <span style={{ fontSize: 11, fontWeight: 600, color: r.suggestion.personal ? "#92400E" : STELLA_RASPBERRY }}>
               {r.suggestion.personal ? "Personal" : r.suggestion.account_name || "—"}
             </span>
             <span style={{ fontSize: 10, color: "#94A3B8" }}>{r.suggestion.why}</span>
@@ -713,7 +713,7 @@ export function StellaLedgerInboxPage() {
               {!personalOk && (
                 <span data-personal-why="1" style={{ fontSize: 10, color: "#5A7A8A", maxWidth: 170, textAlign: "right", lineHeight: 1.35 }}>
                   Money in is personal only from a card set as personal under{" "}
-                  <Link to={STELLA_SETUP_ROUTES.bank} style={{ color: STELLA_INDIGO, fontWeight: 600 }}>
+                  <Link to={STELLA_SETUP_ROUTES.bank} style={{ color: STELLA_RASPBERRY, fontWeight: 600 }}>
                     Bank and card accounts
                   </Link>
                 </span>
@@ -755,7 +755,7 @@ export function StellaLedgerInboxPage() {
         display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
         padding: "10px 14px", fontSize: 12, lineHeight: 1.5, borderRadius: 8,
         ...(notice.tone === "ok"
-          ? { background: "#EEF0FB", color: "#3730A3", border: `1px solid ${STELLA_INDIGO}33` }
+          ? { background: "#FDF1F7", color: "#882659", border: `1px solid ${STELLA_RASPBERRY}33` }
           : { background: "#FEF2F2", color: "#991B1B", border: "1px solid #FECACA" }),
       }}
     >
@@ -802,7 +802,7 @@ export function StellaLedgerInboxPage() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by counterparty or description…"
               aria-label="Search inbox transactions"
-              style={{ width: isPhone ? "100%" : 300, maxWidth: "100%", padding: isPhone ? "10px 12px" : "7px 10px", fontSize: isPhone ? 16 : 12, border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, color: "#0B1C24" }}
+              style={{ width: isPhone ? "100%" : 300, maxWidth: "100%", padding: isPhone ? "10px 12px" : "7px 10px", fontSize: isPhone ? 16 : 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, color: "#0B1C24" }}
             />
             {note && (
               <span data-shown-note="1" style={{ fontSize: 11, color: "#5A7A8A" }}>
@@ -813,7 +813,7 @@ export function StellaLedgerInboxPage() {
             <span data-queue-count="1" style={{ fontSize: 12, fontWeight: 700, color: "#0B1C24" }}>
               {queueLine(total, rows.length)}
             </span>
-            <Link to={STELLA_SETUP_ROUTES.coa} style={{ fontSize: 12, fontWeight: 600, color: STELLA_INDIGO }}>
+            <Link to={STELLA_SETUP_ROUTES.coa} style={{ fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY }}>
               Edit categories
             </Link>
             {!selecting && (
@@ -822,7 +822,7 @@ export function StellaLedgerInboxPage() {
               </Button>
             )}
             {!selecting && (
-              <Button data-tour="stella-inbox-bulk-assign" variant="primary" size="sm" style={{ background: STELLA_INDIGO }} onClick={startSelecting}>
+              <Button data-tour="stella-inbox-bulk-assign" variant="primary" size="sm" style={{ background: STELLA_RASPBERRY }} onClick={startSelecting}>
                 <ListChecks size={12} /> Bulk assign
               </Button>
             )}

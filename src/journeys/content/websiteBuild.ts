@@ -126,7 +126,7 @@ export const WEBSITE_TOUR_STEPS: JourneyStep[] = [
     keywords: ["website studio", "how do i change my website"],
     explain: {
       title: "Step 3 of 5: Website Studio",
-      body: "In Website Studio, widgets are on the left and settings on the right. Click anything to change it; double-click words to type on them. Ask ARGUS writes words or makes a picture. Your work saves by itself (Saved to your account), and Versions keeps your last saves.",
+      body: "In Website Studio, widgets are on the left and settings on the right. Click anything to change it; double-click words to type on them. Ask IDA writes words or makes a picture. Your work saves by itself (Saved to your account), and Versions keeps your last saves.",
       placement: "center",
     },
   },

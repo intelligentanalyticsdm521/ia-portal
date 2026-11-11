@@ -21,7 +21,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertCircle, ArrowRight, CheckCircle2, CircleDot } from "lucide-react";
-import { STELLA_INDIGO, STELLA_LAVENDER } from "./stellaTheme";
+import { STELLA_RASPBERRY, STELLA_PETAL } from "./stellaTheme";
 import { SetupChecklistCard } from "../../components/SetupChecklistCard";
 import { allStepsDone, type StellaSetupStep } from "./stellaSetupSteps";
 import {
@@ -84,7 +84,7 @@ export function StellaDashboardView({
                     </span>
                   )}
                 </span>
-                <ArrowRight size={13} color={STELLA_INDIGO} />
+                <ArrowRight size={13} color={STELLA_RASPBERRY} />
               </span>
               <span style={{ display: "block", fontSize: 11, color: "#5A7A8A", marginTop: 4, lineHeight: 1.45 }}>{s.detail}</span>
             </Link>
@@ -97,7 +97,7 @@ export function StellaDashboardView({
               <span style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24" }}>{STELLA_WORKFLOWS_LINK.label}</span>
               <span style={{ display: "block", fontSize: 11, color: "#5A7A8A", marginTop: 4, lineHeight: 1.45 }}>{STELLA_WORKFLOWS_LINK.detail}</span>
             </span>
-            <ArrowRight size={13} color={STELLA_INDIGO} />
+            <ArrowRight size={13} color={STELLA_RASPBERRY} />
           </Link>
         )}
       </section>
@@ -137,9 +137,9 @@ export function StellaFinishSetup({ steps, title = "Finish setting up" }: { step
         title={title}
         done={done}
         total={steps.length}
-        accent={STELLA_INDIGO}
-        accentTint="#EEF0FB"
-        borderColor={STELLA_LAVENDER}
+        accent={STELLA_RASPBERRY}
+        accentTint="#FDF1F7"
+        borderColor={STELLA_PETAL}
         numbered
         headerRight={
           finished ? (
@@ -156,7 +156,7 @@ export function StellaFinishSetup({ steps, title = "Finish setting up" }: { step
 
 const TONE: Record<NeedTile["state"], { color: string; bg: string; border: string; label: string }> = {
   needs_you: { color: "#92400E", bg: "#FFFBEB", border: "#FDE68A", label: "Needs you" },
-  clear: { color: "#047857", bg: "#fff", border: STELLA_LAVENDER, label: "All clear" },
+  clear: { color: "#047857", bg: "#fff", border: STELLA_PETAL, label: "All clear" },
   unknown: { color: "#64748B", bg: "#F8FAFC", border: "#E2E8F0", label: "Couldn't check" },
 };
 
@@ -188,28 +188,28 @@ function NeedCard({ tile }: { tile: NeedTile }) {
       </span>
       <span style={{ fontSize: 15, fontWeight: 700, color: tile.state === "unknown" ? "#475569" : "#0B1C24", lineHeight: 1.3 }}>{tile.headline}</span>
       <span style={{ fontSize: 11.5, color: "#5A7A8A", lineHeight: 1.5, flex: 1 }}>{tile.detail}</span>
-      <span style={{ fontSize: 11, fontWeight: 600, color: STELLA_INDIGO }}>{tile.linkLabel} →</span>
+      <span style={{ fontSize: 11, fontWeight: 600, color: STELLA_RASPBERRY }}>{tile.linkLabel} →</span>
     </Link>
   );
 }
 
-const card: React.CSSProperties = { background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 12, padding: "14px 18px" };
-const linkButton: React.CSSProperties = { background: "transparent", border: 0, padding: 0, cursor: "pointer", fontSize: 12, fontWeight: 600, color: STELLA_INDIGO };
+const card: React.CSSProperties = { background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 12, padding: "14px 18px" };
+const linkButton: React.CSSProperties = { background: "transparent", border: 0, padding: 0, cursor: "pointer", fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY };
 const sectionHead: React.CSSProperties = { display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 8 };
 const sectionTitle: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: "#0B1C24" };
 const sectionSub: React.CSSProperties = { fontSize: 11, color: "#5A7A8A" };
 const shortcutCard: React.CSSProperties = {
   display: "block",
   background: "#fff",
-  border: `1px solid ${STELLA_LAVENDER}`,
+  border: `1px solid ${STELLA_PETAL}`,
   borderRadius: 10,
   padding: "12px 14px",
   textDecoration: "none",
 };
-// The nav's tag pill (SubNav: STELLA_TAG #4C5BD4 at 22 alpha).
+// The nav's tag pill (SubNav: STELLA_TAG, Raspberry #C2367F, at 22 alpha).
 const tagBadge: React.CSSProperties = {
-  background: `${STELLA_INDIGO}22`,
-  color: STELLA_INDIGO,
+  background: `${STELLA_RASPBERRY}22`,
+  color: STELLA_RASPBERRY,
   fontSize: 9,
   fontWeight: 700,
   letterSpacing: "0.04em",

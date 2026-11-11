@@ -34,7 +34,7 @@ import { RefreshCw } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { useOliverRole } from "../../hooks/useOliverRole";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
-import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import { StellaDashboardView } from "./StellaDashboardView";
 import { StellaGlanceCards, type GlanceOverview } from "./StellaGlanceCards";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
@@ -127,21 +127,21 @@ export function StellaDashboardPage() {
       loading={loading && !needs}
     >
       {unreachable && access ? (
-        <div data-access={access} style={{ background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 12, padding: "36px 28px", textAlign: "center" }}>
+        <div data-access={access} style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 12, padding: "36px 28px", textAlign: "center" }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: "#0B1C24" }}>{STELLA_ACCESS_SENTENCES[access].title}</div>
           <div style={{ fontSize: 12, color: "#5A7A8A", maxWidth: 480, margin: "6px auto 0", lineHeight: 1.55 }}>
             {STELLA_ACCESS_SENTENCES[access].detail}
           </div>
         </div>
       ) : unreachable ? (
-        <div style={{ background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 12, padding: "36px 28px", textAlign: "center" }}>
+        <div style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 12, padding: "36px 28px", textAlign: "center" }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: "#0B1C24" }}>We couldn't reach your books just now</div>
           <div style={{ fontSize: 12, color: "#5A7A8A", maxWidth: 480, margin: "6px auto 0", lineHeight: 1.55 }}>
             Nothing is lost — this page fills in as soon as STELLA answers.
           </div>
           <button
             onClick={() => reload()}
-            style={{ marginTop: 16, display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", fontSize: 12, fontWeight: 600, color: "#fff", background: STELLA_INDIGO, border: 0, borderRadius: 6, cursor: "pointer" }}
+            style={{ marginTop: 16, display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", fontSize: 12, fontWeight: 600, color: "#fff", background: STELLA_RASPBERRY, border: 0, borderRadius: 6, cursor: "pointer" }}
           >
             <RefreshCw size={12} /> Try again
           </button>

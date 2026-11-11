@@ -19,7 +19,7 @@ import { Plus, AlertTriangle } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { DataTable, EmptyState, FilterBar, type Column } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
-import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 
 interface Bill {
   bill_id: string;
@@ -201,7 +201,7 @@ export function StellaBillsPage() {
   const addButton = (
     <button
       onClick={() => setShowCreate(true)}
-      style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", fontSize: 12, fontWeight: 600, color: STELLA_INDIGO, background: "#fff", border: `1px solid ${STELLA_INDIGO}`, borderRadius: 6, cursor: "pointer" }}
+      style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY, background: "#fff", border: `1px solid ${STELLA_RASPBERRY}`, borderRadius: 6, cursor: "pointer" }}
     >
       <Plus size={13} /> Record a bill
     </button>
@@ -222,19 +222,19 @@ export function StellaBillsPage() {
       )}
 
       <div style={{ display: "flex", gap: 12, marginBottom: 14, flexWrap: "wrap" }}>
-        <div style={{ flex: "1 1 200px", background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10, padding: "12px 16px" }}>
+        <div style={{ flex: "1 1 200px", background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, padding: "12px 16px" }}>
           <div style={{ fontSize: 11, color: "#5A7A8A" }}>Owed right now</div>
           <div style={{ fontSize: 22, fontWeight: 700, color: "#0B1C24", marginTop: 2 }}>{fmtMoney(meta.open_total || 0)}</div>
           <div style={{ fontSize: 11, color: "#94A3B8" }}>{meta.open_count || 0} bill(s) outstanding</div>
         </div>
-        <div style={{ flex: "1 1 200px", background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10, padding: "12px 16px" }}>
+        <div style={{ flex: "1 1 200px", background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, padding: "12px 16px" }}>
           <div style={{ fontSize: 11, color: "#5A7A8A" }}>Overdue</div>
           <div style={{ fontSize: 22, fontWeight: 700, color: "#B91C1C", marginTop: 2 }}>
             {fmtMoney(bills.filter((b) => b.status === "open" && Number(b.days_overdue || 0) > 0).reduce((s, b) => s + Number(b.balance_due || 0), 0))}
           </div>
           <div style={{ fontSize: 11, color: "#94A3B8" }}>Past the date on the bill</div>
         </div>
-        <div style={{ flex: "2 1 320px", background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10, padding: "12px 16px" }}>
+        <div style={{ flex: "2 1 320px", background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, padding: "12px 16px" }}>
           <div style={{ fontSize: 11, color: "#5A7A8A" }}>Where this shows up</div>
           <div style={{ fontSize: 12, color: "#334155", marginTop: 4, lineHeight: 1.5 }}>
             A bill goes into your books the day it is dated, as money you owe — so your accrual
@@ -428,7 +428,7 @@ function BillForm({
       ))}
       <button
         onClick={() => setLines([...lines, { coa_account_id: "", description: "", amount: "" }])}
-        style={{ fontSize: 11, fontWeight: 600, color: STELLA_INDIGO, background: "none", border: "none", cursor: "pointer", padding: 0 }}
+        style={{ fontSize: 11, fontWeight: 600, color: STELLA_RASPBERRY, background: "none", border: "none", cursor: "pointer", padding: 0 }}
       >
         + Add another line
       </button>
@@ -581,7 +581,7 @@ function BillDetailModal({
       )}
 
       {canPay ? (
-        <div style={{ background: "#F8FAFC", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10, padding: 14 }}>
+        <div style={{ background: "#F8FAFC", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, padding: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: "#0B1C24", marginBottom: 10 }}>Pay this bill</div>
           <div style={{ display: "grid", gridTemplateColumns: "0.8fr 1fr 1.2fr 1fr", gap: 8, alignItems: "end" }}>
             <div>

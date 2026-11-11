@@ -20,7 +20,7 @@ const STEPS: JourneyStep[] = [
     keywords: ["find my way around", "where do i start", "first login"],
     explain: {
       title: "Welcome: where everything lives",
-      body: "This short tour shows the five things you will use every day: the left rail, each product's menu, the account menu, the Settings gear, Help and Ask ARGUS. About two minutes; Skip tour ends it any time.",
+      body: "This short tour shows the five things you will use every day: the left rail, each product's menu, the account menu, the Settings gear, Help and Ask IDA. About two minutes; Skip tour ends it any time.",
       placement: "center",
     },
   },
@@ -147,12 +147,12 @@ const STEPS: JourneyStep[] = [
   },
   {
     id: "platform.find_ask_argus",
-    label: "Ask ARGUS",
+    label: "Ask IDA",
     sectionLabel: "Find your way around",
-    keywords: ["ask argus", "chat bubble", "ask a question"],
+    keywords: ["ask ida", "ask argus", "chat bubble", "ask a question"],
     explain: {
-      title: "Ask ARGUS: the bubble at the bottom right",
-      body: "Ask where something is or how it works, in your own words. Ask ARGUS says what it is and where it lives, then offers its Tour, Self Guided and How To, and a button to open the page. It is free: no AI usage. Each new question starts a chat you find again in Agents & Automations under AI Projects and Chat. On a phone, the editors you change by hand (Design Studio, the Workflow Builder, the proposal builder, FORGE's grid) say Open this on a tablet or computer, and Or ask ARGUS to change it opens this window.",
+      title: "Ask IDA: the bubble at the bottom right",
+      body: "Ask where something is or how it works, in your own words. IDA says what it is and where it lives, then offers its Tour, Self Guided and How To, and a button to open the page. That is IDA Basic: free, no AI usage. Each new question starts a chat you find again in Ask IDA, at the top of the left rail. On a phone, the editors you change by hand (Design Studio, the Workflow Builder, the proposal builder, FORGE's grid) say Open this on a tablet or computer, and Or ask IDA to change it opens this chat.",
       targetSelector: '[data-tour="ask-argus-bubble"]',
       placement: "left",
     },
@@ -160,8 +160,8 @@ const STEPS: JourneyStep[] = [
       {
         targetSelector: '[data-tour="ask-argus-bubble"]',
         advance: "click",
-        title: "Open Ask ARGUS",
-        body: "Click Ask ARGUS at the bottom right.",
+        title: "Open Ask IDA",
+        body: "Click Ask IDA at the bottom right.",
         placement: "left",
       },
       {
@@ -169,7 +169,7 @@ const STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 3000,
         title: "Ask it anything about where things are",
-        body: "Type a question, like how do I create an email campaign, and press Send. It starts a new chat; + New chat at the top starts another. Close it with the X at the top. Press Finish when you're done.",
+        body: "Type a question, like how do I create an email campaign, and press the arrow. It starts a new chat. Close puts it away; Panel and Full page make it bigger. Press Finish when you're done.",
         placement: "left",
       },
     ],
@@ -195,6 +195,6 @@ export const START_JOURNEY: Journey = {
   interactiveId: "journey_start_interactive_v1",
   tourTitle: "Getting started: Tour",
   interactiveTitle: "Getting started: Self Guided",
-  oneLiner: "The rail, the menus, the account menu, the gear, Help and Ask ARGUS",
+  oneLiner: "The rail, the menus, the account menu, the gear, Help and Ask IDA",
   steps: STEPS,
 };

@@ -23,26 +23,29 @@ import { routeLocally, ARGUS_AI_ROUTE, ARGUS_AI_TITLE, type ChatMessage, type Lo
 import { answerHelp, asksHowItWorks, helpWords, prepareIndex, toCard, type FeatureAnswerLike, type HelpEntry, type HelpIndex } from "./helpAnswer";
 import { HELP_NOTE, type DataIntent } from "./askArgusData";
 
-export const BUBBLE_TITLE = "Ask ARGUS";
-export const BUBBLE_INTRO = "Ask where something is or how it works, or about your own setup: your call list, workflows, leads and plan. It's free: no AI usage.";
+// 11 Nov 2026: Ask IDA (approved mockup walks/MOCKUP_ASK_IDA_CHAT_2026-11-10.html). The free help
+// here is IDA Basic; AI work is IDA Advanced (lib/askIda.ts).
+export const BUBBLE_TITLE = "Ask IDA";
+export const BUBBLE_INTRO = "Ask where something is or how it works, or about your own setup: your call list, workflows, leads and plan. IDA Basic answers for free: no AI usage.";
 export const BUBBLE_PLACEHOLDER = "Ask where something is, or how it works";
 
-/** A question about Ask ARGUS or the bubble itself. */
-const ABOUT = /\b(ask argus|chat bubble|this chat|argus ai)\b/i;
+/** A question about Ask IDA or the bubble itself (the old names still find it). */
+const ABOUT = /\b(ask ida|ask argus|chat bubble|this chat|argus ai)\b/i;
 export const ABOUT_WORDS =
-  `Ask ARGUS is this chat bubble, on every page. It answers where things are and how they work, and questions about your own setup (your call list, your workflows, your leads, your plan), for free: no AI usage. For AI work (research with sources, or an agent writing a post, a campaign or a reply), use ${ARGUS_AI_TITLE}, your AI assistant (Agents & Automations > AI Projects and Chat), or the AI inside the builder that does the job. Those use your AI usage.`;
+  `Ask IDA is this chat, on every page: the bubble at the bottom right, the side panel, or the full page (Ask IDA, at the top of the left rail). IDA Basic answers where things are and how they work, and questions about your own setup (your call list, your workflows, your leads, your plan), for free: no AI usage. For AI work (research with sources, or writing a post, a campaign or a reply), IDA Advanced does it on ${ARGUS_AI_TITLE}, or the AI inside the builder that does the job. Those use your AI usage.`;
 
 /** No free answer: said plainly, with ARGUS AI, the walkthroughs and the team. */
 export const NOT_HERE_WORDS =
-  `I answer where things are and how they work, from the platform's help and your own setup, for free. I couldn't find a page that matches that. Try asking with the page's name, take a walkthrough, or ask the team. For AI work, like research or writing, use ${ARGUS_AI_TITLE}, your AI assistant.`;
+  `I answer where things are and how they work, from the platform's help and your own setup, for free (IDA Basic). I couldn't find a page that matches that. Try asking with the page's name, take a walkthrough, or ask the team. For AI work, like research or writing, IDA Advanced does it on ${ARGUS_AI_TITLE}.`;
 
 /** The line under a page answer that has a tour (Brandon: "That's in ... Need a tutorial? Click here."). */
 export const TUTORIAL_WORDS = "Need a tutorial? Press Show me.";
 
 /**
- * A request for AI work ("write me a proposal", "draft a blog"): Ask ARGUS
- * never writes (it never uses AI). It says where the builder that writes it
- * is, and offers ARGUS AI; both use the business's AI usage.
+ * A request for AI work ("write me a proposal", "draft a blog"): the free chat
+ * (IDA Basic) never writes (it never uses AI). It says where the builder that
+ * writes it is, and offers Ask IDA's full page (IDA Advanced); both use the
+ * business's AI usage.
  */
 export const AI_WORK = /^(please,? )?((can|could|would|will) you |i (need|want) (you )?to |i'?d like (you )?to |help me )?(write|draft|compose|generate|rewrite|summarize|summarise|research|come up with|brainstorm)\b/i;
 /** The builder whose AI does each kind of writing (help index ids); the first match wins. */
@@ -62,7 +65,7 @@ export function aiWorkMessage(text: string, index: HelpIndex, features?: Record<
   const card = e ? toCard(e, features ?? null, p.byId) : null;
   const where = card && b ? ` ${b.what}: ${card.path}.` : "";
   return {
-    text: `That's AI work, and Ask ARGUS doesn't use AI, so it stays free.${where} Or ask ${ARGUS_AI_TITLE}, your AI assistant. Both use your AI usage.`,
+    text: `That's AI work. IDA Basic, the free help here, doesn't use AI, so it stays free.${where} Or ask on ${ARGUS_AI_TITLE}, where IDA Advanced does the work. Both use your AI usage.`,
     ...(card ? { pages: [card] } : {}),
     cta: { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE },
     note: HELP_NOTE,
@@ -108,7 +111,7 @@ export function thisPageMessage(entry: HelpEntry | null, index: HelpIndex, featu
 export function bubbleStarts(entry: HelpEntry | null): ReadonlyArray<{ label: string; text: string }> {
   return [
     ...(entry ? [{ label: `How does ${entry.name} work?`, text: "How does this page work?" }] : []),
-    { label: "What is Ask ARGUS?", text: "What can Ask ARGUS answer?" },
+    { label: "What is Ask IDA?", text: "What can Ask IDA answer?" },
     { label: "Take a tour", text: "Take a tour of the platform" },
     { label: "I'm stuck", text: "I'm stuck" },
   ];
@@ -159,5 +162,5 @@ export function routeBubble(text: string, pathname: string, deps: BubbleDeps): B
 
 /** The panel acts only on a free route; anything else is a bug, and it says so instead of calling anything. */
 export function assertFree(route: { kind: string }): asserts route is BubbleRoute {
-  if (!BUBBLE_KINDS.includes(route.kind as BubbleRoute["kind"])) throw new Error(`Ask ARGUS only answers for free; "${route.kind}" is not one of its answers.`);
+  if (!BUBBLE_KINDS.includes(route.kind as BubbleRoute["kind"])) throw new Error(`Ask IDA's free help only answers for free; "${route.kind}" is not one of its answers.`);
 }

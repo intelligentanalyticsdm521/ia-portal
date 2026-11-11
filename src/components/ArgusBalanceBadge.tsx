@@ -119,7 +119,7 @@ export function ArgusBalanceBadge() {
             </div>
           )}
           {full && <p className="text-xs font-semibold text-rose-800" role="alert">{full}</p>}
-          <p className="text-xs text-slate-500">Every agent, the AI in your builders, ARGUS AI and your insights use one pool. See what each used, and add more, on {USAGE_PLAN_TITLE}.</p>
+          <p className="text-xs text-slate-500">Every agent, the AI in your builders, IDA Advanced and your insights use one pool. See what each used, and add more, on {USAGE_PLAN_TITLE}.</p>
         </div>
       </IadmModal>, document.body)}
     </>

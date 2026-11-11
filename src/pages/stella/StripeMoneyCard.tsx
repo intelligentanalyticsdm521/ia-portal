@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Zap } from "lucide-react";
 import { Button } from "../../components/oliver/ui";
 import { useStellaApi } from "../../hooks/useStellaApi";
-import { STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import { lastPullWords, stripeStatusWords, waitingWords, type StripeMoneyStatus } from "./stripeMoneyWords";
 
 type SyncAnswer = { message?: string; status?: StripeMoneyStatus };
@@ -46,13 +46,13 @@ export function StripeMoneyCard() {
   };
 
   return (
-    <div data-tour="stella-bank-stripe" style={{ background: "#fff", border: `1px solid ${STELLA_INDIGO}55`, borderRadius: 12, padding: "16px 18px", marginTop: 16 }}>
+    <div data-tour="stella-bank-stripe" style={{ background: "#fff", border: `1px solid ${STELLA_RASPBERRY}55`, borderRadius: 12, padding: "16px 18px", marginTop: 16 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <span style={{ width: 40, height: 40, borderRadius: 99, background: STELLA_LAVENDER, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-          <Zap size={18} color={STELLA_INDIGO} />
+        <span style={{ width: 40, height: 40, borderRadius: 99, background: STELLA_PETAL, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <Zap size={18} color={STELLA_RASPBERRY} />
         </span>
         <div style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24" }}>Stripe: fees and payouts</div>
-        <span style={{ fontSize: 10, fontWeight: 700, color: STELLA_INDIGO, background: `${STELLA_INDIGO}14`, padding: "2px 8px", borderRadius: 99, whiteSpace: "nowrap" }}>Syncs by itself</span>
+        <span style={{ fontSize: 10, fontWeight: 700, color: STELLA_RASPBERRY, background: `${STELLA_RASPBERRY}14`, padding: "2px 8px", borderRadius: 99, whiteSpace: "nowrap" }}>Syncs by itself</span>
       </div>
       <div style={{ fontSize: 11.5, color: "#5A7A8A", lineHeight: 1.55, marginTop: 8, maxWidth: 720 }}>
         Every payment a customer makes through OLIVER stays in your books gross. Stripe's fee on it is booked to

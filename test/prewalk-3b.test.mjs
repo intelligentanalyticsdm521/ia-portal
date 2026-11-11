@@ -6,7 +6,7 @@
  *     RecordTransactionModal, which imported the palette back out of it. A
  *     `const` inside an import cycle sits in its temporal dead zone until its
  *     own module body has run, so whichever STELLA route was reached first
- *     threw "Cannot access 'STELLA_LAVENDER' before initialization" — Overview,
+ *     threw "Cannot access 'STELLA_LAVENDER' before initialization (the old name)" — Overview,
  *     Chart of Accounts, Bills and Reports alike. STELLA pack 1 introduced the
  *     third member of the cycle (SplitEditor) on 2026-09-08 and two packs
  *     shipped on top of it without anyone opening a STELLA page.
@@ -44,8 +44,8 @@ const stripLineComments = (src) => src.replace(/^\s*\/\/.*$/gm, '');
 // imports nothing of its own cannot be half-initialised by a cycle.
 test('the STELLA palette lives in a module that imports nothing', () => {
   const theme = read('pages/stella/stellaTheme.ts');
-  assert.match(theme, /export const STELLA_INDIGO/);
-  assert.match(theme, /export const STELLA_LAVENDER/);
+  assert.match(theme, /export const STELLA_RASPBERRY/);
+  assert.match(theme, /export const STELLA_PETAL/);
   assert.match(theme, /export function fmtMoney/);
   assert.equal(
     (stripComments(theme).match(/^\s*import\s/gm) || []).length, 0,

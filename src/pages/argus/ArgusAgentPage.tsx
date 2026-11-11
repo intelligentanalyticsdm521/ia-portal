@@ -767,7 +767,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
             )}
           />
         ) : (
-          <p className="text-xs text-slate-600">{isChat ? <>Research has no settings of its own. <Link to={ARGUS_CHAT_ROUTE} className="font-semibold underline">Open AI Projects and Chat</Link></> : "This role is coming soon."}</p>
+          <p className="text-xs text-slate-600">{isChat ? <>Research has no settings of its own. <Link to={ARGUS_CHAT_ROUTE} className="font-semibold underline">Open Ask IDA</Link></> : "This role is coming soon."}</p>
         )
       )}
 

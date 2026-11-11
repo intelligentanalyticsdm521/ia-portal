@@ -5,7 +5,7 @@ import {
   MapPin, Star, ChevronDown, Settings,
   Users, Megaphone, Briefcase, Heart, Target, Sparkles,
   Wrench, UserCircle, CreditCard, LineChart, Zap, Palette, Lock,
-  Wallet, Tag, MessageSquare, UserPlus,
+  Wallet, Tag, UserPlus,
 } from "lucide-react";
 import type { ProductKey } from "./IconRail";
 import {
@@ -830,14 +830,14 @@ const PLACEHOLDER_NAV = (name: string, tagline: string): SubNavConfig => ({
 // (Ledger, Unit Economics) + two locked/coming-soon layers (Database Manager,
 // Custom Reporting) that show the catalog's plan badge. Supersedes the parked
 // 0.1.0 MLP (Overview P&L + Expenses over oliver.expense).
-// STELLA Indigo #4C5BD4 drives the plan badges.
+// STELLA Raspberry (PRODUCT_COLORS.stella, #C2367F since 10 Nov 2026) drives the plan badges.
 //
 // PLANS (2026-10-11, the feature catalog): every STELLA row names its key and
 // nothing else. The plan badge on the Database Manager / Custom Reporting /
 // IA Insights rows is the catalog's min_tier, read from the answer
 // (planBadge), and a row the plan does not include gets the lock with the
 // catalog's `needs`, like every other product.
-const STELLA_TAG = "#4C5BD4";
+const STELLA_TAG = productColor("stella");
 const STELLA_NAV: SubNavConfig = {
   productName: "STELLA",
   // 23 Oct 2026: the rail says "Ledger & Reporting"; the menu header says the same.
@@ -1068,7 +1068,7 @@ const SETTINGS_NAV: SubNavConfig = {
         { key: "argus_settings", label: "ARGUS settings", route: "/app/services/argus_settings" },
         // 6 Nov 2026 (SCOPE_ARGUS_DOES_IT_2026-11-06, approved mockup tab 6): the rules for
         // what ARGUS may do on its own, a view of the same page (its key gates it).
-        { key: "argus_settings", id: "argus_permissions", label: "What ARGUS may do", route: "/app/services/argus_settings?view=permissions", argusDo: true },
+        { key: "argus_settings", id: "argus_permissions", label: "What IDA may do", route: "/app/services/argus_settings?view=permissions", argusDo: true },
       ],
     },
   ],
@@ -1109,18 +1109,10 @@ const ARGUS_NAV: SubNavConfig = {
     // Collapsible sections like OLIVER's, no italic headings. The rows' keys
     // are the catalog keys they always were (argus_chat, argus_agent_<agent>),
     // so the plan wall and the product gate are unchanged; `id` names each row.
-    {
-      label: "AI Projects and Chat", icon: MessageSquare, collapsible: true, sectionId: "argus_ai_chat",
-      // ARGUS AI (argus_chat): the chats and projects, each a view of the one
-      // page (lib/agentNav.ts CHAT_VIEWS). Written out, not mapped, so the help
-      // index and the tours read the rows (scripts/gen-help-index.mjs readMenus);
-      // test/argus-navigation.test.mjs holds them to lib/agentNav.ts.
-      items: [
-        { key: "argus_chat", id: "argus_chat_new",      label: "New chat", route: "/app/services/argus_chat?view=new" },
-        { key: "argus_chat", id: "argus_chat_chats",    label: "Chats",    route: "/app/services/argus_chat?view=chats" },
-        { key: "argus_chat", id: "argus_chat_projects", label: "Projects", route: "/app/services/argus_chat?view=projects" },
-      ],
-    },
+    // 11 Nov 2026 (approved Ask IDA mockup, walks/MOCKUP_ASK_IDA_CHAT_2026-11-10.html): AI Projects
+    // and Chat left this menu. The chats and projects are Ask IDA's full page, its own entry at
+    // the top of the left rail (IconRail "ida"); IDA is the AI, ARGUS keeps agents, workflows
+    // and automations. The address (/app/services/argus_chat?view=new|chats|projects) is unchanged.
     {
       label: "Agents", icon: Users, collapsible: true, sectionId: "argus_agents",
       // The Overview, then one row per role (lib/agentNav.ts ROLE_NAV, written
@@ -1177,6 +1169,8 @@ const ARGUS_NAV: SubNavConfig = {
 // stays in ARION_NAV and ARION Settings — see arion_brand entries below.
 
 export const SUB_NAV_CONFIGS: Record<ProductKey, SubNavConfig | null> = {
+  // Ask IDA's full page has its own projects and chats on its left (approved mockup, state C): no sub-nav.
+  ida: null,
   overview: null, // overview uses the flat Overview page, no sub-nav
   arion: ARION_NAV,
   oliver: OLIVER_NAV,

@@ -18,16 +18,18 @@ import { FORGE_JOURNEY } from "./forgeJourney";
 import { SETTINGS_JOURNEY } from "./settingsJourney";
 // 31 Oct 2026: Getting started (find your way around) for the Help page and the welcome walk-through.
 import { START_JOURNEY } from "./startJourney";
+// 11 Nov 2026: Ask IDA (approved mockup), its own group; "Ask IDA to do it" moved into it from ARGUS's.
+import { ASK_IDA_JOURNEY } from "./askIdaJourney";
 // 1 Nov 2026: Set up Lead Gen is five sections of the CRM & Marketing walkthrough
 // (sparkJourney.ts), not a journey of its own; its step ids (leadgen.*) are unchanged.
 import type { Journey, JourneyProduct, JourneyStep } from "./types";
 
 export * from "./types";
-export { SPARK_JOURNEY, OLIVER_JOURNEY, ARION_JOURNEY, STELLA_JOURNEY, CONSULTING_JOURNEY, ARGUS_JOURNEY, FORGE_JOURNEY, SETTINGS_JOURNEY, START_JOURNEY };
+export { SPARK_JOURNEY, OLIVER_JOURNEY, ARION_JOURNEY, STELLA_JOURNEY, CONSULTING_JOURNEY, ARGUS_JOURNEY, FORGE_JOURNEY, SETTINGS_JOURNEY, START_JOURNEY, ASK_IDA_JOURNEY };
 
 export const ALL_JOURNEYS: Journey[] = [
   ARION_JOURNEY, OLIVER_JOURNEY, SPARK_JOURNEY, STELLA_JOURNEY,
-  CONSULTING_JOURNEY, ARGUS_JOURNEY, FORGE_JOURNEY, SETTINGS_JOURNEY, START_JOURNEY,
+  CONSULTING_JOURNEY, ARGUS_JOURNEY, FORGE_JOURNEY, SETTINGS_JOURNEY, START_JOURNEY, ASK_IDA_JOURNEY,
 ];
 
 export function journeyFor(product: JourneyProduct): Journey | undefined {

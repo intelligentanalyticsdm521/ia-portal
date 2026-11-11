@@ -6,7 +6,7 @@
 // report is a form, not a feature.
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Trash2, Car, Package } from "lucide-react";
-import { StellaShell, StellaTabs, STELLA_INDIGO, fmtMoney } from "../StellaShell";
+import { StellaShell, StellaTabs, STELLA_RASPBERRY, fmtMoney } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbField, DbTable,
@@ -126,7 +126,7 @@ function MileageTab() {
               <DbInput value={form.purpose} maxLength={400} onChange={(e) => setForm({ ...form, purpose: e.target.value })} />
             </DbField>
             {Number(form.miles) > 0 && meta && (
-              <div style={{ fontSize: 12, color: STELLA_INDIGO, fontWeight: 600 }}>
+              <div style={{ fontSize: 12, color: STELLA_RASPBERRY, fontWeight: 600 }}>
                 <Car size={13} style={{ verticalAlign: -2, marginRight: 5 }} />
                 Deduction: {fmtMoney(Number(form.miles) * meta.current_rate)}
               </div>
@@ -232,7 +232,7 @@ function MaterialsTab() {
               <DbField label="Unit cost"><DbInput inputMode="decimal" value={form.unit_cost} onChange={(e) => setForm({ ...form, unit_cost: e.target.value })} /></DbField>
             </div>
             {preview > 0 && (
-              <div style={{ fontSize: 12, color: STELLA_INDIGO, fontWeight: 600 }}>
+              <div style={{ fontSize: 12, color: STELLA_RASPBERRY, fontWeight: 600 }}>
                 <Package size={13} style={{ verticalAlign: -2, marginRight: 5 }} />
                 Total: {fmtMoney(preview)}
               </div>

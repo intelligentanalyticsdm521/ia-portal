@@ -39,7 +39,7 @@ export const TOPIC: HelpTopic = {
     "is there a free arion plan",
   ],
   minutes: 6,
-  updated: "2026-11-10",
+  updated: "2026-11-11",
   sections: [
     {
       heading: "What ARION is",
@@ -75,7 +75,7 @@ export const TOPIC: HelpTopic = {
         "ARION has four plans: Free, Standard, Pro and Business. Plan & Pricing shows each plan's monthly price. A business that already pays for ARION keeps the price it pays today.",
         "Free: 1 website on a free IDA address with a small Built with IDA badge, up to 5 pages, forms that send your leads to SPARK, hosting, SSL, basic backups and site health, your Google Business Profile to connect and view, 1 social network with 10 posts a month, Design Studio and 1 GB of storage. AI is pay as you go. The custom domain add-on gives a Free website your own domain, takes the badge off and adds a business mailbox.",
         "Standard adds your own domain and unlimited pages, full backups, the firewall, vulnerability scans and speed, Google Analytics, Search Console and Bing, the full Google Business Profile (locations, posts, services and performance) and your reviews in one place, Facebook and Instagram scheduled up to 30 days ahead, the Media Library and brand voice, and 10 GB of storage.",
-        "Pro adds staging, changing your site by asking ARGUS, audience, content and conversion analytics, Insights Intelligence, Bing Places and Apple listings, X and LinkedIn scheduled up to 90 days ahead, Image Studio and the background remover, the IDA Shop (shop and donations) and 50 GB of storage. The ARION agent is an add-on on Pro, and Pro comes with the Free AI usage plan.",
+        "Pro adds staging, changing your site by asking IDA, audience, content and conversion analytics, Insights Intelligence, Bing Places and Apple listings, X and LinkedIn scheduled up to 90 days ahead, Image Studio and the background remover, the IDA Shop (shop and donations) and 50 GB of storage. The ARION agent is an add-on on Pro, and Pro comes with the Free AI usage plan.",
         "Business adds 3 websites (more can be added), analytics reports, multiple locations, several accounts per social network, unlimited scheduling, approvals and CSV export, 200 GB of storage, the ARION agent and the Lite AI usage plan.",
         "Free has a limit of 5 pages: saving a website with more says Your Free plan includes up to 5 pages. A website that already has more keeps them and can still be changed. Free posts 10 times a month to its one social network; the next post that month says this month's are used.",
         "Coming soon: business mailboxes on every paid plan, the IDA Shop add-on for Free and Standard, TikTok, YouTube, social comments and messages, AI reels, and domains bought and managed through IDA.",

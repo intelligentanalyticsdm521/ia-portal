@@ -3,17 +3,20 @@ import { Shield, Settings } from "lucide-react";
 import { useAppState } from "../app/AppState";
 import { useIsSuperAdmin } from "../hooks/useIsSuperAdmin";
 import { SERVICE_CATALOG } from "../config/serviceCatalog";
+import { PRODUCT_COLORS } from "../config/productTheme";
 import { enabledFeatureKeys, featuresOf } from "../lib/entitlements";
 import { FEATURE_GATING_ENABLED } from "../config/featureFlags";
 import { useProductAccess } from "../hooks/useProductAccess";
 import { useOffReasons } from "../hooks/useOffReasons";
 import { isOffGatedProduct, railLockWords } from "../lib/productAccess";
+import { IdaOrb } from "./ida/IdaParts";
 
 // "my_brand" intentionally REMOVED 2026-06-22 — the top-level My Brand slot
 // was a premature Wave-2 add for the Q4 2026 deferred product. ARION's
 // internal /arion_brand page still exists in the ARION SubNav (label
 // "My Brand") and is unaffected.
-export type ProductKey = "overview" | "arion" | "oliver" | "spark" | "stella" | "forge" | "argus" | "consulting" | "settings";
+// "ida" (11 Nov 2026, approved Ask IDA mockup): the full chat page's own entry at the top of the rail.
+export type ProductKey = "ida" | "overview" | "arion" | "oliver" | "spark" | "stella" | "forge" | "argus" | "consulting" | "settings";
 
 export interface ProductDef {
   key: ProductKey;
@@ -24,6 +27,7 @@ export interface ProductDef {
 }
 
 export const PRODUCT_ICONS: Record<ProductKey, React.ReactNode> = {
+  ida: <IdaOrb size={22} />,
   settings: <Settings className="h-5 w-5" />,
   overview: (
     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -74,6 +78,9 @@ export const PRODUCT_ICONS: Record<ProductKey, React.ReactNode> = {
 // "no one understands ARION/SPARK/ARGUS". Cosmetic, scoped to this rail only;
 // the product codenames stay everywhere else (SubNav headers, routes, docs).
 export const PRODUCTS: Omit<ProductDef, "enabled">[] = [
+  // Ask IDA (approved mockup walks/MOCKUP_ASK_IDA_CHAT_2026-11-10.html, state C): "The full
+  // page has its own entry at the top of the left rail." Every business has it (IDA Basic is free).
+  { key: "ida", label: "Ask IDA", tagline: "IDA", icon: PRODUCT_ICONS.ida },
   { key: "overview", label: "Home", tagline: "Portal Overview", icon: PRODUCT_ICONS.overview },
   { key: "arion", label: "Digital Presence", tagline: "ARION", icon: PRODUCT_ICONS.arion },
   { key: "oliver", label: "Invoicing & Administration", tagline: "OLIVER", icon: PRODUCT_ICONS.oliver },
@@ -136,7 +143,7 @@ export function IconRail({ activeProduct, onSelect, compact = false }: IconRailP
     // Home is always available. Consulting is founder/client-surface gated
     // elsewhere (applyConsultingNavFilter + RequireFounderRoute), not by
     // subscription — leave its existing behaviour untouched.
-    if (p.key === "overview" || p.key === "consulting") return { ...p, enabled: true };
+    if (p.key === "ida" || p.key === "overview" || p.key === "consulting") return { ...p, enabled: true };
 
     const serviceKey = PRODUCT_SERVICE_KEY[p.key];
     if (!serviceKey) return { ...p, enabled: false };
@@ -203,7 +210,8 @@ export function IconRail({ activeProduct, onSelect, compact = false }: IconRailP
               // upgrade banner, so they can see exactly what they'd get. Do NOT
               // bounce them to Settings — that hides the product entirely.
               onClick={() => onSelect(p.key)}
-              title={locked ? lockWords.title : `${p.label} - ${p.tagline}`}
+              data-tour={p.key === "ida" ? "rail-ask-ida" : undefined}
+              title={locked ? lockWords.title : p.key === "ida" ? "Ask IDA: the full chat page" : `${p.label} - ${p.tagline}`}
               aria-label={compact ? p.label : undefined}
               aria-disabled={locked}
               className={`relative flex ${compact ? "min-h-[48px] w-14 justify-center" : "w-[88px]"} flex-col items-center gap-1 rounded-md px-1 py-2 transition-colors ${
@@ -214,12 +222,12 @@ export function IconRail({ activeProduct, onSelect, compact = false }: IconRailP
                     : "text-white/50 hover:bg-white/5 hover:text-white/80"
               }`}
             >
-              {/* Active indicator bar — STELLA gets its own Indigo (#4C5BD4);
+              {/* Active indicator bar — STELLA gets its own Raspberry (PRODUCT_COLORS.stella, #C2367F since 10 Nov 2026);
                   every other product keeps the platform orange (#EF6C33). */}
               {isActive && (
                 <span
                   className="absolute left-0 top-1/2 h-6 w-[2.5px] -translate-y-1/2 rounded-r-sm"
-                  style={{ background: p.key === "stella" ? "#4C5BD4" : "rgb(var(--iadm-orange))" }}
+                  style={{ background: p.key === "stella" ? PRODUCT_COLORS.stella : "rgb(var(--iadm-orange))" }}
                 />
               )}
               <span className="relative flex h-6 w-6 items-center justify-center">

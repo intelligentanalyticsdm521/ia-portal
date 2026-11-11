@@ -7,8 +7,12 @@
  * All, Money, Customers, Online.
  *
  * Each row is a page that exists today (the same address its menu's
- * Insights > Overview row opens; SubNav.tsx). Products the business cannot
- * open are left out by the sheet. Pure (no React) so node --test reads it.
+ * Insights > Overview row opens; SubNav.tsx): each product's Insights home
+ * key (analytics/insightsNav.ts INSIGHTS_KEYS). For ARION, SPARK and OLIVER
+ * that is the Insights BI v2 Overview (approved 11 Nov 2026), which kept the
+ * same keys; test/ida-apps.test.mjs holds the two together. Products the
+ * business cannot open are left out by the sheet. Pure (no React) so node
+ * --test reads it.
  */
 export type ReportProduct = "argus" | "oliver" | "stella" | "spark" | "arion";
 export type ReportGroup = "All" | "Money" | "Customers" | "Online";

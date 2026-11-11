@@ -20,7 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuickAddParam } from "../../../hooks/useQuickAddParam";
 import { takePendingCapture } from "../../../lib/pendingCapture";
 import { Check, Camera, Upload, Pencil, Trash2, Paperclip } from "lucide-react";
-import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "../StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { stellaUpload, STELLA_API_BASE } from "../../../lib/stellaApi";
 import { useMsal } from "@azure/msal-react";
@@ -311,9 +311,9 @@ function captureButton(disabled: boolean, ghost = false): React.CSSProperties {
     padding: "10px 16px", minHeight: 40, borderRadius: 8, fontSize: 13, fontWeight: 600,
     cursor: disabled ? "not-allowed" : "pointer",
     opacity: disabled ? 0.5 : 1,
-    background: ghost ? "#FFFFFF" : STELLA_INDIGO,
-    color: ghost ? STELLA_INDIGO : "#FFFFFF",
-    border: `1px solid ${ghost ? STELLA_LAVENDER : STELLA_INDIGO}`,
+    background: ghost ? "#FFFFFF" : STELLA_RASPBERRY,
+    color: ghost ? STELLA_RASPBERRY : "#FFFFFF",
+    border: `1px solid ${ghost ? STELLA_PETAL : STELLA_RASPBERRY}`,
   };
 }
 
@@ -321,8 +321,8 @@ function captureButton(disabled: boolean, ghost = false): React.CSSProperties {
 function ReceiptPreview({ receipt }: { receipt: Receipt }) {
   const src = `${STELLA_API_BASE}/ledger/receipts/${receipt.raw_receipt_ocr_id}/file`;
   const frame: React.CSSProperties = {
-    width: "100%", height: 340, border: `1px solid ${STELLA_LAVENDER}`,
-    borderRadius: 8, background: "#FAFBFF",
+    width: "100%", height: 340, border: `1px solid ${STELLA_PETAL}`,
+    borderRadius: 8, background: "#FFF8FB",
   };
   return (
     <div>

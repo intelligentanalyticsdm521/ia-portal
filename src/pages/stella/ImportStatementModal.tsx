@@ -16,7 +16,7 @@ import { useClientTenantIdOverride } from "../../lib/clientTenantContext";
 import { stellaUpload } from "../../lib/stellaApi";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { IadmModal } from "../../components/IadmModal";
-import { STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import { acceptFromPresets, type BankImportPreset } from "./accounting/bankImportAccept";
 import { kindCards, previewWords, type ImportKind } from "./importStatementWords";
 
@@ -124,7 +124,7 @@ export function ImportStatementModal({ onClose, onImported }: { onClose: () => v
                 onClick={() => { setKind(c.kind); setPreview(null); setDone(null); }}
                 style={{
                   textAlign: "left", padding: "10px 12px", borderRadius: 8, cursor: "pointer",
-                  border: `2px solid ${kind === c.kind ? STELLA_INDIGO : STELLA_LAVENDER}`, background: kind === c.kind ? "#EEF0FB" : "#fff",
+                  border: `2px solid ${kind === c.kind ? STELLA_RASPBERRY : STELLA_PETAL}`, background: kind === c.kind ? "#FDF1F7" : "#fff",
                 }}
               >
                 <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#0B1C24" }}>{c.title}</span>
@@ -137,7 +137,7 @@ export function ImportStatementModal({ onClose, onImported }: { onClose: () => v
         {kind === "bank" && (
           <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <span style={{ fontSize: 11, fontWeight: 600, color: "#5A7A8A" }}>Which ledger account stands for it (your main checking is Cash — Operating)</span>
-            <select value={coaAccountId} onChange={(e) => setCoaAccountId(e.target.value)} style={{ padding: "7px 10px", fontSize: 12, border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6 }}>
+            <select value={coaAccountId} onChange={(e) => setCoaAccountId(e.target.value)} style={{ padding: "7px 10px", fontSize: 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6 }}>
               {accounts.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code ? `${a.code} — ` : ""}{a.name}</option>)}
             </select>
           </label>
@@ -147,12 +147,12 @@ export function ImportStatementModal({ onClose, onImported }: { onClose: () => v
           <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
             <label style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1, minWidth: 220 }}>
               <span style={{ fontSize: 11, fontWeight: 600, color: "#5A7A8A" }}>Layout (leave on auto unless the preview reads it wrong)</span>
-              <select value={presetKey} onChange={(e) => setPresetKey(e.target.value)} style={{ padding: "7px 10px", fontSize: 12, border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6 }}>
+              <select value={presetKey} onChange={(e) => setPresetKey(e.target.value)} style={{ padding: "7px 10px", fontSize: 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6 }}>
                 <option value="">Auto</option>
                 {presets.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
               </select>
             </label>
-            <label style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "8px 14px", borderRadius: 6, background: STELLA_INDIGO, color: "#fff", fontSize: 12, fontWeight: 600, cursor: ready && !busy ? "pointer" : "not-allowed", opacity: ready && !busy ? 1 : 0.6 }}>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "8px 14px", borderRadius: 6, background: STELLA_RASPBERRY, color: "#fff", fontSize: 12, fontWeight: 600, cursor: ready && !busy ? "pointer" : "not-allowed", opacity: ready && !busy ? 1 : 0.6 }}>
               <input type="file" accept={acceptFromPresets(presets)} disabled={!ready || busy} style={{ display: "none" }} data-tour="stella-import-file"
                 onChange={(e) => { const f = e.target.files?.[0] || null; setFile(f); if (f) void runPreview(f); e.target.value = ""; }} />
               {busy && !preview ? "Reading…" : "Choose the file"}
@@ -161,7 +161,7 @@ export function ImportStatementModal({ onClose, onImported }: { onClose: () => v
         )}
 
         {preview && !done && (
-          <div data-tour="stella-import-preview" style={{ border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 10 }}>
+          <div data-tour="stella-import-preview" style={{ border: `1px solid ${STELLA_PETAL}`, borderRadius: 8, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 10 }}>
             <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
               <Fact label="Layout" value={preview.format.preset_label} />
               <Fact label="Lines" value={String(preview.summary.total)} />
@@ -186,9 +186,9 @@ export function ImportStatementModal({ onClose, onImported }: { onClose: () => v
               </ul>
             )}
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-              <button type="button" onClick={() => { setPreview(null); setFile(null); }} disabled={busy} style={{ fontSize: 12, padding: "7px 12px", borderRadius: 6, border: `1px solid ${STELLA_LAVENDER}`, background: "#fff", cursor: "pointer" }}>Pick another file</button>
+              <button type="button" onClick={() => { setPreview(null); setFile(null); }} disabled={busy} style={{ fontSize: 12, padding: "7px 12px", borderRadius: 6, border: `1px solid ${STELLA_PETAL}`, background: "#fff", cursor: "pointer" }}>Pick another file</button>
               <button type="button" data-tour="stella-import-go" onClick={commit} disabled={busy || preview.summary.created === 0}
-                style={{ fontSize: 12, fontWeight: 600, padding: "7px 14px", borderRadius: 6, border: `1px solid ${STELLA_INDIGO}`, background: STELLA_INDIGO, color: "#fff", cursor: busy || preview.summary.created === 0 ? "not-allowed" : "pointer", opacity: busy || preview.summary.created === 0 ? 0.6 : 1 }}>
+                style={{ fontSize: 12, fontWeight: 600, padding: "7px 14px", borderRadius: 6, border: `1px solid ${STELLA_RASPBERRY}`, background: STELLA_RASPBERRY, color: "#fff", cursor: busy || preview.summary.created === 0 ? "not-allowed" : "pointer", opacity: busy || preview.summary.created === 0 ? 0.6 : 1 }}>
                 {busy ? "Importing…" : `Import ${preview.summary.created} line${preview.summary.created === 1 ? "" : "s"}`}
               </button>
             </div>
@@ -198,7 +198,7 @@ export function ImportStatementModal({ onClose, onImported }: { onClose: () => v
         {done && (
           <div style={{ padding: 10, fontSize: 12, background: "#ECFDF5", color: "#047857", border: "1px solid #A7F3D0", borderRadius: 6, display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
             <span>✓ {done}</span>
-            <button type="button" onClick={() => { setDone(null); setPreview(null); setFile(null); }} style={{ fontSize: 12, fontWeight: 600, color: STELLA_INDIGO, background: "transparent", border: 0, cursor: "pointer" }}>Import another month</button>
+            <button type="button" onClick={() => { setDone(null); setPreview(null); setFile(null); }} style={{ fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY, background: "transparent", border: 0, cursor: "pointer" }}>Import another month</button>
           </div>
         )}
         {error && <div style={{ fontSize: 12, color: "#B91C1C" }}>{error}</div>}

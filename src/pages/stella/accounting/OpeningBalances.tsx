@@ -22,7 +22,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Trash2, Upload, CalendarClock, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useStellaApi } from "../../../hooks/useStellaApi";
-import { STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "../StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "../StellaShell";
 import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbSelect, DbField, DbTable,
   DbEmpty, DbNotice, useNotice, Pill, DbModal,
@@ -261,7 +261,7 @@ export function OpeningBalances() {
 
         {/* Either type it, or drop a trial balance in. */}
         <div style={{ marginTop: 14, marginBottom: 8, display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: STELLA_INDIGO }}>What you had on that day</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: STELLA_RASPBERRY }}>What you had on that day</div>
           <input
             ref={fileRef} type="file" accept=".csv,text/csv" style={{ display: "none" }}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) readFile(f); e.currentTarget.value = ""; }}
@@ -276,7 +276,7 @@ export function OpeningBalances() {
               <button
                 type="button"
                 onClick={() => { setCsv(null); setCsvName(null); setPreview(null); }}
-                style={{ marginLeft: 6, background: "transparent", border: 0, color: STELLA_INDIGO, cursor: "pointer", fontSize: 11 }}
+                style={{ marginLeft: 6, background: "transparent", border: 0, color: STELLA_RASPBERRY, cursor: "pointer", fontSize: 11 }}
               >
                 use the form instead
               </button>
@@ -285,7 +285,7 @@ export function OpeningBalances() {
         </div>
 
         {csv ? (
-          <div style={{ padding: "10px 12px", background: "#F8FAFC", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, fontSize: 11, color: "#5A7A8A" }}>
+          <div style={{ padding: "10px 12px", background: "#F8FAFC", border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, fontSize: 11, color: "#5A7A8A" }}>
             Reading <strong>{csvName}</strong>. It needs a header row with an account <strong>Code</strong> column and either
             <strong> Debit</strong> and <strong>Credit</strong> columns or a single signed <strong>Balance</strong> column.
             Check it below before anything is posted.
@@ -418,7 +418,7 @@ export function OpeningBalances() {
           </div>
 
           {preview.balancing_line && (
-            <div style={{ marginTop: 12, padding: "10px 12px", background: "#EEF0FB", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, fontSize: 12, color: "#334155", lineHeight: 1.55 }}>
+            <div style={{ marginTop: 12, padding: "10px 12px", background: "#FDF1F7", border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, fontSize: 12, color: "#334155", lineHeight: 1.55 }}>
               <strong>The last line is the figure you did not have to know.</strong> Your accounts are out by{" "}
               {fmtMoney(preview.balancing_line.debit || preview.balancing_line.credit)}, and that difference IS your
               accumulated profit to date — so it goes to <strong>Retained Earnings</strong>. That is what an accountant

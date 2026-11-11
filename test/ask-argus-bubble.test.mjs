@@ -80,7 +80,7 @@ describe("1. this page", () => {
   });
   test("the empty chat offers this page's question first", () => {
     assert.equal(bubbleStarts(pageEntryFor(CALL_LIST, INDEX))[0].label, "How does Call list work?");
-    assert.equal(bubbleStarts(null)[0].label, "What is Ask ARGUS?");
+    assert.equal(bubbleStarts(null)[0].label, "What is Ask IDA?");
   });
 });
 
@@ -100,11 +100,15 @@ describe("2. the proof questions", () => {
     assert.ok(r.message.pages.some((p) => p.id === "spark_signatures"), JSON.stringify(r.message.pages));
     assert.equal(r.message.note, HELP_NOTE);
   });
-  test("\"what is Ask ARGUS\" says it is the bubble, free, and points at ARGUS AI for research", () => {
-    const r = routeBubble("What can Ask ARGUS answer?", CALL_LIST, deps());
-    assert.equal(r.kind, "answer");
-    assert.equal(r.message.text, ABOUT_WORDS);
-    assert.match(ABOUT_WORDS, /^Ask ARGUS is this chat bubble, on every page\./);
+  test("\"what is Ask IDA\" (or the old name) says it is this chat in three sizes, IDA Basic free, and points at the full page for AI work", () => {
+    for (const q of ["What can Ask IDA answer?", "What can Ask ARGUS answer?"]) {
+      const r = routeBubble(q, CALL_LIST, deps());
+      assert.equal(r.kind, "answer", q);
+      assert.equal(r.message.text, ABOUT_WORDS, q);
+    }
+    const r = routeBubble("What can Ask IDA answer?", CALL_LIST, deps());
+    assert.match(ABOUT_WORDS, /^Ask IDA is this chat, on every page: the bubble at the bottom right, the side panel, or the full page/);
+    assert.match(ABOUT_WORDS, /IDA Basic answers where things are and how they work.*for free: no AI usage\..*IDA Advanced does it/);
     assert.deepEqual(r.message.cta, { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE });
   });
   test("I'm stuck opens the ticket form", () => {
@@ -158,9 +162,9 @@ describe("3. THE NO-MODEL GUARD", () => {
     for (const [q, id, where] of cases) {
       const r = routeBubble(q, CALL_LIST, deps());
       assert.equal(r.kind, "answer", q);
-      assert.ok(r.message.text.startsWith("That's AI work, and Ask ARGUS doesn't use AI, so it stays free."), q);
+      assert.ok(r.message.text.startsWith("That's AI work. IDA Basic, the free help here, doesn't use AI, so it stays free."), q);
       assert.ok(r.message.text.includes(where), `${q}: ${r.message.text}`);
-      assert.ok(r.message.text.endsWith(`Or ask ${ARGUS_AI_TITLE}, your AI assistant. Both use your AI usage.`), q);
+      assert.ok(r.message.text.endsWith(`Or ask on ${ARGUS_AI_TITLE}, where IDA Advanced does the work. Both use your AI usage.`), q);
       assert.equal(r.message.pages[0].id, id, q);
       assert.deepEqual(r.message.cta, { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE });
       assert.equal(r.message.note, HELP_NOTE);
@@ -221,8 +225,8 @@ describe("4. the sources", () => {
     assert.equal(startedInAskArgus(s.chats.find((c) => c.id === "b1")), true);
     assert.equal(startedInAskArgus(s.chats.find((c) => c.id === "r1")), false);
     const now = new Date("2026-10-21T10:01:30Z");
-    assert.equal(chatListLine(s.chats.find((c) => c.id === "b1"), now), "Started in Ask ARGUS · just now");
-    assert.equal(chatListLine(s.chats.find((c) => c.id === "r1"), now), "AI Projects and Chat · just now");
+    assert.equal(chatListLine(s.chats.find((c) => c.id === "b1"), now), "Started in the Ask IDA bubble · just now");
+    assert.equal(chatListLine(s.chats.find((c) => c.id === "r1"), now), "Started on Ask IDA's full page · just now");
     // Replace means delete: the hiding rule and the bubble-only list are gone.
     assert.equal("bubbleChats" in askArgusLib, false);
     assert.equal("isBubbleChat" in askArgusLib, false);
@@ -243,18 +247,16 @@ describe("4. the sources", () => {
 });
 
 describe("5. the names", () => {
-  test("the menu page is AI Projects and Chat (ARGUS AI's page) everywhere a person reads it; Ask ARGUS is the bubble", () => {
+  test("the page is Ask IDA's full page (11 Nov 2026, approved Ask IDA mockup) everywhere a person reads it; the old names still find it", () => {
     const entry = INDEX.entries.find((e) => e.id === "argus_chat");
-    // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION, Brandon: "Lets do like AI Projects & Chat"): its own
-    // section, New chat | Chats | Projects; the page is named for it and its assistant is ARGUS AI.
-    assert.equal(entry.name, "AI Projects and Chat");
-    assert.deepEqual(entry.path, ["Agents & Automations", "AI Projects and Chat", "New chat"]);
-    assert.ok(entry.synonyms.includes("argus ai"), "asking for ARGUS AI still finds it");
-    assert.match(entry.answer, /^ARGUS AI, your AI assistant\./);
-    assert.equal(entry.tourStep, "argus.argus_chat_new", "Show me starts on its own menu row");
-    assert.match(entry.answer, /For quick how-do-I questions, use Ask ARGUS \(the chat bubble\), which is free\./);
+    assert.equal(entry.name, "Ask IDA");
+    assert.deepEqual(entry.path, ["Ask IDA"], "the top of the left rail");
+    for (const old of ["argus ai", "ai projects and chat"]) assert.ok(entry.synonyms.includes(old), `asking for ${old} still finds it`);
+    assert.match(entry.answer, /^Ask IDA, the full chat page: your projects and chats on the left, the conversation in the middle, and Where this went on the right\./);
+    assert.equal(entry.tourStep, "askida.page", "Show me starts on Ask IDA's full page");
+    assert.match(entry.answer, /IDA Basic answers for free; IDA Advanced does the work and uses your AI usage\./);
     assert.equal(INDEX.entries.some((e) => e.kind === "page" && /^Ask ARGUS$/i.test(e.name)), false, "no page is called Ask ARGUS");
-    assert.match(read("src/journeys/content/argusPages.ts"), /title: "New chat — ask ARGUS AI"/);
+    assert.match(read("src/journeys/askIdaJourney.ts"), /title: "Ask IDA's full page"/);
     const cov = JSON.parse(read("scripts/help-kb-coverage.json")).rows;
     assert.ok(cov.some((r) => /^ARGUS AI/.test(r.feature) && r.entry === "argus_chat"));
     assert.ok(cov.some((r) => /^Ask ARGUS, the chat bubble/.test(r.feature)));

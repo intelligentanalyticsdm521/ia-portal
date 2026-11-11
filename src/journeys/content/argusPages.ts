@@ -63,169 +63,8 @@ export const ARGUS_PAGES: PageContentMap = {
       "Each workflow starts with something that happens — a visitor writes in the chat on your website — and runs its steps. Choose Automatic, or Ask me first to check anything before it goes to a customer. Needs you is where those wait, along with chat messages ARGUS couldn't place. Automations lists every setting on your products that makes something happen on its own, with a link to each.",
   },
 
-  // ARGUS → AI Projects and Chat (31 Oct 2026, SCOPE_ARGUS_NAVIGATION): three rows
-  // on one page, ARGUS AI's (pages/argus/AskArgusPage.tsx). argus_chat is the
-  // New chat row's copy (and the page's); the Chats and Projects rows have their
-  // own (journeys/pageGuide.ts reads a row's id first). "Ask ARGUS" is the chat bubble.
-  // Words read 31 Oct 2026 from AskArgusPage.tsx (the views, the list, ProjectsView, the project window).
-  argus_chat: {
-    title: "New chat — ask ARGUS AI",
-    body:
-      "AI Projects and Chat is where you work with ARGUS AI, your AI assistant. New chat opens an empty chat. Ask about your own numbers, posts, customers and reports, or the web; every answer says where it came from. Ask for work and ARGUS hands it to the agent that does it: the post goes to Social Studio, the campaign to Campaigns, and nothing is posted or sent until you say yes. For quick how-do-I questions, use Ask ARGUS, the chat bubble at the bottom right of every page, which is free. Every answer counts in your AI and agent usage.",
-    onPage: [
-      {
-        title: "New chat",
-        body: "Starts a fresh chat. It is kept once you send the first question: under Chats on the left, or under its project.",
-        targetSelector: '[data-tour="argus-new-chat"]',
-        placement: "right",
-      },
-      {
-        title: "Ask here",
-        body: "Type your question or the work you want done, then Send. A draft comes back for you to read; ask for a change in your own words, and nothing is posted or sent until you say yes.",
-        targetSelector: '[data-tour="argus-message"]',
-        placement: "top",
-      },
-      {
-        title: "Ask ARGUS is the free one",
-        body: "The chat bubble at the bottom right of every page answers where things are and how they work, and uses no AI usage.",
-        targetSelector: '[data-tour="ask-argus-bubble"]',
-        placement: "left",
-      },
-    ],
-    // Self Guided: "Write your first post" (Brandon 1 Nov 2026: the agent walkthrough
-    // includes writing your first post). The owner types and sends it themselves;
-    // the practice never sends for them, and nothing is posted until they say yes.
-    doIt: [
-      {
-        targetSelector: '[data-tour="argus-new-chat"]',
-        advance: "click",
-        waitForMs: 6000,
-        title: "Write your first post: start a chat",
-        body: "Press New chat. This is where you ask ARGUS AI for work, like a social post or a blog article.",
-        placement: "right",
-      },
-      {
-        targetSelector: '[data-tour="argus-message"]',
-        advance: "input",
-        waitForMs: 6000,
-        title: "Say what you want written",
-        body: "Type it in your own words, for example: Write a Thanksgiving holiday social post for my business with a fun fact about the holiday. Holiday posts follow your rule: a fun fact or statistic about the holiday, or a personal post.",
-        placement: "top",
-      },
-      {
-        targetSelector: '[data-tour="argus-send"]',
-        advance: "click",
-        waitForMs: 4000,
-        title: "Send it",
-        body: "Press Send. ARGUS hands it to ARION - Social, which writes the draft from your business's Playbook. This uses your AI usage.",
-        placement: "top",
-      },
-      {
-        targetSelector: '[data-tour="argus-message"]',
-        advance: "next",
-        waitForMs: 4000,
-        title: "Read it, change it, then say yes",
-        body: "The draft comes back here. Ask for any change in your own words, or answer its questions. Nothing is posted until you say yes; then it goes to Social Studio, where you pick when it goes out.",
-        placement: "top",
-      },
-    ],
-  },
-
-  argus_chat_chats: {
-    title: "Chats — every chat you've had",
-    body:
-      "Your chats, newest first, including every chat started in the Ask ARGUS window. The ones outside a project are on the left under Chats; the ones in a project are under the project's name. Click one to carry on where you left off. On a phone the list comes first; a chat opens across the screen with Back to chats at the top left.",
-    onPage: [
-      {
-        title: "Your chats",
-        body: "Click a chat to open it. Each row says where it started and when, like Started in Ask ARGUS · just now. The Ask ARGUS window shows the chat you open here. At the top of an open chat, the pencil renames it and the trash can deletes it.",
-        targetSelector: '[data-tour="argus-chats"]',
-        placement: "right",
-      },
-      {
-        title: "Move a chat into a project",
-        body: "Pick a project in the Project box at the top of the chat, or None to take it out. The project's instructions and documents then go with every question in it.",
-        targetSelector: 'select[aria-label="Project"]',
-        placement: "bottom",
-      },
-    ],
-  },
-
-  argus_chat_projects: {
-    title: "Projects — chats that belong together",
-    body:
-      "Every project, with how many chats it holds. A project is a folder for chats that belong together, like a spring promotion: its instructions and documents go with every question asked in it. Open goes to its newest chat, Edit changes it, Archive puts it away and Delete removes it; its chats move to Chats.",
-    onPage: [
-      {
-        title: "New project",
-        body: "Makes a project: a Name, and Instructions that go with every question in it. Once it is saved, Edit adds its documents.",
-        targetSelector: '[data-tour="argus-projects-new"]',
-        placement: "left",
-      },
-      {
-        title: "Your projects",
-        body: "Each row has Open, Edit, Archive and Delete. An archived project is listed under Archived: out of your chat list and the Project picker, its chats and documents kept. Restore brings it back.",
-        targetSelector: '[data-tour="argus-projects-view"]',
-        placement: "top",
-      },
-    ],
-    // Self Guided for "Ask ARGUS and Projects" (Help, 31 Oct 2026): fills in a
-    // new project and leaves Save to the owner.
-    doIt: [
-      {
-        targetSelector: '[data-tour="argus-projects-new"]',
-        advance: "click",
-        waitForMs: 8000,
-        title: "Make a project",
-        body: "Press New project.",
-        placement: "left",
-      },
-      {
-        targetSelector: '[data-tour="argus-project-name"]',
-        advance: "input",
-        waitForMs: 6000,
-        title: "Name it",
-        body: "Type a name for the work it holds, like Spring promotion. Then press Next.",
-        placement: "bottom",
-      },
-      {
-        targetSelector: '[data-tour="argus-project-instructions"]',
-        advance: "input",
-        waitForMs: 4000,
-        title: "Tell it how to work",
-        body: "Instructions go with every question in this project, like: Keep it friendly. Mention the spring discount. Then press Next.",
-        placement: "bottom",
-      },
-      {
-        targetSelector: '[data-tour="argus-project-documents"]',
-        advance: "next",
-        waitForMs: 4000,
-        title: "Documents",
-        body: "Once the project is saved, Add a document takes a PDF, a Word document (.docx), or a text, Markdown or CSV file, up to 10 MB. ARGUS AI and its agents read them whenever you work in this project.",
-        placement: "top",
-      },
-      {
-        targetSelector: '[data-tour="argus-project-save"]',
-        advance: "next",
-        waitForMs: 4000,
-        title: "Save, or close",
-        body: "Press Save to keep the project, then press Edit on its row to add documents. Or close the window with the × and nothing is kept. Later, Archive on its row puts it away (Restore brings it back), and Delete removes it; its chats move to Chats.",
-        placement: "top",
-      },
-    ],
-  },
-
-  // ARGUS → Agents (2026-10-15; one row per role since 31 Oct 2026, SCOPE_ARGUS_NAVIGATION).
-  // The Overview, then each role's page: argus_agent_<agent> is the copy of
-  // every row of that agent; ARION - Social ("role_arion.social") has its own,
-  // with the page's stops and the Self Guided, so the menu-wide tour shows
-  // them once. Words read 31 Oct 2026 from pages/argus/ArgusAgentPage.tsx,
-  // components/argus/team/RoleBanner.tsx (lib/roleBanner.ts BANNER_WORDS),
-  // RoleSchedule.tsx (lib/roleSchedule.ts SCHEDULE_WORDS), RoleSettingsPanel.tsx,
-  // RoleChanges.tsx, NeedsYouCard.tsx, knowledge/ArionSetupPanel.tsx,
-  // RoleKnowledgeModal.tsx (RoleKnowledgePanel) and ContentPlanPanel.tsx.
-  // How it learns your business on every role that reads its Playbook (31 Oct
-  // 2026: lib/agentKnowledge.ts PLAYBOOK_READERS, lib/roleBanner.ts offersSetup).
+  // 11 Nov 2026: AI Projects and Chat left the ARGUS menu; the chats and projects are Ask IDA's full
+  // page (approved Ask IDA mockup), taught by journeys/askIdaJourney.ts (askida.page, askida.projects).
   argus_agents: {
     title: "Agents — who works for you, and what they did",
     body:
@@ -370,7 +209,7 @@ export const ARGUS_PAGES: PageContentMap = {
 
   argus_agent_argus: {
     body:
-      "Research answers questions from your own data and the web, with where each answer came from, and drafts work the other agents can take. It works inside AI Projects and Chat: the banner's Open AI Projects and Chat goes there. It never acts on its own. How it learns your business has Add your process document and Answer a few questions: your words become its Playbook, and you read them before you press Save.",
+      "Research answers questions from your own data and the web, with where each answer came from, and drafts work the other agents can take. It works inside Ask IDA: the banner's Open Ask IDA goes there. It never acts on its own. How it learns your business has Add your process document and Answer a few questions: your words become its Playbook, and you read them before you press Save.",
   },
 
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming placeholder.
@@ -383,30 +222,30 @@ export const ARGUS_PAGES: PageContentMap = {
   // mockup tab 6). Words read from src/pages/argus/ArgusPermissionsPage.tsx and src/lib/argusDo.ts.
   // Only a business ARGUS can do work for has the row; the Self Guided never presses Save.
   argus_permissions: {
-    title: "What ARGUS may do",
+    title: "What IDA may do",
     body:
-      "The rules ARGUS follows before it does anything for you: for each kind of work, Always, Ask first or Never. You build the list by answering ARGUS (Always allow ...), and you can change any line here. The defaults are marked; refunds are Never unless you change them yourself. Only an admin can change these.",
+      "The rules IDA follows before it does anything for you: for each kind of work, Always, Ask first or Never. You build the list by answering IDA (Always allow ...), and you can change any line here. The defaults are marked; refunds are Never unless you change them yourself. Only an admin can change these.",
     onPage: [
       {
-        title: "Kind of work, ARGUS may, Limit",
-        body: "Each line is one kind of work: looking at your data to answer, writing drafts, sorting bank lines, sending campaigns, sending invoices and payment reminders, answering inquiries, publishing the website, refunds, and turning on a helper. ARGUS may shows Always, Ask first or Never. Default means nobody has changed it; otherwise it says when it was set and by whom. Looking at your data to answer is always on and can't change.",
+        title: "Kind of work, IDA may, Limit",
+        body: "Each line is one kind of work: looking at your data to answer, writing drafts, sorting bank lines, sending campaigns, sending invoices and payment reminders, answering inquiries, publishing the website, refunds, and turning on a helper. IDA may shows Always, Ask first or Never. Default means nobody has changed it; otherwise it says when it was set and by whom. Looking at your data to answer is always on and can't change.",
         targetSelector: '[data-tour="argus-permissions-table"]',
         placement: "top",
-        whenMissing: "This page shows once ARGUS can do work for your business. Press Next.",
+        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
       },
       {
         title: "Always needs a limit for anything that goes out",
         body: "Anything that goes out to your customers or moves money can be Always only with its limit in the Limit column: Up to a number of people for a campaign, Up to an amount each for an invoice or a refund, Up to a number a day for payment reminders and inquiry replies. Anything bigger still asks you. Save stays off until the limit is set. Refunds say Only you can change this.",
         targetSelector: '[data-rule="send.campaign"], [data-tour="argus-permissions-table"]',
         placement: "top",
-        whenMissing: "This page shows once ARGUS can do work for your business. Press Next.",
+        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
       },
       {
         title: "Save",
-        body: "Change a line and press Save on it. Saved. means ARGUS follows it from now on. If it can't be saved, the line says why and keeps what you had.",
+        body: "Change a line and press Save on it. Saved. means IDA follows it from now on. If it can't be saved, the line says why and keeps what you had.",
         targetSelector: '[data-tour="argus-permissions-table"]',
         placement: "top",
-        whenMissing: "This page shows once ARGUS can do work for your business. Press Next.",
+        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
       },
     ],
     doIt: [
@@ -414,10 +253,10 @@ export const ARGUS_PAGES: PageContentMap = {
         targetSelector: '[data-rule="send.campaign"] [data-rule-select], [data-tour="argus-permissions-table"]',
         advance: "next",
         waitForMs: 8000,
-        title: "Pick what ARGUS may do",
-        body: "On Send campaigns, open ARGUS may and look at Always, Ask first and Never. Leave it as it is for this practice, or pick one. Press Next on this tip.",
+        title: "Pick what IDA may do",
+        body: "On Send campaigns, open IDA may and look at Always, Ask first and Never. Leave it as it is for this practice, or pick one. Press Next on this tip.",
         placement: "bottom",
-        whenMissing: "This page shows once ARGUS can do work for your business. Press Next.",
+        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
       },
       {
         targetSelector: '[data-rule="send.campaign"] [data-rule-max], [data-tour="argus-permissions-table"]',
@@ -426,16 +265,16 @@ export const ARGUS_PAGES: PageContentMap = {
         title: "Set the most people",
         body: "With Always, Up to sets the most people a campaign may go to without asking you. Invoices, refunds, payment reminders and inquiry replies have their own Up to. Save stays off until it is set. Press Next on this tip.",
         placement: "bottom",
-        whenMissing: "This page shows once ARGUS can do work for your business. Press Next.",
+        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
       },
       {
         targetSelector: '[data-rule="money.refund"], [data-tour="argus-permissions-table"]',
         advance: "next",
         waitForMs: 4000,
         title: "Refunds",
-        body: "Never, and Only you can change this. ARGUS never refunds anything unless you change this line yourself. This practice saves nothing: press Save on a line only if you want to keep a change. Press Next to finish.",
+        body: "Never, and Only you can change this. IDA never refunds anything unless you change this line yourself. This practice saves nothing: press Save on a line only if you want to keep a change. Press Next to finish.",
         placement: "top",
-        whenMissing: "This page shows once ARGUS can do work for your business. Press Next.",
+        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
       },
     ],
   },

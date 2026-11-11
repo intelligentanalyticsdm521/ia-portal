@@ -1,6 +1,6 @@
-// ArgusDoChat - one chat's conversation when ARGUS can do work (scope
+// ArgusDoChat - one chat's conversation when IDA can do work (scope
 // SCOPE_ARGUS_DOES_IT_2026-11-06; mockup tabs 1 to 5). The Ask ARGUS bubble
-// (AskArgusPanel, through ArgusDoPanel) and AI Projects and Chat (AskArgusPage)
+// (AskArgusPanel: the small chat and the side panel) and AI Projects and Chat (AskArgusPage)
 // both draw it for the chat that is open, from that chat's own conversation
 // (lib/argusDoStore.ts; 9 Nov 2026: every Ask ARGUS is a new chat), only when
 // GET /argus/do/enabled said yes.
@@ -17,16 +17,29 @@
 //                "Or tell me what to change..."): its words are sent as the change.
 //   Busy         Send and the cards' buttons wait; "ARGUS is working on it..." is read out.
 //   Failures     one plain sentence (lib/argusDo.ts doFailure), never the raw answer.
-import { useEffect, useMemo, useRef, useState } from "react";
+//
+// Ask IDA (approved mockup walks/MOCKUP_ASK_IDA_CHAT_2026-11-10.html, 11 Nov 2026): the same
+// conversation in three sizes. variant small = the bubble's small chat (state A), panel = the
+// docked side panel (state B, "Reply to IDA"), page = the full chat page (state C: the quick
+// asks above the box and "IDA asks before it sends, posts or charges anything." under it).
+// Your words sit on the right in the action color; IDA's answers beside its orb.
+//   Not owned    a request whose words are only for products the business does not have
+//                (lib/idaRouting.ts missingProductFor) is answered here, plainly, with a link
+//                to that product's plans: nothing is sent, nothing is used, nothing is bought.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-import { AlertTriangle, Loader2, Send } from "lucide-react";
-import { TONE, productColor, textOnColor } from "../../../config/productTheme";
+import { AlertTriangle, ArrowUp, Loader2 } from "lucide-react";
+import { TONE, textOnColor } from "../../../config/productTheme";
+import { planPagePath } from "../../../lib/productAccess";
+import { missingProductFor, notOwnedMessage, type RoutedProduct } from "../../../lib/idaRouting";
+import { ASK_IDA_FOOT, ASK_IDA_PLACEHOLDER, ASK_IDA_REPLY_PLACEHOLDER, IDA_NAME } from "../../../lib/askIda";
+import { IDA_ACCENT } from "../../ida/IdaParts";
 import { HELP_INDEX } from "../../../hooks/useFreeAnswers";
 import { useArgusDoConversation } from "../../../hooks/useArgusDo";
 import { answerData, type DataSources } from "../../../lib/askArgusData";
 import { pageEntryFor, type BubbleDeps } from "../../../lib/askArgusBubble";
 import {
-  DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, DO_INTRO, DO_PLACEHOLDER, DO_STARTS, doRoute,
+  DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, DO_INTRO, DO_PAGE_STARTS, DO_STARTS, doRoute,
   type ArgusDoApi, type PermissionChoice,
 } from "../../../lib/argusDo";
 import { launchHelpTopic, launchJourneyStep, type HelpMode, type TopicMode } from "../../walkthroughs/walkthroughLaunchBus";
@@ -47,7 +60,8 @@ export interface DoChatRef {
 }
 
 export interface ArgusDoChatProps {
-  variant: "panel" | "page";
+  /** small: the bubble's chat (A); panel: the side panel (B); page: the full chat page (C). */
+  variant: "small" | "panel" | "page";
   businessId: string | null;
   chat: DoChatRef;
   /** A question was asked (typed, a start button, a change): the chat is made with it, or moved to the top. */
@@ -56,9 +70,13 @@ export interface ArgusDoChatProps {
   free: FreeHelp;
   /** The bubble steps aside before a tour starts, so the spotlight can reach the page. */
   onStepAside?: () => void;
+  /** true: the business does not have this product (decided); false or null: it does, or no one knows yet. */
+  locked?: (product: RoutedProduct) => boolean | null;
+  /** The full page's line under the box (the usage line). */
+  foot?: ReactNode;
 }
 
-export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onStepAside }: ArgusDoChatProps) {
+export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onStepAside, locked, foot }: ArgusDoChatProps) {
   const { pathname } = useLocation();
   const { store, state } = useArgusDoConversation(businessId, chat, api);
   const [input, setInput] = useState("");
@@ -84,7 +102,16 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     // A permission card is waiting: what is typed is what to change (sent as the change, never as an allow).
     if (pending && raw === undefined) { choose(pending, "no", text); return; }
     const r = doRoute(text, pathname, free.localDeps);
-    if (r.kind === "do") { ask(text); return; }
+    if (r.kind === "do") {
+      // Only for products the business does not have: said plainly, with that product's plans (no AI usage).
+      const missing = locked ? missingProductFor(text, locked) : null;
+      if (missing) {
+        store.addLocal([{ from: "you", text }, { from: "help", message: notOwnedMessage(missing, planPagePath(missing)) }]);
+        return;
+      }
+      ask(text);
+      return;
+    }
     const route = r.route;
     if (route.kind === "ticket") {
       store.addLocal([{ from: "you", text }, { from: "help", message: { text: "Tell us what's wrong and we'll get back to you at your account email.", ticket: true } }]);
@@ -110,8 +137,8 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const showMe = (stepId: string, mode: HelpMode) => stepAside(() => launchJourneyStep(stepId, mode));
   const runTopic = (topicId: string, mode: TopicMode) => stepAside(() => launchHelpTopic(topicId, mode));
 
-  const accent = productColor("argus");
   const wide = variant === "page";
+  const placeholder = pending ? DO_CHANGE_PLACEHOLDER : variant === "panel" && state.entries.length > 0 ? ASK_IDA_REPLY_PLACEHOLDER : ASK_IDA_PLACEHOLDER;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-argus-do data-tour="argus-do-chat">
@@ -119,7 +146,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
         ref={scroller}
         role="log"
         aria-live="polite"
-        aria-label="Conversation with ARGUS"
+        aria-label={`Conversation with ${IDA_NAME}`}
         className={`min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-slate-50 ${wide ? "px-4 py-3" : "px-3 py-3"}`}
       >
         {state.loading && <p className="text-xs text-slate-500" role="status">Loading your conversation...</p>}
@@ -138,7 +165,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
           if (e.from === "you") {
             return (
               <div key={e.id} className="flex justify-end" data-do-you>
-                <div className="max-w-[85%] whitespace-pre-line rounded-xl bg-slate-900 px-3 py-2 text-[13px] text-white">
+                <div className="max-w-[88%] whitespace-pre-line rounded-[14px_14px_4px_14px] px-3 py-2 text-[13px]" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }}>
                   <span className="sr-only">You: </span>{e.text}
                 </div>
               </div>
@@ -172,7 +199,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
           const m = e.message;
           return (
             <div key={e.id} className="flex justify-start" data-do-help>
-              <div className={`max-w-[92%] rounded-xl px-3 py-2 text-[13px] leading-snug ${m.tone === "warn" ? `${TONE.warn.box} ring-1 ${TONE.warn.ring}` : m.tone === "bad" ? `${TONE.bad.box} ring-1 ${TONE.bad.ring}` : "bg-white text-slate-800 ring-1 ring-slate-200"}`}>
+              <div className={`max-w-[92%] rounded-[14px_14px_14px_4px] px-3 py-2 text-[13px] leading-snug ${m.tone === "warn" ? `${TONE.warn.box} ring-1 ${TONE.warn.ring}` : m.tone === "bad" ? `${TONE.bad.box} ring-1 ${TONE.bad.ring}` : "bg-white text-slate-800 ring-1 ring-slate-200"}`}>
                 <span className="whitespace-pre-line">{m.text}</span>
                 <HelpAnswerParts
                   m={{ ...m, id: e.id, at: "", from: "argus" }}
@@ -199,30 +226,43 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
         )}
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); void send(); }} className={`flex items-end gap-2 border-t border-slate-200 bg-white ${wide ? "p-3" : "p-2"}`}>
-        <textarea
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
-          rows={wide ? 2 : 1}
-          placeholder={pending ? DO_CHANGE_PLACEHOLDER : DO_PLACEHOLDER}
-          className="flex-1 resize-none rounded-md border border-slate-300 px-3 py-1.5 text-sm"
-          aria-label={pending ? "Tell ARGUS what to change" : "Message ARGUS"}
-          data-tour="argus-do-message"
-          data-do-input
-        />
-        <button
-          type="submit"
-          disabled={busy || !input.trim()}
-          aria-busy={busy || undefined}
-          className="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-semibold disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-          style={{ background: accent, color: textOnColor(accent) }}
-          data-tour="argus-do-send"
-          data-do-send
-        >
-          <Send className="h-3.5 w-3.5" aria-hidden />Send
-        </button>
-      </form>
+      <div className={`flex flex-col gap-2 border-t border-slate-200 bg-white ${wide ? "px-4 py-3" : "px-3 py-2.5"}`} data-ida-foot>
+        {wide && (
+          <div className="flex flex-wrap gap-1.5" data-ida-suggest>
+            {DO_PAGE_STARTS.map((q) => (
+              <button key={q} type="button" onClick={() => void send(q)} disabled={busy} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 hover:bg-slate-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">{q}</button>
+            ))}
+          </div>
+        )}
+        <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex items-end gap-2 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-sky-500">
+          <textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
+            rows={wide ? 2 : 1}
+            placeholder={placeholder}
+            className="min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-1 text-sm focus:outline-none"
+            aria-label={pending ? `Tell ${IDA_NAME} what to change` : `Message ${IDA_NAME}`}
+            data-tour="argus-do-message"
+            data-do-input
+          />
+          <button
+            type="submit"
+            disabled={busy || !input.trim()}
+            aria-busy={busy || undefined}
+            aria-label="Send"
+            title="Send"
+            className="grid h-[30px] w-[30px] flex-none place-items-center rounded-lg disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }}
+            data-tour="argus-do-send"
+            data-do-send
+          >
+            <ArrowUp className="h-4 w-4" aria-hidden />
+          </button>
+        </form>
+        {wide && <span className="text-xs text-slate-500" data-ida-asks-first>{ASK_IDA_FOOT}</span>}
+        {foot}
+      </div>
     </div>
   );
 }

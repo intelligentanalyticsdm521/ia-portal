@@ -20,7 +20,7 @@
 //   POST /ledger/transactions/:id/unmatch
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStellaApi } from "../../hooks/useStellaApi";
-import { STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import { matchIntro, selectionWords, type MatchKind, matchedTitle, unitsOf, selectedNet } from "./matchWords";
 
 export type { MatchKind } from "./matchWords";
@@ -136,7 +136,7 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
 
   // A unit is a payment with the fee rows that ride with it: one tick for all of them.
   const row = (c: MatchCandidate, tick: boolean, fees: MatchCandidate[] = []) => (
-    <li key={c.transaction_id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", borderBottom: `1px solid ${STELLA_LAVENDER}`, flexWrap: "wrap" }}>
+    <li key={c.transaction_id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", borderBottom: `1px solid ${STELLA_PETAL}`, flexWrap: "wrap" }}>
       {tick && (
         <input
           type="checkbox"
@@ -169,8 +169,8 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
     <div
       data-tour="stella-match-box"
       style={{
-        border: `1px solid ${isMatched ? STELLA_INDIGO : STELLA_LAVENDER}`,
-        background: isMatched ? "#EEF0FB" : "#fff",
+        border: `1px solid ${isMatched ? STELLA_RASPBERRY : STELLA_PETAL}`,
+        background: isMatched ? "#FDF1F7" : "#fff",
         borderRadius: 8, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 8,
       }}
     >
@@ -186,14 +186,14 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
             type="button"
             data-tour="stella-match-find"
             onClick={() => { setOpen(true); if (!data) void load(); }}
-            style={{ fontSize: 12, fontWeight: 600, padding: "7px 12px", borderRadius: 6, border: `1px solid ${STELLA_INDIGO}`, background: "#fff", color: STELLA_INDIGO, cursor: "pointer" }}
+            style={{ fontSize: 12, fontWeight: 600, padding: "7px 12px", borderRadius: 6, border: `1px solid ${STELLA_RASPBERRY}`, background: "#fff", color: STELLA_RASPBERRY, cursor: "pointer" }}
           >
             {intro.button}
           </button>
         )}
         {isMatched && (
           <button type="button" data-tour="stella-match-undo" onClick={unmatch} disabled={busy}
-            style={{ fontSize: 12, fontWeight: 600, padding: "7px 12px", borderRadius: 6, border: `1px solid ${STELLA_LAVENDER}`, background: "#fff", color: "#0B1C24", cursor: "pointer" }}>
+            style={{ fontSize: 12, fontWeight: 600, padding: "7px 12px", borderRadius: 6, border: `1px solid ${STELLA_PETAL}`, background: "#fff", color: "#0B1C24", cursor: "pointer" }}>
             {busy ? "Working…" : "Undo match"}
           </button>
         )}
@@ -227,7 +227,7 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
                   disabled={busy || !words?.exact}
                   style={{
                     fontSize: 12, fontWeight: 600, padding: "7px 14px", borderRadius: 6,
-                    border: `1px solid ${STELLA_INDIGO}`, background: STELLA_INDIGO, color: "#fff",
+                    border: `1px solid ${STELLA_RASPBERRY}`, background: STELLA_RASPBERRY, color: "#fff",
                     cursor: busy || !words?.exact ? "not-allowed" : "pointer", opacity: busy || !words?.exact ? 0.6 : 1,
                   }}
                 >

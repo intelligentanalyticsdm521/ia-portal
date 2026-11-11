@@ -36,6 +36,7 @@ import { useBillingViewer } from '../hooks/useBillingViewer';
 import { keepProductPlan, openUpdateCard, removeProduct, resubscribe } from '../lib/billingApi';
 import { CatalogPlanPicker } from './billing/CatalogPlanPicker';
 import { leaveForCheckout } from '../lib/leaveForCheckout';
+import { PRODUCT_COLORS } from '../config/productTheme';
 import {
   planCardForViewer, planCardLine, planPagePath, removeConfirmSentence, resubscribeFallbackSentence,
   STELLA_PICK_SENTENCE, PRODUCT_NAME,
@@ -179,7 +180,7 @@ export function ProductPlanStatus({ product, row, owner = false, addTo, onChange
         <CatalogPlanPicker
           product="stella"
           label="STELLA"
-          accent="#4C5BD4"
+          accent={PRODUCT_COLORS.stella}
           sentence={STELLA_PICK_SENTENCE}
           onDone={(m) => { setPicking(false); setMessage(m); onChanged?.(); }}
         />

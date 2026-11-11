@@ -477,7 +477,8 @@ test("MUTATION guard: the offer line is drawn under the box with Yes / Not now, 
   assert.match(html, /Save this chat as a project\?/);
   assert.match(html, /data-project-offer-yes[^>]*>Yes</);
   assert.match(html, /data-project-offer-no[^>]*>Not now</);
-  assert.match(page, /<\/form>\n\s*\{chat && offersProject\(chat\) && \(\n\s*<ProjectOffer/);
+  // 11 Nov 2026 (Ask IDA's full page): under the box, its two lines, then the offer.
+  assert.match(page, /<\/form>\n\s*<span className="text-xs text-slate-500" data-ida-asks-first>\{ASK_IDA_FOOT\}<\/span>\n\s*<Meter \/>\n\s*<\/div>\n\s*\{chat && offersProject\(chat\) && \(\n\s*<ProjectOffer/);
   assert.match(page, /answerProjectOffer\(s, chat\.id, true, \{ id, now: nowIso\(\) \}\)/);
   assert.match(page, /answerProjectOffer\(s, chat\.id, false,/);
 });

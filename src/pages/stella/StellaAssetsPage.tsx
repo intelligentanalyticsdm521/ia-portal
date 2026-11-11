@@ -16,7 +16,7 @@ import { Plus, Play } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { DataTable, EmptyState, type Column } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
-import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 
 interface Asset {
   equipment_id: string;
@@ -115,7 +115,7 @@ export function StellaAssetsPage() {
 
   const actions = (
     <button onClick={() => setShowCreate(true)}
-      style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", fontSize: 12, fontWeight: 600, color: STELLA_INDIGO, background: "#fff", border: `1px solid ${STELLA_INDIGO}`, borderRadius: 6, cursor: "pointer" }}>
+      style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY, background: "#fff", border: `1px solid ${STELLA_RASPBERRY}`, borderRadius: 6, cursor: "pointer" }}>
       <Plus size={13} /> Add an asset
     </button>
   );
@@ -138,7 +138,7 @@ export function StellaAssetsPage() {
         <Card title="Worth on your books" value={fmtMoney(totals.book)} note="Cost less what has actually been posted" strong />
       </div>
 
-      <div style={{ background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10, padding: "14px 16px", marginBottom: 16 }}>
+      <div style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, padding: "14px 16px", marginBottom: 16 }}>
         <div style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
           <div>
             <label style={label}>Bring depreciation up to</label>
@@ -191,7 +191,7 @@ export function StellaAssetsPage() {
 
 function Card({ title, value, note, strong }: { title: string; value: string; note: string; strong?: boolean }) {
   return (
-    <div style={{ flex: "1 1 200px", background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10, padding: "12px 16px" }}>
+    <div style={{ flex: "1 1 200px", background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, padding: "12px 16px" }}>
       <div style={{ fontSize: 11, color: "#5A7A8A" }}>{title}</div>
       <div style={{ fontSize: strong ? 24 : 20, fontWeight: 700, color: "#0B1C24", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>{value}</div>
       <div style={{ fontSize: 11, color: "#94A3B8" }}>{note}</div>

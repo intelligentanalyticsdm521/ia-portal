@@ -747,7 +747,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" className={btn} onClick={() => go('business')} data-testid="build-readback-change">Change something</button>
-              {interview.summary && <button type="button" className={btn} onClick={() => { go('business'); setArgusOpen(true); }}>See what ARGUS learned</button>}
+              {interview.summary && <button type="button" className={btn} onClick={() => { go('business'); setArgusOpen(true); }}>See what IDA learned</button>}
             </div>
           </div>
           {replacing && (

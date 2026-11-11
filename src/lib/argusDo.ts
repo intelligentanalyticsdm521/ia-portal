@@ -462,8 +462,10 @@ export function createArgusDoApi(t: DoTransport): ArgusDoApi {
 
 export interface DoFailure { words: string; tone: "warn" | "bad" }
 
-export const DO_FAILED_WORDS = "ARGUS couldn't answer just now. Try again in a minute.";
-export const DO_OFF_WORDS = "ARGUS can't do work for your business yet. You can still ask where things are and how they work.";
+// Ask IDA (11 Nov 2026): the chat is IDA's; ARGUS is a product IDA routes work to. What ARGUS
+// may do (the rules page) is renamed with the rest of the screens in plan item 1.9, not here.
+export const DO_FAILED_WORDS = "IDA couldn't answer just now. Try again in a minute.";
+export const DO_OFF_WORDS = "IDA can't do work for your business yet. You can still ask where things are and how they work.";
 
 /** The server's sentence inside "SPARK API 4xx: {...}", when it wrote one. */
 function serverSentence(msg: string): string | null {
@@ -489,25 +491,28 @@ export function doFailure(err: unknown): DoFailure {
   if (/"code"\s*:\s*"not_enabled"/.test(msg)) return { words: DO_OFF_WORDS, tone: "warn" };
   if (status === 402 || /usage is used up|out of credits/i.test(msg)) return { words: sentence && !/credit/i.test(sentence) ? sentence : OUT_OF_CREDITS_WORDS, tone: "warn" };
   if (status === 404 && !sentence) return { words: DO_OFF_WORDS, tone: "warn" };
-  if (status && status >= 400 && status < 500) return { words: sentence || "ARGUS couldn't do that. Try asking another way.", tone: "warn" };
+  if (status && status >= 400 && status < 500) return { words: sentence || "IDA couldn't do that. Try asking another way.", tone: "warn" };
   return { words: DO_FAILED_WORDS, tone: "bad" };
 }
 
 // -- the words on the screens ------------------------------------------------------------------------
 
-export const DO_TITLE = "Ask ARGUS";
-/** Mockup tab 1: the panel's second line. */
-export const DO_SUBTITLE = "Ask anything, or ask me to do it";
-export const DO_PLACEHOLDER = 'Ask anything, or "do it for me"...';
+export const DO_TITLE = "Ask IDA";
 /** Mockup tab 3: while a permission card waits, the box is for what to change. */
 export const DO_CHANGE_PLACEHOLDER = "Or tell me what to change...";
-export const DO_INTRO = "Ask about your business, or ask me to do something. Asking is free. Doing work uses your AI usage, and I say roughly how much and wait for your OK before I do anything.";
-export const DO_BUSY_WORDS = "ARGUS is working on it...";
+export const DO_INTRO = "Ask about your business, or ask me to do something. IDA Basic answers and guides for free. IDA Advanced does the work and uses your AI usage: I say roughly how much and wait for your OK before I do anything.";
+export const DO_BUSY_WORDS = "IDA is working on it...";
 /** The examples from the approved scope (the forecast, increasing sales, the late invoices). */
 export const DO_STARTS: ReadonlyArray<string> = Object.freeze([
   "What are my projected sales next quarter?",
   "How can we increase sales?",
   "Chase my late invoices",
+]);
+/** The full chat page's quick asks above the box (the approved Ask IDA mockup, state C). */
+export const DO_PAGE_STARTS: ReadonlyArray<string> = Object.freeze([
+  "Who owes me money?",
+  "Write this month's posts",
+  "Make a proposal",
 ]);
 
 /** What a pressed choice says on the card afterwards. */
@@ -562,11 +567,11 @@ export function yesterdayIso(now: Date = new Date()): string {
 
 // -- the rules (Settings > ARGUS > What ARGUS may do) ------------------------------------------------
 
-export const PERMISSIONS_TITLE = "What ARGUS may do";
+export const PERMISSIONS_TITLE = "What IDA may do";
 /** Settings > ARGUS > What ARGUS may do: a view of the ARGUS settings page (its catalog key gates it). */
 export const PERMISSIONS_VIEW = "permissions";
 export const PERMISSIONS_ROUTE = `/app/services/argus_settings?view=${PERMISSIONS_VIEW}`;
-export const PERMISSIONS_INTRO = 'The list you build by answering ARGUS ("Always allow ..."). Change any line here. The defaults are marked; anything not listed asks first.';
+export const PERMISSIONS_INTRO = 'The list you build by answering IDA ("Always allow ..."). Change any line here. The defaults are marked; anything not listed asks first.';
 export const PERMISSIONS_WHY = "Anything that can't be undone once it's out (a sent email, an invoice, a refund) can be Always only with a limit, and refunds stay Never unless you change them here yourself. Only an admin can change these. Every action is listed with who allowed it and when.";
 export const REFUND_NOTE = "Only you can change this.";
 export const MODE_LABELS: Readonly<Record<PermissionMode, string>> = Object.freeze({ always: "Always", ask: "Ask first", never: "Never" });
@@ -635,7 +640,7 @@ export const KIND_LIMITS: Readonly<Record<string, LimitField>> = Object.freeze({
 export const LIMIT_MAX: Readonly<Record<LimitField, number>> = Object.freeze({ maxRecipients: 1_000_000, maxAmountCents: 100_000_000, maxPerDay: 1000 });
 /** `read` is always on and can't be changed (400 fixed_kind). */
 export const FIXED_KINDS: readonly string[] = Object.freeze(["read"]);
-export const FIXED_NOTE = "ARGUS always looks at your data to answer, so this one can't change.";
+export const FIXED_NOTE = "IDA always looks at your data to answer, so this one can't change.";
 export const CAMPAIGN_KIND = "send.campaign";
 export const REFUND_KIND = "money.refund";
 
@@ -643,7 +648,7 @@ export const REFUND_KIND = "money.refund";
 export const LIMIT_WORDS: Readonly<Record<LimitField, { before: string; after: string; label: string; help: string }>> = Object.freeze({
   maxRecipients: { before: "Up to", after: "people", label: "Most people per campaign", help: "The most people one campaign may go to without asking you." },
   maxAmountCents: { before: "Up to $", after: "each", label: "Most money each time", help: "The most one may be without asking you." },
-  maxPerDay: { before: "Up to", after: "a day", label: "Most each day", help: "The most ARGUS may send in a day without asking you." },
+  maxPerDay: { before: "Up to", after: "a day", label: "Most each day", help: "The most IDA may send in a day without asking you." },
 });
 
 /** A rule's limit as stored (people, cents, a day), or null when it has none. */
@@ -770,4 +775,4 @@ export function takeLegacyConversationId(storage: DoStorage | null, businessId: 
 }
 
 /** A chat whose conversation the server will not open here (another person's, or gone). */
-export const DO_GONE_WORDS = "This chat's conversation with ARGUS can't be opened here. Press + New chat to start another.";
+export const DO_GONE_WORDS = "This chat's conversation with IDA can't be opened here. Press + New chat to start another.";

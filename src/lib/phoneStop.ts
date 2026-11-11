@@ -26,7 +26,8 @@ export type StopNoun = "page" | "email" | "newsletter" | "document" | "design" |
 
 export const STOP_TITLE = "Open this on a tablet or computer";
 export const EMAIL_ME_LABEL = "Email me the link";
-export const ASK_ARGUS_LABEL = "Or ask ARGUS to change it";
+/** 11 Nov 2026: the chat is Ask IDA (approved mockup); the button opens it on a new chat. */
+export const ASK_ARGUS_LABEL = "Or ask IDA to change it";
 export const SENDING_WORDS = "Sending...";
 export const SENT_WORDS = "Sent. Open the email on your tablet or computer.";
 export const NOT_SENT_WORDS = "We couldn't email it just now. Copy the link instead:";

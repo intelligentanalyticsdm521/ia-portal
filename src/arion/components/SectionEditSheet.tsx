@@ -221,7 +221,7 @@ export function SectionEditSheet({
           {ask && (
             <AskArgusBox
               strings={{
-                title: 'Ask ARGUS to change this section',
+                title: 'Ask IDA to change this section',
                 placeholder: 'e.g. “Make this warmer and mention that we are family-run.”',
                 lockedReason: ask.lockedReason,
               }}

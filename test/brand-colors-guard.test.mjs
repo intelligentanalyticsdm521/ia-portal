@@ -123,7 +123,7 @@ test("the counter: plain, rgb and shade forms count; brandColor(), Tailwind [..]
   assert.equal(countUnwrapped('// "#EF6C33"\n/* #0C4A60 */\ntype T = "#EF6C33";\nconst m = { "#EF6C33": 1 };'), 0);
   assert.equal(countUnwrapped('const e = <p>Our orange is #EF6C33</p>;', "x.tsx"), 0, "JSX text");
   assert.equal(countUnwrapped('const e = <svg fill="#EF6C33" />;', "x.tsx"), 1, "a JSX attribute counts");
-  assert.equal(countUnwrapped('const p = ["#2D9CDB", "#E64A28", "#FEC82C", "#4C5BD4", "#27AE7A", "#97CC04", "#EF6C3E", "#0C4A6F"];'), 0, "product colors and look-alikes do not count");
+  assert.equal(countUnwrapped('const p = ["#2D9CDB", "#E64A28", "#FEC82C", "#C2367F", "#27AE7A", "#97CC04", "#EF6C3E", "#0C4A6F"];'), 0, "product colors and look-alikes do not count");
 });
 
 test("the comparison fails a new file, a higher count, a lower count and a stale entry", () => {

@@ -40,7 +40,7 @@ const PANEL: React.CSSProperties = {
 function PoweredBy() {
   return (
     <span style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-      Powered by ARGUS AI
+      Powered by IDA
     </span>
   );
 }
@@ -172,7 +172,7 @@ export function AskArgusBox({
               disabled={busy || !text.trim()}
               onClick={() => onAsk(text.trim())}
             >
-              {busy ? 'Asking…' : 'Ask ARGUS'}
+              {busy ? 'Asking…' : 'Ask IDA'}
             </button>
             {costLine(credits, share) && (
               <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{costLine(credits, share)}</span>

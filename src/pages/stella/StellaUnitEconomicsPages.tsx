@@ -22,14 +22,14 @@ import {
 } from "recharts";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { DataTable, EmptyState, Button, type Column } from "../../components/oliver/ui";
-import { StellaShell, StellaTabs, STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./StellaShell";
+import { StellaShell, StellaTabs, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 
 // ── Margin color coding (design pass): teal positive / coral negative ────────
 const MARGIN_TEAL = "#0D9488";
 const MARGIN_TEAL_BG = "#CCFBF1";
 const MARGIN_CORAL = "#E4572E";
 const MARGIN_CORAL_BG = "#FFE3D9";
-// Allocation-visual lavender — STELLA_LAVENDER (#E8E9FA) is a border tint,
+// Allocation-visual lavender — STELLA_PETAL (#FCE8F2) is a border tint,
 // too faint for a chart mark; this is the same hue at chart strength.
 const ALLOC_LAVENDER = "#A5AEE9";
 
@@ -228,7 +228,7 @@ function PeriodPicker({
         disabled={!valid || busy}
         style={{
           padding: "7px 14px", fontSize: 12, fontWeight: 600, color: "#fff",
-          background: STELLA_INDIGO, opacity: !valid || busy ? 0.5 : 1,
+          background: STELLA_RASPBERRY, opacity: !valid || busy ? 0.5 : 1,
           border: 0, borderRadius: 6, cursor: !valid || busy ? "not-allowed" : "pointer",
         }}
       >
@@ -238,9 +238,9 @@ function PeriodPicker({
   );
 }
 
-const pInput: React.CSSProperties = { padding: "6px 9px", fontSize: 12, border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, color: "#0B1C24", background: "#fff" };
+const pInput: React.CSSProperties = { padding: "6px 9px", fontSize: 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, color: "#0B1C24", background: "#fff" };
 const fLabel: React.CSSProperties = { display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.4 };
-const fInput: React.CSSProperties = { width: "100%", padding: "7px 10px", fontSize: 12, border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, background: "#fff", color: "#0B1C24" };
+const fInput: React.CSSProperties = { width: "100%", padding: "7px 10px", fontSize: 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, background: "#fff", color: "#0B1C24" };
 
 const STATUS_PILL: Record<string, { bg: string; color: string }> = {
   complete: { bg: "#D1FAE5", color: "#047857" },
@@ -370,7 +370,7 @@ export function StellaAllocationsPage() {
     {
       key: "method", header: "Method",
       render: (r) => (
-        <span style={{ display: "inline-block", padding: "3px 9px", borderRadius: 99, background: `${STELLA_INDIGO}14`, color: STELLA_INDIGO, fontSize: 11, fontWeight: 600 }}>
+        <span style={{ display: "inline-block", padding: "3px 9px", borderRadius: 99, background: `${STELLA_RASPBERRY}14`, color: STELLA_RASPBERRY, fontSize: 11, fontWeight: 600 }}>
           {r.method_name || r.method_code}
         </span>
       ),
@@ -400,7 +400,7 @@ export function StellaAllocationsPage() {
         <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
           <span style={{ fontSize: 11, color: "#0B1C24" }}>{fmtDateTime(r.created_at)}</span>
           {r.allocation_run_id === selectedRunId && (
-            <span style={{ fontSize: 9, fontWeight: 700, padding: "1px 7px", borderRadius: 99, background: `${STELLA_INDIGO}14`, color: STELLA_INDIGO, whiteSpace: "nowrap" }}>
+            <span style={{ fontSize: 9, fontWeight: 700, padding: "1px 7px", borderRadius: 99, background: `${STELLA_RASPBERRY}14`, color: STELLA_RASPBERRY, whiteSpace: "nowrap" }}>
               Viewing
             </span>
           )}
@@ -482,7 +482,7 @@ export function StellaAllocationsPage() {
       {tab === "rules" ? (
         <>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
-            <Button variant="primary" style={{ background: STELLA_INDIGO }} onClick={() => setNewRuleOpen(true)}>
+            <Button variant="primary" style={{ background: STELLA_RASPBERRY }} onClick={() => setNewRuleOpen(true)}>
               + New rule
             </Button>
           </div>
@@ -516,7 +516,7 @@ export function StellaAllocationsPage() {
       ) : (
         <>
           {/* Run-allocation panel */}
-          <div style={{ background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10, padding: "14px 16px", marginBottom: 14 }}>
+          <div style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, padding: "14px 16px", marginBottom: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: "#0B1C24", marginBottom: 8 }}>Run allocation</div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <select value={runRuleId} onChange={(e) => setRunRuleId(e.target.value)} style={{ ...pInput, minWidth: 260 }} aria-label="Allocation rule">
@@ -555,7 +555,7 @@ export function StellaAllocationsPage() {
 
           {/* Run breakdown visual — where the selected run's money landed */}
           {selectedRun && (
-            <div style={{ background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10, padding: "14px 16px", marginBottom: 14 }}>
+            <div style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, padding: "14px 16px", marginBottom: 14 }}>
               <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: "#0B1C24" }}>Where this run's costs landed</div>
                 <div style={{ fontSize: 11, color: "#5A7A8A" }}>
@@ -575,12 +575,12 @@ export function StellaAllocationsPage() {
                   <div style={{ flex: "1 1 420px", minWidth: 320 }}>
                     <ResponsiveContainer width="100%" height={Math.max(180, runChart.length * 30 + 60)}>
                       <BarChart data={runChart} layout="vertical" margin={{ top: 4, right: 24, bottom: 4, left: 8 }}>
-                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={STELLA_LAVENDER} />
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={STELLA_PETAL} />
                         <XAxis type="number" tickFormatter={(v: number) => fmtMoney(v)} tick={{ fontSize: 10, fill: "#5A7A8A" }} />
                         <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 10, fill: "#0B1C24" }} />
                         <Tooltip formatter={(v) => fmtMoney(Number(v))} labelStyle={{ fontSize: 12, fontWeight: 700 }} contentStyle={{ fontSize: 12 }} />
                         <Legend wrapperStyle={{ fontSize: 11 }} />
-                        <Bar dataKey="direct" name="Direct (job-tagged)" stackId="cost" fill={STELLA_INDIGO} maxBarSize={16} isAnimationActive={false} />
+                        <Bar dataKey="direct" name="Direct (job-tagged)" stackId="cost" fill={STELLA_RASPBERRY} maxBarSize={16} isAnimationActive={false} />
                         <Bar dataKey="overhead" name="Allocated overhead" stackId="cost" fill={ALLOC_LAVENDER} radius={[0, 4, 4, 0]} maxBarSize={16} isAnimationActive={false} />
                       </BarChart>
                     </ResponsiveContainer>
@@ -604,14 +604,14 @@ export function StellaAllocationsPage() {
                         stroke="#fff"
                         isAnimationActive={false}
                       >
-                        <Cell fill={STELLA_INDIGO} />
+                        <Cell fill={STELLA_RASPBERRY} />
                         <Cell fill={ALLOC_LAVENDER} />
                       </Pie>
                       <Tooltip formatter={(v) => fmtMoney(Number(v))} contentStyle={{ fontSize: 12 }} />
                     </PieChart>
                     <div style={{ fontSize: 11, color: "#5A7A8A", lineHeight: 1.6 }}>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 5, marginRight: 10 }}>
-                        <span style={{ width: 8, height: 8, borderRadius: 99, background: STELLA_INDIGO }} />
+                        <span style={{ width: 8, height: 8, borderRadius: 99, background: STELLA_RASPBERRY }} />
                         Direct {fmtMoney(selectedRun.direct_amount)}
                       </span>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
@@ -684,7 +684,7 @@ function NewRuleModal({
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(11,28,36,0.4)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ width: 560, maxWidth: "calc(100vw - 32px)", maxHeight: "90vh", overflowY: "auto", background: "#fff", borderRadius: 8 }}>
-        <div style={{ padding: 18, borderBottom: `1px solid ${STELLA_LAVENDER}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ padding: 18, borderBottom: `1px solid ${STELLA_PETAL}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0B1C24" }}>New allocation rule</h2>
           <button onClick={onClose} style={{ background: "transparent", border: 0, fontSize: 22, color: "#5A7A8A", cursor: "pointer" }}>×</button>
         </div>
@@ -715,8 +715,8 @@ function NewRuleModal({
                     style={{
                       display: "flex", alignItems: "flex-start", gap: 10, textAlign: "left",
                       padding: "10px 12px", borderRadius: 8, cursor: disabled ? "not-allowed" : "pointer",
-                      border: `1px solid ${selected ? STELLA_INDIGO : STELLA_LAVENDER}`,
-                      background: selected ? "#EEF0FB" : disabled ? "#F8FAFC" : "#fff",
+                      border: `1px solid ${selected ? STELLA_RASPBERRY : STELLA_PETAL}`,
+                      background: selected ? "#FDF1F7" : disabled ? "#F8FAFC" : "#fff",
                       opacity: disabled ? 0.75 : 1,
                     }}
                   >
@@ -724,8 +724,8 @@ function NewRuleModal({
                       aria-hidden
                       style={{
                         marginTop: 2, width: 14, height: 14, borderRadius: 99, flex: "0 0 auto",
-                        border: `2px solid ${selected ? STELLA_INDIGO : "#CBD5E1"}`,
-                        background: selected ? STELLA_INDIGO : "#fff",
+                        border: `2px solid ${selected ? STELLA_RASPBERRY : "#CBD5E1"}`,
+                        background: selected ? STELLA_RASPBERRY : "#fff",
                         boxShadow: selected ? "inset 0 0 0 2.5px #fff" : undefined,
                       }}
                     />
@@ -733,7 +733,7 @@ function NewRuleModal({
                       <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                         <span style={{ fontSize: 12, fontWeight: 700, color: disabled ? "#94A3B8" : "#0B1C24" }}>{m.display_name}</span>
                         {disabled && (
-                          <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 7px", borderRadius: 99, background: "#EEF2FF", color: "#3730A3" }}>
+                          <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 7px", borderRadius: 99, background: "#FDF1F7", color: "#882659" }}>
                             Coming later
                           </span>
                         )}
@@ -754,7 +754,7 @@ function NewRuleModal({
           )}
           <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
             <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-            <Button variant="primary" style={{ background: STELLA_INDIGO }} onClick={submit} disabled={saving || !valid}>
+            <Button variant="primary" style={{ background: STELLA_RASPBERRY }} onClick={submit} disabled={saving || !valid}>
               {saving ? "Creating…" : "Create rule"}
             </Button>
           </div>
@@ -862,7 +862,7 @@ export function StellaMarginsPage() {
       error={error}
       loading={loading && !data}
     >
-      <div data-tour="stella-margins-period" style={{ background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10, padding: "12px 16px", marginBottom: 14, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+      <div data-tour="stella-margins-period" style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, padding: "12px 16px", marginBottom: 14, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <span style={{ fontSize: 12, fontWeight: 700, color: "#0B1C24" }}>Period</span>
         <PeriodPicker from={period.from} to={period.to} busy={loading} onApply={(from, to) => setPeriod({ from, to })} />
         {data && data.allocation_run_id == null && jobs.length > 0 && (
@@ -895,7 +895,7 @@ export function StellaMarginsPage() {
                   subColor: data.totals.margin_pct == null ? undefined : data.totals.margin_pct >= 0 ? MARGIN_TEAL : MARGIN_CORAL,
                 },
               ].map((t) => (
-                <div key={t.label} style={{ background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 12, padding: "12px 16px" }}>
+                <div key={t.label} style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 12, padding: "12px 16px" }}>
                   <div style={{ fontSize: 11, fontWeight: 600, color: "#5A7A8A", textTransform: "uppercase", letterSpacing: 0.4 }}>{t.label}</div>
                   <div style={{ fontSize: 20, fontWeight: 700, color: t.color, marginTop: 3, fontVariantNumeric: "tabular-nums" }}>
                     {t.value < 0 ? "−" : ""}{fmtMoney(Math.abs(t.value))}
@@ -907,11 +907,11 @@ export function StellaMarginsPage() {
           )}
 
           {/* Margin-by-job bar */}
-          <div style={{ background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10, padding: "14px 16px", marginBottom: 14 }}>
+          <div style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, padding: "14px 16px", marginBottom: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: "#0B1C24", marginBottom: 6 }}>Margin by job</div>
             <ResponsiveContainer width="100%" height={Math.max(180, chartData.length * 26 + 40)}>
               <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 24, bottom: 4, left: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={STELLA_LAVENDER} />
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={STELLA_PETAL} />
                 <XAxis type="number" tickFormatter={(v: number) => fmtMoney(v)} tick={{ fontSize: 10, fill: "#5A7A8A" }} />
                 <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 10, fill: "#0B1C24" }} />
                 <Tooltip formatter={(v) => fmtMoney(Number(v))} labelStyle={{ fontSize: 12, fontWeight: 700 }} contentStyle={{ fontSize: 12 }} />
@@ -1026,8 +1026,8 @@ export function StellaReconciliationPage() {
       loading={loading && !data}
     >
       {/* Leading-edge rule explainer */}
-      <div style={{ background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10, padding: "14px 18px", marginBottom: 14 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: STELLA_INDIGO, letterSpacing: 0.4, marginBottom: 6 }}>HOW RECONCILIATION WORKS</div>
+      <div style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, padding: "14px 18px", marginBottom: 14 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: STELLA_RASPBERRY, letterSpacing: 0.4, marginBottom: 6 }}>HOW RECONCILIATION WORKS</div>
         <div style={{ fontSize: 12, color: "#334155", lineHeight: 1.6, maxWidth: 720 }}>
           <strong>OLIVER is the leading edge</strong> — new payments land there first. The daily sync copies collected
           invoice income into STELLA's ledger; once synced, <strong>STELLA's reconciled numbers supersede</strong> as the
@@ -1044,7 +1044,7 @@ export function StellaReconciliationPage() {
             { label: "Total delta", value: fmtMoney(data.totals.delta), color: data.totals.status === "ok" ? MARGIN_TEAL : MARGIN_CORAL },
             { label: "STELLA total income", value: fmtMoney(data.totals.stella_total_income), color: "#0B1C24", hint: "Includes non-OLIVER income (manual + bank feed)" },
           ].map((t) => (
-            <div key={t.label} style={{ background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 12, padding: "12px 16px" }} title={t.hint}>
+            <div key={t.label} style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 12, padding: "12px 16px" }} title={t.hint}>
               <div style={{ fontSize: 10, fontWeight: 600, color: "#5A7A8A", textTransform: "uppercase", letterSpacing: 0.4 }}>{t.label}</div>
               <div style={{ fontSize: 18, fontWeight: 700, color: t.color, marginTop: 3, fontVariantNumeric: "tabular-nums" }}>{t.value}</div>
             </div>

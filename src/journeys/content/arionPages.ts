@@ -93,7 +93,7 @@ export const ARION_PAGES: PageContentMap = {
     onPage: [
       {
         title: "Update my whole site with AI",
-        body: "Opens the same steps a new website is built with, filled in from your Business Profile: check your business details, answer a few questions from ARGUS on the side, pick your pages (the Shop comes with ARION Pro), then Check and build reads back the website it will build. Build the new version replaces your website's pages; the version you have now is kept, and Versions in Website Studio puts it back.",
+        body: "Opens the same steps a new website is built with, filled in from your Business Profile: check your business details, answer a few questions from IDA on the side, pick your pages (the Shop comes with ARION Pro), then Check and build reads back the website it will build. Build the new version replaces your website's pages; the version you have now is kept, and Versions in Website Studio puts it back.",
         targetSelector: '[data-tour="website-ai-update"]',
         placement: "bottom",
       },
@@ -121,8 +121,8 @@ export const ARION_PAGES: PageContentMap = {
         targetSelector: '[data-testid="build-next"]',
         advance: "click",
         waitForMs: 6000,
-        title: "Next opens ARGUS",
-        body: "Press Next at the bottom of the form. ARGUS opens on the side (the whole screen on a phone) and asks only what changes your website and is not already answered.",
+        title: "Next opens IDA",
+        body: "Press Next at the bottom of the form. IDA opens on the side (the whole screen on a phone) and asks only what changes your website and is not already answered.",
         placement: "top",
       },
       {
@@ -130,7 +130,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 20000,
         title: "One question at a time",
-        body: "Pick a quick answer or type your own and press Send. The top line says Question 1 of about 6, and Skip the rest and build with what you have stops the questions. When ARGUS is done it shows Here's what I learned: Change something, or Looks right to go on. If ARGUS cannot be reached it says so, and Continue without questions goes on. Press Next on this tip.",
+        body: "Pick a quick answer or type your own and press Send. The top line says Question 1 of about 6, and Skip the rest and build with what you have stops the questions. When IDA is done it shows Here's what I learned: Change something, or Looks right to go on. If ARGUS cannot be reached it says so, and Continue without questions goes on. Press Next on this tip.",
         placement: "left",
       },
       {
@@ -155,7 +155,7 @@ export const ARION_PAGES: PageContentMap = {
       },
       {
         title: "Edit a page",
-        body: "Edit opens that page in Website Studio, and only that page. Its header and footer show greyed at the top and bottom because they are shared: Edit header and Edit footer open them in their own Studio. Ask ARGUS, in its top bar, writes words or makes a picture for the page. Back returns to this list.",
+        body: "Edit opens that page in Website Studio, and only that page. Its header and footer show greyed at the top and bottom because they are shared: Edit header and Edit footer open them in their own Studio. Ask IDA, in its top bar, writes words or makes a picture for the page. Back returns to this list.",
         targetSelector: '[data-tour="pages-row-edit"]',
         placement: "left",
       },
@@ -237,8 +237,8 @@ export const ARION_PAGES: PageContentMap = {
         targetSelector: '[data-tour="ds-ask-argus"]',
         advance: "next",
         waitForMs: 6000,
-        title: "Ask ARGUS",
-        body: "Ask ARGUS, in the top bar, writes words or makes a picture for you: say what you want, then Write words (pick one of the options; it replaces the words in the selected heading or text, or adds a new Heading) or Make a picture (it goes into the selected Image, or a new Image, and is kept in your library). It uses your AI and agent usage, and it waits until your plan is checked. This practice does not open it: press Next.",
+        title: "Ask IDA",
+        body: "Ask IDA, in the top bar, writes words or makes a picture for you: say what you want, then Write words (pick one of the options; it replaces the words in the selected heading or text, or adds a new Heading) or Make a picture (it goes into the selected Image, or a new Image, and is kept in your library). It uses your AI and agent usage, and it waits until your plan is checked. This practice does not open it: press Next.",
         placement: "bottom",
       },
       {
@@ -500,7 +500,7 @@ export const ARION_PAGES: PageContentMap = {
     onPage: [
       {
         title: "+ New Canvas",
-        body: "Blank Canvas: pick a size (you can change it any time inside the canvas, under This design > Size) and a name, then Create canvas. Or Start from a Template. It opens in your colors, fonts and logo and saves to your account as you go. Inside, Ask ARGUS in the top bar writes words or makes a picture for the design.",
+        body: "Blank Canvas: pick a size (you can change it any time inside the canvas, under This design > Size) and a name, then Create canvas. Or Start from a Template. It opens in your colors, fonts and logo and saves to your account as you go. Inside, Ask IDA in the top bar writes words or makes a picture for the design.",
         targetSelector: '[data-tour="design-studio-new"]',
         placement: "bottom",
       },
@@ -557,8 +557,8 @@ export const ARION_PAGES: PageContentMap = {
         targetSelector: '[data-tour="ds-ask-argus"]',
         advance: "next",
         waitForMs: 6000,
-        title: "Ask ARGUS",
-        body: "Ask ARGUS, in the top bar, writes words or makes a picture for you: say what you want, then Write words (pick one of the options; it replaces the words in the selected heading or text, or adds a new Heading) or Make a picture (it goes into the selected Image, or a new Image, and is kept in your library). It uses your AI and agent usage, and it waits until your plan is checked. This practice does not open it: press Next.",
+        title: "Ask IDA",
+        body: "Ask IDA, in the top bar, writes words or makes a picture for you: say what you want, then Write words (pick one of the options; it replaces the words in the selected heading or text, or adds a new Heading) or Make a picture (it goes into the selected Image, or a new Image, and is kept in your library). It uses your AI and agent usage, and it waits until your plan is checked. This practice does not open it: press Next.",
         placement: "bottom",
       },
       {
@@ -578,7 +578,7 @@ export const ARION_PAGES: PageContentMap = {
     onPage: [
       {
         title: "+ New Media",
-        body: "Blank Media: pick Logo (800 x 800), Wide logo (1200 x 400), Icon (512 x 512), Banner (1500 x 500) or Custom, name it, then Create. Or Start from a Template. It opens in your brand and saves to your account as you go. Inside, Ask ARGUS in the top bar writes words (as a Text mark) or makes a picture.",
+        body: "Blank Media: pick Logo (800 x 800), Wide logo (1200 x 400), Icon (512 x 512), Banner (1500 x 500) or Custom, name it, then Create. Or Start from a Template. It opens in your brand and saves to your account as you go. Inside, Ask IDA in the top bar writes words (as a Text mark) or makes a picture.",
         targetSelector: '[data-tour="media-new"]',
         placement: "bottom",
       },
@@ -640,8 +640,8 @@ export const ARION_PAGES: PageContentMap = {
         targetSelector: '[data-tour="ds-ask-argus"]',
         advance: "next",
         waitForMs: 6000,
-        title: "Ask ARGUS",
-        body: "Ask ARGUS, in the top bar, writes words or makes a picture: say what you want, then Write words (pick one; it replaces the words in the selected Text mark, or adds a new one) or Make a picture (it goes into the selected Image, or a new Image, and is kept in your library). It uses your AI and agent usage, and it waits until your plan is checked. This practice does not open it: press Next.",
+        title: "Ask IDA",
+        body: "Ask IDA, in the top bar, writes words or makes a picture: say what you want, then Write words (pick one; it replaces the words in the selected Text mark, or adds a new one) or Make a picture (it goes into the selected Image, or a new Image, and is kept in your library). It uses your AI and agent usage, and it waits until your plan is checked. This practice does not open it: press Next.",
         placement: "bottom",
       },
       {
@@ -667,7 +667,7 @@ export const ARION_PAGES: PageContentMap = {
       },
       {
         title: "Design a post",
-        body: "Opens a canvas at the post's size, in your brand. Ask ARGUS, in its top bar, writes the words or makes the picture; Use in a new post opens the composer with the picture attached.",
+        body: "Opens a canvas at the post's size, in your brand. Ask IDA, in its top bar, writes the words or makes the picture; Use in a new post opens the composer with the picture attached.",
         targetSelector: '[data-testid="social-design-door"]',
         placement: "bottom",
       },
@@ -712,7 +712,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 4000,
         title: "Design the picture",
-        body: "Design a post opens a canvas at the post's size. Ask ARGUS, in its top bar, writes the words (Write words) or makes the picture (Make a picture), using your AI and agent usage. This practice does not open it: press Next.",
+        body: "Design a post opens a canvas at the post's size. Ask IDA, in its top bar, writes the words (Write words) or makes the picture (Make a picture), using your AI and agent usage. This practice does not open it: press Next.",
         placement: "bottom",
       },
     ],

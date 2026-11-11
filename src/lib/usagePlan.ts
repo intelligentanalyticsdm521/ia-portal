@@ -42,7 +42,7 @@ export const OLD_DATA_PLAN_ROUTE = "/app/settings/argus-data-plan";
 
 export const USAGE_PLAN_TITLE = "AI and agent usage";
 export const USAGE_PLAN_INTRO =
-  "One pool for your whole business. Every agent, the AI in your builders, ARGUS AI answers and your insights use it. Ask ARGUS, the chat bubble, is free. At 100% work waits until the month starts again or you add more. Nothing is ever charged automatically.";
+  "One pool for your whole business. Every agent, the AI in your builders, IDA Advanced and your insights use it. IDA Basic, the free help in the Ask IDA bubble, costs nothing. At 100% work waits until the month starts again or you add more. Nothing is ever charged automatically.";
 
 // ── the plan ────────────────────────────────────────────────────────────────
 

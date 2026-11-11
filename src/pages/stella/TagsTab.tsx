@@ -15,7 +15,7 @@
 // Deleting a tag removes it from every row, and the confirm says so.
 import { useCallback, useEffect, useState } from "react";
 import { Tag as TagIcon, Trash2, Plus } from "lucide-react";
-import { STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbField, DbEmpty,
@@ -45,7 +45,7 @@ export function StellaTagsTab() {
   const [notice, showNotice] = useNotice();
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
-  const [color, setColor] = useState("#4C5BD4");
+  const [color, setColor] = useState(STELLA_RASPBERRY);
   const [busy, setBusy] = useState(false);
   const [inspect, setInspect] = useState<StellaTag | null>(null);
   const [assignments, setAssignments] = useState<TagAssignment[] | null>(null);
@@ -121,11 +121,11 @@ export function StellaTagsTab() {
             {tags.map((t) => (
               <div key={t.tag_id} data-tag-row={t.name} style={{
                 display: "flex", alignItems: "center", gap: 10, padding: "10px 12px",
-                border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8,
+                border: `1px solid ${STELLA_PETAL}`, borderRadius: 8,
               }}>
                 <span style={{
                   width: 12, height: 12, borderRadius: 3, flexShrink: 0,
-                  background: t.color || STELLA_INDIGO,
+                  background: t.color || STELLA_RASPBERRY,
                 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 600, color: "#0B1C24" }}>{t.name}</div>
@@ -156,7 +156,7 @@ export function StellaTagsTab() {
             </DbField>
             <DbField label="Color">
               <input type="color" value={color} onChange={(e) => setColor(e.target.value)}
-                style={{ width: 60, height: 32, border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 7, background: "#fff" }} />
+                style={{ width: 60, height: 32, border: `1px solid ${STELLA_PETAL}`, borderRadius: 7, background: "#fff" }} />
             </DbField>
             <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
               <DbButton onClick={create} disabled={busy || !name.trim()}>{busy ? "Saving…" : "Create tag"}</DbButton>
@@ -183,7 +183,7 @@ export function StellaTagsTab() {
               rows={assignments.map((a) => ({
                 ...a,
                 kind: <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <TagIcon size={11} color={a.tag_color || STELLA_INDIGO} />
+                  <TagIcon size={11} color={a.tag_color || STELLA_RASPBERRY} />
                   {a.target_kind || a.target_table.replace(/[[\]]/g, "")}
                 </span>,
                 label: a.target_label || "A record that is no longer there",
@@ -245,9 +245,9 @@ export function TransactionTags({ transactionId }: { transactionId: string }) {
       {mine.map((a) => (
         <span key={a.tag_assignment_id} data-txn-tag={a.tag_name} style={{
           display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 4px 2px 8px", borderRadius: 99,
-          fontSize: 11, fontWeight: 600, background: "#EEF0FB", color: "#0B1C24", border: `1px solid ${a.tag_color || STELLA_INDIGO}`,
+          fontSize: 11, fontWeight: 600, background: "#FDF1F7", color: "#0B1C24", border: `1px solid ${a.tag_color || STELLA_RASPBERRY}`,
         }}>
-          <TagIcon size={10} color={a.tag_color || STELLA_INDIGO} />
+          <TagIcon size={10} color={a.tag_color || STELLA_RASPBERRY} />
           {a.tag_name}
           <button type="button" aria-label={`Take ${a.tag_name} off`} disabled={busy} onClick={() => takeOff(a)}
             style={{ border: 0, background: "transparent", cursor: "pointer", color: "#5A7A8A", fontSize: 13, lineHeight: 1, padding: "0 3px" }}>×</button>
@@ -255,7 +255,7 @@ export function TransactionTags({ transactionId }: { transactionId: string }) {
       ))}
       {available.length > 0 ? (
         <select aria-label="Add a tag" disabled={busy} value="" onChange={(e) => add(e.target.value)}
-          style={{ fontSize: 11, padding: "3px 6px", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, background: "#fff", color: "#0B1C24" }}>
+          style={{ fontSize: 11, padding: "3px 6px", border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, background: "#fff", color: "#0B1C24" }}>
           <option value="">+ Add a tag…</option>
           {available.map((t) => <option key={t.tag_id} value={t.tag_id}>{t.name}</option>)}
         </select>

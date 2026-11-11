@@ -19,7 +19,8 @@
 //   - plain words, American spelling, never the word "tenant".
 
 /** The Help page's groups, in the order they show. */
-export type HelpGroup = "start" | "spark" | "oliver" | "stella" | "arion" | "argus" | "insights";
+// "ida" (11 Nov 2026): Ask IDA, its own entry at the top of the left rail (approved Ask IDA mockup).
+export type HelpGroup = "start" | "ida" | "spark" | "oliver" | "stella" | "arion" | "argus" | "insights";
 
 export interface HowToSection {
   /** "What a campaign is", "Steps", "After it goes". */

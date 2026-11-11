@@ -16,7 +16,7 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from "recharts";
 import { CreditCard, Landmark } from "lucide-react";
-import { STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./stellaTheme";
+import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./stellaTheme";
 
 // GET /ledger/overview?month=YYYY-MM (stella-api; { data } envelope unwrapped
 // by stellaApi). accounts/upcomingRecurring stay [] until Plaid / ingestion.
@@ -115,7 +115,7 @@ export function StellaOverviewView({
         <KpiTile
           label="Owed to you"
           value={fmtMoney(ov.owedToYou)}
-          color={ov.owedToYou > 0 ? STELLA_INDIGO : undefined}
+          color={ov.owedToYou > 0 ? STELLA_RASPBERRY : undefined}
           hint="personal-card expenses"
           dataTour="stella-owed-tile"
         />
@@ -163,7 +163,7 @@ export function StellaOverviewView({
                 <XAxis type="number" stroke="#64748B" fontSize={11} tickFormatter={(v: number) => `$${Number(v).toLocaleString()}`} tickLine={false} />
                 <YAxis type="category" dataKey="account" stroke="#64748B" fontSize={11} width={130} tickLine={false} axisLine={false} />
                 <Tooltip formatter={(v) => fmtMoney(toNum(v as number))} contentStyle={{ borderRadius: 6, fontSize: 11, padding: 8 }} />
-                <Bar dataKey="amount" fill={STELLA_INDIGO} radius={[0, 4, 4, 0]} barSize={16} />
+                <Bar dataKey="amount" fill={STELLA_RASPBERRY} radius={[0, 4, 4, 0]} barSize={16} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
@@ -178,7 +178,7 @@ export function StellaOverviewView({
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <div style={cardTitle}>Accounts</div>
             {ov.accounts.length === 0 && plaidItems.length === 0 && (
-              <span style={{ fontSize: 10, fontWeight: 700, color: STELLA_INDIGO, background: `${STELLA_INDIGO}14`, padding: "2px 8px", borderRadius: 99, whiteSpace: "nowrap" }}>
+              <span style={{ fontSize: 10, fontWeight: 700, color: STELLA_RASPBERRY, background: `${STELLA_RASPBERRY}14`, padding: "2px 8px", borderRadius: 99, whiteSpace: "nowrap" }}>
                 No bank connected yet
               </span>
             )}
@@ -197,15 +197,15 @@ export function StellaOverviewView({
           ) : ov.accounts.length === 0 ? (
             <div style={{ padding: "18px 0 6px", textAlign: "center" }}>
               <div style={{ display: "flex", justifyContent: "center", gap: 10, marginBottom: 12 }}>
-                <span style={iconDisc}><Landmark size={18} color={STELLA_INDIGO} /></span>
-                <span style={iconDisc}><CreditCard size={18} color={STELLA_INDIGO} /></span>
+                <span style={iconDisc}><Landmark size={18} color={STELLA_RASPBERRY} /></span>
+                <span style={iconDisc}><CreditCard size={18} color={STELLA_RASPBERRY} /></span>
               </div>
               <div style={{ fontSize: 12, color: "#334155", lineHeight: 1.55, maxWidth: 320, margin: "0 auto" }}>
                 Connect your bank and cards to pull balances and transactions automatically.
               </div>
               <Link
                 to="/app/services/stella_settings_bank"
-                style={{ display: "inline-block", marginTop: 12, fontSize: 12, fontWeight: 600, color: STELLA_INDIGO, textDecoration: "none" }}
+                style={{ display: "inline-block", marginTop: 12, fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY, textDecoration: "none" }}
               >
                 Bank and card accounts →
               </Link>
@@ -218,7 +218,7 @@ export function StellaOverviewView({
                     <div style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>
                       {a.name || "Account"}{a.mask ? ` ••${a.mask}` : ""}
                       {!!a.is_personal_card && (
-                        <span style={{ marginLeft: 6, fontSize: 9, fontWeight: 700, color: STELLA_INDIGO, background: `${STELLA_INDIGO}14`, padding: "1px 6px", borderRadius: 99, verticalAlign: "middle" }}>Personal</span>
+                        <span style={{ marginLeft: 6, fontSize: 9, fontWeight: 700, color: STELLA_RASPBERRY, background: `${STELLA_RASPBERRY}14`, padding: "1px 6px", borderRadius: 99, verticalAlign: "middle" }}>Personal</span>
                       )}
                     </div>
                     {a.institution_name && <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 1 }}>{a.institution_name}</div>}
@@ -278,7 +278,7 @@ export function StellaOverviewView({
 function HeroCard({ ov, isCurrentMonth }: { ov: LedgerOverview; isCurrentMonth: boolean }) {
   const palette = {
     warn: { bg: "linear-gradient(90deg, #FEF3C7 0%, #FEF9C3 100%)", border: "#FDE68A", text: "#92400E", icon: "!" },
-    info: { bg: "linear-gradient(90deg, #E8E9FA 0%, #EEF0FB 100%)", border: "#C7CBF0", text: "#3730A3", icon: "i" },
+    info: { bg: "linear-gradient(90deg, #FCE8F2 0%, #FDF1F7 100%)", border: "#F3C1D9", text: "#882659", icon: "i" },
     ok: { bg: "linear-gradient(90deg, #D1FAE5 0%, #A7F3D0 100%)", border: "#6EE7B7", text: "#065F46", icon: "✓" },
   };
 
@@ -353,7 +353,7 @@ function ChartEmpty({ text }: { text: string }) {
   );
 }
 
-const card: React.CSSProperties = { background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 12, padding: "14px 18px" };
+const card: React.CSSProperties = { background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 12, padding: "14px 18px" };
 const cardTitle: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: "#0B1C24" };
 const cardSub: React.CSSProperties = { fontSize: 11, color: "#5A7A8A", marginBottom: 8, marginTop: 2 };
-const iconDisc: React.CSSProperties = { width: 40, height: 40, borderRadius: 99, background: STELLA_LAVENDER, display: "inline-flex", alignItems: "center", justifyContent: "center" };
+const iconDisc: React.CSSProperties = { width: 40, height: 40, borderRadius: 99, background: STELLA_PETAL, display: "inline-flex", alignItems: "center", justifyContent: "center" };

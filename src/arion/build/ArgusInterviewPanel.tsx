@@ -59,16 +59,16 @@ export function ArgusInterviewPanel(p: ArgusInterviewPanelProps) {
       data-app-chrome
       data-testid="build-argus"
       role="dialog"
-      aria-label="Ask ARGUS"
+      aria-label="Ask IDA"
       className="fixed inset-0 z-[9000] flex flex-col overflow-hidden bg-white sm:inset-auto sm:bottom-5 sm:right-5 sm:top-5 sm:w-[400px] sm:rounded-xl sm:border-2 sm:shadow-2xl"
       style={{ borderColor: accent }}
     >
       <div className="flex items-start justify-between gap-2 bg-slate-900 px-4 py-3 text-white">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-sm font-bold"><MessageSquare className="h-4 w-4" />Ask ARGUS</div>
+          <div className="flex items-center gap-2 text-sm font-bold"><MessageSquare className="h-4 w-4" />Ask IDA</div>
           <div className="text-[11px] text-white/70">A few questions so your website says the right things</div>
         </div>
-        <button type="button" onClick={p.onClose} className="rounded p-1 hover:bg-white/10" aria-label="Close ARGUS"><X className="h-4 w-4" /></button>
+        <button type="button" onClick={p.onClose} className="rounded p-1 hover:bg-white/10" aria-label="Close IDA"><X className="h-4 w-4" /></button>
       </div>
 
       {(state.status === 'asking' || (state.status === 'idle' && p.busy)) && !p.failed && (
@@ -110,11 +110,11 @@ export function ArgusInterviewPanel(p: ArgusInterviewPanelProps) {
           )
         ))}
 
-        {p.busy && <p className="text-xs text-slate-500" role="status">{state.messages.length ? 'ARGUS is thinking...' : 'ARGUS is reading what you told us...'}</p>}
+        {p.busy && <p className="text-xs text-slate-500" role="status">{state.messages.length ? 'IDA is thinking...' : 'IDA is reading what you told us...'}</p>}
 
         {p.failed && !p.busy && (
           <div role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-900 ring-1 ring-amber-200" data-testid="build-argus-failed">
-            ARGUS could not ask its questions right now. Your website can still be built from what you typed.
+            IDA could not ask its questions right now. Your website can still be built from what you typed.
             <div className="mt-2 flex flex-wrap gap-2">
               <button type="button" className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800" onClick={p.onRetry}>Try again</button>
               <button type="button" className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white" onClick={p.onContinueWithout} data-testid="build-argus-continue">Continue without questions</button>
@@ -151,7 +151,7 @@ export function ArgusInterviewPanel(p: ArgusInterviewPanelProps) {
             rows={2}
             placeholder={state.changing ? 'Say what to change...' : 'Type your answer...'}
             className="flex-1 resize-none rounded-md border border-slate-300 px-3 py-1.5 text-sm"
-            aria-label="Your answer to ARGUS"
+            aria-label="Your answer to IDA"
             data-testid="build-argus-input"
           />
           <button type="submit" disabled={p.busy || !input.trim()} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40" data-testid="build-argus-send">

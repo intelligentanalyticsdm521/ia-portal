@@ -25,7 +25,7 @@ import { useLocation } from "react-router-dom";
 import { Lock } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { DataTable, EmptyState, type Column } from "../../components/oliver/ui";
-import { StellaShell, StellaTabs, STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./StellaShell";
+import { StellaShell, StellaTabs, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import type { CoaAccount } from "./RecordTransactionModal";
 import { TransactionDetailModal } from "./TransactionDetailModal";
 import { RecurringTab } from "./RecurringTab";
@@ -296,7 +296,7 @@ export function StellaTransactionsPage() {
               title={`Tagged to ${r.job_number || "a job"}${r.job_title ? ` — ${r.job_title}` : ""}. Click to filter.`}
               style={{
                 fontSize: 9, fontWeight: 700, padding: "1px 7px", borderRadius: 99,
-                background: `${STELLA_INDIGO}14`, color: STELLA_INDIGO,
+                background: `${STELLA_RASPBERRY}14`, color: STELLA_RASPBERRY,
                 border: 0, cursor: "pointer", whiteSpace: "nowrap",
               }}
             >
@@ -320,7 +320,7 @@ export function StellaTransactionsPage() {
                 title="This charge is split across several accounts — open it to see the lines."
                 style={{
                   fontSize: 9, fontWeight: 700, padding: "1px 7px", borderRadius: 99,
-                  background: `${STELLA_INDIGO}14`, color: STELLA_INDIGO, whiteSpace: "nowrap",
+                  background: `${STELLA_RASPBERRY}14`, color: STELLA_RASPBERRY, whiteSpace: "nowrap",
                 }}
               >
                 Split × {n}
@@ -353,8 +353,8 @@ export function StellaTransactionsPage() {
                 title={r.reimbursed_at ? `Personal card — reimbursed ${fmtDate(r.reimbursed_at)}` : "Personal card — needs reimbursement"}
                 style={{
                   fontSize: 9, fontWeight: 700, padding: "1px 7px", borderRadius: 99,
-                  background: r.reimbursed_at ? "#F1F5F9" : `${STELLA_INDIGO}14`,
-                  color: r.reimbursed_at ? "#64748B" : STELLA_INDIGO,
+                  background: r.reimbursed_at ? "#F1F5F9" : `${STELLA_RASPBERRY}14`,
+                  color: r.reimbursed_at ? "#64748B" : STELLA_RASPBERRY,
                   whiteSpace: "nowrap",
                 }}
               >
@@ -405,8 +405,8 @@ export function StellaTransactionsPage() {
         onClick={() => setTab(targetTab)}
         style={{
           background: "#fff",
-          border: `1px solid ${active ? STELLA_INDIGO : STELLA_LAVENDER}`,
-          boxShadow: active ? `0 0 0 1px ${STELLA_INDIGO}` : undefined,
+          border: `1px solid ${active ? STELLA_RASPBERRY : STELLA_PETAL}`,
+          boxShadow: active ? `0 0 0 1px ${STELLA_RASPBERRY}` : undefined,
           borderRadius: 12,
           padding: "12px 16px",
           textAlign: "left",
@@ -483,7 +483,7 @@ export function StellaTransactionsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by counterparty, account, or memo…"
-              style={{ width: 320, maxWidth: "100%", padding: "7px 10px", fontSize: 12, border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, color: "#0B1C24" }}
+              style={{ width: 320, maxWidth: "100%", padding: "7px 10px", fontSize: 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, color: "#0B1C24" }}
             />
             <button
               data-tour="stella-reimbursable-pill"
@@ -497,8 +497,8 @@ export function StellaTransactionsPage() {
                 fontSize: 11,
                 fontWeight: 600,
                 borderRadius: 99,
-                border: `1px solid ${reimbOnly ? STELLA_INDIGO : STELLA_LAVENDER}`,
-                background: reimbOnly ? STELLA_INDIGO : "#fff",
+                border: `1px solid ${reimbOnly ? STELLA_RASPBERRY : STELLA_PETAL}`,
+                background: reimbOnly ? STELLA_RASPBERRY : "#fff",
                 color: reimbOnly ? "#fff" : "#0B1C24",
                 cursor: "pointer",
               }}
@@ -511,8 +511,8 @@ export function StellaTransactionsPage() {
                     fontWeight: 700,
                     padding: "1px 7px",
                     borderRadius: 99,
-                    background: reimbOnly ? "rgba(255,255,255,0.22)" : `${STELLA_INDIGO}14`,
-                    color: reimbOnly ? "#fff" : STELLA_INDIGO,
+                    background: reimbOnly ? "rgba(255,255,255,0.22)" : `${STELLA_RASPBERRY}14`,
+                    color: reimbOnly ? "#fff" : STELLA_RASPBERRY,
                   }}
                 >
                   {fmtMoney(toNum(money.owedToYou))} owed
@@ -530,7 +530,7 @@ export function StellaTransactionsPage() {
                 fontSize: 11,
                 fontWeight: 600,
                 borderRadius: 99,
-                border: `1px solid ${personalOnly ? "#475569" : STELLA_LAVENDER}`,
+                border: `1px solid ${personalOnly ? "#475569" : STELLA_PETAL}`,
                 background: personalOnly ? "#475569" : "#fff",
                 color: personalOnly ? "#fff" : "#0B1C24",
                 cursor: "pointer",
@@ -548,9 +548,9 @@ export function StellaTransactionsPage() {
                   fontSize: 11,
                   fontWeight: 600,
                   borderRadius: 99,
-                  border: `1px solid ${STELLA_INDIGO}`,
-                  background: `${STELLA_INDIGO}14`,
-                  color: STELLA_INDIGO,
+                  border: `1px solid ${STELLA_RASPBERRY}`,
+                  background: `${STELLA_RASPBERRY}14`,
+                  color: STELLA_RASPBERRY,
                 }}
               >
                 Account: {coaFilterLabel}
@@ -565,7 +565,7 @@ export function StellaTransactionsPage() {
                     lineHeight: 1,
                     fontSize: 14,
                     fontWeight: 700,
-                    color: STELLA_INDIGO,
+                    color: STELLA_RASPBERRY,
                     cursor: "pointer",
                   }}
                 >
@@ -583,9 +583,9 @@ export function StellaTransactionsPage() {
                   fontSize: 11,
                   fontWeight: 600,
                   borderRadius: 99,
-                  border: `1px solid ${STELLA_INDIGO}`,
-                  background: `${STELLA_INDIGO}14`,
-                  color: STELLA_INDIGO,
+                  border: `1px solid ${STELLA_RASPBERRY}`,
+                  background: `${STELLA_RASPBERRY}14`,
+                  color: STELLA_RASPBERRY,
                 }}
               >
                 Job: {jobFilterLabel}
@@ -600,7 +600,7 @@ export function StellaTransactionsPage() {
                     lineHeight: 1,
                     fontSize: 14,
                     fontWeight: 700,
-                    color: STELLA_INDIGO,
+                    color: STELLA_RASPBERRY,
                     cursor: "pointer",
                   }}
                 >

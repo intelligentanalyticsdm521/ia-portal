@@ -13,7 +13,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../../components/oliver/ui/Button";
-import { STELLA_INDIGO, STELLA_LAVENDER } from "./stellaTheme";
+import { STELLA_RASPBERRY, STELLA_PETAL } from "./stellaTheme";
 import { MONEY_IN_PERSONAL_RULE, assignSkipRule, bulkPersonalQuestion } from "./inboxBulk";
 import { STELLA_SETUP_ROUTES } from "./stellaSetupSteps";
 
@@ -21,7 +21,7 @@ const linkButton = {
   padding: 0,
   border: 0,
   background: "transparent",
-  color: STELLA_INDIGO,
+  color: STELLA_RASPBERRY,
   fontSize: 12,
   fontWeight: 600,
   cursor: "pointer",
@@ -40,7 +40,7 @@ export function CategoryNote({ problem, onRetry }: { problem: string; onRetry?: 
           Try again
         </button>
       )}
-      <Link to={STELLA_SETUP_ROUTES.coa} style={{ fontSize: 11, fontWeight: 600, color: STELLA_INDIGO }}>
+      <Link to={STELLA_SETUP_ROUTES.coa} style={{ fontSize: 11, fontWeight: 600, color: STELLA_RASPBERRY }}>
         Edit categories
       </Link>
     </span>
@@ -119,7 +119,7 @@ export function InboxBulkBar({
         top: 0,
         zIndex: 30,
         background: "#fff",
-        border: `1px solid ${STELLA_INDIGO}55`,
+        border: `1px solid ${STELLA_RASPBERRY}55`,
         borderRadius: 10,
         padding: "10px 14px",
         marginBottom: 10,
@@ -151,12 +151,12 @@ export function InboxBulkBar({
         </Button>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 10, paddingTop: 10, borderTop: `1px solid ${STELLA_LAVENDER}` }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 10, paddingTop: 10, borderTop: `1px solid ${STELLA_PETAL}` }}>
         {picker}
         <Button
           variant="primary"
           size="sm"
-          style={{ background: STELLA_INDIGO }}
+          style={{ background: STELLA_RASPBERRY }}
           onClick={onAssign}
           disabled={none || !categoryPicked || busy !== null || assignCount === 0}
           loading={busy === "categorize"}
@@ -201,7 +201,7 @@ export function InboxBulkBar({
       )}
 
       {result && (
-        <div data-bulk-result="1" role="status" style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${STELLA_LAVENDER}`, fontSize: 12, lineHeight: 1.5 }}>
+        <div data-bulk-result="1" role="status" style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${STELLA_PETAL}`, fontSize: 12, lineHeight: 1.5 }}>
           {result}
         </div>
       )}

@@ -8,7 +8,7 @@
 //   that has been failing silently since March is the actual failure mode here.
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Play, Trash2, Pause, CircleCheck, TriangleAlert } from "lucide-react";
-import { StellaShell, STELLA_LAVENDER } from "../StellaShell";
+import { StellaShell, STELLA_PETAL } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import {
   DbCard, DbError, DbLoading, DbButton, DbSelect, DbField, DbTable,
@@ -124,7 +124,7 @@ export function StellaScheduledReportsPage() {
             {rows.map((s) => (
               <div key={s.scheduled_report_id} style={{
                 display: "flex", alignItems: "center", gap: 10, padding: "10px 12px",
-                border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8,
+                border: `1px solid ${STELLA_PETAL}`, borderRadius: 8,
                 opacity: s.is_active ? 1 : 0.6,
               }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -226,7 +226,7 @@ export function StellaScheduledReportsPage() {
                 placeholder="you@yourbusiness.com, bookkeeper@theirfirm.com"
                 style={{
                   width: "100%", padding: "8px 10px", fontSize: 12, color: "#0B1C24",
-                  border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, background: "#fff",
+                  border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, background: "#fff",
                 }}
               />
             </DbField>
