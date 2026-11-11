@@ -1268,11 +1268,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             </select>
           </label>
         )}
-        {!isEmail && !props.part && !props.post && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { setNewPageOpen(true); } else { setPage(Number(v)); setSelected(null); } }}>
+        {!isEmail && !props.part && !props.post && !studio.onePage && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { setNewPageOpen(true); } else { setPage(Number(v)); setSelected(null); } }}>
           {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
           <option value="new">+ New page…</option>
         </select>}
-        {!isEmail && !isCanvas && mode === "website" && !props.part && !props.post && <button type="button" style={smallBtn} data-testid="ds-pages-open" title="Rename, duplicate, delete, reorder and set the home page" onClick={() => setPagesOpen(true)}>Pages</button>}
+        {!isEmail && !isCanvas && mode === "website" && !props.part && !props.post && !studio.onePage && <button type="button" style={smallBtn} data-testid="ds-pages-open" title="Rename, duplicate, delete, reorder and set the home page" onClick={() => setPagesOpen(true)}>Pages</button>}
         {isEmail && (
           <>
             <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>View as
@@ -1620,7 +1620,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <h4 style={{ ...h4, flex: 1 }} data-testid="ds-page-settings">{isPage ? "This document" : "This page"}</h4>
-                  {mode === "website" && <button type="button" style={smallBtn} data-testid="ds-site-settings-open" title="Colors, fonts, buttons, layout and form fields for the whole website" onClick={() => setSiteSettingsOpen(true)}>Site settings</button>}
+                  {mode === "website" && !studio.onePage && <button type="button" style={smallBtn} data-testid="ds-site-settings-open" title="Colors, fonts, buttons, layout and form fields for the whole website" onClick={() => setSiteSettingsOpen(true)}>Site settings</button>}
                 </div>
                 <PanelTabs tab={tab} setTab={setTab} first={isPage ? "Document" : "Page"} />
                 {tab === "content" && (

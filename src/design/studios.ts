@@ -46,6 +46,8 @@ export interface StudioConfig {
    * studio's mode are ever offered.
    */
   widgets?: string[];
+  /** One page that stands on its own (a landing page): no page list, no site settings. */
+  onePage?: boolean;
   /** The start screen's words. */
   start: { title: string; subtitle: string; eyebrow: string; search: string; empty: string; blankTitle: string; blankUse: string };
 }
@@ -103,7 +105,7 @@ export const STUDIOS: Record<StudioId, StudioConfig> = {
     },
   },
   landing: {
-    id: "landing", name: "Landing Page Studio", mode: "website", product: "spark", finalAction: "Publish", widgets: LANDING_WIDGETS,
+    id: "landing", name: "Landing Page Studio", mode: "website", product: "spark", finalAction: "Publish", widgets: LANDING_WIDGETS, onePage: true,
     start: {
       title: "Start your landing page", subtitle: "One page with one job: get the visitor to ask, book or buy. Each opens in your colors and fonts. Pick one, change anything.",
       eyebrow: "LANDING PAGE STUDIO", search: "Search: try “offer”, “quote” or “event”", empty: "No landing page templates of your own yet. In Landing Page Studio, Save as template keeps one here.",

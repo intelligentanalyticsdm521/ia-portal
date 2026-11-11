@@ -1,13 +1,21 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkTable } from "../../components/spark/SparkTable";
-// §7: the hosted landing page is built on the SAME canvas as the proposal and
-// the newsletter, with the web widget set. SparkLandingPageEditor — five fixed
-// kinds, up-and-down arrows, a form of text boxes with no picture of the page
-// anywhere — is deleted in the same pass. Replace means delete.
-import { LandingBuilder, type LandingPageRow } from "../../builder/adapters/landing/LandingBuilder";
+// One Creative Studio (Brandon, 11 Nov 2026): a landing page is built in
+// Landing Page Studio, the one Design Studio in its Landing config (website
+// widgets for one page that stands on its own). The older landing builder is
+// deleted; a page it made opens converted (design/landing/fromLanding.ts).
+import { DesignBuilder } from "../../design/ui/DesignBuilder";
+import { landingBlocks, openStoredLanding, publishedLandingHtml } from "../../design/landing/fromLanding";
+import { startSite, startsFor } from "../../design/samples/siteStarts";
+import { blankSite } from "../../design/samples/blank";
+import type { DesignSite } from "../../design/schema";
+import type { StudioTemplate } from "../../design/studioTemplates";
+import { embedSnippet } from "../../builder/adapters/landing/landingRender";
+import { useAppState } from "../../app/AppState";
+import { businessNameOf } from "../../design/businessName";
 import { SparkFilterPills } from "../../components/spark/SparkFilterPills";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { Plus, FileText, Eye, Send, ExternalLink, Trash2 } from "lucide-react";
@@ -330,26 +338,32 @@ export function SparkLandingPagesPage() {
         </div>
       </IadmModal>
 
-      {/* THE builder. Same canvas, same widget pane, the web widget set. */}
-      <LandingBuilder
-        open={!!editing}
-        page={editing}
-        api={{ get, put }}
-        onClose={() => setEditing(null)}
-        /* Silent, and the open row is re-pointed at what the server now holds:
-           the builder reads `page.status` and `page.published_url` off this
-           prop, and a stale copy is why the chip said "Not live yet" about a
-           page that was live (D-17). */
-        onSaved={async (message) => {
-          setFlash(message);
-          const rows = await load({ silent: true });
-          if (rows && editing) {
-            const fresh = rows.find((r) => r.id === editing.id);
+      {/* LANDING PAGE STUDIO: the one Design Studio, Landing config. */}
+      {editing && (
+        <LandingStudio
+          key={editing.id}
+          page={editing}
+          onClose={() => setEditing(null)}
+          onSave={async (site, publishNow) => {
+            const html = publishedLandingHtml(site, { kit, formAction: "__LANDING_FORM__" });
+            const r: any = await put(`/api/v1/landing-pages/${editing.id}`, {
+              blocks_json: landingBlocks(site, html),
+              title: site.pages[0]?.title || editing.title || editing.name,
+              ...(publishNow ? { status: "published" } : {}),
+            });
+            const row = (r?.data ?? r) as LandingPage | null;
+            const rows = await load({ silent: true });
+            const fresh = rows?.find((x) => x.id === editing.id) ?? row;
             if (fresh) setEditing(fresh);
-          }
-        }}
-        arionSitePath={hasArionSite ? "/app/services/arion_website_pages" : null}
-      />
+            const live = fresh?.published_url ? absoluteLink(fresh.published_url) : null;
+            return publishNow
+              ? (live ? `Published. “${editing.name}” is live at ${live}` : `Published. “${editing.name}” is live.`)
+              : (fresh?.status === "published" ? "Saved. Visitors see this version now." : "Saved. It is not live until you publish it.");
+          }}
+          onPublished={(message) => { setFlash(message); setEditing(null); }}
+          arionSitePath={hasArionSite ? "/app/services/arion_website_pages" : null}
+        />
+      )}
 
       {/* N-5 — the app's own question, in the app's own words. The same
           component and the same shape as the website's Publish confirm. */}
@@ -382,6 +396,78 @@ export function SparkLandingPagesPage() {
         </IadmModal>
       )}
     </SparkPageShell>
+  );
+}
+
+
+/**
+ * LANDING PAGE STUDIO on one landing page: the shared start screen (Website
+ * Studio's page starts, the offer page first) for a new page; the page itself
+ * for one already built (an older builder's page converted when it opens).
+ * Save keeps it (and, when it is live, visitors see it at once); Publish puts
+ * it on the internet. The page's address and its embed code are in the right
+ * panel with nothing selected.
+ */
+function LandingStudio({ page, onClose, onSave, onPublished, arionSitePath }: {
+  page: LandingPage;
+  onClose: () => void;
+  onSave: (site: DesignSite, publishNow: boolean) => Promise<string>;
+  onPublished: (message: string) => void;
+  arionSitePath: string | null;
+}) {
+  const { kit } = useBrandKit();
+  const { active } = useAppState();
+  const name = businessNameOf(active?.tenant, "Your Business");
+  const [opened] = useState(() => openStoredLanding(page, name));
+  const [copied, setCopied] = useState(false);
+  const [say, setSay] = useState<{ text: string; n: number } | null>(null);
+  const titled = (site: DesignSite): DesignSite => ({ ...site, pages: site.pages.map((p, i) => (i === 0 ? { ...p, title: page.title || page.name || p.title } : p)) });
+  const templates = useMemo<StudioTemplate[]>(() => {
+    const ctx = { name, menu: [] as Record<string, unknown>[] };
+    const order = ["page-offer", "page-contact", "page-services", "page-home", "page-about", "page-gallery"];
+    return order.map((id) => startsFor("page").find((s) => s.id === id)).filter((s): s is NonNullable<typeof s> => !!s).map((s) => ({
+      id: s.id, name: s.name, source: "ia" as const, categories: [], useCase: s.useCase, bestFor: s.bestFor,
+      site: () => titled(startSite(null, s, ctx)),
+    }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, page.id]);
+  const live = page.status === "published" ? absoluteLink(page.published_url) : null;
+  const snippet = live ? embedSnippet(live, { title: page.title || page.name || "Landing page", height: 900 }) : "";
+  const panel = (
+    <div data-landing-panel style={{ display: "grid", gap: 8, fontSize: 12, color: "#0F1F2A", marginBottom: 10 }}>
+      <h4 style={{ margin: "4px 0 0", fontSize: 13 }}>This landing page</h4>
+      <div><strong>{page.name}</strong>{page.status === "published" ? " is live." : " is not live yet."}</div>
+      {live && <a href={live} target="_blank" rel="noreferrer" style={{ color: "#0C4A60" }}>{live}</a>}
+      {live && (
+        <button type="button" data-landing-embed onClick={() => { void navigator.clipboard?.writeText(snippet).then(() => setCopied(true)).catch(() => setCopied(false)); }}
+          style={{ justifySelf: "start", border: "1px solid #CBD5E1", background: "#fff", borderRadius: 6, padding: "5px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+          {copied ? "Embed code copied" : "Copy embed code"}
+        </button>
+      )}
+      {arionSitePath && <p style={{ margin: 0, color: "#475569" }}>You have a website with us: a page on it can do the same job, built in <a href={arionSitePath} style={{ color: "#0C4A60" }}>Website Studio</a>.</p>}
+    </div>
+  );
+  return (
+    <DesignBuilder
+      mode="website"
+      studio="landing"
+      kit={kit}
+      storageKey={`ia.design.landing.v1:${page.id}`}
+      browserCopy={false}
+      initial={opened.site}
+      startTemplates={templates}
+      starter={() => templates[0]?.site() ?? titled(blankSite(name))}
+      blank={() => titled({ ...blankSite(name), header: [], footer: [] })}
+      notice={opened.from === "converted" ? "This page was made in the older landing builder. It is shown here in Landing Page Studio; visitors keep seeing the page as it was until you save or publish." : null}
+      say={say}
+      pagePanel={panel}
+      applyLabel={page.status === "published" ? "Publish changes" : "Publish"}
+      onSaveDraft={(site) => onSave(site, false)}
+      onApply={(site) => {
+        void onSave(site, true).then(onPublished, (e) => setSay({ text: `It did not publish: ${(e as Error).message || "try again"}.`, n: Date.now() }));
+      }}
+      onClose={onClose}
+    />
   );
 }
 
