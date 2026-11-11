@@ -1192,6 +1192,23 @@ export const SUB_NAV_CONFIGS: Record<ProductKey, SubNavConfig | null> = {
 
 interface SubNavProps {
   config: SubNavConfig;
+  /** The phone / tablet menu sheet or overlay: a section header only opens its list there,
+   *  because a page change closes the menu before you can pick (Brandon, walk 11 Nov 2026). */
+  inMenu?: boolean;
+}
+
+/**
+ * Where a collapsible section header goes when clicked, or null to only open its list.
+ * Brandon, walk 11 Nov 2026: "Menu>Digital Presence>Creative studio>automatically opens Social
+ * Studio ... it should open the drop down for creative studio and let me pick canvas or social or
+ * media." In the menu sheet a header never navigates. On desktop it lands on the section's own
+ * Overview (or explicit landingRoute) and otherwise only opens the list.
+ */
+export function sectionLandingRoute(group: { landingRoute?: string; items: { route: string; label: string }[] }, inMenu: boolean): string | undefined {
+  if (inMenu) return undefined;
+  if (group.landingRoute) return group.landingRoute;
+  const first = group.items[0];
+  return first && /^overview$/i.test(first.label.trim()) ? first.route : undefined;
 }
 
 // Determine which section should auto-expand based on current path.
@@ -1386,7 +1403,7 @@ function ArgusNeedCounts({ onCounts, pathname }: { onCounts: (c: Record<string, 
   return null;
 }
 
-export function SubNav({ config }: SubNavProps) {
+export function SubNav({ config, inMenu = false }: SubNavProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [needCounts, setNeedCounts] = useState<Record<string, number>>({});
@@ -1645,11 +1662,11 @@ export function SubNav({ config }: SubNavProps) {
                   // into an item inside it.
                   data-subnav-header={sid || group.label || undefined}
                   onClick={() => {
-                    const landingRoute = group.landingRoute ?? group.items[0]?.route;
+                    const landingRoute = sectionLandingRoute(group, inMenu);
                     if (sid) toggleSection(sid, landingRoute);
                     else toggleGroup(gi, landingRoute);
                   }}
-                  className={`mb-0.5 flex w-full items-center justify-between rounded px-2 py-1.5 text-[12px] font-semibold transition-colors ${
+                  className={`mb-0.5 flex w-full items-center justify-between rounded px-2 py-1.5 text-[13px] font-semibold transition-colors ${
                     hasActiveItem || isExpanded ? "text-white" : "text-[#A8CDD8]/70 hover:text-[#A8CDD8]"
                   }`}
                 >
