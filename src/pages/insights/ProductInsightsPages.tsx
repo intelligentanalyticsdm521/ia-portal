@@ -251,6 +251,8 @@ export function ArgusIAInsights() {
   const stella = useProductInsightsPayload("stella");
   const demo = insightsDemoAllowed();
   const seed = activeTenantId || "argus";
+  // The seeded series only behind the dev-only flag, and only when no product has numbers (as SPARK's sample).
+  const sample = demo && !arionPayload && !spark.payload && !oliver.payload;
 
   const data = useMemo(() => {
     const others: ProductInsightsModel[] = [];
@@ -258,10 +260,33 @@ export function ArgusIAInsights() {
     if (a && !productOff(products, "arion")) others.push(a.model);
     const s = sparkData(spark.payload, { demo, seed, arionPayload, oliverPayload: oliver.payload });
     if (s && !productOff(products, "spark")) others.push(s.model);
-    if (oliver.status !== "loading" && !productOff(products, "oliver")) others.push(oliverData(oliver.payload, { seed, arionPayload, sparkPayload: spark.payload }).model);
+    // OLIVER's page draws its seeded series under a Sample label when it has no numbers; ARGUS shows OLIVER only with real ones.
+    if ((oliver.payload || sample) && !productOff(products, "oliver")) others.push(oliverData(oliver.payload, { seed, arionPayload, sparkPayload: spark.payload }).model);
     if (stella.payload?.detail && !productOff(products, "stella")) others.push(stellaData(stella.payload.detail).model);
-    return argusData({ seed, arionPayload, sparkPayload: spark.payload, oliverPayload: oliver.payload, others });
-  }, [seed, arionPayload, spark.payload, oliver.payload, oliver.status, stella.payload, products, demo]);
+    return argusData({ seed, arionPayload, sparkPayload: spark.payload, oliverPayload: oliver.payload, others, sample });
+  }, [seed, arionPayload, spark.payload, oliver.payload, stella.payload, products, demo, sample]);
 
-  return <InsightsBIView data={data} address={address} answers={REPORT_ANSWERS.argus} />;
+  if (spark.status === "loading" || oliver.status === "loading") return <Page><InsightsLoading /></Page>;
+  if (!data.hasNumbers) {
+    return (
+      <Page>
+        <h1 className="mb-3 text-xl font-bold text-slate-900">ARGUS Insights</h1>
+        <InsightsEmpty
+          title="Not enough data yet"
+          lead="ARGUS reads across your other products, so it stays blank until one of them has a month of numbers. These are what fill it:"
+          sources={ARGUS_INSIGHT_SOURCES}
+        />
+      </Page>
+    );
+  }
+  // A dev arion-api can answer with its synthetic site series (source "demo"); say so rather than pass it off as the business's own.
+  const sampleShown = sample || [arionPayload, spark.payload, oliver.payload].some((p) => p?.source === "demo");
+  return <InsightsBIView data={data} address={address} answers={REPORT_ANSWERS.argus} sample={sampleShown} />;
 }
+
+/** What fills ARGUS Insights, with the page that does it (each a real service key). */
+const ARGUS_INSIGHT_SOURCES = [
+  { label: "ARION Insights", to: "/app/services/arion_ia_insights_health", why: "Search, your Google Business Profile and website visits, from the accounts connected to your site." },
+  { label: "SPARK Insights", to: "/app/services/spark_ia_insights_health", why: "Leads and new customers, from your contacts and lead inbox." },
+  { label: "OLIVER Insights", to: "/app/services/oliver_ia_insights_health", why: "Jobs, quotes and invoices, once a month of work is in." },
+];

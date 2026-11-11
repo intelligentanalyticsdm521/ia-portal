@@ -39,7 +39,7 @@ import {
   areaVisuals, backFromArea, biHref, catalogueAddress, catalogueReport, compareFits, findBIArea, findDataPoint, findReport,
   fmtValue, groupAddress, groupInsights, groupVisuals, insightHeadline, insightKpi, insightMeaning, insightReport, insightTarget,
   kpiAgainst, kpiChange, kpiOf, levelOf, modelSeriesLength, overviewAddress, overviewKpiKeys, overviewVisuals, panelInsights, projectionOf,
-  recordsPage, reportAddress, reportName, reportRows, reportTotal, sectionOfReport, sectionReport, sharesHomeKey, tabLinks, trailingGap, unusualMonths,
+  recordsPage, reportAddress, reportHeadline, reportName, reportRows, reportTotal, sectionOfReport, sectionReport, sharesHomeKey, tabLinks, trailingGap, unusualMonths,
   windowSentence,
   type ActiveFilter, type AreaInsights, type BIAddress, type BIInsight, type BIProduct, type Dimension, type Kpi,
   type ReportRow, type VisualSpec,
@@ -435,7 +435,7 @@ function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; 
         <span className={`self-center whitespace-nowrap font-semibold leading-7 tracking-tight text-slate-900 ${fmtValue(k.value, k.format).length > 7 ? "text-[18px]" : "text-[23px]"}`}>{k.unmeasured ? "n/a" : fmtValue(k.value, k.format)}</span>
         <span className="self-center"><Spark data={k.spark} color={color} w={mode === "phone" ? 54 : 70} /></span>
         <span className="col-span-2 truncate text-[11.5px] text-slate-500">
-          {k.unmeasured ? "Not connected yet" : k.changePct == null ? "No change to compare" : Math.abs(k.changePct) < 0.05 ? "No change" : <><b style={{ color: good }}>{(k.points ?? k.changePct) >= 0 ? "▲" : "▼"} {deltaText(k)}</b> {kpiAgainst(k, a)}</>}
+          {k.unmeasured ? (k.unmeasuredLabel || "Not connected yet") : k.changePct == null ? "No change to compare" : Math.abs(k.changePct) < 0.05 ? "No change" : <><b style={{ color: good }}>{(k.points ?? k.changePct) >= 0 ? "▲" : "▼"} {deltaText(k)}</b> {kpiAgainst(k, a)}</>}
         </span>
       </>
     );
@@ -606,6 +606,14 @@ function chartMonths(len: number, range: number, named?: string[], trail = 0) {
 }
 
 function reportNote(ctx: Ctx, report: DetailReport, rows: ReportRow[]): { text: string; tone: Tone } {
+  // A report that splits one number (Visits by channel splits Sessions) states that number, read as its card reads it, and says what the bars are.
+  const head = reportHeadline(report, [...ctx.m.trends, ...ctx.m.intelligence], ctx.a);
+  if (head) {
+    const r = head.read;
+    const n = productNote({ who: ctx.m.name, label: head.label, changePct: r.changePct, higherIsBetter: head.higherIsBetter, against: AGAINST[ctx.a.compare], format: head.format, points: r.points, from: r.prev, to: r.cur });
+    const by = plainWords(report.itemLabel || "row").toLowerCase();
+    return { ...n, text: `${n.text.replace(/\.$/, "")}, the same as the ${head.label} card; the bars split it by ${by}.` };
+  }
   const t = reportTotal(report, rows, deepConfigFor(report.id)?.noTotal);
   if (!t) return { text: `${ctx.m.name}: ${rows.length} ${rows.length === 1 ? "row" : "rows"} in this report.`, tone: "none" };
   const ch = t.prev != null && t.prev !== 0 ? ((t.value - t.prev) / Math.abs(t.prev)) * 100 : null;

@@ -721,6 +721,149 @@ export const METRIC_GUIDE: Readonly<Record<string, MetricGuide>> = Object.freeze
     "Ask your best customers for a referral.",
     "If lifetime value falls, focus on keeping customers longer and offering them more of what they need.",
   ),
+
+  // ══ ARGUS: Customer Journey (Insights round 3, 11 Nov 2026) ══
+  // ARGUS reads across the products, so each number here is built from theirs
+  // (argusDashboards.argusMetricsFrom); the words say where it comes from.
+  journey_impressions: G(
+    "How many times your business was shown in Google search, Bing search and on your Google Business Profile, added together. It is the top of the whole journey: everyone who could have found you this month.",
+    "Post one update to your Google Business Profile this week and make sure your hours, services and photos are current.",
+    "If impressions keep falling, look at which channel dropped in Impressions by channel, then plan the pages and listing updates that win back the searches you lost.",
+  ),
+  journey_visits: G(
+    "Visits to your website, the same number as Sessions on ARION Insights. It shows how many of the people who found you came to look closer.",
+    "Check that your Google listing and your social profiles link straight to your website.",
+    "If visits keep falling while impressions hold, people see you but do not click. Review your search titles and listing so they promise what customers want.",
+  ),
+  journey_leads: G(
+    "New leads in SPARK: people who asked about your work, from a form, a call, a chat or a contact you added. It is where interest turns into a conversation.",
+    "Answer every new lead within the hour this week, and add a clear call to action to your busiest page.",
+    "If leads keep falling, look at Leads by source to see which source dried up, and put your effort into the sources that bring buyers.",
+  ),
+  journey_visit_to_lead: G(
+    "Of every 100 website visits, how many became a lead in SPARK. It shows whether your website turns lookers into people who reach out.",
+    "Put your phone number and a short contact form at the top of your most visited page.",
+    "If the rate stays low, review the pages people land on: are prices, photos, reviews and the next step easy to find? Fix the page that gets the most visits first.",
+  ),
+  journey_customers: G(
+    "Leads in SPARK that became paying customers this month. It is the number that turns the rest of the journey into revenue.",
+    "Follow up today on every quote or lead older than a week that has not answered.",
+    "If new customers keep falling while leads hold, the problem is between the first call and the sale. Review how fast you quote and how you follow up.",
+  ),
+  journey_lead_to_customer: G(
+    "Of every 100 leads, how many became customers. A low rate means leads are coming in but not closing.",
+    "Call back your last five lost leads and ask what made them choose someone else.",
+    "If the rate keeps falling, look at Leads by source: some sources bring people who buy and some do not. Spend more on the ones that close.",
+  ),
+  journey_revenue: G(
+    "Revenue traced back to where the customer first found you. ARGUS cannot trace revenue to a channel yet, so this stays blank until it can.",
+    "Ask every new customer how they heard about you and note it on their record.",
+    "Once revenue can be traced to a channel, put more of your budget into the channels that bring paying customers, not just leads.",
+  ),
+
+  // ══ ARGUS: Automation & Data Health ══
+  platform_events: G(
+    "Things that happened in your products and were passed between them: a new lead, a job finished, an invoice paid. More events means your products are talking to each other.",
+    "Open your automations and check that each one you rely on ran this month.",
+    "If events stop flowing, check Connected Accounts in Settings for anything disconnected and reconnect it.",
+  ),
+  automation_runs: G(
+    "How many times your automations ran across products, such as sending a welcome email when a lead arrives. It shows how much work runs on its own.",
+    "Pick one task you do by hand every week and set up an automation for it.",
+    "If runs fall, look for an automation that was switched off or whose trigger no longer happens, and fix or retire it.",
+  ),
+  integrations_healthy: G(
+    "Of the accounts you have connected (Google, your email, payments and others), the share that are delivering data on time. Anything below 100% means a number somewhere is out of date.",
+    "Open Connected Accounts in Settings and reconnect any account that shows a problem.",
+    "If connections keep dropping, check whether the person who connected them still has access, and connect them with an account the business owns.",
+  ),
+  data_freshness: G(
+    "The share of your data sources that updated when expected. Stale data makes every other number on these pages less trustworthy.",
+    "Open Connected Accounts in Settings and check the last update time of each source.",
+    "If data keeps arriving late, move the sources that matter most to accounts the business owns and that are checked every week.",
+  ),
+
+  // ══ ARGUS: Cross-Platform Performance (each product's areas, as ARGUS rolls them up) ══
+  search_visibility: G(
+    "ARION's score for how well you are found in search: your rankings, search clicks and impressions, and how you compare with competitors.",
+    "Open ARION Insights, Search Visibility, and act on its top Focus item.",
+    "If this score keeps falling, review which searches matter most to your revenue and plan pages to win them.",
+  ),
+  local_presence: G(
+    "ARION's score for your Google Business Profile: how often it is seen, how many people call or ask for directions, and your reviews.",
+    "Ask two happy customers for a Google review this week and reply to every review you have.",
+    "If this score keeps falling, keep your listing as complete and active as your best local competitor's: photos, posts, services and replies.",
+  ),
+  audience_conversion: G(
+    "ARION's score for your website visitors: how many come, how engaged they are and how many become an inquiry.",
+    "Open ARION Insights, Audience & Conversion, and fix the page its top Focus item names.",
+    "If this score keeps falling, review the pages people land on most and make the next step obvious on each.",
+  ),
+  content: G(
+    "ARION's score for your website's pages: how much they are read, how fresh they are and how well they are written for search.",
+    "Refresh your oldest page that still gets visits: update the date, a photo and one paragraph.",
+    "If this score keeps falling, plan a steady rhythm of new and refreshed pages around the services you most want to sell.",
+  ),
+  technical: G(
+    "ARION's score for your website's health: speed, security, software updates and whether Google can read every page.",
+    "Open ARION Insights, Technical & Site Health, and fix its top Focus item.",
+    "If this score keeps falling, ask whoever looks after your website for a monthly health check and a plan for the slowest pages.",
+  ),
+  social_presence: G(
+    "ARION's score for your social accounts: how many people you reach, how they engage and how your audience grows.",
+    "Post one useful photo or tip from a recent job this week.",
+    "If this score keeps falling, decide which one or two networks your customers use and post there on a steady schedule.",
+  ),
+  contact_health: G(
+    "SPARK's score for your contact list: how it grows, how complete each record is and how many people are still active.",
+    "Open SPARK Insights, Contact Health, and fill in the missing details its top Focus item names.",
+    "If this score keeps falling, review where new contacts come from and clean out the ones you can no longer reach.",
+  ),
+  lead_pipeline: G(
+    "SPARK's score for your leads: how many come in, how many are qualified and how many become customers.",
+    "Answer every open lead older than a day.",
+    "If this score keeps falling, look at which lead sources dried up and how fast leads are answered, and fix the slower of the two.",
+  ),
+  campaign_performance: G(
+    "SPARK's score for your emails: how many you send and how many people open and click them.",
+    "Rewrite the subject line of your next email so it says what the reader gets.",
+    "If this score keeps falling, send less often with more useful content, and send it to the people most likely to care.",
+  ),
+  deliverability: G(
+    "SPARK's score for whether your emails reach the inbox: bounces, complaints and unsubscribes.",
+    "Remove contacts whose emails bounced from your next send.",
+    "If this score keeps falling, check your sending domain settings and only send to people who asked to hear from you.",
+  ),
+  automation_retention: G(
+    "SPARK's score for the automations that keep customers close and for how many contacts stay healthy rather than at risk.",
+    "Turn on a follow-up email for customers you have not heard from in 90 days.",
+    "If this score keeps falling, review which automations are running and whether they still fit how you sell.",
+  ),
+  revenue_cash: G(
+    "OLIVER's score for your money: revenue invoiced and collected, how fast customers pay and what is still owed.",
+    "Send a friendly reminder on every invoice more than 30 days overdue.",
+    "If this score keeps falling, ask for deposits on larger jobs and make paying online the easy default.",
+  ),
+  jobs_operations: G(
+    "OLIVER's score for your work: jobs scheduled and finished, how often they run on time and what is waiting.",
+    "Assign every unassigned job this week.",
+    "If this score keeps falling, look at why jobs are rescheduled and fix the most common reason.",
+  ),
+  sales_pipeline: G(
+    "OLIVER's score for your quotes: how many go out, how fast and how many are accepted.",
+    "Follow up on every quote that has had no answer for a week.",
+    "If this score keeps falling, review your quotes for the services you lose most and make the value clearer.",
+  ),
+  crew_capacity: G(
+    "OLIVER's score for your crews: how fully booked they are and how far ahead the calendar is filled.",
+    "Fill next week's open slots with the jobs waiting in your backlog.",
+    "If this score keeps falling, match your crew hours to the season, and market harder in the weeks that are empty.",
+  ),
+  customer_retention: G(
+    "OLIVER's score for keeping customers: repeat business, recurring plans and how many stop.",
+    "Offer a recurring plan to customers whose job finished this month.",
+    "If this score keeps falling, find out why customers leave and fix the most common reason first.",
+  ),
 });
 
 /** The guide for a data point, with a plain fallback built from its own line and direction. */

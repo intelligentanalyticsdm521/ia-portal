@@ -54,7 +54,8 @@ export interface Benchmark {
 
 export interface UnmeasuredInfo {
   reason: string;
-  kind: "connect" | "plan";
+  /** connect: an account to connect; plan: the plan does not include it; data: nothing counts it yet ("Not enough data yet"). */
+  kind: "connect" | "plan" | "data";
 }
 
 export interface DataPointInput {

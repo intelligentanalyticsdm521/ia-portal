@@ -624,9 +624,10 @@ export function trailingGap(series: Array<number | null>): number {
  * reading Doing well and Focus give, instead of n/a everywhere (found clicking
  * the round 2 build on dev, 11 Nov 2026: the dev ARION data stops in July).
  */
-export function windowRead(series: Array<number | null>, range: RangeMonths, compare: CompareMode): WindowRead {
+export function windowRead(series: Array<number | null>, range: RangeMonths, compare: CompareMode, end?: number): WindowRead {
   const all = series || [];
-  const s = all.slice(0, all.length - trailingGap(all));
+  // `end`: read the window ending at that month even where this series has no number (a report's rows all read the same months).
+  const s = end != null ? all.slice(0, Math.max(0, Math.min(all.length, end))) : all.slice(0, all.length - trailingGap(all));
   const n = s.length;
   const curSeries = s.slice(Math.max(0, n - range));
   let prevSeries: Array<number | null> | null = null;
@@ -734,9 +735,16 @@ export interface Kpi {
   hero?: boolean;
   /** Not measured: why (connect an account, a plan). */
   unmeasured?: string;
+  /** What the card says instead of a change: "Not connected yet", or "Not enough data yet" when nothing counts it yet. */
+  unmeasuredLabel?: string;
 }
 
 const MODEL_AGAINST: Record<string, string> = { forecast: "in 3 months", anomaly: "vs its normal range", opportunity: "vs its 3-month average" };
+
+/** The card's words for a blank number: an account to connect, or nothing counting it yet. */
+export function unmeasuredLabel(u: { kind?: string } | null | undefined): string {
+  return u?.kind === "data" ? "Not enough data yet" : "Not connected yet";
+}
 
 /** Find a data point by key across areas (the first measured one). */
 export function findDataPoint(areas: AreaModel[], key: string): { area: AreaModel; section: AreaSectionModel | null; dp: DataPointScore } | null {
@@ -751,7 +759,7 @@ export function findDataPoint(areas: AreaModel[], key: string): { area: AreaMode
 export function kpiOf(area: AreaModel, section: AreaSectionModel | null, dp: DataPointScore, a: BIAddress): Kpi {
   const spark = dp.series.slice(-12);
   const common = { key: dp.key, label: plainWords(dp.label), format: dp.format, higherIsBetter: dp.higherIsBetter, spark, area, section, dp };
-  if (dp.unmeasured) return { ...common, value: null, prior: null, changePct: null, points: null, good: null, unmeasured: dp.unmeasured.reason };
+  if (dp.unmeasured) return { ...common, value: null, prior: null, changePct: null, points: null, good: null, unmeasured: dp.unmeasured.reason, unmeasuredLabel: unmeasuredLabel(dp.unmeasured) };
   if (area.group === "intelligence") {
     const ch = dp.movementPct;
     return { ...common, value: dp.current, prior: null, changePct: ch, points: null, good: ch == null ? null : ch >= 0 };
@@ -815,9 +823,14 @@ export interface ReportRow {
 
 /** Every row of a report over the window, filtered. Feed reports (no series) return their items with no numbers. */
 export function reportRows(report: DetailReport, a: BIAddress, filters: ActiveFilter[] = []): ReportRow[] {
+  // Every row reads the same months: the report's latest month with a number
+  // (Insights round 3, 11 Nov 2026). Each row used to end at its own latest
+  // month, so a channel with no visits last month added an older month into
+  // the report's total and "this period" meant different months per row.
+  const end = reportEnd(report);
   const rows = report.items.filter((it) => rowPasses(report, it.name, filters)).map((it) => {
     const history = itemHistory(report, it);
-    const w = real(history).length ? windowRead(history, a.range, a.compare) : null;
+    const w = real(history).length ? windowRead(history, a.range, a.compare, end) : null;
     const hib = it.extra?.lowerIsBetter ? false : report.higherIsBetter;
     const ch = w?.changePct ?? null;
     return {
@@ -830,6 +843,37 @@ export function reportRows(report: DetailReport, a: BIAddress, filters: ActiveFi
     if (total > 0) for (const r of rows) r.share = r.cur != null ? (r.cur / total) * 100 : null;
   }
   return rows;
+}
+
+/** The report's latest month with a number in any row (as an index count), the end every row's window reads. */
+export function reportEnd(report: DetailReport): number {
+  let n = 0;
+  for (const it of report.items) { const h = itemHistory(report, it); n = Math.max(n, h.length - trailingGap(h)); }
+  return n;
+}
+
+/**
+ * Reports that split one headline number: every GA4 session falls in exactly
+ * one channel and one device, so these reports' total IS Sessions (ga_sessions).
+ * Their note states the total from that one series, the Sessions card's own,
+ * never the sum of the rows (Insights round 3, 11 Nov 2026: the Sessions card
+ * and the "Visits by channel" note read different totals). Sessions is the
+ * more correct source: it is GA4's own count of every visit, read once per
+ * month; the channel rows are a second query that can miss a month for a
+ * channel, and on a dev site with no Google account they are a separate
+ * synthetic series.
+ */
+export const REPORT_TOTAL_OF: Readonly<Record<string, string>> = Object.freeze({
+  channel_breakdown: "ga_sessions",
+  device_breakdown: "ga_sessions",
+});
+
+/** The headline a split report's note states: the data point's own window read (the KPI card's number), or null. */
+export function reportHeadline(report: DetailReport, areas: AreaModel[], a: BIAddress): { key: string; label: string; format: ValueFormat; higherIsBetter: boolean; read: WindowRead } | null {
+  const key = REPORT_TOTAL_OF[report.id];
+  const hit = key ? findDataPoint(areas, key) : null;
+  if (!hit) return null;
+  return { key: hit.dp.key, label: plainWords(hit.dp.label), format: hit.dp.format, higherIsBetter: hit.dp.higherIsBetter, read: windowRead(hit.dp.series, a.range, a.compare) };
 }
 
 /** The report's headline: its total (or average for rate-like formats). */
@@ -1088,16 +1132,21 @@ export const OVERVIEW: Readonly<Record<BIProduct, OverviewDef>> = Object.freeze(
     spare: [],
   },
   // ARGUS (11 Nov 2026): business health across products, the Business Pulse first.
+  // Round 3 (11 Nov 2026): ARGUS reads only the products' real numbers, and
+  // Attributed Revenue and Healthy Integrations have no reader yet, so the band
+  // shows the journey's measured numbers (Total Impressions and Lead to Customer
+  // Rate in their place) and Impressions by channel draws before the two
+  // reports nothing fills yet. Brandon can change the pick.
   argus: {
-    kpis: ["journey_visits", "journey_leads", "journey_customers", "journey_revenue", "integrations_healthy"],
+    kpis: ["journey_impressions", "journey_visits", "journey_leads", "journey_customers", "journey_lead_to_customer"],
     visuals: [
       { kind: "products", title: "Score by product" },
       { kind: "scores" }, { kind: "movers" },
       { kind: "funnel", title: "Found to paid", steps: [["journey_visits", "Visits"], ["journey_leads", "Leads"], ["journey_customers", "Customers"]] },
       { kind: "bars", title: "Leads by source", report: "argus_leads_by_source" },
-      { kind: "bars", title: "Revenue by source", report: "argus_revenue_by_source" },
+      { kind: "bars", title: "Impressions by channel", report: "argus_impressions_by_channel" },
     ],
-    spare: [{ kind: "bars", title: "Events by product", report: "argus_events_by_product" }, { kind: "bars", title: "Impressions by channel", report: "argus_impressions_by_channel" }],
+    spare: [{ kind: "bars", title: "Revenue by source", report: "argus_revenue_by_source" }, { kind: "bars", title: "Events by product", report: "argus_events_by_product" }],
   },
 });
 

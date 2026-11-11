@@ -10,10 +10,10 @@ export const ARGUS_PAGES: PageContentMap = {
   argus_health: {
     title: "Insights: how the whole business is doing, across your products",
     body:
-      "ARGUS Insights fits on one screen, like each product's Insights. The Business Pulse first (one score for the whole business), then the numbers that run across products: website visits, leads, new customers, attributed revenue and healthy integrations. Click any number for its 12-month trend against the months you compare with. Doing well and Focus are the biggest moves either way, each opening What this means and, for Focus, what to do. Then six charts: Score by product (each product's score; the arrow opens that product's own Insights), Score by area, Biggest changes, Found to paid, Leads by source and Revenue by source. Trends and Intelligence are the tabs at the top; All reports opens every ARGUS report as a full table.",
+      "ARGUS Insights fits on one screen, like each product's Insights. The Business Pulse first (one score for the whole business, from the products that have numbers), then the numbers that run across products: total impressions, website visits, leads, new customers and the lead to customer rate. Every one is your own: impressions and visits come from ARION, leads and customers from SPARK. A number nothing counts yet (attributed revenue, events, automation runs, connected accounts) says Not enough data yet instead of a made-up line, and a business with no numbers in any product sees what will fill the page. Click any number for its 12-month trend against the months you compare with. Doing well and Focus are the biggest moves either way, each opening What this means in plain words and, for Focus, what to do. Then six charts: Score by product (each product's score; the arrow opens that product's own Insights), Score by area, Biggest changes, Found to paid, Leads by source and Impressions by channel. Trends and Intelligence are the tabs at the top; All reports opens every ARGUS report as a full table.",
     onPage: [
       { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months and what to compare with. Every change on the page, in the numbers, in Doing well and Focus and in the charts, uses this one comparison.", targetSelector: '[data-tour="insights-slicers"]', placement: "bottom" },
-      { title: "The Business Pulse and your numbers", body: "The Business Pulse is out of 100, from every product's score. Click any number after it for its 12-month trend.", targetSelector: '[data-tour="insights-kpis"]', placement: "bottom" },
+      { title: "The Business Pulse and your numbers", body: "The Business Pulse is out of 100, from the score of every product that has numbers. The numbers after it come from ARION and SPARK. Click any of them for its 12-month trend.", targetSelector: '[data-tour="insights-kpis"]', placement: "bottom" },
       { title: "Doing well and Focus", body: "Across your products, what is moving the right way and what needs you, biggest first. Each opens What this means.", targetSelector: '[data-tour="insights-ida-says"]', placement: "right" },
       { title: "Every product", body: "Score by product shows each product's score; the arrow opens that product's own Insights. A product with no score yet (STELLA) is listed under it.", targetSelector: '[data-tour="insights-first-visual"]', placement: "bottom" },
       { title: "All reports", body: "Every ARGUS report as a full table: search, sort, filter and export.", targetSelector: '[data-tour="insights-all-reports"]', placement: "left" },
@@ -25,7 +25,7 @@ export const ARGUS_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "Your Business Pulse",
-        body: "The Business Pulse is out of 100. Click a number after it, Leads Captured for example, for its trend over the year; close it with the X, then click Next.",
+        body: "The Business Pulse is out of 100. Click a number after it, Website Visits for example, for its trend over the year; close it with the X, then click Next.",
         placement: "bottom",
       },
       {
@@ -50,7 +50,7 @@ export const ARGUS_PAGES: PageContentMap = {
   argus_trends: {
     title: "ARGUS Trends: how each cross-product area is moving",
     body:
-      "One screen: each area's score and main number over 12 months (Cross-Platform Performance, Customer Journey, and Automation & Data Health), Doing well and Focus for them, Score by area and Biggest changes. Click an area's chart to open it. Cross-Platform Performance shows each product's score and each product's areas, and each area opens on that product's own Insights.",
+      "One screen: each area's score and main number over 12 months (Cross-Platform Performance, Customer Journey, and Automation & Data Health), Doing well and Focus for them, Score by area and Biggest changes. Click an area's chart to open it. Cross-Platform Performance shows each product's score and each product's areas, and each area opens on that product's own Insights; a product with no numbers yet shows as not connected. Customer Journey is built from ARION's and SPARK's own numbers. Automation & Data Health says Not enough data yet: nothing counts events, automation runs or connected accounts month by month yet.",
     onPage: [
       { title: "Each area", body: "One small chart per area: its score and its main number over 12 months. Click one to open the area.", targetSelector: '[data-tour="insights-first-visual"]', placement: "bottom" },
       { title: "Doing well and Focus", body: "Across the ARGUS Trends areas, the biggest moves either way, in the comparison picked at the top.", targetSelector: '[data-tour="insights-ida-says"]', placement: "right" },
