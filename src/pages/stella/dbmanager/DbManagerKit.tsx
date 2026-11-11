@@ -8,12 +8,12 @@
 // StellaShell so the surface reads as one product with the Ledger.
 import { useState, isValidElement, type ReactNode } from "react";
 import { Lock, Inbox, AlertCircle } from "lucide-react";
-import { STELLA_INDIGO, STELLA_LAVENDER } from "../StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL } from "../StellaShell";
 import { isTierGateError } from "../../../hooks/useStellaApi";
 
 export const CARD: React.CSSProperties = {
   background: "#fff",
-  border: `1px solid ${STELLA_LAVENDER}`,
+  border: `1px solid ${STELLA_PETAL}`,
   borderRadius: 10,
   padding: 16,
 };
@@ -43,8 +43,8 @@ export function DbButton({ children, onClick, variant = "primary", disabled, typ
   disabled?: boolean; type?: "button" | "submit"; title?: string;
 }) {
   const styles: Record<string, React.CSSProperties> = {
-    primary: { background: STELLA_INDIGO, color: "#fff", border: `1px solid ${STELLA_INDIGO}` },
-    ghost: { background: "#fff", color: STELLA_INDIGO, border: `1px solid ${STELLA_LAVENDER}` },
+    primary: { background: STELLA_RASPBERRY, color: "#fff", border: `1px solid ${STELLA_RASPBERRY}` },
+    ghost: { background: "#fff", color: STELLA_RASPBERRY, border: `1px solid ${STELLA_PETAL}` },
     danger: { background: "#fff", color: "#B42318", border: "1px solid #FDA29B" },
   };
   return (
@@ -62,14 +62,14 @@ export function DbButton({ children, onClick, variant = "primary", disabled, typ
 
 export function DbInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} style={{
-    padding: "7px 10px", borderRadius: 7, border: `1px solid ${STELLA_LAVENDER}`,
+    padding: "7px 10px", borderRadius: 7, border: `1px solid ${STELLA_PETAL}`,
     fontSize: 12, color: "#0B1C24", width: "100%", ...props.style,
   }} />;
 }
 
 export function DbSelect(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return <select {...props} style={{
-    padding: "7px 10px", borderRadius: 7, border: `1px solid ${STELLA_LAVENDER}`,
+    padding: "7px 10px", borderRadius: 7, border: `1px solid ${STELLA_PETAL}`,
     fontSize: 12, color: "#0B1C24", background: "#fff", width: "100%", ...props.style,
   }} />;
 }
@@ -111,7 +111,7 @@ export function DbError({ error }: { error: unknown }) {
     const e = error as { tierRequired?: string; currentTier?: string; needs?: string | null };
     return (
       <div style={{ ...CARD, textAlign: "center", padding: "34px 24px" }}>
-        <Lock size={22} color={STELLA_INDIGO} />
+        <Lock size={22} color={STELLA_RASPBERRY} />
         <div style={{ fontSize: 14, fontWeight: 700, color: "#0B1C24", marginTop: 10 }}>
           {e.needs ? `Not in your plan. This needs ${e.needs}` : e.tierRequired ? `This is on ${cap(e.tierRequired)} and above` : "Not in your plan"}
         </div>
@@ -120,7 +120,7 @@ export function DbError({ error }: { error: unknown }) {
         </div>
         <div style={{ marginTop: 14 }}>
           <a href="/app/billing" style={{
-            display: "inline-block", background: STELLA_INDIGO, color: "#fff", padding: "8px 16px",
+            display: "inline-block", background: STELLA_RASPBERRY, color: "#fff", padding: "8px 16px",
             borderRadius: 7, fontSize: 12, fontWeight: 600, textDecoration: "none",
           }}>See plans</a>
         </div>
@@ -147,7 +147,7 @@ export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone
     good: { background: "#ECFDF3", color: "#027A48" },
     warn: { background: "#FFFAEB", color: "#B54708" },
     bad: { background: "#FEF3F2", color: "#B42318" },
-    brand: { background: STELLA_LAVENDER, color: STELLA_INDIGO },
+    brand: { background: STELLA_PETAL, color: STELLA_RASPBERRY },
   };
   return (
     <span style={{
@@ -231,7 +231,7 @@ export function DbTable({ columns, rows, onRowClick, sort, dir, onSort, empty }:
                 style={{
                   textAlign: "left", padding: "8px 10px", fontSize: 10, fontWeight: 700,
                   color: "#5A7A8A", textTransform: "uppercase", letterSpacing: 0.4,
-                  borderBottom: `1px solid ${STELLA_LAVENDER}`, whiteSpace: "nowrap",
+                  borderBottom: `1px solid ${STELLA_PETAL}`, whiteSpace: "nowrap",
                   cursor: onSort ? "pointer" : "default",
                 }}
               >

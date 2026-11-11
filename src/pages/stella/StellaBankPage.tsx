@@ -36,7 +36,7 @@ import { useStellaApi } from "../../hooks/useStellaApi";
 import { accountWords, type PlaidAccount } from "./bankAccountWords";
 // Stripe: fees and payouts (19 Oct 2026) — Gross > Fees > Net, booked by itself.
 import { StripeMoneyCard } from "./StripeMoneyCard";
-import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import {
   clearToken, readReturn, rememberToken, stripReturnParam, type PlaidReturn, type TokenStorage,
 } from "../../lib/plaidReturn";
@@ -136,14 +136,14 @@ function SwitchToggle({
         opacity: disabled ? 0.6 : 1,
       }}
     >
-      <span style={{ fontSize: 11, fontWeight: 600, color: on ? STELLA_INDIGO : "#5A7A8A", whiteSpace: "nowrap" }}>
+      <span style={{ fontSize: 11, fontWeight: 600, color: on ? STELLA_RASPBERRY : "#5A7A8A", whiteSpace: "nowrap" }}>
         {label}
       </span>
       <span
         aria-hidden
         style={{
           position: "relative", width: 36, height: 20, borderRadius: 99, flexShrink: 0,
-          background: on ? STELLA_INDIGO : "#CBD5E1", transition: "background 120ms ease",
+          background: on ? STELLA_RASPBERRY : "#CBD5E1", transition: "background 120ms ease",
         }}
       >
         <span
@@ -423,7 +423,7 @@ export function StellaBankPage() {
           <Button
             data-tour="stella-bank-connect"
             variant="primary"
-            style={{ background: STELLA_INDIGO }}
+            style={{ background: STELLA_RASPBERRY }}
             onClick={startConnect}
             disabled={!status || connecting}
             loading={connecting}
@@ -439,7 +439,7 @@ export function StellaBankPage() {
           <Button
             variant="primary"
             size="sm"
-            style={configured ? { background: STELLA_INDIGO } : undefined}
+            style={configured ? { background: STELLA_RASPBERRY } : undefined}
             onClick={startConnect}
             disabled={!status || !configured || connecting}
             title={status && !configured ? NOT_SWITCHED_ON_TITLE : undefined}
@@ -474,8 +474,8 @@ export function StellaBankPage() {
         {items.length === 0 ? (
           <div style={{ padding: "20px 0 8px", textAlign: "center" }}>
             <div style={{ display: "flex", justifyContent: "center", gap: 10, marginBottom: 12 }}>
-              <span style={bankIconDisc}><Landmark size={18} color={STELLA_INDIGO} /></span>
-              <span style={bankIconDisc}><CreditCard size={18} color={STELLA_INDIGO} /></span>
+              <span style={bankIconDisc}><Landmark size={18} color={STELLA_RASPBERRY} /></span>
+              <span style={bankIconDisc}><CreditCard size={18} color={STELLA_RASPBERRY} /></span>
             </div>
             <div style={{ fontSize: 12, color: "#334155", lineHeight: 1.55, maxWidth: 380, margin: "0 auto" }}>
               {configured
@@ -495,7 +495,7 @@ export function StellaBankPage() {
                   style={{ padding: "12px 0", borderBottom: i === items.length - 1 ? "none" : "1px solid #F1F5F9" }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-                    <span style={bankIconDisc}><Landmark size={18} color={STELLA_INDIGO} /></span>
+                    <span style={bankIconDisc}><Landmark size={18} color={STELLA_RASPBERRY} /></span>
                     <div style={{ flex: 1, minWidth: 180 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                         <span style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24" }}>
@@ -578,7 +578,7 @@ export function StellaBankPage() {
                     </div>
                   )}
                   {designated && (
-                    <div style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 8, marginLeft: 52, padding: "8px 12px", fontSize: 11, color: "#3730A3", background: "#EEF0FB", border: `1px solid ${STELLA_INDIGO}33`, borderRadius: 8, lineHeight: 1.5, maxWidth: 640 }}>
+                    <div style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 8, marginLeft: 52, padding: "8px 12px", fontSize: 11, color: "#882659", background: "#FDF1F7", border: `1px solid ${STELLA_RASPBERRY}33`, borderRadius: 8, lineHeight: 1.5, maxWidth: 640 }}>
                       <Wallet size={13} style={{ flexShrink: 0, marginTop: 1 }} />
                       <span>
                         This is a personal card you also use for business. New charges arrive flagged
@@ -609,7 +609,7 @@ export function StellaBankPage() {
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
         <div style={bankCard}>
-          <span style={bankIconDisc}><Landmark size={18} color={STELLA_INDIGO} /></span>
+          <span style={bankIconDisc}><Landmark size={18} color={STELLA_RASPBERRY} /></span>
           <div style={bankTypeTitle}>Checking &amp; savings</div>
           <div style={bankTypeCopy}>
             Your operating accounts. Deposits post as income candidates, withdrawals as expense candidates — everything
@@ -617,15 +617,15 @@ export function StellaBankPage() {
           </div>
         </div>
         <div style={bankCard}>
-          <span style={bankIconDisc}><CreditCard size={18} color={STELLA_INDIGO} /></span>
+          <span style={bankIconDisc}><CreditCard size={18} color={STELLA_RASPBERRY} /></span>
           <div style={bankTypeTitle}>Business credit card</div>
           <div style={bankTypeCopy}>
             Card charges flow straight into the ledger as business expenses, matched to receipts once OCR lands.
           </div>
         </div>
-        <div data-tour="stella-bank-personal" style={{ ...bankCard, border: `1px solid ${STELLA_INDIGO}55` }}>
+        <div data-tour="stella-bank-personal" style={{ ...bankCard, border: `1px solid ${STELLA_RASPBERRY}55` }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <span style={bankIconDisc}><Wallet size={18} color={STELLA_INDIGO} /></span>
+            <span style={bankIconDisc}><Wallet size={18} color={STELLA_RASPBERRY} /></span>
             <span style={pill}>Personal card — business use</span>
           </div>
           <div style={bankTypeTitle}>Personal card you use for the business</div>
@@ -651,8 +651,8 @@ export function StellaBankPage() {
   );
 }
 
-const bankCard: React.CSSProperties = { background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 12, padding: "16px 18px" };
-const bankIconDisc: React.CSSProperties = { width: 40, height: 40, borderRadius: 99, background: STELLA_LAVENDER, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
+const bankCard: React.CSSProperties = { background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 12, padding: "16px 18px" };
+const bankIconDisc: React.CSSProperties = { width: 40, height: 40, borderRadius: 99, background: STELLA_PETAL, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
 const bankTypeTitle: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: "#0B1C24", marginTop: 10 };
 const bankTypeCopy: React.CSSProperties = { fontSize: 11.5, color: "#5A7A8A", lineHeight: 1.55, marginTop: 4 };
-const pill: React.CSSProperties = { fontSize: 10, fontWeight: 700, color: STELLA_INDIGO, background: `${STELLA_INDIGO}14`, padding: "2px 8px", borderRadius: 99, whiteSpace: "nowrap" };
+const pill: React.CSSProperties = { fontSize: 10, fontWeight: 700, color: STELLA_RASPBERRY, background: `${STELLA_RASPBERRY}14`, padding: "2px 8px", borderRadius: 99, whiteSpace: "nowrap" };

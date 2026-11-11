@@ -359,7 +359,7 @@ describe("5. GUARD 4: the header's Help dropdown, drawn", () => {
     assert.ok(dropdownProblems(drawDropdown(wrongStart)).some((p) => /CRM & Marketing > .*: Tour does not start/.test(p)));
   });
   test("brand colors: each group's dot is its product's color, IA Core Blue where no product owns it", () => {
-    assert.deepEqual({ ...PRODUCT_COLORS }, { arion: "#2D9CDB", oliver: "#FEC82C", spark: "#E64A28", stella: "#4C5BD4", forge: "#27AE7A", argus: "#97CC04", consulting: "#0C4A60" });
+    assert.deepEqual({ ...PRODUCT_COLORS }, { arion: "#2D9CDB", oliver: "#FEC82C", spark: "#E64A28", stella: "#C2367F", forge: "#27AE7A", argus: "#97CC04", consulting: "#0C4A60" });
     for (const k of ["platform", "consulting", "settings"]) assert.equal(railGroupColor(k), IA_CORE_BLUE, k);
     const { nodes } = drawDropdown(TREE);
     const dots = nodes.filter((n) => n.props["data-help-group-color"]).map((n) => n.props["data-help-group-color"]);

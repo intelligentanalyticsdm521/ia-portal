@@ -25,11 +25,21 @@ export const PRODUCT_COLORS: Record<ProductThemeKey, string> = {
   arion: "#2D9CDB",
   oliver: "#FEC82C",
   spark: "#E64A28",
-  stella: "#4C5BD4",
+  stella: "#C2367F",
   forge: "#27AE7A",
   argus: "#97CC04",
   consulting: IA_CORE_BLUE,
 };
+
+/**
+ * STELLA's set (Brandon LOCKED 10 Nov 2026, IDA brand page): Raspberry #C2367F
+ * above is its color (white text on it passes, 5.1 to 1); Rose is for fills only
+ * (gradients, highlights, the second chart series), never text; Petal is its
+ * light surface. The same on both addresses: product colors are brand-independent.
+ * pages/stella/stellaTheme.ts carries the same values as a leaf module.
+ */
+export const STELLA_ROSE = "#E0457B";
+export const STELLA_PETAL = "#FCE8F2";
 
 /**
  * ARGUS green's light fill and its ink (the approved mockup's lime-soft and lime-ink, 9 Nov 2026):

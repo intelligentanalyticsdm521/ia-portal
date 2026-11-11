@@ -20,7 +20,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Plus, Trash2, Check } from "lucide-react";
-import { StellaShell, StellaTabs, STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "../StellaShell";
+import { StellaShell, StellaTabs, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { BankStatementImport } from "./BankStatementImport";
 import { OpeningBalances } from "./OpeningBalances";
@@ -144,7 +144,7 @@ function JournalTab() {
         ) : (
           <div style={{ display: "grid", gap: 10 }}>
             {entries.map((e) => (
-              <div key={e.journal_entry_id} style={{ border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8, padding: 12 }}>
+              <div key={e.journal_entry_id} style={{ border: `1px solid ${STELLA_PETAL}`, borderRadius: 8, padding: 12 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
                   <span style={{ fontSize: 12, fontWeight: 700, color: "#0B1C24" }}>
                     {String(e.entry_date).slice(0, 10)}

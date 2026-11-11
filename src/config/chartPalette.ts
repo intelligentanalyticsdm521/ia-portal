@@ -5,7 +5,8 @@
 // The rule, as agreed:
 //   1     the platform's own color
 //   2, 3  IA Core Blue at 80% (#3D6E80) and IA Action Orange (#EF6C33):
-//         Action Orange first for the blue platforms (ARION, STELLA),
+//         Action Orange first for the blue platform (ARION; STELLA was
+//         blue until 10 Nov 2026, see below),
 //         Core Blue first for the rest
 //   4-8   lighter and darker versions of 1 to 3
 // Another platform's color appears only when a series IS that platform's data.
@@ -14,6 +15,11 @@
 //
 // The hexes are copied from the palette page's script data, not computed, so a
 // chart and the page Brandon approved show the same color.
+//
+// STELLA (10 Nov 2026, Brandon LOCKED Raspberry on the IDA brand page): 1 Raspberry
+// #C2367F, 2 Rose #E0457B (the brand page names Rose the second series), 3 Core Blue
+// 80%, then darker Raspberry #882659, Core Blue Mid, lighter Rose #EFA2BD, Action
+// Orange and its darker shade. STELLA is no longer a blue platform.
 import { PRODUCT_COLORS, IA_ACCENT } from "./productTheme";
 import { brandColor, WARNING_COLORS } from "./brand";
 
@@ -28,7 +34,7 @@ export const CHART_PALETTES: Readonly<Record<ChartProduct, readonly string[]>> =
   arion: ["#2D9CDB", brandColor("#EF6C33"), brandColor("#3D6E80"), "#8CC9EB", "#F6AE8F", brandColor("#A8CDD8"), "#206D99", "#A74C24"],
   spark: ["#E64A28", brandColor("#3D6E80"), brandColor("#EF6C33"), "#F19B89", brandColor("#A8CDD8"), "#F6AE8F", "#A1341C", "#A74C24"],
   oliver: ["#FEC82C", brandColor("#3D6E80"), brandColor("#EF6C33"), "#FEE18B", brandColor("#A8CDD8"), "#F6AE8F", "#B28C1F", "#A74C24"],
-  stella: ["#4C5BD4", brandColor("#EF6C33"), brandColor("#3D6E80"), "#9DA5E7", "#F6AE8F", brandColor("#A8CDD8"), "#354094", "#A74C24"],
+  stella: ["#C2367F", "#E0457B", brandColor("#3D6E80"), "#882659", brandColor("#A8CDD8"), "#EFA2BD", brandColor("#EF6C33"), "#A74C24"],
   forge: ["#27AE7A", brandColor("#3D6E80"), brandColor("#EF6C33"), "#88D2B6", brandColor("#A8CDD8"), "#F6AE8F", "#1B7A55", "#A74C24"],
   argus: ["#97CC04", brandColor("#3D6E80"), brandColor("#EF6C33"), "#C6E375", brandColor("#A8CDD8"), "#F6AE8F", "#6A8F03", "#A74C24"],
 });

@@ -19,7 +19,7 @@ import { Plus } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { DataTable, EmptyState, FilterBar, type Column } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
-import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 
 // Field names match the API payload (stella.counterparty columns) — the
 // exhaustive UI test caught this page reading a nonexistent `name`/`kind`.
@@ -160,9 +160,9 @@ export function StellaVendorsPage() {
         padding: "7px 13px",
         fontSize: 12,
         fontWeight: 600,
-        color: STELLA_INDIGO,
+        color: STELLA_RASPBERRY,
         background: "#fff",
-        border: `1px solid ${STELLA_INDIGO}`,
+        border: `1px solid ${STELLA_RASPBERRY}`,
         borderRadius: 6,
         cursor: "pointer",
       }}
@@ -269,7 +269,7 @@ function AddCounterpartyModal({ onClose, onCreated }: { onClose: () => void; onC
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(11,28,36,0.4)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ width: 460, maxWidth: "calc(100vw - 32px)", background: "#fff", borderRadius: 8 }}>
-        <div style={{ padding: 18, borderBottom: `1px solid ${STELLA_LAVENDER}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ padding: 18, borderBottom: `1px solid ${STELLA_PETAL}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0B1C24" }}>Add vendor or customer</h2>
           <button onClick={onClose} style={{ background: "transparent", border: 0, fontSize: 22, color: "#5A7A8A", cursor: "pointer" }}>×</button>
         </div>
@@ -320,7 +320,7 @@ function AddCounterpartyModal({ onClose, onCreated }: { onClose: () => void; onC
             <button
               onClick={submit}
               disabled={saving || !valid}
-              style={{ ...ghostBtn, background: STELLA_INDIGO, color: "#fff", border: `1px solid ${STELLA_INDIGO}`, opacity: saving || !valid ? 0.6 : 1 }}
+              style={{ ...ghostBtn, background: STELLA_RASPBERRY, color: "#fff", border: `1px solid ${STELLA_RASPBERRY}`, opacity: saving || !valid ? 0.6 : 1 }}
             >
               {saving ? "Adding…" : "Add counterparty"}
             </button>
@@ -485,7 +485,7 @@ function CounterpartyDetailModal({
             { label: "YTD paid", value: totals ? fmtMoney(totals.ytd_paid) : "…", color: "#0B1C24" },
             { label: "Transactions", value: totals ? String(totals.txn_count) : "…", color: "#0B1C24" },
           ].map((t) => (
-            <div key={t.label} style={{ border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8, padding: "12px 14px" }}>
+            <div key={t.label} style={{ border: `1px solid ${STELLA_PETAL}`, borderRadius: 8, padding: "12px 14px" }}>
               <div style={{ fontSize: 10, fontWeight: 700, color: "#5A7A8A", textTransform: "uppercase", letterSpacing: 0.4 }}>{t.label}</div>
               <div style={{ fontSize: 20, fontWeight: 700, marginTop: 4, color: t.color, fontVariantNumeric: "tabular-nums" }}>{t.value}</div>
             </div>
@@ -537,7 +537,7 @@ function CounterpartyDetailModal({
         {is1099Kind && (
           <div
             style={{
-              border: `1px solid ${form.is_1099 ? (form.w9_on_file && form.tin.trim() ? "#A7F3D0" : "#FDE68A") : STELLA_LAVENDER}`,
+              border: `1px solid ${form.is_1099 ? (form.w9_on_file && form.tin.trim() ? "#A7F3D0" : "#FDE68A") : STELLA_PETAL}`,
               background: form.is_1099 ? (form.w9_on_file && form.tin.trim() ? "#ECFDF5" : "#FFFBEB") : "#fff",
               borderRadius: 8,
               padding: "12px 14px",
@@ -580,7 +580,7 @@ function CounterpartyDetailModal({
                         color: "#5A7A8A",
                         textTransform: "uppercase",
                         letterSpacing: 0.4,
-                        borderBottom: `1px solid ${STELLA_LAVENDER}`,
+                        borderBottom: `1px solid ${STELLA_PETAL}`,
                       }}
                     >
                       {h}
@@ -633,7 +633,7 @@ function CounterpartyDetailModal({
 }
 
 const fLabel: React.CSSProperties = { display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.4 };
-const fInput: React.CSSProperties = { width: "100%", padding: "7px 10px", fontSize: 12, border: "1px solid #E8E9FA", borderRadius: 6, background: "#fff", color: "#0B1C24" };
+const fInput: React.CSSProperties = { width: "100%", padding: "7px 10px", fontSize: 12, border: "1px solid #FCE8F2", borderRadius: 6, background: "#fff", color: "#0B1C24" };
 const mLabel: React.CSSProperties = { display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 };
-const mInput: React.CSSProperties = { width: "100%", padding: "7px 10px", fontSize: 12, border: "1px solid #E8E9FA", borderRadius: 6, background: "#fff", color: "#0B1C24" };
-const ghostBtn: React.CSSProperties = { padding: "7px 13px", fontSize: 12, fontWeight: 600, borderRadius: 6, border: "1px solid #E8E9FA", background: "#fff", color: "#0B1C24", cursor: "pointer" };
+const mInput: React.CSSProperties = { width: "100%", padding: "7px 10px", fontSize: 12, border: "1px solid #FCE8F2", borderRadius: 6, background: "#fff", color: "#0B1C24" };
+const ghostBtn: React.CSSProperties = { padding: "7px 13px", fontSize: 12, fontWeight: 600, borderRadius: 6, border: "1px solid #FCE8F2", background: "#fff", color: "#0B1C24", cursor: "pointer" };

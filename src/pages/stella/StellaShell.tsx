@@ -2,7 +2,8 @@
 //
 // Reuses the OLIVER component library (DataTable/Button/etc.) per the STELLA
 // bootstrap (doc 61 §4.3: "match the component library used by ARION/OLIVER/
-// SPARK"), but with STELLA's own identity: Indigo #4C5BD4 / Lavender #E8E9FA.
+// SPARK"), but with STELLA's own identity: Raspberry #C2367F / Petal #FCE8F2 (Indigo #4C5BD4 /
+// Lavender #FCE8F2 until 10 Nov 2026).
 // (The shared OLIVER PageHeader is intentionally NOT used — it hardcodes an
 // "OLIVER" label.)
 //
@@ -25,9 +26,9 @@ import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 // RecordTransactionModal, which imports them back, and a `const` inside an
 // import cycle is in its temporal dead zone until its own module has run —
 // which is what killed every STELLA page with "Cannot access
-// 'STELLA_LAVENDER' before initialization". See stellaTheme.ts.
-import { STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./stellaTheme";
-export { STELLA_INDIGO, STELLA_LAVENDER, fmtMoney };
+// 'STELLA_LAVENDER' before initialization (the old name)". See stellaTheme.ts.
+import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./stellaTheme";
+export { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney };
 
 export function StellaShell({
   title,
@@ -66,14 +67,14 @@ export function StellaShell({
           flexWrap: "wrap",
           gap: 10,
           background: "#fff",
-          border: `1px solid ${STELLA_LAVENDER}`,
+          border: `1px solid ${STELLA_PETAL}`,
           borderRadius: 10,
           padding: isPhone ? "12px 14px" : "14px 18px",
           marginBottom: isPhone ? 12 : 16,
         }}
       >
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: STELLA_INDIGO, letterSpacing: 0.4 }}>STELLA</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: STELLA_RASPBERRY, letterSpacing: 0.4 }}>STELLA</div>
           <div style={{ fontSize: 18, fontWeight: 700, color: "#0B1C24", marginTop: 2 }}>{title}</div>
           {subtitle && <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2 }}>{subtitle}</div>}
         </div>
@@ -155,7 +156,7 @@ function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transact
     >
       <span>{label}</span>
       {disabledTag && (
-        <span style={{ fontSize: 10, fontWeight: 700, color: STELLA_INDIGO, background: `${STELLA_INDIGO}14`, padding: "1px 7px", borderRadius: 99 }}>
+        <span style={{ fontSize: 10, fontWeight: 700, color: STELLA_RASPBERRY, background: `${STELLA_RASPBERRY}14`, padding: "1px 7px", borderRadius: 99 }}>
           {disabledTag}
         </span>
       )}
@@ -176,7 +177,7 @@ function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transact
           fontSize: 12,
           fontWeight: 600,
           color: "#fff",
-          background: STELLA_INDIGO,
+          background: STELLA_RASPBERRY,
           border: 0,
           borderRadius: 6,
           cursor: "pointer",
@@ -197,7 +198,7 @@ function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transact
               zIndex: 901,
               width: 210,
               background: "#fff",
-              border: `1px solid ${STELLA_LAVENDER}`,
+              border: `1px solid ${STELLA_PETAL}`,
               borderRadius: 8,
               boxShadow: "0 8px 24px rgba(11,28,36,0.12)",
               padding: 6,
@@ -208,7 +209,7 @@ function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transact
             {item("Record income", () => { setMenuOpen(false); setModal("inflow"); }, undefined, "stella-record-income")}
             {item("Record expense", () => { setMenuOpen(false); setModal("outflow"); }, undefined, "stella-record-expense")}
             {item("Import a statement", () => { setMenuOpen(false); setImporting(true); }, undefined, "stella-import-statement")}
-            <div style={{ height: 1, background: STELLA_LAVENDER, margin: "4px 6px" }} />
+            <div style={{ height: 1, background: STELLA_PETAL, margin: "4px 6px" }} />
             {item("Mileage", undefined, "P3")}
             {item("Material", undefined, "P3")}
           </div>
@@ -252,7 +253,7 @@ export function StellaTabs({
   dataTour?: string;
 }) {
   return (
-    <div data-tour={dataTour} style={{ display: "flex", gap: 4, marginBottom: 14, borderBottom: `1px solid ${STELLA_LAVENDER}` }}>
+    <div data-tour={dataTour} style={{ display: "flex", gap: 4, marginBottom: 14, borderBottom: `1px solid ${STELLA_PETAL}` }}>
       {tabs.map((t) => {
         const isActive = t.key === active;
         return (
@@ -263,10 +264,10 @@ export function StellaTabs({
               padding: "8px 14px",
               fontSize: 12,
               fontWeight: isActive ? 700 : 500,
-              color: isActive ? STELLA_INDIGO : "#5A7A8A",
+              color: isActive ? STELLA_RASPBERRY : "#5A7A8A",
               background: "transparent",
               border: 0,
-              borderBottom: isActive ? `2px solid ${STELLA_INDIGO}` : "2px solid transparent",
+              borderBottom: isActive ? `2px solid ${STELLA_RASPBERRY}` : "2px solid transparent",
               marginBottom: -1,
               cursor: "pointer",
             }}
@@ -300,7 +301,7 @@ export function StellaScaffoldCard({
     <div
       style={{
         background: "#fff",
-        border: `1px solid ${STELLA_LAVENDER}`,
+        border: `1px solid ${STELLA_PETAL}`,
         borderRadius: 12,
         padding: "22px 24px",
       }}
@@ -311,8 +312,8 @@ export function StellaScaffoldCard({
             display: "inline-block",
             padding: "3px 9px",
             borderRadius: 99,
-            background: `${STELLA_INDIGO}18`,
-            color: STELLA_INDIGO,
+            background: `${STELLA_RASPBERRY}18`,
+            color: STELLA_RASPBERRY,
             fontSize: 11,
             fontWeight: 700,
             letterSpacing: 0.4,
@@ -326,8 +327,8 @@ export function StellaScaffoldCard({
               display: "inline-block",
               padding: "3px 9px",
               borderRadius: 99,
-              background: "#EEF2FF",
-              color: "#3730A3",
+              background: "#FDF1F7",
+              color: "#882659",
               fontSize: 11,
               fontWeight: 700,
             }}
@@ -344,7 +345,7 @@ export function StellaScaffoldCard({
         <ul style={{ margin: "12px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 6 }}>
           {bullets.map((b) => (
             <li key={b} style={{ fontSize: 12, color: "#5A7A8A", display: "flex", gap: 8, alignItems: "flex-start" }}>
-              <span style={{ color: STELLA_INDIGO, fontWeight: 700, lineHeight: 1.4 }}>•</span>
+              <span style={{ color: STELLA_RASPBERRY, fontWeight: 700, lineHeight: 1.4 }}>•</span>
               <span style={{ lineHeight: 1.5 }}>{b}</span>
             </li>
           ))}

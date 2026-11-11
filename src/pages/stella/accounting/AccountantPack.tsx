@@ -20,7 +20,7 @@ import { useEffectiveTenantId } from "../../../lib/tenantContext";
 import { markPackDownloaded } from "../stellaSetupSteps";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { STELLA_API_BASE, getStellaAuthHeaders } from "../../../lib/stellaApi";
-import { STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "../StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "../StellaShell";
 import { DbCard, DbError, DbButton, DbSelect, DbField, DbTable, DbEmpty, Pill } from "../dbmanager/DbManagerKit";
 // The Reports page's cash/accrual choice (AccountingReports.tsx, where this
 // type used to live, went with the ten-tab page — D-177).
@@ -149,7 +149,7 @@ export function AccountantPack() {
           </DbButton>
         </div>
 
-        {loading && <div style={{ fontSize: 12, color: STELLA_INDIGO }}>Checking the numbers…</div>}
+        {loading && <div style={{ fontSize: 12, color: STELLA_RASPBERRY }}>Checking the numbers…</div>}
 
         {meta && (
           <div style={{
@@ -235,7 +235,7 @@ export function AccountantPack() {
         {rows && rows.length > 0 && meta && (
           <div style={{
             display: "flex", justifyContent: "flex-end", gap: 32, marginTop: 10, paddingTop: 10,
-            borderTop: `1px solid ${STELLA_LAVENDER}`, fontSize: 13, fontWeight: 700, color: "#0B1C24",
+            borderTop: `1px solid ${STELLA_PETAL}`, fontSize: 13, fontWeight: 700, color: "#0B1C24",
             fontVariantNumeric: "tabular-nums",
           }}>
             <span>TOTAL</span>

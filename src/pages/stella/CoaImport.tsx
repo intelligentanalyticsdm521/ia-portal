@@ -21,7 +21,7 @@ import { useStellaApi } from "../../hooks/useStellaApi";
 import { stellaUpload } from "../../lib/stellaApi";
 import { useActiveAccount } from "../../auth/useAccessToken";
 import { useClientTenantIdOverride } from "../../lib/clientTenantContext";
-import { STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import { DbButton, DbError, DbModal, DbSelect, Pill } from "./dbmanager/DbManagerKit";
 
 /** The routes (oliver-api routes/stellaCoaImport.js). */
@@ -134,7 +134,7 @@ export function CoaImportModal({ onClose, onImported }: { onClose: () => void; o
         </div>
         <label style={{
           display: "inline-flex", alignItems: "center", gap: 8, alignSelf: "start", padding: "8px 14px", borderRadius: 8,
-          border: `1px dashed ${STELLA_INDIGO}`, color: STELLA_INDIGO, fontSize: 12, fontWeight: 600, cursor: "pointer", width: "fit-content",
+          border: `1px dashed ${STELLA_RASPBERRY}`, color: STELLA_RASPBERRY, fontSize: 12, fontWeight: 600, cursor: "pointer", width: "fit-content",
         }}>
           <Upload size={14} /> {file ? `Choose another file (now: ${file.name})` : "Choose the file"}
           <input type="file" accept=".csv,.xlsx,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -184,7 +184,7 @@ export function CoaImportModal({ onClose, onImported }: { onClose: () => void; o
                   </label>
                 )}
               </div>
-              <div style={{ maxHeight: 340, overflowY: "auto", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8 }}>
+              <div style={{ maxHeight: 340, overflowY: "auto", border: `1px solid ${STELLA_PETAL}`, borderRadius: 8 }}>
                 <table style={{ ...tbl, border: 0 }} data-coa-import-rows>
                   <thead><tr><th style={th}>Row</th><th style={th}>Number</th><th style={th}>Account</th><th style={th}>Type</th><th style={th}>Parent</th><th style={th}></th></tr></thead>
                   <tbody>
@@ -259,11 +259,11 @@ export function RecentCoaImports({ reloadKey, onChanged, flash }: { reloadKey: n
   return (
     // marginBottom: the page's last row, so it scrolls clear of the Ask ARGUS
     // button that floats bottom-right (it covered Undo, dev click 23 Oct 2026).
-    <div data-coa-recent-imports style={{ marginTop: 18, marginBottom: 80, border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8, padding: "12px 14px", background: "#fff" }}>
+    <div data-coa-recent-imports style={{ marginTop: 18, marginBottom: 80, border: `1px solid ${STELLA_PETAL}`, borderRadius: 8, padding: "12px 14px", background: "#fff" }}>
       <div style={{ fontSize: 12, fontWeight: 700, color: "#0B1C24", marginBottom: 8 }}>Recent imports</div>
       <div style={{ display: "grid", gap: 8 }}>
         {batches.map((b) => (
-          <div key={b.batch_id} data-coa-batch={b.batch_id} style={{ borderTop: `1px solid ${STELLA_LAVENDER}`, paddingTop: 8 }}>
+          <div key={b.batch_id} data-coa-batch={b.batch_id} style={{ borderTop: `1px solid ${STELLA_PETAL}`, paddingTop: 8 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <span style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>{b.file_name || "A file"}</span>
               <span style={{ fontSize: 11, color: "#5A7A8A" }}>{new Date(b.created_at).toLocaleString()} · {SOURCE_WORDS[b.source] || SOURCE_WORDS.other}</span>
@@ -305,7 +305,7 @@ export function RecentCoaImports({ reloadKey, onChanged, flash }: { reloadKey: n
   );
 }
 
-const tbl: React.CSSProperties = { width: "100%", borderCollapse: "collapse", fontSize: 12, border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8 };
-const th: React.CSSProperties = { textAlign: "left", padding: "6px 8px", fontSize: 10, fontWeight: 700, color: "#5A7A8A", textTransform: "uppercase", letterSpacing: 0.4, borderBottom: `1px solid ${STELLA_LAVENDER}`, background: "#F8F9FE", position: "sticky", top: 0 };
-const td: React.CSSProperties = { padding: "6px 8px", borderBottom: `1px solid ${STELLA_LAVENDER}`, verticalAlign: "top", color: "#0B1C24" };
-const linkBtn: React.CSSProperties = { border: 0, background: "transparent", color: STELLA_INDIGO, fontSize: 11, fontWeight: 600, cursor: "pointer", padding: 0 };
+const tbl: React.CSSProperties = { width: "100%", borderCollapse: "collapse", fontSize: 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 8 };
+const th: React.CSSProperties = { textAlign: "left", padding: "6px 8px", fontSize: 10, fontWeight: 700, color: "#5A7A8A", textTransform: "uppercase", letterSpacing: 0.4, borderBottom: `1px solid ${STELLA_PETAL}`, background: "#F8F9FE", position: "sticky", top: 0 };
+const td: React.CSSProperties = { padding: "6px 8px", borderBottom: `1px solid ${STELLA_PETAL}`, verticalAlign: "top", color: "#0B1C24" };
+const linkBtn: React.CSSProperties = { border: 0, background: "transparent", color: STELLA_RASPBERRY, fontSize: 11, fontWeight: 600, cursor: "pointer", padding: 0 };

@@ -22,7 +22,7 @@ import { useMsal } from "@azure/msal-react";
 import { useActiveAccount } from "../../auth/useAccessToken";
 import { useClientTenantIdOverride } from "../../lib/clientTenantContext";
 import { downloadStellaFile } from "./dbmanager/downloadHelper";
-import { STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 
 type Format = "csv" | "xlsx" | "pdf";
 
@@ -108,9 +108,9 @@ function btn(off: boolean) {
   return {
     display: "inline-flex", alignItems: "center", gap: 5,
     padding: "5px 9px", fontSize: 11, fontWeight: 600,
-    color: off ? "#94A3B8" : STELLA_INDIGO,
+    color: off ? "#94A3B8" : STELLA_RASPBERRY,
     background: "#fff",
-    border: `1px solid ${STELLA_LAVENDER}`,
+    border: `1px solid ${STELLA_PETAL}`,
     borderRadius: 6,
     cursor: off ? "not-allowed" : "pointer",
   } as const;

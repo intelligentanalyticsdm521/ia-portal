@@ -10,7 +10,7 @@ import {
   PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from "recharts";
 import { useStellaApi } from "../../../hooks/useStellaApi";
-import { STELLA_INDIGO, fmtMoney } from "../StellaShell";
+import { STELLA_RASPBERRY, fmtMoney } from "../StellaShell";
 import { DbTable, DbEmpty, type DbColumn } from "../dbmanager/DbManagerKit";
 
 export type FieldCol = {
@@ -58,7 +58,7 @@ export function useFieldCatalog() {
 
 // A categorical palette that stays legible in a legend and does not rely on
 // hue alone for adjacent series.
-const SERIES = ["#4C5BD4", "#0BA5A5", "#B54708", "#7A5AF8", "#0E7490", "#B42318", "#5A7A8A", "#027A48"];
+const SERIES = [STELLA_RASPBERRY, "#0BA5A5", "#B54708", "#7A5AF8", "#0E7490", "#B42318", "#5A7A8A", "#027A48"];
 
 /**
  * Render a result set as the chosen chart, or as a table.
@@ -119,7 +119,7 @@ export function ReportChart({ result, chartType, height = 280 }: {
           return (
             <div key={s.key}>
               <div style={{ fontSize: 11, color: "#5A7A8A", textTransform: "uppercase", letterSpacing: 0.4 }}>{s.label}</div>
-              <div style={{ fontSize: 26, fontWeight: 700, color: STELLA_INDIGO, fontVariantNumeric: "tabular-nums" }}>
+              <div style={{ fontSize: 26, fontWeight: 700, color: STELLA_RASPBERRY, fontVariantNumeric: "tabular-nums" }}>
                 {fmtMoney(total)}
               </div>
               <div style={{ fontSize: 10, color: "#94A3B8" }}>across {rows.length} {cat.label.toLowerCase()}</div>

@@ -66,12 +66,13 @@ const at = (product, key, search = "") => parseBIAddress(INSIGHTS_KEYS[product][
 
 // ── 1 ──────────────────────────────────────────────────────────────────────
 describe("1. the chart palette and the brand primaries", () => {
-  // Copied from MOCKUP_PLATFORM_PALETTES_2026-11-01.html's script data.
+  // Copied from MOCKUP_PLATFORM_PALETTES_2026-11-01.html's script data; STELLA's from the
+  // IDA brand page (Raspberry locked 10 Nov 2026: Raspberry, then Rose as the second series).
   const PAGE = {
     arion: ["#2D9CDB", "#EF6C33", "#3D6E80", "#8CC9EB", "#F6AE8F", "#A8CDD8", "#206D99", "#A74C24"],
     spark: ["#E64A28", "#3D6E80", "#EF6C33", "#F19B89", "#A8CDD8", "#F6AE8F", "#A1341C", "#A74C24"],
     oliver: ["#FEC82C", "#3D6E80", "#EF6C33", "#FEE18B", "#A8CDD8", "#F6AE8F", "#B28C1F", "#A74C24"],
-    stella: ["#4C5BD4", "#EF6C33", "#3D6E80", "#9DA5E7", "#F6AE8F", "#A8CDD8", "#354094", "#A74C24"],
+    stella: ["#C2367F", "#E0457B", "#3D6E80", "#882659", "#A8CDD8", "#EFA2BD", "#EF6C33", "#A74C24"],
     forge: ["#27AE7A", "#3D6E80", "#EF6C33", "#88D2B6", "#A8CDD8", "#F6AE8F", "#1B7A55", "#A74C24"],
     argus: ["#97CC04", "#3D6E80", "#EF6C33", "#C6E375", "#A8CDD8", "#F6AE8F", "#6A8F03", "#A74C24"],
   };
@@ -83,17 +84,17 @@ describe("1. the chart palette and the brand primaries", () => {
       assert.deepEqual(got, cols);
     });
   }
-  test("order rule: own color first; Action Orange before Core Blue for ARION and STELLA, Core Blue first for the rest", () => {
+  test("order rule: own color first; Action Orange before Core Blue for ARION, Core Blue first for the rest; STELLA's Rose second", () => {
     for (const p of Object.keys(CHART_PALETTES)) {
       const c = chartPalette(p);
       assert.equal(c[0], PRODUCT_COLORS[p], `${p}'s first color is not its own`);
-      const blueFirst = !(p === "arion" || p === "stella");
-      assert.deepEqual(c.slice(1, 3), blueFirst ? [IA_CORE_BLUE_80, IA_ACCENT] : [IA_ACCENT, IA_CORE_BLUE_80], `${p} positions 2 and 3`);
+      const want = p === "stella" ? ["#E0457B", IA_CORE_BLUE_80] : p === "arion" ? [IA_ACCENT, IA_CORE_BLUE_80] : [IA_CORE_BLUE_80, IA_ACCENT];
+      assert.deepEqual(c.slice(1, 3), want, `${p} positions 2 and 3`);
       for (const other of Object.keys(CHART_PALETTES)) if (other !== p) assert.ok(!c.includes(PRODUCT_COLORS[other]), `${p} borrows ${other}'s color`);
     }
   });
-  test("productTheme is IA Brand Standards v2.1; consulting and IA Action Orange stay", () => {
-    assert.deepEqual(PRODUCT_COLORS, { arion: "#2D9CDB", oliver: "#FEC82C", spark: "#E64A28", stella: "#4C5BD4", forge: "#27AE7A", argus: "#97CC04", consulting: "#0C4A60" });
+  test("productTheme is IA Brand Standards v2.1 (STELLA Raspberry since 10 Nov 2026); consulting and IA Action Orange stay", () => {
+    assert.deepEqual(PRODUCT_COLORS, { arion: "#2D9CDB", oliver: "#FEC82C", spark: "#E64A28", stella: "#C2367F", forge: "#27AE7A", argus: "#97CC04", consulting: "#0C4A60" });
     assert.equal(IA_ACCENT, "#EF6C33");
     assert.notEqual(PRODUCT_COLORS.spark, IA_ACCENT, "SPARK is Coral Red, not IA Action Orange");
   });

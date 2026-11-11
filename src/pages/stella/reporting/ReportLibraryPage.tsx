@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Star, Play, Trash2, Download, FolderOpen, Pencil } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER } from "../StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { stellaExportDownload } from "./exportDownload";
 import { useMsal } from "@azure/msal-react";
@@ -130,7 +130,7 @@ export function StellaReportLibraryPage() {
                   {rows.filter((r) => (r.folder || "Ungrouped") === folder).map((r) => (
                     <div key={r.saved_report_id} style={{
                       display: "flex", alignItems: "center", gap: 10, padding: "10px 12px",
-                      border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8,
+                      border: `1px solid ${STELLA_PETAL}`, borderRadius: 8,
                     }}>
                       <button onClick={() => toggleFav(r)} title={r.is_favorite ? "Remove from favorites" : "Add to favorites"}
                         style={{ background: "none", border: 0, cursor: "pointer", padding: 0, lineHeight: 1 }}>

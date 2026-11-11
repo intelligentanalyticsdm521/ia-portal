@@ -22,7 +22,7 @@ import { useMsal } from "@azure/msal-react";
 import { useActiveAccount } from "../../../auth/useAccessToken";
 import { useClientTenantIdOverride } from "../../../lib/clientTenantContext";
 import { stellaExportDownload } from "./exportDownload";
-import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER } from "../StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbSelect, DbField,
@@ -297,9 +297,9 @@ export function StellaReportBuilderPage() {
                     key={t} onClick={() => setChartType(t)}
                     style={{
                       textAlign: "left", padding: "7px 10px", borderRadius: 7, cursor: "pointer", fontSize: 12,
-                      border: `1px solid ${t === chartType ? STELLA_INDIGO : "transparent"}`,
-                      background: t === chartType ? "#E8E9FA" : "transparent",
-                      color: t === chartType ? STELLA_INDIGO : "#334155",
+                      border: `1px solid ${t === chartType ? STELLA_RASPBERRY : "transparent"}`,
+                      background: t === chartType ? "#FCE8F2" : "transparent",
+                      color: t === chartType ? STELLA_RASPBERRY : "#334155",
                       fontWeight: t === chartType ? 700 : 500,
                     }}
                   >{CHART_LABEL[t] || t}</button>
@@ -376,8 +376,8 @@ export function StellaReportBuilderPage() {
               const current = v.view_key === viewKey;
               return (
                 <div key={v.view_key} data-view-key={v.view_key} style={{
-                  border: `1px solid ${current ? STELLA_INDIGO : STELLA_LAVENDER}`, borderRadius: 8, padding: "10px 12px",
-                  background: current ? "#FAFBFF" : "#fff",
+                  border: `1px solid ${current ? STELLA_RASPBERRY : STELLA_PETAL}`, borderRadius: 8, padding: "10px 12px",
+                  background: current ? "#FFF8FB" : "#fff",
                 }}>
                   <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -446,7 +446,7 @@ function Shelf({ label, items, empty }: {
           {items.map((it) => (
             <span key={it.key} style={{
               display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 6px 4px 10px",
-              border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 7, background: "#FAFBFF", fontSize: 11, color: "#334155",
+              border: `1px solid ${STELLA_PETAL}`, borderRadius: 7, background: "#FFF8FB", fontSize: 11, color: "#334155",
             }}>
               {it.label}
               {it.extra}

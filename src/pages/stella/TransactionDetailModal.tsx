@@ -23,7 +23,7 @@ import { useStellaApi } from "../../hooks/useStellaApi";
 import { MatchPanel } from "./MatchPanel";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
-import { STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import { jobOptionLabel, type CoaAccount, type JobLite } from "./RecordTransactionModal";
 // STELLA pack 1, item 9 — split an existing register line (this modal is also
 // what the Inbox opens, so splitting works from the review queue too).
@@ -425,7 +425,7 @@ export function TransactionDetailModal({
               disabled={busy != null}
               title="Bring this expense back into your business books and reports"
               className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50"
-              style={{ background: "#fff", color: STELLA_INDIGO, border: `1px solid ${STELLA_INDIGO}55`, marginRight: "auto" }}
+              style={{ background: "#fff", color: STELLA_RASPBERRY, border: `1px solid ${STELLA_RASPBERRY}55`, marginRight: "auto" }}
             >
               {busy === "personal" ? "Updating…" : "Add back to business books"}
             </button>
@@ -527,8 +527,8 @@ export function TransactionDetailModal({
             }}
             style={{
               padding: "5px 9px", fontSize: 11, fontWeight: 600,
-              color: locked ? "#94A3B8" : STELLA_INDIGO, background: "#fff",
-              border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6,
+              color: locked ? "#94A3B8" : STELLA_RASPBERRY, background: "#fff",
+              border: `1px solid ${STELLA_PETAL}`, borderRadius: 6,
               cursor: locked ? "not-allowed" : "pointer",
             }}
           >
@@ -564,8 +564,8 @@ export function TransactionDetailModal({
           <div
             data-tour="stella-reimburse-box"
             style={{
-              border: `1px solid ${isReimbursable ? STELLA_INDIGO : STELLA_LAVENDER}`,
-              background: isReimbursable ? "#EEF0FB" : "#fff",
+              border: `1px solid ${isReimbursable ? STELLA_RASPBERRY : STELLA_PETAL}`,
+              background: isReimbursable ? "#FDF1F7" : "#fff",
               borderRadius: 8,
               padding: "12px 14px",
               display: "flex",
@@ -593,7 +593,7 @@ export function TransactionDetailModal({
                       : "Turn on if this was paid with a personal card or cash."}
                 </span>
                 {owed !== null && (
-                  <span data-tour="stella-owed-now" style={{ display: "block", fontSize: 11, fontWeight: 600, color: owed > 0 ? STELLA_INDIGO : "#047857", marginTop: 4 }}>
+                  <span data-tour="stella-owed-now" style={{ display: "block", fontSize: 11, fontWeight: 600, color: owed > 0 ? STELLA_RASPBERRY : "#047857", marginTop: 4 }}>
                     {owed > 0 ? `Owed to you now: $${owed.toFixed(2)} across every line waiting to be paid back.` : "Nothing is waiting to be paid back right now."}
                   </span>
                 )}
@@ -610,7 +610,7 @@ export function TransactionDetailModal({
                   data-tour="stella-mark-reimbursed"
                   onClick={markReimbursed}
                   disabled={busy != null}
-                  style={{ ...ghostBtn, background: STELLA_INDIGO, color: "#fff", border: `1px solid ${STELLA_INDIGO}` }}
+                  style={{ ...ghostBtn, background: STELLA_RASPBERRY, color: "#fff", border: `1px solid ${STELLA_RASPBERRY}` }}
                 >
                   {busy === "reimburse" ? "Updating…" : "Mark reimbursed"}
                 </button>
@@ -647,5 +647,5 @@ export function TransactionDetailModal({
 }
 
 const fLabel: React.CSSProperties = { display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.4 };
-const fInput: React.CSSProperties = { width: "100%", padding: "7px 10px", fontSize: 12, border: "1px solid #E8E9FA", borderRadius: 6, background: "#fff", color: "#0B1C24" };
-const ghostBtn: React.CSSProperties = { padding: "6px 12px", fontSize: 12, fontWeight: 600, borderRadius: 6, border: "1px solid #E8E9FA", background: "#fff", color: "#0B1C24", cursor: "pointer" };
+const fInput: React.CSSProperties = { width: "100%", padding: "7px 10px", fontSize: 12, border: "1px solid #FCE8F2", borderRadius: 6, background: "#fff", color: "#0B1C24" };
+const ghostBtn: React.CSSProperties = { padding: "6px 12px", fontSize: 12, fontWeight: 600, borderRadius: 6, border: "1px solid #FCE8F2", background: "#fff", color: "#0B1C24", cursor: "pointer" };

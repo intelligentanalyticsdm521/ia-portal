@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Landmark } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
-import { STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 
 interface Undeposited {
   transaction_id: string;
@@ -95,12 +95,12 @@ export function DepositGroupingPanel({ accounts, onDeposited }: {
       <div
         style={{
           display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-          background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10,
+          background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10,
           padding: "12px 16px", marginBottom: 14, flexWrap: "wrap",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <Landmark size={16} color={STELLA_INDIGO} />
+          <Landmark size={16} color={STELLA_RASPBERRY} />
           <div>
             <div style={{ fontSize: 12, fontWeight: 700, color: "#0B1C24" }}>
               {fmtMoney(total)} taken in and not banked yet
@@ -113,7 +113,7 @@ export function DepositGroupingPanel({ accounts, onDeposited }: {
         </div>
         <button
           onClick={() => { setPicked(new Set(rows.map((r) => r.transaction_id))); setOpen(true); }}
-          style={{ padding: "7px 13px", fontSize: 12, fontWeight: 600, color: "#fff", background: STELLA_INDIGO, border: 0, borderRadius: 6, cursor: "pointer" }}
+          style={{ padding: "7px 13px", fontSize: 12, fontWeight: 600, color: "#fff", background: STELLA_RASPBERRY, border: 0, borderRadius: 6, cursor: "pointer" }}
         >
           Group into a deposit
         </button>

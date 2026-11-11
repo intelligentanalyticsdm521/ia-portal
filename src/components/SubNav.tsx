@@ -830,14 +830,14 @@ const PLACEHOLDER_NAV = (name: string, tagline: string): SubNavConfig => ({
 // (Ledger, Unit Economics) + two locked/coming-soon layers (Database Manager,
 // Custom Reporting) that show the catalog's plan badge. Supersedes the parked
 // 0.1.0 MLP (Overview P&L + Expenses over oliver.expense).
-// STELLA Indigo #4C5BD4 drives the plan badges.
+// STELLA Raspberry (PRODUCT_COLORS.stella, #C2367F since 10 Nov 2026) drives the plan badges.
 //
 // PLANS (2026-10-11, the feature catalog): every STELLA row names its key and
 // nothing else. The plan badge on the Database Manager / Custom Reporting /
 // IA Insights rows is the catalog's min_tier, read from the answer
 // (planBadge), and a row the plan does not include gets the lock with the
 // catalog's `needs`, like every other product.
-const STELLA_TAG = "#4C5BD4";
+const STELLA_TAG = productColor("stella");
 const STELLA_NAV: SubNavConfig = {
   productName: "STELLA",
   // 23 Oct 2026: the rail says "Ledger & Reporting"; the menu header says the same.

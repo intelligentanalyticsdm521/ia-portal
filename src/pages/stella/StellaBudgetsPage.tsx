@@ -19,7 +19,7 @@ import { Plus } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { EmptyState } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
-import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 
 interface Budget { budget_id: string; name: string; fiscal_year: number; line_count: number; total_budgeted: number }
 interface BudgetLine { budget_line_id: string; coa_account_id: string; period_month: number; amount: number; coa_code: string | null; account_name: string | null; account_type: string | null }
@@ -95,7 +95,7 @@ export function StellaBudgetsPage() {
 
   const actions = (
     <button onClick={() => setShowCreate(true)}
-      style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", fontSize: 12, fontWeight: 600, color: STELLA_INDIGO, background: "#fff", border: `1px solid ${STELLA_INDIGO}`, borderRadius: 6, cursor: "pointer" }}>
+      style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY, background: "#fff", border: `1px solid ${STELLA_RASPBERRY}`, borderRadius: 6, cursor: "pointer" }}>
       <Plus size={13} /> New budget
     </button>
   );
@@ -129,7 +129,7 @@ export function StellaBudgetsPage() {
               ))}
             </div>
             <button onClick={() => setEditing(true)}
-              style={{ padding: "6px 12px", fontSize: 12, fontWeight: 600, color: STELLA_INDIGO, background: "#fff", border: `1px solid ${STELLA_INDIGO}`, borderRadius: 6, cursor: "pointer" }}>
+              style={{ padding: "6px 12px", fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY, background: "#fff", border: `1px solid ${STELLA_RASPBERRY}`, borderRadius: 6, cursor: "pointer" }}>
               Edit the numbers
             </button>
           </div>
@@ -148,7 +148,7 @@ export function StellaBudgetsPage() {
                 />
               </div>
 
-              <div style={{ background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10, overflow: "auto" }}>
+              <div style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, overflow: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 860 }}>
                   <thead>
                     <tr style={{ background: "#F8FAFC" }}>
@@ -224,7 +224,7 @@ export function StellaBudgetsPage() {
 
 function Card({ title, value, note, strong, tone }: { title: string; value: string; note: string; strong?: boolean; tone?: string }) {
   return (
-    <div style={{ flex: "1 1 200px", background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10, padding: "12px 16px" }}>
+    <div style={{ flex: "1 1 200px", background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, padding: "12px 16px" }}>
       <div style={{ fontSize: 11, color: "#5A7A8A" }}>{title}</div>
       <div style={{ fontSize: strong ? 24 : 20, fontWeight: 700, color: "#0B1C24", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>{value}</div>
       <div style={{ fontSize: 11, color: tone || "#94A3B8", fontWeight: tone ? 600 : 400 }}>{note}</div>

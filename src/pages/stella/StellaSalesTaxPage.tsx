@@ -15,7 +15,7 @@ import { Plus } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { EmptyState } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
-import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 
 interface TaxRate {
   tax_rate_id: string;
@@ -84,7 +84,7 @@ export function StellaSalesTaxPage() {
 
   const actions = (
     <button onClick={() => setShowAdd(true)}
-      style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", fontSize: 12, fontWeight: 600, color: STELLA_INDIGO, background: "#fff", border: `1px solid ${STELLA_INDIGO}`, borderRadius: 6, cursor: "pointer" }}>
+      style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY, background: "#fff", border: `1px solid ${STELLA_RASPBERRY}`, borderRadius: 6, cursor: "pointer" }}>
       <Plus size={13} /> Add a rate
     </button>
   );
@@ -113,7 +113,7 @@ export function StellaSalesTaxPage() {
           description="Add the rate you charge and the place you file it to. Most service businesses have one; a business selling across a county line may have two."
         />
       ) : (
-        <div style={{ background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10, overflow: "hidden", marginBottom: 24 }}>
+        <div style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, overflow: "hidden", marginBottom: 24 }}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr style={{ background: "#F8FAFC" }}>
@@ -137,7 +137,7 @@ export function StellaSalesTaxPage() {
                   <td style={{ padding: "9px 14px", fontSize: 12, color: "#5A7A8A" }}>{r.filing_frequency || "—"}</td>
                   <td style={{ padding: "9px 14px", fontSize: 12, textAlign: "right", color: "#5A7A8A" }}>{r.used_on_invoices} invoice(s)</td>
                   <td style={{ padding: "9px 14px", textAlign: "right", whiteSpace: "nowrap" }}>
-                    <button onClick={() => toggleRate(r)} style={{ fontSize: 11, color: STELLA_INDIGO, background: "none", border: "none", cursor: "pointer", marginRight: 10 }}>
+                    <button onClick={() => toggleRate(r)} style={{ fontSize: 11, color: STELLA_RASPBERRY, background: "none", border: "none", cursor: "pointer", marginRight: 10 }}>
                       {r.is_active ? "switch off" : "switch on"}
                     </button>
                     {r.used_on_invoices === 0 && (
@@ -162,7 +162,7 @@ export function StellaSalesTaxPage() {
           description="Once you have services set up, each one can be marked taxable or not, and an invoice works its tax out from the taxable lines only."
         />
       ) : (
-        <div style={{ background: "#fff", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 10, overflow: "hidden" }}>
+        <div style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, overflow: "hidden" }}>
           {offerings.map((o) => (
             <label key={o.offering_id}
               style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 14px", borderTop: "1px solid #F1F5F9", cursor: "pointer", opacity: o.is_active ? 1 : 0.6 }}>

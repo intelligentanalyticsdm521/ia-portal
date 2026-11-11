@@ -34,6 +34,7 @@ import { LOCAL_RULES } from '../../../components/iainsights/arionLocalRules';
 import { TECHNICAL_RULES } from '../../../components/iainsights/arionTechnicalRules';
 import { PRESENCE_RULES } from '../../../components/iainsights/arionPresenceRules';
 import { brandColor, WARNING_COLORS } from "../../../config/brand";
+import { PRODUCT_COLORS } from "../../../config/productTheme";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Filler, Tooltip);
 
@@ -1948,7 +1949,7 @@ export function IAInsightsReports() {
 
       {/* STELLA upgrade nudge */}
       <div style={{ background: '#F8FAFC', border: '1px solid rgba(45,156,219,0.12)', borderRadius: 8, padding: '14px 18px', marginBottom: 16, fontSize: 12, color: '#5A7A8A' }}>
-        Want predictive analytics, automated anomaly alerts, and revenue forecasting? Add <span style={{ color: '#4C5BD4', fontWeight: 600 }}>STELLA</span> for advanced BI dashboards powered by <span style={{ color: '#6B9402', fontWeight: 600 }}>ARGUS</span>.
+        Want predictive analytics, automated anomaly alerts, and revenue forecasting? Add <span style={{ color: PRODUCT_COLORS.stella, fontWeight: 600 }}>STELLA</span> for advanced BI dashboards powered by <span style={{ color: '#6B9402', fontWeight: 600 }}>ARGUS</span>.
       </div>
 
       <ConsultingUpsell headline="Want IA to interpret your reports and build a growth plan?" subtext="Strategy sessions with your data." serviceType="Analytics Consulting" triggerPage="ia-insights" />

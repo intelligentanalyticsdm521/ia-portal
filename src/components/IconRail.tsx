@@ -3,6 +3,7 @@ import { Shield, Settings } from "lucide-react";
 import { useAppState } from "../app/AppState";
 import { useIsSuperAdmin } from "../hooks/useIsSuperAdmin";
 import { SERVICE_CATALOG } from "../config/serviceCatalog";
+import { PRODUCT_COLORS } from "../config/productTheme";
 import { enabledFeatureKeys, featuresOf } from "../lib/entitlements";
 import { FEATURE_GATING_ENABLED } from "../config/featureFlags";
 import { useProductAccess } from "../hooks/useProductAccess";
@@ -221,12 +222,12 @@ export function IconRail({ activeProduct, onSelect, compact = false }: IconRailP
                     : "text-white/50 hover:bg-white/5 hover:text-white/80"
               }`}
             >
-              {/* Active indicator bar — STELLA gets its own Indigo (#4C5BD4);
+              {/* Active indicator bar — STELLA gets its own Raspberry (PRODUCT_COLORS.stella, #C2367F since 10 Nov 2026);
                   every other product keeps the platform orange (#EF6C33). */}
               {isActive && (
                 <span
                   className="absolute left-0 top-1/2 h-6 w-[2.5px] -translate-y-1/2 rounded-r-sm"
-                  style={{ background: p.key === "stella" ? "#4C5BD4" : "rgb(var(--iadm-orange))" }}
+                  style={{ background: p.key === "stella" ? PRODUCT_COLORS.stella : "rgb(var(--iadm-orange))" }}
                 />
               )}
               <span className="relative flex h-6 w-6 items-center justify-center">

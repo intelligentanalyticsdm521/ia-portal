@@ -33,7 +33,7 @@ import { arionData, argusData, oliverData, sparkData, stellaData } from "../../a
 import { REPORT_ANSWERS } from "../../analytics/reportAnswers";
 import { ReportActions as StellaReportActions } from "../stella/StellaReportsPage";
 import { StellaPrintStyles } from "../stella/StatementExportBar";
-import { STELLA_INDIGO, STELLA_LAVENDER } from "../stella/StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL } from "../stella/StellaShell";
 import { currentMonth } from "../stella/stellaReportExports";
 
 /** The address this page is open at. */
@@ -198,13 +198,13 @@ function StellaPeriodControls({ month, basis, onChange }: { month: string; basis
           type="month" value={month} max={currentMonth()}
           onChange={(e) => e.target.value && onChange(e.target.value, basis)}
           aria-label="Month the reports end on"
-          style={{ padding: "6px 10px", fontSize: 12, border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, color: "#0B1C24" }}
+          style={{ padding: "6px 10px", fontSize: 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, color: "#0B1C24" }}
         />
       </label>
-      <div role="group" aria-label="Basis" style={{ display: "inline-flex", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8, overflow: "hidden" }}>
+      <div role="group" aria-label="Basis" style={{ display: "inline-flex", border: `1px solid ${STELLA_PETAL}`, borderRadius: 8, overflow: "hidden" }}>
         {(["cash", "accrual"] as Basis[]).map((b) => (
           <button key={b} type="button" aria-pressed={b === basis} onClick={() => onChange(month, b)}
-            style={{ padding: "6px 14px", fontSize: 12, fontWeight: b === basis ? 700 : 500, border: 0, cursor: "pointer", background: b === basis ? STELLA_INDIGO : "#fff", color: b === basis ? "#fff" : "#5A7A8A" }}>
+            style={{ padding: "6px 14px", fontSize: 12, fontWeight: b === basis ? 700 : 500, border: 0, cursor: "pointer", background: b === basis ? STELLA_RASPBERRY : "#fff", color: b === basis ? "#fff" : "#5A7A8A" }}>
             {b === "cash" ? "Cash basis" : "Accrual basis"}
           </button>
         ))}

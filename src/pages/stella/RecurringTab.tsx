@@ -20,7 +20,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Play, Pencil, Trash2, Plus } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
-import { STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./StellaShell";
+import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbSelect, DbField, DbTable,
   DbEmpty, DbNotice, useNotice, Pill, DbModal,
@@ -298,7 +298,7 @@ function TemplateModal({ template, accounts, onClose, onDone }: {
 
         <label style={{
           display: "flex", gap: 10, alignItems: "flex-start", fontSize: 12, color: "#334155",
-          background: "#FAFBFF", border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8, padding: "10px 12px",
+          background: "#FFF8FB", border: `1px solid ${STELLA_PETAL}`, borderRadius: 8, padding: "10px 12px",
         }}>
           <input type="checkbox" checked={autoPost} style={{ marginTop: 2 }}
             onChange={(e) => setAutoPost(e.target.checked)} />
@@ -366,7 +366,7 @@ function HistoryModal({ template, onClose }: { template: RecurringTemplate; onCl
       <div style={{ marginTop: 12, fontSize: 10, color: "#94A3B8" }}>
         Last run: {template.last_run_at ? new Date(template.last_run_at).toLocaleString() : "never"}
         {template.end_date ? ` · ends ${fmtDate(template.end_date)}` : ""}
-        <span style={{ color: STELLA_INDIGO }}> · one transaction per period, guaranteed</span>
+        <span style={{ color: STELLA_RASPBERRY }}> · one transaction per period, guaranteed</span>
       </div>
     </DbModal>
   );

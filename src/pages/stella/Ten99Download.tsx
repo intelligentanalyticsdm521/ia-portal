@@ -15,14 +15,14 @@ import { useMsal } from "@azure/msal-react";
 import { useActiveAccount } from "../../auth/useAccessToken";
 import { useClientTenantIdOverride } from "../../lib/clientTenantContext";
 import { downloadStellaFile } from "./dbmanager/downloadHelper";
-import { STELLA_INDIGO } from "./StellaShell";
+import { STELLA_RASPBERRY } from "./StellaShell";
 
 const btn = (disabled: boolean) => ({
   display: "inline-flex", alignItems: "center", gap: 5,
   padding: "5px 10px", fontSize: 11, fontWeight: 600,
-  color: disabled ? "#94A3B8" : STELLA_INDIGO,
+  color: disabled ? "#94A3B8" : STELLA_RASPBERRY,
   background: "#fff",
-  border: `1px solid ${disabled ? "#E2E8F0" : STELLA_INDIGO}`,
+  border: `1px solid ${disabled ? "#E2E8F0" : STELLA_RASPBERRY}`,
   borderRadius: 6, cursor: disabled ? "not-allowed" : "pointer",
 } as const);
 

@@ -26,7 +26,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { Button, DataTable, EmptyState, FilterBar, type Column } from "../../components/oliver/ui";
-import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import { coaConfirmedWords } from "./stellaSetupSteps";
 import { STELLA_SETUP_READS, coaConfirmedAtOf, type AuditRow } from "./stellaSetupLoad";
 // 23 Oct 2026: Import (QuickBooks / Xero / any CSV or Excel), preview, Undo.
@@ -268,7 +268,7 @@ export function StellaCoaPage() {
           <Button variant="ghost" data-tour="stella-coa-import" onClick={() => setImporting(true)} title="Bring a chart of accounts in from QuickBooks, Xero or a spreadsheet">
             Import
           </Button>
-          <Button variant="primary" style={{ background: STELLA_INDIGO }} onClick={() => setModal({ mode: "create" })}>
+          <Button variant="primary" style={{ background: STELLA_RASPBERRY }} onClick={() => setModal({ mode: "create" })}>
             + Add account
           </Button>
         </span>
@@ -345,7 +345,7 @@ export function StellaCoaPage() {
                 style={{
                   display: "inline-flex", alignItems: "center", gap: 6,
                   padding: "6px 12px", fontSize: 11, fontWeight: 600, borderRadius: 99,
-                  border: `1px solid ${STELLA_INDIGO}`, background: STELLA_INDIGO, color: "#fff",
+                  border: `1px solid ${STELLA_RASPBERRY}`, background: STELLA_RASPBERRY, color: "#fff",
                   cursor: confirming ? "wait" : "pointer", opacity: confirming ? 0.7 : 1,
                 }}
               >
@@ -357,8 +357,8 @@ export function StellaCoaPage() {
                 style={{
                   display: "inline-flex", alignItems: "center", gap: 6,
                   padding: "6px 12px", fontSize: 11, fontWeight: 600, borderRadius: 99,
-                  border: `1px solid ${showInactive ? STELLA_INDIGO : STELLA_LAVENDER}`,
-                  background: showInactive ? STELLA_INDIGO : "#fff",
+                  border: `1px solid ${showInactive ? STELLA_RASPBERRY : STELLA_PETAL}`,
+                  background: showInactive ? STELLA_RASPBERRY : "#fff",
                   color: showInactive ? "#fff" : "#0B1C24",
                   cursor: "pointer",
                 }}
@@ -481,7 +481,7 @@ function CoaAccountModal({
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(11,28,36,0.4)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ width: 440, maxWidth: "calc(100vw - 32px)", background: "#fff", borderRadius: 8 }}>
-        <div style={{ padding: 18, borderBottom: `1px solid ${STELLA_LAVENDER}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ padding: 18, borderBottom: `1px solid ${STELLA_PETAL}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0B1C24" }}>
             {isEdit ? "Edit account" : "Add account"}
           </h2>
@@ -532,8 +532,8 @@ function CoaAccountModal({
           <label
             style={{
               display: "flex", alignItems: "flex-start", gap: 8, padding: "10px 12px",
-              border: `1px solid ${deductible ? STELLA_INDIGO : STELLA_LAVENDER}`,
-              background: deductible ? "#EEF0FB" : "#fff",
+              border: `1px solid ${deductible ? STELLA_RASPBERRY : STELLA_PETAL}`,
+              background: deductible ? "#FDF1F7" : "#fff",
               borderRadius: 6, cursor: "pointer",
             }}
           >
@@ -552,7 +552,7 @@ function CoaAccountModal({
           )}
           <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
             <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-            <Button variant="primary" style={{ background: STELLA_INDIGO }} onClick={submit} disabled={saving || !valid}>
+            <Button variant="primary" style={{ background: STELLA_RASPBERRY }} onClick={submit} disabled={saving || !valid}>
               {saving ? "Saving…" : isEdit ? "Save changes" : "Add account"}
             </Button>
           </div>
@@ -564,8 +564,8 @@ function CoaAccountModal({
 
 const actionBtn: React.CSSProperties = {
   padding: "4px 10px", fontSize: 11, fontWeight: 600, borderRadius: 6,
-  border: `1px solid ${STELLA_LAVENDER}`, background: "#fff", color: "#0B1C24", cursor: "pointer",
+  border: `1px solid ${STELLA_PETAL}`, background: "#fff", color: "#0B1C24", cursor: "pointer",
   whiteSpace: "nowrap",
 };
 const mLabel: React.CSSProperties = { display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 };
-const mInput: React.CSSProperties = { width: "100%", padding: "7px 10px", fontSize: 12, border: "1px solid #E8E9FA", borderRadius: 6, background: "#fff", color: "#0B1C24" };
+const mInput: React.CSSProperties = { width: "100%", padding: "7px 10px", fontSize: 12, border: "1px solid #FCE8F2", borderRadius: 6, background: "#fff", color: "#0B1C24" };

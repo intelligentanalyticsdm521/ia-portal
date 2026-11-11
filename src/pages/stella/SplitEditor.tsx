@@ -17,7 +17,7 @@
 // button is refused until it is zero. "Split evenly" and "Put the rest here"
 // exist because those are the two things people actually want to do.
 import { Plus, Trash2, Split as SplitIcon } from "lucide-react";
-import { STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./stellaTheme";
+import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./stellaTheme";
 import { jobOptionLabel, type CoaAccount, type JobLite } from "./RecordTransactionModal";
 
 export interface SplitLine {
@@ -105,9 +105,9 @@ export function SplitEditor({
   };
 
   return (
-    <div style={{ border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8, padding: 12, background: "#FBFBFE" }}>
+    <div style={{ border: `1px solid ${STELLA_PETAL}`, borderRadius: 8, padding: 12, background: "#FBFBFE" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: STELLA_INDIGO }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: STELLA_RASPBERRY }}>
           <SplitIcon size={14} />
           Split across accounts
         </div>
@@ -197,15 +197,15 @@ export function SplitEditor({
 
 const sInput: React.CSSProperties = {
   width: "100%", padding: "7px 9px", fontSize: 12,
-  border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, background: "#fff", color: "#0B1C24",
+  border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, background: "#fff", color: "#0B1C24",
 };
 
 function miniBtn(off: boolean): React.CSSProperties {
   return {
     display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4,
     padding: "5px 8px", fontSize: 10, fontWeight: 600,
-    color: off ? "#94A3B8" : STELLA_INDIGO, background: "#fff",
-    border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 5,
+    color: off ? "#94A3B8" : STELLA_RASPBERRY, background: "#fff",
+    border: `1px solid ${STELLA_PETAL}`, borderRadius: 5,
     cursor: off ? "not-allowed" : "pointer", whiteSpace: "nowrap",
   };
 }

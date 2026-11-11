@@ -5,7 +5,7 @@
 // caps and aggregates server-side.
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Trash2, LayoutDashboard } from "lucide-react";
-import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER } from "../StellaShell";
+import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbSelect, DbField,
@@ -114,9 +114,9 @@ export function StellaDashboardsPage() {
                 style={{
                   padding: "6px 13px", borderRadius: 99, fontSize: 12, cursor: "pointer",
                   fontWeight: b.dashboard_id === active ? 700 : 500,
-                  border: `1px solid ${b.dashboard_id === active ? STELLA_INDIGO : "#E2E8F0"}`,
-                  background: b.dashboard_id === active ? "#E8E9FA" : "#fff",
-                  color: b.dashboard_id === active ? STELLA_INDIGO : "#475569",
+                  border: `1px solid ${b.dashboard_id === active ? STELLA_RASPBERRY : "#E2E8F0"}`,
+                  background: b.dashboard_id === active ? "#FCE8F2" : "#fff",
+                  color: b.dashboard_id === active ? STELLA_RASPBERRY : "#475569",
                 }}
               >{b.name} <span style={{ color: "#94A3B8", fontWeight: 500 }}>· {b.tiles.length}</span></button>
             ))}
