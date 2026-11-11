@@ -1362,7 +1362,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                       <div className="rounded border border-slate-300 bg-white" data-testid="campaign-studio-body">
                         <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-2.5 py-1.5">
                           <span className="text-[11px] font-semibold text-slate-600">
-                            {contentHtml ? "Designed in Email Studio — this is what will be sent" : "Nothing designed yet"}
+                            {contentHtml ? "Designed in Email Studio: this is what will be sent" : "Nothing designed yet"}
                             {studioNote ? ` · ${studioNote}` : ""}
                           </span>
                           <button
@@ -1470,6 +1470,14 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           draftKey={`campaign-${editCampaignId ?? createdId ?? "new"}`}
           applyLabel="Use this email"
           onClose={() => setStudioOpen(false)}
+          // Save keeps the design in this campaign (the campaign's own Save draft keeps it on the account).
+          onSaveDraft={async (f) => {
+            setDocumentJson(f.document_json);
+            setContentHtml(f.html);
+            setContentText(f.text);
+            if (f.subject.trim()) setSubject(f.subject.trim());
+            return "Kept in this campaign. Use this email, then Save draft on the campaign, to keep it on your account.";
+          }}
           onUse={(f) => {
             setDocumentJson(f.document_json);
             setContentHtml(f.html);

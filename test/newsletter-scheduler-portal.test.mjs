@@ -93,17 +93,14 @@ test("each row's ⋯ menu: Open; Send me a test; (line) Send now; Post to my web
   assert.match(page, /post\(`\/api\/v1\/newsletters\/\$\{n\.id\}\/status`, \{ status: "draft" \}\)/);
 });
 
-test("the builder's top bar: Back · Theme · Undo · Redo … Send me a test · Save as template · Save draft · Publish (accent)", () => {
+test("the builder's top bar is every studio's one bar (one Creative Studio, 11 Nov 2026): Undo · Redo · Theme · Structure … Save draft · Save as template · Send me a test · Publish (accent)", () => {
   assert.match(page, /applyLabel="Publish"/);
   assert.match(page, /onUse=\{publishStudio\}/);
   assert.match(page, /onSaveDraft=\{saveDraft\}/);
-  assert.match(builder, /const newsletterBar = props\.studioName === "Newsletter Studio";/);
-  assert.match(builder, /\{newsletterBar && themeButton\}\s*<button[^>]*onClick=\{undo\}[^>]*>Undo<\/button>\s*<button[^>]*onClick=\{redo\}[^>]*>Redo<\/button>\s*\{!newsletterBar && themeButton\}/);
-  assert.match(builder, /\{newsletterBar \? \(\s*<>\s*\{sendTestButton\}\s*\{saveTemplateButton\}\s*\{saveButton\}\s*<\/>/);
+  assert.doesNotMatch(builder, /newsletterBar/, "no studio has a bar of its own");
+  assert.match(builder, /onClick=\{undo\}[^>]*>Undo<\/button>\s*<button[^>]*onClick=\{redo\}[^>]*>Redo<\/button>\s*\{themeButton\}/);
+  assert.match(builder, /\{accountChip\}\s*\{saveButton\}\s*\{saveTemplateButton\}\s*\{isPage && <button[^\n]*Print \/ Save as PDF<\/button>\}\s*\{sendTestButton\}/);
   assert.match(builder, /\{props\.onApply && <button type="button" style=\{gold\} onClick=\{apply\}/, "Publish is the accent, last");
-  // Every other builder keeps its bar exactly as it was.
-  // (2 Nov 2026: a builder that saves to the account shows where its design is kept first.)
-  assert.match(builder, /\) : \(\s*<>\s*\{accountChip\}\s*\{saveButton\}\s*\{saveTemplateButton\}\s*\{isPage && <button[^\n]*Print \/ Save as PDF<\/button>\}\s*\{sendTestButton\}\s*<\/>/);
 });
 
 test("Publish approves it into the queue; Save draft keeps it a draft; every save keeps the website draft", () => {

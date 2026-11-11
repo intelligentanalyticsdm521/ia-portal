@@ -296,7 +296,7 @@ export function SparkTemplatesPage() {
                   <Mail className="h-5 w-5" />
                 </div>
                 <div className="font-semibold text-slate-900">Email</div>
-                <div className="text-xs text-slate-500 leading-snug">Opens the builder — pick a shape, then type straight onto the page.</div>
+                <div className="text-xs text-slate-500 leading-snug">Opens Email Studio: pick a template or start blank.</div>
               </button>
               <button
                 onClick={() => openNew("sms")}

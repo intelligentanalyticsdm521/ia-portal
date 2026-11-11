@@ -151,15 +151,17 @@ export function SparkNewsletterPage() {
       site: () => readStudioDesign(n.document_json)!,
     }));
 
-  const load = useCallback(async () => {
+  /** `silent`: refresh the list without the page's loading state, which unmounts what is open (Newsletter Studio). */
+  const load = useCallback(async (o: { silent?: boolean } = {}) => {
     if (!ready) return;
-    setLoading(true); setError(null);
+    if (!o.silent) setLoading(true);
+    setError(null);
     try {
       const r = await get<{ data: NewsletterIssue[] }>("/api/v1/newsletters");
       setList(r.data || []);
     } catch (err) { setError(err); } finally { setLoading(false); }
   }, [get, ready]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
   const loadSettings = useCallback(async () => {
     try {
       const r = await get<{ data: NewsletterSettings }>("/api/v1/newsletter-settings");
@@ -229,6 +231,8 @@ export function SparkNewsletterPage() {
       // The builder stays open on the row that now exists, so the next save updates it.
       if (row?.id) setStudio((s) => (s ? { ...s, issue: row, post: null } : s));
     }
+    // Whatever happens next, the studio reopens on THIS issue as saved, never on the start screen.
+    if (row?.id) setStudio((s) => (s ? { ...s, issue: row, initial: f.document_json, stored: null } : s));
     if (row?.id) {
       try {
         const body = webBodyOf(row, f);
@@ -238,7 +242,7 @@ export function SparkNewsletterPage() {
         }
       } catch (err) { setActionError(`Saved. The website draft did not save: ${plainError(err)}`); }
     }
-    await load();
+    await load({ silent: true });
     return row;
   }
 

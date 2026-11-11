@@ -192,7 +192,8 @@ export function emailPreview(site: DesignSite, kit?: BrandKit): TemplatePreview 
   const doc = site.pages[0];
   if (!doc) return { width: 680, html: "" };
   const c = compileEmail({ ...doc, theme: site.theme ?? doc.theme }, { kit, businessName: site.name });
-  return { width: 680, html: c.html };
+  // The card shows the email as it is designed: an inbox's dark mode never repaints a template's picture.
+  return { width: 680, html: c.html.replace(/@media\s*\(prefers-color-scheme:\s*dark\)/gi, "@media not all") };
 }
 
 /** A document template's picture: the printed page (Documents mode), merge fields blank. */

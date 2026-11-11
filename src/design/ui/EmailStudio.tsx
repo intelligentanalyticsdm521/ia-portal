@@ -287,7 +287,7 @@ export function EmailStudio(props: EmailStudioProps) {
       mode="email"
       studio={props.kind}
       startTemplates={startTemplates ?? [{ id: "studio-sample", name: "Loading templates", source: "ia", categories: [], useCase: "", bestFor: "", site: starter }]}
-      startNotice={[stored === null ? "Reading your templates." : startNotice, missingNotice(biz)].filter(Boolean).join(" ") || null}
+      startNotice={[stored === null ? "Reading your templates." : startNotice, props.kind === "newsletter" ? missingNotice(biz) : null].filter(Boolean).join(" ") || null}
       kit={emailKit}
       pagePanel={props.panel}
       onSaveDraft={saveDraft}

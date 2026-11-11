@@ -895,7 +895,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         <StudioTemplatePicker kind={kind} templates={list} kit={props.kit} product={product} z={1300} notice={props.startNotice ?? null}
           onClose={props.onClose}
           onBlank={() => setSiteRaw(props.blank())}
-          onUse={(t) => setSiteRaw(t.id === "studio-sample" ? props.starter() : isEmail || isPage ? (JSON.parse(JSON.stringify(t.site())) as DesignSite) : newFromTemplate(t))} />
+          onUse={(t) => setSiteRaw(t.id === "studio-sample" ? props.starter() : isEmail || isPage || studio.onePage ? (JSON.parse(JSON.stringify(t.site())) as DesignSite) : newFromTemplate(t))} />
       </Shell>
     );
   }
@@ -1236,10 +1236,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     }
   };
 
-  /* Newsletter Studio's bar, as Brandon approved it (28 Oct 2026, scope
-     SCOPE_NEWSLETTER_SCHEDULER_2026-10-28): Back · Theme · Undo · Redo …
-     Send me a test · Save as template · Save draft · Publish (accent). */
-  const newsletterBar = props.studioName === "Newsletter Studio";
+  /* ONE BAR FOR EVERY STUDIO (one Creative Studio, Brandon 11 Nov 2026: "all
+     the different studios look and function the exact same"): Back · the
+     studio's view controls · Undo · Redo · Theme · Structure … Ask IDA · Save ·
+     Save as template · Send me a test · the final action (product color).
+     Newsletter Studio's own order (28 Oct 2026) is folded into it. */
   const themeButton = <button type="button" style={ghost} aria-expanded={themeOpen} onClick={() => setThemeOpen((o) => !o)}>Theme: {SKIN_LABELS[site.theme.skin] ?? site.theme.skin} · {site.theme.scheme} · {site.theme.preset}</button>;
   const saveButton = <button type="button" style={ghost} onClick={save} disabled={savingDraft} data-testid="ds-save">{props.onSaveDraft ? "Save draft" : "Save"}</button>;
   // Versions (the website): beside where it is kept.
@@ -1259,7 +1260,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const sendTestButton = isEmail && props.onSendTest ? <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button> : null;
 
   return (
-    <Shell onClose={back} backLabel={props.backLabel} product={product} title={props.part ? partStudioTitle(props.part.kind, doc?.title ?? "") : studioTitle({ mode, studioName: props.studioName, name: doc?.title })} toolbar={
+    <Shell onClose={back} backLabel={props.backLabel} product={product} title={props.part ? partStudioTitle(props.part.kind, doc?.title ?? "") : studioTitle({ mode, studioName: props.studioName, studio: props.studio ? studio.name : undefined, name: doc?.title })} toolbar={
       <>
         {props.part && (
           <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>Preview under
@@ -1308,11 +1309,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         {!isPage && !isCanvas && !isEmail && <div role="group" aria-label="Preview width" style={{ display: "flex", gap: 4 }}>
           {DEVICES.map((d) => <button key={d.key} type="button" title={d.label} aria-pressed={device === d.key} style={{ ...ghost, background: device === d.key ? "rgba(255,255,255,.18)" : "transparent" }} onClick={() => setDevice(d.key)}>{d.key === "desktop" ? "Desktop" : d.key === "tablet" ? "Tablet" : "Phone"}</button>)}
         </div>}
-        {newsletterBar && themeButton}
         <button type="button" style={ghost} onClick={undo} disabled={!past.length} data-tour="ds-undo">Undo</button>
         <button type="button" style={ghost} onClick={redo} disabled={!future.length}>Redo</button>
-        {!newsletterBar && themeButton}
-        {!isCanvas && !newsletterBar && <button type="button" style={ghost} aria-pressed={structureOpen} title="Structure: everything on the page (Ctrl+Shift+I)" data-testid="ds-structure-open" onClick={() => setStructureOpen((o) => !o)}>Structure</button>}
+        {themeButton}
+        {!isCanvas && <button type="button" style={ghost} aria-pressed={structureOpen} title="Structure: everything on the page (Ctrl+Shift+I)" data-testid="ds-structure-open" onClick={() => setStructureOpen((o) => !o)}>Structure</button>}
         {weight && (
           <span data-testid="ds-weight" title="What this page weighs as published, before pictures" style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: weight.verdict === "light" ? "#14532D" : weight.verdict === "medium" ? "#713F12" : "#7F1D1D" }}>
             {weight.totalKb} KB · CSS {weight.cssKb} KB · JS {weight.jsKb} KB{weight.lcpMs ? ` · effects +${weight.lcpMs} ms` : ""}
@@ -1327,21 +1327,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         <AskIdaButton variant="label" data-testid="ds-ask-argus" data-tour="ds-ask-argus" aria-haspopup="dialog" aria-expanded={askOpen}
           title="Ask IDA: write words or make a picture for this design"
           onClick={() => { setAskOpen(true); setAskError(null); setAskOptions([]); }} />
-        {newsletterBar ? (
-          <>
-            {sendTestButton}
-            {saveTemplateButton}
-            {saveButton}
-          </>
-        ) : (
-          <>
-            {accountChip}
-            {saveButton}
-            {saveTemplateButton}
-            {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
-            {sendTestButton}
-          </>
-        )}
+        {accountChip}
+        {saveButton}
+        {saveTemplateButton}
+        {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
+        {sendTestButton}
         {props.onApply && <button type="button" style={gold} onClick={apply} data-testid="ds-apply">{props.applyLabel ?? "Use these changes"}</button>}
         {props.publishUrl && !isPage && !isCanvas && <button type="button" style={gold} onClick={publish}>Publish to dev folder</button>}
         {isCanvas && exportsFor && (
@@ -1494,9 +1484,6 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     </label>
                   ))}
                 </div>
-              )}
-              {mode === "social" && (
-                <p style={{ fontSize: 12, color: "#475569" }}>Sized for {doc!.size?.name?.replace(/-/g, " ") ?? "social"}. "Use in a new post" opens the composer with this picture attached.</p>
               )}
               {mode === "logo" && (
                 <>
@@ -2401,9 +2388,9 @@ function Readouts({ weight, costs, findings, unknown, onPick }: {
  * Studio, Document Studio. Email Studio and Newsletter Studio keep their own
  * name. Never "Design Builder".
  */
-export function studioTitle(o: { mode: ModeId; studioName?: string; name?: string | null }): string {
+export function studioTitle(o: { mode: ModeId; studioName?: string; studio?: string; name?: string | null }): string {
   if (o.studioName) return o.studioName;
-  const studio = MODES[o.mode].studio;
+  const studio = o.studio ?? MODES[o.mode].studio;
   if (MODES[o.mode].page === "email") return studio;
   const n = String(o.name ?? "").trim();
   return `${studio} · ${n || "Untitled"}`;

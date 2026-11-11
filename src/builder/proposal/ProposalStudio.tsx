@@ -976,7 +976,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
   const startTemplates = useMemo<StudioTemplate[]>(() => libraryEntries.filter((e) => !e.blank).map((e) => {
     const savedId = savedIdOf(e.id);
     return {
-      id: e.id, name: e.title, source: savedId ? "yours" : "ia", categories: [], useCase: e.useCase, bestFor: e.bestFor,
+      id: e.id, name: e.title, source: savedId ? "yours" : "ia", categories: e.purpose ? [e.purpose] : [], useCase: e.useCase, bestFor: e.bestFor,
       site: () => {
         const row = savedId ? savedTemplates.find((x) => x.id === savedId) : null;
         const bd = row ? applyBrandDefaults(hydrateClauses(openSavedDoc(row), clauses), brandDefaults(kit)) : builtTemplate(e.id);
@@ -1137,7 +1137,8 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
             : ` Sent — the customer's link is ${(sent as any).url}`;
       }
       if (close || send) { setPickingRecipients(false); onSaved(msg); return msg; }
-      // Stay put, and SAY so.
+      // Stay put, and SAY so. Leaving later tells the list what was saved, so it shows the draft.
+      keptRef.current = msg;
       return `${msg} You are still in Document Studio.`;
     } catch (e) {
       if (recipients !== undefined) throw new Error(`Could not send: ${apiErrorMessage(e)}`);
@@ -1250,6 +1251,9 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
   }
 
   /* ── Document Studio ─────────────────────────────────────────────────── */
+  /** What a Save draft kept this visit: Back then hands it to the list (which reloads), never a silent close. */
+  const keptRef = useRef<string | null>(null);
+  const leave = useCallback(() => { if (keptRef.current) onSaved(keptRef.current); else onClose(); }, [onSaved, onClose]);
   /** The last refusal, so a Save the studio asked for can say why it did not happen. */
   const lastSaid = useRef<string | null>(null);
   useEffect(() => { lastSaid.current = say?.text ?? null; }, [say]);
@@ -1419,7 +1423,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
             return said;
           }}
           onSaveTemplate={revision ? undefined : (_site, name) => saveAsTemplate(name, "")}
-          onClose={onClose}
+          onClose={leave}
         />
       )}
 

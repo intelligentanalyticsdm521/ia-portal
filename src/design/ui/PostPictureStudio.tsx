@@ -27,7 +27,7 @@ import { useLumenApi } from "../../hooks/useLumenApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { compileCanvas } from "../canvas";
 import { browserMeasure } from "./textMeasure";
-import type { DesignSite } from "../schema";
+import type { DesignDoc, DesignSite, ImageValue, WidgetNode } from "../schema";
 import { DesignBuilder } from "./DesignBuilder";
 import { rasterize } from "./exporters";
 import { businessNameOf } from "../businessName";
@@ -64,6 +64,24 @@ export function naturalSize(url: string): Promise<{ width: number | null; height
   });
 }
 
+/** The page with every library picture (one with an assetId) drawn from its bytes, not its storage address. */
+async function withLibraryBytes(doc: DesignDoc, bytes: (assetId: string) => Promise<string | null>): Promise<DesignDoc> {
+  const seen = new Map<string, string | null>();
+  const fix = async (w: WidgetNode): Promise<WidgetNode> => {
+    const img = w.content?.image as ImageValue | undefined;
+    let out = w;
+    if (img && typeof img === "object" && img.assetId && img.src && !String(img.src).startsWith("data:")) {
+      const id = String(img.assetId);
+      if (!seen.has(id)) seen.set(id, await bytes(id).catch(() => null));
+      const data = seen.get(id);
+      if (data) out = { ...w, content: { ...w.content, image: { ...img, src: data } } };
+    }
+    return out.children ? { ...out, children: await Promise.all(out.children.map(fix)) } : out;
+  };
+  const sections = await Promise.all(doc.sections.map(async (s) => ({ ...s, columns: await Promise.all(s.columns.map(async (c) => ({ ...c, widgets: await Promise.all(c.widgets.map(fix)) }))) })));
+  return { ...doc, sections };
+}
+
 export function PostPictureStudio({ open, onUse, onClose }: { open: PostPictureOpen; onUse: (p: StoredPicture) => void; onClose: () => void }) {
   const { kit } = useBrandKit();
   const { active } = useAppState();
@@ -86,7 +104,14 @@ export function PostPictureStudio({ open, onUse, onClose }: { open: PostPictureO
     busy.current = true;
     setNotice("Drawing the picture and keeping it in your Media Library…");
     try {
-      const doc = { ...site.pages[0], theme: site.theme };
+      // Library pictures come from storage that answers no CORS header, so the
+      // canvas could not read them: each is fetched through LUMEN as a data URL
+      // first (GET /my-brand/assets/:id/bytes, scoped to this business).
+      const doc = { ...(await withLibraryBytes(site.pages[0], async (assetId) => {
+        type B = { dataUrl?: string; data?: { dataUrl?: string } };
+        const r = await lumen.get<B>(`/api/v1/my-brand/assets/${encodeURIComponent(assetId)}/bytes`);
+        return r?.dataUrl ?? r?.data?.dataUrl ?? null;
+      })), theme: site.theme };
       const { blob, missing } = await rasterize(compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure() }), 1, "image/png");
       // An edited photo that could not be read would come back blank: nothing changes on the post.
       if (media && missing.length) throw new Error("The photo could not be read, so the post keeps the one it has. Please try again.");
