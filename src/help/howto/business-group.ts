@@ -36,7 +36,7 @@ export const TOPIC: HelpTopic = {
     "manage two companies",
   ],
   minutes: 4,
-  updated: "2026-11-11",
+  updated: "2026-11-11", // phase 2 (same day): IDA's card and Money across your businesses
   sections: [
     {
       heading: "What a business group is",
@@ -61,6 +61,8 @@ export const TOPIC: HelpTopic = {
         "Each business has a tile with this month's key numbers from the products it has: revenue and open invoices from OLIVER, new contacts from SPARK, website leads from ARION.",
         "Press Open on a tile to work in that business.",
         "AI usage, one allowance for the group: your businesses share one AI usage allowance, each business's included allowance added together. The bar and the sentence under it show how much each business used this month.",
+        "IDA's card shows when this month's new contacts of one business were already customers of another: Show me opens a list of the others in SPARK > Lists (see Customers of more than one of your businesses); Not now hides it for this month.",
+        "Money across your businesses: OLIVER's revenue this month and open invoices, and STELLA's income, expenses and net this month, for each business and added up. It is read only: each business keeps its own books, invoices and payment account. Open a business to change anything.",
       ],
     },
     {

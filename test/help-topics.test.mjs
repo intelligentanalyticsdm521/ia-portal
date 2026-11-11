@@ -36,7 +36,7 @@ const SCOPE_TOPICS = [
   "business-group", "group-bill",
   // 11 Nov 2026: Ask IDA's group (the approved Ask IDA chat): ask-ida took in ask-argus-projects; ask-argus-do-it moved in.
   "ask-ida", "ask-argus-do-it",
-  "spark-basics", "contacts-companies", "set-up-lead-gen", "first-lead-run", "email-campaign", "newsletter-studio", "pipeline-deals", "sales-addon", "property-maps",
+  "spark-basics", "contacts-companies", "group-contacts" /* 11 Nov 2026: business groups phase 2 */, "set-up-lead-gen", "first-lead-run", "email-campaign", "newsletter-studio", "pipeline-deals", "sales-addon", "property-maps",
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal",
   "stella-basics", "bank-inbox", "import-statement", "reports-close-month",
   "arion-basics", "ai-website-build", "design-studio-web-page", "creative-studio-posts", "seo-basics",

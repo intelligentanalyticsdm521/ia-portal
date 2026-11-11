@@ -106,12 +106,62 @@ export const ALL_BUSINESSES_STEP: JourneyStep = {
     "All businesses",
     "/app/businesses",
     "All businesses: your group at a glance",
-    "A tile per business with this month's key numbers, an Open button to work in it, and the AI usage your businesses share, split by business. Each business keeps its own customers, money, books and websites; this page only puts them side by side.",
+    "A tile per business with this month's key numbers, an Open button to work in it, the AI usage your businesses share, IDA's suggestion when the same people are customers of two of your businesses, and Money across your businesses (OLIVER and STELLA, read only, per business plus a total). Each business keeps its own customers, money, books and websites; this page only puts them side by side.",
+    GROUP_SECTION,
+    // Business groups phase 2 (11 Nov 2026): the Tour and Self Guided of All businesses. Show me
+    // only opens a list to look at; nothing is copied until Copy is pressed there.
+    [
+      { targetSelector: '[data-tour="all-businesses-tiles"]', advance: "next", waitForMs: 6000, title: "A tile per business", body: "Each business's key numbers this month. Also <business> customers: how many of this month's new contacts were already customers of your other business.", placement: "bottom" },
+      { targetSelector: '[data-tour="all-businesses-ida"]', advance: "next", waitForMs: 4000, title: "IDA's suggestion", body: "When people your other business already knows become customers here, IDA offers a list of the others who might be a fit. Show me opens that list in SPARK to look at; Not now hides it for this month.", placement: "top", whenMissing: "IDA's suggestion shows when this month's new contacts of one business were already customers of another, and there are more people to list." },
+      { targetSelector: '[data-tour="all-businesses-money"]', advance: "next", waitForMs: 4000, title: "Money across your businesses", body: "OLIVER's revenue and open invoices, and STELLA's profit and loss this month, per business and added up. Read only: each business keeps its own books. Open a business to change anything.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "A tile per business", body: "Up to three numbers from the products each business has: revenue and open invoices from OLIVER, new contacts from SPARK, website leads from ARION, and how many new contacts were already customers of your other business.", targetSelector: '[data-tour="all-businesses-tiles"]', placement: "bottom" },
+    { title: "One AI usage allowance for the group", body: "The allowance is each business's included allowance added together, and every business draws from it. The bar and the sentence show each business's share this month.", targetSelector: '[data-tour="all-businesses-usage"]', placement: "top" },
+    { title: "IDA's suggestion", body: "A list idea when the same people are customers of two of your businesses. Show me opens it in SPARK > Lists; nothing is copied until you press Copy there.", targetSelector: '[data-tour="all-businesses-ida"]', placement: "top", whenMissing: "IDA's suggestion shows when this month's new contacts of one business were already customers of another." },
+    { title: "Money across your businesses", body: "OLIVER and STELLA per business plus a total, read only. Each business keeps its own books, invoices and payment account.", targetSelector: '[data-tour="all-businesses-money"]', placement: "top" },
+  ],
+};
+
+// Business groups phase 2 (mockup tab 3 "SPARK: overlap and lists", built 11 Nov 2026, Gate B): the
+// Tours and Self Guided of the How To "Customers of more than one of your businesses"
+// (help/howto/group-contacts.ts). Words read 11 Nov 2026 from components/spark/CrossBusinessListModal.tsx,
+// pages/spark/SparkListsPage.tsx and components/businesses/GroupContactOverlap.tsx. The practice
+// never presses Copy: it copies real people into this business.
+export const GROUP_SPARK_LIST_STEP: JourneyStep = {
+  ...step(
+    "settings_group_spark_list",
+    "A list from your other business",
+    "/app/services/spark_lists",
+    "A list from your other business",
+    "In SPARK > Lists, From another business makes a list of people your other business knows who are not contacts here yet, for example everyone tagged Sleep consult. Copying them is a deliberate step: consent never copies (everyone starts as not asked), and each copy is logged with who did it and when, in both businesses.",
+    GROUP_SECTION,
+    [
+      { targetSelector: '[data-tour="lists-from-another-business"]', advance: "click", waitForMs: 6000, title: "From another business", body: "Press From another business.", placement: "bottom", whenMissing: "From another business shows when this business has SPARK and is in a group with another of your businesses that has SPARK." },
+      { targetSelector: '[data-tour="cross-business-from"]', advance: "next", waitForMs: 6000, title: "Which business", body: "The business the people come from: only businesses in your group that you own or run.", placement: "bottom" },
+      { targetSelector: '[data-tour="cross-business-tag"]', advance: "next", waitForMs: 4000, title: "Which tag", body: "Narrow it to the people with one of that business's tags, or leave Any tag for everyone.", placement: "bottom" },
+      { targetSelector: '[data-tour="cross-business-rule"]', advance: "next", waitForMs: 4000, title: "Who is on the list", body: "The list in words, and how many people it has. Someone who is already a contact here (same email or phone) is left out.", placement: "bottom" },
+      { targetSelector: '[data-tour="cross-business-note"]', advance: "next", waitForMs: 4000, title: "Read this first", body: "Copying people between two companies is a deliberate step. For healthcare practices it may need patient permission: check with your compliance contact. Consent never copies.", placement: "top" },
+      { targetSelector: '[data-tour="cross-business-copy"]', advance: "next", waitForMs: 4000, title: "Copy is your step", body: "Copy puts these people into this business as new contacts, in a new list, and logs it in both businesses. Press it only when you mean it. To stop here, press Cancel: nothing is copied.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "From another business", body: "A list of people your other business knows who are not contacts here yet, and the logged copy.", targetSelector: '[data-tour="lists-from-another-business"]', placement: "bottom", whenMissing: "From another business shows when this business is in a group with another of your businesses that has SPARK." },
+  ],
+};
+
+export const GROUP_CONTACT_OVERLAP_STEP: JourneyStep = {
+  ...step(
+    "settings_group_also_customer",
+    "Also a customer of your other business",
+    "/app/services/spark_contacts",
+    "Also a customer of your other business",
+    "When the same person (same email or phone) is a contact of two of your businesses, their window in SPARK shows Also a <business> customer, and a card Seen from <business> with the year they became a customer there. Only that fact shows: the other business's notes, money and consent stay in that business.",
     GROUP_SECTION,
   ),
   onPage: [
-    { title: "A tile per business", body: "Up to three numbers from the products each business has: revenue and open invoices from OLIVER, new contacts from SPARK, website leads from ARION.", targetSelector: '[data-tour="all-businesses-tiles"]', placement: "bottom" },
-    { title: "One AI usage allowance for the group", body: "The allowance is each business's included allowance added together, and every business draws from it. The bar and the sentence show each business's share this month.", targetSelector: '[data-tour="all-businesses-usage"]', placement: "top" },
+    { title: "Also a customer", body: "This person is also a customer of your other business. Only that fact shows here; that business's notes, money and consent stay there.", targetSelector: '[data-tour="contact-group-overlap"]', placement: "bottom", whenMissing: "Open a person who is also a customer of another of your businesses." },
   ],
 };
 
@@ -180,6 +230,8 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   ALL_BUSINESSES_STEP,
   ADD_BUSINESS_STEP,
   GROUP_BILL_STEP,
+  GROUP_SPARK_LIST_STEP,
+  GROUP_CONTACT_OVERLAP_STEP,
   step("team_access", "Team access", "/app/team-access", "Team access — who sees which product", "Which products each person on your team can open."),
   step("sites_new", "Add a website", "/app/sites/new", "Add a website", "Adds another website to your account and shows its setup as it goes.", "Digital Presence"),
   step("consulting_client_projects", "Your projects", "/app/consulting/projects", "Your projects — the work we are doing for you", "Each project with its milestones and what is next.", "Consulting"),

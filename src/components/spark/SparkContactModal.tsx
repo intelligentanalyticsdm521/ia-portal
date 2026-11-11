@@ -48,6 +48,10 @@ import {
 // SPARK Sales Growth (23 Oct 2026): Call and Follow up on the contact (Follow up replaced Sequence, 2 Nov 2026).
 import { DealOutreachDrawer } from "./salesGrowth/DealOutreachDrawer";
 import { GROWTH_WORDS } from "../../lib/salesGrowth";
+// Business groups phase 2 (mockup walks/MOCKUP_BUSINESS_GROUP_2026-11-11.html, tab 3): "Also a
+// <business> customer" when the same person is a contact of another business the person runs.
+import { useContactOverlap, AlsoCustomerChips, GroupOverlapCards } from "../businesses/GroupContactOverlap";
+import { useBusinessGroupSummary } from "../../hooks/useBusinessGroupSummary";
 
 export interface ContactLite {
   id: number;
@@ -91,6 +95,9 @@ interface ContactFull extends ContactLite {
   tags?: Array<{ id: number; name: string; color?: string | null }>;
   /** lumen.contact.marketing_optin — NULL = never asked (sends allowed). */
   marketing_optin?: boolean | null;
+  /** Texts: NULL = not asked yet (business groups phase 2's "In <business>" card reads these). */
+  sms_consent?: boolean | null;
+  sms_opt_out?: boolean | null;
   account_id?: number | null;
   /** The company this person is at (from their company role), or null. */
   company_card?: ContactCompanyCard | null;
@@ -158,6 +165,8 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
   };
 
   const [tab, setTab] = useState<Tab>("overview");
+  const groupAlso = useContactOverlap(open ? contactId : null);
+  const { hereName } = useBusinessGroupSummary();
   const [outreachTab, setOutreachTab] = useState<"call" | "followup" | null>(null);
   const [contact, setContact] = useState<ContactFull | null>(null);
   const [activity, setActivity] = useState<ActivityEvent[] | null>(null);
@@ -330,10 +339,11 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
   }
 
   useEffect(() => {
+    if (open && tab === "overview" && groupAlso.length > 0 && lists === null) loadLists();
     if (open && tab === "activity" && activity === null) loadActivity();
     if (open && tab === "activity" && x360 === null) loadX360();
     if (open && tab === "lists" && lists === null) loadLists();
-  }, [open, tab, activity, x360, lists, loadActivity, loadX360, loadLists]);
+  }, [open, tab, activity, x360, lists, loadActivity, loadX360, loadLists, groupAlso.length]);
 
   async function addToList() {
     if (!contactId || pickerListId === "") return;
@@ -586,6 +596,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
         <>
           {contact?.email || contact?.phone || "—"}
           {contact?.account_name ? ` · ${contact.account_name}` : ""}
+          <AlsoCustomerChips also={groupAlso} />
         </>
       }
       headerActions={
@@ -653,6 +664,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
 
           {tab === "overview" && contact && (
             <div className="space-y-4">
+              <GroupOverlapCards also={groupAlso} hereName={hereName} contact={contact} listNames={lists ? lists.map((l) => l.name) : null} />
               {/* B18 — read before the locked Email row below it. */}
               {isMailOnly(contact.contact_policy) && <MailOnlyBadge />}
 

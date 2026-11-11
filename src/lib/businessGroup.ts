@@ -35,7 +35,18 @@ export interface PickerAnswer {
   linkable?: Array<{ tenant_id: string; name: string }>;
 }
 
-export interface Tile { key: string; label: string; format: 'money' | 'count'; product: GroupProduct; value: number | null }
+/** A tile's number. 'ratio' (phase 2) reads "5 of 7": `value` of `of`. */
+export interface Tile { key: string; label: string; format: 'money' | 'count' | 'ratio'; product: GroupProduct; value: number | null; of?: number }
+
+/** Phase 2: IDA's suggestion on All businesses (rule based, IDA Basic, no AI). */
+export interface GroupSuggestion {
+  business: { tenant_id: string; name: string };
+  sister: { tenant_id: string; name: string };
+  new_count: number;
+  already: number;
+  tag: { id: number; name: string } | null;
+  list_count: number;
+}
 
 export interface HomeAnswer {
   first_name: string | null;
@@ -48,7 +59,69 @@ export interface HomeAnswer {
     businesses: Array<{ tenant_id: string; name: string; used_percent: number | null }>;
     other_percent: number | null;
   };
+  suggestion?: GroupSuggestion | null;
   group_size: number;
+}
+
+/** Phase 2: the combined OLIVER and STELLA views (read only), money in cents. */
+export interface MoneyAnswer {
+  oliver: {
+    any: boolean;
+    incomplete?: boolean;
+    rows: Array<{ tenant_id: string; name: string; has: boolean; revenue_cents?: number | null; open_cents?: number | null }>;
+    total: { revenue_cents: number; open_cents: number };
+  };
+  stella: {
+    any: boolean;
+    incomplete?: boolean;
+    basis: 'cash';
+    from: string;
+    to: string;
+    rows: Array<{ tenant_id: string; name: string; has: boolean; income_cents?: number | null; expenses_cents?: number | null; net_cents?: number | null }>;
+    total: { income_cents: number; expenses_cents: number; net_cents: number };
+  };
+  all_shown: boolean;
+}
+
+/** Phase 2: "Also a <business> customer" on a SPARK contact. */
+export interface OverlapAnswer { also: Array<{ tenant_id: string; name: string; since_year: number | null }> }
+
+export interface CopyRecord {
+  copy_id: string;
+  direction: 'in' | 'out';
+  other_name: string;
+  rule_words: string;
+  by: string | null;
+  at: string;
+  count: number;
+  list_id: number | null;
+}
+
+export interface SparkSourcesAnswer {
+  here: { tenant_id: string; name: string };
+  sources: Array<{ tenant_id: string; name: string; tags: Array<{ id: number; name: string; contact_count: number }> }>;
+  copies: CopyRecord[];
+  note: string;
+  max: number;
+}
+
+export interface ListPreview {
+  from: { tenant_id: string; name: string };
+  to: { tenant_id: string; name: string };
+  tag: { id: number; name: string } | null;
+  count: number;
+  rule_words: string;
+  note: string;
+  max: number;
+}
+
+export interface CopyResult {
+  copied: number;
+  list_id: number | null;
+  copy_id: string;
+  from: { tenant_id: string; name: string };
+  to: { tenant_id: string; name: string };
+  tag: { id: number; name: string } | null;
 }
 
 export interface BillRow {
@@ -144,10 +217,11 @@ export function money(cents: number | null | undefined): string {
   return `${cents < 0 ? '-' : ''}$${Math.floor(abs / 100).toLocaleString('en-US')}.${String(abs % 100).padStart(2, '0')}`;
 }
 
-/** A tile's number: "$84,210" for money (whole dollars, as the mockup), "41" for a count. */
+/** A tile's number: "$84,210" for money (whole dollars, as the mockup), "41" for a count, "5 of 7". */
 export function tileValue(t: Tile): string {
   if (t.value === null || t.value === undefined) return 'Not available';
   if (t.format === 'money') return `$${Math.round(t.value).toLocaleString('en-US')}`;
+  if (t.format === 'ratio') return `${Math.round(t.value).toLocaleString('en-US')} of ${Math.round(t.of ?? 0).toLocaleString('en-US')}`;
   return Math.round(t.value).toLocaleString('en-US');
 }
 
@@ -191,4 +265,79 @@ export function errorWords(e: unknown, fallback = "That didn't work just now. Pl
     try { const b = JSON.parse(m.slice(j)); if (b?.message) return String(b.message); } catch { /* not JSON */ }
   }
   return fallback;
+}
+
+/* ───────────────────────── phase 2 (mockup tab 3, SPARK: overlap and lists) ───────────────────────── */
+
+/** SPARK > Lists; with a sister and a tag it opens "New list from another business" ready to look at. */
+export const SPARK_LISTS_ROUTE = '/app/services/spark_lists';
+export function crossBusinessListRoute(fromTenantId: string, tagId?: number | null): string {
+  const q = new URLSearchParams({ from_business: fromTenantId });
+  if (tagId) q.set('tag', String(tagId));
+  return `${SPARK_LISTS_ROUTE}?${q.toString()}`;
+}
+
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+
+/**
+ * IDA's suggestion, the mockup's sentence with this platform's words:
+ * "Maple Ridge Sleep added 7 new contacts this month; 5 were already Maple Ridge Dental customers.
+ *  Want a list of Maple Ridge Dental customers tagged Sleep consult who are not Maple Ridge Sleep
+ *  contacts yet?"
+ */
+export function suggestionSentence(s: GroupSuggestion): { lead: string; ask: string } {
+  const lead = `${s.business.name} added ${plural(s.new_count, 'new contact', 'new contacts')} this month; `
+    + `${s.already.toLocaleString('en-US')} ${s.already === 1 ? 'was' : 'were'} already ${s.sister.name} customers.`;
+  const who = s.tag ? `${s.sister.name} customers tagged ${s.tag.name}` : `${s.sister.name} customers`;
+  const ask = `Want a list of ${who} who are not ${s.business.name} contacts yet? It has ${plural(s.list_count, 'person', 'people')}.`;
+  return { lead, ask };
+}
+
+/** "Not now" on IDA's card: remembered on this device for this pair, this month (a convenience only). */
+export function suggestionDismissKey(s: GroupSuggestion, now: Date = new Date()): string {
+  const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return `iadm.groupSuggestion.notNow.${s.business.tenant_id}.${s.sister.tenant_id}.${month}`;
+}
+
+/** "Also a Maple Ridge Dental customer". */
+export function alsoCustomerWords(name: string): string {
+  return `Also a ${name} customer`;
+}
+
+/** The "Seen from" card: only the fact, and that the rest stays there. */
+export function seenFromWords(a: { name: string; since_year: number | null }): string {
+  const since = a.since_year ? `A ${a.name} customer since ${a.since_year}.` : `A ${a.name} customer.`;
+  return `${since} Only the fact of being a customer shows here; ${a.name} notes, money and consent stay in ${a.name}.`;
+}
+
+/** Email and texts in plain words, for the "In <business>" card. */
+export function emailWords(c: { email?: string | null; email_unsubscribed?: boolean | null }): string {
+  if (!c.email) return 'no email address';
+  return c.email_unsubscribed ? 'unsubscribed' : 'subscribed';
+}
+export function textWords(c: { phone?: string | null; mobile_phone?: string | null; sms_unsubscribed?: boolean | null; sms_opt_out?: boolean | null; sms_consent?: boolean | null }): string {
+  if (!c.phone && !c.mobile_phone) return 'no phone number';
+  if (c.sms_opt_out || c.sms_unsubscribed) return 'asked us to stop';
+  if (c.sms_consent === true) return 'said yes';
+  return 'not asked yet';
+}
+
+/** "Copy 7 contacts to Maple Ridge Sleep". */
+export function copyButtonWords(n: number, toName: string): string {
+  return `Copy ${plural(n, 'contact', 'contacts')} to ${toName}`;
+}
+
+/** One line of the copy log, from the business it is read in. */
+export function copyLogWords(c: CopyRecord): string {
+  const when = new Date(c.at);
+  const day = Number.isNaN(when.getTime()) ? '' : when.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const who = c.by ? ` by ${c.by}` : '';
+  const where = c.direction === 'in' ? `copied from ${c.other_name}` : `copied to ${c.other_name}`;
+  return `${plural(c.count, 'contact', 'contacts')} ${where}${who}${day ? ` on ${day}` : ''}`;
+}
+
+/** Combined view money: "$62,400.00". */
+export function moneyCell(cents: number | null | undefined): string {
+  if (cents === null || cents === undefined) return 'Not available';
+  return money(cents);
 }
