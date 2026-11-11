@@ -468,7 +468,7 @@ export function StructureWindow({ onClose, ...nav }: StructureWindowProps) {
           display: "flex", alignItems: "center", justifyContent: "center",
           fontSize: 11, lineHeight: 1, color: "#94A3B8",
         }}
-      >\u22EF</div>
+      >{"\u22EF"}</div>
     </div>
   );
 }

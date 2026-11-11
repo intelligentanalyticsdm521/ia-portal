@@ -174,3 +174,13 @@ describe("every Ask IDA door in a builder wears IDA's own brand", () => {
     assert.match(box, /\.\.\.IDA_ACTION/);
   });
 });
+
+describe("found on the same walk: the Structure window's grip", () => {
+  test("the resize grip draws the dots, not the six characters of its escape", () => {
+    // JSX text does not read escapes: a bare backslash-u22EF between tags drew "\u22EF" as text.
+    const nav = read("builder/Navigator.tsx");
+    const escape = "\\" + "u22EF";
+    assert.ok(!nav.includes(">" + escape + "</div>"), "the grip still draws its escape as text");
+    assert.ok(nav.includes('>{"' + escape + '"}</div>'), "the grip reads the escape as a string");
+  });
+});
