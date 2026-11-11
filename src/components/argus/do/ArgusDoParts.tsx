@@ -38,7 +38,7 @@ import { routesOfTurn } from "../../../lib/idaRouting";
 
 const BTN = "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50";
 const PLAIN = `${BTN} border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
-/** Allow once: the action color (Ultraviolet on the IDA address, IA orange on the IA address). */
+/** Allow once: the action color, IDA Ultraviolet on every address (11 Nov 2026). */
 const OK_STYLE = { background: IDA_ACCENT, borderColor: IDA_ACCENT, color: textOnColor(IDA_ACCENT) };
 
 function GoButton({ children, onClick, disabled, ...rest }: { children: React.ReactNode; onClick: () => void; disabled?: boolean } & Record<`data-${string}`, string | boolean | undefined>) {

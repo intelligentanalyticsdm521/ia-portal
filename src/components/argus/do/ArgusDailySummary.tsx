@@ -12,8 +12,8 @@
 // and what ARGUS then did is drawn under it (steps, done with Undo).
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
-import { Sparkles } from "lucide-react";
-import { TONE, productColor, textOnColor } from "../../../config/productTheme";
+import { TONE, textOnColor } from "../../../config/productTheme";
+import { IDA_DARK, IdaOrb } from "../../ida/IdaParts";
 import { doFailure, yesterdayIso, type ArgusDoApi, type DoSummary, type SummaryLine } from "../../../lib/argusDo";
 import { createDoStore } from "../../../lib/argusDoStore";
 import { ArgusDoParts, PermissionCard } from "./ArgusDoParts";
@@ -50,14 +50,15 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
     return () => { gone = true; };
   }, [api, date]);
 
-  const accent = productColor("argus");
+  // "IDA, this morning" is IDA speaking, so it wears IDA's own brand (Brandon, walk 11 Nov 2026).
+  const accent = IDA_DARK;
   const day = (now || new Date()).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
   const empty = summary && !summary.done.length && !summary.waiting.length && !summary.worthALook.length;
 
   return (
     <section className="iadm-card overflow-hidden" aria-labelledby="argus-summary-title" data-argus-summary data-tour="argus-daily-summary">
       <div className="flex items-center justify-between gap-2 px-4 py-2" style={{ background: accent, color: textOnColor(accent) }}>
-        <h2 id="argus-summary-title" className="flex items-center gap-1.5 text-sm font-bold"><Sparkles className="h-4 w-4" aria-hidden />{SUMMARY_TITLE}</h2>
+        <h2 id="argus-summary-title" className="flex items-center gap-1.5 text-sm font-bold"><IdaOrb size={18} glow />{SUMMARY_TITLE}</h2>
         <span className="text-xs opacity-80">{day}</span>
       </div>
       <div className="space-y-3 px-4 py-3">

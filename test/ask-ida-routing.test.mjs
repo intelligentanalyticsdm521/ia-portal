@@ -217,13 +217,18 @@ describe("E. where the screens are wired", () => {
     assert.match(read("src/components/SubNav.tsx"), /\n {2}ida: null,/);
     assert.match(read("src/components/AppShell.tsx"), /if \(keyMatch && keyMatch\[1\] === ASK_IDA_KEY\) return "ida";/);
   });
-  test("colors come from the brand by address (Midnight / Ultraviolet on IDA's, IA's own on IA's); a product keeps its color", () => {
+  test("IDA is its own brand on every address (Brandon, walk 11 Nov 2026): Midnight / Ultraviolet / Aqua and the HD IDA node, never IA orange or a plain dot", () => {
     const parts = read("src/components/ida/IdaParts.tsx");
-    assert.match(parts, /export const IDA_DARK = PLATFORM_BLUE;/);
-    assert.match(parts, /export const IDA_ACCENT = PLATFORM_ACCENT;/);
-    assert.match(parts, /export const IDA_GLOW = brandColor\("#ABDFF1"\);/);
-    for (const f of ["src/components/ida/IdaParts.tsx", "src/components/argus/AskArgusPanel.tsx", "src/components/argus/ArgusChatbot.tsx", "src/pages/argus/AskArgusPage.tsx", "src/components/argus/do/ArgusDoChat.tsx", "src/components/argus/do/ArgusDoParts.tsx"]) {
-      assert.doesNotMatch(read(f), /#8B3DFF|#0F1630|#22C3D6/i, `${f}: IDA's colors come from the brand, never typed`);
+    assert.match(parts, /export const IDA_DARK = "#0F1630";/);
+    assert.match(parts, /export const IDA_ACCENT = "#8B3DFF";/);
+    assert.match(parts, /export const IDA_GLOW = "#22C3D6";/);
+    assert.doesNotMatch(parts, /PLATFORM_ACCENT|PLATFORM_BLUE|brandColor\(/, "IDA's colors never follow the address's brand");
+    const orb = parts.slice(parts.indexOf("export function IdaOrb"), parts.indexOf("export interface HeadButton"));
+    assert.match(orb, /<img[\s\S]*src=\{IDA_NODE_SRC\}/, "the orb is the HD node image");
+    assert.doesNotMatch(orb, /radial-gradient/, "never the old plain gradient dot");
+    assert.ok(existsSync(new URL("../public/ida-node.png", import.meta.url)), "the HD node ships with the Portal");
+    for (const f of ["src/components/argus/AskArgusPanel.tsx", "src/components/argus/ArgusChatbot.tsx", "src/pages/argus/AskArgusPage.tsx", "src/components/argus/do/ArgusDoChat.tsx", "src/components/argus/do/ArgusDoParts.tsx"]) {
+      assert.doesNotMatch(read(f), /#8B3DFF|#0F1630|#22C3D6|PLATFORM_ACCENT/i, `${f}: IDA's colors come from IdaParts only`);
     }
   });
 });

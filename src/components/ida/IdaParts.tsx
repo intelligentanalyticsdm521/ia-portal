@@ -3,38 +3,43 @@
 // buttons, a product's chip, the "IDA asked / IDA sent this to" block on an
 // answer, and the "Where this went" column of the full page.
 //
-// Colors come from the brand by address (config/brand.ts brandColor): Midnight
-// and Ultraviolet (Aqua in the orb) on portal.getida.ai, IA's Core Blue and
-// Action Orange on the IA address, exactly as the rest of the chrome. A product
+// IDA is its own brand on every address (Brandon, walk 11 Nov 2026: "weird
+// orange color and the node doesn't look like the actual IDA node"): Midnight,
+// Ultraviolet and Aqua, and the approved HD IDA node as IDA's icon, also on the
+// IA address. The rest of the chrome keeps the address's brand, and a product
 // keeps its own color on both (config/productTheme.ts productColor).
 import { Link } from "react-router-dom";
-import { brandColor } from "../../config/brand";
-import { PLATFORM_ACCENT, PLATFORM_BLUE, productColor } from "../../config/productTheme";
+import { productColor } from "../../config/productTheme";
 import { IDA_NAME, ROUTING_EMPTY, ROUTING_FOOT, ROUTING_LIVE, ROUTING_TITLE } from "../../lib/askIda";
 import {
   PRODUCT_NAMES, STATUS_SHORT, STATUS_WORDS, askedProducts, routeHeading,
   type ChatRouting, type RouteHop, type RoutedProduct,
 } from "../../lib/idaRouting";
 
-/** The dark of the chat (IDA Midnight; IA Core Blue on the IA address). */
-export const IDA_DARK = PLATFORM_BLUE;
-/** The action color (IDA Ultraviolet; IA Action Orange on the IA address). */
-export const IDA_ACCENT = PLATFORM_ACCENT;
-/** The orb's light center (IDA Aqua; IA's light blue on the IA address). */
-export const IDA_GLOW = brandColor("#ABDFF1");
+/** The dark of the chat: IDA Midnight. */
+export const IDA_DARK = "#0F1630";
+/** The action color: IDA Ultraviolet. */
+export const IDA_ACCENT = "#8B3DFF";
+/** IDA Aqua (the node's glow). */
+export const IDA_GLOW = "#22C3D6";
+/** The approved HD IDA node (IDA_brand/icons/transparent/icon-192-transparent.png). */
+export const IDA_NODE_SRC = "/ida-node.png";
 
-/** IDA's orb: Aqua at the center into Ultraviolet. */
+/** IDA's icon: the HD node (center node and six product nodes), never a plain dot. */
 export function IdaOrb({ size = 22, glow = false }: { size?: number; glow?: boolean }) {
   return (
-    <span
+    <img
+      src={IDA_NODE_SRC}
+      alt=""
       aria-hidden
       data-ida-orb
-      className="inline-block flex-none rounded-full"
+      width={size}
+      height={size}
+      className="inline-block flex-none"
       style={{
         width: size,
         height: size,
-        background: `radial-gradient(circle, ${IDA_GLOW} 0%, ${IDA_ACCENT} 100%)`,
-        boxShadow: glow ? `0 0 14px ${IDA_ACCENT}73` : undefined,
+        filter: glow ? `drop-shadow(0 0 6px ${IDA_GLOW}99)` : undefined,
       }}
     />
   );
