@@ -126,7 +126,7 @@ import { importSharedConversation } from "../../lib/argusDoChats";
 import {
   EMPTY_STATE, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH, STARTED_IN_ASK_ARGUS,
   PLAYBOOK_NOT_NOW_WORDS, PLAYBOOK_OPEN_LABEL, isPlaybookAction, playbookUpdatedWords,
-  actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveProject, archivedProjects, argusIsOff, offersProject, quickStartsFor, addMessage, chatListLine, chatsIn, contextFromState, contextLine, contextQuestion, createProject,
+  actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveProject, archivedProjects, argusIsOff, offersProject, quickStartsFor, addMessage, chatListLine, chatsIn, chatTitle, contextFromState, contextLine, contextQuestion, createProject,
   deleteChat, deleteProject, isDoChat, moveChat, newChat, newId, normalizeAnswer, pinThing, ratingPath, renameChat, researchBody,
   researchFailure, routeLocally, setDoConversation, startedInAskArgus, touchChat, unpinThing, updateMessage, updateProject,
   type AskArgusState, type Chat, type ChatMessage, type Draft, type PinnedThing, type Project, type StorageLike,
@@ -632,12 +632,12 @@ export function AskArgusPage() {
 
   const rename = () => {
     if (!chat) return;
-    const t = window.prompt("Name this chat", chat.title);
+    const t = window.prompt("Name this chat", chatTitle(chat));
     if (t) setState((s) => renameChat(s, chat.id, t));
   };
 
   const removeChat = () => {
-    if (!chat || !window.confirm(`Delete "${chat.title}"? It is gone for good, on every device.`)) return;
+    if (!chat || !window.confirm(`Delete "${chatTitle(chat)}"? It is gone for good, on every device.`)) return;
     setState((s) => deleteChat(s, chat.id));
     session.setCurrent(chatsIn(state, null).concat(state.chats).find((c) => c.id !== chat.id)?.id || null);
   };
@@ -665,7 +665,7 @@ export function AskArgusPage() {
     <ListItem
       key={c.id}
       on={c.id === activeId}
-      label={c.title}
+      label={chatTitle(c)}
       small={shortWhen(c.updated_at, now)}
       onClick={() => { setActiveId(c.id); setTicketOpen(false); if (view !== "chats") navigate(chatViewRoute("chats")); }}
       data={{ "data-chat-row": c.id, "data-chat-started": startedInAskArgus(c) ? "ask-argus" : "page", title: chatListLine(c) }}
@@ -688,7 +688,7 @@ export function AskArgusPage() {
   const chatHead = (c: Chat | null) => (
     <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-200 bg-white px-4 py-3" data-chat-head>
       <IdaOrb />
-      <h2 className="min-w-0 truncate text-base font-bold text-slate-900">{c ? c.title : "New chat"}</h2>
+      <h2 className="min-w-0 truncate text-base font-bold text-slate-900">{c ? chatTitle(c) : "New chat"}</h2>
       {c && project && <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-px text-xs font-semibold text-slate-900" data-chat-project-chip><FoldIcon />{project.name}</span>}
       {!c && focus && <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-px text-xs font-semibold text-slate-900" data-chat-project-chip><FoldIcon />{focus.name}</span>}
       {c?.context && (

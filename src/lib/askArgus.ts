@@ -496,6 +496,18 @@ export const STARTED_ON_PAGE = "Started on Ask IDA's full page";
 export const BACK_TO_CHATS = "Back to chats";
 /** The one chat the old shared ARGUS does it conversation becomes, so nothing is lost. */
 export const SHARED_HISTORY_TITLE = "Ask IDA history";
+/** That chat's title as it was stored before the 9 Nov 2026 rename (chats saved then still hold it). */
+export const LEGACY_SHARED_HISTORY_TITLE = "Ask ARGUS history";
+
+/**
+ * A chat's title on screen. The old shared conversation's chat (id chat_do_<id>,
+ * lib/argusDoChats.ts) saved before the rename still holds "Ask ARGUS history";
+ * it reads "Ask IDA history". Only that exact stored title on that chat is
+ * mapped; every other title (a person's own name for a chat) shows as typed. PURE.
+ */
+export function chatTitle(c: Pick<Chat, "id" | "title">): string {
+  return c.title === LEGACY_SHARED_HISTORY_TITLE && c.id.startsWith("chat_do_") ? SHARED_HISTORY_TITLE : c.title;
+}
 
 /** "just now", "today", "yesterday", else "Nov 6" (with the year when it is not this year). PURE: `now` is handed in. */
 export function chatWhenWords(iso: string | null | undefined, now: Date = new Date()): string {

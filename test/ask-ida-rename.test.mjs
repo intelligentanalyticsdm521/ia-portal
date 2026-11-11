@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { SUMMARY_TITLE, SUMMARY_EMPTY } from "../src/components/argus/do/ArgusDailySummary.tsx";
 import { PERMISSIONS_TITLE, PERMISSIONS_INTRO, FIXED_NOTE } from "../src/lib/argusDo.ts";
-import { SHARED_HISTORY_TITLE, HELD_WORDS, NO_ANSWER_WORDS, DOC_HELP_WORDS, MORE_STORAGE_TICKET, ARGUS_OFF_WORDS } from "../src/lib/askArgus.ts";
+import { SHARED_HISTORY_TITLE, LEGACY_SHARED_HISTORY_TITLE, chatTitle, HELD_WORDS, NO_ANSWER_WORDS, DOC_HELP_WORDS, MORE_STORAGE_TICKET, ARGUS_OFF_WORDS } from "../src/lib/askArgus.ts";
 import { USAGE_PLAN_INTRO } from "../src/lib/usagePlan.ts";
 import { topicById } from "../src/help/topics.ts";
 import { ARGUS_PAGES } from "../src/journeys/content/argusPages.ts";
@@ -33,6 +33,10 @@ const KEPT = new Map([
   ["src/lib/agentNav.ts", "AI_PROJECTS_AND_CHAT: the old section name, kept for old words only (agents-phaseB-portal pins it)"],
   ["src/pages/admin/ArgusMarginPage.tsx", "the platform admin's internal margin page, never a business's screen"],
   ["src/pages/myBrand/VoicePage.tsx", "the website visitor chat's replies (an ARGUS workflow), not the chat with IDA"],
+]);
+/** One string kept in one file, with why: stored data the code reads, never drawn. */
+const KEPT_STRINGS = new Map([
+  ["src/lib/askArgus.ts: Ask ARGUS history", "LEGACY_SHARED_HISTORY_TITLE: the title saved on chats before the rename; chatTitle() draws it as Ask IDA history"],
 ]);
 
 /** Every screen string in one file: string literals, template text and JSX text. */
@@ -63,7 +67,7 @@ describe("1.9 Ask IDA everywhere the chat appears", () => {
     const hits = [];
     for (const f of srcFiles()) {
       if (KEPT.has(f)) continue;
-      for (const s of screenStrings(read(f), f)) if (OLD.test(s)) hits.push(`${f}: ${s.trim().slice(0, 90)}`);
+      for (const s of screenStrings(read(f), f)) if (OLD.test(s) && !KEPT_STRINGS.has(`${f}: ${s}`)) hits.push(`${f}: ${s.trim().slice(0, 90)}`);
     }
     assert.deepEqual(hits, []);
   });
@@ -117,6 +121,27 @@ describe("the words, one by one", () => {
     assert.equal(ARGUS_OFF_WORDS, "ARGUS isn't switched on for your business.", "the ARGUS agent's switch keeps its name");
     assert.match(USAGE_PLAN_INTRO, /IDA Advanced/);
     assert.match(USAGE_PLAN_INTRO, /IDA Basic/);
+  });
+  // Defect found clicking the IDA release candidate on dev: the old shared
+  // conversation's chat, saved before the rename, still read "Ask ARGUS history"
+  // in the chat list. Its stored title is drawn as Ask IDA history; a person's
+  // own titles are drawn as typed.
+  test("the pre-rename history chat reads Ask IDA history in the list, the bubble and its head; other titles as typed", () => {
+    assert.equal(LEGACY_SHARED_HISTORY_TITLE, "Ask ARGUS history");
+    assert.equal(chatTitle({ id: "chat_do_abc123", title: "Ask ARGUS history" }), "Ask IDA history");
+    assert.equal(chatTitle({ id: "chat_do_abc123", title: "Ask IDA history" }), "Ask IDA history");
+    assert.equal(chatTitle({ id: "chat_do_abc123", title: "My renamed history" }), "My renamed history", "a rename is kept");
+    assert.equal(chatTitle({ id: "chat_k3j2", title: "Ask ARGUS history" }), "Ask ARGUS history", "only the history chat is mapped");
+    assert.equal(chatTitle({ id: "chat_k3j2", title: "Ask ARGUS history of invoices" }), "Ask ARGUS history of invoices");
+    assert.equal(chatTitle({ id: "chat_k3j2", title: "Why did ARGUS flag this?" }), "Why did ARGUS flag this?");
+    // Every place a chat's title is drawn goes through chatTitle.
+    const page = read("src/pages/argus/AskArgusPage.tsx");
+    const panel = read("src/components/argus/AskArgusPanel.tsx");
+    assert.match(page, /label=\{chatTitle\(c\)\}/);
+    assert.match(page, /\{c \? chatTitle\(c\) : "New chat"\}/);
+    assert.match(page, /window\.prompt\("Name this chat", chatTitle\(chat\)\)/);
+    assert.match(panel, /label=\{chatTitle\(c\)\} small=/);
+    for (const [f, t] of [["page", page], ["panel", panel]]) assert.doesNotMatch(t, /\{c\.title\}|\$\{chat\.title\}|, chat\.title\)/, `${f} draws a raw title`);
   });
   test("no em dash, no tenant, no credits in the new words", () => {
     const words = [SUMMARY_TITLE, SUMMARY_EMPTY, PERMISSIONS_TITLE, PERMISSIONS_INTRO, FIXED_NOTE, SHARED_HISTORY_TITLE, HELD_WORDS, NO_ANSWER_WORDS, DOC_HELP_WORDS, USAGE_PLAN_INTRO];

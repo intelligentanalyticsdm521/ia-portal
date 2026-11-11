@@ -3,7 +3,8 @@
 // Until 9 Nov 2026 the Ask ARGUS bubble and ARGUS AI shared ONE doer
 // conversation per person (its id kept in this browser). Now every chat has its
 // own (lib/askArgus.ts Chat.do_conversation_id). So nothing is lost, that old
-// conversation is added to the chat list once, as "Ask ARGUS history", started
+// conversation is added to the chat list once, as "Ask IDA history" (saved before
+// the rename as "Ask ARGUS history", shown as Ask IDA history: askArgus.chatTitle), started
 // in Ask ARGUS, pointing at the same conversation on the server (which still
 // opens it only for the person who started it, or an admin).
 //

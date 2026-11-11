@@ -57,7 +57,7 @@ import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { HELP_INDEX, useFreeAnswers } from "../../hooks/useFreeAnswers";
 import { answerData } from "../../lib/askArgusData";
 import {
-  activeProjects, addMessage, chatsIn, createProject, isDoChat, newChat, newId, setDoConversation, touchChat,
+  activeProjects, addMessage, chatTitle, chatsIn, createProject, isDoChat, newChat, newId, setDoConversation, touchChat,
   type AskArgusState, type Chat, type ChatMessage, type StorageLike,
 } from "../../lib/askArgus";
 import { importSharedConversation } from "../../lib/argusDoChats";
@@ -108,7 +108,7 @@ function PanelLists({ list, state, current, onChat, onProject, onNewProject }: {
   const now = new Date();
   const countWords = (id: string) => { const n = chatsIn(state, id).length; return `${n} ${n === 1 ? "chat" : "chats"}`; };
   const chatRow = (c: Chat) => (
-    <ListItem key={c.id} on={c.id === current?.id} label={c.title} small={shortWhen(c.updated_at, now)} onClick={() => onChat(c.id)} data={{ "data-chat-row": c.id }} />
+    <ListItem key={c.id} on={c.id === current?.id} label={chatTitle(c)} small={shortWhen(c.updated_at, now)} onClick={() => onChat(c.id)} data={{ "data-chat-row": c.id }} />
   );
 
   if (list === "this") {
