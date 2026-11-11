@@ -23,7 +23,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useAppState } from "../../app/AppState";
 import { IadmModal } from "../IadmModal";
-import { ProposalBuilder } from "../../builder/proposal/ProposalBuilder";
+import { ProposalStudio } from "../../builder/proposal/ProposalStudio";
 import { measureGeometry, measureWords } from "../../lib/propertyMeasure/geometry";
 import { tileProviderOf } from "../../lib/propertyMeasure/tileCounter";
 import { PROPERTY_MAPS_WORDS as PW, pricingModeOf, type MapPreset } from "../../lib/propertyMeasure/propertyMaps";
@@ -266,7 +266,7 @@ export function PropertyMapEditor({ preset, startMeasureId, startProposal, onBac
       )}
 
       {builder && (
-        <ProposalBuilder
+        <ProposalStudio
           api={{ get: oliver.get, post: oliver.post, patch: oliver.patch }}
           proposalId={builder.proposalId}
           deal={builder.deal}

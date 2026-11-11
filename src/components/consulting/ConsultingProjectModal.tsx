@@ -48,7 +48,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { DeliverableActionPanel, type DeliverableShape } from "./DeliverableActionPanel";
 import { ProjectPeopleSection } from "./ProjectPeopleSection";
 import { RecipientPickerDialog } from "./RecipientPickerDialog";
-import { ProposalBuilder } from "../../builder/proposal/ProposalBuilder";
+import { ProposalStudio } from "../../builder/proposal/ProposalStudio";
 import { deliverableVisibility, documentDate, type DeliverableVisibilityInput } from "../../lib/projectPeople";
 import { CheckCircle2, ChevronDown, ChevronRight, Lock, User, Send, AlertCircle, Plus } from "lucide-react";
 
@@ -1135,7 +1135,7 @@ function ProposalsTab({ projectId, milestones, viewerRole }: {
       </section>
 
       {builder && (
-        <ProposalBuilder
+        <ProposalStudio
           api={builderApi}
           proposalId={builder === "new" ? null : builder}
           projectId={projectId}

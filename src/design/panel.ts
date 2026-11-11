@@ -17,6 +17,7 @@
  * Pure: no React, so the tests read the same tables the panel draws.
  */
 import { defLock, type WidgetLock, type WidgetTier } from "../builder/tier";
+import { WIDGETS_BY_KIND } from "../builder/registry";
 import type { ModeId } from "./schema";
 import type { WidgetDef } from "./widgets/types";
 
@@ -79,6 +80,8 @@ export const BUILDER_FEATURE: Readonly<Record<ModeId, { key: string; plan: strin
 };
 
 export function tierOf(type: string): WidgetTier {
+  // Document Studio's proposal parts keep the proposal widget's own tier (a Price Table is Pro wherever it lands).
+  if (type.startsWith("proposal:")) return WIDGETS_BY_KIND[type.slice(9)]?.tier === "pro" ? "pro" : "free";
   return DESIGN_WIDGET_TIERS[type] ?? "free";
 }
 

@@ -12,7 +12,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Mail, MessageSquare, ArrowRight, ArrowLeft, Sparkles, Trash2, AlertTriangle, Palette, Lock } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
-import { useOliverApi } from "../../hooks/useOliverApi";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { IadmModal, IadmButton } from "../IadmModal";
 import { MergeTagPicker, useMergeTagAutoComplete } from "./MergeTagPicker";
@@ -173,12 +172,6 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     put: <T>(p: string, body: unknown) => Promise<T>;
     del: <T>(p: string) => Promise<T>;
     ready: boolean;
-  };
-  // Products & Services, for the builder's product card. OLIVER owns the
-  // catalogue; a business without it loses the picker, not the builder.
-  const oliverApi = useOliverApi() as {
-    get: <T>(p: string) => Promise<T>;
-    post: <T>(p: string, body?: unknown) => Promise<T>;
   };
 
   // F-CS.2 — the IL Suggestions tab is the catalog row spark_campaign_suggest

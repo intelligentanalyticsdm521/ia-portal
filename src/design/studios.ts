@@ -55,6 +55,18 @@ export interface StudioConfig {
  * its own. No site menu, breadcrumbs, post lists or shop (those need a
  * website); a form is the point of most landing pages.
  */
+/**
+ * Document Studio: the engine's own widgets a proposal stores and prints
+ * faithfully, then every proposal part (Products & services, priced lines,
+ * Totals, Signature, Property Maps, Custom field and the rest, drawn by the
+ * proposal renderer), then Terms from the clause library.
+ */
+const DOCUMENT_WIDGETS_SUBSET = [
+  "group", "heading", "text", "image", "button", "divider", "spacer", "icon-list", "page-break",
+  ...Object.keys(WIDGETS).filter((t) => t.startsWith("proposal:")),
+  "proposal-terms",
+];
+
 const LANDING_WIDGETS = MODES.website.widgets.filter((t) => !["nav-menu", "breadcrumbs", "posts", "shop-grid", "shop-product", "shop-cart", "site-title"].includes(t));
 
 export const STUDIOS: Record<StudioId, StudioConfig> = {
@@ -67,7 +79,7 @@ export const STUDIOS: Record<StudioId, StudioConfig> = {
     },
   },
   document: {
-    id: "document", name: "Document Studio", mode: "document", product: null, finalAction: "Send to customer",
+    id: "document", name: "Document Studio", mode: "document", product: null, finalAction: "Send to customer", widgets: DOCUMENT_WIDGETS_SUBSET,
     start: {
       title: "Start your document", subtitle: "Proposals, quotes and agreements, already in your colors, fonts and logo. Pick the one closest to what you need, change anything.",
       eyebrow: "DOCUMENT STUDIO", search: "Search: try “seasonal”, “quote” or “agreement”", empty: "No document templates of your own yet. In Document Studio, Save as template keeps one here.",

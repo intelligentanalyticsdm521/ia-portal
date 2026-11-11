@@ -4,7 +4,7 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 // (BUILDER_PLATFORM_SCOPE_2026-09-15 §5 step 2). The catalogue picker and the
 // branded document frame moved with it: the builder renders the real branded
 // document itself, so there is nothing left here to frame.
-import { ProposalBuilder } from "../../builder/proposal/ProposalBuilder";
+import { ProposalStudio } from "../../builder/proposal/ProposalStudio";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { useSearchParams } from "react-router-dom";
 import { useOliverApi } from "../../hooks/useOliverApi";
@@ -435,7 +435,7 @@ export function CreateProposalDrawer({
   };
 }) {
   return (
-    <ProposalBuilder
+    <ProposalStudio
       api={{
         get: api.get,
         post: api.post,
@@ -759,7 +759,7 @@ export function ProposalDetailDrawer({
       </div>
 
       {editingDocument && (
-        <ProposalBuilder
+        <ProposalStudio
           api={{ get: api.get, post: api.post, patch: api.patch }}
           proposalId={proposalId}
           onClose={leaveBuilder}
@@ -1136,7 +1136,7 @@ export function ProposalDetailDrawer({
               a Requires-payment tick, and no document anywhere) is DELETED, not
               left beside it. Replace means delete. */}
           {builderRevision && (
-            <ProposalBuilder
+            <ProposalStudio
               api={{ get: api.get, post: api.post, patch: api.patch }}
               revision={builderRevision}
               onClose={() => setBuilderRevision(null)}

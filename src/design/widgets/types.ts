@@ -150,6 +150,14 @@ export interface WidgetDef {
    * widget's root; the email compiler reads the same keys.
    */
   parts?: Record<string, { label: string; selector: string; kind?: PartKind; modes?: ModeId[] }>;
+  /**
+   * What adding this widget puts on the page, when it is not a blank widget
+   * of its own type (Document Studio's proposal parts: a proposal widget kept
+   * whole, drawn by the proposal renderer). Absent = blankWidget.
+   */
+  make?: (id: string) => WidgetNode;
+  /** The name on the settings panel for one placed widget (a proposal part says which part). */
+  titleOf?: (w: WidgetNode) => string;
 }
 
 /* ── Slot readers: tolerant, so a half-filled widget still draws ─────────── */
@@ -180,6 +188,7 @@ export function list(v: SlotValue): Record<string, SlotValue | undefined>[] {
 
 /** A fresh widget of a type with its slot defaults filled. */
 export function blankWidget(def: WidgetDef, id: string): WidgetNode {
+  if (def.make) return def.make(id);
   const content: Record<string, SlotValue> = {};
   for (const [k, s] of Object.entries(def.slots)) if (s.default !== undefined) content[k] = s.default;
   const options: Record<string, string | number | boolean> = {};

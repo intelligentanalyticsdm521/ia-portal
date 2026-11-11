@@ -43,6 +43,7 @@ import { CanvasSizeField } from "./CanvasSizeField";
 import { NewPageDialog } from "./NewPageDialog";
 import { partStudioTitle, regionsFor, siteMenuItems, siteParts, type PartKind, type PartSettings } from "../siteParts";
 import { builderStart } from "../studioOpen";
+import { replaceWidget } from "../editOps";
 import { webStudioTemplates, newFromTemplate, type StudioKind, type StudioTemplate } from "../studioTemplates";
 import { STUDIOS, studioOfMode, widgetsForStudio, type StudioId } from "../studios";
 import { StudioTemplatePicker } from "./StudioTemplatePicker";
@@ -91,6 +92,12 @@ export interface DesignMediaApi {
   list: (params: { page: number; perPage: number; search: string }) => Promise<any>;
   upload: (file: File) => Promise<{ url: string; attachmentId: number | null }>;
   describe: (attachmentId: number, alt: string) => Promise<void>;
+}
+
+/** One change a studio host makes to the work (DesignBuilderProps.hostEdit). */
+export interface HostEdit {
+  nonce: number;
+  apply: (site: DesignSite, page: number, selected: string | null) => { site: DesignSite; select?: string | null };
 }
 
 export interface DesignBuilderProps {
@@ -177,6 +184,27 @@ export interface DesignBuilderProps {
    * settings follow. Same panel, same place, in every studio.
    */
   pagePanel?: React.ReactNode;
+  /**
+   * A studio host's own door widgets (Document Studio: Products & Services,
+   * Property Maps, Terms): adding one from the panel, by click or by drag,
+   * asks the host first; true = the host opens its own picker and hands the
+   * result back through `inject`.
+   */
+  onPickWidget?: (type: string) => boolean;
+  /**
+   * A change the host makes to the work (Document Studio: catalogue picks,
+   * clauses and a property map's lines put after the selection; the
+   * business's tax rate stamped on a Totals block), applied as ONE undoable
+   * change to the work as it is now. A new `nonce` is a new change. `select`
+   * is what is selected after it.
+   */
+  hostEdit?: HostEdit | null;
+  /** The host's own controls for a selected widget, at the top of its Content tab (a proposal part's settings). */
+  widgetContent?: (w: WidgetNode, update: (next: WidgetNode) => void) => React.ReactNode;
+  /** A line from the host about what just happened (a refusal beside Send, "Saved PROP-00071"); each new `n` is said again. */
+  say?: { text: string; n: number } | null;
+  /** Hears every change, so the host always has the work as it is now (a proposal's totals and Send). */
+  onSiteChange?: (site: DesignSite) => void;
   /**
    * Keep the work on the ACCOUNT as a draft; answers what to say. When given,
    * Save keeps a draft there, and leaving with unsaved changes asks: Save as
@@ -514,6 +542,21 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     });
     setEdits((e) => e + 1);
   }, []);
+  // The host's changes (Document Studio's pickers, the business's tax rate): one undoable change each.
+  const hostDone = useRef<number | null>(null);
+  useEffect(() => {
+    const he = props.hostEdit;
+    if (!he || he.nonce === hostDone.current || !siteRef.current) return;
+    hostDone.current = he.nonce;
+    const r = he.apply(siteRef.current, pageRef.current, selectedRef.current);
+    if (r.site !== siteRef.current) commit(r.site);
+    if (r.select) { setSelected(r.select); setTab("content"); }
+  }, [props.hostEdit, commit, site]);
+  const hearChange = useRef(props.onSiteChange);
+  hearChange.current = props.onSiteChange;
+  useEffect(() => { if (site) hearChange.current?.(site); }, [site]);
+  const pickRef = useRef(props.onPickWidget);
+  pickRef.current = props.onPickWidget;
   const undo = () => { if (!past.length || !site) return; setToast((t) => (t?.undo ? null : t)); setEdits((e) => e + 1); setFuture((f) => [site, ...f]); setSiteRaw(past[past.length - 1]); setPast((p) => p.slice(0, -1)); };
   const redo = () => { if (!future.length || !site) return; setEdits((e) => e + 1); setPast((p) => [...p, site]); setSiteRaw(future[0]); setFuture((f) => f.slice(1)); };
 
@@ -690,6 +733,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     return [...brand, ...socialChecks(doc, { plan: props.plan, today })];
   }, [doc, site, props.kit, mode, props.plan]);
   useEffect(() => { if (props.notice) setMessage(props.notice); }, [props.notice]);
+  useEffect(() => { if (props.say?.text) setMessage(props.say.text); }, [props.say?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const srcDoc = useMemo(() => {
     if (email) {
       if (plainView) return `<!doctype html><meta charset="utf-8"><pre style="margin:0;padding:24px;font:14px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap">${(sampleNames ? fillPreview(email.text, props.previewSample) : email.text).split(UNSUBSCRIBE_TOKEN).join("(your unsubscribe link)").replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
@@ -803,6 +847,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         setMenu({ id, x: (r?.left ?? 0) + x * sc, y: (r?.top ?? 0) + y * sc });
       },
       onDropNew: (type, to) => {
+        if (pickRef.current?.(type)) return;
         const r = place(to, (s, t) => insertWidgetAt(s, pg(), type, t));
         if (r.id) { commit(r.site); setSelected(r.id); setTab("content"); }
       },
@@ -1364,6 +1409,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             }}
             onDragEnd={() => { payloadRef.current = null; chromeRef.current?.repaint(); }}
             onAdd={(type) => {
+              if (props.onPickWidget?.(type)) return;
               // Email: with nothing selected, a new widget goes in the last section above the footer, never under the unsubscribe line.
               const r = addHere(site, type);
               commit(r.site); if (r.id) setSelected(r.id);
@@ -1695,7 +1741,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             return (
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 6 }}>
-                  <strong style={{ flex: 1 }} data-testid="ds-panel-title">{w ? (w.type === "group" ? "Container" : def?.label ?? w.type) : hit.kind === "column" ? "Column" : `Section${hit.region !== "page" ? ` (site ${hit.region})` : ""}`}</strong>
+                  <strong style={{ flex: 1 }} data-testid="ds-panel-title">{w ? (w.type === "group" ? "Container" : def?.titleOf?.(w) ?? def?.label ?? w.type) : hit.kind === "column" ? "Column" : `Section${hit.region !== "page" ? ` (site ${hit.region})` : ""}`}</strong>
                   {/* Always in sight, as on the handle: Duplicate and Delete (trash). */}
                   {hit.kind !== "column" && <button type="button" style={iconBtn} title="Duplicate (Ctrl+D)" aria-label="Duplicate" data-testid="ds-panel-duplicate" onClick={() => doDuplicate(nodeId)}><IconDup /></button>}
                   <button type="button" style={{ ...iconBtn, color: "#B91C1C" }} title="Delete (Del)" aria-label="Delete" data-testid="ds-panel-delete" data-tour="ds-panel-delete" onClick={() => doDelete(nodeId)}><IconTrash /></button>
@@ -1709,6 +1755,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                 <PanelTabs tab={tab} setTab={setTab} />
 
                 {/* ── Content ── */}
+                {tab === "content" && w && props.widgetContent && (() => {
+                  const own = props.widgetContent(w, (next) => commit(replaceWidget(site, page, w.id, next)));
+                  return own ? <div data-testid="ds-host-content">{own}</div> : null;
+                })()}
                 {tab === "content" && w && (
                   !def ? <p>This widget type is not known to the builder.</p> : (
                     <>

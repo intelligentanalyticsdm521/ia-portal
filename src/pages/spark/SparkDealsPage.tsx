@@ -28,7 +28,7 @@ import { GROWTH_WORDS, growthBadge } from "../../lib/salesGrowth";
 import { Phone, Mail } from "lucide-react";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkDrawer } from "../../components/spark/SparkDrawer";
-import { ProposalBuilder } from "../../builder/proposal/ProposalBuilder";
+import { ProposalStudio } from "../../builder/proposal/ProposalStudio";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { PROPERTY_MAPS_KEY, PROPERTY_MAPS_ROUTE, lockedButtonWords, propertyMapsAnswer, type MapPreset } from "../../lib/propertyMeasure/propertyMaps";
 import { Plus, ArrowRight, FileText, Ruler, CalendarClock, Settings2 } from "lucide-react";
@@ -616,7 +616,7 @@ export function SparkDealsPage() {
       )}
 
       {proposalFor && (
-        <ProposalBuilder
+        <ProposalStudio
           api={{ get: oliver.get, post: oliver.post, patch: oliver.patch }}
           proposalId={proposalFor.proposal_id || null}
           deal={{ dealId: proposalFor.deal_id, contactId: String(proposalFor.oliver_contact_id), name: proposalFor.name, email: proposalFor.email, title: proposalFor.title }}

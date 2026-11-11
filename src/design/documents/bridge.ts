@@ -115,7 +115,37 @@ function boxStyle(w: BWidget): WidgetNode["style"] | undefined {
   return Object.keys(base).length ? { base } : undefined;
 }
 
-function widgetFrom(w: BWidget): WidgetNode {
+/**
+ * WHAT DOCUMENT STUDIO ADDS THAT A PROPOSAL WIDGET HAS NO FIELD FOR (one
+ * Creative Studio, 11 Nov 2026): the Style tab's look and the name the author
+ * gave it in Structure. It rides on the proposal widget as `_ds` (props for a
+ * widget, the node itself for a box), so a proposal saved from Document
+ * Studio and opened again comes back exactly as it was left. The proposal's
+ * own renderers and oliver-api never read it; absent when there is nothing.
+ */
+interface DsCarry { style?: WidgetNode["style"]; label?: string }
+
+function dsOf(n: Pick<WidgetNode, "style" | "label">): DsCarry | null {
+  const out: DsCarry = {};
+  if (n.style && Object.keys(n.style).length) out.style = clone(n.style);
+  if (n.label) out.label = n.label;
+  return Object.keys(out).length ? out : null;
+}
+
+function withDs<T extends Json>(holder: T, ds: DsCarry | null): T {
+  const out = { ...holder } as Json;
+  if (ds) out._ds = ds; else delete out._ds;
+  return out as T;
+}
+
+function applyDs(node: WidgetNode, ds: unknown): WidgetNode {
+  const d = (ds && typeof ds === "object" ? ds : null) as DsCarry | null;
+  if (!d) return node;
+  return { ...node, ...(d.style ? { style: clone(d.style) } : {}), ...(d.label ? { label: d.label } : {}) };
+}
+
+/** A proposal widget as the engine's widget (exported for Document Studio's own inserts). */
+export function widgetFrom(w: BWidget): WidgetNode {
   const kids = (w as unknown as { children?: BWidget[] }).children;
   if (w.kind === "container" && Array.isArray(kids)) {
     const node: WidgetNode = {
@@ -125,12 +155,13 @@ function widgetFrom(w: BWidget): WidgetNode {
     };
     const look = boxStyle(w);
     if (look) node.style = look;
-    return node;
+    return applyDs(node, (w as unknown as Json)._ds);
   }
   const f = forward(w);
   const ext = { source: clone(w) };
-  if (f) return { id: w.id, ...f, ext };
-  return { id: w.id, type: "proposal-block", content: { kind: w.kind }, ext };
+  const ds = ((w.props ?? {}) as Json)._ds;
+  if (f) return applyDs({ id: w.id, ...f, ext }, ds);
+  return applyDs({ id: w.id, type: "proposal-block", content: { kind: w.kind }, ext }, ds);
 }
 
 /** The engine widget as a proposal widget: the source when nothing changed, else the source patched. */
@@ -138,24 +169,34 @@ export function widgetTo(n: WidgetNode): BWidget {
   const source = (n.ext?.source ?? null) as BWidget | null;
   if (n.type === "group") {
     const children = (n.children ?? []).flatMap((c) => (c.type === "line-items" && !c.ext?.source ? lineItemWidgets(c) : [widgetTo(c)]));
+    // The box's own look is the proposal's (boxStyle) unless the Style tab changed it: then it rides in _ds.
+    const boxDs = (src: BWidget | null): DsCarry | null => {
+      const ds = dsOf(n);
+      if (!ds) return null;
+      const own = src ? boxStyle(src) : undefined;
+      if (ds.style && own && JSON.stringify(ds.style) === JSON.stringify(own)) delete ds.style;
+      return Object.keys(ds).length ? ds : null;
+    };
     if (source) {
       const same = JSON.stringify(boxOptions(source)) === JSON.stringify(n.options ?? {});
-      const out = { ...clone(source as unknown as Json), children } as Json;
+      const out = { ...clone(source as unknown as Json), id: n.id, children } as Json;
       if (!same) {
         const o = n.options ?? {};
         out.style = { ...((source as unknown as { style?: Json }).style ?? {}), direction: String(o.direction ?? "column"), columns: Number(o.columns ?? 3), gap: Number(o.gap ?? 16), alignItems: String(o.align ?? "stretch"), justify: String(o.justify ?? "start") };
       }
-      return out as unknown as BWidget;
+      return withDs(out, boxDs(source)) as unknown as BWidget;
     }
     const o = n.options ?? {};
-    return { id: n.id, kind: "container", props: {}, style: { direction: String(o.direction ?? "column"), columns: Number(o.columns ?? 2), gap: Number(o.gap ?? 16) }, children } as unknown as BWidget;
+    return withDs({ id: n.id, kind: "container", props: {}, style: { direction: String(o.direction ?? "column"), columns: Number(o.columns ?? 2), gap: Number(o.gap ?? 16) }, children } as Json, boxDs(null)) as unknown as BWidget;
   }
+  const carry = (bw: BWidget): BWidget => ({ ...bw, props: withDs({ ...((bw.props ?? {}) as Json) }, dsOf(n)) } as BWidget);
   if (source) {
     const f = forward(source);
-    if (!f || n.type === "proposal-block" || sameContent(f, n)) return clone(source);
-    return { ...clone(source), props: { ...(source.props as Json), ...propsOf(n) } } as BWidget;
+    // The id is the page's: a part put on the page twice gets its own id there (insertWidgets).
+    if (!f || n.type === "proposal-block" || sameContent(f, n)) return carry({ ...clone(source), id: n.id });
+    return carry({ ...clone(source), id: n.id, props: { ...(source.props as Json), ...propsOf(n) } } as BWidget);
   }
-  return { id: n.id, kind: kindOf(n), props: propsOf(n) } as BWidget;
+  return carry({ id: n.id, kind: kindOf(n), props: propsOf(n) } as BWidget);
 }
 
 function kindOf(n: WidgetNode): string {
@@ -227,6 +268,8 @@ export function fromBuilderDocument(bd: BuilderDocument, o: { id?: string; title
     if (s.numbered) out.numbered = true;
     if (s.pageBreakBefore) out.pageBreakBefore = true;
     if (s.theme === "dark") out.invert = true;
+    const ds = (s as unknown as Json)._ds as DsCarry | undefined;
+    if (ds?.style) out.style = clone(ds.style);
     return out;
   });
   return {
@@ -250,14 +293,15 @@ export function toBuilderDocument(dd: DesignDoc): BuilderDocument {
       const base: Json = csrc ? { ...clone(csrc) } : { id: c.id, widgets: null };
       return { ...base, id: c.id, widgets: widgetsOf(c) } as unknown as BSection["columns"][number];
     });
-    if (src) return { ...clone(src), id: s.id, columns } as unknown as BSection;
+    const sds: DsCarry | null = s.style && Object.keys(s.style).length ? { style: clone(s.style) } : null;
+    if (src) return withDs({ ...clone(src), id: s.id, columns } as Json, sds) as unknown as BSection;
     const layout = Math.max(1, Math.min(3, columns.length)) as 1 | 2 | 3;
-    return {
+    return withDs({
       id: s.id, label: s.label, numbered: !!s.numbered, layout, width: s.width === "full" ? "full" : s.width === "narrow" ? "narrow" : "contained",
       background: "", headingFont: "", padding: 24, theme: s.invert ? "dark" : "light", recommended: false,
       pageBreakBefore: !!s.pageBreakBefore, visibility: s.audience === "internal" ? "internal" : "customer",
       columns: layout === columns.length ? columns : [{ id: columns[0]?.id ?? `${s.id}-c1`, widgets: columns.flatMap((c) => c.widgets) }],
-    } as unknown as BSection;
+    } as Json, sds) as unknown as BSection;
   });
   return { v: 2, settings: clone(settings), sections };
 }
