@@ -52,7 +52,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // Site builder Phase 1A (2026-09-05) — edit the words and pictures on a page
   // from the Portal instead of opening WordPress. Every ARION tier (W-4).
   { key: 'arion_website_posts', displayName: 'Posts', section: 'ARION', route: '/app/services/arion_website_posts', description: 'Every post on your website, its own list as in WordPress. Add New Post opens the builder on a headline and a paragraph.' },
-  { key: 'arion_website_pages', displayName: 'Pages', section: 'ARION', route: '/app/services/arion_website_pages', description: 'Every page on your website, built the way you would build it anywhere else: sections on a canvas, a widget panel beside them, and Publish when it looks right. Ask ARGUS is the gold button inside it.' },
+  { key: 'arion_website_pages', displayName: 'Pages', section: 'ARION', route: '/app/services/arion_website_pages', description: 'Every page on your website, built the way you would build it anywhere else: sections on a canvas, a widget panel beside them, and Publish when it looks right. Ask IDA is the gold button inside it.' },
   // F-AI-WB (re-added 2026-06-28) — catalog entry was lost during a scope flip;
   // SubNav + ServiceRouter case were re-added but this entry was missed,
   // causing the URL to render "Service not found". Scope: overnight-report/

@@ -209,7 +209,7 @@ export const ARGUS_PAGES: PageContentMap = {
 
   argus_agent_argus: {
     body:
-      "Research answers questions from your own data and the web, with where each answer came from, and drafts work the other agents can take. It works inside AI Projects and Chat: the banner's Open AI Projects and Chat goes there. It never acts on its own. How it learns your business has Add your process document and Answer a few questions: your words become its Playbook, and you read them before you press Save.",
+      "Research answers questions from your own data and the web, with where each answer came from, and drafts work the other agents can take. It works inside Ask IDA: the banner's Open Ask IDA goes there. It never acts on its own. How it learns your business has Add your process document and Answer a few questions: your words become its Playbook, and you read them before you press Save.",
   },
 
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming placeholder.
@@ -222,30 +222,30 @@ export const ARGUS_PAGES: PageContentMap = {
   // mockup tab 6). Words read from src/pages/argus/ArgusPermissionsPage.tsx and src/lib/argusDo.ts.
   // Only a business ARGUS can do work for has the row; the Self Guided never presses Save.
   argus_permissions: {
-    title: "What ARGUS may do",
+    title: "What IDA may do",
     body:
-      "The rules ARGUS follows before it does anything for you: for each kind of work, Always, Ask first or Never. You build the list by answering ARGUS (Always allow ...), and you can change any line here. The defaults are marked; refunds are Never unless you change them yourself. Only an admin can change these.",
+      "The rules IDA follows before it does anything for you: for each kind of work, Always, Ask first or Never. You build the list by answering IDA (Always allow ...), and you can change any line here. The defaults are marked; refunds are Never unless you change them yourself. Only an admin can change these.",
     onPage: [
       {
-        title: "Kind of work, ARGUS may, Limit",
-        body: "Each line is one kind of work: looking at your data to answer, writing drafts, sorting bank lines, sending campaigns, sending invoices and payment reminders, answering inquiries, publishing the website, refunds, and turning on a helper. ARGUS may shows Always, Ask first or Never. Default means nobody has changed it; otherwise it says when it was set and by whom. Looking at your data to answer is always on and can't change.",
+        title: "Kind of work, IDA may, Limit",
+        body: "Each line is one kind of work: looking at your data to answer, writing drafts, sorting bank lines, sending campaigns, sending invoices and payment reminders, answering inquiries, publishing the website, refunds, and turning on a helper. IDA may shows Always, Ask first or Never. Default means nobody has changed it; otherwise it says when it was set and by whom. Looking at your data to answer is always on and can't change.",
         targetSelector: '[data-tour="argus-permissions-table"]',
         placement: "top",
-        whenMissing: "This page shows once ARGUS can do work for your business. Press Next.",
+        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
       },
       {
         title: "Always needs a limit for anything that goes out",
         body: "Anything that goes out to your customers or moves money can be Always only with its limit in the Limit column: Up to a number of people for a campaign, Up to an amount each for an invoice or a refund, Up to a number a day for payment reminders and inquiry replies. Anything bigger still asks you. Save stays off until the limit is set. Refunds say Only you can change this.",
         targetSelector: '[data-rule="send.campaign"], [data-tour="argus-permissions-table"]',
         placement: "top",
-        whenMissing: "This page shows once ARGUS can do work for your business. Press Next.",
+        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
       },
       {
         title: "Save",
-        body: "Change a line and press Save on it. Saved. means ARGUS follows it from now on. If it can't be saved, the line says why and keeps what you had.",
+        body: "Change a line and press Save on it. Saved. means IDA follows it from now on. If it can't be saved, the line says why and keeps what you had.",
         targetSelector: '[data-tour="argus-permissions-table"]',
         placement: "top",
-        whenMissing: "This page shows once ARGUS can do work for your business. Press Next.",
+        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
       },
     ],
     doIt: [
@@ -253,10 +253,10 @@ export const ARGUS_PAGES: PageContentMap = {
         targetSelector: '[data-rule="send.campaign"] [data-rule-select], [data-tour="argus-permissions-table"]',
         advance: "next",
         waitForMs: 8000,
-        title: "Pick what ARGUS may do",
-        body: "On Send campaigns, open ARGUS may and look at Always, Ask first and Never. Leave it as it is for this practice, or pick one. Press Next on this tip.",
+        title: "Pick what IDA may do",
+        body: "On Send campaigns, open IDA may and look at Always, Ask first and Never. Leave it as it is for this practice, or pick one. Press Next on this tip.",
         placement: "bottom",
-        whenMissing: "This page shows once ARGUS can do work for your business. Press Next.",
+        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
       },
       {
         targetSelector: '[data-rule="send.campaign"] [data-rule-max], [data-tour="argus-permissions-table"]',
@@ -265,16 +265,16 @@ export const ARGUS_PAGES: PageContentMap = {
         title: "Set the most people",
         body: "With Always, Up to sets the most people a campaign may go to without asking you. Invoices, refunds, payment reminders and inquiry replies have their own Up to. Save stays off until it is set. Press Next on this tip.",
         placement: "bottom",
-        whenMissing: "This page shows once ARGUS can do work for your business. Press Next.",
+        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
       },
       {
         targetSelector: '[data-rule="money.refund"], [data-tour="argus-permissions-table"]',
         advance: "next",
         waitForMs: 4000,
         title: "Refunds",
-        body: "Never, and Only you can change this. ARGUS never refunds anything unless you change this line yourself. This practice saves nothing: press Save on a line only if you want to keep a change. Press Next to finish.",
+        body: "Never, and Only you can change this. IDA never refunds anything unless you change this line yourself. This practice saves nothing: press Save on a line only if you want to keep a change. Press Next to finish.",
         placement: "top",
-        whenMissing: "This page shows once ARGUS can do work for your business. Press Next.",
+        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
       },
     ],
   },

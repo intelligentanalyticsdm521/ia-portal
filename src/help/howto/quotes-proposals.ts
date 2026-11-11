@@ -28,7 +28,7 @@ export const TOPIC: HelpTopic = {
     "standard text for a service",
   ],
   minutes: 5,
-  updated: "2026-11-09",
+  updated: "2026-11-11",
   sections: [
     {
       heading: "What quotes and proposals are",
@@ -68,7 +68,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "On Invoicing & Administration → Billing → Quotes & Proposals, click Create a proposal.",
         "Start your document shows your saved proposal templates and the ready-made ones. Pick the one closest to the job.",
-        "Change the sections, the services and the prices; Ask ARGUS can write or rewrite a section for you.",
+        "Change the sections, the services and the prices; Ask IDA can write or rewrite a section for you.",
         "With SPARK Pro, drag Property Maps from the Elements list on the left to where a measured property should go: measure it in the box that opens and click Add (the number of) lines to the proposal; the map picture and one priced line per shape land there. Without SPARK Pro the widget is greyed with a padlock.",
         "Click Send to customer to email it. Or open Save Options and click Save Draft to keep working on it later.",
         "To reuse it, open Save Options and click Save as Template. Next time it is waiting on Start your document.",

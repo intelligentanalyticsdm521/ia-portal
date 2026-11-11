@@ -39,8 +39,8 @@ export const BANNER_WORDS = Object.freeze({
   nextRun: "Next run",
   writes: "What it writes",
   noSetupYet: "Setting it up from your own process document comes later for this role. Until then it works from its standard Playbook.",
-  researchIsChat: "Research works inside AI Projects and Chat: ask there, and it answers with its sources.",
-  openChat: "Open AI Projects and Chat",
+  researchIsChat: "Research works inside Ask IDA: ask there, and it answers with its sources.",
+  openChat: "Open Ask IDA",
 });
 
 export interface HowChoice { value: HowItWorks; label: string; disabled: boolean; why: string | null }

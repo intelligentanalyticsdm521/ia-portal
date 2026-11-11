@@ -61,7 +61,7 @@ test("the How To says the words on the screens", () => {
 
 test("the Tour and Self Guided say the interview and the shop", () => {
   const tour = JSON.stringify(OVERVIEW.onPage);
-  for (const w of ["Update my whole site with AI", "ARGUS", "Shop", "Build the new version", "Versions"]) assert.ok(tour.includes(w), w);
+  for (const w of ["Update my whole site with AI", "IDA", "Shop", "Build the new version", "Versions"]) assert.ok(tour.includes(w), w);
   const self = JSON.stringify(OVERVIEW.doIt);
   for (const w of ["Question 1 of about 6", "Skip the rest and build with what you have", "Here's what I learned", "Continue without questions", "Your shop products", "Back to Overview"]) assert.ok(self.includes(w), w);
 });

@@ -140,7 +140,7 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
         const a = await api.ask(words, { conversationId: state.conversationId, page: page || null });
         keepId(a.conversationId);
         if (a.turn.parts.length) push({ from: "argus", parts: a.turn.parts });
-        else push({ from: "note", words: "ARGUS didn't send an answer. Try asking again.", tone: "bad" });
+        else push({ from: "note", words: "IDA didn't send an answer. Try asking again.", tone: "bad" });
       } catch (err) {
         const f = doFailure(err);
         push({ from: "note", words: f.words, tone: f.tone });
@@ -181,7 +181,7 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
           set((s) => ({ undone: { ...s.undone, [actionId]: { sending: false, words: r.summary || "Undone." } } }));
         } else {
           set((s) => { const undone = { ...s.undone }; delete undone[actionId]; return { undone }; });
-          push({ from: "note", words: r.summary || "ARGUS couldn't undo that.", tone: "warn" });
+          push({ from: "note", words: r.summary || "IDA couldn't undo that.", tone: "warn" });
         }
       } catch (err) {
         set((s) => { const undone = { ...s.undone }; delete undone[actionId]; return { undone }; });

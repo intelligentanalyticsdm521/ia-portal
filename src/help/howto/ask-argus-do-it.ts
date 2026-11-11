@@ -49,7 +49,7 @@ export const TOPIC: HelpTopic = {
       heading: "What it is",
       text: [
         "IDA answers questions about your business from your own data and can do the work for you: chase late invoices, create and send an invoice, make a proposal for a customer, answer a new inquiry, write and schedule an email campaign from a sentence, and sort the lines in your bank Inbox. It can also turn on a helper, like Quote follow-up, so the work happens on its own next time.",
-        "Nothing goes out, is charged or is turned on until you allow it, unless you told IDA it may always do that kind of work (within its limit) in What ARGUS may do.",
+        "Nothing goes out, is charged or is turned on until you allow it, unless you told IDA it may always do that kind of work (within its limit) in What IDA may do.",
         "Asking a question is free (IDA Basic). Doing work uses your AI usage (IDA Advanced), and each request says roughly how much before you allow it. Work IDA finishes on its own, without an outside AI, uses only a very small amount. IDA doing work is being turned on business by business; until it is on for yours, Ask IDA answers where things are and how they work, as before.",
       ],
     },
@@ -78,7 +78,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Before IDA sends, schedules, charges or turns anything on, it shows a card: what it will do, See it links to check first (the email, the list), roughly how much AI usage it uses, and how long you can undo it.",
         "Allow once does it this time.",
-        "Always allow (the button says what, like Always allow campaigns under 200 people) does it now, and next time that kind of work goes ahead without asking, within its limit. You can change that any time in Settings (the gear) → ARGUS → What ARGUS may do.",
+        "Always allow (the button says what, like Always allow campaigns under 200 people) does it now, and next time that kind of work goes ahead without asking, within its limit. You can change that any time in Settings (the gear) → ARGUS → What IDA may do.",
         "Change something opens a box. Type what to change, like Send it Wednesday instead, and press Send the change. IDA asks again with the new plan. While a card waits, the box at the bottom says Or tell me what to change, and what you type there is a change too.",
         "No stops it. The card says You said no. Nothing was done.",
         "A helper's card says Turn it on, Change something or Not now.",
@@ -94,13 +94,13 @@ export const TOPIC: HelpTopic = {
         "Times are in your business's own time zone (Account menu (top right) → Business settings → Your business → What time zone is your business in?): say next Tuesday at 2pm and the card says Sends Tuesday, Nov 10 at 2:00 pm.",
         "Open the chat later, in the bubble, the side panel or the full page, and each card shows what happened to it: You allowed it once, You said no, or what Undo put back. Ask IDA opens the chat you were last in, in every size. A chat started on your phone is in the list on your computer.",
         "To start another chat, press + New chat in the side panel, or + New chat at the top left of the full page. Your earlier chats are still under Chats.",
-        "Your conversation with ARGUS from before 9 Nov 2026 is one chat in the list, named Ask ARGUS history.",
+        "Your conversation with IDA from before 9 Nov 2026 (then called ARGUS) is one chat in the list, named Ask IDA history.",
       ],
     },
     {
       heading: "Each morning on Home",
       text: [
-        "Home shows ARGUS, this morning: what IDA did yesterday, what is waiting for your OK with an Allow button that opens its card right there, anything worth a look from your numbers, and how much of this month's AI usage is used.",
+        "Home shows IDA, this morning: what IDA did yesterday, what is waiting for your OK with an Allow button that opens its card right there, anything worth a look from your numbers, and how much of this month's AI usage is used.",
       ],
     },
   ],

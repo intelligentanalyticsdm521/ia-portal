@@ -173,7 +173,7 @@ export function AddSection(p: AddSectionProps) {
                 button that opens nothing is worse than none. */}
             {p.onAskArgus && (
               <button type="button" className="bxc-addarea-btn bxc-addarea-ai" data-builder-add="ai"
-                title="Build with ARGUS" aria-label="Build with ARGUS"
+                title="Build with IDA" aria-label="Build with IDA"
                 onClick={p.onAskArgus}>
                 <Sparkles size={16} />
               </button>

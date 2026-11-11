@@ -104,7 +104,7 @@ test("MUTATION guard: a new project says to save it first and shows the help lin
   assert.match(html, /data-documents-save-first[^>]*>Save the project first, then add documents\.</);
   assert.equal(DOC_SAVE_FIRST_WORDS, "Save the project first, then add documents.");
   assert.ok(html.includes(DOC_HELP_WORDS.replace(/'/g, "&#x27;")), "the help line");
-  assert.equal(DOC_HELP_WORDS, "Documents you add here are read by ARGUS AI and its agents whenever you work in this project. Keep them current; remove old ones you no longer need.");
+  assert.equal(DOC_HELP_WORDS, "Documents you add here are read by IDA and its agents whenever you work in this project. Keep them current; remove old ones you no longer need.");
   assert.doesNotMatch(html, /data-add-document/);
   const saved = ui.render(ui.ProjectDocuments, { projectId: "proj_1", api: apiStub, ensureSaved: async () => {}, onRequestStorage: () => {} });
   assert.match(saved, /data-add-document/);
@@ -114,7 +114,7 @@ test("MUTATION guard: a new project says to save it first and shows the help lin
 test("MUTATION guard: Remove asks inline, never in a browser dialog; near or full shows the warning and Request more storage", () => {
   const code = docsUi.replace(/\/\/.*$/gm, "");
   assert.doesNotMatch(code, /window\.confirm|confirm\(/);
-  assert.match(code, /Remove it\? ARGUS AI stops reading it\./);
+  assert.match(code, /Remove it\? IDA stops reading it\./);
   assert.match(code, /Yes, remove it/);
   assert.match(code, /Keep it/);
   assert.match(code, /usage\.state !== "ok" && \(/);
@@ -131,7 +131,7 @@ test("MUTATION guard: the page gives the editor the documents, saves first, and 
   assert.match(page, /ensureSaved=\{async \(\) => \{ await session\.flushNow\(\); \}\}/);
   assert.match(page, /onRequestStorage=\{\(\) => \{ setEditing\(null\); openTicket\(MORE_STORAGE_TICKET\); \}\}/);
   assert.match(page, /prefill=\{ticketPrefill\}/);
-  assert.equal(MORE_STORAGE_TICKET.description, "Please add more document storage for our ARGUS AI projects.");
+  assert.equal(MORE_STORAGE_TICKET.description, "Please add more document storage for our Ask IDA projects.");
   assert.match(page, /setEditing\(createProject\(EMPTY_STATE, opts\)\.projects\[0\] \|\| null\);/, "a new project stays open once saved, for its documents");
   assert.match(hooks, /export function useArgusDocumentsApi\(businessId: string \| null\)/);
   assert.match(hooks, /bearerToken: t\.accessToken, tenantId: businessId/);

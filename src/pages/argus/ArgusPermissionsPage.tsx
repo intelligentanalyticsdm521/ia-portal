@@ -63,10 +63,10 @@ function RuleRow({ rule, onSave }: { rule: PermissionRule; onSave: (kind: string
       </th>
       <td className="py-2 pr-3">
         <span className={`mr-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${PILL[rule.mode]}`} data-rule-mode={rule.mode}>{MODE_LABELS[rule.mode]}</span>
-        <label className="sr-only" htmlFor={`${id}-mode`}>What ARGUS may do: {rule.label}</label>
+        <label className="sr-only" htmlFor={`${id}-mode`}>What IDA may do: {rule.label}</label>
         <select
           id={`${id}-mode`}
-          aria-label={`What ARGUS may do: ${rule.label}`}
+          aria-label={`What IDA may do: ${rule.label}`}
           value={draft.mode}
           onChange={(e) => { setDraft((d) => ({ ...d, mode: e.target.value as PermissionMode })); setSaid(null); }}
           className="mt-1 rounded border border-slate-300 px-1.5 py-1 text-xs disabled:opacity-60 sm:mt-0"
@@ -155,7 +155,7 @@ export function ArgusPermissionsView({ api, enabled }: { api: Pick<ArgusDoApi, "
         <thead>
           <tr className="border-b border-slate-200 text-left text-[11px] uppercase tracking-wider text-slate-500">
             <th scope="col" className="py-1.5 pr-3 font-semibold">Kind of work</th>
-            <th scope="col" className="py-1.5 pr-3 font-semibold">ARGUS may</th>
+            <th scope="col" className="py-1.5 pr-3 font-semibold">IDA may</th>
             <th scope="col" className="py-1.5 pr-3 font-semibold">Limit</th>
             <th scope="col" className="py-1.5 font-semibold"><span className="sr-only">Save</span></th>
           </tr>

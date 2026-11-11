@@ -48,7 +48,7 @@ export const ARGUS_INTENTS: ArgusIntent[] = [
     tour: "arion-basics" },
   { id: "tour_argus",
     keywords: ["tour argus", "show argus", "walk argus", "how argus works", "teach argus", "tour agents"],
-    reply: "Here is ARGUS: your agents and their roles, ARGUS AI, and Workflows. Press Start the tour, or pick Self Guided or Read it.",
+    reply: "Here is ARGUS: your agents and their roles, Workflows and Insights. Press Start the tour, or pick Self Guided or Read it.",
     tour: "argus-basics" },
 
   // ── Tickets / stuck ──────────────────────────────────────────────────────
@@ -274,7 +274,7 @@ export const ARGUS_INTENTS: ArgusIntent[] = [
   // and the earlier, product intent wins the tie.
   { id: "tour_platform",
     keywords: ["take tour", "tour platform", "tour portal", "give tour", "show around", "find way around"],
-    reply: "Here is where everything lives: the left rail, each product's menu, the account menu, the gear, Help and Ask ARGUS. Press Start the tour, or pick Self Guided or Read it.",
+    reply: "Here is where everything lives: the left rail, each product's menu, the account menu, the gear, Help and Ask IDA. Press Start the tour, or pick Self Guided or Read it.",
     tour: "find-your-way-around" },
 
   // ── Cross-product ─────────────────────────────────────────────────────────
@@ -294,7 +294,7 @@ export const ARGUS_SMALLTALK: Array<{ keywords: string[]; reply: string }> = [
   { keywords: ["hi", "hello", "hey", "yo"], reply: "Hey! What are you trying to do? I can navigate, walk you through a tour, or open a ticket if you're stuck." },
   { keywords: ["thanks", "thank you", "thx"], reply: "Anytime. Need anything else?" },
   { keywords: ["bye", "later", "goodbye"], reply: "Catch you later. I'm here whenever." },
-  { keywords: ["who are you", "what are you"], reply: "I'm ARGUS, the IA Platform assistant. I help you navigate, learn the product, and reach the founder when you're stuck." },
+  { keywords: ["who are you", "what are you"], reply: "I'm IDA, the assistant here. I help you navigate, learn the product, and reach the founder when you're stuck." },
 ];
 
 // Normalize a message: lowercase, strip non-letters/digits/spaces.

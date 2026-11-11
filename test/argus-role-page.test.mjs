@@ -132,7 +132,7 @@ describe("2. the Schedule", () => {
 
   test("the window is the mockup's: Only when I ask, Weekly, Every other week, Monthly, At <time> your time, the note, Cancel / Save schedule", () => {
     assert.equal(SCHEDULE_WORDS.ask, "Only when I ask");
-    assert.equal(SCHEDULE_WORDS.askHint, "In AI Projects and Chat, or with Write now.");
+    assert.equal(SCHEDULE_WORDS.askHint, "In Ask IDA, or with Write now.");
     assert.equal(SCHEDULE_WORDS.note, "What it writes lands in Needs you. Each post goes out at its own time from the Playbook.");
     assert.equal(SCHEDULE_WORDS.save, "Save schedule");
     for (const r of ["ask", "weekly", "biweekly", "monthly"]) assert.match(windowSrc, new RegExp(`radio\\("${r}"`), r);
@@ -164,7 +164,7 @@ describe("3. When it writes", () => {
   test("a role on an event says what starts it", () => {
     assert.equal(whenItWrites(job({ job_key: "arion.reviews", trigger_words: "" }), "arion.reviews").schedule, "When a new Google review comes in, it writes the reply.");
     assert.equal(whenItWrites(job({ job_key: "oliver.outreach", trigger_words: "When a quote or invoice is sent" }), "oliver.outreach").schedule, "When a quote or invoice is sent");
-    assert.equal(whenItWrites(null, "argus.research").schedule, "When you ask in AI Projects and Chat.");
+    assert.equal(whenItWrites(null, "argus.research").schedule, "When you ask in Ask IDA.");
     assert.equal(whenItWrites(null, "arion.sem").schedule, "Coming soon.", "a role with no job yet");
     assert.deepEqual(whenItWrites(job({ job_key: "arion.seo", state: "planned" }), "arion.seo"), { scheduled: false, schedule: "Not built yet.", next: null, writes: null }, "never a schedule it does not run on");
   });

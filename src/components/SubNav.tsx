@@ -1068,7 +1068,7 @@ const SETTINGS_NAV: SubNavConfig = {
         { key: "argus_settings", label: "ARGUS settings", route: "/app/services/argus_settings" },
         // 6 Nov 2026 (SCOPE_ARGUS_DOES_IT_2026-11-06, approved mockup tab 6): the rules for
         // what ARGUS may do on its own, a view of the same page (its key gates it).
-        { key: "argus_settings", id: "argus_permissions", label: "What ARGUS may do", route: "/app/services/argus_settings?view=permissions", argusDo: true },
+        { key: "argus_settings", id: "argus_permissions", label: "What IDA may do", route: "/app/services/argus_settings?view=permissions", argusDo: true },
       ],
     },
   ],

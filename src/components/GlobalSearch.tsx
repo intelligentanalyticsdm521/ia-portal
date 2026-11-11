@@ -211,7 +211,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
         <div className="mt-2 -mx-1 max-h-[36vh] overflow-y-auto">
           {results.length === 0 && helpCount === 0 && (
             <div className="px-3 py-6 text-center text-xs text-slate-500">
-              No matching routes. Try the ARGUS chatbot for help finding what you need.
+              No matching routes. Try Ask IDA for help finding what you need.
             </div>
           )}
           {results.map((r, i) => (
@@ -269,7 +269,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
         </div>
         <div className="mt-2 px-2 text-[10px] text-slate-400 flex items-center justify-between">
           <span>↑↓ to navigate · ↵ to open</span>
-          <span>Need help? Ask ARGUS →</span>
+          <span>Need help? Ask IDA →</span>
         </div>
       </div>
     </IadmModal>

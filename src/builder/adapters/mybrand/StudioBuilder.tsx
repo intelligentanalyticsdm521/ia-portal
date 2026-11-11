@@ -770,7 +770,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
   /* ── Ask for words / a picture ───────────────────────────────────────── */
   /* ONE DOOR, IN THE BAR (D-172). This used to be a box living in the left
      panel; the panel is the Elements panel now, so the same two actions sit
-     behind the bar's Ask ARGUS button, in a dialog over the canvas. */
+     behind the bar's Ask IDA button, in a dialog over the canvas. */
   const [askOpen, setAskOpen] = useState(false);
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiBusy, setAiBusy] = useState<"write" | "image" | null>(null);
@@ -1089,8 +1089,8 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
            behind the same one door every other builder's AI is behind. */
         askArgus={
           <button type="button" data-builder-argus onClick={() => setAskOpen(true)}
-            title="Ask ARGUS"
-            aria-label="Ask ARGUS"
+            title="Ask IDA"
+            aria-label="Ask IDA"
             /* ARGUS's own gold as a Tailwind arbitrary class, never as a style
                VALUE: `test/brand-kit.test.mjs`'s grep draws exactly that line —
                our control chrome may carry our colour, a business's brand may
@@ -1565,7 +1565,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
       {askOpen && (
         <IadmModal
           open size="info" product="spark"
-          title="Ask ARGUS"
+          title="Ask IDA"
           onClose={() => { setAskOpen(false); setAiError(null); }}
         >
           <div style={{ padding: 16 }} data-studio-ask>
@@ -1741,7 +1741,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
                                already carrying one still opens and draws. A
                                chart tile is an IA-twin question for Brandon
                                and is written up in the handoff.
-     Ask for it             -> the bar's Ask ARGUS (D-172: one door to the AI,
+     Ask for it             -> the bar's Ask IDA (D-172: one door to the AI,
                                in the bar and nowhere else). The same two
                                actions and the same credits, in the dialog
                                that button opens. */
@@ -1970,7 +1970,7 @@ function AssetPickerModal({ onClose, onPick }: { onClose: () => void; onPick: (a
         ) : assets.length === 0 ? (
           <div className="py-8 text-center text-xs text-slate-500">
             <Layers className="mx-auto mb-2 h-5 w-5 text-slate-300" />
-            No pictures yet — upload one, or make one with Ask ARGUS.
+            No pictures yet. Upload one, or make one with Ask IDA.
           </div>
         ) : (
           <div className="grid grid-cols-4 gap-2">

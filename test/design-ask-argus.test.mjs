@@ -40,18 +40,18 @@ function site(widgets, mode = "website") {
 const all = (s) => s.pages[0].sections.flatMap((x) => x.columns.flatMap((c) => c.widgets));
 const PIC = { src: "https://cdn.example.com/dog.png", alt: "a dog in a hard hat", width: 1024, height: 1024, origin: "ai", assetId: "abc" };
 
-describe("the bar has Ask ARGUS in every studio", () => {
+describe("the bar has Ask IDA in every studio", () => {
   const src = read("src/design/ui/DesignBuilder.tsx");
-  test("one Ask ARGUS button in the top bar, drawn in every mode (Website, Canvas, Media, Social, Email, Documents)", () => {
+  test("one Ask IDA button in the top bar, drawn in every mode (Website, Canvas, Media, Social, Email, Documents)", () => {
     const at = src.indexOf('data-testid="ds-ask-argus"');
-    assert.ok(at > 0, "the bar's Ask ARGUS button");
+    assert.ok(at > 0, "the bar's Ask IDA button");
     assert.equal(src.split('data-testid="ds-ask-argus"').length, 2, "exactly one");
     // Straight after the bar's spacer, with no condition around it (a `cond &&` or `? (` would hide it in some mode).
     const spacer = src.lastIndexOf("<span style={{ flex: 1 }} />", at);
     assert.ok(spacer > 0 && at - spacer < 400, "in the top bar, after the spacer");
     const between = src.slice(spacer, src.lastIndexOf("<button", at));
     assert.doesNotMatch(between.replace(/\{\/\*[\s\S]*?\*\/\}/g, ""), /&&|\?\s*\(|\{[a-zA-Z!]/, "nothing decides whether it is drawn");
-    assert.match(src.slice(at, at + 700), /Ask ARGUS\s*<\/button>/);
+    assert.match(src.slice(at, at + 700), /Ask IDA\s*<\/button>/);
   });
 
   test("the studios open the Design Builder in website, designhub, logo and social, and none of them takes the door away", () => {
@@ -200,13 +200,13 @@ describe("the calls", () => {
   });
 });
 
-describe("Gate B: the tutorials say Ask ARGUS", () => {
+describe("Gate B: the tutorials say Ask IDA", () => {
   test("Website, Canvas, Media and Social post: the Tour and the Self Guided each have it", async () => {
     const { ARION_PAGES } = await import("../src/journeys/content/arionPages.ts");
     for (const key of ["arion_website_pages", "my_brand_templates", "my_brand_assets", "my_brand_calendar"]) {
       const e = ARION_PAGES[key];
-      assert.ok((e.onPage ?? []).some((s) => /Ask ARGUS/.test(s.body)), `${key}: Tour`);
-      assert.ok((e.doIt ?? []).some((s) => /Ask ARGUS/.test(s.body)), `${key}: Self Guided`);
+      assert.ok((e.onPage ?? []).some((s) => /Ask IDA/.test(s.body)), `${key}: Tour`);
+      assert.ok((e.doIt ?? []).some((s) => /Ask IDA/.test(s.body)), `${key}: Self Guided`);
     }
     // The studio steps point at the bar button itself.
     for (const key of ["arion_website_pages", "my_brand_templates", "my_brand_assets"]) {
@@ -218,7 +218,7 @@ describe("Gate B: the tutorials say Ask ARGUS", () => {
 
   test("the How To topics and the help index say it", () => {
     for (const f of ["src/help/howto/design-studio-web-page.ts", "src/help/howto/creative-studio-posts.ts", "src/help/howto/business-profile-brand-kit.ts"]) {
-      assert.match(read(f), /Ask ARGUS[^"]*(Write words|writes words)/, f);
+      assert.match(read(f), /Ask IDA[^"]*(Write words|writes words)/, f);
     }
     assert.match(read("src/help/howto/creative-studio-posts.ts"), /Design a post on Social Studio/);
     // The help index carries each topic's title, path and asks (rebuilt; the topics' asks are at the cap of 14).

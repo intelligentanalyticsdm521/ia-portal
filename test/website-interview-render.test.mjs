@@ -171,7 +171,7 @@ async function open(pre, answers, props = {}) {
 const panel = (host) => $(host, "build-argus");
 const stepOf = (host) => host.querySelector('[data-testid^="build-step-"]')?.getAttribute("data-testid");
 
-describe("A: step A's Next opens ARGUS on the side", () => {
+describe("A: step A's Next opens IDA on the side", () => {
   test("A1 one question with quick picks, free text, Send, the meter and Skip; the call carries the business", async () => {
     const { host, rec, unmount } = await open(prefill(), [
       QUESTION("You sell board games and make custom board game software. What is the software, in a sentence or two?", { topic: "service", service: "Custom Board Game Software", choices: ["Help me answer", "Skip"] }),
@@ -189,7 +189,7 @@ describe("A: step A's Next opens ARGUS on the side", () => {
     assert.deepEqual(rec.interview[0].business.services, ["Board Game Retail", "Custom Board Game Software"]);
     assert.deepEqual(rec.interview[0].messages, []);
     assert.ok(rec.interview[0].pages.includes("home"));
-    assert.match(text(p), /^Ask ARGUS/);
+    assert.match(text(p), /^Ask IDA/);
     assert.match(text($(host, "build-argus-meter")), /^Question 1 of about 6 Skip the rest and build with what you have$/);
     assert.match(text(p), /What is the software, in a sentence or two\?/);
     assert.deepEqual([...p.querySelectorAll("[data-argus-chip]")].map(text), ["Help me answer", "Skip"]);
@@ -270,7 +270,7 @@ describe("C: it never blocks", () => {
     await click($(host, "build-next"));
     const f = $(host, "build-argus-failed");
     assert.ok(f, "a plain message");
-    assert.match(text(f), /^ARGUS could not ask its questions right now\. Your website can still be built from what you typed\. Try again Continue without questions$/);
+    assert.match(text(f), /^IDA could not ask its questions right now\. Your website can still be built from what you typed\. Try again Continue without questions$/);
     await click($(host, "build-argus-continue"));
     assert.equal(panel(host), null);
     assert.equal(stepOf(host), "build-step-brand");
@@ -288,10 +288,10 @@ describe("C: it never blocks", () => {
     unmount();
   });
 
-  test("C2 closing ARGUS keeps step A; Next opens it on the same conversation", async () => {
+  test("C2 closing IDA keeps step A; Next opens it on the same conversation", async () => {
     const { host, rec, unmount } = await open(prefill(), [QUESTION("Who are your customers?")]);
     await click($(host, "build-next"));
-    await click(host.querySelector('[aria-label="Close ARGUS"]'));
+    await click(host.querySelector('[aria-label="Close IDA"]'));
     assert.equal(panel(host), null);
     assert.equal(stepOf(host), "build-step-business");
     await click($(host, "build-next"));

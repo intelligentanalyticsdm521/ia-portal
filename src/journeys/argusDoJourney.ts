@@ -79,7 +79,7 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
       },
       {
         title: "The same chat on every page",
-        body: "Press Ask IDA at the bottom right of any page to carry on: it opens the chat you were last in, and a link it gives opens that page with the chat still open. A chat started on your phone is in the list on your computer. What ARGUS may do, under Settings (the gear) → ARGUS, is the list of what it may do without asking. Each morning Home shows ARGUS, this morning: what it did yesterday, what is waiting for your OK with Allow, and this month's AI usage.",
+        body: "Press Ask IDA at the bottom right of any page to carry on: it opens the chat you were last in, and a link it gives opens that page with the chat still open. A chat started on your phone is in the list on your computer. What IDA may do, under Settings (the gear) → ARGUS, is the list of what it may do without asking. Each morning Home shows IDA, this morning: what it did yesterday, what is waiting for your OK with Allow, and this month's AI usage.",
         targetSelector: '[data-tour="ask-argus-bubble"]',
         placement: "left",
       },

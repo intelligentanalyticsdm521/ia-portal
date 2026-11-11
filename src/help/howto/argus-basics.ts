@@ -35,13 +35,13 @@ export const TOPIC: HelpTopic = {
     "where are my workflows",
   ],
   minutes: 4,
-  updated: "2026-10-31",
+  updated: "2026-11-11",
   sections: [
     {
       heading: "What ARGUS is",
       text: [
         "ARGUS is the Agents & Automations part of the Portal. Its menu has three sections: Agents, Workflows and Insights. The chats and projects are Ask IDA, at the top of the left rail.",
-        "Each product has an agent, and each agent has roles: one job each, with its own row under Agents. ARION's are ARION - Social, ARION - Blog, ARION - Reviews and ARION - SEO, with ARION - Social Marketing (boosted posts) and ARION - SE Marketing (Google search ads) coming. SPARK's are SPARK - Bulk Marketing (email and text campaigns), with Promotions coming. OLIVER's are Customer Outreach, Scheduling and Virtual Assistant. ARGUS's own role, ARGUS - Research, works inside AI Projects and Chat.",
+        "Each product has an agent, and each agent has roles: one job each, with its own row under Agents. ARION's are ARION - Social, ARION - Blog, ARION - Reviews and ARION - SEO, with ARION - Social Marketing (boosted posts) and ARION - SE Marketing (Google search ads) coming. SPARK's are SPARK - Bulk Marketing (email and text campaigns), with Promotions coming. OLIVER's are Customer Outreach, Scheduling and Virtual Assistant. ARGUS's own role, ARGUS - Research, works inside Ask IDA.",
         "A role does nothing until you switch it on, and every new role starts set to Ask me first: its drafts wait for your yes in Needs you.",
       ],
     },

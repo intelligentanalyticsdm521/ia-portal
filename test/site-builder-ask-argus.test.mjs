@@ -215,8 +215,8 @@ test('nothing on this surface says "tenant" to a client', () => {
 
 test('the panel says who is answering, in the words we use everywhere else', () => {
   const src = SRC('src/arion/components/AskArgus.tsx');
-  assert.match(src, /Powered by ARGUS AI/);
-  assert.match(src, /Ask ARGUS/);
+  assert.match(src, /Powered by IDA/);
+  assert.match(src, /Ask IDA/);
   // And it says plainly what "Use this" does, because it is not Publish.
   assert.match(src, /Your website only changes when you Save/);
 });

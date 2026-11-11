@@ -495,7 +495,7 @@ export const STARTED_ON_PAGE = "Started on Ask IDA's full page";
 /** The phone's way back from an open chat to the list (top left). */
 export const BACK_TO_CHATS = "Back to chats";
 /** The one chat the old shared ARGUS does it conversation becomes, so nothing is lost. */
-export const SHARED_HISTORY_TITLE = "Ask ARGUS history";
+export const SHARED_HISTORY_TITLE = "Ask IDA history";
 
 /** "just now", "today", "yesterday", else "Nov 6" (with the year when it is not this year). PURE: `now` is handed in. */
 export function chatWhenWords(iso: string | null | undefined, now: Date = new Date()): string {
@@ -1430,10 +1430,10 @@ export function normalizeAnswer(body: unknown): ResearchAnswer | null {
   };
 }
 
-export const HELD_WORDS = "ARGUS couldn't answer just now, and nothing was spent.";
+export const HELD_WORDS = "IDA couldn't answer just now, and nothing was spent.";
 /** At 100% (scope 21 Oct 2026: customers never see credits; work waits; nothing is charged). The server's sentence, word for word. */
 export const OUT_OF_CREDITS_WORDS = "This month's AI and agent usage is used up, so this waits until the month starts again. Nothing was charged. Add a boost or a bigger plan under Settings -> AI and agent usage.";
-export const NO_ANSWER_WORDS = "ARGUS didn't send an answer. Nothing was spent. Try asking again.";
+export const NO_ANSWER_WORDS = "IDA didn't send an answer. Nothing was spent. Try asking again.";
 /** LUMEN's refusal when ARGUS is not switched on, when it sends no sentence of its own. */
 export const ARGUS_OFF_WORDS = "ARGUS isn't switched on for your business.";
 
@@ -1462,7 +1462,7 @@ export function researchFailure(err: unknown): { words: string; tone: "warn" | "
   if (status === 403) return { words: sentence || "Research isn't part of your plan yet.", tone: "warn" };
   if (status === 404) return { words: "Research isn't switched on for your business yet.", tone: "warn" };
   if (status && status >= 400 && status < 500 && sentence) return { words: sentence, tone: "bad" };
-  return { words: "ARGUS couldn't answer just now. Nothing was spent. Try again in a minute.", tone: "bad" };
+  return { words: "IDA couldn't answer just now. Nothing was spent. Try again in a minute.", tone: "bad" };
 }
 
 /** The server's refusal code inside "SPARK API 4xx: {...}" ({ error: { code } } or { error: "code" }), when it sent one. */
@@ -1540,11 +1540,11 @@ export const DOC_ACCEPT = ".pdf,.docx,.txt,.md,.csv";
 /** The server's own sentences (its DOC_WORDS), said in the browser before anything is sent. */
 export const DOC_TOO_BIG_WORDS = "That file is over 10 MB. Add a smaller file, or split it into parts.";
 export const DOC_BAD_TYPE_WORDS = "That kind of file can't be read. Add a PDF, a Word document (.docx), or a text, Markdown or CSV file.";
-export const DOC_HELP_WORDS = "Documents you add here are read by ARGUS AI and its agents whenever you work in this project. Keep them current; remove old ones you no longer need.";
+export const DOC_HELP_WORDS = "Documents you add here are read by IDA and its agents whenever you work in this project. Keep them current; remove old ones you no longer need.";
 export const DOC_SAVE_FIRST_WORDS = "Save the project first, then add documents.";
 export const DOC_FAILED_WORDS = "That didn't go through. Nothing was changed. Try again in a minute.";
 /** "Request more storage": the support ticket, filled in. */
-export const MORE_STORAGE_TICKET = Object.freeze({ subject: "More document storage", description: "Please add more document storage for our ARGUS AI projects." });
+export const MORE_STORAGE_TICKET = Object.freeze({ subject: "More document storage", description: "Please add more document storage for our Ask IDA projects." });
 
 const DOC_TYPES: Record<string, string> = {
   pdf: "application/pdf",

@@ -5782,7 +5782,7 @@
     "ARGUS - Research"
    ],
    "route": "/app/services/argus_agent_argus?role=argus.research",
-   "answer": "ARGUS - Research: answers from your own data and the web, with sources. It works inside AI Projects and Chat.",
+   "answer": "ARGUS - Research: answers from your own data and the web, with sources. It works inside Ask IDA.",
    "asks": [
     "research agent",
     "where is argus - research",
@@ -8693,7 +8693,7 @@
     "Overview"
    ],
    "route": "/app/services/arion_website_overview",
-   "answer": "Your website is built with AI from your business details and a few questions from ARGUS. A new business does it right after paying for ARION, once it has created its sign-in; a business with a website updates it from Digital Presence → Website → Overview, with Update my whole site with AI at the top. That opens the steps: your business details, ARGUS's questions on the side, Brand, Look, Pages (with the Shop on ARION Pro) and Check and build, which reads back the website before it is built.",
+   "answer": "Your website is built with AI from your business details and a few questions from IDA. A new business does it right after paying for ARION, once it has created its sign-in; a business with a website updates it from Digital Presence → Website → Overview, with Update my whole site with AI at the top. That opens the steps: your business details, IDA's questions on the side, Brand, Look, Pages (with the Shop on ARION Pro) and Check and build, which reads back the website before it is built.",
    "asks": [
     "build my website with ai",
     "update my whole website",
@@ -8907,18 +8907,20 @@
   {
    "id": "topic:argus-permissions",
    "kind": "topic",
-   "name": "What ARGUS may do",
+   "name": "What IDA may do",
    "product": "argus",
    "area": "Settings (the gear)",
    "section": "ARGUS",
    "path": [
     "Settings (the gear)",
     "ARGUS",
-    "What ARGUS may do"
+    "What IDA may do"
    ],
    "route": "/app/services/argus_settings?view=permissions",
-   "answer": "What ARGUS may do is the list of rules ARGUS follows before it does anything for you: for each kind of work, Always, Ask first or Never. It lives in Settings (the gear) → ARGUS → What ARGUS may do. You build it by answering ARGUS with Always allow, and you can change any line there.",
+   "answer": "What IDA may do is the list of rules IDA follows before it does anything for you: for each kind of work, Always, Ask first or Never. It lives in Settings (the gear) → ARGUS → What IDA may do. You build it by answering IDA with Always allow, and you can change any line there.",
    "asks": [
+    "what ida may do",
+    "what can ida do without asking",
     "what argus may do",
     "what can argus do without asking",
     "stop argus from sending without asking",
@@ -8929,7 +8931,7 @@
     "argus limit"
    ],
    "synonyms": [
-    "What ARGUS may do"
+    "What IDA may do"
    ],
    "feature": {
     "key": "argus_settings",

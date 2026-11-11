@@ -423,7 +423,7 @@ describe("D. IDA does it: each chat its own conversation", () => {
     await ui.act(async () => { await new Promise((r) => setTimeout(r, 1200)); await ticks(); });
     assert.deepEqual(chatsServer.doc.chats.map((c) => [c.title, c.do_conversation_id]).sort(), [["Chase my late invoices", "conv-1"], ["Email the quiet customers", "conv-2"]]);
   });
-  test("D2 the old shared conversation is one chat, Ask ARGUS history, started in the bubble, with its turns; it is added once", async () => {
+  test("D2 the old shared conversation is one chat, Ask IDA history, started in the bubble, with its turns; it is added once", async () => {
     window.localStorage.setItem("iadm.argusDo.conversation.biz-1", "conv-old");
     lumen({ ...ON, "GET /api/v1/argus/do/conversations/conv-old": { data: { conversationId: "conv-old", turns: [{ id: "t1", from: "you", text: "What are my projected sales next quarter?", parts: null, at: "2026-11-06T15:00:00Z" }, { id: "t2", from: "argus", text: null, parts: [{ type: "text", text: "About $41,000." }], at: "2026-11-06T15:00:05Z" }] } } });
     chatsDoc();
@@ -432,7 +432,7 @@ describe("D. IDA does it: each chat its own conversation", () => {
     await settle();
     const r = rows(m.host);
     assert.equal(r.length, 1);
-    assert.match(text(r[0]), /^Ask ARGUS history /);
+    assert.match(text(r[0]), /^Ask IDA history /);
     assert.match(r[0].getAttribute("title"), /^Started in the Ask IDA bubble · /);
     await click(r[0]);
     assert.match(text(side(m.host, "page")), /projected sales next quarter/);

@@ -211,7 +211,7 @@ export function ArgusAgentsOverviewPage() {
                         key={c.key}
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${c.soon ? "bg-slate-50 text-slate-500 ring-slate-200" : isOn ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-white text-slate-600 ring-slate-300"}`}
                       >
-                        {c.name}: {c.key === CHAT_ROLE_KEY ? "in ARGUS AI" : c.soon ? "coming soon" : isOn ? "on" : "off"}
+                        {c.name}: {c.key === CHAT_ROLE_KEY ? "in Ask IDA" : c.soon ? "coming soon" : isOn ? "on" : "off"}
                       </li>
                     );
                   })}

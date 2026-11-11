@@ -11,7 +11,7 @@ export const TOPIC: HelpTopic = {
   title: "Build or update your whole website with AI",
   short: "Website with AI",
   answer:
-    "Your website is built with AI from your business details and a few questions from ARGUS. A new business does it right after paying for ARION, once it has created its sign-in; a business with a website updates it from {path}, with Update my whole site with AI at the top. That opens the steps: your business details, ARGUS's questions on the side, Brand, Look, Pages (with the Shop on ARION Pro) and Check and build, which reads back the website before it is built.",
+    "Your website is built with AI from your business details and a few questions from IDA. A new business does it right after paying for ARION, once it has created its sign-in; a business with a website updates it from {path}, with Update my whole site with AI at the top. That opens the steps: your business details, IDA's questions on the side, Brand, Look, Pages (with the Shop on ARION Pro) and Check and build, which reads back the website before it is built.",
   learn: "To learn how to build or update your website with AI:",
   path: ["Digital Presence", "Website", "Overview"],
   open: { label: "Open Website Overview", route: "/app/services/arion_website_overview" },
@@ -38,12 +38,12 @@ export const TOPIC: HelpTopic = {
     "what will my website say",
   ],
   minutes: 6,
-  updated: "2026-11-06",
+  updated: "2026-11-11",
   sections: [
     {
       heading: "What it is",
       text: [
-        "The AI writes every page of your website from what you tell it: your business details, then a few questions from ARGUS. It only writes what you gave it. Anything it does not know is left out, never made up, and there are no reviews on your website until you have real ones.",
+        "The AI writes every page of your website from what you tell it: your business details, then a few questions from IDA. It only writes what you gave it. Anything it does not know is left out, never made up, and there are no reviews on your website until you have real ones.",
         "A new business builds its website right after paying for ARION, as soon as it has created its sign-in (the way back to the website and the portal). A business that already has a website uses Update my whole site with AI on Digital Presence → Website → Overview: the same steps, filled in from your Business Profile. The AI for the build is on us; it does not use your AI and agent usage.",
       ],
     },
@@ -57,16 +57,16 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Steps: your business and ARGUS's questions",
+      heading: "Steps: your business and IDA's questions",
       steps: [
         "Check Tell us about your business: your business name, what you do, your services (one per line; each gets its own page), where you work, phone, email, hours and the rest. It is filled in from your Business Profile, and what you change is saved back to it.",
-        "Press Next. ARGUS opens on the side (on a phone it fills the screen), in the same look as Ask ARGUS.",
-        "ARGUS asks one question at a time, only about what changes your website and is not already answered: what a service actually is, how people buy or book, whether you want an online shop, what makes you different, and pictures you have. The top line says Question 1 of about 6.",
+        "Press Next. IDA opens on the side (on a phone it fills the screen), in the same look as Ask IDA.",
+        "IDA asks one question at a time, only about what changes your website and is not already answered: what a service actually is, how people buy or book, whether you want an online shop, what makes you different, and pictures you have. The top line says Question 1 of about 6.",
         "Press one of the quick answers under the question, or type your own answer and press Send.",
-        "Skip the rest and build with what you have stops the questions at any time. ARGUS also stops by itself when it has enough, after about 6 answers at most.",
-        "When it is done, ARGUS shows Here's what I learned: what it will write about you and each of your services. Change something asks What should I change?: type it and press Send. Looks right closes ARGUS and goes on to Brand.",
-        "If ARGUS cannot be reached, it says ARGUS could not ask its questions right now. Try again asks again; Continue without questions goes on, and your website is built from what you typed.",
-        "Closing ARGUS (the X) keeps you on your business details with the conversation kept; Next opens it again where you left off.",
+        "Skip the rest and build with what you have stops the questions at any time. IDA also stops by itself when it has enough, after about 6 answers at most.",
+        "When it is done, IDA shows Here's what I learned: what it will write about you and each of your services. Change something asks What should I change?: type it and press Send. Looks right closes IDA and goes on to Brand.",
+        "If IDA cannot be reached, it says IDA could not ask its questions right now. Try again asks again; Continue without questions goes on, and your website is built from what you typed.",
+        "Closing IDA (the X) keeps you on your business details with the conversation kept; Next opens it again where you left off.",
       ],
     },
     {
@@ -74,7 +74,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "On Pages, tick the pages you want. Home and Contact are always built; Contact has a form connected to your CRM.",
         "Shop (your products, prices, photos and checkout) comes with ARION Pro. On another plan it shows locked with Comes with ARION Pro and See Pro, which opens the plans.",
-        "If you told ARGUS you want to sell online and your plan has the Shop, Shop is already ticked.",
+        "If you told IDA you want to sell online and your plan has the Shop, Shop is already ticked.",
         "With Shop ticked, Your shop products shows a row for each product: its name, price (like 9.99), a short description and a photo. Signed in, press Upload a photo; right after signing up, paste the web address of the photo. + Add a product adds a row and Remove takes one out.",
         "No products yet? Leave the rows empty. The Shop page is built with a note to add them, never a made-up product. You can add more in Digital Presence → Website → Shop any time.",
       ],
@@ -82,12 +82,12 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: check and build",
       steps: [
-        "The last step shows Here's the website I'll build: Pages lists every page, each service with what ARGUS learned about it and the Shop with how many products, and What it says about you lists what the pages will say, in your words, with No reviews until you have real ones.",
-        "Change something goes back to your business details. See what ARGUS learned opens ARGUS's summary again.",
+        "The last step shows Here's the website I'll build: Pages lists every page, each service with what IDA learned about it and the Shop with how many products, and What it says about you lists what the pages will say, in your words, with No reviews until you have real ones.",
+        "Change something goes back to your business details. See what IDA learned opens IDA's summary again.",
         "A new website: pick Fast website or WordPress, and Buy a domain or Bring a domain I own, then press Build my website.",
         "Update my whole site: your website stays at its address, so there is nothing to pick. The note says This replaces your website's pages with a new version, and the version you have now is kept. Press Build the new version.",
         "Building your website shows the progress, usually 3 to 5 minutes. Then Your website is ready shows it as built.",
-        "Your answers so far are kept in this browser while you work, the conversation with ARGUS and your products included, so a refresh does not start over.",
+        "Your answers so far are kept in this browser while you work, the conversation with IDA and your products included, so a refresh does not start over.",
       ],
     },
     {

@@ -447,12 +447,12 @@ const RULES = { data: { rules: [
 ] } };
 const row = (h, kind) => h.querySelector(`[data-rule="${kind}"]`);
 
-describe("F. Settings > ARGUS > What ARGUS may do", () => {
+describe("F. Settings > ARGUS > What IDA may do", () => {
   test("F1 the rules, defaults marked, refunds Never with 'Only you can change this.'", async () => {
     server({ "GET /api/v1/argus/do/permissions": RULES });
     m = ui.mount("rules");
     await settle();
-    assert.deepEqual([...m.host.querySelectorAll("thead th")].map(text), ["Kind of work", "ARGUS may", "Limit", "Save"]);
+    assert.deepEqual([...m.host.querySelectorAll("thead th")].map(text), ["Kind of work", "IDA may", "Limit", "Save"]);
     assert.deepEqual([...m.host.querySelectorAll("[data-rule]")].map((r) => r.getAttribute("data-rule")), ["read", "draft", "send.campaign", "send.invoice", "send.inquiry_reply", "money.refund", "helpers.turn_on"]);
     for (const r of m.host.querySelectorAll("[data-rule]")) assert.equal(text(r.querySelector("[data-rule-set]")), "Default");
     const refund = row(m.host, "money.refund");
@@ -470,7 +470,7 @@ describe("F. Settings > ARGUS > What ARGUS may do", () => {
     assert.equal(box("draft"), null);
     assert.ok(row(m.host, "send.campaign").querySelector("select").id && m.host.querySelector(`label[for="${row(m.host, "send.campaign").querySelector("select").id}"]`), "each select has its label");
     // Each dropdown and limit box is named by its kind of work (dev click 6 Nov 2026: read out as "Ask first").
-    for (const r of m.host.querySelectorAll("tr")) { const sel = r.querySelector("[data-rule-select]"); if (sel) assert.match(sel.getAttribute("aria-label") || "", /^What ARGUS may do: \S/); }
+    for (const r of m.host.querySelectorAll("tr")) { const sel = r.querySelector("[data-rule-select]"); if (sel) assert.match(sel.getAttribute("aria-label") || "", /^What IDA may do: \S/); }
   });
   test("F2 campaigns on Always need the most people; Save sends PUT { mode, limit } and says Saved.", async () => {
     server({ "GET /api/v1/argus/do/permissions": RULES, "PUT /api/v1/argus/do/permissions/send.campaign": (b) => ({ data: { rule: { kind: "send.campaign", label: "Send campaigns", mode: b.mode, limit: b.limit, setBy: "owner@example.com", setAt: "2026-11-06T15:00:00Z", default: false } } }) });
@@ -532,7 +532,7 @@ describe("F. Settings > ARGUS > What ARGUS may do", () => {
   });
 });
 
-describe("G. Home: ARGUS, this morning", () => {
+describe("G. Home: IDA, this morning", () => {
   const SUMMARY = { data: { done: ["Sent \"Spring is coming\" to 142 customers (4 replies, 2 booked)."], waiting: [{ ...ALL_PARTS[4].request, id: "req-9", title: "Invoice for Lee, $480", kind: "send.invoice", alwaysLabel: null }], worthALook: ["Fertilizer costs are up 18% this month."], usagePercent: 14 } };
   test("G1 done yesterday, waiting for your OK with Allow, worth a look, the usage", async () => {
     server({ "GET /api/v1/argus/do/summary?date=2026-11-11": SUMMARY });
@@ -540,7 +540,7 @@ describe("G. Home: ARGUS, this morning", () => {
     await settle();
     assert.deepEqual(calls.map((c) => c.path), ["/api/v1/argus/do/summary?date=2026-11-11"], "yesterday's summary");
     const card = m.host.querySelector("[data-argus-summary]");
-    assert.match(text(card), /^ARGUS, this morning Thursday, Nov 12/);
+    assert.match(text(card), /^IDA, this morning Thursday, Nov 12/);
     assert.match(text(card.querySelector("[data-summary-done]")), /^Done yesterday Sent "Spring is coming"/);
     assert.match(text(card.querySelector("[data-summary-waiting]")), /^Waiting for your OK \(1\) Invoice for Lee, \$480 Allow$/);
     assert.equal(text(card.querySelector("[data-summary-worth]")), "Worth a look Fertilizer costs are up 18% this month.");
@@ -579,7 +579,7 @@ describe("H. where the screens are wired", () => {
   });
   test("H2 the menu row shows only when it is on, as a view of ARGUS settings", () => {
     const nav = read("src/components/SubNav.tsx");
-    assert.match(nav, /\{ key: "argus_settings", id: "argus_permissions", label: "What ARGUS may do", route: "\/app\/services\/argus_settings\?view=permissions", argusDo: true \}/);
+    assert.match(nav, /\{ key: "argus_settings", id: "argus_permissions", label: "What IDA may do", route: "\/app\/services\/argus_settings\?view=permissions", argusDo: true \}/);
     assert.match(nav, /\.filter\(\(it\) => !it\.argusDo \|\| argusDoOn\)/);
     assert.match(read("src/pages/argus/ArgusSettingsPage.tsx"), /if \(params\.get\("view"\) === PERMISSIONS_VIEW\) \{ return <ArgusPermissionsPage \/>; \}/);
   });

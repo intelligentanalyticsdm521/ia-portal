@@ -1071,7 +1071,7 @@ describe("SCREEN LAW 14 — what the reference has here, and what it does not", 
     // `.elementor-add-template-button` (Add Template), `.e-ai-layout-button`
     // (Build with AI) — in that order.
     assert.match(addSection, /data-builder-add="ai"/);
-    assert.match(addSection, /title="Build with ARGUS"/);
+    assert.match(addSection, /title="Build with IDA"/);
     // Wired from a builder that HAS an ARGUS door, or not drawn at all.
     assert.match(pb, /onAskArgus=\{\(\) => setAskOpen\(true\)\}/);
   });

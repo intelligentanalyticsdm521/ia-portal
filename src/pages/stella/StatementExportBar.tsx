@@ -135,7 +135,7 @@ export function StellaPrintStyles() {
          * there is exactly one <nav> in the shell and no <aside> at all, so a
          * printed Balance Sheet carried the nine-item product rail, the STELLA
          * sub-nav's product heading, "Welcome, Summit Lawn & Landscape", the
-         * Explain-this-page button, Record, and the Ask ARGUS launcher —
+         * Explain-this-page button, Record, and the Ask IDA launcher —
          * measured by applying these very rules to the live page.
          *
          * [data-app-chrome] is the marker every piece of shell now carries

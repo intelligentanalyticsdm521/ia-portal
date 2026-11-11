@@ -159,7 +159,7 @@ export function ProjectDocuments({ projectId, api, ensureSaved, onRequestStorage
                   <p className="text-[11px] text-slate-500">{documentLine(d)}</p>
                   {asking === d.document_id && (
                     <div className="mt-1 flex flex-wrap items-center gap-2" data-document-remove-ask>
-                      <span className="text-slate-700">Remove it? ARGUS AI stops reading it.</span>
+                      <span className="text-slate-700">Remove it? IDA stops reading it.</span>
                       <button type="button" disabled={removing === d.document_id} onClick={() => void remove(d)} className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white disabled:opacity-40">
                         {removing === d.document_id ? "Removing..." : "Yes, remove it"}
                       </button>

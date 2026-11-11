@@ -1376,14 +1376,14 @@ function ProposalBlockEditor({ api, proposalId = null, revision = null, projectI
         /* THE ADD AREA'S THIRD ROUND BUTTON and the Structure window's own
            AI icon (D-172, round 2). The reference has a pink "Build with AI"
            as the third button in its add area and an `ai-titles` icon in its
-           navigator's title bar; ours is Ask ARGUS in both, opening the SAME
+           navigator's title bar; ours is Ask IDA in both, opening the SAME
            door the bar's button opens. One door, three ways to it. */
         onAskArgus={() => setAskOpen(true)}
         /* OUR ANGIE: one door to the AI, in the bar (D-172). */
         askArgus={
           <button type="button" data-builder-argus onClick={() => setAskOpen(true)}
-            title="Ask ARGUS"
-            aria-label="Ask ARGUS"
+            title="Ask IDA"
+            aria-label="Ask IDA"
             style={{
               display: "inline-flex", alignItems: "center", justifyContent: "center",
               width: 28, height: 28, borderRadius: 4, border: "1px solid rgba(255,255,255,0.25)",
@@ -1501,7 +1501,7 @@ function ProposalBlockEditor({ api, proposalId = null, revision = null, projectI
           { id: "save-draft", label: "Save draft", hint: "Keep your work and carry on" },
           { id: "send", label: "Send to customer", hint: "Email them a link to this document" },
           { id: "save-template", label: "Save as template", hint: "Start from this next time" },
-          { id: "ask-argus", label: "Ask ARGUS", hint: "Have it write or rebuild a section" },
+          { id: "ask-argus", label: "Ask IDA", hint: "Have it write or rebuild a section" },
         ]}
         onFindAction={(id) => {
           if (id === "save-draft") { void save(false, false); return; }
@@ -1585,8 +1585,8 @@ function ProposalBlockEditor({ api, proposalId = null, revision = null, projectI
             {revision ? (
             <>
               <button type="button" onClick={() => setAskOpen(true)} style={goldBtn}
-                title="Ask ARGUS to write, rewrite or build a section. Uses your AI and agent usage.">
-                <Sparkles size={13} /> Ask ARGUS
+                title="Ask IDA to write, rewrite or build a section. Uses your AI and agent usage.">
+                <Sparkles size={13} /> Ask IDA
               </button>
               <SaveOptions busy={busy}>
                 <button type="button" data-save-draft="1" data-builder-anchor="save" style={saveRow}
@@ -1623,7 +1623,7 @@ function ProposalBlockEditor({ api, proposalId = null, revision = null, projectI
                   Options" chevron holding Save Draft, Save as Template and
                   View Page. Ours had three flat buttons in the strip —
                   "Save as template", "Save draft", "Save and close" — which is
-                  three of the four widest things in the bar. Ask ARGUS moved
+                  three of the four widest things in the bar. Ask IDA moved
                   to the bar's own AI position, where the reference keeps
                   Angie. */}
               {/* ONE WORD ON THE VERB (D-172, round 3). DRIVEN: the
@@ -2869,7 +2869,7 @@ function TotalsPanel({ widget, patch, businessTax, lookupCoupon }: {
    property block. */
 
 /* ══════════════════════════════════════════════════════════════════════════
-   Ask ARGUS
+   Ask IDA
    ══════════════════════════════════════════════════════════════════════════ */
 
 function AskArgusModal({ api, context, onClose, onAccept }: {
@@ -2895,9 +2895,9 @@ function AskArgusModal({ api, context, onClose, onAccept }: {
   }
 
   return (
-    <IadmModal open onClose={onClose} product="argus" eyebrow="Ask ARGUS" z={70}
-      title="Have ARGUS draft this for you"
-      subtitle="ARGUS writes sections you can then edit like anything else. It never invents a price."
+    <IadmModal open onClose={onClose} product="argus" eyebrow="Ask IDA" z={70}
+      title="Have IDA draft this for you"
+      subtitle="IDA writes sections you can then edit like anything else. It never invents a price."
       size="info"
       footer={
         <>
@@ -2906,7 +2906,7 @@ function AskArgusModal({ api, context, onClose, onAccept }: {
             ? <button type="button" style={orangeBtn} title="Add these sections to the end of the document"
               onClick={() => onAccept(result.sections)}>Add {result.sections.length} section{result.sections.length === 1 ? "" : "s"}</button>
             : <button type="button" style={orangeBtn} disabled={busy || !instruction.trim()} onClick={ask}
-              title="Send this to ARGUS. Uses your AI and agent usage.">{busy ? "Thinking…" : "Ask ARGUS"}</button>}
+              title="Send this to IDA. Uses your AI and agent usage.">{busy ? "Thinking…" : "Ask IDA"}</button>}
         </>
       }>
       <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
@@ -2935,7 +2935,7 @@ function AskArgusModal({ api, context, onClose, onAccept }: {
           </div>
         )}
         <div style={{ fontSize: 10, color: "#94A3B8" }}>
-          ARGUS returns sections, never finished markup, so everything it writes stays editable on the page.
+          IDA returns sections, never finished markup, so everything it writes stays editable on the page.
         </div>
       </div>
     </IadmModal>

@@ -47,7 +47,7 @@ export const TOPIC: HelpTopic = {
     "add a header or a footer",
   ],
   minutes: 8,
-  updated: "2026-11-09",
+  updated: "2026-11-11",
   sections: [
     {
       heading: "What Website Studio is",
@@ -92,10 +92,10 @@ export const TOPIC: HelpTopic = {
         "Motion: open the Advanced tab and its Motion effects group. Entrance effect has Fade in, Rise, Drop in, Zoom in, Zoom out, Slide from the right or left, Bounce in, Flip in and Turn in; then When (as it scrolls into view, or when the page loads), Speed (Slow, Normal, Fast) and, on load, Delay. People whose computer asks for less motion see it at once. A section (your header, for example) has Sticky in the Advanced tab: Stay at the top of the screen while the page scrolls, with its distance from the top.",
         "With nothing selected, the right side is the page's own settings: Page (title, search description, page address, social share picture, hide from search engines, and Picture words, which lists each widget whose picture has no words for search engines and screen readers), Style (page background, content width) and Advanced (canonical address, language).",
         "Press Desktop, Tablet or Phone at the top to see the page at each size.",
-        "Editing a page by hand is for a tablet or computer. On a phone, Website Studio says Open this on a tablet or computer: Email me the link sends you the link, and Or ask ARGUS to change it opens Ask ARGUS so you can ask for the change.",
+        "Editing a page by hand is for a tablet or computer. On a phone, Website Studio says Open this on a tablet or computer: Email me the link sends you the link, and Or ask IDA to change it opens Ask IDA so you can ask for the change.",
         "Site settings (with nothing selected, at the top of This page) sets the whole website at once: Colors (your own named colors, offered in every color box; change one and every place that uses it follows), Typography (heading and body fonts, body text size, heading weight), Buttons (corners, padding, weight, capitals, background, text color, and the background with the pointer over it; small, large and outline buttons keep their own), Layout (content width, space between columns) and Form fields (corners, border color, background). A widget's own Style tab still wins. Back to this page returns to the page's own settings.",
         "Press Theme to change the look of every page at once (Light or Dark, Simple, Classic or Bold, and Buttons in my brand color), then Done. Your words and pictures stay as they are.",
-        "To have ARGUS write or make something, press Ask ARGUS in the top bar and say what you want in plain words. Write words gives a few options: pick one and it replaces the words in the selected heading or text, or, with nothing like that selected, it lands as a new Heading (a Text block for longer words) after what is selected. Make a picture makes one picture: it goes into the selected Image, or a new Image after what is selected, and it is kept in your library. Both use your AI and agent usage, and they wait until your plan is checked; Undo takes either back out.",
+        "To have IDA write or make something, press Ask IDA in the top bar and say what you want in plain words. Write words gives a few options: pick one and it replaces the words in the selected heading or text, or, with nothing like that selected, it lands as a new Heading (a Text block for longer words) after what is selected. Make a picture makes one picture: it goes into the selected Image, or a new Image after what is selected, and it is kept in your library. Both use your AI and agent usage, and they wait until your plan is checked; Undo takes either back out.",
         "Made a mistake? Press Undo (and Redo to bring it back).",
         "Your work saves to your account by itself a moment after each change. The box next to Save says Not saved yet, Saving…, then Saved to your account. Press Save to save at once.",
         "Saved in this browser only means your account did not answer (or you chose Not now). Your work is kept in this browser and goes to your account on the next save that works.",

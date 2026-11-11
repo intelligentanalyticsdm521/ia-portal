@@ -233,7 +233,7 @@ export function WebsiteBuilder({ pageId, api, onClose, onSaved }: WebsiteBuilder
       setPageEngine(lib?.data?.pageEngine
         ? { known: !!lib.data.pageEngine.known, active: lib.data.pageEngine.active, reason: lib.data.pageEngine.reason || null }
         : null);
-      setAiLocked(lib?.data?.ai?.available === false ? (lib?.data?.ai?.reason || "Ask ARGUS is not on this plan.") : null);
+      setAiLocked(lib?.data?.ai?.available === false ? (lib?.data?.ai?.reason || "Ask IDA is not on this plan.") : null);
       // ONE price, ONE source (P18). The old AI Builder carried a SECTION_COSTS
       // table in the Portal and the server charged something else; the price is
       // read here and never computed (feedback_no_fabricated_catalog).
@@ -606,7 +606,7 @@ export function WebsiteBuilder({ pageId, api, onClose, onSaved }: WebsiteBuilder
       const res: any = await api.askPage(pageId, { instruction, sections: payload() });
       setProposal(res?.data || null);
     } catch (e: any) {
-      setAskErr(messageFrom(e, "ARGUS AI could not answer just now. Nothing was changed."));
+      setAskErr(messageFrom(e, "IDA could not answer just now. Nothing was changed."));
     } finally {
       setBusy(null);
     }
@@ -694,7 +694,7 @@ export function WebsiteBuilder({ pageId, api, onClose, onSaved }: WebsiteBuilder
           </p>
           {proposal && (
             <p style={{ color: "#B45309" }}>
-              ARGUS has a suggestion still waiting for you and will NOT be published with this page.
+              IDA has a suggestion still waiting for you and will NOT be published with this page.
             </p>
           )}
           <p style={{ color: "#5A7A8A" }}>
@@ -896,7 +896,7 @@ export function WebsiteBuilder({ pageId, api, onClose, onSaved }: WebsiteBuilder
         onAskArgus={() => setAskOpen(true)}
         askArgus={
           <button type="button" data-builder-argus onClick={() => setAskOpen(true)}
-            title="Ask ARGUS" aria-label="Ask ARGUS"
+            title="Ask IDA" aria-label="Ask IDA"
             style={{
               display: "inline-flex", alignItems: "center", justifyContent: "center",
               width: 28, height: 28, borderRadius: 4, border: "1px solid rgba(255,255,255,0.25)",
@@ -1035,7 +1035,7 @@ export function WebsiteBuilder({ pageId, api, onClose, onSaved }: WebsiteBuilder
 
       {askOpen && (
         <IadmModal open onClose={() => { setAskOpen(false); void discardAsk(); }} product="arion" z={60}
-          eyebrow="Powered by ARGUS AI" title="Ask ARGUS to change this page"
+          eyebrow="Powered by IDA" title="Ask IDA to change this page"
           subtitle="Type what you want in plain English. You see exactly what would change before anything happens."
           size="info">
           <div style={{ padding: 16 }}>

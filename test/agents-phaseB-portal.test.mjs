@@ -408,11 +408,11 @@ test("an entry point carries its thing in the router's state, never in the addre
   assert.match(read("src/arion/pages/website/WebsiteInquiries.tsx"), /<AskArgusButton context=\{\{ kind: 'inquiry', id: r\.id,/);
 });
 
-test("ARGUS's Research role is ARGUS AI: its page's banner opens it, the Overview says so", () => {
+test("ARGUS's Research role works in Ask IDA: its page's banner opens it, the Overview says so", () => {
   assert.match(agentPage, /const isChat = roleKey === "argus\.research";/);
   assert.match(agentPage, /isChat=\{isChat\}\s+chatRoute=\{chatViewRoute\("chats"\)\}/);
   assert.match(read("src/components/argus/team/RoleBanner.tsx"), /<Link to=\{p\.chatRoute \|\| "\/app\/services\/argus_chat\?view=chats"\}[\s\S]*?\{BANNER_WORDS\.openChat\}/);
-  assert.match(read("src/pages/argus/ArgusAgentsOverviewPage.tsx"), /c\.key === CHAT_ROLE_KEY \? "in ARGUS AI"/);
+  assert.match(read("src/pages/argus/ArgusAgentsOverviewPage.tsx"), /c\.key === CHAT_ROLE_KEY \? "in Ask IDA"/);
 });
 
 test("the bubble IS Ask IDA: it opens its small chat in place, lazy-loaded, out of a builder's way; only Full page navigates", () => {

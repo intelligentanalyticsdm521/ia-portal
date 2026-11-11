@@ -123,18 +123,18 @@ export function WebsiteContent() {
           </div>
           <div style={{ fontSize: 12, color: '#0B1C24', marginTop: 2 }}>
             {ilEnabled
-              ? 'Write and publish a page in the builder. Ask ARGUS is inside it.'
-              : `Write and publish a page in the builder. Ask ARGUS needs ${featureGate.needs('arion_website_ai_builder')}.`}
+              ? 'Write and publish a page in the builder. Ask IDA is inside it.'
+              : `Write and publish a page in the builder. Ask IDA needs ${featureGate.needs('arion_website_ai_builder')}.`}
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
           {/* ONE way in (2026-09-16). The two IL drawers — "Generate with IL"
               into a JSON preview, and "Assemble & publish" into a hand-typed
-              WordPress page id — are deleted. Ask ARGUS lives inside the
+              WordPress page id — are deleted. Ask IDA lives inside the
               builder now, where what it writes lands on the canvas. */}
           <button
             onClick={() => navigate('/app/services/arion_website_pages')}
-            title="Open a page in the builder. Ask ARGUS is the gold button inside it."
+            title="Open a page in the builder. Ask IDA is the gold button inside it."
             style={{
               background: productColor('arion'), color: '#fff', border: 'none',
               borderRadius: 6, padding: '8px 14px',
