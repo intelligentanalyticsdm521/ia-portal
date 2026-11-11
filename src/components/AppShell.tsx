@@ -162,17 +162,21 @@ function deriveProduct(pathname: string): ProductKey {
 }
 
 /** Get the default route for a product (first nav item).
- *  2026-06-29: Consulting is role-split — founders land on the relocated
- *  /app/admin/consulting/clients surface; clients land on the new
+ *  Consulting is role-split: the agency side lands on Consulting Overview
+ *  (11 Nov 2026; was the Clients board); clients land on the new
  *  CLIENT-facing /app/consulting/projects surface (F-Client.Consulting).
  *  Other products still use the first-item-wins rule — on the nav THIS person
  *  sees (role-filtered for OLIVER and STELLA, 2 Oct 2026), so the rail never
  *  opens a page their own menu does not hold. */
 function defaultRouteFor(key: ProductKey, isFounder: boolean, allowedServiceKeys: string[] | null): string {
   if (key === "overview") return "/app/overview";
+  // 11 Nov 2026 (Brandon): "consulting always opens to clients instead of
+  // overview". The agency side lands on Consulting Overview (the first item
+  // of its menu); Clients is one click below it. Clients of an agency still
+  // land on their own projects page.
   if (key === "consulting") {
     return isFounder
-      ? "/app/admin/consulting/clients"
+      ? "/app/services/consulting_overview"
       : "/app/consulting/projects";
   }
   return railRouteFor(key, SUB_NAV_CONFIGS[key], allowedServiceKeys) ?? "/app/overview";
@@ -282,9 +286,9 @@ export function AppShell() {
         setMobileNavOpen(true);
         return;
       }
-      // Navigate to the product's default page. 2026-06-29: Consulting
-      // routes to /app/admin/consulting/clients for founders (Brandon
-      // sees Clients first) and to the shared Overview for clients.
+      // Navigate to the product's default page. Consulting opens on
+      // Overview for the agency side (11 Nov 2026) and on the client
+      // consulting pages for clients.
       navigate(defaultRouteFor(key, effectiveIsFounder, roleInfo.allowedServiceKeys));
     },
     [navigate, mobileNavOpen, navMode, effectiveIsFounder, roleInfo.allowedServiceKeys]
