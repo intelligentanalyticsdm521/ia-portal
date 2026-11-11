@@ -28,7 +28,7 @@ import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
 import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import { linkStrengthOf, LINK_STRENGTH_LABEL, LINK_STRENGTH_PENDING } from '../../utils/linkStrength';
-import { brandColor } from "../../../config/brand";
+import { brandColor, WARNING_COLORS } from "../../../config/brand";
 
 type ModalTab = 'added' | 'trust-analysis' | 'content-gap' | 'share-of-voice' | 'add';
 
@@ -591,7 +591,7 @@ function DomainTrustLeaderboard({ competitors, ourTrust, ourDomain }: { competit
 function CompetitorCard({ competitor, rank, maxKeywords, onClick }: { competitor: any; rank: number; maxKeywords: number; onClick: () => void }) {
   const dt = linkStrengthOf(competitor);
   const kw = Number(competitor.keywords) || 0;
-  const dtColor = dt == null ? '#5A7A8A' : dt >= 70 ? '#1D9E75' : dt >= 40 ? brandColor('#EF6C33') : '#D85A30';
+  const dtColor = dt == null ? '#5A7A8A' : dt >= 70 ? '#1D9E75' : dt >= 40 ? WARNING_COLORS.text : '#D85A30';
   const kwPct = maxKeywords > 0 ? (kw / maxKeywords) * 100 : 0;
   return (
     <div
@@ -1090,7 +1090,7 @@ function AddCompetitorTab({
         </div>
       )}
       {atLimit && (
-        <div style={{ fontSize: 12, color: brandColor('#EF6C33'), marginBottom: 12, padding: '6px 10px', background: brandColor('rgba(239,108,51,0.08)'), borderRadius: 4 }}>
+        <div style={{ fontSize: 12, color: WARNING_COLORS.text, marginBottom: 12, padding: '6px 10px', background: WARNING_COLORS.tint, borderRadius: 4 }}>
           You've reached your tier's competitor limit. Upgrade to Authority for up to 10 competitors, or contact IA Consulting for custom tracking.
         </div>
       )}

@@ -49,7 +49,7 @@ import type {
 } from '../../../lib/arionApi';
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
 import { SeoNextSteps } from './SeoNextSteps';
-import { brandColor } from "../../../config/brand";
+import { brandColor, WARNING_COLORS } from "../../../config/brand";
 
 type EngineFilter = 'all' | string;
 
@@ -640,7 +640,7 @@ function AiHeroCard({ card, gate }: {
 // no score: the card says so instead of rating a missing number "At Risk".
 export function healthWords(score: number | null) {
   if (score == null) return { value: 0, color: '#94A3B8', label: 'No audit yet' };
-  const color = score >= 80 ? '#1D9E75' : score >= 50 ? brandColor('#EF6C33') : '#D85A30';
+  const color = score >= 80 ? '#1D9E75' : score >= 50 ? WARNING_COLORS.text : '#D85A30';
   const label = score >= 80 ? 'Strong' : score >= 50 ? 'Needs Attention' : 'At Risk';
   return { value: score, color, label };
 }
@@ -773,7 +773,7 @@ function HealthScoreDonut({ score }: { score: number | null }) {
 function IssuesBarChart({ errors, warnings, notices }: { errors: number; warnings: number; notices: number }) {
   const data = [
     { name: 'Errors', value: errors, fill: '#D85A30' },
-    { name: 'Warnings', value: warnings, fill: brandColor('#EF6C33') },
+    { name: 'Warnings', value: warnings, fill: WARNING_COLORS.mark },
     { name: 'Notices', value: notices, fill: '#4285F4' },
   ];
   return (

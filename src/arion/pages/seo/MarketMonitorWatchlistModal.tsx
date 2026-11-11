@@ -27,7 +27,7 @@ import type {
   MmSavePageInput,
   MmSuggestion,
 } from '../../../lib/arionApi';
-import { brandColor } from "../../../config/brand";
+import { WARNING_COLORS } from "../../../config/brand";
 
 type TabKey = 'own' | 'competitor' | 'suggestions';
 
@@ -410,7 +410,7 @@ function SuggestionRow({ s, checked, onToggle }: { s: MmSuggestion; checked: boo
 
 function LimitEscalationBanner() {
   return (
-    <div style={{ background: '#FFF7ED', borderLeft: brandColor('3px solid #EF6C33'), borderRadius: 6, padding: '14px 18px' }}>
+    <div style={{ background: WARNING_COLORS.tint, borderLeft: `3px solid ${WARNING_COLORS.mark}`, borderRadius: 6, padding: '14px 18px' }}>
       <div style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24', marginBottom: 6 }}>
         You're over the Authority-tier watchlist limits
       </div>

@@ -33,7 +33,7 @@ import { CONTENT_RULES } from '../../../components/iainsights/arionContentRules'
 import { LOCAL_RULES } from '../../../components/iainsights/arionLocalRules';
 import { TECHNICAL_RULES } from '../../../components/iainsights/arionTechnicalRules';
 import { PRESENCE_RULES } from '../../../components/iainsights/arionPresenceRules';
-import { brandColor } from "../../../config/brand";
+import { brandColor, WARNING_COLORS } from "../../../config/brand";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Filler, Tooltip);
 
@@ -482,7 +482,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
         {[
           { label: 'Traffic Quality Index', value: tqi + '/100', sub: tqi > 60 ? 'Healthy' : tqi > 40 ? 'Needs attention' : 'Low quality', accent: tqi > 60 ? '#1D9E75' : '#D85A30' },
           { label: 'High-Intent Sessions', value: String(highIntent), sub: '3+ pages AND >60s duration', accent: '#2D9CDB' },
-          { label: 'Return Visitor Rate', value: returnRate + '%', sub: 'vs industry avg 15-25%', accent: returnRate >= 15 ? '#1D9E75' : brandColor('#EF6C33') },
+          { label: 'Return Visitor Rate', value: returnRate + '%', sub: 'vs industry avg 15-25%', accent: returnRate >= 15 ? '#1D9E75' : WARNING_COLORS.mark },
           { label: 'Peak Engagement Day', value: peakDay.day, sub: peakDay.sessions + ' sessions', accent: '#2D9CDB' },
         ].map(c => (
           <div key={c.label} style={{ background: '#F8FAFC', borderRadius: 6, padding: '10px 12px', borderLeft: '3px solid ' + c.accent }}>
@@ -1380,7 +1380,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
   const postsArr: any[] = posts?.posts || [];
 
   const dist = [5, 4, 3, 2, 1].map(s => ({ name: s + '★', value: reviewsArr.filter(r => r.starRating === s).length }));
-  const distColors = ['#1D9E75', '#2D9CDB', brandColor('#EF6C33'), '#D85A30', '#B71C1C'];
+  const distColors = ['#1D9E75', '#2D9CDB', WARNING_COLORS.mark, '#D85A30', '#B71C1C'];
 
   return (
     <div>

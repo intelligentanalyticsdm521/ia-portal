@@ -54,7 +54,7 @@ export function PlatformAdminPage() {
           className="rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-[#EF6C33] hover:bg-amber-50/40"
         >
           <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-            <AlertTriangle className="h-4 w-4 text-[#EF6C33]" />
+            <AlertTriangle className="h-4 w-4 text-iadm-warningText" />
             Client-Facing Error Log
           </div>
           <div className="mt-1 text-xs text-gray-500">

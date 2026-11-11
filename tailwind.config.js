@@ -68,6 +68,14 @@ export default {
           lightBlue: '#abdff1',
           lightGray: '#e1dddb',
           background: '#ffffff',
+          // Warning ("needs attention"): one amber on both brands, never the
+          // brand orange (Brandon, 10 Nov 2026, T4). The same values as
+          // src/config/brand.ts WARNING_COLORS and index.css --iadm-warning*.
+          warning: '#f2a93b',
+          warningMark: '#c47a00',
+          warningText: '#9a5b00',
+          warningStrong: '#7a4500',
+          warningTint: '#fef4e2',
         },
       },
       fontFamily: {

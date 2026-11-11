@@ -15,7 +15,7 @@
 // The hexes are copied from the palette page's script data, not computed, so a
 // chart and the page Brandon approved show the same color.
 import { PRODUCT_COLORS, IA_ACCENT } from "./productTheme";
-import { brandColor } from "./brand";
+import { brandColor, WARNING_COLORS } from "./brand";
 
 export type ChartProduct = "arion" | "spark" | "oliver" | "stella" | "forge" | "argus";
 
@@ -49,8 +49,13 @@ export function chartPrimary(product: string | null | undefined): string {
 /** Up and down changes, every platform. */
 export const DELTA_COLORS = Object.freeze({ up: "#1D9E75", down: "#D85A30" });
 
-/** Insight status colors: doing well (blue), focus (orange), major focus (darker orange). */
-export const INSIGHT_COLORS = Object.freeze({ well: "#1A7DB5", focus: brandColor("#EF6C33"), major: "#B8461A" });
+/**
+ * Insight status colors: doing well (blue), focus (amber), major focus (darker amber). Focus and
+ * Major focus are warnings, so they take the warning amber on both brands (Brandon, 10 Nov 2026,
+ * T4; brand.ts WARNING_COLORS), not IA's orange: Focus = the warning text amber (5.43:1 on white),
+ * Major focus = the strong amber (7.84:1).
+ */
+export const INSIGHT_COLORS = Object.freeze({ well: "#1A7DB5", focus: WARNING_COLORS.text, major: WARNING_COLORS.strong });
 
 /** Score-band dot colors (the bands of insightsParts.band: 80+, 65-79, 45-64, under 45). */
 export const BAND_DOT_COLORS = Object.freeze({ green: "#16a34a", yellow: "#eab308", orange: "#f97316", red: "#dc2626", none: "#94a3b8" });

@@ -20,6 +20,16 @@ body {
        address re-points these from src/lib/brandChrome.ts; IA never does. */
     --iadm-rail: 11 28 36; /* #0b1c24 */
     --iadm-rail-active: 255 255 255 / 0.1;
+    /* Warning ("needs attention"): one amber on BOTH brands (Brandon, 10 Nov
+       2026, T4), never remapped by the brand recolor. Values and uses are
+       src/config/brand.ts WARNING_COLORS: fill = amber with dark text on it,
+       mark = dots / bars / borders on white, text = words on white,
+       strong = Major focus, tint = a notice's background. */
+    --iadm-warning: 242 169 59; /* #f2a93b */
+    --iadm-warning-mark: 196 122 0; /* #c47a00 */
+    --iadm-warning-text: 154 91 0; /* #9a5b00 */
+    --iadm-warning-strong: 122 69 0; /* #7a4500 */
+    --iadm-warning-tint: 254 244 226; /* #fef4e2 */
   }
 
   body {
@@ -392,7 +402,7 @@ body {
 .arion-page .info-card { background: var(--arion-sky-tint); border: 1px solid rgba(45,156,219,0.22); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
 .arion-page .info-ttl { font-size: 12px; font-weight: 600; color: var(--arion-sky-dark); margin-bottom: 3px; }
 .arion-page .info-body { font-size: 11px; color: var(--arion-sky-dark); opacity: 0.82; line-height: 1.5; }
-.arion-page .warn-notice { background: #FFF7ED; border: 1px solid rgba(239,108,51,0.22); border-radius: 7px; padding: 9px 12px; font-size: 11px; color: #7C3A0A; margin-top: 10px; line-height: 1.5; }
+.arion-page .warn-notice { background: rgb(var(--iadm-warning-tint)); border: 1px solid rgb(var(--iadm-warning-mark) / 0.35); border-radius: 7px; padding: 9px 12px; font-size: 11px; color: rgb(var(--iadm-warning-strong)); margin-top: 10px; line-height: 1.5; }
 
 /* Mini bars */
 .arion-page .bars { display: flex; align-items: flex-end; gap: 3px; height: 48px; margin: 10px 0 6px; }

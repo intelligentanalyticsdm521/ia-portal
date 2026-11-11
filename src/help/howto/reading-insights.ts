@@ -35,8 +35,8 @@ export const TOPIC: HelpTopic = {
       heading: "How Insights is laid out",
       text: [
         "Overview: your Platform score, Trend score and Intelligence score, each out of 100 with the change since last month (for example ▲ 3) and one sentence on what moved it. Below them, the Platform score over the last 12 months and a card for every area.",
-        "Trends (where you stand and which way you are moving) and Intelligence (modeled: where things are heading) each open on their own Overview: What the data says, with Doing well in blue and Focus on in orange side by side, then every area ordered by what needs you first.",
-        "Major focus, in darker orange, marks your biggest items: the largest drop in each of the areas that drag most.",
+        "Trends (where you stand and which way you are moving) and Intelligence (modeled: where things are heading) each open on their own Overview: What the data says, with Doing well in blue and Focus on in amber side by side, then every area ordered by what needs you first.",
+        "Major focus, in darker amber, marks your biggest items: the largest drop in each of the areas that drag most.",
         "The list on the left holds every area, each with its score, a dot colored by the score (green 80 and up, yellow 65 to 79, orange 45 to 64, red under 45) and the question it answers. On a phone the list is a dropdown at the top.",
       ],
     },

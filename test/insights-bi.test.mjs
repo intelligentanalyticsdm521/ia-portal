@@ -99,7 +99,9 @@ describe("1. the chart palette and the brand primaries", () => {
   });
   test("deltas and insight colors", () => {
     assert.deepEqual({ ...DELTA_COLORS }, { up: "#1D9E75", down: "#D85A30" });
-    assert.deepEqual({ ...INSIGHT_COLORS }, { well: "#1A7DB5", focus: "#EF6C33", major: "#B8461A" });
+    // Focus on and Major focus are warnings: the warning amber on both brands (Brandon, 10 Nov 2026, T4),
+    // no longer IA orange #EF6C33 / darker orange #B8461A.
+    assert.deepEqual({ ...INSIGHT_COLORS }, { well: "#1A7DB5", focus: "#9A5B00", major: "#7A4500" });
   });
   test("the new Insights pages draw with the helper, not their own hexes", () => {
     const src = read("src/components/insights/InsightsBI.tsx");

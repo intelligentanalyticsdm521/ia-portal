@@ -57,7 +57,7 @@ import type {
 } from '../../../lib/arionApi';
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
 import { NO_CHECK_YET, HOW_WE_SCORE_TITLE, HOW_WE_SCORE_SUB, SEARCH_NO_CHECK_INTRO, SEARCH_NO_ANSWER, visibilityText, visibilityBars, checkedEngines } from './seoAiWords';
-import { brandColor } from "../../../config/brand";
+import { brandColor, WARNING_COLORS } from "../../../config/brand";
 
 // ────────────────────────────────────────────────────────────────
 // Constants & helpers
@@ -1420,7 +1420,7 @@ function PromptsTab({ data }: { data: SeoAiSearchResponse }) {
               <td style={{ padding: '8px 6px', fontWeight: 600, color: p.enginesMentioning.size > 0 ? '#1D9E75' : '#D85A30' }}>
                 {p.enginesMentioning.size} engine{p.enginesMentioning.size === 1 ? '' : 's'}
               </td>
-              <td style={{ padding: '8px 6px', color: p.enginesWithCompetitors.size > 0 ? brandColor('#EF6C33') : '#5A7A8A' }}>
+              <td style={{ padding: '8px 6px', color: p.enginesWithCompetitors.size > 0 ? WARNING_COLORS.text : '#5A7A8A' }}>
                 {p.enginesWithCompetitors.size} engine{p.enginesWithCompetitors.size === 1 ? '' : 's'}
               </td>
               <td style={{ padding: '8px 6px' }}>{p.totalCitations}</td>

@@ -285,6 +285,46 @@ export const IDA_THEME: BrandTheme = Object.freeze({
   }),
 });
 
+// ── WARNING: "needs attention", one amber on both brands ───────────────────
+// Brandon, 10 Nov 2026 23:55Z (PLAN_IDA_WORK_2026-11-10 T4): "go with your
+// recommendation ... keep it brand focused". IA's Action Orange used to double
+// as the warning color (SEO warnings and health scores, Insights "Focus on" /
+// "Major focus", notices); on the IDA address it turned Ultraviolet, the
+// button color, so a warning looked like a button. Warnings now have their own
+// amber, separate from either brand's colors and the SAME on both addresses:
+// it is not in any colorMap, so brandColor() and the stylesheet recolor leave
+// it exactly as written. Tuned to sit beside Midnight #0F1630, Ultraviolet
+// #8B3DFF and Aqua #22C3D6 (a warm counterpoint to Ultraviolet), and chosen by
+// contrast for each use (WCAG 2.1; test/brand-warning-color.test.mjs checks):
+//   fill    #F2A93B  amber: a badge or bar with Ink / Midnight text ON it
+//                    (Midnight on it 8.93:1, Ink 9.48:1) and amber on the dark
+//                    rail (8.93:1 on Midnight). Never text on white (2.00:1).
+//   mark    #C47A00  dots, bars, chart slices, borders and icons on white
+//                    (3.43:1, the 3:1 non-text minimum)
+//   text    #9A5B00  warning words and numbers on white (5.43:1, AA) and on
+//                    the tint (4.97:1); white words on it (5.43:1)
+//   strong  #7A4500  the strongest warning, "Major focus" (7.84:1 on white, AAA)
+//   tint    #FEF4E2  a warning notice's background
+// index.css carries the same values as --iadm-warning* and tailwind.config.js
+// as iadm-warning*; IA's orange stays everywhere it is the brand (buttons,
+// headers, accents, chart series).
+export const WARNING_COLORS = Object.freeze({
+  fill: "#F2A93B",
+  mark: "#C47A00",
+  text: "#9A5B00",
+  strong: "#7A4500",
+  tint: "#FEF4E2",
+});
+
+/** The CSS variables index.css declares for the warning colors (space-separated RGB channels). */
+export const WARNING_CSS_VARS: Readonly<Record<string, string>> = Object.freeze({
+  "--iadm-warning": "242 169 59",
+  "--iadm-warning-mark": "196 122 0",
+  "--iadm-warning-text": "154 91 0",
+  "--iadm-warning-strong": "122 69 0",
+  "--iadm-warning-tint": "254 244 226",
+});
+
 export function themeForKey(key: BrandKey): BrandTheme {
   return key === "ida" ? IDA_THEME : IA_THEME;
 }

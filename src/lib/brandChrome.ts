@@ -15,6 +15,10 @@
 //      content (builder previews, a business's brand colors) are never
 //      touched, and neither are inline styles: a business may have picked
 //      IA's orange as ITS color, and that must stay its color.
+// The warning amber (--iadm-warning*, brand.ts WARNING_COLORS; Brandon,
+// 10 Nov 2026) is NOT a brand color: it is in no colorMap and no cssVars, so
+// a warning reads the same amber on both addresses
+// (test/brand-warning-color.test.mjs).
 import { BRAND_KEY, BRAND_THEME, makeRecolor, type BrandKey, type BrandTheme } from "../config/brand";
 
 function isAppStylesheet(node: Element | null, origin: string): boolean {

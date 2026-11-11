@@ -1038,7 +1038,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "What the data says",
-        body: "Doing well in blue, Focus on in orange, the biggest items in darker orange as Major focus. Each one says what to do and opens its report.",
+        body: "Doing well in blue, Focus on in amber, the biggest items in darker amber as Major focus. Each one says what to do and opens its report.",
         placement: "bottom",
       },
       {
@@ -1054,7 +1054,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_ia_insights_trends: {
     title: "Trends: what is working and what to focus on",
     body:
-      "Trends opens on its Overview: What the data says, with Doing well and Focus on side by side (Major focus in darker orange), then every area ordered by what needs you first. The list on the left opens an area; on a phone it is a dropdown. An area shows its section chips, the filters, the Insights for that area, its numbers and charts, What changed most, and every report in it, grouped by section. Click a bar or a slice to filter the page; every report row opens its own detail.",
+      "Trends opens on its Overview: What the data says, with Doing well and Focus on side by side (Major focus in darker amber), then every area ordered by what needs you first. The list on the left opens an area; on a phone it is a dropdown. An area shows its section chips, the filters, the Insights for that area, its numbers and charts, What changed most, and every report in it, grouped by section. Click a bar or a slice to filter the page; every report row opens its own detail.",
     onPage: [
       { title: "The areas", body: "Overview first, then every Trends area with its score, a dot colored by the score, and the question it answers. Major focus marks an area holding one of your biggest items.", targetSelector: "[data-tour=\"insights-area-list\"], [data-tour=\"insights-area-list-phone\"]", placement: "right" },
       { title: "What the data says", body: "Doing well and Focus on, side by side. Each item says what to do and opens its report.", targetSelector: "[data-tour=\"insights-landing\"]", placement: "bottom" },

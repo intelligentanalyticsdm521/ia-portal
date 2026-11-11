@@ -10,7 +10,7 @@ import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload'
 import { useJobWriter, useTeamJob } from '../../../hooks/useTeam';
 import { JobControls } from '../../../components/argus/team/JobRow';
 import { agentRoute, jobRowState, reviewRepliesIntro, shownMode } from '../../../lib/team';
-import { brandColor } from "../../../config/brand";
+import { brandColor, WARNING_COLORS } from "../../../config/brand";
 
 // Google review replies — ARION's Reviews role, switched where the reviews are
 // (contract ARGUS employees phase 1 §F.5, §G). The old auto-reply card posted
@@ -120,7 +120,7 @@ export function BusinessReviews() {
     name: s + '★',
     value: reviews.filter((r: any) => r.starRating === s).length,
   }));
-  const distColors = ['#1D9E75', '#2D9CDB', brandColor('#EF6C33'), '#D85A30', '#B71C1C'];
+  const distColors = ['#1D9E75', '#2D9CDB', WARNING_COLORS.mark, '#D85A30', '#B71C1C'];
 
   const setReply = (id: string, patch: Partial<{ text: string; saving: boolean; drafting: boolean; draftErr: string | null }>) =>
     setReplyState(prev => {
