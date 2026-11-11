@@ -1,4 +1,4 @@
-// insightsBI.ts — the IA Insights BI pages for ARION, SPARK and OLIVER, v2
+// insightsBI.ts — the IA Insights BI pages for every product (ARION, SPARK, OLIVER; STELLA and ARGUS since round 2, 11 Nov 2026), v2
 // (knowledge-base/walks/MOCKUP_INSIGHTS_BI_v2_2026-11-11.html, approved by
 // Brandon 11 Nov 2026 with changes: "I don't need another mockup for the
 // insights. Go ahead and code it"). It replaces the 1 Nov build, which failed
@@ -32,7 +32,7 @@ import type { DashboardScore, DataPointScore, ValueFormat } from "./scoring";
 import type { DetailItem, DetailReport } from "./detail";
 import { deriveInsights, rankMovers } from "./insightGen";
 import { productWhy } from "./whySentence";
-import { mirrorKindOf } from "./reportNotes";
+import { mirrorKindOf, reportNotesFor } from "./reportNotes";
 import { linearForecast } from "./intelligence";
 import { guideFor, plainWords, type MetricGuide } from "./metricGuide";
 import {
@@ -40,10 +40,11 @@ import {
   type AreaGroup, type AreaModel, type AreaSectionModel, type InsightsProduct, type ProductInsightsModel,
 } from "./insightsNav";
 
-export type BIProduct = "arion" | "spark" | "oliver";
-export const BI_PRODUCTS: readonly BIProduct[] = ["arion", "spark", "oliver"];
+export type BIProduct = "arion" | "spark" | "oliver" | "stella" | "argus";
+/** STELLA and ARGUS moved onto the BI pages on 11 Nov 2026 (Brandon's walk, Part 2: "STELLA insights are not the new design and neither is the ARGUS insights"). */
+export const BI_PRODUCTS: readonly BIProduct[] = ["arion", "spark", "oliver", "stella", "argus"];
 export function isBIProduct(p: InsightsProduct | string | null | undefined): p is BIProduct {
-  return p === "arion" || p === "spark" || p === "oliver";
+  return p === "arion" || p === "spark" || p === "oliver" || p === "stella" || p === "argus";
 }
 
 const SERVICES = "/app/services/";
@@ -83,6 +84,27 @@ export interface BIAddress {
   sel?: string;
   /** Level 3: the table's search. */
   q?: string;
+  /**
+   * Every other query value of the page, kept on every BI link as it is:
+   * ARION's siteId, STELLA's month and basis (Brandon's walk 11 Nov 2026:
+   * the BI links dropped siteId).
+   */
+  keep?: Record<string, string>;
+}
+
+/** The query values the BI pages own; every other one is a page parameter they keep. tab is an old address's (it opens the matching view). */
+const OWN_PARAMS = new Set(["range", "cmp", "area", "report", "item", "m", "fa", "fb", "sel", "q", "g", "tab"]);
+
+function keptOf(p: URLSearchParams): Record<string, string> | undefined {
+  const keep: Record<string, string> = {};
+  p.forEach((v, k) => { if (!OWN_PARAMS.has(k) && v !== "") keep[k] = v; });
+  return Object.keys(keep).length ? keep : undefined;
+}
+
+/** STELLA's Overview and Trends share one key (its Insights home is the Trends key). */
+export function sharesHomeKey(product: BIProduct): boolean {
+  const k = INSIGHTS_KEYS[product];
+  return k.home === k.trends;
 }
 
 function rangeOf(v: string | null): RangeMonths {
@@ -95,19 +117,22 @@ export function parseBIAddress(serviceKey: string | null | undefined, search = "
   const role = insightsKeyRole(serviceKey);
   if (!role || !isBIProduct(role.product)) return null;
   const p = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  const keep = keptOf(p);
   const base: BIAddress = {
     product: role.product, view: "overview", range: rangeOf(p.get("range")),
     compare: p.get("cmp") === "yoy" ? "yoy" : "prev",
+    ...(keep ? { keep } : {}),
   };
   const opt = (k: string) => p.get(k) || undefined;
-  if (role.role === "home") return { ...base, sel: opt("sel") };
+  // STELLA: the home key with an area open is that Trends area.
+  if (role.role === "home" && !(sharesHomeKey(role.product) && p.get("area"))) return { ...base, sel: opt("sel") };
   if (role.role === "reports") {
     const g = p.get("g") === "intelligence" ? "intelligence" : p.get("g") === "trends" ? "trends" : undefined;
     return { ...base, view: "catalogue", group: g, report: opt("report"), item: opt("report") ? opt("item") : undefined, q: opt("q") };
   }
   const area = opt("area");
   return {
-    ...base, view: "group", group: role.role, area,
+    ...base, view: "group", group: role.role === "intelligence" ? "intelligence" : "trends", area,
     sel: area ? undefined : opt("sel"),
     report: area ? opt("report") : undefined,
     item: area && p.get("report") ? opt("item") : undefined,
@@ -158,19 +183,22 @@ export function biHref(a: BIAddress): string {
     if (a.fb) q.set("fb", a.fb);
   }
   if (a.sel && levelOf(a) === 1) q.set("sel", a.sel);
+  for (const [kk, v] of Object.entries(a.keep || {})) if (!q.has(kk) && !OWN_PARAMS.has(kk)) q.set(kk, v);
   const s = q.toString();
   return `${SERVICES}${key}${s ? `?${s}` : ""}`;
 }
 
-const base = (a: BIAddress) => ({ product: a.product, range: a.range, compare: a.compare });
+const base = (a: BIAddress) => ({ product: a.product, range: a.range, compare: a.compare, ...(a.keep ? { keep: a.keep } : {}) });
 
 export const overviewAddress = (a: BIAddress): BIAddress => ({ ...base(a), view: "overview" });
 export const groupAddress = (a: BIAddress, group: AreaGroup): BIAddress => ({ ...base(a), view: "group", group });
 /** An area (level 2). Changing area clears the metric and the dimension filters (each area has its own). */
 export function areaAddress(a: BIAddress, area: AreaModel, metric?: string): BIAddress {
-  const same = a.view === "group" && a.group === area.group && a.area === area.key;
+  // An area of another product (ARGUS shows every product's areas) opens on that product's own Insights.
+  const product = isBIProduct(area.product) ? area.product : a.product;
+  const same = a.view === "group" && a.group === area.group && a.area === area.key && product === a.product;
   return {
-    ...base(a), view: "group", group: area.group, area: area.key, metric,
+    ...base(a), product, view: "group", group: area.group, area: area.key, metric,
     fa: same ? a.fa : undefined, fb: same ? a.fb : undefined,
   };
 }
@@ -227,6 +255,8 @@ export interface BIInsight {
   section: AreaSectionModel | null;
   /** The data point behind it. */
   dp: DataPointScore | null;
+  /** STELLA (no scores yet): the report whose statement this is (its server-stated fact). */
+  report?: DetailReport;
 }
 
 export interface AreaInsights {
@@ -257,17 +287,45 @@ function dpOf(area: AreaModel, sectionKey: string | undefined, dpKey: string | u
 }
 
 /**
+ * An unscored area (STELLA) says what its statements say: each report's
+ * server-stated facts, good ones Doing well, bad and watch ones Focus
+ * (informational ones are left to the report).
+ */
+export function factInsights(area: AreaModel): BIInsight[] {
+  const out: BIInsight[] = [];
+  for (const section of area.sections) for (const report of section.reports) {
+    (report.facts || []).forEach((f, i) => {
+      if (f.tone === "info") return;
+      out.push({
+        id: `${area.group}:${area.key}:fact:${report.id}:${i}`, kind: f.tone === "good" ? "well" : "focus",
+        text: plainWords(f.text), rec: "", severity: f.tone === "bad" ? 2 : f.tone === "watch" ? 1 : 0.5,
+        area, section, dp: null, report,
+      });
+    });
+  }
+  return out;
+}
+
+/**
  * The insight lists for a group of areas. Drops are Focus and wins are Doing
  * well; the single biggest drop of each of the MAJOR_AREAS areas whose biggest
  * drop is largest is Major focus, so a page names at most three major items,
  * each in a different area.
+ *
+ * With an address (every page passes one), the lists follow the comparison
+ * picked at the top: the engine still ranks by its own baseline (the latest
+ * month against the three before), but an item whose move over the picked
+ * window goes the other way changes column, so a Doing well item never shows a
+ * drop (Brandon's walk 11 Nov 2026: "profile views up 21% ... the card ... says
+ * 24% so those numbers don't align").
  */
-export function groupInsights(areas: AreaModel[]): Record<string, AreaInsights> {
+export function groupInsights(areas: AreaModel[], a?: BIAddress): Record<string, AreaInsights> {
   const out: Record<string, AreaInsights> = {};
   const tops: BIInsight[] = [];
   for (const area of areas) {
     const well: BIInsight[] = [];
     const focus: BIInsight[] = [];
+    if (area.score == null) for (const f of factInsights(area)) (f.kind === "well" ? well : focus).push(f);
     for (const p of areaInsightPairs(area)) {
       const [, sk, dk] = p.id.split(":");
       const it: BIInsight = {
@@ -275,11 +333,24 @@ export function groupInsights(areas: AreaModel[]): Record<string, AreaInsights> 
         text: plainWords(p.insight), rec: plainWords(p.recommendation), severity: p.severity,
         area, section: area.sections.find((s) => s.key === sk) || null, dp: dpOf(area, sk, dk),
       };
-      (p.priority ? focus : well).push(it);
+      let kind: InsightKind = it.kind;
+      if (a && it.dp && area.group === "trends") {
+        const k = kpiOf(area, it.section, it.dp, a);
+        // Holding steady over the picked window (under 1%, or half a point): neither going well nor slipping, so not called out.
+        if (isSteady(k)) continue;
+        // Nothing to compare over the picked window: no move to call out (the slicer says why).
+        if (k.changePct == null) continue;
+        if (k.good === true && kind !== "well") kind = "well";
+        else if (k.good === false && kind === "well") kind = "focus";
+      }
+      if (kind !== it.kind) { it.kind = kind; it.rec = kind === "well" ? KEEP_GOING : it.rec; }
+      (it.kind === "well" ? well : focus).push(it);
     }
     focus.sort((a, b) => b.severity - a.severity);
     well.sort((a, b) => b.severity - a.severity);
-    if (focus[0]) tops.push(focus[0]);
+    // Major focus is the engine's (a scored drop); a statement's warning (STELLA, no score yet) is Focus.
+    const top = focus.find((f) => f.dp);
+    if (top) tops.push(top);
     out[area.key] = { well, focus };
   }
   tops.sort((a, b) => b.severity - a.severity).slice(0, MAJOR_AREAS).forEach((t) => { t.kind = "major"; });
@@ -307,6 +378,17 @@ export function panelInsights(areas: AreaModel[], gi: Record<string, AreaInsight
   const focus = inScope.flatMap((a) => gi[a.key]?.focus || []).sort((a, b) => Number(b.kind === "major") - Number(a.kind === "major") || b.severity - a.severity);
   return { well: pick(well), focus: pick(focus) };
 }
+
+/** Is a KPI holding steady over its window? The product note's own threshold: under half a point for rates and scores, under 1% for the rest. */
+export function isSteady(k: Kpi): boolean {
+  if (k.changePct == null || k.value == null || k.prior == null) return false;
+  if (k.format === "position") return Math.abs(k.value - k.prior) < 0.1;
+  if (POINT_FORMATS.has(k.format)) return Math.abs(k.value - k.prior) < 0.5;
+  return Math.abs(k.changePct) < 1;
+}
+
+/** A Doing well item that the engine had as a drop (its move over the picked window is good): keep it going. */
+const KEEP_GOING = "Keep doing what moved it, and check back next month to see that it holds.";
 
 export type AreaStatus = "major" | "focus" | "well" | "none";
 export const STATUS_WORD: Record<AreaStatus, string> = { major: "Major focus", focus: "Needs attention", well: "Doing well", none: "No score yet" };
@@ -352,7 +434,7 @@ export function fmtValue(v: number | null | undefined, format: ValueFormat | "te
     case "ms": return n >= 1000 ? `${(n / 1000).toFixed(1)}s` : `${Math.round(n)}ms`;
     case "score": return String(Math.round(n));
     case "count": return Math.round(n).toLocaleString("en-US");
-    case "currency": return Math.abs(n) >= 1000 ? `$${(n / 1000).toFixed(Math.abs(n) >= 100000 ? 0 : 1)}k` : `$${Math.round(n)}`;
+    case "currency": { const sign = n < 0 ? "-" : ""; const x = Math.abs(n); return x >= 1000 ? `${sign}$${(x / 1000).toFixed(x >= 100000 ? 0 : 1)}k` : `${sign}$${Math.round(x)}`; }
     case "money": return n.toLocaleString("en-US", { style: "currency", currency: "USD" });
     default: return Math.abs(n) >= 1000 ? Math.round(n).toLocaleString("en-US") : Number.isInteger(n) ? String(n) : n.toFixed(1);
   }
@@ -378,11 +460,49 @@ export function moveWords(dp: DataPointScore): { words: string; up: boolean | nu
   return { words: `${up ? "up" : "down"} ${pct < 10 ? pct.toFixed(1) : pct.toFixed(0)}%`, up, good };
 }
 
-/** The item's headline: "Core Web Vitals Pass up 4.3 points". */
-export function insightHeadline(it: BIInsight): string {
+/**
+ * A KPI's change over the picked window, in the one form every place on the
+ * page shows it (the tile, Doing well and Focus, the trend popup, Biggest
+ * changes): points for rates and scores, places for positions, % for the rest,
+ * "times" for a very large rise. `short` is the tile's, `words` a sentence's.
+ */
+export function kpiChange(k: Kpi): { short: string; words: string; up: boolean | null } {
+  const { value: cur, prior: prev } = k;
+  if (cur == null || prev == null) return { short: "", words: "no change to compare yet", up: null };
+  const up = cur > prev;
+  if (cur === prev) return { short: "0%", words: "no change", up: null };
+  if (k.format === "position") return { short: `${Math.abs(cur - prev).toFixed(1)}`, words: `from ${fmtValue(prev, "position")} to ${fmtValue(cur, "position")}`, up };
+  if (POINT_FORMATS.has(k.format)) {
+    const d = Math.abs(cur - prev);
+    return { short: `${d.toFixed(1)} pts`, words: `${up ? "up" : "down"} ${d.toFixed(1)} ${d.toFixed(1) === "1.0" ? "point" : "points"}`, up };
+  }
+  if (prev === 0) return { short: up ? "from 0" : "0%", words: up ? "up from zero" : "no change", up };
+  const pct = Math.abs(((cur - prev) / Math.abs(prev)) * 100);
+  if (!up && cur === 0) return { short: "100%", words: "down to zero", up };
+  if (up && pct >= 300 && prev > 0) {
+    const x = cur / prev;
+    const t = x < 10 ? x.toFixed(1) : x.toFixed(0);
+    return { short: `${t}x`, words: `up to ${t} times`, up };
+  }
+  const size = pct < 10 ? pct.toFixed(1) : pct.toFixed(0);
+  return { short: `${size}%`, words: `${up ? "up" : "down"} ${size}%`, up };
+}
+
+/** The insight's number at an address: its KPI over the picked window (Trends), or the model's reading (Intelligence). */
+export function insightKpi(it: BIInsight, a: BIAddress): Kpi | null {
+  return it.dp ? kpiOf(it.area, it.section, it.dp, a) : null;
+}
+
+/**
+ * The item's headline: "Core Web Vitals Pass up 4.3 points". With an address,
+ * the move is the picked comparison's, the same number the KPI tile, the
+ * charts and Biggest changes show; without one, the engine's baseline.
+ */
+export function insightHeadline(it: BIInsight, a?: BIAddress): string {
   if (!it.dp) return it.text;
   const label = plainWords(it.dp.label);
   if (it.area.group === "intelligence") return `${label}: ${modelMove(it)}`;
+  if (a) return `${label} ${kpiChange(kpiOf(it.area, it.section, it.dp, a)).words}`;
   return `${label} ${moveWords(it.dp).words}`;
 }
 
@@ -410,13 +530,39 @@ export interface Meaning {
   keep: string;
 }
 
-/** The "What this means" popup for one Doing well or Focus item. */
-export function insightMeaning(it: BIInsight, productName: string): Meaning {
+/** "over the last 3 months, a month on average, against ... the 3 months before" in words, for a KPI read over the window. */
+export function windowSentence(k: Kpi, a: BIAddress): string | null {
+  if (k.value == null) return null;
+  // Rates to one decimal here, so the two numbers and the points between them add up (50% vs 48% read as 1.5 points did not).
+  const f = (v: number) => (k.format === "percent" ? `${v.toFixed(1)}%` : fmtValue(v, k.format));
+  const avg = !AVERAGED_FORMATS.has(k.format);
+  const now = a.range === 1 ? `${f(k.value)} in the latest month` : `${f(k.value)}${avg ? " a month on average" : " on average"} over the last ${a.range} months`;
+  if (k.prior == null) return `It is ${now}; there is not enough history yet to compare it with ${a.compare === "yoy" ? "the same months last year" : "the months before"}.`;
+  const then = a.compare === "yoy"
+    ? `${f(k.prior)} in the same ${a.range === 1 ? "month" : "months"} last year`
+    : a.range === 1 ? `${f(k.prior)} the month before` : `${f(k.prior)} over the ${a.range} months before`;
+  return `It is ${now}, against ${then}: ${kpiChange(k).words}.`;
+}
+
+/** The "What this means" popup for one Doing well or Focus item. With an address, its numbers are the picked comparison's. */
+export function insightMeaning(it: BIInsight, productName: string, a?: BIAddress): Meaning {
   const dp = it.dp;
-  const label = dp ? plainWords(dp.label) : it.area.label;
+  const label = dp ? plainWords(dp.label) : it.report ? reportName(it.report) : it.area.label;
   const guide = guideFor(dp?.key || "", label, dp?.what, dp?.higherIsBetter ?? true);
   const change: string[] = [];
-  if (dp && it.area.group === "trends") {
+  if (!dp && it.report) {
+    // STELLA: the statement's own words; there is no score to pull up or down yet.
+    change.push(it.text.endsWith(".") ? it.text : `${it.text}.`);
+    change.push(it.kind === "well" ? `This is from your ${reportName(it.report)}, read from your books.` : `This is from your ${reportName(it.report)}, read from your books. It is worth a look before the month closes.`);
+    const note = reportNotesFor(it.report.id);
+    return { title: it.text, what: plainWords(note?.about || ""), why: plainWords(note?.reading || ""), change, guide, keep: it.rec || "Keep your books up to date so this stays true." };
+  }
+  if (dp && it.area.group === "trends" && a) {
+    const k = kpiOf(it.area, it.section, dp, a);
+    const line = windowSentence(k, a);
+    if (line) change.push(line);
+    change.push(`For this number ${dp.higherIsBetter ? "higher" : "lower"} is better, so this is ${k.good === false ? "moving the wrong way" : k.good ? "moving the right way" : "holding steady"}.`);
+  } else if (dp && it.area.group === "trends") {
     const b = baselineOf(dp);
     const mv = moveWords(dp);
     if (dp.current != null && b != null) {
@@ -432,9 +578,12 @@ export function insightMeaning(it: BIInsight, productName: string): Meaning {
   else if (it.kind === "focus") change.push(`It is pulling down your ${it.area.label} score${it.area.score != null ? ` (${it.area.score} of 100)` : ""}.`);
   else change.push(`It is one of the moves lifting your ${it.area.label} score${it.area.score != null ? ` (${it.area.score} of 100)` : ""}.`);
   return {
-    title: insightHeadline(it),
+    title: insightHeadline(it, a),
     what: plainWords(dp?.what || ""),
-    why: guide.why,
+    // ARGUS Cross-Platform: its data points are each product's areas (no guide entry of their own).
+    why: guide.why.length > 20 ? guide.why : it.area.key === "cross_platform" && it.section
+      ? `${label} is one of ${it.section.label}'s areas, scored out of 100 from that product's own numbers, the same score its own Insights shows. Higher is better.`
+      : `${label}: ${guide.why}`,
     change,
     guide,
     keep: it.rec,
@@ -460,8 +609,24 @@ export interface WindowRead {
   prevSeries: Array<number | null> | null;
 }
 
-export function windowRead(series: Array<number | null>, range: RangeMonths, compare: CompareMode): WindowRead {
+/** How many months at the end of a series have no number yet (a source that has not reported since). */
+export function trailingGap(series: Array<number | null>): number {
   const s = series || [];
+  let i = s.length;
+  while (i > 0 && (s[i - 1] == null || !isFinite(s[i - 1] as number))) i--;
+  return i === 0 ? 0 : s.length - i;
+}
+
+/**
+ * The window ends at the latest month that has a number, as the engine reads
+ * "current" (scoring.lastReal): a source that has not reported for a few
+ * months still shows its latest months against the ones before, the same
+ * reading Doing well and Focus give, instead of n/a everywhere (found clicking
+ * the round 2 build on dev, 11 Nov 2026: the dev ARION data stops in July).
+ */
+export function windowRead(series: Array<number | null>, range: RangeMonths, compare: CompareMode): WindowRead {
+  const all = series || [];
+  const s = all.slice(0, all.length - trailingGap(all));
   const n = s.length;
   const curSeries = s.slice(Math.max(0, n - range));
   let prevSeries: Array<number | null> | null = null;
@@ -493,8 +658,9 @@ export const isTrendReport = (r: DetailReport) => r.kind !== "feed" && r.items.f
 /** The longest history the area's data holds (decides which compare modes fit). */
 export function areaSeriesLength(area: AreaModel): number {
   let n = 0;
-  for (const s of area.dash.sections) for (const dp of s.dataPoints) if (!dp.unmeasured) n = Math.max(n, dp.series.length);
-  for (const s of area.sections) for (const r of s.reports) for (const it of r.items) n = Math.max(n, itemHistory(r, it).length);
+  // The months that hold numbers (a source that stopped reporting has fewer than the series is long; windowRead ends there too).
+  for (const s of area.dash.sections) for (const dp of s.dataPoints) if (!dp.unmeasured) n = Math.max(n, dp.series.length - trailingGap(dp.series));
+  for (const s of area.sections) for (const r of s.reports) for (const it of r.items) { const h = itemHistory(r, it); n = Math.max(n, h.length - trailingGap(h)); }
   return n;
 }
 
@@ -612,6 +778,13 @@ export function areaKpis(area: AreaModel, a: BIAddress, n = 5): Kpi[] {
     out.push(kpiOf(area, area.sections.find((x) => x.key === s.key) || null, dp, a));
     if (out.length >= n) break;
   }
+  // An unscored area (STELLA: one statement section holds income, expenses and net profit) shows its other numbers too.
+  if (area.score == null) {
+    for (const s of area.dash.sections) for (const dp of s.dataPoints) {
+      if (out.length >= n || dp.unmeasured || out.some((k) => k.key === dp.key)) continue;
+      out.push(kpiOf(area, area.sections.find((x) => x.key === s.key) || null, dp, a));
+    }
+  }
   return out;
 }
 
@@ -723,6 +896,13 @@ export const SECTION_REPORT: Readonly<Record<string, string>> = {
   "customer_retention.recurring": "oliver_subscription_health",
   // OLIVER, Intelligence
   "pipeline_revenue.pipeline_opportunities": "oliver_quotes_opp",
+  // STELLA (on the BI pages since 11 Nov 2026)
+  "profitability.statements": "stella_net_profit",
+  "cash_flow.position": "stella_cash_flow",
+  "books.tax": "stella_sales_tax",
+  "books.ledger": "stella_trial_balance",
+  // ARGUS, Intelligence
+  "revenue_journey.funnel_forecast": "argus_leads_fc",
 };
 
 const nameKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -801,6 +981,13 @@ export const RECORD_PAGES: Record<BIProduct, Record<string, { label: string; rou
     local_momentum: { label: "Business Profile", route: "/app/services/arion_business_overview" },
     content_site_risk: { label: "Site Audit", route: "/app/services/arion_seo_site_audit" },
   },
+  stella: {
+    profitability: { label: "Transactions", route: "/app/services/stella_ledger_transactions" },
+    cash_flow: { label: "Transactions", route: "/app/services/stella_ledger_transactions" },
+    revenue_quality: { label: "Vendors & Customers", route: "/app/services/stella_ledger_vendors" },
+    books: { label: "Accounting", route: "/app/services/stella_ledger_accounting" },
+  },
+  argus: {},
 };
 
 export function recordsPage(product: BIProduct, area: AreaModel): { label: string; route: string } | null {
@@ -827,7 +1014,11 @@ export type VisualSpec =
   | { kind: "anomaly"; id: string; title: string; key: string; area: AreaModel }
   | { kind: "toplist"; id: string; title: string; report: DetailReport; area: AreaModel; keyword?: boolean }
   | { kind: "reports"; id: string; title: string; area: AreaModel }
-  | { kind: "mini"; id: string; title: string; area: AreaModel };
+  | { kind: "mini"; id: string; title: string; area: AreaModel }
+  | { kind: "products"; id: string; title: string; items: ProductScore[] };
+
+/** ARGUS: one product's score, as Cross-Platform Performance holds it, and where that product's Insights open. */
+export interface ProductScore { product: BIProduct; label: string; score: number | null; movementPct: number | null; href: string }
 
 /** The targets the bullet charts draw (Google's PageSpeed "good" is 90 and up; content targets are the model's). */
 export const TARGETS: Readonly<Record<string, number>> = Object.freeze({
@@ -839,7 +1030,7 @@ interface OverviewDef {
   kpis: string[];
   visuals: Array<
     | { kind: "line"; title: string; keys: string[] }
-    | { kind: "scores" } | { kind: "movers" }
+    | { kind: "scores" } | { kind: "movers" } | { kind: "products"; title: string }
     | { kind: "bars"; title: string; report: string; keepOrder?: boolean }
     | { kind: "funnel"; title: string; steps: Array<[string, string]>; engaged?: boolean }
     | { kind: "columns"; title: string; keys?: string[]; names?: string[]; report?: string }
@@ -883,7 +1074,138 @@ export const OVERVIEW: Readonly<Record<BIProduct, OverviewDef>> = Object.freeze(
     ],
     spare: [{ kind: "bars", title: "Open jobs by age", report: "oliver_backlog_age", keepOrder: true }, { kind: "bars", title: "Top customers by revenue", report: "oliver_top_customers" }],
   },
+  // STELLA (11 Nov 2026): the numbers its statements carry month by month (REPORT_DATA_POINTS), no score yet.
+  stella: {
+    kpis: ["stella_income", "stella_expenses", "stella_net_profit_amount", "stella_cash_change", "stella_cash_operating"],
+    visuals: [
+      { kind: "line", title: "Income and expenses", keys: ["stella_income", "stella_expenses"] },
+      { kind: "line", title: "Net profit", keys: ["stella_net_profit_amount"] },
+      { kind: "movers" },
+      { kind: "bars", title: "Expenses by account", report: "stella_expenses_by_account" },
+      { kind: "bars", title: "Income by account", report: "stella_income_by_account" },
+      { kind: "line", title: "Cash", keys: ["stella_cash_change", "stella_cash_operating"] },
+    ],
+    spare: [],
+  },
+  // ARGUS (11 Nov 2026): business health across products, the Business Pulse first.
+  argus: {
+    kpis: ["journey_visits", "journey_leads", "journey_customers", "journey_revenue", "integrations_healthy"],
+    visuals: [
+      { kind: "products", title: "Score by product" },
+      { kind: "scores" }, { kind: "movers" },
+      { kind: "funnel", title: "Found to paid", steps: [["journey_visits", "Visits"], ["journey_leads", "Leads"], ["journey_customers", "Customers"]] },
+      { kind: "bars", title: "Leads by source", report: "argus_leads_by_source" },
+      { kind: "bars", title: "Revenue by source", report: "argus_revenue_by_source" },
+    ],
+    spare: [{ kind: "bars", title: "Events by product", report: "argus_events_by_product" }, { kind: "bars", title: "Impressions by channel", report: "argus_impressions_by_channel" }],
+  },
 });
+
+/** The KPI keys of each product's Overview band. */
+export function overviewKpiKeys(p: BIProduct): string[] {
+  return OVERVIEW[p].kpis.slice();
+}
+
+/**
+ * ARGUS: each product's score as Cross-Platform Performance holds it (its
+ * sections are the products), with the products ARGUS sees beside it that
+ * have no score yet (STELLA). Each opens that product's own Insights.
+ */
+export function productScores(m: ProductInsightsModel, a: BIAddress): ProductScore[] {
+  const cross = m.trends.find((x) => x.key === "cross_platform");
+  const out: ProductScore[] = [];
+  const href = (p: BIProduct) => biHref({ product: p, view: "overview", range: a.range, compare: a.compare, ...(a.keep ? { keep: a.keep } : {}) });
+  for (const s of cross?.dash.sections || []) {
+    if (!isBIProduct(s.key)) continue;
+    out.push({ product: s.key, label: s.label, score: s.score, movementPct: s.movementPct, href: href(s.key) });
+  }
+  for (const o of m.others || []) {
+    if (!isBIProduct(o.product) || out.some((x) => x.product === o.product)) continue;
+    out.push({ product: o.product, label: o.name, score: null, movementPct: null, href: href(o.product) });
+  }
+  return out;
+}
+
+// -- STELLA: the numbers its statements carry ---------------------------------
+//
+// STELLA's dashboards declare no metrics yet (stellaDashboards.ts: a metric
+// with no producer would be a fabricated catalog entry). Its statements do
+// carry monthly series, read from the books by oliver-api
+// (GET /ledger/insights-detail). These are those series as the BI page's
+// numbers: shown, charted and compared, never scored.
+
+export interface ReportDataPoint { report: string; item: string; key: string; label: string; what: string }
+
+export const REPORT_DATA_POINTS: Readonly<Partial<Record<BIProduct, readonly ReportDataPoint[]>>> = Object.freeze({
+  stella: [
+    { report: "stella_net_profit", item: "Income", key: "stella_income", label: "Income", what: "Money earned in the month, from your Profit & Loss." },
+    { report: "stella_net_profit", item: "Expenses", key: "stella_expenses", label: "Expenses", what: "Money spent running the business in the month, from your Profit & Loss." },
+    { report: "stella_net_profit", item: "Net profit", key: "stella_net_profit_amount", label: "Net profit", what: "Income less expenses: what the business made, or lost, in the month." },
+    { report: "stella_cash_flow", item: "Net change in cash", key: "stella_cash_change", label: "Change in cash", what: "How much your bank accounts went up or down in the month." },
+    { report: "stella_cash_flow", item: "Operating", key: "stella_cash_operating", label: "Cash from operations", what: "Cash the day-to-day work brought in, less what it paid out." },
+  ],
+});
+
+/** A product's areas with its statements' series as data points (STELLA). Scores stay null; nothing is scored. */
+export function withReportDataPoints(m: ProductInsightsModel): ProductInsightsModel {
+  const defs = isBIProduct(m.product) ? REPORT_DATA_POINTS[m.product] : undefined;
+  if (!defs?.length) return m;
+  const trends = m.trends.map((area) => {
+    const sections = area.dash.sections.map((s) => {
+      const sec = area.sections.find((x) => x.key === s.key);
+      const dps: DataPointScore[] = [];
+      for (const d of defs) {
+        const r = sec?.reports.find((x) => x.id === d.report);
+        const it = r?.items.find((x) => x.name === d.item);
+        const series = it?.series || [];
+        if (!r || !it || real(series).length < 2) continue;
+        const cur = series[series.length - 1] ?? null;
+        dps.push({
+          key: d.key, label: d.label, format: "currency", visual: "line", what: d.what, series,
+          current: cur, priorMonth: series[series.length - 2] ?? null, movementPct: null, movementScore: 0,
+          levelScore: null, levelKind: null, score: 0, weight: 0, higherIsBetter: it.extra?.lowerIsBetter ? false : r.higherIsBetter,
+        });
+      }
+      return dps.length ? { ...s, dataPoints: [...s.dataPoints, ...dps] } : s;
+    });
+    return { ...area, dash: { ...area.dash, sections } };
+  });
+  const months = m.trends.flatMap((x) => x.sections.flatMap((s) => s.reports)).find((r) => r.monthLabels?.length)?.monthLabels;
+  return { ...m, trends, ...(months ? { monthLabels: months } : {}) };
+}
+
+/** What to do about a STELLA statement's warning (its Focus item). */
+export const FACT_GUIDE: Readonly<Record<string, { small: string; strategy: string }>> = Object.freeze({
+  stella_ar_aging: {
+    small: "Send a friendly reminder today on the oldest late invoice, with a link to pay it.",
+    strategy: "If invoices keep going late, ask for a deposit up front, shorten your payment terms, or turn on automatic card payments for repeat customers.",
+  },
+  stella_ap_aging: {
+    small: "Pay or schedule the oldest bill that is past due, so no late fee or supplier hold lands on you.",
+    strategy: "If bills keep slipping, set one weekly time to pay them and keep enough cash aside to cover the next month of bills.",
+  },
+  stella_net_profit: {
+    small: "Look at the biggest expense this month and check whether it was a one-off or something you can cut.",
+    strategy: "If you keep losing money month after month, review your prices against what each job really costs, and the fixed costs you carry.",
+  },
+  stella_cash_flow: {
+    small: "Check the biggest cash payment this month and whether it can be spread out.",
+    strategy: "If cash keeps falling, plan the next three months of income and bills so you see a shortfall coming.",
+  },
+  stella_sales_tax: {
+    small: "Add the sales-tax rate you charge in Settings, Sales tax, so STELLA can tell you what to file.",
+    strategy: "If you sell in more than one place, check with your accountant which rates apply and set each one up before the next filing date.",
+  },
+  stella_balance_sheet: {
+    small: "Open the trial balance and find the entry that does not balance; it is usually one journal entry entered on one side only.",
+    strategy: "If the books keep falling out of balance, have your accountant review how entries are made, and close each month once it balances.",
+  },
+  stella_trial_balance: {
+    small: "Find the journal entry whose two sides do not match, and correct it.",
+    strategy: "If the books keep falling out of balance, have your accountant review how entries are made, and close each month once it balances.",
+  },
+});
+
 
 function findReportIn(areas: AreaModel[], id: string): { area: AreaModel; report: DetailReport } | null {
   for (const area of areas) for (const s of area.sections) for (const r of s.reports) if (r.id === id) return { area, report: r };
@@ -915,6 +1237,7 @@ export function overviewVisuals(m: ProductInsightsModel, a: BIAddress): VisualSp
     const id = `ov${i}`;
     if (v.kind === "scores") return areas.some((x) => x.score != null) ? { kind: "scores", id, title: "Score by area", areas } : null;
     if (v.kind === "movers") return moversOf(areas, a).length ? { kind: "movers", id, title: "Biggest changes", kpis: moversOf(areas, a) } : null;
+    if (v.kind === "products") { const items = productScores(m, a); return items.length ? { kind: "products", id, title: v.title, items } : null; }
     if (v.kind === "line") {
       const keys = v.keys.filter((k) => findDataPoint(areas, k));
       const hit = keys[0] ? findDataPoint(areas, keys[0]) : null;
@@ -986,7 +1309,15 @@ function specialOf(area: AreaModel): VisualSpec | null {
 }
 
 /** Level 2: the area's six visuals. `metric` is the data point the main chart draws. */
-export function areaVisuals(area: AreaModel, metric: string | undefined): { visuals: VisualSpec[]; metric: string | null } {
+export function areaVisuals(area: AreaModel, metric: string | undefined, m?: ProductInsightsModel, a?: BIAddress): { visuals: VisualSpec[]; metric: string | null } {
+  // ARGUS Cross-Platform Performance: its sections are the products, so it shows each product's score and each product's areas.
+  if (area.key === "cross_platform" && m && a) {
+    const out: VisualSpec[] = [];
+    const items = productScores(m, a);
+    if (items.length) out.push({ kind: "products", id: "products", title: "Score by product", items });
+    for (const o of m.others || []) if (o.trends.some((x) => x.score != null)) out.push({ kind: "scores", id: `os:${o.product}`, title: `${o.name} areas`, areas: o.trends });
+    return { visuals: out.slice(0, 6), metric: null };
+  }
   const dps = areaDataPoints(area);
   const mk = dps.find((d) => d.key === metric)?.key || dps[0]?.key || null;
   const intel = area.group === "intelligence";
@@ -1017,8 +1348,17 @@ export function areaVisuals(area: AreaModel, metric: string | undefined): { visu
 }
 
 // ── 6. the links each view shows ─────────────────────────────────────────────
+//
+// Every link lands somewhere visible (Brandon's walk 11 Nov 2026: "when I click
+// see the numbers it goes nowhere, dead link ... We need to check all the links
+// to make sure they are going to the correct path"). A link never points at the
+// page it is drawn on: the open tab, the open area and the open report are
+// drawn as plain text, and on an area page "See the numbers" opens the
+// number's trend popup instead of a link. Every link keeps the page's own
+// parameters (keep: siteId, month, basis). test/insights-bi.test.mjs walks
+// biLinksAt, and every href each level draws, for both rules.
 
-export type BILinkKind = "menu" | "tab" | "kpi" | "insight" | "visual" | "area" | "report" | "row" | "crumb" | "list";
+export type BILinkKind = "menu" | "tab" | "kpi" | "insight" | "visual" | "area" | "report" | "row" | "crumb" | "list" | "back" | "product";
 
 export interface BILink {
   kind: BILinkKind;
@@ -1028,64 +1368,134 @@ export interface BILink {
   report?: DetailReport;
 }
 
-/** The product menu's three Insights rows (SubNav), as links. */
+/** The product menu's Insights rows (SubNav), as links: Overview, Trends and Intelligence where the product has them. */
 export function menuLinks(a: BIAddress): BILink[] {
-  return [
-    { kind: "menu", href: biHref(overviewAddress(a)), label: "Overview" },
-    { kind: "menu", href: biHref(groupAddress(a, "trends")), label: "Trends" },
-    { kind: "menu", href: biHref(groupAddress(a, "intelligence")), label: "Intelligence" },
-  ];
+  const k = INSIGHTS_KEYS[a.product];
+  const out: BILink[] = [{ kind: "menu", href: biHref(overviewAddress(a)), label: "Overview" }];
+  if (!sharesHomeKey(a.product)) out.push({ kind: "menu", href: biHref(groupAddress(a, "trends")), label: "Trends" });
+  if (k.intelligence) out.push({ kind: "menu", href: biHref(groupAddress(a, "intelligence")), label: "Intelligence" });
+  return out;
 }
 
-/** Where an insight's "See the numbers" goes: its area with its data point on the main chart. */
-export function insightTarget(a: BIAddress, it: BIInsight): string {
+export type TabLink = BILink & { key: "overview" | AreaGroup; current: boolean };
+
+/** The page's tabs (Overview, Trends, Intelligence), each with its address and whether it is the open page. */
+export function tabLinks(m: ProductInsightsModel, a: BIAddress): TabLink[] {
+  const cur = a.view === "overview" ? "overview" : a.view === "catalogue" ? "" : a.group || "trends";
+  const here = biHref(a);
+  const out: TabLink[] = [];
+  const add = (key: "overview" | AreaGroup, label: string, to: BIAddress) => {
+    const href = biHref(to);
+    out.push({ kind: "tab", key, label, href, current: cur === key && href === here });
+  };
+  add("overview", "Overview", overviewAddress(a));
+  if (!sharesHomeKey(a.product)) add("trends", "Trends", groupAddress(a, "trends"));
+  if (m.intelligence.length) add("intelligence", "Intelligence", groupAddress(a, "intelligence"));
+  return out;
+}
+
+/** Is this area the page that is open (an area page's own address, any metric or filter)? */
+export function isOpenArea(a: BIAddress, area: AreaModel): boolean {
+  return a.view === "group" && !!a.area && a.area === area.key && a.group === area.group && a.product === area.product;
+}
+
+/**
+ * Where an insight's "See the numbers" goes: its area with its data point on
+ * the main chart. null on that area's own page: there it opens the number's
+ * trend popup (a link to the same page only closed the popup).
+ */
+export function insightTarget(a: BIAddress, it: BIInsight): string | null {
+  if (isOpenArea(a, it.area)) return null;
   return biHref(areaAddress(a, it.area, it.dp?.key));
 }
 
-/** Where an insight's "Open the full report" goes: its section's first report, if it has one. */
+/** Where an insight's "Open the full report" goes: the report its section's name promises (sectionReport), or the statement it quotes. */
 export function insightReport(a: BIAddress, it: BIInsight): string | null {
-  const r = it.section?.reports[0];
+  const r = it.report || (it.section ? sectionReport(it.area, it.section) : null);
   return r ? biHref(reportAddress(a, it.area, r)) : null;
 }
 
 const groupAreas = (m: ProductInsightsModel, g: AreaGroup) => (g === "intelligence" ? m.intelligence : m.trends);
 
-/** The level-3 report list: the area's reports, or every area's (the reports key). */
+/** The level-3 report list: the area's reports, or every area's (the reports key). The open report is drawn as text, not a link. */
 export function reportListLinks(m: ProductInsightsModel, a: BIAddress): BILink[] {
+  const here = biHref(a);
+  let out: BILink[];
   if (a.view === "catalogue") {
-    return reportEntries(m).map((e) => ({ kind: "list" as const, href: biHref(catalogueAddress(a, e.area, e.report)), label: reportName(e.report), area: e.area, report: e.report }));
+    const open = catalogueReport(m, a);
+    out = reportEntries(m).filter((e) => !(open && e.report.id === open.report.id && e.area === open.area))
+      .map((e) => ({ kind: "list" as const, href: biHref(catalogueAddress(a, e.area, e.report)), label: reportName(e.report), area: e.area, report: e.report }));
+  } else {
+    const area = findBIArea(m, a.group, a.area);
+    out = area ? area.sections.flatMap((s) => s.reports.map((r) => ({ kind: "list" as const, href: biHref(reportAddress(a, area, r)), label: reportName(r), area, report: r }))) : [];
   }
-  const area = findBIArea(m, a.group, a.area);
-  if (!area) return [];
-  return area.sections.flatMap((s) => s.reports.map((r) => ({ kind: "list" as const, href: biHref(reportAddress(a, area, r)), label: reportName(r), area, report: r })));
+  return out.filter((l) => l.href !== here);
 }
 
 /** Every link the page shows at an address. The page draws these and the tests walk them. */
 export function biLinksAt(m: ProductInsightsModel, a: BIAddress): BILink[] {
-  const out: BILink[] = [...menuLinks(a)];
+  const out: BILink[] = [...menuLinks(a), ...tabLinks(m, a).filter((t) => !t.current).map(({ kind, href, label }) => ({ kind, href, label }))];
   const level = levelOf(a);
+  const here = biHref(a);
+  const overview = biHref(overviewAddress(a));
+  // The menu's open row is the menu's own "you are here"; every other link leaves the page.
+  const leaving = (list: BILink[]) => list.filter((l) => l.href !== here || l.kind === "menu");
   if (level === 1) {
     const g: AreaGroup | null = a.view === "overview" ? null : a.group || "trends";
     const areas = g ? groupAreas(m, g) : m.trends;
-    const gi = groupInsights(areas);
+    const gi = groupInsights(areas, a);
     const panel = panelInsights(areas, gi, a.sel);
-    for (const it of [...panel.well, ...panel.focus]) out.push({ kind: "insight", href: insightTarget(a, it), label: insightHeadline(it), area: it.area });
+    for (const it of [...panel.well, ...panel.focus]) {
+      const to = insightTarget(a, it);
+      if (to) out.push({ kind: "insight", href: to, label: insightHeadline(it, a), area: it.area });
+      const rep = insightReport(a, it);
+      if (rep) out.push({ kind: "report", href: rep, label: `${insightHeadline(it, a)}: the full report`, area: it.area });
+    }
     for (const area of areas) out.push({ kind: "area", href: biHref(areaAddress(a, area)), label: area.label, area });
+    if (a.product === "argus" && !g) for (const p of productScores(m, a)) out.push({ kind: "product", href: p.href, label: p.label });
+    if (g) out.push({ kind: "crumb", href: overview, label: `${m.name} Insights` });
     out.push({ kind: "list", href: biHref(catalogueAddress(a)), label: "All reports" });
-    return out;
+    return leaving(out);
   }
   if (level === 2) {
-    const area = findBIArea(m, a.group, a.area)!;
-    if (!area) return out;
-    out.push({ kind: "crumb", href: biHref(groupAddress(a, area.group)), label: area.group === "intelligence" ? "Intelligence" : "Trends" });
-    for (const x of groupAreas(m, area.group)) out.push({ kind: "area", href: biHref(areaAddress(a, x)), label: x.label, area: x });
+    const area = findBIArea(m, a.group, a.area);
+    if (!area) return leaving(out);
+    out.push({ kind: "crumb", href: overview, label: `${m.name} Insights` });
+    if (!sharesHomeKey(a.product)) out.push({ kind: "crumb", href: biHref(groupAddress(a, area.group)), label: area.group === "intelligence" ? "Intelligence" : "Trends" });
+    out.push({ kind: "back", href: biHref(backFromArea(a, area)), label: "Back" });
+    for (const x of groupAreas(m, area.group)) if (x.key !== area.key) out.push({ kind: "area", href: biHref(areaAddress(a, x)), label: x.label, area: x });
+    const gi = groupInsights([area], a);
+    for (const it of [...gi[area.key].well, ...gi[area.key].focus]) {
+      const rep = insightReport(a, it);
+      if (rep) out.push({ kind: "report", href: rep, label: `${insightHeadline(it, a)}: the full report`, area });
+    }
     // "Reports in this area": one row per section, opening the report its name promises (sectionReport; its full list is on the left at level 3).
     for (const g of areaReportGroups(area)) {
       const r = sectionReport(area, g.section)!;
       out.push({ kind: "report", href: biHref(reportAddress(a, area, r)), label: g.section.label, area, report: r });
     }
-    return out;
+    return leaving(out);
+  }
+  const scoped = a.view === "group";
+  const hit = scoped ? null : catalogueReport(m, a);
+  const area = scoped ? findBIArea(m, a.group, a.area) : hit?.area || null;
+  const report = scoped ? (area ? findReport(area, a.report) : null) : hit?.report || null;
+  out.push({ kind: "crumb", href: overview, label: `${m.name} Insights` });
+  out.push({ kind: "back", href: scoped && area ? biHref(areaAddress(a, area)) : overview, label: "Back" });
+  if (scoped && area) {
+    if (!sharesHomeKey(a.product)) out.push({ kind: "crumb", href: biHref(groupAddress(a, area.group)), label: area.group === "intelligence" ? "Intelligence" : "Trends" });
+    out.push({ kind: "crumb", href: biHref(areaAddress(a, area)), label: area.label, area });
+    out.push({ kind: "crumb", href: biHref(catalogueAddress(a, area, report || undefined)), label: "Show reports from every area" });
+  } else if (area && report) {
+    out.push({ kind: "crumb", href: biHref(reportAddress(a, area, report)), label: `Only ${area.label}`, area, report });
   }
   out.push(...reportListLinks(m, a));
-  return out;
+  return leaving(out);
+}
+
+/** An area page's Back: the Intelligence summary, or the Trends summary (STELLA: its Overview, the same key). */
+export function backFromArea(a: BIAddress, area: AreaModel): BIAddress {
+  if (area.group === "intelligence") return groupAddress(a, "intelligence");
+  if (sharesHomeKey(a.product) || a.sel) return overviewAddress(a);
+  return groupAddress(a, "trends");
 }

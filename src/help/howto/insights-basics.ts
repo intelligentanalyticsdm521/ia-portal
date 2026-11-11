@@ -8,13 +8,14 @@ import type { HelpTopic } from "./types";
 // Insights is the last group of the menu, Overview, Trends and Intelligence).
 // Updated 11 Nov 2026 from src/components/insights/InsightsBI.tsx (Insights BI v2: one-screen
 // dashboards; the Doing well and Focus section; What this means; What is this?).
+// Updated 11 Nov 2026 (Insights round 2): STELLA and ARGUS Insights on the same one-screen pages.
 export const TOPIC: HelpTopic = {
   id: "insights-basics",
   group: "insights",
   title: "Insights basics: your scores and the Business Pulse",
   short: "Insights basics",
   answer:
-    "Insights are your scores and reports. Every product has an Insights row in its menu, and {path} puts them all together: the Business Pulse first, one score for the whole business, then ARGUS's cross-product areas and every product's areas, each opening its reports.",
+    "Insights are your scores and reports. Every product has an Insights row in its menu, and {path} puts them all together on one screen: the Business Pulse first, one score for the whole business, then the numbers that run across your products and each product's score, each opening that product's Insights.",
   learn: "To learn where your scores are:",
   path: ["Agents & Automations", "Insights", "Insights"],
   open: { label: "Open ARGUS Insights", route: "/app/services/argus_health" },
@@ -49,12 +50,12 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: find your scores",
       steps: [
-        "For everything at once, open Agents & Automations → Insights → Insights. The Business Pulse is first, then ARGUS: across your products, then each product's areas, with a link to that product's Insights.",
+        "For everything at once, open Agents & Automations → Insights → Insights. The Business Pulse is first, then your cross-product numbers (click one for its trend), Doing well and Focus, and Score by product: the arrow on each product opens its own Insights.",
         "For your website and search, open Digital Presence → Insights → Overview: one screen with your ARION score and key numbers, Doing well and Focus (three to five of each), and six charts. Click any item for What this means.",
         "For marketing, open CRM & Marketing → Insights → Overview.",
         "For jobs and billing, open Invoicing & Administration → Insights → Overview.",
         "Insights is the last group of those three menus: Overview, then Trends and Intelligence, each a one-screen dashboard with a small chart per area. Click an area to open it, and All reports for every report as a full table.",
-        "For your books, open Ledger & Reporting → Insights. Its page ends with All reports: every statement in one list, searchable.",
+        "For your books, open Ledger & Reporting → Insights: the same one-screen page, with your income, expenses, net profit and cash, the month and Cash or Accrual basis, and Open an area. All reports lists every statement, with the Accountant pack.",
       ],
     },
     {

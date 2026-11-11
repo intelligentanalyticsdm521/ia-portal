@@ -996,8 +996,8 @@ export const SPARK_PAGES: PageContentMap = {
       "Insights is the last group of the SPARK menu: Overview, Trends and Intelligence, also the tabs at the top of the page. The Overview fits on one screen: the date range and what to compare it with, a row of your key numbers (each with a small 12-month line and its change), the Doing well and Focus section (three to five of each, the most important part of the page), and six charts: Leads coming in, Score by area, Biggest changes, New leads by source, Lead to customer and Emails sent by type. Every item in Doing well and Focus opens What this means: what the number is, what the change means and, for a Focus item, what to do (Try a small change, Revisit your strategy). Every chart has What is this? and a one-line note on whether you are doing well or badly. Click a bar in Score by area to filter the page; the arrow opens that area.",
     onPage: [
       { title: "The tabs", body: "Overview, Trends and Intelligence: the same three as the menu. All reports opens every report as a full table.", targetSelector: "[data-tour=\"insights-tabs\"]", placement: "bottom" },
-      { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months, and compare with the previous period or the same period last year. Every number and chart on the page follows. A compare your history cannot hold yet is grayed out.", targetSelector: "[data-tour=\"insights-slicers\"]", placement: "bottom" },
-      { title: "Your key numbers", body: "The SPARK score first, then the numbers that matter most, each with its last 12 months and its change. Click one to open its area with that number on the main chart.", targetSelector: "[data-tour=\"insights-kpis\"]", placement: "bottom" },
+      { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months, and compare with the previous period or the same period last year. Every number, chart and Doing well or Focus item on the page uses this one comparison. A compare your history cannot hold yet is grayed out.", targetSelector: "[data-tour=\"insights-slicers\"]", placement: "bottom" },
+      { title: "Your key numbers", body: "The SPARK score first, then the numbers that matter most, each with its last 12 months and its change. Click one for its 12-month trend: this period against the one you compare with, in plain words.", targetSelector: "[data-tour=\"insights-kpis\"]", placement: "bottom" },
       { title: "Doing well and Focus", body: "Three to five of each: what is moving the right way, and what needs you, the biggest items marked Major. Click an item, or What this means, for a plain explanation; What to do gives a small change to try and a bigger rethink.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },
       { title: "The charts", body: "Six charts of your real numbers. The question mark on each says what it shows, and the line under it says how you are doing. Hover for exact numbers; Details or Full table goes deeper.", targetSelector: "[data-tour=\"insights-visuals\"]", placement: "left" },
     ],
@@ -1016,7 +1016,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "Your key numbers",
-        body: "Your SPARK score, then the numbers that matter most. Green arrows are moving the right way; red, the wrong way.",
+        body: "Your SPARK score, then the numbers that matter most. Green arrows are moving the right way; red, the wrong way. Click one for its trend over the year.",
         placement: "bottom",
       },
       {
@@ -1048,7 +1048,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_ia_insights_trends: {
     title: "Trends: how each area is moving",
     body:
-      "Trends fits on one screen: your Trend score and each area's main number, the Doing well and Focus section for every Trends area, and a small chart for each area (Contact Health, Lead Pipeline, Campaign Performance, Deliverability, and Automation & Retention) with its score and its last 12 months. Click an area's chart to open it. An area opens on one screen too: its numbers (click one to chart it), its own Doing well and Focus, and six charts, then its reports by section. Click a bar or a slice to filter the page to that item; Full table opens a report, Leads by Source for example, where you can search, sort, filter and export every row.",
+      "Trends fits on one screen: your Trend score and each area's main number, the Doing well and Focus section for every Trends area, and a small chart for each area (Contact Health, Lead Pipeline, Campaign Performance, Deliverability, and Automation & Retention) with its score and its last 12 months. Click an area's chart to open it. An area opens on one screen too: its numbers (click one for its 12-month trend, then Show it on the main chart), its own Doing well and Focus (See the trend opens the number behind each), and six charts, then its reports by section. Click a bar or a slice to filter the page to that item; Full table opens a report, Leads by Source for example, where you can search, sort, filter and export every row.",
     onPage: [
       { title: "Each area", body: "One small chart per area: its score, its main number over 12 months, and how many things are going well or need you. Click one to open the area.", targetSelector: "[data-tour=\"insights-first-visual\"]", placement: "bottom" },
       { title: "Doing well and Focus", body: "Across every Trends area, the biggest moves either way. Each opens What this means.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },

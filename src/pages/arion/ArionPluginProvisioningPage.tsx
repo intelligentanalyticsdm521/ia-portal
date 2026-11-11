@@ -12,6 +12,7 @@ import { useAccessToken } from "../../auth/useAccessToken";
 import { useAppState } from "../../app/AppState";
 import { ArionApiError, mintProvisionCode, type ProvisionCodeResponse } from "../../lib/arionApi";
 import { useArionSites } from "./useArionSites";
+import { siteLabels } from "../../arion/siteLabel";
 import { Copy, Check, Sparkles, Link as LinkIcon, Terminal, Key, Globe } from "lucide-react";
 
 interface Props { service: PortalService; status: ServiceStatus; }
@@ -72,7 +73,7 @@ export function ArionPluginProvisioningPage(_: Props) {
           <select value={selectedSiteId || ""} onChange={(e) => setSelectedSiteId(e.target.value)}
             className="w-full max-w-md text-sm border border-slate-300 rounded p-1.5">
             <option value="">Pick a site…</option>
-            {sites.map(s => <option key={s.siteId} value={s.siteId}>{s.primaryDomain || s.wpUrl}</option>)}
+            {(() => { const labels = siteLabels(sites); return sites.map((s, i) => <option key={s.siteId} value={s.siteId}>{labels[i]}</option>); })()}
           </select>
         </div>
 

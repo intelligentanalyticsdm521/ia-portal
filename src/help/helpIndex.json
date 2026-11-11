@@ -4704,7 +4704,8 @@
     "open insights"
    ],
    "synonyms": [
-    "Trends"
+    "Trends",
+    "Insights: your books on one screen"
    ],
    "feature": {
     "key": "stella_ia_insights_trends",
@@ -5921,7 +5922,8 @@
     "business pulse"
    ],
    "synonyms": [
-    "ARGUS — Health"
+    "ARGUS — Health",
+    "Insights: how the whole business is doing, across your products"
    ],
    "feature": {
     "key": "argus_health",
@@ -5960,7 +5962,7 @@
    ],
    "synonyms": [
     "ARGUS — Trends",
-    "An ARGUS Trends area"
+    "ARGUS Trends: how each cross-product area is moving"
    ],
    "feature": {
     "key": "argus_trends",
@@ -5999,7 +6001,7 @@
    ],
    "synonyms": [
     "IA Insights — Intelligence",
-    "An ARGUS Intelligence area"
+    "ARGUS Intelligence: where the whole business is heading"
    ],
    "feature": {
     "key": "argus_cross_platform",
@@ -8646,7 +8648,7 @@
     "Insights"
    ],
    "route": "/app/services/stella_ia_insights_trends",
-   "answer": "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in Ledger & Reporting → Insights, grouped by the question they answer, each report its own tab with Export and Print. Closing a month, which locks it once it's right, is on the gear under STELLA, Period Close.",
+   "answer": "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in Ledger & Reporting → Insights: one screen with your key numbers and what your statements say, and every report as a full table with Export and Print. Closing a month, which locks it once it's right, is on the gear under STELLA, Period Close.",
    "asks": [
     "how do I run a profit and loss report",
     "how do I close the month",
@@ -9051,7 +9053,7 @@
     "Insights"
    ],
    "route": "/app/services/argus_health",
-   "answer": "Insights are your scores and reports. Every product has an Insights row in its menu, and Agents & Automations → Insights → Insights puts them all together: the Business Pulse first, one score for the whole business, then ARGUS's cross-product areas and every product's areas, each opening its reports.",
+   "answer": "Insights are your scores and reports. Every product has an Insights row in its menu, and Agents & Automations → Insights → Insights puts them all together on one screen: the Business Pulse first, one score for the whole business, then the numbers that run across your products and each product's score, each opening that product's Insights.",
    "asks": [
     "where are my scores",
     "what is the business pulse",

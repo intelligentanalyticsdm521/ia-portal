@@ -404,72 +404,52 @@ export const STELLA_PAGES: PageContentMap = {
     body:
       "Checks allocated costs back against the source systems — the jobs in OLIVER, the sends in SPARK, the sites in ARION. It answers one question: does what the books say match what actually happened? A difference here is a signal to look, not a number to edit.",
   },
-  // Insights (one row under Dashboard since 23 Oct 2026).
+  // Insights (one row under Dashboard since 23 Oct 2026; on the Insights BI pages, in Raspberry, since 11 Nov 2026).
   stella_ia_insights_trends: {
-    title: "Insights — your financial reports, by the question they answer",
+    title: "Insights: your books on one screen",
     body:
-      "Your Reports live here. One card per area: Profitability, Cash Flow, Unit Economics, Expenses, Revenue Quality and The books. Open an area, then a report: each report is its own tab, with the month, the basis, Export and Print, and the address keeps all of it. STELLA has no score yet; that needs monthly snapshots of the books.",
+      "STELLA Insights fits on one screen, like the other products' Insights. At the top: Open an area, the date range and what to compare it with, and under them the month your reports end on and Cash or Accrual basis. Then your key numbers from the books (Income, Expenses, Net profit, Change in cash and Cash from operations), each with its last 12 months: click one for its trend over the year against the months you compare with. Doing well and Focus are what your statements themselves say (the books balance, what you are owed and how much of it is late); a Focus item says what to do about it. Then six charts: Income and expenses, Net profit, Biggest changes, Expenses by account, Income by account and Cash. Full table opens any report with its Export (CSV, Excel, PDF) and Print. STELLA has no score yet; that needs monthly snapshots of the books.",
     onPage: [
-      {
-        title: "All reports",
-        body:
-          "Every STELLA statement in one list: profit and loss, balance sheet, cash flow, what you're owed and owe, sales tax, 1099 and the trial balance, with the month, the basis, Export and Print. The Accountant pack is at the bottom of that list.",
-        targetSelector: '[data-tour="insights-all-reports"]',
-        placement: "top",
-      },
-      {
-        title: "Open an area",
-        body:
-          "Each card is one question: Profitability asks am I making money. Click Profitability now to open it, then click Next.",
-        targetSelector: '[data-tour="insights-area-card"]',
-        placement: "bottom",
-      },
-      {
-        title: "The Reports tabs",
-        body:
-          "Along the top: Summary, then one tab per section, like Profit & Loss. Open a section and a second row shows one tab per report. That is where your profit and loss, balance sheet and the rest are read, two clicks from here.",
-        targetSelector: '[data-tour="insights-area-tabs"]',
-        placement: "bottom",
-      },
-      {
-        title: "One month, one basis",
-        body:
-          "Month sets where the reports end; Cash basis counts money when it moves, Accrual basis when you invoice or are billed. Every report in the area follows. Export and Print are in each report's header.",
-        targetSelector: '[data-tour="stella-report-period"]',
-        placement: "bottom",
-      },
+      { title: "Your month and basis", body: "Month sets where the reports end; Cash basis counts money when it moves, Accrual basis when you invoice or are billed. Every number, chart and report follows, and the links keep them.", targetSelector: '[data-tour="stella-report-period"]', placement: "bottom" },
+      { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months, and compare with the months before or the same months last year. Every change on the page uses this one comparison.", targetSelector: '[data-tour="insights-slicers"]', placement: "bottom" },
+      { title: "Your key numbers", body: "Income, expenses, net profit and cash, each with its last 12 months. Click one for its trend: the 12 months, the months you compare with in gray, and what the change means in plain words.", targetSelector: '[data-tour="insights-kpis"]', placement: "bottom" },
+      { title: "Doing well and Focus", body: "What your statements say: green when the books balance or nothing is overdue, Focus when money is late or the month made a loss. What to do on a Focus item gives a small change to try and a bigger rethink.", targetSelector: '[data-tour="insights-ida-says"]', placement: "right" },
+      { title: "The charts", body: "Six charts of your books. The question mark says what each shows; Full table opens the report with its Export and Print.", targetSelector: '[data-tour="insights-visuals"]', placement: "left" },
+      { title: "Open an area", body: "Profitability, Cash Flow, Revenue Quality and The books: each opens on one screen with its numbers, its statements' call-outs and its reports.", targetSelector: '[data-tour="insights-area-select"]', placement: "bottom" },
     ],
+    // Self Guided (Help, "STELLA basics" and "Close the month"): look and open only, nothing in the books changes.
     doIt: [
       {
-        targetSelector: '[data-tour="insights-area-card"]',
-        advance: "click",
-        waitForMs: 4000,
-        title: "Open Profitability",
-        body: "Click Profitability, the first card.",
-        placement: "bottom",
-      },
-      {
-        targetSelector: '[data-tour="insights-area-tabs"] [data-insights-tab="statements"]',
-        advance: "click",
-        waitForMs: 3000,
-        title: "Open Profit & Loss",
-        body: "Click the Profit & Loss tab.",
-        placement: "bottom",
-      },
-      {
-        targetSelector: '[data-tour="insights-report-tabs"]',
-        advance: "next",
-        waitForMs: 3000,
-        title: "One tab per report",
-        body: "Each tab here is one report. Click one to read it, then click Next.",
-        placement: "bottom",
-      },
-      {
         targetSelector: '[data-tour="stella-report-period"]',
         advance: "next",
+        waitForMs: 8000,
         title: "Pick the month and the basis",
-        body: "Change Month or switch between Cash basis and Accrual basis and every report follows. Export and Print are in the report's header. Reading reports changes nothing in your books. Click Finish.",
+        body: "Change Month or switch between Cash basis and Accrual basis and every number follows. Reading your reports changes nothing in your books.",
         placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="insights-kpis"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Click a number for its trend",
+        body: "Click Net profit, for example: its 12 months open in a window, against the months you compare with. Close it with the X, then click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="insights-ida-says"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "What your statements say",
+        body: "Doing well and Focus come from the statements themselves. Click What to do on a Focus item for what to do about it.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="insights-visuals"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Open a full report",
+        body: "Full table on a chart opens that report with Export (CSV, Excel, PDF) and Print. All reports at the top lists every statement, with the Accountant pack. Click Finish.",
+        placement: "left",
       },
     ],
   },

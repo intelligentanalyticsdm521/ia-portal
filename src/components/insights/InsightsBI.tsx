@@ -34,12 +34,13 @@ import { deepConfigFor } from "../../analytics/deepConfigs";
 import { reportNotesFor } from "../../analytics/reportNotes";
 import { CHART_HELP, guideFor, plainWords, productNote, scoreNote, type ChartKind } from "../../analytics/metricGuide";
 import {
-  AGAINST, COMPARE_LABEL, RANGES, RANGE_LABEL, RANGE_SHORT, TARGETS,
+  AGAINST, COMPARE_LABEL, FACT_GUIDE, RANGES, RANGE_LABEL, RANGE_SHORT, TARGETS,
   activeFilters, areaAddress, areaDataPoints, areaDimensions, areaKpis, areaReportGroups, areaReportCount,
-  areaVisuals, biHref, catalogueAddress, catalogueReport, compareFits, findBIArea, findDataPoint, findReport,
-  fmtValue, groupAddress, groupInsights, groupVisuals, insightHeadline, insightMeaning, insightReport, insightTarget,
-  kpiAgainst, kpiOf, levelOf, modelSeriesLength, overviewAddress, overviewVisuals, panelInsights, projectionOf,
-  recordsPage, reportAddress, reportName, reportRows, reportTotal, sectionOfReport, sectionReport, unusualMonths,
+  areaVisuals, backFromArea, biHref, catalogueAddress, catalogueReport, compareFits, findBIArea, findDataPoint, findReport,
+  fmtValue, groupAddress, groupInsights, groupVisuals, insightHeadline, insightKpi, insightMeaning, insightReport, insightTarget,
+  kpiAgainst, kpiChange, kpiOf, levelOf, modelSeriesLength, overviewAddress, overviewKpiKeys, overviewVisuals, panelInsights, projectionOf,
+  recordsPage, reportAddress, reportName, reportRows, reportTotal, sectionOfReport, sectionReport, sharesHomeKey, tabLinks, trailingGap, unusualMonths,
+  windowSentence,
   type ActiveFilter, type AreaInsights, type BIAddress, type BIInsight, type BIProduct, type Dimension, type Kpi,
   type ReportRow, type VisualSpec,
 } from "../../analytics/insightsBI";
@@ -67,8 +68,16 @@ type Tone = "good" | "bad" | "flat" | "none";
 const toneColor = (t: Tone) => (t === "good" ? INSIGHT_COLORS.wellText : t === "bad" ? INSIGHT_COLORS.focus : SLATE);
 const groupName = (g: AreaGroup) => (g === "intelligence" ? "Intelligence" : "Trends");
 
-/** Month names for a series of n months ending this month, short and with the year. */
-function monthsBack(n: number): { short: string[]; long: string[] } {
+/**
+ * Month names for a series of n months ending this month, short and with the
+ * year. `named` (STELLA's picked month: the server's own labels, oldest first)
+ * wins when it holds the months.
+ */
+function monthsBack(n: number, named?: string[]): { short: string[]; long: string[] } {
+  if (named && named.length >= n) {
+    const s = named.slice(-n);
+    return { short: s.map((x) => x.replace(/\s*'\d\d$/, "")), long: s };
+  }
   const short = monthLabels(Math.min(n, 12)).slice(-n);
   const now = new Date();
   const long: string[] = [];
@@ -82,11 +91,15 @@ function monthsBack(n: number): { short: string[]; long: string[] } {
 
 const pctText = (p: number | null | undefined) => (p == null || !isFinite(p) ? "" : `${Math.abs(p) < 10 ? Math.abs(p).toFixed(1) : Math.abs(p).toFixed(0)}%`);
 
-/** The change on a KPI tile: points for percent and score numbers, % for the rest. */
+/**
+ * The change on a KPI tile: points for percent and score numbers, % for the
+ * rest; the same number Doing well, Focus, the trend popup and Biggest changes
+ * show (kpiChange). Intelligence tiles show the model's own move.
+ */
 function deltaText(k: Kpi): string {
   if (k.changePct == null) return "";
-  if (k.points != null && (k.format === "percent" || k.format === "score")) return `${Math.abs(k.points).toFixed(1)} pts`;
-  return pctText(k.changePct);
+  if (k.area?.group === "intelligence") return pctText(k.changePct);
+  return kpiChange(k).short;
 }
 
 // ── the one-screen layout ───────────────────────────────────────────────────
@@ -187,19 +200,25 @@ function NoteLine({ note, className = "" }: { note: { text: string; tone: Tone }
   );
 }
 
-function MeaningPopup({ it, product, a, onClose, actionsFirst }: { it: BIInsight; product: string; a: BIAddress; onClose: () => void; actionsFirst?: boolean }) {
-  const mean = insightMeaning(it, product);
+function MeaningPopup({ it, product, a, onClose, actionsFirst, onTrend }: { it: BIInsight; product: string; a: BIAddress; onClose: () => void; actionsFirst?: boolean; onTrend: (k: Kpi) => void }) {
+  const mean = insightMeaning(it, product, a);
   const actions = useRef<HTMLDivElement | null>(null);
   useEffect(() => { if (actionsFirst) actions.current?.scrollIntoView({ block: "start" }); }, [actionsFirst]);
   const focus = it.kind !== "well";
   const report = insightReport(a, it);
+  // On the item's own area page, See the numbers opens its trend here (a link to this page went nowhere).
+  const target = insightTarget(a, it);
+  const k = insightKpi(it, a);
+  const fact = it.report ? FACT_GUIDE[it.report.id] : undefined;
+  const small = fact?.small || mean.guide.small;
+  const strategy = fact?.strategy || mean.guide.strategy;
   const tag = it.kind === "major" ? "Major focus" : it.kind === "focus" ? "Focus" : "Doing well";
   const tagColor = it.kind === "major" ? INSIGHT_COLORS.major : it.kind === "focus" ? INSIGHT_COLORS.focus : INSIGHT_COLORS.wellText;
   return (
     <Popup label="What this means" onClose={onClose} title={<><span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider" style={{ color: tagColor }}>{tag} · {it.area.label}</span>{mean.title}</>}>
       <PopSection heading="What it is" tour="insights-meaning-what">
         {mean.what && <p className="m-0 mb-1.5 font-medium">{mean.what}</p>}
-        <p className="m-0">{mean.why}</p>
+        {mean.why && <p className="m-0">{mean.why}</p>}
       </PopSection>
       <PopSection heading="What the change means">
         {mean.change.map((c, i) => <p key={i} className="m-0 mb-1.5">{c}</p>)}
@@ -210,11 +229,11 @@ function MeaningPopup({ it, product, a, onClose, actionsFirst }: { it: BIInsight
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="rounded-xl border p-3" style={{ borderColor: INSIGHT_COLORS.focusFill, background: INSIGHT_COLORS.focusTint }} data-bi-action="small">
               <div className="mb-1 text-[12px] font-semibold" style={{ color: INSIGHT_COLORS.major }}>Try a small change</div>
-              <div className="text-[13px] leading-relaxed text-slate-800">{mean.guide.small}</div>
+              <div className="text-[13px] leading-relaxed text-slate-800">{small}</div>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-3" data-bi-action="strategy">
               <div className="mb-1 text-[12px] font-semibold text-slate-900">Revisit your strategy</div>
-              <div className="text-[13px] leading-relaxed text-slate-800">{mean.guide.strategy}</div>
+              <div className="text-[13px] leading-relaxed text-slate-800">{strategy}</div>
             </div>
           </div>
         </div>
@@ -222,7 +241,9 @@ function MeaningPopup({ it, product, a, onClose, actionsFirst }: { it: BIInsight
         <PopSection heading="Keep it going"><p className="m-0">{mean.keep}</p></PopSection>
       )}
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link to={insightTarget(a, it)} onClick={onClose} className="rounded-lg px-3 py-2 text-[13px] font-semibold text-white" style={{ background: ACCENT }}>See the numbers ›</Link>
+        {target
+          ? <Link to={target} onClick={onClose} className="rounded-lg px-3 py-2 text-[13px] font-semibold text-white" style={{ background: ACCENT }} data-bi-see="area">See the numbers ›</Link>
+          : k && <button type="button" onClick={() => onTrend(k)} className="rounded-lg px-3 py-2 text-[13px] font-semibold text-white" style={{ background: ACCENT }} data-bi-see="trend">See the numbers ›</button>}
         {report && <Link to={report} onClick={onClose} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] font-semibold text-slate-800 hover:bg-slate-50">Open the full report ›</Link>}
       </div>
     </Popup>
@@ -237,6 +258,84 @@ function WhatIsPopup({ w, onClose }: { w: WhatIs; onClose: () => void }) {
       <PopSection heading="How to read it"><p className="m-0">{CHART_HELP[w.kind]}</p></PopSection>
       {w.lines.length > 0 && <PopSection heading="What it measures">{w.lines.map((l, i) => <p key={i} className="m-0 mb-1.5">{l}</p>)}</PopSection>}
       <PopSection heading="How you are doing"><NoteLine note={w.note} className="!text-[13.5px] [&>span:last-child]:whitespace-normal" /></PopSection>
+    </Popup>
+  );
+}
+
+/**
+ * A number's trend (Brandon's walk 11 Nov 2026: "click the card and then like
+ * the modal comes up with the actual ... trends over time so you can visually
+ * see it"). Opened by a KPI card, a Doing well or Focus item's number, and See
+ * the numbers on the item's own area page. The 12 months, with the picked
+ * comparison drawn in gray and the picked window shaded; the same three
+ * numbers the card shows; the plain-words line. Intelligence numbers show the
+ * model's projection instead.
+ */
+function TrendPopup({ k, a, P, named, note, onClose, actions }: {
+  k: Kpi; a: BIAddress; P: Ctx["P"]; named?: string[]; note: { text: string; tone: Tone }; onClose: () => void; actions?: ReactNode;
+}) {
+  const dp = k.dp;
+  const intel = k.area?.group === "intelligence";
+  const s = dp ? dp.series.slice(-12) : [];
+  let chart: ((fh: number) => ReactNode) | null = null;
+  if (dp && s.some((v) => v != null)) {
+    if (intel) {
+      const fc = projectionOf(s);
+      const cm = monthsBack(s.length, named);
+      const lab = [...cm.short, "+1", "+2", "+3"], lng = [...cm.long, "Next month", "In 2 months", "In 3 months"];
+      chart = (fh: number) => (
+        <Measured className="h-full" fallback={{ w: 520, h: fh }}>{(w, h) => (
+          <LineChart W={w} H={h} labels={lab} long={lng} fmt={dp.format} split={s.length - 1}
+            band={[...s.map(() => null), ...(fc ? fc.projected.map((_, i) => [fc.bandLow[i], fc.bandHigh[i]] as [number, number]) : [null, null, null])]}
+            series={[{ name: "Actual", color: P.line, data: [...s, null, null, null], noDot: true }, { name: "Projected", color: P.line, dash: true, data: [...s.map((_, i) => (i === s.length - 1 ? s[i] : null)), ...(fc ? fc.projected : [null, null, null])] }]} />
+        )}</Measured>
+      );
+    } else {
+      const all = dp.series, n = all.length, len = s.length;
+      const off = a.compare === "yoy" ? 12 : a.range;
+      const cmp = Array.from({ length: len }, (_, i) => { const j = n - len + i - off; return j >= 0 ? all[j] : null; });
+      const cm = monthsBack(len, named);
+      const series = [
+        ...(cmp.some((v) => v != null) ? [{ name: COMPARE_LABEL[a.compare], color: BI_COMPARE_GRAY, data: cmp, thin: true }] : []),
+        { name: k.label, color: P.line, data: s, wash: true },
+      ];
+      chart = (fh: number) => (
+        <Measured className="h-full" fallback={{ w: 520, h: fh }}>{(w, h) => <LineChart W={w} H={h} labels={cm.short} long={cm.long} series={series} fmt={dp.format} hl={[Math.max(0, len - trailingGap(s) - a.range), Math.max(0, len - 1 - trailingGap(s))]} />}</Measured>
+      );
+    }
+  }
+  const ch = kpiChange(k);
+  const good = k.good == null ? INK : k.good ? DELTA_COLORS.up : DELTA_COLORS.down;
+  const sentence = intel ? null : windowSentence(k, a);
+  const boxes: Array<[string, string, string]> = intel
+    ? [["Now", fmtValue(k.value, k.format), INK], ["The model reads", k.changePct == null ? "n/a" : `${k.changePct >= 0 ? "+" : "-"}${pctText(k.changePct)}`, good], ["Against", kpiAgainst(k, a).replace(/^vs /, ""), INK]]
+    : [[a.range === 1 ? "Latest month" : `${RANGE_LABEL[a.range]}, a month`, fmtValue(k.value, k.format), INK], [COMPARE_LABEL[a.compare], k.prior == null ? "n/a" : fmtValue(k.prior, k.format), INK], ["Change", ch.short ? `${ch.up ? "+" : ch.up === false ? "-" : ""}${ch.short}` : "n/a", good]];
+  return (
+    <Popup label="Trend" wide onClose={onClose} title={<><span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">{intel ? "12 months and the next 3" : "12-month trend"}{k.area ? ` · ${k.area.label}` : ""}</span>{k.label}</>}>
+      <div className="mb-3 grid grid-cols-3 gap-2" data-bi-trend-numbers>
+        {boxes.map(([l, v, c]) => (
+          <div key={l} className="min-w-0 rounded-xl border border-slate-200 p-2.5">
+            <div className="truncate text-[11px] text-slate-500">{l}</div>
+            <div className="truncate text-[17px] font-semibold tabular-nums sm:text-[18px]" style={{ color: c }}>{v}</div>
+          </div>
+        ))}
+      </div>
+      {chart && (
+        <>
+          <div className="mb-1 flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
+            {intel ? <><span><i className="mr-1 inline-block h-[3px] w-2.5 rounded-sm align-middle" style={{ background: P.line }} />Actual</span><span><i className="mr-1 inline-block h-[3px] w-2.5 rounded-sm align-middle" style={{ background: `repeating-linear-gradient(90deg, ${P.line} 0 4px, transparent 4px 7px)` }} />Projected, with likely range</span></>
+              : <><span><i className="mr-1 inline-block h-[3px] w-2.5 rounded-sm align-middle" style={{ background: P.line }} />{k.label}</span><span><i className="mr-1 inline-block h-[3px] w-2.5 rounded-sm align-middle" style={{ background: BI_COMPARE_GRAY }} />{COMPARE_LABEL[a.compare]}</span><span className="text-slate-500">Shaded: {RANGE_LABEL[a.range].toLowerCase()}</span></>}
+          </div>
+          <div className="mb-3 h-[200px] sm:h-[230px]" data-bi-trend-chart>{chart(220)}</div>
+        </>
+      )}
+      {!chart && <p className="mb-3 text-[13px] text-slate-600">There is no monthly history for this number yet.</p>}
+      <PopSection heading="In plain words">
+        {sentence && <p className="m-0 mb-1.5">{sentence}</p>}
+        <NoteLine note={note} className="!text-[13.5px] [&>span:last-child]:whitespace-normal" />
+      </PopSection>
+      {dp?.what && <PopSection heading="What it is"><p className="m-0">{plainWords(dp.what)}</p></PopSection>}
+      {actions && <div className="mt-2 flex flex-wrap gap-2">{actions}</div>}
     </Popup>
   );
 }
@@ -267,18 +366,19 @@ function Crumbs({ parts }: { parts: Array<{ label: string; href?: string }> }) {
 
 function Tabs({ a, m, locked }: { a: BIAddress; m: ProductInsightsModel; locked: { locked: boolean; needs: string } }) {
   const cur = a.view === "overview" ? "overview" : a.view === "catalogue" ? "" : a.group || "trends";
-  const tabs: Array<[string, string, BIAddress]> = [["overview", "Overview", overviewAddress(a)], ["trends", "Trends", groupAddress(a, "trends")]];
-  if (m.intelligence.length) tabs.push(["intelligence", "Intelligence", groupAddress(a, "intelligence")]);
+  const tabs = tabLinks(m, a);
+  if (tabs.length < 2) return null;
   return (
     <div role="tablist" aria-label={`${m.name} Insights`} data-tour="insights-tabs" className="flex flex-shrink-0 gap-0.5 rounded-[9px] border bg-white p-[3px]" style={{ borderColor: LINE }}>
-      {tabs.map(([k, label, to]) => (
-        <Link key={k} to={biHref(to)} role="tab" aria-selected={cur === k}
-          className="inline-flex items-center gap-1 rounded-md px-3 py-[5px] text-[13px] font-medium"
-          style={cur === k ? { background: CHROME, color: "#fff" } : { color: SLATE }}
-          title={k === "intelligence" && locked.locked ? `Needs ${locked.needs}` : undefined}>
-          {label}{k === "intelligence" && locked.locked && <Lock className="h-3 w-3" aria-label={`Needs ${locked.needs}`} />}
-        </Link>
-      ))}
+      {tabs.map((t) => {
+        const on = cur === t.key;
+        const cls = "inline-flex items-center gap-1 rounded-md px-3 py-[5px] text-[13px] font-medium";
+        const body = <>{t.label}{t.key === "intelligence" && locked.locked && <Lock className="h-3 w-3" aria-label={`Needs ${locked.needs}`} />}</>;
+        const title = t.key === "intelligence" && locked.locked ? `Needs ${locked.needs}` : undefined;
+        // The open page's tab is not a link to itself (a link to the page you are on goes nowhere).
+        if (t.current) return <span key={t.key} role="tab" aria-selected className={cls} style={{ background: CHROME, color: "#fff" }} title={title}>{body}</span>;
+        return <Link key={t.key} to={t.href} role="tab" aria-selected={on} className={cls} style={on ? { background: CHROME, color: "#fff" } : { color: SLATE }} title={title}>{body}</Link>;
+      })}
     </div>
   );
 }
@@ -342,7 +442,8 @@ function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; 
   }
   const inner = <>{body}</>;
   if (t.to) return <Link to={t.to} className={cls} style={style} data-tip={tip} data-bi-kpi={t.hero ? "score" : t.k?.key}>{inner}</Link>;
-  return <button type="button" onClick={t.onClick} className={cls} style={style} data-tip={tip} data-bi-kpi={t.hero ? "score" : t.k?.key} aria-pressed={t.on}>{inner}</button>;
+  if (!t.onClick) return <div className={cls.replace(" transition-shadow hover:shadow-md", "")} style={style} data-tip={tip} data-bi-kpi={t.hero ? "score" : t.k?.key}>{inner}</div>;
+  return <button type="button" onClick={t.onClick} className={cls} style={style} data-tip={tip} data-bi-kpi={t.hero ? "score" : t.k?.key} aria-pressed={t.on} aria-haspopup="dialog">{inner}</button>;
 }
 
 function KpiBand({ tiles, a, color, mode }: { tiles: Tile[]; a: BIAddress; color: string; mode: Mode }) {
@@ -356,31 +457,39 @@ function KpiBand({ tiles, a, color, mode }: { tiles: Tile[]; a: BIAddress; color
 
 // ── IDA says: Doing well and Focus, 3 to 5 each (change 2) ──────────────────
 
-function InsightRow({ it, a, onMeaning }: { it: BIInsight; a: BIAddress; onMeaning: (it: BIInsight, actions?: boolean) => void }) {
+function InsightRow({ it, a, onMeaning, onTrend }: { it: BIInsight; a: BIAddress; onMeaning: (it: BIInsight, actions?: boolean) => void; onTrend: (k: Kpi) => void }) {
   const well = it.kind === "well";
   const dot = well ? INSIGHT_COLORS.well : it.kind === "major" ? INSIGHT_COLORS.major : INSIGHT_COLORS.focusMark;
-  const value = it.dp && it.dp.current != null && it.area.group === "trends" ? fmtValue(it.dp.current, it.dp.format) : null;
+  // The number is the KPI card's: the picked window, not the latest month alone.
+  const k = insightKpi(it, a);
+  const value = k && k.value != null && it.area.group === "trends" ? fmtValue(k.value, k.format) : null;
+  const target = insightTarget(a, it);
   return (
     <li className="flex min-w-0 gap-2.5 rounded-lg px-2 py-[7px] hover:bg-slate-50" data-bi-insight={it.kind}>
       <span aria-hidden="true" className="mt-[5px] inline-block h-[9px] w-[9px] flex-shrink-0 rounded-full" style={{ background: dot }} />
       <div className="min-w-0 flex-1">
         <button type="button" onClick={() => onMeaning(it)} className="block w-full text-left text-[13px] font-semibold leading-snug text-slate-900 hover:underline">
-          {insightHeadline(it)}
+          {insightHeadline(it, a)}
           {it.kind === "major" && <span className="ml-1.5 rounded px-1.5 py-px align-[1px] text-[10px] font-bold uppercase tracking-wide text-white" style={{ background: INSIGHT_COLORS.major }}>Major</span>}
         </button>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-slate-500">
           <span className="truncate">{it.area.label}{it.section ? `, ${it.section.label}` : ""}</span>
           <button type="button" onClick={() => onMeaning(it)} className="font-medium hover:underline" style={{ color: ACCENT }} data-tour="insights-what-means">What this means</button>
           {!well && <button type="button" onClick={() => onMeaning(it, true)} className="font-medium hover:underline" style={{ color: INSIGHT_COLORS.focus }} data-tour="insights-what-to-do">What to do</button>}
-          <Link to={insightTarget(a, it)} className="font-medium hover:underline" style={{ color: ACCENT }}>See it ›</Link>
+          {target ? <Link to={target} className="font-medium hover:underline" style={{ color: ACCENT }} data-bi-see="area">See it ›</Link>
+            : k ? <button type="button" onClick={() => onTrend(k)} className="font-medium hover:underline" style={{ color: ACCENT }} data-bi-see="trend">See the trend</button>
+            : it.report ? <Link to={insightReport(a, it)!} className="font-medium hover:underline" style={{ color: ACCENT }} data-bi-see="report">Open the report ›</Link> : null}
         </div>
       </div>
-      {value && <span className="mt-px flex-shrink-0 text-[13px] font-semibold tabular-nums text-slate-700">{value}</span>}
+      {value && k && (
+        <button type="button" onClick={() => onTrend(k)} title="See its trend" data-bi-insight-value={it.dp?.key}
+          className="mt-px flex-shrink-0 rounded px-1 text-[13px] font-semibold tabular-nums text-slate-700 underline decoration-slate-300 decoration-dotted underline-offset-2 hover:bg-slate-100">{value}</button>
+      )}
     </li>
   );
 }
 
-function IdaSays({ ins, a, sub, onMeaning, mode, empty }: { ins: AreaInsights; a: BIAddress; sub: string; onMeaning: (it: BIInsight, actions?: boolean) => void; mode: Mode; empty?: string }) {
+function IdaSays({ ins, a, sub, onMeaning, onTrend, mode, empty }: { ins: AreaInsights; a: BIAddress; sub: string; onMeaning: (it: BIInsight, actions?: boolean) => void; onTrend: (k: Kpi) => void; mode: Mode; empty?: string }) {
   const col = (kind: "well" | "focus", list: BIInsight[]) => (
     <div className={`flex min-h-0 flex-col ${mode === "desk" ? "flex-1" : ""}`} data-tour={kind === "well" ? "insights-well" : "insights-focus"} data-bi-panel={kind}>
       <div className="flex items-center gap-2 px-2 pb-1 pt-1">
@@ -389,7 +498,7 @@ function IdaSays({ ins, a, sub, onMeaning, mode, empty }: { ins: AreaInsights; a
         <span className="text-[11px] text-slate-400">{list.length}</span>
       </div>
       {list.length ? (
-        <ul className={`m-0 list-none p-0 ${mode === "desk" ? "min-h-0 flex-1 overflow-y-auto" : ""}`}>{list.map((it) => <InsightRow key={it.id} it={it} a={a} onMeaning={onMeaning} />)}</ul>
+        <ul className={`m-0 list-none p-0 ${mode === "desk" ? "min-h-0 flex-1 overflow-y-auto" : ""}`}>{list.map((it) => <InsightRow key={it.id} it={it} a={a} onMeaning={onMeaning} onTrend={onTrend} />)}</ul>
       ) : (
         <p className="m-0 px-2 py-1 text-[12px] text-slate-500">{empty || (kind === "well" ? "Nothing moved up enough to call out this month." : "Nothing is slipping enough to call out this month.")}</p>
       )}
@@ -463,6 +572,8 @@ interface Ctx {
   filters: ActiveFilter[];
   dims: Dimension[];
   go: (to: string) => void;
+  /** The server's month names when it read a picked window (STELLA). */
+  named?: string[];
 }
 
 function kpiNote(ctx: Ctx, k: Kpi | null, who = ctx.m.name): { text: string; tone: Tone } {
@@ -472,7 +583,12 @@ function kpiNote(ctx: Ctx, k: Kpi | null, who = ctx.m.name): { text: string; ton
     if (ch == null) return { text: `${who}: no model reading for ${k.label.toLowerCase()} yet.`, tone: "none" };
     return { text: `${who}: ${k.label} is ${ch >= 0 ? "heading the right way" : "heading the wrong way"}, ${pctText(ch)} ${kpiAgainst(k, ctx.a)}.`, tone: ch >= 0 ? "good" : "bad" };
   }
-  return productNote({ who, label: k.label, changePct: k.changePct, higherIsBetter: k.higherIsBetter, against: AGAINST[ctx.a.compare], format: k.format, points: k.points, from: k.prior, to: k.value });
+  const note = productNote({ who, label: k.label, changePct: k.changePct, higherIsBetter: k.higherIsBetter, against: AGAINST[ctx.a.compare], format: k.format, points: k.points, from: k.prior, to: k.value });
+  // The move in the same words as the card and Doing well / Focus (kpiChange), so one number reads one way everywhere.
+  if ((note.tone === "good" || note.tone === "bad") && k.format !== "position") {
+    return { text: `${who}: ${k.label} is ${note.tone === "good" ? "doing well" : "worth a look"}, ${kpiChange(k).words} ${AGAINST[ctx.a.compare]}.`, tone: note.tone };
+  }
+  return note;
 }
 
 function dpKpi(ctx: Ctx, areas: AreaModel[], key: string): Kpi | null {
@@ -481,10 +597,12 @@ function dpKpi(ctx: Ctx, areas: AreaModel[], key: string): Kpi | null {
 }
 
 /** The 12 months a chart draws, and where the chosen range sits in them. */
-function chartMonths(len: number, range: number) {
+/** The 12 months a chart draws, and where the chosen range sits in them: it ends at the latest month with a number (trail = months after it). */
+function chartMonths(len: number, range: number, named?: string[], trail = 0) {
   const n = Math.min(12, len);
-  const { short, long } = monthsBack(n);
-  return { n, short, long, hl: [Math.max(0, n - range), n - 1] as [number, number] };
+  const { short, long } = monthsBack(n, named);
+  const end = Math.max(0, n - 1 - Math.min(trail, n - 1));
+  return { n, short, long, hl: [Math.max(0, end + 1 - range), end] as [number, number] };
 }
 
 function reportNote(ctx: Ctx, report: DetailReport, rows: ReportRow[]): { text: string; tone: Tone } {
@@ -520,7 +638,7 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
       const pts = spec.keys.map((k) => findDataPoint([area, ...m.trends, ...m.intelligence], k)).filter((x): x is NonNullable<typeof x> => !!x);
       if (!pts.length) return null;
       const len = Math.max(...pts.map((p) => p.dp.series.length));
-      const cm = chartMonths(len, a.range);
+      const cm = chartMonths(len, a.range, ctx.named, Math.min(...pts.map((p) => trailingGap(p.dp.series))));
       const multi = pts.length > 1;
       const cols = [P.line, P.marks[1], P.marks[2]];
       const series: LineSeries[] = pts.map((p, i) => ({ name: plainWords(p.dp.label), color: cols[i % 3], data: p.dp.series.slice(-cm.n), wash: !multi }));
@@ -568,7 +686,7 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
       if (!hit) return null;
       const s = hit.dp.series.slice(-12);
       const flags = unusualMonths(s);
-      const cm = chartMonths(s.length, a.range);
+      const cm = chartMonths(s.length, a.range, ctx.named);
       return {
         title: spec.title, sub: `${plainWords(hit.dp.label)}, amber dots are unusual months`,
         body: (w, h) => <LineChart W={w} H={h} labels={cm.short} long={cm.long} fmt={hit.dp.format} flags={flags} series={[{ name: plainWords(hit.dp.label), color: P.line, data: s }]} />,
@@ -603,7 +721,7 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
       return {
         title: spec.title, sub: AGAINST[a.compare],
         body: (w, h) => <Movers W={w} H={h} items={shown.slice(0, Math.max(3, Math.floor(h / 26))).map((k) => ({
-          label: k.label, changePct: k.changePct!, good: !!k.good,
+          label: k.label, changePct: k.changePct!, good: !!k.good, text: `${(k.points ?? k.changePct!) >= 0 ? "+" : "-"}${kpiChange(k).short}`,
           tip: `${k.label}|${fmtValue(k.value, k.format)} vs ${fmtValue(k.prior, k.format)}|${k.good ? "Moving the right way" : "Moving the wrong way"}`,
           onOpen: k.area ? () => ctx.go(biHref(areaAddress(a, k.area!, k.key))) : undefined,
         }))} />,
@@ -646,7 +764,8 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
       const last = steps[steps.length - 1]?.k || null;
       return {
         title: spec.title, sub: `${RANGE_LABEL[a.range].toLowerCase()}, a month on average`,
-        link: { label: "Details ›", href: biHref(areaAddress(a, steps[steps.length - 1].k!.area || spec.area, steps[steps.length - 1].key)) },
+        // On the area page itself the funnel has no Details link (it would be this page).
+        link: levelOf(a) === 2 ? undefined : { label: "Details ›", href: biHref(areaAddress(a, steps[steps.length - 1].k!.area || spec.area, steps[steps.length - 1].key)) },
         body: (w, h) => <Funnel W={w} H={h} steps={out} color={P.marks[0]} />,
         note: kpiNote(ctx, last), help: { kind: "funnel", lines: steps.map((s) => `${s.label}: ${plainWords(s.k!.dp?.what || "")}`) },
       };
@@ -687,7 +806,7 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
       }
       if (!stacks.length) return null;
       const n = Math.max(...stacks.map((s) => s.data.length));
-      const cm = chartMonths(n, a.range);
+      const cm = chartMonths(n, a.range, ctx.named, Math.min(...stacks.map((x) => trailingGap(x.data))));
       return {
         title: spec.title, sub: "by month",
         legend: stacks.length > 1 ? stacks.map((s) => ({ name: s.name, color: s.color, square: true })) : undefined,
@@ -717,9 +836,12 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
       const kw = !!spec.keyword;
       // Keyword positions: a smaller number is better, so a move up the page is the last month's position minus this one's.
       const climbed = (x: ReportRow) => { const r = x.history.filter((v): v is number => v != null); return r.length >= 2 ? r[r.length - 2] - r[r.length - 1] : -Infinity; };
+      // A report with no monthly series (a statement, an aging list) ranks by its first number column (STELLA's balance, amount).
+      const feedCol = !kw && !rows.some((x) => x.cur != null) ? (r.columns || []).find((c) => c.format !== "text" && r.items.some((it) => typeof it.extra?.[c.key] === "number")) : undefined;
+      const val = (x: ReportRow): number | null => x.cur ?? (feedCol && typeof x.item.extra?.[feedCol.key] === "number" ? (x.item.extra[feedCol.key] as number) : null);
       if (kw) rows = rows.slice().sort((x, y) => climbed(y) - climbed(x));
-      else rows = rows.slice().sort((x, y) => (y.cur ?? -1) - (x.cur ?? -1));
-      const mx = Math.max(1, ...rows.map((x) => x.cur ?? 0));
+      else rows = rows.slice().sort((x, y) => (val(y) ?? -1) - (val(x) ?? -1));
+      const mx = Math.max(1, ...rows.map((x) => Math.abs(val(x) ?? 0)));
       const full = biHref(reportAddress(a, spec.area, r));
       return {
         title: spec.title, sub: `of ${r.items.length} ${r.itemLabel.toLowerCase()}${r.items.length === 1 ? "" : "s"}`.replace(/ys$/, "ies").replace(/ss$/, "sses"),
@@ -733,7 +855,7 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
               <thead><tr className="text-left text-[10.5px] uppercase tracking-wider text-slate-500">
                 <th className="border-b px-1.5 pb-1 font-semibold" style={{ borderColor: LINE }}>{r.itemLabel}</th>
                 <th className="border-b px-1.5 pb-1 font-semibold" style={{ borderColor: LINE }}>{kw ? "Position" : ""}</th>
-                <th className="border-b px-1.5 pb-1 text-right font-semibold" style={{ borderColor: LINE }}>{kw ? "Change" : "Now"}</th>
+                <th className="border-b px-1.5 pb-1 text-right font-semibold" style={{ borderColor: LINE }}>{kw ? "Change" : feedCol ? plainWords(feedCol.label) : "Now"}</th>
                 <th className="border-b px-1.5 pb-1 text-right font-semibold" style={{ borderColor: LINE }}>{kw ? "Searches" : "Change"}</th>
               </tr></thead>
               <tbody>
@@ -745,11 +867,11 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
                     <tr key={x.name} className="h-6 cursor-pointer hover:bg-slate-50" onClick={() => ctx.go(biHref(reportAddress(a, spec.area, r, x.name)))} data-bi-row={x.name}>
                       <td className="truncate border-b border-slate-100 px-1.5" title={x.name} style={{ fontWeight: sel === x.name ? 650 : 400 }}>{x.name}</td>
                       {kw ? <td className="border-b border-slate-100 px-1.5 font-semibold tabular-nums">{pos != null ? Math.round(pos as number) : "n/a"}</td>
-                        : <td className="border-b border-slate-100 px-1.5"><span className="inline-block h-1.5 rounded-r" style={{ width: `${Math.max(4, ((x.cur ?? 0) / mx) * 100)}%`, background: P.marks[0] }} /></td>}
+                        : <td className="border-b border-slate-100 px-1.5"><span className="inline-block h-1.5 rounded-r" style={{ width: `${Math.max(4, (Math.abs(val(x) ?? 0) / mx) * 100)}%`, background: P.marks[0] }} /></td>}
                       {kw ? <td className="border-b border-slate-100 px-1.5 text-right tabular-nums" style={{ color: moved == null || moved === 0 ? SLATE : moved > 0 ? DELTA_COLORS.up : DELTA_COLORS.down }}>{moved == null ? "n/a" : moved === 0 ? "0" : `${moved > 0 ? "▲" : "▼"} ${Math.abs(moved)}`}</td>
-                        : <td className="border-b border-slate-100 px-1.5 text-right font-semibold tabular-nums">{fmtValue(x.cur, r.format)}</td>}
+                        : <td className="border-b border-slate-100 px-1.5 text-right font-semibold tabular-nums">{feedCol ? fmtValue(val(x), feedCol.format === "text" ? r.format : feedCol.format) : fmtValue(x.cur, r.format)}</td>}
                       {kw ? <td className="border-b border-slate-100 px-1.5 text-right tabular-nums">{x.item.extra?.volume != null ? Number(x.item.extra.volume).toLocaleString("en-US") : "n/a"}</td>
-                        : <td className="border-b border-slate-100 px-1.5 text-right tabular-nums" style={{ color: x.good == null ? SLATE : x.good ? DELTA_COLORS.up : DELTA_COLORS.down }}>{x.changePct == null ? "n/a" : `${x.changePct >= 0 ? "+" : "-"}${Math.abs(x.changePct).toFixed(0)}%`}</td>}
+                        : <td className="border-b border-slate-100 px-1.5 text-right tabular-nums" style={{ color: x.good == null ? SLATE : x.good ? DELTA_COLORS.up : DELTA_COLORS.down }}>{x.changePct == null ? (feedCol ? "" : "n/a") : `${x.changePct >= 0 ? "+" : "-"}${Math.abs(x.changePct).toFixed(0)}%`}</td>}
                     </tr>
                   );
                 })}
@@ -780,6 +902,33 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
         help: { kind: "reports", lines: [] },
       };
     }
+    case "products": {
+      // ARGUS: each product's score in its own color (the series IS that product's data), each opening that product's Insights.
+      const scored = spec.items.filter((x) => x.score != null);
+      const items: BarItem[] = scored.map((x) => ({
+        name: x.label, v: x.score!, dot: bandDotColor(x.score), color: BI_DATA_COLORS[x.product].marks[0],
+        tip: `${x.label}|${x.score} of 100${x.movementPct != null ? `|${x.movementPct >= 0 ? "Up" : "Down"} ${pctText(x.movementPct)} this month` : ""}|Open ${x.label} Insights`,
+        onOpen: () => ctx.go(x.href), openLabel: `Open ${x.label} Insights`,
+      }));
+      const none = spec.items.filter((x) => x.score == null);
+      const low = scored.slice().sort((p, q) => p.score! - q.score!)[0];
+      return {
+        title: spec.title, sub: "› opens that product's Insights",
+        html: true,
+        body: (w, h) => (
+          <div className="flex h-full flex-col" style={{ color: ACCENT }}>
+            <div className="min-h-0 flex-1">{items.length ? <BarList W={w} H={Math.max(40, h - (none.length ? 22 : 0))} items={items} fmt="score" color={P.marks[0]} labelWidth={120} /> : null}</div>
+            {none.length > 0 && (
+              <div className="flex flex-wrap gap-x-3 text-[11.5px] text-slate-500" data-bi-products-unscored>
+                {none.map((x) => <Link key={x.product} to={x.href} className="hover:underline" style={{ color: ACCENT }}>{x.label}: no score yet ›</Link>)}
+              </div>
+            )}
+          </div>
+        ),
+        note: low ? scoreNote(m.name, `${low.label}, the lowest product,`, low.score, null) : { text: `${m.name}: no product has a score yet.`, tone: "none" },
+        help: { kind: "scores", lines: ["Each product's score here is the roll-up of that product's Trends areas. The Business Pulse blends the products into one score."] },
+      };
+    }
     case "mini": {
       const area = spec.area;
       const dp = areaDataPoints(area)[0];
@@ -791,7 +940,8 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
       const d = area.score != null && area.prior != null ? area.score - area.prior : null;
       return {
         title: area.label,
-        sub: dp ? plainWords(dp.label) : "Not connected yet",
+        // ARGUS Cross-Platform Performance has a score and no monthly line of its own: it is the products' scores.
+        sub: dp ? plainWords(dp.label) : area.score != null ? "Each product's score" : "Not connected yet",
         go: biHref(areaAddress(a, area)),
         body: (w, h) => (
           <div className="flex h-full flex-col">
@@ -806,7 +956,7 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
                 fmt={dp.format} band={fc ? [...s.map(() => null), ...fc.projected.map((_, i) => [fc.bandLow[i], fc.bandHigh[i]] as [number, number])] : undefined}
                 series={fc ? [{ name: "Actual", color: P.line, data: [...s, null, null, null], noDot: true }, { name: "Projected", color: P.line, dash: true, data: [...s.map((_, i) => (i === s.length - 1 ? s[i] : null)), ...fc.projected] }]
                   : [{ name: plainWords(dp.label), color: P.line, data: s, wash: true }]} />
-                : <div className="flex h-full items-center text-xs text-slate-400">Connect its data to see this area.</div>}
+                : <div className="flex h-full items-center text-xs text-slate-400">{area.score != null ? "Open it to see each product's score and areas." : "Connect its data to see this area."}</div>}
             </div>
           </div>
         ),
@@ -820,7 +970,7 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
 
 // ── levels 1 and 2 ──────────────────────────────────────────────────────────
 
-function DashboardPage({ data, a, answers, mode, width, sample }: { data: ProductInsightsData; a: BIAddress; answers: Record<string, string>; mode: Mode; width: number; sample?: boolean }) {
+function DashboardPage({ data, a, answers, mode, width, sample, controls }: { data: ProductInsightsData; a: BIAddress; answers: Record<string, string>; mode: Mode; width: number; sample?: boolean; controls?: ReactNode }) {
   const m = data.model;
   const navigate = useNavigate();
   const P = BI_DATA_COLORS[m.product as BIProduct];
@@ -829,12 +979,17 @@ function DashboardPage({ data, a, answers, mode, width, sample }: { data: Produc
   const g: AreaGroup | null = a.view === "overview" ? null : a.group || "trends";
   const groupAreasList = g === "intelligence" ? m.intelligence : m.trends;
   const area = level === 2 ? findBIArea(m, a.group, a.area) : null;
-  const gi = useMemo(() => groupInsights(area ? (area.group === "intelligence" ? m.intelligence : m.trends) : groupAreasList), [area, m, groupAreasList]);
+  // The panel follows the comparison picked at the top (groupInsights with the address).
+  const gi = useMemo(() => groupInsights(area ? (area.group === "intelligence" ? m.intelligence : m.trends) : groupAreasList, a), [area, m, groupAreasList, a]);
   const dims = useMemo(() => (area ? areaDimensions(area) : []), [area]);
   const filters = activeFilters(dims, a);
-  const ctx: Ctx = { m, a, P, filters, dims, go: (to) => navigate(to) };
+  const ctx: Ctx = { m, a, P, filters, dims, go: (to) => navigate(to), named: m.monthLabels };
   const [pop, setPop] = useState<{ it: BIInsight; actions?: boolean } | null>(null);
   const [whatIs, setWhatIs] = useState<WhatIs | null>(null);
+  const [trend, setTrend] = useState<Kpi | null>(null);
+  // A product with no scores yet (STELLA) has no score card; ARGUS leads with the Business Pulse.
+  const scored = [...m.trends, ...m.intelligence].some((x) => x.score != null);
+  const shared = sharesHomeKey(m.product as BIProduct);
 
   // Specs, KPIs and the panel for this page.
   let title = "", question = "";
@@ -842,46 +997,49 @@ function DashboardPage({ data, a, answers, mode, width, sample }: { data: Produc
   let tiles: Tile[] = [];
   let specs: VisualSpec[] = [];
   let ins: AreaInsights;
-  let sub: string;
   let metric: string | null = null;
+  // Every KPI card opens its number's trend (Brandon, 11 Nov 2026), on every level.
   const tileOf = (k: Kpi | null): Tile => ({
     k, dim: !!a.sel && !!k?.area && k.area.key !== a.sel,
-    to: k?.area ? biHref(areaAddress(a, k.area, k.unmeasured ? undefined : k.key)) : undefined,
+    onClick: k && !k.unmeasured ? () => setTrend(k) : undefined,
   });
   const tileFor = (key: string) => tileOf(dpKpi(ctx, [...m.trends, ...m.intelligence], key));
   if (level === 1 && a.view === "overview") {
-    const t = data.tiles.find((x) => x.key === "platform");
+    const pulse = m.product === "argus";
+    const t = data.tiles.find((x) => x.key === (pulse ? "pulse" : "platform"));
     title = `${m.name} Insights`;
-    question = "What matters right now";
+    question = pulse ? "How the whole business is doing, across your products" : "What matters right now";
     crumbs = [{ label: m.name }, { label: "Insights" }, { label: "Overview" }];
-    tiles = [{ k: null, hero: { label: `${m.name} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: (data.history || []).map((h) => h.score) }, to: biHref(groupAddress(a, "trends")) },
-      ...overviewKpiKeys(m.product as BIProduct).map(tileFor).filter((x) => x.k)];
+    const hero: Tile[] = scored ? [{ k: null, hero: { label: pulse ? "Business Pulse" : `${m.name} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: (data.history || []).map((h) => h.score) }, to: shared ? undefined : biHref(groupAddress(a, "trends")) }] : [];
+    tiles = [...hero, ...overviewKpiKeys(m.product as BIProduct).map(tileFor).filter((x) => x.k)];
     specs = overviewVisuals(m, a);
     ins = panelInsights(m.trends, gi, a.sel);
-    sub = "Latest month against your 3-month average";
   } else if (level === 1) {
     const t = data.tiles.find((x) => x.key === (g === "intelligence" ? "intelligence" : "trend"));
     title = groupName(g!);
     question = g === "intelligence" ? "Where things are heading, by area" : "How each area is moving, by area";
     crumbs = [{ label: `${m.name} Insights`, href: biHref(overviewAddress(a)) }, { label: groupName(g!) }];
-    tiles = [{ k: null, hero: { label: `${groupName(g!)} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: [] }, to: undefined },
-      ...groupAreasList.map((x) => { const dp = areaDataPoints(x)[0]; return dp ? tileOf(kpiOf(x, null, dp, a)) : null; }).filter((x): x is Tile => !!x).slice(0, 5)];
+    tiles = [...(scored ? [{ k: null, hero: { label: `${groupName(g!)} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: [] } } as Tile] : []),
+      ...groupAreasList.map((x) => { const dp = areaDataPoints(x)[0]; return dp ? tileOf(kpiOf(x, x.sections.find((s) => s.section?.dataPoints.some((d) => d.key === dp.key)) || null, dp, a)) : null; }).filter((x): x is Tile => !!x).slice(0, 5)];
     specs = groupVisuals(groupAreasList, a, g!);
     ins = panelInsights(groupAreasList, gi, a.sel);
-    sub = g === "intelligence" ? "What the models read from your last 12 months" : "Latest month against your 3-month average";
   } else {
     const ar = area!;
-    const v = areaVisuals(ar, a.metric);
+    const v = areaVisuals(ar, a.metric, m, a);
     metric = v.metric;
     title = ar.label;
     question = plainWords(ar.question);
-    crumbs = [{ label: `${m.name} Insights`, href: biHref(overviewAddress(a)) }, { label: groupName(ar.group), href: biHref(groupAddress(a, ar.group)) }, { label: ar.label }];
-    tiles = [{ k: null, hero: { label: `${ar.label} score`, score: ar.score, prior: ar.prior, spark: [] } },
-      ...areaKpis(ar, a, 5).map((k) => ({ k, on: k.key === metric, onClick: k.unmeasured ? undefined : () => navigate(biHref({ ...a, metric: k.key }), { replace: true }) }))];
+    crumbs = [{ label: `${m.name} Insights`, href: biHref(overviewAddress(a)) }, ...(shared ? [] : [{ label: groupName(ar.group), href: biHref(groupAddress(a, ar.group)) }]), { label: ar.label }];
+    tiles = [...(ar.score != null || scored ? [{ k: null, hero: { label: `${ar.label} score`, score: ar.score, prior: ar.prior, spark: [] } } as Tile] : []),
+      ...areaKpis(ar, a, 5).map((k) => ({ ...tileOf(k), on: k.key === metric }))];
     specs = v.visuals;
     ins = panelInsights([ar], gi);
-    sub = ar.group === "intelligence" ? "What the models read for this area" : "Latest month against your 3-month average";
   }
+  // What the numbers on this page are read against: the comparison picked at the top, never a second baseline.
+  const sub = g === "intelligence" || area?.group === "intelligence"
+    ? "What the models read from your last 12 months"
+    : !scored ? `From your books, ${RANGE_LABEL[a.range].toLowerCase()} ${AGAINST[a.compare]}`
+    : `${RANGE_LABEL[a.range]} ${AGAINST[a.compare]}`;
   const visuals = specs.map((s) => ({ s, v: buildVisual(s, ctx, answers, gi) })).filter((x): x is { s: VisualSpec; v: VizModel } => !!x.v);
 
   // Slicers
@@ -896,12 +1054,28 @@ function DashboardPage({ data, a, answers, mode, width, sample }: { data: Produc
   const firstReport = area ? area.sections.flatMap((s) => s.reports)[0] : undefined;
   const allReports = area ? (firstReport ? biHref(reportAddress(a, area, firstReport)) : biHref(catalogueAddress(a))) : biHref(catalogueAddress(a));
   const hasReports = area ? areaReportCount(area) > 0 : reportEntries(m).length > 0;
+  const hasScoreChart = visuals.some(({ s }) => s.kind === "scores");
+  // Nothing on the page can be compared over the picked window (no history that far back, or the source stopped reporting).
+  const noCompare = (!cmpFits && (area ? areaDataPoints(area).length > 0 : true)) || (tiles.some((t) => t.k && !t.k.unmeasured) && tiles.every((t) => !t.k || t.k.unmeasured || t.k.changePct == null) && g !== "intelligence" && area?.group !== "intelligence");
+  // When the numbers stop before this month (a source that has not reported since), the windows end at the latest month with data; say which.
+  const shownDps = (area ? [area] : groupAreasList).flatMap((x) => areaDataPoints(x));
+  const lag = shownDps.length ? Math.min(...shownDps.map((d) => trailingGap(d.series))) : 0;
+  const latest = lag > 0 && shownDps[0] ? monthsBack(shownDps[0].series.length, m.monthLabels).long[shownDps[0].series.length - 1 - lag] : null;
 
   const desk = mode === "desk";
   // Three visuals a row where the canvas is wide enough for a readable chart (about 260px each), else two.
   const cols = mode === "phone" ? 1 : mode === "tablet" ? 2 : width >= 1180 ? 3 : 2;
   const rows = Math.ceil(visuals.length / cols);
-  const backTo = level === 2 ? biHref(area!.group === "intelligence" ? groupAddress(a, "intelligence") : a.sel ? overviewAddress(a) : groupAddress(a, "trends")) : null;
+  const backTo = level === 2 ? biHref(backFromArea(a, area!)) : null;
+  // The trend popup's way on: open the number's area (from a summary), or draw it on this area's main chart.
+  const trendActions = (k: Kpi): ReactNode => {
+    if (!k.area) return null;
+    if (level !== 2 || !area || k.area.key !== area.key) {
+      return <Link to={biHref(areaAddress(a, k.area, k.key))} onClick={() => setTrend(null)} className="rounded-lg px-3 py-2 text-[13px] font-semibold text-white" style={{ background: ACCENT }} data-bi-trend-open>Open {k.area.label} ›</Link>;
+    }
+    if (k.key === metric || !areaDataPoints(area).some((d) => d.key === k.key)) return null;
+    return <button type="button" onClick={() => { setTrend(null); navigate(biHref({ ...a, metric: k.key }), { replace: true }); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] font-semibold text-slate-800 hover:bg-slate-50" data-bi-trend-main>Show it on the main chart</button>;
+  };
 
   return (
     <div className={`flex min-h-0 flex-col gap-2.5 ${desk ? "h-full" : ""}`} data-bi-level={level}>
@@ -930,6 +1104,17 @@ function DashboardPage({ data, a, answers, mode, width, sample }: { data: Produc
             <span className="h-[22px] w-px flex-shrink-0 bg-slate-200" />
           </>
         )}
+        {level === 1 && !scored && groupAreasList.length > 0 && (
+          // No score yet (STELLA): no Score by area or area charts to click, so the areas open from here.
+          <>
+            <select aria-label="Open an area" value="" data-tour="insights-area-select" data-bi-area-open onChange={(e) => { const x = findBIArea(m, "trends", e.target.value); if (x) navigate(biHref(areaAddress(a, x))); }}
+              className="h-7 max-w-[180px] flex-shrink-0 rounded-[7px] border bg-white px-1.5 text-[12.5px] font-semibold" style={{ borderColor: LINE }}>
+              <option value="">Open an area</option>
+              {groupAreasList.filter((x) => areaReportCount(x) > 0).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+            </select>
+            <span className="h-[22px] w-px flex-shrink-0 bg-slate-200" />
+          </>
+        )}
         <Seg label="Date range" value={a.range} onPick={(r) => navigate(biHref({ ...a, range: r }), { replace: true })} options={RANGES.map((r) => ({ v: r, label: RANGE_SHORT[r] }))} tour="insights-range" />
         <Seg label="Compare to" value={a.compare} onPick={(c) => navigate(biHref({ ...a, compare: c }), { replace: true })} options={cmpOpts} />
         <span className="h-[22px] w-px flex-shrink-0 bg-slate-200" />
@@ -941,21 +1126,23 @@ function DashboardPage({ data, a, answers, mode, width, sample }: { data: Produc
           </span>
         ) : (
           <span className="min-w-0 truncate whitespace-nowrap text-[11.5px] text-slate-500">
-            {!cmpFits ? `Not enough history to compare ${RANGE_LABEL[a.range].toLowerCase()} with ${COMPARE_LABEL[a.compare].toLowerCase()} yet.` : level === 2 && dims.length ? "Click a bar or slice to filter the page" : level === 1 ? "Click a bar in Score by area to filter the page" : RANGE_LABEL[a.range]}
+            {!cmpFits ? `Not enough history to compare ${RANGE_LABEL[a.range].toLowerCase()} with ${COMPARE_LABEL[a.compare].toLowerCase()} yet.` : level === 2 && dims.length ? "Click a bar or slice to filter the page" : level === 1 && hasScoreChart ? "Click a bar in Score by area to filter the page" : "Click a number for its trend"}
+            {latest && <b className="ml-2 font-semibold text-slate-600" data-bi-latest>Latest numbers: {latest}</b>}
           </span>
         )}
         {chip && "note" in chip && <span className="hidden min-w-0 truncate text-[11.5px] text-slate-500 min-[1280px]:inline" data-bi-filter-note>{chip.note}</span>}
         <span className="flex-1" />
         {changed && <Link to={biHref({ ...a, range: 3, compare: "prev", sel: undefined, fa: undefined, fb: undefined })} replace className="inline-flex h-7 flex-shrink-0 items-center rounded-lg border bg-white px-2.5 text-[12px] text-slate-700" style={{ borderColor: LINE }}>Reset</Link>}
       </div>
+      {controls && <div className="flex-shrink-0" data-bi-controls>{controls}</div>}
 
       {/* KPI band */}
       <KpiBand tiles={tiles} a={a} color={P.line} mode={mode} />
 
       {/* IDA says + visuals */}
       <div className={desk ? "grid min-h-0 flex-1 gap-2.5" : "flex flex-col gap-2.5"} style={desk ? { gridTemplateColumns: "minmax(290px, 27%) minmax(0, 1fr)" } : undefined}>
-        <IdaSays ins={ins} a={a} sub={sub} mode={mode} onMeaning={(it, actions) => setPop({ it, actions })}
-          empty={level === 2 && area?.score == null ? "This area has no score yet, so there is nothing to call out." : undefined} />
+        <IdaSays ins={ins} a={a} sub={sub} mode={mode} onMeaning={(it, actions) => setPop({ it, actions })} onTrend={setTrend}
+          empty={area?.key === "cross_platform" ? "These are each product's scores. Each product's Doing well and Focus are on its own Insights: open it from Score by product." : level === 2 && area?.score == null && scored ? "This area has no score yet, so there is nothing to call out." : noCompare ? `Not enough history yet to compare ${RANGE_LABEL[a.range].toLowerCase()} with ${COMPARE_LABEL[a.compare].toLowerCase()}, so nothing is called out. Pick another comparison above.` : level === 2 && area?.score == null ? "Nothing in these statements needs a call-out this month." : undefined} />
         <div data-tour="insights-visuals" data-bi-visuals className="grid min-h-0 gap-2.5"
           style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: desk ? `repeat(${Math.max(1, rows)}, minmax(0, 1fr))` : undefined }}>
           {visuals.map(({ s, v }, i) => (
@@ -966,14 +1153,11 @@ function DashboardPage({ data, a, answers, mode, width, sample }: { data: Produc
         </div>
       </div>
 
-      {pop && <MeaningPopup it={pop.it} product={m.name} a={a} actionsFirst={pop.actions} onClose={() => setPop(null)} />}
+      {pop && <MeaningPopup it={pop.it} product={m.name} a={a} actionsFirst={pop.actions} onClose={() => setPop(null)} onTrend={(k) => { setPop(null); setTrend(k); }} />}
       {whatIs && <WhatIsPopup w={whatIs} onClose={() => setWhatIs(null)} />}
+      {trend && <TrendPopup k={trend} a={a} P={P} named={m.monthLabels} note={kpiNote(ctx, trend)} onClose={() => setTrend(null)} actions={trendActions(trend)} />}
     </div>
   );
-}
-
-function overviewKpiKeys(p: BIProduct): string[] {
-  return ({ arion: ["gsc_clicks", "ga_sessions", "ga_conversions", "gbp_calls", "psi_mobile_perf"], spark: ["leads_new", "leads_qualified", "lead_conversion_rate", "open_rate", "contacts_new"], oliver: ["revenue_collected", "outstanding_ar", "jobs_completed", "quote_win_rate", "repeat_rate"] } as Record<BIProduct, string[]>)[p];
 }
 
 // ── level 3: the full table ─────────────────────────────────────────────────
@@ -1007,7 +1191,7 @@ function cellText(v: number | string | null | undefined, format: ValueFormat | "
   return fmtValue(v, format);
 }
 
-function TablePage({ data, a, answers, mode, extras }: { data: ProductInsightsData; a: BIAddress; answers: Record<string, string>; mode: Mode; extras: ExtraReport[] }) {
+function TablePage({ data, a, answers, mode, extras, controls, reportActions }: { data: ProductInsightsData; a: BIAddress; answers: Record<string, string>; mode: Mode; extras: ExtraReport[]; controls?: ReactNode; reportActions?: (r: DetailReport) => ReactNode }) {
   const m = data.model;
   const navigate = useNavigate();
   const P = BI_DATA_COLORS[m.product as BIProduct];
@@ -1052,7 +1236,7 @@ function TablePage({ data, a, answers, mode, extras }: { data: ProductInsightsDa
     const ex = extraColumns(report);
     const hasSeries = rows.some((r) => r.cur != null);
     const len = Math.min(12, Math.max(0, ...rows.map((r) => r.history.length)));
-    const mon = monthsBack(len);
+    const mon = monthsBack(len, report.monthLabels || m.monthLabels);
     // The filter: a text column with a few values (keyword intent, a campaign...), else which way it moved.
     const textCol = ex.find((c) => c.format === "text" && (() => { const vs = new Set(report.items.map((it) => String(it.extra?.[c.key] ?? "")).filter(Boolean)); return vs.size >= 2 && vs.size <= 12; })());
     const fltOpts = textCol ? [...new Set(report.items.map((it) => String(it.extra?.[textCol.key] ?? "")).filter(Boolean))] : hasSeries ? ["Moving the right way", "Moving the wrong way"] : [];
@@ -1137,6 +1321,17 @@ function TablePage({ data, a, answers, mode, extras }: { data: ProductInsightsDa
           <NoteLine note={note} className="min-w-0 flex-1" />
           {about && <span className="hidden min-w-0 max-w-[45%] truncate text-[11.5px] text-slate-500 min-[1280px]:inline" title={plainWords(about)}>{plainWords(about)}</span>}
         </div>
+        {(report.facts || []).length > 0 && (
+          // What the statement itself says (STELLA: "Balanced: yes", what you are owed), first, as the old report tab showed it.
+          <ul className="m-0 flex max-h-[132px] flex-shrink-0 list-none flex-col gap-1 overflow-y-auto border-b px-3 py-2" style={{ borderColor: LINE }} data-bi-facts>
+            {report.facts!.map((f, i) => (
+              <li key={i} className="flex items-start gap-1.5 text-[12.5px] leading-snug text-slate-800" data-bi-fact={f.tone}>
+                <span aria-hidden="true" className="mt-[5px] inline-block h-[7px] w-[7px] flex-shrink-0 rounded-full" style={{ background: f.tone === "good" ? INSIGHT_COLORS.well : f.tone === "info" ? BI_COMPARE_GRAY : INSIGHT_COLORS.focusMark }} />
+                <span>{plainWords(f.text)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         {view === "analysis" ? (
           <div className="min-h-0 flex-1 overflow-y-auto p-3" data-bi-analysis>{deep ? <DeepReportView deep={deep} /> : <p className="text-sm text-slate-500">This report has no further analysis.</p>}</div>
         ) : (
@@ -1184,7 +1379,7 @@ function TablePage({ data, a, answers, mode, extras }: { data: ProductInsightsDa
 
   const back = scoped && area ? biHref(areaAddress(a, area)) : biHref(overviewAddress(a));
   const crumbs: Array<{ label: string; href?: string }> = [{ label: `${m.name} Insights`, href: biHref(overviewAddress(a)) }];
-  if (scoped && area) crumbs.push({ label: groupName(area.group), href: biHref(groupAddress(a, area.group)) }, { label: area.label, href: biHref(areaAddress(a, area)) });
+  if (scoped && area) crumbs.push(...(sharesHomeKey(m.product as BIProduct) ? [] : [{ label: groupName(area.group), href: biHref(groupAddress(a, area.group)) }]), { label: area.label, href: biHref(areaAddress(a, area)) });
   else crumbs.push({ label: "All reports" });
   crumbs.push({ label: title });
 
@@ -1203,8 +1398,10 @@ function TablePage({ data, a, answers, mode, extras }: { data: ProductInsightsDa
             if (!scoped && `${e.area.group}:${e.area.key}` !== la) { la = `${e.area.group}:${e.area.key}`; ls = ""; out.push(<h5 key={`a${la}`} className="mx-1.5 mb-0.5 mt-3 text-[11.5px] font-semibold tracking-wide text-slate-900">{groupName(e.area.group)}: {e.area.label}</h5>); }
             if (e.section.key !== ls) { ls = e.section.key; out.push(<h5 key={`s${la}${ls}`} className="mx-1.5 mb-0.5 mt-2.5 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">{e.section.label}</h5>); }
             const on = report?.id === e.report.id && area?.key === e.area.key && !extraOpen;
-            out.push(<Link key={`${e.area.group}:${e.report.id}`} to={hrefOf(e)} data-bi-list={e.report.id} aria-current={on ? "page" : undefined}
-              className="block rounded-md px-2 py-[5px] text-[12.5px] text-slate-800 hover:bg-slate-50" style={on ? { background: ACCENT_TINT, color: ACCENT, fontWeight: 600 } : undefined}>{reportName(e.report)}</Link>);
+            // The open report is marked, not a link to itself.
+            out.push(on
+              ? <span key={`${e.area.group}:${e.report.id}`} data-bi-list={e.report.id} aria-current="page" className="block rounded-md px-2 py-[5px] text-[12.5px]" style={{ background: ACCENT_TINT, color: ACCENT, fontWeight: 600 }}>{reportName(e.report)}</span>
+              : <Link key={`${e.area.group}:${e.report.id}`} to={hrefOf(e)} data-bi-list={e.report.id} className="block rounded-md px-2 py-[5px] text-[12.5px] text-slate-800 hover:bg-slate-50">{reportName(e.report)}</Link>);
           }
           if (extras.length && !words.length) {
             out.push(<h5 key="more" className="mx-1.5 mb-0.5 mt-3 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">More reports</h5>);
@@ -1231,8 +1428,11 @@ function TablePage({ data, a, answers, mode, extras }: { data: ProductInsightsDa
         {scoped && area ? <Link to={biHref(catalogueAddress(a, area, report || undefined))} className="inline-flex h-8 items-center rounded-lg border bg-white px-3 text-[13px] font-medium text-slate-800" style={{ borderColor: LINE }}>Show reports from every area</Link>
           : area && report ? <Link to={biHref(reportAddress(a, area, report))} className="inline-flex h-8 items-center rounded-lg border bg-white px-3 text-[13px] font-medium text-slate-800" style={{ borderColor: LINE }}>Only {area.label}</Link> : null}
         {report && <WhatIsButton tour="insights-report-whatis" onClick={() => setWhatIs({ title: reportName(report), kind: report.kind === "feed" || !report.items.some((it) => it.series?.length) ? "toplist" : "bars", lines: reportHelp(report, answers), note: reportNote(ctx, report, reportRows(report, a, filters)) })} />}
-        {csv && <button type="button" onClick={exportCsv} className="inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-semibold text-white" style={{ background: ACCENT }} data-tour="insights-export" data-bi-export>Export CSV</button>}
+        {report && reportActions && !extraOpen && <div className="flex flex-shrink-0 items-center" data-bi-report-actions>{reportActions(report)}</div>}
+        {/* A report with its own exports (STELLA: CSV, Excel, PDF, Print from the books) does not get a second Export button. */}
+        {csv && !(report && reportActions) && <button type="button" onClick={exportCsv} className="inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-semibold text-white" style={{ background: ACCENT }} data-tour="insights-export" data-bi-export>Export CSV</button>}
       </div>
+      {controls && <div className="flex-shrink-0" data-bi-controls>{controls}</div>}
       <div className={desk ? "grid min-h-0 flex-1 gap-2.5" : "flex flex-col gap-2.5"} style={desk ? { gridTemplateColumns: "236px minmax(0, 1fr)" } : undefined}>
         {list}
         <div className="flex min-h-0 min-w-0 flex-col rounded-[10px] border bg-white" style={{ borderColor: LINE }}>
@@ -1252,11 +1452,17 @@ function RowPopup({ m, a, area, report, row, name, P, onClose }: { m: ProductIns
   const proj = row?.projection || [];
   const n = hist.length + proj.length;
   const lab: string[] = [], lng: string[] = [];
-  const now = new Date();
-  for (let i = 0; i < n; i++) {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (hist.length - 1 - i), 1));
-    lab.push(d.toLocaleString("en-US", { month: "short", timeZone: "UTC" }));
-    lng.push(d.toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }));
+  const named = report.monthLabels || m.monthLabels;
+  if (!proj.length && named && named.length >= hist.length) {
+    const mb = monthsBack(hist.length, named);
+    lab.push(...mb.short); lng.push(...mb.long);
+  } else {
+    const now = new Date();
+    for (let i = 0; i < n; i++) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (hist.length - 1 - i), 1));
+      lab.push(d.toLocaleString("en-US", { month: "short", timeZone: "UTC" }));
+      lng.push(d.toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }));
+    }
   }
   const ex = extraColumns(report).map((c) => [c.label, cellText(row?.item.extra?.[c.key], c.format)] as const).filter(([, v]) => v);
   return (
@@ -1298,10 +1504,14 @@ function RowPopup({ m, a, area, report, row, name, P, onClose }: { m: ProductIns
 
 // ── one product's Insights ──────────────────────────────────────────────────
 
-export function InsightsBIView({ data, address, answers, extraReports = [], sample }: {
+export function InsightsBIView({ data, address, answers, extraReports = [], sample, controls, reportActions }: {
   data: ProductInsightsData;
   address: BIAddress;
   answers: Record<string, string>;
+  /** Drawn under the slicer bar on every level (STELLA: the month and the cash or accrual basis). */
+  controls?: ReactNode;
+  /** A report's own actions beside Export CSV at level 3 (STELLA: its PDF and print). */
+  reportActions?: (r: DetailReport) => ReactNode;
   /** Reports that live on their own pages, listed under More reports at level 3. */
   extraReports?: ExtraReport[];
   /** The numbers are sample data (a business with nothing to measure yet). */
@@ -1314,8 +1524,8 @@ export function InsightsBIView({ data, address, answers, extraReports = [], samp
     <div ref={root} className="mx-auto w-full max-w-[1680px] px-3 pb-3 md:px-4" data-insights-product={data.model.product} data-bi-mode={mode}
       style={mode === "desk" && height ? { height, overflow: "hidden" } : undefined}>
       {level === 3
-        ? <TablePage data={data} a={address} answers={answers} mode={mode} extras={extraReports} />
-        : <DashboardPage data={data} a={address} answers={answers} mode={mode} width={width} sample={sample} />}
+        ? <TablePage data={data} a={address} answers={answers} mode={mode} extras={extraReports} controls={controls} reportActions={reportActions} />
+        : <DashboardPage data={data} a={address} answers={answers} mode={mode} width={width} sample={sample} controls={controls} />}
       <Tooltip root={root} />
     </div>
   );

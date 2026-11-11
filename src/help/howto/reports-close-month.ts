@@ -6,7 +6,7 @@ export const TOPIC: HelpTopic = {
   title: "Run your financial reports and close the month",
   short: "Reports and closing the month",
   answer:
-    "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in {path}, grouped by the question they answer, each report its own tab with Export and Print. Closing a month, which locks it once it's right, is on the gear under STELLA, Period Close.",
+    "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in {path}: one screen with your key numbers and what your statements say, and every report as a full table with Export and Print. Closing a month, which locks it once it's right, is on the gear under STELLA, Period Close.",
   learn: "To learn how to read them and close a month:",
   path: ["Ledger & Reporting", "Insights"],
   open: { label: "Open STELLA Insights", route: "/app/services/stella_ia_insights_trends" },
@@ -27,12 +27,12 @@ export const TOPIC: HelpTopic = {
     "accountant pack",
   ],
   minutes: 5,
-  updated: "2026-10-31",
+  updated: "2026-11-11",
   sections: [
     {
       heading: "What they are",
       text: [
-        "STELLA Insights holds your reports by area: Profitability, Cash Flow, Unit Economics, Expenses, Revenue Quality and The books. Open an area, then a section and a report: each is a tab, and the address keeps your place. One month and one basis (cash or accrual) apply to every report in the area.",
+        "STELLA Insights fits on one screen: your income, expenses, net profit and cash (click one for its trend over the year), Doing well and Focus from your statements, and six charts. Its areas are Profitability, Cash Flow, Revenue Quality and The books; each report opens as a full table, and the address keeps your place. One month and one basis (cash or accrual) apply to every number and report.",
         "Closing a month locks everything dated in it, so a stray edit can't change a month you've already reported on. It only closes when the ledger balances.",
       ],
     },
@@ -40,10 +40,10 @@ export const TOPIC: HelpTopic = {
       heading: "Run a profit and loss report",
       steps: [
         "Open Ledger & Reporting → Insights.",
-        "Click the Profitability card.",
-        "Click the Profit & Loss tab. A second row of tabs shows one tab per report; click the one you want.",
+        "In Open an area at the top, pick Profitability.",
+        "Under Reports in this area, click Profit & Loss. The report opens as a full table, with every report of the area on the left; click the one you want.",
         "Set Month (the reports end there) and pick Cash basis or Accrual basis. Every report follows.",
-        "Use Export (CSV, Excel or PDF) or Print in the report's header to hand it to your accountant or lender.",
+        "Use Export (CSV, Excel or PDF) or Print at the top of the report to hand it to your accountant or lender.",
         "For every statement in one list, click All reports on Insights: profit and loss, balance sheet, cash flow, what you're owed and owe, sales tax, 1099 and the trial balance. The Accountant pack is at the bottom of that list.",
       ],
     },
