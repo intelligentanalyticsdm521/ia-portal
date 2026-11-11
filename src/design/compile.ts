@@ -465,6 +465,11 @@ export class PageCompiler {
     const order = Object.keys(WIDGETS);
     const typeCss = (set: Set<string>) => order.filter((t) => set.has(t)).map((t) => WIDGETS[t].css).filter(Boolean).join("");
     const restTypes = new Set([...this.typesUsed].filter((t) => !this.foldTypes.has(t)));
+    // Type CSS also carries what each used type's markup relies on (WidgetDef.cssNeeds: a Button group's
+    // buttons are the Button's .ds-btn), once: a type written above the fold is not written again below it.
+    const withNeeds = (set: Set<string>) => { const out = new Set(set); for (const t of set) for (const n of WIDGETS[t]?.cssNeeds ?? []) if (WIDGETS[n]) out.add(n); return out; };
+    const foldCssTypes = withNeeds(this.foldTypes);
+    const restCssTypes = new Set([...withNeeds(restTypes)].filter((t) => !foldCssTypes.has(t)));
     const part = (fold: boolean) => {
       const items = this.collected.filter((c) => c.fold === fold);
       const kf = [...new Set(items.map((c) => c.keyframe).filter(Boolean))].sort().map((k) => KEYFRAMES[k]).join("");
@@ -482,8 +487,8 @@ export class PageCompiler {
     }).map((k) => { const [t, key] = k.split(":"); return WIDGETS[t].extraCss?.[key] ?? ""; }).join("");
     // Site settings' buttons, form fields and column gap: after the type CSS they restyle, before each widget's own rule.
     const settings = settingsOf(site);
-    const criticalCss = minCss(BASE_CSS + tokens + typeCss(this.foldTypes) + extraCss(this.extraFold) + siteTailCss(settings, this.foldTypes, true) + part(true));
-    const restCss = minCss(typeCss(restTypes) + extraCss(this.extraRest, this.extraFold) + siteTailCss(settings, restTypes, false) + part(false));
+    const criticalCss = minCss(BASE_CSS + tokens + typeCss(foldCssTypes) + extraCss(this.extraFold) + siteTailCss(settings, this.foldTypes, true) + part(true));
+    const restCss = minCss(typeCss(restCssTypes) + extraCss(this.extraRest, this.extraFold) + siteTailCss(settings, restTypes, false) + part(false));
     const cssFile = restCss ? `assets/p-${hash8(restCss)}.css` : null;
 
     // ── JS ───────────────────────────────────────────────────────────────

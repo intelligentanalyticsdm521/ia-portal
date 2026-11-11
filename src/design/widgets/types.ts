@@ -129,6 +129,12 @@ export interface WidgetDef {
   options?: Record<string, OptionSpec>;
   /** CSS emitted once per page when the type is used. Variables only, no brand literals. */
   css: string;
+  /**
+   * Other types whose CSS this one's markup relies on, written with it (a Button group draws
+   * `.ds-btn` buttons, whose look is the Button's CSS). Without it a page with a Button group and
+   * no Button showed plain underlined links (DEFECT 11 Nov 2026).
+   */
+  cssNeeds?: string[];
   /** Only interactive widgets ship one. */
   js?: ScriptPart;
   /** CSS for one option's look, written once per page only when `ctx.use(key)` asked for it (after every type's CSS). */

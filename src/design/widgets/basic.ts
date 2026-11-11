@@ -104,6 +104,7 @@ export const BUTTON: WidgetDef = {
 export const BUTTONS: WidgetDef = {
   type: "buttons", label: "Button group", group: "Basic", modes: ["website", "document", "designhub", "social", "email"], elementor: [],
   hint: "Two or more buttons side by side.",
+  cssNeeds: ["button"],
   slots: {
     items: {
       type: "list", label: "Buttons",

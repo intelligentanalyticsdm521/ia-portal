@@ -273,6 +273,7 @@ export const RATING: WidgetDef = {
 
 export const PRICE_TABLE: WidgetDef = {
   type: "price-table", label: "Price table", group: "General", modes: ["website", "document"], elementor: ["price-table", "price-list", "ia_product_cards"],
+  cssNeeds: ["button"],
   slots: {
     name: { type: "text", label: "Plan name", default: "Standard" },
     subtitle: { type: "text", label: "Line under the name", default: "" },
@@ -599,6 +600,7 @@ if(t&&!matchMedia("(prefers-reduced-motion:reduce)").matches){w.addEventListener
 
 export const FLIP_BOX: WidgetDef = {
   type: "flip-box", label: "Flip box", group: "General", modes: WEB, elementor: ["flip-box"],
+  cssNeeds: ["button"],
   slots: {
     front: { type: "text", label: "Front title", default: "Hover me" },
     frontBody: { type: "text", label: "Front text", default: "" },
@@ -646,6 +648,7 @@ export const ALERT: WidgetDef = {
 /** Elementor Pro's Call to Action: a picture band with a title, words and a button. */
 export const CTA: WidgetDef = {
   type: "cta", label: "Call to action", group: "General", modes: PAGES, elementor: ["call-to-action"],
+  cssNeeds: ["button"],
   slots: {
     image: { type: "image", label: "Background picture" },
     title: { type: "text", label: "Title", default: "Ready when you are" },
