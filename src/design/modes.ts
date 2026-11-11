@@ -68,7 +68,10 @@ export const MODES: Record<ModeId, ModeConfig> = {
     sizes: [PX(512, 512, "icon"), PX(1200, 400, "horizontal"), PX(800, 800, "primary")],
   },
   social: {
-    id: "social", label: "Social", studio: "Social Studio", page: "canvas", status: "built", phase: 4,
+    // 11 Nov 2026 (Brandon): Social Studio is Social Hub, and a post's picture is made in
+    // Canvas Studio (the post builder's Create this with Canvas Studio, mode designhub).
+    // No door opens this mode now; a design saved in it opens under Canvas Studio's name.
+    id: "social", label: "Social", studio: "Canvas Studio", page: "canvas", status: "built", phase: 4,
     widgets: ["heading", "text", "image", "shape", "site-logo", "button"],
     exports: ["png", "jpg"],
     sizes: [PX(1080, 1080, "instagram-square"), PX(1080, 1350, "instagram-portrait"), PX(1080, 1920, "story"), PX(1200, 630, "facebook-link"), PX(1200, 627, "linkedin"), PX(1600, 900, "x"), PX(1200, 900, "google-business")],

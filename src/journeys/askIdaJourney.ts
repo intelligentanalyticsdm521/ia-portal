@@ -182,7 +182,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 4000,
         title: "Read it, change it, then say yes",
-        body: "The draft comes back in the chat, and Where this went shows ARION. Ask for any change in your own words. Nothing is posted until you say yes; then it goes to Social Studio, where you pick when it goes out.",
+        body: "The draft comes back in the chat, and Where this went shows ARION. Ask for any change in your own words. Nothing is posted until you say yes; then it goes to Social Hub, where you pick when it goes out.",
         placement: "left",
       },
     ],

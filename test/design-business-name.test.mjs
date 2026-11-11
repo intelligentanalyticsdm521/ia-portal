@@ -34,7 +34,7 @@ test("falls back only when there is no name at all", () => {
 test("every studio door uses businessNameOf, none reads a bare `name`", () => {
   for (const f of [
     "src/design/ui/MediaStudioNew.tsx",
-    "src/design/ui/SocialPostDoor.tsx",
+    "src/design/ui/PostPictureStudio.tsx",
     "src/pages/myBrand/TemplateStudioPage.tsx",
     "src/design/ui/DesignHubDoor.tsx",
     "src/design/ui/DesignBuilderDoor.tsx",

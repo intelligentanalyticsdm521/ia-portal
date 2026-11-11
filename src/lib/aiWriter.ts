@@ -19,7 +19,7 @@ export const AI_FEATURES_KEY = "ai_features";
 
 /**
  * Creative Studio's social post "Write with AI" (23 Oct 2026): its own LUMEN
- * door, POST /api/v1/my-brand/ai-draft, on Social Studio's key, so an ARION
+ * door, POST /api/v1/my-brand/ai-draft, on Social Hub's key, so an ARION
  * business with Creative Studio gets it without SPARK. Same metering and usage
  * log as the AI Writer (LUMEN lib/aiWriterCore).
  */

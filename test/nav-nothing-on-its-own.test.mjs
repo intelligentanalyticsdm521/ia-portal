@@ -65,10 +65,10 @@ const visible = (g) => g.items.filter((i) => !i.merged && !i.argusDo);
 // first row and the Insights dropdown as the last, so ARION's, SPARK's and
 // OLIVER's unlabeled top section holds Dashboard alone again, as it did
 // before 23 Oct 2026. Approved by Brandon ("approved, build it").
+// ARION's top section is not lone since 11 Nov 2026: Social Hub sits under Dashboard.
 const WAITING = new Set([
   "settings:ARGUS",
   "argus:Insights",
-  "arion:",
   "spark:",
   "oliver:",
 ]);
@@ -186,7 +186,7 @@ describe("4. Write with AI is where the words are written", () => {
   test("gated on the AI Writer's catalog key, shown locked with the plan it needs", () => {
     assert.equal(AI_WRITER_KEY, "spark_ai_writer");
     const a = strip(read("src/components/spark/AiWriteAssist.tsx"));
-    // SPARK's writing on the AI Writer's key; a social post on Social Studio's (23 Oct 2026).
+    // SPARK's writing on the AI Writer's key; a social post on Social Hub's (Social Studio's, 23 Oct 2026).
     assert.match(a, /const featureKey = kind === "social" \? SOCIAL_AI_KEY : AI_WRITER_KEY;/);
     assert.match(a, /planWallLocks\(gateKey, ctx, false\)/, "gated");
     assert.match(a, /Write with AI · \{requirementLabel\(gateKey, ctx\)\}/);

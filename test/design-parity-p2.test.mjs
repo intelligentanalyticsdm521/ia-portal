@@ -384,7 +384,8 @@ describe("item 22: canvas words break where the real font does", () => {
     // 2 Nov 2026: a fifth, the file Save to Media Library keeps (the same compile as the downloads).
     assert.equal((parts.match(/measure: browserMeasure\(\)/g) || []).length, 5, "stage, PNG/JPG, PDF, SVG, Save to Media Library");
     assert.match(parts, /logoVersions\(doc, kit, browserMeasure\(\)\)/);
-    assert.match(read("src/design/ui/SocialPostDoor.tsx"), /measure: browserMeasure\(\)/);
+    // 11 Nov 2026: the post builder's Use in this post (SocialPostDoor is gone).
+    assert.match(read("src/design/ui/PostPictureStudio.tsx"), /measure: browserMeasure\(\)/);
     assert.match(read("src/design/ui/textMeasure.ts"), /fonts\.addEventListener\?\.\("loadingdone", bump\)/);
   });
 });
