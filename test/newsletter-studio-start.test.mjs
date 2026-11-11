@@ -14,7 +14,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { businessSample, missingNotice, withBusiness, asNextIssue, browserDraft, subjectOf, isSvgLogo, DRAFT_SOURCE } from "../src/design/email/newsletterStart.ts";
+import { businessSample, missingNotice, withBusiness, asNextIssue, isSvgLogo, DRAFT_SOURCE } from "../src/design/email/newsletterStart.ts";
+import { builderStart } from "../src/design/studioOpen.ts";
 import { newsletterStarter } from "../src/design/email/samples.ts";
 import { fillPreview } from "../src/design/email/mergeTags.ts";
 
@@ -78,29 +79,25 @@ test("a past issue opens as the NEXT issue: number, masthead line and subject mo
 
 /* ── D-NEWSLETTER-START-SCREEN ───────────────────────────────────────────── */
 
-test("a browser draft is read for the start screen's choice, and garbage is no draft", () => {
-  const site = newsletterStarter("Intelligent Analytics", 5, "");
-  const store = (v) => ({ getItem: () => v });
-  assert.equal(subjectOf(browserDraft(store(JSON.stringify(site)), "k")), "Intelligent Analytics newsletter: issue 5");
-  assert.equal(browserDraft(store(null), "k"), null);
-  assert.equal(browserDraft(store("{not json"), "k"), null);
-  assert.equal(browserDraft(null, "k"), null);
-});
-
-test("New issue opens the start screen, never a browser draft by itself", () => {
+test("New issue opens the shared start screen, never a browser draft by itself", () => {
+  // One Creative Studio (11 Nov 2026): NewsletterStart and its "Continue your
+  // draft" choice are deleted; New issue opens Email Studio in its newsletter
+  // config with nothing to open, so it shows the start screen every studio
+  // opens on (a template, a past issue as the next one, or blank).
   const page = read("src/pages/spark/SparkNewsletterPage.tsx");
-  assert.match(page, /if \(n === "new"\) \{ setStarting\(true\);/);
-  assert.match(page, /<NewsletterStart\b/);
-  assert.match(page, /restoreSaved=\{false\}/, "Newsletter Studio never restores the browser copy itself");
-  const builder = read("src/design/ui/DesignBuilder.tsx");
-  // The rule moved to design/studioOpen.ts builderStart (6 Nov 2026): restoreSaved false never opens the browser copy.
-  assert.match(builder, /restoreSaved: props\.restoreSaved \}\)\);/);
-  assert.match(read("src/design/studioOpen.ts"), /i\.restoreSaved === false \|\| !own \? null : i\.saved/);
-  const start = read("src/design/ui/NewsletterStart.tsx");
-  for (const label of ["Continue your draft", "Start fresh", "From a past issue", "From a website post", "From a saved template"]) {
-    assert.ok(start.includes(label), `the start screen offers "${label}"`);
-  }
-  assert.match(start, /\{hasDraft && \(/, "Continue your draft shows only when there is one");
+  assert.match(page, /if \(n === "new"\) \{ setStudio\(\{ issue: null, initial: null, stored: null, notice: null, post: null \}\); return; \}/);
+  assert.match(page, /<EmailStudio\s+kind="newsletter"/);
+  assert.match(page, /extraTemplates=\{pastIssueTemplates\}/, "a past issue is a start-screen template");
+  assert.match(page, /prepare=\{\(d\) => asNextIssue\(d, \{ issue: nextIssue, dateLabel: todayLabel, business \}\)\}/, "and opens as the next issue");
+  assert.doesNotMatch(page, /<NewsletterStart\b/);
+  assert.ok(!fs.existsSync(path.join(ROOT, "src/design/ui/NewsletterStart.tsx")), "replace means delete");
+  const studio = read("src/design/ui/EmailStudio.tsx");
+  assert.doesNotMatch(studio, /restoreSaved/);
+  assert.match(studio, /startTemplates: StudioTemplate\[\] \| null = initial \? null :/);
+  // The rule (design/studioOpen.ts builderStart): a builder not on the account never opens what this browser holds.
+  const held = newsletterStarter("Intelligent Analytics", 5, "");
+  assert.equal(builderStart({ account: false, saved: held, initial: null }).site, null);
+  assert.equal(builderStart({ account: false, saved: held, initial: null }).fromBrowser, false);
 });
 
 test("an issue opened and left untouched is not kept in the browser (so it is not offered again)", () => {

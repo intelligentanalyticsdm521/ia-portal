@@ -5,8 +5,8 @@ import type { HelpTopic } from "./types";
 // src/pages/spark/SparkPropertyMapsPage.tsx, src/components/propertyMeasure/
 // PropertyMapEditor.tsx, MeasureWorkspace.tsx and MeasurePropertyDialog.tsx,
 // src/pages/spark/SparkDealsPage.tsx (Measure on a card) and
-// src/builder/proposal/ProposalBuilder.tsx and propertyMapsTile.ts (the Property
-// Maps widget in the Elements list, 6 Nov 2026; it was a top-bar button), 3 Nov 2026.
+// src/builder/proposal/ProposalStudio.tsx and propertyMapsTile.ts (the Property
+// Maps widget in the widget panel, 6 Nov 2026; it was a top-bar button), 3 Nov 2026.
 // SPARK Pro and up since 6 Nov 2026 (platform-api migration 115). Its Tour and Self Guided are the Property Maps stop of the CRM &
 // Marketing walkthrough (journeys/content/sparkPages.ts spark_sales_property_measure).
 export const TOPIC: HelpTopic = {
@@ -32,13 +32,13 @@ export const TOPIC: HelpTopic = {
     "what does property maps cost",
   ],
   minutes: 6,
-  updated: "2026-11-06",
+  updated: "2026-11-11",
   sections: [
     {
       heading: "What it is",
       text: [
-        "One tool, used three ways: on its own in CRM & Marketing → Sales → Property Maps, from a deal card's Measure button, and as the Property Maps widget in the proposal builder's Elements list. Every map you save is listed on the Property Maps page, so next season's quote starts from it.",
-        "It comes with SPARK Pro (and SPARK Business and Enterprise). OLIVER Pro or ARION Pro alone does not include it. Without SPARK Pro, the Property Maps widget in the proposal builder is greyed with a padlock and says Not on your plan. Property Maps comes with SPARK Pro and above, and the Measure button says Measure: comes with SPARK Pro. To move SPARK to Pro: Account menu (top right) → Business settings → Plan & Pricing.",
+        "One tool, used three ways: on its own in CRM & Marketing → Sales → Property Maps, from a deal card's Measure button, and as the Property Maps widget in Document Studio's widgets (a proposal). Every map you save is listed on the Property Maps page, so next season's quote starts from it.",
+        "It comes with SPARK Pro (and SPARK Business and Enterprise). OLIVER Pro or ARION Pro alone does not include it. Without SPARK Pro, the Property Maps widget in Document Studio says which plan it comes with when you click it. Property Maps comes with SPARK Pro and above, and the Measure button says Measure: comes with SPARK Pro. To move SPARK to Pro: Account menu (top right) → Business settings → Plan & Pricing.",
       ],
     },
     {
@@ -75,7 +75,7 @@ export const TOPIC: HelpTopic = {
       heading: "From a deal card or a proposal",
       steps: [
         "CRM & Marketing → Sales → Deals: on a card, click Measure. Map a property opens already set to that deal and its person.",
-        "In the proposal builder, find Property Maps in the Elements list on the left, in the last group (or type Property in Search Widget).",
+        "In Document Studio (a proposal), find Property Maps in the widgets on the left, in the Document group (or type Property in Search widgets). Click it: the measuring box opens; save your shapes and click Add (the number of) lines to the proposal. The map picture and one priced line per shape land after the part you selected, or after your last priced line when nothing is selected.",
         "Drag Property Maps onto the proposal, to the spot where the map and its lines should go. Or click it to put them where you are.",
         "The same tool opens in a box. Use these brings back a map saved on the deal or at that address; or type the address, keep or draw the shapes and price them.",
         "Click Add (the number of) lines to the proposal. The map picture and one priced line per shape land at the spot you dropped it. Close the box instead and nothing is added.",

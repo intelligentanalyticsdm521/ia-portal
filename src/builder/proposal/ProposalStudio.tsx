@@ -117,6 +117,7 @@ import { ProposalApprovalChip } from "../../components/spark/salesAuthority/Prop
 import { sendAnswerWords } from "../../lib/salesAuthority";
 import { PhoneStop } from "../../components/mobile/PhoneStop";
 import { useIsPhone } from "../../hooks/useBreakpoint";
+import { brandColor } from "../../config/brand";
 
 export interface ProposalApi {
   get: <T>(p: string) => Promise<T>;
@@ -209,6 +210,20 @@ function siteOf(bd: BuilderDocument, title: string): DesignSite {
   return { schema: "ia-design-site", version: 1, id: "proposal", name: title || "Proposal", theme: d.theme, header: [], footer: [], pages: [d] };
 }
 
+/** The id of the page's last priced line (a proposal part of kind price_line / priced_line), or null. */
+function lastPricedId(doc: DesignSite["pages"][number] | undefined): string | null {
+  let last: string | null = null;
+  const walk = (ws: WidgetNode[]) => {
+    for (const w of ws) {
+      const kind = (w.ext?.source as { kind?: string } | undefined)?.kind;
+      if (kind === "price_line" || kind === "priced_line") last = w.id;
+      if (w.children) walk(w.children);
+    }
+  };
+  for (const sec of doc?.sections ?? []) for (const c of sec.columns) walk(c.widgets);
+  return last;
+}
+
 /** The work with its page's proposal document swapped for this one (look, size and title kept). */
 function withDocument(site: DesignSite, bd: BuilderDocument): DesignSite {
   const page = site.pages[0];
@@ -298,10 +313,12 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
     });
   }, [queue]);
   /** Proposal widgets put after the selection (inside it when it is a Box), the last one selected. */
-  const putNodes = useCallback((nodes: Widget[]) => {
+  const putNodes = useCallback((nodes: Widget[], o: { afterLastPriced?: boolean } = {}) => {
     if (!nodes.length) return;
     queue((site, page, selected) => {
-      const r = insertWidgets(site, page, nodes.map((n) => widgetFrom(n)), selected);
+      // Property Maps with nothing selected: after the last priced line (where its lines belong), else the end.
+      const at = selected ?? (o.afterLastPriced ? lastPricedId(site.pages[page]) : null);
+      const r = insertWidgets(site, page, nodes.map((n) => widgetFrom(n)), at);
       return { site: r.site, select: r.ids[r.ids.length - 1] ?? null };
     });
   }, [queue]);
@@ -681,7 +698,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
    * after the selection, inside it when it is a Box, as ONE undoable change,
    * and selects the last one, so the next thing goes after it.
    */
-  const placePicked = useCallback((nodes: Widget[]) => { putNodes(nodes); }, [putNodes]);
+  const placePicked = useCallback((nodes: Widget[], o: { afterLastPriced?: boolean } = {}) => { putNodes(nodes, o); }, [putNodes]);
 
   /* Property Maps (3 Nov 2026): a map's lines arrive ONCE, as soon as the
      document is open; they land where the author is. */
@@ -689,7 +706,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
   useEffect(() => {
     if (!arriving || arrivedRef.current || !ready) return;
     arrivedRef.current = true;
-    placePicked(measuredNodes(arriving));
+    placePicked(measuredNodes(arriving), { afterLastPriced: true });
     setSaved(`Added ${arriving.lines.length} measured line${arriving.lines.length === 1 ? "" : "s"}${arriving.exhibit ? " and the measured map" : ""} for ${arriving.address}. Save to keep them.`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arriving, ready]);
@@ -1229,16 +1246,29 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
    * and the note is written onto the template so the gallery row says something
    * useful instead of "Saved from …".
    */
-  async function saveAsTemplate(name: string, note: string): Promise<string> {
+  async function saveAsTemplate(name: string, note: string, picked?: DesignSite): Promise<string> {
     setBusy(true);
     try {
-      const w = wire();
-      await api.post("/proposal-templates", {
-        name,
-        description: note || (title.trim() ? `Saved from “${title.trim()}”` : null),
-        body: { title: title.trim() || null, tax_rate: Number(taxRate) || 0, blocks: w.blocks.blocks },
-        document: w.document,
-      });
+      /* M-23: a block and a template are the same saved row; a row holding
+         exactly ONE section is a block. Save as template on ONE section (its
+         right-click or its handle) keeps that section, never the whole document. */
+      const one = picked?.pages[0];
+      if (one && one.sections.length === 1 && doc.sections.length > 1) {
+        await api.post("/proposal-templates", {
+          name,
+          description: note || `Your own block, saved from “${title.trim() || "a document"}”`,
+          body: { title: null, tax_rate: 0, blocks: [] },
+          document: { v: 2, settings: { style: doc.settings.style }, sections: toBuilderDocument(one).sections.slice(0, 1) },
+        });
+      } else {
+        const w = wire();
+        await api.post("/proposal-templates", {
+          name,
+          description: note || (title.trim() ? `Saved from “${title.trim()}”` : null),
+          body: { title: title.trim() || null, tax_rate: Number(taxRate) || 0, blocks: w.blocks.blocks },
+          document: w.document,
+        });
+      }
       const r = await api.get<any>("/proposal-templates");
       setSavedTemplates(rows<any>(r).map((t: any) => ({
         id: t.proposal_template_id || t.template_id, name: t.name, description: t.description,
@@ -1422,7 +1452,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
             if (!said) throw new Error(lastSaid.current || "it was refused");
             return said;
           }}
-          onSaveTemplate={revision ? undefined : (_site, name) => saveAsTemplate(name, "")}
+          onSaveTemplate={revision ? undefined : (picked, name) => saveAsTemplate(name, "", picked)}
           onClose={leave}
         />
       )}
@@ -1439,7 +1469,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
           offerings={offerings}
           onSaved={(msg) => setSaved(msg)}
           onAdd={(r: MeasureResult) => {
-            placePicked(measuredNodes(r));
+            placePicked(measuredNodes(r), { afterLastPriced: true });
             setMeasuring(false);
             setSaved(`Added ${r.lines.length} measured line${r.lines.length === 1 ? "" : "s"}${r.exhibit ? " and the measured map" : ""} for ${r.address}.`);
           }}
@@ -1664,7 +1694,7 @@ function CustomerFields({
           {contact.company_name ? <Building2 size={13} /> : <UserRound size={13} />}
           <strong data-customer-picked>{label(contact)}</strong>
           <button type="button" onClick={() => setOpen(true)} title="Choose a different customer"
-            style={{ background: "none", border: "none", color: "#0C4A60", textDecoration: "underline", cursor: "pointer", fontSize: 12, padding: 0 }}>
+            style={{ background: "none", border: "none", color: brandColor("#0C4A60"), textDecoration: "underline", cursor: "pointer", fontSize: 12, padding: 0 }}>
             Change
           </button>
         </span>

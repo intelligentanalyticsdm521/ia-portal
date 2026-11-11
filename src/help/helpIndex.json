@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 129,
   "pages_with_tour": 229,
-  "topics": 35
+  "topics": 36
  },
  "excluded": {
   "router_keys": {
@@ -8151,6 +8151,45 @@
    "inMenu": false,
    "parent": "spark_newsletter",
    "topic": "newsletter-studio"
+  },
+  {
+   "id": "topic:landing-page-studio",
+   "kind": "topic",
+   "name": "Landing Page Studio",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Capture",
+   "path": [
+    "CRM & Marketing",
+    "Capture",
+    "Landing Pages"
+   ],
+   "route": "/app/services/spark_landing_pages",
+   "answer": "A landing page is one page with one job: get the visitor to ask, book or buy. It lives in CRM & Marketing → Capture → Landing Pages. You build it in Landing Page Studio (the same Design Studio as Website, Email and Document Studio, with the widgets a page on its own needs); every form sent on it becomes a contact.",
+   "asks": [
+    "how do I make a landing page",
+    "how do I publish a landing page",
+    "where is landing page studio",
+    "how do I edit my landing page",
+    "how do I put a landing page on another website",
+    "where do landing page form answers go"
+   ],
+   "synonyms": [
+    "Build and publish a landing page"
+   ],
+   "feature": {
+    "key": "spark_landing_pages",
+    "product": "spark",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Pro"
+   },
+   "related": [],
+   "tourStep": "spark.spark_landing_pages",
+   "inMenu": false,
+   "parent": "spark_landing_pages",
+   "topic": "landing-page-studio"
   },
   {
    "id": "topic:pipeline-deals",

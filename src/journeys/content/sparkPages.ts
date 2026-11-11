@@ -340,7 +340,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Writing an issue: Save draft or Publish",
         body:
-          "+ New issue opens the start screen: Continue your draft, Start fresh, From a past issue, From a website post or From a saved template. In the builder the bar has Back, Theme, Undo and Redo on the left and Send me a test, Save as template, Save draft and Publish on the right. Save draft keeps it a draft; Publish approves it into the schedule's queue. View as shows it in the main inboxes and on a phone.",
+          "+ New issue opens the start screen every studio has: pick a template (ready-made issues, your saved templates, or a past issue as a copy) or start blank. Nothing reopens by itself: an issue you saved is in the list, and opens from there.",
         targetSelector: '[data-tour="newsletter-new-issue"]',
         placement: "bottom",
       },
@@ -386,11 +386,11 @@ export const SPARK_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        targetSelector: '[data-tour="newsletter-start"]',
+        targetSelector: '[data-tour="template-library-blank"]',
         advance: "next",
-        waitForMs: 2000,
-        title: "Pick where to start",
-        body: "Start fresh gives you an issue in your brand. From a past issue copies an earlier one. From a website post re-formats a post for email. From a saved template uses one you kept. In the builder, Save draft keeps it a draft and Publish puts it in the schedule's queue. To leave now, close this window: nothing was made.",
+        waitForMs: 3000,
+        title: "Pick a template or start blank",
+        body: "Newsletter Studio opens on the same start screen every studio has: Start from an empty issue (this card), or pick a template and press Load: Monthly newsletter, the ready-made issues, your saved templates, or a past issue as a copy (Your templates). It opens in the Design Studio: widgets on the left, the issue in the middle, its settings on the right. Save draft keeps it a draft; Publish puts it in the schedule's queue. + Website post starts from a post on your website instead. To leave now, press Cancel: nothing was made.",
         placement: "bottom",
       },
     ],
@@ -418,7 +418,41 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_landing_pages: {
     body:
-      "Standalone pages for a specific offer, with no nav to wander off into. Pair one with a campaign when you want a single action rather than a browse.",
+      "Standalone pages for a specific offer, with no nav to wander off into, built in Landing Page Studio (the same Design Studio as every studio). Pair one with a campaign when you want a single action rather than a browse.",
+    onPage: [
+      {
+        title: "Your landing pages",
+        body:
+          "Each row is a page: its address, Draft or Published, its views and the forms sent on it. Click a row to open it in Landing Page Studio. A live one has a View link.",
+        targetSelector: '[data-tour="landing-new-page"]',
+        placement: "bottom",
+      },
+      {
+        title: "+ New page",
+        body:
+          "Name the page and its address, then Landing Page Studio opens on the start screen every studio has: pick a template or start blank. Save draft keeps it; Publish puts it live and asks first.",
+        targetSelector: '[data-tour="landing-new-page"]',
+        placement: "bottom",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="landing-new-page"]',
+        advance: "click",
+        title: "Start a page",
+        body: "Click + New page. We'll name it and look at the start screen; nothing goes live.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="template-library-blank"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Pick a template or start blank",
+        body: "After Create it and start building, Landing Page Studio opens here: click a template and press Load, or press Start from an empty page. In the studio, Save draft keeps it and Publish puts it live (it asks first). Press Next to finish.",
+        placement: "top",
+        whenMissing: "Type an address and a name, click Create it and start building, then press Next.",
+      },
+    ],
   },
   spark_qr_codes: {
     body:
@@ -532,7 +566,7 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_templates: {
     body:
-      "Reusable email and SMS layouts. The first email is slow; saved as a template, every one after starts at eighty percent done — the quiet difference between emailing monthly and emailing once.",
+      "Reusable email and SMS layouts. An email template opens in Email Studio, the same Design Studio as every studio, on its own settings (name, category, who it comes from) and the start screen for a new one. The first email is slow; saved as a template, every one after starts at eighty percent done.",
   },
   spark_audience_sync: {
     body:

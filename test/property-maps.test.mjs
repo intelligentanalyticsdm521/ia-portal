@@ -85,9 +85,10 @@ describe("1. the menu, the route and the gate", () => {
     assert.match(deals, /if \(!maps\.open\) \{ setNotice/, "only allowed: true opens Map a property from a card");
     assert.match(deals, /lockedButtonWords\("Measure", maps\.needs\)/);
     assert.match(deals, /<Ruler className="h-2\.5 w-2\.5" \/> \{measureWords\}/);
-    const b = src("src/builder/proposal/ProposalBuilder.tsx");
-    assert.match(b, /const mapsLockedKinds = useMemo\(\(\) => propertyMapsLockedKinds\(mapsEntry\)/, "the widget's lock comes from the same answer");
-    assert.match(b, /lockedKinds=\{mapsLockedKinds\}/);
+    const b = src("src/builder/proposal/ProposalStudio.tsx");
+    // One Creative Studio (11 Nov 2026): the widget is a Document Studio door;
+    // pressing or dropping it reads the same answer and says its sentence.
+    assert.match(b, /const lock = propertyMapsTileLock\(featureGate\.entry\(PROPERTY_MAPS_KEY\)\);\s*if \(lock\) \{ refuse\(PROPOSAL_ANCHORS\.save, lock\.sentence\); return true; \}/, "the widget's lock comes from the same answer");
     assert.match(src("src/components/propertyMeasure/MeasurePropertyDialog.tsx"), /<FeatureLocked name="Property Maps" requiredPlan=\{gate\.needs\}/);
   });
 });
@@ -237,10 +238,11 @@ describe("6. the list page", () => {
 });
 
 describe("7. the builder takes a map's lines once the document is open", () => {
-  test("arriving lines land once, where the builder's own Property Maps button puts them", () => {
-    const b = src("src/builder/proposal/ProposalBuilder.tsx");
+  test("arriving lines land once, the moment the document is open, the way the builder's own Property Maps widget puts them", () => {
+    const b = src("src/builder/proposal/ProposalStudio.tsx");
     assert.match(b, /arriving\?: MeasureResult \| null;/);
-    assert.match(b, /if \(!arriving \|\| arrivedRef\.current \|\| picking \|\| resetKey === 0\) return;\s*arrivedRef\.current = true;\s*placePicked\(measuredNodes\(arriving\), "Measured property", measuredLanding\(doc\)\);/);
+    assert.match(b, /if \(!arriving \|\| arrivedRef\.current \|\| !ready\) return;\s*arrivedRef\.current = true;\s*placePicked\(measuredNodes\(arriving\), \{ afterLastPriced: true \}\);/);
+    assert.match(b, /onAdd=\{\(r: MeasureResult\) => \{\s*placePicked\(measuredNodes\(r\), \{ afterLastPriced: true \}\);/, "the same path as the widget's own result");
   });
 });
 

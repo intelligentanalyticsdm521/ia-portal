@@ -43,8 +43,14 @@ test("the composer hands each field's text to the hint", () => {
   assert.match(read("src/components/spark/MergeTagHint.tsx"), /businessNameLacksFallback/);
 });
 
-test("the email builder preview fills the two tags differently", () => {
-  const code = read("src/builder/adapters/email/EmailBuilder.tsx");
-  assert.match(code, /put\("business name", previewContact\?\.company\)/);
-  assert.match(code, /put\("my business name", identity\.name\)/);
+test("Email Studio's preview fills the two tags differently", async () => {
+  // The old email builder's preview is deleted; Email Studio's preview fills
+  // {{business name}} from the recipient sample and {{my business name}} from
+  // the sender's own Business Profile (businessSample).
+  const { fillPreview } = await import("../src/design/email/mergeTags.ts");
+  const { businessSample } = await import("../src/design/email/newsletterStart.ts");
+  const sample = businessSample({ business_name: "Rolling In It" });
+  assert.equal(fillPreview("{{business name}} / {{my business name}}", sample), "Acme Supply / Rolling In It");
+  assert.match(read("src/design/ui/EmailStudio.tsx"), /const sample = useMemo\(\(\) => businessSample\(biz\), \[biz\]\);/);
+  assert.match(read("src/design/ui/EmailStudio.tsx"), /previewSample=\{sample\}/);
 });

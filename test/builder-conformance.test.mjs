@@ -232,7 +232,7 @@ describe("point 3 · a card's fields are the price table's, pinned to the machin
     // every button in that panel silently did nothing on a card inside the row
     // *Choose your plan* places, and the one-Recommended rule — which lives in
     // `patchNode` — never ran for anything written from there.
-    const BUILDER = readFileSync(new URL("../src/builder/proposal/ProposalBuilder.tsx", import.meta.url), "utf8");
+    const BUILDER = readFileSync(new URL("../src/builder/proposal/ProposalStudio.tsx", import.meta.url), "utf8");
     assert.match(BUILDER, /onChange\(patchNode\(doc, widget\.id, props\)\);/,
       "the panel writes a widget's props its own way again");
     assert.ok(!/widgets: c\.widgets\.map\(\(w\) => \(w\.id === widget\.id/.test(BUILDER),
@@ -442,7 +442,7 @@ describe("point 4 · the Binding section is on EVERY catalogue-bound widget", ()
     assert.deepEqual(overriddenFields({ overrides: { title: "  " } }), [],
       "a blank override counts as typed");
     assert.deepEqual(putItBackProps(), { overrides: {} });
-    const BUILDER = readFileSync(new URL("../src/builder/proposal/ProposalBuilder.tsx", import.meta.url), "utf8");
+    const BUILDER = readFileSync(new URL("../src/builder/proposal/ProposalStudio.tsx", import.meta.url), "utf8");
     assert.ok(BUILDER.includes("TYPED_NOT_LIVE"), "the canvas does not say a field is typed");
     assert.ok(BUILDER.includes("PUT_IT_BACK"), "there is no way to put it back");
   });
@@ -512,7 +512,7 @@ describe("point 5 · a document taxed at the business default SAYS so when there
     assert.ok(!def.controls.some((c) => c.key === "tax_rate_resolved"),
       "the widget offers to write the server's own resolved rate");
     assert.ok(!("tax_rate_resolved" in def.defaults));
-    const BUILDER = readFileSync(new URL("../src/builder/proposal/ProposalBuilder.tsx", import.meta.url), "utf8");
+    const BUILDER = readFileSync(new URL("../src/builder/proposal/ProposalStudio.tsx", import.meta.url), "utf8");
     assert.ok(!/patch\(\{[^}]*tax_rate_resolved/.test(BUILDER),
       "the panel writes the server's resolved rate");
   });
@@ -1019,7 +1019,7 @@ describe("the tax rate has one control and one home", () => {
     // TWO groups labelled Tax, with different words for the same three
     // choices, both writing tax_mode. The widget's is the one kept, because
     // it renders on every surface a Totals block is offered on.
-    const PANEL = readFileSync(new URL("../src/builder/proposal/ProposalBuilder.tsx", import.meta.url), "utf8");
+    const PANEL = readFileSync(new URL("../src/builder/proposal/ProposalStudio.tsx", import.meta.url), "utf8");
     assert.ok(!/<option value="business">/.test(PANEL),
       "the proposal panel is drawing a second tax control beside the widget's");
     assert.ok(!/data-tax-mode/.test(PANEL),
@@ -1042,7 +1042,7 @@ describe("the tax rate has one control and one home", () => {
     // NUMBER -- and `renderTotals` draws no tax row at all when the rate is
     // null. A document taxed at nothing, with "business" written on it: the
     // audit's point 5 arriving by a second route.
-    const PANEL = readFileSync(new URL("../src/builder/proposal/ProposalBuilder.tsx", import.meta.url), "utf8");
+    const PANEL = readFileSync(new URL("../src/builder/proposal/ProposalStudio.tsx", import.meta.url), "utf8");
     const eff = PANEL.slice(PANEL.indexOf("THE WIDGETS THAT ARE WAITING FOR THE BUSINESS'S RATE"),
                             PANEL.indexOf("The document's money"));
     // The trigger is the DERIVED set of blocks waiting for the rate, not the
@@ -1051,7 +1051,7 @@ describe("the tax rate has one control and one home", () => {
     // depends on ("Maximum update depth exceeded", found by driving it).
     assert.match(eff, /awaitingBusinessRate = useMemo\(/,
       "nothing derives which blocks are waiting for the business rate");
-    assert.match(eff, /\}, \[businessTax, awaitingBusinessRate\]\);/,
+    assert.match(eff, /\}, \[businessTax, awaitingBusinessRate, editDoc\]\);/,
       "the business rate is stamped once and never again, so the mode can store a word with no number");
     assert.ok(!/\}, \[businessTax\]\);/.test(eff),
       "the stamping effect runs only when the rate arrives again");
@@ -1147,7 +1147,7 @@ describe("the number on the page is the number that gets charged", () => {
     // this business). So a proposal showed a total WITH tax in it, the author
     // pressed Send, and the server refused: 400 no_tax_rate. Two homes for one
     // number, with the halves disagreeing about money.
-    const PANEL = readFileSync(new URL("../src/builder/proposal/ProposalBuilder.tsx", import.meta.url), "utf8");
+    const PANEL = readFileSync(new URL("../src/builder/proposal/ProposalStudio.tsx", import.meta.url), "utf8");
     assert.match(PANEL, /api.get<any>\("\/settings"\)/,
       "the builder does not read the business rate from its one home");
     assert.match(PANEL, /d.defaultTaxRate/,

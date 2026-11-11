@@ -1332,7 +1332,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         {saveTemplateButton}
         {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
         {sendTestButton}
-        {props.onApply && <button type="button" style={gold} onClick={apply} data-testid="ds-apply">{props.applyLabel ?? "Use these changes"}</button>}
+        {props.onApply && <button type="button" style={gold} onClick={apply} data-testid="ds-apply" data-tour="ds-apply">{props.applyLabel ?? "Use these changes"}</button>}
         {props.publishUrl && !isPage && !isCanvas && <button type="button" style={gold} onClick={publish}>Publish to dev folder</button>}
         {isCanvas && exportsFor && (
           <>
@@ -2097,7 +2097,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         <div role="dialog" aria-modal="true" aria-label="Save as template" data-testid="ds-template-name" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <form onSubmit={(e) => { e.preventDefault(); if (naming.trim()) void saveTemplate(naming.trim()); }} style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 420, maxWidth: "92%", boxShadow: "0 12px 40px rgba(0,0,0,.3)" }}>
             <strong style={{ fontSize: 16 }}>Save as template</strong>
-            <p style={{ fontSize: 13, color: "#475569", margin: "8px 0 10px" }}>{isCanvas ? "It is kept on your account: Your templates in Canvas Studio lists it for everyone in your business, and it opens as a new design." : 'Next month, New issue offers it under "From a saved template": this layout and these words, with the next issue number.'}</p>
+            <p style={{ fontSize: 13, color: "#475569", margin: "8px 0 10px" }}>{isCanvas ? "It is kept on your account: Your templates in Canvas Studio lists it for everyone in your business, and it opens as a new design." : studioId === "newsletter" ? "Next time, New issue offers it under Your templates: this layout and these words, with the next issue number." : `It is kept on your account: ${studio.name}'s start screen offers it under Your templates, and it opens as a new copy.`}</p>
             <label style={label}>Template name
               <input autoFocus style={field} value={naming} onChange={(e) => setNaming(e.target.value)} />
             </label>

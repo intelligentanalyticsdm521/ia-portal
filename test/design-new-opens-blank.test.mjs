@@ -163,11 +163,19 @@ describe("the doors use the rule", () => {
     assert.match(page, /Saved in this browser only/);
   });
 
-  test("Website Studio: no design yet opens on Start your website: Blank | A template", () => {
+  test("Website Studio: no design yet opens on the shared start screen: the empty page first, then the templates", async () => {
+    // One Creative Studio (11 Nov 2026): the old "Start your website: Blank | A
+    // template" card is replaced by the one start screen every studio opens on
+    // (StudioTemplatePicker), the empty page as its first card.
+    const { studioEntries, isBlankPick } = await import("../src/design/studioTemplates.ts");
+    const entries = studioEntries([{ id: "t1", name: "Sample", source: "ia", categories: [], useCase: "", bestFor: "", site: () => iaSampleSite() }], "page", undefined, { blank: true });
+    assert.ok(isBlankPick(entries[0].id), "the empty page is the first card");
+    assert.equal(entries[0].title, "Start from an empty page");
+    assert.equal(entries[1].id, "t1");
     const b = read("src/design/ui/DesignBuilder.tsx");
-    assert.match(b, /"Start your website"/);
-    assert.match(b, /data-testid="ds-start-blank".*>Blank<\/button>/);
-    assert.match(b, /data-testid="ds-start-template".*>A template<\/button>/);
+    assert.match(b, /const kind: StudioKind = studioId === "website" \? "page" : studioId;/);
+    assert.match(b, /onBlank=\{\(\) => setSiteRaw\(props\.blank\(\)\)\}/);
+    assert.match(read("src/design/ui/StudioTemplatePicker.tsx"), /page: \{ title: "Start your page",/);
     const door = read("src/design/ui/DesignBuilderDoor.tsx");
     assert.match(door, /openSiteDesign\(ops, store\(\), ref, \[iaSampleSite\(\), blankSite\(name\), emptySite\(name\)\]\)/);
     assert.match(door, /blank=\{\(\) => emptySite\(name\)\}/);

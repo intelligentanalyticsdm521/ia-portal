@@ -250,7 +250,7 @@ describe("the badge comes off the same renderer both surfaces use", () => {
    ══════════════════════════════════════════════════════════════════════════ */
 
 describe("the revision opens in the SAME builder, and is signed again", () => {
-  const builder = read("src/builder/proposal/ProposalBuilder.tsx");
+  const builder = read("src/builder/proposal/ProposalStudio.tsx");
   const page = read("src/pages/public/PublicRevisionPage.tsx");
   const proposals = read("src/pages/oliver/OliverProposalsPage.tsx");
 
@@ -308,7 +308,7 @@ describe("the revision opens in the SAME builder, and is signed again", () => {
     assert.equal(proposals.includes("Create draft revision"), false);
     assert.equal(proposals.includes("freeRevisionsUsed"), false);
     // And what stands in its place is THE builder.
-    assert.match(proposals, /<ProposalBuilder[\s\S]{0,400}revision=\{builderRevision\}/);
+    assert.match(proposals, /<ProposalStudio[\s\S]{0,400}revision=\{builderRevision\}/);
   });
 
   test("the revision list opens the builder rather than sending blind", () => {

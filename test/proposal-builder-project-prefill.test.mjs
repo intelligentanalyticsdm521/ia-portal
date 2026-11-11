@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SRC = fs.readFileSync(path.join(ROOT, "src/builder/proposal/ProposalBuilder.tsx"), "utf8").replace(/\r\n/g, "\n");
+const SRC = fs.readFileSync(path.join(ROOT, "src/builder/proposal/ProposalStudio.tsx"), "utf8").replace(/\r\n/g, "\n");
 
 const effect = (() => {
   const start = SRC.indexOf("A NEW proposal for a project starts addressed to its primary person");

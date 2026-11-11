@@ -46,7 +46,7 @@ test("the pages: a deal from a Lead Inbox person, the proposal from the card, th
   assert.match(board, /lead_id: person\.id/, "a deal is made from the Lead Inbox person, not typed");
   assert.match(board, /contact_id: person\.id/);
   assert.match(board, /\/api\/v1\/deals\/\$\{d\.id\}\/proposal-person/, "the card asks LUMEN for the person the proposal goes to");
-  assert.match(board, /<ProposalBuilder[\s\S]*deal=\{\{ dealId: proposalFor\.deal_id/, "OLIVER's one builder, with the deal");
+  assert.match(board, /<ProposalStudio[\s\S]*deal=\{\{ dealId: proposalFor\.deal_id/, "OLIVER's one builder, with the deal");
   // The forecast on top (2 Nov 2026): one card, its two calls through lib/salesApi.
   assert.match(board, /<DealsForecastCard get=\{get\} pipelineId=\{pipelineId\}/);
   assert.match(readFileSync(new URL("../src/lib/salesApi.ts", import.meta.url), "utf8"), /\/api\/v1\/deals\/forecast/);
@@ -54,7 +54,7 @@ test("the pages: a deal from a Lead Inbox person, the proposal from the card, th
   const inbox = readFileSync(new URL("../src/pages/spark/SparkLeadInboxPage.tsx", import.meta.url), "utf8");
   assert.match(inbox, /navigateToDeal\(`\/app\/services\/spark_deals\?lead_id=\$\{l\.id\}`\)/);
   assert.match(inbox, />\s*Make a deal\s*</);
-  const builder = readFileSync(new URL("../src/builder/proposal/ProposalBuilder.tsx", import.meta.url), "utf8");
+  const builder = readFileSync(new URL("../src/builder/proposal/ProposalStudio.tsx", import.meta.url), "utf8");
   assert.match(builder, /deal \? \{ \.\.\.body, deal_id: deal\.dealId \} : body/, "the proposal keeps its deal");
   const pipes = readFileSync(new URL("../src/pages/spark/SparkPipelinesPage.tsx", import.meta.url), "utf8");
   assert.match(pipes, /setPipelineError\(apiSentence\(err\)\)/, "the limit's sentence is shown, not swallowed");

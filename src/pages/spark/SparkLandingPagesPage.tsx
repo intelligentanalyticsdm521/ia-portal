@@ -16,6 +16,8 @@ import type { StudioTemplate } from "../../design/studioTemplates";
 import { embedSnippet } from "../../builder/adapters/landing/landingRender";
 import { useAppState } from "../../app/AppState";
 import { businessNameOf } from "../../design/businessName";
+import { brandColor } from "../../config/brand";
+import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
 import { SparkFilterPills } from "../../components/spark/SparkFilterPills";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { Plus, FileText, Eye, Send, ExternalLink, Trash2 } from "lucide-react";
@@ -207,10 +209,10 @@ export function SparkLandingPagesPage() {
   return (
     <SparkPageShell
       title="Landing Pages"
-      subtitle="Hosted pages you build on the page itself — every submission becomes a contact"
+      subtitle="Hosted pages you build in Landing Page Studio: every submission becomes a contact"
       actions={
-        <button onClick={() => setDrawerOpen(true)} className="spark-btn spark-btn-accent"
-          title="Name a new page, then build it on the page itself">
+        <button onClick={() => setDrawerOpen(true)} className="spark-btn spark-btn-accent" data-tour="landing-new-page"
+          title="Name a new page, then build it in Landing Page Studio">
           <Plus className="h-3.5 w-3.5" /> New page
         </button>
       }
@@ -421,6 +423,7 @@ function LandingStudio({ page, onClose, onSave, onPublished, arionSitePath }: {
   const [opened] = useState(() => openStoredLanding(page, name));
   const [copied, setCopied] = useState(false);
   const [say, setSay] = useState<{ text: string; n: number } | null>(null);
+  const [askPublish, setAskPublish] = useState<ConfirmAsk | null>(null);
   const titled = (site: DesignSite): DesignSite => ({ ...site, pages: site.pages.map((p, i) => (i === 0 ? { ...p, title: page.title || page.name || p.title } : p)) });
   const templates = useMemo<StudioTemplate[]>(() => {
     const ctx = { name, menu: [] as Record<string, unknown>[] };
@@ -437,17 +440,18 @@ function LandingStudio({ page, onClose, onSave, onPublished, arionSitePath }: {
     <div data-landing-panel style={{ display: "grid", gap: 8, fontSize: 12, color: "#0F1F2A", marginBottom: 10 }}>
       <h4 style={{ margin: "4px 0 0", fontSize: 13 }}>This landing page</h4>
       <div><strong>{page.name}</strong>{page.status === "published" ? " is live." : " is not live yet."}</div>
-      {live && <a href={live} target="_blank" rel="noreferrer" style={{ color: "#0C4A60" }}>{live}</a>}
+      {live && <a href={live} target="_blank" rel="noreferrer" style={{ color: brandColor("#0C4A60") }}>{live}</a>}
       {live && (
         <button type="button" data-landing-embed onClick={() => { void navigator.clipboard?.writeText(snippet).then(() => setCopied(true)).catch(() => setCopied(false)); }}
           style={{ justifySelf: "start", border: "1px solid #CBD5E1", background: "#fff", borderRadius: 6, padding: "5px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
           {copied ? "Embed code copied" : "Copy embed code"}
         </button>
       )}
-      {arionSitePath && <p style={{ margin: 0, color: "#475569" }}>You have a website with us: a page on it can do the same job, built in <a href={arionSitePath} style={{ color: "#0C4A60" }}>Website Studio</a>.</p>}
+      {arionSitePath && <p style={{ margin: 0, color: "#475569" }}>You have a website with us: a page on it can do the same job, built in <a href={arionSitePath} style={{ color: brandColor("#0C4A60") }}>Website Studio</a>.</p>}
     </div>
   );
   return (
+    <>
     <DesignBuilder
       mode="website"
       studio="landing"
@@ -464,10 +468,18 @@ function LandingStudio({ page, onClose, onSave, onPublished, arionSitePath }: {
       applyLabel={page.status === "published" ? "Publish changes" : "Publish"}
       onSaveDraft={(site) => onSave(site, false)}
       onApply={(site) => {
-        void onSave(site, true).then(onPublished, (e) => setSay({ text: `It did not publish: ${(e as Error).message || "try again"}.`, n: Date.now() }));
+        // Publish asks first, as the list's Publish does (D-17): it goes on the internet at once.
+        setAskPublish({
+          title: page.status === "published" ? `Put these changes on “${page.name}” now?` : `Put “${page.name}” on the internet?`,
+          body: "Anybody with the link sees it straight away. You can keep editing it afterwards.",
+          confirmLabel: page.status === "published" ? "Yes, publish the changes" : "Yes, publish it",
+          onConfirm: () => { void onSave(site, true).then(onPublished, (e) => setSay({ text: `It did not publish: ${(e as Error).message || "try again"}.`, n: Date.now() })); },
+        });
       }}
       onClose={onClose}
     />
+    <ConfirmDialog ask={askPublish} product="spark" z={1300} onClose={() => setAskPublish(null)} />
+    </>
   );
 }
 

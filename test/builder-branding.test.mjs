@@ -112,7 +112,7 @@ describe("no builder types a product of its own", () => {
     assert.match(db, /builderProduct\(\{\s*kind:\s*mode/);
     assert.doesNotMatch(db, /#FEC82C/i, "a gold value is left in the Design Builder");
     assert.match(db, /borderBottom: `3px solid \$\{productColor\(product\)\}`/, "the bar wears the product's rule");
-    for (const rel of ["design/ui/DesignMediaPicker.tsx", "design/ui/CanvasParts.tsx", "design/ui/EditorMenus.tsx", "design/documents/ProposalPreview.tsx"]) {
+    for (const rel of ["design/ui/DesignMediaPicker.tsx", "design/ui/CanvasParts.tsx", "design/ui/EditorMenus.tsx", "builder/proposal/ProposalStudio.tsx"]) {
       assert.doesNotMatch(stripComments(read(rel)), /#FEC82C/i, `${rel} still paints OLIVER gold`);
     }
   });
@@ -125,7 +125,6 @@ describe("no builder types a product of its own", () => {
 describe("every Ask IDA door in a builder wears IDA's own brand", () => {
   const DOORS = [
     "builder/adapters/website/WebsiteBuilder.tsx",
-    "builder/proposal/ProposalBuilder.tsx",
     "builder/adapters/mybrand/StudioBuilder.tsx",
     "builder/Navigator.tsx",
     "design/ui/DesignBuilder.tsx",
@@ -138,6 +137,12 @@ describe("every Ask IDA door in a builder wears IDA's own brand", () => {
       assert.doesNotMatch(code, /<button\b[^>]*?(title|aria-label)="Ask IDA/, `${rel} has a hand-made Ask IDA button`);
     });
   }
+  test("Document Studio's Ask IDA door is the Design Studio's: no Sparkles, no hand-made Ask IDA button", () => {
+    const code = stripComments(read("builder/proposal/ProposalStudio.tsx"));
+    assert.match(code, /<DesignBuilder\b/, "a proposal opens in the Design Studio, whose top bar carries Ask IDA");
+    assert.doesNotMatch(code, /<Sparkles\b/, "the proposal still draws a Sparkles icon");
+    assert.doesNotMatch(code, /<button\b[^>]*?(title|aria-label)="Ask IDA/, "the proposal has a hand-made Ask IDA door");
+  });
   test("the add area's Build with IDA is the IDA node on IDA Midnight", () => {
     const add = stripComments(read("builder/AddSection.tsx"));
     assert.match(add, /data-builder-add="ai"[\s\S]{0,200}<IdaOrb/);
@@ -155,7 +160,7 @@ describe("every Ask IDA door in a builder wears IDA's own brand", () => {
   });
   test("the Ask IDA panels have IDA's head", () => {
     assert.match(read("builder/adapters/website/WebsiteBuilder.tsx"), /brand="ida"[\s\S]{0,80}title="Ask IDA to change this page"/);
-    const prop = read("builder/proposal/ProposalBuilder.tsx");
+    const prop = read("builder/proposal/ProposalStudio.tsx");
     assert.match(prop, /product="argus" brand="ida" eyebrow="Ask IDA"/);
     const panel = prop.slice(prop.indexOf("function AskArgusModal"));
     assert.doesNotMatch(panel.slice(0, panel.indexOf("</IadmModal>")), /orangeBtn|goldBtn/, "IA orange on an Ask IDA button");

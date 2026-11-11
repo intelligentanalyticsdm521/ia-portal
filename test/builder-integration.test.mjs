@@ -235,7 +235,7 @@ describe("a ready-made pattern is ONE section with a box in it (A-B-4)", () => {
     for (const key of ["choose_your_plan", "this_property", "at_a_glance_facts"]) {
       assert.equal(premadeByKey(key).buildAll, undefined, `${key} still has a buildAll`);
     }
-    assert.ok(!readFileSync(new URL("../src/builder/proposal/ProposalBuilder.tsx", import.meta.url), "utf8")
+    assert.ok(!readFileSync(new URL("../src/builder/proposal/ProposalStudio.tsx", import.meta.url), "utf8")
       .includes("premade.buildAll"), "the adapter still intercepts a placement");
   });
 });

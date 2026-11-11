@@ -38,8 +38,6 @@
 //      builder-polish.test.mjs, beside the rest of Find.)
 //
 // MUTATIONS RUN AND RESTORED (2026-09-17), so the next person can re-run them:
-//   · ProposalBuilder: drop `data-builder-anchor` from "Save as template"   → RED
-//     ("save-template is refused with but never rendered")
 //   · WebsiteBuilder: put one `window.confirm(...)` back                    → RED
 //     (the sweep test names the file and the line)
 //   · WebsiteBuilder: put one BARE `confirm("Are you sure?")` back          → RED
@@ -56,7 +54,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import {
-  PROPOSAL_ANCHORS, ANCHORLESS, requestItemAnchor, isRequestItemAnchor,
+  ANCHORLESS, requestItemAnchor, isRequestItemAnchor,
 } from "../src/builder/proposal/refusalAnchors.ts";
 import {
   NATIVE_DIALOG_CALL, nativeDialogSites, nativeDialogHits, filesUnder, scanTree,
@@ -68,74 +66,16 @@ const SRC_ROOT = path.join(process.cwd(), "src");
 const SRC = (p) => readFileSync(path.join(SRC_ROOT, p), "utf8");
 
 /* ══════════════════════════════════════════════════════════════════════════
-   1 — every refusal names a control, and every named control exists
+   1 — one home for a refusal
+   One Creative Studio (11 Nov 2026): the proposal is Document Studio (the
+   Design Studio), and a refusal is said in the studio's own line (`tell` ->
+   `say`), so the anchored-popover tests ("every anchor is rendered on a
+   control", "the three that were left behind") went with BuilderShell.
    ══════════════════════════════════════════════════════════════════════════ */
 
-const PROPOSAL = SRC("builder/proposal/ProposalBuilder.tsx");
+const PROPOSAL = SRC("builder/proposal/ProposalStudio.tsx");
 
-/** Every anchor name this file refuses WITH, however it is spelled. */
-function refusedAnchors(src) {
-  const names = new Set();
-  // refuse("save-close", …) and refuse("load", …)
-  for (const m of src.matchAll(/refuse\(\s*"([^"]+)"/g)) names.add(m[1]);
-  // const anchor = send ? "send" : "save";  → both branches
-  for (const line of src.split("\n")) {
-    if (!/const\s+anchor\s*=/.test(line)) continue;
-    for (const m of line.matchAll(/"([^"]+)"/g)) names.add(m[1]);
-  }
-  // refuse(PROPOSAL_ANCHORS.saveTemplate, …) → the table's own value
-  for (const m of src.matchAll(/refuse\(\s*PROPOSAL_ANCHORS\.(\w+)/g)) {
-    names.add(PROPOSAL_ANCHORS[m[1]]);
-  }
-  return names;
-}
-
-/** Every anchor name this file RENDERS on a control. */
-function renderedAnchors(src) {
-  const names = new Set();
-  for (const m of src.matchAll(/data-builder-anchor="([^"]+)"/g)) names.add(m[1]);
-  for (const m of src.matchAll(/data-builder-anchor=\{PROPOSAL_ANCHORS\.(\w+)\}/g)) {
-    names.add(PROPOSAL_ANCHORS[m[1]]);
-  }
-  return names;
-}
-
-describe("D-20 · a refusal appears at the control that was pressed — all of them", () => {
-  test("every anchor the builder refuses with is rendered on a control", () => {
-    const refused = refusedAnchors(PROPOSAL);
-    const rendered = renderedAnchors(PROPOSAL);
-    assert.ok(refused.size >= 5, `expected the refusals to be found, got ${[...refused]}`);
-    for (const name of refused) {
-      if (ANCHORLESS[name]) continue;                // deliberate, and said why
-      assert.ok(
-        rendered.has(name),
-        `"${name}" is refused with but never rendered — that refusal lands at the top of the window, not beside its button`,
-      );
-    }
-  });
-
-  test("every anchor in the table is BOTH refused with and rendered", () => {
-    const refused = refusedAnchors(PROPOSAL);
-    const rendered = renderedAnchors(PROPOSAL);
-    for (const name of Object.values(PROPOSAL_ANCHORS)) {
-      assert.ok(rendered.has(name), `${name}: no control carries it`);
-      assert.ok(refused.has(name), `${name}: nothing ever refuses at it — a dead anchor`);
-    }
-  });
-
-  test("the three that were left behind each name their own control", () => {
-    // Save as template — the header button, not the pane.
-    assert.match(PROPOSAL, /data-builder-anchor=\{PROPOSAL_ANCHORS\.saveTemplate\}/);
-    assert.match(PROPOSAL, /refuse\(PROPOSAL_ANCHORS\.saveTemplate, `Could not save the template/);
-    // The property save — BOTH answers, the refusal and the failure.
-    const property = [...PROPOSAL.matchAll(/refuse\(PROPOSAL_ANCHORS\.propertySave,/g)];
-    assert.equal(property.length, 2, "both property-field answers go to the button");
-    assert.match(PROPOSAL, /data-builder-anchor=\{PROPOSAL_ANCHORS\.propertySave\}/);
-    // The request tick — per ROW, so the sentence is under the box that moved.
-    assert.match(PROPOSAL, /refuse\(requestItemAnchor\(index\), `Could not save that tick/);
-    assert.match(PROPOSAL, /data-builder-anchor=\{requestItemAnchor\(i\)\}/);
-  });
-
+describe("D-20 · a refusal has one home", () => {
   test("the pane-bottom red line is GONE, and so is the state behind it", () => {
     assert.equal(/\bsetErr\(/.test(PROPOSAL), false,
       "setErr survives — that is the second home for a message this pass deleted");
@@ -271,7 +211,9 @@ describe("§11.11 · the builder surfaces ask in the app's own dialog", () => {
       assert.doesNotMatch(line, /Email Basic|plain typed body/, `a builder door is back in a grey box: line ${s.line}`);
     }
     assert.match(composer, /data-testid="campaign-basic-confirm"/);
-    assert.match(composer, /data-testid="campaign-plain-confirm"/);
+    // "Start over as plain text" (campaign-plain-confirm) was the door out of an
+    // OLDER builder's design shown in Email Basic. One Creative Studio opens
+    // that design in Email Studio, so its one door out is Use Email Basic.
   });
 
   test("the website support form refuses BESIDE its button, not in a grey box", () => {
@@ -387,12 +329,15 @@ describe("§11.11 · ONE confirm mechanism, and it is the app's modal", () => {
     assert.equal(/onUndoAdoption|onAdopt/.test(inspector), false, "adoption is deleted, not hidden");
   });
 
-  test("Save as template asks in the builder's own dialog, with two boxes", () => {
-    assert.match(PROPOSAL, /<NameBlockDialog/);
-    assert.match(PROPOSAL, /confirmLabel="Save the template"/);
-    assert.match(PROPOSAL, /setNamingTemplate\(true\)/);
-    // The note the author types is what the gallery row says.
-    assert.match(PROPOSAL, /description: note \|\|/);
+  test("Save as template asks in the studio's own dialog, never the browser's", () => {
+    // Document Studio's Save as template is the Design Studio's: its own name
+    // dialog, which hands the name to the proposal's saveAsTemplate.
+    assert.match(PROPOSAL, /onSaveTemplate=\{revision \? undefined : \(picked, name\) => saveAsTemplate\(name, "", picked\)\}/);
+    assert.match(PROPOSAL, /description: note \|\| \(title\.trim\(\) \? `Saved from “\$\{title\.trim\(\)\}”` : null\)/);
+    const db = SRC("design/ui/DesignBuilder.tsx");
+    assert.match(db, /role="dialog" aria-modal="true" aria-label="Save as template" data-testid="ds-template-name"/);
+    assert.match(db, /if \(naming\.trim\(\)\) void saveTemplate\(naming\.trim\(\)\);/);
+    assert.deepEqual(nativeDialogHits(PROPOSAL), [], "the proposal asks nothing in the browser's grey box");
   });
 
   test("the agents page asks its one question in the ONE-field dialog", () => {

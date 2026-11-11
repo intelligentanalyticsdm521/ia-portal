@@ -95,7 +95,7 @@ test("the Forecast panel's words and the deal history's new lines", () => {
 });
 
 const page = readFileSync(new URL("../src/pages/spark/SparkDealsPage.tsx", import.meta.url), "utf8");
-const builder = readFileSync(new URL("../src/builder/proposal/ProposalBuilder.tsx", import.meta.url), "utf8");
+const builder = readFileSync(new URL("../src/builder/proposal/ProposalStudio.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
 test("Deals: the AI buttons show only when the assistant is on; Won and Lost ask why at Authority", () => {
   assert.match(page, /\{isOn\(authority, AUTHORITY_KEYS\.ai\) && \(/);

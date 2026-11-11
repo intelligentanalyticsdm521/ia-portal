@@ -224,10 +224,9 @@ describe("SCREEN LAW 6 — nothing sits between the top bar and the page", () =>
     assert.ok(!canvas.includes("canvasHint"), "the canvas hint strip is back");
     assert.ok(!canvas.includes("paperNote"), "the counter above the page is back");
     assert.ok(!/\bsection\{doc\.sections\.length === 1/.test(canvas), "the section counter is back");
+    // (The proposal, email and landing adapters are deleted: One Creative
+    // Studio. The website adapter is the one BuilderShell still serves.)
     for (const f of ["builder/BuilderShell.tsx", "builder/copy.ts",
-                     "builder/proposal/ProposalBuilder.tsx",
-                     "builder/adapters/email/EmailBuilder.tsx",
-                     "builder/adapters/landing/LandingBuilder.tsx",
                      "builder/adapters/website/WebsiteBuilder.tsx"]) {
       const t = code(readSrc(f));
       assert.ok(!t.includes("canvasHint"), `${f} passes a canvas hint again`);
@@ -464,9 +463,7 @@ describe("SCREEN LAW 7 — the top bar is the reference editor's", () => {
     assert.ok(!frame.includes('title="Undo (Ctrl+Z)"'), "the Undo button is back");
     assert.ok(!frame.includes('title="Redo (Ctrl+Shift+Z)"'), "the Redo button is back");
     assert.ok(!frame.includes("data-builder-help"), "the help ? is back in the bar");
-    for (const f of ["builder/BuilderShell.tsx", "builder/proposal/ProposalBuilder.tsx",
-                     "builder/adapters/email/EmailBuilder.tsx",
-                     "builder/adapters/landing/LandingBuilder.tsx",
+    for (const f of ["builder/BuilderShell.tsx",
                      "builder/adapters/website/WebsiteBuilder.tsx",
                      "builder/adapters/mybrand/StudioBuilder.tsx"]) {
       const t = code(readSrc(f));
@@ -522,33 +519,19 @@ describe("SCREEN LAW 7 — the top bar is the reference editor's", () => {
     // 21 Oct 2026: the bubble is Ask ARGUS again (its panel opens in place); it still steps aside for a builder, panel and all.
     assert.match(code(readSrc("components/argus/ArgusChatbot.tsx")), /if \(builderOpen\) return null;/);
   });
-
-  test("the save actions are ONE chevron beside the verb", () => {
-    const pb = code(readSrc("builder/proposal/ProposalBuilder.tsx"));
-    assert.match(pb, /data-save-options=/);
-    assert.match(pb, /aria-label="Save Options"/);
-    // ABSENT: three flat buttons in the strip. They are rows in the menu now,
-    // so the anchors stay and the ghost-button styling on them does not.
-    assert.ok(!/data-save-draft="1" data-builder-anchor="save" onClick=\{\(\) => save\(false, false\)\} disabled=\{busy\} style=\{ghostBtn\}/.test(pb),
-      "Save draft is a flat button in the bar again");
-    assert.match(pb, /data-builder-anchor="save" style=\{saveRow\}/);
-    assert.match(pb, /data-builder-anchor="save-close" style=\{saveRow\}/);
-    // every save action is a MENU row, so none of them wears the bar button.
-    assert.ok(!/data-save-draft="1"[^>]*style=\{ghostBtn\}/.test(pb),
-      "Save draft is a flat button in the bar again");
-    assert.ok(!/data-save-close="1"[^>]*style=\{ghostBtn\}/.test(pb),
-      "Save and close is a flat button in the bar again");
-  });
 });
 
 describe("SCREEN LAW 7b — found by driving the merged screen (D-172)", () => {
-  test("the customer picker is a PILL until it is pressed", () => {
+  test("the customer's matches drop open only when the picker is pressed", () => {
     // Driven on :5189 at 1600x1000: with no customer chosen the picker drew its
     // search box AND all twenty-five matches, open, in the top bar — the list
     // rendered on `contacts.length > 0` and nothing else. It had a row to
     // itself in the deleted subtitle; the reference bar has one row.
-    const pb = code(readSrc("builder/proposal/ProposalBuilder.tsx"));
-    assert.match(pb, /data-customer-pill/);
+    // One Creative Studio: the picker is CustomerFields in Document Studio's
+    // right panel ("This proposal"); a chosen customer is a name with Change.
+    const pb = code(readSrc("builder/proposal/ProposalStudio.tsx"));
+    assert.match(pb, /\{contact && !open \? \(/);
+    assert.match(pb, /data-customer-picked/);
     assert.match(pb, /\{open && contacts\.length > 0 && \(/);
     assert.ok(!/\{contacts\.length > 0 && \(/.test(pb), "the match list drops open again with nothing pressed");
   });
@@ -933,7 +916,6 @@ describe("SCREEN LAW 12 — the word Section is not on the screen (D-172)", () =
     // shell and two adapters, so the tree printed the word however it was
     // named on the panel.
     for (const f of ["builder/BuilderShell.tsx",
-                     "builder/adapters/email/emailTemplates.ts",
                      "builder/adapters/landing/landingRender.ts"]) {
       assert.ok(!code(readSrc(f)).includes('label: "Section"'),
         `${f} still stamps a new container "Section"`);
@@ -1040,7 +1022,6 @@ describe("SCREEN LAW 14 — what the reference has here, and what it does not", 
   const nav = readSrc("builder/Navigator.tsx");
   const navModel = readSrc("builder/navigatorModel.ts");
   const addSection = readSrc("builder/AddSection.tsx");
-  const pb = readSrc("builder/proposal/ProposalBuilder.tsx");
 
   test("every Structure row carries its element's own icon, and no tooltip", () => {
     // Driven: rows read { icon: "eicon-container" }, { icon: "eicon-text" },
@@ -1072,46 +1053,11 @@ describe("SCREEN LAW 14 — what the reference has here, and what it does not", 
     // (Build with AI) — in that order.
     assert.match(addSection, /data-builder-add="ai"/);
     assert.match(addSection, /title="Build with IDA"/);
-    // Wired from a builder that HAS an ARGUS door, or not drawn at all.
-    assert.match(pb, /onAskArgus=\{\(\) => setAskOpen\(true\)\}/);
-  });
-
-  test("the bar has the eye, and the Save Options rows are Title Case", () => {
-    // Driven: the reference's bar carries "Preview Changes" at x1482; ours had
-    // no such button at all — Preview existed only as a row inside Find.
-    assert.match(pb, /onPreviewDoc=\{\(\) => setPreviewing\(true\)\}/);
-    assert.match(pb, /data-proposal-preview/);
-    // Design Builder phase 2 (22 Oct 2026): the preview is the ENGINE's
-    // Documents mode, handed this document and this render context; the
-    // conversion is lossless (test/design-documents.test.mjs), so a preview
-    // still cannot drift from what gets sent.
-    assert.match(pb, /<ProposalPreview doc=\{doc\} ctx=\{ctx\}/);
-    // PRESENT: the reference's own third row, in both menus.
-    assert.equal((pb.match(/data-view-page="1"/g) || []).length, 2);
-  });
-
-  test("no eyebrow on the door the author opens first", () => {
-    // ABSENT: "OLIVER · Document builder" over the start gallery. The frame
-    // already passed an empty eyebrow; the gallery that opens BEFORE it did
-    // not, so the first thing on screen was the one line the reference has
-    // nowhere in its chrome.
-    assert.ok(!pb.includes('eyebrow="OLIVER · Document builder"'),
-      "the start gallery has its eyebrow back");
-    assert.match(pb, /eyebrow=""\s*\n\s*open\s*\n\s*onClose=\{onClose\}/);
-  });
-
-  test("a tooltip in the bar is one or two words", () => {
-    // Driven: every tooltip in the reference's bar — Add Element, Angie, Page
-    // Settings, History, Design System, Desktop, Finder, Structure, Preview
-    // Changes, Save Options. Ours explained two of them in a sentence.
-    for (const sentence of [
-      "Choose the customer once. Every merge field on the page fills from this.",
-      "The document's title. The customer sees it in their email and at the top of the page.",
-    ]) {
-      assert.ok(!pb.includes(sentence), `a bar tooltip is a sentence again: ${sentence}`);
-    }
-    assert.match(pb, /title="Choose Customer"/);
-    assert.match(pb, /title="Document Name"/);
+    // Wired from a builder that HAS an ARGUS door, or not drawn at all. (The
+    // proposal adapter that also wired it is deleted: One Creative Studio; the
+    // website adapter is the shell's builder now.)
+    assert.match(readSrc("builder/adapters/website/WebsiteBuilder.tsx"), /onAskArgus=\{\(\) => setAskOpen\(true\)\}/);
+    assert.match(code(readSrc("builder/BuilderShell.tsx")), /\{\.\.\.\(p\.onAskArgus \? \{ onAskArgus: p\.onAskArgus \} : \{\}\)\}/);
   });
 });
 
@@ -1169,10 +1115,9 @@ describe("SCREEN LAW 15b — no eyebrow on ANY builder door (D-172, round 2)", (
        ABSENT: the product eyebrow on a builder door.
        PRESENT: an empty one, so the component keeps working for the callers
        that are not builders. */
+    // (The proposal, email and landing doors are deleted: One Creative Studio
+    // opens them on the Design Studio's one start screen.)
     const doors = [
-      ["builder/proposal/ProposalBuilder.tsx", "OLIVER · Document builder"],
-      ["builder/adapters/email/EmailBuilder.tsx", "SPARK · Email builder"],
-      ["builder/adapters/landing/LandingBuilder.tsx", "SPARK · Landing page"],
       ["builder/adapters/website/WebsiteBuilder.tsx", "ARION · Website"],
       ["builder/adapters/mybrand/TemplateGallery.tsx", "MY BRAND · DESIGN STUDIO"],
     ];
@@ -1500,13 +1445,17 @@ describe("SCREEN LAW 18c — the verb button's tooltip is one word (round 3)", (
        carries `title="Publish"` — one word, the action. No tooltip node of its
        own appears while hovering it. The audit sheet said "no tooltip at all",
        which driving corrected to "one word". */
-    const bar = code(readSrc("builder/proposal/ProposalBuilder.tsx"));
+    // One Creative Studio: the proposal's verb is Document Studio's (the Design
+    // Studio's) apply button, labelled by the proposal and carrying no
+    // tooltip; why a press will not send (blanks, no customer) is said in the
+    // studio's line by the refusal, not on the button.
+    const bar = code(readSrc("builder/proposal/ProposalStudio.tsx"));
     assert.ok(!bar.includes("Email the customer a link to this document"),
       "the verb button explains itself in a sentence again");
-    assert.match(bar, /: "Send"\}>/);
-    // PRESENT: the one tooltip that says something the button does not — why
-    // pressing it will not do what it says.
-    assert.match(bar, /\$\{blanks\.length\} detail\(s\) are still blank/);
+    assert.match(bar, /const sendLabel = revision \? `Send v\$\{revMeta\?\.document_version \?\? 2\}` : "Send to customer";/);
+    assert.match(bar, /applyLabel=\{sendLabel\}/);
+    assert.match(code(readSrc("design/ui/DesignBuilder.tsx")),
+      /<button type="button" style=\{gold\} onClick=\{apply\} data-testid="ds-apply" data-tour="ds-apply">\{props\.applyLabel \?\? "Use these changes"\}<\/button>/);
   });
 });
 

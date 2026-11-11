@@ -18,13 +18,14 @@
 //   D-32  "raw values shown to users" — `2026-09-16T00:00:00.000Z`, `Ig_post`
 //   D-34  "'Create draft' promises the builder and does not open it"
 //   D-36  "Save draft closes the builder … four builders, two behaviours"
-//   D-38  "the same product offers different prices in different builders"
+//
+// One Creative Studio (11 Nov 2026) deleted the email and landing builders
+// (EmailBuilder, LandingBuilder): their D-11 footer-settling and D-38 tier
+// tests went with `emailTemplates.ts` / `emailCatalogue.ts`. Email and landing
+// pages are the Design Studio now; what survives of D-17/D-36 is pinned on
+// SparkLandingPagesPage's Landing Page Studio below.
 //
 // MUTATIONS RUN AND RESTORED, so the next person can re-run them:
-//   · settleFooter: return `doc` untouched when the footer is already last      → RED
-//     (the stray-widget branch is the one that matters, and it is separate)
-//   · settleFooter: append strays to the END of the section list                → RED
-//   · catalogueTiers: fall back to the default price only                       → RED
 //   · absoluteLink: accept a relative path                                      → RED
 //   · editionLabel: `new Date(raw)` for a plain YYYY-MM-DD                       → RED
 //     (only west of Greenwich, so the test pins the parts, not a locale string)
@@ -36,152 +37,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { settleFooter, ensureFooter, footerSection } from "../src/builder/adapters/email/emailTemplates.ts";
-import { catalogueTiers } from "../src/builder/adapters/email/emailCatalogue.ts";
 import {
   EMPTY_SITE_CATALOGUE, catalogueHeading, catalogueRowFor, readSiteCatalogue, takesCatalogue,
 } from "../src/builder/adapters/website/siteCatalogue.ts";
 import { absoluteLink, editionLabel, NOT_SET } from "../src/lib/plainValue.ts";
 import { designKindLabel } from "../src/builder/adapters/mybrand/templates.ts";
-import { makeSection, makeWidget, emptyDocument } from "../src/builder/model.ts";
 import { toDocument, toDraftPayload, toPayload } from "../src/builder/adapters/website/siteModel.ts";
 
 const SRC = (p) => readFileSync(path.join(process.cwd(), "src", p), "utf8");
-
-/* ══════════════════════════════════════════════════════════════════════════
-   D-11 (email) — nothing comes after the unsubscribe footer
-   ══════════════════════════════════════════════════════════════════════════ */
-
-const BUSINESS = { name: "Summit Lawn & Landscape", address: "Des Moines, IA" };
-
-function docWith(sections) {
-  const d = emptyDocument({ style: "newsletter" });
-  d.sections = sections;
-  return d;
-}
-
-describe("D-11 · the email footer is last, and holds only the footer", () => {
-  test("a product card dropped into the footer section moves up into the body", () => {
-    const body = makeSection({ label: "Articles" });
-    body.columns[0].widgets.push(makeWidget("paragraph", { text: "Hello" }));
-    const foot = footerSection(BUSINESS);
-    // Exactly what the walk did: nothing selected, two product cards appended
-    // to the last section — which in an email is the unsubscribe footer.
-    foot.columns[0].widgets.push(makeWidget("product_card", { items: [{ name: "Mowing" }] }));
-    foot.columns[0].widgets.push(makeWidget("product_card", { items: [{ name: "Mulch" }] }));
-
-    const out = settleFooter(docWith([body, foot]));
-
-    const last = out.sections[out.sections.length - 1];
-    const kindsInFooter = last.columns.flatMap((c) => c.widgets.map((w) => w.kind));
-    assert.deepEqual(kindsInFooter, ["email_footer"], "the footer section holds the footer and nothing else");
-
-    const bodyKinds = out.sections[0].columns.flatMap((c) => c.widgets.map((w) => w.kind));
-    assert.deepEqual(bodyKinds, ["paragraph", "product_card", "product_card"],
-      "the cards land at the bottom of the article area, in the order they were added");
-  });
-
-  test("a stray lands in the LAST real section — where the author was looking", () => {
-    // Two body sections, so "the bottom of the article area" and "the top of
-    // the document" are different answers. With one section they are the same,
-    // and a mutation that puts the widget at the top survives.
-    const top = makeSection({ label: "Masthead" });
-    top.columns[0].widgets.push(makeWidget("image", { src: "logo.png" }));
-    const body = makeSection({ label: "Articles" });
-    body.columns[0].widgets.push(makeWidget("paragraph", { text: "Hello" }));
-    const foot = footerSection(BUSINESS);
-    foot.columns[0].widgets.push(makeWidget("product_card", { items: [{ name: "Mowing" }] }));
-
-    const out = settleFooter(docWith([top, body, foot]));
-
-    assert.deepEqual(out.sections[0].columns.flatMap((c) => c.widgets.map((w) => w.kind)),
-      ["image"], "the masthead is not where a product card belongs");
-    assert.deepEqual(out.sections[1].columns.flatMap((c) => c.widgets.map((w) => w.kind)),
-      ["paragraph", "product_card"]);
-  });
-
-  test("a footer that is not last is moved to the end", () => {
-    const foot = footerSection(BUSINESS);
-    const body = makeSection({ label: "Articles" });
-    const out = settleFooter(docWith([foot, body]));
-    assert.equal(out.sections[out.sections.length - 1].id, foot.id);
-    assert.equal(out.sections.length, 2, "nothing is created and nothing is dropped");
-  });
-
-  test("an email that is nothing but a footer still keeps the strays", () => {
-    const foot = footerSection(BUSINESS);
-    foot.columns[0].widgets.push(makeWidget("paragraph", { text: "Hi" }));
-    const out = settleFooter(docWith([foot]));
-    assert.equal(out.sections.length, 2);
-    assert.deepEqual(
-      out.sections[0].columns.flatMap((c) => c.widgets.map((w) => w.kind)), ["paragraph"]);
-    assert.deepEqual(
-      out.sections[1].columns.flatMap((c) => c.widgets.map((w) => w.kind)), ["email_footer"]);
-  });
-
-  test("a document that is already right comes back UNCHANGED, by reference", () => {
-    // Called on every keystroke's worth of change; a new object every time
-    // would re-render the canvas for nothing.
-    const doc = docWith([makeSection({ label: "Articles" }), footerSection(BUSINESS)]);
-    assert.equal(settleFooter(doc), doc);
-  });
-
-  test("a document with no footer at all is left alone (openEmailDocument adds one)", () => {
-    const doc = docWith([makeSection({ label: "Articles" })]);
-    assert.equal(settleFooter(doc), doc);
-  });
-
-  test("ensureFooter settles as well as adds", () => {
-    const foot = footerSection(BUSINESS);
-    const body = makeSection({ label: "Articles" });
-    const out = ensureFooter(docWith([foot, body]), BUSINESS);
-    assert.equal(out.sections[out.sections.length - 1].id, foot.id);
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   D-38 — the same product offers the same tiers everywhere
-   ══════════════════════════════════════════════════════════════════════════ */
-
-const SNOW = {
-  offering_id: "o-snow",
-  name: "Snow Removal",
-  description: "Plowing and de-icing",
-  features_json: "[]",
-  prices: [
-    { price_id: "p1", label: "Single visit", unit_amount: 525, is_default: true },
-    { price_id: "p2", label: "1-2 inch", unit_amount: 400 },
-    { price_id: "p3", label: "2-3 inch", unit_amount: 625 },
-    { price_id: "p4", label: "3-5 inch", unit_amount: 775 },
-    { price_id: "p5", label: "5-8 inch", unit_amount: 950 },
-    { price_id: "p6", label: "8+ inch", unit_amount: 1200 },
-  ],
-};
-
-describe("D-38 · every tier, in every builder", () => {
-  test("all six Snow Removal tiers are offered, not just the default", () => {
-    const rows = catalogueTiers([SNOW]);
-    assert.equal(rows.length, 6, "the walk got one row here and six in the proposal");
-    assert.deepEqual(rows.map((r) => r.price.label),
-      ["Single visit", "1-2 inch", "2-3 inch", "3-5 inch", "5-8 inch", "8+ inch"]);
-  });
-
-  test("the price the business marked default comes first", () => {
-    const shuffled = { ...SNOW, prices: [SNOW.prices[1], SNOW.prices[0], SNOW.prices[2]] };
-    assert.equal(catalogueTiers([shuffled])[0].price.label, "Single visit");
-  });
-
-  test("a service with no prices is still offered once, with no price", () => {
-    const rows = catalogueTiers([{ offering_id: "o-x", name: "Consultation", prices: [] }]);
-    assert.equal(rows.length, 1);
-    assert.equal(rows[0].price, null, "null means 'no price to inherit', never $0");
-  });
-
-  test("an empty catalogue offers nothing, and does not throw", () => {
-    assert.deepEqual(catalogueTiers([]), []);
-    assert.deepEqual(catalogueTiers(undefined), []);
-  });
-});
 
 /* ══════════════════════════════════════════════════════════════════════════
    D-23 — Products & Services, on a web page
@@ -405,9 +268,9 @@ describe("D-05 · a draft held beside a live page reopens as the page it was", (
 
 describe("D-30 · each surface speaks its own medium", () => {
   const cases = [
+    // The email and landing adapters are deleted (One Creative Studio): those
+    // surfaces are the Design Studio, which names itself per studio.
     ["builder/adapters/website/WebsiteBuilder.tsx", "page", "Your website's own font"],
-    ["builder/adapters/email/EmailBuilder.tsx", "email", "This email's own font"],
-    ["builder/adapters/landing/LandingBuilder.tsx", "page", "This page's own font"],
   ];
   for (const [file, noun, font] of cases) {
     test(`${file} hands the engine its own nouns`, () => {
@@ -445,8 +308,7 @@ describe("D-30 · each surface speaks its own medium", () => {
       .replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
     for (const file of [
       "builder/adapters/website/WebsiteBuilder.tsx",
-      "builder/adapters/email/EmailBuilder.tsx",
-      "builder/adapters/landing/LandingBuilder.tsx",
+      "design/ui/EmailStudio.tsx",
       "builder/adapters/mybrand/StudioBuilder.tsx",
       "builder/adapters/website/siteCatalogue.ts",
       "pages/spark/SparkLandingPagesPage.tsx",
@@ -470,22 +332,25 @@ describe("D-30 · each surface speaks its own medium", () => {
 
 describe("D-34 / D-17 / D-14 · the landing surface answers", () => {
   const list = SRC("pages/spark/SparkLandingPagesPage.tsx");
-  const builder = SRC("builder/adapters/landing/LandingBuilder.tsx");
 
   test("D-34: creating a page opens the builder, as the dialog promises", () => {
     assert.match(list, /if \(row\?\.id\) setEditing\(row\);/);
     assert.match(list, /Create it and start building/);
   });
 
-  test("D-17: publishing asks first, from the list AND from the builder", () => {
+  // The LandingBuilder's own publish confirm (setConfirmPublish) is deleted with
+  // that shell; the list's Publish still asks first.
+  test("D-17: publishing from the list asks first", () => {
     assert.match(list, /window\.confirm\(\s*`Put \\u201c\$\{p\.name\}\\u201d on the internet\?|Put .{0,4}\$\{p\.name\}.{0,4} on the internet\?/);
-    assert.match(builder, /setConfirmPublish\(true\)/);
-    assert.match(builder, /Yes, publish it/);
+    assert.match(list, /confirmLabel: "Yes, publish it",\s*run: \(\) => publish\(p\)/);
   });
 
-  test("D-17: the chip reads what the SERVER said, not the prop the list handed in", () => {
-    assert.match(builder, /const status = live\?\.status \|\| p\.page\.status;/);
-    assert.match(builder, /if \(row && row\.id\) setLive\(/);
+  test("D-17: Landing Page Studio reads what the SERVER said after a save, not the row the list handed in", () => {
+    // The save re-reads the list and puts the server's row back into the studio,
+    // so "is live" / "is not live yet" and Publish vs Publish changes follow it.
+    assert.match(list, /const fresh = rows\?\.find\(\(x\) => x\.id === editing\.id\) \?\? row;\s*if \(fresh\) setEditing\(fresh\);/);
+    assert.match(list, /\{page\.status === "published" \? " is live\." : " is not live yet\."\}/);
+    assert.match(list, /applyLabel=\{page\.status === "published" \? "Publish changes" : "Publish"\}/);
   });
 
   test("D-14: a landing page and a newsletter issue can be deleted, and it asks", () => {
@@ -504,18 +369,20 @@ describe("D-34 / D-17 / D-14 · the landing surface answers", () => {
 });
 
 describe("D-36 · one Save behaviour, and a tick", () => {
-  test("every one of the four builders offers Ctrl+S through the engine's one map", () => {
-    for (const file of [
-      "builder/adapters/website/WebsiteBuilder.tsx",
-      "builder/adapters/email/EmailBuilder.tsx",
-      "builder/adapters/landing/LandingBuilder.tsx",
-    ]) {
-      assert.match(SRC(file), /onSave=\{/, `${file} must hand the engine a save for Ctrl+S`);
-    }
+  test("every builder offers Ctrl+S through the engine's one map", () => {
+    assert.match(SRC("builder/adapters/website/WebsiteBuilder.tsx"), /onSave=\{/, "the website must hand the engine a save for Ctrl+S");
+    // The Design Studio (email, landing, document): Ctrl+S is `save`, and a
+    // studio with a draft home saves the draft there and stays open.
+    const db = SRC("design/ui/DesignBuilder.tsx");
+    assert.match(db, /case "save": e\.preventDefault\(\); save\(\); return;/);
+    assert.match(db, /if \(props\.onSaveDraft\) \{ void saveDraft\(false\); return; \}/);
+    assert.match(SRC("pages/spark/SparkLandingPagesPage.tsx"), /onSaveDraft=\{\(site\) => onSave\(site, false\)\}/);
   });
 
-  test("a save says so with a tick rather than closing the builder", () => {
-    assert.match(SRC("builder/adapters/landing/LandingBuilder.tsx"), /Saved ✓/);
+  test("a save says so rather than closing the builder", () => {
+    // Landing Page Studio: Save keeps the page open and says what it means for visitors.
+    assert.match(SRC("pages/spark/SparkLandingPagesPage.tsx"), /"Saved\. Visitors see this version now\." : "Saved\. It is not live until you publish it\."/);
+    assert.match(SRC("design/ui/DesignBuilder.tsx"), /if \(thenClose\) \{ setLeaving\(false\); props\.onClose\(\); return; \}\s*setMessage\(said\);/);
     assert.match(SRC("builder/adapters/mybrand/StudioBuilder.tsx"), /Saved ✓/);
   });
 });

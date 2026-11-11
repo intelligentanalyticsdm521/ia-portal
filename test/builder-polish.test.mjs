@@ -480,10 +480,20 @@ describe("M-23 · the part you write the same way every time", () => {
     assert.notEqual(a.columns[0].widgets[0].id, original.columns[0].widgets[0].id);
   });
 
-  test("the proposal adapter saves it through the store it already has", () => {
-    const builder = SRC("builder/proposal/ProposalBuilder.tsx");
-    assert.match(builder, /onSaveBlock=\{async \(section, name, note\)/);
-    assert.match(builder, /sections: \[section\]/, "a block is saved as one section, which is what makes it a block");
+  // One Creative Studio (11 Nov 2026): in Document Studio a block is saved by
+  // right-clicking a section, Save as template. The studio hands the host ONE
+  // section; the host must save what it is handed, through the store it
+  // already has, so the row is one section (a block), not the whole document.
+  test("the proposal saves a section block through the store it already has", () => {
+    const studio = SRC("design/ui/DesignBuilder.tsx");
+    const menu = studio.slice(studio.indexOf('else if (a === "save-template" && saveTemplateFn) {'));
+    assert.match(menu, /const sections = h\?\.kind === "section" \? \[h\.section\]/, "the studio hands over one section");
+    assert.match(menu, /saveTemplateFn\(one, name\)/);
+    const builder = SRC("builder/proposal/ProposalStudio.tsx");
+    assert.match(builder, /onSaveTemplate=\{revision \? undefined : \(/, "Document Studio's Save as template is the proposal's");
+    assert.doesNotMatch(builder, /\(_site, name\) => saveAsTemplate\(name, ""\)/,
+      "the site the studio hands over is ignored, so a one-section block is saved as the whole document");
+    assert.match(builder, /api\.post\("\/proposal-templates", \{/);
     assert.ok(!/\/proposal-blocks/.test(builder), "a second store was added for blocks");
   });
 });
@@ -563,7 +573,7 @@ describe("M-24 · nothing waits on the catalogue before the page is on screen", 
   });
 
   test("the pane says “loading your catalogue…” rather than “nothing here”", () => {
-    const builder = SRC("builder/proposal/ProposalBuilder.tsx");
+    const builder = SRC("builder/proposal/ProposalStudio.tsx");
     // D-156: the picker is ONE component now and lives beside its readers in
     // components/oliver/ProposalCatalogPicker.tsx. The builder is what hands
     // it the "still loading" flag, so the two halves are asserted apart.
@@ -576,7 +586,7 @@ describe("M-24 · nothing waits on the catalogue before the page is on screen", 
   });
 
   test("the catalogue, the clauses and the templates are read in parallel, after mount", () => {
-    const builder = SRC("builder/proposal/ProposalBuilder.tsx");
+    const builder = SRC("builder/proposal/ProposalStudio.tsx");
     assert.ok(!/await api\.get<any>\("\/catalog\/offerings/.test(builder),
       "the catalogue is awaited before the builder renders");
   });

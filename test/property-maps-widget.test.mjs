@@ -9,11 +9,12 @@
 //      never "a Pro plan", "any Pro plan" or "a higher plan".
 //   2. The tile: in the proposal builder's Elements list (Intelligent
 //      Analytics), and in no other builder: not the website, landing, email or
-//      brand panes, and not the Design Builder (Website / Canvas / Media /
-//      Social / Email Studio) widget set.
-//   3. Dropped where the author wants it: the map and its lines land at the
-//      drop's spot (insertNodesAt), and the shell hands that spot over.
-//   4. The top-bar button is gone; the builder hands the pane the lock.
+//      brand panes, and of the one Design Studio's configs only Document
+//      Studio offers it (One Creative Studio, 11 Nov 2026).
+//   3. A click or a drop asks Document Studio's host; a locked tile refuses
+//      with the SPARK Pro sentence; what Property Maps makes lands at the
+//      selection.
+//   4. The top-bar button is gone.
 //
 // MUTATION CHECKS: each guard is copied with ONE rule broken and the same
 // checks must then fail (the helpers at the bottom of each block).
@@ -34,9 +35,12 @@ import { insertNodesAt } from "../src/builder/insertPosition.ts";
 import { emptyDocument, makeSection } from "../src/builder/model.ts";
 import { makeWidget } from "../src/builder/treeOps.ts";
 import { UNRENDERED_KINDS } from "../src/builder/render.ts";
+import { WIDGETS as DESIGN_WIDGETS } from "../src/design/widgets/index.ts";
+import { proposalPartType } from "../src/design/documents/widgets.ts";
+import { STUDIOS, widgetsForStudio } from "../src/design/studios.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
 let n = 0;
 /** Import a copy of `rel` with `from` replaced by `to` (exactly once), beside the original. */
 async function mutated(rel, from, to) {
@@ -129,13 +133,24 @@ describe("the Property Maps tile is in Document Studio's Elements list and nowhe
     for (const a of BUILDER_ADAPTERS.filter((x) => x !== "proposal")) {
       assert.ok(!widgetsFor(a).some((w) => /property/i.test(w.kind) || /Property Maps/i.test(w.label)), a);
     }
-    // The Design Builder (Website, Canvas, Media, Social and Email Studio): its own widget set has no Property Maps.
+    // ONE CREATIVE STUDIO (11 Nov 2026): every studio is the Design Studio with
+    // a config, and Property Maps is one of Document Studio's proposal parts.
+    // Only Document Studio's subset offers it; Website, Landing Page, Email,
+    // Newsletter, Canvas and Media Studio never do.
+    const tile = proposalPartType(PROPERTY_MAPS_TILE_KIND);
+    assert.ok(DESIGN_WIDGETS[tile], "Property Maps is in the one registry as a proposal part");
+    assert.deepEqual(DESIGN_WIDGETS[tile].modes, ["document"], "tagged for Documents only");
+    for (const id of Object.keys(STUDIOS)) {
+      const offered = widgetsForStudio(id).some((d) => d.type === tile || /Property Maps/i.test(d.label));
+      assert.equal(offered, id === "document", `${id}: Property Maps ${id === "document" ? "must" : "must not"} be offered`);
+    }
+    // The measuring box is the proposal host's, never the Design Studio engine's.
     const dir = path.join(ROOT, "src", "design");
     const files = [];
     const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(ts|tsx)$/.test(e.name)) files.push(p); } };
     walk(dir);
-    const hits = files.filter((f) => /property_maps|Property Maps|spark_sales_property_measure|MeasurePropertyDialog/.test(fs.readFileSync(f, "utf8")));
-    assert.deepEqual(hits.map((f) => path.relative(ROOT, f)), [], "the Design Builder studios never offer Property Maps");
+    const hits = files.filter((f) => /spark_sales_property_measure|MeasurePropertyDialog/.test(fs.readFileSync(f, "utf8")));
+    assert.deepEqual(hits.map((f) => path.relative(ROOT, f)), [], "the Design Studio engine never opens Property Maps itself");
   });
 
   test("the lock the pane draws: greyed, the padlock, and the SPARK Pro sentence unless allowed: true", () => {
@@ -186,22 +201,28 @@ describe("the map and its lines land where the tile was dropped", () => {
     assert.equal(insertNodesAt(doc, spot, []).doc, doc);
   });
 
-  test("the shell hands the drop's spot to the adapter, and the builder lands the result there", () => {
-    const shell = read("src/builder/BuilderShell.tsx");
-    assert.match(shell, /p\.onInsertWidget\(def, count, at \? \{ at, \.\.\.\(from \? \{ doc: from \} : \{\}\) \} : undefined\)/);
-    const pb = read("src/builder/proposal/ProposalBuilder.tsx");
-    assert.match(pb, /onInsertWidget=\{\(def, _count, place\) => \{/);
-    assert.match(pb, /if \(isPropertyMapsTile\(def\.kind\)\) \{\s*const lock = propertyMapsTileLock\(featureGate\.entry\(PROPERTY_MAPS_KEY\)\);\s*if \(lock\) \{ refuse\(PROPOSAL_ANCHORS\.save, lock\.sentence\); return false; \}\s*setMeasureAt\(place \?\? null\);/,
+  // ONE CREATIVE STUDIO (11 Nov 2026): the tile is a Document Studio door.
+  // Clicking it or dropping it asks the host first; the host refuses with the
+  // SPARK Pro sentence when locked, else opens Property Maps, and what it makes
+  // lands after the selection (inside it when it is a Box) as one change.
+  test("Document Studio asks the host on a click or a drop; a locked tile never opens the box; the result lands at the selection", () => {
+    const db = read("src/design/ui/DesignBuilder.tsx");
+    assert.match(db, /onDropNew: \(type, to\) => \{\s*if \(pickRef\.current\?\.\(type\)\) return;/, "a drop asks the host first");
+    assert.match(db, /onAdd=\{\(type\) => \{\s*if \(props\.onPickWidget\?\.\(type\)\) return;/, "a click asks the host first");
+    const pb = read("src/builder/proposal/ProposalStudio.tsx");
+    assert.match(pb, /if \(isPropertyMapsTile\(kind\)\) \{\s*const lock = propertyMapsTileLock\(featureGate\.entry\(PROPERTY_MAPS_KEY\)\);\s*if \(lock\) \{ refuse\(PROPOSAL_ANCHORS\.save, lock\.sentence\); return true; \}\s*setMeasuring\(true\);/,
       "a locked tile never opens the box, from any door");
-    assert.match(pb, /insertNodesAt\(measureAt\.doc \?\? doc, measureAt\.at, nodes\)/);
-    assert.match(pb, /lockedKinds=\{mapsLockedKinds\}/);
+    assert.match(pb, /onPickWidget=\{pickWidget\}/);
+    assert.match(pb, /placePicked\(measuredNodes\(r\), \{ afterLastPriced: true \}\);/);
+    assert.match(pb, /const at = selected \?\? \(o\.afterLastPriced \? lastPricedId\(site\.pages\[page\]\) : null\);/, "at the selection; with nothing selected, after the last priced line");
+    assert.match(pb, /insertWidgets\(site, page, nodes\.map\(\(n\) => widgetFrom\(n\)\), at\)/);
   });
 });
 
 /* ── 4. The top-bar button is gone ──────────────────────────────────────── */
 
 test("the proposal builder's top-bar Property Maps button is deleted; the widget is the one door", () => {
-  const pb = read("src/builder/proposal/ProposalBuilder.tsx");
+  const pb = read("src/builder/proposal/ProposalStudio.tsx");
   assert.doesNotMatch(pb, /<button[^>]*data-measure-property/, "no top-bar button");
   assert.doesNotMatch(read("src/journeys/salesAddonJourney.ts"), /\[data-measure-property\]/, "no walkthrough step points at the deleted button");
 });

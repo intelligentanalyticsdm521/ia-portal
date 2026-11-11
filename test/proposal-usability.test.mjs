@@ -36,8 +36,8 @@ import {
 } from "../src/builder/proposal/documentDetails.ts";
 
 
-const BUILDER = readFileSync(new URL("../src/builder/proposal/ProposalBuilder.tsx", import.meta.url), "utf8");
-const FRAME = readFileSync(new URL("../src/builder/BuilderFrame.tsx", import.meta.url), "utf8");
+const BUILDER = readFileSync(new URL("../src/builder/proposal/ProposalStudio.tsx", import.meta.url), "utf8");
+const STUDIO = readFileSync(new URL("../src/design/ui/DesignBuilder.tsx", import.meta.url), "utf8");
 const LIST = readFileSync(new URL("../src/pages/oliver/OliverQuotesProposalsPage.tsx", import.meta.url), "utf8");
 const RECORD = readFileSync(new URL("../src/pages/oliver/OliverProposalsPage.tsx", import.meta.url), "utf8");
 
@@ -311,24 +311,17 @@ describe("11.13.2 - Send names the blanks and opens the box on the first one", (
   });
 });
 
-describe("N-1 \u00b7 D-20 in the proposal builder: the refusal is AT the button", () => {
-  test("every button that can refuse carries an anchor", () => {
-    // EVERY one — counted, not "at least one". There are two Send buttons (a
-    // new document and a revision) and two of each Save, and a refusal from the
-    // one without an anchor lands in the middle of the window, which is D-20
-    // again with a shorter distance.
-    const count = (a) => (BUILDER.match(new RegExp('data-builder-anchor="' + a + '"', "g")) || []).length;
-    assert.equal(count("send"), 2, "a Send button has no anchor — its refusal has nowhere to point");
-    assert.equal(count("save"), 2, "a Save draft button has no anchor");
-    assert.equal(count("save-close"), 2, "a Save and close button has no anchor");
-    assert.equal(count("preview"), 2, "a View Page row has no anchor");
-  });
-
-  test("the refusal is reported through the engine, not printed in the far-left pane", () => {
-    assert.ok(BUILDER.includes("refusal={refusal}"));
-    assert.ok(BUILDER.includes("onDismissRefusal={() => setRefusal(null)}"));
+describe("N-1 \u00b7 D-20 in Document Studio: a refusal is said in the studio's own line", () => {
+  // One Creative Studio (11 Nov 2026): the proposal is Document Studio. The
+  // anchored refusal popovers went with the old shell; a refusal is said in
+  // the studio's one message line, where the author is looking.
+  test("the refusal is reported through the studio, not printed in the far-left pane", () => {
+    assert.ok(BUILDER.includes("const refuse = useCallback((_anchor: string, message: string) => { tell(message); }, [tell]);"));
+    assert.ok(BUILDER.includes("say={say}"), "Document Studio is never told what to say");
+    assert.ok(STUDIO.includes("useEffect(() => { if (props.say?.text) setMessage(props.say.text); }, [props.say?.n]);"),
+      "the studio does not show what its host says");
     // Every refusal in save()/saveRevision() goes through refuse(anchor, ...).
-    assert.ok(BUILDER.includes('refuse(anchor, "Give the document a title at the top first.")'));
+    assert.ok(BUILDER.includes('refuse(anchor, "Give the document a title first (This document, Title, on the right).")'));
     assert.ok(BUILDER.includes('refuse(anchor, "Pick a customer to send it to'));
     assert.ok(!/setErr\(`\$\{blanks\.length\}/.test(BUILDER),
       "the blanks refusal still prints in the pane");
@@ -341,18 +334,21 @@ describe("N-1 \u00b7 D-20 in the proposal builder: the refusal is AT the button"
 });
 
 describe("N-2 \u00b7 Ctrl+S is honoured in the proposal builder", () => {
-  test("the adapter passes onSave, like the other three", () => {
-    assert.ok(BUILDER.includes("onSave={() => { void (revision ? saveRevision(false) : save(false, false)); }}"),
+  test("Ctrl+S in Document Studio saves the proposal's draft", () => {
+    const keys = readFileSync(new URL("../src/design/ui/keys.ts", import.meta.url), "utf8");
+    assert.ok(keys.includes('if (k === "s" && !e.shiftKey) return "save";'), "Ctrl+S is not a key the studio knows");
+    assert.ok(STUDIO.includes('case "save": e.preventDefault(); save(); return;'), "the studio does nothing with Ctrl+S");
+    assert.ok(STUDIO.includes("if (props.onSaveDraft) { void saveDraft(false); return; }"), "Save does not reach the host's draft save");
+    assert.ok(/onSaveDraft=\{async \(\) => \{\s*if \(revision\) \{ await saveRevision\(false\);[\s\S]{0,200}const said = await save\(false, false\);/.test(BUILDER),
       "the \u201c?\u201d panel advertises Ctrl+S and nothing is wired to it");
   });
 
   test("every adapter that renders BuilderShell passes onSave", () => {
     // Assert the PRESENCE of the wiring on every surface \u2014 an advertised
-    // shortcut that does nothing is worse than no shortcut (D-18).
+    // shortcut that does nothing is worse than no shortcut (D-18). The email
+    // and landing adapters were deleted with their shells (11 Nov 2026).
     const adapters = {
-      "src/builder/proposal/ProposalBuilder.tsx": BUILDER,
-      "src/builder/adapters/email/EmailBuilder.tsx": null,
-      "src/builder/adapters/landing/LandingBuilder.tsx": null,
+      "src/builder/proposal/ProposalStudio.tsx": BUILDER,
       "src/builder/adapters/website/WebsiteBuilder.tsx": null,
     };
     for (const file of Object.keys(adapters)) {
@@ -395,35 +391,22 @@ describe("D-04 · a saved draft opens in the builder from the row", () => {
 });
 
 describe("D-36 · Save draft stays in the builder, Save and close is its own button", () => {
-  test("both rows exist, only one closes, and the rows are Title Case (D-172 r2)", () => {
-    assert.ok(BUILDER.includes('data-save-draft="1"'));
-    assert.ok(BUILDER.includes('data-save-close="1"'));
-    assert.ok(BUILDER.includes("onClick={() => save(false, false)}"), "Save draft still closes the builder");
-    assert.ok(BUILDER.includes("onClick={() => save(false, true)}"));
-    /* D-172 round 2 — the reference writes its menu rows in Title Case and
-       its third row is View Page, which shows the document as its reader
-       gets it. Ours were sentence case and there was no View Page at all.
-       ABSENT: the sentence-case rows.
-       PRESENT: Title Case, View Page in BOTH menus, and an Exit on the
-       frame — the reference closes an editor from its main menu. */
-    for (const sentenceCase of [
-      'title="Save and go back to the list. You can open it again from the row."',
-      'title="Save your work and carry on. The builder stays open."',
-      'title="Save this revision and carry on."',
-      'title="Save and go back to the document."',
-    ]) {
-      assert.ok(!BUILDER.includes(sentenceCase), `a menu row explains itself in a sentence again: ${sentenceCase}`);
-    }
-    assert.ok((BUILDER.match(/Save and Close/g) || []).length >= 2, 'a Save and Close row is missing');
-    assert.ok((BUILDER.match(/Save as Template/g) || []).length >= 1, 'Save as Template is sentence case again');
-    assert.equal((BUILDER.match(/data-view-page="1"/g) || []).length, 2,
-      "View Page is missing from one of the two Save Options menus");
-    assert.ok(FRAME.includes("Exit"), "nothing closes the builder at all now");
+  // One Creative Studio (11 Nov 2026): the Save Options chevron went with the
+  // old shell. Document Studio's Save draft keeps the studio open; Back with
+  // unsaved changes asks, and its Save as draft saves and then closes.
+  test("Save draft stays open; the leave question's Save as draft is the one that closes", () => {
+    assert.ok(STUDIO.includes('{props.onSaveDraft ? "Save draft" : "Save"}</button>'), "there is no Save draft");
+    assert.ok(STUDIO.includes("if (props.onSaveDraft) { void saveDraft(false); return; }"), "Save draft closes the studio");
+    assert.ok(STUDIO.includes("if (thenClose) { setLeaving(false); props.onClose(); return; }"));
+    assert.ok(STUDIO.includes("onClick={() => { void saveDraft(true); }}>{savingDraft ? \"Saving\u2026\" : \"Save as draft\"}"),
+      "the leave question has no Save as draft");
+    assert.ok(BUILDER.includes("const said = await save(false, false);"), "the proposal's draft save closes the studio");
   });
 
-  test("staying open SAYS so — a tick, not silence", () => {
-    assert.ok(BUILDER.includes('data-saved-tick="1"'));
-    assert.ok(BUILDER.includes("You are still in the builder."));
+  test("staying open SAYS so, in the studio's line", () => {
+    assert.ok(BUILDER.includes("return `${msg} You are still in Document Studio.`;"));
+    assert.ok(STUDIO.includes("const said = await props.onSaveDraft(site);") && STUDIO.includes("setMessage(said);"),
+      "the studio does not say what the save answered");
   });
 
   test("saving twice patches one row rather than making a second proposal (D-25)", () => {

@@ -243,10 +243,10 @@ describe("V-2 · the panel writes to the widget inside the box", () => {
   });
 
   test("THE PANELS CALL IT — no hand-rolled walk is left in any adapter", () => {
+    // The email and landing adapters were deleted with their shells (One
+    // Creative Studio, 11 Nov 2026); the proposal's widget panel is kept.
     for (const file of [
-      "builder/proposal/ProposalBuilder.tsx",
-      "builder/adapters/email/EmailBuilder.tsx",
-      "builder/adapters/landing/LandingBuilder.tsx",
+      "builder/proposal/ProposalStudio.tsx",
     ]) {
       const src = readSrc(file);
       assert.ok(src.includes("patchNode(doc, widget.id"), `${file} does not write by node id`);
@@ -256,7 +256,7 @@ describe("V-2 · the panel writes to the widget inside the box", () => {
       );
     }
     // The proposal's "Use this plan" is the one that moves MONEY.
-    const prop = readSrc("builder/proposal/ProposalBuilder.tsx");
+    const prop = readSrc("builder/proposal/ProposalStudio.tsx");
     assert.ok(prop.includes("insertBeside(next, widget.id, line)"), "Use this plan does not place the line beside the card");
     assert.ok(prop.includes("removeWidgetsWhere(doc, (w) =>"), "Use this plan does not clear the old line at depth");
     // The website adapter's section fields, the same fix in its own file.

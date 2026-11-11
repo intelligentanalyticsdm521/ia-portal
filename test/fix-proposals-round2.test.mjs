@@ -204,16 +204,21 @@ describe("R2-3 — the caret follows a catalogue pick", () => {
   });
 
   test("both pickers go through ONE placement, and the engine finishes the insert", () => {
-    const adapter = readSrc("builder/proposal/ProposalBuilder.tsx");
-    const shell = readSrc("builder/BuilderShell.tsx");
+    // One Creative Studio (11 Nov 2026): the proposal is Document Studio. A
+    // pick is a host edit: the studio's own insertWidgets puts it after the
+    // selection (inside it when it is a Box), and the LAST id that landed is
+    // what the studio selects next, so the next pick carries on after it.
+    const adapter = readSrc("builder/proposal/ProposalStudio.tsx");
+    const studio = readSrc("design/ui/DesignBuilder.tsx");
     assert.ok(adapter.includes("const placePicked = useCallback("), "the one placement is gone");
-    assert.ok(adapter.includes("setPickLanded(landed.selection)"),
-      "the adapter is building the caret's new home itself instead of taking the placement rule's answer");
+    assert.ok(adapter.includes("return { site: r.site, select: r.ids[r.ids.length - 1] ?? null };"),
+      "the caret does not move to the last thing that landed");
+    assert.ok(adapter.includes("insertWidgets(site, page, nodes.map((n) => widgetFrom(n)), at)"),
+      "the pick is not placed by the studio's own placement rule");
     assert.equal((adapter.match(/\bplacePicked\(nodes as Widget\[\]/g) || []).length, 2,
       "the catalogue and the clause pickers are not both going through placePicked");
-    assert.ok(adapter.includes("selectLanded={pickLanded}"), "the adapter never tells the engine what it put down");
-    assert.ok(/landed\(s\.sectionId, s\.columnIndex, s\.widgetIndex, s\.id \|\| ""\)/.test(shell),
-      "the engine finishes an adapter's insert some other way than `landed`");
+    assert.ok(studio.includes("if (r.select) { setSelected(r.select); setTab(\"content\"); }"),
+      "the studio never selects what the host put down");
   });
 });
 

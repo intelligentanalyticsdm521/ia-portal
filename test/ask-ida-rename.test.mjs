@@ -105,7 +105,7 @@ describe("the words, one by one", () => {
     assert.equal(ARGUS_PAGES.argus_permissions.title, "What IDA may do");
   });
   test("the builders' door is Ask IDA", () => {
-    for (const f of ["src/builder/adapters/mybrand/StudioBuilder.tsx", "src/builder/adapters/website/WebsiteBuilder.tsx", "src/builder/Navigator.tsx", "src/builder/proposal/ProposalBuilder.tsx", "src/design/ui/DesignBuilder.tsx"]) {
+    for (const f of ["src/builder/adapters/mybrand/StudioBuilder.tsx", "src/builder/adapters/website/WebsiteBuilder.tsx", "src/builder/Navigator.tsx", "src/design/ui/DesignBuilder.tsx"]) {
       assert.match(read(f), /(title|aria-label)="Ask IDA"/, f);
     }
     assert.match(read("src/builder/AddSection.tsx"), /title="Build with IDA" aria-label="Build with IDA"/);

@@ -16,7 +16,7 @@ import { pricedOnOneBasis } from "../src/builder/templates.ts";
 import { emptyDocument, makeSection, emptyColumn, addSection } from "../src/builder/model.ts";
 
 const CASES = JSON.parse(readFileSync(new URL("./fixtures/property-measure-cases.json", import.meta.url), "utf8"));
-const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
 test("the shared cases: the Portal measures and prices every shape exactly as oliver-api does", () => {
   for (const c of CASES.measures) assert.deepEqual(measureGeometry(c.geometry), c.measure, c.name);
@@ -92,12 +92,13 @@ test("gating: both doors read their own catalog keys; below Authority the plan c
 });
 
 test("the doors: the builder's Property Maps widget opens Property Maps, the deal card opens Map a property; the builder shows smart pricing by the line and the total", () => {
-  const b = src("src/builder/proposal/ProposalBuilder.tsx");
+  const b = src("src/builder/proposal/ProposalStudio.tsx");
   // 6 Nov 2026 (Brandon): the top-bar button is gone; the Property Maps widget in the Elements
-  // list opens the box and lands the result where it was dropped (test/property-maps-widget.test.mjs).
+  // list opens the box. One Creative Studio (11 Nov 2026): the result lands at the selection
+  // in Document Studio (test/property-maps-widget.test.mjs).
   assert.doesNotMatch(b, /<button[^>]*data-measure-property/);
-  assert.match(b, /setMeasureAt\(place \?\? null\);\s*setMeasuring\(true\);/);
-  assert.match(b, /placePicked\(nodes, "Measured property", selection \? null : measuredLanding\(doc\)\)/);
+  assert.match(b, /if \(isPropertyMapsTile\(kind\)\) \{[\s\S]{0,200}setMeasuring\(true\);\s*return true;/);
+  assert.match(b, /onAdd=\{\(r: MeasureResult\) => \{\s*placePicked\(measuredNodes\(r\), \{ afterLastPriced: true \}\);/);
   assert.match(b, /<SmartPricePanel smart=\{smart\} doc=\{doc\} noTotal=\{!!perEventBasis\} \/>/, "no total comparison on a document priced per event");
   assert.match(b, /<SmartPriceHint smart=\{smart\} widgetId=\{w\.id\} \/>/);
   const d = src("src/pages/spark/SparkDealsPage.tsx");
