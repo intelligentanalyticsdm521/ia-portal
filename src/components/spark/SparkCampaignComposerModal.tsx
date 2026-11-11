@@ -24,12 +24,10 @@ import { CTAEditorBlock, ctaToBlock, autoContrastColor, type CTAValue } from "./
 // button, Design this in the builder, which opens the same email canvas as the
 // newsletter and hands the result back as the campaign body. NO SECOND
 // BUILDER." This is that one button and nothing else.
-import { EmailBuilder } from "../../builder/adapters/email/EmailBuilder";
-import type { EmailWire } from "../../builder/adapters/email/emailDoc";
-import { LayoutTemplate } from "lucide-react";
 // Email Studio (22 Oct 2026): the designed email, from the one Design Builder.
 import { EmailStudio } from "../../design/ui/EmailStudio";
 import { readStudioDesign } from "../../design/email/finish";
+import { isOldBuilderEmail } from "../../design/email/fromBuilderEmail";
 // The designed body previewed light, with sample values in its merge tags (as the builder shows it).
 import { inboxPreview } from "../../design/email/inboxPreview";
 // THE brand kit — one fetch for the whole shell, shared with every other
@@ -244,7 +242,6 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
    * whatever is already typed here, and hands back the rendered HTML and the
    * model. There is one email builder on the platform.
    */
-  const [builderOpen, setBuilderOpen] = useState(false);
   /** The model, so re-opening the builder carries on rather than starting again. */
   const [documentJson, setDocumentJson] = useState<unknown>(null);
   const [ctaOpen, setCtaOpen] = useState(false);
@@ -421,8 +418,11 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           // designed version rather than dropping it into a rich-text box that
           // would flatten it on the first keystroke.
           setDocumentJson((c as { document_json?: unknown }).document_json || null);
-          // A campaign designed in Email Studio opens in Email Studio's compose view.
-          if (t === "email" && readStudioDesign((c as { document_json?: unknown }).document_json)) setEmailMode("studio");
+          // A campaign designed in Email Studio, or in the older email builder
+          // (retired 11 Nov 2026), opens in Email Studio's compose view; the
+          // older one is converted when Email Studio opens it (openStoredEmail).
+          const dj = (c as { document_json?: unknown }).document_json;
+          if (t === "email" && (readStudioDesign(dj) || isOldBuilderEmail(dj))) setEmailMode("studio");
           setListId(c.recipient_list_id ?? "");
           setSenderId(c.sender_address_id ?? "");
           setSignatureId(c.signature_id ?? "");
@@ -1346,18 +1346,6 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                           <Palette className="h-3 w-3" />
                           {contentHtml ? "Edit in Email Studio" : "Open Email Studio"}
                         </button>
-                      ) : documentJson ? (
-                        /* A body built in the older email builder (before Email Studio)
-                           keeps its way back in, so nothing already made is stranded. */
-                        <button
-                          type="button"
-                          onClick={() => setBuilderOpen(true)}
-                          data-tour="campaign-design-in-builder"
-                          className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#EF6C33] hover:text-[#EF6C33]"
-                        >
-                          <LayoutTemplate className="h-3 w-3" />
-                          Edit in the builder
-                        </button>
                       ) : (
                         // Email Basic: write the whole email from a brief, or rewrite the body.
                         <AiWriteAssist kind="email" value={contentText} tour="campaign-ai-body"
@@ -1416,38 +1404,6 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                             <button type="button" onClick={() => setStudioOpen(true)} className="rounded bg-[#EF6C33] px-3 py-1.5 text-sm font-semibold text-white">Open Email Studio</button>
                           </div>
                         )}
-                      </div>
-                    ) : documentJson ? (
-                      <div className="rounded border border-slate-300 bg-white">
-                        <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-2.5 py-1.5">
-                          <span className="text-[11px] font-semibold text-slate-600">
-                            Built in the builder — this is what will be sent
-                          </span>
-                          <button
-                            type="button"
-                            title="Throw away the designed version and go back to typing the body here. The design is not kept."
-                            className="text-[11px] font-semibold text-slate-500 underline hover:text-rose-600"
-                            onClick={() => setAskDrop("plain")}
-                          >
-                            Start over as plain text
-                          </button>
-                        </div>
-                        {askDrop === "plain" && (
-                          <div className="border-b border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-slate-700" data-testid="campaign-plain-confirm">
-                            Go back to a plain typed body? The design you built is not kept.
-                            <span className="ml-2 inline-flex gap-2">
-                              <button type="button" className="rounded bg-[#0F1F2A] px-2 py-0.5 font-semibold text-white"
-                                onClick={() => { setAskDrop(null); setDocumentJson(null); setContentHtml(""); setContentText(""); }}>Yes, start over</button>
-                              <button type="button" className="rounded border border-slate-300 px-2 py-0.5 font-semibold" onClick={() => setAskDrop(null)}>Keep the design</button>
-                            </span>
-                          </div>
-                        )}
-                        <iframe
-                          title="What this campaign will look like"
-                          srcDoc={contentHtml}
-                          sandbox=""
-                          className="h-[320px] w-full rounded-b bg-white"
-                        />
                       </div>
                     ) : (
                       <>
@@ -1515,7 +1471,8 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
       {studioOpen && (
         <EmailStudio
           kind="email"
-          initial={readStudioDesign(documentJson)}
+          initial={null}
+          stored={documentJson ? { design: documentJson, html: contentHtml, subject } : null}
           subject={subject}
           draftKey={`campaign-${editCampaignId ?? createdId ?? "new"}`}
           applyLabel="Use this email"
@@ -1532,38 +1489,6 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           }}
         />
       )}
-      {/* THE older email builder, kept for campaigns designed in it before
-          Email Studio. Same canvas, same widget set, same renderer as the
-          Newsletter Studio used — opened ON this campaign. What it hands back is the
-          campaign's body, so the preview and the send are the same string. */}
-      <EmailBuilder
-        open={builderOpen}
-        onClose={() => setBuilderOpen(false)}
-        api={{ get, post }}
-        catalogApi={oliverApi}
-        eyebrow="SPARK · Campaign"
-        row={{
-          document_json: documentJson,
-          // Nothing built yet? The prose already typed here is read back into
-          // widgets, so "Design this in the builder" carries the writing over
-          // instead of asking for it again.
-          content_html: documentJson ? null : (contentHtml || null),
-        }}
-        title={name}
-        titlePlaceholder="Name this campaign — only you see this"
-        initialSubject={subject}
-        initialPreheader=""
-        saveLabel="Use this as the campaign"
-        onSave={async (wire: EmailWire, meta) => {
-          setDocumentJson(wire.document_json);
-          setContentHtml(wire.content_html);
-          setContentText(wire.content_text);
-          if (meta.subject.trim()) setSubject(meta.subject.trim());
-          if (meta.title.trim()) setName(meta.title.trim());
-          setBuilderOpen(false);
-        }}
-      />
-
       {/* CTA Editor sub-modal — opened from the SparkBodyEditor CTA toolbar
           button. Save appends the rendered HTML to contentHtml; the editor's
           setContent useEffect picks up the new value and re-renders. */}

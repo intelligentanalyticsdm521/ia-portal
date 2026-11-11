@@ -1,34 +1,28 @@
 /**
- * SparkTemplateBuilderModal — the TEMPLATE door onto the one email builder.
+ * SparkTemplateBuilderModal — the TEMPLATE door onto Email Studio.
  *
- * BUILDER_PLATFORM_SCOPE_2026-09-15 §13.5 lists four surfaces and one builder
- * behind them. §13.8 recorded the one still outstanding: "The template editor
- * (SparkTemplateEditorModal) still uses the form-and-TipTap shape. It is the
- * third door in §13.5's table and the only one not yet moved". This is that
- * door, and the raw form it replaces is gone rather than kept beside it.
+ * One Creative Studio (Brandon, 11 Nov 2026: "The idea is to have one
+ * Creative Studio so all the different studios look and function the exact
+ * same, just with the appropriate widgets"): an email template opens in the
+ * same Design Studio every studio is (design/ui/EmailStudio). A new one opens
+ * on the shared start screen (pick a template or start blank). The older
+ * email builder this door opened is deleted.
  *
- * ── WHAT THIS FILE IS, AND IS NOT ─────────────────────────────────────────
- * It is the two things a TEMPLATE has that a newsletter and a campaign do not:
- * where its row is read from and written to, and the handful of settings that
- * belong to a template rather than to an email (its category, who it comes
- * from, whether it is active). Everything else — the canvas, the widget pane,
- * the sections, the starter gallery, the merge tags, the locked footer, the
- * test send — is `EmailBuilder`, unchanged and unforked.
- *
- * The mapping it uses is `builder/adapters/email/templateDoc.ts`, which is pure
- * and driven by `node --test`. Nothing here decides what a payload looks like.
+ * This file is only the two things a TEMPLATE has that an email does not:
+ * where its row is read from and written to (components/spark/emailTemplateRow,
+ * pure and driven by `node --test`), and the settings that belong to a
+ * template (its name, category, who it comes from, whether it is active),
+ * which sit in the studio's right panel as "This template".
  */
 import { useCallback, useEffect, useState } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
-import { useOliverApi } from "../../hooks/useOliverApi";
 import { IadmModal, IadmButton } from "../IadmModal";
-import { EmailBuilder, type EmailSaveResult } from "../../builder/adapters/email/EmailBuilder";
-import type { EmailWire } from "../../builder/adapters/email/emailDoc";
+import { EmailStudio } from "../../design/ui/EmailStudio";
+import type { FinishedEmail } from "../../design/email/finish";
 import {
-  templateRowForBuilder, templateCreateBody, templatePatchBody, templateBlockers,
-  settingsFromRow, DEFAULT_TEMPLATE_SETTINGS,
-  type EmailTemplateRow, type TemplateSettings, type TemplateCategory,
-} from "../../builder/adapters/email/templateDoc";
+  settingsFromRow, storedOfTemplate, templateBlockers, templateCreateBody, templatePatchBody,
+  DEFAULT_TEMPLATE_SETTINGS, type EmailTemplateRow, type TemplateCategory, type TemplateSettings,
+} from "./emailTemplateRow";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 
 interface Sender {
@@ -52,7 +46,6 @@ export function SparkTemplateBuilderModal({
   open, templateId, onClose, onChanged,
 }: SparkTemplateBuilderModalProps) {
   const spark = useSparkApi();
-  const oliver = useOliverApi();
   const { get, post, patch, ready } = spark;
 
   const [row, setRow] = useState<EmailTemplateRow | null>(null);
@@ -97,26 +90,18 @@ export function SparkTemplateBuilderModal({
   }, [open, ready, templateId, get]);
 
   /* ── Saving ────────────────────────────────────────────────────────────── */
-  const save = useCallback(async (wire: EmailWire, meta: EmailSaveResult) => {
-    const missing = templateBlockers(meta);
-    if (missing.length) {
-      // Thrown, not swallowed — EmailBuilder shows what comes back out of
-      // onSave and a save that quietly did nothing is the recurring defect.
-      throw new Error(`This template still needs ${missing.join(" and ")}.`);
-    }
+  const save = useCallback(async (f: FinishedEmail): Promise<EmailTemplateRow | null> => {
+    const missing = templateBlockers(f, settings);
+    if (missing.length) throw new Error(`This template still needs ${missing.join(" and ")}.`);
     if (savingToId == null) {
-      const created = await post<EmailTemplateRow>("/api/v1/email-templates", templateCreateBody(wire, meta, settings));
+      const created = await post<EmailTemplateRow>("/api/v1/email-templates", templateCreateBody(f, settings));
       const saved = (created as { data?: EmailTemplateRow })?.data ?? created;
-      // Keep the builder on the row that now exists, so a second Save updates
-      // it instead of creating template after template — the same defect the
-      // Newsletter Studio's saveIssue carries a comment about.
       if (saved?.id) { setSavingToId(saved.id); setRow(saved); }
       onChanged?.();
       return saved;
     }
-    const updated = await patch<EmailTemplateRow>(`/api/v1/email-templates/${savingToId}`, templatePatchBody(wire, meta, settings));
+    const updated = await patch<EmailTemplateRow>(`/api/v1/email-templates/${savingToId}`, templatePatchBody(f, settings));
     const saved = (updated as { data?: EmailTemplateRow })?.data ?? updated;
-    // A system row was cloned into this business; follow the clone.
     if (saved?.id && saved.id !== savingToId) { setSavingToId(saved.id); setRow(saved); }
     onChanged?.();
     return saved;
@@ -145,20 +130,22 @@ export function SparkTemplateBuilderModal({
   const isSystem = !!row?.is_system && savingToId === templateId;
 
   return (
-    <EmailBuilder
-      open
+    <EmailStudio
+      kind="email"
+      initial={null}
+      stored={row ? storedOfTemplate(row) : null}
+      subject={row?.subject || ""}
+      draftKey={`template-${templateId ?? "new"}`}
+      // A marketing template carries the unsubscribe footer; a transactional one does not need it.
+      marketing={settings.category === "marketing"}
+      applyLabel={savingToId == null ? "Create template" : "Save template"}
       onClose={onClose}
-      api={{ get, post }}
-      catalogApi={oliver}
-      eyebrow="SPARK · Email template"
-      row={templateRowForBuilder(row)}
-      title={row?.name || ""}
-      titlePlaceholder="Name this template — only your team sees this"
-      initialSubject={row?.subject || ""}
-      initialPreheader={row?.preheader || ""}
-      saveLabel={savingToId == null ? "Create template" : "Save template"}
-      onSave={save}
-      documentExtras={
+      onSaveDraft={async (f) => {
+        const saved = await save(f);
+        return saved?.name ? `Saved “${saved.name}”.` : "Saved.";
+      }}
+      onUse={async (f) => { await save(f); onClose(); }}
+      panel={
         <TemplateSettingsPanel
           settings={settings}
           onChange={setSettings}
@@ -193,10 +180,20 @@ function TemplateSettingsPanel({
     <div style={{ padding: "12px 16px", borderBottom: "1px solid #E2E8F0", background: "#F8FAFC", display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={LABEL}>This template</div>
 
+      <Field label="Name" help="Only your team sees it.">
+        <input
+          style={INPUT}
+          data-testid="template-name"
+          value={settings.name}
+          onChange={(e) => set("name", e.target.value)}
+          placeholder="e.g. Spring offer"
+        />
+      </Field>
+
       {isSystem && (
         <div style={{ fontSize: 10, color: "#B45309", background: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: 4, padding: "6px 8px", lineHeight: 1.45 }}>
           This is one of the templates that ship with the platform. Saving makes
-          your business its own copy to change — the original stays as it was.
+          your business its own copy to change. The original stays as it was.
         </div>
       )}
 

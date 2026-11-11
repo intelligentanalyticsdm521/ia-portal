@@ -43,7 +43,9 @@ import { CanvasSizeField } from "./CanvasSizeField";
 import { NewPageDialog } from "./NewPageDialog";
 import { partStudioTitle, regionsFor, siteMenuItems, siteParts, type PartKind, type PartSettings } from "../siteParts";
 import { builderStart } from "../studioOpen";
-import { webStudioTemplates } from "../studioTemplates";
+import { webStudioTemplates, newFromTemplate, type StudioKind, type StudioTemplate } from "../studioTemplates";
+import { STUDIOS, studioOfMode, widgetsForStudio, type StudioId } from "../studios";
+import { StudioTemplatePicker } from "./StudioTemplatePicker";
 import { PageSearchFields } from "./PageSearchFields";
 import { logoStartingPoints } from "../samples/canvas";
 import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
@@ -155,12 +157,26 @@ export interface DesignBuilderProps {
    */
   askFeatures?: FeatureMap | null;
   /**
-   * Open a design kept in this browser when no `initial` is given (default
-   * true). Newsletter Studio passes false: its start screen offers the draft
-   * as "Continue your draft" instead of it opening by itself
-   * (D-NEWSLETTER-START-SCREEN, 27 Oct 2026).
+   * Which studio this is (design/studios.ts): its widget subset, its start
+   * screen's words and its final action. Absent = the mode's own studio.
+   * Every studio is this one builder; only the config differs.
    */
-  restoreSaved?: boolean;
+  studio?: StudioId;
+  /**
+   * The start screen's templates ("Pick a template" or "Start blank"), shown
+   * when nothing is given to open. Absent = the studio's own sample (starter).
+   * The builder never opens what was on the screen last (builderStart).
+   */
+  startTemplates?: StudioTemplate[] | null;
+  /** A line over the start screen's cards (templates that did not load). */
+  startNotice?: string | null;
+  /**
+   * The studio host's own settings for the item, at the top of the right
+   * panel when nothing on the page is selected (an email template's category
+   * and sender; a proposal's customer, dates and send). The page's own
+   * settings follow. Same panel, same place, in every studio.
+   */
+  pagePanel?: React.ReactNode;
   /**
    * Keep the work on the ACCOUNT as a draft; answers what to say. When given,
    * Save keeps a draft there, and leaving with unsaved changes asks: Save as
@@ -345,7 +361,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
      Document Studio OLIVER yellow, SPARK's studios coral, Creative Studio the
      product it was opened from. Every verb here was OLIVER gold. */
   const { pathname } = useLocation();
-  const product = builderProduct({ kind: mode, pathname, explicit: props.product });
+  const studioId: StudioId = props.studio ?? studioOfMode(mode);
+  const studio = STUDIOS[studioId];
+  const product = builderProduct({ kind: mode, pathname, explicit: props.product ?? studio.product });
   const gold = productBtn(product);
   // A design kept on the account that also has a copy in this browser: the
   // account did not answer when it was last saved, so the browser copy is the
@@ -353,7 +371,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   // Website Studio (browserCopy false): the screen that opened it chose the copy; this browser's is never opened in its place.
   const ownCopy = props.browserCopy !== false;
   // What opens, decided in one place (design/studioOpen.ts, D-STUDIO-REOPENS-LAST-CACHED).
-  const [start] = useState(() => builderStart({ account: !!props.account, browserCopy: props.browserCopy, saved: ownCopy ? readSaved(props.storageKey) : null, initial: props.initial ?? null, initialPage: props.initialPage, restoreSaved: props.restoreSaved }));
+  const [start] = useState(() => builderStart({ account: !!props.account, accountId: props.account?.id ?? null, browserCopy: props.browserCopy, saved: ownCopy ? readSaved(props.storageKey) : null, initial: props.initial ?? null, initialPage: props.initialPage }));
   const [fromBrowser] = useState<DesignSite | null>(() => (start.fromBrowser ? start.site : null));
   const [site, setSiteRaw] = useState<DesignSite | null>(() => start.site);
   // Unsaved changes: every edit, undo and redo counts; a draft save catches up.
@@ -816,26 +834,23 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const pickImage: PickImage = (current) => new Promise((resolve) => setPicking({ current, resolve }));
 
   if (!site) {
+    /* THE SHARED START SCREEN (one Creative Studio, Brandon 11 Nov 2026: "Click
+       a studio it opens to those templates or a start blank, then it loads the
+       Design Studio"). The same picker every studio opens on
+       (StudioTemplatePicker); the studio's own sample is a template like any
+       other; the blank card is first. Nothing reopens from this browser. */
+    const kind: StudioKind = studioId === "website" ? "page" : studioId;
+    const sample: StudioTemplate = {
+      id: "studio-sample", name: studioId === "newsletter" ? "Monthly newsletter" : studioId === "email" ? "Announcement" : studioId === "document" ? "Sample quote" : "Sample",
+      source: "ia", categories: [], useCase: "Our sample, already in your colors, fonts and logo.", bestFor: "Anyone who wants a head start.", site: props.starter,
+    };
+    const list = props.startTemplates ?? [sample];
     return (
-      <Shell onClose={props.onClose} backLabel={props.backLabel} product={product} title={props.studioName ?? MODES[mode].studio}>
-        <div style={{ margin: "60px auto", maxWidth: 560, background: "#fff", borderRadius: 12, padding: 28, color: "#0F1F2A" }}>
-          <h2 style={{ marginTop: 0 }} data-testid="ds-start-title">{isEmail ? (props.studioName === "Newsletter Studio" ? "Start an issue" : "Start an email") : isPage ? "Start a document" : isCanvas ? "Start a design" : "Start your website"}</h2>
-          <p>{isEmail ? "Design custom, branded emails, beautifully and simply: a layout every inbox can show, in your brand, with the checks that keep it out of spam." : isCanvas ? "Flyers, posts and logos on a canvas, in your brand: drag things where you want them." : isPage ? "Proposals, quotes and reports from widgets, sized for the page, in your brand." : "Build pages from widgets. What you see here is exactly what publishes: clean pages that load fast, in your brand."}</p>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {mode === "website" ? (
-              <>
-                {/* A website with no design yet (D-DESIGN-NEW-OPENS-LAST): Blank | A template, never a leftover sample. */}
-                <button type="button" data-testid="ds-start-blank" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.blank())}>Blank</button>
-                <button type="button" data-testid="ds-start-template" style={{ ...smallBtn, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>A template</button>
-              </>
-            ) : (
-              <>
-                <button type="button" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>{isEmail ? "Start from a sample" : isPage ? "Start from a sample quote" : "Start from a sample"}</button>
-                <button type="button" style={{ ...smallBtn, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.blank())}>Start blank</button>
-              </>
-            )}
-          </div>
-        </div>
+      <Shell onClose={props.onClose} backLabel={props.backLabel} product={product} title={props.studioName ?? studio.name}>
+        <StudioTemplatePicker kind={kind} templates={list} kit={props.kit} product={product} z={1300} notice={props.startNotice ?? null}
+          onClose={props.onClose}
+          onBlank={() => setSiteRaw(props.blank())}
+          onUse={(t) => setSiteRaw(t.id === "studio-sample" ? props.starter() : isEmail || isPage ? (JSON.parse(JSON.stringify(t.site())) as DesignSite) : newFromTemplate(t))} />
       </Shell>
     );
   }
@@ -853,7 +868,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     ...BUILTIN_TAGS.map((t) => ({ key: t.token, label: `${t.group}: ${t.label}` })),
     ...Object.keys(props.data ?? {}).filter((k) => !BUILTIN_TAGS.some((t) => t.token === k)).sort().map((k) => ({ key: k, label: k.replace(/[._]/g, " ") })),
   ] : null;
-  const panel = widgetsForMode(mode).filter((d) => !isCanvas || CANVAS_TYPES.has(d.type));
+  // The studio's subset of the ONE widget registry (design/studios.ts).
+  const panel = (props.studio ? widgetsForStudio(props.studio) : widgetsForMode(mode)).filter((d) => !isCanvas || CANVAS_TYPES.has(d.type));
   const pageWidthPx = doc?.size ? Math.round(doc.size.unit === "in" ? doc.size.width * 96 : doc.size.unit === "mm" ? (doc.size.width * 96) / 25.4 : doc.size.width) : 816;
   const deviceWidth = isEmail ? (INBOX_VIEWS.find((v) => v.key === inbox)?.width ?? 760) : isPage ? pageWidthPx + 120 : DEVICES.find((d) => d.key === device)?.width ?? null;
   const stops = blockingGuards(guards);
@@ -1457,6 +1473,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the design to change it; drag it to move it. Shift-click, or drag a box on an empty part, to pick more than one.</p>
             </>
           )}
+          {/* The studio's own item settings (a template's category and sender, a proposal's customer), above the page's. */}
+          {!hit && multi.length < 2 && props.pagePanel && <div data-testid="ds-studio-panel">{props.pagePanel}</div>}
           {!hit && isEmail && doc && (
             <>
               <h4 style={h4}>{doc.email?.kind === "newsletter" ? "This issue" : "This email"}</h4>

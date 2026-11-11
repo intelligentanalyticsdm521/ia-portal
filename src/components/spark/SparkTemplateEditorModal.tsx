@@ -24,7 +24,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Save, Trash2, AlertTriangle } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { IadmModal, IadmButton } from "../IadmModal";
-import { slugifyTemplateKey } from "../../builder/adapters/email/templateDoc";
+import { slugifyTemplateKey } from "./emailTemplateRow";
 import { brandColor } from "../../config/brand";
 
 interface SmsTemplate {
