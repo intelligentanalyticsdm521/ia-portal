@@ -466,7 +466,7 @@ export function AppShell() {
                 <IconRail activeProduct={activeProduct} onSelect={handleProductSelect} />
                 {subNavConfig ? (
                   <div data-subnav-host="sheet" className="flex min-w-0 flex-1">
-                    <SubNav config={subNavConfig} />
+                    <SubNav config={subNavConfig} inMenu />
                   </div>
                 ) : (
                   <div className="flex flex-1 items-start p-5 text-sm leading-relaxed text-[#A8CDD8]">
@@ -484,7 +484,7 @@ export function AppShell() {
                 data-subnav-host={isIconNav ? "overlay" : undefined}
                 className={isIconNav ? "absolute inset-y-0 left-full flex shadow-2xl" : "flex"}
               >
-                <SubNav config={subNavConfig} />
+                <SubNav config={subNavConfig} inMenu={isIconNav} />
                 {isIconNav && (
                   <button
                     type="button"
