@@ -9,7 +9,7 @@ import { FEATURE_GATING_ENABLED } from "../config/featureFlags";
 import { useProductAccess } from "../hooks/useProductAccess";
 import { useOffReasons } from "../hooks/useOffReasons";
 import { isOffGatedProduct, railLockWords } from "../lib/productAccess";
-import { IdaOrb } from "./ida/IdaParts";
+import { IDA_ACCENT, IdaOrb } from "./ida/IdaParts";
 
 // "my_brand" intentionally REMOVED 2026-06-22 — the top-level My Brand slot
 // was a premature Wave-2 add for the Q4 2026 deferred product. ARION's
@@ -105,6 +105,18 @@ interface IconRailProps {
    * the accessible name. Off everywhere else, so desktop is unchanged.
    */
   compact?: boolean;
+}
+
+/**
+ * The rail's "you're here" bar wears the color of where you are (Brandon, walk 11 Nov 2026:
+ * "the others are all orange. Can we change them to be their platform colors please. Consulting
+ * would be the IA orange."): each product its own color, Ask IDA in IDA Ultraviolet, Home and
+ * Consulting in the platform orange.
+ */
+export function railActiveColor(key: ProductKey): string {
+  if (key === "arion" || key === "oliver" || key === "spark" || key === "stella" || key === "forge" || key === "argus") return PRODUCT_COLORS[key];
+  if (key === "ida") return IDA_ACCENT;
+  return "rgb(var(--iadm-orange))";
 }
 
 export function IconRail({ activeProduct, onSelect, compact = false }: IconRailProps) {
@@ -222,12 +234,11 @@ export function IconRail({ activeProduct, onSelect, compact = false }: IconRailP
                     : "text-white/50 hover:bg-white/5 hover:text-white/80"
               }`}
             >
-              {/* Active indicator bar — STELLA gets its own Raspberry (PRODUCT_COLORS.stella, #C2367F since 10 Nov 2026);
-                  every other product keeps the platform orange (#EF6C33). */}
+              {/* Active indicator bar: the color of where you are (railActiveColor). */}
               {isActive && (
                 <span
                   className="absolute left-0 top-1/2 h-6 w-[2.5px] -translate-y-1/2 rounded-r-sm"
-                  style={{ background: p.key === "stella" ? PRODUCT_COLORS.stella : "rgb(var(--iadm-orange))" }}
+                  style={{ background: railActiveColor(p.key) }}
                 />
               )}
               <span className="relative flex h-6 w-6 items-center justify-center">
