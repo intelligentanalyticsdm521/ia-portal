@@ -797,7 +797,10 @@ function WebsitePageHost({ pageId, api, onClose, onSaved }: WebsitePageStudioPro
           loading={settingsBusy === "load"} busy={settingsBusy === "load" ? null : settingsBusy} error={settingsErr}
           onSaveSettings={async (params) => {
             setSettingsBusy("settings"); setSettingsErr(null);
-            try { await api.saveSettings(pageId, params); setOk("Saved."); await readDetail(); }
+            // The sheet shows what the website answered (11 Nov 2026: the post's
+            // Allow comments switch stayed unticked after a save that landed,
+            // because the sheet kept the settings it opened with).
+            try { const saved: any = await api.saveSettings(pageId, params); if (saved?.data) setSettings(saved.data); setOk("Saved."); await readDetail(); }
             catch (e: any) { setSettingsErr(messageFrom(e, "Your website would not take that. Nothing was saved.")); }
             finally { setSettingsBusy(null); }
           }}

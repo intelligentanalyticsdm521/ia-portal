@@ -64,7 +64,8 @@ test('post switch: a click saves allowComments with the box\'s new value', () =>
   assert.match(src, /\{settings\.comments\?\.siteAllows && \(/, 'gated on the website');
   // Clicked 11 Nov 2026: the save landed but the box stayed unticked, because the
   // sheet kept the settings it opened with. It now shows the website's answer.
-  const builder = read('src/builder/adapters/website/WebsiteBuilder.tsx');
+  // Website Studio for a WordPress site is the one Design Studio (WebsitePageStudio) since 2976f4ef.
+  const builder = read('src/arion/sites/WebsitePageStudio.tsx');
   assert.match(builder, /const saved: any = await api\.saveSettings\(pageId, params\); if \(saved\?\.data\) setSettings\(saved\.data\);/);
 });
 
