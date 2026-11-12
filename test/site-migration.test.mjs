@@ -115,3 +115,15 @@ test("an imported design (the importer's shapes) compiles: Raw HTML with the old
   assert.ok(out.files["about/index.html"].includes("<form"));
   assert.match(out.files["index.html"], /iadm-nav-bar/, "the old header's own class is on the section");
 });
+
+// 12 Nov 2026 (clicked on the review host): a refused start ("This website has no address yet") was cleared at
+// once by the status reload that followed, so the page said nothing. The reload now runs first, then the error.
+test("a refused start keeps its message on screen (the status reload runs before the error is set)", () => {
+  const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "arion", "sites", "SiteMigration.tsx"), "utf8");
+  const i = src.indexOf("const start = async");
+  const block = src.slice(i, src.indexOf("finally", i));
+  const reload = block.indexOf("await load();");
+  const err = block.indexOf("setError(e instanceof SiteOpsError");
+  assert.ok(reload > 0 && err > reload, "await load() comes before setError in start's catch");
+  assert.doesNotMatch(block, /void load\(\);\s*\}/, "no fire-and-forget reload after the error");
+});

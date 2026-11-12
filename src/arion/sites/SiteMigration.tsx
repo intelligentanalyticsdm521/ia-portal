@@ -65,8 +65,10 @@ export function SiteMigration({ siteId, onBack, onOpenStudio }: { siteId: string
       setRun(r);
       setReplace(new Set());
     } catch (e) {
+      // Reload the status FIRST: its success clears the error, so the refusal is shown after it
+      // (12 Nov 2026, clicked on 5173: "no address yet" was cleared at once and the page said nothing).
+      await load();
       setError(e instanceof SiteOpsError ? e.message : 'The import could not start. Try again.');
-      void load();
     } finally {
       setBusy(false);
     }
