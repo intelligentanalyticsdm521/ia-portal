@@ -440,6 +440,8 @@ var tabs=own("[role=tab]"),panels=own("[role=tabpanel]");
 tabs.forEach(function(b,i){b.addEventListener("click",function(){
 tabs.forEach(function(x,j){x.setAttribute("aria-selected",j===i?"true":"false");x.tabIndex=j===i?0:-1;panels[j].hidden=j!==i;});
 });});
+var go=function(){var id=location.hash.slice(1),h=id&&document.getElementById(decodeURIComponent(id));if(!h)return;panels.forEach(function(p,j){if(p.hidden&&p.contains(h)&&tabs[j]){tabs[j].click();h.scrollIntoView();}});};
+go();window.addEventListener("hashchange",go);
 });`,
   },
   render(w, ctx) {

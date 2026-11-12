@@ -195,3 +195,24 @@ test("G10: Tabs inside a tab: each Tabs script works only its own titles and pan
   assert.ok(p.html.includes('id="in-p1"') && p.html.includes('id="tb-p1"'));
   assert.doesNotThrow(() => new Function(p.js), "the script still parses");
 });
+
+test("G10: a link to something inside a tab (/pricing/#seo) opens that tab", () => {
+  // The script run against a small stand-in page: two tabs, an anchor inside the second.
+  const p = build(site([{ ...NESTED, children: [NESTED.children[0], { ...NESTED.children[1], style: { cssId: "spark" } }] }]));
+  assert.ok(p.html.includes('<div class="ds-box" id="spark">'), "the tab's Container carries its CSS id as an anchor");
+  const mk = (attrs = {}) => ({ attrs, hidden: false, listeners: {}, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(e, f) { (this.listeners[e] ??= []).push(f); }, click() { (this.listeners.click ?? []).forEach((f) => f()); }, scrollIntoView() { this.scrolled = true; } });
+  const anchor = mk();
+  const tabs = [mk(), mk()];
+  const panels = [mk(), Object.assign(mk(), { hidden: true })];
+  panels[0].contains = () => false; panels[1].contains = (x) => x === anchor;
+  const root = { classList: { add() {} }, querySelectorAll: (s) => (s === "[role=tab]" ? tabs : panels) };
+  for (const x of [...tabs, ...panels]) x.closest = () => root;
+  const win = { listeners: {}, addEventListener(e, f) { (this.listeners[e] ??= []).push(f); } };
+  const doc = { querySelectorAll: () => [root], getElementById: (id) => (id === "spark" ? anchor : null) };
+  new Function("document", "location", "window", p.js)(doc, { hash: "#spark" }, win);
+  assert.equal(panels[1].hidden, false, "the tab holding #spark is shown");
+  assert.equal(panels[0].hidden, true);
+  assert.equal(tabs[1].attrs["aria-selected"], "true");
+  assert.ok(anchor.scrolled, "and the page goes to it");
+  assert.equal(win.listeners.hashchange.length, 1, "a later link on the same page works too");
+});
