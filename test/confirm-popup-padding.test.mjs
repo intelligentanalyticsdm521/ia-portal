@@ -9,7 +9,8 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 test("the blog page popup pads its words", () => {
-  assert.match(read("src/arion/sites/PostsHub.tsx"), /<p style=\{\{ fontSize: 14, margin: 0, padding: '16px 20px'/);
+  // the popup's own paragraph (the one holding the limit === 0 words), not another <p> on the page
+  assert.match(read("src/arion/sites/PostsHub.tsx"), /<p style=\{\{ fontSize: 14, margin: 0, padding: '16px 20px', lineHeight: 1\.6 \}\}>\s*\{limit === 0/);
 });
 test("the staging popups pad their words", () => {
   assert.match(read("src/arion/pages/website/WebsiteStaging.tsx"), /color: '#0B1C24', padding: '16px 20px' \}\}>/);
