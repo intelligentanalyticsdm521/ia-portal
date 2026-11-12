@@ -79,6 +79,8 @@ export const BUTTON: WidgetDef = {
     iconPosition: { label: "Icon position", type: "select", default: "after", choices: [{ value: "before", label: "Before the words" }, { value: "after", label: "After the words" }], section: "Icon" },
     iconGap: { label: "Icon spacing (px)", type: "number", default: 8, min: 0, max: 60, section: "Icon" },
     iconSize: { label: "Icon size (px)", type: "number", default: 18, min: 8, max: 96, section: "Icon" },
+    // G15 (12 Nov 2026): a header button hidden on a phone (Advanced > Hide on phone) is still reachable there.
+    phoneMenu: { label: "Also show it in the phone menu (a button in the header)", type: "bool", default: false, modes: ["website"], section: "Phone menu" },
   },
   css: ".ds-btn{display:inline-flex;align-items:center;gap:.5em;padding:.8em 1.4em;border-radius:var(--ds-radius);background:var(--ds-action);color:var(--ds-on-action);font-weight:600;text-decoration:none;text-transform:var(--ds-button-case);letter-spacing:var(--ds-button-spacing);border:2px solid var(--ds-action);line-height:1.2;transition:filter .15s}"
     + ".ds-btn:hover{filter:brightness(1.08)}.ds-btn:focus-visible{outline:3px solid var(--ds-accent);outline-offset:2px}"

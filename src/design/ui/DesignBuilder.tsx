@@ -1770,6 +1770,19 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                       <Group title="Layout">
                         <label style={label}>Content width<select style={field} value={s.width ?? "contained"} onChange={(e) => commit(patchSection(site, page, s.id, { width: e.target.value === "contained" ? undefined : e.target.value as "full" | "narrow" }))}><option value="contained">Boxed (contained)</option><option value="narrow">Narrow (reading)</option><option value="full">Full width (edge to edge)</option></select></label>
                         {!isEmail && !s.flex && <label style={label}>Columns in a row (0 = all in one row)<input type="number" min={0} max={6} style={field} value={s.perRow ?? 0} onChange={(e) => commit(patchSection(site, page, s.id, { perRow: Number(e.target.value) || undefined }))} /></label>}
+                        {/* G15 (12 Nov 2026): a header's logo, menu and button stay in one row on a phone. */}
+                        {!isEmail && !isPage && !isCanvas && s.columns.length > 1 && (
+                          <label style={label}>On a phone
+                            <select style={field} data-testid="ds-section-phone" value={s.phoneLayout === "fit" ? "fit" : String(Math.max(1, Math.min(4, s.perRowPhone ?? 1)))}
+                              onChange={(e) => commit(patchSection(site, page, s.id, e.target.value === "fit" ? { phoneLayout: "fit" } : { phoneLayout: undefined, perRowPhone: Number(e.target.value) > 1 ? Number(e.target.value) : undefined }))}>
+                              <option value="1">Stack the columns (one per row)</option>
+                              <option value="2">2 columns per row</option>
+                              <option value="3">3 columns per row</option>
+                              <option value="4">4 columns per row</option>
+                              <option value="fit">Keep them in one row (first and last as wide as what they hold)</option>
+                            </select>
+                          </label>
+                        )}
                       </Group>
                       {s.columns.length > 1 && (
                         <Group title="Container: the columns" testId="ds-section-flex">

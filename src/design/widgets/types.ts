@@ -68,6 +68,8 @@ export interface HeaderFacts {
   logo: ImageValue | null;
   /** Where the logo goes (the Site logo's link, else "/"). */
   home: LinkValue;
+  /** The header's Buttons with "Also show it in the phone menu" on (G15): rows in the folded menu. Absent when none. */
+  menuLinks?: { label: string; link: LinkValue }[];
 }
 
 export interface RenderCtx {

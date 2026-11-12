@@ -47,7 +47,7 @@ export const TOPIC: HelpTopic = {
     "add a header or a footer",
   ],
   minutes: 8,
-  updated: "2026-11-11",
+  updated: "2026-11-12",
   sections: [
     {
       heading: "What Website Studio is",
@@ -79,6 +79,8 @@ export const TOPIC: HelpTopic = {
         "A button is as wide as its words. To change that, select it, open the Advanced tab and its Layout group: Width is Default, Full width, Inline or Custom (a number in px, % or vw), and Align self puts it at the Start, Center or End of its column. Alignment on the Style tab does the same (Left, Center, Right, or Justified to fill the width). Max width takes px, % or vw too.",
         "Double-click a heading, text, button, number, list line or quote on the page to type straight onto it. Enter keeps the words (on text, Ctrl+Enter, or click away), Esc puts the old words back. Text shows a small bar with B, I, Link and List.",
         "Button: in its Content tab, pick the Size (Extra small to Extra large) and an Icon. The Icon group sets Icon position (before or after the words), Icon spacing and Icon size. Choose icon opens the Icon library: categories on the left, Search icons at the top, your Recent icons, and Upload SVG for your own drawing.",
+        "A button in your header can be hidden on a phone (Advanced, Responsive, Hide on phone) and still be reachable there: in its Content tab, the Phone menu group has Also show it in the phone menu. It becomes a row at the end of the menu once the menu folds into its button (on a phone, and on a tablet when the menu folds there too). Your Log in button is the usual one.",
+        "A section with two or more columns has On a phone in its Layout group: Stack the columns (one per row), 2, 3 or 4 columns per row, or Keep them in one row (first and last as wide as what they hold). Keep them in one row is the one for a header: your logo, the menu button and your main button stay side by side on a phone. A column whose Container: the widgets has Direction set to Side by side (row) and Wrap set to Keep on one line keeps its widgets on one line on every screen (your logo beside your name).",
         "Every color box opens your brand and theme colors (they follow your Brand kit), your recent colors, a hex code box, Transparency and, in Chrome and Edge, the Eyedropper.",
         "The Style tab starts with Normal and Hover. Hover sets the colors, border, shadow and effects while a mouse is over the widget, plus a Hover animation (Grow, Pulse, Float...) and how long the change takes.",
         "Typography lists your brand's two fonts, fonts every computer has and web fonts (a web font loads only on pages that use it), the size in px, em, rem or vw, weights 100 to 900, lowercase, word spacing and a text shadow.",

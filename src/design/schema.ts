@@ -328,6 +328,12 @@ export interface Section {
   perRow?: number;
   /** On a phone, how many per row (default 1). */
   perRowPhone?: number;
+  /**
+   * On a phone: "fit" keeps every column in one row, the first and last as
+   * wide as what they hold (a header's logo, menu and button; G15). Wins over
+   * perRowPhone. Absent = as before.
+   */
+  phoneLayout?: "fit";
   /** "scheme" flips this band to the theme's other scheme (a dark band on a light page). */
   invert?: boolean;
   /** Anchor id a menu can link to (#services). */
