@@ -22,8 +22,10 @@ import type { DesignSite } from "../schema";
 import { finishEmail, type FinishedEmail } from "../email/finish";
 import { blockingGuards } from "../email/guards";
 import { blankEmail, emailStarter, newsletterStarter } from "../email/samples";
-import { businessSample, isSvgLogo, withBusiness, type BusinessDetails } from "../email/newsletterStart";
+import { businessSample, isSvgLogo, missingNotice, withBusiness, type BusinessDetails } from "../email/newsletterStart";
 import { DesignBuilder } from "./DesignBuilder";
+import type { StudioTemplate } from "../studioTemplates";
+import { openStoredEmail, type StoredEmail } from "../email/fromBuilderEmail";
 import type { TextAssist } from "./SlotEditors";
 // 23 Oct 2026 (Brandon): "SPARK's email campaigns and new Email Studio should
 // just have the AI piece in them." The AI Writer's calls and plan gate.
@@ -47,9 +49,15 @@ const emailTextAssist: TextAssist = ({ kind, value, source, rich, onChange }) =>
 
 export interface EmailStudioProps {
   kind: "email" | "newsletter";
-  /** The design to open; null shows the start screen (or the draft kept in this browser). */
+  /** The design to open; null (and no `stored`) shows the shared start screen (pick a template or start blank). Never the last one open. */
   initial: DesignSite | null;
-  /** Where an unfinished design is kept in this browser. Cleared once it is used. */
+  /**
+   * A stored email to open (a campaign's or an issue's row): an Email Studio
+   * design as it is, one from the older email builder converted, an HTML one
+   * read in (design/email/fromBuilderEmail.ts openStoredEmail). Wins over `initial`.
+   */
+  stored?: StoredEmail | null;
+  /** Where an unfinished design is kept in this browser while it is open. Never reopened by itself. */
   draftKey: string;
   applyLabel: string;
   onUse: (email: FinishedEmail) => void | Promise<void>;
@@ -62,8 +70,15 @@ export interface EmailStudioProps {
   marketing?: boolean;
   /** A subject already typed on the screen that opened it; a new design starts with it. */
   subject?: string;
-  /** Open a draft kept in this browser by itself (default true). Newsletter Studio's start screen offers it instead. */
-  restoreSaved?: boolean;
+  /**
+   * More templates for the start screen, after the studio's own (Newsletter
+   * Studio: the business's past issues, each opening as a copy).
+   */
+  extraTemplates?: StudioTemplate[] | null;
+  /** The item's own settings in the studio's right panel (an email template's name, category and sender). */
+  panel?: React.ReactNode;
+  /** Turns a template into this item before it opens (Newsletter Studio: the next issue's number and date). */
+  prepare?: (site: DesignSite) => DesignSite;
   /** Keep the unfinished email on the account (Save draft, and "Save as draft" when leaving). Answers what to say. */
   onSaveDraft?: (email: FinishedEmail) => Promise<string>;
   /** Keep the design as a reusable start ("Save as template"). Answers what to say. */
@@ -87,7 +102,12 @@ export function EmailStudio(props: EmailStudioProps) {
   // The bar's Ask ARGUS writes with the AI Writer call "Write with AI" makes (askArgus.ts emailAskSource).
   const spark = useSparkApi();
   const askSource = useMemo(() => emailAskSource(spark.post, lumen.post), [spark.post, lumen.post]);
-  const [notice, setNotice] = useState<string | null>(props.notice ?? null);
+  // What opens: the stored row through the one door, or the design handed in, or nothing (the start screen).
+  const [opened] = useState(() => (props.stored ? openStoredEmail(props.stored, { businessName: "Your Business", kind: props.kind }) : null));
+  const initial = opened?.site ?? props.initial;
+  const [notice, setNotice] = useState<string | null>(props.notice ?? (opened?.from === "converted"
+    ? "This was made in the older email builder. It is shown here in Email Studio; it is saved in Email Studio's form only when you use it or save it."
+    : null));
   const tenant = active?.tenant as { tenantId?: string; name?: string; tenantName?: string } | undefined;
   const business = tenant?.tenantId ?? "business";
 
@@ -108,6 +128,54 @@ export function EmailStudio(props: EmailStudioProps) {
   }, [props.business, lumen]);
   const name = biz?.business_name || tenant?.name || tenant?.tenantName || "Your Business";
   const sample = useMemo(() => businessSample(biz), [biz]);
+
+  /* THE START SCREEN'S TEMPLATES (one Creative Studio, Brandon 11 Nov 2026:
+     "Select from available template or open blank"). Only read when nothing
+     is given to open. IA templates: our sample and SPARK's own ready-made
+     emails (lumen.message_template, the platform's marketing set, or its
+     newsletter set for Newsletter Studio); Your templates: the business's own.
+     Each opens through openStoredEmail, the one door a stored email comes
+     through (an old builder design is converted, an HTML one read in). */
+  const [stored, setStored] = useState<StudioTemplate[] | null>(initial ? [] : null);
+  const [startNotice, setStartNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (initial || !spark.ready) return;
+    let live = true;
+    type Row = { id: number; name?: string | null; description?: string | null; category?: string | null; subject?: string | null; preheader?: string | null; is_system?: boolean; body_html?: string | null; blocks_json?: unknown; document_json?: unknown };
+    void (async () => {
+      const out: StudioTemplate[] = [];
+      const fail: string[] = [];
+      try {
+        const r = await spark.get<{ items?: Row[]; data?: Row[] }>("/api/v1/email-templates");
+        const rows = (r?.items ?? r?.data ?? []).filter((t) => (props.kind === "newsletter" ? t.category === "newsletter" : t.category === "marketing"));
+        const full = await Promise.all(rows.map((t) => spark.get<Row & { data?: Row }>(`/api/v1/email-templates/${t.id}`).then((x) => (x?.data ?? x) as Row, () => null)));
+        full.forEach((t, i) => {
+          if (!t) { fail.push(rows[i].name || "a template"); return; }
+          out.push({
+            id: `tpl-${t.id}`, name: t.name || "Template", source: t.is_system ? "ia" : "yours", categories: [], rowId: String(t.id),
+            useCase: t.description || (t.subject ? `Subject: ${t.subject}` : "A ready-made email."), bestFor: props.kind === "newsletter" ? "Your next issue." : "A campaign to your contacts.",
+            site: () => openStoredEmail({ design: t.blocks_json, html: t.body_html, subject: t.subject, preheader: t.preheader }, { businessName: name, kind: props.kind }).site,
+          });
+        });
+      } catch { fail.push("the ready-made emails"); }
+      if (props.kind === "newsletter") {
+        try {
+          const r = await spark.get<{ data?: Row[] }>("/api/v1/newsletters/templates");
+          for (const t of r?.data ?? []) {
+            out.push({
+              id: `nl-${t.id}`, name: t.name || "Template", source: "yours", categories: [], rowId: String(t.id),
+              useCase: "Your saved template. It opens as your next issue.", bestFor: "Your next issue.",
+              site: () => openStoredEmail({ design: t.document_json, subject: t.subject, preheader: t.preheader }, { businessName: name, kind: "newsletter" }).site,
+            });
+          }
+        } catch { fail.push("your saved templates"); }
+      }
+      if (!live) return;
+      setStored(out);
+      setStartNotice(fail.length ? `Some templates could not be read (${fail.slice(0, 3).join(", ")}). Try again in a moment.` : null);
+    })();
+    return () => { live = false; };
+  }, [initial, props.kind, spark, name]);
 
   // D-NEWSLETTER-SVG-LOGO: inboxes do not show SVG. An SVG Brand kit logo is
   // turned into a PNG by LUMEN (code, never a model), and the email uses it.
@@ -205,19 +273,31 @@ export function EmailStudio(props: EmailStudioProps) {
     }
   }, [finish, props, business]);
 
+  const own = (site: DesignSite) => withSubject(withBusiness(site, biz), props.subject);
+  const prepare = props.prepare ?? own;
+  const starter = () => prepare(withBusiness(props.kind === "newsletter" ? newsletterStarter(name, props.issue ?? 1, today) : emailStarter(name), biz));
+  const startTemplates: StudioTemplate[] | null = initial ? null : stored === null ? null : [
+    { id: "studio-sample", name: props.kind === "newsletter" ? "Monthly newsletter" : "Announcement", source: "ia", categories: [], useCase: props.kind === "newsletter" ? "Your name and issue number on top, a note, three stories and an ask." : "Your logo, a heading, a few lines, one button and your footer.", bestFor: props.kind === "newsletter" ? "A monthly round-up." : "One message with one thing to do.", site: starter },
+    ...stored.map((t) => ({ ...t, site: () => prepare(t.site()) })),
+    ...(props.extraTemplates ?? []).map((t) => ({ ...t, site: () => prepare(t.site()) })),
+  ];
+
   return (
     <DesignBuilder
       mode="email"
+      studio={props.kind}
+      startTemplates={startTemplates ?? [{ id: "studio-sample", name: "Loading templates", source: "ia", categories: [], useCase: "", bestFor: "", site: starter }]}
+      startNotice={[stored === null ? "Reading your templates." : startNotice, props.kind === "newsletter" ? missingNotice(biz) : null].filter(Boolean).join(" ") || null}
       kit={emailKit}
-      restoreSaved={props.restoreSaved}
+      pagePanel={props.panel}
       onSaveDraft={saveDraft}
       onSaveTemplate={saveTemplate}
       previewSample={sample}
       templates={props.templates ?? null}
       storageKey={`ia.design.email.v1:${business}:${props.draftKey}`}
-      initial={props.initial}
-      starter={() => withSubject(withBusiness(props.kind === "newsletter" ? newsletterStarter(name, props.issue ?? 1, today) : emailStarter(name), biz), props.subject)}
-      blank={() => withSubject(withBusiness(blankEmail(name, props.kind), biz), props.subject)}
+      initial={initial}
+      starter={starter}
+      blank={() => prepare(withBusiness(blankEmail(name, props.kind), biz))}
       applyLabel={props.applyLabel}
       onApply={(s) => { void use(s); }}
       onSendTest={sendTest}

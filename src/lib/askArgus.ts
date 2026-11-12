@@ -19,7 +19,7 @@
 //   Post it?    an answer may propose an action (post this, send that). It
 //               never happens without the person's yes, unless the role is
 //               Automatic and the server says it is already done (actionCall).
-//   Entry points  "Ask about this post" (Social Studio), "Ask about this month"
+//   Entry points  "Ask about this post" (Social Hub), "Ask about this month"
 //               (an Insights report), "Draft a reply" (an inquiry) open a new
 //               chat with the thing already in it. The thing travels in the
 //               router's state, never in the address (its words can be a

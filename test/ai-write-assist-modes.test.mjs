@@ -38,10 +38,10 @@ test("Email Studio opens the panel inline, inside its narrow inspector", () => {
 });
 
 // 23 Oct 2026 (Brandon via the coordinator): a social post's Write with AI is
-// Creative Studio's, on Social Studio's key, through its own LUMEN door
+// Creative Studio's, on Social Hub's key, through its own LUMEN door
 // (POST /api/v1/my-brand/ai-draft), so an ARION business with Creative Studio
 // has it without SPARK. Mutation M3: gateKey always AI_WRITER_KEY -> RED.
-test("a social post is gated on Social Studio's key and calls its own door", () => {
+test("a social post is gated on Social Hub's key and calls its own door", () => {
   const a = strip(read("src/components/spark/AiWriteAssist.tsx"));
   assert.match(a, /const featureKey = kind === "social" \? SOCIAL_AI_KEY : AI_WRITER_KEY;/);
   assert.match(a, /const gateKey = \[featureKey, AI_FEATURES_KEY\]\.find\(\(k\) => planWallLocks\(k, ctx, false\)\) \?\? featureKey;/);
@@ -52,7 +52,7 @@ test("a social post is gated on Social Studio's key and calls its own door", () 
   assert.match(strip(read("src/components/myBrand/SocialComposerModal.tsx")), /<AiWriteAssist kind="social"/);
 });
 
-// Clicked 23 Oct 2026 (Bluebird Dental, Social Studio > New post > Write with
+// Clicked 23 Oct 2026 (Bluebird Dental, Social Studio (now Social Hub) > New post > Write with
 // AI): the refusal showed as raw JSON ("SPARK API 402: {...}") because the
 // reader looked for e.body, which the SPARK client never sets. Mutation M4:
 // drop the JSON read from the message -> RED.

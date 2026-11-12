@@ -27,7 +27,9 @@
 import type { BuilderDocument, Section as BSection, Widget as BWidget } from "../../builder/model";
 import { boldRuns } from "../../builder/render";
 import { esc } from "../html";
-import type { Column, DesignDoc, Section, SlotValue, WidgetNode } from "../schema";
+import type { Column, DesignDoc, Section, SlotValue, StyleSet, WidgetNode } from "../schema";
+import type { ElementStyle } from "../../builder/style";
+import { designFromElement, elementFromDesign, sectionDesignStyle, sectionFromDesign, type StyleMapOpts } from "../styleMap";
 
 type Json = Record<string, unknown>;
 
@@ -54,7 +56,7 @@ export function htmlToParagraph(html: unknown): string {
 /* ── One widget ─────────────────────────────────────────────────────────── */
 
 /** What the engine draws for a proposal widget it has its own widget for. */
-function forward(w: BWidget): Pick<WidgetNode, "type" | "content" | "options"> | null {
+export function forward(w: BWidget): Pick<WidgetNode, "type" | "content" | "options"> | null {
   const p: Json = (w.props ?? {}) as Json;
   switch (w.kind) {
     case "heading": {
@@ -84,12 +86,12 @@ function forward(w: BWidget): Pick<WidgetNode, "type" | "content" | "options"> |
   }
 }
 
-function sameContent(a: Pick<WidgetNode, "content" | "options">, b: Pick<WidgetNode, "content" | "options">): boolean {
+export function sameContent(a: Pick<WidgetNode, "content" | "options">, b: Pick<WidgetNode, "content" | "options">): boolean {
   return JSON.stringify(a.content) === JSON.stringify(b.content) && JSON.stringify(a.options ?? {}) === JSON.stringify(b.options ?? {});
 }
 
 /** A proposal box's layout as the engine Box's options. */
-function boxOptions(w: BWidget): Record<string, string | number> {
+export function boxOptions(w: BWidget): Record<string, string | number> {
   const st = ((w as unknown as { style?: Json }).style ?? {}) as Json;
   const dir = st.direction === "grid" ? "grid" : st.direction === "row" || st.direction === "row-reverse" ? "row" : "column";
   const j = String(st.justify ?? "start");
@@ -102,20 +104,47 @@ function boxOptions(w: BWidget): Record<string, string | number> {
   };
 }
 
-/** The proposal box's own look the engine can draw: background color, padding, corners, border. */
-function boxStyle(w: BWidget): WidgetNode["style"] | undefined {
-  const st = ((w as unknown as { style?: Json }).style ?? {}) as Json;
-  const base: Record<string, unknown> = {};
-  const bg = st.background as { color?: string; type?: string } | undefined;
-  if (bg?.color && (!bg.type || bg.type === "classic")) base.background = bg.color;
-  if (st.padding && typeof st.padding === "object") base.padding = st.padding;
-  if (typeof st.radius === "number") base.radius = st.radius;
-  const b = st.border as { width?: number; color?: string } | undefined;
-  if (b && typeof b.width === "number" && b.width > 0) base.border = { width: b.width, color: b.color ?? "@border" };
-  return Object.keys(base).length ? { base } : undefined;
+/**
+ * WHAT DOCUMENT STUDIO ADDS THAT A PROPOSAL WIDGET HAS NO FIELD FOR (one
+ * Creative Studio, 11 Nov 2026): the Style tab's look and the name the author
+ * gave it in Structure. It rides on the proposal widget as `_ds` (props for a
+ * widget, the node itself for a box), so a proposal saved from Document
+ * Studio and opened again comes back exactly as it was left.
+ *
+ * THE LOOK ALSO REACHES THE CUSTOMER (11 Nov 2026, loose end 2: "Style-tab
+ * changes in Document Studio don't reach the customer's copy or the PDF").
+ * A Style-tab change is written into the proposal widget's, box's, column's
+ * and section's OWN style (design/styleMap.ts: the 11.8 ElementStyle the
+ * customer's page, the sent email and oliver-api's PDF already read), so the
+ * document the studio edits is the document the customer gets. `_ds` keeps
+ * the whole look for the studio (hover and effects have no stored field).
+ * A document nobody restyled is not touched: no `_ds`, the same bytes.
+ */
+interface DsCarry { style?: WidgetNode["style"]; label?: string }
+
+function withDs<T extends Json>(holder: T, ds: DsCarry | null): T {
+  const out = { ...holder } as Json;
+  if (ds) out._ds = ds; else delete out._ds;
+  return out as T;
 }
 
-function widgetFrom(w: BWidget): WidgetNode {
+/** A box's layout keys live in its style; the Box's options say them, never the Style tab. */
+const BOX_SKIP: StyleMapOpts = { skip: ["gap"] };
+
+function dsOfStored(w: BWidget, box: boolean): DsCarry | undefined {
+  const ds = box ? (w as unknown as Json)._ds : ((w.props ?? {}) as Json)._ds;
+  return ds && typeof ds === "object" ? (ds as DsCarry) : undefined;
+}
+
+/** The look a stored widget opens with in the Style tab: its `_ds` look, else its own style. */
+export function openedLook(w: BWidget, box: boolean): StyleSet | undefined {
+  const ds = dsOfStored(w, box);
+  if (ds?.style) return ds.style;
+  return designFromElement((w as unknown as { style?: ElementStyle }).style, box ? BOX_SKIP : {});
+}
+
+/** A proposal widget as the engine's widget (exported for Document Studio's own inserts). */
+export function widgetFrom(w: BWidget): WidgetNode {
   const kids = (w as unknown as { children?: BWidget[] }).children;
   if (w.kind === "container" && Array.isArray(kids)) {
     const node: WidgetNode = {
@@ -123,42 +152,75 @@ function widgetFrom(w: BWidget): WidgetNode {
       children: kids.map(widgetFrom),
       ext: { source: clone({ ...(w as unknown as Json), children: null }) },
     };
-    const look = boxStyle(w);
-    if (look) node.style = look;
-    return node;
+    const look = openedLook(w, true);
+    if (look) node.style = clone(look);
+    const label = dsOfStored(w, true)?.label;
+    return label ? { ...node, label } : node;
   }
   const f = forward(w);
   const ext = { source: clone(w) };
-  if (f) return { id: w.id, ...f, ext };
-  return { id: w.id, type: "proposal-block", content: { kind: w.kind }, ext };
+  const look = openedLook(w, false);
+  const label = dsOfStored(w, false)?.label;
+  const node: WidgetNode = f ? { id: w.id, ...f, ext } : { id: w.id, type: "proposal-block", content: { kind: w.kind }, ext };
+  return { ...node, ...(look ? { style: clone(look) } : {}), ...(label ? { label } : {}) };
+}
+
+/**
+ * The Style tab's look onto a stored widget or box. Untouched when the look is
+ * the one it opened with and nothing rode in `_ds`; otherwise the stored style
+ * says the look (styleMap.elementFromDesign, only the keys that changed) and
+ * `_ds` keeps the look whole for the studio.
+ */
+function lookOnto(out: Json, n: WidgetNode, source: BWidget | null, box: boolean, o: StyleMapOpts): DsCarry | null {
+  const srcDs = source ? dsOfStored(source, box) : undefined;
+  const opened = source ? openedLook(source, box) : undefined;
+  const want = n.style && Object.keys(n.style).length ? n.style : undefined;
+  const ds: DsCarry = {};
+  if (!srcDs?.style && JSON.stringify(want ?? null) === JSON.stringify(opened ?? null)) {
+    // Not restyled: the stored widget keeps its own style and bytes.
+  } else {
+    const style = elementFromDesign(want, (out.style ?? undefined) as ElementStyle | undefined, { ...o, ...(box ? BOX_SKIP : {}) });
+    if (style && Object.keys(style).length) out.style = style; else delete out.style;
+    if (want) ds.style = clone(want);
+  }
+  if (n.label) ds.label = n.label;
+  return Object.keys(ds).length ? ds : null;
 }
 
 /** The engine widget as a proposal widget: the source when nothing changed, else the source patched. */
-export function widgetTo(n: WidgetNode): BWidget {
+export function widgetTo(n: WidgetNode, o: StyleMapOpts = {}): BWidget {
   const source = (n.ext?.source ?? null) as BWidget | null;
   if (n.type === "group") {
-    const children = (n.children ?? []).flatMap((c) => (c.type === "line-items" && !c.ext?.source ? lineItemWidgets(c) : [widgetTo(c)]));
+    const children = (n.children ?? []).flatMap((c) => (c.type === "line-items" && !c.ext?.source ? lineItemWidgets(c) : [widgetTo(c, o)]));
+    let out: Json;
     if (source) {
       const same = JSON.stringify(boxOptions(source)) === JSON.stringify(n.options ?? {});
-      const out = { ...clone(source as unknown as Json), children } as Json;
+      out = { ...clone(source as unknown as Json), id: n.id, children } as Json;
       if (!same) {
-        const o = n.options ?? {};
-        out.style = { ...((source as unknown as { style?: Json }).style ?? {}), direction: String(o.direction ?? "column"), columns: Number(o.columns ?? 3), gap: Number(o.gap ?? 16), alignItems: String(o.align ?? "stretch"), justify: String(o.justify ?? "start") };
+        const op = n.options ?? {};
+        out.style = { ...((source as unknown as { style?: Json }).style ?? {}), direction: String(op.direction ?? "column"), columns: Number(op.columns ?? 3), gap: Number(op.gap ?? 16), alignItems: String(op.align ?? "stretch"), justify: String(op.justify ?? "start") };
       }
-      return out as unknown as BWidget;
+    } else {
+      const op = n.options ?? {};
+      out = { id: n.id, kind: "container", props: {}, style: { direction: String(op.direction ?? "column"), columns: Number(op.columns ?? 2), gap: Number(op.gap ?? 16) }, children } as Json;
     }
-    const o = n.options ?? {};
-    return { id: n.id, kind: "container", props: {}, style: { direction: String(o.direction ?? "column"), columns: Number(o.columns ?? 2), gap: Number(o.gap ?? 16) }, children } as unknown as BWidget;
+    return withDs(out, lookOnto(out, n, source, true, o)) as unknown as BWidget;
   }
+  const finish = (bw: BWidget): BWidget => {
+    const out = { ...(bw as unknown as Json) } as Json;
+    const ds = lookOnto(out, n, source, false, o);
+    return { ...out, props: withDs({ ...((out.props ?? {}) as Json) }, ds) } as unknown as BWidget;
+  };
   if (source) {
     const f = forward(source);
-    if (!f || n.type === "proposal-block" || sameContent(f, n)) return clone(source);
-    return { ...clone(source), props: { ...(source.props as Json), ...propsOf(n) } } as BWidget;
+    // The id is the page's: a part put on the page twice gets its own id there (insertWidgets).
+    if (!f || n.type === "proposal-block" || sameContent(f, n)) return finish({ ...clone(source), id: n.id });
+    return finish({ ...clone(source), id: n.id, props: { ...(source.props as Json), ...propsOf(n) } } as BWidget);
   }
-  return { id: n.id, kind: kindOf(n), props: propsOf(n) } as BWidget;
+  return finish({ id: n.id, kind: kindOf(n), props: propsOf(n) } as BWidget);
 }
 
-function kindOf(n: WidgetNode): string {
+export function kindOf(n: WidgetNode): string {
   switch (n.type) {
     case "heading": return "heading";
     case "text": case "data-field": return "paragraph";
@@ -177,7 +239,7 @@ function kindOf(n: WidgetNode): string {
 
 const str = (v: SlotValue | undefined) => (v === null || v === undefined || typeof v === "object" ? "" : String(v));
 
-function propsOf(n: WidgetNode): Json {
+export function propsOf(n: WidgetNode): Json {
   const c = n.content ?? {};
   switch (n.type) {
     case "heading": {
@@ -215,7 +277,12 @@ function sectionSource(s: BSection): Json {
 
 export function fromBuilderDocument(bd: BuilderDocument, o: { id?: string; title?: string } = {}): DesignDoc {
   const sections: Section[] = (bd.sections ?? []).map((s) => {
-    const cols: Column[] = (s.columns ?? []).map((c) => ({ id: c.id, widgets: (c.widgets ?? []).map(widgetFrom), ext: { source: clone({ ...c, widgets: null }) } }));
+    const cols: Column[] = (s.columns ?? []).map((c) => {
+      const col: Column = { id: c.id, widgets: (c.widgets ?? []).map(widgetFrom), ext: { source: clone({ ...c, widgets: null }) } };
+      const look = designFromElement((c as unknown as { style?: ElementStyle }).style);
+      if (look) col.style = look;
+      return col;
+    });
     const out: Section = {
       id: s.id,
       label: s.label,
@@ -227,6 +294,8 @@ export function fromBuilderDocument(bd: BuilderDocument, o: { id?: string; title
     if (s.numbered) out.numbered = true;
     if (s.pageBreakBefore) out.pageBreakBefore = true;
     if (s.theme === "dark") out.invert = true;
+    const look = openedSectionLook(s);
+    if (look) out.style = clone(look);
     return out;
   });
   return {
@@ -240,24 +309,57 @@ export function fromBuilderDocument(bd: BuilderDocument, o: { id?: string; title
   };
 }
 
-export function toBuilderDocument(dd: DesignDoc): BuilderDocument {
+/** The look a stored section opens with: its `_ds` look, else its background and own style. */
+function openedSectionLook(s: BSection): StyleSet | undefined {
+  const ds = (s as unknown as Json)._ds as DsCarry | undefined;
+  if (ds?.style) return ds.style;
+  return sectionDesignStyle(s as unknown as { background?: string; style?: ElementStyle });
+}
+
+/**
+ * The design document as a proposal document. `o` resolves the Style tab's
+ * brand colors and fonts ("@primary", "heading") for the stored style; the
+ * studio passes its theme's (ProposalStudio). Without it a token is dropped.
+ */
+export function toBuilderDocument(dd: DesignDoc, o: StyleMapOpts = {}): BuilderDocument {
   const settings = (dd.ext?.settings as BuilderDocument["settings"] | undefined) ?? { style: "plain" };
   const sections = dd.sections.map((s): BSection => {
     const src = (s.ext?.source ?? null) as Json | null;
-    const widgetsOf = (c: Column): BWidget[] => c.widgets.flatMap((w) => (w.type === "line-items" && !w.ext?.source ? lineItemWidgets(w) : [widgetTo(w)]));
+    const widgetsOf = (c: Column): BWidget[] => c.widgets.flatMap((w) => (w.type === "line-items" && !w.ext?.source ? lineItemWidgets(w) : [widgetTo(w, o)]));
     const columns = s.columns.map((c) => {
       const csrc = (c.ext?.source ?? null) as Json | null;
       const base: Json = csrc ? { ...clone(csrc) } : { id: c.id, widgets: null };
-      return { ...base, id: c.id, widgets: widgetsOf(c) } as unknown as BSection["columns"][number];
+      const out: Json = { ...base, id: c.id, widgets: widgetsOf(c) };
+      const opened = designFromElement((csrc?.style ?? undefined) as ElementStyle | undefined);
+      if (JSON.stringify(c.style ?? null) !== JSON.stringify(opened ?? null)) {
+        const style = elementFromDesign(c.style, (csrc?.style ?? undefined) as ElementStyle | undefined, o);
+        if (style) out.style = style; else delete out.style;
+      }
+      return out as unknown as BSection["columns"][number];
     });
-    if (src) return { ...clone(src), id: s.id, columns } as unknown as BSection;
+    const want = s.style && Object.keys(s.style).length ? s.style : undefined;
+    // The section's look: untouched when it is what it opened with and nothing rode in _ds.
+    const look = (holder: Json): DsCarry | null => {
+      const srcDs = (src?._ds ?? undefined) as DsCarry | undefined;
+      const opened = src ? openedSectionLook(src as unknown as BSection) : undefined;
+      if (!srcDs?.style && JSON.stringify(want ?? null) === JSON.stringify(opened ?? null)) return null;
+      const r = sectionFromDesign(want, { background: String(holder.background ?? ""), style: (holder.style ?? undefined) as ElementStyle | undefined }, o);
+      holder.background = r.background;
+      if (r.style && Object.keys(r.style).length) holder.style = r.style; else delete holder.style;
+      return want ? { style: clone(want) } : null;
+    };
+    if (src) {
+      const out = { ...clone(src), id: s.id, columns } as Json;
+      return withDs(out, look(out)) as unknown as BSection;
+    }
     const layout = Math.max(1, Math.min(3, columns.length)) as 1 | 2 | 3;
-    return {
+    const out: Json = {
       id: s.id, label: s.label, numbered: !!s.numbered, layout, width: s.width === "full" ? "full" : s.width === "narrow" ? "narrow" : "contained",
       background: "", headingFont: "", padding: 24, theme: s.invert ? "dark" : "light", recommended: false,
       pageBreakBefore: !!s.pageBreakBefore, visibility: s.audience === "internal" ? "internal" : "customer",
       columns: layout === columns.length ? columns : [{ id: columns[0]?.id ?? `${s.id}-c1`, widgets: columns.flatMap((c) => c.widgets) }],
-    } as unknown as BSection;
+    };
+    return withDs(out, look(out)) as unknown as BSection;
   });
   return { v: 2, settings: clone(settings), sections };
 }

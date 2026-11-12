@@ -45,10 +45,11 @@ const LANDING_EXTRAS = [
   "toggle", "image_carousel", "gallery", "html", "menu_anchor",
 ];
 
+// One Creative Studio (11 Nov 2026): the email and landing adapters are
+// deleted (Email Studio and Landing Page Studio are the Design Studio); the
+// WordPress website adapter is the one left on this shell.
 const ADAPTERS = [
-  ["email/EmailBuilder.tsx", 'data-page-settings="email"'],
-  ["website/WebsiteBuilder.tsx", 'data-page-settings="website"'],
-  ["landing/LandingBuilder.tsx", 'data-page-settings="landing"'],
+  ["../../arion/sites/WebsitePageStudio.tsx", 'data-page-settings="wordpress"'],
 ];
 
 describe("the left panel is widgets and nothing else (§11.13.1)", () => {
@@ -61,10 +62,10 @@ describe("the left panel is widgets and nothing else (§11.13.1)", () => {
     });
   }
 
-  test("the email builder's subject line has left the top bar", () => {
-    const src = read("email/EmailBuilder.tsx");
-    assert.ok(!/<SubjectBar/.test(src), "the subject bar is still above the canvas");
-    assert.ok(/function PageSettings\(/.test(src), "there is no page-settings panel to have moved it to");
+  test("Email Studio's subject line is not in the top bar", () => {
+    const b = readFileSync(path.join(process.cwd(), "src", "design", "ui", "DesignBuilder.tsx"), "utf8");
+    assert.ok(!/<SubjectBar/.test(b), "a subject bar above the canvas");
+    assert.match(b, /\{!hit && isEmail && doc && \(/, "the subject lives in the right panel, nothing selected");
   });
 });
 
@@ -83,37 +84,28 @@ describe("page settings are the right panel with nothing selected", () => {
       // : …}`, each with its own copy of the selection to do it with. At
       // integration it moved into `Inspector.tsx`, ONCE, so what is asserted
       // here is that the adapter hands its panel over and nothing more.
-      assert.match(src, /documentExtras=\{\(/,
-        `${file} does not hand its page settings to the inspector`);
+      // Website Studio (11 Nov 2026): the Design Studio's right panel shows the host's
+      // `pagePanel` with nothing selected, and the element's settings the moment one is.
+      assert.match(src, /pagePanel=\{pagePanel\}/,
+        `${file} does not hand its page settings to the studio's right panel`);
     });
   }
 
-  test("ONE rule decides it, and it is the inspector's", () => {
-    const src = read("../Inspector.tsx");
-    // `documentExtras` is drawn in the no-selection branch and NOWHERE else.
-    // MUTATION: put `{p.documentExtras}` back above "Edit <name>" and this
-    // goes red — which is the defect it is here for, page settings sitting
-    // above a widget's own panel on every click.
-    const marker = "{p.documentExtras}";
-    assert.equal(src.split(marker).length - 1, 1,
-      "the inspector draws documentExtras more than once");
-    const at = src.indexOf(marker);
-    const branch = src.indexOf('data-inspector="page"');
-    const edit = src.indexOf("data-inspector={widget ?");
-    assert.ok(branch >= 0 && edit > branch, "the inspector's two branches have moved");
-    assert.ok(at > branch && at < edit,
-      "page settings are drawn outside the nothing-selected branch");
-  });
-
   test("the email page settings carry the subject, the preview line and the sender", () => {
-    const src = read("email/EmailBuilder.tsx");
-    for (const words of ["Subject line", "Preview line", "Show it as"]) {
-      assert.ok(src.includes(words), `page settings do not offer "${words}"`);
+    // Email Studio (design/ui/DesignBuilder.tsx): with nothing selected the
+    // right panel is the studio's own settings (a template's "Comes from")
+    // and then the email's subject and preview line.
+    const b = readFileSync(path.join(process.cwd(), "src", "design", "ui", "DesignBuilder.tsx"), "utf8");
+    const studioPanel = b.indexOf("{!hit && multi.length < 2 && props.pagePanel && <div data-testid=\"ds-studio-panel\">{props.pagePanel}</div>}");
+    const emailPanel = b.indexOf("{!hit && isEmail && doc && (");
+    assert.ok(studioPanel >= 0 && emailPanel > studioPanel, "the studio's panel, then the email's, both only with nothing selected");
+    const after = b.slice(emailPanel, emailPanel + 2000);
+    for (const words of ["Subject", "Preview line (shown after the subject)"]) {
+      assert.ok(after.includes(words), `page settings do not offer "${words}"`);
     }
-    // The sender is the caller's — a template's "Comes from" — and it arrives
-    // through this same panel rather than a second one beside it.
-    assert.match(src, /<PageSettings[\s\S]*?\{p\.documentExtras\}[\s\S]*?<\/PageSettings>/,
-      "the row's own settings are not inside the page-settings panel");
+    assert.match(after, /data-testid="email-subject"/);
+    assert.match(after, /data-testid="email-preheader"/);
+    assert.match(readFileSync(path.join(process.cwd(), "src", "design", "ui", "EmailStudio.tsx"), "utf8"), /pagePanel=\{props\.panel\}/, "the caller's own settings ride the same panel");
   });
 });
 

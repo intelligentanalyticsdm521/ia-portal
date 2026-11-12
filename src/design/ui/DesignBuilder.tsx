@@ -43,7 +43,10 @@ import { CanvasSizeField } from "./CanvasSizeField";
 import { NewPageDialog } from "./NewPageDialog";
 import { partStudioTitle, regionsFor, siteMenuItems, siteParts, type PartKind, type PartSettings } from "../siteParts";
 import { builderStart } from "../studioOpen";
-import { webStudioTemplates } from "../studioTemplates";
+import { replaceWidget } from "../editOps";
+import { webStudioTemplates, newFromTemplate, type StudioKind, type StudioTemplate } from "../studioTemplates";
+import { STUDIOS, studioOfMode, widgetsForStudio, type StudioId } from "../studios";
+import { StudioTemplatePicker } from "./StudioTemplatePicker";
 import { PageSearchFields } from "./PageSearchFields";
 import { logoStartingPoints } from "../samples/canvas";
 import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
@@ -61,6 +64,7 @@ import { useLumenApi } from "../../hooks/useLumenApi";
 import { MODES, widgetsForMode } from "../modes";
 import { BUILDER_FEATURE } from "../panel";
 import { WidgetPanel } from "./WidgetPanel";
+import type { WidgetLock } from "../../builder/tier";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
 import type { FeatureMap } from "../../lib/entitlements";
 import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type ModeId, type Section, type SlotValue, type StyleProps, type StyleSet, type WidgetNode } from "../schema";
@@ -91,6 +95,12 @@ export interface DesignMediaApi {
   describe: (attachmentId: number, alt: string) => Promise<void>;
 }
 
+/** One change a studio host makes to the work (DesignBuilderProps.hostEdit). */
+export interface HostEdit {
+  nonce: number;
+  apply: (site: DesignSite, page: number, selected: string | null) => { site: DesignSite; select?: string | null };
+}
+
 export interface DesignBuilderProps {
   mode?: ModeId;
   kit: BrandKit;
@@ -105,8 +115,12 @@ export interface DesignBuilderProps {
   publishUrl?: string | null;
   /** Open THIS work (a proposal converted for Documents mode) instead of anything saved. */
   initial?: DesignSite | null;
-  /** Documents: hand the work back to the screen that opened it ("Use in the proposal"). */
-  onApply?: (site: DesignSite) => void;
+  /**
+   * Documents: hand the work back to the screen that opened it ("Use in the
+   * proposal"). A promise that answers true says the work is saved (Website
+   * Studio on a WordPress page: Publish wrote it to the website).
+   */
+  onApply?: (site: DesignSite) => void | Promise<boolean | void>;
   /** Logo mode: upload the SVG and make it the Brand kit's logo. */
   onSetBusinessLogo?: (svg: string, version: string) => Promise<void>;
   /** Logo/icon mode: keep the icon in the business's library. */
@@ -155,12 +169,52 @@ export interface DesignBuilderProps {
    */
   askFeatures?: FeatureMap | null;
   /**
-   * Open a design kept in this browser when no `initial` is given (default
-   * true). Newsletter Studio passes false: its start screen offers the draft
-   * as "Continue your draft" instead of it opening by itself
-   * (D-NEWSLETTER-START-SCREEN, 27 Oct 2026).
+   * Which studio this is (design/studios.ts): its widget subset, its start
+   * screen's words and its final action. Absent = the mode's own studio.
+   * Every studio is this one builder; only the config differs.
    */
-  restoreSaved?: boolean;
+  studio?: StudioId;
+  /**
+   * The start screen's templates ("Pick a template" or "Start blank"), shown
+   * when nothing is given to open. Absent = the studio's own sample (starter).
+   * The builder never opens what was on the screen last (builderStart).
+   */
+  startTemplates?: StudioTemplate[] | null;
+  /** A line over the start screen's cards (templates that did not load). */
+  startNotice?: string | null;
+  /**
+   * The studio host's own settings for the item, at the top of the right
+   * panel when nothing on the page is selected (an email template's category
+   * and sender; a proposal's customer, dates and send). The page's own
+   * settings follow. Same panel, same place, in every studio.
+   */
+  pagePanel?: React.ReactNode;
+  /**
+   * A studio host's own door widgets (Document Studio: Products & Services,
+   * Property Maps, Terms): adding one from the panel, by click or by drag,
+   * asks the host first; true = the host opens its own picker and hands the
+   * result back through `inject`.
+   */
+  onPickWidget?: (type: string) => boolean;
+  /**
+   * The host's own plan locks on its tiles (Document Studio: Property Maps
+   * without SPARK Pro), drawn greyed with the padlock badge naming `plan`.
+   */
+  widgetLocks?: Record<string, WidgetLock & { plan?: string }> | null;
+  /**
+   * A change the host makes to the work (Document Studio: catalogue picks,
+   * clauses and a property map's lines put after the selection; the
+   * business's tax rate stamped on a Totals block), applied as ONE undoable
+   * change to the work as it is now. A new `nonce` is a new change. `select`
+   * is what is selected after it.
+   */
+  hostEdit?: HostEdit | null;
+  /** The host's own controls for a selected widget, at the top of its Content tab (a proposal part's settings). */
+  widgetContent?: (w: WidgetNode, update: (next: WidgetNode) => void) => React.ReactNode;
+  /** A line from the host about what just happened (a refusal beside Send, "Saved PROP-00071"); each new `n` is said again. */
+  say?: { text: string; n: number } | null;
+  /** Hears every change, so the host always has the work as it is now (a proposal's totals and Send). */
+  onSiteChange?: (site: DesignSite) => void;
   /**
    * Keep the work on the ACCOUNT as a draft; answers what to say. When given,
    * Save keeps a draft there, and leaving with unsaved changes asks: Save as
@@ -345,7 +399,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
      Document Studio OLIVER yellow, SPARK's studios coral, Creative Studio the
      product it was opened from. Every verb here was OLIVER gold. */
   const { pathname } = useLocation();
-  const product = builderProduct({ kind: mode, pathname, explicit: props.product });
+  const studioId: StudioId = props.studio ?? studioOfMode(mode);
+  const studio = STUDIOS[studioId];
+  const product = builderProduct({ kind: mode, pathname, explicit: props.product ?? studio.product });
   const gold = productBtn(product);
   // A design kept on the account that also has a copy in this browser: the
   // account did not answer when it was last saved, so the browser copy is the
@@ -353,7 +409,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   // Website Studio (browserCopy false): the screen that opened it chose the copy; this browser's is never opened in its place.
   const ownCopy = props.browserCopy !== false;
   // What opens, decided in one place (design/studioOpen.ts, D-STUDIO-REOPENS-LAST-CACHED).
-  const [start] = useState(() => builderStart({ account: !!props.account, browserCopy: props.browserCopy, saved: ownCopy ? readSaved(props.storageKey) : null, initial: props.initial ?? null, initialPage: props.initialPage, restoreSaved: props.restoreSaved }));
+  const [start] = useState(() => builderStart({ account: !!props.account, accountId: props.account?.id ?? null, browserCopy: props.browserCopy, saved: ownCopy ? readSaved(props.storageKey) : null, initial: props.initial ?? null, initialPage: props.initialPage }));
   const [fromBrowser] = useState<DesignSite | null>(() => (start.fromBrowser ? start.site : null));
   const [site, setSiteRaw] = useState<DesignSite | null>(() => start.site);
   // Unsaved changes: every edit, undo and redo counts; a draft save catches up.
@@ -496,6 +552,21 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     });
     setEdits((e) => e + 1);
   }, []);
+  // The host's changes (Document Studio's pickers, the business's tax rate): one undoable change each.
+  const hostDone = useRef<number | null>(null);
+  useEffect(() => {
+    const he = props.hostEdit;
+    if (!he || he.nonce === hostDone.current || !siteRef.current) return;
+    hostDone.current = he.nonce;
+    const r = he.apply(siteRef.current, pageRef.current, selectedRef.current);
+    if (r.site !== siteRef.current) commit(r.site);
+    if (r.select) { setSelected(r.select); setTab("content"); }
+  }, [props.hostEdit, commit, site]);
+  const hearChange = useRef(props.onSiteChange);
+  hearChange.current = props.onSiteChange;
+  useEffect(() => { if (site) hearChange.current?.(site); }, [site]);
+  const pickRef = useRef(props.onPickWidget);
+  pickRef.current = props.onPickWidget;
   const undo = () => { if (!past.length || !site) return; setToast((t) => (t?.undo ? null : t)); setEdits((e) => e + 1); setFuture((f) => [site, ...f]); setSiteRaw(past[past.length - 1]); setPast((p) => p.slice(0, -1)); };
   const redo = () => { if (!future.length || !site) return; setEdits((e) => e + 1); setPast((p) => [...p, site]); setSiteRaw(future[0]); setFuture((f) => f.slice(1)); };
 
@@ -672,6 +743,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     return [...brand, ...socialChecks(doc, { plan: props.plan, today })];
   }, [doc, site, props.kit, mode, props.plan]);
   useEffect(() => { if (props.notice) setMessage(props.notice); }, [props.notice]);
+  useEffect(() => { if (props.say?.text) setMessage(props.say.text); }, [props.say?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const srcDoc = useMemo(() => {
     if (email) {
       if (plainView) return `<!doctype html><meta charset="utf-8"><pre style="margin:0;padding:24px;font:14px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap">${(sampleNames ? fillPreview(email.text, props.previewSample) : email.text).split(UNSUBSCRIBE_TOKEN).join("(your unsubscribe link)").replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
@@ -785,6 +857,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         setMenu({ id, x: (r?.left ?? 0) + x * sc, y: (r?.top ?? 0) + y * sc });
       },
       onDropNew: (type, to) => {
+        if (pickRef.current?.(type)) return;
         const r = place(to, (s, t) => insertWidgetAt(s, pg(), type, t));
         if (r.id) { commit(r.site); setSelected(r.id); setTab("content"); }
       },
@@ -816,26 +889,23 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const pickImage: PickImage = (current) => new Promise((resolve) => setPicking({ current, resolve }));
 
   if (!site) {
+    /* THE SHARED START SCREEN (one Creative Studio, Brandon 11 Nov 2026: "Click
+       a studio it opens to those templates or a start blank, then it loads the
+       Design Studio"). The same picker every studio opens on
+       (StudioTemplatePicker); the studio's own sample is a template like any
+       other; the blank card is first. Nothing reopens from this browser. */
+    const kind: StudioKind = studioId === "website" || studioId === "wordpress" ? "page" : studioId;
+    const sample: StudioTemplate = {
+      id: "studio-sample", name: studioId === "newsletter" ? "Monthly newsletter" : studioId === "email" ? "Announcement" : studioId === "document" ? "Sample quote" : "Sample",
+      source: "ia", categories: [], useCase: "Our sample, already in your colors, fonts and logo.", bestFor: "Anyone who wants a head start.", site: props.starter,
+    };
+    const list = props.startTemplates ?? [sample];
     return (
-      <Shell onClose={props.onClose} backLabel={props.backLabel} product={product} title={props.studioName ?? MODES[mode].studio}>
-        <div style={{ margin: "60px auto", maxWidth: 560, background: "#fff", borderRadius: 12, padding: 28, color: "#0F1F2A" }}>
-          <h2 style={{ marginTop: 0 }} data-testid="ds-start-title">{isEmail ? (props.studioName === "Newsletter Studio" ? "Start an issue" : "Start an email") : isPage ? "Start a document" : isCanvas ? "Start a design" : "Start your website"}</h2>
-          <p>{isEmail ? "Design custom, branded emails, beautifully and simply: a layout every inbox can show, in your brand, with the checks that keep it out of spam." : isCanvas ? "Flyers, posts and logos on a canvas, in your brand: drag things where you want them." : isPage ? "Proposals, quotes and reports from widgets, sized for the page, in your brand." : "Build pages from widgets. What you see here is exactly what publishes: clean pages that load fast, in your brand."}</p>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {mode === "website" ? (
-              <>
-                {/* A website with no design yet (D-DESIGN-NEW-OPENS-LAST): Blank | A template, never a leftover sample. */}
-                <button type="button" data-testid="ds-start-blank" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.blank())}>Blank</button>
-                <button type="button" data-testid="ds-start-template" style={{ ...smallBtn, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>A template</button>
-              </>
-            ) : (
-              <>
-                <button type="button" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>{isEmail ? "Start from a sample" : isPage ? "Start from a sample quote" : "Start from a sample"}</button>
-                <button type="button" style={{ ...smallBtn, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.blank())}>Start blank</button>
-              </>
-            )}
-          </div>
-        </div>
+      <Shell onClose={props.onClose} backLabel={props.backLabel} product={product} title={props.studioName ?? studio.name}>
+        <StudioTemplatePicker kind={kind} templates={list} kit={props.kit} product={product} z={1300} notice={props.startNotice ?? null}
+          onClose={props.onClose}
+          onBlank={() => setSiteRaw(props.blank())}
+          onUse={(t) => setSiteRaw(t.id === "studio-sample" ? props.starter() : isEmail || isPage || studio.onePage ? (JSON.parse(JSON.stringify(t.site())) as DesignSite) : newFromTemplate(t))} />
       </Shell>
     );
   }
@@ -853,7 +923,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     ...BUILTIN_TAGS.map((t) => ({ key: t.token, label: `${t.group}: ${t.label}` })),
     ...Object.keys(props.data ?? {}).filter((k) => !BUILTIN_TAGS.some((t) => t.token === k)).sort().map((k) => ({ key: k, label: k.replace(/[._]/g, " ") })),
   ] : null;
-  const panel = widgetsForMode(mode).filter((d) => !isCanvas || CANVAS_TYPES.has(d.type));
+  // The studio's subset of the ONE widget registry (design/studios.ts).
+  const panel = (props.studio ? widgetsForStudio(props.studio) : widgetsForMode(mode)).filter((d) => !isCanvas || CANVAS_TYPES.has(d.type));
   const pageWidthPx = doc?.size ? Math.round(doc.size.unit === "in" ? doc.size.width * 96 : doc.size.unit === "mm" ? (doc.size.width * 96) / 25.4 : doc.size.width) : 816;
   const deviceWidth = isEmail ? (INBOX_VIEWS.find((v) => v.key === inbox)?.width ?? 760) : isPage ? pageWidthPx + 120 : DEVICES.find((d) => d.key === device)?.width ?? null;
   const stops = blockingGuards(guards);
@@ -911,7 +982,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const apply = () => {
     if (!props.onApply) return;
     if (isEmail && stops.length) { setMessage(`Fix this first: ${stops.map((g) => g.title).join("; ")}.`); return; }
-    props.onApply(site);
+    const at = edits;
+    const r = props.onApply(site);
+    // A final action that answers true has saved the work (a WordPress page published): nothing is left to ask about on Back.
+    if (r && typeof (r as Promise<unknown>).then === "function") void (r as Promise<unknown>).then((ok) => { if (ok === true) setSavedEdits(at); }, () => undefined);
   };
   const sendTest = async () => {
     if (!props.onSendTest) return;
@@ -1175,10 +1249,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     }
   };
 
-  /* Newsletter Studio's bar, as Brandon approved it (28 Oct 2026, scope
-     SCOPE_NEWSLETTER_SCHEDULER_2026-10-28): Back · Theme · Undo · Redo …
-     Send me a test · Save as template · Save draft · Publish (accent). */
-  const newsletterBar = props.studioName === "Newsletter Studio";
+  /* ONE BAR FOR EVERY STUDIO (one Creative Studio, Brandon 11 Nov 2026: "all
+     the different studios look and function the exact same"): Back · the
+     studio's view controls · Undo · Redo · Theme · Structure … Ask IDA · Save ·
+     Save as template · Send me a test · the final action (product color).
+     Newsletter Studio's own order (28 Oct 2026) is folded into it. */
   const themeButton = <button type="button" style={ghost} aria-expanded={themeOpen} onClick={() => setThemeOpen((o) => !o)}>Theme: {SKIN_LABELS[site.theme.skin] ?? site.theme.skin} · {site.theme.scheme} · {site.theme.preset}</button>;
   const saveButton = <button type="button" style={ghost} onClick={save} disabled={savingDraft} data-testid="ds-save">{props.onSaveDraft ? "Save draft" : "Save"}</button>;
   // Versions (the website): beside where it is kept.
@@ -1198,7 +1273,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const sendTestButton = isEmail && props.onSendTest ? <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button> : null;
 
   return (
-    <Shell onClose={back} backLabel={props.backLabel} product={product} title={props.part ? partStudioTitle(props.part.kind, doc?.title ?? "") : studioTitle({ mode, studioName: props.studioName, name: doc?.title })} toolbar={
+    <Shell onClose={back} backLabel={props.backLabel} product={product} title={props.part ? partStudioTitle(props.part.kind, doc?.title ?? "") : studioTitle({ mode, studioName: props.studioName, studio: props.studio ? studio.name : undefined, name: doc?.title })} toolbar={
       <>
         {props.part && (
           <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>Preview under
@@ -1207,11 +1282,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             </select>
           </label>
         )}
-        {!isEmail && !props.part && !props.post && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { setNewPageOpen(true); } else { setPage(Number(v)); setSelected(null); } }}>
+        {!isEmail && !props.part && !props.post && !studio.onePage && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { setNewPageOpen(true); } else { setPage(Number(v)); setSelected(null); } }}>
           {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
           <option value="new">+ New page…</option>
         </select>}
-        {!isEmail && !isCanvas && mode === "website" && !props.part && !props.post && <button type="button" style={smallBtn} data-testid="ds-pages-open" title="Rename, duplicate, delete, reorder and set the home page" onClick={() => setPagesOpen(true)}>Pages</button>}
+        {!isEmail && !isCanvas && mode === "website" && !props.part && !props.post && !studio.onePage && <button type="button" style={smallBtn} data-testid="ds-pages-open" title="Rename, duplicate, delete, reorder and set the home page" onClick={() => setPagesOpen(true)}>Pages</button>}
         {isEmail && (
           <>
             <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>View as
@@ -1247,11 +1322,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         {!isPage && !isCanvas && !isEmail && <div role="group" aria-label="Preview width" style={{ display: "flex", gap: 4 }}>
           {DEVICES.map((d) => <button key={d.key} type="button" title={d.label} aria-pressed={device === d.key} style={{ ...ghost, background: device === d.key ? "rgba(255,255,255,.18)" : "transparent" }} onClick={() => setDevice(d.key)}>{d.key === "desktop" ? "Desktop" : d.key === "tablet" ? "Tablet" : "Phone"}</button>)}
         </div>}
-        {newsletterBar && themeButton}
         <button type="button" style={ghost} onClick={undo} disabled={!past.length} data-tour="ds-undo">Undo</button>
         <button type="button" style={ghost} onClick={redo} disabled={!future.length}>Redo</button>
-        {!newsletterBar && themeButton}
-        {!isCanvas && !newsletterBar && <button type="button" style={ghost} aria-pressed={structureOpen} title="Structure: everything on the page (Ctrl+Shift+I)" data-testid="ds-structure-open" onClick={() => setStructureOpen((o) => !o)}>Structure</button>}
+        {themeButton}
+        {!isCanvas && <button type="button" style={ghost} aria-pressed={structureOpen} title="Structure: everything on the page (Ctrl+Shift+I)" data-testid="ds-structure-open" onClick={() => setStructureOpen((o) => !o)}>Structure</button>}
         {weight && (
           <span data-testid="ds-weight" title="What this page weighs as published, before pictures" style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: weight.verdict === "light" ? "#14532D" : weight.verdict === "medium" ? "#713F12" : "#7F1D1D" }}>
             {weight.totalKb} KB · CSS {weight.cssKb} KB · JS {weight.jsKb} KB{weight.lcpMs ? ` · effects +${weight.lcpMs} ms` : ""}
@@ -1266,22 +1340,12 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         <AskIdaButton variant="label" data-testid="ds-ask-argus" data-tour="ds-ask-argus" aria-haspopup="dialog" aria-expanded={askOpen}
           title="Ask IDA: write words or make a picture for this design"
           onClick={() => { setAskOpen(true); setAskError(null); setAskOptions([]); }} />
-        {newsletterBar ? (
-          <>
-            {sendTestButton}
-            {saveTemplateButton}
-            {saveButton}
-          </>
-        ) : (
-          <>
-            {accountChip}
-            {saveButton}
-            {saveTemplateButton}
-            {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
-            {sendTestButton}
-          </>
-        )}
-        {props.onApply && <button type="button" style={gold} onClick={apply} data-testid="ds-apply">{props.applyLabel ?? "Use these changes"}</button>}
+        {accountChip}
+        {saveButton}
+        {saveTemplateButton}
+        {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
+        {sendTestButton}
+        {props.onApply && <button type="button" style={gold} onClick={apply} data-testid="ds-apply" data-tour="ds-apply">{props.applyLabel ?? "Use these changes"}</button>}
         {props.publishUrl && !isPage && !isCanvas && <button type="button" style={gold} onClick={publish}>Publish to dev folder</button>}
         {isCanvas && exportsFor && (
           <>
@@ -1340,7 +1404,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         >
           {narrow && <DrawerHead title="Widgets" onClose={() => setDrawer(null)} />}
           {/* Widgets only (parity spec item 2): sections are made on the page itself. */}
-          <WidgetPanel defs={panel} mode={mode} answer={planAnswer} draggable={!isCanvas} narrow={narrow} upgradeHref="/app/settings/plan-pricing"
+          <WidgetPanel defs={panel} mode={mode} answer={planAnswer} hostLocks={props.widgetLocks ?? null} draggable={!isCanvas} narrow={narrow} upgradeHref="/app/settings/plan-pricing"
             onDragStart={(type, e) => {
               // D-BUILDER-DRAG-FROM-PANEL: the canvas layer reads what is being dragged from here.
               payloadRef.current = { kind: "new", type };
@@ -1348,6 +1412,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             }}
             onDragEnd={() => { payloadRef.current = null; chromeRef.current?.repaint(); }}
             onAdd={(type) => {
+              if (props.onPickWidget?.(type)) return;
               // Email: with nothing selected, a new widget goes in the last section above the footer, never under the unsubscribe line.
               const r = addHere(site, type);
               commit(r.site); if (r.id) setSelected(r.id);
@@ -1433,9 +1498,6 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                   ))}
                 </div>
               )}
-              {mode === "social" && (
-                <p style={{ fontSize: 12, color: "#475569" }}>Sized for {doc!.size?.name?.replace(/-/g, " ") ?? "social"}. "Use in a new post" opens the composer with this picture attached.</p>
-              )}
               {mode === "logo" && (
                 <>
                   {/* Logo starting points (item 23, M2): built from the business name; Undo puts the design back. */}
@@ -1457,6 +1519,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the design to change it; drag it to move it. Shift-click, or drag a box on an empty part, to pick more than one.</p>
             </>
           )}
+          {/* The studio's own item settings (a template's category and sender, a proposal's customer), above the page's. */}
+          {!hit && multi.length < 2 && props.pagePanel && <div data-testid="ds-studio-panel">{props.pagePanel}</div>}
           {!hit && isEmail && doc && (
             <>
               <h4 style={h4}>{doc.email?.kind === "newsletter" ? "This issue" : "This email"}</h4>
@@ -1544,7 +1608,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               ))}
             </div>
           )}
-          {!hit && !props.part && !props.post && !isCanvas && !isEmail && doc && !(mode === "website" && siteSettingsOpen) && (() => {
+          {!hit && !props.part && !props.post && !isCanvas && !isEmail && doc && !studio.hostPage && !(mode === "website" && siteSettingsOpen) && (() => {
             // Page settings (parity spec item 4, E17): Page | Style | Advanced, like every element.
             const setDoc = (patch: Partial<DesignDoc>) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, ...patch } : p)) });
             const setMeta = (patch: Partial<NonNullable<DesignDoc["meta"]>>) => {
@@ -1556,7 +1620,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <h4 style={{ ...h4, flex: 1 }} data-testid="ds-page-settings">{isPage ? "This document" : "This page"}</h4>
-                  {mode === "website" && <button type="button" style={smallBtn} data-testid="ds-site-settings-open" title="Colors, fonts, buttons, layout and form fields for the whole website" onClick={() => setSiteSettingsOpen(true)}>Site settings</button>}
+                  {mode === "website" && !studio.onePage && <button type="button" style={smallBtn} data-testid="ds-site-settings-open" title="Colors, fonts, buttons, layout and form fields for the whole website" onClick={() => setSiteSettingsOpen(true)}>Site settings</button>}
                 </div>
                 <PanelTabs tab={tab} setTab={setTab} first={isPage ? "Document" : "Page"} />
                 {tab === "content" && (
@@ -1677,7 +1741,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             return (
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 6 }}>
-                  <strong style={{ flex: 1 }} data-testid="ds-panel-title">{w ? (w.type === "group" ? "Container" : def?.label ?? w.type) : hit.kind === "column" ? "Column" : `Section${hit.region !== "page" ? ` (site ${hit.region})` : ""}`}</strong>
+                  <strong style={{ flex: 1 }} data-testid="ds-panel-title">{w ? (w.type === "group" ? "Container" : def?.titleOf?.(w) ?? def?.label ?? w.type) : hit.kind === "column" ? "Column" : `Section${hit.region !== "page" ? ` (site ${hit.region})` : ""}`}</strong>
                   {/* Always in sight, as on the handle: Duplicate and Delete (trash). */}
                   {hit.kind !== "column" && <button type="button" style={iconBtn} title="Duplicate (Ctrl+D)" aria-label="Duplicate" data-testid="ds-panel-duplicate" onClick={() => doDuplicate(nodeId)}><IconDup /></button>}
                   <button type="button" style={{ ...iconBtn, color: "#B91C1C" }} title="Delete (Del)" aria-label="Delete" data-testid="ds-panel-delete" data-tour="ds-panel-delete" onClick={() => doDelete(nodeId)}><IconTrash /></button>
@@ -1691,6 +1755,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                 <PanelTabs tab={tab} setTab={setTab} />
 
                 {/* ── Content ── */}
+                {tab === "content" && w && props.widgetContent && (() => {
+                  const own = props.widgetContent(w, (next) => commit(replaceWidget(site, page, w.id, next)));
+                  return own ? <div data-testid="ds-host-content">{own}</div> : null;
+                })()}
                 {tab === "content" && w && (
                   !def ? <p>This widget type is not known to the builder.</p> : (
                     <>
@@ -2042,7 +2110,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         <div role="dialog" aria-modal="true" aria-label="Save as template" data-testid="ds-template-name" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <form onSubmit={(e) => { e.preventDefault(); if (naming.trim()) void saveTemplate(naming.trim()); }} style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 420, maxWidth: "92%", boxShadow: "0 12px 40px rgba(0,0,0,.3)" }}>
             <strong style={{ fontSize: 16 }}>Save as template</strong>
-            <p style={{ fontSize: 13, color: "#475569", margin: "8px 0 10px" }}>{isCanvas ? "It is kept on your account: Your templates in Canvas Studio lists it for everyone in your business, and it opens as a new design." : 'Next month, New issue offers it under "From a saved template": this layout and these words, with the next issue number.'}</p>
+            <p style={{ fontSize: 13, color: "#475569", margin: "8px 0 10px" }}>{isCanvas ? "It is kept on your account: Your templates in Canvas Studio lists it for everyone in your business, and it opens as a new design." : studioId === "newsletter" ? "Next time, New issue offers it under Your templates: this layout and these words, with the next issue number." : `It is kept on your account: ${studio.name}'s start screen offers it under Your templates, and it opens as a new copy.`}</p>
             <label style={label}>Template name
               <input autoFocus style={field} value={naming} onChange={(e) => setNaming(e.target.value)} />
             </label>
@@ -2333,9 +2401,9 @@ function Readouts({ weight, costs, findings, unknown, onPick }: {
  * Studio, Document Studio. Email Studio and Newsletter Studio keep their own
  * name. Never "Design Builder".
  */
-export function studioTitle(o: { mode: ModeId; studioName?: string; name?: string | null }): string {
+export function studioTitle(o: { mode: ModeId; studioName?: string; studio?: string; name?: string | null }): string {
   if (o.studioName) return o.studioName;
-  const studio = MODES[o.mode].studio;
+  const studio = o.studio ?? MODES[o.mode].studio;
   if (MODES[o.mode].page === "email") return studio;
   const n = String(o.name ?? "").trim();
   return `${studio} · ${n || "Untitled"}`;

@@ -42,13 +42,13 @@ export const TOPIC: HelpTopic = {
     "how do I require approval before a proposal goes out",
   ],
   minutes: 14,
-  updated: "2026-11-06",
+  updated: "2026-11-11",
   sections: [
     {
       heading: "What it is, and where it is",
       text: [
         "Sales is the Sales section of CRM & Marketing: Deals, Pipelines and Proposals. Leads, just above it, holds the Lead Inbox, Find leads and Lead sources; Call list and Conversations are in Outreach. Sales also adds tools to the buttons on each deal card and to the proposals you make from a card.",
-        "It comes with your SPARK plan, not as an add-on. SPARK Pro has the pipelines, the board and its forecast, proposals, your booking page, calls and follow-ups; SPARK Business adds the team tools. Property Maps (CRM & Marketing → Sales → Property Maps, the deal card's Measure and the Property Maps widget in the proposal builder) comes with SPARK Pro, and smart pricing with OLIVER Pro. A Sales page your plan does not include keeps its place in the menu with a lock and says what its plan adds; a button or a part of a page your plan does not include says what it comes with. To move SPARK to Pro or Business: Account menu (top right) → Business settings → Plan & Pricing.",
+        "It comes with your SPARK plan, not as an add-on. SPARK Pro has the pipelines, the board and its forecast, proposals, your booking page, calls and follow-ups; SPARK Business adds the team tools. Property Maps (CRM & Marketing → Sales → Property Maps, the deal card's Measure and the Property Maps widget in Document Studio) comes with SPARK Pro, and smart pricing with OLIVER Pro. A Sales page your plan does not include keeps its place in the menu with a lock and says what its plan adds; a button or a part of a page your plan does not include says what it comes with. To move SPARK to Pro or Business: Account menu (top right) → Business settings → Plan & Pricing.",
         "To learn it by doing, take the Tour or the Self Guided walk of Sales in SPARK Pro and Business (Help, under CRM & Marketing). For adding and moving deals step by step, read Track sales with your pipeline and deals.",
       ],
     },
@@ -60,7 +60,7 @@ export const TOPIC: HelpTopic = {
         "The board: CRM & Marketing → Sales → Deals is your Sales pipeline. The Forecast on top shows Open value, Expected this month, Expected next 90 days (each open deal's value times its win chance) and Win rate, with won and expected value by close month.",
         "The full forecast: CRM & Marketing → Sales → Deals → Full report. Pick the dates, the pipeline, the stage and the lead source at the top; every number follows them. It shows the totals, By close month and By lead source. Back to Deals, top left, returns to the board.",
         "Add a deal: CRM & Marketing → Sales → Deals → New deal. Pick who it is for from your Lead Inbox or your contacts, type the Deal, Value (USD) and Close date, pick its Starting stage and click Make the deal.",
-        "Make a proposal: CRM & Marketing → Sales → Deals → a deal card → Make a proposal opens the proposal builder with that person picked. Signing it makes them a Customer and the deal Won.",
+        "Make a proposal: CRM & Marketing → Sales → Deals → a deal card → Make a proposal opens Document Studio with that person picked. Signing it makes them a Customer and the deal Won.",
         "Every proposal: CRM & Marketing → Sales → Proposals lists them with Customer, Proposal, Deal, Total, Status and Sent, in the tabs All, Gone quiet, Accepted and Drafts. New proposal opens the same start as Make a proposal; click a row to open it. Quotes stay in Invoicing & Administration → Billing → Quotes & Proposals.",
         "Follow the proposal: its chip, on the card and on Proposals, says Sent, Opened, Viewed again or Gone quiet (no view or reply in 5 days), then Accepted or Declined.",
         "Quiet deals: a card says Quiet N days when nothing has happened on it in 7 days, and its owner is told once.",
@@ -86,8 +86,8 @@ export const TOPIC: HelpTopic = {
       heading: "Property Maps (SPARK Pro) and smart pricing (OLIVER Pro) in proposals",
       steps: [
         "Property Maps (SPARK Pro): CRM & Marketing → Sales → Property Maps lists every map you saved; Map a property makes a new one, and a deal card's Measure opens it already set to that deal. Type the address with its city and state, click Find the property and pick it. The map shows the shapes already known (parking lot, sidewalks, lawn, roof, lot line), and the county's facts where the county publishes them free: Parcel, Lot size, Property class, Assessed value, Last sold or deeded, Building sq ft and Year built. Keep what you price, Draw an area or Draw a line for the rest, price each shape and click Save. Looking it up is free.",
-        "Property Maps in a proposal: in the proposal builder, drag Property Maps from the Elements list on the left to the spot you want. The same tool opens in a box; Use these brings back what you saved on the deal, and Add (the number of) lines to the proposal puts one priced line per shape, and the labeled picture, where you dropped it. Without SPARK Pro the widget is greyed with a padlock.",
-        "Smart pricing (OLIVER Pro): in the proposal builder, What your past proposals say compares each price, and the total, with the proposals you sent before. It shows on the right while nothing is selected.",
+        "Property Maps in a proposal: in Document Studio, click Property Maps in the widgets on the left (Document group): the measuring box opens, and Add (the number of) lines to the proposal puts the map picture and one priced line per shape after the part you selected, or after your last priced line.",
+        "Smart pricing (OLIVER Pro): in Document Studio, with nothing selected, What your past proposals say compares each price, and the total, with the proposals you sent before. It shows on the right while nothing is selected.",
       ],
     },
     {

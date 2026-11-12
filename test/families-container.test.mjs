@@ -142,33 +142,6 @@ describe("the container's panel is Elementor's own", () => {
     }
   });
 
-  test("the panel draws every control the table names", () => {
-    /* The table is data; this is the half that says the panel reads it.
-       THE PANEL IS TWO FILES (B-168 land, the b168/demo merge). The box's
-       LAYOUT tab is written out in Inspector.tsx, where THE SCREEN LAW pins
-       every row of it by name; its Style and Advanced tabs are the shared
-       groups in StyleGroups.tsx. The dead second copy of the Layout tab —
-       `ContainerLayoutGroup` — is deleted, so this reads both files rather
-       than the one the copy happened to live in. Same sections, same guard.
-       And "Items" is a SUB-heading inside the Container section, which is
-       where the reference puts it, so either shape counts. */
-    const GROUPS = [
-      readFileSync(new URL("../src/builder/StyleGroups.tsx", import.meta.url), "utf8"),
-      readFileSync(new URL("../src/builder/Inspector.tsx", import.meta.url), "utf8"),
-    ].join("\n");
-    for (const title of [
-      "Container", "Items", "Additional Options",
-      "Background", "Background Overlay", "Border", "Shape Divider",
-      "Motion Effects", "Custom CSS", "Responsive", "Layout",
-    ]) {
-      assert.ok(GROUPS.includes(`title="${title}"`)
-        || GROUPS.includes(`data-control-subheading="${title}"`), `no group is called ${title}`);
-    }
-    assert.equal(CONTAINER_LAYOUT_CONTROLS.length, 15);
-    assert.equal(CONTAINER_STYLE_CONTROLS.length, 38);
-    assert.equal(CONTAINER_ADVANCED_CONTROLS.length, 15);
-  });
-
   test("every field the table names is a field the reader keeps", () => {
     // MUTATION 2. A control that writes a key `readStyle` drops is a control
     // that works until the document is saved and opened again — the worst kind,

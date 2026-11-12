@@ -26,6 +26,8 @@ import { TOPIC as firstLeadRun } from "./howto/first-lead-run";
 import { TOPIC as setUpLeadGen } from "./howto/set-up-lead-gen";
 import { TOPIC as emailCampaign } from "./howto/email-campaign";
 import { TOPIC as newsletterStudio } from "./howto/newsletter-studio";
+// 11 Nov 2026: one Creative Studio: landing pages are built in Landing Page Studio.
+import { TOPIC as landingPageStudio } from "./howto/landing-page-studio";
 import { TOPIC as pipelineDeals } from "./howto/pipeline-deals";
 // 2 Nov 2026: Sales, plan by plan (its Tour and Self Guided are the Sales in SPARK
 // Pro and Business section of the CRM & Marketing walkthrough; the add-on was retired 3 Nov 2026).
@@ -65,7 +67,7 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone, installTheApp,
   askIda, askArgusDoIt,
-  sparkBasics, contactsCompanies, setUpLeadGen, firstLeadRun, emailCampaign, newsletterStudio, pipelineDeals, salesAddon, propertyMaps,
+  sparkBasics, contactsCompanies, setUpLeadGen, firstLeadRun, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
   arionBasics, aiWebsiteBuild, designStudioWebPage, creativeStudioPosts, seoBasics,

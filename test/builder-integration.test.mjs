@@ -235,7 +235,7 @@ describe("a ready-made pattern is ONE section with a box in it (A-B-4)", () => {
     for (const key of ["choose_your_plan", "this_property", "at_a_glance_facts"]) {
       assert.equal(premadeByKey(key).buildAll, undefined, `${key} still has a buildAll`);
     }
-    assert.ok(!readFileSync(new URL("../src/builder/proposal/ProposalBuilder.tsx", import.meta.url), "utf8")
+    assert.ok(!readFileSync(new URL("../src/builder/proposal/ProposalStudio.tsx", import.meta.url), "utf8")
       .includes("premade.buildAll"), "the adapter still intercepts a placement");
   });
 });
@@ -390,9 +390,7 @@ describe("product_card and catalog_card are TWO kinds (B→C-1)", () => {
 
 describe("a locked widget or section says so before the press (R-D1, R-D2)", () => {
   const pane = readFileSync(new URL("../src/builder/WidgetPane.tsx", import.meta.url), "utf8");
-  const gallery = readFileSync(new URL("../src/builder/SectionGallery.tsx", import.meta.url), "utf8");
-  const shell = readFileSync(new URL("../src/builder/BuilderShell.tsx", import.meta.url), "utf8");
-  const site = readFileSync(new URL("../src/builder/adapters/website/WebsiteBuilder.tsx", import.meta.url), "utf8");
+  const site = readFileSync(new URL("../src/arion/sites/WebsitePageStudio.tsx", import.meta.url), "utf8");
 
   test("the pane greys it, says why, and refuses the click", () => {
     assert.match(pane, /const lock = lockedKinds\?\.\[w\.kind\] \?\? null;/);
@@ -405,35 +403,11 @@ describe("a locked widget or section says so before the press (R-D1, R-D2)", () 
     assert.match(pane, /if \(lock\) \{ e\.preventDefault\(\); return; \}/);
   });
 
-  test("there is no SECOND door to grey — the widget pop-up is deleted", () => {
-    /* WAS "the picker greys it too, on both of its doors" — the "+" pop-up and
-       the slash-command pop-up, both `WidgetPicker.tsx`. Deleted 2026-09-19.
-       Two doors meant two places to forget the lock; there is one now. */
-    assert.throws(
-      () => readFileSync(new URL("../src/builder/WidgetPicker.tsx", import.meta.url), "utf8"),
-      /ENOENT/, "WidgetPicker.tsx is back, and with it a second door to grey");
-    assert.ok(!/WidgetPicker|data-picker-locked/.test(shell), "the shell mounts the pop-up again");
-    // PRESENT: the plan reaches the one surface that lists widgets, once.
-    assert.equal((shell.match(/lockedKinds: p\.lockedKinds/g) || []).length, 1,
-      "the panel was left out of the lock, or a second list is being handed it");
-    assert.match(shell, /<WidgetPane/);
-  });
-
-  test("a locked ready-made section cannot be placed", () => {
-    assert.match(gallery, /disabled=\{!!s\.locked\}/);
-    assert.match(gallery, /data-premade-locked/);
-    assert.match(gallery, /if \(!s\.locked\) \{ p\.onPlaceSection\(s\); p\.onClose\(\); \}/);
-  });
-
-  test("WHAT is locked is the server's answer — the engine holds no tier table", () => {
-    assert.match(site, /lockedKinds=\{lockedKinds\}/);
-    // The whole DEF, not just its kind: a widget with no website section
-    // behind it has no server row, and its own `tier` says which of the three
-    // gates applies (catalogue G.4, conformance 2026-09-17).
-    assert.match(site, /pickerLock\(plan, arionKindOf, w\)/);
-    for (const text of [pane, gallery, shell]) {
-      assert.ok(!/arion_tier|\bLite\b|\bStandard\b/.test(text),
-        "an engine file names a plan, so there are two places the tier is decided");
-    }
+  test("WHAT is locked is the server's answer: Website Studio's tiles wear the plan the server sent", () => {
+    // 11 Nov 2026: a WordPress page opens in Website Studio (the Design Studio); its
+    // section tiles and website parts are locked from the one plan reply.
+    assert.match(site, /widgetLocks=\{widgetLocks\}/);
+    assert.match(site, /pickerLock\(plan, arionKindOf, def\)/);
+    assert.match(site, /lockFor\(plan, row\.kind\)/);
   });
 });

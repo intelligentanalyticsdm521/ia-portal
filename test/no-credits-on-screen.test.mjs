@@ -17,7 +17,7 @@ const SWEPT = [
   "src/arion/utils/siteBuilderCopy.ts",
   "src/arion/pages/business/BusinessReviews.tsx",
   "src/builder/adapters/mybrand/StudioBuilder.tsx",
-  "src/builder/proposal/ProposalBuilder.tsx",
+  "src/builder/proposal/ProposalStudio.tsx",
   "src/components/myBrand/BrandActivityCallout.tsx",
   "src/lib/usageChip.ts",
   "src/pages/myBrand/ImageStudioPage.tsx",

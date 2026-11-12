@@ -40,7 +40,7 @@ function opens(params, accountSite, browserHolds) {
   const t = studioTarget(params);
   if (!t) return null;
   const i = pageIndexOf(accountSite, t.id);
-  const r = builderStart({ account: true, browserCopy: false, saved: browserHolds, initial: accountSite, initialPage: i, restoreSaved: false });
+  const r = builderStart({ account: true, browserCopy: false, saved: browserHolds, initial: accountSite, initialPage: i });
   return { key: studioKey(t), title: r.site.pages[r.page].title, fromBrowser: r.fromBrowser };
 }
 
@@ -59,11 +59,17 @@ describe("D-STUDIO-REOPENS-LAST-CACHED: the Studio opens exactly what was asked 
     assert.deepEqual(opens(params, acct, lastOnScreen), { key: "page:page-b", title: "Page B", fromBrowser: false });
   });
 
-  test("today's rule, for the record: a builder that keeps its own copy opens it over what was asked", () => {
+  test("the old rule is gone: what this browser holds never opens over what was asked, unless it is the copy of the very row being opened", () => {
     const acct = account();
     const lastOnScreen = { ...acct, pages: [{ ...acct.pages[1], title: "Page A (cached)" }] };
-    const old = builderStart({ account: true, saved: lastOnScreen, initial: acct, initialPage: 2 });
-    assert.equal(old.site.pages[old.page].title, "Page A (cached)", "this is the bug: so Website Studio never runs this way");
+    // The old builder (`fromBrowser ?? initial`) opened "Page A (cached)" here.
+    const now = builderStart({ account: true, saved: lastOnScreen, initial: acct, initialPage: 2 });
+    assert.equal(now.site.pages[now.page].title, "Page B");
+    assert.equal(now.fromBrowser, false);
+    // The one copy of this browser's that ever opens: THE design being opened, by its account row.
+    const own = builderStart({ account: true, accountId: "row-1", saved: lastOnScreen, initial: acct, initialPage: 2 });
+    assert.equal(own.fromBrowser, true);
+    assert.equal(own.site, lastOnScreen);
     assert.match(read("src/design/ui/DesignBuilderDoor.tsx"), /browserCopy=\{!phase\.onAccount\}/, "on the account, the Studio never opens its own browser copy");
   });
 
@@ -71,7 +77,6 @@ describe("D-STUDIO-REOPENS-LAST-CACHED: the Studio opens exactly what was asked 
     const door = read("src/design/ui/DesignBuilderDoor.tsx");
     assert.match(door, /key=\{`\$\{shopKnown \? "shop" : "no-shop"\}:\$\{tKey\}:\$\{opening\}`\}/);
     assert.match(door, /initialPage=\{w\.page\}/);
-    assert.match(door, /restoreSaved=\{false\}/);
     const b = read("src/design/ui/DesignBuilder.tsx");
     assert.match(b, /const \[page, setPage\] = useState\(start\.page\);/);
     assert.match(b, /saveWithFallbackUsing\(saver, ownCopy \? browserStore\(\) : KEPT_BY_CALLER,/, "a failed save never writes what is on the screen over the website kept in this browser");
@@ -98,12 +103,14 @@ describe("D-STUDIO-REOPENS-LAST-CACHED: the Studio opens exactly what was asked 
     for (const k of ["page", "post", "header", "footer"]) assert.deepEqual(studioTarget(openStudio(new URLSearchParams(), { kind: k, id: "x" })), { kind: k, id: "x" });
   });
 
-  test("builderStart keeps every other builder as it was", () => {
+  test("builderStart: one rule for every studio (one Creative Studio, 11 Nov 2026)", () => {
     const s = account();
-    assert.equal(builderStart({ account: true, saved: s, initial: null }).fromBrowser, true, "Canvas and Media Studio: a copy left by a failed save opens first, as before");
-    assert.equal(builderStart({ account: false, saved: s, initial: null, restoreSaved: false }).site, null, "Newsletter Studio: never restores by itself");
-    assert.equal(builderStart({ account: false, saved: s, initial: null }).site, s);
+    assert.equal(builderStart({ account: true, accountId: "design-1", saved: s, initial: null }).fromBrowser, true, "Canvas and Media Studio: a copy of THIS design left by a failed save opens first");
+    assert.equal(builderStart({ account: true, saved: s, initial: null }).site, null, "a new design (no account row): never this browser's copy, the start screen instead");
+    assert.equal(builderStart({ account: false, saved: s, initial: null }).site, null, "Email and Newsletter Studio: never restores by itself");
+    assert.equal(builderStart({ account: true, accountId: "design-1", browserCopy: false, saved: s, initial: null }).site, null, "Website Studio: the opener chose the copy");
     assert.equal(builderStart({ account: false, saved: null, initial: s, initialPage: 9 }).page, 2, "a page past the end opens the last");
+    assert.match(read("src/design/ui/DesignBuilder.tsx"), /builderStart\(\{ account: !!props\.account, accountId: props\.account\?\.id \?\? null,/, "the builder names the row it is opening");
   });
 });
 

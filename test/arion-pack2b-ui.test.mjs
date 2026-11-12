@@ -70,7 +70,7 @@ test('the sheet shows the guess as a question, with the two boxes named', () => 
 
 /* 2026-09-16: the role swap moved with the editor onto the one builder's
  * website adapter. Same three rules, same strictness, new home. */
-const BUILDER = 'src/builder/adapters/website/WebsiteBuilder.tsx';
+const BUILDER = 'src/arion/sites/WebsitePageStudio.tsx';
 const INSPECTOR = 'src/builder/adapters/website/SiteInspectorExtras.tsx';
 const readSrc = (p) => fs.readFileSync(path.resolve(p), 'utf8');
 
@@ -83,15 +83,17 @@ test('the swap goes to the server, because the Portal never invents Elementor JS
 
 test('a swap is an unsaved edit like every other, and the builder says so', () => {
   const src = stripComments(readSrc(BUILDER));
-  assert.match(src, /sections: doc\.sections\.map\(\(x\) => \(x\.id === sectionId \? sectionFromServer\(entry\) : x\)\)/,
-    'it replaces the section in the document like every other edit, which marks it dirty');
+  // Website Studio (11 Nov 2026): the new section goes into the studio as one undoable change (hostEdit).
+  assert.match(src, /const fresh = wpSectionFrom\(sectionFromServer\(entry\)\)/);
+  assert.match(src, /s\.pages\[page\]\.sections\.map\(\(x\) => \(x\.id === hit\.section\.id \? fresh : x\)\)/,
+    'it replaces the section in the studio like every other edit, which marks it unsaved');
   assert.match(src, /Save when you are happy/i);
 });
 
 test('a swap that fails says so instead of finishing quietly', () => {
   const src = stripComments(readSrc(BUILDER));
   const block = src.slice(src.indexOf('const swapRoles'), src.indexOf('const deps'));
-  assert.match(block, /setErr\(messageFrom\(/, 'the error reaches the screen');
+  assert.match(block, /tell\(messageFrom\(/, 'the error reaches the screen');
   assert.match(block, /Nothing was changed/, 'and says what did not happen');
   assert.match(block, /finally\s*\{\s*setRoleSwapBusy\(false\)/, 'the button always comes back');
 });

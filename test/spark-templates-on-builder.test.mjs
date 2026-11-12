@@ -38,19 +38,29 @@
 //   5. THERE IS ONE EMAIL EDITOR — the library opens the builder, and the old
 //      modal no longer has an email branch to drift from it.
 //        mutation: re-add `body_html` to SparkTemplateEditorModal → red.
+//
+// ONE CREATIVE STUDIO (Brandon, 11 Nov 2026): the template door opens Email
+// Studio (design/ui/EmailStudio), the same Design Studio every studio is. The
+// email adapter and its templateDoc.ts are deleted; what a template row is
+// (open, save, create vs update) lives in components/spark/emailTemplateRow.ts,
+// and every stored email opens through design/email/fromBuilderEmail.ts
+// openStoredEmail. The promises above stand and are pinned against those.
+// The old builder's merge-target table (EmailBuilder MERGE_TARGETS) went with
+// the builder; Email Studio's "Insert dynamic tag" is pinned with the studio.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { emptyDocument, makeSection, makeWidget, resetIds } from "../src/builder/model.ts";
-import { makeEmailContext, hasFooter } from "../src/builder/adapters/email/emailRender.ts";
-import { openEmailDocument, toEmailWire } from "../src/builder/adapters/email/emailDoc.ts";
-import { ensureFooter } from "../src/builder/adapters/email/emailTemplates.ts";
+import { emailStarter } from "../src/design/email/samples.ts";
+import { finishEmail, readStudioDesign } from "../src/design/email/finish.ts";
+import { openStoredEmail } from "../src/design/email/fromBuilderEmail.ts";
+import { NEUTRAL_BRAND_KIT } from "../src/lib/brandKit.ts";
 import {
-  templateRowForBuilder, templateCreateBody, templatePatchBody, templateBlockers,
+  storedOfTemplate, templateCreateBody, templatePatchBody, templateBlockers,
   slugifyTemplateKey, hasDesign, settingsFromRow, DEFAULT_TEMPLATE_SETTINGS,
-} from "../src/builder/adapters/email/templateDoc.ts";
+} from "../src/components/spark/emailTemplateRow.ts";
 
 const SRC = path.join(process.cwd(), "src");
 const read = (rel) => readFileSync(path.join(SRC, rel), "utf8");
@@ -66,87 +76,66 @@ const read = (rel) => readFileSync(path.join(SRC, rel), "utf8");
  */
 const stripComments = (t) =>
   t.replace(/\/\*[\s\S]*?\*\//g, "")
-   .replace(/^[ 	]*\/\/.*$/gm, "")
+   .replace(/^[ \t]*\/\/.*$/gm, "")
    .replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
 const code = (rel) => stripComments(read(rel));
-const FIX = JSON.parse(readFileSync(path.join(process.cwd(), "test", "fixtures", "email-render-cases.json"), "utf8"));
-const BUSINESS = FIX.context.business;
 
-/** A small template document: a greeting, a paragraph and the locked footer. */
-function templateDocument() {
-  resetIds();
-  const doc = emptyDocument({ style: "newsletter", accent: "#0C4A60" });
-  doc.sections = [makeSection({
-    label: "Body",
-    columns: [{
-      id: "c1",
-      widgets: [
-        makeWidget("personal_note", { greeting: "Hi {{first name}},", text: "Your appointment is confirmed.", signoff: "— Rolling In It" }),
-        makeWidget("paragraph", { text: 'Questions? <a href="https://rollinginit.example.test">Get in touch</a>.' }),
-      ],
-    }],
-    layout: 1,
-  })];
-  return ensureFooter(doc, BUSINESS);
+const META = { subject: "You're booked, {{first name}}", preheader: "See you soon" };
+const SETTINGS = { ...DEFAULT_TEMPLATE_SETTINGS, name: "Appointment confirmed", category: "transactional", from_email: "hello@example.test" };
+const open = (row) => openStoredEmail(storedOfTemplate(row), { businessName: "Rolling In It", kind: "email" });
+
+/** A small template design (Email Studio's own starter), with its subject and preview line. */
+function templateDesign() {
+  const s = emailStarter("Rolling In It");
+  return { ...s, pages: [{ ...s.pages[0], email: { ...s.pages[0].email, ...META } }, ...s.pages.slice(1)] };
 }
 
-const ctx = (doc) => makeEmailContext(doc, FIX.context);
-const META = { title: "Appointment confirmed", subject: "You're booked, {{first name}}", preheader: "See you soon" };
-const SETTINGS = { ...DEFAULT_TEMPLATE_SETTINGS, category: "transactional", from_email: "hello@example.test" };
-
-function savedWire() {
-  const doc = templateDocument();
-  return { doc, wire: toEmailWire(doc, ctx(doc), { subject: META.subject, preheader: META.preheader }) };
-}
+/** What Email Studio hands the door when the author saves. */
+const finished = () => finishEmail(templateDesign(), NEUTRAL_BRAND_KIT);
 
 /* ══════════════════════════════════════════════════════════════════════════
    1. A save writes BOTH, from one render
    ══════════════════════════════════════════════════════════════════════════ */
 
-describe("a template saved from the builder keeps working for every existing sender", () => {
-  test("a saved template is still mailable by the old send path — MUTATION 1", () => {
-    const { wire } = savedWire();
-    const body = templateCreateBody(wire, META, SETTINGS);
+describe("a template saved from the studio keeps working for every existing sender", () => {
+  test("a saved template is still mailable by the old send path — MUTATION 1", async () => {
+    const f = await finished();
+    const body = templateCreateBody(f, SETTINGS);
     // renderTemplate reads body_html and NOTHING else. This is the assertion
     // that the design did not replace the thing that actually gets mailed.
     assert.equal(typeof body.body_html, "string");
     assert.ok(body.body_html.length > 0, "body_html must carry the rendered email");
-    assert.match(body.body_html, /Your appointment is confirmed\./);
+    assert.match(body.body_html, /Then tell them what to do next\./);
     assert.match(body.body_html, /<table/i, "the mailed body is table-based");
     assert.equal(typeof body.body_text, "string");
-    assert.match(body.body_text, /Your appointment is confirmed\./);
+    assert.match(body.body_text, /Then tell them what to do next\./);
+    assert.equal(body.subject, META.subject);
+    assert.equal(body.preheader, META.preheader);
   });
 
-  test("the design goes to blocks_json — the column that already held it", () => {
-    const { wire } = savedWire();
-    const body = templateCreateBody(wire, META, SETTINGS);
-    assert.equal(body.blocks_json, wire.document_json, "the model itself, not a copy of it");
-    assert.equal(body.blocks_json.v, 2);
-    assert.ok(Array.isArray(body.blocks_json.sections));
+  test("the design goes to blocks_json — the column that already held it", async () => {
+    const f = await finished();
+    const body = templateCreateBody(f, SETTINGS);
+    assert.equal(body.blocks_json, f.document_json, "the design itself, not a copy of it");
+    assert.ok(readStudioDesign(body.blocks_json), "an Email Studio design");
   });
 
-  test("the body and the design are produced from ONE render, so they cannot disagree", () => {
-    const { doc, wire } = savedWire();
-    const body = templateCreateBody(wire, META, SETTINGS);
-    // Re-render the stored model and get the same string back.
-    const again = toEmailWire(body.blocks_json, ctx(doc), { subject: META.subject, preheader: META.preheader });
-    assert.equal(again.content_html, body.body_html);
+  test("the body and the design are produced from ONE render, so they cannot disagree", async () => {
+    const f = await finished();
+    const body = templateCreateBody(f, SETTINGS);
+    // Finish the stored design again and get the same string back.
+    const again = await finishEmail(body.blocks_json, NEUTRAL_BRAND_KIT);
+    assert.equal(again.html, body.body_html);
   });
 
-  test("the merge tags are stored AS WRITTEN — a template is not previewed into every recipient", () => {
-    const { wire } = savedWire();
-    const body = templateCreateBody(wire, META, SETTINGS);
-    // §13.3: the stored body uses "send" mode. Dana is the preview contact in
-    // the fixture; a template that greeted the whole list as Dana is exactly
-    // the defect the walk found in the inbox.
-    assert.match(body.body_html, /\{\{first name\}\}/);
-    assert.doesNotMatch(body.body_html, /Dana/);
+  test("the merge tags are stored AS WRITTEN — a template is not previewed into every recipient", async () => {
+    const body = templateCreateBody(await finished(), SETTINGS);
+    assert.match(body.body_html, /\{\{first name\|there\}\}/);
+    assert.doesNotMatch(body.body_html, /Alex/, "the preview's sample contact never reaches the stored body");
   });
 
-  test("the unsubscribe footer is on the body a template stores", () => {
-    const { doc, wire } = savedWire();
-    assert.ok(hasFooter(doc), "the model carries it");
-    const body = templateCreateBody(wire, META, SETTINGS);
+  test("the unsubscribe footer is on the body a template stores", async () => {
+    const body = templateCreateBody(await finished(), SETTINGS);
     assert.match(body.body_html, /[Uu]nsubscribe/);
   });
 });
@@ -155,40 +144,33 @@ describe("a template saved from the builder keeps working for every existing sen
    2. The round trip
    ══════════════════════════════════════════════════════════════════════════ */
 
-describe("what a save writes, the builder opens again", () => {
-  test("a designed row comes back as the SAME document, uninterpreted — MUTATION 2", () => {
-    const { wire } = savedWire();
-    const saved = templateCreateBody(wire, META, SETTINGS);
+describe("what a save writes, the studio opens again", () => {
+  test("a designed row comes back as the SAME design, uninterpreted — MUTATION 2", async () => {
+    const saved = templateCreateBody(await finished(), SETTINGS);
     // The row as LUMEN would hand it back.
     const row = {
       id: 7, name: saved.name, subject: saved.subject, preheader: saved.preheader,
       body_html: saved.body_html, body_text: saved.body_text, blocks_json: saved.blocks_json,
     };
-    const opened = openEmailDocument(templateRowForBuilder(row), BUSINESS, "#0C4A60");
-    assert.equal(opened.note, null, "nothing was guessed, so nothing is announced");
-    const kinds = opened.doc.sections.flatMap((s) => s.columns.flatMap((c) => c.widgets.map((w) => w.kind)));
-    assert.deepEqual(kinds, ["personal_note", "paragraph", "email_footer"]);
+    const opened = open(row);
+    assert.equal(opened.from, "studio", "nothing was guessed");
+    assert.deepEqual(opened.site, saved.blocks_json);
   });
 
-  test("it survives the JSON round trip SQL actually performs", () => {
-    const { wire } = savedWire();
-    const saved = templateCreateBody(wire, META, SETTINGS);
+  test("it survives the JSON round trip SQL actually performs", async () => {
+    const saved = templateCreateBody(await finished(), SETTINGS);
     // NVARCHAR(MAX) in, string out — the driver hands back text, not an object.
-    const row = { blocks_json: JSON.stringify(saved.blocks_json), body_html: saved.body_html };
-    const opened = openEmailDocument(templateRowForBuilder(row), BUSINESS, "#0C4A60");
-    assert.equal(opened.note, null);
-    const kinds = opened.doc.sections.flatMap((s) => s.columns.flatMap((c) => c.widgets.map((w) => w.kind)));
-    assert.deepEqual(kinds, ["personal_note", "paragraph", "email_footer"]);
+    const opened = open({ blocks_json: JSON.stringify(saved.blocks_json), body_html: saved.body_html });
+    assert.equal(opened.from, "studio");
+    assert.deepEqual(opened.site, JSON.parse(JSON.stringify(saved.blocks_json)));
   });
 
-  test("the design wins over the body, when a row carries both", () => {
-    const { wire } = savedWire();
-    const saved = templateCreateBody(wire, META, SETTINGS);
-    const row = { blocks_json: saved.blocks_json, body_html: "<p>a stale body nobody should see</p>" };
-    const opened = openEmailDocument(templateRowForBuilder(row), BUSINESS, "#0C4A60");
-    const text = JSON.stringify(opened.doc);
+  test("the design wins over the body, when a row carries both", async () => {
+    const saved = templateCreateBody(await finished(), SETTINGS);
+    const opened = open({ blocks_json: saved.blocks_json, body_html: "<p>a stale body nobody should see</p>" });
+    const text = JSON.stringify(opened.site);
     assert.doesNotMatch(text, /stale body/);
-    assert.match(text, /Your appointment is confirmed/);
+    assert.match(text, /Then tell them what to do next/);
   });
 });
 
@@ -196,7 +178,7 @@ describe("what a save writes, the builder opens again", () => {
    3. A legacy template loses nothing
    ══════════════════════════════════════════════════════════════════════════ */
 
-describe("a template written in the old editor opens on the canvas", () => {
+describe("a template written in the old editor opens in the studio", () => {
   const LEGACY = {
     id: 3,
     name: "Welcome",
@@ -212,46 +194,48 @@ describe("a template written in the old editor opens on the canvas", () => {
   };
 
   test("the words, the pictures and the links all arrive — MUTATION 3", () => {
-    const opened = openEmailDocument(templateRowForBuilder(LEGACY), BUSINESS, "#0C4A60");
-    const widgets = opened.doc.sections.flatMap((s) => s.columns.flatMap((c) => c.widgets));
-    const kinds = widgets.map((w) => w.kind);
-    assert.ok(kinds.includes("heading"), "the heading survived");
-    assert.ok(kinds.includes("paragraph"), "the prose survived");
-    assert.ok(kinds.includes("image"), "the picture survived");
-    assert.ok(kinds.includes("list"), "the bullets survived");
-    const text = JSON.stringify(widgets);
+    const opened = open(LEGACY);
+    assert.equal(opened.from, "html", "read from the body it already sends");
+    const text = JSON.stringify(opened.site);
     assert.match(text, /Welcome aboard/);
     assert.match(text, /https:\/\/example\.test\/setup/, "the link is still a link");
     assert.match(text, /<strong>us<\/strong>/, "the bold survived");
+    assert.match(text, /hero\.png/, "the picture survived");
     assert.match(text, /\{\{first name\}\}/, "the merge tag was not resolved on the way in");
   });
 
-  test("it SAYS it was interpreted, rather than quietly guessing", () => {
-    const opened = openEmailDocument(templateRowForBuilder(LEGACY), BUSINESS, "#0C4A60");
-    assert.ok(opened.note, "the author is told the layout was read back");
-    assert.match(opened.note, /old editor/i);
+  test("a template designed in the older builder is converted, and the studio SAYS so", () => {
+    resetIds();
+    const doc = emptyDocument({ style: "newsletter", accent: "#0C4A60" });
+    doc.sections = [makeSection({
+      label: "Body", layout: 1,
+      columns: [{ id: "c1", widgets: [
+        makeWidget("heading", { text: "Your appointment is confirmed" }),
+        makeWidget("paragraph", { text: 'Questions? <a href="https://rollinginit.example.test">Get in touch</a>.' }),
+      ] }],
+    })];
+    const opened = open({ blocks_json: JSON.stringify(doc), body_html: "<p>old body</p>", subject: "Booked" });
+    assert.equal(opened.from, "converted");
+    const text = JSON.stringify(opened.site);
+    assert.match(text, /Your appointment is confirmed/);
+    assert.match(text, /rollinginit\.example\.test/);
+    assert.doesNotMatch(text, /old body/, "the design wins over the body");
+    assert.match(read("design/ui/EmailStudio.tsx"), /opened\?\.from === "converted"\s*\?\s*"This was made in the older email builder\./);
   });
 
-  test("it opens with the masthead and the locked footer a legal email needs", () => {
-    const opened = openEmailDocument(templateRowForBuilder(LEGACY), BUSINESS, "#0C4A60");
-    assert.ok(hasFooter(opened.doc), "a legacy template gains the unsubscribe footer on open");
-  });
-
-  test("saving it then writes BOTH, so the next open is not a re-scan", () => {
-    const opened = openEmailDocument(templateRowForBuilder(LEGACY), BUSINESS, "#0C4A60");
-    const wire = toEmailWire(opened.doc, ctx(opened.doc), { subject: LEGACY.subject });
-    const body = templatePatchBody(wire, { ...META, title: "Welcome" }, SETTINGS);
+  test("saving it then writes BOTH, so the next open is not a re-scan", async () => {
+    const opened = open(LEGACY);
+    const f = await finishEmail(opened.site, NEUTRAL_BRAND_KIT);
+    const body = templatePatchBody(f, { ...SETTINGS, name: "Welcome" });
     assert.ok(body.body_html.length > 0);
-    assert.equal(body.blocks_json.v, 2);
-    const again = openEmailDocument(templateRowForBuilder({ blocks_json: body.blocks_json, body_html: body.body_html }), BUSINESS);
-    assert.equal(again.note, null, "the second open interprets nothing");
+    assert.ok(readStudioDesign(body.blocks_json));
+    assert.equal(open({ blocks_json: body.blocks_json, body_html: body.body_html }).from, "studio", "the second open interprets nothing");
   });
 
-  test("an empty template opens on the starting screen, not on a broken page", () => {
-    assert.equal(templateRowForBuilder(null), null);
-    const opened = openEmailDocument(templateRowForBuilder({ body_html: "", blocks_json: null }), BUSINESS);
-    assert.equal(opened.note, null);
-    assert.ok(hasFooter(opened.doc));
+  test("an empty template opens on an empty email, not on a broken page", () => {
+    const opened = open({ body_html: "", blocks_json: null });
+    assert.equal(opened.from, "empty");
+    assert.equal(opened.site.pages.length, 1);
   });
 });
 
@@ -260,61 +244,58 @@ describe("a template written in the old editor opens on the canvas", () => {
    ══════════════════════════════════════════════════════════════════════════ */
 
 describe("the two payloads say only what their route accepts", () => {
-  test("create never sends is_active — the route drops it and the column defaults to 1 — MUTATION 4", () => {
-    const { wire } = savedWire();
-    const body = templateCreateBody(wire, META, SETTINGS);
+  test("create never sends is_active — the route drops it and the column defaults to 1 — MUTATION 4", async () => {
+    const body = templateCreateBody(await finished(), SETTINGS);
     assert.ok(!("is_active" in body), "sending a field the route ignores reads as 'I set this'");
   });
 
-  test("create derives the stable key from the name", () => {
-    const { wire } = savedWire();
-    const body = templateCreateBody(wire, META, SETTINGS);
+  test("create derives the stable key from the name", async () => {
+    const body = templateCreateBody(await finished(), SETTINGS);
     assert.equal(body.template_key, "appointment_confirmed");
   });
 
-  test("update never sends template_key — a rename must not repoint an automation", () => {
-    const { wire } = savedWire();
-    const body = templatePatchBody(wire, { ...META, title: "Renamed entirely" }, SETTINGS);
+  test("update never sends template_key — a rename must not repoint an automation", async () => {
+    const body = templatePatchBody(await finished(), { ...SETTINGS, name: "Renamed entirely" });
     assert.ok(!("template_key" in body));
     assert.equal(body.name, "Renamed entirely");
   });
 
-  test("update does carry is_active, which is the only place it can be set", () => {
-    const { wire } = savedWire();
-    assert.equal(templatePatchBody(wire, META, { ...SETTINGS, is_active: false }).is_active, false);
-    assert.equal(templatePatchBody(wire, META, { ...SETTINGS, is_active: true }).is_active, true);
+  test("update does carry is_active, which is the only place it can be set", async () => {
+    const f = await finished();
+    assert.equal(templatePatchBody(f, { ...SETTINGS, is_active: false }).is_active, false);
+    assert.equal(templatePatchBody(f, { ...SETTINGS, is_active: true }).is_active, true);
   });
 
-  test("the template-only settings ride along, and blank means null rather than empty string", () => {
-    const { wire } = savedWire();
-    const body = templateCreateBody(wire, META, { ...DEFAULT_TEMPLATE_SETTINGS, category: "marketing" });
+  test("the template-only settings ride along, and blank means null rather than empty string", async () => {
+    const body = templateCreateBody(await finished(), { ...DEFAULT_TEMPLATE_SETTINGS, name: "X", category: "marketing" });
     assert.equal(body.category, "marketing");
     assert.equal(body.description, null);
     assert.equal(body.from_email, null);
     assert.equal(body.reply_to, null);
   });
 
-  test("a preview line left blank is null, not the empty string", () => {
-    const { wire } = savedWire();
-    assert.equal(templateCreateBody(wire, { ...META, preheader: "" }, SETTINGS).preheader, null);
+  test("a preview line left blank is null, not the empty string", async () => {
+    const f = await finished();
+    assert.equal(templateCreateBody({ ...f, preheader: "" }, SETTINGS).preheader, null);
   });
 
   test("what is still missing is said in words, before the route answers 400", () => {
-    assert.deepEqual(templateBlockers({ title: "", subject: "", preheader: "" }), ["a name at the top", "a subject line"]);
-    assert.deepEqual(templateBlockers({ title: "Named", subject: "", preheader: "" }), ["a subject line"]);
-    assert.deepEqual(templateBlockers(META), []);
+    assert.deepEqual(templateBlockers({ subject: "" }, { name: "" }), ["a name (This template, on the right)", "a subject line"]);
+    assert.deepEqual(templateBlockers({ subject: "" }, { name: "Named" }), ["a subject line"]);
+    assert.deepEqual(templateBlockers({ subject: META.subject }, { name: "Named" }), []);
   });
 
   test("the key is a slug, and the SMS editor spells it the same way", () => {
     assert.equal(slugifyTemplateKey("Welcome — new customer!"), "welcome_new_customer");
     assert.equal(slugifyTemplateKey("  "), "");
-    assert.match(read("components/spark/SparkTemplateEditorModal.tsx"), /slugifyTemplateKey/,
+    assert.match(read("components/spark/SparkTemplateEditorModal.tsx"), /import \{ slugifyTemplateKey \} from "\.\/emailTemplateRow";/,
       "one spelling of a template key, imported rather than copied");
   });
 
   test("settingsFromRow reads a row without inventing anything", () => {
     assert.deepEqual(settingsFromRow(null), DEFAULT_TEMPLATE_SETTINGS);
-    const s = settingsFromRow({ category: "system", description: "d", from_name: "N", from_email: "e@x.test", reply_to: "r@x.test", is_active: false });
+    const s = settingsFromRow({ name: "N1", category: "system", description: "d", from_name: "N", from_email: "e@x.test", reply_to: "r@x.test", is_active: false });
+    assert.equal(s.name, "N1");
     assert.equal(s.category, "system");
     assert.equal(s.is_active, false);
     // A row that predates the column is ACTIVE, not inactive — an absent flag
@@ -343,10 +324,11 @@ describe("there is ONE email editor", () => {
     assert.match(OLD, /segment\(s\)/, "the one thing an SMS writer needs to see");
   });
 
-  test("the library opens an email template on the builder", () => {
+  test("the library opens an email template in Email Studio", () => {
     assert.match(PAGE, /SparkTemplateBuilderModal/);
-    assert.match(PAGE, /Design in the builder/);
-    assert.match(NEW, /EmailBuilder/);
+    assert.match(NEW, /<EmailStudio\s+kind="email"/);
+    assert.match(NEW, /stored=\{row \? storedOfTemplate\(row\) : null\}/, "the row opens through the one door");
+    assert.doesNotMatch(NEW, /EmailBuilder/);
   });
 
   test("the dead 'advanced editor' link is gone — it routed back to this page", () => {
@@ -354,9 +336,9 @@ describe("there is ONE email editor", () => {
     assert.ok(!OLD.includes("spark_email_templates"));
   });
 
-  test("the builder door does not render its own canvas, subject box or widget pane", () => {
-    for (const engine of ["BuilderShell", "BuilderFrame", "Canvas", "renderEmailSection", "SectionGallery"]) {
-      assert.ok(!NEW.includes(engine), `SparkTemplateBuilderModal reaches past EmailBuilder for ${engine}`);
+  test("the template door does not render its own canvas, subject box or widget pane", () => {
+    for (const engine of ["BuilderShell", "BuilderFrame", "Canvas", "renderEmailSection", "SectionGallery", "DesignBuilder"]) {
+      assert.ok(!NEW.includes(engine), `SparkTemplateBuilderModal reaches past EmailStudio for ${engine}`);
     }
   });
 
@@ -368,11 +350,11 @@ describe("there is ONE email editor", () => {
 });
 
 describe("the library can say which rows were designed", () => {
-  test("hasDesign is true for a builder document and for the old block tree", () => {
-    const { wire } = savedWire();
-    assert.equal(hasDesign({ blocks_json: wire.document_json }), true);
-    assert.equal(hasDesign({ blocks_json: JSON.stringify(wire.document_json) }), true);
-    assert.equal(hasDesign({ blocks_json: { blocks: [{ type: "paragraph", text: "x" }] } }), true);
+  test("hasDesign is true for an Email Studio design and for the older builder's document", async () => {
+    const f = await finished();
+    assert.equal(hasDesign({ blocks_json: f.document_json }), true);
+    assert.equal(hasDesign({ blocks_json: JSON.stringify(f.document_json) }), true);
+    assert.equal(hasDesign({ blocks_json: emptyDocument({ style: "newsletter" }) }), true);
   });
 
   test("and false for a row that has none — including the shapes SQL hands back", () => {
@@ -390,26 +372,5 @@ describe("the library can say which rows were designed", () => {
     // "Old editor" on every template the day the Portal ships first.
     assert.match(PAGE, /has_design === true/);
     assert.match(PAGE, /has_design === false/);
-  });
-});
-
-describe("merge tags reach the words a template is made of", () => {
-  const BUILDER = code("builder/adapters/email/EmailBuilder.tsx");
-
-  test("the builder opens THE merge-tag picker, not a list of its own", () => {
-    assert.match(BUILDER, /from "\.\.\/\.\.\/\.\.\/components\/spark\/MergeTagPicker"/);
-  });
-
-  test("every widget that holds a sentence can take one", () => {
-    for (const kind of ["heading", "paragraph", "personal_note", "button", "testimonial"]) {
-      assert.match(BUILDER, new RegExp(`\\b${kind}: \\[`), `${kind} has no merge-tag field`);
-    }
-  });
-
-  test("a web address is NOT one of them — a tag in a URL is a 404 for everyone", () => {
-    const targets = BUILDER.slice(BUILDER.indexOf("const MERGE_TARGETS"), BUILDER.indexOf("/** One field's picker"));
-    assert.ok(!/key: "url"/.test(targets));
-    assert.ok(!/key: "src"/.test(targets));
-    assert.ok(!/key: "href"/.test(targets));
   });
 });

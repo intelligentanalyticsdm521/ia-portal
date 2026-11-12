@@ -98,7 +98,7 @@ test("the builder's cost line: the share when known, the usage when not, include
   assert.equal(costLine(1, null), "This uses your AI and agent usage.");
   assert.equal(costLine(0, 5), "This one is included.");
   assert.equal(costLine(null, 5), null);
-  const builder = fs.readFileSync(path.join(ROOT, "src/builder/adapters/website/WebsiteBuilder.tsx"), "utf8");
+  const builder = fs.readFileSync(path.join(ROOT, "src/arion/sites/WebsitePageStudio.tsx"), "utf8");
   assert.match(builder, /setShare\(typeof pageAct\?\.share_percent === "number"/);
   assert.match(builder, /share=\{share\}/);
 });

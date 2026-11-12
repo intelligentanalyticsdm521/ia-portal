@@ -26,6 +26,8 @@ import type { DesignSite } from "./schema";
 export interface BuilderStartInput {
   /** The builder keeps its work on the account. */
   account: boolean;
+  /** The account row of the design being opened (null or absent: a new design). */
+  accountId?: string | null;
   /** false: Website Studio, which chose the copy itself. */
   browserCopy?: boolean;
   /** What this browser holds under the builder's key (null: nothing). */
@@ -34,14 +36,24 @@ export interface BuilderStartInput {
   initial: DesignSite | null;
   /** Open on this page (index). */
   initialPage?: number;
-  restoreSaved?: boolean;
 }
 
-/** The site and the page the builder opens on, and whether it came from this browser. */
+/**
+ * The site and the page the builder opens on, and whether it came from this browser.
+ *
+ * ONE RULE FOR EVERY STUDIO (one Creative Studio, Brandon 11 Nov 2026: "email
+ * studio still has the cache opens whatever you had opened last ... should be
+ * same opening as the others. Select from available template or open blank"):
+ * the builder opens what the screen that opened it asked for, or nothing (the
+ * shared start screen: a template or blank). The only copy of this browser's
+ * ever opened is the copy of THE design being opened, by its account row,
+ * left there when its last save did not reach the account. A new design, an
+ * email, a newsletter issue, a document: never what was on the screen last.
+ */
 export function builderStart(i: BuilderStartInput): { site: DesignSite | null; page: number; fromBrowser: boolean } {
   const own = i.browserCopy !== false;
-  const fromBrowser = i.account && own ? i.saved : null;
-  const site = fromBrowser ?? i.initial ?? (i.restoreSaved === false || !own ? null : i.saved);
+  const fromBrowser = i.account && own && !!i.accountId ? i.saved : null;
+  const site = fromBrowser ?? i.initial ?? null;
   const last = Math.max(0, (site?.pages.length ?? 1) - 1);
   const page = Math.max(0, Math.min(i.initialPage ?? 0, last));
   return { site, page, fromBrowser: !!fromBrowser };

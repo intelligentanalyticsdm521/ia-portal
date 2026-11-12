@@ -2,7 +2,7 @@
 // to (scope SCOPE_DRAFT_PREVIEW_AND_BUILDER_EDIT 2026-10-27 §1.4, §2), the same
 // builder a person uses, with the draft loaded:
 //
-//   social  the Social Studio composer in draft mode (a caption per channel,
+//   social  the Social Hub composer in draft mode (a caption per channel,
 //           the picture, the channels); Save -> ARION PATCH { body_markdown, captions }
 //   blog    the post editor (Website > Posts), with the title and the search
 //           description; Save -> ARION PATCH { title, body_html, meta_description }

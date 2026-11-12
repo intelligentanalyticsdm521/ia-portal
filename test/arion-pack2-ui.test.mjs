@@ -259,9 +259,9 @@ test('Add New Page opens the library first, and the page is named in the builder
   assert.doesNotMatch(src, /new-page-title/, 'no title form before the builder');
   assert.match(src, /title: words\.untitled,/, 'the draft is born untitled');
   assert.match(src, /onPick=\{\(id\) => \{ void createFrom\(id\); \}\}/, 'a pick creates the draft and opens it');
-  const builder = read('../builder/adapters/website/WebsiteBuilder.tsx');
+  const builder = read('sites/WebsitePageStudio.tsx');
   assert.match(builder, /data-page-name/, 'the name box is in the builder bar');
-  assert.match(builder, /setDetail\(\(d: any\) => \(\{ \.\.\.\(d \|\| \{\}\), title \}\)\)/, 'typing the name changes what is saved and published');
+  assert.match(builder, /setDetail\(\(d: any\) => \(\{ \.\.\.\(d \|\| \{\}\), title: t \}\)\)/, 'typing the name changes what is saved and published');
 });
 
 test('the status links still keep drafts and the bin apart, posts included', () => {

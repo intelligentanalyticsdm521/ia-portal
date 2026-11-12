@@ -2,7 +2,8 @@ import type { HelpTopic } from "./types";
 
 // Words read 31 Oct 2026 (saving to the account, Versions and Move it to your account: 2 Nov 2026) from src/arion/pages/website/WebsitePages.tsx, src/design/ui/DesignBuilderDoor.tsx,
 // src/design/ui/DesignBuilder.tsx, src/arion/sites/SitePublishBar.tsx, src/arion/sites/PlatformPages.tsx
-// and src/builder/adapters/website/WebsiteBuilder.tsx (the WordPress page editor).
+// and src/arion/sites/WebsitePageStudio.tsx (a page of a WordPress website not built in Website Studio yet:
+// the same Website Studio, its WordPress config, design/studios.ts; 11 Nov 2026).
 //
 // NAMES ON SCREEN (2 Nov 2026, D-STUDIO-NAMES-ON-SCREEN, decided 27 Oct): pages are
 // built in "Website Studio" (the builder's top left reads "Website Studio · <page
@@ -140,11 +141,13 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Press Add New Page and pick a start in Start your page. Each opens as a draft filled in from your own business details, or start from an empty page.",
-        "Type straight onto the page. Name the page in the builder.",
-        "Press Save draft. Visitors do not see it yet.",
-        "Press Publish, then Yes, publish it. It goes live straight away.",
-        "Undo last change puts back the version from before your last save. Take it off the internet takes a page off your website until you publish it again.",
-        "Page settings holds the page's address, its layout and what search engines show.",
+        "Click a page's name in the list to open it in Website Studio, the same studio as every other page: the widgets on the left, the page in the middle, the settings on the right. The top left reads Website Studio and the page's name.",
+        "Sections, at the top of the widgets, are the parts your website builds from your own details: Hero banner, What you do, About the business, What it costs, What customers say, Contact and form and the rest. Click one to add it after the section you have selected. Some ask first (How many services?). A section with a plan badge and a padlock is not on your plan: click it to see which plan has it.",
+        "Click a section on the page to change it. Its words, pictures and links are on the right, with Change the look when there is another layout, and your price list on What you do and What it costs. Headings, text, pictures, buttons and the other widgets are changed in the panel too, and the Style tab's size, colors and spacing go to your website when you publish.",
+        "Click an empty part of the page for This page on the right: Page name, Preview on your website (your own website draws it, nothing is published), Page settings (the page's address, its layout, what search engines show, and the bin), Undo last change, Take it off the internet on a live page, and Ask IDA to change this page.",
+        "Press Save draft. Visitors do not see it yet. On a page that is already live, your website keeps showing the published page, and This page says Live · draft saved, not published, with Publish these changes and Discard them.",
+        "Press Publish (top right), then Yes, publish it. It goes live straight away, and This page shows its address with See it.",
+        "Back with changes you have not saved asks: Save as draft, Exit without saving or Keep editing.",
       ],
     },
     {

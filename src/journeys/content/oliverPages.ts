@@ -261,7 +261,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "Create a proposal",
         body:
-          "A pitch document, for when you're selling the work, not just pricing it. It opens on Start your document: your proposal templates and the ready-made ones. Write it, then Send to customer, or Save Draft. Save as Template keeps one for next time.",
+          "A pitch document, for when you're selling the work, not just pricing it. It opens Document Studio (the same Design Studio as every studio) on its start screen: your proposal templates and the ready-made ones, or an empty page. Pick the customer under This proposal on the right, add parts from the widgets on the left, then Send to customer, or Save draft. Save as template keeps one for next time. What you change on a part's Style tab is on the customer's copy and the PDF exactly as you see it.",
         targetSelector: '[data-tour="oliver-proposal-create"]',
         placement: "bottom",
       },

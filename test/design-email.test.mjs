@@ -449,13 +449,17 @@ describe("the screens", () => {
 
   test("Email Basic is today's editor; a campaign built in the older builder keeps its way back in", () => {
     assert.match(composer, /<SparkBodyEditor/);
-    assert.match(composer, /\) : documentJson \? \(\s*\/\* A body built in the older email builder/);
-    assert.match(composer, /<EmailBuilder/);
+    // One Creative Studio (11 Nov 2026): the older email builder is deleted; a
+    // campaign built in it opens in Email Studio, converted on the way in
+    // (design/email/fromBuilderEmail.ts openStoredEmail).
+    assert.doesNotMatch(composer, /<EmailBuilder/);
+    assert.match(composer, /if \(t === "email" && \(readStudioDesign\(dj\) \|\| isOldBuilderEmail\(dj\)\)\) setEmailMode\("studio"\);/);
+    assert.match(composer, /stored=\{documentJson \? \{ design: documentJson, html: contentHtml, subject \} : null\}/);
   });
 
   test("a designed campaign stores what Email Studio finished: HTML, text, subject, design", () => {
-    assert.match(composer, /setDocumentJson\(f\.document_json\);\s*setContentHtml\(f\.html\);\s*setContentText\(f\.text\);/);
-    assert.match(composer, /if \(t === "email" && readStudioDesign\(/);
+    assert.match(composer, /onUse=\{\(f\) => \{\s*setDocumentJson\(f\.document_json\);\s*setContentHtml\(f\.html\);\s*setContentText\(f\.text\);\s*if \(f\.subject\.trim\(\)\) setSubject\(f\.subject\.trim\(\)\);/);
+    assert.match(composer, /payload\.document_json = documentJson \|\| null;/);
   });
 
   // 28 Oct 2026 (Brandon's approved scheduler): the row's Publish to site and

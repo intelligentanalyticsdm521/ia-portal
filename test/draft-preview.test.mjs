@@ -242,7 +242,7 @@ test("the Needs you card draws DraftPreview and opens DraftEditor; a reply keeps
   assert.match(list, /onChanged=\{onRetry\}/);
 });
 
-test("the social composer's draft mode saves through the caller, never as a new Social Studio post", () => {
+test("the social composer's draft mode saves through the caller, never as a new Social Hub post", () => {
   const src = read("src/components/myBrand/SocialComposerModal.tsx");
   const draftBranch = src.slice(src.indexOf("if (draft) {\n      // Draft mode"), src.indexOf("const realAssetIds"));
   assert.match(draftBranch, /await draft\.onSave\(/);

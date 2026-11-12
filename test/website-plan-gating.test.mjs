@@ -32,7 +32,7 @@ import {
 import { PLAN_SENTENCE, ownershipSentence, widgetLock } from "../src/builder/tier.ts";
 
 const SRC = path.join(process.cwd(), "src", "builder", "adapters", "website");
-const BUILDER = readFileSync(path.join(SRC, "WebsiteBuilder.tsx"), "utf8");
+const BUILDER = readFileSync(path.join(SRC, "../../../arion/sites/WebsitePageStudio.tsx"), "utf8");
 
 /**
  * The reply arion-api makes on open, as both plans see it.
@@ -163,35 +163,23 @@ describe("the lock is visible, and in plain words", () => {
   test("the sentence says the plan, which is the only thing the business can act on", () => {
     assert.match(DEFAULT_LOCK, /ARION Standard and above/);
   });
-
-  test("a locked section stays IN the gallery, with the reason as its line", () => {
-    assert.match(
-      BUILDER,
-      /description: canAdd\(plan, p\.kind\) \? p\.description : lockFor\(plan, p\.kind\)!\.sentence/,
-      "the gallery hides a locked section instead of explaining it",
-    );
-    // …and the gallery card carries WHICH of the three states it is in, the
-    // same three words the pane and the picker carry.
-    const GALLERY = readFileSync(path.join(SRC, "..", "..", "SectionGallery.tsx"), "utf8");
-    assert.match(GALLERY, /"data-widget-state": s\.locked\.reason/);
-    assert.match(GALLERY, /"data-widget-state": "offered"/);
-  });
 });
 
 describe("both doors go through the same gate", () => {
-  test("the pane's insert asks the plan before anything is built", () => {
-    const insert = BUILDER.slice(BUILDER.indexOf("const insertWidget"), BUILDER.indexOf("const payload"));
-    assert.match(insert, /const locked = lockFor\(plan, kind\);/);
-    assert.match(insert, /if \(locked\) \{ setErr\(locked\.sentence\); return false; \}/);
-    assert.ok(
-      insert.indexOf("lockFor(plan, kind)") < insert.indexOf("addFromServer"),
-      "the section is built before the plan is asked",
-    );
+  // Website Studio on a WordPress page (11 Nov 2026): the panel's section tiles and
+  // its website parts both come to pickWidget, which asks the plan first.
+  test("the panel's tiles ask the plan before anything is built", () => {
+    const pick = BUILDER.slice(BUILDER.indexOf("const pickWidget"), BUILDER.indexOf("const widgetLocks"));
+    assert.match(pick, /const locked = lockFor\(plan, row\.kind\);/);
+    assert.match(pick, /if \(locked\) \{ tell\(locked\.sentence\); return true; \}/);
+    assert.ok(pick.indexOf("lockFor(plan, row.kind)") < pick.indexOf("addFromServer"), "the section is built before the plan is asked");
+    assert.match(pick, /pickerLock\(plan, arionKindOf, def\)/);
   });
 
-  test("the gallery's place asks the same question", () => {
-    const place = BUILDER.slice(BUILDER.indexOf("const placePremade"), BUILDER.indexOf("const insertWidget"));
-    assert.match(place, /lockFor\(plan, row\.kind\)/);
+  test("the tiles show the same locks before the press", () => {
+    const locks = BUILDER.slice(BUILDER.indexOf("const widgetLocks"), BUILDER.indexOf("const specsFor"));
+    assert.match(locks, /lockFor\(plan, row\.kind\)/);
+    assert.match(locks, /pickerLock\(plan, arionKindOf, def\)/);
   });
 
   test("the plan is read from the reply, and read ONCE", () => {

@@ -51,7 +51,7 @@ const BASIS_CASES = JSON.parse(
 
 /** The two screens that must obey the rule as well as the paper does. */
 const BUILDER = readFileSync(
-  new URL("../src/builder/proposal/ProposalBuilder.tsx", import.meta.url), "utf8");
+  new URL("../src/builder/proposal/ProposalStudio.tsx", import.meta.url), "utf8");
 const LIST = readFileSync(
   new URL("../src/pages/oliver/OliverProposalsPage.tsx", import.meta.url), "utf8");
 const UNIFIED = readFileSync(

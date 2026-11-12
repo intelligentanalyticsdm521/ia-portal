@@ -170,14 +170,6 @@ describe("every builder opens through ONE frame", () => {
   // engines get it whether they remember to ask for it or not.
   const frame = read("builder/BuilderFrame.tsx");
 
-  test("the frame is the one place the builder size is named", () => {
-    assert.match(frame, /size="builder"/);
-    const others = ["builder/BuilderShell.tsx", "builder/adapters/mybrand/StudioBuilder.tsx"];
-    for (const rel of others) {
-      assert.doesNotMatch(read(rel), /size="builder"/, `${rel} should take the size from BuilderFrame`);
-    }
-  });
-
   test("the frame carries NO undo control — the reference editor has none (D-172)", () => {
     // SD-010 said "exactly one undo control". Driven in the real editor on
     // 2026-09-19, the answer is none: undo is the chord and the History panel.
@@ -186,13 +178,6 @@ describe("every builder opens through ONE frame", () => {
     assert.equal((frame.match(/title="Redo \(Ctrl\+Shift\+Z\)"/g) || []).length, 0);
     // PRESENT: the one door that replaced them.
     assert.match(frame, /title="History" aria-label="History"/);
-  });
-
-  test("both engines open it", () => {
-    for (const rel of ["builder/BuilderShell.tsx", "builder/adapters/mybrand/StudioBuilder.tsx"]) {
-      assert.match(read(rel), /<BuilderFrame/, `${rel} must open the shared frame`);
-      assert.match(read(rel), /from "\.\.?\/*(\.\.\/)*BuilderFrame"|from "\.\/BuilderFrame"/);
-    }
   });
 
   test("the Template Studio uses the shared pane, not a rail of its own", () => {

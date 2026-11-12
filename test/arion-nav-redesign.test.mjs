@@ -87,7 +87,8 @@ describe("1. the rail is the scope's ARION navigation", () => {
       // 1 Nov 2026 (IA Insights BI, approved): Insights is the last section again, a dropdown.
       "", "Website", "Hosting", "Website Analytics", "SEO", "Business Profile", "Creative Studio", "Insights",
     ]);
-    assert.deepEqual(ARION.groups[0].items.filter((i) => !i.merged).map((i) => i.label), ["Dashboard"]);
+    // 11 Nov 2026 (Brandon): Social Studio is Social Hub and sits in ARION's menu, not inside Creative Studio.
+    assert.deepEqual(ARION.groups[0].items.filter((i) => !i.merged).map((i) => i.label), ["Dashboard", "Social Hub"]);
     assert.deepEqual(ARION.groups.at(-1).items.filter((i) => !i.merged).map((i) => i.label), ["Overview", "Trends", "Intelligence"]);
   });
   test("Website: Overview, Pages, Posts, Media, Menus, Brand & Layout, Shop, Staging", () => {
@@ -108,9 +109,10 @@ describe("1. the rail is the scope's ARION navigation", () => {
   });
   // 22 Oct 2026 (Brandon): Design Hub is Design Studio and Social Hub is Social Studio; the group keeps its name.
   // 1 Nov 2026 (Brandon; names decided 27 Oct): Social Studio, Canvas Studio, Media Studio. Brand kit is a setting.
-  test("Creative Studio: Social Studio, Canvas Studio, Media Studio; Brand kit is under Settings > ARION", () => {
-    assert.deepEqual(labels("Creative Studio"), ["Social Studio", "Canvas Studio", "Media Studio"]);
-    assert.equal(section("Creative Studio").landingRoute, "/app/services/my_brand_calendar");
+  // 11 Nov 2026 (Brandon): Creative Studio is Canvas Studio and Media Studio; Social Studio is Social Hub, under Dashboard.
+  test("Creative Studio: Canvas Studio, Media Studio; Social Hub is not in it; Brand kit is under Settings > ARION", () => {
+    assert.deepEqual(labels("Creative Studio"), ["Canvas Studio", "Media Studio"]);
+    assert.equal(section("Creative Studio").landingRoute, "/app/services/my_brand_templates");
     assert.ok(!ROWS.some((r) => r.key === "my_brand_voice"), "Brand kit left Creative Studio");
   });
   test("removed sections and rows stay removed", () => {

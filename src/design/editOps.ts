@@ -301,6 +301,48 @@ export function addWidget(site: DesignSite, page: number, type: string, at: stri
   return { id, site: mapOwner(site, page, hit.section.id, colId, (l) => [...l, w]) };
 }
 
+/**
+ * A studio host's own controls change a widget whole (Document Studio: a
+ * proposal part's settings, drawn from the proposal widget's definition).
+ */
+export function replaceWidget(site: DesignSite, page: number, id: string, next: WidgetNode): DesignSite {
+  return mapWidget(site, page, id, () => ({ ...next, id }));
+}
+
+/**
+ * Widgets a studio host made (Document Studio: catalogue picks, clauses, a
+ * property map's lines), put after `at` (the selection), inside it when it is
+ * a Box, or at the end of the page in a section of their own. Ids already on
+ * the page get a fresh one.
+ */
+export function insertWidgets(site: DesignSite, page: number, nodes: WidgetNode[], at: string | null): { site: DesignSite; ids: string[] } {
+  if (!nodes.length) return { site, ids: [] };
+  const taken = new Set<string>();
+  const fresh = (list: WidgetNode[]): WidgetNode[] => list.map((w) => {
+    const clash = !!findInSite(site, page, w.id) || taken.has(w.id);
+    const id = clash ? freshId(site, w.type, taken) : w.id;
+    taken.add(id);
+    return { ...w, id, ...(w.children ? { children: fresh(w.children) } : {}) };
+  });
+  const list = fresh(nodes);
+  const ids = list.map((w) => w.id);
+  const hit = at ? findInSite(site, page, at) : null;
+  if (!hit) {
+    const sid = freshId(site, "section", taken);
+    const s: Section = { id: sid, columns: [{ id: `${sid}-c1`, widgets: list }] };
+    return { site: mapRegion(site, page, "page", (l) => [...l, s]), ids };
+  }
+  if (hit.kind === "widget" && hit.widget!.type === "group" && (hit.depth ?? 0) < MAX_BOX_DEPTH - 1) {
+    return { ids, site: mapOwner(site, page, hit.section.id, hit.widget!.id, (l) => [...l, ...list]) };
+  }
+  if (hit.kind === "widget") {
+    const idx = hit.widgetIndex! + 1;
+    return { ids, site: mapOwner(site, page, hit.section.id, hit.ownerId!, (l) => [...l.slice(0, idx), ...list, ...l.slice(idx)]) };
+  }
+  const colId = hit.column?.id ?? hit.section.columns[hit.section.columns.length - 1].id;
+  return { ids, site: mapOwner(site, page, hit.section.id, colId, (l) => [...l, ...list]) };
+}
+
 /** A new section with `cols` empty columns, after the given section (or at the end). */
 export function addSection(site: DesignSite, page: number, cols: number, after: string | null, perRow?: number): { site: DesignSite; id: string } {
   const sid = freshId(site, "section");

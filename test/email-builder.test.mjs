@@ -31,8 +31,15 @@
 //        → "a javascript: link never survives" RED
 //   9. landingRender.embedSnippet → drop the <iframe>
 //        → "the snippet loads the hosted page" RED
-//  10. emailDoc.upgradeEmailBlocks → drop the `columns` branch
-//        → "an old two-column block tree becomes a two-column section" RED
+//  10. (retired) emailDoc.upgradeEmailBlocks went with the email adapter.
+//
+// ONE CREATIVE STUDIO (Brandon, 11 Nov 2026): the email and landing ADAPTERS
+// (EmailBuilder, LandingBuilder, emailDoc, emailTemplates, landingTemplates)
+// are deleted; Email Studio and Landing Page Studio are the Design Studio. A
+// stored email opens through design/email/fromBuilderEmail.ts openStoredEmail
+// (pinned in spark-templates-on-builder and one-creative-studio). What stays
+// here is the KEPT engine: the mailbox and hosted-page renderers, the model's
+// locked footer, merge tags and the registry's widget sets.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -49,24 +56,12 @@ import {
   inlineSafe, hasFooter, EMAIL_DRAWN_KINDS, EMAIL_RENDERED_KINDS, EMAIL_UNRENDERED_KINDS, EMAIL_WIDTH,
 } from "../src/builder/adapters/email/emailRender.ts";
 import {
-  EMAIL_TEMPLATES, EMAIL_PREMADE_SECTIONS, emailTemplateByKey, startingEmail,
-  withArticleCount, withProductCount, ensureFooter, applyEmailBrand, footerSection,
-} from "../src/builder/adapters/email/emailTemplates.ts";
-import {
-  upgradeEmailBlocks, isLegacyBlockTree, isBuilderDocument, openEmailDocument,
-  toEmailWire, htmlToWidgets, inlineToText, articlesFromPosts,
-} from "../src/builder/adapters/email/emailDoc.ts";
-import {
   renderLandingPage, renderLandingSection, makeLandingContext, embedSnippet, originOf,
   upgradeLandingBlocks, openLandingDocument, defaultFormFields,
   LANDING_DRAWN_KINDS, LANDING_RENDERED_KINDS, LANDING_UNRENDERED_KINDS, LANDING_KIND_ALIASES,
 } from "../src/builder/adapters/landing/landingRender.ts";
-import {
-  LANDING_TEMPLATES, LANDING_PREMADE_SECTIONS, landingTemplateByKey,
-} from "../src/builder/adapters/landing/landingTemplates.ts";
 import { widgetsFor, widgetDescription, WIDGETS_BY_KIND } from "../src/builder/registry.ts";
 import { isDeletedKind } from "../src/builder/upgrade.ts";
-import { repeatKeyFor } from "../src/builder/BuilderShell.tsx";
 
 import { FAMILY_RENDERED_KINDS } from "../src/builder/widgets/families/index.ts";
 
@@ -258,7 +253,10 @@ describe("the unsubscribe footer is not the author's to remove", () => {
     const doc = emptyDocument({ style: "newsletter" });
     doc.sections = [
       makeSection({ id: "s1", label: "Body", columns: [{ id: "c1", widgets: [makeWidget("paragraph", { text: "Hello" })] }] }),
-      footerSection(BUSINESS),
+      // The locked footer section a template placed (the old emailTemplates.footerSection).
+      makeSection({ id: "s-footer", label: "Footer", columns: [{ id: "cf", widgets: [
+        makeWidget("email_footer", { businessName: BUSINESS.name, address: BUSINESS.address }, { locked: true }),
+      ] }] }),
     ];
     return doc;
   }
@@ -327,14 +325,6 @@ describe("the unsubscribe footer is not the author's to remove", () => {
     assert.match(editing, /#B45309/, "the gap is not marked as a warning");
   });
 
-  test("ensureFooter gives one to a document that arrived without", () => {
-    const doc = emailDoc([makeWidget("paragraph", { text: "x" })]);
-    const fixed = ensureFooter(doc, BUSINESS);
-    assert.ok(hasFooter(fixed));
-    assert.equal(lockedWidgets(fixed).length, 1);
-    // And does NOT add a second one.
-    assert.equal(ensureFooter(fixed, BUSINESS), fixed);
-  });
 });
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -409,214 +399,6 @@ describe("an imported body keeps its links and loses everything else", () => {
     const doc = emailDoc([makeWidget("paragraph", { text: "5 < 6 & 7 > 6" })]);
     const html = renderEmailSection(doc.sections[0], view(doc));
     assert.ok(html.includes("5 &lt; 6 &amp; 7 &gt; 6"));
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   6. Old rows still render
-   ══════════════════════════════════════════════════════════════════════════ */
-
-describe("everything that was an email before this builder still opens", () => {
-  const legacy = {
-    settings: { contentWidth: 600, fontFamily: "Georgia, serif", background: "#F4F4F4" },
-    blocks: [
-      { type: "heading", level: 1, text: "Autumn update", align: "center" },
-      { type: "paragraph", text: "Hello there.", align: "left" },
-      {
-        type: "columns",
-        columns: [
-          { blocks: [{ type: "image", src: "https://x.test/a.png", alt: "A lorry", width: 260 }] },
-          { blocks: [{ type: "paragraph", html: "<p>Beside it, with a <a href=\"https://x.test\">link</a>.</p>" }] },
-        ],
-      },
-      { type: "button", text: "Book", url: "https://x.test/book", background: "#0C4A60", border_radius: 9999, align: "center" },
-      { type: "divider" },
-      { type: "spacer", height: 32 },
-    ],
-  };
-
-  test("a legacy block tree is recognised and a builder document is not", () => {
-    assert.equal(isLegacyBlockTree(legacy), true);
-    assert.equal(isLegacyBlockTree(JSON.stringify(legacy)), true);
-    assert.equal(isBuilderDocument(legacy), false);
-    assert.equal(isBuilderDocument(emptyDocument()), true);
-  });
-
-  test("an old two-column block tree becomes a two-column section — MUTATION 10", () => {
-    const doc = upgradeEmailBlocks(legacy);
-    const cols = doc.sections.find((s) => s.layout === 2);
-    assert.ok(cols, "the columns block did not become a two-column section");
-    assert.equal(cols.columns.length, 2);
-    assert.equal(cols.columns[0].widgets[0].kind, "image");
-    assert.equal(cols.columns[1].widgets[0].kind, "paragraph");
-  });
-
-  test("every other block kind survives, in order", () => {
-    const kinds = upgradeEmailBlocks(legacy).sections
-      .map((s) => s.columns.flatMap((c) => c.widgets.map((w) => w.kind)).join("+"));
-    assert.deepEqual(kinds, ["heading", "paragraph", "image+paragraph", "button", "divider", "spacer"]);
-  });
-
-  test("the button keeps its colour, its pill and its full-width flag", () => {
-    const btn = upgradeEmailBlocks(legacy).sections.find((s) => s.columns[0].widgets[0].kind === "button")
-      .columns[0].widgets[0];
-    assert.equal(btn.props.colour, "#0C4A60");
-    assert.equal(btn.props.radius, 9999);
-    assert.equal(btn.props.align, "Centre");
-  });
-
-  test("an upgraded tree renders, and what it renders is safe to send", () => {
-    const doc = ensureFooter(upgradeEmailBlocks(legacy), BUSINESS);
-    const html = renderEmailDocument(doc, view(doc), { subject: "Autumn update" });
-    assertEmailSafe(html);
-    assert.ok(html.includes("Autumn update"));
-    assert.ok(html.includes("Beside it, with a"));
-  });
-
-  test("an old newsletter body that is only HTML comes back as widgets", () => {
-    const html = `<h1>Issue 12</h1><p>Read the <a href="https://x.test/p">post</a>.</p>`
-      + `<ul><li>One</li><li>Two</li></ul><img src="https://x.test/p.jpg" alt="A plough"><hr>`
-      + `<blockquote>They were early.</blockquote>`;
-    const kinds = htmlToWidgets(html).map((w) => w.kind);
-    assert.deepEqual(kinds, ["heading", "paragraph", "list", "image", "divider", "testimonial"]);
-  });
-
-  test("an imported paragraph keeps its link", () => {
-    const [p] = htmlToWidgets(`<p>Read the <a href="https://x.test/p">post</a>.</p>`);
-    assert.equal(p.props.text, 'Read the <a href="https://x.test/p">post</a>.');
-    const doc = emailDoc([p]);
-    const rendered = renderEmailSection(doc.sections[0], view(doc));
-    assert.ok(rendered.includes('<a href="https://x.test/p"'), "the link did not survive the round trip");
-  });
-
-  test("a style-only span is flattened to its words", () => {
-    assert.equal(inlineToText(`<span style="color:red">Red</span> and <b>bold</b>`), "Red and <strong>bold</strong>");
-  });
-
-  test("plain words with no tags at all are kept", () => {
-    const [w] = htmlToWidgets("Just some words.");
-    assert.equal(w.kind, "paragraph");
-    assert.equal(w.props.text, "Just some words.");
-  });
-
-  test("openEmailDocument says out loud when it interpreted something", () => {
-    assert.equal(openEmailDocument({ document_json: emptyDocument() }, BUSINESS).note, null);
-    assert.match(openEmailDocument({ blocks_json: legacy }, BUSINESS).note, /old block editor/);
-    assert.match(openEmailDocument({ content_html: "<p>Hi</p>" }, BUSINESS).note, /old editor/);
-  });
-
-  test("whatever it opens has its footer", () => {
-    for (const row of [{ document_json: emptyDocument() }, { blocks_json: legacy }, { content_html: "<p>Hi</p>" }, null]) {
-      assert.ok(hasFooter(openEmailDocument(row, BUSINESS).doc), `no footer for ${JSON.stringify(row)?.slice(0, 30)}`);
-    }
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   7. Templates — never a blank canvas
-   ══════════════════════════════════════════════════════════════════════════ */
-
-describe("the email builder never opens on a blank page", () => {
-  test("the four §7 asks for are here, and D-146’s four more beside them", () => {
-    assert.deepEqual(EMAIL_TEMPLATES.map((t) => t.key).sort(), [
-      "announcement", "event", "monthly_update", "new_service",
-      "promo", "review_request", "seasonal_reminder", "winback",
-    ]);
-  });
-
-  for (const t of EMAIL_TEMPLATES) {
-    test(`${t.key} opens with the header pre-placed and the footer locked`, () => {
-      const doc = t.build(BUSINESS, "#0C4A60");
-      assert.ok(doc.sections.length >= 3, "a template is more than a blank page");
-      const first = doc.sections[0].columns[0].widgets[0];
-      assert.ok(["image", "heading"].includes(first.kind), "the masthead is not first");
-      assert.ok(hasFooter(doc), `${t.key} has no footer`);
-      assert.equal(lockedWidgets(doc).length, 1);
-      assert.ok(t.subject.trim(), "a template suggests its subject line");
-      // It renders, and what it renders is safe to send.
-      assertEmailSafe(renderEmailDocument(doc, view(doc), { subject: t.subject, preheader: t.preheader }));
-    });
-  }
-
-  test("the masthead shows the business's own logo when there is one", () => {
-    const doc = emailTemplateByKey("monthly_update").build(BUSINESS, "#0C4A60");
-    const logo = doc.sections[0].columns[0].widgets[0];
-    assert.equal(logo.kind, "image");
-    assert.equal(logo.props.src, BUSINESS.logoUrl);
-    assert.match(String(logo.props.alt), /Rolling In It/);
-  });
-
-  test("a business with no logo gets its NAME, never an empty box", () => {
-    const doc = emailTemplateByKey("monthly_update").build({ name: "Bare Co" }, "#0C4A60");
-    const w = doc.sections[0].columns[0].widgets[0];
-    assert.equal(w.kind, "heading");
-    assert.equal(w.props.text, "Bare Co");
-  });
-
-  test('"Blank" is not blank — it is the smallest email it is legal to send', () => {
-    const doc = startingEmail(BUSINESS, "#0C4A60");
-    assert.equal(doc.sections.length, 3);
-    assert.ok(hasFooter(doc));
-  });
-
-  test("how many articles? is asked once, and the template obeys the answer", () => {
-    const doc = withArticleCount(emailTemplateByKey("monthly_update").build(BUSINESS, "#0C4A60"), 3);
-    const cards = doc.sections.flatMap((s) => s.columns.flatMap((c) => c.widgets))
-      .find((w) => w.kind === "article_card");
-    assert.equal(cards.props.items.length, 3);
-    assert.equal(withArticleCount(doc, 5).sections
-      .flatMap((s) => s.columns.flatMap((c) => c.widgets))
-      .find((w) => w.kind === "article_card").props.items.length, 5);
-  });
-
-  test("changing the count keeps what is already typed", () => {
-    let doc = withArticleCount(emailTemplateByKey("monthly_update").build(BUSINESS, "#0C4A60"), 3);
-    doc = {
-      ...doc,
-      sections: doc.sections.map((s) => ({
-        ...s,
-        columns: s.columns.map((c) => ({
-          ...c,
-          widgets: c.widgets.map((w) => (w.kind === "article_card"
-            ? { ...w, props: { ...w.props, items: w.props.items.map((it, i) => ({ ...it, title: `Story ${i + 1}` })) } }
-            : w)),
-        })),
-      })),
-    };
-    const grown = withArticleCount(doc, 5);
-    const items = grown.sections.flatMap((s) => s.columns.flatMap((c) => c.widgets))
-      .find((w) => w.kind === "article_card").props.items;
-    assert.equal(items.length, 5);
-    assert.equal(items[0].title, "Story 1");
-    assert.equal(items[2].title, "Story 3");
-    assert.equal(items[4].title, "");
-  });
-
-  test("how many products? works the same way", () => {
-    const doc = withProductCount(emailTemplateByKey("promo").build(BUSINESS, "#0C4A60"), 3);
-    assert.equal(doc.sections.flatMap((s) => s.columns.flatMap((c) => c.widgets))
-      .find((w) => w.kind === "product_card").props.items.length, 3);
-  });
-
-  test("the guided count reaches the shell's own map, or the inspector cannot adjust it", () => {
-    assert.equal(repeatKeyFor("article_card"), "items");
-    assert.equal(repeatKeyFor("product_card"), "items");
-    assert.ok(WIDGETS_BY_KIND.article_card.count);
-    assert.match(WIDGETS_BY_KIND.article_card.count.label, /how many articles/i);
-    assert.match(WIDGETS_BY_KIND.product_card.count.label, /how many products/i);
-  });
-
-  test("the brand kit PRE-FILLS the colour and never overrules one already chosen", () => {
-    assert.equal(applyEmailBrand(emptyDocument(), { accent: "#123456" }).settings.accent, "#123456");
-    assert.equal(applyEmailBrand(emptyDocument({ accent: "#ABCDEF" }), { accent: "#123456" }).settings.accent, "#ABCDEF");
-  });
-
-  test("every pre-made section is a real section with a sentence a business owner could read", () => {
-    for (const p of EMAIL_PREMADE_SECTIONS) {
-      assert.ok(p.name && p.description.length >= 25 && p.tags.length, `${p.key} is half-defined`);
-      const s = p.build();
-      assert.ok(s.columns.some((c) => c.widgets.length), `${p.key} builds an empty section`);
-    }
   });
 });
 
@@ -836,28 +618,17 @@ describe("the email builder offers a restricted set, and draws all of it", () =>
    9. What a save writes
    ══════════════════════════════════════════════════════════════════════════ */
 
-describe("a save writes the model and the rendered body together", () => {
-  test("one render produces both, so a row can never disagree with itself", () => {
-    const doc = ensureFooter(emailTemplateByKey("announcement").build(BUSINESS, "#0C4A60"), BUSINESS);
-    const opts = { subject: "Hours are changing", preheader: "From Monday." };
-    const wire = toEmailWire(doc, view(doc), opts);
-    assert.equal(wire.document_json, doc);
-    // "send", not "view" — see the next test for why.
-    assert.equal(wire.content_html, renderEmailDocument(doc, view(doc, { mode: "send" }), opts));
-    assert.ok(wire.content_text.length > 0, "there is no plain-text half");
-    assertEmailSafe(wire.content_html);
-  });
-
+describe("the body that is stored keeps its tokens; the preview fills them", () => {
   test("the STORED body keeps its tokens, so the list is not all greeted as one person", () => {
     // THE 2026-09-16 WALK DEFECT, in a test. The body is stored once and mailed
     // to many; the server resolves the tokens per recipient. Rendered in "view"
     // mode, the PREVIEW contact's name is baked in and four hundred subscribers
     // are greeted as Dale — which is what came out of the inbox on the walk.
     const doc = emailDoc([makeWidget("personal_note", { greeting: "Hi {{first name}},", text: "" })]);
-    const wire = toEmailWire(doc, view(doc, { merge: { "first name": "Dana" } }), { subject: "Hi {{first name}}" });
-    assert.ok(wire.content_html.includes("{{first name}}"), "the token was resolved into the stored body");
-    assert.ok(!wire.content_html.includes("Dana"), "the preview contact's name was baked into the send");
-    assert.ok(wire.content_text.includes("{{first name}}"));
+    const sent = renderEmailDocument(doc, view(doc, { mode: "send", merge: { "first name": "Dana" } }), { subject: "Hi {{first name}}" });
+    assert.ok(sent.includes("{{first name}}"), "the token was resolved into the stored body");
+    assert.ok(!sent.includes("Dana"), "the preview contact's name was baked into the send");
+    assert.ok(renderEmailText(doc, view(doc, { mode: "send", merge: { "first name": "Dana" } })).includes("{{first name}}"));
     // And the PREVIEW still shows the real name, or the author is building blind.
     const preview = renderEmailSection(doc.sections[0], view(doc, { merge: { "first name": "Dana" } }));
     assert.ok(preview.includes("Hi Dana,"));
@@ -870,13 +641,8 @@ describe("a save writes the model and the rendered body together", () => {
     assert.ok(renderEmailSection(doc.sections[0], view(doc, { mode: "send", merge: {} })).includes("{{nothing}}"));
   });
 
-  test("the model it writes opens again unchanged", () => {
-    const doc = ensureFooter(emailTemplateByKey("promo").build(BUSINESS, "#0C4A60"), BUSINESS);
-    assert.equal(serialise(deserialise(serialise(doc))), serialise(doc));
-  });
-
-  test("the subject the template suggested reaches the <title> and the preview line", () => {
-    const doc = startingEmail(BUSINESS, "#0C4A60");
+  test("the subject reaches the <title> and the preview line", () => {
+    const doc = emailDoc([makeWidget("paragraph", { text: "Hello" })]);
     const html = renderEmailDocument(doc, view(doc), { subject: "Hello {{first name}}", preheader: "Short." });
     assert.ok(html.includes("<title>Hello {{first name}}</title>"), "the subject is not the title");
     assert.ok(html.includes("Short."), "the preview line is missing");
@@ -885,51 +651,21 @@ describe("a save writes the model and the rendered body together", () => {
 });
 
 /* ══════════════════════════════════════════════════════════════════════════
-   10. The website, as a widget source
-   ══════════════════════════════════════════════════════════════════════════ */
-
-describe("import from the website fills the article widget", () => {
-  test("a WordPress post becomes an article card, tags stripped", () => {
-    const [a] = articlesFromPosts([{
-      post_id: 7, title: "Season starts", excerpt: "<p>Crews are <b>booked</b>.</p>",
-      post_url: "https://site.test/season", published_at: "2026-10-01", image: "https://site.test/s.jpg",
-    }]);
-    assert.equal(a.title, "Season starts");
-    assert.equal(a.excerpt, "Crews are booked.");
-    assert.equal(a.url, "https://site.test/season");
-    assert.equal(a.image, "https://site.test/s.jpg");
-    assert.equal(a.alt, "Season starts", "an imported picture must still say what it is");
-  });
-
-  test("a post with no picture leaves alt empty rather than inventing one", () => {
-    const [a] = articlesFromPosts([{ post_id: 1, title: "T", post_url: "u" }]);
-    assert.equal(a.image, "");
-    assert.equal(a.alt, "");
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
    11. Landing pages
    ══════════════════════════════════════════════════════════════════════════ */
 
+/** A small hosted page: a headline and the form (the old landing templates are deleted). */
+function landingDoc() {
+  resetIds();
+  const doc = emptyDocument({ accent: "#0C4A60" });
+  doc.sections = [
+    makeSection({ label: "Hero", columns: [{ id: "h1", widgets: [makeWidget("hero", { headline: "Spring cleanup", sub: "Booked in a week." })] }], layout: 1 }),
+    makeSection({ label: "Form", columns: [{ id: "f1", widgets: [makeWidget("form", { heading: "Ask us" })] }], layout: 1 }),
+  ];
+  return doc;
+}
+
 describe("the hosted landing page is built on the same canvas", () => {
-  test("the three templates open with a form, because that is what the page is FOR", () => {
-    for (const t of LANDING_TEMPLATES) {
-      const doc = t.build({ name: "Rolling In It", address: "1200 Prairie Ave" }, "#0C4A60");
-      const kinds = doc.sections.flatMap((s) => s.columns.flatMap((c) => c.widgets.map((w) => w.kind)));
-      assert.ok(kinds.includes("form"), `${t.key} has no contact form`);
-      assert.ok(kinds.includes("hero"), `${t.key} has no headline`);
-      assert.ok(doc.sections.length >= 3, `${t.key} is barely a page`);
-    }
-  });
-
-  test("the footer is pre-filled with the business's own line", () => {
-    const doc = landingTemplateByKey("offer").build({ name: "Rolling In It", address: "1200 Prairie Ave", phone: "555-0100" }, "#0C4A60");
-    const note = doc.sections.flatMap((s) => s.columns.flatMap((c) => c.widgets)).find((w) => w.kind === "footer_note");
-    assert.ok(String(note.props.text).includes("Rolling In It"));
-    assert.ok(String(note.props.text).includes("1200 Prairie Ave"));
-  });
-
   test("the form posts where the existing submit endpoint listens", () => {
     const c = LANDING.cases.find((x) => x.name === "form with the default fields");
     assert.ok(c.html.includes(`action="${LANDING.context.formAction}"`));
@@ -972,7 +708,7 @@ describe("the hosted landing page is built on the same canvas", () => {
   });
 
   test("blocks_json holding a v2 document opens as itself", () => {
-    const doc = landingTemplateByKey("offer").build({ name: "X" }, "#0C4A60");
+    const doc = landingDoc();
     const back = openLandingDocument(JSON.parse(JSON.stringify(doc)));
     assert.equal(back.sections.length, doc.sections.length);
     assert.equal(back.sections[0].columns[0].widgets[0].kind, "hero");
@@ -1005,7 +741,7 @@ describe('"Copy embed code" gives a snippet that loads the page', () => {
   });
 
   test("the hosted page tells its height, and only its height", () => {
-    const doc = landingTemplateByKey("offer").build({ name: "X" }, "#0C4A60");
+    const doc = landingDoc();
     const html = renderLandingPage(doc, makeLandingContext(doc, LANDING.context), LANDING.meta);
     assert.match(html, /ia-landing-height/);
     assert.match(html, /if \(window\.parent === window\) return;/);

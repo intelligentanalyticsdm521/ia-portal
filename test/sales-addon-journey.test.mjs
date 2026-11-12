@@ -54,7 +54,7 @@ const PAGE_FILES = {
     "src/components/spark/salesAuthority/ProposalApprovalChip.tsx",
     "src/components/spark/salesGrowth/AccountGrowthPanel.tsx",
     "src/components/propertyMeasure/MeasurePropertyDialog.tsx", "src/components/propertyMeasure/SmartPricing.tsx",
-    "src/builder/proposal/ProposalBuilder.tsx", "src/builder/TemplateLibrary.tsx",
+    "src/builder/proposal/ProposalStudio.tsx", "src/builder/TemplateLibrary.tsx", "src/design/ui/DesignBuilder.tsx", "src/design/ui/WidgetPanel.tsx", "src/design/documents/widgets.ts",
     // 6 Nov 2026: the Property Maps widget's tile, drawn by the builder's Elements list.
     "src/builder/proposal/propertyMapsTile.ts",
   ],
@@ -279,7 +279,8 @@ describe("3. it never sends or spends for the person", () => {
   });
   test("the last Self Guided step explains Send to customer and stops before it", () => {
     const last = CARD.doIt[CARD.doIt.length - 1];
-    assert.equal(last.targetSelector, '[data-builder-anchor="send"]');
+    // One Creative Studio (11 Nov 2026): Send to customer is Document Studio's final action.
+    assert.equal(last.targetSelector, '[data-tour="ds-apply"]');
     assert.equal(last.advance, "next");
     assert.match(last.body, /never presses it/);
   });
@@ -332,7 +333,7 @@ describe("5. each tool names the plan it needs", () => {
   });
   test("the first stop names the plans and what each adds", () => {
     const b = SALES.steps[0].explain.body;
-    for (const w of ["SPARK Pro", "SPARK Business", "Property Maps", "a widget in the proposal builder) comes with SPARK Pro", "OLIVER Pro", "CRM & Marketing > Sales > Property Maps", "round robin", "proposal approval", "smart pricing", "Call and Follow up", "Proposals", "your own sales booking page"]) assert.ok(b.includes(w), w);
+    for (const w of ["SPARK Pro", "SPARK Business", "Property Maps", "a widget in Document Studio) comes with SPARK Pro", "OLIVER Pro", "CRM & Marketing > Sales > Property Maps", "round robin", "proposal approval", "smart pricing", "Call and Follow up", "Proposals", "your own sales booking page"]) assert.ok(b.includes(w), w);
   });
   test("GUARD 5, mutation: a Measure stop that says the wrong plan is caught", () => {
     const s = CARD;
@@ -350,7 +351,7 @@ describe("6. Self Guided: a pipeline with four columns, a deal, a proposal", () 
     assert.equal(self.steps[self.startAt].sectionLabel, SALES_ADDON_SECTION);
     assert.equal(mine[0].route, "/app/services/spark_pipelines");
     const firstOf = (sel) => mine.findIndex((s) => splitSelectorList(s.targetSelector)[0] === sel);
-    const order = ['[data-tour="pipeline-new"]', '[data-tour="stage-add"]', "[data-new-deal]", "[data-create-deal]", '[data-filter="dates"]', "[data-back-to-deals]", "[data-make-proposal]", '[data-builder-anchor="send"]'].map(firstOf);
+    const order = ['[data-tour="pipeline-new"]', '[data-tour="stage-add"]', "[data-new-deal]", "[data-create-deal]", '[data-filter="dates"]', "[data-back-to-deals]", "[data-make-proposal]", '[data-tour="ds-apply"]'].map(firstOf);
     assert.ok(order.every((i) => i >= 0), JSON.stringify(order));
     assert.deepEqual([...order].sort((a, b) => a - b), order, "in this order");
     assert.equal(mine.find((s) => s.targetSelector === "[data-new-deal]").route, "/app/services/spark_deals", "the deal part opens Deals");
@@ -382,7 +383,7 @@ describe("7. the How To: Sell with Sales in SPARK Pro and Business", () => {
   test("registered, in the section, and Read it opens the section's How To", () => {
     assert.ok(t);
     assert.equal(t.title, "Sell with Sales in SPARK Pro and Business");
-    assert.equal(t.updated, "2026-11-06");  // Property Maps is SPARK Pro and a widget in the proposal builder (6 Nov 2026)
+    assert.equal(t.updated, "2026-11-11");  // one Creative Studio: Property Maps is a widget in Document Studio (11 Nov 2026)
     assert.equal(t.group, "spark");
     assert.deepEqual(t.path, ["CRM & Marketing", "Sales", "Deals"]);
     assert.deepEqual(t.tour, SALES_ADDON_STEPS.map((s) => s.id));

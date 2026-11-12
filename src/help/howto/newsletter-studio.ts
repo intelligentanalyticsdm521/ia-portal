@@ -4,7 +4,7 @@ import type { HelpTopic } from "./types";
 // checked against src/pages/spark/SparkNewsletterPage.tsx (header, columns,
 // row menu, the confirm questions), src/design/ui/NewsletterSchedule.tsx
 // (Newsletter settings, Newsletter schedule), src/lib/newsletterSchedule.ts,
-// src/design/ui/NewsletterStart.tsx (the start screen) and
+// src/design/ui/StudioTemplatePicker.tsx (the start screen every studio shares) and
 // src/design/ui/DesignBuilder.tsx (the builder's bar), 31 Oct 2026.
 export const TOPIC: HelpTopic = {
   id: "newsletter-studio",
@@ -58,12 +58,12 @@ export const TOPIC: HelpTopic = {
       heading: "Write an issue",
       steps: [
         "Click + New issue.",
-        "Pick how to start: Continue your draft, Start fresh, From a past issue, From a website post or From a saved template.",
-        "Write the issue in the builder. View as shows it in the main inboxes and on a phone.",
+        "Newsletter Studio opens on the start screen every studio has: pick a template and press Load (Monthly newsletter, the ready-made issues, your saved templates, or a past issue as a copy under Your templates), or press Start from an empty issue. To start from a post on your website, press + Website post on the list instead.",
+        "Write the issue in the Design Studio: widgets on the left (click one to add it, or drag it onto the issue), the issue in the middle, and the selected part's Content, Style and Advanced on the right. View as shows it in the main inboxes and on a phone.",
         "The builder is for a tablet or computer. On a phone it says Open this on a tablet or computer, with Email me the link and Or ask IDA to change it.",
         "Click Send me a test to get it in your own inbox, exactly as a subscriber would.",
         "Click Save draft to keep it as a draft, or Publish to approve it into the schedule's queue. Its Goes out column then shows the website time and the email time it will take.",
-        "Save as template keeps this issue's design; next time, pick From a saved template.",
+        "Save as template keeps this issue's design; next time it is on the start screen under Your templates.",
       ],
     },
     {

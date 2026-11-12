@@ -15,6 +15,7 @@ import type { BuilderDocument, Widget as BWidget } from "../../builder/model";
 import { esc, minCss, sanitizeRich } from "../html";
 import { list, opt, slot, str, type RenderCtx, type WidgetDef } from "../widgets/types";
 import { lineItemWidgets, toBuilderDocument } from "./bridge";
+import { adapterText, widgetsFor, WIDGETS_BY_KIND } from "../../builder/registry";
 
 const DOC: WidgetDef["modes"] = ["document"];
 
@@ -141,4 +142,59 @@ export const PROPOSAL_BLOCK: WidgetDef = {
   },
 };
 
-export const DOCUMENT_WIDGETS: WidgetDef[] = [LINE_ITEMS, TOTALS, DATA_FIELD, SIGNATURE, PAGE_BREAK, PROPOSAL_BLOCK];
+/* ── DOCUMENT STUDIO'S PROPOSAL PARTS (one Creative Studio, 11 Nov 2026) ──
+   Brandon: "Document Studio is the Design Studio but for documents like
+   proposals. This is where we allow property maps, product pulls, etc."
+   Every proposal widget the proposal pipeline prices, stores and prints
+   (Products & services, priced lines, Totals, Signature, Property Maps,
+   Custom field, the Pro and General parts) is in the ONE registry here,
+   tagged for Documents: the panel offers it like any other widget, and what
+   it puts on the page is that proposal widget kept whole (a Proposal part,
+   drawn by the proposal renderer, saved and printed by oliver-api exactly as
+   before). Its settings are the proposal widget's own controls, which
+   Document Studio's host draws in the panel (builder/proposal/ProposalStudio).
+   The kinds the engine draws itself (Heading, Text, Image, Button, Divider,
+   Spacer, Icon list, Page break, Container) are the engine's own widgets. */
+
+/** The proposal kinds the engine's own widgets already are (bridge.ts forward). */
+const ENGINE_KINDS = new Set(["container", "grid", "heading", "paragraph", "image", "button", "divider", "spacer", "list", "page_break"]);
+
+/** A panel type for one proposal kind. */
+export const PROPOSAL_PART = "proposal:";
+export const proposalPartType = (kind: string) => `${PROPOSAL_PART}${kind}`;
+export const kindOfPart = (type: string): string | null => (type.startsWith(PROPOSAL_PART) ? type.slice(PROPOSAL_PART.length) : null);
+
+/** Terms from the business's clause library: a door only (the studio opens the clause picker). */
+export const TERMS_DOOR = "proposal-terms";
+
+const cloneJson = <T,>(v: T): T => JSON.parse(JSON.stringify(v ?? {}));
+
+function partGroup(category: string): WidgetDef["group"] {
+  if (category === "Basic") return "Basic";
+  if (category === "General" || category === "Pro") return "General";
+  return "Document";
+}
+
+export const PROPOSAL_PARTS: WidgetDef[] = [
+  ...widgetsFor("proposal").filter((d) => !ENGINE_KINDS.has(d.kind) && !d.hidden).map((d): WidgetDef => ({
+    type: proposalPartType(d.kind), label: d.label, group: partGroup(d.category), modes: DOC, elementor: [], slots: {}, css: "",
+    hint: adapterText(d.description, "proposal"),
+    make: (id) => ({ id, type: "proposal-block", content: { kind: d.kind }, ext: { source: { id, kind: d.kind, props: cloneJson(d.defaults) } } }),
+    // Never on a page as itself: what it makes is a Proposal part.
+    render: () => "",
+  })),
+  {
+    type: TERMS_DOOR, label: "Terms", group: "Document", modes: DOC, elementor: [], slots: {}, css: "",
+    hint: "Your saved terms, picked from your library. They land as ordinary text you can change.",
+    make: (id) => ({ id, type: "heading", content: { text: "Terms" }, options: { level: "h2" } }),
+    render: () => "",
+  },
+];
+
+/** The settings panel's name for a placed Proposal part: the proposal widget's own name. */
+PROPOSAL_BLOCK.titleOf = (w) => {
+  const kind = String((w.ext?.source as { kind?: string } | undefined)?.kind ?? w.content?.kind ?? "");
+  return WIDGETS_BY_KIND[kind]?.label ?? "Proposal part";
+};
+
+export const DOCUMENT_WIDGETS: WidgetDef[] = [LINE_ITEMS, TOTALS, DATA_FIELD, SIGNATURE, PAGE_BREAK, PROPOSAL_BLOCK, ...PROPOSAL_PARTS];

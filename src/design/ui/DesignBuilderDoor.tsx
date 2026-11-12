@@ -332,7 +332,6 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
           storageKey={`ia.design.site.v1:${business}:${siteKey ?? "site"}`}
           // The Studio never opens or writes a browser copy of its own; only "Not now" (kept in this browser, as chosen) does.
           browserCopy={!phase.onAccount}
-          restoreSaved={false}
           starter={iaSampleSite}
           blank={() => emptySite(name)}
           media={media ?? null}
