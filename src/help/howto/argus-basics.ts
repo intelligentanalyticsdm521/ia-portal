@@ -8,6 +8,7 @@ import type { HelpTopic } from "./types";
 // 11 Nov 2026 (Brandon, approved Settings > IDA: "IDA = AI, platforms = agents"): ARGUS is the rail's
 // Automations (Workflows, Automations, Connections, Insights); the agents and their jobs are in
 // Settings > IDA (src/lib/idaSettings.ts, src/pages/ida/IdaSettingsPage.tsx), the same role pages.
+// 12 Nov 2026 (approved simple Settings > IDA menu): the jobs are on the agents' cards in Settings > IDA > Agents, not in the menu.
 export const TOPIC: HelpTopic = {
   id: "argus-basics",
   group: "argus",
@@ -41,13 +42,13 @@ export const TOPIC: HelpTopic = {
     "where are webhooks",
   ],
   minutes: 4,
-  updated: "2026-11-11",
+  updated: "2026-11-12",
   sections: [
     {
       heading: "What ARGUS is",
       text: [
         "IDA is the AI you talk to. Each product is an agent she calls: ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS. ARGUS is also what runs behind the scenes: its menu, Automations in the left rail, has Workflows, Connections and Insights. The chats and projects are Ask IDA, at the top of the left rail.",
-        "Each agent has jobs, each with its own row in Settings (the gear) → IDA. ARION's are ARION - Social, ARION - Blog, ARION - Reviews and ARION - SEO, with ARION - Social Marketing (boosted posts) and ARION - SE Marketing (Google search ads) coming. SPARK's are SPARK - Bulk Marketing (email and text campaigns), with Promotions coming. OLIVER's are Customer Outreach, Scheduling and Virtual Assistant. ARGUS - Research works inside Ask IDA. FORGE works in the custom software built for your business.",
+        "Each agent has jobs, on its card in Settings (the gear) → IDA → Agents. ARION's are Social Media, Blog Posts, Reviews and SEO, with Social Marketing (boosted posts) and SE Marketing (Google search ads) coming. SPARK's are SPARK - Bulk Marketing (email and text campaigns), with Promotions coming. OLIVER's are Customer Outreach, Scheduling and Virtual Assistant. ARGUS - Research works inside Ask IDA. FORGE works in the custom software built for your business.",
         "A job does nothing until you switch it on, and every new job starts set to Ask me first: its drafts wait for your yes in Needs you.",
       ],
     },
@@ -55,9 +56,9 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: find your way around",
       steps: [
         "Press Ask IDA at the top of the left rail: ask IDA about your own business, or have her send a piece of work to an agent. Its left side holds your chats and your projects.",
-        "Open Settings (the gear) → IDA → Agents: every agent with its jobs, and whether each is On, Off or Coming.",
-        "Press Open Your business under Tell your agents about the business. Every agent reads what you save there.",
-        "Open a job, for example Settings (the gear) → IDA → ARION - Social. The banner card at the top has How it works: Off, Ask me first or Automatic.",
+        "Open Settings (the gear) → IDA → Agents: a card for every agent with its jobs, and whether each is On, Off or Coming.",
+        "Press Open the brief under Tell your agents about the business. Every agent reads what you save there.",
+        "Open a job: press Social Media on the ARION card. ARION - Social opens, and its banner card at the top has How it works: Off, Ask me first or Automatic. Back to Agents, top left, goes back to the cards.",
         "Open the job's Needs you tab to read, approve, edit or skip what it wrote.",
         "Open Automations → Workflows → Workflows: everything that runs on its own. Automations → Workflows → Automations: every setting that makes something happen by itself.",
         "Open Automations → Connections → Webhook connections: the web addresses your workflows use to reach other systems.",
@@ -68,7 +69,7 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       text: [
         "Switching a job on is always your own step. Choose Ask me first until you trust what it writes.",
-        "What IDA may do, on the first tab of Settings (the gear) → IDA → IDA settings, says what IDA may do on her own in each product.",
+        "What IDA may do, in Settings (the gear) → IDA → What IDA may do, says what IDA may do on her own in each product.",
         "Agents and IDA Advanced use your AI and agent usage. The meter is in Account menu (top right) → Business settings → AI and agent usage.",
         "Ask IDA, the chat bubble at the bottom right of every page, answers where things are and how they work for free (IDA Basic).",
       ],

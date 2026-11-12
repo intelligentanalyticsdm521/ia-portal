@@ -87,7 +87,7 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       text: [
         "On a WordPress website, Posts looks like WordPress's own list, and Add New Post makes a draft and opens it.",
-        "Your website agent can write blog and social posts for you. They wait in Settings (the gear) → IDA → ARION - Social (or ARION - Blog), in Needs you, until you approve them.",
+        "Your website agent can write blog and social posts for you. They wait in Settings (the gear) → IDA → Agents, on the ARION card: Social Media (or Blog Posts), in Needs you, until you approve them.",
         "Every post uses your logo and colors from Settings (the gear) → ARION → Brand kit. To make the picture for a post, press + New Canvas on Digital Presence → Creative Studio → Canvas Studio.",
         "Canvas Studio lists Your designs, each with a picture of it. + New Canvas starts a NEW design: Blank Canvas (pick a size: Square post, Portrait post, Story, Facebook link, LinkedIn, X post, Google Business, Flyer, Postcard, Business card, Poster, Presentation or Custom; print sizes keep their bleed; and a Name, Untitled canvas to start) then Create canvas, or Start from a Template.",
         "Templates, beside + New Canvas, shows IA templates and Your templates, each drawn as it really looks in your brand. Search, or pick Posts, Stories, Flyers, Holidays, Promotions or Print; hover a card for what it is for and who it suits. Click one to choose it, then press Load and its name at the bottom: it opens as a new design, and the template itself never changes. The Blank canvas card is first. Your templates have Rename and Delete when you hover them.",

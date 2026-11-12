@@ -16,7 +16,7 @@ import { topicById } from "../src/help/topics.ts";
 import { ALL_JOURNEYS } from "../src/journeys/index.ts";
 import { ARGUS_DO_STEPS, ARGUS_DO_SECTION } from "../src/journeys/argusDoJourney.ts";
 import { ARGUS_PAGES } from "../src/journeys/content/argusPages.ts";
-import { IDA_PRODUCTS, IDA_TABS, OWNER_ALWAYS_NOTE } from "../src/lib/idaSettings.ts";
+import { IDA_PRODUCTS, OWNER_ALWAYS_NOTE, idaTabRoute } from "../src/lib/idaSettings.ts";
 import {
   DO_CHANGE_PLACEHOLDER, permissionButtons, PERMISSIONS_TITLE, MODE_LABELS,
 } from "../src/lib/argusDo.ts";
@@ -41,9 +41,10 @@ function drawn({ attr, value }) {
     return SCREENS.includes("data-tour={`argus-do-card-${card.kind}`}") && read("src/lib/argusDo.ts").includes(`"${value.slice("argus-do-card-".length)}"`);
   }
   if (attr === "data-rule" && value) return /data-rule=\{line\.kind\}/.test(SCREENS);
-  // Settings > IDA (11 Nov 2026): a product block's toggle and a tab are drawn from their lists.
+  // Settings > IDA (11 Nov 2026): a product block's toggle is drawn from its list.
   if (attr === "data-ida-product-toggle" && value) return SCREENS.includes("data-ida-product-toggle={block.product}") && IDA_PRODUCTS.includes(value);
-  if (attr === "data-ida-tab" && value) return SCREENS.includes("data-ida-tab={t.key}") && IDA_TABS.some((t) => t.key === value);
+  // 12 Nov 2026: no tab strip; the Settings menu draws each page's row (SubNav data-subnav-group={sid ...}).
+  if (attr === "data-subnav-group" && value) return read("src/components/SubNav.tsx").includes("data-subnav-group={sid || group.label || undefined}") && value === "settings_ida";
   if (attr === "data-ida-job" && value) return SCREENS.includes("data-ida-job={c.key}");
   if (value) return SCREENS.includes(`${attr}="${value}"`);
   return SCREENS.includes(attr);
@@ -109,8 +110,8 @@ describe("3. the practice never allows, saves or sends", () => {
   test("no Self Guided step waits for a click on Allow, Always, No, Do it, Turn it on, Undo or Save", () => {
     const all = [...ARGUS_DO_STEPS, steps("settings", "settings.ida_settings"), steps("settings", "settings.ida_agents")].flatMap((s) => s.doIt || []);
     const clicks = all.filter((d) => d.advance === "click").map((d) => d.targetSelector);
-    // Send, after typing (a question; the proposal ask); on Settings > IDA only opening ARION, the What IDA did tab and a job's page.
-    assert.deepEqual(clicks, ['[data-tour="argus-do-send"]', '[data-tour="argus-do-send"]', '[data-ida-product-toggle="arion"]', '[data-ida-tab="log"]', '[data-ida-job="arion.social"] a']);
+    // Send, after typing (a question; the proposal ask); on Settings > IDA only opening ARION, the What IDA did row and a job's page.
+    assert.deepEqual(clicks, ['[data-tour="argus-do-send"]', '[data-tour="argus-do-send"]', '[data-ida-product-toggle="arion"]', `a[href='${idaTabRoute("log")}']`, '[data-ida-job="arion.social"] a']);
     for (const d of all) assert.doesNotMatch(d.targetSelector, /data-rule-mode-button|data-rule-seg\]|data-rule-max/, "the practice never picks a mode or types a limit");
     // The proposal practice stops at the first card: nothing is added, made or sent.
     assert.match(ARGUS_DO_STEPS[1].doIt.at(-1).body, /presses nothing, so no customer is added and no proposal is made/);

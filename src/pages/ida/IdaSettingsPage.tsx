@@ -1,5 +1,8 @@
 // IdaSettingsPage - Settings > IDA (Brandon, 11 Nov 2026, approved mockup
 // walks/MOCKUP_IDA_SETTINGS_2026-11-11.html; "IDA's helpers" is "Agents").
+// 12 Nov 2026 (Brandon failed the 14-row menu and five tabs: "way to big ... think simple"; approved
+// walks/MOCKUP_IDA_SETTINGS_NAV_SIMPLE_2026-11-11.html): five pages, each its own row in the Settings
+// menu, no tab strip; the menu row is the page. The agents' jobs are cards on the Agents page.
 // /app/services/argus_settings?view=ida&tab=do|agents|about|usage|log
 //
 //   What IDA may do       every agent's actions, grouped by product and area (lib/idaSettings.ts
@@ -7,15 +10,17 @@
 //                         a live line; a limit box where Always needs one; Coming lines have no switch.
 //                         PUT /argus/do/permissions/:kind when a choice is made. The server holds the
 //                         same rules (LUMEN kinds.js): Coming answers 409, a guarded line is never Always.
-//   Agents                each platform agent with its jobs (GET /me/team, the role pages are unchanged)
+//   Agents                the brief card, then a card per platform agent with its jobs inside
+//                         (GET /me/team; each job opens its unchanged role page), each job's
+//                         Needs you count (the same read as the menu's)
 //   How IDA works for you the plan, how she talks, what she can see
 //   Usage and limits      this month's meter (oliver-api /argus/credits/balance) and the rule at 100%
 //   What IDA did          GET /argus/do/actions
 //
 // All the words live in lib/idaSettings.ts and lib/argusDo.ts (pure), so the tests read what the page says.
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { CheckCircle2, ChevronLeft, Circle } from "lucide-react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { CheckCircle2, ChevronLeft, ChevronRight, Circle } from "lucide-react";
 import { useMsal } from "@azure/msal-react";
 import { useActiveAccount } from "../../auth/useAccessToken";
 import { useAppState } from "../../app/AppState";
@@ -24,7 +29,8 @@ import { getBusinessProfile, type BusinessProfileFields } from "../../lib/platfo
 import { featuresOf } from "../../lib/entitlements";
 import { briefEssentials } from "../../lib/businessProfileForm";
 import { TONE, productColor } from "../../config/productTheme";
-import { IdaOrb, IDA_ACCENT, IDA_DARK } from "../../components/ida/IdaParts";
+import { IDA_ACCENT } from "../../components/ida/IdaParts";
+import { useNeedsYou } from "../../hooks/useNeedsYou";
 import { useArgusDoApi, useArgusDoEnabled } from "../../hooks/useArgusDo";
 import { useTeamApi } from "../../hooks/useTeam";
 import { useCredits } from "../../hooks/useCredits";
@@ -33,13 +39,13 @@ import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { DO_OFF_WORDS, doFailure, type ArgusDoApi } from "../../lib/argusDo";
 import { IdaPermissionsView } from "./IdaPermissionsView";
 import {
-  AGENTS_TAB_INTRO, COMING_WORDS, HISTORY_EMPTY_WORDS, IDA_AGENTS, IDA_AGENT_LINE, IDA_AGENT_NAME, IDA_PLAN_WORDS,
-  IDA_PRODUCT_NAME, IDA_SEES_WORDS, IDA_SETTINGS_CRUMB, IDA_SETTINGS_TITLE, IDA_TABS, IDA_TALKS_WORDS, IDA_VOICE_WORDS,
-  NO_JOBS_WORDS, USAGE_FREE_WORDS, USAGE_FULL_RULE, idaTabFrom, idaTabRoute, readHistory, whenWords,
+  AGENTS_PAGE_INTRO, BRIEF_LINE, BRIEF_OPEN_WORDS, BRIEF_TITLE, COMING_WORDS, HISTORY_EMPTY_WORDS, IDA_AGENTS, IDA_AGENT_LINE, IDA_AGENT_NAME,
+  IDA_PLAN_WORDS, IDA_PRODUCT_NAME, IDA_SEES_WORDS, IDA_SETTINGS_CRUMB, IDA_TALKS_WORDS, IDA_VOICE_WORDS, IN_ASK_IDA_WORDS,
+  NO_JOBS_WORDS, USAGE_FREE_WORDS, USAGE_FULL_RULE, idaPageLabel, idaTabFrom, jobsWords, readHistory, whenWords,
   type IdaAgent, type IdaHistoryRow, type IdaTab,
 } from "../../lib/idaSettings";
-import { AGENT_FEATURE_KEY, YOUR_BUSINESS_ROUTE, agentOfJobView, agentRow, roleCards, type AgentKey, type JobView, type TeamEmployee } from "../../lib/team";
-import { roleNavRoute } from "../../lib/agentNav";
+import { AGENT_FEATURE_KEY, YOUR_BUSINESS_ROUTE, agentOfJobView, agentRow, roleCards, waitingByJob, type AgentKey, type JobView, type NeedsSource, type TeamEmployee } from "../../lib/team";
+import { ROLE_NAV, roleNavOf, roleNavRoute } from "../../lib/agentNav";
 import { CHAT_ROLE_KEY } from "../../lib/askArgus";
 import { USAGE_PLAN_ROUTE, agentSwitchOn, hasNoPool, usedPercent, usedWords, type CreditBalance, type UsagePlanAnswer } from "../../lib/usagePlan";
 
@@ -69,11 +75,10 @@ function BriefCard() {
   }, [account, tenantId, instance]);
   const essentials = briefEssentials(brief);
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-3.5" data-brief-card>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-slate-900">Tell your agents about the business</h3>
-        <Link to={YOUR_BUSINESS_ROUTE} className="text-xs font-semibold text-slate-700 underline">Open Your business</Link>
-      </div>
+    <section className="flex flex-col gap-1.5 rounded-lg border border-slate-200 bg-white p-3.5" data-brief-card>
+      <h3 className="text-sm font-bold text-slate-900">{BRIEF_TITLE}</h3>
+      <p className="text-xs text-slate-600">{BRIEF_LINE}</p>
+      <Link to={YOUR_BUSINESS_ROUTE} className="self-start rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50" data-brief-open>{BRIEF_OPEN_WORDS}</Link>
       {failed && <p className="mt-1 text-xs text-rose-700" role="alert">We couldn&rsquo;t read Your business just now.</p>}
       {!read && <p className="mt-1 text-xs text-slate-500" role="status">Loading...</p>}
       {read && !failed && (
@@ -93,11 +98,24 @@ function BriefCard() {
 
 const SWITCH_WORDS: Record<string, string> = { on: "Switched on", included: "Included", trial: "On trial", coming_soon: "Coming soon", off: "Not switched on" };
 
-function IdaAgentsTab() {
+/** The products whose waiting items are each job's Needs you count (the menu reads the same: SubNav NEED_SOURCES). */
+const NEED_SOURCES: NeedsSource[] = ["arion", "spark", "oliver"];
+
+/**
+ * Agents (12 Nov 2026, the approved simple mockup): the brief card, then one card per platform
+ * agent: what it does, switched on or not, "N jobs, M on", and its jobs, each with its Needs you
+ * count and On / Off / Coming / In Ask IDA; what a job does is its tooltip here and the line under
+ * its page's title (the old table's Does column). A job opens its page (the role page, unchanged), and
+ * the menu's Agents row stays lit there. A job with no page of its own yet (STELLA's) is listed
+ * without a link.
+ */
+function IdaAgentsPage() {
   const team = useTeamApi();
   const { pathname } = useLocation();
   const { payload } = useProductAccess(pathname);
   const features = featuresOf(payload);
+  const needs = useNeedsYou(NEED_SOURCES);
+  const counts: Record<string, number> = needs.loading ? {} : waitingByJob(needs.rows, ROLE_NAV.map((r) => r.role));
   const [jobs, setJobs] = useState<JobView[] | null>(null);
   const [listed, setListed] = useState<TeamEmployee[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -121,54 +139,65 @@ function IdaAgentsTab() {
 
   return (
     <div className="flex flex-col gap-3" data-ida-agents data-tour="ida-agents">
-      <p className="text-sm text-slate-600">{AGENTS_TAB_INTRO}</p>
+      <p className="text-sm text-slate-600">{AGENTS_PAGE_INTRO}</p>
       <BriefCard />
       {failed && <p className="text-xs text-rose-700" role="alert">We couldn&rsquo;t read which jobs are on just now. The list below is every job.</p>}
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-        <table className="w-full min-w-[560px] border-collapse text-sm">
-          <thead>
-            <tr className="text-left text-[11px] font-semibold text-slate-500">
-              <th scope="col" className="py-1.5 pl-3.5 pr-3">Job</th>
-              <th scope="col" className="py-1.5 pr-3">Does</th>
-              <th scope="col" className="py-1.5 pr-3">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {IDA_AGENTS.map((a: IdaAgent) => {
-              const cards = a === "forge" ? [] : roleCards(a as AgentKey, (jobs || []).filter((j) => agentOfJobView(j) === a));
-              // Whether the agent is switched on (the same answer the old Agents Overview read). FORGE has no switch yet.
-              const sw = a === "forge" ? null : agentSwitchOn(a as AgentKey, payload?.agents?.[a] || features?.[AGENT_FEATURE_KEY[a as AgentKey]] || null, payload?.products || null, agentRow(a as AgentKey, listed)?.on_team?.yes ?? null);
-              return [
-                <tr key={a} className="border-t border-slate-200 bg-slate-50" data-ida-agent={a}>
-                  <td colSpan={3} className="py-2 pl-3.5 pr-3">
-                    <span className="mr-2 inline-block h-3 w-3 rounded-sm align-[-1px]" style={{ background: productColor(a) }} aria-hidden />
-                    <b className="text-slate-900">{IDA_AGENT_NAME[a]}</b>
-                    <span className="ml-2 text-xs text-slate-600">{IDA_AGENT_LINE[a]}</span>
-                    {sw && SWITCH_WORDS[sw.state] && <span className="ml-2 text-[11px] font-semibold text-slate-600" data-agent-state={sw.state}>{SWITCH_WORDS[sw.state]}</span>}
-                  </td>
-                </tr>,
-                ...(cards.length === 0
-                  ? [<tr key={`${a}-none`} className="border-t border-slate-100"><td colSpan={3} className="py-2 pl-6 pr-3 text-xs text-slate-500">{NO_JOBS_WORDS}</td></tr>]
-                  : cards.map((c) => {
-                    const isOn = c.jobs.some((j) => j.enabled === true);
-                    // A role with no live job (not built yet) is Coming; Research works inside Ask IDA.
-                    const built = c.jobs.some((j) => j.state === "live");
-                    // Nothing is said until the jobs are read (an unread list is not "Coming").
-                    const status = jobs === null ? "" : c.key === CHAT_ROLE_KEY ? "In Ask IDA" : c.soon || !built ? COMING_WORDS : isOn ? "On" : "Off";
-                    return (
-                      <tr key={c.key} className="border-t border-slate-100" data-ida-job={c.key}>
-                        <td className="py-2 pl-6 pr-3"><Link to={roleNavRoute({ role: c.key })} className="font-semibold text-slate-900 underline-offset-2 hover:underline">{IDA_AGENT_NAME[a]} {c.name}</Link></td>
-                        <td className="py-2 pr-3 text-slate-700">{c.line}</td>
-                        <td className="py-2 pr-3">
-                          {status && <span className={`inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-bold ${status === "On" ? "border-emerald-600 text-emerald-700" : "border-slate-400 text-slate-600"}`} data-ida-job-status={status}>{status}</span>}
-                        </td>
-                      </tr>
-                    );
-                  })),
-              ];
-            })}
-          </tbody>
-        </table>
+      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {IDA_AGENTS.map((a: IdaAgent) => {
+          const cards = a === "forge" ? [] : roleCards(a as AgentKey, (jobs || []).filter((j) => agentOfJobView(j) === a));
+          // Whether the agent is switched on (the same answer the old Agents Overview read). FORGE has no switch yet.
+          const sw = a === "forge" ? null : agentSwitchOn(a as AgentKey, payload?.agents?.[a] || features?.[AGENT_FEATURE_KEY[a as AgentKey]] || null, payload?.products || null, agentRow(a as AgentKey, listed)?.on_team?.yes ?? null);
+          const rows = cards.map((c) => {
+            const isOn = c.jobs.some((j) => j.enabled === true);
+            // A role with no live job (not built yet) is Coming; Research works inside Ask IDA.
+            const built = c.jobs.some((j) => j.state === "live");
+            // Nothing is said until the jobs are read (an unread list is not "Coming").
+            const status = jobs === null ? "" : c.key === CHAT_ROLE_KEY ? IN_ASK_IDA_WORDS : c.soon || !built ? COMING_WORDS : isOn ? "On" : "Off";
+            return { c, status, need: counts[c.key] || 0, page: roleNavOf(c.key) };
+          });
+          return (
+            <section key={a} className="flex min-w-0 flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3" data-ida-agent={a}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center">
+                  <span className="mr-2 inline-block h-3 w-3 flex-none rounded-sm" style={{ background: productColor(a) }} aria-hidden />
+                  <b className="text-slate-900">{IDA_AGENT_NAME[a]}</b>
+                </span>
+                {sw && SWITCH_WORDS[sw.state] && <span className="text-[11px] font-semibold text-slate-600" data-agent-state={sw.state}>{SWITCH_WORDS[sw.state]}</span>}
+              </div>
+              <p className="text-xs text-slate-600">{IDA_AGENT_LINE[a]}</p>
+              {cards.length === 0 ? (
+                <p className="text-xs text-slate-500" data-ida-no-jobs>{NO_JOBS_WORDS}</p>
+              ) : (
+                <>
+                  {jobs !== null && <p className="text-xs text-slate-500" data-ida-agent-jobs>{jobsWords(cards.length, rows.filter((r) => r.status === "On").length)}</p>}
+                  <ul className="flex flex-col border-t border-slate-200">
+                    {rows.map(({ c, status, need, page }) => {
+                      const inner = (
+                        <>
+                          <span className="min-w-0">{c.name}</span>
+                          <span className="flex flex-none items-center gap-1.5">
+                            {need > 0 && <span className="min-w-[20px] rounded-full px-1.5 text-center text-[11px] font-bold leading-5 text-white" style={{ background: IDA_ACCENT }} data-ida-job-need={c.key} aria-label={`${need} need you`}>{need}</span>}
+                            {status && <span className={`inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-bold ${status === "On" ? "border-emerald-600 text-emerald-700" : "border-slate-400 text-slate-600"}`} data-ida-job-status={status}>{status}</span>}
+                            {page && <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden />}
+                          </span>
+                        </>
+                      );
+                      return (
+                        <li key={c.key} className="border-b border-slate-200 last:border-b-0" data-ida-job={c.key}>
+                          {page ? (
+                            <Link to={roleNavRoute(page)} title={c.line} className="flex items-center justify-between gap-2 px-0.5 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50" aria-label={`${IDA_AGENT_NAME[a]} ${c.name}${status ? `, ${status}` : ""}${need > 0 ? `, ${need} need you` : ""}`}>{inner}</Link>
+                          ) : (
+                            <div title={c.line} className="flex items-center justify-between gap-2 px-0.5 py-2 text-sm font-semibold text-slate-500">{inner}</div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </section>
+          );
+        })}
       </div>
     </div>
   );
@@ -176,7 +205,7 @@ function IdaAgentsTab() {
 
 // -- How IDA works for you, Usage and limits, What IDA did -------------------------------------------
 
-function IdaAboutTab() {
+function IdaAboutPage() {
   return (
     <div className="flex flex-col gap-3" data-ida-about>
       <div className="grid gap-3 md:grid-cols-2">
@@ -201,7 +230,7 @@ function IdaAboutTab() {
   );
 }
 
-function IdaUsageTab() {
+function IdaUsagePage() {
   const credits = useCredits();
   const { pathname } = useLocation();
   const { payload } = useProductAccess(pathname);
@@ -228,7 +257,7 @@ function IdaUsageTab() {
   );
 }
 
-function IdaHistoryTab({ api, enabled }: { api: Pick<ArgusDoApi, "history"> & { ready?: boolean }; enabled: boolean | null }) {
+function IdaHistoryPage({ api, enabled }: { api: Pick<ArgusDoApi, "history"> & { ready?: boolean }; enabled: boolean | null }) {
   const [rows, setRows] = useState<IdaHistoryRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -269,49 +298,27 @@ function IdaHistoryTab({ api, enabled }: { api: Pick<ArgusDoApi, "history"> & { 
 
 export function IdaSettingsPage() {
   const [params] = useSearchParams();
-  const navigate = useNavigate();
   const tab: IdaTab = idaTabFrom(params.get("tab"));
   const api = useArgusDoApi();
   const enabled = useArgusDoEnabled(useEffectiveTenantId());
+  // No tab strip (12 Nov 2026): the Settings menu's row is the page, and the page says its name.
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 p-6" data-ida-settings>
+    <div className="mx-auto flex max-w-5xl flex-col gap-3 p-6" data-ida-settings data-ida-page={tab}>
       <div>
         <Link to="/app/settings" className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700">
           <ChevronLeft className="h-3.5 w-3.5" />
           All settings
         </Link>
       </div>
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-        <div className="flex flex-wrap items-center gap-2.5 px-3.5 py-2.5 text-white" style={{ background: IDA_DARK }}>
-          <IdaOrb size={26} glow />
-          <h1 className="text-base font-bold">{IDA_SETTINGS_TITLE}</h1>
-          <span className="text-sm opacity-75">{IDA_SETTINGS_CRUMB}</span>
-        </div>
-        <div className="flex flex-wrap gap-1 border-b border-slate-200 bg-white px-3.5 py-2.5" role="tablist" aria-label="IDA settings" data-tour="ida-tabs">
-          {IDA_TABS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={t.key === tab}
-              aria-pressed={t.key === tab}
-              onClick={() => navigate(idaTabRoute(t.key), { replace: true })}
-              className={`rounded-full border px-3 py-1 text-sm font-semibold ${t.key === tab ? "border-transparent text-white" : "border-slate-200 bg-white text-slate-800 hover:bg-slate-50"}`}
-              style={t.key === tab ? { background: IDA_DARK } : undefined}
-              data-ida-tab={t.key}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-col gap-3 p-4" role="tabpanel">
-          {tab === "do" && <IdaPermissionsView api={api} enabled={enabled} />}
-          {tab === "agents" && <IdaAgentsTab />}
-          {tab === "about" && <IdaAboutTab />}
-          {tab === "usage" && <IdaUsageTab />}
-          {tab === "log" && <IdaHistoryTab api={api} enabled={enabled} />}
-        </div>
+      <div className="flex flex-col gap-0.5">
+        <p className="text-xs text-slate-500" data-ida-crumb>{IDA_SETTINGS_CRUMB}</p>
+        <h1 className="text-xl font-bold text-slate-900">{idaPageLabel(tab)}</h1>
       </div>
+      {tab === "do" && <IdaPermissionsView api={api} enabled={enabled} />}
+      {tab === "agents" && <IdaAgentsPage />}
+      {tab === "about" && <IdaAboutPage />}
+      {tab === "usage" && <IdaUsagePage />}
+      {tab === "log" && <IdaHistoryPage api={api} enabled={enabled} />}
     </div>
   );
 }

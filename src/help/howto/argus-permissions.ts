@@ -8,15 +8,16 @@ import type { HelpTopic } from "./types";
 // Its Tour and Self Guided are the page's stop in the Settings walkthrough (journeys/content/argusPages.ts
 // ida_settings); the Self Guided never presses Always, Ask first, Never or Save.
 // The id stays argus-permissions so every old Help link still opens it.
+// 12 Nov 2026 (approved simple Settings > IDA menu): What IDA may do is its own menu row (no tabs).
 export const TOPIC: HelpTopic = {
   id: "argus-permissions",
   group: "argus",
   title: "What IDA may do",
   short: "What IDA may do",
   answer:
-    "What IDA may do is the list of everything each agent can do for IDA, grouped by product and area: for each line, Always, Ask first or Never. It lives in {path}, on the first tab. A line marked Coming has no switch until IDA can do it, and IDA never does four things on her own: users and sign-in, deleting data, paying out of the bank, plans and billing.",
+    "What IDA may do is the list of everything each agent can do for IDA, grouped by product and area: for each line, Always, Ask first or Never. It lives in {path}. A line marked Coming has no switch until IDA can do it, and IDA never does four things on her own: users and sign-in, deleting data, paying out of the bank, plans and billing.",
   learn: "To learn how to set what IDA may do:",
-  path: ["Settings (the gear)", "IDA", "IDA settings"],
+  path: ["Settings (the gear)", "IDA", "What IDA may do"],
   open: { label: "Open What IDA may do", route: "/app/services/argus_settings?view=ida&tab=do" },
   tour: ["settings.ida_settings"],
   selfGuided: ["settings.ida_settings"],
@@ -36,7 +37,7 @@ export const TOPIC: HelpTopic = {
     "what did ida do",
   ],
   minutes: 4,
-  updated: "2026-11-11",
+  updated: "2026-11-12",
   sections: [
     {
       heading: "What it is",
@@ -44,13 +45,13 @@ export const TOPIC: HelpTopic = {
         "IDA is the AI you talk to. Each product is an agent she calls: ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS. Before IDA does any work for you, she checks this list.",
         "Always means she goes ahead (within the limit). Ask first means she shows you a card and waits for Allow once, Always allow, Change something or No. Never means she does not do it and says so.",
         "The list starts with the defaults: looking at your data to answer, writing drafts, proposing changes to your website pages (nothing changes until you press Approve), sorting bank lines, and sending payment reminders up to 10 a day are Always; everything else that sends or charges is Ask first. When you press Always allow on one of IDA's cards, that line changes here.",
-        "Only an admin can change these. Every action IDA takes is recorded with who allowed it and when, on the What IDA did tab.",
+        "Only an admin can change these. Every action IDA takes is recorded with who allowed it and when, on What IDA did (Settings (the gear) → IDA → What IDA did).",
       ],
     },
     {
       heading: "Steps: change a line",
       steps: [
-        "Open Settings (the gear) → IDA → IDA settings. The page opens on What IDA may do.",
+        "Open Settings (the gear) → IDA → What IDA may do.",
         "Each heading is one agent, with how many things IDA can do there, how many are on Always, and how many are coming. Every product is first; press ARION, SPARK, OLIVER, STELLA, FORGE or ARGUS to open it. The table has Area, What IDA can do, Allowed and Limit.",
         "Each line says Default, or when it was set and by whom.",
         "In Allowed, press Always, Ask first or Never. The line saves straight away and says Saved.",
@@ -65,7 +66,7 @@ export const TOPIC: HelpTopic = {
         "Whatever is set, IDA always asks you first before anything to do with users and sign-in, deleting data, paying out of the bank, or plans and billing. Always can't be chosen for those.",
         "Looking at your data to answer is always on and can't change: that is how IDA answers your questions.",
         "Refunds are Coming: IDA doesn't refund anything. You can refund a payment yourself in OLIVER under Invoices.",
-        "Switch on an agent's job is Ask first, so IDA never switches one on until you allow it. The jobs themselves are on the Agents tab.",
+        "Switch on an agent's job is Ask first, so IDA never switches one on until you allow it. The jobs themselves are on Settings (the gear) → IDA → Agents.",
       ],
     },
   ],

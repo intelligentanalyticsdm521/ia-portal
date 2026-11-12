@@ -219,16 +219,20 @@ export const ARGUS_PAGES: PageContentMap = {
   // Settings > IDA (Brandon, 11 Nov 2026, approved walks/MOCKUP_IDA_SETTINGS_2026-11-11.html). Words
   // read from src/pages/ida/IdaSettingsPage.tsx and src/lib/idaSettings.ts. The Self Guided opens and
   // reads; it never presses Always, Ask first, Never or Save.
+  // 12 Nov 2026 (approved walks/MOCKUP_IDA_SETTINGS_NAV_SIMPLE_2026-11-11.html): five rows, one per page,
+  // no tabs. Each row is its own stop (ida_settings is What IDA may do, the id the IDA settings row had);
+  // each job's stop starts on the Agents page, at its card (SubNav openFrom).
   ida_settings: {
-    title: "IDA settings: what IDA may do, her agents, and what she did",
+    title: "What IDA may do: every agent's actions, Always, Ask first or Never",
     body:
-      "IDA is the AI you talk to; each product is an agent she calls. Five tabs: What IDA may do (every agent's actions, Always, Ask first or Never), Agents (each agent and its jobs), How IDA works for you, Usage and limits, and What IDA did.",
+      "IDA is the AI you talk to; each product is an agent she calls. Settings > IDA has five rows: What IDA may do, Agents, How IDA works for you, Usage and limits, and What IDA did. This one lists what each agent may do for IDA, each line Always, Ask first or Never.",
     onPage: [
       {
-        title: "Five tabs",
-        body: "What IDA may do, Agents, How IDA works for you, Usage and limits, and What IDA did. The page opens on What IDA may do.",
-        targetSelector: '[data-tour="ida-tabs"]',
-        placement: "bottom",
+        title: "Five rows",
+        body: "What IDA may do, Agents, How IDA works for you, Usage and limits, and What IDA did. Each row is its own page; the agents' jobs are on the Agents page.",
+        targetSelector: '[data-subnav-group="settings_ida"]',
+        placement: "right",
+        whenMissing: "The five rows are in the Settings menu on the left, under IDA. Press Next.",
       },
       {
         title: "One list per agent",
@@ -289,31 +293,32 @@ export const ARGUS_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        targetSelector: '[data-ida-tab="log"]',
+        targetSelector: "a[href='/app/services/argus_settings?view=ida&tab=log']",
         advance: "click",
         waitForMs: 6000,
         title: "What IDA did",
-        body: "Press What IDA did: everything IDA finished, newest first, with what allowed it. This practice saves nothing: pick Always, Ask first or Never on a line only when you want to keep a change.",
-        placement: "bottom",
+        body: "Press What IDA did in the menu on the left: everything IDA finished, newest first, with what allowed it. This practice saves nothing: pick Always, Ask first or Never on a line only when you want to keep a change.",
+        placement: "right",
       },
     ],
   },
 
   // Settings > IDA > Agents (11 Nov 2026): the old Agents Overview (argus_agents redirects here).
+  // 12 Nov 2026: a card per agent with its jobs inside; the job rows left the menu.
   ida_agents: {
     title: "Agents: each product's agent and its jobs",
     body:
-      "Each product is an agent IDA calls: ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS, each with its jobs underneath, like ARION Social Media or OLIVER Scheduling, and whether each is On, Off or Coming. Open a job to switch it on and to choose Ask me first or Automatic. Every job also has its own row in this menu.",
+      "A card for each agent IDA calls: ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS. Each says what it does and whether it is switched on, and holds its jobs, like Social Media on the ARION card, each On, Off, Coming or In Ask IDA, with how many need you. The number on the Agents row in the menu adds them all up. Open a job to switch it on and to choose Ask me first or Automatic.",
     onPage: [
       {
         title: "Tell your agents about the business",
-        body: "The four answers your agents can't work without, each Done or Not yet. Open Your business to fill one in.",
+        body: "Services, prices, service area and how you talk: the four answers your agents can't work without, each Done or Not yet. Press Open the brief to fill one in.",
         targetSelector: '[data-brief-card]',
         placement: "bottom",
       },
       {
-        title: "Each agent and its jobs",
-        body: "One heading per agent, with what it does and whether it is switched on, then its jobs: what each does and its status. FORGE works in the custom software built for your business; ARGUS runs your automations and connections.",
+        title: "One card per agent",
+        body: "Each card has the agent's name and color, what it does, whether it is switched on, how many jobs it has and how many are on, then its jobs: each with its status and, when something waits for you, its Needs you count. FORGE works in the custom software built for your business; ARGUS runs your automations and connections.",
         targetSelector: '[data-tour="ida-agents"]',
         placement: "top",
       },
@@ -324,8 +329,54 @@ export const ARGUS_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 8000,
         title: "Open a job",
-        body: "Press ARION Social Media. Its page has How it works (Off, Ask me first or Automatic), When it writes, and the tabs Needs you, Plan, History, Playbook, Learnings and Settings. This practice changes nothing.",
+        body: "Press Social Media on the ARION card. ARION - Social opens: How it works (Off, Ask me first or Automatic), When it writes, and the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Back to Agents, top left, comes back here. This practice changes nothing.",
         placement: "bottom",
+      },
+    ],
+  },
+
+  // Settings > IDA > How IDA works for you (12 Nov 2026: its own row; was a tab).
+  ida_about: {
+    title: "How IDA works for you: your plan, how she talks, what she sees",
+    body:
+      "Your IDA plan: IDA Basic on every plan (answers, guides and drafts, free) and IDA Advanced (IDA does the work and uses your AI usage). How IDA talks: in your business's voice, from your Brand kit. What IDA can see: every product you have, never bank details or passwords.",
+    onPage: [
+      {
+        title: "Your plan and your voice",
+        body: "Open AI and agent usage shows your plan and this month's meter. Open Brand kit is where IDA's voice comes from. Talk to IDA (voice) is coming soon.",
+        targetSelector: '[data-ida-about]',
+        placement: "top",
+      },
+    ],
+  },
+
+  // Settings > IDA > Usage and limits (12 Nov 2026: its own row; was a tab).
+  ida_usage: {
+    title: "Usage and limits: this month's AI usage",
+    body:
+      "This month's AI usage, as a meter. IDA Basic answers are free and do not count. When this month's usage is used up, IDA stops and asks: work waits until the month starts again or you add a boost. Nothing is charged automatically.",
+    onPage: [
+      {
+        title: "The meter and the rule",
+        body: "How much of this month's usage is used. Open AI and agent usage for your plan, boosts and every agent's share.",
+        targetSelector: '[data-ida-usage]',
+        placement: "top",
+      },
+    ],
+  },
+
+  // Settings > IDA > What IDA did (12 Nov 2026: its own row; was a tab).
+  ida_log: {
+    title: "What IDA did: the work she finished",
+    body:
+      "Everything IDA finished for you, newest first: when, what she did (and in which product), and what allowed it, like Always, you set it, or your yes on Ask first.",
+    onPage: [
+      {
+        title: "When, what, and what allowed it",
+        body: "Each row is one piece of work. Allowed by says why IDA could do it: a line you set to Always, the default, or your yes.",
+        targetSelector: '[data-ida-history]',
+        placement: "top",
+        whenMissing: "Nothing yet: when IDA does work for you, it shows here with what allowed it. Press Next.",
       },
     ],
   },

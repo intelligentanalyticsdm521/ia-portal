@@ -598,7 +598,7 @@ export function yesterdayIso(now: Date = new Date()): string {
 export const PERMISSIONS_TITLE = "What IDA may do";
 /**
  * The old address's view (Settings > ARGUS > What IDA may do, 6 Nov 2026). Since 11 Nov 2026 the
- * rules are the first tab of Settings > IDA (lib/idaSettings.ts); this view redirects there.
+ * rules are the first row of Settings > IDA, What IDA may do (lib/idaSettings.ts); this view redirects there.
  */
 export const PERMISSIONS_VIEW = "permissions";
 export const PERMISSIONS_ROUTE = "/app/services/argus_settings?view=ida&tab=do";

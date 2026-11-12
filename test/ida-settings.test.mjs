@@ -1,13 +1,23 @@
 // test/ida-settings.test.mjs - Settings > IDA and the IDA / agents / ARGUS / FORGE line
 // (Brandon, 11 Nov 2026, approved walks/MOCKUP_IDA_SETTINGS_2026-11-11.html; "IDA's helpers" is
-// "Agents"). Each block goes red when that comes apart:
-//   1. the page: five tabs, its address (a view of argus_settings), old links land on its tabs
+// "Agents"; 12 Nov 2026 the simple menu, walks/MOCKUP_IDA_SETTINGS_NAV_SIMPLE_2026-11-11.html: five
+// rows, no tabs, the jobs on the Agents page). Each block goes red when that comes apart:
+//   1. the pages: five, each its own menu row, its address (a view of argus_settings), old links land on them
 //   2. What IDA may do: one list per agent, live lines merged with the server's rules, Coming
 //      lines with no switch, a new server line shown in its area, the counts in the heading
 //   3. the Portal's copy of the registry is LUMEN's (when the LUMEN worktree is beside this one)
 //   4. the moves: ARGUS rail "Automations" keeps Workflows, Connections, Insights; FORGE's rail name
 //      is one constant and FORGE keeps custom software only; every old key still routes
 //   5. What IDA did and the words
+//   6. the simple menu (12 Nov 2026): no more than 6 rows, row for row the mockup's; no tab strip; the
+//      Agents page's cards with the jobs inside, the Needs you total on the Agents row, Back to Agents
+//
+// MUTATIONS RUN (12 Nov 2026; edit -> this file -> restore), each went RED:
+//   M1 SubNav: the 12 role rows shown again (merged removed)          -> 6 "no more than 6 rows" RED
+//   M2 IdaSettingsPage: the tab strip back (role="tablist")             -> 6 "no tab strip" RED
+//   M3 agentNav navRowActive: tab=about lights What IDA may do again    -> 1b "each row is open on its own page" RED
+//   M4 idaSettings needsTotal: counts only the first role               -> 6 "Needs you total" RED
+//   M5 ArgusAgentPage: Back to Agents removed                           -> 6 "Back to Agents" RED
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -16,10 +26,12 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 import {
-  IDA_TABS, IDA_SETTINGS_ROUTE, IDA_PERMISSIONS_ROUTE, IDA_AGENTS_ROUTE, IDA_PRODUCTS, IDA_REGISTRY, OWNER_ALWAYS, OWNER_ALWAYS_NOTE,
-  IDA_AGENTS, IDA_AGENT_LINE, idaTabFrom, idaTabRoute, idaOldLinkTarget, idaBlocks, blockWords, guardWords, registryLines, readHistory, whenWords,
-  PERMISSIONS_PAGE_INTRO, AGENTS_TAB_INTRO, IDA_PLAN_WORDS, IDA_TALKS_WORDS, IDA_VOICE_WORDS, IDA_SEES_WORDS, USAGE_FREE_WORDS, USAGE_FULL_RULE, HISTORY_EMPTY_WORDS,
+  IDA_PAGES, IDA_SETTINGS_ROUTE, IDA_PERMISSIONS_ROUTE, IDA_AGENTS_ROUTE, IDA_PRODUCTS, IDA_REGISTRY, OWNER_ALWAYS, OWNER_ALWAYS_NOTE,
+  IDA_AGENTS, IDA_AGENT_LINE, idaTabFrom, idaTabRoute, idaPageLabel, idaOldLinkTarget, idaBlocks, blockWords, guardWords, registryLines, readHistory, whenWords,
+  PERMISSIONS_PAGE_INTRO, AGENTS_PAGE_INTRO, IDA_PLAN_WORDS, IDA_TALKS_WORDS, IDA_VOICE_WORDS, IDA_SEES_WORDS, USAGE_FREE_WORDS, USAGE_FULL_RULE, HISTORY_EMPTY_WORDS,
+  BRIEF_TITLE, BRIEF_LINE, BRIEF_OPEN_WORDS, BACK_TO_AGENTS_WORDS, IN_ASK_IDA_WORDS, NO_JOBS_WORDS, jobsWords, needsTotal,
 } from "../src/lib/idaSettings.ts";
+import { ROLE_NAV } from "../src/lib/agentNav.ts";
 import { readRule, readRules, DO_PATHS } from "../src/lib/argusDo.ts";
 import { ARGUS_RAIL_LABEL, FORGE_RAIL_LABEL } from "../src/config/railLabels.ts";
 import { readMenus } from "../scripts/gen-help-index.mjs";
@@ -31,9 +43,12 @@ const MENUS = readMenus();
 
 const rule = (kind, extra = {}) => readRule({ kind, label: kind, mode: "ask", limit: null, setBy: null, setAt: null, default: true, ...extra });
 
-describe("1. the page and its address", () => {
-  test("five tabs, in the mockup's order; IDA's helpers is titled Agents", () => {
-    assert.deepEqual(IDA_TABS.map((t) => t.label), ["What IDA may do", "Agents", "How IDA works for you", "Usage and limits", "What IDA did"]);
+describe("1. the pages and their address", () => {
+  test("five pages, in the mockup's order; IDA's helpers is titled Agents", () => {
+    assert.deepEqual(IDA_PAGES.map((t) => t.label), ["What IDA may do", "Agents", "How IDA works for you", "Usage and limits", "What IDA did"]);
+    // What IDA may do keeps the IDA settings row's id (tour links, Ask IDA answers): settings.ida_settings.
+    assert.deepEqual(IDA_PAGES.map((t) => t.id), ["ida_settings", "ida_agents", "ida_about", "ida_usage", "ida_log"]);
+    assert.equal(idaPageLabel("usage"), "Usage and limits");
     assert.equal(idaTabFrom(null), "do");
     assert.equal(idaTabFrom("agents"), "agents");
     assert.equal(idaTabFrom("helpers"), "do", "an unknown tab opens the first");
@@ -52,12 +67,14 @@ describe("1. the page and its address", () => {
     assert.ok(at > 0 && at < router.indexOf("  if (!service) {"));
     assert.match(read("src/pages/argus/ArgusSettingsPage.tsx"), /if \(params\.get\("view"\) === IDA_SETTINGS_VIEW\) \{ return <IdaSettingsPage \/>; \}/);
   });
-  test("Settings > IDA is the first Settings group: IDA settings, Agents, then each role (the same keys and addresses as ARGUS > Agents had)", () => {
+  test("Settings > IDA is the first Settings group: its five pages, then each role merged (the same keys and addresses as ARGUS > Agents had)", () => {
     const ida = MENUS.settings.groups[0];
     assert.equal(ida.label, "IDA");
     const shown = ida.items.filter((i) => !i.merged);
+    assert.deepEqual(shown.map((i) => i.route), IDA_PAGES.map((p) => idaTabRoute(p.key)));
     assert.deepEqual(shown.slice(0, 2).map((i) => i.route), [IDA_PERMISSIONS_ROUTE, IDA_AGENTS_ROUTE]);
-    assert.ok(shown.slice(2).every((i) => /^\/app\/services\/argus_agent_(arion|spark|oliver|argus)\?role=/.test(i.route)));
+    const merged = ida.items.filter((i) => i.merged);
+    assert.ok(merged.every((i) => /^\/app\/services\/argus_agent_(arion|spark|oliver|stella|argus)(\?role=|$)/.test(i.route)));
     // Every agent page key is a Settings key, so a role page opens in Settings with IDA open.
     for (const k of ["argus_agents", "argus_agent_arion", "argus_agent_spark", "argus_agent_oliver", "argus_agent_stella", "argus_agent_argus"]) {
       assert.ok(ida.items.some((i) => i.key === k), k);
@@ -66,16 +83,19 @@ describe("1. the page and its address", () => {
 });
 
 describe("1b. the open row and the open group (one address, two Settings groups)", () => {
-  test("IDA settings is the open row on every tab but Agents; ARGUS settings steps back while either is open", async () => {
+  test("each row is open on its own page only (no ?tab=, or an unknown one, is What IDA may do); ARGUS settings steps back while one is open", async () => {
     const { navRowActive, plainRowShadowed } = await import("../src/lib/agentNav.ts");
     const P = "/app/services/argus_settings";
-    for (const q of ["?view=ida", "?view=ida&tab=do", "?view=ida&tab=about", "?view=ida&tab=usage", "?view=ida&tab=log"]) {
-      assert.equal(navRowActive(IDA_PERMISSIONS_ROUTE, P, q), true, q);
-      assert.equal(navRowActive(IDA_AGENTS_ROUTE, P, q), false, q);
+    for (const page of IDA_PAGES) {
+      for (const other of IDA_PAGES) {
+        assert.equal(navRowActive(idaTabRoute(other.key), P, `?view=ida&tab=${page.key}`), other.key === page.key, `${other.key} on ${page.key}`);
+      }
     }
-    assert.equal(navRowActive(IDA_AGENTS_ROUTE, P, "?view=ida&tab=agents"), true);
-    assert.equal(navRowActive(IDA_PERMISSIONS_ROUTE, P, "?view=ida&tab=agents"), false);
-    const routes = [IDA_PERMISSIONS_ROUTE, IDA_AGENTS_ROUTE, P];
+    for (const q of ["?view=ida", "?view=ida&tab=helpers"]) {
+      assert.equal(navRowActive(IDA_PERMISSIONS_ROUTE, P, q), true, q);
+      assert.equal(navRowActive(idaTabRoute("about"), P, q), false, q);
+    }
+    const routes = [...IDA_PAGES.map((p) => idaTabRoute(p.key)), P];
     assert.equal(plainRowShadowed(P, routes, P, "?view=ida&tab=about"), true);
     assert.equal(plainRowShadowed(P, routes, P, "?view=ida&tab=agents"), true);
     assert.equal(plainRowShadowed(P, routes, P, ""), false, "ARGUS settings is open on its own address");
@@ -175,12 +195,13 @@ describe("4. the moves", () => {
     // The Integrations page is a real page now, not the placeholder.
     assert.match(read("src/pages/ServiceRouter.tsx"), /if \(service\.key === 'forge_integrations'\) \{[\s\S]{0,200}<ArgusConnectionsPage \/>/);
   });
-  test("the Agents tab lists every platform agent, FORGE and ARGUS included, with what each does", () => {
+  test("the Agents page lists every platform agent, FORGE and ARGUS included, with what each does", () => {
     assert.deepEqual(IDA_AGENTS, ["arion", "spark", "oliver", "stella", "forge", "argus"]);
     assert.match(IDA_AGENT_LINE.forge, /custom software built for your business, like HESTIA/);
     assert.match(IDA_AGENT_LINE.argus, /workflows, webhooks, health and security, and your outside apps/);
     assert.match(IDA_AGENT_LINE.arion, /Social Hub/, "Social Studio is Social Hub (Brandon, 11 Nov 2026)");
-    assert.match(AGENTS_TAB_INTRO, /Moved here from ARGUS > Agents/);
+    // 12 Nov 2026: the approved simple mockup's words (no "Moved here from ARGUS > Agents").
+    assert.equal(AGENTS_PAGE_INTRO, "IDA hands steady work to an agent's job. Each job follows the rules in What IDA may do. Open a job to switch it on and to choose Ask me first or Automatic.");
   });
 });
 
@@ -200,14 +221,81 @@ describe("5. What IDA did, and the words", () => {
   });
   test("no em dash, never tenant or credits, American spelling, on every word of the page", () => {
     const words = [
-      PERMISSIONS_PAGE_INTRO, AGENTS_TAB_INTRO, IDA_PLAN_WORDS.basic, IDA_PLAN_WORDS.advanced, IDA_TALKS_WORDS, IDA_VOICE_WORDS, IDA_SEES_WORDS,
+      PERMISSIONS_PAGE_INTRO, AGENTS_PAGE_INTRO, BRIEF_TITLE, BRIEF_LINE, BRIEF_OPEN_WORDS, BACK_TO_AGENTS_WORDS, IN_ASK_IDA_WORDS, NO_JOBS_WORDS, jobsWords(2, 1), IDA_PLAN_WORDS.basic, IDA_PLAN_WORDS.advanced, IDA_TALKS_WORDS, IDA_VOICE_WORDS, IDA_SEES_WORDS,
       USAGE_FREE_WORDS, USAGE_FULL_RULE, HISTORY_EMPTY_WORDS, OWNER_ALWAYS_NOTE, ...Object.values(IDA_AGENT_LINE),
-      ...registryLines().flatMap((l) => [l.label, l.area, l.note || "", l.limitLabel || ""]), ...IDA_TABS.map((t) => t.label),
+      ...registryLines().flatMap((l) => [l.label, l.area, l.note || "", l.limitLabel || ""]), ...IDA_PAGES.map((t) => t.label),
     ];
     for (const w of words) {
       assert.doesNotMatch(w, /—/, w);
       assert.doesNotMatch(w, /\btenant|\bcredits\b/i, w);
       assert.doesNotMatch(w, /\b(colour|organis|behaviour|cancell)/i, w);
     }
+  });
+});
+
+describe("6. the simple menu (12 Nov 2026, approved MOCKUP_IDA_SETTINGS_NAV_SIMPLE_2026-11-11)", () => {
+  // Brandon, 11 Nov 2026: "IDA Settings are way to big on the navigation ... We don't have more then what 6
+  // things in a sub nav, 8 if you have too ... Redesign and think simple." Passed the mockup 12 Nov 2026.
+  const ida = MENUS.settings.groups.find((g) => g.label === "IDA");
+  const shown = ida.items.filter((i) => !i.merged);
+  test("no more than 6 rows in the IDA group, row for row the mockup's five", () => {
+    assert.ok(shown.length <= 6, `${shown.length} rows`);
+    assert.deepEqual(shown.map((i) => i.label), ["What IDA may do", "Agents", "How IDA works for you", "Usage and limits", "What IDA did"]);
+    assert.deepEqual(shown.map((i) => i.id), IDA_PAGES.map((p) => p.id), "each row's id is its page's (and its tour stop's)");
+    assert.equal(shown.some((i) => i.label === "IDA settings"), false, "the IDA settings row is gone (the five pages are the rows)");
+    assert.equal(shown.some((i) => /^(ARION|SPARK|OLIVER|STELLA|FORGE|ARGUS) - /.test(i.label)), false, "no job rows in the menu");
+  });
+  test("every job still has its key, address and tour stop, opened from its card on Agents; the Agents row is lit on a job's page", () => {
+    const jobs = ida.items.filter((i) => i.merged && i.id && i.id.startsWith("role_"));
+    assert.deepEqual(jobs.map((i) => i.id.slice(5)), ROLE_NAV.map((r) => r.role));
+    for (const j of jobs) assert.deepEqual(j.openFrom, { route: IDA_AGENTS_ROUTE, selector: `[data-ida-job="${j.id.slice(5)}"] a` }, j.id);
+    const agents = shown.find((i) => i.label === "Agents");
+    assert.deepEqual(agents.activeRoutes, ["/app/services/argus_agent_"]);
+    assert.equal(agents.needAll, true);
+    // The tour keeps one stop per job, and that stop starts on the Agents page at the job's link.
+    const guide = read("src/journeys/pageGuide.ts");
+    assert.match(guide, /if \(item\.merged && !item\.openFrom\) continue;/);
+    assert.match(guide, /targetSelector: item\.openFrom \? item\.openFrom\.selector : `a\[href='\$\{item\.route\}'\]`,/);
+    assert.match(read("src/journeys/types.ts"), /route: s\.explain\.route \?\? s\.route,/);
+  });
+  test("no tab strip: the menu row is the page, and the page says its name", () => {
+    const page = read("src/pages/ida/IdaSettingsPage.tsx");
+    assert.doesNotMatch(page, /role="tablist"|data-ida-tab=|IDA_TABS/);
+    assert.match(page, /<p className="text-xs text-slate-500" data-ida-crumb>\{IDA_SETTINGS_CRUMB\}<\/p>\s*<h1 className="text-xl font-bold text-slate-900">\{idaPageLabel\(tab\)\}<\/h1>/);
+    for (const [k, c] of [["do", "IdaPermissionsView api={api} enabled={enabled}"], ["agents", "IdaAgentsPage"], ["about", "IdaAboutPage"], ["usage", "IdaUsagePage"], ["log", "IdaHistoryPage api={api} enabled={enabled}"]]) {
+      assert.ok(page.includes(`{tab === "${k}" && <${c} />}`), k);
+    }
+  });
+  test("Agents: the brief card, then one card per agent with its jobs inside, each job's Needs you count and status, a job with a page opens it", () => {
+    const page = read("src/pages/ida/IdaSettingsPage.tsx");
+    assert.match(page, /<h3 className="text-sm font-bold text-slate-900">\{BRIEF_TITLE\}<\/h3>\s*<p className="text-xs text-slate-600">\{BRIEF_LINE\}<\/p>/);
+    assert.match(page, /<Link to=\{YOUR_BUSINESS_ROUTE\}[^>]*data-brief-open>\{BRIEF_OPEN_WORDS\}<\/Link>/);
+    assert.equal(BRIEF_OPEN_WORDS, "Open the brief");
+    assert.match(page, /<section key=\{a\} className="[^"]*" data-ida-agent=\{a\}>/);
+    assert.match(page, /<div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">/, "3 across, 2 on a tablet, 1 on a phone");
+    assert.match(page, /\{jobsWords\(cards\.length, rows\.filter\(\(r\) => r\.status === "On"\)\.length\)\}/);
+    assert.match(page, /<li key=\{c\.key\} className="[^"]*" data-ida-job=\{c\.key\}>/);
+    assert.match(page, /\{need > 0 && <span [^>]*data-ida-job-need=\{c\.key\}/);
+    assert.match(page, /const counts: Record<string, number> = needs\.loading \? \{\} : waitingByJob\(needs\.rows, ROLE_NAV\.map\(\(r\) => r\.role\)\);/);
+    assert.match(page, /\{page \? \(\s*<Link to=\{roleNavRoute\(page\)\} title=\{c\.line\}/);
+    assert.doesNotMatch(page, /<table className="w-full min-w-\[560px\]/, "the Agents table is gone (cards)");
+    assert.equal(jobsWords(2, 1), "2 jobs, 1 on");
+    assert.equal(jobsWords(1, 0), "1 job, 0 on");
+  });
+  test("Needs you total: one number on the Agents row, every job's added up", () => {
+    const roles = ROLE_NAV.map((r) => r.role);
+    assert.equal(needsTotal({ "arion.social": 2, "oliver.outreach": 1, "x.y": 9 }, roles), 3, "only the roles' counts");
+    assert.equal(needsTotal({}, roles), 0);
+    assert.equal(needsTotal({ "arion.social": -1, "arion.blog": 4 }, roles), 4);
+    const nav = read("src/components/SubNav.tsx");
+    assert.match(nav, /data-need-count="all"/);
+  });
+  test("Back to Agents: a job's page has it top left, before the breadcrumb", () => {
+    const agentPage = read("src/pages/argus/ArgusAgentPage.tsx");
+    const ret = agentPage.slice(agentPage.indexOf("<OliverPageWrapper title={label}"));
+    const back = ret.indexOf("data-back-to-agents");
+    assert.ok(back > 0 && back < ret.indexOf("data-breadcrumb"));
+    assert.match(ret, /<Link to=\{IDA_AGENTS_ROUTE\}[^>]*data-back-to-agents>/);
+    assert.equal(BACK_TO_AGENTS_WORDS, "Back to Agents");
   });
 });

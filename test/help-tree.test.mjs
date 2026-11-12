@@ -139,6 +139,7 @@ describe("2. Lead Gen and Agents live in their walkthroughs", () => {
   });
   // 11 Nov 2026 (approved Settings > IDA): ARGUS is the rail's Automations (Workflows, Connections, Insights);
   // the agents (IDA settings, Agents, the role page and its tabs) are Settings > IDA.
+  // 12 Nov 2026 (approved simple menu): five rows (What IDA may do ... What IDA did); each job's stop starts on Agents.
   test("Ask IDA: the bubble, panel and full page, then Ask IDA to do it; Automations: Workflows, Connections, Insights; Settings > IDA: the agents", () => {
     const ida = TREE.find((g) => g.label === "Ask IDA");
     assert.deepEqual(ida.sections.map((s) => s.label), ["Ask IDA: bubble, side panel, full page", "Ask IDA to do it"]);
@@ -149,7 +150,8 @@ describe("2. Lead Gen and Agents live in their walkthroughs", () => {
     assert.deepEqual(argus.sections.map((s) => s.label), ["Workflows", "Connections", "Insights"]);
     const settings = TREE.find((g) => g.label === "Settings");
     const agents = settings.sections.find((s) => s.label === "IDA");
-    assert.ok(agents.pages.includes("IDA settings") && agents.pages.includes("Agents") && agents.pages.includes("ARION - Social"));
+    for (const p of ["What IDA may do", "Agents", "How IDA works for you", "Usage and limits", "What IDA did", "ARION - Social"]) assert.ok(agents.pages.includes(p), p);
+    assert.equal(agents.pages.includes("IDA settings"), false, "the IDA settings row is gone (12 Nov 2026)");
     const sel = journeyToTour(settings.journey).steps.filter((s) => s.sectionLabel === "IDA").map((s) => s.targetSelector);
     for (const part of ["how", "learns", "when"]) assert.ok(sel.includes(`[data-banner-part="${part}"]`), `banner ${part}`);
     for (const tab of ["needs-you", "plan", "history", "playbook", "learnings", "settings"]) assert.ok(sel.includes(`[data-role-tab="${tab}"]`), tab);

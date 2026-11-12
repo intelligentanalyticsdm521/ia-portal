@@ -87,7 +87,9 @@ export function buildPageSteps(
       // know: the launcher drops cut pages at run time (navVisibility stepsShown), and a
       // plan-locked page still has its (locked) menu row, so its step stays
       // and the page shows "Not in your plan".
-      if (item.merged) continue;
+      // A merged row with `openFrom` (an agent's job, 12 Nov 2026) keeps its stop: it starts on the
+      // page that opens it (Settings > IDA > Agents) and points at the link there.
+      if (item.merged && !item.openFrom) continue;
       // A row with its own name (ARGUS's role and chat rows share a feature
       // key) may have its own copy; otherwise its key's copy is its copy.
       const c = (item.id && content[item.id]) || content[item.key];
@@ -103,9 +105,11 @@ export function buildPageSteps(
           title: c.title || item.label,
           body: c.body,
           // Spotlight the nav link itself — that's what teaches people WHERE
-          // this page lives, which is the thing they actually forget.
-          targetSelector: `a[href='${item.route}']`,
-          placement: "right",
+          // this page lives, which is the thing they actually forget. A page with
+          // no menu row of its own: the link that opens it, on the page it opens from.
+          targetSelector: item.openFrom ? item.openFrom.selector : `a[href='${item.route}']`,
+          placement: item.openFrom ? "bottom" : "right",
+          ...(item.openFrom ? { route: item.openFrom.route } : {}),
         },
         onPage: c.onPage,
         doIt: c.readOnly ? undefined : c.doIt,
