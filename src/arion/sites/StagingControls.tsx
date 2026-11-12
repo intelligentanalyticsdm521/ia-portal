@@ -134,7 +134,7 @@ export function StagingControls({ siteId, compact = false, onChanged }: { siteId
       {error && <span role="alert" style={{ fontSize: 12.5, color: compact ? '#FFE4E6' : '#B91C1C' }}>{error}</span>}
       {modal && status && (
         <IadmModal open product="arion" size="confirm" title="Staging is out of sync with production" onClose={() => setModal(null)}>
-          <div data-testid="out-of-sync-popup" style={{ fontSize: 14, lineHeight: 1.6, color: '#0B1C24', fontWeight: 400, textAlign: 'left' }}>
+          <div data-testid="out-of-sync-popup" style={{ fontSize: 14, lineHeight: 1.6, color: '#0B1C24', fontWeight: 400, textAlign: 'left', padding: '16px 20px' }}>
             <p style={{ marginTop: 0 }}>
               Staging is out of sync with production. Production last updated {when(status.production?.updatedAt)}, staging last updated {when(status.staging?.updatedAt)}.
             </p>

@@ -225,7 +225,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       }>
         {atLimit && <p style={{ ...hint, margin: '0 0 10px' }}>{limit === 0 ? 'Landing pages come with ARION Standard and up.' : `Your plan has ${limit} landing page${limit === 1 ? '' : 's'}, and ${limit === 1 ? 'it is' : 'they are all'} in use.`}</p>}
         {landings.length === 0 ? (
-          <p style={{ fontSize: 14, margin: 0 }}>No landing page yet. Make one (a blog, a newsletter or a portfolio), then write your first post on it.</p>
+          <p style={{ fontSize: 14, margin: 0, padding: '16px 20px', lineHeight: 1.6 }}>No landing page yet. Make one (a blog, a newsletter or a portfolio), then write your first post on it.</p>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }} data-testid="landing-pages">
             {landings.map((l) => (
