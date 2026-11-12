@@ -266,6 +266,11 @@ export function useSiteOps() {
         (await request<{ data: PublishResult }>(`${site(siteId)}/publish`, { method: 'POST', body: { env, files, note }, timeoutMs: 180_000 })).data,
       history: async (siteId: string, env: PublishEnv) => (await request<{ data: ReleaseRow[] }>(`${site(siteId)}/publish/history?env=${env}`)).data,
       getDesign: async (siteId: string, env: PublishEnv) => (await request<{ data: SiteDesignRow | null }>(`${site(siteId)}/design?env=${env}`)).data,
+      /** Bring your current site over (12 Nov 2026): the latest import and the site's own address. */
+      migration: async (siteId: string) => (await request<{ data: { run: import('./siteMigrationView').MigrationRun | null; address: string | null } }>(`${site(siteId)}/migration`)).data,
+      /** Start an import into Staging. `overwrite`: page ids (and the header and footer) the owner said may be replaced. */
+      startMigration: async (siteId: string, body: { address?: string; overwrite?: string[] }) =>
+        (await request<{ data: import('./siteMigrationView').MigrationRun }>(`${site(siteId)}/migration`, { method: 'POST', body })).data,
       /** Save the design. `o.baseHash` makes it conditional (the builder's autosave): 409 DESIGN_CHANGED when the account's copy is another one. */
       putDesign: async (siteId: string, env: PublishEnv, design: unknown, o: { kind?: 'autosave' | 'save'; baseHash?: string | null } = {}) =>
         (await request<{ data: SiteDesignRow }>(`${site(siteId)}/design?env=${env}`, { method: 'PUT', body: { design, ...(o.kind ? { kind: o.kind } : {}), ...('baseHash' in o ? { baseHash: o.baseHash ?? null } : {}) } })).data,
