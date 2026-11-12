@@ -180,8 +180,17 @@ export interface StyleProps {
   opacity?: number;
   /** Style > CSS filters (Image, Video, Map): blur px, the others in % (100 = as it is), hue in degrees. */
   filter?: { blur?: number; brightness?: number; contrast?: number; saturate?: number; hue?: number; grayscale?: number };
-  /** Style > Background type: a two-color gradient (wins over the plain background color). */
-  gradient?: { from: ColorValue; to: ColorValue; angle?: number };
+  /**
+   * Style > Background type: a gradient (wins over the plain background color). Linear (an angle)
+   * or radial (G7, 12 Nov 2026: from a center point outward), with an optional middle color.
+   * Absent `type`, `via` and `at` = the two-color linear gradient, byte for byte.
+   */
+  gradient?: { from: ColorValue; to: ColorValue; angle?: number; via?: ColorValue; type?: "linear" | "radial"; at?: { x: number; y: number } };
+  /**
+   * Style > Background > Glows (G7, 12 Nov 2026): soft round glows laid over the background color
+   * or gradient, first on top (the getida.ai dark bands' purple and aqua). Up to 4.
+   */
+  glows?: Glow[];
   /** Style > Box shadow, custom: wins over the preset `shadow`. */
   boxShadow?: { x: number; y: number; blur: number; spread?: number; color: ColorValue; inset?: boolean };
   /** Advanced > Transform: rotate (degrees), scale (1 = as it is), move x/y (px). Used by Hover too. */
@@ -191,6 +200,21 @@ export interface StyleProps {
 }
 
 
+
+/** A soft round glow (Style > Background > Glows, G7). Positions in % of the box, sizes in px. */
+export interface Glow {
+  color: ColorValue;
+  /** Center, % across and down (50 = the middle). */
+  x: number;
+  y: number;
+  /** px; height defaults to the width (a circle). */
+  width: number;
+  height?: number;
+  /** Where it has faded to clear, % of its size (default 60). */
+  fade?: number;
+  /** 0-100, how strong the color is (default 100: the color as it is). */
+  strength?: number;
+}
 
 /**
  * Elementor's Flexbox Container settings, for a section's columns, a column's
