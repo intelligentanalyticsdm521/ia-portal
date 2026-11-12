@@ -3569,6 +3569,12 @@ export interface SitePageSettings {
    * only where it means something (ARION pack 2, D-ARION-C).
    */
   postFields: SitePostFields | null;
+  /**
+   * A blog post's own comment switch (11 Nov 2026): `allowed` this post takes
+   * comments; `siteAllows` the website's Allow comments setting (Settings >
+   * ARION > Publishing). `null` on a page and from a plugin older than 2.0.9.
+   */
+  comments?: { allowed: boolean; siteAllows: boolean } | null;
   changed?: string[];
   cachePurged?: boolean;
 }
@@ -3623,6 +3629,7 @@ export async function saveSitePageSettings(p: {
   baseUrl: string; bearerToken: string; tenantId: string; siteId: string; pageId: number;
   slug?: string; template?: string; parentId?: number; makeHomePage?: boolean;
   excerpt?: string; categories?: string[]; tags?: string[]; featuredImageId?: number;
+  allowComments?: boolean;
 }) {
   return requestJson<{ data: SitePageSettings }>({
     baseUrl: p.baseUrl, bearerToken: p.bearerToken, tenantId: p.tenantId,
@@ -3631,6 +3638,7 @@ export async function saveSitePageSettings(p: {
     body: {
       slug: p.slug, template: p.template, parentId: p.parentId, makeHomePage: p.makeHomePage,
       excerpt: p.excerpt, categories: p.categories, tags: p.tags, featuredImageId: p.featuredImageId,
+      allowComments: p.allowComments,
     },
     timeoutMs: 90_000,
   });

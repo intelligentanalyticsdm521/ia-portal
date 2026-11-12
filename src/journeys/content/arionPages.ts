@@ -818,7 +818,27 @@ export const ARION_PAGES: PageContentMap = {
   arion_publishing: {
     title: "Publishing — how your website goes live",
     body:
-      "Static sends plain, fast files to your host; WordPress keeps the website on WordPress and puts your pages in without a page builder. Below that are the tracking codes (Google Analytics, the Meta pixel, your own scripts) that go on every page the next time you publish.",
+      "Static sends plain, fast files to your host; WordPress keeps the website on WordPress and puts your pages in without a page builder. Below that are the tracking codes (Google Analytics, the Meta pixel, your own scripts) that go on every page the next time you publish, and Comments: Allow comments, off unless you turn it on.",
+    // 11 Nov 2026: comments off by default (help/howto/website-comments.ts).
+    onPage: [
+      {
+        title: "Comments",
+        body: "Allow comments is off unless you turn it on. Off, nobody can leave a comment anywhere on your website, and the platform checks every day and turns comments back off if anything turns them on. On, each post still starts with comments off: switch them on for a post in its Page settings. It saves as soon as you click it.",
+        targetSelector: '[data-tour="publishing-comments"]',
+        placement: "top",
+      },
+    ],
+    // Self Guided for "Comments" (help/howto/website-comments.ts): looks only; changes nothing.
+    doIt: [
+      {
+        targetSelector: '[data-tour="publishing-comments"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Where comments are switched",
+        body: "This is the Comments card. Allow comments turns comments on or off for your whole website; Your website right now says what your website holds, and What the platform did lists what the daily check changed. This practice doesn't click the switch. Press Next.",
+        placement: "top",
+      },
+    ],
   },
 
   // ARION's Workflows (process-flow phase 3) is ARGUS > Workflows filtered to

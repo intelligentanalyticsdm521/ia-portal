@@ -1122,6 +1122,7 @@ export function useArionContext() {
         params: {
           slug?: string; template?: string; parentId?: number; makeHomePage?: boolean;
           excerpt?: string; categories?: string[]; tags?: string[]; featuredImageId?: number;
+          allowComments?: boolean;
         },
       ) {
         const b = await base();
