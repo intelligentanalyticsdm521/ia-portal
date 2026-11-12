@@ -331,8 +331,8 @@ type WebsiteStatus = '' | 'existing_ia' | 'migrate' | 'new';
 const PRODUCT_LABELS: Record<string, string> = { oliver: 'OLIVER', spark: 'SPARK', stella: 'STELLA' };
 
 function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId: string; email: string; product: string; plan?: string }) {
-  // OLIVER Payments (plan key lite) is free (21 Oct 2026): nothing was paid.
-  const freePlan = product === 'oliver' && String(plan).toLowerCase() === 'lite' && sessionId.startsWith('free_');
+  // OLIVER Payments (21 Oct 2026) and SPARK Free (12 Nov 2026), plan key lite, are free: nothing was paid.
+  const freePlan = (product === 'oliver' || product === 'spark') && String(plan).toLowerCase() === 'lite' && sessionId.startsWith('free_');
   const [businessName, setBusinessName] = useState('');
   const [phone, setPhone] = useState('');
   const [websiteStatus, setWebsiteStatus] = useState<WebsiteStatus>('');
@@ -452,7 +452,7 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
       </header>
       <main className="mx-auto max-w-xl px-6 py-12">
         <div className="text-center mb-8">
-          <div className="text-xs uppercase tracking-wide text-[#EF6C33] font-bold">{freePlan ? 'OLIVER Payments · free' : `Payment received · ${productLabel}`}</div>
+          <div className="text-xs uppercase tracking-wide text-[#EF6C33] font-bold">{freePlan && product === 'spark' ? 'SPARK Free · no card needed' : freePlan ? 'OLIVER Payments · free' : `Payment received · ${productLabel}`}</div>
           <h1 className="mt-2 text-3xl font-bold text-gray-900">Tell us about your business</h1>
           <p className="mt-2 text-gray-600">This sets up your account. You enter it once and it's shared across every product.</p>
         </div>

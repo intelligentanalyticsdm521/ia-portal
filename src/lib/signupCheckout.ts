@@ -33,6 +33,8 @@ export interface OliverPlan {
 export interface SparkVolume {
   key: string; volume: string; name: string;
   monthly_usd: number;
+  /** What this volume stop includes a month (12 Nov 2026; oliver-api SPARK_VOLUME_AMOUNTS). */
+  emails?: number; contacts?: number; texts?: number;
   pricing?: PriceEnvelope;
   description?: string | null;
   features?: string[] | null;
@@ -55,6 +57,13 @@ export interface SparkFeatureAddon {
   description?: string | null;
   features?: string[] | null;
 }
+/** SPARK Free (plan key `lite`, 12 Nov 2026): no Stripe price, never Checkout. */
+export interface SparkFree {
+  key: "lite"; name: string; free: true;
+  contacts: number; emails: number; texts: number;
+  monthly_usd: 0;
+  pricing?: PriceEnvelope;
+}
 export interface ArionSeoAddon {
   key: string;
   name: string;
@@ -64,6 +73,7 @@ export interface SignupCatalog {
   product: string;
   plans?: OliverPlan[];                                   // oliver / stella / arion
   volumes?: SparkVolume[];                                 // spark
+  free?: SparkFree;                                        // spark (12 Nov 2026)
   featureAddons?: Record<string, SparkFeatureAddon>;       // spark
   leads?: Record<string, SparkLeads>;                      // spark
   seoAddons?: Record<string, ArionSeoAddon>;               // arion
@@ -149,6 +159,7 @@ export interface SignupCartCheckoutInput {
   items: Array<
     | { product: "oliver"; plan: string }
     | { product: "spark"; volume: string; featureAddon?: string | null; leads?: string | null; leadsSelected?: number }
+    | { product: "spark"; plan: "lite"; leads?: string | null; leadsSelected?: number }   // SPARK Free
     | { product: "arion"; plan: string; seo?: string | null }
     | { product: "stella"; plan: string }
   >;

@@ -37,14 +37,18 @@ test("the page's prices are arion-api's ARION_PLANS (when arion-api is beside th
 });
 
 test("help: ARION and SPARK basics say what each plan includes, with no dollar figures", () => {
-  for (const f of ["arion-basics.ts", "spark-basics.ts"]) {
+  // SPARK's section was renamed 12 Nov 2026 (SCOPE_SPARK_PLANS_SIGNUP_2026-11-12): Free, or the volume
+  // slider plus a feature tier; the tiers no longer carry their own contacts and emails.
+  for (const [f, heading] of [["arion-basics.ts", "Your plan: what each one includes"], ["spark-basics.ts", "Your plan: Free, or how much you send plus the features you want"]]) {
     const s = fs.readFileSync(path.join(ROOT, "src", "help", "howto", f), "utf8");
-    const sec = s.slice(s.indexOf('heading: "Your plan: what each one includes"'));
-    assert.ok(sec.length > 100, f);
+    const sec = s.slice(s.indexOf(`heading: "${heading}"`));
+    assert.ok(s.includes(`heading: "${heading}"`) && sec.length > 100, f);
     assert.doesNotMatch(sec.slice(0, sec.indexOf("],")), /\$\d/, `${f}: no dollar figures`);
   }
   const spark = fs.readFileSync(path.join(ROOT, "src", "help", "howto", "spark-basics.ts"), "utf8");
-  assert.match(spark, /Free 500 contacts and 1,000 emails; Standard 2,500 contacts and 10,000 emails; Pro 10,000 contacts, 50,000 emails and 500 texts; Business 25,000 contacts, 150,000 emails and 1,500 texts/);
+  assert.match(spark, /Free costs nothing and needs no card: 500 contacts and 1,000 emails a month, no texts and no inbox\./);
+  assert.match(spark, /Pro and Business are each a flat monthly amount on top, for features only; they never change your contacts or emails\./);
+  assert.doesNotMatch(spark, /Standard 2,500 contacts and 10,000 emails/, "the 10 Nov per-plan amounts are gone");
   const arion = fs.readFileSync(path.join(ROOT, "src", "help", "howto", "arion-basics.ts"), "utf8");
   assert.match(arion, /up to 5 pages/);
 });
