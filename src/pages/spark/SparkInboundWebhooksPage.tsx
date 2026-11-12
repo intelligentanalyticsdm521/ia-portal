@@ -1,37 +1,12 @@
-// SparkInboundWebhooksPage — Manage inbound webhook receivers.
-// F-92 — tab strip at top of body lets users switch back to outbound
-// without a separate nav entry. SPARK_NAV "Webhooks" entry points at
-// spark_webhooks (outbound is the default); the tab strip handles the
-// channel switch.
+// SparkInboundWebhooksPage - Manage inbound webhook receivers (other systems sending leads in).
+// 12 Nov 2026 (Brandon): it JOINS ARGUS > Connections > Webhooks as the third group, "Inbound
+// webhooks" (pages/argus/ArgusWebhooksPage, drawn `embedded`). Its old address,
+// /app/services/spark_inbound_webhooks, redirects there. The Outbound/Inbound tab strip that
+// stood at the top of this page (F-92) is gone: both directions are groups of the one page now.
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
-import { Plus, Copy, Check, Trash2, Inbox, AlertCircle, Send } from "lucide-react";
-import { ARGUS_WEBHOOKS_ROUTE } from "../../lib/argusWebhooks";
-
-function WebhooksTabStrip({ active }: { active: "outbound" | "inbound" }) {
-  return (
-    <div className="mb-4 flex items-center gap-1 rounded-lg bg-slate-100 p-1 w-fit">
-      <Link
-        to={ARGUS_WEBHOOKS_ROUTE /* outbound moved to ARGUS > Connections > Webhooks, 12 Nov 2026 */}
-        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors ${
-          active === "outbound" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
-        }`}
-      >
-        <Send className="h-3.5 w-3.5" /> Outbound
-      </Link>
-      <Link
-        to="/app/services/spark_inbound_webhooks"
-        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors ${
-          active === "inbound" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
-        }`}
-      >
-        <Inbox className="h-3.5 w-3.5" /> Inbound
-      </Link>
-    </div>
-  );
-}
+import { Plus, Copy, Check, Trash2, Inbox, AlertCircle } from "lucide-react";
 
 type Action = "create_contact" | "log_only" | "fire_event";
 interface Hook {
@@ -48,7 +23,8 @@ interface Evt {
 }
 interface CreateResp { data: Hook & { hook_url: string; signing_secret: string | null }; note: string; }
 
-export function SparkInboundWebhooksPage() {
+/** `embedded`: drawn as the Inbound webhooks group of ARGUS > Connections > Webhooks (no page header of its own). */
+export function SparkInboundWebhooksPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { get, post, del, patch, ready } = useSparkApi();
   const [list, setList] = useState<Hook[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
@@ -128,7 +104,8 @@ export function SparkInboundWebhooksPage() {
 
   return (
     <SparkPageShell
-      title="Inbound webhooks"
+      embedded={embedded}
+      title={embedded ? "Receivers" : "Inbound webhooks"}
       subtitle={`${list.filter(h => h.is_active).length} active receivers`}
       help="Publish a URL that accepts POSTs from third-party services (Stripe, Calendly, Typeform, Zapier, etc.). Each receiver auto-extracts email/name/phone using JSON-path mappings and creates/merges a contact, or fires a custom event into your automation runtime."
       actions={
@@ -139,7 +116,6 @@ export function SparkInboundWebhooksPage() {
       loading={loading}
       error={error}
     >
-      <WebhooksTabStrip active="inbound" />
       {showSecret && (
         <div className="rounded-lg border-2 border-emerald-300 bg-emerald-50 p-4 mb-4">
           <div className="text-sm font-bold text-emerald-900">Webhook ready</div>
@@ -235,7 +211,7 @@ export function SparkInboundWebhooksPage() {
                     {events.map(e => (
                       <div key={e.id} className="px-3 py-2 border-b border-slate-100 text-xs flex items-center gap-2">
                         <span className={`px-1.5 py-0.5 rounded text-[10px] ${e.action_result === "error" ? "bg-rose-100 text-rose-700" : e.action_result === "contact_created" || e.action_result === "contact_merged" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
-                          {e.action_result || "—"}
+                          {e.action_result || "none"}
                         </span>
                         <span className="text-slate-600 font-mono truncate">{e.parsed_email || "(no email)"}</span>
                         <span className="flex-1 truncate text-slate-500">{e.error_message || (e.contact_id ? `contact #${e.contact_id}` : "")}</span>

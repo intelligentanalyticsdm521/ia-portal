@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 
 import { readMenus } from "../scripts/gen-help-index.mjs";
 import {
-  ARGUS_WEBHOOKS_ROUTE, MOVED_ROW_PRODUCT, WEBHOOKS_GATE_KEY, DELIVERIES_GATE_KEY, WEBHOOKS_PRODUCT,
+  ARGUS_WEBHOOKS_ROUTE, MOVED_ROW_PRODUCT, WEBHOOKS_GATE_KEY, DELIVERIES_GATE_KEY, INBOUND_GATE_KEY, WEBHOOKS_PRODUCT,
   WEBHOOKS_TABS, WEBHOOKS_GROUPS, webhooksTab, movedWebhooksTarget,
 } from "../src/lib/argusWebhooks.ts";
 import { ARGUS_PAGES } from "../src/journeys/content/argusPages.ts";
@@ -39,6 +39,7 @@ const PAGE = read("src/pages/argus/ArgusWebhooksPage.tsx");
 const SUBS = read("src/pages/spark/SparkWebhooksPage.tsx");
 const DELIV = read("src/pages/spark/SparkWebhookDeliveriesPage.tsx");
 const SHELL = read("src/components/spark/SparkPageShell.tsx");
+const INB = read("src/pages/spark/SparkInboundWebhooksPage.tsx");
 
 // ── 1. Gate D parity ─────────────────────────────────────────────────────────────────────────────
 // [feature, where it lives, a pattern that is only there while the feature is]. The same rows, in
@@ -87,6 +88,28 @@ const DELIVERY_FEATURES = [
   ["The (?) explanation", /help="Outbound webhook delivery log\./],
 ];
 
+// Inbound webhooks (the receivers other systems send leads to) joined the page on 12 Nov 2026 as its
+// third group; listed from SparkInboundWebhooksPage.tsx, all "port".
+const INBOUND_FEATURES = [
+  ["List the receivers (name, address, Live or Off, how many received, last received)", /\/api\/v1\/inbound-webhooks"\)[\s\S]*\/hooks\/\{h\.slug\}[\s\S]*>Live<[\s\S]*>Off<[\s\S]*received\{h\.last_received_at/],
+  ["Header: count of active receivers", /receivers`/],
+  ["New receiver button", /<Plus className="h-4 w-4" \/> New receiver/],
+  ["Empty states: no receivers, select one to inspect", /No receivers yet\.[\s\S]*Select a receiver to inspect recent events\./],
+  ["Form: Name, Description", /label="Name"[\s\S]*label="Description \(optional\)"/],
+  ["Form: Action (create or merge contact, fire automation event, log only)", /Create \/ merge contact[\s\S]*Fire automation event[\s\S]*Log only \(inspect payloads\)/],
+  ["Form: Field mapping (JSON, $.path) and Apply tags", /Field mapping \(JSON, \$\.path notation\)[\s\S]*Apply tags \(comma-separated, optional\)/],
+  ["Form: Event trigger name (fire event)", /label="Event trigger name"/],
+  ["Form: Require HMAC-SHA256 signature header", /Require HMAC-SHA256 signature header \(X-IADM-Signature or Stripe-Signature\)/],
+  ["Create receiver (POST) with the mapping checked as JSON", /Field mapping must be valid JSON[\s\S]*post<CreateResp>\("\/api\/v1\/inbound-webhooks"/],
+  ["Webhook ready: URL and signing secret shown once, Copy, hide", /Webhook ready[\s\S]*Signing secret \(HMAC-SHA256 over raw body\)[\s\S]*saved it, hide this/],
+  ["Open a receiver: name, description, its address with Copy, its action", /\/api\/v1\/hooks\/\$\{h\.slug\}[\s\S]*Action: <strong>/],
+  ["Pause / Activate (PATCH)", /is_active: !h\.is_active[\s\S]*"Pause" : "Activate"/],
+  ["Disable (DELETE) with its confirm", /Disable this inbound webhook\? Future POSTs will return 404\.[\s\S]*del\(`\/api\/v1\/inbound-webhooks\/\$\{id\}`\)/],
+  ["Recent events: result, email, contact or error, bad-signature flag, time", /\/events\?limit=50[\s\S]*Recent events \(\{events\.length\}\)[\s\S]*No events received yet\.[\s\S]*\(no email\)[\s\S]*signature_valid === false/],
+  ["The (?) explanation", /help="Publish a URL that accepts POSTs/],
+  ["A failed list is shown, not swallowed", /setError\(err\);/],
+];
+
 describe("1. Gate D: every feature of the SPARK pages is on the ARGUS page", () => {
   test("the ARGUS page draws the two SPARK pages themselves, embedded, as its two tabs", () => {
     assert.match(PAGE, /import \{ SparkWebhooksPage \} from "\.\.\/spark\/SparkWebhooksPage";/);
@@ -103,6 +126,16 @@ describe("1. Gate D: every feature of the SPARK pages is on the ARGUS page", () 
   for (const [name, re] of DELIVERY_FEATURES) {
     test(`Deliveries: ${name}`, () => assert.match(DELIV, re));
   }
+  test("the ARGUS page draws the Inbound webhooks page itself, embedded, as its third group, with its own wall", () => {
+    assert.match(PAGE, /import \{ SparkInboundWebhooksPage \} from "\.\.\/spark\/SparkInboundWebhooksPage";/);
+    assert.match(PAGE, /data-webhooks-group="inbound"[\s\S]*<PlanWall serviceKey=\{INBOUND_GATE_KEY\}>\s*<SparkInboundWebhooksPage embedded \/>/);
+    assert.match(INB, /export function SparkInboundWebhooksPage\(\{ embedded = false \}[\s\S]*<SparkPageShell\s+embedded=\{embedded\}/);
+    assert.equal(WEBHOOKS_GROUPS.inbound.label, "Inbound webhooks");
+    assert.doesNotMatch(INB, /WebhooksTabStrip/, "the Outbound/Inbound strip is replaced by the groups");
+  });
+  for (const [name, re] of INBOUND_FEATURES) {
+    test(`Inbound webhooks: ${name}`, () => assert.match(INB, re));
+  }
   test("embedded keeps the (?) explanation and the plan card a refused call shows", () => {
     const embedded = SHELL.slice(SHELL.indexOf("if (embedded) {"), SHELL.indexOf("if (isTierGateError(error)) {\n    return (\n      <div"));
     assert.match(embedded, /if \(isTierGateError\(error\)\)[\s\S]*<OliverUpgradeGate/);
@@ -116,7 +149,7 @@ describe("1. Gate D: every feature of the SPARK pages is on the ARGUS page", () 
     let doc = null;
     try { doc = readFileSync(kb, "utf8"); } catch { /* the pipeline has no knowledge base */ }
     if (doc === null) return;
-    for (const [name] of [...SUBSCRIPTION_FEATURES, ...DELIVERY_FEATURES]) assert.ok(doc.includes(`| ${name} |`), name);
+    for (const [name] of [...SUBSCRIPTION_FEATURES, ...DELIVERY_FEATURES, ...INBOUND_FEATURES]) assert.ok(doc.includes(`| ${name} |`), name);
   });
 });
 
@@ -140,8 +173,9 @@ describe("2. ARGUS > Connections > Webhooks; SPARK's section is Journeys", () =>
     assert.ok(j, "a Journeys section");
     assert.deepEqual(j.items.filter((i) => !i.merged).map((i) => i.label), ["Tasks", "Journeys", "Approvals", "Audience Sync"]);
   });
-  test("the page groups the two kinds clearly: workflow connections, then SPARK events", () => {
+  test("the page groups the kinds clearly: workflow connections, SPARK events, then Inbound webhooks", () => {
     assert.ok(PAGE.indexOf('data-webhooks-group="connections"') < PAGE.indexOf('data-webhooks-group="spark"'));
+    assert.ok(PAGE.indexOf('data-webhooks-group="spark"') < PAGE.indexOf('data-webhooks-group="inbound"'));
     assert.equal(WEBHOOKS_GROUPS.connections.to, "/app/services/flow_custom_steps");
     assert.equal(WEBHOOKS_GROUPS.spark.label, "SPARK events");
   });
@@ -168,6 +202,11 @@ describe("3. SPARK's gate still applies", () => {
     assert.equal(DELIVERIES_GATE_KEY, "spark_webhook_deliveries");
     assert.match(PAGE, /<PlanWall serviceKey=\{DELIVERIES_GATE_KEY\}>\s*<SparkWebhookDeliveriesPage embedded \/>/);
   });
+  test("the Inbound group keeps the key its own page had: its own plan wall, SPARK's catalog key", () => {
+    assert.equal(INBOUND_GATE_KEY, "spark_inbound_webhooks");
+    const keys = JSON.parse(read("test/fixtures/feature-keys.json"));
+    assert.ok(new Set(keys.keys ?? keys).has("spark_inbound_webhooks"));
+  });
   test("both keys are still catalog keys (SPARK Pro in the seed), never an ARGUS key", () => {
     const keys = new Set(JSON.parse(read("test/fixtures/feature-keys.json")).keys ?? JSON.parse(read("test/fixtures/feature-keys.json")));
     assert.ok(keys.has("spark_webhooks") && keys.has("spark_webhook_deliveries"));
@@ -192,7 +231,8 @@ describe("4. old addresses land on the new page", () => {
     assert.equal(movedWebhooksTarget("spark_webhook_deliveries"), "/app/services/argus/webhooks?tab=deliveries");
     assert.equal(movedWebhooksTarget("spark_webhooks", "?from=alert"), "/app/services/argus/webhooks?from=alert");
     assert.equal(movedWebhooksTarget("spark_webhook_deliveries", "?from=alert"), "/app/services/argus/webhooks?from=alert&tab=deliveries");
-    assert.equal(movedWebhooksTarget("spark_inbound_webhooks"), null);
+    assert.equal(movedWebhooksTarget("spark_inbound_webhooks"), "/app/services/argus/webhooks");
+    assert.equal(movedWebhooksTarget("spark_inbound_webhooks", "?from=zapier&x=1"), "/app/services/argus/webhooks?from=zapier&x=1");
     assert.equal(movedWebhooksTarget("spark_audience_sync"), null);
     assert.equal(webhooksTab("?tab=deliveries"), "deliveries");
     assert.equal(webhooksTab(""), "subscriptions");
@@ -201,11 +241,12 @@ describe("4. old addresses land on the new page", () => {
     const router = read("src/pages/ServiceRouter.tsx");
     assert.match(router, /const webhooksMovedTo = movedWebhooksTarget\(serviceKey, search\);\s+if \(webhooksMovedTo\) return <Navigate to=\{webhooksMovedTo\} replace \/>;/);
     assert.ok(router.indexOf("webhooksMovedTo") < router.indexOf("if (!service) {"));
-    assert.doesNotMatch(router, /case 'spark_webhooks'|case 'spark_webhook_deliveries'/);
+    assert.doesNotMatch(router, /case 'spark_webhooks'|case 'spark_webhook_deliveries'|case 'spark_inbound_webhooks'/);
+    assert.doesNotMatch(router, /SparkInboundWebhooksPage = lazyNamed/);
   });
   test("links inside the pages use the new address", () => {
     assert.match(SUBS, /<Link to=\{`\$\{ARGUS_WEBHOOKS_ROUTE\}\?tab=deliveries`\}/);
-    assert.doesNotMatch(SUBS + read("src/pages/spark/SparkInboundWebhooksPage.tsx"), /"\/app\/services\/spark_webhook/);
+    assert.doesNotMatch(SUBS + INB, /"\/app\/services\/spark_(webhook|inbound)/);
   });
 });
 
@@ -215,15 +256,17 @@ describe("5. Tour, Self Guided, How To and Ask IDA teach the new place", () => {
     assert.ok(!SPARK_PAGES.spark_webhooks, "no SPARK tour for a page SPARK's menu no longer has");
     const c = ARGUS_PAGES.spark_webhooks;
     assert.ok(c);
-    assert.deepEqual(c.onPage.map((s) => s.targetSelector), ['[data-webhooks-group="connections"]', '[data-webhooks-tab="subscriptions"]', '[data-webhooks-tab="deliveries"]']);
+    assert.deepEqual(c.onPage.map((s) => s.targetSelector), ['[data-webhooks-group="connections"]', '[data-webhooks-tab="subscriptions"]', '[data-webhooks-tab="deliveries"]', '[data-webhooks-group="inbound"]']);
     assert.ok(c.doIt?.length, "Self Guided has a practice step");
-    for (const sel of ['data-webhooks-group="connections"', "data-webhooks-tab={t.id}"]) assert.ok(PAGE.includes(sel), sel);
+    for (const sel of ['data-webhooks-group="connections"', 'data-webhooks-group="inbound"', "data-webhooks-tab={t.id}"]) assert.ok(PAGE.includes(sel), sel);
   });
   test("the How To and Ask IDA name Automations > Connections > Webhooks", () => {
     assert.ok(ARGUS_BASICS.tour.includes("argus.spark_webhooks"));
     assert.ok(ARGUS_BASICS.selfGuided.includes("argus.spark_webhooks"));
     assert.ok(ARGUS_BASICS.sections.some((s) => (s.steps || []).some((t) => t.includes("Automations → Connections → Webhooks"))));
     assert.ok(PAGE_TERMS.spark_webhooks.steps[0].includes("Automations > Connections > Webhooks"));
+    assert.ok(PAGE_TERMS.spark_webhooks.steps.some((t) => t.includes("Inbound webhooks: press New receiver")));
+    assert.ok(ARGUS_BASICS.sections.some((s) => (s.steps || []).some((t) => t.includes("Inbound webhooks"))));
     const idx = JSON.parse(read("src/help/helpIndex.json"));
     const e = idx.entries.find((x) => x.id === "spark_webhooks");
     assert.deepEqual(e.path, ["Automations", "Connections", "Webhooks"]);
@@ -239,7 +282,7 @@ describe("5. Tour, Self Guided, How To and Ask IDA teach the new place", () => {
   });
   test("the moved pages show no em dash", () => {
     const shown = (src) => src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
-    for (const [rel, src] of [["SparkWebhooksPage", SUBS], ["SparkWebhookDeliveriesPage", DELIV], ["ArgusWebhooksPage", PAGE], ["argusWebhooks", read("src/lib/argusWebhooks.ts")]]) {
+    for (const [rel, src] of [["SparkWebhooksPage", SUBS], ["SparkWebhookDeliveriesPage", DELIV], ["SparkInboundWebhooksPage", INB], ["ArgusWebhooksPage", PAGE], ["argusWebhooks", read("src/lib/argusWebhooks.ts")]]) {
       assert.doesNotMatch(shown(src).replace(/\/\/[^\n]*/g, ""), /—/, rel);
     }
     assert.doesNotMatch(JSON.stringify(ARGUS_PAGES.spark_webhooks), /—|tenant|credits/i);

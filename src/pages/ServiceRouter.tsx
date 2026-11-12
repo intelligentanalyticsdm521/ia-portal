@@ -243,11 +243,11 @@ const SparkLeadRulesPage = lazyNamed(() => import('./spark/SparkLeadRulesPage'),
 // invoked via task_call). Backs the F-CS.3 dropdown in the IL Customize editor.
 const SparkTasksPage = lazyNamed(() => import('./spark/SparkTasksPage'), 'SparkTasksPage');
 const SparkApiKeysPage = lazyNamed(() => import('./spark/SparkApiKeysPage'), 'SparkApiKeysPage');
+// SparkInboundWebhooksPage is the Inbound webhooks group of the same page (12 Nov 2026).
 // SparkWebhooksPage and SparkWebhookDeliveriesPage are tabs of ARGUS > Connections > Webhooks
 // since 12 Nov 2026 (pages/argus/ArgusWebhooksPage, its own route in App.tsx).
 const SparkSmsTemplatesPage = lazyNamed(() => import('./spark/SparkSmsTemplatesPage'), 'SparkSmsTemplatesPage');
 const SparkContactImportPage = lazyNamed(() => import('./spark/SparkContactImportPage'), 'SparkContactImportPage');
-const SparkInboundWebhooksPage = lazyNamed(() => import('./spark/SparkInboundWebhooksPage'), 'SparkInboundWebhooksPage');
 const SparkSecretsPage = lazyNamed(() => import('./spark/SparkSecretsPage'), 'SparkSecretsPage');
 const SparkAuditLogPage = lazyNamed(() => import('./spark/SparkAuditLogPage'), 'SparkAuditLogPage');
 const SparkCalendarSyncPage = lazyNamed(() => import('./spark/SparkCalendarSyncPage'), 'SparkCalendarSyncPage');
@@ -487,7 +487,7 @@ function ServiceRouterInner() {
   const idaMovedTo = idaOldLinkTarget(serviceKey, search);
   if (idaMovedTo) return <Navigate to={idaMovedTo} replace />;
 
-  // 12 Nov 2026 (Brandon): SPARK's Webhooks and Webhook deliveries moved to ARGUS > Connections >
+  // 12 Nov 2026 (Brandon): SPARK's Webhooks, Webhook deliveries and Inbound webhooks moved to ARGUS > Connections >
   // Webhooks (two tabs). Their old addresses land there, keeping the query, so a bookmark, a help
   // answer or an alert that names the SPARK page still works. The wrapper below has already judged
   // the old key's SPARK gate; the new route judges the same one (App.tsx).
@@ -1072,7 +1072,6 @@ function ServiceRouterInner() {
       case 'spark_sms_templates': sparkPage = <SparkSmsTemplatesPage />; break;
       case 'spark_sms_campaigns': sparkPage = <SparkSmsCampaignsPage />; break;
       case 'spark_contact_import': sparkPage = <SparkContactImportPage />; break;
-      case 'spark_inbound_webhooks': sparkPage = <SparkInboundWebhooksPage />; break;
       case 'spark_secrets': sparkPage = <SparkSecretsPage />; break;
       case 'spark_audit_log': sparkPage = <SparkAuditLogPage />; break;
       case 'spark_calendar_sync': sparkPage = <SparkCalendarSyncPage />; break;
