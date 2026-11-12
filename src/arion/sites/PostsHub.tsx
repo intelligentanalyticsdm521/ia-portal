@@ -107,6 +107,9 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
   const studioOn = target?.kind === 'post' || target?.kind === 'header' || target?.kind === 'footer';
   const editBody = (postId: string) => setParams(openStudio(params, { kind: 'post', id: postId }), { replace: false });
   const [landingModal, setLandingModal] = useState<PostLanding | 'new' | null>(null);
+  /* Brandon, walk 11 Nov 2026: "+New Posts with no landing page should trigger a popup that says create a
+     landing page first." The button used to be disabled with only a hover tooltip, so a click did nothing. */
+  const [needLanding, setNeedLanding] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -180,7 +183,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
 
       <div className="wpp-head">
         <h1 className="wpp-title">Posts</h1>
-        <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} disabled={!landings.length} data-tour="posts-new" title={landings.length ? undefined : 'Make a landing page first: it is where posts live on your website.'} onClick={() => setSetup(true)}>+ New post</button>
+        <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} data-tour="posts-new" onClick={() => (landings.length ? setSetup(true) : setNeedLanding(true))}>+ New post</button>
         <button type="button" style={{ ...small, minHeight: 44 }} onClick={() => setTermsOpen(true)}>Categories &amp; tags</button>
         {landings.length > 0 && <button type="button" style={{ ...small, minHeight: 44 }} onClick={() => setImportOpen(true)}>Bring posts over from WordPress</button>}
       </div>
@@ -275,6 +278,22 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
         )}
       </Card>
 
+      {needLanding && (
+        <IadmModal open product="arion" size="confirm" title="Create your blog page first" onClose={() => setNeedLanding(false)} footer={
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap', width: '100%' }} data-testid="need-landing">
+            <button type="button" style={small} onClick={() => setNeedLanding(false)}>Not now</button>
+            {limit === 0
+              ? <a className="abtn abtn-sky" href="/app/settings/plan-pricing">See plans</a>
+              : <button type="button" className="abtn abtn-sky" onClick={() => { setNeedLanding(false); setLandingModal('new'); }}>Create your blog page</button>}
+          </div>
+        }>
+          <p style={{ fontSize: 14, margin: 0 }}>
+            {limit === 0
+              ? 'Posts live on a blog page on your website. Blog pages come with ARION Standard and up.'
+              : 'Posts live on a blog page on your website, so make that page first. Then + New post opens your first post on it.'}
+          </p>
+        </IadmModal>
+      )}
       {landingModal && <LandingModal siteId={siteId} landing={landingModal === 'new' ? null : landingModal} onClose={(msg) => { setLandingModal(null); if (msg) setNote(msg); void load(); }} />}
       {termsOpen && data && <TermsModal siteId={siteId} terms={data.terms} onChanged={load} onClose={() => setTermsOpen(false)} />}
       {importOpen && <ImportModal siteId={siteId} landings={landings} domain={domain} onClose={(msg) => { setImportOpen(false); if (msg) setNote(msg); void load(); }} />}
