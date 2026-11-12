@@ -8,8 +8,10 @@
 // Nothing is dropped. The same table is the knowledge base's
 // projects/PARITY_IDA_SETTINGS_MENU_2026-11-13.md; a row that goes missing from the screens turns this red.
 //
-// MUTATION RUN (12 Nov 2026): removing the brief card's essentials list from IdaSettingsPage.tsx turned
-// "every feature of the old screens is still on the new ones" RED (row A4); restored.
+// MUTATION RUN (12 Nov 2026): making the brief card read nothing (briefEssentials(null)) in
+// IdaSettingsPage.tsx turned "every feature of the old screens is still on the new ones" RED (row D3); restored.
+// test/ida-settings.test.mjs M1 to M5 went RED the same day (its header), and its section 6 checks were RED
+// on the old code (2611315f: 14 rows, a tab strip, no Back to Agents, no Needs you total).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
