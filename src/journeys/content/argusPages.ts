@@ -342,11 +342,11 @@ export const ARGUS_PAGES: PageContentMap = {
       "Make a connection once and use it in any workflow. Incoming: another system calls the address you get here, and a workflow that starts on it runs for each call. Outgoing: a workflow calls their address with the Call a webhook step, signed so they know it is you. The secret is shown once, when the connection is made.",
   },
   // 12 Nov 2026 (Brandon): SPARK's Webhooks page moved here, beside Webhook connections, with its
-  // delivery log as a second tab (pages/argus/ArgusWebhooksPage). SPARK's plan still gates it.
+  // delivery log as a second tab (pages/argus/ArgusWebhooksPage). SPARK's plan still gates it. Inbound webhooks (other systems sending leads in) joined as a third group the same day.
   spark_webhooks: {
     title: "Webhooks: tell another system when something happens",
     body:
-      "One page for your web addresses. Workflow webhook connections opens the connections your workflows use. SPARK events tells another system the moment something happens in SPARK, like a new contact, a new lead or a booked call: Event subscriptions is where you add one, and Deliveries is the log of every message sent, with Retry.",
+      "One page for your web addresses. Workflow webhook connections opens the connections your workflows use. SPARK events tells another system the moment something happens in SPARK, like a new contact, a new lead or a booked call: Event subscriptions is where you add one, and Deliveries is the log of every message sent, with Retry. Inbound webhooks is the other direction: other systems, like Stripe, Typeform or Zapier, send leads in.",
     onPage: [
       {
         title: "Workflow webhook connections",
@@ -368,6 +368,13 @@ export const ARGUS_PAGES: PageContentMap = {
         targetSelector: '[data-webhooks-tab="deliveries"]',
         placement: "bottom",
         whenMissing: "SPARK events is not on this page: your SPARK plan does not include webhooks.",
+      },
+      {
+        title: "Inbound webhooks",
+        body: "Other systems send leads and events in. Press New receiver, name it and pick what it does: make or update a contact, start an automation, or only log what arrives. Copy the web address and the signing secret then; the secret shows once. Pause or Activate a receiver, and open one to see its recent events.",
+        targetSelector: '[data-webhooks-group="inbound"]',
+        placement: "top",
+        whenMissing: "Inbound webhooks is not on this page: your SPARK plan does not include it.",
       },
     ],
     doIt: [

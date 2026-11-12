@@ -66,7 +66,7 @@ export const TOPIC: HelpTopic = {
         "Open the job's Needs you tab to read, approve, edit or skip what it wrote.",
         "Open Automations → Workflows → Workflows: everything that runs on its own. Automations → Workflows → Automations: every setting that makes something happen by itself.",
         "Open Automations → Connections → Webhook connections: the web addresses your workflows use to reach other systems.",
-        "Open Automations → Connections → Webhooks: one page for your web addresses. Workflow webhook connections opens the page above; SPARK events has two tabs, Event subscriptions (New webhook, Use in a flow, Send test, Edit, Turn off) and Deliveries (every message sent, with Retry). It needs SPARK.",
+        "Open Automations → Connections → Webhooks: one page for your web addresses. Workflow webhook connections opens the page above; SPARK events has two tabs, Event subscriptions (New webhook, Use in a flow, Send test, Edit, Turn off) and Deliveries (every message sent, with Retry). Inbound webhooks, the third box, is the other direction: New receiver gives you a web address (and a signing secret, shown once) that another system, like Stripe, Typeform or Zapier, sends leads to. It needs SPARK.",
         "Open Automations → Insights → Insights: the Business Pulse and every product's scores.",
       ],
     },

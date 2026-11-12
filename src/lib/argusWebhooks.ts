@@ -16,6 +16,8 @@ export const ARGUS_WEBHOOKS_ROUTE = "/app/services/argus/webhooks";
 /** The feature key that gates the page and its Deliveries tab (platform-api catalog rows, unchanged). */
 export const WEBHOOKS_GATE_KEY = "spark_webhooks";
 export const DELIVERIES_GATE_KEY = "spark_webhook_deliveries";
+/** The Inbound webhooks group keeps the key its own page had (12 Nov 2026): its own plan wall. */
+export const INBOUND_GATE_KEY = "spark_inbound_webhooks";
 /** The product whose subscription the page needs (ProductGate). */
 export const WEBHOOKS_PRODUCT = "spark";
 
@@ -43,11 +45,12 @@ export function webhooksTab(search: string | null | undefined): WebhooksTab {
 /**
  * Where an old SPARK address lands (ServiceRouter, before the catalog lookup), keeping its own
  * query: /app/services/spark_webhooks opens Event subscriptions, spark_webhook_deliveries the
- * Deliveries tab. Null for every other key.
+ * Deliveries tab, spark_inbound_webhooks the page (its Inbound webhooks group is the third box).
+ * Null for every other key.
  */
 export function movedWebhooksTarget(serviceKey: string | null | undefined, search = ""): string | null {
   const key = String(serviceKey || "");
-  if (key !== WEBHOOKS_GATE_KEY && key !== DELIVERIES_GATE_KEY) return null;
+  if (key !== WEBHOOKS_GATE_KEY && key !== DELIVERIES_GATE_KEY && key !== INBOUND_GATE_KEY) return null;
   const q = new URLSearchParams(String(search || "").replace(/^\?/, ""));
   if (key === DELIVERIES_GATE_KEY) q.set("tab", "deliveries");
   const qs = q.toString();
@@ -67,5 +70,9 @@ export const WEBHOOKS_GROUPS = Object.freeze({
   spark: {
     label: "SPARK events",
     sentence: "Tell another system the moment something happens in SPARK, like a new contact or a booked call. Every message is signed, retried and logged.",
+  },
+  inbound: {
+    label: "Inbound webhooks",
+    sentence: "Other systems send leads and events in: Stripe, Typeform, Zapier and the like. Each receiver has its own web address and makes or updates a contact, or starts an automation.",
   },
 });

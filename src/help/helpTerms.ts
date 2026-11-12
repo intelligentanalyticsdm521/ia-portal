@@ -66,9 +66,9 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   spark_templates: T("Saved email and text layouts, so the next one starts mostly done. It opens from Campaigns.", ["where are my email templates", "save an email as a template", "reuse an email"], { via: "Templates", synonyms: ["email template", "text template"] }),
   // 12 Nov 2026 (Brandon): Webhooks moved to Automations (ARGUS) > Connections > Webhooks, one page
   // beside Webhook connections; SPARK's plan still gates it.
-  spark_webhooks: T("One page for your web addresses: the webhook connections your workflows use, and SPARK events, which tell another system when something happens in SPARK, like a new contact or a booked call. Event subscriptions holds them; Deliveries is the log of every message sent, with Retry.", ["send my leads to another app", "connect to zapier", "notify another system", "webhook", "where are my spark webhooks", "where did webhooks go"], {
+  spark_webhooks: T("One page for your web addresses: the webhook connections your workflows use, SPARK events, which tell another system when something happens in SPARK, like a new contact or a booked call (Event subscriptions holds them; Deliveries is the log of every message sent, with Retry), and Inbound webhooks, where other systems send leads in.", ["send my leads to another app", "connect to zapier", "notify another system", "webhook", "where are my spark webhooks", "where did webhooks go", "receive leads from another system", "inbound webhook", "stripe or typeform sends me a lead"], {
     synonyms: ["integration", "zapier", "connect another app", "event subscriptions", "outbound webhook"],
-    steps: ["Open Automations > Connections > Webhooks.", "Under SPARK events, Event subscriptions: press New webhook, name it, give the web address and pick what to tell it about. Copy the signing secret then; it shows once.", "Each one has Use in a flow, Send test, Edit, Turn off and What we sent it.", "Deliveries: every message sent for 1, 7 or 30 days, filtered by status or event; open a row for what was sent and what came back, and press Retry on one that failed."],
+    steps: ["Open Automations > Connections > Webhooks.", "Under SPARK events, Event subscriptions: press New webhook, name it, give the web address and pick what to tell it about. Copy the signing secret then; it shows once.", "Each one has Use in a flow, Send test, Edit, Turn off and What we sent it.", "Deliveries: every message sent for 1, 7 or 30 days, filtered by status or event; open a row for what was sent and what came back, and press Retry on one that failed.", "Inbound webhooks: press New receiver, name it and pick what it does with what arrives (make or update a contact, start an automation, or only log it). Copy the web address and the signing secret then; the secret shows once."],
   }),
   spark_webhook_deliveries: T("The log of every message your webhooks sent, with Retry. It is the Deliveries tab of Automations > Connections > Webhooks.", ["did my webhook fire", "webhook log", "webhook deliveries"], { via: "Deliveries" }),
   spark_audience_sync: T("Sends a group of your contacts to your Google or Facebook ads, so you advertise to the right people.", ["advertise to my customer list", "google ads audience", "facebook custom audience"], { synonyms: ["ads audience", "custom audience"] }),
@@ -294,6 +294,7 @@ export const MERGED_INTO: Record<string, string> = {
   spark_form_builder: "spark_forms",
   spark_templates: "spark_campaigns",
   spark_webhook_deliveries: "spark_webhooks",
+  spark_inbound_webhooks: "spark_webhooks",
   spark_intelligence: "spark_ia_insights_health",
   spark_activity_stream: "spark_ia_insights_health",
   // IA Insights (1 Nov 2026): Trends and Intelligence are menu rows again; Reports,

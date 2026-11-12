@@ -2,21 +2,25 @@
 //
 // 12 Nov 2026 (Brandon): SPARK's Webhooks page (CRM & Marketing > Journeys & Automations >
 // Webhooks) and its Webhook deliveries move into ARGUS > Connections as ONE Webhooks page beside
-// Webhook connections. Two groups, clearly apart:
+// Webhook connections. Three groups, clearly apart:
 //   1. Workflow webhook connections: the existing page (flow_custom_steps), one link away.
 //   2. SPARK events: SPARK's event subscriptions and the delivery log as two tabs. These ARE the
 //      SPARK pages (SparkWebhooksPage, SparkWebhookDeliveriesPage) drawn embedded, so every
 //      control they had is here (Gate D list: knowledge-base/projects/
 //      PARITY_SPARK_WEBHOOKS_TO_ARGUS_2026-11-12.md; test/argus-webhooks-move.test.mjs).
+//   3. Inbound webhooks (added 12 Nov 2026, Brandon): SPARK's Inbound webhooks page, other systems
+//      sending leads in, drawn embedded as its own third group (not a tab of SPARK events: those
+//      are messages going OUT, this is the other direction, and it has its own list and detail).
 // The gate is SPARK's: the route is wrapped in SPARK's product gate and the spark_webhooks plan
-// wall (App.tsx); the Deliveries tab adds its own key's wall (spark_webhook_deliveries).
+// wall (App.tsx); the Deliveries tab and the Inbound group each add their own key's wall.
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Send, ListChecks, Webhook } from "lucide-react";
+import { Send, ListChecks, Webhook, Inbox } from "lucide-react";
 import { SparkWebhooksPage } from "../spark/SparkWebhooksPage";
 import { SparkWebhookDeliveriesPage } from "../spark/SparkWebhookDeliveriesPage";
+import { SparkInboundWebhooksPage } from "../spark/SparkInboundWebhooksPage";
 import { PlanWall } from "../../components/PlanWall";
 import {
-  ARGUS_WEBHOOKS_ROUTE, DELIVERIES_GATE_KEY, WEBHOOKS_GROUPS, WEBHOOKS_INTRO, WEBHOOKS_TABS, WEBHOOKS_TITLE,
+  ARGUS_WEBHOOKS_ROUTE, DELIVERIES_GATE_KEY, INBOUND_GATE_KEY, WEBHOOKS_GROUPS, WEBHOOKS_INTRO, WEBHOOKS_TABS, WEBHOOKS_TITLE,
   webhooksTab, type WebhooksTab,
 } from "../../lib/argusWebhooks";
 
@@ -79,6 +83,16 @@ export function ArgusWebhooksPage() {
             <SparkWebhooksPage embedded />
           )}
         </div>
+      </section>
+
+      <section className="rounded-lg border bg-white p-4" data-webhooks-group="inbound">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+          <Inbox className="h-4 w-4 text-gray-500" /> {WEBHOOKS_GROUPS.inbound.label}
+        </h2>
+        <p className="mt-1 text-xs text-gray-500">{WEBHOOKS_GROUPS.inbound.sentence}</p>
+        <PlanWall serviceKey={INBOUND_GATE_KEY}>
+          <SparkInboundWebhooksPage embedded />
+        </PlanWall>
       </section>
     </div>
   );
