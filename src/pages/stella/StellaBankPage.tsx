@@ -29,6 +29,7 @@
 // to start again. Either way the token is forgotten and oauth_state_id is
 // taken off the address afterwards.
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { AlertTriangle, CreditCard, Landmark, RefreshCw, Wallet } from "lucide-react";
 import { usePlaidLink, type PlaidLinkOnSuccessMetadata } from "react-plaid-link";
 import { Button } from "../../components/oliver/ui";
@@ -36,6 +37,13 @@ import { useStellaApi } from "../../hooks/useStellaApi";
 import { accountWords, type PlaidAccount } from "./bankAccountWords";
 // Stripe: fees and payouts (19 Oct 2026) — Gross > Fees > Net, booked by itself.
 import { StripeMoneyCard } from "./StripeMoneyCard";
+import { ImportStatementModal } from "./ImportStatementModal";
+import { useFeatureGate } from "../../hooks/useFeatureGate";
+import { StellaBankSyncAddon } from "../../components/stella/StellaBankSyncAddon";
+import {
+  STELLA_BANK_FREE_PILL, STELLA_BANK_FREE_SENTENCE, STELLA_IMPORT_STATEMENT, STELLA_BANK_INCLUDED, STELLA_COMPARE_PLANS,
+  STELLA_PLAN_PRICING_PATH,
+} from "../../lib/stellaPlans";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import {
   clearToken, readReturn, rememberToken, stripReturnParam, type PlaidReturn, type TokenStorage,
@@ -194,6 +202,14 @@ function PlaidLinkLauncher({
 
 export function StellaBankPage() {
   const { get, post, patch, del, ready } = useStellaApi();
+  // STELLA Free (13 Nov 2026, SCOPE_STELLA_FREE_2026-11-13): automatic bank sync is the $9.99 add-on
+  // on Free and comes with Standard and up (catalog stella_bank_sync). A decided "not in your plan"
+  // replaces the Connect button with the add-on offer and Import a statement; Stripe's fees and
+  // payouts (stella_stripe_money) show one lock line. Undecided opens, as every gate does.
+  const gate = useFeatureGate();
+  const syncLocked = gate.locked("stella_bank_sync");
+  const stripeLocked = gate.locked("stella_stripe_money");
+  const [importing, setImporting] = useState(false);
   const [status, setStatus] = useState<PlaidStatus | null>(null);
   const [items, setItems] = useState<PlaidItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -405,11 +421,13 @@ export function StellaBankPage() {
   return (
     <StellaShell
       title="Bank and card accounts"
-      subtitle="Link the accounts your business runs on — balances and transactions pull in automatically."
+      subtitle={syncLocked
+        ? "Bring your bank data in by importing a statement, or add automatic bank sync."
+        : "Link the accounts your business runs on — balances and transactions pull in automatically."}
       error={error}
       loading={loading && !status}
       actions={
-        status && !configured ? (
+        syncLocked ? null : status && !configured ? (
           // (a) keys not on this environment yet — honest disabled state.
           <div data-tour="stella-bank-connect" style={{ textAlign: "right" }}>
             <Button variant="primary" disabled title={NOT_SWITCHED_ON_TITLE}>
@@ -462,7 +480,29 @@ export function StellaBankPage() {
         </div>
       )}
 
+      {/* STELLA Free: bank data by statement import; automatic sync is the add-on (mockup section 4). */}
+      {syncLocked && (
+        <div data-stella-bank-free style={{ ...bankCard, display: "flex", flexDirection: "column", gap: 10, marginBottom: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "#0B1C24" }}>Bank and card accounts</div>
+            <span style={{ ...pill, color: "#5A7A8A", background: "#F1F5F9" }}>{STELLA_BANK_FREE_PILL}</span>
+          </div>
+          <div style={{ fontSize: 12, color: "#334155", lineHeight: 1.55, maxWidth: 640 }}>{STELLA_BANK_FREE_SENTENCE}</div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
+            <Button variant="primary" style={{ background: STELLA_RASPBERRY }} onClick={() => setImporting(true)} data-stella-import-statement>
+              {STELLA_IMPORT_STATEMENT}
+            </Button>
+            <StellaBankSyncAddon />
+          </div>
+          <div style={{ fontSize: 11.5, color: "#5A7A8A" }}>
+            {STELLA_BANK_INCLUDED}{" "}
+            <Link to={STELLA_PLAN_PRICING_PATH} style={{ color: STELLA_RASPBERRY, fontWeight: 600 }}>{STELLA_COMPARE_PLANS}</Link>
+          </div>
+        </div>
+      )}
+
       {/* Connected accounts — real rows when items exist, honest empty state otherwise */}
+      {!(syncLocked && items.length === 0) && (
       <div style={bankCard}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24" }}>Connected accounts</div>
@@ -600,8 +640,17 @@ export function StellaBankPage() {
         )}
       </div>
 
+      )}
+
       {/* Stripe's money: gross income, its fee, the payout matched to the bank line */}
-      <StripeMoneyCard />
+      <StripeMoneyCard locked={stripeLocked} />
+
+      {importing && (
+        <ImportStatementModal
+          onClose={() => setImporting(false)}
+          onImported={(msg) => { setImporting(false); setNotice(msg); }}
+        />
+      )}
 
       {/* Account types explainer */}
       <div style={{ margin: "16px 0 8px", fontSize: 12, fontWeight: 700, color: "#5A7A8A", textTransform: "uppercase", letterSpacing: 0.4 }}>

@@ -430,7 +430,7 @@ describe("one checklist drawing, and the links land where they say", () => {
     assert.match(coa, /\{confirming \? "Recording…" : confirmedAt \? "Confirm again" : "This list is right"\}/);
     assert.match(loader, /accountantPackDownloaded: packRecorded \|\| packDownloaded\(storage, businessId\)/);
     const dash = read("pages/stella/StellaDashboardPage.tsx");
-    assert.match(dash, /loadStellaSetup\(\{ get, getFull \}, browserStorage\(\), businessId\)/);
+    assert.match(dash, /loadStellaSetup\(\{ get, getFull \}, browserStorage\(\), businessId(, \{ bankSyncLocked \})?\)/);
   });
 
   test("Ledger → Overview reads no setup signals — only the connections its Accounts card lists", () => {

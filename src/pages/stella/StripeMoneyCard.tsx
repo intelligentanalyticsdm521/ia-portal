@@ -8,10 +8,32 @@ import { Button } from "../../components/oliver/ui";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import { lastPullWords, stripeStatusWords, waitingWords, type StripeMoneyStatus } from "./stripeMoneyWords";
+import { STELLA_STRIPE_LOCK_TITLE, STELLA_STRIPE_LOCK_LINE, STELLA_FREE_PAID_PILL } from "../../lib/stellaPlans";
 
 type SyncAnswer = { message?: string; status?: StripeMoneyStatus };
 
-export function StripeMoneyCard() {
+/**
+ * `locked` (STELLA Free, 13 Nov 2026): the catalog's stella_stripe_money is decided "not in your
+ * plan". The card is one lock line and never calls the Stripe money API (it would refuse).
+ */
+export function StripeMoneyCard({ locked = false }: { locked?: boolean }) {
+  if (locked) return <StripeMoneyLocked />;
+  return <StripeMoneyOpen />;
+}
+
+function StripeMoneyLocked() {
+  return (
+    <div data-tour="stella-bank-stripe" data-stripe-money-locked style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 12, padding: "16px 18px", marginTop: 16, display: "flex", flexDirection: "column", gap: 6 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24" }}>{STELLA_STRIPE_LOCK_TITLE}</div>
+        <span style={{ fontSize: 10, fontWeight: 700, color: "#5A7A8A", background: "#F1F5F9", padding: "2px 8px", borderRadius: 99, whiteSpace: "nowrap" }}>{STELLA_FREE_PAID_PILL}</span>
+      </div>
+      <div style={{ fontSize: 11.5, color: "#5A7A8A", lineHeight: 1.55 }}>{STELLA_STRIPE_LOCK_LINE}</div>
+    </div>
+  );
+}
+
+function StripeMoneyOpen() {
   const { get, post, ready } = useStellaApi();
   const [status, setStatus] = useState<StripeMoneyStatus | null>(null);
   const [pulling, setPulling] = useState(false);

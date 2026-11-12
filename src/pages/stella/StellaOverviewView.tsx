@@ -15,7 +15,8 @@ import { Link } from "react-router-dom";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from "recharts";
-import { CreditCard, Landmark } from "lucide-react";
+import { CreditCard, Landmark, Lock } from "lucide-react";
+import { stellaLockLine } from "../../lib/stellaPlans";
 import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./stellaTheme";
 
 // GET /ledger/overview?month=YYYY-MM (stella-api; { data } envelope unwrapped
@@ -93,12 +94,18 @@ export function StellaOverviewView({
   month,
   isCurrentMonth,
   plaidItems,
+  recurringLockedNeeds = null,
+  bankSyncLocked = false,
 }: {
   ov: LedgerOverview;
   /** The month picker's value. */
   month: string;
   isCurrentMonth: boolean;
   plaidItems: PlaidItemSummary[];
+  /** STELLA Free (13 Nov 2026): recurring entries are not in the plan; the card is one lock line naming this. */
+  recurringLockedNeeds?: string | null;
+  /** STELLA Free: automatic bank sync is not in the plan; the empty Accounts card points at Import a statement. */
+  bankSyncLocked?: boolean;
 }) {
   return (
     <>
@@ -200,8 +207,10 @@ export function StellaOverviewView({
                 <span style={iconDisc}><Landmark size={18} color={STELLA_RASPBERRY} /></span>
                 <span style={iconDisc}><CreditCard size={18} color={STELLA_RASPBERRY} /></span>
               </div>
-              <div style={{ fontSize: 12, color: "#334155", lineHeight: 1.55, maxWidth: 320, margin: "0 auto" }}>
-                Connect your bank and cards to pull balances and transactions automatically.
+              <div style={{ fontSize: 12, color: "#334155", lineHeight: 1.55, maxWidth: 320, margin: "0 auto" }} data-accounts-free={bankSyncLocked ? "" : undefined}>
+                {bankSyncLocked
+                  ? "On STELLA Free, bring your bank lines in with + Record > Import a statement. Automatic bank sync comes with STELLA Standard, or as an add-on."
+                  : "Connect your bank and cards to pull balances and transactions automatically."}
               </div>
               <Link
                 to="/app/services/stella_settings_bank"
@@ -239,7 +248,12 @@ export function StellaOverviewView({
 
         <div style={card}>
           <div style={cardTitle}>Upcoming recurring</div>
-          {ov.upcomingRecurring.length === 0 ? (
+          {recurringLockedNeeds ? (
+            <div data-recurring-locked style={{ display: "flex", gap: 6, alignItems: "baseline", fontSize: 12, color: "#5A7A8A", marginTop: 10, lineHeight: 1.5 }}>
+              <Lock size={12} style={{ flexShrink: 0 }} />
+              <span>{stellaLockLine("Recurring entries", recurringLockedNeeds)}</span>
+            </div>
+          ) : ov.upcomingRecurring.length === 0 ? (
             <div style={{ padding: "18px 0 6px", textAlign: "center" }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>Recurring obligations appear here</div>
               <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 4, lineHeight: 1.5, maxWidth: 320, margin: "4px auto 0" }}>

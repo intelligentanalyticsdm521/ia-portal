@@ -615,7 +615,7 @@ describe("names and wiring a typecheck cannot see", () => {
       assert.ok(page.includes(p), p);
     }
     assert.match(page, /lastMonthCount: lastMonthBookCount\(/);
-    assert.match(page, /loadStellaSetup\(\{ get, getFull \}, browserStorage\(\), businessId\)/);
+    assert.match(page, /loadStellaSetup\(\{ get, getFull \}, browserStorage\(\), businessId(, \{ bankSyncLocked \})?\)/);
     // Once per visit: the effect keys on ready + the stable reload only.
     assert.match(page, /useEffect\(\(\) => \{\s*if \(ready\) reload\(\);\s*\}, \[ready, reload\]\);/);
   });

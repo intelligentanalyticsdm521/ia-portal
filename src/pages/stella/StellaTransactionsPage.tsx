@@ -468,7 +468,9 @@ export function StellaTransactionsPage() {
           feature was "coming in the Ingestion phase" while POST /ledger/recurring
           and /run had already shipped behind it. */}
       {tab === "recurring" ? (
-        <RecurringTab />
+        // STELLA Free (13 Nov 2026): recurring entries post by themselves, so they are STELLA
+        // Standard and up (catalog stella_recurring); the tab walls itself like Tags does.
+        <PlanWall serviceKey="stella_recurring"><RecurringTab /></PlanWall>
       ) : tab === "tags" ? (
         <PlanWall serviceKey="stella_db_tags"><StellaTagsTab /></PlanWall>
       ) : !rows.length && !loading && !reimbOnly && !personalOnly && !coaFilter && !jobFilter && !search ? (

@@ -20,7 +20,7 @@
 // holds: no bank setup steps, no Unit Economics, Settings → Period Close.
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertCircle, ArrowRight, CheckCircle2, CircleDot } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, CircleDot, Lock } from "lucide-react";
 import { STELLA_RASPBERRY, STELLA_PETAL } from "./stellaTheme";
 import { SetupChecklistCard } from "../../components/SetupChecklistCard";
 import { allStepsDone, type StellaSetupStep } from "./stellaSetupSteps";
@@ -158,11 +158,12 @@ const TONE: Record<NeedTile["state"], { color: string; bg: string; border: strin
   needs_you: { color: "#92400E", bg: "#FFFBEB", border: "#FDE68A", label: "Needs you" },
   clear: { color: "#047857", bg: "#fff", border: STELLA_PETAL, label: "All clear" },
   unknown: { color: "#64748B", bg: "#F8FAFC", border: "#E2E8F0", label: "Couldn't check" },
+  locked: { color: "#64748B", bg: "#fff", border: STELLA_PETAL, label: "Not in your plan" },
 };
 
 function NeedCard({ tile }: { tile: NeedTile }) {
   const tone = TONE[tile.state];
-  const Icon = tile.state === "needs_you" ? CircleDot : tile.state === "clear" ? CheckCircle2 : AlertCircle;
+  const Icon = tile.state === "needs_you" ? CircleDot : tile.state === "clear" ? CheckCircle2 : tile.state === "locked" ? Lock : AlertCircle;
   return (
     <Link
       to={tile.route}

@@ -29,6 +29,17 @@ export interface OliverPlan {
   key: string; name: string; description: string; features: string[];
   monthly_usd: number;
   pricing?: PriceEnvelope;
+  /** A free plan (OLIVER Payments; STELLA Free, 13 Nov 2026): no Stripe price, never Checkout. */
+  free?: boolean;
+  /** OLIVER Payments only: its one-line pitch and the "See fees" link. STELLA Free has neither. */
+  pitch?: string | null;
+  fees_link_label?: string | null;
+  /** STELLA (13 Nov 2026): the bold first line of a paid card ("Everything in Free, plus"). */
+  lead?: string | null;
+  /** STELLA: lines shown with a "Coming soon" pill. */
+  coming_soon?: string[] | null;
+  /** STELLA Free: what it does not include, drawn with a dash. */
+  not_included?: string[] | null;
 }
 export interface SparkVolume {
   key: string; volume: string; name: string;

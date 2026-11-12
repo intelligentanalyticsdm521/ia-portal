@@ -14,6 +14,8 @@ import { PhoneInput } from '../../components/PhoneInput';
 import { ProductPlanStatus } from '../../components/ProductPlanStatus';
 import { CatalogPlanPicker } from '../../components/billing/CatalogPlanPicker';
 import { SparkPlanCardDetails } from '../../components/billing/SparkPlanCardDetails';
+import { StellaPlanCardDetails } from '../../components/billing/StellaPlanCardDetails';
+import { STELLA_CARD_DESC } from '../../lib/stellaPlans';
 import { SubscriptionHistoryList } from '../../components/SubscriptionHistoryList';
 import { useBillingViewer } from '../../hooks/useBillingViewer';
 import { tierDisplayName } from '../../lib/tierLabels';
@@ -483,7 +485,8 @@ const PLAN_HUB_PRODUCTS: ProductMeta[] = [
   // 2026-09-02 — the second row. All three are live and were missing from the
   // one page that is supposed to show every platform a business is paying for.
   // Colors are config/productTheme's (IA Brand Standards v2.1, 1 Nov 2026).
-  { key: "stella", name: "STELLA", desc: "Ledger & reporting — books, reports",           accent: THEME.stella },
+  // STELLA Free (13 Nov 2026): the card text without the dash the scope found.
+  { key: "stella", name: "STELLA", desc: STELLA_CARD_DESC,                                      accent: THEME.stella },
   { key: "forge",  name: "FORGE",  desc: "Custom software, integrations, and platform builds",    accent: THEME.forge },
   { key: "argus",  name: "ARGUS",  desc: "Orchestration, automation, and platform intelligence",  accent: THEME.argus },
 ];
@@ -637,6 +640,10 @@ export function SubscriptionBillingTab() {
           // SPARK draws its own tier, volume, price and meters (12 Nov 2026, SparkPlanCardDetails).
           const isSpark = p.key === "spark";
           const sparkFree = isSpark && String(sub?.tier || "").toLowerCase() === "lite";
+          // STELLA draws its own Free / paid / start-free states (13 Nov 2026, StellaPlanCardDetails).
+          const isStella = p.key === "stella";
+          const stellaFree = isStella && String(sub?.tier || "").toLowerCase() === "lite";
+          const ownCard = isSpark || isStella;
           return (
             <div
               key={p.key}
@@ -658,7 +665,10 @@ export function SubscriptionBillingTab() {
               {isSpark && !loading && (
                 <SparkPlanCardDetails sub={sub} isOwner={isOwner} canBill={canBill} onChanged={() => setReloadKey((k) => k + 1)} />
               )}
-              <div className={`mt-3 flex items-baseline gap-2 ${isSpark && !isOwner ? "hidden" : ""}`}>
+              {isStella && !loading && (
+                <StellaPlanCardDetails sub={sub} state={state} isOwner={isOwner} canBill={canBill} onChanged={() => setReloadKey((k) => k + 1)} />
+              )}
+              <div className={`mt-3 flex items-baseline gap-2 ${ownCard && !isOwner ? "hidden" : ""}`}>
                 {tierLabel && (
                   <span className="inline-block rounded-md bg-gray-900 px-2 py-0.5 text-xs font-semibold text-white">
                     {tierLabel} tier
@@ -682,7 +692,7 @@ export function SubscriptionBillingTab() {
                   owner={isOwner}
                   addTo={p.usagePath ?? null}
                   onChanged={() => setReloadKey((k) => k + 1)}
-                  hideWhenNever={isSpark}
+                  hideWhenNever={ownCard}
                 />
               )}
 
@@ -711,7 +721,10 @@ export function SubscriptionBillingTab() {
 
               {/* Actions */}
               <div className="mt-4 flex flex-col gap-1.5">
-                {isActive && sparkFree && !isOwner ? (
+                {isActive && stellaFree && !isOwner ? (
+                  // STELLA Free: no card on file and nothing to invoice; "See paid plans" is in the card.
+                  null
+                ) : isActive && sparkFree && !isOwner ? (
                   // SPARK Free: no card on file and nothing to invoice; one way up.
                   <Link
                     to={p.usagePath || "/app/services/spark_usage"}
@@ -728,7 +741,7 @@ export function SubscriptionBillingTab() {
                       >
                         Manage plan
                       </Link>
-                    ) : (
+                    ) : isStella ? null : (
                       <span className="inline-flex items-center justify-center rounded-md border border-dashed border-gray-300 px-3 py-1.5 text-xs text-gray-500">
                         Plan changes handled by us
                       </span>

@@ -59,6 +59,10 @@ export function StellaDashboardPage() {
   const { get, getFull, ready } = useStellaApi();
   const { roleInfo } = useOliverRole();
   const featureGate = useFeatureGate();
+  // STELLA Free (13 Nov 2026): what the plan leaves out, read once the answer is in (undecided opens).
+  const bankSyncLocked = featureGate.ready && featureGate.locked("stella_bank_sync");
+  const closeLockedNeeds = featureGate.ready && featureGate.locked("stella_settings_period_close")
+    ? featureGate.needs("stella_settings_period_close") : null;
   const businessId = useEffectiveTenantId();
   const [setupSteps, setSetupSteps] = useState<StellaSetupStep[] | null>(null);
   const [needs, setNeeds] = useState<NeedTile[] | null>(null);
@@ -85,7 +89,7 @@ export function StellaDashboardPage() {
       }
     };
     const [setup, overview, apAging, periods, lastMonth, lastMonthVoid] = await Promise.all([
-      loadStellaSetup({ get, getFull }, browserStorage(), businessId),
+      loadStellaSetup({ get, getFull }, browserStorage(), businessId, { bankSyncLocked }),
       read(get<OverviewInput>(R.overview)),
       read(get<ApAgingInput>(R.apAging)),
       read(get<PeriodInput[]>(R.periods)),
@@ -109,10 +113,11 @@ export function StellaDashboardPage() {
           lastMonthVoid ? Number(lastMonthVoid.pagination?.total || 0) : null,
         ),
         today,
+        closeLockedNeeds,
       })
     );
     setLoading(false);
-  }, [get, getFull, businessId]);
+  }, [get, getFull, businessId, bankSyncLocked, closeLockedNeeds]);
 
   useEffect(() => {
     if (ready) reload();
@@ -148,7 +153,7 @@ export function StellaDashboardPage() {
         </div>
       ) : needs ? (
         <>
-        <StellaGlanceCards overview={glance} />
+        <StellaGlanceCards overview={glance} bankSyncLocked={bankSyncLocked} />
         <StellaDashboardView setupSteps={setupSteps} needs={needs} allowedServiceKeys={roleInfo.allowedServiceKeys} features={featureGate.features} />
         </>
       ) : null}

@@ -56,7 +56,12 @@ const link: React.CSSProperties = {
   display: "inline-flex", alignItems: "center", minHeight: 44, fontSize: 13, fontWeight: 600, color: STELLA_RASPBERRY, textDecoration: "none",
 };
 
-export function StellaGlanceCards({ overview }: { overview: GlanceOverview | null }) {
+/**
+ * `bankSyncLocked` (STELLA Free, 13 Nov 2026): automatic bank sync is not in the plan, so the
+ * empty Cash card says how bank data comes in on Free (a statement import) instead of
+ * "Connect a bank account".
+ */
+export function StellaGlanceCards({ overview, bankSyncLocked = false }: { overview: GlanceOverview | null; bankSyncLocked?: boolean }) {
   if (!overview) return null;
   const income = Number(overview.income) || 0;
   const expenses = Number(overview.expenses) || 0;
@@ -91,7 +96,13 @@ export function StellaGlanceCards({ overview }: { overview: GlanceOverview | nul
             <div style={{ fontSize: 13, color: "#5A7A8A", marginTop: 8, lineHeight: 1.5 }}>
               No business bank account is connected{cash.leftOut ? " (personal cards and credit cards are not counted)" : ""}.
             </div>
-            <Link to="/app/services/stella_settings_bank" style={link}>Connect a bank account →</Link>
+            {bankSyncLocked ? (
+              <div data-glance-free style={{ fontSize: 12, color: "#5A7A8A", lineHeight: 1.5 }}>
+                On STELLA Free, import a statement with + Record. Automatic bank sync comes with STELLA Standard.
+              </div>
+            ) : (
+              <Link to="/app/services/stella_settings_bank" style={link}>Connect a bank account →</Link>
+            )}
           </>
         ) : (
           <>

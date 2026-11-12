@@ -31,6 +31,7 @@
 //
 // The connections read is non-fatal: if it fails the card shows its empty
 // state and the Overview still draws.
+import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useStellaApi } from "../../hooks/useStellaApi";
@@ -44,6 +45,8 @@ function currentMonth() {
 
 export function StellaOverviewPage() {
   const { get, ready } = useStellaApi();
+  // STELLA Free (13 Nov 2026): the two cards that read a Standard part show one lock line instead.
+  const gate = useFeatureGate();
   const [month, setMonth] = useState(currentMonth());
   const [ov, setOv] = useState<LedgerOverview | null>(null);
   // Plaid connections (GET /ledger/plaid/items) — shown in the Accounts card
@@ -141,6 +144,8 @@ export function StellaOverviewPage() {
           month={month}
           isCurrentMonth={isCurrentMonth}
           plaidItems={plaidItems}
+          recurringLockedNeeds={gate.ready && gate.locked("stella_recurring") ? gate.needs("stella_recurring") : null}
+          bankSyncLocked={gate.ready && gate.locked("stella_bank_sync")}
         />
       ) : null}
     </StellaShell>
