@@ -195,14 +195,14 @@ export const GROUP_BILL_STEP: JourneyStep = {
     "At the top of Plan & Pricing: every business's plan for each product and what it costs a month. For each product two or more of your businesses use, the highest plan is full price and every other business pays half. A product only one business uses is full price.",
     GROUP_SECTION,
     [
-      { targetSelector: '[data-tour="group-bill"]', advance: "next", waitForMs: 6000, title: "One bill for your group", body: "A row per business per product. A half-price row shows the full price crossed out, what it costs now, and 50% off, lower plan.", placement: "bottom", whenMissing: "The group's bill shows when this business is in a group and you run every business in it." },
-      { targetSelector: '[data-tour="group-bill-plan"]', advance: "input", waitForMs: 4000, title: "Try a different plan", body: "Pick another plan in any row. The bill shows what it would be, and the discount follows the lower plan.", placement: "bottom" },
+      { targetSelector: '[data-tour="group-bill"]', advance: "next", waitForMs: 6000, title: "One bill for your group", body: "One block per business, read like the invoice: each plan and its price, then the business's subtotal, its group discount and its total.", placement: "bottom", whenMissing: "The group's bill shows when this business is in a group and you run every business in it." },
+      { targetSelector: '[data-tour="group-bill-plan"]', advance: "input", waitForMs: 4000, title: "Try a different plan", body: "Use Change next to any plan. The bill shows what it would be, and the discount follows the lower plan.", placement: "bottom" },
       { targetSelector: '[data-tour="group-bill-preview"]', advance: "next", waitForMs: 4000, title: "Nothing has changed yet", body: "This is a preview. A plan changes in that business's own Plan & Pricing: Open goes there. Undo puts the bill back.", placement: "top", whenMissing: "Pick a different plan in the table first." },
-      { targetSelector: '[data-tour="group-bill-savings"]', advance: "next", waitForMs: 4000, title: "What you save", body: "What the half-price plans save you each month.", placement: "top" },
+      { targetSelector: '[data-tour="group-bill-savings"]', advance: "next", waitForMs: 4000, title: "Group discounts", body: "What the half-price plans take off your bill each month.", placement: "top" },
     ],
   ),
   onPage: [
-    { title: "One bill for your group", body: "Each business's plan per product, and what each costs a month.", targetSelector: '[data-tour="group-bill"]', placement: "bottom", whenMissing: "The group's bill shows when this business is in a group and you run every business in it." },
+    { title: "One bill for your group", body: "Each business with its plans, its subtotal, its discount and its total.", targetSelector: '[data-tour="group-bill"]', placement: "bottom", whenMissing: "The group's bill shows when this business is in a group and you run every business in it." },
     { title: "The total", body: "Everything your businesses pay together each month.", targetSelector: '[data-tour="group-bill-total"]', placement: "left" },
   ],
 };

@@ -7953,7 +7953,7 @@
     "Plan & Pricing"
    ],
    "route": "/app/settings/plan-pricing",
-   "answer": "When your businesses are in a group, Plan & Pricing (Account menu (top right) → Business settings → Plan & Pricing) starts with One bill for your group: every business's plan for each product and what it costs a month. For each product two or more of your businesses use, the highest plan is full price and every other business pays half. A product only one business uses is full price.",
+   "answer": "When your businesses are in a group, Plan & Pricing (Account menu (top right) → Business settings → Plan & Pricing) starts with One bill for your group: each business with its plans as they appear on the invoice, its subtotal, its discount and its total, then the total for the group. For each product two or more of your businesses use, the highest plan is full price and every other business pays half. A product only one business uses is full price.",
    "asks": [
     "group bill",
     "one bill for my businesses",
