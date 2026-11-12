@@ -267,9 +267,35 @@ export const ARION_PAGES: PageContentMap = {
       },
     ],
   },
+  // 12 Nov 2026: Create staging does it all in one click for a Website Studio website (static or
+  // WordPress): the copy, staging.<domain>, HTTPS, the first publish, then Preview and Copy link.
   arion_website_staging: {
+    title: "Staging: a copy of your website to try changes on and share",
     body:
-      "A private copy of your site only you can see. Try the redesign, break it, try again, then push it live when you're happy. For anything bigger than changing a paragraph, work here first — it's what makes experimenting safe.",
+      "A copy of your website with its own address (staging. in front of your domain). Try the redesign, break it, try again, send the link to your client, then push it live when you are happy. Your live website is not touched until you push. Staging is for websites built in Website Studio.",
+    onPage: [
+      {
+        title: "One click sets it all up",
+        body: "Create staging copies your website, makes its address on your hosting, turns on HTTPS, publishes the first version and gives you the link. Each step shows here as it runs. If one does not work it says why, and Retry carries on from there.",
+        targetSelector: '[data-tour="staging-create"]',
+        placement: "bottom",
+        whenMissing: "This website already has staging, so Create staging is not shown. Press Next.",
+      },
+      {
+        title: "Your staging address",
+        body: "Preview opens staging in a new tab. Copy link copies its address so you can send it to your client. Anyone with the link can see it; search engines are told not to list it.",
+        targetSelector: '[data-tour="staging-address"]',
+        placement: "bottom",
+        whenMissing: "The staging address shows here once staging is set up. On a staging made before this, press Set up staging address.",
+      },
+      {
+        title: "Publish to staging",
+        body: "After you change staging in Website Studio, Publish to staging sends the changes to the staging address. Push to production (at the top) then puts staging on your live website.",
+        targetSelector: '[data-tour="site-publish-bar"]',
+        placement: "top",
+        whenMissing: "Publish to staging shows once staging is set up.",
+      },
+    ],
   },
 
   // ── Hosting ─────────────────────────────────────────────────────────────

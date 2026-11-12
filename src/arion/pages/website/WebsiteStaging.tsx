@@ -15,13 +15,16 @@
  * Until 22 Oct 2026 this page showed the host's WordPress staging and two
  * IA-staff doors into the host's panel; both are gone with that model.
  *
- * 12 Nov 2026: for a static website, Create staging does it all in one click
+ * 12 Nov 2026: for any website built in Website Studio (Fast or WordPress),
+ * Create staging does it all in one click
  * (src/arion/sites/stagingSetup.ts): the copy, staging.<domain> on the
  * website's hosting, its connection, HTTPS, the first staging publish, then the
  * address with Preview and Copy link for the client. Each step shows its
  * progress; Retry carries on from a step that did not work. A static website
  * whose staging was made before this has Set up staging address (the same
- * steps). A WordPress website gets the copy, as before; IA sets up its staging.
+ * steps). Staging is always a fast static preview; Push to production still
+ * publishes to the website's own host (WordPress for a WordPress website). A
+ * website built inside WordPress (no design on the account) gets no staging.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -151,7 +154,6 @@ export function WebsiteStaging() {
     setOutcome(out);
     stagingChanged();
     setHistoryKey((k) => k + 1);
-    if (out.wordpressNote) setNote(`Staging is ready: a copy of your website. Switch to staging to work on it. ${out.wordpressNote}`);
   });
 
   // Retry after only the publish did not work: publish again, nothing else is asked.
@@ -186,10 +188,14 @@ export function WebsiteStaging() {
         </Card>
       )}
 
-      {!status ? <Loading /> : !status.exists ? (
+      {!status ? <Loading /> : !status.exists && !status.production ? (
+        <Card title="Staging" subtitle="A private copy of your website">
+          <p data-testid="staging-studio-only" style={{ fontSize: 14, marginTop: 0 }}>Staging is for websites built in Website Studio. This website is not built there yet, so it has no staging. Build or save it in Website Studio first (Website, Pages); staging starts as a copy of it.</p>
+        </Card>
+      ) : !status.exists ? (
         <Card title="Staging" subtitle="A private copy of your website">
           <p style={{ fontSize: 14, marginTop: 0 }}>Make and check changes in a copy of your website before anyone sees them, then push them live in one step.</p>
-          <p style={{ fontSize: 13, marginTop: 0, color: 'var(--text-muted, #5A7A8A)' }}>On a Fast website, Create staging also gives staging its own address (staging. in front of your domain), publishes it, and gives you a link to preview and share with your client.</p>
+          <p style={{ fontSize: 13, marginTop: 0, color: 'var(--text-muted, #5A7A8A)' }}>Create staging also gives staging its own address (staging. in front of your domain), publishes it as a fast preview, and gives you a link to preview and share with your client. Your live website is not touched until you push.</p>
           <button type="button" className="abtn abtn-sky" data-testid="create-staging" data-tour="staging-create" disabled={!!busy} onClick={create}>{busy === 'create' ? 'Creating…' : 'Create staging'}</button>
         </Card>
       ) : (
@@ -202,13 +208,11 @@ export function WebsiteStaging() {
           </div>
           {status.host?.ready && status.host.url
             ? <StagingAddress address={status.host.address} url={status.host.url} httpsPending={!!outcome?.httpsPending} />
-            : status.host?.kind === 'static' ? (
+            : status.host && !status.host.ready ? (
               <div data-testid="staging-no-address" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 13.5, margin: '0 0 12px' }}>
                 <span style={{ flex: 1, minWidth: 200 }}>Staging has no address yet, so it cannot be published or previewed.</span>
                 <button type="button" className="abtn abtn-sky" data-testid="setup-staging-address" disabled={!!busy} onClick={create}>{busy === 'create' ? 'Setting up…' : 'Set up staging address'}</button>
               </div>
-            ) : status.host?.kind === 'wordpress' && status.host.note ? (
-              <div data-testid="staging-wordpress-note" style={{ fontSize: 13, color: 'var(--text-muted, #5A7A8A)', margin: '0 0 12px' }}>{status.host.note}</div>
             ) : null}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <StagingControls siteId={activeSiteId} onChanged={() => { refresh(); setHistoryKey((k) => k + 1); }} />

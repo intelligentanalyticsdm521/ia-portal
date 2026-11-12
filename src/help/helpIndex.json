@@ -414,16 +414,15 @@
     "Staging"
    ],
    "route": "/app/services/arion_website_staging",
-   "answer": "A copy of your website to try changes before they go live.",
+   "answer": "A copy of your website with its own address, to try changes and share a preview with your client before they go live.",
    "asks": [
     "test changes before going live",
     "staging site",
-    "where is staging",
-    "how do I use staging",
-    "open staging"
+    "share a preview of my website with my client"
    ],
    "synonyms": [
-    "Website Staging"
+    "Website Staging",
+    "Staging: a copy of your website to try changes on and share"
    ],
    "feature": {
     "key": "arion_website_staging",

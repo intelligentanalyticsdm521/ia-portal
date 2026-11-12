@@ -1,7 +1,10 @@
 /**
- * arion/sites/stagingSetup.ts - Create staging in one click for a static
- * website (12 Nov 2026, Brandon: "The static sites are easy we can easily set
- * up and host the staging static files and then they can preview it").
+ * arion/sites/stagingSetup.ts - Create staging in one click for any
+ * website built in Website Studio (12 Nov 2026, Brandon: "The static sites are
+ * easy we can easily set up and host the staging static files and then they
+ * can preview it"; the same day, for Website Studio websites that publish to
+ * WordPress: their staging is the same static preview, and Push to production
+ * still publishes to WordPress).
  *
  * The six steps the owner sees, in order:
  *   copy     Copy your website into staging          } arion-api POST /staging/create
@@ -14,8 +17,8 @@
  * A step that fails says so in plain words; nothing after it runs, and Retry
  * carries on (arion-api reuses what is already made). HTTPS is the one step
  * that may finish later: the staging address works without it, so the publish
- * still runs and Retry asks for HTTPS again. A WordPress website gets the copy
- * only, with the note that IA sets up its staging.
+ * still runs and Retry asks for HTTPS again. A website built inside WordPress
+ * (not in Website Studio) gets no staging: arion-api says so on the copy step.
  *
  * PURE: no React. WebsiteStaging.tsx draws it (StagingSetupView.tsx).
  */
@@ -63,8 +66,6 @@ export interface SetupOutcome {
   error: string | null;
   /** What Retry runs again: the whole setup (it carries on) or only the publish. */
   retry: 'create' | 'publish' | null;
-  /** A WordPress website: the copy is made and IA sets up its staging. */
-  wordpressNote: string | null;
   /** The answer from Create staging (the status the page shows). */
   created: StagingCreateResult | null;
   /** HTTPS did not turn on yet; the rest worked. */
@@ -90,11 +91,11 @@ export async function publishStep(steps0: SetupStep[], created: StagingCreateRes
     r = await deps.publish();
   } catch (e) {
     show(set(set(steps, 'publish', 'failed', (e as Error).message), 'share', 'not_started'));
-    return { ok: false, steps, url, address, error: `Staging is set up${address ? ` at ${address}` : ''}, but its first version did not publish: ${(e as Error).message}`, retry: 'publish', wordpressNote: null, created, httpsPending };
+    return { ok: false, steps, url, address, error: `Staging is set up${address ? ` at ${address}` : ''}, but its first version did not publish: ${(e as Error).message}`, retry: 'publish', created, httpsPending };
   }
   show(set(steps, 'publish', 'done', `Version ${r.version} is on staging (${r.uploaded} file${r.uploaded === 1 ? '' : 's'} sent). Search engines are told not to list it.`));
   show(set(steps, 'share', 'done', url ? `Your staging address is ${address || url}. Preview it, or copy the link for your client.` : 'Staging is published.'));
-  return { ok: true, steps, url: r.url || url, address, error: null, retry: httpsPending ? 'create' : null, wordpressNote: null, created, httpsPending };
+  return { ok: true, steps, url: r.url || url, address, error: null, retry: httpsPending ? 'create' : null, created, httpsPending };
 }
 
 /** The one click: Create staging on arion-api, then the first publish. Never throws. */
@@ -109,12 +110,7 @@ export async function runStagingSetup(deps: SetupDeps): Promise<SetupOutcome> {
     const body = e instanceof SiteOpsError ? (e.body as { error?: { steps?: StagingServerStep[]; made?: string[] } } | null) : null;
     const server = body?.error?.steps;
     show(server?.length ? withServerSteps(steps, server).map((s) => (s.status === 'waiting' || s.status === 'working' ? { ...s, status: 'not_started' } : s)) : set(steps, 'copy', 'failed', (e as Error).message));
-    return { ok: false, steps, url: null, address: null, error: (e as Error).message, retry: 'create', wordpressNote: null, created: null, httpsPending: false };
-  }
-  if (created.host?.kind === 'wordpress') {
-    // WordPress websites are set up by IA (a separate scope covers them): the copy only, as before.
-    show(withServerSteps(steps, created.steps).filter((s) => s.key === 'copy').map((s) => (s.status === 'working' ? { ...s, status: 'done' } : s)));
-    return { ok: true, steps, url: created.host.url, address: created.host.address, error: null, retry: null, wordpressNote: created.note || created.host.note || 'Staging for WordPress websites is set up by IA.', created, httpsPending: false };
+    return { ok: false, steps, url: null, address: null, error: (e as Error).message, retry: 'create', created: null, httpsPending: false };
   }
   show(withServerSteps(steps, created.steps));
   return publishStep(steps, created, deps);

@@ -2,8 +2,8 @@
 // it all in one click for a static website (12 Nov 2026): the copy, the
 // address, the host and HTTPS (arion-api answers each step), then the first
 // staging publish, then the address with Preview and Copy link. A failed step
-// says so and Retry carries on; a WordPress website gets the copy and the note
-// that IA sets up its staging.
+// says so and Retry carries on. A Website Studio website that publishes to
+// WordPress gets the same static staging; one built inside WordPress gets none.
 //
 //   EXECUTED (pure, stubbed API): src/arion/sites/stagingSetup.ts.
 //   DRAWN (react-dom/server, bundled with esbuild): StagingSteps, StagingAddress.
@@ -95,16 +95,25 @@ test("HTTPS did not turn on: the address still works, so it is published; Retry 
   assert.equal(out.steps.find((s) => s.key === "https").status, "failed");
 });
 
-test("a WordPress website: the copy only, nothing published, the note that IA sets up its staging", async () => {
+test("a Website Studio website that publishes to WordPress: the same six steps, its staging published as a static preview", async () => {
   let published = 0;
   const out = await runStagingSetup({
-    create: async () => created({ host: { kind: "wordpress", ready: false, address: null, url: null, note: "Staging for WordPress websites is set up by IA." }, steps: [serverSteps()[0]], note: "Staging for WordPress websites is set up by IA. Your staging copy is made here; IA connects its address." }),
-    publish: async () => { published += 1; return PUBLISHED; },
+    create: async () => created({ host: { ...HOST, kind: "wordpress" } }),
+    publish: async () => { published += 1; return { ...PUBLISHED, kind: "sftp" }; },
   });
-  assert.equal(published, 0);
+  assert.equal(published, 1);
   assert.equal(out.ok, true);
-  assert.match(out.wordpressNote, /set up by IA/);
-  assert.deepEqual(out.steps.map((s) => s.key), ["copy"]);
+  assert.equal(out.url, "https://staging.acme.com/");
+  assert.deepEqual(out.steps.map((s) => s.status), ["done", "done", "done", "done", "done", "done"]);
+});
+
+test("a website built inside WordPress (not in Website Studio): arion-api's words on the copy step, nothing else runs", async () => {
+  const words = "Staging is for websites built in Website Studio. This website is not built there yet, so it has no staging. Build or save it in Website Studio first (Website, Pages); staging starts as a copy of it.";
+  let published = 0;
+  const out = await runStagingSetup({ create: async () => { throw new SiteOpsError(words, 409, "NO_PRODUCTION_DESIGN", { error: { code: "NO_PRODUCTION_DESIGN", message: words } }); }, publish: async () => { published += 1; return PUBLISHED; } });
+  assert.equal(published, 0);
+  assert.equal(out.steps[0].status, "failed");
+  assert.equal(out.steps[0].text, words);
 });
 
 test("the six steps, in order, in plain words", () => {
@@ -153,13 +162,15 @@ test("drawn: the staging address with Preview (a new tab) and Copy link", () => 
 
 /* -- the page --------------------------------------------------------------------- */
 
-test("Website > Staging runs the one click with the real calls, and offers it to a static staging that has no address", () => {
+test("Website > Staging runs the one click with the real calls, and offers it to any staging that has no address", () => {
   const page = read("src/arion/pages/website/WebsiteStaging.tsx");
   assert.match(page, /runStagingSetup\(\{ create: \(\) => ops\.stagingCreate\(activeSiteId\), publish: publishStaging/);
   assert.match(page, /ops\.publish\(activeSiteId, 'staging', await withLocalMedia\(files\), 'First staging version'\)/);
   assert.match(page, /accountDesign\(ops, business, activeSiteId, 'staging'\)/, "staging's own copy on the account is published");
   assert.match(page, /originFor\(ops, activeSiteId, 'staging'\)/);
-  assert.match(page, /status\.host\?\.kind === 'static' \?[\s\S]*data-testid="setup-staging-address"[\s\S]*onClick=\{create\}/);
+  assert.match(page, /status\.host && !status\.host\.ready \?[\s\S]*data-testid="setup-staging-address"[\s\S]*onClick=\{create\}/, "static and WordPress alike");
+  assert.match(page, /!status\.exists && !status\.production \?[\s\S]*data-testid="staging-studio-only"[\s\S]*Staging is for websites built in Website Studio/, "no Create staging for a website not built in Website Studio");
+  assert.doesNotMatch(page, /wordpressNote|staging-wordpress-note/);
   assert.match(page, /<StagingAddress address=\{status\.host\.address\} url=\{status\.host\.url\}/);
   assert.match(page, /outcome\.retry === 'publish' \? retryPublish : create/);
   const api = read("src/arion/sites/siteOpsApi.ts");
