@@ -48,6 +48,7 @@ test("help: ARION and SPARK basics say what each plan includes, with no dollar f
   const spark = fs.readFileSync(path.join(ROOT, "src", "help", "howto", "spark-basics.ts"), "utf8");
   assert.match(spark, /Free costs nothing and needs no card: 500 contacts and 1,000 emails a month, no texts and no inbox\./);
   assert.match(spark, /Pro and Business are each a flat monthly amount on top, for features only; they never change your contacts or emails\./);
+  assert.match(spark, /A Leads package \(Essentials, Growth or Authority\) also opens the Lead Inbox on Free/, "12 Nov 2026: Free + Leads gets the Lead Inbox");
   assert.doesNotMatch(spark, /Standard 2,500 contacts and 10,000 emails/, "the 10 Nov per-plan amounts are gone");
   const arion = fs.readFileSync(path.join(ROOT, "src", "help", "howto", "arion-basics.ts"), "utf8");
   assert.match(arion, /up to 5 pages/);
