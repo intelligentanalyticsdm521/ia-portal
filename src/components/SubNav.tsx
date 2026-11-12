@@ -29,6 +29,7 @@ import { ProductEndedNotice } from "./ProductEndedNotice";
 import { isOffGatedProduct, offNoticeShownByPage } from "../lib/productAccess";
 // A page that holds several old pages is open when any of its tabs is (ARION navigation, 22 Oct 2026).
 import { pageEntitled } from "../arion/arionNavMap";
+import { MOVED_ROW_PRODUCT } from "../lib/argusWebhooks";
 import { ROLE_NAV, navRowActive, plainRowShadowed } from "../lib/agentNav";
 import { waitingByJob } from "../lib/team";
 import { useNeedsYou } from "../hooks/useNeedsYou";
@@ -583,7 +584,9 @@ const SPARK_NAV: SubNavConfig = {
       // test is built inside the campaign; the results page is reached from the
       // campaign's A/B badge). Anomaly Alerts moved to IA Insights as "Alerts"
       // ("that's just a report").
-      label: "Journeys & Automations", icon: Zap, collapsible: true, sectionId: "spark_workflow",
+      // 12 Nov 2026 (Brandon): renamed "Journeys" (Tasks, Journeys, Approvals,
+      // Audience Sync); its Webhooks moved to ARGUS > Connections.
+      label: "Journeys", icon: Zap, collapsible: true, sectionId: "spark_workflow",
       items: [
         // Process-flow phase 2 (2026-10-14): the Automations row (the four
         // recipe switches) and the Workflow Triggers page are DELETED. The
@@ -602,14 +605,9 @@ const SPARK_NAV: SubNavConfig = {
         // It's a library used by other features — configuration-like, not
         // an active send surface.
         { key: "spark_templates", label: "Templates", route: "/app/services/spark_templates", merged: true /* merged: reachable from Campaigns -> Templates. Already unified Email+SMS+Translations into one library (F-91) */ },
-        // BACK IN NAV 2026-09-08 (SPARK pack 1). Phase 3A pulled Webhooks "until
-        // our own implementation ships in SPARK v1.5" and left a Coming Soon
-        // banner — but the implementation was already there (LUMEN
-        // routes/webhookSubscriptions: CRUD, reveal-once signing secret, test
-        // fire, per-subscription delivery log, tenant-wide log, one-click retry).
-        // The page is that API now, so the nav entry is honest.
-        { key: "spark_webhooks", label: "Webhooks", route: "/app/services/spark_webhooks"},
-        { key: "spark_webhook_deliveries", label: "Webhook deliveries", route: "/app/services/spark_webhook_deliveries", merged: true},
+        // 12 Nov 2026 (Brandon): Webhooks and Webhook deliveries MOVED to ARGUS >
+        // Connections > Webhooks (ARGUS_NAV below, pages/argus/ArgusWebhooksPage);
+        // the old addresses redirect there (ServiceRouter).
         { key: "spark_audience_sync", label: "Audience Sync", route: "/app/services/spark_audience_sync"},
         // Lead Suppression + Lead Territories used to live here as separate
         // entries; both were absorbed into the unified Lead Inbox page
@@ -1150,6 +1148,12 @@ const ARGUS_NAV: SubNavConfig = {
         // Process-flow phase 3 (2026-10-15): webhook connections in and out, made once and used in
         // any flow. Gated by the platform's Custom flow steps (flow_custom_steps, a Business plan).
         { key: "flow_custom_steps", label: "Webhook connections", route: "/app/services/flow_custom_steps" },
+        // 12 Nov 2026 (Brandon: SPARK's Webhooks page moves into ARGUS > Connections as ONE Webhooks
+        // page beside Webhook connections): SPARK's event subscriptions and Webhook deliveries as two
+        // tabs (lib/argusWebhooks ARGUS_WEBHOOKS_ROUTE; literal here, help reads it). The keys are SPARK's catalog keys, so the plan and the SPARK subscription still gate
+        // them (the row locks on SPARK, MOVED_ROW_PRODUCT; the route on spark_webhooks, App.tsx).
+        { key: "spark_webhooks", label: "Webhooks", route: "/app/services/argus/webhooks" },
+        { key: "spark_webhook_deliveries", label: "Webhook deliveries", route: "/app/services/argus/webhooks?tab=deliveries", merged: true },
       ],
     },
     {
@@ -1323,11 +1327,12 @@ function getDefaultSection(path: string, search = ""): string | null {
   // into a single feature with channel tabs.
   if (path.includes("/spark_campaigns") || path.includes("/spark_templates") || path.includes("/spark_email_templates") || path.includes("/spark_sms_templates") || path.includes("/spark_template_i18n") || path.includes("/spark_newsletter") || path.includes("/spark_deliverability") || path.includes("/spark_ab_tests")) return "spark_outreach";
   // F-89 + F-93 — Workflow & Automations contains everything that fires on
-  // its own. Webhooks + Audience Sync moved here from Settings.
+  // its own. Audience Sync moved here from Settings (Webhooks went on to ARGUS >
+  // Connections on 12 Nov 2026; its old addresses redirect).
   // F-93 + rules consolidation (2026-05-28): spark_rules replaces the 3
   // separate scoring/routing/autotag entries but old deep-links still
   // expand the right group.
-  if (path.includes("/spark_workflows_automations") || path.includes("/spark_tasks") || path.includes("/spark_automations") || path.includes("/spark_journey_") || path.includes("/spark_approvals") || path.includes("/spark_workflow_triggers") || path.includes("/spark_webhooks") || path.includes("/spark_inbound_webhooks") || path.includes("/spark_webhook_deliveries") || path.includes("/spark_audience_sync") || path.includes("/spark_rules") || path.includes("/spark_scoring_rules") || path.includes("/spark_routing_rules") || path.includes("/spark_autotag_rules") || path.includes("/spark_lead_suppression") || path.includes("/spark_lead_territories")) return "spark_workflow";
+  if (path.includes("/spark_workflows_automations") || path.includes("/spark_tasks") || path.includes("/spark_automations") || path.includes("/spark_journey_") || path.includes("/spark_approvals") || path.includes("/spark_workflow_triggers") || path.includes("/spark_inbound_webhooks") || path.includes("/spark_audience_sync") || path.includes("/spark_rules") || path.includes("/spark_scoring_rules") || path.includes("/spark_routing_rules") || path.includes("/spark_autotag_rules") || path.includes("/spark_lead_suppression") || path.includes("/spark_lead_territories")) return "spark_workflow";
   if (path.includes("/spark_forms") || path.includes("/spark_form_") || path.includes("/spark_landing_pages") || path.includes("/spark_qr_codes")) return "spark_capture";
   // Sales & Leads menu (2 Nov 2026): the Lead Inbox, Find leads and lead
   // sources open Leads; Call list and Conversations open Outreach; deals,
@@ -1456,6 +1461,9 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
     return ownedProducts.size > 0 ? !ownedProducts.has(k) : null;
   };
   const myBrandLocked = FEATURE_GATING_ENABLED && myBrandLockedOnRail(lockKnown("arion"), lockKnown("spark"));
+  // A row that moved into this menu from another product's (ARGUS > Connections > Webhooks is SPARK's,
+  // 12 Nov 2026) locks on ITS product being off, or its own plan answer, never on this menu's product.
+  const movedRowLocked = (k: string): boolean => lockKnown(MOVED_ROW_PRODUCT[k]) === true || !pageEntitled(k, visCtx);
 
   // 2026-08-17 — SHOW-DON'T-HIDE applies to ENTITLEMENT ONLY.
   //
@@ -1472,7 +1480,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
         .filter((it) => !it.merged && !isHiddenFeature(it.key, visCtx))
         .filter((it) => !it.argusDo || argusDoOn)
         .map((it) =>
-          FEATURE_GATING_ENABLED && ((it.key.startsWith("my_brand_") ? myBrandLocked : productLocked) || !pageEntitled(it.key, visCtx))
+          FEATURE_GATING_ENABLED && (MOVED_ROW_PRODUCT[it.key] ? movedRowLocked(it.key) : ((it.key.startsWith("my_brand_") ? myBrandLocked : productLocked) || !pageEntitled(it.key, visCtx)))
             ? { ...it, locked: true as const }
             : it
         ),

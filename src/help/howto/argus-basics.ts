@@ -8,6 +8,8 @@ import type { HelpTopic } from "./types";
 // 11 Nov 2026 (Brandon, approved Settings > IDA: "IDA = AI, platforms = agents"): ARGUS is the rail's
 // Automations (Workflows, Automations, Connections, Insights); the agents and their jobs are in
 // Settings > IDA (src/lib/idaSettings.ts, src/pages/ida/IdaSettingsPage.tsx), the same role pages.
+// 12 Nov 2026 (Brandon): SPARK's Webhooks page moved to Automations > Connections > Webhooks
+// (src/lib/argusWebhooks.ts, src/pages/argus/ArgusWebhooksPage.tsx).
 export const TOPIC: HelpTopic = {
   id: "argus-basics",
   group: "argus",
@@ -23,9 +25,10 @@ export const TOPIC: HelpTopic = {
     "settings.role_arion.social",
     "argus.argus_workflows",
     "argus.argus_automations",
+    "argus.spark_webhooks",
     "argus.argus_health",
   ],
-  selfGuided: ["settings.role_arion.social"],
+  selfGuided: ["settings.role_arion.social", "argus.spark_webhooks"],
   asks: [
     "what do agents do",
     "what is argus",
@@ -39,9 +42,11 @@ export const TOPIC: HelpTopic = {
     "where are my workflows",
     "where are my integrations",
     "where are webhooks",
+    "where are spark webhooks",
+    "webhook deliveries",
   ],
   minutes: 4,
-  updated: "2026-11-11",
+  updated: "2026-11-12",
   sections: [
     {
       heading: "What ARGUS is",
@@ -61,6 +66,7 @@ export const TOPIC: HelpTopic = {
         "Open the job's Needs you tab to read, approve, edit or skip what it wrote.",
         "Open Automations → Workflows → Workflows: everything that runs on its own. Automations → Workflows → Automations: every setting that makes something happen by itself.",
         "Open Automations → Connections → Webhook connections: the web addresses your workflows use to reach other systems.",
+        "Open Automations → Connections → Webhooks: one page for your web addresses. Workflow webhook connections opens the page above; SPARK events has two tabs, Event subscriptions (New webhook, Use in a flow, Send test, Edit, Turn off) and Deliveries (every message sent, with Retry). It needs SPARK.",
         "Open Automations → Insights → Insights: the Business Pulse and every product's scores.",
       ],
     },

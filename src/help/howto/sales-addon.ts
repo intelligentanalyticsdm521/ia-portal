@@ -68,7 +68,7 @@ export const TOPIC: HelpTopic = {
         "Booking link: CRM & Marketing → Sales → Deals → a deal card → Booking link. Your sales booking page is picked to start with; choose the stage the deal moves to When it is sent and When they book, then Send it (it emails them) or Copy the link.",
         "Change the quiet days: CRM & Marketing → Sales → Deals → Sales settings, type the two numbers and click Save.",
         "Call: CRM & Marketing → Sales → Deals → a deal card → Call. Your phone or computer dials their number; then choose how it went (Connected, Voicemail, No answer or Call back), add the Next step and Notes, and click Save the call. It goes on the deal's history.",
-        "Follow up: CRM & Marketing → Sales → Deals → a deal card → Follow up. Pick one of the Sales templates (Follow up after a proposal, Wake a quiet deal, Before the booked visit) and click Start the follow-up. It emails as the deal's owner and leaves by itself when they reply, book, sign the proposal, or the deal is won or lost. It runs in CRM & Marketing → Journeys & Automations → Journeys, where you can pause it.",
+        "Follow up: CRM & Marketing → Sales → Deals → a deal card → Follow up. Pick one of the Sales templates (Follow up after a proposal, Wake a quiet deal, Before the booked visit) and click Start the follow-up. It emails as the deal's owner and leaves by itself when they reply, book, sign the proposal, or the deal is won or lost. It runs in CRM & Marketing → Journeys → Journeys, where you can pause it.",
       ],
     },
     {

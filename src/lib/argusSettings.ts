@@ -56,10 +56,12 @@ export const ARGUS_SETTINGS_LINKS: ReadonlyArray<ArgusSettingsLink> = Object.fre
   {
     label: "Connections",
     to: "/app/services/forge_integrations",
-    sentence: "Your outside apps and the webhook connections your workflows use to reach them.",
+    sentence: "Your outside apps, the webhook connections your workflows use to reach them, and SPARK's webhooks.",
     more: [
       { label: "Integrations", to: "/app/services/forge_integrations" },
       { label: "Webhook connections", to: "/app/services/flow_custom_steps" },
+      // 12 Nov 2026 (Brandon): SPARK's Webhooks page moved here (lib/argusWebhooks).
+      { label: "Webhooks", to: "/app/services/argus/webhooks" },
     ],
   },
   {
@@ -78,5 +80,6 @@ export const CONNECTIONS_INTRO = "ARGUS connects your outside apps, so your agen
 export const CONNECTIONS_CARDS: ReadonlyArray<{ label: string; to: string | null; sentence: string }> = Object.freeze([
   { label: "Connected Accounts", to: "/app/settings/integrations", sentence: "Google, Bing, Stripe and your lead sources." },
   { label: "Webhook connections", to: "/app/services/flow_custom_steps", sentence: "A web address in or out for any workflow: another system starts a workflow, or a workflow calls another system." },
+  { label: "Webhooks", to: "/app/services/argus/webhooks", sentence: "Tell another system when something happens in SPARK, with a log of every message sent and Retry." },
   { label: "QuickBooks, an outside website and more", to: null, sentence: "Coming: connect another app your business uses, and IDA's agents reach it through ARGUS." },
 ]);

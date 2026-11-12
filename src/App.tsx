@@ -125,11 +125,14 @@ import { RequireFounderRoute } from './app/RequireFounderRoute';
 // RequireFounderRoute — that one really is internal tooling.
 import { RequireLeadgenRoute } from './app/RequireLeadgenRoute';
 import { ProductGate } from './components/ProductGate';
+import { WEBHOOKS_GATE_KEY, WEBHOOKS_PRODUCT } from './lib/argusWebhooks';
 import { PlanWall } from './components/PlanWall';
 import { lazy, Suspense } from 'react';
 // Each page file exports a default that matches the named export; using the
 // default keeps these lazy() calls minimal and tree-shaker-friendly.
 const ConsultingClientsPageAdmin = lazy(() => import('./pages/consulting/ConsultingClientsPage'));
+// ARGUS > Connections > Webhooks (12 Nov 2026): SPARK's Webhooks and Webhook deliveries, moved.
+const ArgusWebhooksPage = lazy(() => import('./pages/argus/ArgusWebhooksPage'));
 // 2026-07-24 — Service Requests rewired onto consulting.service_request (the
 // 7-stage pipeline + OLIVER bridge). ConsultingTicketsBoardPage read the
 // abandoned lumen.consulting_ticket fork (0 rows in prod) and is retired.
@@ -512,6 +515,21 @@ export function App() {
                 every build — each build declares its own in forgeSoftware.ts.
                 /app/services/forge_overview stays the LINE landing page. */}
             <Route path="services/forge/:software/*" element={<ForgeSoftwareRouter />} />
+            {/* ARGUS > Connections > Webhooks (12 Nov 2026, Brandon: SPARK's Webhooks page moves into
+                ARGUS > Connections). It is still SPARK's feature, so it keeps SPARK's gate: the
+                SPARK product gate and the spark_webhooks plan wall, the same two the old
+                /app/services/spark_webhooks address went through (ServiceRouter). A business
+                without SPARK gets SPARK's off notice here, exactly as it did there. */}
+            <Route
+              path="services/argus/webhooks"
+              element={
+                <ProductGate product={WEBHOOKS_PRODUCT} serviceKey={WEBHOOKS_GATE_KEY}>
+                  <PlanWall serviceKey={WEBHOOKS_GATE_KEY}>
+                    <Suspense fallback={<AdminRouteLoading />}><ArgusWebhooksPage /></Suspense>
+                  </PlanWall>
+                </ProductGate>
+              }
+            />
             {/* The old flat URLs were live only briefly; redirect them rather
                 than 404 a bookmark. Non-FORGE keys fall through untouched. */}
             <Route path="services/:legacyForgeKey/:id" element={<LegacyForgeRedirect withId />} />

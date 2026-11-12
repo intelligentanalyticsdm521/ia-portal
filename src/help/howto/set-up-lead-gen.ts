@@ -89,7 +89,7 @@ export const TOPIC: HelpTopic = {
         "Open step 2, Your Lead Journey (the one we made for you). It reads your journey back day by day.",
         "If it says a reply stops the emails only once reply watch is on, press Turn on.",
         "Press Publish to approve it and turn it on (if something is missing it lists what to fix), Edit to open it in the journey builder, or Save & decide later to leave it off. Publish turns on once your sending domain is ready.",
-        "Afterward it lives on CRM & Marketing → Journeys & Automations → Journeys, Active or Paused. Open it to change its days, time or emails, or to add your own third email; changes to one that is on stay a draft until you press Apply changes.",
+        "Afterward it lives on CRM & Marketing → Journeys → Journeys, Active or Paused. Open it to change its days, time or emails, or to add your own third email; changes to one that is on stay a draft until you press Apply changes.",
       ],
     },
     {

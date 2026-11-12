@@ -12,7 +12,7 @@
 //
 //   1 Create your cold email sender      Settings (the gear) > SPARK > Senders, the Cold Emails card
 //   2 Approve your cold emails           Set up your Lead Journey (made for them), step 1 Review your emails
-//   3 Approve your Lead Journey          step 2 Your Lead Journey; then Journeys & Automations > Journeys
+//   3 Approve your Lead Journey          step 2 Your Lead Journey; then Journeys > Journeys
 //   4 Your Call list                     step 3; then Outreach > Call list
 //   5 Your first lead run and how to use it   step 4; then Leads > Lead Inbox
 //
@@ -270,7 +270,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
     route: JOURNEYS,
     keywords: ["where is my lead journey", "change my lead journey"],
     explain: {
-      title: "Afterward: CRM & Marketing > Journeys & Automations > Journeys",
+      title: "Afterward: CRM & Marketing > Journeys > Journeys",
       body: "Your Lead Journey lives on Journeys with your other workflows, Active or Paused. Open it to change its days, its time or its emails, or to add your own third email. Changing one that is on keeps your changes as a draft until you press Apply changes.",
       targetSelector: `[data-flow-row], [data-flows-new], a[href='${JOURNEYS}']`,
       placement: "bottom",

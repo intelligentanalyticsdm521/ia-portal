@@ -23,6 +23,9 @@
 // and opens it in the flow builder. The Workflow Triggers page that used to
 // call webhooks is deleted.
 //
+// 12 Nov 2026 (Brandon): this page MOVED to ARGUS > Connections > Webhooks, where it is the Event
+// subscriptions tab (pages/argus/ArgusWebhooksPage, drawn `embedded`); SPARK's gate still applies.
+//
 // THE SIGNING SECRET IS SHOWN ONCE, on create, and never again — the server
 // returns it from POST and stores it for verification, so this page cannot fetch
 // it back later and says so plainly rather than leaving somebody hunting.
@@ -38,6 +41,7 @@ import { FlowBuilderModal } from "../../components/flows/FlowBuilderModal";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { findWebhookStep, stepLock, webhookFlowDefinition } from "../../lib/flowDefinition";
 import { TONE } from "../../config/productTheme";
+import { ARGUS_WEBHOOKS_ROUTE } from "../../lib/argusWebhooks";
 
 interface Subscription {
   id: number;
@@ -73,9 +77,9 @@ function parseEvents(e: Subscription["events"]): string[] {
 }
 
 function when(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "never";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString();
+  return Number.isNaN(d.getTime()) ? "never" : d.toLocaleString();
 }
 
 /** 2xx green, anything else red, nothing yet grey. */
@@ -89,7 +93,8 @@ function StatusPill({ code }: { code: number | null }) {
   );
 }
 
-export function SparkWebhooksPage() {
+/** `embedded`: drawn as a tab of ARGUS > Connections > Webhooks (no page header of its own). */
+export function SparkWebhooksPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { get, post, patch, del, ready } = useSparkApi();
 
   const [rows, setRows] = useState<Subscription[]>([]);
@@ -171,7 +176,7 @@ export function SparkWebhooksPage() {
     setFormError(null);
     if (!form.name.trim()) return setFormError("Give it a name so you can tell it apart later.");
     if (!form.target_url.trim()) return setFormError("Where should we send it?");
-    try { new URL(form.target_url.trim()); } catch { return setFormError("That is not a full web address — it needs to start with https://"); }
+    try { new URL(form.target_url.trim()); } catch { return setFormError("That is not a full web address. It needs to start with https://"); }
     if (!form.events.length) return setFormError("Pick at least one thing to be told about.");
 
     setSaving(true);
@@ -238,9 +243,10 @@ export function SparkWebhooksPage() {
 
   return (
     <SparkPageShell
-      title="Webhooks"
+      embedded={embedded}
+      title={embedded ? "Event subscriptions" : "Webhooks"}
       subtitle="Tell another system when something happens here"
-      help="A webhook is a message we POST to a web address you own, the moment something happens — a contact is created, a campaign is opened, a lead arrives. Every payload is signed so the receiving system can prove it came from us."
+      help="A webhook is a message we POST to a web address you own, the moment something happens: a contact is created, a campaign is opened, a lead arrives. Every payload is signed so the receiving system can prove it came from us."
       loading={loading && !rows.length}
       error={error}
       actions={
@@ -254,10 +260,10 @@ export function SparkWebhooksPage() {
             <span><strong className="text-slate-900">{active.length}</strong> on</span>
             {failing.length > 0 && (
               <span className="text-red-700">
-                <strong>{failing.length}</strong> failing — check the log
+                <strong>{failing.length}</strong> failing, check the log
               </span>
             )}
-            <Link to="/app/services/spark_webhook_deliveries" className="text-[#EF6C33] hover:underline">
+            <Link to={`${ARGUS_WEBHOOKS_ROUTE}?tab=deliveries`} className="text-[#EF6C33] hover:underline">
               Every delivery, across all of them →
             </Link>
           </div>
@@ -274,12 +280,12 @@ export function SparkWebhooksPage() {
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-700" />
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-bold text-amber-900">Copy this now — you cannot see it again</div>
+              <div className="text-sm font-bold text-amber-900">Copy this now: you cannot see it again</div>
               <p className="mt-1 text-xs text-amber-800">
                 This is the signing secret for <strong>{freshSecret.name}</strong>. The system
                 receiving your webhooks uses it to check the <code>X-IADM-Signature</code>
-                {" "}header. We keep only a form of it we can verify against, so nobody —
-                including us — can show it to you later. Lost it? Make a new webhook.
+                {" "}header. We keep only a form of it we can verify against, so nobody,
+                including us, can show it to you later. Lost it? Make a new webhook.
               </p>
               <div className="mt-2 flex items-center gap-2">
                 <code className="min-w-0 flex-1 truncate rounded border border-amber-300 bg-white px-2 py-1 font-mono text-xs text-slate-800">
@@ -301,7 +307,7 @@ export function SparkWebhooksPage() {
           <div className="text-sm font-semibold text-slate-800">No webhooks yet</div>
           <p className="mx-auto mt-1 max-w-lg text-xs text-slate-600">
             Add one if you have another system that should hear about things as they
-            happen — an accounts package, a spreadsheet script, a Zap. You give us a
+            happen: an accounts package, a spreadsheet script, a Zap. You give us a
             web address, pick what to be told about, and we sign every message we send
             it.
           </p>
@@ -440,7 +446,7 @@ export function SparkWebhooksPage() {
                 <span className="block text-xs font-semibold text-slate-700">What should we tell it about?</span>
                 <span className="block text-[11px] text-slate-500">
                   {form.events.length} of {knownEvents.length} picked. Pick only what the other
-                  system actually uses — every extra one is a message it has to ignore.
+                  system actually uses; every extra one is a message it has to ignore.
                 </span>
                 <div className="mt-1.5 max-h-64 space-y-0.5 overflow-y-auto rounded border border-slate-200 p-2">
                   {knownEvents.map((ev) => (
@@ -456,7 +462,7 @@ export function SparkWebhooksPage() {
               {drawer.mode === "create" && (
                 <p className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
                   When you save, we show you a signing secret <strong>once</strong>. Copy it
-                  then — it cannot be shown again.
+                  then; it cannot be shown again.
                 </p>
               )}
 

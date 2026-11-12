@@ -8,12 +8,13 @@ import { Link } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { Plus, Copy, Check, Trash2, Inbox, AlertCircle, Send } from "lucide-react";
+import { ARGUS_WEBHOOKS_ROUTE } from "../../lib/argusWebhooks";
 
 function WebhooksTabStrip({ active }: { active: "outbound" | "inbound" }) {
   return (
     <div className="mb-4 flex items-center gap-1 rounded-lg bg-slate-100 p-1 w-fit">
       <Link
-        to="/app/services/spark_webhooks"
+        to={ARGUS_WEBHOOKS_ROUTE /* outbound moved to ARGUS > Connections > Webhooks, 12 Nov 2026 */}
         className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors ${
           active === "outbound" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
         }`}

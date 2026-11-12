@@ -74,7 +74,9 @@ describe("1. the sections", () => {
   test("Workflows: Workflows and Automations; Insights: the one Insights row, Trends and Cross-Platform merged", () => {
     assert.deepEqual(MENU.groups[0].items.map((i) => i.key), ["argus_workflows", "argus_automations"]);
     // Connections (11 Nov 2026, moved from FORGE): Integrations and Webhook connections, their keys unchanged.
-    assert.deepEqual(MENU.groups[1].items.map((i) => [i.key, i.label]), [["forge_integrations", "Integrations"], ["flow_custom_steps", "Webhook connections"]]);
+    // 12 Nov 2026 (Brandon): SPARK's Webhooks moved here beside Webhook connections; its Deliveries is a merged tab.
+    assert.deepEqual(MENU.groups[1].items.filter((i) => !i.merged).map((i) => [i.key, i.label]), [["forge_integrations", "Integrations"], ["flow_custom_steps", "Webhook connections"], ["spark_webhooks", "Webhooks"]]);
+    assert.deepEqual(MENU.groups[1].items.filter((i) => i.merged).map((i) => i.key), ["spark_webhook_deliveries"]);
     const insights = MENU.groups[2];
     assert.deepEqual(insights.items.filter((i) => !i.merged).map((i) => [i.key, i.label]), [["argus_health", "Insights"]]);
     assert.deepEqual(insights.items.filter((i) => i.merged).map((i) => i.key), ["argus_trends", "argus_cross_platform"]);

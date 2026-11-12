@@ -4,6 +4,7 @@ import { LEGACY_FORGE_ROUTES } from './forge/forgeSoftware';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { OLD_TEAM_PAGES, agentFromServiceKey } from '../lib/team';
 import { idaOldLinkTarget } from '../lib/idaSettings';
+import { movedWebhooksTarget } from '../lib/argusWebhooks';
 import { agentPageRedirect } from '../lib/agentNav';
 import { ARGUS_AI_KEY } from '../lib/askArgus';
 import { ARGUS_SETTINGS_KEY, ARGUS_SETTINGS_OLD_KEY, ARGUS_SETTINGS_ROUTE } from '../lib/argusSettings';
@@ -242,7 +243,8 @@ const SparkLeadRulesPage = lazyNamed(() => import('./spark/SparkLeadRulesPage'),
 // invoked via task_call). Backs the F-CS.3 dropdown in the IL Customize editor.
 const SparkTasksPage = lazyNamed(() => import('./spark/SparkTasksPage'), 'SparkTasksPage');
 const SparkApiKeysPage = lazyNamed(() => import('./spark/SparkApiKeysPage'), 'SparkApiKeysPage');
-const SparkWebhooksPage = lazyNamed(() => import('./spark/SparkWebhooksPage'), 'SparkWebhooksPage');
+// SparkWebhooksPage and SparkWebhookDeliveriesPage are tabs of ARGUS > Connections > Webhooks
+// since 12 Nov 2026 (pages/argus/ArgusWebhooksPage, its own route in App.tsx).
 const SparkSmsTemplatesPage = lazyNamed(() => import('./spark/SparkSmsTemplatesPage'), 'SparkSmsTemplatesPage');
 const SparkContactImportPage = lazyNamed(() => import('./spark/SparkContactImportPage'), 'SparkContactImportPage');
 const SparkInboundWebhooksPage = lazyNamed(() => import('./spark/SparkInboundWebhooksPage'), 'SparkInboundWebhooksPage');
@@ -253,7 +255,6 @@ const SparkAnomalyAlertsPage = lazyNamed(() => import('./spark/SparkAnomalyAlert
 const SparkTemplateI18nPage = lazyNamed(() => import('./spark/SparkTemplateI18nPage'), 'SparkTemplateI18nPage');
 const SparkContact360Page = lazyNamed(() => import('./spark/SparkContact360Page'), 'SparkContact360Page');
 const SparkContactMergePage = lazyNamed(() => import('./spark/SparkContactMergePage'), 'SparkContactMergePage');
-const SparkWebhookDeliveriesPage = lazyNamed(() => import('./spark/SparkWebhookDeliveriesPage'), 'SparkWebhookDeliveriesPage');
 const SparkSavedSearchesPage = lazyNamed(() => import('./spark/SparkSavedSearchesPage'), 'SparkSavedSearchesPage');
 const SparkQuietHoursPage = lazyNamed(() => import('./spark/SparkQuietHoursPage'), 'SparkQuietHoursPage');
 const SparkCustomerLifecyclePage = lazyNamed(() => import('./spark/SparkCustomerLifecyclePage'), 'SparkCustomerLifecyclePage');
@@ -485,6 +486,13 @@ function ServiceRouterInner() {
   // (argus_agents) land on Settings > IDA's tabs, so a saved link, an alert or an Ask IDA answer works.
   const idaMovedTo = idaOldLinkTarget(serviceKey, search);
   if (idaMovedTo) return <Navigate to={idaMovedTo} replace />;
+
+  // 12 Nov 2026 (Brandon): SPARK's Webhooks and Webhook deliveries moved to ARGUS > Connections >
+  // Webhooks (two tabs). Their old addresses land there, keeping the query, so a bookmark, a help
+  // answer or an alert that names the SPARK page still works. The wrapper below has already judged
+  // the old key's SPARK gate; the new route judges the same one (App.tsx).
+  const webhooksMovedTo = movedWebhooksTarget(serviceKey, search);
+  if (webhooksMovedTo) return <Navigate to={webhooksMovedTo} replace />;
 
   // SPARK pack 1 (2026-09-08) — ONE inbox. The SPARK SMS Inbox page is DELETED:
   // it read lumen.sms_inbound, which stopped receiving new messages the day
@@ -1061,7 +1069,6 @@ function ServiceRouterInner() {
       // ARGUS -> Workflows -> Automations.
       case 'spark_rules': sparkPage = <SparkLeadRulesPage />; break;
       case 'spark_api_keys': sparkPage = <SparkApiKeysPage />; break;
-      case 'spark_webhooks': sparkPage = <SparkWebhooksPage />; break;
       case 'spark_sms_templates': sparkPage = <SparkSmsTemplatesPage />; break;
       case 'spark_sms_campaigns': sparkPage = <SparkSmsCampaignsPage />; break;
       case 'spark_contact_import': sparkPage = <SparkContactImportPage />; break;
@@ -1073,7 +1080,6 @@ function ServiceRouterInner() {
       case 'spark_template_i18n': sparkPage = <SparkTemplateI18nPage />; break;
       case 'spark_contact_360': sparkPage = <SparkContact360Page />; break;
       case 'spark_contact_merge': sparkPage = <SparkContactMergePage />; break;
-      case 'spark_webhook_deliveries': sparkPage = <SparkWebhookDeliveriesPage />; break;
       case 'spark_saved_searches': sparkPage = <SparkSavedSearchesPage />; break;
       case 'spark_quiet_hours': sparkPage = <SparkQuietHoursPage />; break;
       case 'spark_customer_lifecycle': sparkPage = <SparkCustomerLifecyclePage />; break;

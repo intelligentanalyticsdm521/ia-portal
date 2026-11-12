@@ -1356,11 +1356,8 @@ export const SPARK_PAGES: PageContentMap = {
       "Exports your SPARK configuration — dashboards, reports, custom fields, rules and templates — as a file you can re-import. It is a snapshot of your SETUP, not of your contacts or your sends. Worth taking before a big reorganization, so 'undo' is a real option.",
   },
   // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
-  spark_webhooks: {
-    title: "Webhooks — tell another system when something happens",
-    body:
-      "When a contact is added, a lead comes in or a call is booked, a webhook sends the details to another system you use. Every message is signed, retried if the other side is down, and logged with Retry under Deliveries.",
-  },
+  // spark_webhooks: moved with its page to ARGUS > Connections > Webhooks (12 Nov 2026);
+  // its tour is in content/argusPages.ts.
   // AI Writer: no page since 23 Oct 2026; "Write with AI" is in the campaign
   // composer and Email Studio (the Campaigns tour's "Write with AI" step).
 };

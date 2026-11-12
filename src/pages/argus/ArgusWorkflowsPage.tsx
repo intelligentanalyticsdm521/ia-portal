@@ -342,7 +342,7 @@ export function ArgusWorkflowsPage() {
         </PlanWall>
       ) : (
         <FlowsList title="Workflows" noun="workflow" eyebrow="ARGUS · Workflow" product="argus" templates
-          emptyWords="No workflows yet. Start one from a template; a workflow made in SPARK, Journeys & Automations, Journeys shows here too." />
+          emptyWords="No workflows yet. Start one from a template; a workflow made in SPARK on the Journeys page shows here too." />
       ))}
 
       {!loading && tab === "all" && !productFilter && (
