@@ -50,7 +50,7 @@ import { StudioTemplatePicker } from "./StudioTemplatePicker";
 import { PageSearchFields } from "./PageSearchFields";
 import { logoStartingPoints } from "../samples/canvas";
 import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
-import { browserCopyId, keepInLibrary, listTemplates as listAccountTemplates, removeTemplate as removeAccountTemplate, saveDesign, saveStateLabel, saveTemplate as saveAccountTemplate, saveWithFallbackUsing, sectionTemplateSite, TEMPLATE_KIND, type AccountTemplate, type BrowserStore, type LibraryFormat } from "../accountStore";
+import { barName, browserCopyId, keepInLibrary, listTemplates as listAccountTemplates, removeTemplate as removeAccountTemplate, saveDesign, saveStateLabel, saveTemplate as saveAccountTemplate, saveWithFallbackUsing, sectionTemplateSite, TEMPLATE_KIND, type AccountTemplate, type BrowserStore, type LibraryFormat } from "../accountStore";
 import { SiteSettingsPanel } from "./SiteSettingsPanel";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
 import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
@@ -85,7 +85,8 @@ import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvas
 import { addCanvasPage, deleteCanvasPage, duplicateCanvasPage, MAX_CANVAS_PAGES, moveCanvasPage } from "../canvasPages";
 import { DesignMediaPicker } from "./DesignMediaPicker";
 import { getShopContext } from "../shopContext";
-import { CANVAS_TYPES, canvasBox as canvasBoxOf } from "../canvas";
+import { CANVAS_TYPES, canvasBox as canvasBoxOf, canvasWidgets } from "../canvas";
+import { newCanvasFrame } from "../canvasTools";
 import { compileEmail } from "../email/compileEmail";
 import { blockingGuards, emailGuards, sizeMeter, type Guard } from "../email/guards";
 import { INBOX_VIEWS, inboxPreview, type InboxView } from "../email/inboxPreview";
@@ -1282,7 +1283,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const sendTestButton = isEmail && props.onSendTest ? <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button> : null;
 
   return (
-    <Shell onClose={back} backLabel={props.backLabel} product={product} title={props.part ? partStudioTitle(props.part.kind, doc?.title ?? "") : studioTitle({ mode, studioName: props.studioName, studio: props.studio ? studio.name : undefined, name: doc?.title })} toolbar={
+    <Shell onClose={back} backLabel={props.backLabel} product={product} title={props.part ? partStudioTitle(props.part.kind, doc?.title ?? "") : studioTitle({ mode, studioName: props.studioName, studio: props.studio ? studio.name : undefined, name: barName(site, page, isCanvas) })} toolbar={
       <>
         {props.part && (
           <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>Preview under
@@ -2474,15 +2475,10 @@ function Shell({ title, toolbar, onClose, backLabel, product, children }: { titl
   );
 }
 
-/** A new widget's place on a canvas: centered, sized for its kind. */
+/** A new widget's place on a canvas: sized for its kind, the first in the middle, each next one stepped from the one before (design/canvasTools.ts). */
 function newFrame(doc: DesignDoc | null, type: string): { x: number; y: number; w: number; h: number } {
   const box = doc ? canvasBoxOf(doc) : { width: 1080, height: 1080 };
-  const square = type === "qr-code" || type === "icon";
-  // A Frame is a square photo; a Grid and a Chart need room for their pictures and bars (11 Nov 2026 port).
-  const roomy = type === "frame" || type === "photo-grid" || type === "chart";
-  const w = Math.round(Math.min(box.width, roomy ? box.height : box.width) * (square ? 0.25 : roomy ? 0.5 : 0.6));
-  const h = square || type === "frame" || type === "photo-grid" ? w : type === "chart" ? Math.round(w * 0.6) : Math.round(box.height * (type === "text" ? 0.15 : type === "shape" ? 0.2 : 0.12));
-  return { x: Math.round((box.width - w) / 2), y: Math.round((box.height - h) / 2), w, h };
+  return newCanvasFrame(box, type, doc ? canvasWidgets(doc).flatMap((w) => (w.frame ? [w.frame] : [])) : []);
 }
 
 /** A duplicate on a canvas sits a little down and to the right, so it is seen (not hidden under the original). */

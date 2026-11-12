@@ -488,3 +488,36 @@ export function canvasPrintHtml(c: CompiledCanvas | CompiledCanvas[], doc: Desig
   const many = all.length > 1 ? "svg{break-after:page}svg:last-child{break-after:auto}" : "";
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(doc.title)}</title><style>@page{size:${w}${unit} ${h}${unit};margin:0}html,body{margin:0;padding:0}svg{display:block;width:${w}${unit};height:${h}${unit}}${many}</style></head><body>${all.map((x) => x.svg).join("")}</body></html>`;
 }
+
+/**
+ * The stage's redraw (DEFECT 11 Nov 2026: after Image > Choose picture > Use
+ * this picture, every item and the background went blank for about a second).
+ * The stage used to load a whole new page for every change, so the design was
+ * cleared before the new picture had arrived. Now the stage keeps one page and
+ * hands each new drawing here: when it holds a picture not yet loaded, the
+ * last drawing stays on screen and the new one is drawn once the picture is
+ * ready (or has failed). A newer drawing wins over one still waiting. The
+ * first drawing is drawn at once (there is nothing to keep), and a drawing
+ * the same as the one on screen is not drawn again.
+ *
+ * `draw` puts the SVG on the stage; `load` resolves when a picture is ready to
+ * show (the builder: the browser's own image loading and decoding).
+ */
+export function canvasPainter(o: { draw: (svg: string) => void; load: (src: string) => Promise<unknown> }): (c: { svg: string; images: string[] }) => Promise<boolean> {
+  const ready = new Set<string>();
+  let latest = 0;
+  let shown: string | null = null;
+  const put = (svg: string, images: string[]) => {
+    for (const s of images) ready.add(s);
+    if (svg === shown) return false;
+    shown = svg;
+    o.draw(svg);
+    return true;
+  };
+  return (c) => {
+    const mine = ++latest;
+    const waiting = c.images.filter((s) => !ready.has(s));
+    if (shown === null || !waiting.length) return Promise.resolve(put(c.svg, c.images));
+    return Promise.all(waiting.map((s) => o.load(s).catch(() => undefined))).then(() => (mine === latest ? put(c.svg, c.images) : false));
+  };
+}
