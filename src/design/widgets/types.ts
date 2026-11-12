@@ -44,6 +44,16 @@ export interface OptionSpec {
    * Accordion opens one at a time; an older one keeps opening independently.
    */
   initial?: string | number | boolean;
+  /**
+   * Shown only while this holds for the widget's other values (the plugin's
+   * own "condition": Excerpt length only while Excerpt is on). `get` reads an
+   * option's value as the panel shows it (its own, or its default).
+   */
+  showIf?: (get: (key: string) => string | number | boolean) => boolean;
+  /** A small heading drawn above this field (the plugin's "Stat 1" heading over the first stat's fields). */
+  heading?: string;
+  /** One line under the field. */
+  help?: string;
 }
 
 export interface ScriptPart {
@@ -107,6 +117,12 @@ export interface RenderCtx {
   use?: (key: string) => void;
   /** Set only while drawing a website's header (or a header in Website Studio): what that header says. */
   header?: HeaderFacts;
+  /**
+   * True only in the Studio's preview (the compile's `annotate`): a widget may
+   * draw a stand-in there (the Posts widget's Sample cards) that a published
+   * page never carries.
+   */
+  preview?: boolean;
 }
 
 /**

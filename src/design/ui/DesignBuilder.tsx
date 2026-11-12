@@ -37,7 +37,11 @@ import {
   copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, setEditorHidden, type Clip,
 } from "../editOps";
 import { keyAction } from "./keys";
-import { missingAlt } from "../pagesOps";
+import { missingAlt, renamePage } from "../pagesOps";
+import { setAddress } from "../newPage";
+import { PostsGuide } from "./PostsGuide";
+import { addBlogToMenu } from "../blogPage";
+import type { PostsGuideHost } from "../postsGuide";
 import { PagesDialog } from "./PagesDialog";
 import { CanvasSizeField } from "./CanvasSizeField";
 import { NewPageDialog } from "./NewPageDialog";
@@ -236,6 +240,14 @@ export interface DesignBuilderProps {
   post?: { title: string } | null;
   /** The business's booking page, for the templates' Book now buttons. */
   booking?: { label: string; href: string } | null;
+  /**
+   * "Set up with IDA" on a selected Posts widget (approved mockup
+   * MOCKUP_BLOG_PAGE_GUIDED_2026-11-12, in Website Studio): the blog page's
+   * save, its categories and tags, SPARK's lists and the business's facts.
+   * Without it the guide still sets the widget up; it just cannot make the
+   * blog page. `openOn`: a widget to open the guide on as the Studio opens.
+   */
+  postsGuide?: PostsGuideHost | null;
 }
 
 /** Elementor's "Select your structure": shares of the row. Email keeps to three columns (a 600px inbox). */
@@ -384,7 +396,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   // Website Studio on a header or footer: the page drawn around it (mockup screen 9: "pick another page to preview").
   // It opens on the first page the header lands on (6 Nov 2026, found clicking: it opened on the home page).
   const [previewAt, setPreviewAt] = useState(() => props.part?.start ?? 0);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(() => props.postsGuide?.openOn ?? null);
+  // The Posts widget whose right panel shows "Set up with IDA" (else All settings), and what it outlines on the page.
+  const [guideFor, setGuideFor] = useState<string | null>(() => props.postsGuide?.openOn ?? null);
+  const [guidePreview, setGuidePreview] = useState<{ focus: string | null; categories: string[] }>({ focus: null, categories: [] });
+  const guideScrolled = useRef<string | null>(null);
   // More than one selected (Shift-click, a drag box on a canvas, a group): the whole selection, `selected` first.
   // Empty when one or none is selected; it is let go when the selection moves to something outside it.
   const [multi, setMulti] = useState<string[]>([]);
@@ -649,11 +665,13 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   // Website Studio: a page's header and footer are shared, drawn greyed (lockRegions); a header or footer is drawn with a page around it.
   const partPreview = props.part ? props.part.previews[Math.min(previewAt, props.part.previews.length - 1)] ?? null : null;
   const studioWeb = mode === "website" && !!(props.onEditPart || props.part);
+  // The guide's outline and the sample cards' categories reach the preview only (never a saved or published page).
+  const previewExtras = useMemo(() => (guideFor ? { ...(props.extras ?? {}), postsGuide: { widgetId: guideFor, focus: guidePreview.focus, categories: guidePreview.categories } } : props.extras), [guideFor, guidePreview, props.extras]);
   const compiled = useMemo(() => (doc && site && !isCanvas && !isEmail ? compilePage({ ...doc, theme: site.theme }, {
-    site: isPage ? undefined : site, kit: props.kit, annotate: true, pagePath, data: props.data, extras: props.extras,
+    site: isPage ? undefined : site, kit: props.kit, annotate: true, pagePath, data: props.data, extras: previewExtras,
     ...(studioWeb && !props.part ? { lockRegions: true } : {}),
     ...(props.part ? { around: { before: partPreview?.before ?? [], after: partPreview?.after ?? [] } } : {}),
-  }) : null), [doc, site, props.kit, pagePath, isPage, isCanvas, isEmail, props.data, props.extras, studioWeb, props.part, partPreview]);
+  }) : null), [doc, site, props.kit, pagePath, isPage, isCanvas, isEmail, props.data, previewExtras, studioWeb, props.part, partPreview]);
   // The header and footer this page gets, named on the canvas with Edit header / Edit footer.
   const regions = useMemo(() => (doc && site && studioWeb && !props.part ? regionsFor(site, doc) : null), [doc, site, studioWeb, props.part]);
   const partDoc = props.part && doc ? ((doc.ext as { part?: { id?: string; settings?: PartSettings } } | undefined)?.part ?? null) : null;
@@ -806,6 +824,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     // The canvas runs no scripts (sandbox); show the menu and tabs the way
     // their script leaves them on the published page.
     d.querySelectorAll(".ds-nav,.ds-tabs,.ds-carw").forEach((el) => el.classList.add("ds-js"));
+    // The guide's piece: scrolled into view once each time IDA moves to another one.
+    const focusEl = d.querySelector("[data-ida-focus]") as HTMLElement | null;
+    const focusKey = focusEl?.getAttribute("data-ida-focus") ?? null;
+    if (focusEl && focusKey !== guideScrolled.current) { focusEl.scrollIntoView({ block: "center" }); scrollY.current = win.scrollY; }
+    guideScrolled.current = focusKey;
     // The plain-text view has nothing to select.
     chromeRef.current = d.querySelector("[data-ds-id]") || d.querySelector("main") || d.querySelector("table.ec") ? installChrome(win, d, chromeApi) : null;
   }, [chromeApi]);
@@ -1699,7 +1722,36 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                           <FrameFields w={w} onFrame={(patch) => commit(setFrame(site, page, w.id, patch))} page={doc ? { width: canvasBoxOf(doc).width, height: canvasBoxOf(doc).height } : undefined} onArrange={(how) => commit(arrangeWidget(site, page, w.id, how))} />
                         </Group>
                       )}
-                      {Object.keys(def.slots).length > 0 && (
+                      {w.type === "posts" && mode === "website" && (
+                        // A Posts widget: IDA's guided setup, or every setting (the 14 panels). Approved 12 Nov 2026.
+                        <div role="group" aria-label="How to set up these posts" data-testid="posts-guide-switch" style={{ display: "flex", gap: 4, margin: "4px 0 8px" }}>
+                          <button type="button" data-testid="posts-guide-open" aria-pressed={guideFor === w.id} style={{ ...smallBtn, flex: 1, fontWeight: 700, background: guideFor === w.id ? "#EDE4FF" : "#fff" }} onClick={() => { setGuideFor(w.id); setTab("content"); }}>Set up with IDA</button>
+                          <button type="button" data-testid="posts-guide-all" aria-pressed={guideFor !== w.id} style={{ ...smallBtn, flex: 1, background: guideFor !== w.id ? "#E0F2FE" : "#fff" }} onClick={() => { setGuideFor(null); setGuidePreview({ focus: null, categories: [] }); }}>All settings</button>
+                        </div>
+                      )}
+                      {w.type === "posts" && mode === "website" && guideFor === w.id && doc && (
+                        <PostsGuide key={w.id}
+                          options={Object.fromEntries(Object.entries(def.options ?? {}).map(([k, o]) => [k, w.options?.[k] !== undefined ? w.options[k] : o.default]))}
+                          setOptions={(patch) => commit(Object.entries(patch).reduce((s2, [k, v]) => setOption(s2, page, w.id, k, v), site))}
+                          host={props.postsGuide ?? null}
+                          page={{ title: doc.title, slug: String(doc.meta?.slug ?? "") }}
+                          onPage={(name, slug) => {
+                            // The page is the blog page: its name, its address (links follow), and the widget filled from the blog's posts.
+                            let s2 = renamePage(site, page, name, false);
+                            s2 = setAddress(s2, page, slug);
+                            s2 = setSlot(s2, page, w.id, "source", `landing:${slug}`);
+                            commit(addBlogToMenu(s2, page, w.id));
+                          }}
+                          onPreview={setGuidePreview}
+                          writeHeading={async (prompt) => {
+                            try {
+                              const r = await runAsk(askGates.write, () => askSource.write(prompt, null));
+                              return r.ok ? { ok: true as const, value: r.value } : { ok: false as const, why: r.why };
+                            } catch (e) { return { ok: false as const, why: aiWriterMessage(e) }; }
+                          }}
+                          onAllSettings={() => { setGuideFor(null); setGuidePreview({ focus: null, categories: [] }); }} />
+                      )}
+                      {!(w.type === "posts" && guideFor === w.id) && Object.keys(def.slots).length > 0 && (
                         <Group title="Content" testId="ds-content-slots">
                           {Object.entries(def.slots).map(([k, spec]) => (
                             <SlotEditor key={`${w.id}-${k}`} name={`${w.id}-${k}`} spec={spec} value={w.content[k] ?? null} pickImage={pickImage} tags={isEmail}
@@ -1708,10 +1760,12 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                           ))}
                         </Group>
                       )}
-                      {def.options && (() => {
+                      {def.options && !(w.type === "posts" && guideFor === w.id) && (() => {
                         // The widget's own options, grouped as the definition says (Button: Button, Icon), each
                         // responsive one with its own tablet and phone value (item 13).
-                        const entries = Object.entries(def.options).filter(([, o]) => !o.modes || o.modes.includes(mode));
+                        // A control shows only while its condition holds (the plugin's own: Excerpt length only with Excerpt on).
+                        const shownVal = (k: string) => { const v = w.options?.[k]; return v !== undefined ? v : def.options?.[k]?.default ?? ""; };
+                        const entries = Object.entries(def.options).filter(([, o]) => !o.modes || o.modes.includes(mode)).filter(([, o]) => !o.showIf || o.showIf(shownVal));
                         const sections = [...new Set(entries.map(([, o]) => o.section ?? ""))];
                         const responsive = web && entries.some(([, o]) => o.responsive);
                         const dev = styleDevice;
@@ -1724,14 +1778,26 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                             ? <span title="Has its own value on a smaller screen" aria-label="changed for smaller screens" style={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: "#F59E0B", marginLeft: 4 }} /> : null;
                           const reset = key !== k && own !== undefined && own !== "" ? <button type="button" style={{ ...smallBtn, padding: "0 5px", fontSize: 10, marginLeft: 6 }} onClick={() => put("")}>Reset</button> : null;
                           const lbl = <span>{o.label}{key !== k ? ` (${dev === "tablet" ? "tablet" : "phone"})` : ""}{dot}{reset}</span>;
-                          if (o.type === "color") return <ColorPick key={k} label={o.label} value={typeof v === "string" && v ? v : undefined} onChange={(c) => put(c ?? "")} />;
-                          if (o.type === "select") return <label key={k} style={label}>{lbl}<select style={field} value={String(v)} onChange={(e) => put(e.target.value)}>{o.choices!.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>;
-                          if (o.type === "bool") return <label key={k} style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={v === true} onChange={(e) => put(e.target.checked)} />{lbl}</label>;
-                          if (o.type === "number") return <label key={k} style={label}>{lbl}<input type="number" style={field} min={o.min} max={o.max} value={Number(v)} onChange={(e) => put(Number(e.target.value))} /></label>;
-                          return <label key={k} style={label}>{lbl}<input style={field} value={String(v)} onChange={(e) => put(e.target.value)} /></label>;
+                          const one = (() => {
+                            if (o.type === "color") return <ColorPick key={k} label={o.label} value={typeof v === "string" && v ? v : undefined} onChange={(c) => put(c ?? "")} />;
+                            if (o.type === "select") return <label key={k} style={label}>{lbl}<select style={field} value={String(v)} onChange={(e) => put(e.target.value)}>{o.choices!.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>;
+                            if (o.type === "bool") return <label key={k} style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={v === true || v === "yes"} onChange={(e) => put(e.target.checked)} />{lbl}</label>;
+                            if (o.type === "number") return <label key={k} style={label}>{lbl}<input type="number" style={field} min={o.min} max={o.max} value={Number(v)} onChange={(e) => put(Number(e.target.value))} /></label>;
+                            return <label key={k} style={label}>{lbl}<input style={field} value={String(v)} onChange={(e) => put(e.target.value)} /></label>;
+                          })();
+                          if (!o.heading && !o.help) return one;
+                          // The plugin's small headings ("Stat 1") and a one-line help under a field.
+                          return (
+                            <div key={k} style={{ display: "grid", gap: 4 }} data-option={k}>
+                              {o.heading && <strong style={{ fontSize: 12, color: "#0F1F2A", marginTop: 4 }}>{o.heading}</strong>}
+                              {one}
+                              {o.help && <span style={{ fontSize: 11, color: "#64748B" }}>{o.help}</span>}
+                            </div>
+                          );
                         };
-                        return sections.map((sec) => (
-                          <Group key={sec || "own"} title={sec || (w.type === "group" ? "Container layout" : def.label)} testId={sec ? `ds-options-${sec.toLowerCase()}` : "ds-options"}>
+                        // Many panels (the Posts widget's 14): the first open, the rest one click away.
+                        return sections.map((sec, si) => (
+                          <Group key={sec || "own"} open={sections.length <= 4 || si === 0} title={sec || (w.type === "group" ? "Container layout" : def.label)} testId={sec ? `ds-options-${sec.toLowerCase()}` : "ds-options"}>
                             {!sec && responsive && (
                               <div role="group" aria-label="Screen for these settings" data-testid="ds-options-device" style={{ display: "flex", gap: 4 }}>
                                 {(["base", "tablet", "phone"] as const).map((d) => <button key={d} type="button" aria-pressed={dev === d} style={{ ...smallBtn, flex: 1, background: dev === d ? "#E0F2FE" : "#fff" }} onClick={() => { setStyleDevice(d); setDevice(d === "base" ? "desktop" : d); }}>{d === "base" ? "All screens" : d === "tablet" ? "Tablet" : "Phone"}</button>)}

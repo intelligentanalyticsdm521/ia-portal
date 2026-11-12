@@ -20,8 +20,13 @@ export type StudioKind = 'page' | 'post' | 'header' | 'footer';
 export interface StudioTarget { kind: StudioKind; id: string }
 
 const KINDS: StudioKind[] = ['page', 'post', 'header', 'footer'];
-/** The Studio's own keys (the old ones too, so none of them reopens anything by itself). */
-const KEYS = ['studio', 'id', 'from', 'design'];
+/**
+ * The Studio's own keys (the old ones too, so none of them reopens anything by itself).
+ *   &guide=<widget id>   IDA's blog page guide opens on that Posts widget (the
+ *                        "Create your blog page first" popup, 12 Nov 2026)
+ *   &back=post           the guide offers Back to your post (+ New post sent the owner)
+ */
+const KEYS = ['studio', 'id', 'from', 'design', 'guide', 'back'];
 
 /** What the address asks the Studio to open, or null. */
 export function studioTarget(params: URLSearchParams): StudioTarget | null {
@@ -57,6 +62,14 @@ export function closeStudio(params: URLSearchParams): URLSearchParams {
   if (from) return openStudio(params, from);
   const next = new URLSearchParams(params);
   for (const k of KEYS) next.delete(k);
+  return next;
+}
+
+/** The blog page's Studio with IDA's guide open on its Posts widget; `back`: + New post sent the owner here. */
+export function openBlogGuide(params: URLSearchParams, pageId: string, widgetId: string, back: boolean): URLSearchParams {
+  const next = openStudio(params, { kind: 'page', id: pageId });
+  next.set('guide', widgetId);
+  if (back) next.set('back', 'post');
   return next;
 }
 

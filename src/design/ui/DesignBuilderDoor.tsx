@@ -46,6 +46,7 @@ import { applyWorking, firstPageOf, regionsFor, siteParts, workingCopy, type Par
 import { splitBody } from "../../arion/sites/postPages";
 import { saveTemplate as saveAccountTemplate } from "../accountStore";
 import { useLumenApi } from "../../hooks/useLumenApi";
+import { useBlogGuideHost } from "../../arion/sites/blogGuide";
 
 /** The dev publish target (scripts/design/dev-publish.mjs). Dev builds only. */
 const PUBLISH_URL = import.meta.env.DEV ? String(import.meta.env.VITE_DESIGN_PUBLISH_URL || "http://127.0.0.1:5190") : null;
@@ -103,9 +104,13 @@ export interface DesignBuilderDoorProps {
   onEditPart: (kind: PartKind, id: string) => void;
   /** The business's booking page, for the templates' Book now buttons. */
   booking?: { label: string; href: string } | null;
+  /** A Posts widget to open IDA's blog page guide on (the "Create your blog page first" popup). */
+  guideOn?: string | null;
+  /** The guide's Back to your post (+ New post sent the owner here). */
+  onBackToPost?: (() => void) | null;
 }
 
-export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", target, onClose, onEditPart, booking }: DesignBuilderDoorProps) {
+export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", target, onClose, onEditPart, booking, guideOn, onBackToPost }: DesignBuilderDoorProps) {
   const { kit } = useBrandKit();
   const { active } = useAppState();
   const ops = useSiteOps();
@@ -289,6 +294,13 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
     </div>
   );
 
+  // IDA's blog page guide on a page's Posts widget (Set up with IDA): the blog page, the business's facts, SPARK's lists.
+  const guideSite = working && !("missing" in working) ? working.site : null;
+  const guideHost = useBlogGuideHost({
+    siteId, site: guideSite, pageIndex: working && !("missing" in working) ? working.page : 0, business: name,
+    booking: booking?.href ?? null, openOn: guideOn ?? null, backToPost: onBackToPost ?? null, on: target?.kind === "page" && phase.at === "builder",
+  });
+
   if (!open) return null;
   const missing = phase.at === "missing" ? phase.words : working && "missing" in working ? working.missing : null;
   const w = working && !("missing" in working) ? working : null;
@@ -347,6 +359,7 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
           onSaveTemplate={saveAsTemplate}
           account={phase.onAccount && ref ? { id: target.kind === "post" ? target.id : ref.siteId, save, where: target.kind === "post" ? "This post's body is kept on your business's account: it saves there as you work." : env === "staging" ? "Your staging website is kept on your business's account: it saves there as you work." : "Your website is kept on your business's account: it saves there as you work, and Publish sends this copy." } : null}
           versions={phase.onAccount && !declined.current ? versions : null}
+          postsGuide={guideHost}
           onClose={onClose}
         />
       )}

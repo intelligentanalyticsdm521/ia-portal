@@ -1,0 +1,135 @@
+/**
+ * design/postsQuery.ts — which posts a Posts widget shows, pure (no drawing):
+ * the Query panel (categories, order, what it lists), the featured post, the
+ * filter bar's tabs, the Sample cards and the blog's pages. The widget
+ * (design/widgets/posts.ts) and publish (arion/sites/postPages.ts, which makes
+ * page 2 on) both read it, so the two can never page differently.
+ */
+import type { SlotValue } from "./schema";
+import { asImage } from "./images";
+
+/** The 13 looks, in the plugin's order. */
+export const POSTS_SKINS = ["signal", "spotlight", "dispatch", "stream", "sidebar", "showcase", "atlas", "horizon", "archive", "edition", "editorial", "magazine", "broadsheet"] as const;
+export type PostsSkin = (typeof POSTS_SKINS)[number];
+
+/** Looks with no featured spot (the plugin's skins_without_featured). */
+export const SKINS_WITHOUT_FEATURED: readonly string[] = ["dispatch", "stream", "archive"];
+
+const str = (v: unknown): string => (v === null || v === undefined ? "" : typeof v === "object" ? "" : String(v));
+const on = (v: unknown) => v === true || v === "yes" || v === "true";
+/** A link as the widget keeps it (an address, or { href }). */
+const hrefOf = (v: unknown): string => (typeof v === "string" && v ? v : v && typeof v === "object" && typeof (v as { href?: unknown }).href === "string" && (v as { href: string }).href ? (v as { href: string }).href : "#");
+
+/** One post as the widget holds it (postPages.ts card(), or a Sample). */
+export interface PostCard {
+  title: string; excerpt: string; href: string; image: ReturnType<typeof asImage>; category: string; categories: string[];
+  date: string; iso: string; author: string; readTime: string; views: number; tags: string[];
+  price: string; status: string; specs: string; issue: string; sample: boolean;
+  /** When it last changed (ISO), for Order by: Last changed. */
+  modified: string;
+  /** The kind of page it lives on (blog, newsletter, portfolio), for What it lists. */
+  kind: string;
+}
+
+const SAMPLE_TITLES = [
+  "Five signs your lawn needs care this season", "What we learned on our biggest job this year", "A simple checklist before you call a pro",
+  "How we price a job, in plain words", "The tools we trust, and why", "Questions our customers ask most",
+  "Before and after: a weekend project", "When to plan your next project", "Meet the crew",
+];
+
+/** Sample cards for the Studio's preview, never published. `cats`: the categories the owner made (or three plain ones). */
+export function samplePosts(count: number, cats: string[] = []): PostCard[] {
+  const names = cats.length ? cats : ["Tips", "News", "Projects"];
+  return Array.from({ length: Math.max(1, Math.min(24, count)) }, (_, i) => {
+    const day = 28 - i * 3;
+    return {
+      title: SAMPLE_TITLES[i % SAMPLE_TITLES.length], excerpt: "This is a sample post so you can see the look. Your real posts take its place when they are published.",
+      href: "#", image: null, category: names[i % names.length], categories: [names[i % names.length]], date: `October ${Math.max(1, day)}, 2026`, iso: `2026-10-${String(Math.max(1, day)).padStart(2, "0")}`,
+      author: "Your team", readTime: `${3 + (i % 4)} min read`, views: 0, tags: i % 2 ? ["how-to"] : ["season"], price: "", status: "", specs: "", issue: String(9 - i), sample: true, modified: "", kind: "",
+    };
+  });
+}
+
+/** A list of names, kept as [{ name }] (or plain words). */
+const names = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => (typeof x === "string" ? x : str((x as { name?: unknown } | null)?.name))).filter(Boolean) : []);
+
+export function cardsFrom(rows: Record<string, SlotValue | undefined>[]): PostCard[] {
+  return rows.map((r) => {
+    const cats = names(r.categories);
+    const category = str(r.category) || cats[0] || "";
+    return {
+      title: str(r.title), excerpt: str(r.excerpt), href: hrefOf(r.link), image: asImage(r.image),
+      category, categories: cats.length ? cats : category ? [category] : [], date: str(r.date), iso: str(r.iso),
+      author: str(r.author), readTime: str(r.readTime), views: Number(r.views) || 0,
+      tags: names(r.tags),
+      price: str(r.price), status: str(r.status), specs: str(r.specs), issue: str(r.issue), sample: false,
+      modified: str(r.modified), kind: str(r.kind),
+    };
+  });
+}
+
+export const slugish = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export const hashN = (s: string) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
+
+/** What it lists → the kind of page a platform post lives on (magazine and editorial stories are blog posts here). */
+const KIND_OF_TYPE: Record<string, string> = { post: "blog", portfolio: "portfolio", newsletter: "newsletter", magazine: "blog", editorial: "blog" };
+
+/** The order and the slice the Query panel asks for (pure, for the tests). */
+export function queryPosts(all: PostCard[], q: { categories: string[]; orderby: string; order: string; postType?: string }): PostCard[] {
+  const want = q.categories.map(slugish).filter(Boolean);
+  const kind = KIND_OF_TYPE[q.postType ?? "any"];
+  let out = all.filter((p) => (!want.length || p.categories.some((c) => want.includes(slugish(c)))) && (!kind || !p.kind || p.kind === kind));
+  const dir = q.order === "ASC" ? -1 : 1;
+  if (q.orderby === "title") out.sort((a, b) => a.title.localeCompare(b.title) * (dir === 1 ? 1 : -1));
+  else if (q.orderby === "rand") out = out.map((p) => [hashN(p.title + p.href), p] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  else if (q.orderby === "comment_count") out.sort((a, b) => (b.views - a.views) * dir);
+  else if (q.orderby === "modified") out.sort((a, b) => (b.modified || b.iso).localeCompare(a.modified || a.iso) * dir);
+  else if (dir === -1) out.reverse(); // date / last changed: the posts arrive newest first
+  return out;
+}
+
+/** Which post the Featured block holds, or null (the plugin's get_featured_post on the posts at hand). */
+export function featuredOf(posts: PostCard[], skin: string, show: boolean, mode: string, chosen: string): PostCard | null {
+  if (!show || SKINS_WITHOUT_FEATURED.includes(skin) || posts.length < 2) return null;
+  if (mode === "static") {
+    const c = chosen.trim().toLowerCase();
+    return c ? posts.find((p) => p.title.toLowerCase() === c || p.href.toLowerCase().replace(/\/$/, "").endsWith(c.replace(/\/$/, ""))) ?? null : null;
+  }
+  if (mode === "top_rated") return [...posts].sort((a, b) => b.views - a.views)[0] ?? null;
+  return posts[0];
+}
+
+/** The categories the filter bar has tabs for: those that have posts, in order of first use; none when fewer than two. */
+export function filterTabs(posts: PostCard[], only: string[]): string[] {
+  const seen: string[] = [];
+  for (const p of posts) for (const c of p.categories) if (c && !seen.includes(c)) seen.push(c);
+  const want = only.map(slugish).filter(Boolean);
+  const tabs = want.length ? seen.filter((c) => want.includes(slugish(c))) : seen;
+  return tabs.length >= 2 ? tabs : [];
+}
+
+/** The defaults planBlogPages reads when the look leaves one out (the plugin's own). */
+const PAGING_DEFAULTS: Record<string, string | number | boolean> = { category_ids: "", post_skin: "", orderby: "date", order: "DESC", post_type: "any", show_featured: true, featured_mode: "recent", featured_post_id: "", posts_per_page: 9 };
+
+/**
+ * The blog's pages as the widget pages them (postPages.ts makes page 2 on):
+ * page 1 is the featured post and the first Posts per page; each page after
+ * holds the next Posts per page. `pages[0]` is page 1's share (the widget on
+ * page 1 is handed every post and takes its own share).
+ */
+export function planBlogPages<T extends Record<string, SlotValue | undefined>>(records: T[], options: Record<string, string | number | boolean>): { pages: T[][] } {
+  const get = (k: string) => (options[k] !== undefined ? options[k] : PAGING_DEFAULTS[k] ?? "");
+  const cards = cardsFrom(records);
+  const byCard = new Map(cards.map((c, i) => [c, records[i]]));
+  const cats = String(get("category_ids") || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const skin = (POSTS_SKINS as readonly string[]).includes(String(get("post_skin"))) ? String(get("post_skin")) : "signal";
+  const all = queryPosts(cards, { categories: cats, orderby: String(get("orderby")), order: String(get("order")), postType: String(get("post_type") || "any") });
+  const featured = featuredOf(all, skin, on(get("show_featured")), String(get("featured_mode") || "recent"), String(get("featured_post_id") ?? ""));
+  const rest = all.filter((p) => p !== featured);
+  const per = Math.max(1, Math.min(48, Number(get("posts_per_page")) || 9));
+  const n = Math.max(1, Math.ceil(rest.length / per));
+  const pages = Array.from({ length: n }, (_, i) => rest.slice(i * per, (i + 1) * per).map((c) => byCard.get(c)!));
+  if (featured) pages[0] = [byCard.get(featured)!, ...pages[0]];
+  return { pages };
+}
+

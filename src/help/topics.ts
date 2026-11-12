@@ -48,6 +48,8 @@ import { TOPIC as designStudioWebPage } from "./howto/design-studio-web-page";
 // 7 Nov 2026: "Build your website in minutes with AI" folded into it (MERGED_TOPICS).
 import { TOPIC as aiWebsiteBuild } from "./howto/ai-website-build";
 import { TOPIC as creativeStudioPosts } from "./howto/creative-studio-posts";
+// 12 Nov 2026: the blog page and IDA's guide in Website Studio (approved mockups 11 and 12 Nov).
+import { TOPIC as blogPage } from "./howto/blog-page";
 import { TOPIC as seoBasics } from "./howto/seo-basics";
 import { TOPIC as argusBasics } from "./howto/argus-basics";
 // 11 Nov 2026: Ask IDA (approved mockup) takes in Ask ARGUS and Projects (MERGED_TOPICS below).
@@ -68,7 +70,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   sparkBasics, contactsCompanies, setUpLeadGen, firstLeadRun, emailCampaign, newsletterStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
-  arionBasics, aiWebsiteBuild, designStudioWebPage, creativeStudioPosts, seoBasics,
+  arionBasics, aiWebsiteBuild, designStudioWebPage, creativeStudioPosts, blogPage, seoBasics,
   argusBasics, argusPermissions, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);

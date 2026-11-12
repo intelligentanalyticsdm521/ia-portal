@@ -36,14 +36,19 @@ import { counter, SEARCH_DESCRIPTION_MAX, SEARCH_TITLE_MAX } from '../../design/
 import { useBrandKit } from '../../brand/BrandKitProvider';
 import type { DesignSite, PartChoice } from '../../design/schema';
 import { builderSiteKey } from './siteEnv';
-import { closeStudio, openStudio, studioTarget } from './studioRoute';
-import { useAccountWebTemplates, useSiteDesign, startingSite } from './StudioStarts';
+import { closeStudio, openBlogGuide, openStudio, studioTarget } from './studioRoute';
+import { useAccountWebTemplates, useSiteDesign, useSiteRef, startingSite } from './StudioStarts';
+import { changeSiteDesign } from './siteDesignStore';
+import { ensureBlogPage } from '../../design/blogPage';
 
 const KIND_WORDS: Record<LandingKind, string> = { blog: 'Blog', newsletter: 'Newsletter', portfolio: 'Portfolio' };
 const small: React.CSSProperties = { fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border, #CBD5E1)', background: 'var(--surface, #fff)', cursor: 'pointer', minHeight: 36, color: 'var(--text-primary, #0B1C24)' };
 const field: React.CSSProperties = { width: '100%', boxSizing: 'border-box', fontSize: 14, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border, #CBD5E1)', minHeight: 40, background: 'var(--surface, #fff)', color: 'var(--text-primary, #0B1C24)' };
 const label: React.CSSProperties = { display: 'grid', gap: 4, fontSize: 13, fontWeight: 600, color: 'var(--text-primary, #0B1C24)' };
 const hint: React.CSSProperties = { fontSize: 12, fontWeight: 400, color: 'var(--text-muted, #5A7A8A)' };
+
+/** This browser's storage, when it has any (the site design store's own fallback). */
+const blogStore = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
 
 export function slugOf(s: string): string {
   return s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120);
@@ -104,7 +109,9 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
   const [setup, setSetup] = useState(false);
   const [params, setParams] = useSearchParams();
   const target = studioTarget(params);
-  const studioOn = target?.kind === 'post' || target?.kind === 'header' || target?.kind === 'footer';
+  // A page opens here too: the blog page with IDA's guide, from the "Create your blog page first" popup.
+  const studioOn = target?.kind === 'post' || target?.kind === 'header' || target?.kind === 'footer' || target?.kind === 'page';
+  const { ref: siteRef, name: businessName } = useSiteRef(siteId, siteEnv);
   const editBody = (postId: string) => setParams(openStudio(params, { kind: 'post', id: postId }), { replace: false });
   const [landingModal, setLandingModal] = useState<PostLanding | 'new' | null>(null);
   /* Brandon, walk 11 Nov 2026: "+New Posts with no landing page should trigger a popup that says create a
@@ -133,11 +140,36 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       && (!q || p.title.toLowerCase().includes(q)));
   }, [data, view, landingFilter, typed]);
 
+  const backToPost = params.get('back') === 'post';
   const studio = (
     <DesignBuilderDoor target={studioOn ? target : null} media={null} siteKey={builderSiteKey(siteId, siteEnv)} siteId={siteId} env={siteEnv}
+      guideOn={target?.kind === 'page' ? params.get('guide') : null}
+      // The guide's Back to your post: out of the Studio, straight into + New post on the blog page just made.
+      onBackToPost={target?.kind === 'page' && backToPost ? () => { setParams(closeStudio(params), { replace: false }); void load().then(() => setSetup(true)); } : null}
       onClose={() => { setParams(closeStudio(params), { replace: false }); void load(); }}
       onEditPart={(k, id) => setParams(openStudio(params, { kind: k, id }, target), { replace: false })} />
   );
+  /**
+   * The popup's Create your blog page (approved 12 Nov 2026): Website Studio on
+   * a new blog page with the Posts widget placed and IDA's guide open on it. A
+   * blog page started before and not made yet is opened again, never a second.
+   */
+  const startBlogPage = async () => {
+    setBusy('blog'); setError(null);
+    try {
+      let made = { pageId: '', widgetId: '' };
+      const slugs = (data?.landings ?? []).map((l) => l.slug);
+      await changeSiteDesign(ops, blogStore(), siteRef, (cur) => {
+        const r = ensureBlogPage(cur ?? startingSite(businessName), slugs);
+        made = { pageId: r.pageId, widgetId: r.widgetId };
+        return r.site;
+      });
+      setNeedLanding(false);
+      setParams(openBlogGuide(params, made.pageId, made.widgetId, true), { replace: false });
+    } catch (e) {
+      setError(`Your blog page was not started: ${(e as Error).message || 'try again'}.`);
+    } finally { setBusy(null); }
+  };
   if (setup && data) {
     return (
       <PostSetup siteId={siteId} env={siteEnv} state={data} domain={domain}
@@ -284,13 +316,13 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
             <button type="button" style={small} onClick={() => setNeedLanding(false)}>Not now</button>
             {limit === 0
               ? <a className="abtn abtn-sky" href="/app/settings/plan-pricing">See plans</a>
-              : <button type="button" className="abtn abtn-sky" onClick={() => { setNeedLanding(false); setLandingModal('new'); }}>Create your blog page</button>}
+              : <button type="button" className="abtn abtn-sky" data-testid="need-landing-create" disabled={busy === 'blog'} onClick={() => { void startBlogPage(); }}>{busy === 'blog' ? 'Opening Website Studio…' : 'Create your blog page'}</button>}
           </div>
         }>
           <p style={{ fontSize: 14, margin: 0 }}>
             {limit === 0
               ? 'Posts live on a blog page on your website. Blog pages come with ARION Standard and up.'
-              : 'Posts live on a blog page on your website, so make that page first. Then + New post opens your first post on it.'}
+              : 'Posts live on a blog page on your website, so make that page first. Website Studio opens on it and IDA walks you through the look and the features. Then you come back to your post.'}
           </p>
         </IadmModal>
       )}
@@ -628,6 +660,21 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
 }
 
 /**
+ * The categories and tags the blog page was set up with (IDA's guide makes
+ * them), offered as one click each on + New post (approved flow 11 Nov 2026:
+ * "+ New post offers categories and tags from the blog page").
+ */
+function Offered({ kind, names, onAdd }: { kind: 'category' | 'tag'; names: string[]; onAdd: (n: string) => void }) {
+  if (!names.length) return null;
+  return (
+    <div data-testid={`post-setup-offered-${kind}`} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: -6 }}>
+      <span style={hint}>From your blog page:</span>
+      {names.slice(0, 12).map((n) => <button key={n} type="button" style={{ ...small, minHeight: 28, padding: '2px 10px', borderRadius: 999 }} onClick={() => onAdd(n)}>+ {n}</button>)}
+    </div>
+  );
+}
+
+/**
  * + New post, step 1: set up the post (approved mockup, 6 Nov 2026: "Website >
  * Posts + New post -> setup (title, address, category, tags, excerpt, share
  * picture, search title/description, header/footer override) -> post
@@ -697,7 +744,9 @@ export function PostSetup({ siteId, env, state, domain, onCancel, onMade }: { si
             <input data-testid="post-setup-address" style={field} value={address} onChange={(e) => setF((x) => ({ ...x, slug: e.target.value, slugTouched: true }))} />
           </label>
           <label style={label}>Category<NamesInput id="post-setup-categories" names={f.categories} setNames={(n) => set('categories', n)} known={known('category')} placeholder="Add a category, then Enter" /></label>
+          <Offered kind="category" names={known('category').filter((n) => !f.categories.includes(n))} onAdd={(n) => set('categories', [...f.categories, n])} />
           <label style={label}>Tags<NamesInput id="post-setup-tags" names={f.tags} setNames={(n) => set('tags', n)} known={known('tag')} placeholder="Add a tag, then Enter" /></label>
+          <Offered kind="tag" names={known('tag').filter((n) => !f.tags.includes(n))} onAdd={(n) => set('tags', [...f.tags, n])} />
           <label style={label}>Summary (excerpt) <span style={hint}>Shows on the post's card in your lists. Empty: the first words of the post.</span>
             <textarea data-testid="post-setup-excerpt" style={{ ...field, minHeight: 64 }} value={f.excerpt} onChange={(e) => set('excerpt', e.target.value)} />
           </label>

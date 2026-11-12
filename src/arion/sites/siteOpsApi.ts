@@ -120,7 +120,13 @@ export interface SpamMonitorReport { overall: { week: SpamCounts; month: SpamCou
 /* ── Posts on the platform (piece 5) ───────────────────────────────────── */
 
 export type LandingKind = 'blog' | 'newsletter' | 'portfolio';
-export interface PostLanding { landingId: string; name: string; slug: string; kind: LandingKind; intro: string | null; posts?: number }
+/**
+ * A blog page's look (arion-api look_json, migration 140): the Website Studio
+ * Posts widget's own settings, so the blog's page 2, its category pages and
+ * each post's page wear the same skin. Null: none chosen yet.
+ */
+export interface PostLook { options: Record<string, string | number | boolean>; content?: Record<string, unknown> }
+export interface PostLanding { landingId: string; name: string; slug: string; kind: LandingKind; intro: string | null; look?: PostLook | null; posts?: number }
 export interface PostImage { src: string; alt: string; width?: number; height?: number; assetId?: string }
 export interface SitePost {
   postId: string; landingId: string; title: string; slug: string; excerpt: string | null; bodyHtml: string; image: PostImage | null;

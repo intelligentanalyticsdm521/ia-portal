@@ -288,6 +288,7 @@ export class PageCompiler {
       note: this.note,
       use: (key) => { if (def.extraCss?.[key] || def.extraJs?.[key]) (fold ? this.extraFold : this.extraRest).add(`${def.type}:${key}`); },
       ...(this.inHeader && this.headerFacts ? { header: this.headerFacts } : {}),
+      ...(this.o.annotate ? { preview: true } : {}),
       renderChildren: (children, share = 1) => (depth >= MAX_BOX_DEPTH ? "" : (children ?? []).map((c) => this.widget(c, fold, colShare * share, depth + 1)).join("")),
       rule: (d: string) => {
         if (rootCalled) throw new Error(`widget ${w.type} set a rule after its root`);
@@ -562,7 +563,9 @@ export function familiesOf(sections: Section[]): string[] {
     if (!s) return;
     for (const p of [s.base, s.tablet, s.phone, s.hover, ...Object.values(s.parts ?? {})]) if (p?.fontFamily) out.push(p.fontFamily);
   };
-  const walk = (list: WidgetNode[]) => list.forEach((w) => { add(w.style); if (w.children) walk(w.children); });
+  // A widget's own font settings (the Posts widget's Typography: title, excerpt and meta families) load too.
+  const own = (w: WidgetNode) => { for (const [k, v] of Object.entries(w.options ?? {})) if (k.endsWith("_font_family") && typeof v === "string" && v) out.push(v); };
+  const walk = (list: WidgetNode[]) => list.forEach((w) => { add(w.style); own(w); if (w.children) walk(w.children); });
   for (const s of sections) { add(s.style); for (const c of s.columns) { add(c.style); walk(c.widgets); } }
   return out;
 }

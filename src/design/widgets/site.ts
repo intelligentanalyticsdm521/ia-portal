@@ -388,41 +388,9 @@ if(m){m.textContent=f.getAttribute("data-thanks")||"Thanks!";m.hidden=false;}f.r
   },
 };
 
-export const POSTS: WidgetDef = {
-  type: "posts", label: "Posts", group: "Posts", modes: ["website"], elementor: ["posts", "ia_posts", "loop-grid", "archive-posts", "portfolio", "taxonomy-filter"],
-  hint: "A grid of your posts in the IA Posts look. Posts come from the platform when the site is published.",
-  slots: {
-    posts: {
-      type: "list", label: "Posts",
-      item: {
-        title: { type: "text", label: "Title" }, excerpt: { type: "text", label: "Summary" }, image: { type: "image", label: "Picture" },
-        link: { type: "link", label: "Address" }, category: { type: "text", label: "Category" }, date: { type: "text", label: "Date" },
-      },
-      default: [],
-    },
-    source: { type: "data", label: "Fill from", default: "latest" },
-  },
-  options: { columns: { label: "Columns", type: "number", default: 3, min: 1, max: 4 }, count: { label: "How many", type: "number", default: 6, min: 1, max: 24 } },
-  css: ".ds-posts{display:grid;grid-template-columns:repeat(var(--ds-posts-cols,3),minmax(0,1fr));gap:1.5em}@media (max-width:1024px){.ds-posts{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:767px){.ds-posts{grid-template-columns:1fr}}"
-    + ".ds-post{display:flex;flex-direction:column;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-radius-lg);overflow:hidden}.ds-post img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;display:block}.ds-post>div{padding:1.1em 1.2em 1.3em;display:grid;gap:.5em}"
-    + ".ds-post .ds-cat{justify-self:start;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--ds-cat-1);padding:.2em .6em;border-radius:999px}.ds-post:nth-child(6n+2) .ds-cat{background:var(--ds-cat-2)}.ds-post:nth-child(6n+3) .ds-cat{background:var(--ds-cat-3)}.ds-post:nth-child(6n+4) .ds-cat{background:var(--ds-cat-4)}"
-    + ".ds-post h3{margin:0;font-family:var(--ds-font-heading);font-size:1.15rem;line-height:1.3}.ds-post h3 a{color:inherit;text-decoration:none}.ds-post p{margin:0;color:var(--ds-muted)}.ds-post time{font-size:.8rem;color:var(--ds-muted)}",
-  render(w, ctx) {
-    const cols = Math.max(1, Math.min(4, Number(opt(w, POSTS, "columns")) || 3));
-    const count = Math.max(1, Math.min(24, Number(opt(w, POSTS, "count")) || 6));
-    if (cols !== 3) ctx.rule(`--ds-posts-cols:${cols}`);
-    const rows = list(slot(w, POSTS, "posts")).slice(0, count);
-    if (!rows.length) ctx.note("posts-empty", `${w.id}: no posts yet; the published site fills this from your posts`);
-    const cards = rows.map((r) => {
-      const img = asImage(r.image);
-      const link = linkOf(r.link) ?? { href: "#" };
-      const cat = str(r.category);
-      const date = str(r.date);
-      return `<article class="ds-post">${img ? pictureHtml(img, { ...ctx, aboveFold: false, colShare: ctx.colShare / cols }) : ""}<div>${cat ? `<span class="ds-cat">${esc(cat)}</span>` : ""}<h3><a${linkAttrs(link)}>${esc(str(r.title))}</a></h3>${str(r.excerpt) ? `<p>${esc(str(r.excerpt))}</p>` : ""}${date ? `<time>${esc(date)}</time>` : ""}</div></article>`;
-    }).join("");
-    return `<div${ctx.root("ds-posts")}>${cards}</div>`;
-  },
-};
+/* The Posts widget is design/widgets/posts.ts (the 13 IA Posts looks and every control of the old widget, 12 Nov 2026). */
+export { POSTS } from "./posts";
+import { POSTS } from "./posts";
 
 export const BREADCRUMBS: WidgetDef = {
   type: "breadcrumbs", label: "Breadcrumbs", group: "Site", modes: ["website"], elementor: ["breadcrumbs"],
