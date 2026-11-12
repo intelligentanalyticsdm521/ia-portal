@@ -21,8 +21,9 @@ export const TOPIC: HelpTopic = {
     "spark.spark_lead_inbox",
     "spark.spark_call_list",
     "spark.spark_ia_insights_health",
+    "settings.settings_plan_pricing",
   ],
-  selfGuided: ["spark.spark_contacts", "spark.spark_campaigns"],
+  selfGuided: ["spark.spark_contacts", "spark.spark_campaigns", "settings.settings_plan_pricing"],
   asks: [
     "what is spark",
     "where is the CRM",
@@ -38,7 +39,7 @@ export const TOPIC: HelpTopic = {
     "is there a free spark plan",
   ],
   minutes: 7,
-  updated: "2026-11-10",
+  updated: "2026-11-12",
   sections: [
     {
       heading: "What it is",
@@ -75,6 +76,15 @@ export const TOPIC: HelpTopic = {
         "Business adds Contact 360, the health score and scoring rules, approvals, anomaly alerts and re-score steps, unlimited pipelines and the team sales tools, NPS surveys, the SPARK agent and the Lite AI usage plan.",
         "Leads are bought the same way as before, beside any plan. More senders or mailboxes (sales@, admin@) and direct mail postcards are coming soon.",
         "To see or change your plan: Account menu (top right) → Business settings → Plan & Pricing.",
+      ],
+    },
+    {
+      heading: "Look at your plan, contacts and usage",
+      steps: [
+        "Open Account menu (top right) → Business settings → Plan & Pricing. The SPARK card shows your plan, its monthly price and a line saying when it renews.",
+        "Click Manage plan on the SPARK card. Live usage at the top shows this month's contacts, emails and texts against what your plan includes; it resets on the 1st. Below it the four plans sit side by side with what each includes.",
+        "More contacts or emails than your plan includes are sold by the thousand, on any plan, so you never have to move up a plan just for volume. A contact count above your plan is billed from the highest it reached that month.",
+        "Payment method & invoices on the card opens your card and every invoice we sent you. The Tour and Self Guided point at all of these and stop before changing anything.",
       ],
     },
     {

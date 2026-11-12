@@ -53,7 +53,7 @@ export const TOPIC: HelpTopic = {
     "why can't I edit on my phone",
   ],
   minutes: 3,
-  updated: "2026-11-09",
+  updated: "2026-11-12",
   sections: [
     {
       heading: "What you see",
@@ -89,6 +89,7 @@ export const TOPIC: HelpTopic = {
         "Most pages also have Explain this page at the top: it tours just that screen.",
         "A tour never changes anything. Self Guided waits for you to click and type; it stops before anything is sent or paid.",
         "Home shows a Finish setup card until your business is set up: press Finish setup (Continue setup once you have saved a step) and go through your business profile, your own details, how your sales work and each product's setup. What you entered anywhere in the Portal is already filled in, every step saves as you go, and the product steps are optional. Press Save & Finish on the last step and the card goes away. Nothing is emailed. On the website step, picking I need a new site built starts building your site, so leave it unpicked to do it later.",
+        "The name, logo and colors at the top follow the web address you opened the Portal from, so IDA's address shows IDA and the other address shows its own name. It is the same Portal: your sign-in, your businesses and your data are the same on either, and the pages and steps in every Tour and How To are the same.",
         "Home also has Get started: the next few things to do in each product you have (your first contacts, quote, invoice, crew and so on). Each one ticks itself once it is done.",
       ],
     },

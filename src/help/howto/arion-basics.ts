@@ -20,8 +20,9 @@ export const TOPIC: HelpTopic = {
     "arion.arion_business_overview",
     "arion.my_brand_calendar",
     "arion.arion_ia_insights_health",
+    "settings.settings_plan_pricing",
   ],
-  selfGuided: ["arion.arion_dashboard"],
+  selfGuided: ["arion.arion_dashboard", "settings.settings_plan_pricing"],
   asks: [
     "where is my website",
     "what is arion",
@@ -39,7 +40,7 @@ export const TOPIC: HelpTopic = {
     "is there a free arion plan",
   ],
   minutes: 6,
-  updated: "2026-11-11",
+  updated: "2026-11-12",
   sections: [
     {
       heading: "What ARION is",
@@ -81,6 +82,15 @@ export const TOPIC: HelpTopic = {
         "Coming soon: business mailboxes on every paid plan, the IDA Shop add-on for Free and Standard, TikTok, YouTube, social comments and messages, AI reels, and domains bought and managed through IDA.",
         "The SEO add-on and the new Digital Marketing add-on (Google Ads, Local Services Ads, Facebook and Instagram ads, with your own ad budget on your own ad account) are bought beside any plan.",
         "To see or change your plan: Account menu (top right) → Business settings → Plan & Pricing.",
+      ],
+    },
+    {
+      heading: "Look at your plan, storage and limits",
+      steps: [
+        "Open Account menu (top right) → Business settings → Plan & Pricing. The ARION card shows your plan, its monthly price and a line saying when it renews.",
+        "Click Manage plan on the ARION card. The plan page shows what you use against what your plan includes (storage, social networks and posts, pages) and the four plans side by side.",
+        "Storage counts your websites, their pictures and everything in the Media Library (Digital Presence → Creative Studio → Media Studio), pictures and videos together. When it is full, the next upload says how much you have used and what your plan allows. Remove files you no longer need, or move up a plan.",
+        "Payment method & invoices on the card opens your card and every invoice we sent you. The Tour and Self Guided point at all of these and stop before changing anything.",
       ],
     },
     {
