@@ -430,7 +430,8 @@ describe("the screens", () => {
 
   test("Posts: + New post sets up, then post templates, then the Studio on its body; Edit opens the body, Details the words editor", () => {
     const h = read("src/arion/sites/PostsHub.tsx");
-    assert.match(h, /onClick=\{\(\) => setSetup\(true\)\}>\+ New post<\/button>/);
+    // 11 Nov 2026: with no blog page yet, + New post opens "Create your blog page first" instead.
+    assert.match(h, /onClick=\{\(\) => \(landings\.length \? setSetup\(true\) : setNeedLanding\(true\)\)\}>\+ New post<\/button>/);
     assert.match(h, /<StudioTemplatePicker kind="post"/);
     assert.match(h, /await ops\.savePostDesign\(siteId, String\(saved\.postId\), \{ sections,/);
     assert.match(h, /onMade=\{\(postId\) => \{ setSetup\(false\); void load\(\); editBody\(postId\); \}\}/);
