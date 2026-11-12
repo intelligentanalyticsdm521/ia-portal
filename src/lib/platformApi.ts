@@ -36,6 +36,9 @@ export interface SessionVerifyResponse {
      *  Log, Tenant Workspace). Decouples those surfaces from
      *  SUPER_ADMIN, which is now reserved as an emergency-only role. */
     isFounder?: boolean;
+    /** Which agency this person belongs to (platform-api session/verify, founderFacts.agencyGrant),
+     *  null for a client. The business picker (business groups, 11 Nov 2026) is never shown to it. */
+    agencyGrant?: unknown;
   };
   /** 2026-06-20 — the tenant we should land on by default if the user
    *  isn't a super-user. For IA team always the founder tenant; for client

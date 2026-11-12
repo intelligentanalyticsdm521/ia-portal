@@ -7,7 +7,13 @@ import { SparkSearchBox } from "../../components/spark/SparkSearchBox";
 import { SparkListDetailModal } from "../../components/spark/SparkListDetailModal";
 import { SparkCampaignComposerModal } from "../../components/spark/SparkCampaignComposerModal";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
-import { List as ListIcon, Plus, Users, Send } from "lucide-react";
+import { List as ListIcon, Plus, Users, Send, Building2 } from "lucide-react";
+// Business groups phase 2 (mockup walks/MOCKUP_BUSINESS_GROUP_2026-11-11.html, tab 3): a list from
+// another business of the group, and the deliberate, logged copy.
+import { useLocation, useNavigate } from "react-router-dom";
+import { CrossBusinessListModal } from "../../components/spark/CrossBusinessListModal";
+import { useBusinessGroupSummary } from "../../hooks/useBusinessGroupSummary";
+import { SPARK_LISTS_ROUTE } from "../../lib/businessGroup";
 
 interface ContactList {
   id: number;
@@ -32,6 +38,20 @@ export function SparkListsPage() {
   // SP-5 — "Send" on a list row opens the campaign composer targeting that list
   // (was a dead alert "flow connects in v2").
   const [composeListId, setComposeListId] = useState<number | null>(null);
+  // "New list from another business": open from the button, or from IDA's suggestion on All
+  // businesses (?from_business=<id>&tag=<id>).
+  const { inGroupView } = useBusinessGroupSummary();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const query = new URLSearchParams(location.search);
+  const presetFrom = query.get("from_business");
+  const presetTag = query.get("tag") ? Number(query.get("tag")) : null;
+  const [crossOpen, setCrossOpen] = useState(false);
+  useEffect(() => { if (presetFrom) setCrossOpen(true); }, [presetFrom]);
+  function closeCross() {
+    setCrossOpen(false);
+    if (presetFrom) navigate(SPARK_LISTS_ROUTE, { replace: true });
+  }
 
   const load = useCallback(async () => {
     if (!ready) return;
@@ -59,6 +79,7 @@ export function SparkListsPage() {
   const populated = lists.filter(l => l.contact_count > 0).length;
 
   return (
+    <>
     <SparkPageShell
       title="Lists"
       subtitle="Static contact groups for campaign targeting"
@@ -73,9 +94,17 @@ export function SparkListsPage() {
         </>
       }
       actions={
-        <button onClick={() => setDrawerOpen(true)} className="spark-btn spark-btn-accent">
-          <Plus className="h-3.5 w-3.5" /> New list
-        </button>
+        <span className="flex flex-wrap items-center gap-2">
+          {inGroupView && (
+            <button onClick={() => setCrossOpen(true)} className="spark-btn spark-btn-secondary" data-tour="lists-from-another-business"
+              title="A list of people from another business in your group who are not contacts here yet">
+              <Building2 className="h-3.5 w-3.5" /> From another business
+            </button>
+          )}
+          <button onClick={() => setDrawerOpen(true)} className="spark-btn spark-btn-accent">
+            <Plus className="h-3.5 w-3.5" /> New list
+          </button>
+        </span>
       }
       stats={
         <SparkStatStrip stats={[
@@ -197,6 +226,17 @@ export function SparkListsPage() {
         presetListId={composeListId}
       />
     </SparkPageShell>
+    {/* Outside the page shell: the shell swaps its children for a spinner while the lists reload,
+        which unmounted this window (and its "Copied" message) the moment a copy reloaded the lists
+        (DEFECT 11 Nov 2026, found clicking the business groups phase 2 copy). */}
+    <CrossBusinessListModal
+      open={crossOpen}
+      onClose={closeCross}
+      presetFrom={presetFrom}
+      presetTag={presetTag}
+      onCopied={() => { void load(); }}
+    />
+    </>
   );
 }
 
