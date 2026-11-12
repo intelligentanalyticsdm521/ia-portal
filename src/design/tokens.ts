@@ -241,7 +241,12 @@ export function lookDeclarations(p: StyleProps): string[] {
   }
   if (p.gradient) {
     const a = cssColor(p.gradient.from), b = cssColor(p.gradient.to);
-    if (a && b) d.push(`background-image:linear-gradient(${num(p.gradient.angle) ? p.gradient.angle : 180}deg,${a},${b})`);
+    if (a && b) d.push(p.gradient.kind === "radial" ? `background-image:radial-gradient(circle,${a},${b})` : `background-image:linear-gradient(${num(p.gradient.angle) ? p.gradient.angle : 180}deg,${a},${b})`);
+  }
+  // Text gradient (11 Nov 2026 port): the words cut out of a gradient.
+  if (p.textGradient) {
+    const a = cssColor(p.textGradient.from), b = cssColor(p.textGradient.to);
+    if (a && b) d.push(`background-image:${p.textGradient.kind === "radial" ? `radial-gradient(circle,${a},${b})` : `linear-gradient(${num(p.textGradient.angle) ? p.textGradient.angle : 180}deg,${a},${b})`}`, "-webkit-background-clip:text", "background-clip:text", "-webkit-text-fill-color:transparent");
   }
   if (p.boxShadow && num(p.boxShadow.blur)) {
     const s = p.boxShadow;

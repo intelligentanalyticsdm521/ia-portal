@@ -315,21 +315,40 @@ export function ShadowFields({ st, set }: { st: StyleProps; set: (p: Partial<Sty
   );
 }
 
-/** Background type: one color or a two-color gradient. */
+/** Background type: one color or a two-color gradient, linear or radial (radial: 11 Nov 2026 port). */
 export function BackgroundFields({ st, set, label: l = "Background" }: { st: StyleProps; set: (p: Partial<StyleProps>) => void; label?: string }) {
   const g = st.gradient;
+  const kind = !g ? undefined : g.kind === "radial" ? "radial" : "gradient";
   return (
     <>
-      <Segments label={`${l} type`} value={g ? "gradient" : undefined} onChange={(v) => set({ gradient: v === "gradient" ? { from: st.background ?? "@action", to: "@brand-accent", angle: 135 } : undefined })} choices={[["", "Color"], ["gradient", "Gradient"]]} />
+      <Segments label={`${l} type`} value={kind} onChange={(v) => set({ gradient: v ? { from: g?.from ?? st.background ?? "@action", to: g?.to ?? "@brand-accent", angle: g?.angle ?? 135, ...(v === "radial" ? { kind: "radial" as const } : {}) } : undefined })} choices={[["", "Color"], ["gradient", "Gradient"], ["radial", "Radial gradient"]]} />
       {!g && <ColorPick label={l} value={st.background} onChange={(v) => set({ background: v })} />}
       {g && (
         <>
           <ColorPick label="Gradient: first color" value={g.from} onChange={(v) => set({ gradient: { ...g, from: v ?? "@action" } })} />
           <ColorPick label="Gradient: second color" value={g.to} onChange={(v) => set({ gradient: { ...g, to: v ?? "@brand-accent" } })} />
-          <NumberIn label="Angle (degrees)" value={g.angle} min={0} max={360} onChange={(v) => set({ gradient: { ...g, angle: v } })} />
+          {g.kind !== "radial" && <NumberIn label="Angle (degrees)" value={g.angle} min={0} max={360} onChange={(v) => set({ gradient: { ...g, angle: v } })} />}
         </>
       )}
     </>
+  );
+}
+
+/** Style > Colors > Text gradient (11 Nov 2026 port): the words painted with two colors, linear or radial. */
+export function TextGradientFields({ st, set }: { st: StyleProps; set: (p: Partial<StyleProps>) => void }) {
+  const g = st.textGradient;
+  const kind = !g ? undefined : g.kind === "radial" ? "radial" : "linear";
+  return (
+    <div style={{ display: "grid", gap: 6 }} data-testid="ds-text-gradient">
+      <Segments label="Text fill" value={kind} onChange={(v) => set({ textGradient: v ? { from: g?.from ?? st.color ?? "@action", to: g?.to ?? "@brand-accent", angle: g?.angle ?? 90, ...(v === "radial" ? { kind: "radial" as const } : {}) } : undefined })} choices={[["", "Color"], ["linear", "Gradient"], ["radial", "Radial gradient"]]} />
+      {g && (
+        <>
+          <ColorPick label="Text gradient: first color" value={g.from} onChange={(v) => set({ textGradient: { ...g, from: v ?? "@action" } })} />
+          <ColorPick label="Text gradient: second color" value={g.to} onChange={(v) => set({ textGradient: { ...g, to: v ?? "@brand-accent" } })} />
+          {g.kind !== "radial" && <NumberIn label="Angle (degrees)" value={g.angle} min={0} max={360} onChange={(v) => set({ textGradient: { ...g, angle: v } })} />}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -408,7 +427,7 @@ const PROP_NAMES: Partial<Record<keyof StyleProps, string>> = {
   color: "Text color", background: "Background", fontFamily: "Font", fontSize: "Size", fontWeight: "Weight", lineHeight: "Line height",
   letterSpacing: "Letter spacing", textTransform: "Capitals", align: "Alignment", padding: "Padding", margin: "Margin", radius: "Rounded corners",
   border: "Border", shadow: "Shadow", maxWidth: "Max width", minHeight: "Min height", gap: "Gap", hidden: "Hidden", width: "Width",
-  widthMode: "Width", alignSelf: "Align self", opacity: "Opacity", filter: "Filters", gradient: "Gradient", boxShadow: "Shadow",
+  widthMode: "Width", alignSelf: "Align self", opacity: "Opacity", filter: "Filters", gradient: "Gradient", textGradient: "Text gradient", boxShadow: "Shadow",
   wordSpacing: "Word spacing", textShadow: "Text shadow", fontStyle: "Style", textDecoration: "Line", transform: "Transform",
 };
 

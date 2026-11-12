@@ -512,7 +512,7 @@ export const ARION_PAGES: PageContentMap = {
       },
       {
         title: "What the new editor does not do yet",
-        body: "Open it for the list (more than one page, charts, curved text and effects, picture masks, gradients, flips, Smart Resize). An old design that uses one of these says so before it opens.",
+        body: "Open it for the list (italic, underline and strike on the canvas, pattern fills, flipping words and shapes, Smart Resize). An old design that uses one of these says so before it opens.",
         targetSelector: '[data-tour="canvas-not-yet"]',
         placement: "bottom",
       },

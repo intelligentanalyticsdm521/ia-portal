@@ -490,7 +490,7 @@ export function canvasLayerRows(doc: DesignDoc): { id: string; label: string; hi
   return out.reverse();
 }
 
-export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessage: (m: string) => void) {
+export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessage: (m: string) => void, allPages?: DesignDoc[]) {
   return useMemo(() => {
     if (!doc) return null;
     const name = (doc.title || "design").replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "design";
@@ -529,11 +529,46 @@ export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessag
     return {
       png: () => go("png"),
       jpg: () => go("jpg"),
-      pdf: () => { const c = compileCanvas(doc, { kit, measure: browserMeasure() }); printHtml(canvasPrintHtml(c, doc)); },
+      // PDF: every page of the design, one sheet each (pages, 11 Nov 2026 port); PNG, JPG and SVG are the page that is open.
+      pdf: () => { const list = allPages && allPages.length > 1 ? allPages : [doc]; printHtml(canvasPrintHtml(list.map((d) => compileCanvas(d, { kit, measure: browserMeasure() })), doc)); },
       svg: () => { const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure() }); saveBlob(`${name}.svg`, new Blob([c.svg], { type: "image/svg+xml" })); },
       file,
     };
-  }, [doc, kit, setMessage]);
+  }, [doc, kit, setMessage, allPages]);
+}
+
+/**
+ * The bottom page strip of a canvas design (pages, 11 Nov 2026 port from the
+ * older Creative Studio): each page to open, then Add page, Duplicate, Move
+ * left, Move right and Delete for the page that is open. Below the stage, never
+ * over it. The rules are design/canvasPages.ts.
+ */
+export function CanvasPageStrip({ titles, current, max, onOpen, onAdd, onDuplicate, onMove, onDelete }: {
+  titles: string[];
+  current: number;
+  max: number;
+  onOpen: (i: number) => void;
+  onAdd: () => void;
+  onDuplicate: () => void;
+  onMove: (delta: -1 | 1) => void;
+  onDelete: () => void;
+}) {
+  const full = titles.length >= max;
+  return (
+    <div role="group" aria-label="Pages" data-testid="ds-canvas-pages" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 48, display: "flex", alignItems: "center", gap: 6, padding: "0 12px", background: "#fff", borderTop: "1px solid #CBD5E1", overflowX: "auto" }}>
+      {titles.map((t, i) => (
+        <button key={i} type="button" aria-pressed={i === current} title={t} data-testid={`ds-canvas-page-${i + 1}`} onClick={() => onOpen(i)}
+          style={{ ...smallBtn, flex: "none", background: i === current ? "#E0F2FE" : "#fff" }}>{i + 1}</button>
+      ))}
+      <button type="button" style={{ ...smallBtn, flex: "none" }} disabled={full} title={full ? `A design holds up to ${max} pages.` : "A new, empty page after this one"} data-testid="ds-canvas-page-add" onClick={onAdd}>+ Add page</button>
+      <span style={{ flex: 1 }} />
+      <span style={{ fontSize: 12, color: "#64748B", flex: "none" }}>Page {current + 1} of {titles.length}</span>
+      <button type="button" style={{ ...smallBtn, flex: "none" }} disabled={full} data-testid="ds-canvas-page-duplicate" onClick={onDuplicate}>Duplicate</button>
+      <button type="button" style={{ ...smallBtn, flex: "none" }} disabled={current <= 0} data-testid="ds-canvas-page-left" onClick={() => onMove(-1)}>Move left</button>
+      <button type="button" style={{ ...smallBtn, flex: "none" }} disabled={current >= titles.length - 1} data-testid="ds-canvas-page-right" onClick={() => onMove(1)}>Move right</button>
+      <button type="button" style={{ ...smallBtn, flex: "none", color: "#B91C1C" }} disabled={titles.length <= 1} data-testid="ds-canvas-page-delete" onClick={onDelete}>Delete page</button>
+    </div>
+  );
 }
 
 export function LogoVersionsPanel({ doc, kit, onSetBusinessLogo, onSaveIcon, accent = productColor("arion") }: {

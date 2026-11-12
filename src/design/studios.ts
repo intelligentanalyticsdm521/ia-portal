@@ -28,6 +28,7 @@ import type { ModeId } from "./schema";
 import { WIDGETS } from "./widgets";
 import type { WidgetDef } from "./widgets/types";
 import { WORDPRESS_SUBSET } from "./wordpress/widgets";
+import { toolOn } from "./tools";
 
 export type StudioId = "website" | "wordpress" | "document" | "email" | "newsletter" | "landing" | "canvas" | "media";
 
@@ -72,6 +73,8 @@ export interface StudioConfig {
  */
 const DOCUMENT_WIDGETS_SUBSET = [
   "group", "heading", "text", "image", "button", "divider", "spacer", "icon-list", "page-break",
+  // Shapes and charts (11 Nov 2026 port from the older Creative Studio): a proposal prints them as drawn.
+  "shape", "chart",
   ...Object.keys(WIDGETS).filter((t) => t.startsWith("proposal:")),
   "proposal-terms",
 ];
@@ -165,11 +168,12 @@ export function studioOfMode(mode: ModeId): StudioId {
 
 /**
  * The widgets a studio's panel offers: its subset of the ONE registry, only
- * those the registry tags with the studio's mode. A widget is never defined a
- * second time for a studio.
+ * those the registry tags with the studio's mode, and only those whose tool
+ * (design/tools.ts) is on for the studio. A widget is never defined a second
+ * time for a studio.
  */
 export function widgetsForStudio(id: StudioId): WidgetDef[] {
   const s = STUDIOS[id];
   const list = s.widgets ?? MODES[s.mode].widgets;
-  return list.map((t) => WIDGETS[t]).filter((d): d is WidgetDef => !!d && d.modes.includes(s.mode));
+  return list.map((t) => WIDGETS[t]).filter((d): d is WidgetDef => !!d && d.modes.includes(s.mode) && toolOn(id, d.tool));
 }
