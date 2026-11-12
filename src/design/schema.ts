@@ -293,7 +293,7 @@ export interface WidgetNode {
    * Never rendered, never styled.
    */
   ext?: Record<string, unknown>;
-  /** A Box (`group`) holds widgets, laid out by its options. Every other type has none. */
+  /** A Box (`group`) holds widgets, laid out by its options; a Tabs widget holds one Box per tab (G10). Every other type has none. */
   children?: WidgetNode[];
   /** Canvas modes (Design Studio, Logo, Social): where the widget sits on the canvas, in px. */
   frame?: Frame;
@@ -687,7 +687,9 @@ export function validateDoc(raw: unknown, knownTypes?: ReadonlySet<string>): Sch
           }
         }
         if (w.children !== undefined) {
-          if (w.type !== "group") out.push({ path: `${wp}.children`, message: "only a Box holds widgets." });
+          // A Box holds widgets; a Tabs widget holds one Container per tab (G10).
+          if (w.type !== "group" && w.type !== "tabs") out.push({ path: `${wp}.children`, message: "only a Box (or a Tabs widget's panels) holds widgets." });
+          if (w.type === "tabs" && Array.isArray(w.children) && w.children.some((x: unknown) => !isObj(x) || x.type !== "group")) out.push({ path: `${wp}.children`, message: "a Tabs widget's panels are Containers." });
           if (depth >= MAX_BOX_DEPTH) out.push({ path: `${wp}.children`, message: `boxes nest at most ${MAX_BOX_DEPTH} deep.` });
           (Array.isArray(w.children) ? w.children : []).forEach((x: unknown, i: number) => checkWidget(x, `${wp}.children[${i}]`, depth + 1));
         }

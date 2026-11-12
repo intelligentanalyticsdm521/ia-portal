@@ -31,7 +31,7 @@ import { socialChecks, type PlanItem } from "../social";
 import { effectCosts, weightReadout } from "../effects";
 import {
   addColumn, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
-  removeNode, setAnimation, setOption, setSlot, setStyle, setTheme, setFrame, setSize,
+  removeNode, setAnimation, setOption, setSlot, setTabsHold, setStyle, setTheme, setFrame, setSize,
   refreshAssetUrls, assetIdsOf, addSectionAt, canDrop, insertSections, insertWidgetAt, moveSectionTo,
   moveWidgetTo, patchColumn, setFlex, setPartStyle, setStructure, setStyleMeta, type DropTarget,
   copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, setEditorHidden, type Clip,
@@ -50,6 +50,7 @@ import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECT
 import { browserCopyId, keepInLibrary, listTemplates as listAccountTemplates, removeTemplate as removeAccountTemplate, saveDesign, saveStateLabel, saveTemplate as saveAccountTemplate, saveWithFallbackUsing, sectionTemplateSite, TEMPLATE_KIND, type AccountTemplate, type BrowserStore, type LibraryFormat } from "../accountStore";
 import { SiteSettingsPanel } from "./SiteSettingsPanel";
 import { siteBrandKit } from "../siteSettings";
+import { holdsWidgets, panelFor } from "../tabPanels";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
 import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
 import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
@@ -278,6 +279,12 @@ const barBtn: React.CSSProperties = {
   color: "#fff", fontSize: 15, fontWeight: 600, cursor: "pointer",
 };
 
+/** Show tab `i` of a Tabs widget on the canvas (its title selected, its panel shown), as the published script does. */
+function showCanvasTab(t: Element, i: number) {
+  t.querySelectorAll(":scope>[role=tablist]>[role=tab]").forEach((b, j) => b.setAttribute("aria-selected", j === i ? "true" : "false"));
+  t.querySelectorAll(":scope>[role=tabpanel]").forEach((p, j) => { (p as HTMLElement).hidden = j !== i; });
+}
+
 function DrawerHead({ title, onClose }: { title: string; onClose: () => void }) {
   return (
     <div style={{ position: "sticky", top: 0, zIndex: 2, display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff", padding: "8px 0", borderBottom: "1px solid #E2E8F0", marginBottom: 8 }}>
@@ -455,6 +462,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const addAtRef = useRef<number | null>(null);
   const pickingRef = useRef<number | null>(null);
   const chromeRef = useRef<{ repaint: () => void } | null>(null);
+  // Tabs on the canvas (G10): which tab each Tabs widget shows while you work (editor only, never saved).
+  const tabShown = useRef<Record<string, number>>({});
   // Copy keeps the element here (session state): it pastes on any page of this work.
   const clipRef = useRef<Clip | null>(null);
   const [clipKind, setClipKind] = useState<Clip["kind"] | null>(null);
@@ -811,10 +820,29 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     // The canvas runs no scripts (sandbox); show the menu and tabs the way
     // their script leaves them on the published page.
     d.querySelectorAll(".ds-nav,.ds-tabs,.ds-carw").forEach((el) => el.classList.add("ds-js"));
+    // Tabs (G10): a click on a tab's title shows that tab, as on the published page, so its widgets
+    // can be changed and widgets dropped into it; the shown tab is kept while the page redraws.
+    d.querySelectorAll(".ds-tabs[data-ds-id]").forEach((t) => {
+      const id = t.getAttribute("data-ds-id") ?? "";
+      const at = tabShown.current[id];
+      if (typeof at === "number") showCanvasTab(t, at);
+      t.querySelectorAll(":scope>[role=tablist]>[role=tab]").forEach((b, i) => b.addEventListener("click", () => { tabShown.current[id] = i; showCanvasTab(t, i); chromeRef.current?.repaint(); }));
+    });
     // The plain-text view has nothing to select.
     chromeRef.current = d.querySelector("[data-ds-id]") || d.querySelector("main") || d.querySelector("table.ec") ? installChrome(win, d, chromeApi) : null;
   }, [chromeApi]);
-  useEffect(() => { chromeRef.current?.repaint(); }, [selected, multi]);
+  useEffect(() => {
+    // Something picked inside a tab that is not shown (from Structure, say): show that tab (G10).
+    const d = frame.current?.contentDocument;
+    // Ids are class-safe (schema cleanId), so they sit in the selector as they are.
+    const el = selected && d ? d.querySelector(`[data-ds-id="${selected}"]`) : null;
+    for (let p = el?.closest("[role=tabpanel][hidden]"); p; p = p.parentElement?.closest("[role=tabpanel][hidden]") ?? null) {
+      const t = p.parentElement;
+      const i = t ? [...t.querySelectorAll(":scope>[role=tabpanel]")].indexOf(p) : -1;
+      if (t && i >= 0) { tabShown.current[t.getAttribute("data-ds-id") ?? ""] = i; showCanvasTab(t, i); }
+    }
+    chromeRef.current?.repaint();
+  }, [selected, multi]);
 
   // THE one media picker, in every mode: choose existing (from anywhere the
   // business has pictures), upload, or generate with AI.
@@ -866,7 +894,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const addHere = (s: DesignSite, type: string) => {
     const d = s.pages[page] ?? null;
     const f = isCanvas ? newFrame(d, type) : undefined;
-    const r = addWidget(s, page, type, isCanvas ? null : selected ?? (isEmail ? aboveFooter(d) : null), f);
+    // A Tabs that holds widgets selected (G10): the new widget goes into the tab shown on the page.
+    const sel = selected ? findInSite(s, page, selected)?.widget : null;
+    const into = sel && holdsWidgets(sel) ? panelFor(sel, tabShown.current[sel.id] ?? 0)?.id ?? selected : selected;
+    const r = addWidget(s, page, type, isCanvas ? null : into ?? (isEmail ? aboveFooter(d) : null), f);
     return { site: isCanvas && r.id ? moveIntoCanvas(r.site, page, r.id) : r.site, id: r.id };
   };
 
@@ -1706,11 +1737,31 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                       )}
                       {Object.keys(def.slots).length > 0 && (
                         <Group title="Content" testId="ds-content-slots">
-                          {Object.entries(def.slots).map(([k, spec]) => (
+                          {/* Tabs (G10): what each tab holds. Widgets: each tab is a Container (Elementor's Nested Tabs); words: rich text. */}
+                          {w.type === "tabs" && (
+                            <div data-testid="ds-tabs-hold" style={{ display: "grid", gap: 4 }}>
+                              <span style={label}>Each tab holds</span>
+                              <div role="group" aria-label="Each tab holds" style={{ display: "flex", gap: 4 }}>
+                                {([["widgets", "Widgets"], ["words", "Words only"]] as const).map(([v, l]) => {
+                                  const on = (v === "widgets") === holdsWidgets(w);
+                                  return <button key={v} type="button" aria-pressed={on} data-testid={`ds-tabs-hold-${v}`} style={{ ...smallBtn, flex: 1, ...(on ? { background: "#1E293B", color: "#fff", borderColor: "#1E293B" } : {}) }}
+                                    onClick={() => { if (on) return; const r = setTabsHold(site, page, w.id, v); commit(r.site); if (r.lost) setMessage(`${r.lost} widget${r.lost === 1 ? "" : "s"} in the tabs could not become words and ${r.lost === 1 ? "was" : "were"} taken out. Undo brings ${r.lost === 1 ? "it" : "them"} back.`); }}>{l}</button>;
+                                })}
+                              </div>
+                              <span style={{ fontSize: 11, color: "#64748B" }}>{holdsWidgets(w)
+                                ? "Each tab is a Container: click a tab's title on the page to show it, then drag widgets into it (or select it and click a widget on the left). Add, rename, move and remove tabs in the list below; a tab's widgets go with it."
+                                : "Each tab's panel is words. Widgets puts each tab's words in a Text widget inside its own Container, so you can add any widget to a tab."}</span>
+                            </div>
+                          )}
+                          {Object.entries(def.slots).map(([k, raw]) => {
+                            // A tab that holds widgets has no words box of its own (its Container holds them).
+                            const spec = w.type === "tabs" && k === "items" && holdsWidgets(w) && raw.item ? { ...raw, item: Object.fromEntries(Object.entries(raw.item).filter(([f]) => f !== "body")) } : raw;
+                            return (
                             <SlotEditor key={`${w.id}-${k}`} name={`${w.id}-${k}`} spec={spec} value={w.content[k] ?? null} pickImage={pickImage} tags={isEmail}
                               onChange={(v: SlotValue) => commit(setSlot(site, page, w.id, k, v))}
                               assist={isEmail && props.textAssist ? (value, onChange, rich) => props.textAssist!({ kind: "text", value, rich, onChange }) : undefined} />
-                          ))}
+                            );
+                          })}
                         </Group>
                       )}
                       {def.options && (() => {
