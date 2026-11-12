@@ -14,6 +14,9 @@ import type { HelpTopic } from "./types";
 // row's Edit open the Studio; headers and footers are made in Brand & Layout >
 // Headers & footers (src/arion/sites/HeadersFooters.tsx), words read from there,
 // src/design/ui/NewPageDialog.tsx and src/arion/sites/PlatformPages.tsx.
+// 12 Nov 2026: Staging (one click: the copy, staging.<domain>, HTTPS, the first publish, Preview and
+// Copy link), words read from src/arion/pages/website/WebsiteStaging.tsx, src/arion/sites/stagingSetup.ts,
+// src/arion/sites/StagingSetupView.tsx and src/arion/sites/StagingControls.tsx.
 export const TOPIC: HelpTopic = {
   id: "design-studio-web-page",
   group: "arion",
@@ -48,7 +51,7 @@ export const TOPIC: HelpTopic = {
     "add a header or a footer",
   ],
   minutes: 8,
-  updated: "2026-11-11",
+  updated: "2026-11-12",
   sections: [
     {
       heading: "What Website Studio is",
@@ -148,6 +151,23 @@ export const TOPIC: HelpTopic = {
         "Press Save draft. Visitors do not see it yet. On a page that is already live, your website keeps showing the published page, and This page says Live · draft saved, not published, with Publish these changes and Discard them.",
         "Press Publish (top right), then Yes, publish it. It goes live straight away, and This page shows its address with See it.",
         "Back with changes you have not saved asks: Save as draft, Exit without saving or Keep editing.",
+      ],
+    },
+    {
+      heading: "Staging: try changes on a copy and share it",
+      text: [
+        "Staging is a copy of your website with its own address: staging. in front of your domain (for example staging.yourbusiness.com). You change the copy in Website Studio, send the link to your client, and push it live when you are happy. Your live website is not touched until you push.",
+        "Staging is for websites built in Website Studio, whether your live website is a Fast website or a WordPress website. Staging itself is always a fast preview; Push to production still sends your pages to your live website the way it always does. A website built inside WordPress itself (not in Website Studio) has no staging: the page says so.",
+        "Staging needs a plan that has it (Pro or Business). Anyone with the staging link can see it; search engines are told not to list it.",
+      ],
+      steps: [
+        "Open Digital Presence → Website → Staging.",
+        "Press Create staging. One click does every step, and each shows its progress on the page: Copy your website into staging, Make the staging address, Connect staging to your hosting, Turn on HTTPS, Publish the first staging version, Preview it and share the link.",
+        "If a step says Did not work, read its words: they say what happened and what was made. Press Retry. It carries on from there and never makes anything twice. If only HTTPS did not turn on yet, staging still works and Retry asks for HTTPS again.",
+        "When it is done, the Staging address shows with Preview and Copy link. Preview opens staging in a new tab. Copy link copies the address to send to your client.",
+        "To change staging, press Switch to staging (the banner at the top turns orange, Building in Staging), then edit your pages in Website Studio. Press Publish to staging to send the changes to the staging address.",
+        "When staging is right, press Push to production. Staging's pages go on your live website.",
+        "A staging made before 12 Nov 2026 may show Staging has no address yet. Press Set up staging address: it runs the same steps.",
       ],
     },
     {
