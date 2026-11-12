@@ -1065,10 +1065,12 @@ function CartBanner({
     if (it.product === 'oliver') return `${planDisplayName('oliver', it.plan)}${isFreeCartItem(it) ? ' (free)' : ''}`;
     if (it.product === 'stella') return `STELLA ${it.plan.charAt(0).toUpperCase()}${it.plan.slice(1)}`;
     if (it.product === 'arion')  return `ARION ${it.plan.charAt(0).toUpperCase()}${it.plan.slice(1)}${it.seo ? ` + SEO ${it.seo}` : ''}`;
-    const fa = it.featureAddon ? ` + ${it.featureAddon}` : '';
-    const lg = it.leads ? ` + Leads ${it.leads}` : '';
+    // As on the invoice (Brandon, 12 Nov 2026): "SPARK 5k Pro", "SPARK 25k Standard", "+ Leads Growth".
+    const cap = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+    const tier = it.featureAddon ? cap(String(it.featureAddon)) : 'Standard';
+    const lg = it.leads ? ` + Leads ${cap(String(it.leads))}` : '';
     if (it.plan === 'lite') return `SPARK Free${lg}`;
-    return `SPARK ${it.volume}${fa}${lg}`;
+    return `SPARK ${it.volume} ${tier}${lg}`;
   };
   const accentFor: Record<string, string> = { oliver: THEME.oliver, spark: THEME.spark, arion: THEME.arion, stella: THEME.stella };
   return (

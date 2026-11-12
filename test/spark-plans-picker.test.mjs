@@ -348,3 +348,15 @@ test("F4 a paid pick still sends the volume and the tier (25k Business)", async 
     assert.deepEqual(posts[0].items, [{ product: "spark", volume: "25k", featureAddon: "business", leads: null }]);
   } finally { unmount(); }
 });
+
+// 12 Nov 2026 (main session's click on 5173): the "Your plan" line read "SPARK 5k + pro". It reads
+// as on the invoice: "SPARK 5k Pro", "SPARK 5k Standard", "+ Leads Growth".
+test("the Your plan line reads as on the invoice", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const src = readFileSync(join(process.cwd(), "src/pages/signup/SignupPage.tsx"), "utf8");
+  assert.match(src, /const tier = it\.featureAddon \? cap\(String\(it\.featureAddon\)\) : 'Standard';/);
+  assert.match(src, /return `SPARK \$\{it\.volume\} \$\{tier\}\$\{lg\}`;/);
+  assert.match(src, /` \+ Leads \$\{cap\(String\(it\.leads\)\)\}`/);
+  assert.doesNotMatch(src, /` \+ \$\{it\.featureAddon\}`/);
+});
