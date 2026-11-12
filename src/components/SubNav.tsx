@@ -303,11 +303,6 @@ const ARION_NAV: SubNavConfig = {
         // command center. A permanent "Get Started" nav entry was clutter once
         // onboarding completed.
         { key: "arion_dashboard", label: "Dashboard", route: "/app/services/arion_dashboard" },
-        // 11 Nov 2026 (Brandon): "Social Studio" is renamed Social Hub (posts, the
-        // calendar and accounts; + New post opens the post builder) and sits in
-        // ARION's menu, not inside Creative Studio. Same key and address as before,
-        // so every plan sees what it did and every old link still opens it.
-        { key: "my_brand_calendar", label: "Social Hub", route: "/app/services/my_brand_calendar" },
       ],
     },
     {
@@ -419,8 +414,9 @@ const ARION_NAV: SubNavConfig = {
       // Canvas Studio (the free-form canvas: flyers, posts) and Media Studio (logos,
       // icons, the media library). Brand kit is a SETTING: it moved to Settings > ARION
       // (same address, so every old link still opens it).
-      // 11 Nov 2026 (Brandon): Creative Studio is Canvas Studio and Media Studio only,
-      // the one Design Studio; Social Studio is Social Hub, at the top of ARION's menu.
+      // 11 Nov 2026 (Brandon): Social Studio is renamed Social Hub and STAYS in Creative
+      // Studio ("Social Hub still belongs in Creative Studio"; nothing sits on its own
+      // under Dashboard). Same key and address, so every old link still opens it.
       label: "Creative Studio", icon: Palette, collapsible: true, sectionId: "arion_my_brand",
       landingRoute: "/app/services/my_brand_templates",
       items: [
@@ -428,6 +424,7 @@ const ARION_NAV: SubNavConfig = {
         // ARION Pro (platform-api migration 120); Business adds depth INSIDE the
         // pages, which LUMEN tierCheck gates per action. Judged against platform-api's
         // derived My Brand tier. Website Studio and the analytics stay on Standard.
+        { key: "my_brand_calendar", label: "Social Hub", route: "/app/services/my_brand_calendar" },
         { key: "my_brand_templates", label: "Canvas Studio", route: "/app/services/my_brand_templates" },
         { key: "my_brand_assets", label: "Media Studio", route: "/app/services/my_brand_assets" },
       ],

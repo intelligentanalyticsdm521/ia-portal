@@ -109,47 +109,6 @@
    "parent": null
   },
   {
-   "id": "my_brand_calendar",
-   "kind": "page",
-   "name": "Social Hub",
-   "product": "arion",
-   "area": "Digital Presence",
-   "section": null,
-   "path": [
-    "Digital Presence",
-    "Social Hub"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "The calendar of your social posts, then every post with its numbers, and your Google Business posts.",
-   "asks": [
-    "schedule a social post",
-    "social media calendar",
-    "post to facebook",
-    "my social posts",
-    "how did my posts do"
-   ],
-   "synonyms": [
-    "social calendar",
-    "social scheduler",
-    "social content",
-    "social studio",
-    "post builder",
-    "Social Hub: the calendar, then every post"
-   ],
-   "feature": {
-    "key": "my_brand_calendar",
-    "product": "my_brand",
-    "min_tier": "standard",
-    "addon": null,
-    "availability": "live",
-    "plan": "MY_BRAND Standard"
-   },
-   "related": [],
-   "tourStep": "arion.my_brand_calendar",
-   "inMenu": true,
-   "parent": null
-  },
-  {
    "id": "arion_website_overview",
    "kind": "page",
    "name": "Overview",
@@ -1423,6 +1382,51 @@
    "parent": null
   },
   {
+   "id": "my_brand_calendar",
+   "kind": "page",
+   "name": "Social Hub",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Creative Studio",
+   "path": [
+    "Digital Presence",
+    "Creative Studio",
+    "Social Hub"
+   ],
+   "route": "/app/services/my_brand_calendar",
+   "answer": "The calendar of your social posts, then every post with its numbers, and your Google Business posts.",
+   "asks": [
+    "schedule a social post",
+    "social media calendar",
+    "post to facebook",
+    "my social posts",
+    "how did my posts do"
+   ],
+   "synonyms": [
+    "social calendar",
+    "social scheduler",
+    "social content",
+    "social studio",
+    "post builder",
+    "Social Hub: the calendar, then every post"
+   ],
+   "feature": {
+    "key": "my_brand_calendar",
+    "product": "my_brand",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "MY_BRAND Standard"
+   },
+   "related": [
+    "my_brand_templates",
+    "my_brand_assets"
+   ],
+   "tourStep": "arion.my_brand_calendar",
+   "inMenu": true,
+   "parent": null
+  },
+  {
    "id": "my_brand_templates",
    "kind": "page",
    "name": "Canvas Studio",
@@ -1457,6 +1461,7 @@
     "plan": "MY_BRAND Standard"
    },
    "related": [
+    "my_brand_calendar",
     "my_brand_assets"
    ],
    "tourStep": "arion.my_brand_templates",
@@ -1501,6 +1506,7 @@
     "plan": "MY_BRAND Standard"
    },
    "related": [
+    "my_brand_calendar",
     "my_brand_templates"
    ],
    "tourStep": "arion.my_brand_assets",
@@ -8857,13 +8863,14 @@
    "name": "Blog and social posts",
    "product": "arion",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social posts are written and scheduled in Digital Presence → Social Hub. That page is the calendar of what is scheduled and what went out, then every post and how it did, with New post to write one. The post's picture is made from inside the post: Create this with Canvas Studio, or Edit in Media Studio on a photo it already has. Blog posts are under Digital Presence → Website → Posts.",
+   "answer": "Social posts are written and scheduled in Digital Presence → Creative Studio → Social Hub. That page is the calendar of what is scheduled and what went out, then every post and how it did, with New post to write one. The post's picture is made from inside the post: Create this with Canvas Studio, or Edit in Media Studio on a photo it already has. Blog posts are under Digital Presence → Website → Posts.",
    "asks": [
     "how do I write a blog post",
     "how do I make a social post",
@@ -10124,9 +10131,10 @@
    "name": "Business Posts",
    "product": "arion",
    "area": "Digital Presence",
-   "section": "Social Hub",
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Google Business posts"
    ],
@@ -10148,7 +10156,11 @@
     "availability": "live",
     "plan": "ARION Pro"
    },
-   "related": [],
+   "related": [
+    "my_brand_calendar",
+    "my_brand_templates",
+    "my_brand_assets"
+   ],
    "tourStep": "arion.my_brand_calendar",
    "inMenu": false,
    "parent": "my_brand_calendar"
@@ -13433,9 +13445,10 @@
    "name": "Social Content",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": "Social Hub",
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Every post"
    ],
@@ -13457,7 +13470,11 @@
     "availability": "live",
     "plan": "MY_BRAND Standard"
    },
-   "related": [],
+   "related": [
+    "my_brand_calendar",
+    "my_brand_templates",
+    "my_brand_assets"
+   ],
    "tourStep": "arion.my_brand_calendar",
    "inMenu": false,
    "parent": "my_brand_calendar"
@@ -18987,9 +19004,10 @@
    "name": "Connect Facebook",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Connect Facebook"
    ],
@@ -19024,9 +19042,10 @@
    "name": "Connect Instagram",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Connect Instagram"
    ],
@@ -19061,9 +19080,10 @@
    "name": "Connect X",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Connect X"
    ],
@@ -19099,9 +19119,10 @@
    "name": "Connect LinkedIn",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Connect LinkedIn"
    ],
@@ -19136,9 +19157,10 @@
    "name": "Connect several accounts per network",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Connect several accounts per network"
    ],
@@ -19173,9 +19195,10 @@
    "name": "Schedule posts up to 30 days ahead",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Schedule posts up to 30 days ahead"
    ],
@@ -19210,9 +19233,10 @@
    "name": "Schedule posts up to 90 days ahead",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Schedule posts up to 90 days ahead"
    ],
@@ -19247,9 +19271,10 @@
    "name": "Schedule posts with no limit",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Schedule posts with no limit"
    ],
@@ -19284,9 +19309,10 @@
    "name": "Bulk import posts",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Bulk import posts"
    ],
@@ -19321,9 +19347,10 @@
    "name": "Social calendar: list view",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Social calendar: list view"
    ],
@@ -19358,9 +19385,10 @@
    "name": "Social calendar: grid view",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Social calendar: grid view"
    ],
@@ -19395,9 +19423,10 @@
    "name": "Several social calendars",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Several social calendars"
    ],
@@ -19432,9 +19461,10 @@
    "name": "Social analytics: last 30 days",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Social analytics: last 30 days"
    ],
@@ -19469,9 +19499,10 @@
    "name": "Social analytics: last 90 days",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Social analytics: last 90 days"
    ],
@@ -19506,9 +19537,10 @@
    "name": "Social analytics: CSV export",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Social analytics: CSV export"
    ],
@@ -19543,9 +19575,10 @@
    "name": "Post approval workflow",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
+    "Creative Studio",
     "Social Hub",
     "Post approval workflow"
    ],

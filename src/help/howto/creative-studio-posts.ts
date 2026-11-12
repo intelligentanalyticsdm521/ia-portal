@@ -15,7 +15,7 @@ export const TOPIC: HelpTopic = {
   answer:
     "Social posts are written and scheduled in {path}. That page is the calendar of what is scheduled and what went out, then every post and how it did, with New post to write one. The post's picture is made from inside the post: Create this with Canvas Studio, or Edit in Media Studio on a photo it already has. Blog posts are under Digital Presence → Website → Posts.",
   learn: "To learn how to write and schedule a post:",
-  path: ["Digital Presence", "Social Hub"],
+  path: ["Digital Presence", "Creative Studio", "Social Hub"],
   open: { label: "Open Social Hub", route: "/app/services/my_brand_calendar" },
   tour: [
     "settings.my_brand_voice",
@@ -46,7 +46,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "What Social Hub and Creative Studio are",
       text: [
-        "Social Hub, right under Dashboard in the Digital Presence menu, is where your social posts live: the calendar of what is scheduled and what went out, every post with how it did, your Google Business posts, and New post, which opens the post builder. Its pictures are made in Creative Studio without leaving the post.",
+        "Social Hub, the first page of Creative Studio in the Digital Presence menu, is where your social posts live: the calendar of what is scheduled and what went out, every post with how it did, your Google Business posts, and New post, which opens the post builder. Its pictures are made in Creative Studio without leaving the post.",
         "Creative Studio is the part of Digital Presence where you make things in your brand. It has two pages: Canvas Studio (social posts, flyers and infographics on a free canvas, from templates in your brand) and Media Studio (your logo, icons and banners, made with + New Media or Make or edit your logo, and every picture and video you keep: Upload takes JPG, PNG, WEBP or SVG pictures and MP4, MOV or WEBM videos, and every file counts toward your plan's storage: 10 GB on Standard, 50 GB on Pro, 200 GB on Business). Your brand itself (logo, colors, text styles and voice) is a setting: Settings (the gear) → ARION → Brand kit.",
         "Blog posts belong to your website, so they live under Digital Presence → Website → Posts.",
         "Which plan has what (10 Nov 2026): Canvas Studio (Design Studio) is on every ARION plan, Free included. Media Studio (your Media Library) and your brand voice come with ARION Standard and up. Social Hub is on every plan: Free posts to 1 network, 10 posts a month; Standard has Facebook and Instagram scheduled up to 30 days ahead; Pro adds X and LinkedIn and 90 days ahead; Business adds several accounts per network and approvals. Image Studio and the background remover come with Pro. A page or a choice your plan does not have says which plan has it, with the way to change your plan in Account menu (top right) → Business settings → Plan & Pricing.",
@@ -55,7 +55,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: write and schedule a social post",
       steps: [
-        "Open Digital Presence → Social Hub.",
+        "Open Digital Presence → Creative Studio → Social Hub.",
         "Press + New post. The post builder opens.",
         "Under Content type, pick Post, Story or Reel. Stories and Reels go to Facebook and Instagram only.",
         "Under Destinations, pick the channels it goes to. A channel that is not connected says Not connected; its Connect a channel link connects it.",

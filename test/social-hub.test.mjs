@@ -11,7 +11,7 @@
 //
 // Each block goes red when that comes apart:
 //   1. the rename: no "Social Studio" left on any screen, help or Ask IDA word;
-//   2. the menu: Social Hub sits in ARION's top section (under Dashboard), on
+//   2. the menu: Social Hub sits in Creative Studio (first row), on
 //      the same key and address as before; Creative Studio is Canvas Studio and
 //      Media Studio, and lands on Canvas Studio;
 //   3. the size per network and format (postCanvasSize);
@@ -85,11 +85,11 @@ describe("1. Social Studio is Social Hub on every screen", () => {
   });
 });
 
-describe("2. the menu: Social Hub under ARION, Creative Studio is Canvas and Media", () => {
-  test("Social Hub is the row under Dashboard, on the key and address it always had", () => {
-    const top = rows(ARION.groups[0]);
-    assert.deepEqual(top.map((i) => i.label), ["Dashboard", "Social Hub"]);
-    const hub = top[1];
+describe("2. the menu: Social Hub inside Creative Studio (Brandon 11 Nov: nothing on its own under Dashboard)", () => {
+  test("Social Hub is the first row of Creative Studio, on the key and address it always had; Dashboard stands alone", () => {
+    assert.deepEqual(rows(ARION.groups[0]).map((i) => i.label), ["Dashboard"]);
+    const hub = rows(section("Creative Studio"))[0];
+    assert.equal(hub.label, "Social Hub");
     assert.equal(hub.key, "my_brand_calendar");
     assert.equal(hub.route, "/app/services/my_brand_calendar");
     // Same address, so nothing to redirect: it is still a page of its own, never moved.
@@ -100,9 +100,9 @@ describe("2. the menu: Social Hub under ARION, Creative Studio is Canvas and Med
     assert.equal(MOVED_ARION_KEYS.arion_business_posts, "my_brand_calendar?posts=google");
   });
 
-  test("Creative Studio holds Canvas Studio and Media Studio only, and opens on Canvas Studio", () => {
+  test("Creative Studio holds Social Hub, Canvas Studio and Media Studio, and opens on Canvas Studio", () => {
     const cs = section("Creative Studio");
-    assert.deepEqual(rows(cs).map((i) => i.label), ["Canvas Studio", "Media Studio"]);
+    assert.deepEqual(rows(cs).map((i) => i.label), ["Social Hub", "Canvas Studio", "Media Studio"]);
     assert.equal(cs.landingRoute, "/app/services/my_brand_templates");
     assert.equal(ARION.groups.filter((g) => g.items.some((i) => i.key === "my_brand_calendar")).length, 1, "one row for Social Hub");
   });
