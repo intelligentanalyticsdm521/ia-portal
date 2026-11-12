@@ -81,7 +81,7 @@ export const PLAN_PRICING_STEP: JourneyStep = {
     "Plan & Pricing",
     "/app/settings/plan-pricing",
     "Plan & Pricing: what you have and what it includes",
-    "Your products and plans, your invoices from us, and changing or adding a plan. Each product has four plans, and each plan has its own limits: users, storage, contacts, emails and how many price book items. A page your plan does not include says which plan has it.",
+    "Your products and plans, your invoices from us, and changing or adding a plan. Each product has its plans, and each plan has its own limits: users, storage, contacts, emails and how many price book items. SPARK is Free, or how much you send plus the features you want. A page your plan does not include says which plan has it.",
     "Your account",
     [
       { targetSelector: '[data-plan-card]', advance: "next", waitForMs: 8000, title: "One card for each product", body: "Each card shows the plan you are on, what it costs a month, and one line under it: when it renews, that it ends, or that it is not bought yet. Add a product from its card; Remove asks first, and the product stays on until the date its line shows.", placement: "right" },
@@ -93,7 +93,36 @@ export const PLAN_PRICING_STEP: JourneyStep = {
     { title: "Your products", body: "One card for each product: the plan you are on, what it costs a month, and a line under it saying when it renews, that it ends, or that it is not bought yet. A business that already pays for a product keeps the price it pays today.", targetSelector: '[data-plan-card]', placement: "right", whenMissing: "The product cards show once the page has loaded your plan." },
     { title: "Manage plan", body: "Opens that product's own plan page: Live usage at the top (what you have used this month, reset on the 1st), then the four plans side by side. The limits that differ by plan are users, storage, contacts, emails, price book items and document designs. At a limit, the next upload, import or send says so, and what you already have stays.", targetSelector: '[data-plan-card]', placement: "right" },
     { title: "Payment method and invoices", body: "On each product's card, Payment method & invoices opens our payment page in a new tab: your card, and every invoice we have sent you. Only a business admin sees the button.", targetSelector: '[data-plan-card]', placement: "right" },
+    { title: "The SPARK card", body: "SPARK shows Free, or your features and volume (for example Pro, 25k volume), what each part costs and the total a month, and this month's emails, contacts and texts. On Free it says where replies go and offers See paid plans. With no SPARK yet it offers Start SPARK Free (no card) and See plans.", targetSelector: '[data-plan-card="spark"]', placement: "right", whenMissing: "The SPARK card shows once the page has loaded your plan." },
     { title: "Add-ons", body: "OLIVER add-ons (such as texting for your jobs) are bought here, each its own monthly subscription on top of your plan. The IDA Shop (shop and donations) comes with ARION Pro; on Free and Standard it is an add-on that is coming soon. The Client Experience add-on is retired: the customer portal look and your own domain are on Invoicing & Administration, Customers, Customer & Crew Portals, Edit portal.", targetSelector: '[data-oliver-addons]', placement: "top", whenMissing: "OLIVER add-ons show here once your business has OLIVER." },
+  ],
+};
+
+// SPARK plan page (approved 12 Nov 2026, SCOPE_SPARK_PLANS_SIGNUP_2026-11-12): Plan & Pricing >
+// SPARK > Manage plan, the same picker as the sign-up SPARK step. The Tour and Self Guided of the
+// "Look at your plan" part of the CRM & Marketing basics How To. The practice only points: Save
+// change, Upgrade and Move to Free change a real plan, so they are the person's own step, never Next.
+export const SPARK_PLAN_STEP: JourneyStep = {
+  ...step(
+    "spark_usage",
+    "SPARK plan",
+    "/app/services/spark_usage",
+    "Your SPARK plan: Free, or how much you send plus the features you want",
+    "This month's usage at the top, then the same picker as sign-up: Free, the slider that sets your emails, contacts and texts and their price, and Standard, Pro or Business on top for features. The total shows your new price against what you pay now. Lead Generation is below it.",
+    "Your account",
+    [
+      { targetSelector: '[data-spark-free]', advance: "next", waitForMs: 8000, title: "Free", body: "500 contacts and 1,000 emails a month, no card. No inbox and no texts: replies go to your own email. Your plan shows on this card when you are on Free.", placement: "bottom" },
+      { targetSelector: '#spark-volume-range', advance: "next", waitForMs: 4000, title: "1. How much you send", body: "The slider sets your emails, contacts and texts a month, and the price beside it. Texts send on Pro and Business.", placement: "bottom" },
+      { targetSelector: '[data-spark-tier="pro"]', advance: "next", waitForMs: 4000, title: "2. Which features", body: "Standard is included. Pro and Business are a flat monthly amount on top, for features only. Your plan is marked on the card you have.", placement: "top" },
+      { targetSelector: '[data-spark-total]', advance: "next", waitForMs: 4000, title: "Your new price", body: "Adds the volume, the features and any Lead Generation card, and says what you pay now. Monthly or Yearly at the top switches every price.", placement: "top" },
+      { targetSelector: '[data-spark-save]', advance: "next", waitForMs: 4000, title: "Save change is your step", body: "Save change (Upgrade on Free, Move to Free for Free) changes your real plan, so this practice does not press it. You see the exact amount before anything is charged.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "Free", body: "500 contacts and 1,000 emails a month, no card, no inbox and no texts. Replies go to your own email address.", targetSelector: '[data-spark-free]', placement: "bottom" },
+    { title: "1. How much you send", body: "The slider: each stop sets your emails, contacts and texts a month and its price.", targetSelector: '#spark-volume-range', placement: "bottom" },
+    { title: "2. Which features", body: "Standard is included; Pro and Business are a flat monthly amount on top, for features only.", targetSelector: '[data-spark-tier="standard"]', placement: "top" },
+    { title: "The total", body: "Your new price, and what you pay now. A change is prorated on your next bill; moving to Free waits for the end of the period you paid for, and your contacts stay.", targetSelector: '[data-spark-total]', placement: "top" },
   ],
 };
 
@@ -105,6 +134,7 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   step("settings_business_profile", "Business Profile", "/app/settings/business-profile", "Business Profile — name, address, phone, logo", "The details that show on your emails, invoices and pages. Change them here once."),
   step("settings_brand_identity", "Brand Identity", "/app/settings/brand-identity", "Brand Identity — your look everywhere", "Your logo, colors, fonts, voice and tagline. Designs, emails and images use them."),
   PLAN_PRICING_STEP,
+  SPARK_PLAN_STEP,
   step("settings_usage_plan", "AI and agent usage", "/app/settings/usage-plan", "AI and agent usage — this month's meter", "How much of this month's AI and agent usage you have used, what each agent used, boosts and bigger plans, and switching agents on. At 100% work waits; nothing is charged automatically."),
   step("settings_team_members", "Team Members", "/app/settings/team-members", "Team Members — invite your team", "Invite people to your business; each gets their own sign-in and a role (Admin, User or Read only). Your accountant can also get the Accountant role in Settings (the gear), OLIVER, Team Access.", "Your account", INVITE_PRACTICE),
   step("settings_integrations", "Connected Accounts", "/app/settings/integrations", "Connected Accounts — Google, Bing, Stripe", "Connect the accounts the platform reads from: Google, Bing, your payments, and your lead sources."),

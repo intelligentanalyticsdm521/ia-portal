@@ -344,7 +344,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // contacts. Routes to the dedicated /app/spark/contact-scoring page via
   // ServiceRouter (NOT a generic feature page).
   { key: 'spark_contact_scoring', displayName: 'Contact Score Tuning', section: 'LUMEN', route: '/app/spark/contact-scoring', description: 'Tune the 6-dimension contact intelligence weights (engagement, lifecycle, revenue, recency, channel diversity, quality flags). Sliders must sum to 100; preview shows how the top 20 contacts re-rank under the new weights.' },
-  { key: 'spark_usage', displayName: 'Plan & Pricing', section: 'LUMEN', route: '/app/services/spark_usage', description: 'SPARK volume + feature tier + Lead Gen picker with live total. Current usage shown at top for reference.' },
+  { key: 'spark_usage', displayName: 'Plan & Pricing', section: 'LUMEN', route: '/app/services/spark_usage', description: 'Your SPARK plan: Free, or how much you send (the slider) plus Standard, Pro or Business features, and Lead Generation, with your new price as you pick. This month\'s usage is at the top.' },
   { key: 'spark_usage_report', displayName: 'Usage', section: 'LUMEN', route: '/app/services/spark_usage_report', description: 'Email, SMS, contact, and lead usage vs your plan limits.' },
   // SPARK Pro tier
   { key: 'spark_pipelines', displayName: 'Sales Pipeline', section: 'LUMEN', route: '/app/services/spark_pipelines', description: 'The deal board on your real Lead Inbox people and contacts (SPARK Pro).' },
