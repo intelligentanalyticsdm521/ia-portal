@@ -97,6 +97,23 @@ export const DEV_BUSINESSES: readonly DevBusiness[] = Object.freeze([
     kind: 'client',
     note: 'SPARK only — the business with no ARION or OLIVER history',
   },
+  // BUSINESS GROUPS (walk Part 6, 11 Nov 2026): Dana's two made-up sister
+  // businesses, seeded on the dev database by the business group build. The
+  // walk said "pick Maple Ridge Dental" in this picker, but they were never
+  // listed here (the build was walked with a pinned VITE_DEV_TENANT). The
+  // backends take these ids from DEV_AUTH_TENANTS on the review stack.
+  {
+    tenantId: 'b9000001-0000-4000-8000-0000000000b1',
+    name: 'Maple Ridge Dental',
+    kind: 'client',
+    note: 'Business group: Dana owns this and Maple Ridge Sleep (one sign-in, one bill)',
+  },
+  {
+    tenantId: 'b9000002-0000-4000-8000-0000000000b2',
+    name: 'Maple Ridge Sleep',
+    kind: 'client',
+    note: 'Business group: the sister business of Maple Ridge Dental',
+  },
 ]);
 
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
