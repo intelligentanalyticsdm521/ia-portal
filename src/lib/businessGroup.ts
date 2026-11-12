@@ -138,6 +138,7 @@ export interface BillRow {
   order: number;
   tier: string | null;
   plan_label: string;
+  volume?: string | null;
   list_cents: number | null;
   discounted: boolean;
   pay_cents: number | null;

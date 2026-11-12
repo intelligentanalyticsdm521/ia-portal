@@ -3,7 +3,10 @@ import type { HelpTopic } from "./types";
 // Business groups, phase 1 (approved mockup walks/MOCKUP_BUSINESS_GROUP_2026-11-11.html, tab 4,
 // built 11 Nov 2026, Gate B). Words read 11 Nov 2026 from
 // src/components/billing/GroupBillCard.tsx (One bill for your group, at the top of Plan & Pricing:
-// Product, Business, Plan, A month, 50% off, lower plan, Total, one card, You save ...). The Tour
+// Product, Business, Plan, A month, 50% off, lower plan, Total, one card, You save ...).
+// 12 Nov 2026 (Brandon, walk 2.7): the bill reads like the invoice, one block per business with
+// its lines, Subtotal, Group discount, <business> total; then Subtotal, all businesses, Group
+// discounts, Total a month, one card. Words below re-read from the new GroupBillCard.tsx. The Tour
 // and Self Guided are the Settings walkthrough's Your group's bill step
 // (journeys/content/accountPages.ts GROUP_BILL_STEP); the practice only previews a plan.
 export const TOPIC: HelpTopic = {
@@ -12,7 +15,7 @@ export const TOPIC: HelpTopic = {
   title: "One bill for your business group",
   short: "Your group's bill",
   answer:
-    "When your businesses are in a group, Plan & Pricing ({path}) starts with One bill for your group: every business's plan for each product and what it costs a month. For each product two or more of your businesses use, the highest plan is full price and every other business pays half. A product only one business uses is full price.",
+    "When your businesses are in a group, Plan & Pricing ({path}) starts with One bill for your group: each business with its plans as they appear on the invoice, its subtotal, its discount and its total, then the total for the group. For each product two or more of your businesses use, the highest plan is full price and every other business pays half. A product only one business uses is full price.",
   learn: "To learn how to read the bill and what the discount follows:",
   path: ["Account menu (top right)", "Business settings", "Plan & Pricing"],
   open: { label: "Open Plan & Pricing", route: "/app/settings/plan-pricing" },
@@ -29,7 +32,7 @@ export const TOPIC: HelpTopic = {
     "sister company discount",
   ],
   minutes: 3,
-  updated: "2026-11-11",
+  updated: "2026-11-12",
   sections: [
     {
       heading: "How the bill works",
@@ -42,15 +45,15 @@ export const TOPIC: HelpTopic = {
       heading: "Read your group's bill",
       steps: [
         "Open the account menu (top right) and press Plan & Pricing. One bill for your group is at the top when your business is in a group.",
-        "Each row is one business and one product, with its plan and what it costs a month.",
-        "A half-price row shows the full price crossed out, what it costs now, and 50% off, lower plan.",
-        "Total, one card is what your businesses pay together each month. The green line says what the half-price plans save you.",
+        "Each business has its own block: its plans as they appear on the invoice (for example ARION Pro, SPARK 50k Standard, OLIVER Standard) and what each costs a month.",
+        "Under them: the business's Subtotal, its Group discount (which plans are at 50% off) and the business's total.",
+        "At the bottom: Subtotal, all businesses, Group discounts, and Total a month, one card: what your businesses pay together each month.",
       ],
     },
     {
       heading: "See what a different plan would cost",
       steps: [
-        "In the Plan column, pick a different plan in any row.",
+        "Next to any plan, use Change to pick a different plan.",
         "The bill shows what it would be: the discount moves to whichever business is now on the lower plan.",
         "Nothing has changed yet. To change the plan, press Open with that business's name: its own Plan & Pricing opens, where the plan is changed and paid for.",
         "Press Undo to put the bill back.",
