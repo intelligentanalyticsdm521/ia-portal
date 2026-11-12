@@ -366,7 +366,7 @@ export const ARION_PAGES: PageContentMap = {
   },
   arion_seo_site_audit: {
     body:
-      "A crawl of your site looking for the technical things that quietly hold rankings back: broken links, missing titles, redirect chains. Work the errors first and ignore most warnings: Fix it changes what is safe to change (and Undo puts it back), Approve shows new words for you to accept, How to says what to do. The Indexing tab says whether Google has actually kept your pages and which pages Bing could not read; a page that isn't indexed cannot rank at all. Competitor content gap lists services you sell that competitors have a page for and you do not.",
+      "A crawl of your site looking for the technical things that quietly hold rankings back: broken links, missing titles, redirect chains. Health scores show green from 80, amber from 50 to 79 and red below 50, and warnings are amber too. Work the errors first and ignore most warnings: Fix it changes what is safe to change (and Undo puts it back), Approve shows new words for you to accept, How to says what to do. The Indexing tab says whether Google has actually kept your pages and which pages Bing could not read; a page that isn't indexed cannot rank at all. Competitor content gap lists services you sell that competitors have a page for and you do not.",
     // Self Guided for "SEO basics" (Help, 31 Oct 2026): the tabs only; never presses Fix it.
     doIt: [
       {
@@ -602,8 +602,17 @@ export const ARION_PAGES: PageContentMap = {
       },
     ],
     // Self Guided for Media Studio (2 Nov 2026, + New Media): opens a blank
-    // icon and looks at where it is kept; changes nothing.
+    // icon and looks at where it is kept; changes nothing. 12 Nov 2026: it starts
+    // at Upload (pictures and videos); the practice points and does not upload.
     doIt: [
+      {
+        targetSelector: '[data-tour="media-upload"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Upload pictures and videos",
+        body: "Upload adds your own files to the library: JPG, PNG, WEBP or SVG pictures up to 10 MB, and MP4, MOV or WEBM videos up to 250 MB on Standard and 500 MB on Pro and Business. A video shows a count while it uploads, and its first frame becomes its picture. A file your storage has no room for is refused, with how much you have used. This practice does not upload anything: press Next.",
+        placement: "bottom",
+      },
       {
         targetSelector: '[data-tour="media-new"]',
         advance: "click",
@@ -753,7 +762,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "Doing well and Focus",
-        body: "The most important part of the page: three to five things going well, and three to five to focus on, biggest first.",
+        body: "The most important part of the page: three to five things going well (green), and three to five to focus on (amber, the biggest marked Major in a darker amber), biggest first.",
         placement: "right",
       },
       {

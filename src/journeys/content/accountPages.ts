@@ -207,14 +207,40 @@ export const GROUP_BILL_STEP: JourneyStep = {
   ],
 };
 
+// Plan & Pricing (Gate B for the 10 Nov 2026 catalogs, the caps and the add-ons bought in the app,
+// 12 Nov 2026): the Tour and Self Guided of "Your plan" in the OLIVER, SPARK and ARION basics How Tos.
+// The practice only points: Manage plan, Remove, Subscribe and Payment method & invoices change a
+// real subscription or open a real payment page, so they are the person's own step, never Next.
+export const PLAN_PRICING_STEP: JourneyStep = {
+  ...step(
+    "settings_plan_pricing",
+    "Plan & Pricing",
+    "/app/settings/plan-pricing",
+    "Plan & Pricing: what you have and what it includes",
+    "Your products and plans, your invoices from us, and changing or adding a plan. Each product has four plans, and each plan has its own limits: users, storage, contacts, emails and how many price book items. A page your plan does not include says which plan has it.",
+    "Your account",
+    [
+      { targetSelector: '[data-plan-card]', advance: "next", waitForMs: 8000, title: "One card for each product", body: "Each card shows the plan you are on, what it costs a month, and one line under it: when it renews, that it ends, or that it is not bought yet. Add a product from its card; Remove asks first, and the product stays on until the date its line shows.", placement: "right" },
+      { targetSelector: '[data-plan-card]', advance: "next", waitForMs: 4000, title: "Manage plan is where the limits are", body: "Manage plan opens that product's own plan page. At the top, Live usage shows how much of the month you have used (users, storage, contacts and so on) and resets on the 1st. Below it are the four plans side by side with what each includes. This practice does not press it: changing a plan is your own step.", placement: "right" },
+      { targetSelector: '[data-oliver-addons]', advance: "next", waitForMs: 4000, title: "Add-ons are bought here", body: "OLIVER add-ons sit under the product cards. Each one shows its price a month, what is included, what extra use costs, and Subscribe (it opens Stripe's payment page) or Cancel at period end. This practice does not press them: subscribing charges your card.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "Your products", body: "One card for each product: the plan you are on, what it costs a month, and a line under it saying when it renews, that it ends, or that it is not bought yet. A business that already pays for a product keeps the price it pays today.", targetSelector: '[data-plan-card]', placement: "right", whenMissing: "The product cards show once the page has loaded your plan." },
+    { title: "Manage plan", body: "Opens that product's own plan page: Live usage at the top (what you have used this month, reset on the 1st), then the four plans side by side. The limits that differ by plan are users, storage, contacts, emails, price book items and document designs. At a limit, the next upload, import or send says so, and what you already have stays.", targetSelector: '[data-plan-card]', placement: "right" },
+    { title: "Payment method and invoices", body: "On each product's card, Payment method & invoices opens our payment page in a new tab: your card, and every invoice we have sent you. Only a business admin sees the button.", targetSelector: '[data-plan-card]', placement: "right" },
+    { title: "Add-ons", body: "OLIVER add-ons (such as texting for your jobs) are bought here, each its own monthly subscription on top of your plan. The IDA Shop (shop and donations) comes with ARION Pro; on Free and Standard it is an add-on that is coming soon. The Client Experience add-on is retired: the customer portal look and your own domain are on Invoicing & Administration, Customers, Customer & Crew Portals, Edit portal.", targetSelector: '[data-oliver-addons]', placement: "top", whenMissing: "OLIVER add-ons show here once your business has OLIVER." },
+  ],
+};
+
 export const ACCOUNT_STEPS: JourneyStep[] = [
-  step("portal_overview", "Home", "/app/overview", "Home — where every day starts", "Every product you have, and what needs you today. Until your business is set up, Finish setup sits near the top: it walks you through your profile and each product, saves as you go, and goes away when you finish. The left rail opens each product; the account menu at the top right holds your settings."),
+  step("portal_overview", "Home", "/app/overview", "Home — where every day starts", "Every product you have, and what needs you today. Until your business is set up, Finish setup sits near the top: it walks you through your profile and each product, saves as you go, and goes away when you finish. The left rail opens each product; the account menu at the top right holds your settings. The name and logo follow the web address you opened the Portal from; your account and data are the same on either."),
   step("settings_hub", "All settings", "/app/settings", "All settings — one page for your business's setup", "Every business setting in one place: your business, brand, plan, AI and agent usage, team, connected accounts, sender domain, phone and texting. Open any tile to change it."),
   step("settings_your_business", "Your business", "/app/settings/your-business", "Your business — what every agent reads", "What a new hire would ask: what you do, what you sell, where you work, your hours, how you talk and your time zone. Fill it in once; every agent and every draft reads it."),
   step("settings_responder", "The Responder", "/app/settings/responder", "The Responder — your receptionist", "Who it answers, what it drafts, and what it may send on its own when a message comes in."),
   step("settings_business_profile", "Business Profile", "/app/settings/business-profile", "Business Profile — name, address, phone, logo", "The details that show on your emails, invoices and pages. Change them here once."),
   step("settings_brand_identity", "Brand Identity", "/app/settings/brand-identity", "Brand Identity — your look everywhere", "Your logo, colors, fonts, voice and tagline. Designs, emails and images use them."),
-  step("settings_plan_pricing", "Plan & Pricing", "/app/settings/plan-pricing", "Plan & Pricing — what you have", "Your products and plans, your invoices from us, and changing or adding a plan. A page your plan doesn't include says which plan has it."),
+  PLAN_PRICING_STEP,
   step("settings_usage_plan", "AI and agent usage", "/app/settings/usage-plan", "AI and agent usage — this month's meter", "How much of this month's AI and agent usage you have used, what each agent used, boosts and bigger plans, and switching agents on. At 100% work waits; nothing is charged automatically."),
   step("settings_team_members", "Team Members", "/app/settings/team-members", "Team Members — invite your team", "Invite people to your business; each gets their own sign-in and a role (Admin, User or Read only). Your accountant can also get the Accountant role in Settings (the gear), OLIVER, Team Access.", "Your account", INVITE_PRACTICE),
   step("settings_integrations", "Connected Accounts", "/app/settings/integrations", "Connected Accounts — Google, Bing, Stripe", "Connect the accounts the platform reads from: Google, Bing, your payments, and your lead sources."),

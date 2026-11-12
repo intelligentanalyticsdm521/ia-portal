@@ -464,7 +464,7 @@ export const OLIVER_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "Doing well and Focus",
-        body: "The most important part of the page: three to five things going well, and three to five to focus on, biggest first.",
+        body: "The most important part of the page: three to five things going well (green), and three to five to focus on (amber, the biggest marked Major in a darker amber), biggest first.",
         placement: "right",
       },
       {

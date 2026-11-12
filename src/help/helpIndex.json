@@ -7174,18 +7174,21 @@
     "Plan & Pricing"
    ],
    "route": "/app/settings/plan-pricing",
-   "answer": "Your products and plans, your invoices from us, and changing or adding a plan.",
+   "answer": "Your products and plans, what each plan includes and limits, your add-ons, your invoices from us, and changing or adding a plan.",
    "asks": [
     "what plan am I on",
     "upgrade my plan",
     "change my subscription",
     "see my bill from you",
-    "cancel my plan"
+    "cancel my plan",
+    "what does my plan include"
    ],
    "synonyms": [
     "subscription",
     "billing",
-    "upgrade"
+    "upgrade",
+    "plan limits",
+    "add-ons"
    ],
    "feature": null,
    "related": [

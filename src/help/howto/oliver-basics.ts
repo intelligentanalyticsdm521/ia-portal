@@ -17,8 +17,9 @@ export const TOPIC: HelpTopic = {
     "oliver.oliver_job_board",
     "oliver.oliver_invoices",
     "oliver.oliver_payments",
+    "settings.settings_plan_pricing",
   ],
-  selfGuided: ["oliver.oliver_contacts", "oliver.oliver_quotes", "oliver.oliver_job_board", "oliver.oliver_invoices"],
+  selfGuided: ["oliver.oliver_contacts", "oliver.oliver_quotes", "oliver.oliver_job_board", "oliver.oliver_invoices", "settings.settings_plan_pricing"],
   asks: [
     "what is oliver",
     "what is invoicing and administration",
@@ -36,7 +37,7 @@ export const TOPIC: HelpTopic = {
     "how much storage do I have",
   ],
   minutes: 7,
-  updated: "2026-11-10",
+  updated: "2026-11-12",
   sections: [
     {
       heading: "What OLIVER is",
@@ -69,6 +70,15 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "Look at your plan, add-ons and usage",
+      steps: [
+        "Open Account menu (top right) → Business settings → Plan & Pricing. The OLIVER card shows your plan, its monthly price and a line saying when it renews.",
+        "Click Manage plan on the OLIVER card. Live usage at the top shows this month against your plan's users, storage and the rest; it resets on the 1st. Below it the four plans sit side by side with what each includes.",
+        "Back on Plan & Pricing, scroll to OLIVER add-ons (below the product cards). Each add-on shows its price a month, what is included and what extra use costs.",
+        "Subscribe opens Stripe's payment page and charges your card, and Cancel at period end stops it at the end of what you paid for. Payment method & invoices on the card opens your card and every invoice we sent you. The Tour and Self Guided point at all of these and stop before them.",
+      ],
+    },
+    {
       heading: "Good to know",
       text: [
         "Send invoice, Charge now and refunds move real money or email real customers. The Tour and Self Guided point at them and stop before them; the practice parts end on Cancel.",
@@ -86,6 +96,7 @@ export const TOPIC: HelpTopic = {
         "Pro adds automations, the crew app, service plans (recurring jobs and their billing), Good/Better/Best options, time tracking and booking pages: 500 price book items, 10 document designs and 50 GB of storage. The OLIVER agent is an add-on on Pro.",
         "Business adds the dispatch board, territories and routing, your own automation rules, job costing, contractor payouts, roles and permissions, approvals, the audit log and multiple locations: unlimited price book items and document designs, 200 GB of storage, and the OLIVER agent included.",
         "Booking pages (a public booking link with live times and deposits) are an add-on on Payments and Standard, and included on Pro and Business.",
+        "The Client Experience add-on is retired, and nothing it did was lost. Your customer portal look and brand colors are on Invoicing & Administration → Customers → Customer & Crew Portals (click Edit portal, then the Look tab), on Standard and up; removing the Powered by line is on Pro. Your own web address for the portal is on the same Edit portal, Domain tab, on Standard and up. Your automations are in OLIVER Workflows (Agents & Automations → Workflows, filtered to OLIVER).",
         "Over your storage? Uploading a file says You're over your storage, with what you use and what your plan allows. Remove files you no longer need, then try again.",
         "To see or change your plan: Account menu (top right) → Business settings → Plan & Pricing.",
       ],
