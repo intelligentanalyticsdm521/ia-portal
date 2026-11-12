@@ -27,7 +27,7 @@ export const TOPIC: HelpTopic = {
     "accountant pack",
   ],
   minutes: 5,
-  updated: "2026-11-11",
+  updated: "2026-11-13",
   sections: [
     {
       heading: "What they are",
@@ -63,6 +63,7 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       text: [
         "Close months in order, oldest first. The STELLA Dashboard's Month-end close tile names the next month to close.",
+        "Period Close, Journal Entries, Insights and Custom Reporting are STELLA Standard and up. On STELLA Free every report above is included: open them from Ledger & Reporting → Dashboard, Go to → Reports, where Open report opens each one with its Export and Print. Period Close shows the Not in your plan card, and the Month-end close tile says Comes with STELLA Standard.",
         "Custom reports of your own are under Ledger & Reporting → Custom Reporting → Report Builder, and can be sent on a schedule from Scheduled Reports.",
       ],
     },

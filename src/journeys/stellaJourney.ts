@@ -18,6 +18,11 @@
 // your first expense with me" (Transactions: record a small test expense, mark
 // it paid personally, mark it reimbursed, delete it). None touches bank
 // connections or real payment rails.
+//
+// STELLA Free (13 Nov 2026, SCOPE_STELLA_FREE_2026-11-13): the Dashboard step
+// says Free imports first and explains the locked pages once; the Bank step
+// below points at the Free panel (Import a statement, the bank sync add-on)
+// when the Connect button is not there.
 import type { Journey, JourneyStep } from "./types";
 import { PRODUCT_COLORS } from "../config/productTheme";
 import { buildPageSteps } from "./pageGuide";
@@ -42,8 +47,8 @@ const BANK_STEP: JourneyStep = {
     {
       title: "Connect a bank or card",
       body:
-        "Connect a bank or card opens your bank's own secure sign-in: your credentials go to your bank, never to STELLA, and connecting is yours to do there. If the button is grayed out, bank connections aren't switched on for your account yet; bring transactions in with + Record, Import a statement on the Inbox instead.",
-      targetSelector: '[data-tour="stella-bank-connect"]',
+        "Connect a bank or card opens your bank's own secure sign-in: your credentials go to your bank, never to STELLA, and connecting is yours to do there. If the button is grayed out, bank connections aren't switched on for your account yet; bring transactions in with + Record, Import a statement on the Inbox instead. On STELLA Free the page shows Free plan instead: Import a statement, and Add automatic bank sync (a monthly add-on: one bank login, every account behind it), which comes with STELLA Standard and up.",
+      targetSelector: '[data-tour="stella-bank-connect"], [data-stella-bank-free]',
       placement: "left",
     },
     {

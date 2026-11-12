@@ -25,6 +25,20 @@ export const STELLA_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
+        title: "On STELLA Free: import first",
+        body:
+          "STELLA Free (no card, no cost) keeps real books, and your bank data comes in by importing a statement. So on Free the first setup step is Import a statement: download a statement from your bank and use + Record > Import a statement. There is no Mark your personal card step until a bank is connected. The practice in Self Guided starts with exactly that import.",
+        targetSelector: '[data-tour="stella-finish-setup"]',
+        placement: "bottom",
+      },
+      {
+        title: "Locked pages, explained once",
+        body:
+          "On STELLA Free, the parts that come with STELLA Standard and up stay in the menu with a small lock (Requires STELLA Standard): automatic bank sync, recurring and journal entries, the Audit Log, Period Close, Assets, Budgets, Unit Economics, Insights, Custom Reporting and Compliance Reminders. Open one and you see the real page grayed out with a Not in your plan card, View plans and Ask a question. Every standard report stays yours: Go to > Reports opens them.",
+        targetSelector: '[data-tour="stella-dashboard-shortcuts"]',
+        placement: "top",
+      },
+      {
         title: "What needs you",
         body:
           "Four answers in one row: transactions waiting in the Ledger inbox, bills overdue or due this week, money you're owed for costs you paid yourself, and whether last month is closed. Each tile says plainly whether it needs you, it's clear, or we couldn't check it — and clicking it opens the page that sorts it out.",
@@ -505,7 +519,7 @@ export const STELLA_PAGES: PageContentMap = {
   stella_settings_bank: {
     title: "Bank and card accounts — where transactions come from",
     body:
-      "Connect an account and transactions flow in automatically instead of being typed. Everything then lands in the Inbox for you to categorize, which is the difference between books that stay current and books you rebuild in a panic each quarter.",
+      "Connect an account and transactions flow in automatically instead of being typed. Everything then lands in the Inbox for you to categorize, which is the difference between books that stay current and books you rebuild in a panic each quarter. On STELLA Free this page shows Import a statement and the automatic bank sync add-on (a monthly add-on for one bank login), which is included with STELLA Standard and up.",
   },
   stella_settings_period_close: {
     title: "Period Close — drawing a line under a month",
@@ -536,7 +550,7 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ledger_accounting: {
     title: "Accounting — journal entries and reconciling",
     body:
-      "The bookkeeper's drawer: Opening Balances, Journal Entries, Bank Reconciliation, Audit Log, Document Library and Compliance Reminders. Journal entries cover what a bank line can't explain, and every change records who made it.",
+      "The bookkeeper's drawer: Opening Balances, Journal Entries, Bank Reconciliation, Audit Log, Document Library and Compliance Reminders. Journal entries cover what a bank line can't explain, and every change records who made it. On STELLA Free, Opening Balances and Bank Reconciliation are yours; Journal Entries and the Audit Log come with STELLA Standard (their tabs show Not in your plan), so the page opens on Opening Balances.",
     onPage: [
       {
         title: "Bank Reconciliation",

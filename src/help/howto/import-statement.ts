@@ -23,14 +23,17 @@ export const TOPIC: HelpTopic = {
     "add old transactions",
     "bank reconciliation",
     "import a credit card statement",
+    "how do I get bank data into stella free",
+    "stella free bank",
   ],
   minutes: 4,
-  updated: "2026-10-31",
+  updated: "2026-11-13",
   sections: [
     {
       heading: "What it is",
       text: [
         "Your bank lets you download each month's statement: the PDF itself, or a CSV or OFX/QFX file. Importing one reads every line into STELLA. You see a preview first, nothing is written until you press Import, and importing the same file twice adds nothing.",
+        "On STELLA Free this is how your bank data comes in, as often as you like, at no cost. Settings (the gear) → STELLA → Bank and card accounts has an Import a statement button too. Automatic bank sync comes with STELLA Standard and up, or as a monthly add-on on Free.",
       ],
     },
     {
