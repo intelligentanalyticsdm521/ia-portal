@@ -161,7 +161,7 @@ export function WebsiteStaging() {
 
       {confirmSync && (
         <IadmModal open product="arion" size="confirm" title="Copy production over staging?" onClose={() => setConfirmSync(false)}>
-          <div style={{ fontSize: 14, lineHeight: 1.6, color: '#0B1C24' }}>
+          <div style={{ fontSize: 14, lineHeight: 1.6, color: '#0B1C24', padding: '16px 20px' }}>
             <p style={{ marginTop: 0 }}>Staging becomes a copy of production. Changes made only in staging are replaced.</p>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <button type="button" className="abtn" onClick={() => setConfirmSync(false)}>Cancel</button>
