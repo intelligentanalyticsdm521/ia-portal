@@ -34,7 +34,7 @@ test("the label wraps in its own left-aligned span beside the icon, the chevron 
 });
 
 test("the long section labels this covers still exist in the menus", () => {
-  for (const label of ["Journeys & Automations", "Bills, Assets & Budgets"]) {
-    assert.ok(nav.includes(`label: "${label}"`), `${label} is a section label`);
-  }
+  // SPARK's section is "Journeys" since 12 Nov 2026 (Brandon), "Journeys & Automations" before.
+  assert.ok(nav.includes('label: "Journeys & Automations"') || nav.includes('label: "Journeys"'), "SPARK's Journeys section is a section label");
+  assert.ok(nav.includes('label: "Bills, Assets & Budgets"'), "Bills, Assets & Budgets is a section label");
 });
