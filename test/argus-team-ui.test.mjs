@@ -22,7 +22,8 @@ const ROOT = process.cwd();
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
 
 const page = read("src/pages/argus/ArgusAgentPage.tsx");
-const overview = read("src/pages/argus/ArgusAgentsOverviewPage.tsx");
+// 11 Nov 2026 (approved Settings > IDA): the Agents Overview is Settings > IDA > Agents (its old address redirects there).
+const overview = read("src/pages/ida/IdaSettingsPage.tsx");
 const jobRow = read("src/components/argus/team/JobRow.tsx");
 // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): each role has its own page; its card at the top is the banner.
 const banner = read("src/components/argus/team/RoleBanner.tsx");
@@ -66,8 +67,8 @@ test("the Overview and five agent pages are in the catalog; the agent pages are 
     assert.match(catalog, new RegExp(`\\{ key: '${key}', displayName: '${name}', section: 'ARGUS', route: '/app/services/${key}'`));
   }
   assert.match(router, /const ArgusAgentPage = lazyNamed\(\(\) => import\('\.\/argus\/ArgusAgentPage'\), 'ArgusAgentPage'\);/);
-  assert.match(router, /const ArgusAgentsOverviewPage = lazyNamed\(\(\) => import\('\.\/argus\/ArgusAgentsOverviewPage'\), 'ArgusAgentsOverviewPage'\);/);
-  assert.match(router, /if \(service\.key === AGENTS_OVERVIEW_KEY\) \{/);
+  // 11 Nov 2026: the Overview's address opens Settings > IDA > Agents, before the catalog lookup.
+  assert.match(router, /const idaMovedTo = idaOldLinkTarget\(serviceKey, search\);\s*if \(idaMovedTo\) return <Navigate to=\{idaMovedTo\} replace \/>;/);
   assert.match(router, /const agentPage = agentFromServiceKey\(service\.key\);/);
   // An address with no role (an old menu row, an alert, an email) lands on a role's page first.
   assert.match(router, /const roleTarget = agentPageRedirect\(agentPage, search\);\s*if \(roleTarget\) return <Navigate to=\{roleTarget\} replace \/>;/);
@@ -89,16 +90,18 @@ test("replace means delete: the employee page, its routes, catalog rows, menu ro
   assert.equal(/employeeFromServiceKey|EMPLOYEE_NAME|EMPLOYEE_KEYS|yourEmployee/.test(stripComments(lib + router + list + workflows)), false);
 });
 
-test("the menu (11 Nov 2026): Agents (Overview, then one row per role), then Workflows; the chat is Ask IDA's, not ARGUS's; no Your team group", () => {
+test("the menu (11 Nov 2026, approved Settings > IDA): Settings > IDA holds IDA settings, Agents, then one row per role; ARGUS keeps Workflows; no Your team group", () => {
   const argus = subnav.slice(subnav.indexOf("const ARGUS_NAV"), subnav.indexOf("export const SUB_NAV_CONFIGS"));
   // Approved Ask IDA mockup (11 Nov 2026): the chats and projects are Ask IDA's full page, at the top of the rail.
   assert.equal(argus.includes('label: "AI Projects and Chat"'), false, "AI Projects and Chat left the ARGUS menu");
-  const agents = argus.indexOf('label: "Agents"');
-  assert.ok(agents > 0 && agents < argus.indexOf('label: "Workflows"'), "Agents, then Workflows");
+  assert.equal(argus.includes('label: "Agents"'), false, "the Agents section left the ARGUS menu");
+  assert.ok(argus.indexOf('label: "Workflows"') > 0);
   assert.equal(/label: "Your team"/.test(argus), false);
-  assert.match(argus, /\{ key: "argus_agents", label: "Overview", route: "\/app\/services\/argus_agents" \}/);
+  const settings = subnav.slice(subnav.indexOf("const SETTINGS_NAV"), subnav.indexOf("export const SETTINGS_KEYS"));
+  const ida = settings.slice(settings.indexOf('label: "IDA"'), settings.indexOf('label: "ARION"'));
+  assert.match(ida, /\{ key: "argus_agents", id: "ida_agents", label: "Agents", route: "\/app\/services\/argus_settings\?view=ida&tab=agents" \}/);
   // Each role row is gated by its product's agent page key, as the agent rows were.
-  for (const [k] of AGENT_PAGES.filter(([k]) => k !== "argus_agent_stella")) assert.match(argus, new RegExp(`key: "${k}", id: "role_`), k);
+  for (const [k] of AGENT_PAGES.filter(([k]) => k !== "argus_agent_stella")) assert.match(ida, new RegExp(`key: "${k}", id: "role_`), k);
   assert.equal(/STELLA \(coming soon\)/.test(argus), false, "STELLA has no role to show yet: its old address opens the Overview");
   assert.equal(/key: "(arion|oliver|spark)_agents"/.test(subnav), false);
   assert.equal(/\/app\/services\/(arion|oliver|spark)_agents/.test(settingsRoutes), false, "the Settings index has no Agents tiles");
@@ -125,7 +128,8 @@ test("the router calls every hook before its first redirect (one instance redire
 });
 
 test("each agents page has its page guide; the Automations list points at the agent pages", () => {
-  for (const k of ["argus_agents", ...AGENT_PAGES.map(([k]) => k)]) assert.match(guide, new RegExp(`${k}: \\{`), k);
+  // 11 Nov 2026: the Overview's guide is Settings > IDA > Agents' (ida_agents).
+  for (const k of ["ida_agents", ...AGENT_PAGES.map(([k]) => k)]) assert.match(guide, new RegExp(`${k}: \\{`), k);
   for (const k of ["argus_agent_arion", "argus_agent_spark", "argus_agent_oliver"]) {
     assert.match(knobs, new RegExp(`key: "${k}", product: "argus"[^\\n]*route: "/app/services/${k}", feature_key: "${k}"`));
   }
@@ -133,11 +137,11 @@ test("each agents page has its page guide; the Automations list points at the ag
 
 /* ── the agent page ──────────────────────────────────────────────────── */
 
-test("the breadcrumb is the first thing top left: ARGUS > Agents > the role, Agents opens the Overview; the role and tab are in the address, so Back works", () => {
+test("the breadcrumb is the first thing top left: Settings > IDA > Agents > the role, Agents opens Settings > IDA > Agents; the role and tab are in the address, so Back works", () => {
   const ret = page.slice(page.indexOf("  return (\n    <OliverPageWrapper"));
   const crumb = ret.indexOf("data-breadcrumb");
   assert.ok(crumb > 0 && crumb < ret.indexOf("<header"), "the breadcrumb comes before the header");
-  assert.match(ret, /<span>ARGUS<\/span>[\s\S]*<Link to=\{AGENTS_OVERVIEW_ROUTE\}[^>]*>Agents<\/Link>[\s\S]*aria-current="page">\{label\}<\/span>/);
+  assert.match(ret, />Settings<\/Link>[\s\S]*<Link to=\{IDA_SETTINGS_ROUTE\}[^>]*>IDA<\/Link>[\s\S]*<Link to=\{IDA_AGENTS_ROUTE\}[^>]*>Agents<\/Link>[\s\S]*aria-current="page">\{label\}<\/span>/);
   assert.match(page, /const nav = roleNavOf\(params\.get\("role"\)\) \|\| rolesOf\(agent\)\[0\] \|\| null;/);
   assert.match(page, /const tab = roleTabFrom\(params\.get\("tab"\)\);/);
 });
@@ -155,8 +159,8 @@ test("the header: the role's menu name (ARION - Social) and its line; the Overvi
   assert.match(page, /const label = nav \? roleNavLabel\(nav\) : agentName\(agent\);/);
   assert.match(page, /<h1 className="text-xl font-bold text-slate-900">\{label\}<\/h1>/);
   assert.match(page, /\{\(job\?\.description_plain \|\| ""\)\.trim\(\) \|\| roleDef\(roleKey\)\?\.line \|\| ""\}/);
-  assert.match(overview, /<span className="text-\[15px\] font-bold text-slate-900">\{AGENT_NAME\[a\]\}<\/span>/);
-  assert.match(overview, /\{agentLine\(a, row\)\}/);
+  assert.match(overview, /<b className="text-slate-900">\{IDA_AGENT_NAME\[a\]\}<\/b>/);
+  assert.match(overview, /\{IDA_AGENT_LINE\[a\]\}/);
 });
 
 test("one role per page: its job rows by role (old keys too), a role with no job says coming soon, the banner carries its run and its state", () => {
@@ -290,18 +294,19 @@ test("What I know is each role's Settings: the answers it reads, set or not set,
 
 /* ── the Overview ────────────────────────────────────────────────────── */
 
-test("the Overview: every agent, bought or not, its roles on or off, this week's results and credits; one card each, opening its page", () => {
-  assert.match(overview, /\{AGENT_KEYS\.map\(\(a\) => \{/);
-  assert.match(overview, /const sw = agentSwitchOn\(a, payload\?\.agents\?\.\[a\] \|\| features\?\.\[AGENT_FEATURE_KEY\[a\]\] \|\| null, payload\?\.products \|\| null, row\?\.on_team\?\.yes \?\? null\);/);
-  assert.match(overview, /const cards = roleCards\(a, jobs\.filter\(\(j\) => agentOfJobView\(j\) === a\)\);/);
-  // Agents phase B: ARGUS's Research role is the chat, said as such, never "coming soon".
-  assert.match(overview, /\{c\.name\}: \{c\.key === CHAT_ROLE_KEY \? "in Ask IDA" : c\.soon \? "coming soon" : isOn \? "on" : "off"\}/);
-  assert.match(overview, /nothing ran this week/);
-  assert.match(overview, /of this month's usage/, "each agent's share of the pool, never credits");
-  assert.doesNotMatch(overview.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n"), /credits this month/);
-  assert.match(overview, /to=\{agentRoute\(a\)\}/);
+// 11 Nov 2026 (approved Settings > IDA, "IDA's helpers" titled Agents): each platform agent with its jobs
+// underneath, in the mockup's table (Job | Does | Status); the week's runs and usage share live on each
+// job's History and on Usage and limits.
+test("Settings > IDA > Agents: every agent, FORGE included, switched on or not, its jobs On, Off or Coming, each opening its page", () => {
+  assert.match(overview, /\{IDA_AGENTS\.map\(\(a: IdaAgent\) => \{/);
+  assert.match(overview, /const sw = a === "forge" \? null : agentSwitchOn\(a as AgentKey, payload\?\.agents\?\.\[a\] \|\| features\?\.\[AGENT_FEATURE_KEY\[a as AgentKey\]\] \|\| null, payload\?\.products \|\| null, agentRow\(a as AgentKey, listed\)\?\.on_team\?\.yes \?\? null\);/);
+  assert.match(overview, /const cards = a === "forge" \? \[\] : roleCards\(a as AgentKey, \(jobs \|\| \[\]\)\.filter\(\(j\) => agentOfJobView\(j\) === a\)\);/);
+  // Agents phase B: ARGUS's Research role is the chat, said as such, never "coming soon"; a role not built yet is Coming.
+  assert.match(overview, /const status = jobs === null \? "" : c\.key === CHAT_ROLE_KEY \? "In Ask IDA" : c\.soon \|\| !built \? COMING_WORDS : isOn \? "On" : "Off";/);
+  // Never the word on screen (the usage hook is named useCredits; the screen says AI usage).
+  assert.doesNotMatch(overview.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n"), /credits this month|[0-9] credits|"[^"\n]*\bcredits\b[^"\n]*"|>[^<{}\n=]*\bcredits\b[^<{}\n]*</);
+  assert.match(overview, /<Link to=\{roleNavRoute\(\{ role: c\.key \}\)\}/);
   assert.match(overview, /const settled = await Promise\.allSettled\(list\.map\(\(e\) => team\.employee\(e\.employee_key\)\)\);/, "each agent's roles, doors included, by the server's own key");
-  assert.match(overview, /credits\.usage\(daysThisMonth\(\)\)/);
 });
 
 test("the Overview's card: the four answers the agents can't work without, done or not, each opening its box", () => {
@@ -310,6 +315,7 @@ test("the Overview's card: the four answers the agents can't work without, done 
   assert.match(overview, /<Link to=\{`\$\{YOUR_BUSINESS_ROUTE\}#\$\{e\.anchor\}`\}/);
   assert.match(overview, /\{e\.done \? "Done" : "Not yet"\}/);
   assert.match(overview, /We couldn&rsquo;t read Your business just now\./, "a failed read is said, never shown as Not yet");
+  assert.match(overview, /\{!read && <p className="mt-1 text-xs text-slate-500" role="status">Loading\.\.\.<\/p>\}/, "nothing is said Not yet before it is read");
 });
 
 /* ── the role card and the switch ────────────────────────────────────── */
@@ -488,7 +494,7 @@ test("the kind of business is the first question, and the words follow it", () =
 
 const SCREENS = [
   "src/pages/argus/ArgusAgentPage.tsx",
-  "src/pages/argus/ArgusAgentsOverviewPage.tsx",
+  "src/pages/ida/IdaSettingsPage.tsx",
   "src/components/argus/team/JobRow.tsx",
   "src/components/argus/team/RoleSettingsPanel.tsx",
   "src/components/argus/team/RoleBanner.tsx",
@@ -567,7 +573,7 @@ test("no color outside the product theme: the agent page and the Overview take e
     assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(stripComments(src)), false, `${name} writes a hex color`);
   }
   assert.match(page, /const accent = productColor\(agent\);/);
-  assert.match(overview, /style=\{\{ borderLeftColor: productColor\(a\) \}\}/);
+  assert.match(overview, /style=\{\{ background: productColor\(a\) \}\}/);
 });
 
 /* ── phase A fixes (15 Oct verdict): the trial, Automatic on the plan, Customer Outreach's two doors ── */
@@ -576,7 +582,7 @@ test("the trial: 'ARION is on a two-week trial until <date>', and after it 'Not 
   assert.match(page, /const trial = agentTrial\(switchOn\);/);
   assert.match(page, /\{standing === "trial" && trial && \(/);
   assert.match(page, /data-agent-standing="trial">\s*\{trialWords\(agent, trial\.endsAt\)\}/);
-  assert.match(overview, /sw\.state === "trial" \? "On trial"/, "the Overview card says it too");
+  assert.match(overview, /trial: "On trial"/, "Settings > IDA > Agents says it too");
   assert.match(read("src/pages/settings/UsagePlanPage.tsx"), /st\.state === 'trial' \? 'On trial'/, "and Settings → Usage plan");
 });
 
@@ -601,7 +607,7 @@ test("Customer Outreach's door points at both its homes: quote and invoice follo
 
 test("no old employee words on screen: the web person, the marketer, the office administrator", () => {
   const files = [
-    "src/pages/argus/ArgusAgentPage.tsx", "src/pages/argus/ArgusAgentsOverviewPage.tsx", "src/pages/argus/ArgusWorkflowsPage.tsx",
+    "src/pages/argus/ArgusAgentPage.tsx", "src/pages/ida/IdaSettingsPage.tsx", "src/pages/argus/ArgusWorkflowsPage.tsx",
     "src/components/argus/team/JobRow.tsx", "src/components/argus/team/RoleSettingsPanel.tsx", "src/components/argus/team/doors.ts",
     "src/components/flows/FlowsActivity.tsx", "src/lib/team.ts", "src/lib/usagePlan.ts", "src/pages/settings/UsagePlanPage.tsx",
   ];

@@ -14,8 +14,8 @@ export const FORGE_JOURNEY: Journey = {
   accent: PRODUCT_COLORS.forge,
   tourId: "journey_forge_tour_v1",
   interactiveId: "journey_forge_interactive_v1",
-  tourTitle: "Integrations & Software: Tour",
-  interactiveTitle: "Integrations & Software: Self Guided",
+  tourTitle: "Custom Software: Tour",
+  interactiveTitle: "Custom Software: Self Guided",
   oneLiner: "Software built for one business",
   steps: buildPageSteps("forge", FORGE_PAGES),
 };

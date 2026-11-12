@@ -206,7 +206,7 @@ export function doorWrite(door: JobDoor, change: DoorChange): { method: "PUT" | 
 export function doorPlace(door: JobDoor): string {
   // 23 Oct 2026: OLIVER's workflows have no menu row; its Dashboard opens the one Workflow Builder filtered to OLIVER.
   if (door.kind === "oliver_rule") return "OLIVER → Dashboard → Workflows for your office";
-  return "ARGUS → Agents → OLIVER";
+  return "Settings → IDA → OLIVER";
 }
 
 /**

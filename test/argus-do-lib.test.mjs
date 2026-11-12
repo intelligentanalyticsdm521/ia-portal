@@ -222,8 +222,13 @@ describe("4. the rules the screens keep", () => {
     assert.equal(DEFAULT_MODES["money.refund"], "never");
     assert.equal(DEFAULT_MODES.read, "always");
     assert.equal(DEFAULT_MODES.draft, "always");
-    for (const k of ["internal.bank_lines", "send.invoice", "send.proposal", "send.invoice_reminder", "send.inquiry_reply", "send.campaign", "helpers.turn_on", "website.publish"]) assert.equal(DEFAULT_MODES[k], "ask", k);
-    assert.equal(KIND_ORDER.length, 11);
+    for (const k of ["send.invoice", "send.proposal", "send.inquiry_reply", "send.campaign", "helpers.turn_on", "website.publish"]) assert.equal(DEFAULT_MODES[k], "ask", k);
+    // 11 Nov 2026 (approved IDA settings mockup, its defaults): bank lines and payment reminders Always.
+    assert.equal(DEFAULT_MODES["internal.bank_lines"], "always");
+    assert.equal(DEFAULT_MODES["send.invoice_reminder"], "always");
+    // 11 Nov 2026 (Settings > IDA): the website proposals' own kind, Always as when they were drafts.
+    assert.equal(DEFAULT_MODES["website.edit"], "always");
+    assert.equal(KIND_ORDER.length, 12);
   });
   test("the words: limits, who set it, the buttons, the answered line, Undo until", () => {
     assert.equal(limitWords({ kind: "send.campaign", limit: { maxRecipients: 200 } }), "Up to 200 people");
@@ -244,7 +249,8 @@ describe("4. the rules the screens keep", () => {
     assert.match(undoLabel("2026-11-10T15:00:00Z"), /^Undo \(until (Mon|Tue), Nov (9|10|11), \d{1,2}:00 (am|pm)\)$/);
     assert.match(showMeFirstAsk("Email the 142"), /^Show me first.*Email the 142$/);
     assert.equal(yesterdayIso(new Date(2026, 10, 1, 8)), "2026-10-31");
-    assert.equal(PERMISSIONS_ROUTE, "/app/services/argus_settings?view=permissions");
+    // 11 Nov 2026: What IDA may do is the first tab of Settings > IDA (the old ?view=permissions redirects there).
+    assert.equal(PERMISSIONS_ROUTE, "/app/services/argus_settings?view=ida&tab=do");
   });
 });
 

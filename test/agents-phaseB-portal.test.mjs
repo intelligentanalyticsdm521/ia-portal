@@ -412,7 +412,7 @@ test("ARGUS's Research role works in Ask IDA: its page's banner opens it, the Ov
   assert.match(agentPage, /const isChat = roleKey === "argus\.research";/);
   assert.match(agentPage, /isChat=\{isChat\}\s+chatRoute=\{chatViewRoute\("chats"\)\}/);
   assert.match(read("src/components/argus/team/RoleBanner.tsx"), /<Link to=\{p\.chatRoute \|\| "\/app\/services\/argus_chat\?view=chats"\}[\s\S]*?\{BANNER_WORDS\.openChat\}/);
-  assert.match(read("src/pages/argus/ArgusAgentsOverviewPage.tsx"), /c\.key === CHAT_ROLE_KEY \? "in Ask IDA"/);
+  assert.match(read("src/pages/ida/IdaSettingsPage.tsx"), /c\.key === CHAT_ROLE_KEY \? "In Ask IDA"/);
 });
 
 test("the bubble IS Ask IDA: it opens its small chat in place, lazy-loaded, out of a builder's way; only Full page navigates", () => {

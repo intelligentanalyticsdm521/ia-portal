@@ -405,7 +405,7 @@ export const STELLA_SHORTCUTS: StellaShortcut[] = [
 export const STELLA_WORKFLOWS_LINK = {
   route: "/app/services/argus_workflows?tag=stella",
   label: "Workflows for your books",
-  detail: "Steps that run on their own when an expense is booked, a month is closed or a scheduled report is due. They live in the one Workflow Builder, under Agents & Automations.",
+  detail: "Steps that run on their own when an expense is booked, a month is closed or a scheduled report is due. They live in the one Workflow Builder, under Automations.",
 } as const;
 
 /** Is the workflows link for this person? An owner, or a nav that has ARGUS > Workflows. */

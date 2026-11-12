@@ -46,7 +46,7 @@ export const NOTIFICATIONS_STEP: JourneyStep = {
   onPage: [
     { title: "This phone", body: "The switch turns notifications on for this phone. Your browser asks for permission the first time.", targetSelector: '[data-tour="notify-this-phone"]', placement: "bottom" },
     { title: "Send a test notification", body: "Proves the phone is set up: a notification called Test notification arrives on your own devices only.", targetSelector: '[data-tour="notify-test"]', placement: "bottom" },
-    { title: "What reaches you", body: "Posts ready for my OK opens Agents & Automations, Agents, on the post's Needs you. Expenses that need a category opens Ledger & Reporting, Inbox. My weekly report opens your Insights Overview. Each switch saves at once.", targetSelector: '[data-tour="notify-topics"]', placement: "top" },
+    { title: "What reaches you", body: "Posts ready for my OK opens the post's job in Settings, IDA, on its Needs you. Expenses that need a category opens Ledger & Reporting, Inbox. My weekly report opens your Insights Overview. Each switch saves at once.", targetSelector: '[data-tour="notify-topics"]', placement: "top" },
   ],
 };
 

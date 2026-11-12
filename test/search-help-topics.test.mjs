@@ -13,10 +13,10 @@ import { buildHelpTree, searchHelpTree } from "../src/help/helpTree.ts";
 const TREE = buildHelpTree();
 const words = (r) => [...r.groups.map((g) => g.label), ...r.sections.map((x) => `${x.group.label} > ${x.section.label}`)];
 
-test("agents finds the Agents & Automations walkthrough and its Agents section", () => {
+// 11 Nov 2026 (approved Settings > IDA): the agents are in Settings > IDA.
+test("agents finds Settings and its IDA section", () => {
   const w = words(searchHelpTree("agents", TREE));
-  assert.ok(w.includes("Agents & Automations"), w.join(","));
-  assert.ok(w.includes("Agents & Automations > Agents"), w.join(","));
+  assert.ok(w.includes("Settings > IDA"), w.join(","));
 });
 
 test("cold email finds the Lead Gen sections of CRM & Marketing", () => {

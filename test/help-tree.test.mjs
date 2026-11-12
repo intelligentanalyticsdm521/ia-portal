@@ -95,7 +95,7 @@ function docProblems(tree, make = sectionDoc) {
 describe("1. the groups are the left rail", () => {
   test("Getting started, the rail's groups in its order with its labels, then the gear", () => {
     // 11 Nov 2026: Ask IDA, the top of the rail (approved Ask IDA mockup), its own group after Getting started.
-    assert.deepEqual(TREE.map((g) => g.label), ["Getting started", "Ask IDA", "Digital Presence", "Invoicing & Administration", "CRM & Marketing", "Ledger & Reporting", "Integrations & Software", "Agents & Automations", "Consulting", "Settings"]);
+    assert.deepEqual(TREE.map((g) => g.label), ["Getting started", "Ask IDA", "Digital Presence", "Invoicing & Administration", "CRM & Marketing", "Ledger & Reporting", "Custom Software", "Automations", "Consulting", "Settings"]);
     assert.deepEqual(railGroups().slice(1, -1).map((r) => r.label), RAIL);
     assert.match(read("src/components/IconRail.tsx"), />Settings<\/span>/, "the gear's label");
   });
@@ -137,17 +137,20 @@ describe("2. Lead Gen and Agents live in their walkthroughs", () => {
       if (g.selfStepId) assert.equal(journeyToInteractive(g.journey).sections, true, g.label);
     }
   });
-  test("Ask IDA: the bubble, panel and full page, then Ask IDA to do it; Agents & Automations: Agents (Overview, the role page and its tabs), Workflows, Insights", () => {
+  // 11 Nov 2026 (approved Settings > IDA): ARGUS is the rail's Automations (Workflows, Connections, Insights);
+  // the agents (IDA settings, Agents, the role page and its tabs) are Settings > IDA.
+  test("Ask IDA: the bubble, panel and full page, then Ask IDA to do it; Automations: Workflows, Connections, Insights; Settings > IDA: the agents", () => {
     const ida = TREE.find((g) => g.label === "Ask IDA");
     assert.deepEqual(ida.sections.map((s) => s.label), ["Ask IDA: bubble, side panel, full page", "Ask IDA to do it"]);
     assert.deepEqual(ida.sections[0].pages, ["The Ask IDA bubble", "The side panel", "The full chat page", "Projects"]);
     assert.deepEqual(ida.sections.flatMap((s) => s.howTos.map((t) => t.id)), ["ask-ida", "ask-argus-do-it"]);
-    const argus = TREE.find((g) => g.label === "Agents & Automations");
+    const argus = TREE.find((g) => g.label === "Automations");
     // 11 Nov 2026: the chat and Ask IDA to do it moved to Ask IDA's group.
-    assert.deepEqual(argus.sections.map((s) => s.label), ["Agents", "Workflows", "Insights"]);
-    const agents = argus.sections.find((s) => s.label === "Agents");
-    assert.ok(agents.pages.includes("Overview") && agents.pages.includes("ARION - Social"));
-    const sel = journeyToTour(argus.journey).steps.filter((s) => s.sectionLabel === "Agents").map((s) => s.targetSelector);
+    assert.deepEqual(argus.sections.map((s) => s.label), ["Workflows", "Connections", "Insights"]);
+    const settings = TREE.find((g) => g.label === "Settings");
+    const agents = settings.sections.find((s) => s.label === "IDA");
+    assert.ok(agents.pages.includes("IDA settings") && agents.pages.includes("Agents") && agents.pages.includes("ARION - Social"));
+    const sel = journeyToTour(settings.journey).steps.filter((s) => s.sectionLabel === "IDA").map((s) => s.targetSelector);
     for (const part of ["how", "learns", "when"]) assert.ok(sel.includes(`[data-banner-part="${part}"]`), `banner ${part}`);
     for (const tab of ["needs-you", "plan", "history", "playbook", "learnings", "settings"]) assert.ok(sel.includes(`[data-role-tab="${tab}"]`), tab);
   });
@@ -248,10 +251,9 @@ describe("4. the dropdown, the Help page, Search and Ask ARGUS read the same tre
       assert.doesNotMatch(read(f), /We could not read|this browser's record instead|setStateError/, f);
     }
   });
-  test("Search: agents finds the Agents & Automations walkthrough and its Agents section", () => {
+  test("Search: agents finds Settings and its IDA section (11 Nov 2026: the agents are Settings > IDA's)", () => {
     const r = searchHelpTree("agents", TREE);
-    assert.ok(r.groups.some((g) => g.label === "Agents & Automations"));
-    assert.ok(r.sections.some((x) => x.section.label === "Agents" && x.group.label === "Agents & Automations"));
+    assert.ok(r.sections.some((x) => x.section.label === "IDA" && x.group.label === "Settings"));
   });
   test("Search: cold email finds the Lead Gen sections of CRM & Marketing; website finds Website", () => {
     const cold = searchHelpTree("cold email", TREE).sections.map((x) => `${x.group.label} > ${x.section.label}`);

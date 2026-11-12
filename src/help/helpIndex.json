@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 129,
   "pages_with_tour": 229,
-  "topics": 36
+  "topics": 35
  },
  "excluded": {
   "router_keys": {
@@ -105,47 +105,6 @@
    },
    "related": [],
    "tourStep": "arion.arion_dashboard",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "my_brand_calendar",
-   "kind": "page",
-   "name": "Social Hub",
-   "product": "arion",
-   "area": "Digital Presence",
-   "section": null,
-   "path": [
-    "Digital Presence",
-    "Social Hub"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "The calendar of your social posts, then every post with its numbers, and your Google Business posts.",
-   "asks": [
-    "schedule a social post",
-    "social media calendar",
-    "post to facebook",
-    "my social posts",
-    "how did my posts do"
-   ],
-   "synonyms": [
-    "social calendar",
-    "social scheduler",
-    "social content",
-    "social studio",
-    "post builder",
-    "Social Hub: the calendar, then every post"
-   ],
-   "feature": {
-    "key": "my_brand_calendar",
-    "product": "my_brand",
-    "min_tier": "standard",
-    "addon": null,
-    "availability": "live",
-    "plan": "MY_BRAND Standard"
-   },
-   "related": [],
-   "tourStep": "arion.my_brand_calendar",
    "inMenu": true,
    "parent": null
   },
@@ -1183,7 +1142,7 @@
     "Overview"
    ],
    "route": "/app/services/arion_business_overview",
-   "answer": "Your Google Business Profile: listing status, hours and categories. Google posts now live in Social Hub.",
+   "answer": "Your Google Business Profile: listing status, hours and categories. Google posts now live in Social Studio.",
    "asks": [
     "google business profile",
     "google listing",
@@ -1423,6 +1382,49 @@
    "parent": null
   },
   {
+   "id": "my_brand_calendar",
+   "kind": "page",
+   "name": "Social Studio",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Creative Studio",
+   "path": [
+    "Digital Presence",
+    "Creative Studio",
+    "Social Studio"
+   ],
+   "route": "/app/services/my_brand_calendar",
+   "answer": "The calendar of your social posts, then every post with its numbers, and your Google Business posts.",
+   "asks": [
+    "schedule a social post",
+    "social media calendar",
+    "post to facebook",
+    "my social posts",
+    "how did my posts do"
+   ],
+   "synonyms": [
+    "social calendar",
+    "social scheduler",
+    "social content",
+    "social hub"
+   ],
+   "feature": {
+    "key": "my_brand_calendar",
+    "product": "my_brand",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "MY_BRAND Standard"
+   },
+   "related": [
+    "my_brand_templates",
+    "my_brand_assets"
+   ],
+   "tourStep": "arion.my_brand_calendar",
+   "inMenu": true,
+   "parent": null
+  },
+  {
    "id": "my_brand_templates",
    "kind": "page",
    "name": "Canvas Studio",
@@ -1457,6 +1459,7 @@
     "plan": "MY_BRAND Standard"
    },
    "related": [
+    "my_brand_calendar",
     "my_brand_assets"
    ],
    "tourStep": "arion.my_brand_templates",
@@ -1501,6 +1504,7 @@
     "plan": "MY_BRAND Standard"
    },
    "related": [
+    "my_brand_calendar",
     "my_brand_templates"
    ],
    "tourStep": "arion.my_brand_assets",
@@ -4700,8 +4704,7 @@
     "open insights"
    ],
    "synonyms": [
-    "Trends",
-    "Insights: your books on one screen"
+    "Trends"
    ],
    "feature": {
     "key": "stella_ia_insights_trends",
@@ -5525,299 +5528,14 @@
    "parent": null
   },
   {
-   "id": "forge_integrations",
-   "kind": "page",
-   "name": "Integrations",
-   "product": "forge",
-   "area": "Integrations & Software",
-   "section": "Integrations",
-   "path": [
-    "Integrations & Software",
-    "Integrations",
-    "Integrations"
-   ],
-   "route": "/app/services/forge_integrations",
-   "answer": "Your connected software and whether each is in sync.",
-   "asks": [
-    "integrations",
-    "where is integrations",
-    "how do I use integrations",
-    "open integrations"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "forge_integrations",
-    "product": "forge",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [
-    "flow_custom_steps"
-   ],
-   "tourStep": "forge.forge_integrations",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "flow_custom_steps",
-   "kind": "page",
-   "name": "Webhook connections",
-   "product": "forge",
-   "area": "Integrations & Software",
-   "section": "Integrations",
-   "path": [
-    "Integrations & Software",
-    "Integrations",
-    "Webhook connections"
-   ],
-   "route": "/app/services/flow_custom_steps",
-   "answer": "Web addresses in or out, made once and used in any workflow: another system starts a workflow, or a workflow calls another system.",
-   "asks": [
-    "webhook connection",
-    "connect another system to a workflow",
-    "where is webhook connections",
-    "how do I use webhook connections",
-    "open webhook connections"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "flow_custom_steps",
-    "product": null,
-    "min_tier": "business",
-    "addon": null,
-    "availability": "live",
-    "plan": "a Business plan"
-   },
-   "related": [
-    "forge_integrations"
-   ],
-   "tourStep": "forge.flow_custom_steps",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "argus_agents",
-   "kind": "page",
-   "name": "Overview",
-   "product": "argus",
-   "area": "Agents & Automations",
-   "section": "Agents",
-   "path": [
-    "Agents & Automations",
-    "Agents",
-    "Overview"
-   ],
-   "route": "/app/services/argus_agents",
-   "answer": "Every agent at a glance: switched on or not, its roles, what it did this week and what needs you. Each role has its own row under Agents, like ARION - Social.",
-   "asks": [
-    "what are my agents doing",
-    "which agents are on",
-    "ai agents"
-   ],
-   "synonyms": [
-    "agents overview",
-    "ai employees",
-    "Agents — Overview",
-    "Agents"
-   ],
-   "feature": {
-    "key": "argus_agents",
-    "product": null,
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [
-    "argus_agent_arion",
-    "argus_agent_spark",
-    "argus_agent_oliver",
-    "argus_agent_argus"
-   ],
-   "tourStep": "argus.argus_agents",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "argus_agent_arion",
-   "kind": "page",
-   "name": "ARION - Social",
-   "product": "argus",
-   "area": "Agents & Automations",
-   "section": "Agents",
-   "path": [
-    "Agents & Automations",
-    "Agents",
-    "ARION - Social"
-   ],
-   "route": "/app/services/argus_agent_arion?role=arion.social",
-   "answer": "The website agent's roles, each with its own page: ARION - Social, ARION - Blog, ARION - Reviews and ARION - SEO. The banner card says How it works (Off, Ask me first or Automatic), How it learns your business (Add your process document or Answer a few questions) and When it writes (Schedule, Write now). The tabs are Needs you, Plan, History, Playbook, Learnings and Settings; drafts wait in Needs you.",
-   "asks": [
-    "write my blog posts automatically",
-    "who writes my social posts",
-    "reply to reviews automatically"
-   ],
-   "synonyms": [
-    "website agent",
-    "blog agent",
-    "social agent",
-    "ARION"
-   ],
-   "feature": {
-    "key": "argus_agent_arion",
-    "product": null,
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [
-    "argus_agents",
-    "argus_agent_spark",
-    "argus_agent_oliver",
-    "argus_agent_argus"
-   ],
-   "tourStep": "argus.role_arion.social",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "argus_agent_spark",
-   "kind": "page",
-   "name": "SPARK - Bulk Marketing",
-   "product": "argus",
-   "area": "Agents & Automations",
-   "section": "Agents",
-   "path": [
-    "Agents & Automations",
-    "Agents",
-    "SPARK - Bulk Marketing"
-   ],
-   "route": "/app/services/argus_agent_spark?role=spark.bulk",
-   "answer": "The marketing agent's roles, each with its own page (SPARK - Bulk Marketing first): it drafts campaigns from a one-line brief and win-back emails for quiet customers. Drafts wait in Needs you.",
-   "asks": [
-    "write a campaign for me",
-    "win back old customers",
-    "marketing agent"
-   ],
-   "synonyms": [
-    "marketing agent",
-    "bulk marketing",
-    "SPARK"
-   ],
-   "feature": {
-    "key": "argus_agent_spark",
-    "product": null,
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [
-    "argus_agents",
-    "argus_agent_arion",
-    "argus_agent_oliver",
-    "argus_agent_argus"
-   ],
-   "tourStep": "argus.role_spark.bulk",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "argus_agent_oliver",
-   "kind": "page",
-   "name": "OLIVER - Customer Outreach",
-   "product": "argus",
-   "area": "Agents & Automations",
-   "section": "Agents",
-   "path": [
-    "Agents & Automations",
-    "Agents",
-    "OLIVER - Customer Outreach"
-   ],
-   "route": "/app/services/argus_agent_oliver?role=oliver.outreach",
-   "answer": "The office agent's roles, each with its own page (OLIVER - Customer Outreach, OLIVER - Scheduling, OLIVER - Virtual Assistant): follow-ups on quotes and overdue invoices, review requests after a job, who takes each job, and replies to new inquiries.",
-   "asks": [
-    "follow up on unpaid invoices automatically",
-    "chase quotes",
-    "office assistant"
-   ],
-   "synonyms": [
-    "office agent",
-    "customer outreach",
-    "virtual assistant",
-    "OLIVER"
-   ],
-   "feature": {
-    "key": "argus_agent_oliver",
-    "product": null,
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [
-    "argus_agents",
-    "argus_agent_arion",
-    "argus_agent_spark",
-    "argus_agent_argus"
-   ],
-   "tourStep": "argus.role_oliver.outreach",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "argus_agent_argus",
-   "kind": "page",
-   "name": "ARGUS - Research",
-   "product": "argus",
-   "area": "Agents & Automations",
-   "section": "Agents",
-   "path": [
-    "Agents & Automations",
-    "Agents",
-    "ARGUS - Research"
-   ],
-   "route": "/app/services/argus_agent_argus?role=argus.research",
-   "answer": "ARGUS - Research: answers from your own data and the web, with sources. It works inside Ask IDA.",
-   "asks": [
-    "research agent",
-    "where is argus - research",
-    "how do I use argus - research",
-    "open argus - research"
-   ],
-   "synonyms": [
-    "ARGUS"
-   ],
-   "feature": {
-    "key": "argus_agent_argus",
-    "product": null,
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [
-    "argus_agents",
-    "argus_agent_arion",
-    "argus_agent_spark",
-    "argus_agent_oliver"
-   ],
-   "tourStep": "argus.role_argus.research",
-   "inMenu": true,
-   "parent": null
-  },
-  {
    "id": "argus_workflows",
    "kind": "page",
    "name": "Workflows",
    "product": "argus",
-   "area": "Agents & Automations",
+   "area": "Automations",
    "section": "Workflows",
    "path": [
-    "Agents & Automations",
+    "Automations",
     "Workflows",
     "Workflows"
    ],
@@ -5830,7 +5548,7 @@
     "what's switched on"
    ],
    "steps": [
-    "Open Agents & Automations > Workflows > Workflows.",
+    "Open Automations > Workflows > Workflows.",
     "Each row is a workflow: what starts it, on or paused, and how many people are in it.",
     "Open one to see it in the builder; Needs you holds every held send and agent draft; History lists every run.",
     "New workflow or Start from a template adds one."
@@ -5864,10 +5582,10 @@
    "kind": "page",
    "name": "Automations",
    "product": "argus",
-   "area": "Agents & Automations",
+   "area": "Automations",
    "section": "Workflows",
    "path": [
-    "Agents & Automations",
+    "Automations",
     "Workflows",
     "Automations"
    ],
@@ -5899,14 +5617,91 @@
    "parent": null
   },
   {
+   "id": "forge_integrations",
+   "kind": "page",
+   "name": "Integrations",
+   "product": "argus",
+   "area": "Automations",
+   "section": "Connections",
+   "path": [
+    "Automations",
+    "Connections",
+    "Integrations"
+   ],
+   "route": "/app/services/forge_integrations",
+   "answer": "ARGUS > Connections > Integrations: what connects to your business today (Connected Accounts and webhook connections); QuickBooks and more are coming.",
+   "asks": [
+    "integrations",
+    "connect quickbooks",
+    "connect another app"
+   ],
+   "synonyms": [
+    "connections",
+    "Integrations: your outside apps"
+   ],
+   "feature": {
+    "key": "forge_integrations",
+    "product": "forge",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "flow_custom_steps"
+   ],
+   "tourStep": "argus.forge_integrations",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "flow_custom_steps",
+   "kind": "page",
+   "name": "Webhook connections",
+   "product": "argus",
+   "area": "Automations",
+   "section": "Connections",
+   "path": [
+    "Automations",
+    "Connections",
+    "Webhook connections"
+   ],
+   "route": "/app/services/flow_custom_steps",
+   "answer": "Web addresses in or out, made once and used in any workflow: another system starts a workflow, or a workflow calls another system.",
+   "asks": [
+    "webhook connection",
+    "connect another system to a workflow",
+    "where is webhook connections",
+    "how do I use webhook connections",
+    "open webhook connections"
+   ],
+   "synonyms": [
+    "Webhook connections: a web address in or out"
+   ],
+   "feature": {
+    "key": "flow_custom_steps",
+    "product": null,
+    "min_tier": "business",
+    "addon": null,
+    "availability": "live",
+    "plan": "a Business plan"
+   },
+   "related": [
+    "forge_integrations"
+   ],
+   "tourStep": "argus.flow_custom_steps",
+   "inMenu": true,
+   "parent": null
+  },
+  {
    "id": "argus_health",
    "kind": "page",
    "name": "Insights",
    "product": "argus",
-   "area": "Agents & Automations",
+   "area": "Automations",
    "section": "Insights",
    "path": [
-    "Agents & Automations",
+    "Automations",
     "Insights",
     "Insights"
    ],
@@ -5918,8 +5713,7 @@
     "business pulse"
    ],
    "synonyms": [
-    "ARGUS — Health",
-    "Insights: how the whole business is doing, across your products"
+    "ARGUS — Health"
    ],
    "feature": {
     "key": "argus_health",
@@ -5939,10 +5733,10 @@
    "kind": "page",
    "name": "Trends",
    "product": "argus",
-   "area": "Agents & Automations",
+   "area": "Automations",
    "section": "Insights",
    "path": [
-    "Agents & Automations",
+    "Automations",
     "Insights",
     "Insights",
     "an area card on ARGUS Insights"
@@ -5958,7 +5752,7 @@
    ],
    "synonyms": [
     "ARGUS — Trends",
-    "ARGUS Trends: how each cross-product area is moving"
+    "An ARGUS Trends area"
    ],
    "feature": {
     "key": "argus_trends",
@@ -5980,10 +5774,10 @@
    "kind": "page",
    "name": "Cross-Platform Intelligence",
    "product": "argus",
-   "area": "Agents & Automations",
+   "area": "Automations",
    "section": "Insights",
    "path": [
-    "Agents & Automations",
+    "Automations",
     "Insights",
     "Insights",
     "an Intelligence card on ARGUS Insights"
@@ -5997,7 +5791,7 @@
    ],
    "synonyms": [
     "IA Insights — Intelligence",
-    "ARGUS Intelligence: where the whole business is heading"
+    "An ARGUS Intelligence area"
    ],
    "feature": {
     "key": "argus_cross_platform",
@@ -6013,6 +5807,300 @@
    "tourStep": "argus.argus_health",
    "inMenu": false,
    "parent": "argus_health"
+  },
+  {
+   "id": "argus_settings",
+   "kind": "setting",
+   "name": "IDA settings",
+   "product": "argus",
+   "area": "Settings (the gear)",
+   "section": "IDA",
+   "path": [
+    "Settings (the gear)",
+    "IDA",
+    "IDA settings"
+   ],
+   "route": "/app/services/argus_settings?view=ida&tab=do",
+   "answer": "Settings > IDA: What IDA may do (each agent's actions, Always, Ask first or Never, with limits), Agents, How IDA works for you, Usage and limits, and What IDA did. ARGUS settings beside it holds the workflows, automations, connections and Insights.",
+   "asks": [
+    "ida settings",
+    "what ida may do",
+    "agent settings",
+    "argus settings",
+    "what did ida do"
+   ],
+   "synonyms": [
+    "ida permissions",
+    "ARGUS settings",
+    "IDA settings: what IDA may do, her agents, and what she did"
+   ],
+   "feature": {
+    "key": "argus_settings",
+    "product": "argus",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "argus_agents",
+    "argus_agent_arion",
+    "argus_agent_spark",
+    "argus_agent_oliver"
+   ],
+   "tourStep": "settings.ida_settings",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "argus_agents",
+   "kind": "setting",
+   "name": "Agents",
+   "product": "argus",
+   "area": "Settings (the gear)",
+   "section": "IDA",
+   "path": [
+    "Settings (the gear)",
+    "IDA",
+    "Agents"
+   ],
+   "route": "/app/services/argus_settings?view=ida&tab=agents",
+   "answer": "Settings > IDA > Agents: each product's agent (ARION, SPARK, OLIVER, STELLA, FORGE, ARGUS) with its jobs underneath, each On, Off or Coming. Each job has its own row in Settings > IDA, like ARION - Social.",
+   "asks": [
+    "what are my agents doing",
+    "which agents are on",
+    "ai agents",
+    "where are my agents"
+   ],
+   "synonyms": [
+    "agents overview",
+    "ai employees",
+    "Agents — Overview",
+    "Agents: each product's agent and its jobs"
+   ],
+   "feature": {
+    "key": "argus_agents",
+    "product": null,
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "argus_settings",
+    "argus_agent_arion",
+    "argus_agent_spark",
+    "argus_agent_oliver"
+   ],
+   "tourStep": "settings.ida_agents",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "argus_agent_arion",
+   "kind": "setting",
+   "name": "ARION - Social",
+   "product": "argus",
+   "area": "Settings (the gear)",
+   "section": "IDA",
+   "path": [
+    "Settings (the gear)",
+    "IDA",
+    "ARION - Social"
+   ],
+   "route": "/app/services/argus_agent_arion?role=arion.social",
+   "answer": "The website agent's roles, each with its own page: ARION - Social, ARION - Blog, ARION - Reviews and ARION - SEO. The banner card says How it works (Off, Ask me first or Automatic), How it learns your business (Add your process document or Answer a few questions) and When it writes (Schedule, Write now). The tabs are Needs you, Plan, History, Playbook, Learnings and Settings; drafts wait in Needs you.",
+   "asks": [
+    "write my blog posts automatically",
+    "who writes my social posts",
+    "reply to reviews automatically"
+   ],
+   "synonyms": [
+    "website agent",
+    "blog agent",
+    "social agent",
+    "ARION"
+   ],
+   "feature": {
+    "key": "argus_agent_arion",
+    "product": null,
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "argus_settings",
+    "argus_agents",
+    "argus_agent_spark",
+    "argus_agent_oliver"
+   ],
+   "tourStep": "settings.role_arion.social",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "argus_agent_spark",
+   "kind": "setting",
+   "name": "SPARK - Bulk Marketing",
+   "product": "argus",
+   "area": "Settings (the gear)",
+   "section": "IDA",
+   "path": [
+    "Settings (the gear)",
+    "IDA",
+    "SPARK - Bulk Marketing"
+   ],
+   "route": "/app/services/argus_agent_spark?role=spark.bulk",
+   "answer": "The marketing agent's roles, each with its own page (SPARK - Bulk Marketing first): it drafts campaigns from a one-line brief and win-back emails for quiet customers. Drafts wait in Needs you.",
+   "asks": [
+    "write a campaign for me",
+    "win back old customers",
+    "marketing agent"
+   ],
+   "synonyms": [
+    "marketing agent",
+    "bulk marketing",
+    "SPARK"
+   ],
+   "feature": {
+    "key": "argus_agent_spark",
+    "product": null,
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "argus_settings",
+    "argus_agents",
+    "argus_agent_arion",
+    "argus_agent_oliver"
+   ],
+   "tourStep": "settings.role_spark.bulk",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "argus_agent_oliver",
+   "kind": "setting",
+   "name": "OLIVER - Customer Outreach",
+   "product": "argus",
+   "area": "Settings (the gear)",
+   "section": "IDA",
+   "path": [
+    "Settings (the gear)",
+    "IDA",
+    "OLIVER - Customer Outreach"
+   ],
+   "route": "/app/services/argus_agent_oliver?role=oliver.outreach",
+   "answer": "The office agent's roles, each with its own page (OLIVER - Customer Outreach, OLIVER - Scheduling, OLIVER - Virtual Assistant): follow-ups on quotes and overdue invoices, review requests after a job, who takes each job, and replies to new inquiries.",
+   "asks": [
+    "follow up on unpaid invoices automatically",
+    "chase quotes",
+    "office assistant"
+   ],
+   "synonyms": [
+    "office agent",
+    "customer outreach",
+    "virtual assistant",
+    "OLIVER"
+   ],
+   "feature": {
+    "key": "argus_agent_oliver",
+    "product": null,
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "argus_settings",
+    "argus_agents",
+    "argus_agent_arion",
+    "argus_agent_spark"
+   ],
+   "tourStep": "settings.role_oliver.outreach",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "argus_agent_argus",
+   "kind": "setting",
+   "name": "ARGUS - Research",
+   "product": "argus",
+   "area": "Settings (the gear)",
+   "section": "IDA",
+   "path": [
+    "Settings (the gear)",
+    "IDA",
+    "ARGUS - Research"
+   ],
+   "route": "/app/services/argus_agent_argus?role=argus.research",
+   "answer": "ARGUS - Research: answers from your own data and the web, with sources. It works inside Ask IDA.",
+   "asks": [
+    "research agent",
+    "where is argus - research",
+    "how do I use argus - research",
+    "open argus - research"
+   ],
+   "synonyms": [
+    "ARGUS"
+   ],
+   "feature": {
+    "key": "argus_agent_argus",
+    "product": null,
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "argus_settings",
+    "argus_agents",
+    "argus_agent_arion",
+    "argus_agent_spark"
+   ],
+   "tourStep": "settings.role_argus.research",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "argus_agent_stella",
+   "kind": "setting",
+   "name": "STELLA agent",
+   "product": "argus",
+   "area": "Settings (the gear)",
+   "section": "IDA",
+   "path": null,
+   "route": "/app/services/argus_agent_stella",
+   "answer": "Coming soon: the bookkeeping agent.",
+   "asks": [
+    "bookkeeping agent",
+    "where is stella agent",
+    "how do I use stella agent",
+    "open stella agent"
+   ],
+   "synonyms": [
+    "STELLA"
+   ],
+   "feature": {
+    "key": "argus_agent_stella",
+    "product": null,
+    "min_tier": null,
+    "addon": null,
+    "availability": "coming_soon",
+    "plan": null
+   },
+   "related": [
+    "argus_settings",
+    "argus_agents",
+    "argus_agent_arion",
+    "argus_agent_spark"
+   ],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
   },
   {
    "id": "arion_service_area",
@@ -6742,41 +6830,6 @@
     "stella_settings_period_close"
    ],
    "tourStep": "settings.stella_settings_sales_tax",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "argus_settings",
-   "kind": "setting",
-   "name": "ARGUS settings",
-   "product": "argus",
-   "area": "Settings (the gear)",
-   "section": "ARGUS",
-   "path": [
-    "Settings (the gear)",
-    "ARGUS",
-    "ARGUS settings"
-   ],
-   "route": "/app/services/argus_settings",
-   "answer": "Where you set up your agents, the workflows that run for your business, and your usage plan.",
-   "asks": [
-    "agent settings",
-    "argus settings",
-    "where is argus settings",
-    "how do I use argus settings",
-    "open argus settings"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "argus_settings",
-    "product": "argus",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "settings.argus_settings",
    "inMenu": true,
    "parent": null
   },
@@ -8155,45 +8208,6 @@
    "topic": "newsletter-studio"
   },
   {
-   "id": "topic:landing-page-studio",
-   "kind": "topic",
-   "name": "Landing Page Studio",
-   "product": "spark",
-   "area": "CRM & Marketing",
-   "section": "Capture",
-   "path": [
-    "CRM & Marketing",
-    "Capture",
-    "Landing Pages"
-   ],
-   "route": "/app/services/spark_landing_pages",
-   "answer": "A landing page is one page with one job: get the visitor to ask, book or buy. It lives in CRM & Marketing → Capture → Landing Pages. You build it in Landing Page Studio (the same Design Studio as Website, Email and Document Studio, with the widgets a page on its own needs); every form sent on it becomes a contact.",
-   "asks": [
-    "how do I make a landing page",
-    "how do I publish a landing page",
-    "where is landing page studio",
-    "how do I edit my landing page",
-    "how do I put a landing page on another website",
-    "where do landing page form answers go"
-   ],
-   "synonyms": [
-    "Build and publish a landing page"
-   ],
-   "feature": {
-    "key": "spark_landing_pages",
-    "product": "spark",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "SPARK Pro"
-   },
-   "related": [],
-   "tourStep": "spark.spark_landing_pages",
-   "inMenu": false,
-   "parent": "spark_landing_pages",
-   "topic": "landing-page-studio"
-  },
-  {
    "id": "topic:pipeline-deals",
    "kind": "topic",
    "name": "Sales pipeline and deals",
@@ -8683,7 +8697,7 @@
     "Insights"
    ],
    "route": "/app/services/stella_ia_insights_trends",
-   "answer": "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in Ledger & Reporting → Insights: one screen with your key numbers and what your statements say, and every report as a full table with Export and Print. Closing a month, which locks it once it's right, is on the gear under STELLA, Period Close.",
+   "answer": "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in Ledger & Reporting → Insights, grouped by the question they answer, each report its own tab with Export and Print. Closing a month, which locks it once it's right, is on the gear under STELLA, Period Close.",
    "asks": [
     "how do I run a profit and loss report",
     "how do I close the month",
@@ -8859,20 +8873,20 @@
    "name": "Blog and social posts",
    "product": "arion",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub"
+    "Creative Studio",
+    "Social Studio"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social posts are written and scheduled in Digital Presence → Social Hub. That page is the calendar of what is scheduled and what went out, then every post and how it did, with New post to write one. The post's picture is made from inside the post: Create this with Canvas Studio, or Edit in Media Studio on a photo it already has. Blog posts are under Digital Presence → Website → Posts.",
+   "answer": "Social posts are written and scheduled in Digital Presence → Creative Studio → Social Studio, part of Creative Studio with Canvas Studio and Media Studio. That page is the calendar of what is scheduled and what went out, then every post and how it did, with New post to write one. Blog posts are under Digital Presence → Website → Posts.",
    "asks": [
     "how do I write a blog post",
     "how do I make a social post",
-    "where is social hub",
-    "make a picture for my post",
     "how do I schedule social posts",
     "what is canvas studio",
+    "where is creative studio",
     "post to facebook",
     "social media calendar",
     "where are my blog posts",
@@ -8880,10 +8894,11 @@
     "use a template in canvas studio",
     "how did my posts do",
     "where are my designs saved",
-    "save a design to my media library"
+    "save a design to my media library",
+    "open my old canvas studio designs"
    ],
    "synonyms": [
-    "Blog and social posts: Social Hub and Creative Studio"
+    "Blog and social posts in Creative Studio"
    ],
    "feature": {
     "key": "my_brand_calendar",
@@ -8947,41 +8962,44 @@
    "kind": "topic",
    "name": "ARGUS basics",
    "product": "argus",
-   "area": "Agents & Automations",
-   "section": "Agents",
+   "area": "Settings (the gear)",
+   "section": "IDA",
    "path": [
-    "Agents & Automations",
-    "Agents",
-    "Overview"
+    "Settings (the gear)",
+    "IDA",
+    "Agents"
    ],
-   "route": "/app/services/argus_agents",
-   "answer": "ARGUS is Agents & Automations: the agents that do work for you, the Workflows that run on their own, your automations, and Insights across all your products. You ask for work in Ask IDA, which sends it to the right product. The agents start at Agents & Automations → Agents → Overview. That page shows every agent, which of its roles are on, what it did this week and how much of your usage it used; each role has its own row under it.",
+   "route": "/app/services/argus_settings?view=ida&tab=agents",
+   "answer": "IDA is the AI you talk to, and each product is an agent she calls. ARGUS is Automations in the left rail: the Workflows that run on their own, your automations, the connections to your outside apps, and Insights across all your products. The agents and their jobs are in Settings (the gear) → IDA → Agents.",
    "asks": [
     "what do agents do",
     "what is argus",
+    "what are automations",
     "what are agents and automations",
     "what are my agents doing",
     "which agents are on",
     "ai agents",
     "what runs automatically",
     "who writes my posts",
-    "where are my workflows"
+    "where are my workflows",
+    "where are my integrations",
+    "where are webhooks"
    ],
    "synonyms": [
-    "ARGUS basics: agents, Workflows and automations"
+    "ARGUS basics: Workflows, automations, connections and agents"
    ],
    "feature": {
-    "key": "argus_agents",
-    "product": null,
+    "key": "argus_settings",
+    "product": "argus",
     "min_tier": null,
     "addon": null,
     "availability": "live",
     "plan": null
    },
    "related": [],
-   "tourStep": "argus.argus_agents",
+   "tourStep": "settings.ida_settings",
    "inMenu": false,
-   "parent": "argus_agents",
+   "parent": "argus_settings",
    "topic": "argus-basics"
   },
   {
@@ -8990,25 +9008,28 @@
    "name": "What IDA may do",
    "product": "argus",
    "area": "Settings (the gear)",
-   "section": "ARGUS",
+   "section": "IDA",
    "path": [
     "Settings (the gear)",
-    "ARGUS",
-    "What IDA may do"
+    "IDA",
+    "IDA settings"
    ],
-   "route": "/app/services/argus_settings?view=permissions",
-   "answer": "What IDA may do is the list of rules IDA follows before it does anything for you: for each kind of work, Always, Ask first or Never. It lives in Settings (the gear) → ARGUS → What IDA may do. You build it by answering IDA with Always allow, and you can change any line there.",
+   "route": "/app/services/argus_settings?view=ida&tab=do",
+   "answer": "What IDA may do is the list of everything each agent can do for IDA, grouped by product and area: for each line, Always, Ask first or Never. It lives in Settings (the gear) → IDA → IDA settings, on the first tab. A line marked Coming has no switch until IDA can do it, and IDA never does four things on her own: users and sign-in, deleting data, paying out of the bank, plans and billing.",
    "asks": [
     "what ida may do",
     "what can ida do without asking",
+    "ida settings",
+    "ida permissions",
     "what argus may do",
     "what can argus do without asking",
-    "stop argus from sending without asking",
-    "let argus send campaigns on its own",
-    "change argus permissions",
-    "argus always allow",
-    "can argus give refunds",
-    "argus limit"
+    "stop ida from sending without asking",
+    "let ida send campaigns on its own",
+    "change ida permissions",
+    "ida always allow",
+    "can ida give refunds",
+    "ida limit",
+    "what did ida do"
    ],
    "synonyms": [
     "What IDA may do"
@@ -9022,7 +9043,7 @@
     "plan": null
    },
    "related": [],
-   "tourStep": "settings.argus_settings",
+   "tourStep": "settings.ida_settings",
    "inMenu": false,
    "parent": "argus_settings",
    "topic": "argus-permissions"
@@ -9032,15 +9053,15 @@
    "kind": "topic",
    "name": "Agents, Playbook and Needs you",
    "product": "argus",
-   "area": "Agents & Automations",
-   "section": "Agents",
+   "area": "Settings (the gear)",
+   "section": "IDA",
    "path": [
-    "Agents & Automations",
-    "Agents",
+    "Settings (the gear)",
+    "IDA",
     "ARION - Social"
    ],
    "route": "/app/services/argus_agent_arion?role=arion.social",
-   "answer": "Each role has its own page under Agents, like Agents & Automations → Agents → ARION - Social. The banner card at the top says How it works (Off, Ask me first or Automatic), How it learns your business (Add your process document or Answer a few questions) and When it writes (its schedule, with Schedule and Write now). Below it are the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Needs you is where its drafts wait for your yes.",
+   "answer": "Each job has its own page in Settings > IDA, like Settings (the gear) → IDA → ARION - Social. The banner card at the top says How it works (Off, Ask me first or Automatic), How it learns your business (Add your process document or Answer a few questions) and When it writes (its schedule, with Schedule and Write now). Below it are the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Needs you is where its drafts wait for your yes.",
    "asks": [
     "what is the playbook",
     "where is needs you",
@@ -9069,7 +9090,7 @@
     "plan": null
    },
    "related": [],
-   "tourStep": "argus.role_arion.social",
+   "tourStep": "settings.role_arion.social",
    "inMenu": false,
    "parent": "argus_agent_arion",
    "topic": "agents-playbook-needs-you"
@@ -9079,15 +9100,15 @@
    "kind": "topic",
    "name": "Insights basics",
    "product": "argus",
-   "area": "Agents & Automations",
+   "area": "Automations",
    "section": "Insights",
    "path": [
-    "Agents & Automations",
+    "Automations",
     "Insights",
     "Insights"
    ],
    "route": "/app/services/argus_health",
-   "answer": "Insights are your scores and reports. Every product has an Insights row in its menu, and Agents & Automations → Insights → Insights puts them all together on one screen: the Business Pulse first, one score for the whole business, then the numbers that run across your products and each product's score, each opening that product's Insights.",
+   "answer": "Insights are your scores and reports. Every product has an Insights row in its menu, and Automations → Insights → Insights puts them all together: the Business Pulse first, one score for the whole business, then ARGUS's cross-product areas and every product's areas, each opening its reports.",
    "asks": [
     "where are my scores",
     "what is the business pulse",
@@ -9662,36 +9683,6 @@
    "parent": null
   },
   {
-   "id": "argus_agent_stella",
-   "kind": "page",
-   "name": "STELLA",
-   "product": null,
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": "/app/services/argus_agent_stella",
-   "answer": "Coming soon: the bookkeeping agent.",
-   "asks": [
-    "bookkeeping agent",
-    "where is stella",
-    "how do I use stella",
-    "open stella"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "argus_agent_stella",
-    "product": null,
-    "min_tier": null,
-    "addon": null,
-    "availability": "coming_soon",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
    "id": "argus_cross_channel",
    "kind": "page",
    "name": "IA Insights — Intelligence",
@@ -10126,14 +10117,15 @@
    "name": "Business Posts",
    "product": "arion",
    "area": "Digital Presence",
-   "section": "Social Hub",
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Google Business posts"
    ],
    "route": "/app/services/arion_business_posts",
-   "answer": "Posts on your Google profile now live in Social Hub, under Google Business posts.",
+   "answer": "Posts on your Google profile now live in Creative Studio > Social Studio, under Google Business posts.",
    "asks": [
     "post on google",
     "google business post",
@@ -10150,7 +10142,11 @@
     "availability": "live",
     "plan": "ARION Pro"
    },
-   "related": [],
+   "related": [
+    "my_brand_calendar",
+    "my_brand_templates",
+    "my_brand_assets"
+   ],
    "tourStep": "arion.my_brand_calendar",
    "inMenu": false,
    "parent": "my_brand_calendar"
@@ -13435,14 +13431,15 @@
    "name": "Social Content",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": "Social Hub",
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Every post"
    ],
    "route": "/app/services/my_brand_social_content",
-   "answer": "Every published and scheduled social post with its numbers, below the Social Hub calendar.",
+   "answer": "Every published and scheduled social post with its numbers, below the Social Studio calendar.",
    "asks": [
     "my social posts",
     "how did my posts do",
@@ -13459,7 +13456,11 @@
     "availability": "live",
     "plan": "MY_BRAND Standard"
    },
-   "related": [],
+   "related": [
+    "my_brand_calendar",
+    "my_brand_templates",
+    "my_brand_assets"
+   ],
    "tourStep": "arion.my_brand_calendar",
    "inMenu": false,
    "parent": "my_brand_calendar"
@@ -15765,51 +15766,14 @@
    "selector": null
   },
   {
-   "id": "argus_agents#what-it-changed",
-   "kind": "control",
-   "name": "What it changed",
-   "product": "argus",
-   "area": "Agents & Automations",
-   "section": "Agents",
-   "path": [
-    "Agents & Automations",
-    "Agents",
-    "Overview",
-    "Agents > a role > Learnings > What it changed"
-   ],
-   "route": "/app/services/argus_agents",
-   "answer": "A role may change one of its own settings from its results (the win-back days, the follow-up days, posts a week). Each change is listed with Undo, and a setting you Lock is never changed again. Its day, time and schedule are never changed by the role: it suggests a better day or time under Learnings, with the numbers, for your Approve or Not now.",
-   "asks": [
-    "what did my agent change",
-    "undo an agent change",
-    "stop the agent changing settings"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "argus_agents",
-    "product": null,
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [
-    "argus_agents"
-   ],
-   "tourStep": "argus.argus_agents",
-   "inMenu": true,
-   "parent": "argus_agents",
-   "selector": null
-  },
-  {
    "id": "argus_workflows#needs-you",
    "kind": "control",
    "name": "Needs you",
    "product": "argus",
-   "area": "Agents & Automations",
+   "area": "Automations",
    "section": "Workflows",
    "path": [
-    "Agents & Automations",
+    "Automations",
     "Workflows",
     "Workflows",
     "Needs you tab"
@@ -15843,10 +15807,10 @@
    "kind": "control",
    "name": "History tab",
    "product": "argus",
-   "area": "Agents & Automations",
+   "area": "Automations",
    "section": "Workflows",
    "path": [
-    "Agents & Automations",
+    "Automations",
     "Workflows",
     "Workflows",
     "History tab"
@@ -15882,10 +15846,10 @@
    "kind": "control",
    "name": "STELLA's workflows",
    "product": "argus",
-   "area": "Agents & Automations",
+   "area": "Automations",
    "section": "Workflows",
    "path": [
-    "Agents & Automations",
+    "Automations",
     "Workflows",
     "Workflows",
     "STELLA filter (Ledger & Reporting > Dashboard > Workflows for your books opens it)"
@@ -15918,6 +15882,43 @@
    "tourStep": "argus.argus_workflows",
    "inMenu": true,
    "parent": "argus_workflows",
+   "selector": null
+  },
+  {
+   "id": "argus_agents#what-it-changed",
+   "kind": "control",
+   "name": "What it changed",
+   "product": "argus",
+   "area": "Settings (the gear)",
+   "section": "IDA",
+   "path": [
+    "Settings (the gear)",
+    "IDA",
+    "Agents",
+    "Agents > a role > Learnings > What it changed"
+   ],
+   "route": "/app/services/argus_settings?view=ida&tab=agents",
+   "answer": "A role may change one of its own settings from its results (the win-back days, the follow-up days, posts a week). Each change is listed with Undo, and a setting you Lock is never changed again. Its day, time and schedule are never changed by the role: it suggests a better day or time under Learnings, with the numbers, for your Approve or Not now.",
+   "asks": [
+    "what did my agent change",
+    "undo an agent change",
+    "stop the agent changing settings"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "argus_agents",
+    "product": null,
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "argus_agents"
+   ],
+   "tourStep": "settings.ida_agents",
+   "inMenu": true,
+   "parent": "argus_agents",
    "selector": null
   },
   {
@@ -16625,11 +16626,11 @@
    "kind": "feature",
    "name": "Explore custom software",
    "product": "forge",
-   "area": "Integrations & Software",
-   "section": "Integrations",
+   "area": "Automations",
+   "section": "Connections",
    "path": [
-    "Integrations & Software",
-    "Integrations",
+    "Automations",
+    "Connections",
     "Integrations",
     "Explore custom software"
    ],
@@ -16654,7 +16655,7 @@
    "related": [
     "forge_integrations"
    ],
-   "tourStep": "forge.forge_integrations",
+   "tourStep": "argus.forge_integrations",
    "inMenu": false,
    "parent": "forge_integrations"
   },
@@ -18989,14 +18990,15 @@
    "name": "Connect Facebook",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Connect Facebook"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Connect Facebook, on Social Hub.",
+   "answer": "Connect Facebook, on Social Studio.",
    "asks": [
     "can I use connect facebook",
     "where is connect facebook",
@@ -19026,14 +19028,15 @@
    "name": "Connect Instagram",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Connect Instagram"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Connect Instagram, on Social Hub.",
+   "answer": "Connect Instagram, on Social Studio.",
    "asks": [
     "can I use connect instagram",
     "where is connect instagram",
@@ -19063,14 +19066,15 @@
    "name": "Connect X",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Connect X"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Connect X, on Social Hub.",
+   "answer": "Connect X, on Social Studio.",
    "asks": [
     "can I use connect x",
     "where is connect x",
@@ -19101,14 +19105,15 @@
    "name": "Connect LinkedIn",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Connect LinkedIn"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Connect LinkedIn, on Social Hub.",
+   "answer": "Connect LinkedIn, on Social Studio.",
    "asks": [
     "can I use connect linkedin",
     "where is connect linkedin",
@@ -19138,14 +19143,15 @@
    "name": "Connect several accounts per network",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Connect several accounts per network"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Connect several accounts per network, on Social Hub.",
+   "answer": "Connect several accounts per network, on Social Studio.",
    "asks": [
     "can I use connect several accounts per network",
     "where is connect several accounts per network",
@@ -19175,14 +19181,15 @@
    "name": "Schedule posts up to 30 days ahead",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Schedule posts up to 30 days ahead"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Schedule posts up to 30 days ahead, on Social Hub.",
+   "answer": "Schedule posts up to 30 days ahead, on Social Studio.",
    "asks": [
     "can I use schedule posts up to 30 days ahead",
     "where is schedule posts up to 30 days ahead",
@@ -19212,14 +19219,15 @@
    "name": "Schedule posts up to 90 days ahead",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Schedule posts up to 90 days ahead"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Schedule posts up to 90 days ahead, on Social Hub.",
+   "answer": "Schedule posts up to 90 days ahead, on Social Studio.",
    "asks": [
     "can I use schedule posts up to 90 days ahead",
     "where is schedule posts up to 90 days ahead",
@@ -19249,14 +19257,15 @@
    "name": "Schedule posts with no limit",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Schedule posts with no limit"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Schedule posts with no limit, on Social Hub.",
+   "answer": "Schedule posts with no limit, on Social Studio.",
    "asks": [
     "can I use schedule posts with no limit",
     "where is schedule posts with no limit",
@@ -19286,14 +19295,15 @@
    "name": "Bulk import posts",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Bulk import posts"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Bulk import posts, on Social Hub.",
+   "answer": "Bulk import posts, on Social Studio.",
    "asks": [
     "can I use bulk import posts",
     "where is bulk import posts",
@@ -19323,14 +19333,15 @@
    "name": "Social calendar: list view",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Social calendar: list view"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social calendar: list view, on Social Hub.",
+   "answer": "Social calendar: list view, on Social Studio.",
    "asks": [
     "can I use social calendar: list view",
     "where is social calendar: list view",
@@ -19360,14 +19371,15 @@
    "name": "Social calendar: grid view",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Social calendar: grid view"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social calendar: grid view, on Social Hub.",
+   "answer": "Social calendar: grid view, on Social Studio.",
    "asks": [
     "can I use social calendar: grid view",
     "where is social calendar: grid view",
@@ -19397,14 +19409,15 @@
    "name": "Several social calendars",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Several social calendars"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Several social calendars, on Social Hub.",
+   "answer": "Several social calendars, on Social Studio.",
    "asks": [
     "can I use several social calendars",
     "where is several social calendars",
@@ -19434,14 +19447,15 @@
    "name": "Social analytics: last 30 days",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Social analytics: last 30 days"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social analytics: last 30 days, on Social Hub.",
+   "answer": "Social analytics: last 30 days, on Social Studio.",
    "asks": [
     "can I use social analytics: last 30 days",
     "where is social analytics: last 30 days",
@@ -19471,14 +19485,15 @@
    "name": "Social analytics: last 90 days",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Social analytics: last 90 days"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social analytics: last 90 days, on Social Hub.",
+   "answer": "Social analytics: last 90 days, on Social Studio.",
    "asks": [
     "can I use social analytics: last 90 days",
     "where is social analytics: last 90 days",
@@ -19508,14 +19523,15 @@
    "name": "Social analytics: CSV export",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Social analytics: CSV export"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social analytics: CSV export, on Social Hub.",
+   "answer": "Social analytics: CSV export, on Social Studio.",
    "asks": [
     "can I use social analytics: csv export",
     "where is social analytics: csv export",
@@ -19545,14 +19561,15 @@
    "name": "Post approval workflow",
    "product": "my_brand",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Creative Studio",
    "path": [
     "Digital Presence",
-    "Social Hub",
+    "Creative Studio",
+    "Social Studio",
     "Post approval workflow"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Post approval workflow, on Social Hub.",
+   "answer": "Post approval workflow, on Social Studio.",
    "asks": [
     "can I use post approval workflow",
     "where is post approval workflow",
@@ -20099,10 +20116,10 @@
    "kind": "feature",
    "name": "STELLA flow steps",
    "product": "stella",
-   "area": "Agents & Automations",
+   "area": "Automations",
    "section": "Workflows",
    "path": [
-    "Agents & Automations",
+    "Automations",
     "Workflows",
     "Workflows",
     "STELLA flow steps"
@@ -20135,11 +20152,11 @@
    "kind": "feature",
    "name": "ARION agent",
    "product": "arion",
-   "area": "Agents & Automations",
-   "section": "Agents",
+   "area": "Settings (the gear)",
+   "section": "IDA",
    "path": [
-    "Agents & Automations",
-    "Agents",
+    "Settings (the gear)",
+    "IDA",
     "ARION - Social",
     "ARION agent"
    ],
@@ -20162,7 +20179,7 @@
    "related": [
     "argus_agent_arion"
    ],
-   "tourStep": "argus.role_arion.social",
+   "tourStep": "settings.role_arion.social",
    "inMenu": false,
    "parent": "argus_agent_arion"
   },
@@ -20171,11 +20188,11 @@
    "kind": "feature",
    "name": "ARION: Social Media",
    "product": "arion",
-   "area": "Agents & Automations",
-   "section": "Agents",
+   "area": "Settings (the gear)",
+   "section": "IDA",
    "path": [
-    "Agents & Automations",
-    "Agents",
+    "Settings (the gear)",
+    "IDA",
     "ARION - Social",
     "ARION: Social Media"
    ],
@@ -20198,7 +20215,7 @@
    "related": [
     "argus_agent_arion"
    ],
-   "tourStep": "argus.role_arion.social",
+   "tourStep": "settings.role_arion.social",
    "inMenu": false,
    "parent": "argus_agent_arion"
   },
@@ -20207,11 +20224,11 @@
    "kind": "feature",
    "name": "ARION: Blog Posts",
    "product": "arion",
-   "area": "Agents & Automations",
-   "section": "Agents",
+   "area": "Settings (the gear)",
+   "section": "IDA",
    "path": [
-    "Agents & Automations",
-    "Agents",
+    "Settings (the gear)",
+    "IDA",
     "ARION - Social",
     "ARION: Blog Posts"
    ],
@@ -20234,7 +20251,7 @@
    "related": [
     "argus_agent_arion"
    ],
-   "tourStep": "argus.role_arion.social",
+   "tourStep": "settings.role_arion.social",
    "inMenu": false,
    "parent": "argus_agent_arion"
   },
@@ -20243,11 +20260,11 @@
    "kind": "feature",
    "name": "ARION: Reviews",
    "product": "arion",
-   "area": "Agents & Automations",
-   "section": "Agents",
+   "area": "Settings (the gear)",
+   "section": "IDA",
    "path": [
-    "Agents & Automations",
-    "Agents",
+    "Settings (the gear)",
+    "IDA",
     "ARION - Social",
     "ARION: Reviews"
    ],
@@ -20270,7 +20287,7 @@
    "related": [
     "argus_agent_arion"
    ],
-   "tourStep": "argus.role_arion.social",
+   "tourStep": "settings.role_arion.social",
    "inMenu": false,
    "parent": "argus_agent_arion"
   },
@@ -20279,11 +20296,11 @@
    "kind": "feature",
    "name": "SPARK agent",
    "product": "spark",
-   "area": "Agents & Automations",
-   "section": "Agents",
+   "area": "Settings (the gear)",
+   "section": "IDA",
    "path": [
-    "Agents & Automations",
-    "Agents",
+    "Settings (the gear)",
+    "IDA",
     "SPARK - Bulk Marketing",
     "SPARK agent"
    ],
@@ -20306,7 +20323,7 @@
    "related": [
     "argus_agent_spark"
    ],
-   "tourStep": "argus.role_spark.bulk",
+   "tourStep": "settings.role_spark.bulk",
    "inMenu": false,
    "parent": "argus_agent_spark"
   },
@@ -20315,11 +20332,11 @@
    "kind": "feature",
    "name": "SPARK: Bulk Marketing",
    "product": "spark",
-   "area": "Agents & Automations",
-   "section": "Agents",
+   "area": "Settings (the gear)",
+   "section": "IDA",
    "path": [
-    "Agents & Automations",
-    "Agents",
+    "Settings (the gear)",
+    "IDA",
     "SPARK - Bulk Marketing",
     "SPARK: Bulk Marketing"
    ],
@@ -20342,7 +20359,7 @@
    "related": [
     "argus_agent_spark"
    ],
-   "tourStep": "argus.role_spark.bulk",
+   "tourStep": "settings.role_spark.bulk",
    "inMenu": false,
    "parent": "argus_agent_spark"
   },
@@ -20351,11 +20368,11 @@
    "kind": "feature",
    "name": "OLIVER agent",
    "product": "oliver",
-   "area": "Agents & Automations",
-   "section": "Agents",
+   "area": "Settings (the gear)",
+   "section": "IDA",
    "path": [
-    "Agents & Automations",
-    "Agents",
+    "Settings (the gear)",
+    "IDA",
     "OLIVER - Customer Outreach",
     "OLIVER agent"
    ],
@@ -20378,7 +20395,7 @@
    "related": [
     "argus_agent_oliver"
    ],
-   "tourStep": "argus.role_oliver.outreach",
+   "tourStep": "settings.role_oliver.outreach",
    "inMenu": false,
    "parent": "argus_agent_oliver"
   },
@@ -20387,11 +20404,11 @@
    "kind": "feature",
    "name": "OLIVER: Customer Outreach",
    "product": "oliver",
-   "area": "Agents & Automations",
-   "section": "Agents",
+   "area": "Settings (the gear)",
+   "section": "IDA",
    "path": [
-    "Agents & Automations",
-    "Agents",
+    "Settings (the gear)",
+    "IDA",
     "OLIVER - Customer Outreach",
     "OLIVER: Customer Outreach"
    ],
@@ -20414,7 +20431,7 @@
    "related": [
     "argus_agent_oliver"
    ],
-   "tourStep": "argus.role_oliver.outreach",
+   "tourStep": "settings.role_oliver.outreach",
    "inMenu": false,
    "parent": "argus_agent_oliver"
   },
@@ -20423,11 +20440,11 @@
    "kind": "feature",
    "name": "OLIVER: Virtual Assistant",
    "product": "oliver",
-   "area": "Agents & Automations",
-   "section": "Agents",
+   "area": "Settings (the gear)",
+   "section": "IDA",
    "path": [
-    "Agents & Automations",
-    "Agents",
+    "Settings (the gear)",
+    "IDA",
     "OLIVER - Customer Outreach",
     "OLIVER: Virtual Assistant"
    ],
@@ -20450,7 +20467,7 @@
    "related": [
     "argus_agent_oliver"
    ],
-   "tourStep": "argus.role_oliver.outreach",
+   "tourStep": "settings.role_oliver.outreach",
    "inMenu": false,
    "parent": "argus_agent_oliver"
   },
@@ -20459,11 +20476,11 @@
    "kind": "feature",
    "name": "OLIVER: Scheduling",
    "product": "oliver",
-   "area": "Agents & Automations",
-   "section": "Agents",
+   "area": "Settings (the gear)",
+   "section": "IDA",
    "path": [
-    "Agents & Automations",
-    "Agents",
+    "Settings (the gear)",
+    "IDA",
     "OLIVER - Customer Outreach",
     "OLIVER: Scheduling"
    ],
@@ -20486,7 +20503,7 @@
    "related": [
     "argus_agent_oliver"
    ],
-   "tourStep": "argus.role_oliver.outreach",
+   "tourStep": "settings.role_oliver.outreach",
    "inMenu": false,
    "parent": "argus_agent_oliver"
   },
@@ -20495,11 +20512,11 @@
    "kind": "feature",
    "name": "ARGUS agent",
    "product": "argus",
-   "area": "Agents & Automations",
-   "section": "Agents",
+   "area": "Settings (the gear)",
+   "section": "IDA",
    "path": [
-    "Agents & Automations",
-    "Agents",
+    "Settings (the gear)",
+    "IDA",
     "ARGUS - Research",
     "ARGUS agent"
    ],
@@ -20522,7 +20539,7 @@
    "related": [
     "argus_agent_argus"
    ],
-   "tourStep": "argus.role_argus.research",
+   "tourStep": "settings.role_argus.research",
    "inMenu": false,
    "parent": "argus_agent_argus"
   },

@@ -159,13 +159,16 @@ describe("(a) ARION -> Workflows (and STELLA's, in ARGUS -> Workflows): the one 
 });
 
 describe("(a) Integrations -> Webhook connections", () => {
-  test("a menu row under Integrations, gated by the platform's Custom flow steps, and the rail stays on it", () => {
+  // 11 Nov 2026 (Brandon: integrations and webhooks move from FORGE to ARGUS): ARGUS > Connections, the key and address unchanged.
+  test("a menu row under ARGUS > Connections, gated by the platform's Custom flow steps, and the rail stays on it", () => {
+    const argus = nav.slice(nav.indexOf("const ARGUS_NAV"), nav.indexOf("export const SUB_NAV_CONFIGS"));
+    assert.match(argus, /\{ key: "flow_custom_steps", label: "Webhook connections", route: "\/app\/services\/flow_custom_steps" \}/);
     const forge = nav.slice(nav.indexOf("const FORGE_NAV"), nav.indexOf("const PLACEHOLDER_NAV"));
-    assert.match(forge, /\{ key: "flow_custom_steps", label: "Webhook connections", route: "\/app\/services\/flow_custom_steps" \}/);
+    assert.doesNotMatch(forge, /flow_custom_steps|forge_integrations/, "FORGE keeps custom software only");
     assert.ok(FIXTURE_KEYS.has("flow_custom_steps"), "flow_custom_steps is a catalog key");
     assert.equal(SERVICE_CATALOG.find((s) => s.key === "flow_custom_steps")?.section, "FORGE");
     assert.match(router, /if \(service\.key === 'flow_custom_steps'\) \{[\s\S]{0,200}<WebhookConnectionsPage \/>/);
-    assert.match(shell, /const PLATFORM_PAGE_PRODUCT: Record<string, ProductKey> = \{ flow_custom_steps: "forge" \};/);
+    assert.match(shell, /const PLATFORM_PAGE_PRODUCT: Record<string, ProductKey> = \{ flow_custom_steps: "argus", forge_integrations: "argus" \};/);
   });
 
   test("incoming reads /me/flows/connections as platform-api answers it: address, status, secret hint", () => {

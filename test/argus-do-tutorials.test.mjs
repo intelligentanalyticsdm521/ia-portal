@@ -16,8 +16,9 @@ import { topicById } from "../src/help/topics.ts";
 import { ALL_JOURNEYS } from "../src/journeys/index.ts";
 import { ARGUS_DO_STEPS, ARGUS_DO_SECTION } from "../src/journeys/argusDoJourney.ts";
 import { ARGUS_PAGES } from "../src/journeys/content/argusPages.ts";
+import { IDA_PRODUCTS, IDA_TABS, OWNER_ALWAYS_NOTE } from "../src/lib/idaSettings.ts";
 import {
-  DO_CHANGE_PLACEHOLDER, permissionButtons, PERMISSIONS_TITLE, MODE_LABELS, REFUND_NOTE, LIMIT_WORDS,
+  DO_CHANGE_PLACEHOLDER, permissionButtons, PERMISSIONS_TITLE, MODE_LABELS,
 } from "../src/lib/argusDo.ts";
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -25,7 +26,7 @@ const INDEX = JSON.parse(read("src/help/helpIndex.json"));
 const SCREENS = [
   "src/components/argus/do/ArgusDoParts.tsx", "src/components/argus/do/ArgusDoChat.tsx", "src/components/argus/AskArgusPanel.tsx",
   "src/components/IconRail.tsx", "src/components/ida/IdaParts.tsx",
-  "src/components/argus/do/ArgusDailySummary.tsx", "src/pages/argus/ArgusPermissionsPage.tsx", "src/pages/argus/AskArgusPage.tsx",
+  "src/components/argus/do/ArgusDailySummary.tsx", "src/pages/ida/IdaPermissionsView.tsx", "src/pages/ida/IdaSettingsPage.tsx", "src/pages/argus/AskArgusPage.tsx",
   "src/components/argus/ArgusChatbot.tsx", "src/components/argus/do/ArgusDoCards.tsx",
 ].map(read).join("\n");
 const steps = (journeyProduct, id) => ALL_JOURNEYS.find((j) => j.product === journeyProduct).steps.find((s) => s.id === id);
@@ -39,7 +40,11 @@ function drawn({ attr, value }) {
   if (attr === "data-tour" && value && value.startsWith("argus-do-card-")) {
     return SCREENS.includes("data-tour={`argus-do-card-${card.kind}`}") && read("src/lib/argusDo.ts").includes(`"${value.slice("argus-do-card-".length)}"`);
   }
-  if (attr === "data-rule" && value) return /data-rule=\{rule\.kind\}/.test(SCREENS);
+  if (attr === "data-rule" && value) return /data-rule=\{line\.kind\}/.test(SCREENS);
+  // Settings > IDA (11 Nov 2026): a product block's toggle and a tab are drawn from their lists.
+  if (attr === "data-ida-product-toggle" && value) return SCREENS.includes("data-ida-product-toggle={block.product}") && IDA_PRODUCTS.includes(value);
+  if (attr === "data-ida-tab" && value) return SCREENS.includes("data-ida-tab={t.key}") && IDA_TABS.some((t) => t.key === value);
+  if (attr === "data-ida-job" && value) return SCREENS.includes("data-ida-job={c.key}");
   if (value) return SCREENS.includes(`${attr}="${value}"`);
   return SCREENS.includes(attr);
 }
@@ -60,17 +65,22 @@ describe("1. the topics and their three ways in", () => {
     assert.equal(s.sectionLabel, ARGUS_DO_SECTION);
     assert.ok(s.onPage.length >= 5 && s.doIt.length >= 3);
   });
-  test("What IDA may do: its Settings row is its own step, with a Tour and a Self Guided", () => {
+  test("What IDA may do: Settings > IDA's row is its own step, with a Tour and a Self Guided (11 Nov 2026)", () => {
     const t = topicById("argus-permissions");
-    assert.deepEqual(t.tour, ["settings.argus_permissions"]);
-    const s = steps("settings", "settings.argus_permissions");
+    assert.equal(t.title, PERMISSIONS_TITLE);
+    assert.deepEqual(t.tour, ["settings.ida_settings"]);
+    assert.deepEqual(t.selfGuided, ["settings.ida_settings"]);
+    const s = steps("settings", "settings.ida_settings");
     assert.ok(s, "the Settings walkthrough has the row");
-    assert.equal(s.route, "/app/services/argus_settings?view=permissions");
-    assert.ok(s.onPage.length >= 3 && s.doIt.length >= 3);
-    assert.equal(ARGUS_PAGES.argus_permissions.title, PERMISSIONS_TITLE);
+    assert.equal(s.route, "/app/services/argus_settings?view=ida&tab=do");
+    assert.ok(s.onPage.length >= 5 && s.doIt.length >= 3);
+    assert.equal(ARGUS_PAGES.argus_permissions, undefined, "the old row's copy is gone with the row");
+    // The agents: Settings > IDA > Agents is its own step too.
+    const a = steps("settings", "settings.ida_agents");
+    assert.ok(a && a.route === "/app/services/argus_settings?view=ida&tab=agents" && a.onPage.length >= 2 && a.doIt.length >= 1);
   });
   test("both are in the help index as topics, with Open going to their page", () => {
-    for (const [id, route] of [["ask-argus-do-it", "/app/services/argus_chat?view=new"], ["argus-permissions", "/app/services/argus_settings?view=permissions"]]) {
+    for (const [id, route] of [["ask-argus-do-it", "/app/services/argus_chat?view=new"], ["argus-permissions", "/app/services/argus_settings?view=ida&tab=do"]]) {
       const e = INDEX.entries.find((x) => x.id === `topic:${id}`);
       assert.ok(e, id);
       assert.equal(e.route, route);
@@ -80,7 +90,7 @@ describe("1. the topics and their three ways in", () => {
 
 describe("2. every place they point at is on the screens", () => {
   test("each Tour stop and Self Guided step's hook is drawn by the screens", () => {
-    const all = [...ARGUS_DO_STEPS, steps("settings", "settings.argus_permissions")];
+    const all = [...ARGUS_DO_STEPS, steps("settings", "settings.ida_settings"), steps("settings", "settings.ida_agents")];
     const missing = [];
     for (const s of all) {
       for (const stop of [...(s.onPage || []), ...(s.doIt || [])]) {
@@ -97,15 +107,17 @@ describe("2. every place they point at is on the screens", () => {
 
 describe("3. the practice never allows, saves or sends", () => {
   test("no Self Guided step waits for a click on Allow, Always, No, Do it, Turn it on, Undo or Save", () => {
-    const all = [...ARGUS_DO_STEPS, steps("settings", "settings.argus_permissions")].flatMap((s) => s.doIt || []);
+    const all = [...ARGUS_DO_STEPS, steps("settings", "settings.ida_settings"), steps("settings", "settings.ida_agents")].flatMap((s) => s.doIt || []);
     const clicks = all.filter((d) => d.advance === "click").map((d) => d.targetSelector);
-    assert.deepEqual(clicks, ['[data-tour="argus-do-send"]', '[data-tour="argus-do-send"]'], "only Send, after typing (a question; the proposal ask)");
+    // Send, after typing (a question; the proposal ask); on Settings > IDA only opening ARION, the What IDA did tab and a job's page.
+    assert.deepEqual(clicks, ['[data-tour="argus-do-send"]', '[data-tour="argus-do-send"]', '[data-ida-product-toggle="arion"]', '[data-ida-tab="log"]', '[data-ida-job="arion.social"] a']);
+    for (const d of all) assert.doesNotMatch(d.targetSelector, /data-rule-mode-button|data-rule-seg\]|data-rule-max/, "the practice never picks a mode or types a limit");
     // The proposal practice stops at the first card: nothing is added, made or sent.
     assert.match(ARGUS_DO_STEPS[1].doIt.at(-1).body, /presses nothing, so no customer is added and no proposal is made/);
     for (const d of ARGUS_DO_STEPS[1].doIt) assert.doesNotMatch(d.targetSelector, /data-card-|argus-do-card-/);
     for (const d of all) assert.doesNotMatch(d.targetSelector, /data-do-choice|data-do-suggest|data-do-undo|data-rule-save|data-summary-allow/);
     assert.match(ARGUS_DO_STEPS[0].doIt.at(-1).body, /presses none of them/);
-    assert.match(steps("settings", "settings.argus_permissions").doIt.at(-1).body, /saves nothing/);
+    assert.match(steps("settings", "settings.ida_settings").doIt.at(-1).body, /saves nothing/);
   });
 });
 
@@ -123,10 +135,14 @@ describe("4. the How To says the screens' words", () => {
     for (const say of ["Send the change", "Show me first", "Turn it on", "IDA, this morning"]) assert.ok(SCREENS.includes(say) || read("src/lib/argusDo.ts").includes(say), `the screens say "${say}"`);
     assert.ok(read("src/lib/askIda.ts").includes('NEW_CHAT_LABEL = "+ New chat"'), "the screens say + New chat");
   });
-  test("What IDA may do (plan 1.9, 11 Nov 2026: was What ARGUS may do)", () => {
+  test("What IDA may do (Settings > IDA, 11 Nov 2026)", () => {
     const w = words("argus-permissions");
-    for (const say of [PERMISSIONS_TITLE, MODE_LABELS.always, MODE_LABELS.ask, MODE_LABELS.never, REFUND_NOTE, "Kind of work", "IDA may", "Limit", "Saved.", "Default", LIMIT_WORDS.maxRecipients.before, "a day"]) {
+    for (const say of [PERMISSIONS_TITLE, MODE_LABELS.always, MODE_LABELS.ask, MODE_LABELS.never, "Area", "What IDA can do", "Allowed", "Limit", "Saved.", "Default", "Coming", "Save", "most people per send", "per day"]) {
       assert.ok(w.includes(say), `the How To says "${say}"`);
     }
+    for (const say of ["users and sign-in", "deleting data", "paying out of the bank", "plans and billing"]) {
+      assert.ok(w.includes(say) && OWNER_ALWAYS_NOTE.includes(say), `the How To and the page say "${say}"`);
+    }
+    assert.ok(!w.includes("Kind of work"), "the old table's words are gone");
   });
 });

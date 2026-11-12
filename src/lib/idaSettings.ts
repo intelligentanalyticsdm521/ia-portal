@@ -1,0 +1,295 @@
+// idaSettings.ts - Settings > IDA (Brandon, 11 Nov 2026, approved mockup
+// walks/MOCKUP_IDA_SETTINGS_2026-11-11.html, with one change: "IDA's helpers" is "Agents").
+//
+// Brandon, 11 Nov 2026: "IDA = AI, platforms = agents, correct?" IDA is the AI you talk to;
+// ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS are the agents she calls. ARGUS is also the
+// backend (Workflow Builder, webhooks, automations, health and security) and the integrations
+// agent. Settings > IDA has five tabs:
+//
+//   What IDA may do       every agent's actions for IDA, grouped by product and area, each
+//                         Always / Ask first / Never, a default, and a limit where it can't be
+//                         undone. A line with nothing behind it yet says Coming and has no switch.
+//   Agents                each platform agent with its jobs underneath (the old ARGUS > Agents rows)
+//   How IDA works for you the plan, how she talks, what she can see
+//   Usage and limits      this month's AI usage
+//   What IDA did          the finished work and what allowed it
+//
+// The page is a view of the Settings page's catalog key (argus_settings, gate-exempt when ARGUS is
+// off), as Ask IDA is a view of argus_chat: /app/services/argus_settings?view=ida&tab=<tab>. The
+// old What IDA may do address (?view=permissions) and the Agents Overview (argus_agents) land here.
+//
+// The registry below mirrors LUMEN src/services/argus/doer/registry.js (the rules the server
+// enforces). The server's answer wins: each rule it sends carries its product and area, so a new
+// line added there shows here without a new screen; this list orders the page and fills in a
+// line an older server does not send.
+//
+// PURE: no React, no MSAL, no import.meta, so test/ida-settings.test.mjs imports it directly.
+import type { PermissionMode, PermissionRule } from "./argusDo";
+
+// -- the page and its tabs ---------------------------------------------------------------------------
+
+export const IDA_SETTINGS_KEY = "argus_settings";
+export const IDA_SETTINGS_VIEW = "ida";
+export const IDA_SETTINGS_ROUTE = `/app/services/${IDA_SETTINGS_KEY}?view=${IDA_SETTINGS_VIEW}`;
+export const IDA_SETTINGS_TITLE = "IDA";
+export const IDA_SETTINGS_CRUMB = "Settings > IDA";
+
+export type IdaTab = "do" | "agents" | "about" | "usage" | "log";
+export const IDA_TABS: ReadonlyArray<{ key: IdaTab; label: string }> = Object.freeze([
+  { key: "do", label: "What IDA may do" },
+  { key: "agents", label: "Agents" },
+  { key: "about", label: "How IDA works for you" },
+  { key: "usage", label: "Usage and limits" },
+  { key: "log", label: "What IDA did" },
+] as Array<{ key: IdaTab; label: string }>);
+
+/** ?tab= -> the tab (no tab, or one this page does not have, is What IDA may do). */
+export function idaTabFrom(v: string | null | undefined): IdaTab {
+  return IDA_TABS.some((t) => t.key === v) ? (v as IdaTab) : "do";
+}
+
+/** A tab's address. What IDA may do is the page's own address with tab=do. */
+export function idaTabRoute(tab: IdaTab): string {
+  return `${IDA_SETTINGS_ROUTE}&tab=${tab}`;
+}
+
+export const IDA_PERMISSIONS_ROUTE = idaTabRoute("do");
+export const IDA_AGENTS_ROUTE = idaTabRoute("agents");
+
+/**
+ * Where an old address lands (a saved link, an alert, an Ask IDA answer, a tour):
+ *   /app/services/argus_settings?view=permissions  -> What IDA may do
+ *   /app/services/argus_agents                     -> Agents (the Overview's new home)
+ * null when the address is not an old one.
+ */
+export function idaOldLinkTarget(serviceKey: string | null | undefined, search: string): string | null {
+  const q = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  if (serviceKey === IDA_SETTINGS_KEY && q.get("view") === "permissions") return IDA_PERMISSIONS_ROUTE;
+  if (serviceKey === "argus_agents") return IDA_AGENTS_ROUTE;
+  return null;
+}
+
+// -- What IDA may do: the registry -------------------------------------------------------------------
+
+/** The agents IDA calls, in the page's order. "ida" holds what IDA does in every product. */
+export type IdaProduct = "ida" | "arion" | "spark" | "oliver" | "stella" | "forge" | "argus";
+export const IDA_PRODUCTS: readonly IdaProduct[] = Object.freeze(["ida", "arion", "spark", "oliver", "stella", "forge", "argus"] as IdaProduct[]);
+export const IDA_PRODUCT_NAME: Readonly<Record<IdaProduct, string>> = Object.freeze({
+  ida: "Every product", arion: "ARION", spark: "SPARK", oliver: "OLIVER", stella: "STELLA", forge: "FORGE", argus: "ARGUS",
+});
+
+/** The four things IDA never does on her own, whatever is set (LUMEN registry.js OWNER_ALWAYS). */
+export const OWNER_ALWAYS: Readonly<Record<string, string>> = Object.freeze({
+  users: "Users and sign-in", delete: "Deleting data", bank: "Paying out of the bank", billing: "Plans and billing",
+});
+export const OWNER_ALWAYS_NOTE = "Always asks the owner, whatever is set: users and sign-in, deleting data, paying out of the bank, plans and billing.";
+export const PERMISSIONS_PAGE_INTRO = "What each agent can do for IDA, grouped by area. Defaults are set for you; change any line. Anything that cannot be undone needs a limit before it can be Always. A line marked Coming is listed so you can see what is next; it has no switch until IDA can do it.";
+export const COMING_WORDS = "Coming";
+
+export interface RegistryLine {
+  kind: string;
+  label: string;
+  default: PermissionMode;
+  live: boolean;
+  fixed?: boolean;
+  guard?: string | null;
+  note?: string | null;
+  limitLabel?: string | null;
+}
+export interface RegistryArea { area: string; lines: RegistryLine[] }
+
+const on = (kind: string, label: string, def: PermissionMode, extra: Partial<RegistryLine> = {}): RegistryLine => ({ kind, label, default: def, live: true, ...extra });
+const soon = (kind: string, label: string, def: PermissionMode = "ask", extra: Partial<RegistryLine> = {}): RegistryLine => ({ kind, label, default: def, live: false, ...extra });
+
+export const IDA_REGISTRY: Readonly<Record<IdaProduct, RegistryArea[]>> = Object.freeze({
+  ida: [
+    { area: "Answers and drafts", lines: [
+      on("read", "Look at your business's data and answer", "always", { fixed: true, note: "Free" }),
+      on("draft", "Write drafts in any product (nothing is sent)", "always", { note: "Drafts wait for you" }),
+    ] },
+    { area: "Agents", lines: [on("helpers.turn_on", "Switch on an agent's job", "ask", { note: "Starts as Ask me first" })] },
+  ],
+  arion: [
+    { area: "Website", lines: [
+      on("website.edit", "Edit pages (you approve each change)", "always", { note: "Changes wait for your Approve" }),
+      soon("arion.posts_menus", "Edit posts and menus"),
+      soon("website.publish", "Publish website changes"),
+      soon("arion.shop_add", "Add products to the IDA Shop"),
+    ] },
+    { area: "Social", lines: [soon("arion.social_post", "Write and schedule posts", "always"), soon("arion.social_reply", "Reply to comments")] },
+    { area: "Reviews and Google profile", lines: [soon("arion.review_reply", "Reply to reviews"), soon("arion.google_update", "Update hours, photos and posts on Google")] },
+    { area: "SEO and ads", lines: [soon("arion.seo_fix", "Fix SEO issues on the site"), soon("arion.ad_spend", "Start or change ad spend", "never")] },
+  ],
+  spark: [
+    { area: "Contacts", lines: [soon("spark.contacts_update", "Add and update contacts, tags and lists", "always"), soon("spark.contacts_merge", "Merge duplicates")] },
+    { area: "Campaigns", lines: [
+      on("send.campaign", "Schedule email campaigns", "ask", { limitLabel: "Most people per send" }),
+      soon("spark.text_campaign", "Send text campaigns", "never"),
+    ] },
+    { area: "Sales", lines: [
+      soon("spark.deal_move", "Move deals through the pipeline", "always"),
+      on("send.inquiry_reply", "Answer new inquiries", "ask", { limitLabel: "Most per day" }),
+      soon("spark.landing_page", "Build landing pages"),
+    ] },
+  ],
+  oliver: [
+    { area: "Quotes and proposals", lines: [on("send.proposal", "Send proposals", "ask", { limitLabel: "Most per proposal" })] },
+    { area: "Invoices and payments", lines: [
+      on("send.invoice", "Send invoices", "ask", { limitLabel: "Most per invoice" }),
+      // The approved mockup's default: Always, up to 10 a day (LUMEN carries the default limit).
+      on("send.invoice_reminder", "Send payment reminders", "always", { limitLabel: "Most per day" }),
+      soon("money.refund", "Refunds", "never"),
+    ] },
+    { area: "Jobs and crew", lines: [soon("oliver.job_schedule", "Schedule and reschedule jobs"), soon("oliver.crew_assign", "Assign crew"), soon("oliver.on_my_way", "Text customers on-my-way", "always")] },
+  ],
+  stella: [
+    { area: "Books", lines: [
+      on("internal.bank_lines", "Sort bank lines into categories", "always", { note: "Internal only" }),
+      soon("stella.match_payments", "Match payments to invoices", "always"),
+      soon("stella.monthly_reports", "Run and send monthly reports"),
+    ] },
+    { area: "Bills", lines: [soon("stella.bills_enter", "Enter bills from email"), soon("stella.bills_pay", "Pay bills", "ask", { guard: "bank" })] },
+  ],
+  forge: [
+    { area: "Custom software", lines: [soon("forge.software_work", "Look up and update records in your custom software")] },
+  ],
+  argus: [
+    { area: "Workflows", lines: [soon("argus.workflow_build", "Build a workflow you asked for", "always"), soon("argus.workflow_switch", "Switch a workflow on or off")] },
+    { area: "Connections", lines: [soon("argus.app_reconnect", "Reconnect an app that dropped"), soon("argus.app_connect", "Connect a new app", "never")] },
+  ],
+});
+
+/** Every registry line, flat, with its product and area. */
+export function registryLines(): Array<RegistryLine & { product: IdaProduct; area: string }> {
+  return IDA_PRODUCTS.flatMap((p) => IDA_REGISTRY[p].flatMap((a) => a.lines.map((l) => ({ ...l, product: p, area: a.area }))));
+}
+
+/** One line on the page: the registry's words with the server's rule (mode, limit, who set it) when it sent one. */
+export interface IdaLine { kind: string; label: string; area: string; live: boolean; fixed: boolean; guard: string | null; note: string | null; limitLabel: string | null; rule: PermissionRule | null }
+export interface IdaProductBlock { product: IdaProduct; name: string; areas: Array<{ area: string; lines: IdaLine[] }>; live: number; always: number; coming: number }
+
+const asProduct = (v: unknown): IdaProduct | null => (IDA_PRODUCTS as readonly string[]).includes(String(v)) ? (v as IdaProduct) : null;
+
+/**
+ * The page's blocks: the registry in order, each line with the server's rule; a rule the
+ * registry does not list goes in its product and area (a new line on the server, no new
+ * screen). A line is live only when both sides say so (a Coming line never gets a switch),
+ * and a live line the server did not send is shown as it is set by default. PURE.
+ */
+export function idaBlocks(rules: readonly PermissionRule[]): IdaProductBlock[] {
+  const byKind = new Map(rules.map((r) => [r.kind, r]));
+  const blocks: IdaProductBlock[] = IDA_PRODUCTS.map((p) => ({
+    product: p, name: IDA_PRODUCT_NAME[p], live: 0, always: 0, coming: 0,
+    areas: IDA_REGISTRY[p].map((a) => ({
+      area: a.area,
+      lines: a.lines.map((l) => {
+        const r = byKind.get(l.kind) || null;
+        const live = l.live && (r ? r.live !== false : true);
+        return { kind: l.kind, label: r?.label || l.label, area: a.area, live, fixed: !!l.fixed, guard: r?.guard ?? l.guard ?? null, note: r?.note ?? l.note ?? null, limitLabel: r?.limitLabel ?? l.limitLabel ?? null, rule: r };
+      }),
+    })),
+  }));
+  const known = new Set(registryLines().map((l) => l.kind));
+  for (const r of rules) {
+    if (known.has(r.kind)) continue;
+    const p = asProduct(r.product);
+    if (!p || !r.area) continue;
+    const b = blocks.find((x) => x.product === p)!;
+    let a = b.areas.find((x) => x.area === r.area);
+    if (!a) { a = { area: r.area, lines: [] }; b.areas.push(a); }
+    a.lines.push({ kind: r.kind, label: r.label, area: r.area, live: r.live === true, fixed: r.fixed === true, guard: r.guard ?? null, note: r.note ?? null, limitLabel: r.limitLabel ?? null, rule: r });
+  }
+  for (const b of blocks) {
+    const lines = b.areas.flatMap((a) => a.lines);
+    b.live = lines.filter((l) => l.live).length;
+    b.coming = lines.length - b.live;
+    b.always = lines.filter((l) => l.live && (l.rule ? l.rule.mode : registryDefault(l.kind)) === "always").length;
+  }
+  return blocks;
+}
+
+function registryDefault(kind: string): PermissionMode | null {
+  return registryLines().find((l) => l.kind === kind)?.default ?? null;
+}
+
+/** "4 things IDA can do, 1 on Always, 6 coming". */
+export function blockWords(b: Pick<IdaProductBlock, "live" | "always" | "coming">): string {
+  const parts = [`${b.live} ${b.live === 1 ? "thing" : "things"} IDA can do`, `${b.always} on Always`];
+  if (b.coming > 0) parts.push(`${b.coming} coming`);
+  return parts.join(", ");
+}
+
+/** The words a guarded line shows instead of a switch. */
+export function guardWords(guard: string | null | undefined): string | null {
+  return guard && OWNER_ALWAYS[guard] ? "Always asks you" : null;
+}
+
+// -- Agents: each platform agent with its jobs -------------------------------------------------------
+
+export type IdaAgent = "arion" | "spark" | "oliver" | "stella" | "forge" | "argus";
+export const IDA_AGENTS: readonly IdaAgent[] = Object.freeze(["arion", "spark", "oliver", "stella", "forge", "argus"] as IdaAgent[]);
+export const IDA_AGENT_NAME: Readonly<Record<IdaAgent, string>> = Object.freeze({
+  arion: "ARION", spark: "SPARK", oliver: "OLIVER", stella: "STELLA", forge: "FORGE", argus: "ARGUS",
+});
+/** What each agent does when IDA calls it (Brandon, 11 Nov 2026). */
+export const IDA_AGENT_LINE: Readonly<Record<IdaAgent, string>> = Object.freeze({
+  arion: "Your digital presence: website, Social Hub, blog, reviews, search and ads.",
+  spark: "Your customers and marketing: contacts, campaigns and sales.",
+  oliver: "Your office: quotes, invoices, jobs and crew.",
+  stella: "Your books: bank lines, bills and reports.",
+  forge: "Works in the custom software built for your business, like HESTIA.",
+  argus: "Automations and connections: workflows, webhooks, health and security, and your outside apps.",
+});
+export const AGENTS_TAB_INTRO = "IDA hands steady work to an agent's job. Moved here from ARGUS > Agents. Each job follows the rules in What IDA may do. Open a job to switch it on and to choose Ask me first or Automatic.";
+export const NO_JOBS_WORDS = "No jobs yet.";
+
+// -- How IDA works for you, Usage and limits ---------------------------------------------------------
+
+export const IDA_PLAN_WORDS = Object.freeze({
+  basic: "IDA Basic on every plan: answers, guides and drafts, free.",
+  advanced: "IDA Advanced: IDA does the work for you and uses your AI usage. She says roughly how much and waits for your OK before she does anything.",
+});
+export const IDA_TALKS_WORDS = "IDA writes in your business's voice, from your Brand kit.";
+export const IDA_VOICE_WORDS = "Talk to IDA (voice): coming soon.";
+export const IDA_SEES_WORDS = "Every product you have, for answers and work. Bank details and passwords never.";
+export const USAGE_FREE_WORDS = "IDA Basic answers are free and do not count.";
+export const USAGE_FULL_RULE = "When this month's usage is used up, IDA stops and asks: work waits until the month starts again or you add a boost. Nothing is charged automatically.";
+
+// -- What IDA did ------------------------------------------------------------------------------------
+
+export interface IdaHistoryRow { id: string; at: string | null; what: string; product: IdaProduct | null; status: "done" | "undone" | "failed" | "not_done"; allowedBy: string }
+
+type Rec = Record<string, unknown>;
+const isRec = (v: unknown): v is Rec => !!v && typeof v === "object" && !Array.isArray(v);
+const s = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+/** GET /argus/do/actions: { data: { rows } } -> the rows, read defensively. PURE. */
+export function readHistory(body: unknown): IdaHistoryRow[] {
+  const d = isRec(body) && "data" in body ? (body as Rec).data : body;
+  const rows = isRec(d) && Array.isArray(d.rows) ? d.rows : Array.isArray(d) ? d : [];
+  const out: IdaHistoryRow[] = [];
+  for (const r of rows) {
+    if (!isRec(r) || !s(r.what)) continue;
+    const st = s(r.status);
+    out.push({
+      id: s(r.id) || String(out.length), at: s(r.at) || null, what: s(r.what), product: asProduct(r.product),
+      status: st === "done" || st === "undone" || st === "failed" ? st : "not_done", allowedBy: s(r.allowedBy),
+    });
+  }
+  return out;
+}
+
+/** "Today 9:12", "Yesterday", "Nov 9". PURE. */
+export function whenWords(iso: string | null, now: Date = new Date()): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const day = (x: Date) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (day(d) === day(now)) return `Today ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+  if (day(d) === day(y)) return "Yesterday";
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+export const HISTORY_EMPTY_WORDS = "Nothing yet. When IDA does work for you, it shows here with what allowed it.";
+export const HISTORY_PATH = "/api/v1/argus/do/actions?limit=50";

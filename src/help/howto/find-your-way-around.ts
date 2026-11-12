@@ -64,7 +64,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps",
       steps: [
-        "Look at the left rail. Each button is a product, named for what it does: Digital Presence (your website, SEO, listings and Creative Studio), Invoicing & Administration, CRM & Marketing, Ledger & Reporting, Integrations & Software and Agents & Automations. Home is at the top.",
+        "Look at the left rail. Each button is a product, named for what it does: Digital Presence (your website, SEO, listings and Creative Studio), Invoicing & Administration, CRM & Marketing, Ledger & Reporting, Custom Software and Automations. Home is at the top.",
         "Click a product. Its menu opens beside the rail: Dashboard and Insights at the top, then its groups. Click a group's name to open its pages. For example, CRM & Marketing → Outreach → Campaigns.",
         "A product with a lock is one you don't have yet. You can still open it and look around; each page says which plan has it.",
         "Click your name at the top right. The account menu has Account Settings and Help, then Business settings: Your business, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts and Email Sender Domain. Data & Privacy and All settings are at the bottom.",

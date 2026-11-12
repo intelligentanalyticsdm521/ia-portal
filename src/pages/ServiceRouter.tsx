@@ -2,7 +2,8 @@ import { lazy, Suspense, useMemo } from 'react';
 import { ForgeLinePage } from './forge/ForgeLinePage';
 import { LEGACY_FORGE_ROUTES } from './forge/forgeSoftware';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
-import { AGENTS_OVERVIEW_KEY, OLD_TEAM_PAGES, agentFromServiceKey } from '../lib/team';
+import { OLD_TEAM_PAGES, agentFromServiceKey } from '../lib/team';
+import { idaOldLinkTarget } from '../lib/idaSettings';
 import { agentPageRedirect } from '../lib/agentNav';
 import { ARGUS_AI_KEY } from '../lib/askArgus';
 import { ARGUS_SETTINGS_KEY, ARGUS_SETTINGS_OLD_KEY, ARGUS_SETTINGS_ROUTE } from '../lib/argusSettings';
@@ -142,6 +143,7 @@ const ArgusAutomationsPage = lazyNamed(() => import('./argus/ArgusAutomationsPag
 const WebhookConnectionsPage = lazyNamed(() => import('./flows/WebhookConnectionsPage'), 'WebhookConnectionsPage');
 // Settings → ARGUS (2026-10-08): the real settings page that replaced the
 // argus_coming "Coming soon" placeholder; the old key redirects to it.
+const ArgusConnectionsPage = lazyNamed(() => import('./argus/ArgusConnectionsPage'), 'ArgusConnectionsPage');
 const ArgusSettingsPage = lazyNamed(() => import('./argus/ArgusSettingsPage'), 'ArgusSettingsPage');
 const ReportsHubPage = lazyNamed(() => import('../components/insights/ReportsHubPage'), 'ReportsHubPage');
 
@@ -282,7 +284,6 @@ const OliverDispatchPage = lazyNamed(() => import('./oliver/OliverDispatchPage')
 // (lib/team.ts OLD_TEAM_PAGES) so old links land.
 const ArgusAgentPage = lazyNamed(() => import('./argus/ArgusAgentPage'), 'ArgusAgentPage');
 const AskArgusPage = lazyNamed(() => import('./argus/AskArgusPage'), 'AskArgusPage');
-const ArgusAgentsOverviewPage = lazyNamed(() => import('./argus/ArgusAgentsOverviewPage'), 'ArgusAgentsOverviewPage');
 const OliverWorkersPage = lazyNamed(() => import('./oliver/OliverWorkersPage'), 'OliverWorkersPage');
 const OliverCrewPerformancePage = lazyNamed(() => import('./oliver/OliverCrewPerformancePage'), 'OliverCrewPerformancePage');
 const OliverContactsPage = lazyNamed(() => import('./oliver/OliverContactsPage'), 'OliverContactsPage');
@@ -478,6 +479,12 @@ function ServiceRouterInner() {
   if (serviceKey === ARGUS_SETTINGS_OLD_KEY) {
     return <Navigate to={ARGUS_SETTINGS_ROUTE} replace />;
   }
+
+  // Settings > IDA (11 Nov 2026, approved walks/MOCKUP_IDA_SETTINGS_2026-11-11.html): the old
+  // What IDA may do address (argus_settings?view=permissions) and the Agents Overview
+  // (argus_agents) land on Settings > IDA's tabs, so a saved link, an alert or an Ask IDA answer works.
+  const idaMovedTo = idaOldLinkTarget(serviceKey, search);
+  if (idaMovedTo) return <Navigate to={idaMovedTo} replace />;
 
   // SPARK pack 1 (2026-09-08) — ONE inbox. The SPARK SMS Inbox page is DELETED:
   // it read lumen.sms_inbound, which stopped receiving new messages the day
@@ -809,6 +816,14 @@ function ServiceRouterInner() {
     // into whatever builds this tenant owns. It reads no client data, so every
     // tenant may see it.
     if (service.key === 'forge_overview') return <ForgeLinePage />;
+    // ARGUS > Connections > Integrations (11 Nov 2026): the key it had under FORGE; was a placeholder.
+    if (service.key === 'forge_integrations') {
+      return (
+        <PageErrorBoundary scope="argus/connections">
+          <Suspense fallback={<RouteLoading />}><ArgusConnectionsPage /></Suspense>
+        </PageErrorBoundary>
+      );
+    }
     // Integrations -> Webhook connections (process-flow phase 3). Its key is
     // the platform's Custom flow steps feature, so the page wall reads it.
     if (service.key === 'flow_custom_steps') {
@@ -936,14 +951,8 @@ function ServiceRouterInner() {
       </PageErrorBoundary>
     );
   }
-  // ARGUS → Agents → Overview, and ARGUS → Agents → ARION / SPARK / OLIVER / STELLA / ARGUS.
-  if (service.key === AGENTS_OVERVIEW_KEY) {
-    return (
-      <PageErrorBoundary scope={`argus/${service.key}`}>
-        <Suspense fallback={<RouteLoading />}><ArgusAgentsOverviewPage /></Suspense>
-      </PageErrorBoundary>
-    );
-  }
+  // Settings > IDA > Agents > ARION / SPARK / OLIVER / STELLA / ARGUS (the Overview, argus_agents,
+  // is Settings > IDA > Agents since 11 Nov 2026: redirected above).
   const agentPage = agentFromServiceKey(service.key);
   if (agentPage) {
     // Each role has its own page since 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): an

@@ -17,7 +17,7 @@ export const TOPIC: HelpTopic = {
   answer:
     "Insights are your scores and reports. Every product has an Insights row in its menu, and {path} puts them all together on one screen: the Business Pulse first, one score for the whole business, then the numbers that run across your products and each product's score, each opening that product's Insights.",
   learn: "To learn where your scores are:",
-  path: ["Agents & Automations", "Insights", "Insights"],
+  path: ["Automations", "Insights", "Insights"],
   open: { label: "Open ARGUS Insights", route: "/app/services/argus_health" },
   tour: [
     "argus.argus_health",
@@ -50,7 +50,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: find your scores",
       steps: [
-        "For everything at once, open Agents & Automations → Insights → Insights. The Business Pulse is first, then your cross-product numbers (click one for its trend), Doing well and Focus, and Score by product: the arrow on each product opens its own Insights.",
+        "For everything at once, open Automations → Insights → Insights. The Business Pulse is first, then your cross-product numbers (click one for its trend), Doing well and Focus, and Score by product: the arrow on each product opens its own Insights.",
         "For your website and search, open Digital Presence → Insights → Overview: one screen with your ARION score and key numbers, Doing well and Focus (three to five of each), and six charts. Click any item for What this means.",
         "For marketing, open CRM & Marketing → Insights → Overview.",
         "For jobs and billing, open Invoicing & Administration → Insights → Overview.",

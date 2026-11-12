@@ -26,7 +26,7 @@ export const TOPIC: HelpTopic = {
   open: { label: "Open Notifications", route: "/app/account?tab=notifications" },
   tour: [
     "settings.settings_notifications",
-    "argus.role_arion.blog",
+    "settings.role_arion.blog",
     "stella.stella_ledger_inbox",
     "oliver.oliver_ia_insights_health",
   ],
@@ -51,7 +51,7 @@ export const TOPIC: HelpTopic = {
       heading: "What reaches your phone",
       text: [
         "The business keeps running on its own: invoices, reminders, quote follow-ups, booking and job emails, and your posts once you OK them. Your phone tells you only the things that wait for you, and each notification opens the one screen that needs you.",
-        "Posts ready for my OK: when an agent holds a blog or social post for your OK. One notification counts every post waiting, and a newer one replaces the older. A tap opens the post's role under Agents & Automations → Agents (ARION - Blog or ARION - Social) on its Needs you tab, where you press Approve, Edit or Skip. When posts from both wait, it opens Agents & Automations → Workflows → Workflows on Needs you, showing ARION's.",
+        "Posts ready for my OK: when an agent holds a blog or social post for your OK. One notification counts every post waiting, and a newer one replaces the older. A tap opens the post's role in Settings (the gear) → IDA (ARION - Blog or ARION - Social) on its Needs you tab, where you press Approve, Edit or Skip. When posts from both wait, it opens Automations → Workflows → Workflows on Needs you, showing ARION's.",
         "Expenses that need a category: at most once a day, at 7:00 am your time, when bank lines wait for a category. A tap opens Ledger & Reporting → Ledger → Inbox, where you pick a category for each.",
         "My weekly report: every Monday at 6:00 am, last week's money in and out, jobs done, new leads and new reviews. A tap opens Invoicing & Administration → Insights → Overview.",
         "New Google reviews (off until you turn it on): a new review on your Google profile. A tap opens Digital Presence → Business Profile → Reviews.",

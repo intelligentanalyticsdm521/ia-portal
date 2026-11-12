@@ -8,16 +8,21 @@
  *
  * 6 Nov 2026: ?view=permissions is Settings → ARGUS → What ARGUS may do
  * (ArgusPermissionsPage, scope SCOPE_ARGUS_DOES_IT_2026-11-06), the same page's key.
+ *
+ * 11 Nov 2026 (approved Settings > IDA): ?view=ida is Settings > IDA (IdaSettingsPage), the same
+ * page's key, gate-exempt when ARGUS is off. The old ?view=permissions lands on its first tab.
  */
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
-import { ARGUS_SETTINGS_INTRO, ARGUS_SETTINGS_LINKS, ARGUS_SETTINGS_TITLE } from "../../lib/argusSettings";
+import { ARGUS_SETTINGS_IDA_LINK, ARGUS_SETTINGS_IDA_NOTE, ARGUS_SETTINGS_IDA_ROUTE, ARGUS_SETTINGS_INTRO, ARGUS_SETTINGS_LINKS, ARGUS_SETTINGS_TITLE } from "../../lib/argusSettings";
 import { PERMISSIONS_VIEW } from "../../lib/argusDo";
-import { ArgusPermissionsPage } from "./ArgusPermissionsPage";
+import { IDA_PERMISSIONS_ROUTE, IDA_SETTINGS_VIEW } from "../../lib/idaSettings";
+import { IdaSettingsPage } from "../ida/IdaSettingsPage";
 
 export function ArgusSettingsPage() {
   const [params] = useSearchParams();
-  if (params.get("view") === PERMISSIONS_VIEW) { return <ArgusPermissionsPage />; }
+  if (params.get("view") === IDA_SETTINGS_VIEW) { return <IdaSettingsPage />; }
+  if (params.get("view") === PERMISSIONS_VIEW) { return <Navigate to={IDA_PERMISSIONS_ROUTE} replace />; }
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <div>
@@ -49,6 +54,9 @@ export function ArgusSettingsPage() {
           </div>
         ))}
       </div>
+      <p className="text-xs text-gray-500" data-argus-settings-ida>
+        {ARGUS_SETTINGS_IDA_NOTE} <Link to={ARGUS_SETTINGS_IDA_ROUTE} className="font-semibold underline">{ARGUS_SETTINGS_IDA_LINK}</Link>
+      </p>
     </div>
   );
 }

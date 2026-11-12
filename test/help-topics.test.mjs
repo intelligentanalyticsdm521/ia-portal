@@ -130,7 +130,7 @@ describe("1. the topics of the scope, three ways in each", () => {
 
 describe("2. GUARD 2: every menu path in a How To exists in the live menu", () => {
   test("the menu tree is read from the code (the rail, the gear, the account menu)", () => {
-    for (const root of ["CRM & Marketing", "Invoicing & Administration", "Ledger & Reporting", "Digital Presence", "Agents & Automations", "Settings (the gear)", "Account menu (top right)", "Home"]) assert.ok(root in TREE, root);
+    for (const root of ["CRM & Marketing", "Invoicing & Administration", "Ledger & Reporting", "Digital Presence", "Automations", "Settings (the gear)", "Account menu (top right)", "Home"]) assert.ok(root in TREE, root);
     assert.ok(TREE["CRM & Marketing"].find((k) => k.label === "Outreach").items.includes("Campaigns"));
     // 1 Nov 2026: the account menu says Tutorials again (the switches); Help is the header's ?.
     assert.ok(TREE["Account menu (top right)"].some((k) => k.label === "Tutorials"), "the account menu's Tutorials");
@@ -328,7 +328,8 @@ describe("7. the ARGUS navigation (SCOPE_ARGUS_NAVIGATION_2026-10-31): the help 
     const routes = (t) => [...new Set(topicTour(t).steps.map((s) => s.route))];
     // 11 Nov 2026: Ask ARGUS and Projects is Ask IDA's How To; its Tour opens anywhere (the bubble), then the full page and Projects.
     assert.deepEqual(routes(topicById("ask-argus-projects")), [undefined, "/app/services/argus_chat?view=chats", "/app/services/argus_chat?view=projects"]);
-    assert.deepEqual(routes(topicById("agents-playbook-needs-you")), ["/app/services/argus_agents", "/app/services/argus_agent_arion?role=arion.social"]);
+    assert.deepEqual(routes(topicById("agents-playbook-needs-you")), // 11 Nov 2026: Settings > IDA > Agents, then the role page.
+    ["/app/services/argus_settings?view=ida&tab=agents", "/app/services/argus_agent_arion?role=arion.social"]);
     assert.ok(topicSelfGuided(topicById("ask-argus-projects")).steps.some((s) => s.route === "/app/services/argus_chat?view=projects"), "its Self Guided ends on Projects");
     assert.equal(topicSelfGuided(topicById("agents-playbook-needs-you")).steps[0].route, "/app/services/argus_agent_arion?role=arion.social");
     const sel = topicTour(topicById("agents-playbook-needs-you")).steps.map((s) => s.targetSelector);
@@ -346,19 +347,22 @@ describe("7. the ARGUS navigation (SCOPE_ARGUS_NAVIGATION_2026-10-31): the help 
     for (const old of ["What I know", "Agents → ARGUS AI", "Agents → ARION.", "Set up ARION at the top"]) assert.equal(words.includes(old), false, old);
   });
   test("a row that shares its key has its own copy when it has one (journeys/pageGuide.ts)", () => {
-    const steps = ALL_JOURNEYS.find((j) => j.product === "argus").steps;
+    // 11 Nov 2026 (approved Settings > IDA): the role rows are Settings > IDA's.
+    const steps = ALL_JOURNEYS.find((j) => j.product === "settings").steps;
     const by = (id) => steps.find((s) => s.id === id);
     // 11 Nov 2026: the chat rows (argus_chat_*) left the ARGUS menu; their copy is Ask IDA's walkthrough.
-    assert.equal(by("argus.argus_chat_new"), undefined);
-    assert.ok(by("argus.role_arion.social").onPage.length > 0);
-    assert.equal(by("argus.role_arion.blog").onPage, undefined, "the page's stops are shown once, on ARION - Social");
-    assert.equal(by("argus.role_arion.blog").explain.title, "ARION - Blog");
+    assert.equal(by("settings.argus_chat_new"), undefined);
+    assert.ok(by("settings.role_arion.social").onPage.length > 0);
+    assert.equal(by("settings.role_arion.blog").onPage, undefined, "the page's stops are shown once, on ARION - Social");
+    assert.equal(by("settings.role_arion.blog").explain.title, "ARION - Blog");
+    assert.ok(by("settings.ida_agents").onPage.length > 0, "Settings > IDA > Agents has its own copy");
   });
   test("mutation: a topic still naming an old ARGUS step is caught", () => {
     const t = topicById("ask-argus-projects");
     assert.deepEqual(topicProblems(t), []);
     assert.ok(topicProblems({ ...t, tour: ["argus.argus_chat"] }).some((p) => /not a journey step/.test(p)));
     assert.ok(topicProblems({ ...topicById("agents-playbook-needs-you"), selfGuided: ["argus.argus_agent_arion"] }).some((p) => /not a journey step/.test(p)));
-    assert.ok(topicProblems({ ...topicById("agents-playbook-needs-you"), selfGuided: ["argus.role_arion.blog"] }).some((p) => /no practice steps/.test(p)), "the Blog row has no practice of its own");
+    assert.ok(topicProblems({ ...topicById("agents-playbook-needs-you"), selfGuided: ["settings.role_arion.blog"] }).some((p) => /no practice steps/.test(p)), "the Blog row has no practice of its own");
+    assert.ok(topicProblems({ ...topicById("agents-playbook-needs-you"), selfGuided: ["argus.role_arion.social"] }).some((p) => /not a journey step/.test(p)), "the old ARGUS role step is gone");
   });
 });
