@@ -279,7 +279,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       </Card>
 
       {needLanding && (
-        <IadmModal open product="arion" size="info" title="Create your blog page first" onClose={() => setNeedLanding(false)} footer={
+        <IadmModal open product="arion" size="confirm" title="Create your blog page first" onClose={() => setNeedLanding(false)} footer={
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap', width: '100%' }} data-testid="need-landing">
             <button type="button" style={small} onClick={() => setNeedLanding(false)}>Not now</button>
             {limit === 0
