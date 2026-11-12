@@ -24,7 +24,7 @@ import { MAX_BOX_DEPTH, type Column, type DesignDoc, type DesignSite, type Secti
 import { animationCss, declarations, flexDeclarations, hideOnCss, hoverCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
 import { WIDGETS } from "./widgets";
 import { webFontLink, webFontsUsed } from "./fonts";
-import { settingsOf, siteRootCss, siteTailCss } from "./siteSettings";
+import { settingsOf, siteBrandKit, siteRootCss, siteTailCss } from "./siteSettings";
 import { fill } from "../builder/merge";
 import type { HeaderFacts, RenderCtx } from "./widgets/types";
 import { headerFactsOf } from "./widgets/site";
@@ -239,7 +239,8 @@ export class PageCompiler {
   constructor(private doc: DesignDoc, private o: CompileOptions) {
     // Our own copy: the header and footer are drawn with annotations off in the Studio (lockRegions).
     this.o = { ...o };
-    this.kit = o.kit ?? NEUTRAL_BRAND_KIT;
+    // A website with its own Brand kit (Site settings > Brand kit for this site, G2) is drawn with it.
+    this.kit = siteBrandKit(o.kit ?? NEUTRAL_BRAND_KIT, o.site);
     let n = 0;
     for (const s of doc.sections) if (s.numbered && s.audience !== "internal") this.numbers[s.id] = String(++n).padStart(2, "0");
   }
@@ -541,7 +542,7 @@ export class PageCompiler {
       meta.image ? `<meta property="og:image" content="${esc(meta.image)}">` : "",
       `<meta name="theme-color" content="${esc(this.kit.colours.primary)}">`,
       // Only the web fonts this page's Typography chose (parity spec item 11); none chosen, nothing added.
-      webFontLink(webFontsUsed([...familiesOf([...headerSecs, ...this.doc.sections, ...footerSecs]), ...[settingsOf(site)?.typography?.heading, settingsOf(site)?.typography?.body].filter((f): f is string => !!f)])),
+      webFontLink(webFontsUsed([...familiesOf([...headerSecs, ...this.doc.sections, ...footerSecs]), ...[settingsOf(site)?.typography?.heading, settingsOf(site)?.typography?.body, settingsOf(site)?.brand?.heading, settingsOf(site)?.brand?.body].filter((f): f is string => !!f)])),
       `<style>${criticalCss}</style>`,
     ].filter(Boolean).join("");
     const tail = (cssFile ? `<link rel="stylesheet" href="${up}${cssFile}">` : "") + (jsFile ? `<script src="${up}${jsFile}" defer></script>` : "");

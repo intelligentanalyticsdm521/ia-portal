@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
     "why is make one here locked",
   ],
   minutes: 5,
-  updated: "2026-11-11",
+  updated: "2026-11-12",
   sections: [
     {
       heading: "Which is which",
@@ -94,6 +94,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "EIN on Business Profile is only needed for your 1099 filing file from Ledger & Reporting; it appears nowhere else.",
         "Your website's own look (its colors, text styles, header and footer) starts from your brand and is set in Digital Presence → Website → Brand & Layout.",
+        "A website for a second brand (a sister company or a product with its own look) can have its own brand kit: in Website Studio, with nothing selected, open Site settings and tick This website has its own brand kit under Brand kit for this site. Its colors, fonts and logo then show on that website only; this Brand kit and your other websites do not change.",
         "What your agents know about the business (what you do, where you work, how you talk) is a different page: Account menu (top right) → Business settings → Your business.",
       ],
     },

@@ -49,6 +49,7 @@ import { logoStartingPoints } from "../samples/canvas";
 import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
 import { browserCopyId, keepInLibrary, listTemplates as listAccountTemplates, removeTemplate as removeAccountTemplate, saveDesign, saveStateLabel, saveTemplate as saveAccountTemplate, saveWithFallbackUsing, sectionTemplateSite, TEMPLATE_KIND, type AccountTemplate, type BrowserStore, type LibraryFormat } from "../accountStore";
 import { SiteSettingsPanel } from "./SiteSettingsPanel";
+import { siteBrandKit } from "../siteSettings";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
 import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
 import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
@@ -643,6 +644,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     return () => clearTimeout(t);
   }, [site, props.storageKey, keepInBrowser]);
 
+  // Site settings > Brand kit for this site (G2): a website with its own brand is drawn, checked and
+  // offered (color boxes, fonts, logo) with it; every other website and studio uses the business's.
+  const siteBrand = site?.settings?.brand;
+  const kit = useMemo(() => (mode === "website" ? siteBrandKit(props.kit, { settings: siteBrand ? { brand: siteBrand } : undefined }) : props.kit), [props.kit, mode, siteBrand]);
   const doc = site?.pages[page] ?? null;
   const pagePath = doc && site ? pagePathOf(doc, page) : "/";
 
@@ -650,27 +655,27 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const partPreview = props.part ? props.part.previews[Math.min(previewAt, props.part.previews.length - 1)] ?? null : null;
   const studioWeb = mode === "website" && !!(props.onEditPart || props.part);
   const compiled = useMemo(() => (doc && site && !isCanvas && !isEmail ? compilePage({ ...doc, theme: site.theme }, {
-    site: isPage ? undefined : site, kit: props.kit, annotate: true, pagePath, data: props.data, extras: props.extras,
+    site: isPage ? undefined : site, kit: kit, annotate: true, pagePath, data: props.data, extras: props.extras,
     ...(studioWeb && !props.part ? { lockRegions: true } : {}),
     ...(props.part ? { around: { before: partPreview?.before ?? [], after: partPreview?.after ?? [] } } : {}),
-  }) : null), [doc, site, props.kit, pagePath, isPage, isCanvas, isEmail, props.data, props.extras, studioWeb, props.part, partPreview]);
+  }) : null), [doc, site, kit, pagePath, isPage, isCanvas, isEmail, props.data, props.extras, studioWeb, props.part, partPreview]);
   // The header and footer this page gets, named on the canvas with Edit header / Edit footer.
   const regions = useMemo(() => (doc && site && studioWeb && !props.part ? regionsFor(site, doc) : null), [doc, site, studioWeb, props.part]);
   const partDoc = props.part && doc ? ((doc.ext as { part?: { id?: string; settings?: PartSettings } } | undefined)?.part ?? null) : null;
-  const email = useMemo(() => (doc && site && isEmail ? compileEmail({ ...doc, theme: site.theme }, { kit: props.kit, annotate: true, businessName: site.name }) : null), [doc, site, isEmail, props.kit]);
+  const email = useMemo(() => (doc && site && isEmail ? compileEmail({ ...doc, theme: site.theme }, { kit: kit, annotate: true, businessName: site.name }) : null), [doc, site, isEmail, kit]);
   const guards = useMemo<Guard[]>(() => (email ? emailGuards(email, { marketing: props.emailMarketing !== false }) : []), [email, props.emailMarketing]);
   const meter = email ? sizeMeter(email) : null;
-  const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, props.kit, setMessage);
+  const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, kit, setMessage);
   const costs = useMemo(() => (compiled && doc ? effectCosts(doc, compiled, site ?? undefined) : []), [compiled, doc, site]);
   const weight = useMemo(() => (compiled ? weightReadout(compiled, costs) : null), [compiled, costs]);
   const findings = useMemo(() => {
     if (!doc || !site) return [];
-    const brand = brandChecks(doc, props.kit, site);
+    const brand = brandChecks(doc, kit, site);
     if (mode !== "social") return brand;
     const d = new Date();
     const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     return [...brand, ...socialChecks(doc, { plan: props.plan, today })];
-  }, [doc, site, props.kit, mode, props.plan]);
+  }, [doc, site, kit, mode, props.plan]);
   useEffect(() => { if (props.notice) setMessage(props.notice); }, [props.notice]);
   const srcDoc = useMemo(() => {
     if (email) {
@@ -842,7 +847,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
 
   const hit = selected ? findInSite(site, page, selected) : null;
   // Swatches show each token as it looks on THIS design (the brand kit and the theme).
-  const resolveColor = colorResolver(site.theme, props.kit);
+  const resolveColor = colorResolver(site.theme, kit);
   // Site settings > Colors (item 24): the website's own named colors, in every color box (website only).
   const globalColors = mode === "website" ? site.settings?.colors ?? [] : [];
   const globalSwatches = globalColors.map((c) => ({ value: c.token, label: c.name }));
@@ -925,7 +930,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   /* Documents: HTML → PDF through the browser's own print, from the published bytes. */
   const printPdf = () => {
     if (!doc) return;
-    const out = compilePage({ ...doc, theme: site.theme }, { kit: props.kit, data: props.data, extras: props.extras });
+    const out = compilePage({ ...doc, theme: site.theme }, { kit: kit, data: props.data, extras: props.extras });
     const f = document.createElement("iframe");
     f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
     document.body.appendChild(f);
@@ -1014,7 +1019,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     if (!props.publishUrl) return;
     setMessage("Publishing to the dev folder…");
     try {
-      const r = await fetch(`${props.publishUrl}/__publish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site, kit: props.kit, shop: getShopContext() }) });
+      const r = await fetch(`${props.publishUrl}/__publish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site, kit: kit, shop: getShopContext() }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || r.statusText);
       setMessage(`Published ${j.files.length} files to ${j.dir}.|${j.url}`);
@@ -1358,7 +1363,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         {/* ── Canvas ── */}
         <main ref={canvas} style={{ flex: 1, minWidth: 0, background: "#E2E8F0", overflow: "hidden", position: "relative" }}>
           {isCanvas && doc && (
-            <CanvasStage doc={{ ...doc, theme: site.theme }} kit={props.kit} selected={selected} onSelect={setSelected} box={canvasBox}
+            <CanvasStage doc={{ ...doc, theme: site.theme }} kit={kit} selected={selected} onSelect={setSelected} box={canvasBox}
               others={multi.filter((x) => x !== selected)} onSelectMore={toggleMore} onSelectMany={selectMany}
               onMoveMany={(patches) => commit(setFrames(site, page, patches))}
               onKey={(e) => actionsRef.current?.key(e)} onContext={(id, x, y) => setMenu({ id, x, y })}
@@ -1446,7 +1451,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     ))}
                   </div>
                   <h4 style={h4}>Versions</h4>
-                  <LogoVersionsPanel accent={productColor(product)} doc={{ ...doc!, theme: site.theme }} kit={props.kit} onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon} />
+                  <LogoVersionsPanel accent={productColor(product)} doc={{ ...doc!, theme: site.theme }} kit={kit} onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon} />
                 </>
               )}
               <h4 style={h4}>Layers</h4>
@@ -1487,7 +1492,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             </>
           )}
           {!hit && multi.length < 2 && mode === "website" && siteSettingsOpen && (
-            <SiteSettingsPanel settings={site.settings} onClose={() => setSiteSettingsOpen(false)}
+            <SiteSettingsPanel settings={site.settings} onClose={() => setSiteSettingsOpen(false)} kit={props.kit} pickImage={pickImage}
               onChange={(next) => { const { settings: _old, ...rest } = site; void _old; commit(next ? { ...rest, settings: next } : rest); }} />
           )}
           {!hit && props.part && doc && !siteSettingsOpen && (() => {
@@ -1659,7 +1664,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             const slotKey = hovering ? "hover" : styleDevice;
             const st = (nodeStyle?.[slotKey] ?? {}) as StyleProps;
             const set = (patch: Partial<StyleProps>) => commit(setStyle(site, page, nodeId, slotKey, patch));
-            const fonts = { heading: props.kit.fonts.heading, body: props.kit.fonts.body };
+            const fonts = { heading: kit.fonts.heading, body: kit.fonts.body };
             const web = !isEmail && !isCanvas;
             const structures = isEmail ? EMAIL_STRUCTURES : STRUCTURES;
             // The device switch is pinned at the top of the panel (item 13): it does not scroll away. Choosing a
@@ -2082,7 +2087,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         </div>
       )}
       {newPageOpen && (
-        <NewPageDialog site={site} kit={props.kit} pickImage={pickImage}
+        <NewPageDialog site={site} kit={kit} pickImage={pickImage}
           templates={webStudioTemplates("page", { name: site.name, menu: siteMenuItems(site, pagePathOf), booking: props.booking ?? null }, site, accountSections)}
           onClose={() => setNewPageOpen(false)}
           onCreate={(r) => { setNewPageOpen(false); commit(r.site); setPage(r.index); setSelected(null); }} />
@@ -2104,7 +2109,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
           removable={new Set([...savedSections.map((t) => t.id), ...accountSections.map((t) => `acct-${t.id}`)])}
           preview={(tsite, sec) => {
             const one = { ...(tsite.pages[0] ?? doc!), theme: site.theme, sections: [sec] };
-            try { return isEmail ? compileEmail(one, { kit: props.kit, businessName: site.name }).html : previewHtml(compilePage(one, { kit: props.kit, data: props.data, extras: props.extras })); } catch { return ""; }
+            try { return isEmail ? compileEmail(one, { kit: kit, businessName: site.name }).html : previewHtml(compilePage(one, { kit: kit, data: props.data, extras: props.extras })); } catch { return ""; }
           }}
           onClose={() => setTemplatesAt(null)}
           onInsert={(sections) => {
@@ -2171,7 +2176,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         );
       })()}
       {picking && (
-        <DesignMediaPicker accent={productColor(product)} current={picking.current} logoUrl={props.kit.logo_url} site={props.media ?? null}
+        <DesignMediaPicker accent={productColor(product)} current={picking.current} logoUrl={kit.logo_url} site={props.media ?? null}
           onDesign={doc ? imagesOf(doc) : []}
           onPick={(img) => { picking.resolve(img); setPicking(null); }}
           onClose={() => { picking.resolve(null); setPicking(null); }} />

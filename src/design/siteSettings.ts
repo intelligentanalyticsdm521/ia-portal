@@ -9,8 +9,10 @@
  * before each widget's own rule, so it beats the type CSS and loses to the
  * Style tab. Absent settings write nothing (older sites keep their bytes).
  */
-import type { DesignSite } from "./schema";
-import { cssColor, cssFont } from "./tokens";
+import type { BrandKit } from "../lib/brandKit";
+import type { DesignSite, ImageValue } from "./schema";
+import { cssColor, cssFont, isLiteralColor } from "./tokens";
+import { safeSrc } from "./html";
 import { BUTTON_LOOK_CSS } from "./widgets/basic";
 
 export interface GlobalColor {
@@ -20,7 +22,66 @@ export interface GlobalColor {
   value: string;
 }
 
+/**
+ * This website's own Brand kit (G2, getida.ai design call, 12 Nov 2026): a business with a second
+ * brand (Intelligent Analytics' getida.ai is IDA's colors, not IA's) sets it once in Site settings,
+ * and every brand color token (@primary, @secondary, @brand-accent, @brand-text), the theme's
+ * "Buttons in my brand color", the brand fonts and the Site logo follow it on this site only. A
+ * value left out is the business's Brand kit. Absent = the business's kit, byte for byte.
+ */
+export interface SiteBrand {
+  primary?: string;
+  secondary?: string;
+  accent?: string;
+  text?: string;
+  background?: string;
+  /** A font family (a Typography choice): the brand's heading and body fonts on this site. */
+  heading?: string;
+  body?: string;
+  /**
+   * The site's logo (the Site logo widget and the phone menu use it): a picture from the Media
+   * Library (its asset id keeps the address fresh, editOps.refreshAssetUrls) or an address.
+   */
+  logo?: string | ImageValue;
+}
+
+export const SITE_BRAND_COLORS: readonly { key: "primary" | "secondary" | "accent" | "text" | "background"; label: string }[] = [
+  { key: "primary", label: "Primary (buttons, links)" },
+  { key: "secondary", label: "Secondary" },
+  { key: "accent", label: "Accent" },
+  { key: "text", label: "Text" },
+  { key: "background", label: "Background" },
+];
+
+/**
+ * The Brand kit a website's pages are drawn with: the business's kit with this site's own brand laid
+ * over it. Only literal colors, safe font families and a safe picture address are taken. The same
+ * kit object comes back when the site has no brand of its own.
+ */
+export function siteBrandKit(kit: BrandKit, site: { settings?: SiteSettings } | null | undefined): BrandKit {
+  const b = site?.settings?.brand;
+  if (!b || typeof b !== "object") return kit;
+  const colours = { ...kit.colours };
+  let changed = false;
+  for (const { key } of SITE_BRAND_COLORS) {
+    const v = b[key];
+    if (typeof v === "string" && isLiteralColor(v)) { colours[key] = v.trim(); changed = true; }
+  }
+  const fonts = { ...kit.fonts };
+  for (const k of ["heading", "body"] as const) {
+    const v = b[k];
+    if (typeof v === "string" && v.trim() && cssFont(v.trim()) === v.trim()) { fonts[k] = v.trim(); changed = true; }
+  }
+  const logoSrc = typeof b.logo === "string" ? b.logo : b.logo && typeof b.logo === "object" && typeof b.logo.src === "string" ? b.logo.src : "";
+  const logo = logoSrc.trim() ? safeSrc(logoSrc.trim()) : "";
+  if (logo) changed = true;
+  if (!changed) return kit;
+  return { ...kit, colours, fonts, ...(logo ? { logo_url: logo } : {}) };
+}
+
 export interface SiteSettings {
+  /** This website's own Brand kit (G2). Absent = the business's. */
+  brand?: SiteBrand;
   /** Global colors: named, picked from every color box; change one and every use follows. */
   colors?: GlobalColor[];
   typography?: { heading?: string; body?: string; baseSize?: number; headingWeight?: number };
