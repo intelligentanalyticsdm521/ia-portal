@@ -76,11 +76,11 @@ describe("1. Social Studio is Social Hub on every screen", () => {
     const index = JSON.parse(read("src/help/helpIndex.json"));
     const page = index.entries.find((e) => e.id === "my_brand_calendar");
     assert.equal(page.name, "Social Hub");
-    assert.deepEqual(page.path, ["Digital Presence", "Social Hub"]);
+    assert.deepEqual(page.path, ["Digital Presence", "Creative Studio", "Social Hub"], "inside Creative Studio (11 Nov: nothing on its own under Dashboard)");
     // The old name still finds it.
     assert.ok(page.synonyms.includes("social studio"));
     const howto = read("src/help/howto/creative-studio-posts.ts");
-    assert.match(howto, /path: \["Digital Presence", "Social Hub"\],/);
+    assert.match(howto, /path: \["Digital Presence", "Creative Studio", "Social Hub"\],/);
     assert.match(howto, /open: \{ label: "Open Social Hub", route: "\/app\/services\/my_brand_calendar" \}/);
   });
 });
