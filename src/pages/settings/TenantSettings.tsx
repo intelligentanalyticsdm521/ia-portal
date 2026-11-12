@@ -13,6 +13,7 @@ import { PhoneInput } from '../../components/PhoneInput';
 // F-106 — Plan & Pricing hub (SubscriptionBillingTab)
 import { ProductPlanStatus } from '../../components/ProductPlanStatus';
 import { CatalogPlanPicker } from '../../components/billing/CatalogPlanPicker';
+import { SparkPlanCardDetails } from '../../components/billing/SparkPlanCardDetails';
 import { SubscriptionHistoryList } from '../../components/SubscriptionHistoryList';
 import { useBillingViewer } from '../../hooks/useBillingViewer';
 import { tierDisplayName } from '../../lib/tierLabels';
@@ -633,6 +634,9 @@ export function SubscriptionBillingTab() {
           const badge = loading ? null : BADGE[state];
           // Product-aware: OLIVER "lite" is sold as "Payments" (free, 21 Oct 2026).
           const tierLabel = sub?.tier ? tierDisplayName(p.key, sub.tier) : null;
+          // SPARK draws its own tier, volume, price and meters (12 Nov 2026, SparkPlanCardDetails).
+          const isSpark = p.key === "spark";
+          const sparkFree = isSpark && String(sub?.tier || "").toLowerCase() === "lite";
           return (
             <div
               key={p.key}
@@ -650,8 +654,11 @@ export function SubscriptionBillingTab() {
               </div>
               <div className="mt-0.5 text-xs text-gray-500">{p.desc}</div>
 
-              {/* Tier + price block */}
-              <div className="mt-3 flex items-baseline gap-2">
+              {/* Tier + price block (SPARK: SparkPlanCardDetails below) */}
+              {isSpark && !loading && (
+                <SparkPlanCardDetails sub={sub} isOwner={isOwner} canBill={canBill} onChanged={() => setReloadKey((k) => k + 1)} />
+              )}
+              <div className={`mt-3 flex items-baseline gap-2 ${isSpark && !isOwner ? "hidden" : ""}`}>
                 {tierLabel && (
                   <span className="inline-block rounded-md bg-gray-900 px-2 py-0.5 text-xs font-semibold text-white">
                     {tierLabel} tier
@@ -675,6 +682,7 @@ export function SubscriptionBillingTab() {
                   owner={isOwner}
                   addTo={p.usagePath ?? null}
                   onChanged={() => setReloadKey((k) => k + 1)}
+                  hideWhenNever={isSpark}
                 />
               )}
 
@@ -703,7 +711,15 @@ export function SubscriptionBillingTab() {
 
               {/* Actions */}
               <div className="mt-4 flex flex-col gap-1.5">
-                {isActive ? (
+                {isActive && sparkFree && !isOwner ? (
+                  // SPARK Free: no card on file and nothing to invoice; one way up.
+                  <Link
+                    to={p.usagePath || "/app/services/spark_usage"}
+                    className="inline-flex items-center justify-center rounded-md bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#d75a25]"
+                  >
+                    See paid plans
+                  </Link>
+                ) : isActive ? (
                   <>
                     {p.usagePath ? (
                       <Link
