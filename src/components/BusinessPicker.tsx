@@ -25,15 +25,31 @@ import { ChevronDown, LayoutGrid, Plus } from 'lucide-react';
 import { useOliverApi } from '../hooks/useOliverApi';
 import { useAppState } from '../app/AppState';
 import {
-  ADD_BUSINESS_ROUTE, CHIP_INK, GROUP_CHANGED_EVENT, GROUP_HOME_ROUTE, onGroupRoute, switchToBusiness, type PickerAnswer,
+  ADD_BUSINESS_ROUTE, CHIP_INK, GROUP_CHANGED_EVENT, GROUP_HOME_ROUTE, onGroupRoute, seedPickerAnswer, switchToBusiness, type PickerAnswer,
 } from '../lib/businessGroup';
+
+// The last answer, kept for this browser tab. Switching business reloads the page, and the picker
+// used to show the "Welcome, <business>" greeting for about a second until /business-group
+// answered again (clicked on the review host, 12 Nov 2026). When the business switched to is in
+// the group the last answer described, the picker shows that answer at once and refreshes.
+// Per tab (sessionStorage), like the business choice itself (lib/actAsSession.ts).
+export const PICKER_CACHE_KEY = 'iadm.portal.businessPicker.v1';
+function readLastAnswer(): PickerAnswer | null {
+  try { const raw = window.sessionStorage.getItem(PICKER_CACHE_KEY); return raw ? (JSON.parse(raw) as PickerAnswer) : null; }
+  catch { return null; }
+}
+function keepLastAnswer(a: PickerAnswer | null) {
+  try { if (a && !a.staff) window.sessionStorage.setItem(PICKER_CACHE_KEY, JSON.stringify(a)); else window.sessionStorage.removeItem(PICKER_CACHE_KEY); }
+  catch { /* storage blocked: the picker just waits for the answer */ }
+}
+
 
 export function BusinessPicker({ fallback = null }: { fallback?: ReactNode }) {
   const oliver = useOliverApi();
   const { activeTenantId } = useAppState();
   const location = useLocation();
   const navigate = useNavigate();
-  const [data, setData] = useState<PickerAnswer | null>(null);
+  const [data, setData] = useState<PickerAnswer | null>(() => seedPickerAnswer(readLastAnswer(), activeTenantId));
   const [open, setOpen] = useState(false);
   // Read again after a business is linked or added (lib/businessGroup.ts announceGroupChanged).
   const [reload, setReload] = useState(0);
@@ -44,7 +60,7 @@ export function BusinessPicker({ fallback = null }: { fallback?: ReactNode }) {
     if (!activeTenantId) return;
     let live = true;
     get<PickerAnswer>('/business-group')
-      .then((r) => { if (live) setData(r); })
+      .then((r) => { keepLastAnswer(r || null); if (live) setData(r); })
       .catch(() => { if (live) setData(null); });
     return () => { live = false; };
   }, [get, activeTenantId, reload]);
