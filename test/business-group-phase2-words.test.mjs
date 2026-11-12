@@ -115,3 +115,21 @@ test("W7 the copy window lives outside the page shell, so a reload of the lists 
   assert.ok(shellEnd > 0 && modal > 0);
   assert.ok(modal > shellEnd, "CrossBusinessListModal is rendered after </SparkPageShell>");
 });
+
+test("picker: after a switch inside the group it shows the last answer at once, never the greeting", async () => {
+  const { seedPickerAnswer } = await import("../src/lib/businessGroup.ts");
+  const last = { staff: false, active_tenant_id: "B9000001-0000-4000-8000-0000000000B1", businesses: [
+    { tenant_id: "B9000001-0000-4000-8000-0000000000B1", name: "Maple Ridge Dental", in_group: true, may_manage: true, plans: [] },
+    { tenant_id: "B9000002-0000-4000-8000-0000000000B2", name: "Maple Ridge Sleep", in_group: true, may_manage: true, plans: [] },
+  ], group: null };
+  const seeded = seedPickerAnswer(last, "b9000002-0000-4000-8000-0000000000b2");
+  assert.ok(seeded, "a business in the group is seeded");
+  assert.equal(seeded.active_tenant_id, "B9000002-0000-4000-8000-0000000000B2", "pointed at the new business");
+  assert.equal(seeded.businesses.length, 2);
+  assert.equal(seedPickerAnswer(last, "a0000001-0000-0000-0000-000000000001"), null, "a business outside the group waits for the API");
+  assert.equal(seedPickerAnswer({ ...last, staff: true }, last.active_tenant_id), null, "never for staff");
+  assert.equal(seedPickerAnswer(null, last.active_tenant_id), null);
+  const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "components", "BusinessPicker.tsx"), "utf8");
+  assert.match(src, /useState<PickerAnswer \| null>\(\(\) => seedPickerAnswer\(readLastAnswer\(\), activeTenantId\)\)/);
+  assert.match(src, /keepLastAnswer\(r \|\| null\)/);
+});

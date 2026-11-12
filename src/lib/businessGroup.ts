@@ -350,3 +350,14 @@ export function moneyCell(cents: number | null | undefined): string {
   if (cents === null || cents === undefined) return 'Not available';
   return money(cents);
 }
+
+/**
+ * Business picker (12 Nov 2026): switching business reloads the page; the picker shows the last
+ * answer at once when the new business is in it, instead of the greeting until the API answers.
+ * The last answer re-pointed at `tenantId`, or null when that business is not in it. PURE. */
+export function seedPickerAnswer(last: PickerAnswer | null, tenantId: string | null | undefined): PickerAnswer | null {
+  const id = String(tenantId || '').toUpperCase();
+  if (!last || last.staff || !id) return null;
+  if (!(last.businesses || []).some((b) => String(b.tenant_id || '').toUpperCase() === id)) return null;
+  return { ...last, active_tenant_id: id };
+}
