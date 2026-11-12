@@ -77,3 +77,13 @@ export function requireResolvedBusiness(tenantId: string | null | undefined): st
   }
   return id;
 }
+
+// Under VITE_DEV_AUTH=1 the token is a placeholder with no tid, so the founder
+// bypass found no business and every founder call was refused before it was sent
+// (Consulting > Work showed "0 items" on the review host, 12 Nov 2026). On dev the
+// dev business stands in; in a real build DEV_AUTH is the literal false, so the
+// token's tid is the only answer, exactly as before.
+/** The business a founder-endpoint call is sent for. PURE. */
+export function founderBypassTenant(tokenTid: string, devAuth: boolean, active: string): string {
+  return tokenTid || (devAuth ? active : "");
+}

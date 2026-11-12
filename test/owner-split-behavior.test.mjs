@@ -34,7 +34,7 @@ test("the token tid survives only behind the explicit founder-endpoint bypass", 
     const code = read(f).replace(/\/\/.*$/gm, "");
     for (const m of code.matchAll(/getTenantId\(token\)/g)) {
       const line = code.slice(0, m.index).split("\n").pop();
-      assert.match(line, /\((bypassTenantOverride|bypass) \? $/, `${f}: token tid only when bypassing`);
+      assert.match(line, /\((bypassTenantOverride|bypass) \? (founderBypassTenant\()?$/, `${f}: token tid only when bypassing`);
     }
   }
   for (const f of ["src/lib/lumenApi.ts", "src/lib/sparkApi.ts"]) {
@@ -64,4 +64,16 @@ test("MUTATION: the detector catches the old fallback in both spellings", () => 
   assert.ok(UNCONDITIONAL_TID_FALLBACK.test("    readActiveTenantId() ||\n    getTenantId(token);"));
   assert.ok(UNCONDITIONAL_TID_FALLBACK.test('    (bypass ? "" : readActiveTenantId()) ||\n    getTenantId(token);'));
   assert.ok(!UNCONDITIONAL_TID_FALLBACK.test('    (bypass ? getTenantId(token) : "");'));
+});
+
+test("founder calls under dev sign-in use the dev business; a real build never does (Work board 0 items, 12 Nov 2026)", async () => {
+  const { founderBypassTenant } = await import("../src/lib/founderTenant.ts");
+  assert.equal(founderBypassTenant("8c9527b9-x", false, "a0000001-y"), "8c9527b9-x", "the token's tid wins");
+  assert.equal(founderBypassTenant("", true, "a0000001-y"), "a0000001-y", "dev: the dev business stands in");
+  assert.equal(founderBypassTenant("", false, "a0000001-y"), "", "a real build with no tid is still refused");
+  for (const f of ["src/lib/oliverApi.ts", "src/lib/stellaApi.ts"]) {
+    const src = read(f);
+    assert.match(src, /founderBypassTenant\(getTenantId\(token\), DEV_AUTH, readActiveTenantId\(\)\)/, `${f}: the bypass uses the helper`);
+    assert.match(src, /import \{ DEV_AUTH \} from "\.\/devAuth";/, `${f}: DEV_AUTH from the one dev switch`);
+  }
 });

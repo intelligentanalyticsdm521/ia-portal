@@ -11,7 +11,8 @@ import { acquireApiToken } from "./msalToken";
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import { getCurrentTenantOverride } from "./tenantContext";
 import { planRefusalFromBody } from "./planRefusal";
-import { requireResolvedBusiness } from "./founderTenant";
+import { requireResolvedBusiness, founderBypassTenant } from "./founderTenant";
+import { DEV_AUTH } from "./devAuth";
 
 // Exported: stellaApi.ts reuses this host since the 2026-08 fold put the
 // STELLA ledger routes on oliver-api (no standalone stella-api service).
@@ -52,6 +53,7 @@ function readActiveTenantId(): string {
   }
 }
 
+
 /**
  * Sentinel: pass this as tenantOverride to ignore the global tenant override
  * and force the JWT's own tenant id. Used by founder-scoped endpoints
@@ -82,7 +84,7 @@ async function oliverFetch<T>(
     (bypassTenantOverride ? "" : readActiveTenantId()) ||
     // Owner split: the token's tid only for the explicit founder-endpoint
     // bypass; otherwise an unknown business is refused, never sent as IA.
-    (bypassTenantOverride ? getTenantId(token) : "");
+    (bypassTenantOverride ? founderBypassTenant(getTenantId(token), DEV_AUTH, readActiveTenantId()) : "");
   requireResolvedBusiness(tenantId);
 
   const res = await fetch(`${OLIVER_API_BASE}${path}`, {
