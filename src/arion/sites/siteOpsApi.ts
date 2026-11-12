@@ -104,7 +104,18 @@ export interface StagingStatus {
   outOfSync: boolean;
   same: boolean;
   design?: unknown;
+  /** Staging's own address (arion-api lib/sitePublish/stagingHost.js, 12 Nov 2026). */
+  host?: StagingHost;
 }
+
+/** Where staging is seen: a static website's staging.<domain>, made by Create staging. */
+export interface StagingHost { kind: 'static' | 'wordpress'; ready: boolean; address: string | null; url: string | null; note: string | null }
+
+/** One step of Create staging, as arion-api reports it (copy, address, host, https). */
+export interface StagingServerStep { key: string; label: string; status: 'done' | 'failed' | 'not_started'; text: string }
+
+/** What Create staging answers: the status plus each step, and the note for a WordPress website. */
+export interface StagingCreateResult extends StagingStatus { steps?: StagingServerStep[]; retry?: boolean; note?: string; https?: string }
 
 
 /* ── Is the robot check enough? (piece 4) ──────────────────────────────── */
@@ -235,7 +246,7 @@ export function useSiteOps() {
       restoreDesignVersion: async (siteId: string, env: PublishEnv, versionId: string) => (await request<{ data: SiteDesignRow }>(`${site(siteId)}/design/versions/${encodeURIComponent(versionId)}/restore?env=${env}`, { method: 'POST' })).data,
       keepDesignVersion: async (siteId: string, env: PublishEnv, design: unknown) => (await request<{ data: { id: string | null } }>(`${site(siteId)}/design/versions?env=${env}`, { method: 'POST', body: { design } })).data,
       staging: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging`)).data,
-      stagingCreate: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/create`, { method: 'POST' })).data,
+      stagingCreate: async (siteId: string) => (await request<{ data: StagingCreateResult }>(`${site(siteId)}/staging/create`, { method: 'POST', timeoutMs: 120_000 })).data,
       stagingSync: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/sync`, { method: 'POST' })).data,
       stagingPush: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/push`, { method: 'POST' })).data,
       spamSummary: async (siteId: string) => (await request<{ data: SpamSummary }>(`${site(siteId)}/spam-summary`)).data,

@@ -14,6 +14,14 @@
  *
  * Until 22 Oct 2026 this page showed the host's WordPress staging and two
  * IA-staff doors into the host's panel; both are gone with that model.
+ *
+ * 12 Nov 2026: for a static website, Create staging does it all in one click
+ * (src/arion/sites/stagingSetup.ts): the copy, staging.<domain> on the
+ * website's hosting, its connection, HTTPS, the first staging publish, then the
+ * address with Preview and Copy link for the client. Each step shows its
+ * progress; Retry carries on from a step that did not work. A static website
+ * whose staging was made before this has Set up staging address (the same
+ * steps). A WordPress website gets the copy, as before; IA sets up its staging.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -24,6 +32,10 @@ import { useSiteOps, type PublishEnv, type ReleaseRow } from '../../sites/siteOp
 import { StagingControls, stagingChanged, useStaging } from '../../sites/StagingControls';
 import { SitePublishBar, useBuilderBusinessId } from '../../sites/SitePublishBar';
 import { accountDesign, useSiteEnv } from '../../sites/siteEnv';
+import { useBrandKit } from '../../../brand/BrandKitProvider';
+import { compileForPublish, originFor, postsStep, withLocalMedia } from '../../sites/sitePublish';
+import { publishStep, runStagingSetup, type SetupOutcome, type SetupStep } from '../../sites/stagingSetup';
+import { StagingAddress, StagingSteps } from '../../sites/StagingSetupView';
 
 function when(iso: string | null | undefined): string {
   if (!iso) return '--';
@@ -100,6 +112,9 @@ export function WebsiteStaging() {
   const [note, setNote] = useState<string | null>(null);
   const [historyKey, setHistoryKey] = useState(0);
   const [confirmSync, setConfirmSync] = useState(false);
+  const { kit } = useBrandKit();
+  const [setupSteps, setSetupSteps] = useState<SetupStep[] | null>(null);
+  const [outcome, setOutcome] = useState<SetupOutcome | null>(null);
 
   if (loading) return <Loading />;
   if (!selectedSite || !activeSiteId) return <EmptyPanel message="No site selected." />;
@@ -118,12 +133,33 @@ export function WebsiteStaging() {
     try { await fn(); } catch (e) { setActionError((e as Error).message); } finally { setBusy(null); }
   };
 
+  // The first staging version: staging's design on the account, compiled with its posts for its own address.
+  const publishStaging = async () => {
+    const site = await accountDesign(ops, business, activeSiteId, 'staging');
+    if (!site || !site.pages?.length) throw new Error('Staging has no pages to publish yet. Build your pages in Website Studio first (Website, Pages).');
+    const addPosts = await postsStep(ops, activeSiteId);
+    const files = compileForPublish(site, { kit, extraPages: addPosts, origin: await originFor(ops, activeSiteId, 'staging') });
+    return ops.publish(activeSiteId, 'staging', await withLocalMedia(files), 'First staging version');
+  };
+
+  // Create staging (and Retry, and Set up staging address): one click does every step; arion-api reuses what is made.
   const create = () => run('create', async () => {
     // Staging starts as a copy of production on the account (never with changes this browser has not saved there).
     await accountDesign(ops, business, activeSiteId, 'production');
-    await ops.stagingCreate(activeSiteId);
+    setOutcome(null);
+    const out = await runStagingSetup({ create: () => ops.stagingCreate(activeSiteId), publish: publishStaging, onSteps: setSetupSteps });
+    setOutcome(out);
     stagingChanged();
-    setNote('Staging is ready: a copy of your website. Switch to staging to work on it.');
+    setHistoryKey((k) => k + 1);
+    if (out.wordpressNote) setNote(`Staging is ready: a copy of your website. Switch to staging to work on it. ${out.wordpressNote}`);
+  });
+
+  // Retry after only the publish did not work: publish again, nothing else is asked.
+  const retryPublish = () => run('create', async () => {
+    if (!outcome?.created || !setupSteps) return;
+    const out = await publishStep(setupSteps, outcome.created, { create: () => ops.stagingCreate(activeSiteId), publish: publishStaging, onSteps: setSetupSteps });
+    setOutcome(out);
+    setHistoryKey((k) => k + 1);
   });
 
   const sync = () => run('sync', async () => {
@@ -139,10 +175,22 @@ export function WebsiteStaging() {
       {(error || actionError) && <div className="warn-notice" role="alert" style={{ marginBottom: 12 }}>{actionError || error}</div>}
       {note && <div data-testid="staging-note" style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46', borderRadius: 8, padding: '8px 12px', fontSize: 13, marginBottom: 12 }}>{note}</div>}
 
+      {setupSteps && (busy === 'create' || outcome) && (
+        <Card title="Setting up staging" subtitle="Each step shows here as it runs">
+          <StagingSteps steps={setupSteps} />
+          {outcome?.error && <div role="alert" data-testid="staging-setup-error" style={{ fontSize: 13, color: '#B91C1C', marginBottom: 8 }}>{outcome.error}</div>}
+          {outcome?.ok && outcome.httpsPending && <div role="status" style={{ fontSize: 13, color: '#B45309', marginBottom: 8 }}>Staging works, but HTTPS is not on yet. Retry asks for it again.</div>}
+          {outcome?.retry && (
+            <button type="button" className="abtn abtn-sky" data-testid="staging-retry" disabled={!!busy} onClick={outcome.retry === 'publish' ? retryPublish : create}>{busy === 'create' ? 'Working…' : 'Retry'}</button>
+          )}
+        </Card>
+      )}
+
       {!status ? <Loading /> : !status.exists ? (
         <Card title="Staging" subtitle="A private copy of your website">
           <p style={{ fontSize: 14, marginTop: 0 }}>Make and check changes in a copy of your website before anyone sees them, then push them live in one step.</p>
-          <button type="button" className="abtn abtn-sky" data-testid="create-staging" disabled={!!busy} onClick={create}>{busy === 'create' ? 'Creating…' : 'Create staging'}</button>
+          <p style={{ fontSize: 13, marginTop: 0, color: 'var(--text-muted, #5A7A8A)' }}>On a Fast website, Create staging also gives staging its own address (staging. in front of your domain), publishes it, and gives you a link to preview and share with your client.</p>
+          <button type="button" className="abtn abtn-sky" data-testid="create-staging" data-tour="staging-create" disabled={!!busy} onClick={create}>{busy === 'create' ? 'Creating…' : 'Create staging'}</button>
         </Card>
       ) : (
         <Card title="Staging" subtitle={`Created ${when(status.createdAt)}`}>
@@ -152,6 +200,16 @@ export function WebsiteStaging() {
             <div><div style={{ color: 'var(--text-muted, #5A7A8A)' }}>Compared with production</div><strong data-testid="staging-sync-state" style={{ color: status.outOfSync ? '#B45309' : '#15803D' }}>{status.same ? 'The same' : status.outOfSync ? 'Out of sync: production changed since the copy' : 'Has its own changes'}</strong></div>
             <div><div style={{ color: 'var(--text-muted, #5A7A8A)' }}>You are building in</div><strong>{env === 'staging' ? 'Staging' : 'Production'}</strong></div>
           </div>
+          {status.host?.ready && status.host.url
+            ? <StagingAddress address={status.host.address} url={status.host.url} httpsPending={!!outcome?.httpsPending} />
+            : status.host?.kind === 'static' ? (
+              <div data-testid="staging-no-address" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 13.5, margin: '0 0 12px' }}>
+                <span style={{ flex: 1, minWidth: 200 }}>Staging has no address yet, so it cannot be published or previewed.</span>
+                <button type="button" className="abtn abtn-sky" data-testid="setup-staging-address" disabled={!!busy} onClick={create}>{busy === 'create' ? 'Setting up…' : 'Set up staging address'}</button>
+              </div>
+            ) : status.host?.kind === 'wordpress' && status.host.note ? (
+              <div data-testid="staging-wordpress-note" style={{ fontSize: 13, color: 'var(--text-muted, #5A7A8A)', margin: '0 0 12px' }}>{status.host.note}</div>
+            ) : null}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <StagingControls siteId={activeSiteId} onChanged={() => { refresh(); setHistoryKey((k) => k + 1); }} />
             <button type="button" className="abtn" data-testid="sync-staging" disabled={!!busy} onClick={() => setConfirmSync(true)}>{busy === 'sync' ? 'Copying…' : 'Sync production → staging'}</button>
