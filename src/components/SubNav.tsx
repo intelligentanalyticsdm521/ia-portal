@@ -1656,7 +1656,11 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
               data-subnav-group={sid || group.label || undefined}
             >
               {/* Section header — collapsible with icon, or standalone link.
-                  Clicking routes to the section's landing page (usually Overview) AND expands. */}
+                  Clicking routes to the section's landing page (usually Overview) AND expands.
+                  text-left: a <button> centers its text by default, so a header too long
+                  for one line ("Journeys & Automations") wrapped onto two centered lines
+                  while every other header read left-aligned (Brandon, walk 12 Nov 2026).
+                  The label sits in its own span so it wraps beside the icon, left. */}
               {group.label && group.collapsible ? (
                 <button
                   type="button"
@@ -1669,13 +1673,13 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
                     if (sid) toggleSection(sid, landingRoute);
                     else toggleGroup(gi, landingRoute);
                   }}
-                  className={`mb-0.5 flex w-full items-center justify-between rounded px-2 py-1.5 text-[13px] font-semibold transition-colors ${
+                  className={`mb-0.5 flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-[13px] font-semibold transition-colors ${
                     hasActiveItem || isExpanded ? "text-white" : "text-[#A8CDD8]/70 hover:text-[#A8CDD8]"
                   }`}
                 >
-                  <span className="flex items-center gap-1.5">
+                  <span className="flex min-w-0 items-center gap-1.5 text-left">
                     {Icon && <Icon className="h-3.5 w-3.5 flex-shrink-0" />}
-                    {group.label}
+                    <span className="min-w-0 text-left leading-tight">{group.label}</span>
                   </span>
                   <ChevronDown className={`h-3 w-3 flex-shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
                 </button>
