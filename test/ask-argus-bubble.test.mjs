@@ -156,7 +156,7 @@ describe("3. THE NO-MODEL GUARD", () => {
     const cases = [
       ["write me a proposal", "oliver_proposals", "The proposal builder writes it with you: Invoicing & Administration > Billing > Quotes & Proposals > New proposal."],
       ["draft a blog", "arion_website_posts", "The blog post editor writes it with you: Digital Presence > Website > Posts."],
-      ["Write a social post about our most popular service for this week.", "my_brand_calendar", "Social posts are written in the post builder: Digital Presence > Social Hub."],
+      ["Write a social post about our most popular service for this week.", "my_brand_calendar", "Social posts are written in the post builder: Digital Presence > Creative Studio > Social Hub."],
       ["can you write an email to my customers about spring", "spark_ai_writer", "Write with AI in the campaign composer writes it with you: CRM & Marketing > Outreach > Campaigns > New campaign > Write with AI."],
     ];
     for (const [q, id, where] of cases) {

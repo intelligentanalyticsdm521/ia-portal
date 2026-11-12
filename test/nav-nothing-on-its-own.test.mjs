@@ -65,10 +65,13 @@ const visible = (g) => g.items.filter((i) => !i.merged && !i.argusDo);
 // first row and the Insights dropdown as the last, so ARION's, SPARK's and
 // OLIVER's unlabeled top section holds Dashboard alone again, as it did
 // before 23 Oct 2026. Approved by Brandon ("approved, build it").
-// ARION's top section is not lone since 11 Nov 2026: Social Hub sits under Dashboard.
+// ARION's top section was not lone for part of 11 Nov 2026 (Social Hub sat under Dashboard);
+// Brandon moved Social Hub back into Creative Studio the same day ("nothing is on its own
+// under dashboard"), so ARION's Dashboard stands alone again like SPARK's and OLIVER's.
 const WAITING = new Set([
   "settings:ARGUS",
   "argus:Insights",
+  "arion:",
   "spark:",
   "oliver:",
 ]);
