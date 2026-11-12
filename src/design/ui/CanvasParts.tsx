@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BrandKit } from "../../lib/brandKit";
 import { productColor, textOnColor } from "../../config/productTheme";
-import { canvasPrintHtml, compileCanvas, type CompiledCanvas } from "../canvas";
+import { canvasPainter, canvasPrintHtml, compileCanvas, type CompiledCanvas } from "../canvas";
 import { logoVersions, type LogoSet } from "../logo";
 import type { DesignDoc, Frame, StyleProps, WidgetNode } from "../schema";
 import { alignToPage, HANDLES, snapFrame, type Arrange, type Handle, type PageAlign } from "../canvasTools";
@@ -41,6 +41,24 @@ export const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3];
 export function zoomStep(now: number, dir: 1 | -1): number {
   if (dir > 0) return ZOOM_STEPS.find((z) => z > now + 0.001) ?? ZOOM_STEPS[ZOOM_STEPS.length - 1];
   return [...ZOOM_STEPS].reverse().find((z) => z < now - 0.001) ?? ZOOM_STEPS[0];
+}
+
+/** The stage's one page; the design is drawn into its body (canvasPainter). */
+const STAGE_HTML = `<!doctype html><html><head><style>html,body{margin:0;background:transparent;overflow:hidden}svg{display:block}[data-ds-id]{cursor:move}</style></head><body></body></html>`;
+
+/**
+ * A picture loaded and decoded (the browser keeps it, so the stage's drawing shows it at once); a slow one
+ * stops holding the last drawing after 8 seconds.
+ */
+function stageImage(src: string): Promise<void> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const done = () => { clearTimeout(t); resolve(); };
+    const t = setTimeout(done, 8000);
+    img.onload = () => { void img.decode().catch(() => undefined).then(done); };
+    img.onerror = done;
+    img.src = src;
+  });
 }
 
 export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelectMore, onSelectMany, onMove, onMoveMany, box, onKey, onContext, onText, onFrame }: {
@@ -85,16 +103,18 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
   const compiled = useMemo(() => compileCanvas(doc, { kit, annotate: true, measure: browserMeasure() }), [doc, kit, fontsLoaded]);
   const fit = Math.min(1, (box.w - 40) / compiled.width, (box.h - 40) / compiled.height);
   const scale = zoom === "fit" ? fit : zoom;
-  const html = useMemo(() => `<!doctype html><html><head><style>html,body{margin:0;background:transparent;overflow:hidden}svg{display:block}[data-ds-id]{cursor:move}</style></head><body>${compiled.svg}</body></html>`, [compiled]);
+  // One page for the stage, loaded once: each change is drawn into it (canvasPainter), never a new page, so the
+  // last drawing stays on screen until a new picture has loaded (DEFECT 11 Nov 2026: the canvas blanked).
+  const painter = useRef<ReturnType<typeof canvasPainter> | null>(null);
   const drag = useRef<{ ids: string[]; x: number; y: number; els: { id: string; el: SVGGElement; base: string }[] } | null>(null);
   const bandStart = useRef<{ x: number; y: number } | null>(null);
   const selection = selected ? [selected, ...others.filter((x) => x !== selected)] : others;
   const off = (compiled.width - compiled.box.width) / 2;
   const offY = (compiled.height - compiled.box.height) / 2;
-  // The latest values for the listeners the iframe got once, at load.
-  // The latest callbacks too: a change that does not redraw the design (its name) does not reload the iframe, so its listeners must never hold an older one.
-  const live = useRef({ doc, selection, scale, off, offY, onMove, onMoveMany, box: compiled.box });
-  live.current = { doc, selection, scale, off, offY, onMove, onMoveMany, box: compiled.box };
+  // The latest values and callbacks for the listeners the iframe got once, at load: the stage's page loads
+  // once (canvasPainter), so a listener must never hold the first render's callbacks.
+  const live = useRef({ doc, selection, scale, off, offY, onMove, onMoveMany, box: compiled.box, onSelect, onSelectMore, onSelectMany, onKey, onContext, onText });
+  live.current = { doc, selection, scale, off, offY, onMove, onMoveMany, box: compiled.box, onSelect, onSelectMore, onSelectMany, onKey, onContext, onText };
 
   const paint = () => {
     const d = frame.current?.contentDocument;
@@ -106,11 +126,22 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
     }
   };
   useEffect(paint);
+  const paintNow = useRef(paint);
+  paintNow.current = paint;
+  const latest = useRef(compiled);
+  latest.current = compiled;
+  useEffect(() => { void painter.current?.(compiled); }, [compiled.svg]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onLoad = () => {
     const d = frame.current?.contentDocument;
     if (!d) return;
-    d.addEventListener("keydown", (e) => onKey?.(e));
+    // The drawing goes into this page's body; a picture not loaded yet keeps the last drawing up (canvasPainter).
+    painter.current = canvasPainter({
+      draw: (svg) => { d.body.innerHTML = svg; paintNow.current(); },
+      load: stageImage,
+    });
+    void painter.current(latest.current);
+    d.addEventListener("keydown", (e) => live.current.onKey?.(e));
     // Ctrl and the wheel zoom in and out (K12).
     d.addEventListener("wheel", (e) => {
       if (!e.ctrlKey && !e.metaKey) return;
@@ -119,12 +150,14 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
     }, { passive: false });
     // Double-click words: an input over them (parity spec item 14, K15).
     d.addEventListener("dblclick", (e) => {
+      const { onText } = live.current;
       const g = (e.target as Element).closest?.("[data-ds-id]");
       const id = g?.getAttribute("data-ds-id");
       const w = id ? canvasWords(live.current.doc, id) : null;
       if (id && w && onText && !w.frame.lock) setEditing({ id, value: w.words, f: w.frame });
     });
     d.addEventListener("contextmenu", (e) => {
+      const { onContext, onSelect } = live.current;
       if (!onContext) return;
       e.preventDefault();
       const g = (e.target as Element).closest?.("[data-ds-id]");
@@ -137,6 +170,7 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
     d.addEventListener("mousedown", (e) => {
       if (e.button !== 0) return;
       const L = live.current;
+      const { onSelect, onSelectMore, onSelectMany } = L;
       const g = (e.target as Element).closest?.("[data-ds-id]") as SVGGElement | null;
       if (!g) {
         // An empty part of the design: drag a box to select what it touches.
@@ -185,6 +219,7 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
     });
     d.addEventListener("mouseup", (e) => {
       const L = live.current;
+      const { onSelect, onSelectMany } = L;
       if (bandStart.current) {
         const b = boxFrom(bandStart.current.x, bandStart.current.y, e.clientX - L.off, e.clientY - L.offY);
         bandStart.current = null;
@@ -224,7 +259,7 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
   return (
     <div style={{ position: "absolute", inset: 0, display: "flex", overflow: zoom === "fit" ? "hidden" : "auto", background: "repeating-conic-gradient(#e2e8f0 0 25%, #f1f5f9 0 50%) 0 0/24px 24px" }}>
       <div style={{ position: "relative", margin: "auto", flex: "none", width: compiled.width * scale, height: compiled.height * scale, boxShadow: "0 6px 30px rgba(0,0,0,.18)" }}>
-        <iframe ref={frame} title="Design" sandbox="allow-same-origin" srcDoc={html} onLoad={onLoad} data-scale={scale.toFixed(3)}
+        <iframe ref={frame} title="Design" sandbox="allow-same-origin" srcDoc={STAGE_HTML} onLoad={onLoad} data-scale={scale.toFixed(3)}
           style={{ border: 0, width: compiled.width, height: compiled.height, transform: `scale(${scale})`, transformOrigin: "0 0", display: "block", pointerEvents: handleDragging ? "none" : undefined }} />
         {(band || selection.length > 1) && (
           <div aria-hidden="true" data-testid="ds-canvas-band" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 4 }}>
