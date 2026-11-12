@@ -325,7 +325,7 @@ test("F3 Free with a Leads card: the total is the Leads package, the button says
     await click(step.querySelector("[data-spark-leads-card=essentials]"));
     assert.equal(total(host), "$49.99");
     assert.match(host.textContent, /You'll see the full price on the payment page before anything is charged\./);
-    assert.match(host.textContent, /SPARK Free \+ Leads essentials/, "the cart line");
+    assert.match(host.textContent, /SPARK Free \+ Leads Essentials/, "the cart line");
     await typeInto(host.querySelector("input[type=email]"), "owner@example.com");
     await click(byText(host, "button", /^Continue to payment$/));
     assert.deepEqual(posts[0].items, [{ product: "spark", plan: "lite", leads: "essentials", leadsSelected: 50 }]);
