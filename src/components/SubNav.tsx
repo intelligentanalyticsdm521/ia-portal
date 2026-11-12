@@ -31,6 +31,7 @@ import { isOffGatedProduct, offNoticeShownByPage } from "../lib/productAccess";
 import { pageEntitled } from "../arion/arionNavMap";
 import { MOVED_ROW_PRODUCT } from "../lib/argusWebhooks";
 import { ROLE_NAV, navRowActive, plainRowShadowed } from "../lib/agentNav";
+import { needsTotal } from "../lib/idaSettings";
 import { waitingByJob } from "../lib/team";
 import { useNeedsYou } from "../hooks/useNeedsYou";
 import { BRAND, brandColor } from "../config/brand";
@@ -52,6 +53,17 @@ export interface SubNavItem extends VisibilityRules {
   argusDo?: true;
   /** The role whose Needs you count shows beside the row (ARGUS → Agents). */
   needRole?: string;
+  /**
+   * The Needs you count of every role, added up, beside the row (Settings > IDA > Agents, 12 Nov
+   * 2026: the jobs left the menu; "one total on the Agents row; each job shows its own").
+   */
+  needAll?: true;
+  /**
+   * A merged row (no menu row of its own) that keeps its own tour stop: the stop lands on `route`
+   * and points at `selector`, the link that opens the page there (an agent's job on Settings > IDA
+   * > Agents, 12 Nov 2026: "the job stops start from Agents"). journeys/pageGuide.ts reads it.
+   */
+  openFrom?: { route: string; selector: string };
   intelligence?: boolean; // (legacy) — no longer changes the label color; harmless if set.
   crossPlatform?: boolean; // (legacy) — no longer changes the label color; harmless if set.
   /** @deprecated 2026-06-22 — use `crossPlatform`. Kept for back-compat with older callers. */
@@ -948,27 +960,35 @@ const SETTINGS_NAV: SubNavConfig = {
   tagline: "Per-product configuration",
   groups: [
     // 11 Nov 2026 (Brandon, approved walks/MOCKUP_IDA_SETTINGS_2026-11-11.html: "IDA = AI,
-    // platforms = agents"): Settings > IDA, five tabs (What IDA may do, Agents, How IDA works for
-    // you, Usage and limits, What IDA did), a view of argus_settings (gate-exempt when ARGUS is off).
-    // The agents' rows moved here from ARGUS > Agents: the same keys, addresses and role pages, so
-    // every role page opens in Settings with this group open. lib/idaSettings.ts holds the words.
+    // platforms = agents"): Settings > IDA, a view of argus_settings (gate-exempt when ARGUS is off).
+    // 12 Nov 2026 (Brandon failed the 14-row menu: "way to big ... We don't have more then what 6
+    // things in a sub nav, 8 if you have too"; approved walks/MOCKUP_IDA_SETTINGS_NAV_SIMPLE_2026-11-11.html):
+    // five rows, one per page, no tabs (lib/idaSettings.ts IDA_PAGES; a test compares them). The 12
+    // job rows left the menu for cards on the Agents page: they stay here merged (no row of their
+    // own) so each job's page keeps its key, its address, its tour stop (from the Agents page) and
+    // opens in Settings with this group open; the Agents row stays lit on a job's page and carries
+    // every job's Needs you count added up.
     {
       label: "IDA", icon: Sparkles, collapsible: true, sectionId: "settings_ida",
       items: [
-        { key: "argus_settings", id: "ida_settings", label: "IDA settings", route: "/app/services/argus_settings?view=ida&tab=do" },
-        { key: "argus_agents", id: "ida_agents", label: "Agents", route: "/app/services/argus_settings?view=ida&tab=agents" },
-        { key: "argus_agent_arion", id: "role_arion.social", label: "ARION - Social", route: "/app/services/argus_agent_arion?role=arion.social", needRole: "arion.social" },
-        { key: "argus_agent_arion", id: "role_arion.blog", label: "ARION - Blog", route: "/app/services/argus_agent_arion?role=arion.blog", needRole: "arion.blog" },
-        { key: "argus_agent_arion", id: "role_arion.reviews", label: "ARION - Reviews", route: "/app/services/argus_agent_arion?role=arion.reviews", needRole: "arion.reviews" },
-        { key: "argus_agent_arion", id: "role_arion.seo", label: "ARION - SEO", route: "/app/services/argus_agent_arion?role=arion.seo", needRole: "arion.seo" },
-        { key: "argus_agent_arion", id: "role_arion.paid_social", label: "ARION - Social Marketing", route: "/app/services/argus_agent_arion?role=arion.paid_social", needRole: "arion.paid_social" },
-        { key: "argus_agent_arion", id: "role_arion.sem", label: "ARION - SE Marketing", route: "/app/services/argus_agent_arion?role=arion.sem", needRole: "arion.sem" },
-        { key: "argus_agent_spark", id: "role_spark.bulk", label: "SPARK - Bulk Marketing", route: "/app/services/argus_agent_spark?role=spark.bulk", needRole: "spark.bulk" },
-        { key: "argus_agent_spark", id: "role_spark.promotions", label: "SPARK - Promotions", route: "/app/services/argus_agent_spark?role=spark.promotions", needRole: "spark.promotions" },
-        { key: "argus_agent_oliver", id: "role_oliver.outreach", label: "OLIVER - Customer Outreach", route: "/app/services/argus_agent_oliver?role=oliver.outreach", needRole: "oliver.outreach" },
-        { key: "argus_agent_oliver", id: "role_oliver.scheduling", label: "OLIVER - Scheduling", route: "/app/services/argus_agent_oliver?role=oliver.scheduling", needRole: "oliver.scheduling" },
-        { key: "argus_agent_oliver", id: "role_oliver.assistant", label: "OLIVER - Virtual Assistant", route: "/app/services/argus_agent_oliver?role=oliver.assistant", needRole: "oliver.assistant" },
-        { key: "argus_agent_argus", id: "role_argus.research", label: "ARGUS - Research", route: "/app/services/argus_agent_argus?role=argus.research", needRole: "argus.research" },
+        { key: "argus_settings", id: "ida_settings", label: "What IDA may do", route: "/app/services/argus_settings?view=ida&tab=do" },
+        { key: "argus_agents", id: "ida_agents", label: "Agents", route: "/app/services/argus_settings?view=ida&tab=agents", needAll: true, activeRoutes: ["/app/services/argus_agent_"] },
+        { key: "argus_settings", id: "ida_about", label: "How IDA works for you", route: "/app/services/argus_settings?view=ida&tab=about" },
+        { key: "argus_settings", id: "ida_usage", label: "Usage and limits", route: "/app/services/argus_settings?view=ida&tab=usage" },
+        { key: "argus_settings", id: "ida_log", label: "What IDA did", route: "/app/services/argus_settings?view=ida&tab=log" },
+        // Each job's page: no menu row; opened from its card on Agents (lib/agentNav.ts ROLE_NAV, written out for the help index).
+        { key: "argus_agent_arion", id: "role_arion.social", label: "ARION - Social", route: "/app/services/argus_agent_arion?role=arion.social", needRole: "arion.social", merged: true, openFrom: { route: "/app/services/argus_settings?view=ida&tab=agents", selector: '[data-ida-job="arion.social"] a' } },
+        { key: "argus_agent_arion", id: "role_arion.blog", label: "ARION - Blog", route: "/app/services/argus_agent_arion?role=arion.blog", needRole: "arion.blog", merged: true, openFrom: { route: "/app/services/argus_settings?view=ida&tab=agents", selector: '[data-ida-job="arion.blog"] a' } },
+        { key: "argus_agent_arion", id: "role_arion.reviews", label: "ARION - Reviews", route: "/app/services/argus_agent_arion?role=arion.reviews", needRole: "arion.reviews", merged: true, openFrom: { route: "/app/services/argus_settings?view=ida&tab=agents", selector: '[data-ida-job="arion.reviews"] a' } },
+        { key: "argus_agent_arion", id: "role_arion.seo", label: "ARION - SEO", route: "/app/services/argus_agent_arion?role=arion.seo", needRole: "arion.seo", merged: true, openFrom: { route: "/app/services/argus_settings?view=ida&tab=agents", selector: '[data-ida-job="arion.seo"] a' } },
+        { key: "argus_agent_arion", id: "role_arion.paid_social", label: "ARION - Social Marketing", route: "/app/services/argus_agent_arion?role=arion.paid_social", needRole: "arion.paid_social", merged: true, openFrom: { route: "/app/services/argus_settings?view=ida&tab=agents", selector: '[data-ida-job="arion.paid_social"] a' } },
+        { key: "argus_agent_arion", id: "role_arion.sem", label: "ARION - SE Marketing", route: "/app/services/argus_agent_arion?role=arion.sem", needRole: "arion.sem", merged: true, openFrom: { route: "/app/services/argus_settings?view=ida&tab=agents", selector: '[data-ida-job="arion.sem"] a' } },
+        { key: "argus_agent_spark", id: "role_spark.bulk", label: "SPARK - Bulk Marketing", route: "/app/services/argus_agent_spark?role=spark.bulk", needRole: "spark.bulk", merged: true, openFrom: { route: "/app/services/argus_settings?view=ida&tab=agents", selector: '[data-ida-job="spark.bulk"] a' } },
+        { key: "argus_agent_spark", id: "role_spark.promotions", label: "SPARK - Promotions", route: "/app/services/argus_agent_spark?role=spark.promotions", needRole: "spark.promotions", merged: true, openFrom: { route: "/app/services/argus_settings?view=ida&tab=agents", selector: '[data-ida-job="spark.promotions"] a' } },
+        { key: "argus_agent_oliver", id: "role_oliver.outreach", label: "OLIVER - Customer Outreach", route: "/app/services/argus_agent_oliver?role=oliver.outreach", needRole: "oliver.outreach", merged: true, openFrom: { route: "/app/services/argus_settings?view=ida&tab=agents", selector: '[data-ida-job="oliver.outreach"] a' } },
+        { key: "argus_agent_oliver", id: "role_oliver.scheduling", label: "OLIVER - Scheduling", route: "/app/services/argus_agent_oliver?role=oliver.scheduling", needRole: "oliver.scheduling", merged: true, openFrom: { route: "/app/services/argus_settings?view=ida&tab=agents", selector: '[data-ida-job="oliver.scheduling"] a' } },
+        { key: "argus_agent_oliver", id: "role_oliver.assistant", label: "OLIVER - Virtual Assistant", route: "/app/services/argus_agent_oliver?role=oliver.assistant", needRole: "oliver.assistant", merged: true, openFrom: { route: "/app/services/argus_settings?view=ida&tab=agents", selector: '[data-ida-job="oliver.assistant"] a' } },
+        { key: "argus_agent_argus", id: "role_argus.research", label: "ARGUS - Research", route: "/app/services/argus_agent_argus?role=argus.research", needRole: "argus.research", merged: true, openFrom: { route: "/app/services/argus_settings?view=ida&tab=agents", selector: '[data-ida-job="argus.research"] a' } },
         // STELLA's agent page (no role in the menu yet) opens in Settings too.
         { key: "argus_agent_stella", label: "STELLA agent", route: "/app/services/argus_agent_stella", merged: true },
       ],
@@ -1082,7 +1102,7 @@ const SETTINGS_NAV: SubNavConfig = {
         // NEVER add this key to ARGUS_NAV (SETTINGS_KEYS would hijack it).
         { key: "argus_settings", label: "ARGUS settings", route: "/app/services/argus_settings" },
         // 6 Nov 2026 the What IDA may do row sat here (?view=permissions); 11 Nov 2026 it is the
-        // first tab of Settings > IDA (above), and the old address redirects there.
+        // first row of Settings > IDA (above), and the old address redirects there.
       ],
     },
   ],
@@ -1750,6 +1770,16 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
                             }}
                           >
                             <Lock size={11} />
+                          </span>
+                        )}
+                        {item.needAll && !item.locked && needsTotal(needCounts, ROLE_NAV.map((r) => r.role)) > 0 && (
+                          <span
+                            data-need-count="all"
+                            aria-label={`${needsTotal(needCounts, ROLE_NAV.map((r) => r.role))} need you`}
+                            title="Needs you"
+                            className="ml-auto flex-shrink-0 rounded-full bg-amber-400/90 px-1.5 text-[10px] font-bold text-[#0B1C24]"
+                          >
+                            {needsTotal(needCounts, ROLE_NAV.map((r) => r.role))}
                           </span>
                         )}
                         {item.needRole && !item.locked && (needCounts[item.needRole] || 0) > 0 && (

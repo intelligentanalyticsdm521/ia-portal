@@ -4,12 +4,15 @@
 // Brandon, 11 Nov 2026: "IDA = AI, platforms = agents, correct?" IDA is the AI you talk to;
 // ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS are the agents she calls. ARGUS is also the
 // backend (Workflow Builder, webhooks, automations, health and security) and the integrations
-// agent. Settings > IDA has five tabs:
+// agent. Settings > IDA has five pages, each its own row in the Settings menu (12 Nov 2026, the
+// approved walks/MOCKUP_IDA_SETTINGS_NAV_SIMPLE_2026-11-11.html: "We don't have more then what 6
+// things in a sub nav, 8 if you have too"; the five tabs became the five rows, no tab strip, and
+// the agents' jobs left the menu for cards on the Agents page):
 //
 //   What IDA may do       every agent's actions for IDA, grouped by product and area, each
 //                         Always / Ask first / Never, a default, and a limit where it can't be
 //                         undone. A line with nothing behind it yet says Coming and has no switch.
-//   Agents                each platform agent with its jobs underneath (the old ARGUS > Agents rows)
+//   Agents                a card per platform agent with its jobs inside (the old ARGUS > Agents rows)
 //   How IDA works for you the plan, how she talks, what she can see
 //   Usage and limits      this month's AI usage
 //   What IDA did          the finished work and what allowed it
@@ -26,7 +29,7 @@
 // PURE: no React, no MSAL, no import.meta, so test/ida-settings.test.mjs imports it directly.
 import type { PermissionMode, PermissionRule } from "./argusDo";
 
-// -- the page and its tabs ---------------------------------------------------------------------------
+// -- the pages and their menu rows -------------------------------------------------------------------
 
 export const IDA_SETTINGS_KEY = "argus_settings";
 export const IDA_SETTINGS_VIEW = "ida";
@@ -34,21 +37,33 @@ export const IDA_SETTINGS_ROUTE = `/app/services/${IDA_SETTINGS_KEY}?view=${IDA_
 export const IDA_SETTINGS_TITLE = "IDA";
 export const IDA_SETTINGS_CRUMB = "Settings > IDA";
 
+/**
+ * The five pages of Settings > IDA, in the menu's order. Each is one row of the Settings menu
+ * (components/SubNav.tsx writes them out for the help index; a test compares them). `id` is the
+ * row's own name and its tour stop (settings.<id>): What IDA may do keeps ida_settings, the id the
+ * one IDA settings row had, so a saved tour link or Ask IDA answer still starts there.
+ * The address keeps ?tab= (saved links, tours and answers land on the same page).
+ */
 export type IdaTab = "do" | "agents" | "about" | "usage" | "log";
-export const IDA_TABS: ReadonlyArray<{ key: IdaTab; label: string }> = Object.freeze([
-  { key: "do", label: "What IDA may do" },
-  { key: "agents", label: "Agents" },
-  { key: "about", label: "How IDA works for you" },
-  { key: "usage", label: "Usage and limits" },
-  { key: "log", label: "What IDA did" },
-] as Array<{ key: IdaTab; label: string }>);
+export const IDA_PAGES: ReadonlyArray<{ key: IdaTab; label: string; id: string }> = Object.freeze([
+  { key: "do", label: "What IDA may do", id: "ida_settings" },
+  { key: "agents", label: "Agents", id: "ida_agents" },
+  { key: "about", label: "How IDA works for you", id: "ida_about" },
+  { key: "usage", label: "Usage and limits", id: "ida_usage" },
+  { key: "log", label: "What IDA did", id: "ida_log" },
+] as Array<{ key: IdaTab; label: string; id: string }>);
 
-/** ?tab= -> the tab (no tab, or one this page does not have, is What IDA may do). */
-export function idaTabFrom(v: string | null | undefined): IdaTab {
-  return IDA_TABS.some((t) => t.key === v) ? (v as IdaTab) : "do";
+/** The page's name (its menu row's words). */
+export function idaPageLabel(tab: IdaTab): string {
+  return IDA_PAGES.find((p) => p.key === tab)?.label || IDA_PAGES[0].label;
 }
 
-/** A tab's address. What IDA may do is the page's own address with tab=do. */
+/** ?tab= -> the page (no tab, or one this page does not have, is What IDA may do). */
+export function idaTabFrom(v: string | null | undefined): IdaTab {
+  return IDA_PAGES.some((t) => t.key === v) ? (v as IdaTab) : "do";
+}
+
+/** A page's address. What IDA may do is the page's own address with tab=do. */
 export function idaTabRoute(tab: IdaTab): string {
   return `${IDA_SETTINGS_ROUTE}&tab=${tab}`;
 }
@@ -240,8 +255,23 @@ export const IDA_AGENT_LINE: Readonly<Record<IdaAgent, string>> = Object.freeze(
   forge: "Works in the custom software built for your business, like HESTIA.",
   argus: "Automations and connections: workflows, webhooks, health and security, and your outside apps.",
 });
-export const AGENTS_TAB_INTRO = "IDA hands steady work to an agent's job. Moved here from ARGUS > Agents. Each job follows the rules in What IDA may do. Open a job to switch it on and to choose Ask me first or Automatic.";
+export const AGENTS_PAGE_INTRO = "IDA hands steady work to an agent's job. Each job follows the rules in What IDA may do. Open a job to switch it on and to choose Ask me first or Automatic.";
 export const NO_JOBS_WORDS = "No jobs yet.";
+/** The brief card at the top of the Agents page (the approved simple mockup's words). */
+export const BRIEF_TITLE = "Tell your agents about the business";
+export const BRIEF_LINE = "Services, prices, service area and how you talk. Every agent reads it before it works.";
+export const BRIEF_OPEN_WORDS = "Open the brief";
+/** "2 jobs, 1 on" under an agent's name on its card. */
+export function jobsWords(jobs: number, on: number): string {
+  return `${jobs} ${jobs === 1 ? "job" : "jobs"}, ${on} on`;
+}
+/** The Agents row's Needs you count: every job's added up. PURE. */
+export function needsTotal(counts: Readonly<Record<string, number>>, roles: readonly string[]): number {
+  return roles.reduce((n, r) => n + (Number(counts[r]) > 0 ? Number(counts[r]) : 0), 0);
+}
+/** The Research job works inside Ask IDA (its status chip). */
+export const IN_ASK_IDA_WORDS = "In Ask IDA";
+export const BACK_TO_AGENTS_WORDS = "Back to Agents";
 
 // -- How IDA works for you, Usage and limits ---------------------------------------------------------
 

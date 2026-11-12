@@ -90,7 +90,8 @@ test("replace means delete: the employee page, its routes, catalog rows, menu ro
   assert.equal(/employeeFromServiceKey|EMPLOYEE_NAME|EMPLOYEE_KEYS|yourEmployee/.test(stripComments(lib + router + list + workflows)), false);
 });
 
-test("the menu (11 Nov 2026, approved Settings > IDA): Settings > IDA holds IDA settings, Agents, then one row per role; ARGUS keeps Workflows; no Your team group", () => {
+// 12 Nov 2026 (approved simple Settings > IDA menu): five rows; the role rows stay written out, merged (no row of their own).
+test("the menu (12 Nov 2026, approved simple Settings > IDA): Settings > IDA holds five rows, Agents among them, and each role merged; ARGUS keeps Workflows; no Your team group", () => {
   const argus = subnav.slice(subnav.indexOf("const ARGUS_NAV"), subnav.indexOf("export const SUB_NAV_CONFIGS"));
   // Approved Ask IDA mockup (11 Nov 2026): the chats and projects are Ask IDA's full page, at the top of the rail.
   assert.equal(argus.includes('label: "AI Projects and Chat"'), false, "AI Projects and Chat left the ARGUS menu");
@@ -99,7 +100,7 @@ test("the menu (11 Nov 2026, approved Settings > IDA): Settings > IDA holds IDA 
   assert.equal(/label: "Your team"/.test(argus), false);
   const settings = subnav.slice(subnav.indexOf("const SETTINGS_NAV"), subnav.indexOf("export const SETTINGS_KEYS"));
   const ida = settings.slice(settings.indexOf('label: "IDA"'), settings.indexOf('label: "ARION"'));
-  assert.match(ida, /\{ key: "argus_agents", id: "ida_agents", label: "Agents", route: "\/app\/services\/argus_settings\?view=ida&tab=agents" \}/);
+  assert.match(ida, /\{ key: "argus_agents", id: "ida_agents", label: "Agents", route: "\/app\/services\/argus_settings\?view=ida&tab=agents", needAll: true, activeRoutes: \["\/app\/services\/argus_agent_"\] \}/);
   // Each role row is gated by its product's agent page key, as the agent rows were.
   for (const [k] of AGENT_PAGES.filter(([k]) => k !== "argus_agent_stella")) assert.match(ida, new RegExp(`key: "${k}", id: "role_`), k);
   assert.equal(/STELLA \(coming soon\)/.test(argus), false, "STELLA has no role to show yet: its old address opens the Overview");
@@ -137,9 +138,13 @@ test("each agents page has its page guide; the Automations list points at the ag
 
 /* ── the agent page ──────────────────────────────────────────────────── */
 
-test("the breadcrumb is the first thing top left: Settings > IDA > Agents > the role, Agents opens Settings > IDA > Agents; the role and tab are in the address, so Back works", () => {
+// 12 Nov 2026 (approved simple Settings > IDA menu): the jobs left the menu, so Back to Agents is the first thing top left.
+test("Back to Agents is the first thing top left, then the breadcrumb: Settings > IDA > Agents > the role; the role and tab are in the address, so Back works", () => {
   const ret = page.slice(page.indexOf("  return (\n    <OliverPageWrapper"));
   const crumb = ret.indexOf("data-breadcrumb");
+  const back = ret.indexOf("data-back-to-agents");
+  assert.ok(back > 0 && back < crumb, "Back to Agents comes before the breadcrumb");
+  assert.match(ret, /<Link to=\{IDA_AGENTS_ROUTE\}[^>]*data-back-to-agents>[\s\S]*?\{BACK_TO_AGENTS_WORDS\}\s*<\/Link>/);
   assert.ok(crumb > 0 && crumb < ret.indexOf("<header"), "the breadcrumb comes before the header");
   assert.match(ret, />Settings<\/Link>[\s\S]*<Link to=\{IDA_SETTINGS_ROUTE\}[^>]*>IDA<\/Link>[\s\S]*<Link to=\{IDA_AGENTS_ROUTE\}[^>]*>Agents<\/Link>[\s\S]*aria-current="page">\{label\}<\/span>/);
   assert.match(page, /const nav = roleNavOf\(params\.get\("role"\)\) \|\| rolesOf\(agent\)\[0\] \|\| null;/);
@@ -295,17 +300,18 @@ test("What I know is each role's Settings: the answers it reads, set or not set,
 /* ── the Overview ────────────────────────────────────────────────────── */
 
 // 11 Nov 2026 (approved Settings > IDA, "IDA's helpers" titled Agents): each platform agent with its jobs
-// underneath, in the mockup's table (Job | Does | Status); the week's runs and usage share live on each
-// job's History and on Usage and limits.
+// underneath; the week's runs and usage share live on each job's History and on Usage and limits.
+// 12 Nov 2026 (approved simple menu): one card per agent with its jobs inside (no table); a job with its own page opens it.
 test("Settings > IDA > Agents: every agent, FORGE included, switched on or not, its jobs On, Off or Coming, each opening its page", () => {
   assert.match(overview, /\{IDA_AGENTS\.map\(\(a: IdaAgent\) => \{/);
   assert.match(overview, /const sw = a === "forge" \? null : agentSwitchOn\(a as AgentKey, payload\?\.agents\?\.\[a\] \|\| features\?\.\[AGENT_FEATURE_KEY\[a as AgentKey\]\] \|\| null, payload\?\.products \|\| null, agentRow\(a as AgentKey, listed\)\?\.on_team\?\.yes \?\? null\);/);
   assert.match(overview, /const cards = a === "forge" \? \[\] : roleCards\(a as AgentKey, \(jobs \|\| \[\]\)\.filter\(\(j\) => agentOfJobView\(j\) === a\)\);/);
   // Agents phase B: ARGUS's Research role is the chat, said as such, never "coming soon"; a role not built yet is Coming.
-  assert.match(overview, /const status = jobs === null \? "" : c\.key === CHAT_ROLE_KEY \? "In Ask IDA" : c\.soon \|\| !built \? COMING_WORDS : isOn \? "On" : "Off";/);
+  assert.match(overview, /const status = jobs === null \? "" : c\.key === CHAT_ROLE_KEY \? IN_ASK_IDA_WORDS : c\.soon \|\| !built \? COMING_WORDS : isOn \? "On" : "Off";/);
   // Never the word on screen (the usage hook is named useCredits; the screen says AI usage).
   assert.doesNotMatch(overview.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n"), /credits this month|[0-9] credits|"[^"\n]*\bcredits\b[^"\n]*"|>[^<{}\n=]*\bcredits\b[^<{}\n]*</);
-  assert.match(overview, /<Link to=\{roleNavRoute\(\{ role: c\.key \}\)\}/);
+  assert.match(overview, /return \{ c, status, need: counts\[c\.key\] \|\| 0, page: roleNavOf\(c\.key\) \};/);
+  assert.match(overview, /<Link to=\{roleNavRoute\(page\)\}/);
   assert.match(overview, /const settled = await Promise\.allSettled\(list\.map\(\(e\) => team\.employee\(e\.employee_key\)\)\);/, "each agent's roles, doors included, by the server's own key");
 });
 
@@ -519,7 +525,8 @@ test("the words checklist: no jargon, no account-record word, no vendor or model
   const words = [...SCREENS.map(read), ...slices].flatMap(screenWords).filter((w) => !isCode(w));
   assert.ok(words.some((w) => w.includes("This role is coming soon")), "the extractor must see the page's words");
   assert.ok(words.some((w) => w.includes("What your agents may use")));
-  assert.ok(words.some((w) => w.includes("Tell your agents about the business")));
+  // 12 Nov 2026: the brief card's words are lib/idaSettings.ts constants (BRIEF_TITLE), drawn by the page.
+  assert.ok(words.some((w) => w.includes("Tell your agents about the business")) || (read("src/lib/idaSettings.ts").includes('export const BRIEF_TITLE = "Tell your agents about the business";') && overview.includes("{BRIEF_TITLE}")));
   // "Agents" is Brandon's word for the menu and the pages now (13 and 15 Oct); the rest stay banned.
   // The role's own document shows as "How I work" (scope
   // SCOPE_AGENT_KNOWLEDGE_AND_LEARNING_2026-10-26 3.3). Since 27 Oct 2026 the screens call a role's rules its Playbook (Brandon), so that word is allowed.

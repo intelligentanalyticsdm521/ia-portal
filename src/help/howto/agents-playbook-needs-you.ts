@@ -19,15 +19,17 @@ import type { HelpTopic } from "./types";
 // Choosing Off, Ask me first or Automatic (and Save and switch on in the setup) is the owner's own step:
 // this How To explains it, and the Self Guided (settings.role_arion.social) never changes anything.
 // 11 Nov 2026 (approved Settings > IDA): the role rows moved from ARGUS > Agents to Settings > IDA.
+// 12 Nov 2026 (approved simple Settings > IDA menu): the role rows left the menu; each job is on its
+// agent's card in Settings > IDA > Agents (src/pages/ida/IdaSettingsPage.tsx), with Back to Agents on its page.
 export const TOPIC: HelpTopic = {
   id: "agents-playbook-needs-you",
   group: "argus",
   title: "Agents: roles, the Playbook and Needs you",
   short: "Agents, Playbook and Needs you",
   answer:
-    "Each job has its own page in Settings > IDA, like {path}. The banner card at the top says How it works (Off, Ask me first or Automatic), How it learns your business (Add your process document or Answer a few questions) and When it writes (its schedule, with Schedule and Write now). Below it are the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Needs you is where its drafts wait for your yes.",
+    "Each job has its own page, opened from its agent's card in Settings > IDA > Agents, like {path}. The banner card at the top says How it works (Off, Ask me first or Automatic), How it learns your business (Add your process document or Answer a few questions) and When it writes (its schedule, with Schedule and Write now). Below it are the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Needs you is where its drafts wait for your yes.",
   learn: "To learn how a role works and how to check its work:",
-  path: ["Settings (the gear)", "IDA", "ARION - Social"],
+  path: ["Settings (the gear)", "IDA", "Agents", "ARION Social Media"],
   open: { label: "Open ARION - Social", route: "/app/services/argus_agent_arion?role=arion.social" },
   tour: ["settings.ida_agents", "settings.role_arion.social"],
   selfGuided: ["settings.role_arion.social"],
@@ -48,19 +50,19 @@ export const TOPIC: HelpTopic = {
     "write next month now",
   ],
   minutes: 7,
-  updated: "2026-11-11",
+  updated: "2026-11-12",
   sections: [
     {
       heading: "What a role's page is",
       text: [
-        "Every role has a row in Settings (the gear) → IDA, named for its agent and its job: ARION - Social, ARION - Blog, ARION - Reviews, ARION - SEO, SPARK - Bulk Marketing, OLIVER - Customer Outreach and the rest. The number beside a row is how many of its drafts need you. This How To uses ARION - Social, the role with the most parts; ARION - Blog works the same way.",
+        "Every role is a job on its agent's card in Settings (the gear) → IDA → Agents: ARION's Social Media, Blog Posts, Reviews and SEO, SPARK's Bulk Marketing, OLIVER's Customer Outreach and the rest. The number beside a job is how many of its drafts need you, and the Agents row in the menu adds them all up. A job's page is named for its agent and its job, like ARION - Social, and Back to Agents at its top left goes back to the cards. This How To uses ARION - Social, the role with the most parts; ARION - Blog works the same way.",
         "A role is one job. Nothing happens until you switch it on. Every new role starts off, and set to Ask me first.",
       ],
     },
     {
       heading: "The banner card: How it works",
       steps: [
-        "Open Settings (the gear) → IDA → ARION - Social. The banner card is at the top of the page.",
+        "Open Settings (the gear) → IDA → Agents and press Social Media on the ARION card. ARION - Social opens; the banner card is at the top of the page.",
         "How it works has three choices: Off, Ask me first and Automatic. Choosing one is always your own step.",
         "Ask me first switches the role on and puts everything it writes in Needs you for your yes. Automatic lets it go on its own; where your plan does not include Automatic, it says which plan does. Off switches it off.",
       ],

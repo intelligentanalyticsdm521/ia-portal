@@ -131,7 +131,8 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   // 11 Nov 2026 (approved Ask IDA mockup): the page is Ask IDA's full chat page, its own entry at the top of the left rail (EXTRA_PAGES below).
   argus_chat: T("Ask IDA, the full chat page: your projects and chats on the left, the conversation in the middle, and Where this went on the right (each product IDA sent work to, in that product's color). Ask about your own numbers, posts, customers and reports, or the web, or ask IDA to do the work. IDA Basic answers for free; IDA Advanced does the work and uses your AI usage. Projects are folders you make for chats that belong together.", ["where is ask ida", "where is argus ai", "write a post with ai", "research a question with sources", "ask a question about my business", "have an agent write a post", "archive a project", "where is ai projects and chat"], { name: "Ask IDA", synonyms: ["ask ida", "ida", "argus ai", "ai assistant", "research", "ai chat", "assistant", "ai projects", "ai projects and chat", "full chat page"] }),
   // 11 Nov 2026 (approved Settings > IDA): the Agents Overview is Settings > IDA > Agents; the role rows moved there too.
-  argus_agents: T("Settings > IDA > Agents: each product's agent (ARION, SPARK, OLIVER, STELLA, FORGE, ARGUS) with its jobs underneath, each On, Off or Coming. Each job has its own row in Settings > IDA, like ARION - Social.", ["what are my agents doing", "which agents are on", "ai agents", "where are my agents"], { synonyms: ["agents overview", "ai employees", "agents"] }),
+  // 12 Nov 2026 (approved simple Settings > IDA menu): the job rows left the menu; each job is on its agent's card.
+  argus_agents: T("Settings > IDA > Agents: a card for each product's agent (ARION, SPARK, OLIVER, STELLA, FORGE, ARGUS) with its jobs inside, each On, Off or Coming, and how many need you. Press a job, like Social Media on the ARION card, to open its page.", ["what are my agents doing", "which agents are on", "ai agents", "where are my agents"], { synonyms: ["agents overview", "ai employees", "agents"] }),
   argus_agent_arion: T("The website agent's roles, each with its own page: ARION - Social, ARION - Blog, ARION - Reviews and ARION - SEO. The banner card says How it works (Off, Ask me first or Automatic), How it learns your business (Add your process document or Answer a few questions) and When it writes (Schedule, Write now). The tabs are Needs you, Plan, History, Playbook, Learnings and Settings; drafts wait in Needs you.", ["write my blog posts automatically", "who writes my social posts", "reply to reviews automatically"], { synonyms: ["website agent", "blog agent", "social agent"] }),
   argus_agent_spark: T("The marketing agent's roles, each with its own page (SPARK - Bulk Marketing first): it drafts campaigns from a one-line brief and win-back emails for quiet customers. Drafts wait in Needs you.", ["write a campaign for me", "win back old customers", "marketing agent"], { synonyms: ["marketing agent", "bulk marketing"] }),
   argus_agent_oliver: T("The office agent's roles, each with its own page (OLIVER - Customer Outreach, OLIVER - Scheduling, OLIVER - Virtual Assistant): follow-ups on quotes and overdue invoices, review requests after a job, who takes each job, and replies to new inquiries.", ["follow up on unpaid invoices automatically", "chase quotes", "office assistant"], { synonyms: ["office agent", "customer outreach", "virtual assistant"] }),
@@ -145,7 +146,7 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   argus_health: T("ARGUS Insights: the Business Pulse first, with one sentence on which product moved it, then ARGUS's cross-platform areas and every product's areas.", ["overall business score", "business health", "business pulse"], { synonyms: ["insights"] }),
   argus_trends: T("An ARGUS Trends area: the products rolled up, the customer journey, and how your automations and data are behaving.", ["workflow performance", "automation trends"], { via: "an area card on ARGUS Insights" }),
   argus_cross_platform: T("An ARGUS Intelligence area: reports that join your products, such as which marketing brought paying jobs.", ["which marketing brings in jobs", "cross product report", "marketing to revenue"], { via: "an Intelligence card on ARGUS Insights" }),
-  argus_settings: T("Settings > IDA: What IDA may do (each agent's actions, Always, Ask first or Never, with limits), Agents, How IDA works for you, Usage and limits, and What IDA did. ARGUS settings beside it holds the workflows, automations, connections and Insights.", ["ida settings", "what ida may do", "agent settings", "argus settings", "what did ida do"], { synonyms: ["ida settings", "ida permissions"] }),
+  argus_settings: T("Settings > IDA, five rows: What IDA may do (each agent's actions, Always, Ask first or Never, with limits), Agents, How IDA works for you, Usage and limits, and What IDA did. ARGUS settings beside it holds the workflows, automations, connections and Insights.", ["ida settings", "what ida may do", "agent settings", "argus settings", "what did ida do"], { synonyms: ["ida settings", "ida permissions"] }),
 
   // ── OLIVER: Invoicing & Administration ─────────────────────────────────
   oliver_dashboard: T("Today's jobs, money in and owed, open requests, and a short story of the day.", ["office dashboard", "what's happening today", "money owed to me"]),
@@ -307,6 +308,12 @@ export const MERGED_INTO: Record<string, string> = {
   stella_ledger_reports: "stella_ia_insights_trends",
   argus_trends: "argus_health",
   argus_cross_platform: "argus_health",
+  // 12 Nov 2026 (approved simple Settings > IDA menu): each job's page opens from its card on Settings > IDA > Agents.
+  argus_agent_arion: "argus_agents",
+  argus_agent_spark: "argus_agents",
+  argus_agent_oliver: "argus_agents",
+  argus_agent_stella: "argus_agents",
+  argus_agent_argus: "argus_agents",
   spark_ab_tests: "spark_campaigns",
   spark_saved_searches: "spark_lead_inbox",
   spark_lead_suppression: "spark_lead_inbox",

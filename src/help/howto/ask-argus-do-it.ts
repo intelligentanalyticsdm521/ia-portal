@@ -78,7 +78,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Before IDA sends, schedules, charges or turns anything on, it shows a card: what it will do, See it links to check first (the email, the list), roughly how much AI usage it uses, and how long you can undo it.",
         "Allow once does it this time.",
-        "Always allow (the button says what, like Always allow campaigns under 200 people) does it now, and next time that kind of work goes ahead without asking, within its limit. You can change that any time in Settings (the gear) → IDA → IDA settings, on What IDA may do.",
+        "Always allow (the button says what, like Always allow campaigns under 200 people) does it now, and next time that kind of work goes ahead without asking, within its limit. You can change that any time in Settings (the gear) → IDA → What IDA may do.",
         "Change something opens a box. Type what to change, like Send it Wednesday instead, and press Send the change. IDA asks again with the new plan. While a card waits, the box at the bottom says Or tell me what to change, and what you type there is a change too.",
         "No stops it. The card says You said no. Nothing was done.",
         "A helper's card says Turn it on, Change something or Not now.",

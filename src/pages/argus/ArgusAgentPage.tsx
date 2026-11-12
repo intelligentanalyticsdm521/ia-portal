@@ -13,6 +13,7 @@
 // menu row, an alert, an email) lands on the role it names or the agent's
 // first role (lib/agentNav.ts agentPageRedirect, in ServiceRouter).
 //
+//   Back         Back to Agents, top left (12 Nov 2026: the jobs left the menu; Settings > IDA > Agents opens them)
 //   Breadcrumb   Settings > IDA > Agents > ARION - Social (11 Nov 2026; was ARGUS > Agents)
 //   Banner card  How it works (Off | Ask me first | Automatic) · How it learns
 //                your business (Add your process document | Answer a few
@@ -53,10 +54,10 @@
 // written Playbook before it works (lib/agentKnowledge.ts PLAYBOOK_READERS;
 // Brandon, 31 Oct 2026: "allow them to add the process document, or answer a
 // few questions"), not only ARION's Blog and Social.
-import { IDA_AGENTS_ROUTE, IDA_SETTINGS_ROUTE } from "../../lib/idaSettings";
+import { BACK_TO_AGENTS_WORDS, IDA_AGENTS_ROUTE, IDA_SETTINGS_ROUTE } from "../../lib/idaSettings";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, ChevronRight, ListTree, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, ListTree, X } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useIsFounder } from "../../hooks/useIsFounder";
@@ -521,6 +522,11 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
 
   return (
     <OliverPageWrapper title={label} loading={false} error={null}>
+      {/* 12 Nov 2026 (approved simple Settings > IDA): the jobs left the menu, so a job's page says the way back top left. */}
+      <Link to={IDA_AGENTS_ROUTE} className="mb-2 inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50" data-back-to-agents>
+        <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
+        {BACK_TO_AGENTS_WORDS}
+      </Link>
       <nav className="mb-3 flex items-center gap-1 text-xs text-slate-600" aria-label="Breadcrumb" data-breadcrumb>
         {/* 11 Nov 2026 (approved Settings > IDA): the agents' setup is Settings > IDA > Agents. */}
         <Link to="/app/settings" className="hover:underline">Settings</Link>

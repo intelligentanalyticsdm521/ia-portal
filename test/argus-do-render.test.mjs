@@ -595,9 +595,10 @@ describe("H. where the screens are wired", () => {
     assert.match(page, /const doOn = useArgusDoEnabled\(businessId\) === true;[\s\S]*const doChat = doOn && \(!chat \|\| isDoChat\(chat\)\);/);
     assert.match(page, /\) : doChat \? \(\s*<>\s*\{chatHead\(chat\)\}\s*<ArgusDoChat\s+variant="page"/);
   });
-  test("H2 Settings > IDA is a view of the settings page (every business sees it); the old What IDA may do address lands on its first tab", () => {
+  // 12 Nov 2026 (approved simple Settings > IDA menu): What IDA may do is the first row of Settings > IDA (no tabs).
+  test("H2 Settings > IDA is a view of the settings page (every business sees it); the old What IDA may do address lands on its first row", () => {
     const nav = read("src/components/SubNav.tsx");
-    assert.match(nav, /\{ key: "argus_settings", id: "ida_settings", label: "IDA settings", route: "\/app\/services\/argus_settings\?view=ida&tab=do" \}/);
+    assert.match(nav, /\{ key: "argus_settings", id: "ida_settings", label: "What IDA may do", route: "\/app\/services\/argus_settings\?view=ida&tab=do" \}/);
     assert.doesNotMatch(nav, /id: "argus_permissions"/, "the old row is gone");
     const page = read("src/pages/argus/ArgusSettingsPage.tsx");
     assert.match(page, /if \(params\.get\("view"\) === IDA_SETTINGS_VIEW\) \{ return <IdaSettingsPage \/>; \}/);

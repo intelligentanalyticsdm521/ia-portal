@@ -409,7 +409,8 @@ export async function buildHelpIndex({ seedPath = SEED_PATH } = {}) {
           feature: featureOf(item.key),
           related: [],
           // A row with its own name is its own journey step (journeys/pageGuide.ts), so the tour starts on it.
-          tourStep: !item.merged && c ? `${product}.${item.id || item.key}` : null,
+          // A merged row with openFrom (an agent's job, 12 Nov 2026) keeps its own step, started from its card.
+          tourStep: (!item.merged || item.openFrom) && c ? `${product}.${item.id || item.key}` : null,
           inMenu: !item.merged,
           parent: item.merged ? terms.MERGED_INTO[item.key] || null : null,
           via: t.via || null,
