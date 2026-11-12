@@ -37,9 +37,9 @@ const BANK_STEP: JourneyStep = {
   route: BANK_ROUTE,
   keywords: ["bank", "connect bank", "card", "personal card", "plaid", "accounts"],
   explain: {
-    title: "Bank and card accounts — stop typing, start syncing",
+    title: "Bank and card accounts: bring your bank lines in",
     body:
-      "Everything so far works with manual entry, but the real magic is connecting your bank and cards — transactions pull in automatically and queue in the Inbox for a one-tap review. This page lives under Settings because you set it up once.",
+      "Everything so far works with manual entry and statement imports. Connecting your bank and cards brings new lines in by themselves, queued in the Inbox for a one-tap review: it comes with STELLA Standard and up, and on STELLA Free it is the bank sync add-on. This page lives under Settings because you set it up once.",
     targetSelector: `a[href='${BANK_ROUTE}']`,
     placement: "right",
   },
@@ -71,7 +71,7 @@ const BANK_STEP: JourneyStep = {
 
 export const STELLA_JOURNEY: Journey = {
   product: "stella",
-  productLabel: "STELLA — Ledger & Reporting",
+  productLabel: "Ledger & Reporting",
   accent: PRODUCT_COLORS.stella,
   tourId: "journey_stella_tour_v1",
   interactiveId: "journey_stella_interactive_v1",
