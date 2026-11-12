@@ -1,5 +1,5 @@
 /**
- * design/tabPanels.ts — Tabs that hold widgets (G10, getida.ai design call, Brandon 12 Nov 2026:
+ * design/tabPanels.ts: Tabs that hold widgets (G10, getida.ai design call, Brandon 12 Nov 2026:
  * "Build tabs that hold widgets first"), as Elementor's Nested Tabs.
  *
  * A Tabs widget holds its panels as `children`: one Container (`group`) per tab, so every widget,

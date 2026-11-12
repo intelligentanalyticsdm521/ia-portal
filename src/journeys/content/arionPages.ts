@@ -155,7 +155,7 @@ export const ARION_PAGES: PageContentMap = {
       },
       {
         title: "Edit a page",
-        body: "Edit opens that page in Website Studio, and only that page. Its header and footer show greyed at the top and bottom because they are shared: Edit header and Edit footer open them in their own Studio. Ask IDA, in its top bar, writes words or makes a picture for the page. Back returns to this list.",
+        body: "Edit opens that page in Website Studio, and only that page. Its header and footer show greyed at the top and bottom because they are shared: Edit header and Edit footer open them in their own Studio. Ask IDA, in its top bar, writes words or makes a picture for the page. Back returns to this list. In the Studio: Tabs hold widgets (click a tab's title on the page, then drop widgets into it); a Heading can Highlight some of its words in a gradient or a color; a background can be a Radial gradient with Glows over it; Site settings has Brand kit for this site, for a website that is a second brand; and a header stays in one row on a phone with the section's On a phone set to Keep them in one row, while a button's Also show it in the phone menu keeps a hidden Log in reachable.",
         targetSelector: '[data-tour="pages-row-edit"]',
         placement: "left",
       },
@@ -879,7 +879,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_design: {
     title: "Brand & Layout — your site's look, on every page",
     body:
-      "Your site's name and tagline on top, then three tabs. Colors and Text set the look once and every page follows. Headers & footers lists every header and footer your website has, each with where it shows, and + New makes another; the chat bubble switch is under the list.",
+      "Your site's name and tagline on top, then three tabs. Colors and Text set the look once and every page follows. Headers & footers lists every header and footer your website has, each with where it shows, and + New makes another; the chat bubble switch is under the list. A website that is a second brand (its own colors, fonts and logo) sets them in Website Studio: Site settings, Brand kit for this site.",
     onPage: [
       {
         title: "Headers & footers",
