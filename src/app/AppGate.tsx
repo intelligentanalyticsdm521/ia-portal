@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useIsAuthenticated, useMsal } from '@azure/msal-react';
 import { BrowserAuthError } from '@azure/msal-browser';
 import { useAccessToken } from '../auth/useAccessToken';
@@ -14,7 +14,7 @@ import {
 } from '../lib/emergencyActAs';
 import { getActAsTenantId } from '../lib/actAsSession';
 import { setupReturnFrom } from '../arion/build/signInLink';
-import { BRAND } from "../config/brand";
+import { BRAND, SIGN_IN } from "../config/brand";
 
 /**
  * Clear stale MSAL interaction-tracking flags from session/local storage.
@@ -567,8 +567,15 @@ export function AppGate({ children }: { children: React.ReactNode }) {
   if (!isAuthenticated) {
     const isWelcome = new URLSearchParams(window.location.search).get('welcome') === '1';
     return (
-      <div className="mx-auto flex max-w-xl flex-col gap-6 px-6 py-16">
-        <img src={BRAND.logoHorizontalOnDark} alt={BRAND.platformName} className="h-12 w-auto self-start" />
+      // The sign-in white label (T18, 11 Nov 2026): this prompt's logo and button
+      // color come from the address's white label (SIGN_IN), as inline CSS
+      // variables the stylesheet recolor never touches.
+      <div
+        className="mx-auto flex max-w-xl flex-col gap-6 px-6 py-16"
+        style={{ '--signin-primary': SIGN_IN.primary, '--signin-primary-hover': SIGN_IN.primaryHover } as CSSProperties}
+        data-signin-white-label={SIGN_IN.whiteLabelKey}
+      >
+        <img src={SIGN_IN.logoSmall} alt={SIGN_IN.name} className="h-12 w-auto self-start" />
         <div>
           <h1 className="text-2xl font-semibold">
             {isWelcome ? "Let's finish setting up your account" : 'Sign in'}
@@ -581,7 +588,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         </div>
         <button
           type="button"
-          className="iadm-btn-primary w-fit"
+          className="iadm-btn-primary w-fit bg-[var(--signin-primary)]"
           onClick={() => login(isWelcome ? { create: true } : undefined)}
         >
           {isWelcome ? 'Create your account' : 'Sign in'}

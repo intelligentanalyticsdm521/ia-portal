@@ -103,6 +103,9 @@ export function brandFrom(
 // build without the setting are unchanged). Extra hosts (UAT, previews) come
 // from VITE_BRAND_HOSTS, a CSV of host=key pairs. ida.localhost is listed so
 // the IDA brand can be clicked locally the way a user reaches it: by address.
+// 11 Nov 2026 (T18): VITE_BRAND_DEFAULT is also THE IDA BRAND SWITCH; with it
+// ON the app is IDA on every address and only the sign-in page keeps the
+// address's white label (see "THE IDA BRAND SWITCH" below).
 
 export type BrandKey = "ia" | "ida";
 export const BRAND_KEYS: readonly BrandKey[] = Object.freeze(["ia", "ida"] as BrandKey[]);
@@ -144,8 +147,33 @@ export const IDA_PENDING_FIELDS: readonly BrandField[] = Object.freeze(
   (Object.keys(IDA_BRAND) as BrandField[]).filter((f) => IDA_BRAND[f] === BRAND_DEFAULTS[f]),
 );
 
-/** Host -> brand. Lower-case host names, no port. */
-export const BRAND_HOSTS: Readonly<Record<string, BrandKey>> = Object.freeze({
+// ── THE IDA BRAND SWITCH (Brandon, 11 Nov 2026; T18) ─────────────────────────
+// "I'll still use my Intelligent Analytics white label agency for my portal
+// but I won't white label the products and platforms. Only things that I'll
+// white label will be the colors of the portal login."
+//
+// ONE setting, VITE_BRAND_DEFAULT, is the switch (.env.production; the go-live
+// runbook RUNBOOK_GETIDA_GO_LIVE_2026-11-10 has the steps):
+//   ia (or unset)  OFF, held: exactly the 10 Nov rule. Each address wears its
+//                  own brand everywhere (IA address = IA, getida.ai = IDA); a
+//                  host not listed is IA.
+//   ida            ON: the APP is IDA on every address (products, platforms,
+//                  IDA, the rail, the top bar, tab title and icon). The ONLY
+//                  white-labeled piece is the SIGN-IN page: its colors, its
+//                  name and its logo come from the address's white label
+//                  (SIGN_IN_WHITE_LABELS below; IA on the IA address). A host
+//                  not listed is IDA, sign-in included.
+// Product colors (ARION, SPARK, OLIVER, STELLA, FORGE, ARGUS) are never
+// remapped under either.
+//
+// The address's white label is data, not code: BRAND_HOSTS (or the
+// VITE_BRAND_HOSTS setting) points a host at a key, and SIGN_IN_WHITE_LABELS
+// holds that key's sign-in name, logo and colors. A future agency
+// white-labels its own sign-in the same way: one record and one host line,
+// nothing in the pages changes.
+
+/** Host -> the address's white label key. Lower-case host names, no port. */
+export const BRAND_HOSTS: Readonly<Record<string, string>> = Object.freeze({
   "portal.intelligentanalyticsdm.com": "ia",
   "portal.getida.ai": "ida",
   "ida.localhost": "ida",
@@ -154,6 +182,12 @@ export const BRAND_HOSTS: Readonly<Record<string, BrandKey>> = Object.freeze({
 function asBrandKey(v: unknown): BrandKey | null {
   const k = typeof v === "string" ? v.trim().toLowerCase() : "";
   return (BRAND_KEYS as readonly string[]).includes(k) ? (k as BrandKey) : null;
+}
+
+/** A registered white label key (ia, ida, a future agency), or null. */
+function asWhiteLabelKey(v: unknown): string | null {
+  const k = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return k && Object.prototype.hasOwnProperty.call(SIGN_IN_WHITE_LABELS, k) ? k : null;
 }
 
 /** "Portal.GetIDA.ai:443." -> "portal.getida.ai" */
@@ -167,27 +201,51 @@ export function normalizeHost(host: unknown): string {
     .replace(/\.$/, "");
 }
 
-/** "a.test=ida, b.test=ia" -> { "a.test": "ida", "b.test": "ia" } (bad pairs dropped). */
-export function parseBrandHosts(csv: unknown): Record<string, BrandKey> {
-  const out: Record<string, BrandKey> = {};
+/** "a.test=ida, b.test=ia" -> { "a.test": "ida", "b.test": "ia" } (pairs naming no white label dropped). */
+export function parseBrandHosts(csv: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
   for (const pair of String(csv ?? "").split(",")) {
     const [h, k] = pair.split("=");
     const host = normalizeHost(h);
-    const key = asBrandKey(k);
+    const key = asWhiteLabelKey(k);
     if (host && key) out[host] = key;
   }
   return out;
 }
 
+/** THE SWITCH: true when VITE_BRAND_DEFAULT is "ida" (the app is IDA on every address). */
+export function idaSwitchOn(env: Record<string, unknown> = {}, prefix = ""): boolean {
+  return asBrandKey(env?.[prefix + "BRAND_DEFAULT"]) === "ida";
+}
+
 /**
- * The brand for a host. Listed hosts win (VITE_BRAND_HOSTS adds to the list
- * and can re-point a host); any other host, localhost included, takes
- * VITE_BRAND_DEFAULT, and "ia" when that is unset or not a brand.
+ * The address's white label (what its sign-in page wears). Listed hosts win
+ * (VITE_BRAND_HOSTS adds to the list and can re-point a host); any other
+ * host, localhost included, is "ida" with the switch ON and "ia" with it OFF.
  */
-export function brandKeyForHost(host: unknown, env: Record<string, unknown> = {}, prefix = ""): BrandKey {
+export function whiteLabelKeyForHost(host: unknown, env: Record<string, unknown> = {}, prefix = ""): string {
   const h = normalizeHost(host);
   const extra = parseBrandHosts(env?.[prefix + "BRAND_HOSTS"]);
-  return extra[h] ?? BRAND_HOSTS[h] ?? asBrandKey(env?.[prefix + "BRAND_DEFAULT"]) ?? "ia";
+  return extra[h] ?? asWhiteLabelKey(BRAND_HOSTS[h]) ?? (idaSwitchOn(env, prefix) ? "ida" : "ia");
+}
+
+/**
+ * The address's own brand: what sign-up stamps on a new business
+ * (core.tenants.signup_brand, which oliver-api checks against the address).
+ * An agency white label that is not a platform brand counts as the brand the
+ * switch gives the app.
+ */
+export function addressBrandKeyForHost(host: unknown, env: Record<string, unknown> = {}, prefix = ""): BrandKey {
+  return asBrandKey(whiteLabelKeyForHost(host, env, prefix)) ?? (idaSwitchOn(env, prefix) ? "ida" : "ia");
+}
+
+/**
+ * The APP's brand for a host (chrome, wording, logos, brandColor). Switch ON:
+ * "ida" on every address. Switch OFF: the address's own brand, exactly the
+ * 10 Nov rule (listed hosts as listed, everything else "ia").
+ */
+export function brandKeyForHost(host: unknown, env: Record<string, unknown> = {}, prefix = ""): BrandKey {
+  return idaSwitchOn(env, prefix) ? "ida" : addressBrandKeyForHost(host, env, prefix);
 }
 
 /** True for a listed Portal address (the same app under either brand). */
@@ -299,6 +357,75 @@ export const IDA_THEME: BrandTheme = Object.freeze({
   appIcon: "/ida-icon-192.png",
 });
 
+// ── THE SIGN-IN WHITE LABEL (Brandon, 11 Nov 2026; T18) ─────────────────────
+// What the sign-in page wears on an address: the public welcome page
+// (pages/LandingPage.tsx) and the sign-in prompt (app/AppGate.tsx). Those two
+// screens read ONLY from here (SIGN_IN below), never a brand literal, and they
+// paint with inline CSS variables, which the stylesheet recolor never touches,
+// so with the switch ON the IA address signs in wearing IA while the app
+// behind it is IDA. A white label is data: add a record here and point a host
+// at it (BRAND_HOSTS, or VITE_BRAND_HOSTS="portal.agency.test=agency").
+//   name, logo, logoSmall  optional: "" means the app brand's own (an agency
+//                          without a logo signs in under the platform's).
+//   colors                 the sign-in button and start-up spinner.
+// "ida" is the platform's own sign-in (no white label): the app brand's name
+// and logos with IDA's colors.
+
+export interface SignInWhiteLabel {
+  /** "Welcome to ..." and the logo's alt text; "" = the app brand's name. */
+  name: string;
+  /** The welcome page's lockup; "" = the app brand's (logoLockup). */
+  logo: string;
+  /** The sign-in prompt's small logo; "" = the app brand's (logoHorizontalOnDark). */
+  logoSmall: string;
+  colors: Readonly<{
+    /** The sign-in button and the spinner's moving edge. */
+    primary: string;
+    /** The sign-in button under the pointer. */
+    primaryHover: string;
+  }>;
+}
+
+export const SIGN_IN_WHITE_LABELS: Readonly<Record<string, SignInWhiteLabel>> = Object.freeze({
+  // Intelligent Analytics, the agency: today's sign-in page exactly.
+  ia: Object.freeze({
+    name: IA_BRAND.platformName,
+    logo: IA_BRAND.logoLockup,
+    logoSmall: IA_BRAND.logoHorizontalOnDark,
+    colors: Object.freeze({ primary: "#EF6C33", primaryHover: "#D95D27" }),
+  }),
+  // The platform itself: no white label.
+  ida: Object.freeze({
+    name: "",
+    logo: "",
+    logoSmall: "",
+    colors: Object.freeze({ primary: IDA_COLORS.ultraviolet, primaryHover: IDA_COLORS.ultravioletHover }),
+  }),
+});
+
+/** The sign-in page as drawn: the white label's values, the app brand's where it has none. */
+export interface SignInLook {
+  whiteLabelKey: string;
+  name: string;
+  logo: string;
+  logoSmall: string;
+  primary: string;
+  primaryHover: string;
+}
+
+export function signInLookFor(whiteLabelKey: string, appBrand: Brand): SignInLook {
+  const key = asWhiteLabelKey(whiteLabelKey) ?? "ida";
+  const wl = SIGN_IN_WHITE_LABELS[key];
+  return Object.freeze({
+    whiteLabelKey: key,
+    name: wl.name || appBrand.platformName,
+    logo: wl.logo || appBrand.logoLockup,
+    logoSmall: wl.logoSmall || appBrand.logoHorizontalOnDark,
+    primary: wl.colors.primary,
+    primaryHover: wl.colors.primaryHover,
+  });
+}
+
 // ── WARNING: "needs attention", one amber on both brands ───────────────────
 // Brandon, 10 Nov 2026 23:55Z (PLAN_IDA_WORK_2026-11-10 T4): "go with your
 // recommendation ... keep it brand focused". IA's Action Orange used to double
@@ -400,12 +527,24 @@ const viteEnv: Record<string, unknown> =
 const currentHost: string =
   typeof window !== "undefined" && window.location ? window.location.hostname : "";
 
-/** The brand for the address this page is on (decided once, at load). */
+/** THE IDA BRAND SWITCH as this build has it (VITE_BRAND_DEFAULT=ida). */
+export const IDA_SWITCH_ON: boolean = idaSwitchOn(viteEnv, "VITE_");
+
+/** The white label of the address this page is on: what its sign-in page wears. */
+export const WHITE_LABEL_KEY: string = whiteLabelKeyForHost(currentHost, viteEnv, "VITE_");
+
+/** The address's own brand: what sign-up stamps on a new business (signup_brand). */
+export const ADDRESS_BRAND_KEY: BrandKey = addressBrandKeyForHost(currentHost, viteEnv, "VITE_");
+
+/** The APP's brand on this page (decided once, at load): IDA everywhere with the switch ON. */
 export const BRAND_KEY: BrandKey = brandKeyForHost(currentHost, viteEnv, "VITE_");
 
 export const BRAND: Brand = brandForKey(BRAND_KEY, viteEnv, "VITE_");
 
 export const BRAND_THEME: BrandTheme = themeForKey(BRAND_KEY);
+
+/** The sign-in page on this address: its white label's colors, name and logo. */
+export const SIGN_IN: SignInLook = signInLookFor(WHITE_LABEL_KEY, BRAND);
 
 /**
  * A PLATFORM-CHROME color written in page code (inline styles, chart series,

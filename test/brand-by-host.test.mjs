@@ -59,11 +59,14 @@ test("each host gets the right brand", () => {
   assert.equal(brandKeyForHost(undefined), "ia");
 });
 
-test("an unlisted host follows VITE_BRAND_DEFAULT; listed hosts never do", () => {
+test("an unlisted host follows VITE_BRAND_DEFAULT (THE IDA BRAND SWITCH)", () => {
   const env = { VITE_BRAND_DEFAULT: "ida" };
   assert.equal(brandKeyForHost("green-mud-0d1055e10.azurestaticapps.net", env, "VITE_"), "ida");
   assert.equal(brandKeyForHost("localhost", env, "VITE_"), "ida", "localhost is configurable too");
-  assert.equal(brandKeyForHost("portal.intelligentanalyticsdm.com", env, "VITE_"), "ia", "IA's address is always IA");
+  // 11 Nov 2026 (T18): with the switch ON the APP is IDA on IA's address too; only its
+  // sign-in page keeps IA (test/brand-whitelabel-signin.test.mjs).
+  assert.equal(brandKeyForHost("portal.intelligentanalyticsdm.com", env, "VITE_"), "ida", "switch ON: IA's address runs the IDA app");
+  assert.equal(brandKeyForHost("portal.intelligentanalyticsdm.com", { VITE_BRAND_DEFAULT: "ia" }, "VITE_"), "ia", "switch OFF: IA's address is IA");
   assert.equal(brandKeyForHost("x.test", { VITE_BRAND_DEFAULT: " IDA " }, "VITE_"), "ida");
   assert.equal(brandKeyForHost("x.test", { VITE_BRAND_DEFAULT: "acme" }, "VITE_"), "ia", "not a brand: IA");
   assert.equal(brandKeyForHost("x.test", { BRAND_DEFAULT: "ida" }, "VITE_"), "ia", "the Portal reads only VITE_ settings");

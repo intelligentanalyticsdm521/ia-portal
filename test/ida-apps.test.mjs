@@ -206,7 +206,7 @@ describe("4. the Talk to IDA demo hand-off: /pricing?demo=<visitId> -> demo_visi
     clearDemoVisit(s);
     assert.equal(readDemoVisit(s), null);
     const api = read("src/lib/signupCheckout.ts");
-    assert.match(api, /const withSignupBrand = <T extends object>\(body: T\) => withDemoVisit\(\{ \.\.\.body, signup_brand: BRAND_KEY \}\);/);
+    assert.match(api, /const withSignupBrand = <T extends object>\(body: T\) => withDemoVisit\(\{ \.\.\.body, signup_brand: ADDRESS_BRAND_KEY \}\);/);
     for (const fn of ["createSignupCheckout", "createSignupCartCheckout", "createSignupComplete"]) {
       assert.match(api, new RegExp(`function ${fn}\\([\\s\\S]*?withSignupBrand\\(`), `${fn} sends it`);
     }
