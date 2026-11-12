@@ -5,7 +5,7 @@
 // SparkAutomationModal behind the SparkUnifiedWorkflowModal chooser) and the
 // three kinds of lead rule. Process-flow phase 3 deleted the legacy journey
 // editors, so the automations half and both modals are DELETED: journeys are
-// made in SPARK -> Journeys & Automations -> Journeys on the one flow engine.
+// made in SPARK -> Journeys -> Journeys on the one flow engine.
 // What stays is the rules library, a per-feature knob (listed on ARGUS ->
 // Workflows -> Automations): rules that score, route and tag new leads.
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -114,7 +114,7 @@ export function SparkLeadRulesPage() {
     <SparkPageShell
       title="Lead rules"
       subtitle={`${total} rule${total === 1 ? "" : "s"}`}
-      help="Rules that run on every new lead: scoring rules add points when something happens, routing rules pick who owns the lead, and auto-tag rules tag it. Journeys (steps that run for each person over days) are in Journeys & Automations, Journeys."
+      help="Rules that run on every new lead: scoring rules add points when something happens, routing rules pick who owns the lead, and auto-tag rules tag it. Journeys (steps that run for each person over days) are in the Journeys section, on the Journeys page."
       loading={loading}
       error={error}
       actions={

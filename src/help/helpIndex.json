@@ -3370,10 +3370,10 @@
    "name": "Tasks",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Tasks"
    ],
    "route": "/app/services/spark_tasks",
@@ -3399,7 +3399,6 @@
    "related": [
     "spark_journey_builder",
     "spark_approvals",
-    "spark_webhooks",
     "spark_audience_sync"
    ],
    "tourStep": "spark.spark_tasks",
@@ -3412,10 +3411,10 @@
    "name": "Journeys (workflows)",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys"
    ],
    "route": "/app/services/spark_journey_builder",
@@ -3429,7 +3428,7 @@
     "how do I automate follow-ups"
    ],
    "steps": [
-    "Open CRM & Marketing > Journeys & Automations > Journeys and press New workflow, or Start from a template.",
+    "Open CRM & Marketing > Journeys > Journeys and press New workflow, or Start from a template.",
     "Click the Trigger card and pick what starts it: a schedule, something that happens, or people you add.",
     "Add steps from the left: Send a campaign, Wait, a Condition (If yes / If no, for example on The last email sent), Create a call task, Add a tag.",
     "Every path ends at the one End card. Press Check to see anything missing.",
@@ -3470,10 +3469,10 @@
    "name": "Approvals",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Approvals"
    ],
    "route": "/app/services/spark_approvals",
@@ -3502,7 +3501,7 @@
     "argus_workflows",
     "spark_journey_builder",
     "spark_tasks",
-    "spark_webhooks"
+    "spark_audience_sync"
    ],
    "tourStep": "spark.spark_approvals",
    "inMenu": true,
@@ -3514,7 +3513,7 @@
    "name": "Templates",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
     "Outreach",
@@ -3544,95 +3543,11 @@
     "spark_tasks",
     "spark_journey_builder",
     "spark_approvals",
-    "spark_webhooks"
+    "spark_audience_sync"
    ],
    "tourStep": "spark.spark_campaigns",
    "inMenu": false,
    "parent": "spark_campaigns"
-  },
-  {
-   "id": "spark_webhooks",
-   "kind": "page",
-   "name": "Webhooks",
-   "product": "spark",
-   "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
-   "path": [
-    "CRM & Marketing",
-    "Journeys & Automations",
-    "Webhooks"
-   ],
-   "route": "/app/services/spark_webhooks",
-   "answer": "Tells another system when something happens here, like a new contact or a booked call, with a log of every message sent.",
-   "asks": [
-    "send my leads to another app",
-    "connect to zapier",
-    "notify another system",
-    "webhook"
-   ],
-   "synonyms": [
-    "integration",
-    "zapier",
-    "connect another app"
-   ],
-   "feature": {
-    "key": "spark_webhooks",
-    "product": "spark",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "SPARK Pro"
-   },
-   "related": [
-    "spark_tasks",
-    "spark_journey_builder",
-    "spark_approvals",
-    "spark_audience_sync"
-   ],
-   "tourStep": "spark.spark_webhooks",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "spark_webhook_deliveries",
-   "kind": "page",
-   "name": "Webhook deliveries",
-   "product": "spark",
-   "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
-   "path": [
-    "CRM & Marketing",
-    "Journeys & Automations",
-    "Webhooks",
-    "Deliveries"
-   ],
-   "route": "/app/services/spark_webhook_deliveries",
-   "answer": "The log of every message your webhooks sent, with Retry. It opens from Webhooks.",
-   "asks": [
-    "did my webhook fire",
-    "webhook log",
-    "where is webhook deliveries",
-    "how do I use webhook deliveries",
-    "open webhook deliveries"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "spark_webhook_deliveries",
-    "product": "spark",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "SPARK Pro"
-   },
-   "related": [
-    "spark_tasks",
-    "spark_journey_builder",
-    "spark_approvals",
-    "spark_webhooks"
-   ],
-   "tourStep": "spark.spark_webhooks",
-   "inMenu": false,
-   "parent": "spark_webhooks"
   },
   {
    "id": "spark_audience_sync",
@@ -3640,10 +3555,10 @@
    "name": "Audience Sync",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Audience Sync"
    ],
    "route": "/app/services/spark_audience_sync",
@@ -3668,8 +3583,7 @@
    "related": [
     "spark_tasks",
     "spark_journey_builder",
-    "spark_approvals",
-    "spark_webhooks"
+    "spark_approvals"
    ],
    "tourStep": "spark.spark_audience_sync",
    "inMenu": true,
@@ -5651,7 +5565,8 @@
     "plan": null
    },
    "related": [
-    "flow_custom_steps"
+    "flow_custom_steps",
+    "spark_webhooks"
    ],
    "tourStep": "argus.forge_integrations",
    "inMenu": true,
@@ -5690,11 +5605,102 @@
     "plan": "a Business plan"
    },
    "related": [
-    "forge_integrations"
+    "forge_integrations",
+    "spark_webhooks"
    ],
    "tourStep": "argus.flow_custom_steps",
    "inMenu": true,
    "parent": null
+  },
+  {
+   "id": "spark_webhooks",
+   "kind": "page",
+   "name": "Webhooks",
+   "product": "argus",
+   "area": "Automations",
+   "section": "Connections",
+   "path": [
+    "Automations",
+    "Connections",
+    "Webhooks"
+   ],
+   "route": "/app/services/argus/webhooks",
+   "answer": "One page for your web addresses: the webhook connections your workflows use, and SPARK events, which tell another system when something happens in SPARK, like a new contact or a booked call. Event subscriptions holds them; Deliveries is the log of every message sent, with Retry.",
+   "asks": [
+    "send my leads to another app",
+    "connect to zapier",
+    "notify another system",
+    "webhook",
+    "where are my spark webhooks",
+    "where did webhooks go"
+   ],
+   "steps": [
+    "Open Automations > Connections > Webhooks.",
+    "Under SPARK events, Event subscriptions: press New webhook, name it, give the web address and pick what to tell it about. Copy the signing secret then; it shows once.",
+    "Each one has Use in a flow, Send test, Edit, Turn off and What we sent it.",
+    "Deliveries: every message sent for 1, 7 or 30 days, filtered by status or event; open a row for what was sent and what came back, and press Retry on one that failed."
+   ],
+   "synonyms": [
+    "integration",
+    "zapier",
+    "connect another app",
+    "event subscriptions",
+    "outbound webhook",
+    "Webhooks: tell another system when something happens"
+   ],
+   "feature": {
+    "key": "spark_webhooks",
+    "product": "spark",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Pro"
+   },
+   "related": [
+    "forge_integrations",
+    "flow_custom_steps"
+   ],
+   "tourStep": "argus.spark_webhooks",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "spark_webhook_deliveries",
+   "kind": "page",
+   "name": "Webhook deliveries",
+   "product": "argus",
+   "area": "Automations",
+   "section": "Connections",
+   "path": [
+    "Automations",
+    "Connections",
+    "Webhooks",
+    "Deliveries"
+   ],
+   "route": "/app/services/argus/webhooks?tab=deliveries",
+   "answer": "The log of every message your webhooks sent, with Retry. It is the Deliveries tab of Automations > Connections > Webhooks.",
+   "asks": [
+    "did my webhook fire",
+    "webhook log",
+    "webhook deliveries"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_webhook_deliveries",
+    "product": "spark",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Pro"
+   },
+   "related": [
+    "forge_integrations",
+    "flow_custom_steps",
+    "spark_webhooks"
+   ],
+   "tourStep": "argus.spark_webhooks",
+   "inMenu": false,
+   "parent": "spark_webhooks"
   },
   {
    "id": "argus_health",
@@ -9283,7 +9289,9 @@
     "who writes my posts",
     "where are my workflows",
     "where are my integrations",
-    "where are webhooks"
+    "where are webhooks",
+    "where are spark webhooks",
+    "webhook deliveries"
    ],
    "synonyms": [
     "ARGUS basics: Workflows, automations, connections and agents"
@@ -14711,10 +14719,10 @@
    "name": "Switch",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "open a workflow > + > Switch"
    ],
@@ -14748,10 +14756,10 @@
    "name": "Apply to each, Do until, Group",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "open a workflow > + > Timing and control"
    ],
@@ -14785,10 +14793,10 @@
    "name": "Trigger",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "open a workflow > the Trigger card"
    ],
@@ -14829,10 +14837,10 @@
    "name": "Condition",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "open a workflow > + > Condition"
    ],
@@ -14878,10 +14886,10 @@
    "name": "Wait",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "open a workflow > + > Wait"
    ],
@@ -14915,10 +14923,10 @@
    "name": "End",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "open a workflow > the End card"
    ],
@@ -14952,10 +14960,10 @@
    "name": "Create a call task",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "open a workflow > + > Create a call task"
    ],
@@ -14989,10 +14997,10 @@
    "name": "Ask me first (approvals)",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "open a workflow > click the empty canvas > Ask me before each day's emails go out"
    ],
@@ -15029,10 +15037,10 @@
    "name": "Check and Switch on",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "open a workflow > Check / Switch on / Apply changes"
    ],
@@ -15067,10 +15075,10 @@
    "name": "History",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "open a workflow > History"
    ],
@@ -15104,10 +15112,10 @@
    "name": "Start from a template",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "Start from a template"
    ],
@@ -15142,10 +15150,10 @@
    "name": "Approve or decline",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Approvals",
     "Approve or decline"
    ],
@@ -16377,10 +16385,10 @@
    "name": "Workflows & Automations",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "Workflows & Automations"
    ],
@@ -16561,10 +16569,10 @@
    "name": "Deal steps in workflows",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "Deal steps in workflows"
    ],
@@ -16994,10 +17002,10 @@
    "name": "Automations",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "Automations"
    ],
@@ -17032,10 +17040,10 @@
    "name": "Workflow Triggers",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "Workflow Triggers"
    ],
@@ -20230,10 +20238,10 @@
    "name": "Journey schedule start",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "Journey schedule start"
    ],
@@ -20267,10 +20275,10 @@
    "name": "Weekly re-score in journeys",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "Weekly re-score in journeys"
    ],
@@ -20304,10 +20312,10 @@
    "name": "Re-score step",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "Re-score step"
    ],
@@ -20341,10 +20349,10 @@
    "name": "Active flows",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "Active flows"
    ],
@@ -20379,10 +20387,10 @@
    "name": "Flow steps that need no product",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "section": "Journeys",
    "path": [
     "CRM & Marketing",
-    "Journeys & Automations",
+    "Journeys",
     "Journeys",
     "Flow steps that need no product"
    ],

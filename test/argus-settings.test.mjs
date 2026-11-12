@@ -79,7 +79,8 @@ test("the old argus_coming route still works: it redirects to Settings → ARGUS
 test("the page links to Workflows, Automations, Connections and Insights, one plain sentence each, and says where IDA went", () => {
   assert.deepEqual(ARGUS_SETTINGS_LINKS.map((l) => l.label), ["Workflows", "Automations", "Connections", "Insights"]);
   const byLabel = Object.fromEntries(ARGUS_SETTINGS_LINKS.map((l) => [l.label, l]));
-  assert.deepEqual(byLabel["Connections"].more.map((m) => m.to), ["/app/services/forge_integrations", "/app/services/flow_custom_steps"]);
+  // 12 Nov 2026 (Brandon): SPARK's Webhooks moved to ARGUS > Connections > Webhooks.
+  assert.deepEqual(byLabel["Connections"].more.map((m) => m.to), ["/app/services/forge_integrations", "/app/services/flow_custom_steps", "/app/services/argus/webhooks"]);
   assert.equal(byLabel["Insights"].to, "/app/services/argus_health");
   assert.equal(ARGUS_SETTINGS_IDA_ROUTE, "/app/services/argus_settings?view=ida");
   assert.match(page, /\{ARGUS_SETTINGS_IDA_NOTE\} <Link to=\{ARGUS_SETTINGS_IDA_ROUTE\}/);
@@ -93,8 +94,10 @@ test("the page links to Workflows, Automations, Connections and Insights, one pl
   for (const l of ARGUS_SETTINGS_LINKS) {
     for (const to of [l.to, ...(l.more || []).map((m) => m.to)]) {
       const bare = to.split("?")[0];
-      if (bare.startsWith("/app/services/")) assert.ok(catalogRoutes.has(bare), `${to} is a catalog route`);
-      else assert.ok(app.includes(`path="${bare.replace(/^\/app\//, "")}"`), `${to} is an App route`);
+      // An App route of its own counts too (ARGUS > Connections > Webhooks, services/argus/webhooks, 12 Nov 2026).
+      const appRoute = app.includes(`path="${bare.replace(/^\/app\//, "")}"`);
+      if (bare.startsWith("/app/services/")) assert.ok(catalogRoutes.has(bare) || appRoute, `${to} is a catalog route`);
+      else assert.ok(appRoute, `${to} is an App route`);
     }
     const sentences = l.sentence.split(/(?<=[.!?])\s+/).filter(Boolean);
     assert.equal(sentences.length, 1, `${l.label}: one sentence`);

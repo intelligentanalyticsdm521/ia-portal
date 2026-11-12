@@ -166,7 +166,8 @@ describe("4. the moves", () => {
   });
   test("ARGUS keeps Workflows, Connections (Integrations, Webhook connections) and Insights; FORGE keeps custom software only", () => {
     assert.deepEqual(MENUS.argus.groups.map((g) => g.label), ["Workflows", "Connections", "Insights"]);
-    assert.deepEqual(MENUS.argus.groups[1].items.map((i) => i.key), ["forge_integrations", "flow_custom_steps"]);
+    // 12 Nov 2026 (Brandon): SPARK's Webhooks (and its merged Deliveries tab) moved in beside Webhook connections.
+    assert.deepEqual(MENUS.argus.groups[1].items.map((i) => i.key), ["forge_integrations", "flow_custom_steps", "spark_webhooks", "spark_webhook_deliveries"]);
     const forgeKeys = MENUS.forge.groups.flatMap((g) => g.items.map((i) => i.key));
     assert.ok(forgeKeys.every((k) => k.startsWith("forge_hestia_")), forgeKeys.join(","));
     // The keys and addresses stay; the rail stays on ARGUS on those pages.

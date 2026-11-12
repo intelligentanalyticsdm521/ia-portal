@@ -384,7 +384,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
       },
       {
         title: "Follow up",
-        body: "SPARK Pro. Follow up opens the same drawer on its Follow up tab: pick one of the Sales templates (Follow up after a proposal, Wake a quiet deal, Before the booked visit). Start the follow-up runs it for this one person, emailing as the deal's owner, and it leaves by itself when they reply, book, sign the proposal, or the deal is won or lost. It shows in CRM & Marketing > Journeys & Automations > Journeys, where you can pause it. A template your plan does not include says what it needs.",
+        body: "SPARK Pro. Follow up opens the same drawer on its Follow up tab: pick one of the Sales templates (Follow up after a proposal, Wake a quiet deal, Before the booked visit). Start the follow-up runs it for this one person, emailing as the deal's owner, and it leaves by itself when they reply, book, sign the proposal, or the deal is won or lost. It shows in CRM & Marketing > Journeys > Journeys, where you can pause it. A template your plan does not include says what it needs.",
         targetSelector: onCard("[data-deal-follow-up]"),
         placement: "left",
         whenMissing: NO_DEAL,

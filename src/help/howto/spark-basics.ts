@@ -59,7 +59,7 @@ export const TOPIC: HelpTopic = {
         "Send your first email. Open CRM & Marketing → Outreach → Campaigns, then click + New campaign.",
         "Keep in touch every month. Open CRM & Marketing → Outreach → Newsletter Studio.",
         "Catch new people automatically. Open CRM & Marketing → Capture → Forms: a filled-in form lands in your Lead Inbox.",
-        "Let it run for you. Open CRM & Marketing → Journeys & Automations → Journeys, the workflows that email, wait and add calls on their own.",
+        "Let it run for you. Open CRM & Marketing → Journeys → Journeys, the workflows that email, wait and add calls on their own.",
         "Work your leads and calls. Open CRM & Marketing → Leads → Lead Inbox, then CRM & Marketing → Outreach → Call list, then CRM & Marketing → Sales → Deals.",
         "See how it is going. Open CRM & Marketing → Insights → Overview.",
       ],

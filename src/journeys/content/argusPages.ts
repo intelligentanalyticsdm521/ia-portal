@@ -351,6 +351,46 @@ export const ARGUS_PAGES: PageContentMap = {
     body:
       "Make a connection once and use it in any workflow. Incoming: another system calls the address you get here, and a workflow that starts on it runs for each call. Outgoing: a workflow calls their address with the Call a webhook step, signed so they know it is you. The secret is shown once, when the connection is made.",
   },
+  // 12 Nov 2026 (Brandon): SPARK's Webhooks page moved here, beside Webhook connections, with its
+  // delivery log as a second tab (pages/argus/ArgusWebhooksPage). SPARK's plan still gates it.
+  spark_webhooks: {
+    title: "Webhooks: tell another system when something happens",
+    body:
+      "One page for your web addresses. Workflow webhook connections opens the connections your workflows use. SPARK events tells another system the moment something happens in SPARK, like a new contact, a new lead or a booked call: Event subscriptions is where you add one, and Deliveries is the log of every message sent, with Retry.",
+    onPage: [
+      {
+        title: "Workflow webhook connections",
+        body: "The web addresses your workflows use, in or out. Open Webhook connections to make or change one.",
+        targetSelector: '[data-webhooks-group="connections"]',
+        placement: "bottom",
+        whenMissing: "This page has not finished opening. Workflow webhook connections is the first box.",
+      },
+      {
+        title: "Event subscriptions",
+        body: "Press New webhook, give it a name and the web address, and pick what to tell it about. Each one has Use in a flow, Send test, Edit, Turn off and What we sent it. The signing secret shows once, when you make it.",
+        targetSelector: '[data-webhooks-tab="subscriptions"]',
+        placement: "bottom",
+        whenMissing: "SPARK events is not on this page: your SPARK plan does not include webhooks.",
+      },
+      {
+        title: "Deliveries",
+        body: "Every message sent, for the last 1, 7 or 30 days: filter by status or event, open a row for what was sent and what came back, and press Retry on one that failed.",
+        targetSelector: '[data-webhooks-tab="deliveries"]',
+        placement: "bottom",
+        whenMissing: "SPARK events is not on this page: your SPARK plan does not include webhooks.",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-webhooks-tab="deliveries"]',
+        advance: "click",
+        waitForMs: 8000,
+        title: "Open the delivery log",
+        body: "Press Deliveries. Pick 30 in Days to see a month; a row that failed has Retry. This practice changes nothing.",
+        placement: "bottom",
+      },
+    ],
+  },
 
   // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
   argus_automations: {

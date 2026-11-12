@@ -294,7 +294,7 @@ export function ResponderSettingsPage() {
           {flowsError && <span className="mt-1 block text-xs text-red-700" role="alert">{flowsError}</span>}
           {flows !== null && sequenceChoices(flows, null).length === 0 && (
             <span className="mt-1 block text-xs text-gray-500">
-              You have no SPARK journeys switched on yet. Make one under SPARK → Journeys &amp; Automations → Journeys and switch it on.
+              You have no SPARK journeys switched on yet. Make one under SPARK → Journeys → Journeys and switch it on.
             </span>
           )}
         </label>
