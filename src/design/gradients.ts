@@ -33,10 +33,10 @@ export function gradientOfOptions(o: Record<string, unknown> | undefined, keys =
   return { kind, from, to, ...(Number.isFinite(a) ? { angle: a } : {}) };
 }
 
-/** A StyleProps gradient ({from, to, angle, kind?}) as a Gradient; null when absent. */
-export function gradientOfStyle(g: { from?: string; to?: string; angle?: number; kind?: GradientKind } | undefined | null): Gradient | null {
+/** A StyleProps gradient ({from, to, angle, kind?, type?}) as a Gradient; null when absent. Radial is kind or type (G7, 12 Nov 2026). */
+export function gradientOfStyle(g: { from?: string; to?: string; angle?: number; kind?: GradientKind; type?: GradientKind } | undefined | null): Gradient | null {
   if (!g || !g.from || !g.to) return null;
-  return { kind: g.kind === "radial" ? "radial" : "linear", from: g.from, to: g.to, ...(typeof g.angle === "number" ? { angle: g.angle } : {}) };
+  return { kind: g.kind === "radial" || g.type === "radial" ? "radial" : "linear", from: g.from, to: g.to, ...(typeof g.angle === "number" ? { angle: g.angle } : {}) };
 }
 
 /** The SVG gradient element (objectBoundingBox units), colors resolved by `color`; `web` writes them as style (theme variables). */

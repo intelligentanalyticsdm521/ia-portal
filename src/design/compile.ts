@@ -24,7 +24,7 @@ import { MAX_BOX_DEPTH, type Column, type DesignDoc, type DesignSite, type Secti
 import { animationCss, declarations, flexDeclarations, hideOnCss, hoverCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
 import { WIDGETS } from "./widgets";
 import { webFontLink, webFontsUsed } from "./fonts";
-import { settingsOf, siteRootCss, siteTailCss } from "./siteSettings";
+import { settingsOf, siteBrandKit, siteRootCss, siteTailCss } from "./siteSettings";
 import { fill } from "../builder/merge";
 import type { HeaderFacts, RenderCtx } from "./widgets/types";
 import { headerFactsOf } from "./widgets/site";
@@ -188,6 +188,14 @@ function cleanClasses(c: string | undefined): string {
   return String(c ?? "").split(/\s+/).filter((x) => /^[A-Za-z_][\w-]{0,40}$/.test(x)).join(" ");
 }
 
+/**
+ * Section > Layout > On a phone > "Keep them in one row" (G15, 12 Nov 2026): the first and last
+ * columns as wide as what they hold, the ones between share the rest (a header's logo, menu, button).
+ */
+function phoneFit(n: number): string {
+  return n === 2 ? "minmax(0,1fr) auto" : `auto${" minmax(0,1fr)".repeat(n - 2)} auto`;
+}
+
 /** Column templates for a section's grid, or "" for the one-column default. */
 function gridTemplate(s: Section): { desk: string; tablet: string; phone: string } {
   const n = s.columns.length;
@@ -198,10 +206,11 @@ function gridTemplate(s: Section): { desk: string; tablet: string; phone: string
     return {
       desk: per > 1 ? `repeat(${per},minmax(0,1fr))` : "",
       tablet: per > 2 ? `repeat(${tab},minmax(0,1fr))` : "",
-      phone: per > 1 ? (ph > 1 ? `repeat(${ph},minmax(0,1fr))` : "1fr") : "",
+      phone: s.phoneLayout === "fit" && n > 1 ? phoneFit(n) : per > 1 ? (ph > 1 ? `repeat(${ph},minmax(0,1fr))` : "1fr") : "",
     };
   }
   if (n <= 1) return { desk: "", tablet: "", phone: "" };
+  if (s.phoneLayout === "fit") return { ...gridTemplate({ ...s, phoneLayout: undefined }), phone: phoneFit(n) };
   const spans = s.columns.map((c) => (typeof c.span === "number" && c.span > 0 ? Math.min(12, c.span) : 1));
   const allSame = spans.every((x) => x === spans[0]);
   const desk = allSame ? `repeat(${n},minmax(0,1fr))` : spans.map((x) => `minmax(0,${x}fr)`).join(" ");
@@ -230,7 +239,8 @@ export class PageCompiler {
   constructor(private doc: DesignDoc, private o: CompileOptions) {
     // Our own copy: the header and footer are drawn with annotations off in the Studio (lockRegions).
     this.o = { ...o };
-    this.kit = o.kit ?? NEUTRAL_BRAND_KIT;
+    // A website with its own Brand kit (Site settings > Brand kit for this site, G2) is drawn with it.
+    this.kit = siteBrandKit(o.kit ?? NEUTRAL_BRAND_KIT, o.site);
     let n = 0;
     for (const s of doc.sections) if (s.numbered && s.audience !== "internal") this.numbers[s.id] = String(++n).padStart(2, "0");
   }
@@ -335,12 +345,15 @@ export class PageCompiler {
     if (base?.align && c.layout !== "row") own.push(`align-items:${ALIGN_X[base.align]}`);
     if (base?.align && c.layout === "row") own.push(`justify-content:${ALIGN_X[base.align]}`);
     // The column as a flex container (Elementor's Container): its settings win (it is display:flex already).
-    if (c.flex) own.push(...flexDeclarations(c.flex, c.layout === "row" ? "row" : "column").filter((x) => x !== "display:flex"));
+    const flexOwn = c.flex ? flexDeclarations(c.flex, c.layout === "row" ? "row" : "column").filter((x) => x !== "display:flex") : [];
     const sel = `.d-${c.id}`;
-    if (own.length) extra.base = `${sel}{${own.join(";")}}`;
+    // The column's Container settings weigh two classes (.ds-col.d-ID), so a side-by-side column's
+    // "Wrap: off" and "Line up" beat the base .ds-col.ds-row rule (G15, 12 Nov 2026: getida.ai's
+    // phone header wrapped the mark above "IDA AI" though wrapping was off).
+    if (own.length || flexOwn.length) extra.base = (own.length ? `${sel}{${own.join(";")}}` : "") + (flexOwn.length ? `.ds-col${sel}{${flexOwn.join(";")}}` : "");
     const phoneAlign = c.style?.phone?.align;
     if (phoneAlign) extra.phone = `${sel}{${c.layout === "row" ? "justify-content" : "align-items"}:${ALIGN_X[phoneAlign]}}`;
-    const needId = hasLook(c.style) || own.length > 0 || !!phoneAlign;
+    const needId = hasLook(c.style) || own.length > 0 || flexOwn.length > 0 || !!phoneAlign;
     if (needId) this.collect(sel, c.style, fold, extra);
     const rowish = c.flex ? (c.flex.direction ?? (c.layout === "row" ? "row" : "column")) === "row" : c.layout === "row";
     const cls = ["ds-col", rowish ? "ds-row" : "", needId ? `d-${c.id}` : "", cleanClasses(c.style?.className)].filter(Boolean).join(" ");
@@ -397,7 +410,7 @@ export class PageCompiler {
         base.push(`${sel}>.ds-in>.ds-col{flex:1 1 0}`);
         s.columns.forEach((c, i) => { if (typeof c.span === "number" && c.span > 1) base.push(`${sel}>.ds-in>div:nth-of-type(${i + 1}){flex-grow:${Math.min(12, c.span)}}`); });
         // A phone stacks side-by-side columns, as Elementor's columns do.
-        if (s.columns.length > 1) flexPhone = `${sel}>.ds-in{flex-direction:column${s.flex.reverse ? "-reverse" : ""}}${sel}>.ds-in>.ds-col{flex:none}`;
+        if (s.columns.length > 1 && s.phoneLayout !== "fit") flexPhone = `${sel}>.ds-in{flex-direction:column${s.flex.reverse ? "-reverse" : ""}}${sel}>.ds-in>.ds-col{flex:none}`;
       }
     }
     if (base.length) extra.base = base.join("");
@@ -530,7 +543,7 @@ export class PageCompiler {
       meta.image ? `<meta property="og:image" content="${esc(meta.image)}">` : "",
       `<meta name="theme-color" content="${esc(this.kit.colours.primary)}">`,
       // Only the web fonts this page's Typography chose (parity spec item 11); none chosen, nothing added.
-      webFontLink(webFontsUsed([...familiesOf([...headerSecs, ...this.doc.sections, ...footerSecs]), ...[settingsOf(site)?.typography?.heading, settingsOf(site)?.typography?.body].filter((f): f is string => !!f)])),
+      webFontLink(webFontsUsed([...familiesOf([...headerSecs, ...this.doc.sections, ...footerSecs]), ...[settingsOf(site)?.typography?.heading, settingsOf(site)?.typography?.body, settingsOf(site)?.brand?.heading, settingsOf(site)?.brand?.body].filter((f): f is string => !!f)])),
       `<style>${criticalCss}</style>`,
     ].filter(Boolean).join("");
     const tail = (cssFile ? `<link rel="stylesheet" href="${up}${cssFile}">` : "") + (jsFile ? `<script src="${up}${jsFile}" defer></script>` : "");

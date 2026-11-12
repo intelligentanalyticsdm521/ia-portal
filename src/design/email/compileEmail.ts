@@ -437,7 +437,12 @@ export class EmailCompiler {
         const href = link ? this.href(link, w.id, text) : "";
         this.say(text);
         this.say("");
-        const inner = href ? `<a href="${esc(href)}" style="color:inherit;text-decoration:none">${esc(text)}</a>` : esc(text);
+        // Highlighted words (G5): inboxes cannot paint words with a gradient, so they take its first color.
+        const hw = typeof c.highlight === "string" ? c.highlight.trim() : "";
+        const hat = hw ? text.indexOf(hw) : -1;
+        const hc = hat >= 0 ? darkSafe(ctx.ink.color(String(opt("hlFrom") || "@action"), ctx.ink.action)) : "";
+        const words = hat >= 0 && hc ? `${esc(text.slice(0, hat))}<span style="color:${esc(hc)}">${esc(hw)}</span>${esc(text.slice(hat + hw.length))}` : esc(text);
+        const inner = href ? `<a href="${esc(href)}" style="color:inherit;text-decoration:none">${words}</a>` : words;
         const style = decl([`margin:0 0 12px`, `font-family:${esc(ctx.headFont)}`, `font-size:${px}px`, "line-height:1.25", `font-weight:${ctx.headWeight}`, own]);
         return `<${tag} style="${style}"${this.a(w.id)}>${inner}</${tag}>`;
       }

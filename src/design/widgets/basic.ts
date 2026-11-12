@@ -15,6 +15,8 @@ import { IMAGE_LOOK_CSS, imageLook, imageLookWeb } from "../imageTools";
 import { IMAGE_TOOL_OPTIONS, TEXT_TOOL_OPTIONS } from "./toolOptions";
 
 const ALL_PAGES: WidgetDef["modes"] = ["website", "document", "designhub", "social", "email"];
+/** An inbox cannot paint words with a gradient: the Highlight look is not offered in Email Studio (its words take the first color). */
+const NO_EMAIL: WidgetDef["modes"] = ["website", "document", "designhub", "social", "logo"];
 
 export function linkOf(v: unknown): LinkValue | null {
   if (typeof v === "string" && v) return { href: v };
@@ -51,33 +53,72 @@ const ICON_CHOICES = ICON_NAMES.map((n) => ({ value: n, label: n.replace(/-/g, "
 
 export const HEADING: WidgetDef = {
   type: "heading", label: "Heading", group: "Basic", modes: [...ALL_PAGES, "logo"], elementor: ["heading", "theme-page-title", "theme-post-title", "theme-archive-title", "animated-headline"],
-  slots: { text: { type: "text", label: "Words", default: "Your heading" }, link: { type: "link", label: "Link" } },
+  slots: {
+    text: { type: "text", label: "Words", default: "Your heading" },
+    link: { type: "link", label: "Link" },
+    // G5 (12 Nov 2026): part of the words in a gradient or a color, as Elementor's Animated Headline's highlighted text.
+    highlight: { type: "text", label: "Highlight these words (type them as they are in the heading)", placeholder: "run with AI." },
+  },
   options: {
     level: { label: "Level", type: "select", default: "h2", choices: ["h1", "h2", "h3", "h4", "h5", "h6", "p"].map((v) => ({ value: v, label: v.toUpperCase() })) },
     size: { label: "Size", type: "select", default: "auto", choices: [{ value: "auto", label: "Automatic" }, { value: "xl", label: "Extra large" }, { value: "l", label: "Large" }, { value: "m", label: "Medium" }, { value: "s", label: "Small" }] },
     // Text effects and Curve (11 Nov 2026 port), shown where the tools are on.
     ...TEXT_TOOL_OPTIONS,
+    hlLook: { label: "Highlight look", type: "select", default: "gradient", choices: [{ value: "gradient", label: "Gradient" }, { value: "color", label: "One color" }], section: "Highlight", modes: NO_EMAIL },
+    hlFrom: { label: "Highlight: first color (or the one color)", type: "color", default: "@action", section: "Highlight" },
+    hlVia: { label: "Highlight: color between (optional)", type: "color", default: "", section: "Highlight", modes: NO_EMAIL },
+    hlTo: { label: "Highlight: last color", type: "color", default: "@accent", section: "Highlight", modes: NO_EMAIL },
+    hlAngle: { label: "Highlight: angle (degrees)", type: "number", default: 90, min: 0, max: 360, section: "Highlight", modes: NO_EMAIL },
   },
+  // Style > Highlighted words: their own color, weight, italics (wins over the look above).
+  parts: { highlight: { label: "Highlighted words", selector: ".ds-hl", kind: "text" } },
   // Level and Size weigh what one class weighs (:where), so the widget's own Style rule (.d-ID) always wins
   // (parity spec item 7). Sizes come after levels: a Small H1 is small.
   css: ".ds-h{font-family:var(--ds-font-heading);font-weight:var(--ds-heading-weight);line-height:1.15;margin:0 0 .5em;text-wrap:balance}"
     + ".ds-h:where(h1){font-size:clamp(2.1rem,4.5vw,3.4rem)}.ds-h:where(h2){font-size:clamp(1.7rem,3vw,2.4rem)}.ds-h:where(h3){font-size:1.4rem}.ds-h:where(h4,h5,h6){font-size:1.1rem}"
     + ".ds-h:where(.ds-xl){font-size:clamp(2.1rem,4.5vw,3.4rem)}.ds-h:where(.ds-l){font-size:clamp(1.7rem,3vw,2.4rem)}.ds-h:where(.ds-m){font-size:1.4rem}.ds-h:where(.ds-s){font-size:1.1rem}"
     + ".ds-h a{color:inherit;text-decoration:none}",
-  extraCss: { curve: ".ds-curve{display:block;width:100%;height:auto;overflow:visible}" },
+  extraCss: {
+    curve: ".ds-curve{display:block;width:100%;height:auto;overflow:visible}",
+    hl: ".ds-h .ds-hl-g{background-image:var(--ds-hl);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}.ds-h .ds-hl-c{color:var(--ds-hl)}",
+  },
   render(w, ctx) {
     const level = String(opt(w, HEADING, "level"));
     const tag = /^(h[1-6]|p)$/.test(level) ? level : "h2";
     const size = String(opt(w, HEADING, "size"));
     const words = str(slot(w, HEADING, "text"));
     const curved = webTextTools(w, ctx, words);
-    const text = curved ?? esc(words);
+    // A curved heading is one run of words on an arc: its highlight (G5) is drawn only on straight words.
+    const hl = curved ? null : highlightOf(w, words);
+    if (hl) ctx.use?.("hl");
+    if (hl) ctx.rule(`--ds-hl:${hl.look}`);
+    const text = curved ?? (hl ? `${esc(words.slice(0, hl.at))}<span class="ds-hl ${hl.cls}">${esc(words.slice(hl.at, hl.at + hl.len))}</span>${esc(words.slice(hl.at + hl.len))}` : esc(words));
     const link = linkOf(w.content.link);
     const inner = link ? `<a${linkAttrs(link)}>${text}</a>` : text;
     if (curved) ctx.use?.("curve");
     return `<${tag}${ctx.root(`ds-h${size !== "auto" ? ` ds-${size}` : ""}`)}>${inner}</${tag}>`;
   },
 };
+
+/**
+ * The heading's highlighted words (G5): where they are in the words, and their look as one CSS
+ * value (a gradient or a color). Null when unset, not in the heading, or its colors are not safe.
+ */
+export function highlightOf(w: { content: Record<string, unknown>; options?: Record<string, string | number | boolean> }, raw: string): { at: number; len: number; look: string; cls: string } | null {
+  const words = typeof w.content.highlight === "string" ? w.content.highlight.trim() : "";
+  if (!words) return null;
+  const at = raw.indexOf(words);
+  if (at < 0) return null;
+  const o = w.options ?? {};
+  const pick = (k: string, d: string) => cssColor(typeof o[k] === "string" && o[k] ? String(o[k]) : d);
+  const from = pick("hlFrom", "@action");
+  if (o.hlLook === "color") return from ? { at, len: words.length, look: from, cls: "ds-hl-c" } : null;
+  const to = pick("hlTo", "@accent");
+  const via = typeof o.hlVia === "string" && o.hlVia ? cssColor(o.hlVia) : "";
+  if (!from || !to) return null;
+  const angle = numOpt(o.hlAngle, 0, 360, 90);
+  return { at, len: words.length, look: `linear-gradient(${angle}deg,${[from, via, to].filter(Boolean).join(",")})`, cls: "ds-hl-g" };
+}
 
 export const TEXT: WidgetDef = {
   type: "text", label: "Text", group: "Basic", modes: ALL_PAGES, elementor: ["text-editor", "theme-post-content", "theme-post-excerpt", "post-excerpt"],
@@ -109,6 +150,8 @@ export const BUTTON: WidgetDef = {
     iconPosition: { label: "Icon position", type: "select", default: "after", choices: [{ value: "before", label: "Before the words" }, { value: "after", label: "After the words" }], section: "Icon" },
     iconGap: { label: "Icon spacing (px)", type: "number", default: 8, min: 0, max: 60, section: "Icon" },
     iconSize: { label: "Icon size (px)", type: "number", default: 18, min: 8, max: 96, section: "Icon" },
+    // G15 (12 Nov 2026): a header button hidden on a phone (Advanced > Hide on phone) is still reachable there.
+    phoneMenu: { label: "Also show it in the phone menu (a button in the header)", type: "bool", default: false, modes: ["website"], section: "Phone menu" },
   },
   css: ".ds-btn{display:inline-flex;align-items:center;gap:.5em;padding:.8em 1.4em;border-radius:var(--ds-radius);background:var(--ds-action);color:var(--ds-on-action);font-weight:600;text-decoration:none;text-transform:var(--ds-button-case);letter-spacing:var(--ds-button-spacing);border:2px solid var(--ds-action);line-height:1.2;transition:filter .15s}"
     + ".ds-btn:hover{filter:brightness(1.08)}.ds-btn:focus-visible{outline:3px solid var(--ds-accent);outline-offset:2px}"

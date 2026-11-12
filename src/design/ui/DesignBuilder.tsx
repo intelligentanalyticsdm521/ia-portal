@@ -31,7 +31,7 @@ import { socialChecks, type PlanItem } from "../social";
 import { effectCosts, weightReadout } from "../effects";
 import {
   addColumn, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
-  removeNode, setAnimation, setOption, setSlot, setStyle, setTheme, setFrame, setSize,
+  removeNode, setAnimation, setOption, setSlot, setTabsHold, setStyle, setTheme, setFrame, setSize,
   refreshAssetUrls, assetIdsOf, addSectionAt, canDrop, insertSections, insertWidgetAt, moveSectionTo,
   moveWidgetTo, patchColumn, setFlex, setPartStyle, setStructure, setStyleMeta, type DropTarget,
   copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, setEditorHidden, type Clip,
@@ -56,6 +56,8 @@ import { logoStartingPoints } from "../samples/canvas";
 import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
 import { barName, browserCopyId, keepInLibrary, listTemplates as listAccountTemplates, removeTemplate as removeAccountTemplate, saveDesign, saveStateLabel, saveTemplate as saveAccountTemplate, saveWithFallbackUsing, sectionTemplateSite, TEMPLATE_KIND, type AccountTemplate, type BrowserStore, type LibraryFormat } from "../accountStore";
 import { SiteSettingsPanel } from "./SiteSettingsPanel";
+import { siteBrandKit } from "../siteSettings";
+import { holdsWidgets, panelFor } from "../tabPanels";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
 import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
 import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
@@ -351,6 +353,12 @@ const barBtn: React.CSSProperties = {
   color: "#fff", fontSize: 15, fontWeight: 600, cursor: "pointer",
 };
 
+/** Show tab `i` of a Tabs widget on the canvas (its title selected, its panel shown), as the published script does. */
+function showCanvasTab(t: Element, i: number) {
+  t.querySelectorAll(":scope>[role=tablist]>[role=tab]").forEach((b, j) => b.setAttribute("aria-selected", j === i ? "true" : "false"));
+  t.querySelectorAll(":scope>[role=tabpanel]").forEach((p, j) => { (p as HTMLElement).hidden = j !== i; });
+}
+
 function DrawerHead({ title, onClose }: { title: string; onClose: () => void }) {
   return (
     <div style={{ position: "sticky", top: 0, zIndex: 2, display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff", padding: "8px 0", borderBottom: "1px solid #E2E8F0", marginBottom: 8 }}>
@@ -534,6 +542,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const addAtRef = useRef<number | null>(null);
   const pickingRef = useRef<number | null>(null);
   const chromeRef = useRef<{ repaint: () => void } | null>(null);
+  // Tabs on the canvas (G10): which tab each Tabs widget shows while you work (editor only, never saved).
+  const tabShown = useRef<Record<string, number>>({});
   // Copy keeps the element here (session state): it pastes on any page of this work.
   const clipRef = useRef<Clip | null>(null);
   const [clipKind, setClipKind] = useState<Clip["kind"] | null>(null);
@@ -738,6 +748,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     return () => clearTimeout(t);
   }, [site, props.storageKey, keepInBrowser]);
 
+  // Site settings > Brand kit for this site (G2): a website with its own brand is drawn, checked and
+  // offered (color boxes, fonts, logo) with it; every other website and studio uses the business's.
+  const siteBrand = site?.settings?.brand;
+  const kit = useMemo(() => (mode === "website" ? siteBrandKit(props.kit, { settings: siteBrand ? { brand: siteBrand } : undefined }) : props.kit), [props.kit, mode, siteBrand]);
   const doc = site?.pages[page] ?? null;
   const pagePath = doc && site ? pagePathOf(doc, page) : "/";
 
@@ -747,29 +761,29 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   // The guide's outline and the sample cards' categories reach the preview only (never a saved or published page).
   const previewExtras = useMemo(() => (guideFor ? { ...(props.extras ?? {}), postsGuide: { widgetId: guideFor, focus: guidePreview.focus, categories: guidePreview.categories } } : props.extras), [guideFor, guidePreview, props.extras]);
   const compiled = useMemo(() => (doc && site && !isCanvas && !isEmail ? compilePage({ ...doc, theme: site.theme }, {
-    site: isPage ? undefined : site, kit: props.kit, annotate: true, pagePath, data: props.data, extras: previewExtras,
+    site: isPage ? undefined : site, kit: kit, annotate: true, pagePath, data: props.data, extras: previewExtras,
     ...(studioWeb && !props.part ? { lockRegions: true } : {}),
     ...(props.part ? { around: { before: partPreview?.before ?? [], after: partPreview?.after ?? [] } } : {}),
-  }) : null), [doc, site, props.kit, pagePath, isPage, isCanvas, isEmail, props.data, previewExtras, studioWeb, props.part, partPreview]);
+  }) : null), [doc, site, kit, pagePath, isPage, isCanvas, isEmail, props.data, previewExtras, studioWeb, props.part, partPreview]);
   // The header and footer this page gets, named on the canvas with Edit header / Edit footer.
   const regions = useMemo(() => (doc && site && studioWeb && !props.part ? regionsFor(site, doc) : null), [doc, site, studioWeb, props.part]);
   const partDoc = props.part && doc ? ((doc.ext as { part?: { id?: string; settings?: PartSettings } } | undefined)?.part ?? null) : null;
-  const email = useMemo(() => (doc && site && isEmail ? compileEmail({ ...doc, theme: site.theme }, { kit: props.kit, annotate: true, businessName: site.name }) : null), [doc, site, isEmail, props.kit]);
+  const email = useMemo(() => (doc && site && isEmail ? compileEmail({ ...doc, theme: site.theme }, { kit: kit, annotate: true, businessName: site.name }) : null), [doc, site, isEmail, kit]);
   const guards = useMemo<Guard[]>(() => (email ? emailGuards(email, { marketing: props.emailMarketing !== false }) : []), [email, props.emailMarketing]);
   const meter = email ? sizeMeter(email) : null;
   // The PDF prints every page of a canvas design (pages, 11 Nov 2026 port).
   const allCanvasPages = useMemo(() => (isCanvas && site ? site.pages.map((p) => ({ ...p, theme: site.theme })) : undefined), [isCanvas, site]);
-  const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, props.kit, setMessage, allCanvasPages);
+  const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, kit, setMessage, allCanvasPages);
   const costs = useMemo(() => (compiled && doc ? effectCosts(doc, compiled, site ?? undefined) : []), [compiled, doc, site]);
   const weight = useMemo(() => (compiled ? weightReadout(compiled, costs) : null), [compiled, costs]);
   const findings = useMemo(() => {
     if (!doc || !site) return [];
-    const brand = brandChecks(doc, props.kit, site);
+    const brand = brandChecks(doc, kit, site);
     if (mode !== "social") return brand;
     const d = new Date();
     const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     return [...brand, ...socialChecks(doc, { plan: props.plan, today })];
-  }, [doc, site, props.kit, mode, props.plan]);
+  }, [doc, site, kit, mode, props.plan]);
   useEffect(() => { if (props.notice) setMessage(props.notice); }, [props.notice]);
   useEffect(() => { if (props.say?.text) setMessage(props.say.text); }, [props.say?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const srcDoc = useMemo(() => {
@@ -907,6 +921,14 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     // The canvas runs no scripts (sandbox); show the menu and tabs the way
     // their script leaves them on the published page.
     d.querySelectorAll(".ds-nav,.ds-tabs,.ds-carw").forEach((el) => el.classList.add("ds-js"));
+    // Tabs (G10): a click on a tab's title shows that tab, as on the published page, so its widgets
+    // can be changed and widgets dropped into it; the shown tab is kept while the page redraws.
+    d.querySelectorAll(".ds-tabs[data-ds-id]").forEach((t) => {
+      const id = t.getAttribute("data-ds-id") ?? "";
+      const at = tabShown.current[id];
+      if (typeof at === "number") showCanvasTab(t, at);
+      t.querySelectorAll(":scope>[role=tablist]>[role=tab]").forEach((b, i) => b.addEventListener("click", () => { tabShown.current[id] = i; showCanvasTab(t, i); chromeRef.current?.repaint(); }));
+    });
     // The guide's piece: scrolled into view once each time IDA moves to another one.
     const focusEl = d.querySelector("[data-ida-focus]") as HTMLElement | null;
     const focusKey = focusEl?.getAttribute("data-ida-focus") ?? null;
@@ -915,7 +937,18 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     // The plain-text view has nothing to select.
     chromeRef.current = d.querySelector("[data-ds-id]") || d.querySelector("main") || d.querySelector("table.ec") ? installChrome(win, d, chromeApi) : null;
   }, [chromeApi]);
-  useEffect(() => { chromeRef.current?.repaint(); }, [selected, multi]);
+  useEffect(() => {
+    // Something picked inside a tab that is not shown (from Structure, say): show that tab (G10).
+    const d = frame.current?.contentDocument;
+    // Ids are class-safe (schema cleanId), so they sit in the selector as they are.
+    const el = selected && d ? d.querySelector(`[data-ds-id="${selected}"]`) : null;
+    for (let p = el?.closest("[role=tabpanel][hidden]"); p; p = p.parentElement?.closest("[role=tabpanel][hidden]") ?? null) {
+      const t = p.parentElement;
+      const i = t ? [...t.querySelectorAll(":scope>[role=tabpanel]")].indexOf(p) : -1;
+      if (t && i >= 0) { tabShown.current[t.getAttribute("data-ds-id") ?? ""] = i; showCanvasTab(t, i); }
+    }
+    chromeRef.current?.repaint();
+  }, [selected, multi]);
 
   // THE one media picker, in every mode: choose existing (from anywhere the
   // business has pictures), upload, or generate with AI.
@@ -945,7 +978,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
 
   const hit = selected ? findInSite(site, page, selected) : null;
   // Swatches show each token as it looks on THIS design (the brand kit and the theme).
-  const resolveColor = colorResolver(site.theme, props.kit);
+  const resolveColor = colorResolver(site.theme, kit);
   // Site settings > Colors (item 24): the website's own named colors, in every color box (website only).
   const globalColors = mode === "website" ? site.settings?.colors ?? [] : [];
   const globalSwatches = globalColors.map((c) => ({ value: c.token, label: c.name }));
@@ -965,7 +998,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const addHere = (s: DesignSite, type: string) => {
     const d = s.pages[page] ?? null;
     const f = isCanvas ? newFrame(d, type) : undefined;
-    const r = addWidget(s, page, type, isCanvas ? null : selected ?? (isEmail ? aboveFooter(d) : null), f);
+    // A Tabs that holds widgets selected (G10): the new widget goes into the tab shown on the page.
+    const sel = selected ? findInSite(s, page, selected)?.widget : null;
+    const into = sel && holdsWidgets(sel) ? panelFor(sel, tabShown.current[sel.id] ?? 0)?.id ?? selected : selected;
+    const r = addWidget(s, page, type, isCanvas ? null : into ?? (isEmail ? aboveFooter(d) : null), f);
     return { site: isCanvas && r.id ? moveIntoCanvas(r.site, page, r.id) : r.site, id: r.id };
   };
 
@@ -1032,7 +1068,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   /* Documents: HTML → PDF through the browser's own print, from the published bytes. */
   const printPdf = () => {
     if (!doc) return;
-    const out = compilePage({ ...doc, theme: site.theme }, { kit: props.kit, data: props.data, extras: props.extras });
+    const out = compilePage({ ...doc, theme: site.theme }, { kit: kit, data: props.data, extras: props.extras });
     const f = document.createElement("iframe");
     f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
     document.body.appendChild(f);
@@ -1121,7 +1157,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     if (!props.publishUrl) return;
     setMessage("Publishing to the dev folder…");
     try {
-      const r = await fetch(`${props.publishUrl}/__publish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site, kit: props.kit, shop: getShopContext() }) });
+      const r = await fetch(`${props.publishUrl}/__publish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site, kit: kit, shop: getShopContext() }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || r.statusText);
       setMessage(`Published ${j.files.length} files to ${j.dir}.|${j.url}`);
@@ -1462,7 +1498,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             return (
             <>
             <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: strip ? 48 : 0 }}>
-            <CanvasStage doc={{ ...doc, theme: site.theme }} kit={props.kit} selected={selected} onSelect={setSelected} box={canvasBox}
+            <CanvasStage doc={{ ...doc, theme: site.theme }} kit={kit} selected={selected} onSelect={setSelected} box={canvasBox}
               others={multi.filter((x) => x !== selected)} onSelectMore={toggleMore} onSelectMany={selectMany}
               onMoveMany={(patches) => commit(setFrames(site, page, patches))}
               onKey={(e) => actionsRef.current?.key(e)} onContext={(id, x, y) => setMenu({ id, x, y })}
@@ -1535,9 +1571,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                 {/* The design's name is its first page's (accountStore); with more than one page, every page edits that one name. */}
                 <input style={field} value={site.pages[0]?.title ?? doc!.title} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === 0 ? { ...p, title: e.target.value } : p)) })} />
               </label>
-              {/* Background: one color, or a linear or radial gradient where the studio has gradients (11 Nov 2026 port). */}
+              {/* Background: one color, or a linear or radial gradient where the studio has gradients (11 Nov 2026 port). No Glows (G7): a canvas does not draw them. */}
               {toolOn(studioId, "gradient")
-                ? <BackgroundFields st={doc!.sections[0]?.style?.base ?? {}} set={(p) => commit(setStyle(site, page, doc!.sections[0].id, "base", p))} />
+                ? <BackgroundFields st={doc!.sections[0]?.style?.base ?? {}} set={(p) => commit(setStyle(site, page, doc!.sections[0].id, "base", p))} glows={false} />
                 : <ColorPick label="Background" value={doc!.sections[0]?.style?.base?.background} onChange={(v) => commit(setStyle(site, page, doc!.sections[0].id, "base", { background: v }))} />}
               {/* This design > Size (approved mockup screen 4): the New Canvas / New Media sizes and Custom, Keep or Fit; Undo puts it back. */}
               {(mode === "designhub" || mode === "logo") && <CanvasSizeField mode={mode} site={site} page={page} onChange={commit} />}
@@ -1562,7 +1598,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     ))}
                   </div>
                   <h4 style={h4}>Versions</h4>
-                  <LogoVersionsPanel accent={productColor(product)} doc={{ ...doc!, theme: site.theme }} kit={props.kit} onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon} />
+                  <LogoVersionsPanel accent={productColor(product)} doc={{ ...doc!, theme: site.theme }} kit={kit} onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon} />
                 </>
               )}
               <h4 style={h4}>Layers</h4>
@@ -1605,7 +1641,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             </>
           )}
           {!hit && multi.length < 2 && mode === "website" && siteSettingsOpen && (
-            <SiteSettingsPanel settings={site.settings} onClose={() => setSiteSettingsOpen(false)}
+            <SiteSettingsPanel settings={site.settings} onClose={() => setSiteSettingsOpen(false)} kit={props.kit} pickImage={pickImage}
               onChange={(next) => { const { settings: _old, ...rest } = site; void _old; commit(next ? { ...rest, settings: next } : rest); }} />
           )}
           {!hit && props.part && doc && !siteSettingsOpen && (() => {
@@ -1777,7 +1813,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             const slotKey = hovering ? "hover" : styleDevice;
             const st = (nodeStyle?.[slotKey] ?? {}) as StyleProps;
             const set = (patch: Partial<StyleProps>) => commit(setStyle(site, page, nodeId, slotKey, patch));
-            const fonts = { heading: props.kit.fonts.heading, body: props.kit.fonts.body };
+            const fonts = { heading: kit.fonts.heading, body: kit.fonts.body };
             const web = !isEmail && !isCanvas;
             const structures = isEmail ? EMAIL_STRUCTURES : STRUCTURES;
             // The device switch is pinned at the top of the panel (item 13): it does not scroll away. Choosing a
@@ -1852,11 +1888,31 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                       )}
                       {!(w.type === "posts" && guideFor === w.id) && Object.keys(def.slots).length > 0 && (
                         <Group title="Content" testId="ds-content-slots">
-                          {Object.entries(def.slots).map(([k, spec]) => (
+                          {/* Tabs (G10): what each tab holds. Widgets: each tab is a Container (Elementor's Nested Tabs); words: rich text. */}
+                          {w.type === "tabs" && (
+                            <div data-testid="ds-tabs-hold" style={{ display: "grid", gap: 4 }}>
+                              <span style={label}>Each tab holds</span>
+                              <div role="group" aria-label="Each tab holds" style={{ display: "flex", gap: 4 }}>
+                                {([["widgets", "Widgets"], ["words", "Words only"]] as const).map(([v, l]) => {
+                                  const on = (v === "widgets") === holdsWidgets(w);
+                                  return <button key={v} type="button" aria-pressed={on} data-testid={`ds-tabs-hold-${v}`} style={{ ...smallBtn, flex: 1, ...(on ? { background: "#1E293B", color: "#fff", borderColor: "#1E293B" } : {}) }}
+                                    onClick={() => { if (on) return; const r = setTabsHold(site, page, w.id, v); commit(r.site); if (r.lost) setMessage(`${r.lost} widget${r.lost === 1 ? "" : "s"} in the tabs could not become words and ${r.lost === 1 ? "was" : "were"} taken out. Undo brings ${r.lost === 1 ? "it" : "them"} back.`); }}>{l}</button>;
+                                })}
+                              </div>
+                              <span style={{ fontSize: 11, color: "#64748B" }}>{holdsWidgets(w)
+                                ? "Each tab is a Container: click a tab's title on the page to show it, then drag widgets into it (or select it and click a widget on the left). Add, rename, move and remove tabs in the list below; a tab's widgets go with it."
+                                : "Each tab's panel is words. Widgets puts each tab's words in a Text widget inside its own Container, so you can add any widget to a tab."}</span>
+                            </div>
+                          )}
+                          {Object.entries(def.slots).map(([k, raw]) => {
+                            // A tab that holds widgets has no words box of its own (its Container holds them).
+                            const spec = w.type === "tabs" && k === "items" && holdsWidgets(w) && raw.item ? { ...raw, item: Object.fromEntries(Object.entries(raw.item).filter(([f]) => f !== "body")) } : raw;
+                            return (
                             <SlotEditor key={`${w.id}-${k}`} name={`${w.id}-${k}`} spec={spec} value={w.content[k] ?? null} pickImage={pickImage} tags={isEmail}
                               onChange={(v: SlotValue) => commit(setSlot(site, page, w.id, k, v))}
                               assist={isEmail && props.textAssist ? (value, onChange, rich) => props.textAssist!({ kind: "text", value, rich, onChange }) : undefined} />
-                          ))}
+                            );
+                          })}
                         </Group>
                       )}
                       {def.options && !(w.type === "posts" && guideFor === w.id) && (() => {
@@ -1944,6 +2000,19 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                       <Group title="Layout">
                         <label style={label}>Content width<select style={field} value={s.width ?? "contained"} onChange={(e) => commit(patchSection(site, page, s.id, { width: e.target.value === "contained" ? undefined : e.target.value as "full" | "narrow" }))}><option value="contained">Boxed (contained)</option><option value="narrow">Narrow (reading)</option><option value="full">Full width (edge to edge)</option></select></label>
                         {!isEmail && !s.flex && <label style={label}>Columns in a row (0 = all in one row)<input type="number" min={0} max={6} style={field} value={s.perRow ?? 0} onChange={(e) => commit(patchSection(site, page, s.id, { perRow: Number(e.target.value) || undefined }))} /></label>}
+                        {/* G15 (12 Nov 2026): a header's logo, menu and button stay in one row on a phone. */}
+                        {!isEmail && !isPage && !isCanvas && s.columns.length > 1 && (
+                          <label style={label}>On a phone
+                            <select style={field} data-testid="ds-section-phone" value={s.phoneLayout === "fit" ? "fit" : String(Math.max(1, Math.min(4, s.perRowPhone ?? 1)))}
+                              onChange={(e) => commit(patchSection(site, page, s.id, e.target.value === "fit" ? { phoneLayout: "fit" } : { phoneLayout: undefined, perRowPhone: Number(e.target.value) > 1 ? Number(e.target.value) : undefined }))}>
+                              <option value="1">Stack the columns (one per row)</option>
+                              <option value="2">2 columns per row</option>
+                              <option value="3">3 columns per row</option>
+                              <option value="4">4 columns per row</option>
+                              <option value="fit">Keep them in one row (first and last as wide as what they hold)</option>
+                            </select>
+                          </label>
+                        )}
                       </Group>
                       {s.columns.length > 1 && (
                         <Group title="Container: the columns" testId="ds-section-flex">
@@ -2245,7 +2314,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         </div>
       )}
       {newPageOpen && (
-        <NewPageDialog site={site} kit={props.kit} pickImage={pickImage}
+        <NewPageDialog site={site} kit={kit} pickImage={pickImage}
           templates={webStudioTemplates("page", { name: site.name, menu: siteMenuItems(site, pagePathOf), booking: props.booking ?? null }, site, accountSections)}
           onClose={() => setNewPageOpen(false)}
           onCreate={(r) => { setNewPageOpen(false); commit(r.site); setPage(r.index); setSelected(null); }} />
@@ -2267,7 +2336,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
           removable={new Set([...savedSections.map((t) => t.id), ...accountSections.map((t) => `acct-${t.id}`)])}
           preview={(tsite, sec) => {
             const one = { ...(tsite.pages[0] ?? doc!), theme: site.theme, sections: [sec] };
-            try { return isEmail ? compileEmail(one, { kit: props.kit, businessName: site.name }).html : previewHtml(compilePage(one, { kit: props.kit, data: props.data, extras: props.extras })); } catch { return ""; }
+            try { return isEmail ? compileEmail(one, { kit: kit, businessName: site.name }).html : previewHtml(compilePage(one, { kit: kit, data: props.data, extras: props.extras })); } catch { return ""; }
           }}
           onClose={() => setTemplatesAt(null)}
           onInsert={(sections) => {
@@ -2334,7 +2403,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         );
       })()}
       {picking && (
-        <DesignMediaPicker accent={productColor(product)} current={picking.current} logoUrl={props.kit.logo_url} site={props.media ?? null}
+        <DesignMediaPicker accent={productColor(product)} current={picking.current} logoUrl={kit.logo_url} site={props.media ?? null}
           onDesign={doc ? imagesOf(doc) : []}
           onPick={(img) => { picking.resolve(img); setPicking(null); }}
           onClose={() => { picking.resolve(null); setPicking(null); }} />

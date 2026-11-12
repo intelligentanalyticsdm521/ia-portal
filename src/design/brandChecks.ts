@@ -75,6 +75,8 @@ function widgetText(w: WidgetNode): string {
 
 export function brandChecks(doc: DesignDoc, kit: BrandKit, site?: DesignSite, voice: VoiceRules = {}): BrandFinding[] {
   const colors = kitColors(kit);
+  // A website's own named colors (Site settings > Colors) are its brand too (G2, 12 Nov 2026).
+  for (const c of site?.settings?.colors ?? []) if (typeof c.value === "string" && c.value) colors.add(norm(c.value));
   const fonts = new Set([kit.fonts.heading, kit.fonts.body].map((f) => f.toLowerCase()));
   const out: BrandFinding[] = [];
   const checkStyle = (id: string, s: StyleSet | undefined) => {

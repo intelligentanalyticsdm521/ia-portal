@@ -82,10 +82,11 @@ export function headerFactsOf(sections: Section[]): HeaderFacts {
       ph = true;
       f.phone = str(w.content?.phone).trim();
       f.hours = str(w.content?.hours).trim();
-    } else if (w.type === "button" && !f.cta) {
+    } else if (w.type === "button") {
       const label = str(w.content?.label).trim();
       const link = linkOf(w.content?.link);
-      if (label && link) f.cta = { label, link };
+      if (label && link && !f.cta) f.cta = { label, link };
+      if (label && link && w.options?.phoneMenu === true) (f.menuLinks ??= []).push({ label, link });
     } else if (w.type === "site-logo" && !logo) {
       logo = true;
       f.logo = asImage(w.content?.image);
@@ -206,6 +207,8 @@ export const NAV_MENU: WidgetDef = {
     phone: navUnfold("(min-width:768px) and (max-width:1024px)", "ds-bp-phone"),
     never: navUnfold("(max-width:1024px)", "ds-bp-never"),
     screen: PHONE_MENU_CSS,
+    // G15: header buttons in the folded menu; hidden wherever the menu is a row of links.
+    buttons: ".ds-nav>ul>.ds-nav-x{display:none}@media (max-width:1024px){.ds-nav.ds-js:not(.ds-bp-phone,.ds-bp-never)>ul>.ds-nav-x{display:list-item}}@media (max-width:767px){.ds-nav.ds-js.ds-bp-phone>ul>.ds-nav-x,.ds-nav.ds-pm>ul>.ds-nav-x{display:list-item}}",
   },
   extraJs: { screen: { id: "menu-screen", code: PHONE_MENU_JS } },
   css: ".ds-nav{position:relative}.ds-nav>ul{display:flex;flex-wrap:wrap;gap:.25em 1.4em;list-style:none;margin:0;padding:0;justify-content:var(--ds-nav-j,flex-end)}"
@@ -246,7 +249,10 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&n.classList
       const kids = list((r.children ?? null) as never).map((c) => item(c as Record<string, unknown>)).join("");
       return `<li><a${linkAttrs(link)}${current}>${esc(str(r.label))}${kids && markChar ? `<span class="ds-sub-i" aria-hidden="true">${markChar}</span>` : ""}</a>${kids ? `<ul>${kids}</ul>` : ""}</li>`;
     };
-    const items = list(slot(w, NAV_MENU, "items")).map((r) => item(r as Record<string, unknown>)).join("");
+    // The header's buttons marked "Also show it in the phone menu" (G15): rows at the end of the folded list.
+    const extraRows = (ctx.header?.menuLinks ?? []).map((m) => `<li class="ds-nav-x"><a${linkAttrs(m.link)}>${esc(m.label)}</a></li>`).join("");
+    if (extraRows) ctx.use?.("buttons");
+    const items = list(slot(w, NAV_MENU, "items")).map((r) => item(r as Record<string, unknown>)).join("") + extraRows;
     const menuId = `${w.id}-m`;
     const label = esc(str(slot(w, NAV_MENU, "label")));
     if (!screen || !ctx.header) {

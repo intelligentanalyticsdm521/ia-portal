@@ -13,6 +13,7 @@ import { asImage, pictureHtml } from "../images";
 import { svgIcon } from "../icons";
 import { linkAttrs, linkOf } from "./basic";
 import { list, opt, slot, str, type WidgetDef } from "./types";
+import { holdsWidgets, panelFor } from "../tabPanels";
 
 const WEB: WidgetDef["modes"] = ["website"];
 const PAGES: WidgetDef["modes"] = ["website", "document", "designhub", "social", "email"];
@@ -402,6 +403,7 @@ export const TOGGLE: WidgetDef = {
 
 export const TABS: WidgetDef = {
   type: "tabs", label: "Tabs", group: "General", modes: WEB, elementor: ["tabs", "nested-tabs"],
+  hint: "Tabs whose panels hold widgets: each tab is a Container. Click a tab title on the page to show it, then drop widgets into it.",
   slots: {
     items: {
       type: "list", label: "Tabs",
@@ -433,10 +435,13 @@ export const TABS: WidgetDef = {
     id: "tabs",
     code: `document.querySelectorAll(".ds-tabs").forEach(function(t){
 t.classList.add("ds-js");
-var tabs=t.querySelectorAll("[role=tab]"),panels=t.querySelectorAll("[role=tabpanel]");
+var own=function(s){return [].filter.call(t.querySelectorAll(s),function(x){return x.closest(".ds-tabs")===t;});};
+var tabs=own("[role=tab]"),panels=own("[role=tabpanel]");
 tabs.forEach(function(b,i){b.addEventListener("click",function(){
 tabs.forEach(function(x,j){x.setAttribute("aria-selected",j===i?"true":"false");x.tabIndex=j===i?0:-1;panels[j].hidden=j!==i;});
 });});
+var go=function(){var id=location.hash.slice(1),h=id&&document.getElementById(decodeURIComponent(id));if(!h)return;panels.forEach(function(p,j){if(p.hidden&&p.contains(h)&&tabs[j]){tabs[j].click();h.scrollIntoView();}});};
+go();window.addEventListener("hashchange",go);
 });`,
   },
   render(w, ctx) {
@@ -447,7 +452,12 @@ tabs.forEach(function(x,j){x.setAttribute("aria-selected",j===i?"true":"false");
     if (align === "center" || align === "end" || align === "stretch") { ctx.use?.(align); cls.push(`ds-tj-${align}`); }
     if (side) { ctx.use?.("side"); cls.push("ds-side"); }
     const tabs = rows.map((r, i) => `<button role="tab" id="${w.id}-t${i}" aria-controls="${w.id}-p${i}" aria-selected="${i === 0}"${i ? ' tabindex="-1"' : ""}>${esc(str(r.title))}</button>`).join("");
-    const panels = rows.map((r, i) => `<div role="tabpanel" id="${w.id}-p${i}" aria-labelledby="${w.id}-t${i}" class="ds-t"${i ? " hidden" : ""}>${sanitizeRich(str(r.body))}</div>`).join("");
+    // Tabs that hold widgets (G10): each panel is its Container, drawn by the compiler like any other.
+    const widgets = holdsWidgets(w);
+    const panels = rows.map((r, i) => {
+      const inner = widgets ? (() => { const p = panelFor(w, i); return p ? ctx.renderChildren([p]) : ""; })() : sanitizeRich(str(r.body));
+      return `<div role="tabpanel" id="${w.id}-p${i}" aria-labelledby="${w.id}-t${i}" class="ds-t"${i ? " hidden" : ""}>${inner}</div>`;
+    }).join("");
     return `<div${ctx.root(cls.join(" "))}${side ? ' aria-orientation="vertical"' : ""}><div role="tablist">${tabs}</div>${panels}</div>`;
   },
 };

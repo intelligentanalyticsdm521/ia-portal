@@ -3,10 +3,11 @@
  * place for the website's own colors, fonts, buttons, layout and form fields.
  * Every page follows; a widget's own Style tab still wins.
  */
-import { FONT_CHOICES } from "../fonts";
-import { GLOBAL_COLOR_TOKENS, type SiteSettings } from "../siteSettings";
+import { FONT_CHOICES, fontChoice } from "../fonts";
+import { GLOBAL_COLOR_TOKENS, SITE_BRAND_COLORS, type SiteBrand, type SiteSettings } from "../siteSettings";
+import type { BrandKit } from "../../lib/brandKit";
 import { ColorPick, Group, NumberIn, h4 } from "./StyleControls";
-import { field, label, smallBtn } from "./SlotEditors";
+import { field, label, smallBtn, type PickImage } from "./SlotEditors";
 
 /** One section of the settings changed (empty values removed, so nothing stays behind). */
 export function patchSettings(s: SiteSettings | undefined, key: keyof SiteSettings, patch: Record<string, unknown> | SiteSettings["colors"]): SiteSettings | undefined {
@@ -20,7 +21,64 @@ export function patchSettings(s: SiteSettings | undefined, key: keyof SiteSettin
   return Object.keys(next).length ? (next as SiteSettings) : undefined;
 }
 
-export function SiteSettingsPanel({ settings, onChange, onClose }: { settings: SiteSettings | undefined; onChange: (s: SiteSettings | undefined) => void; onClose: () => void }) {
+/**
+ * Site settings > Brand kit for this site (G2, 12 Nov 2026): off = the business's Brand kit (its
+ * colors shown); on = this website's own colors, fonts and logo, starting from the business's.
+ */
+export function SiteBrandFields({ brand, kit, onChange, pickImage }: { brand: SiteBrand | undefined; kit?: BrandKit; onChange: (b: SiteBrand | undefined) => void; pickImage?: PickImage }) {
+  const on = !!brand;
+  const logoSrc = typeof brand?.logo === "string" ? brand.logo : brand?.logo?.src ?? "";
+  const put = (p: Partial<SiteBrand>) => {
+    const next: Record<string, unknown> = { ...(brand ?? {}), ...p };
+    for (const k of Object.keys(next)) if (next[k] === undefined || next[k] === "") delete next[k];
+    onChange(next as SiteBrand);
+  };
+  const fontSel = (lbl: string, k: "heading" | "body") => (
+    <label style={label}>{lbl}
+      <select style={field} value={brand?.[k] ?? ""} onChange={(e) => put({ [k]: e.target.value || undefined })}>
+        <option value="">{kit ? `As the business's Brand kit (${kit.fonts[k]})` : "As the business's Brand kit"}</option>
+        <optgroup label="On every computer">{FONT_CHOICES.filter((x) => x.kind === "system").map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</optgroup>
+        <optgroup label="Web fonts (loaded only when used)">{FONT_CHOICES.filter((x) => x.kind === "web").map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</optgroup>
+        {brand?.[k] && !fontChoice(brand[k]) && <option value={brand[k]}>{brand[k]}</option>}
+      </select>
+    </label>
+  );
+  return (
+    <Group title="Brand kit for this site" testId="ds-site-brand">
+      <span style={{ fontSize: 12, color: "#475569" }}>
+        {on ? "This website uses its own brand: your brand colors, fonts and logo follow these on every page of this website only. Your business's Brand kit and your other websites do not change."
+          : "This website uses your business's Brand kit. A website for a second brand can have its own colors, fonts and logo."}
+      </span>
+      <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13 }}>
+        <input type="checkbox" data-testid="ds-site-brand-on" checked={on}
+          onChange={(e) => onChange(e.target.checked ? { primary: kit?.colours.primary, secondary: kit?.colours.secondary, accent: kit?.colours.accent, text: kit?.colours.text, background: kit?.colours.background } : undefined)} />
+        This website has its own brand kit
+      </label>
+      {!on && kit && (
+        <div aria-label="Your business's Brand kit colors" style={{ display: "flex", gap: 4 }}>
+          {SITE_BRAND_COLORS.map((c) => <span key={c.key} title={`${c.label}: ${kit.colours[c.key]}`} style={{ width: 22, height: 22, borderRadius: 5, border: "1px solid #CBD5E1", background: kit.colours[c.key] }} />)}
+        </div>
+      )}
+      {on && (
+        <>
+          {SITE_BRAND_COLORS.map((c) => (
+            <ColorPick key={c.key} label={c.label} value={brand?.[c.key]} onChange={(v) => put({ [c.key]: v && !v.startsWith("@") ? v : undefined })} />
+          ))}
+          {fontSel("Heading font", "heading")}
+          {fontSel("Body font", "body")}
+          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+            <span style={{ fontSize: 12, color: "#475569", flex: "1 1 100%" }}>Logo (the Site logo widget and the phone menu show it)</span>
+            {logoSrc && <img src={logoSrc} alt="This website's logo" style={{ height: 32, maxWidth: 120, objectFit: "contain", background: "#F1F5F9", borderRadius: 4 }} />}
+            {pickImage && <button type="button" style={smallBtn} data-testid="ds-site-brand-logo" onClick={async () => { const img = await pickImage(logoSrc ? { src: logoSrc, alt: "" } : null); if (img?.src) put({ logo: { src: img.src, alt: img.alt ?? "", ...(img.assetId ? { assetId: img.assetId } : {}) } }); }}>{logoSrc ? "Change logo" : "Choose logo"}</button>}
+            {brand?.logo && <button type="button" style={smallBtn} onClick={() => put({ logo: undefined })}>Use the business's logo</button>}
+          </div>
+        </>
+      )}
+    </Group>
+  );
+}
+
+export function SiteSettingsPanel({ settings, onChange, onClose, kit, pickImage }: { settings: SiteSettings | undefined; onChange: (s: SiteSettings | undefined) => void; onClose: () => void; kit?: BrandKit; pickImage?: PickImage }) {
   const s = settings ?? {};
   const colors = s.colors ?? [];
   const t = s.typography ?? {};
@@ -45,6 +103,11 @@ export function SiteSettingsPanel({ settings, onChange, onClose }: { settings: S
         <button type="button" style={smallBtn} onClick={onClose}>Back to this page</button>
       </div>
       <span style={{ fontSize: 12, color: "#475569" }}>Every page of your website follows these. A widget's own Style tab still wins.</span>
+      <SiteBrandFields brand={s.brand} kit={kit} pickImage={pickImage} onChange={(b) => {
+        const next: Record<string, unknown> = { ...(settings ?? {}) };
+        if (b) next.brand = b; else delete next.brand;
+        onChange(Object.keys(next).length ? (next as SiteSettings) : undefined);
+      }} />
       <Group title="Colors" testId="ds-site-colors">
         <span style={{ fontSize: 12, color: "#475569" }}>Your site's own colors, by name. They show in every color box; change one here and every place that uses it follows.</span>
         {colors.map((c, i) => (
