@@ -61,6 +61,8 @@ export interface WebsiteBuildWizardProps {
   uploadPicture?: (file: File) => Promise<{ url: string; assetId?: string }>;
   /** G: the words on the way out ("Open my portal"; Update: "Back to Overview"). */
   openLabel?: string;
+  /** Where "Bring your current site over" goes (12 Nov 2026): Website > Pages, the import. */
+  moveSiteHref?: string;
 }
 
 const input = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
@@ -79,7 +81,7 @@ function Problems({ list }: { list: string[] }) {
   return <ul role="alert" className="list-disc rounded-md bg-amber-50 px-6 py-2 text-sm text-amber-900">{list.map((p) => <li key={p}>{p}</li>)}</ul>;
 }
 
-export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mode = 'new', seeProHref = '/app/settings/plan-pricing', uploadPicture, openLabel = 'Open my portal' }: WebsiteBuildWizardProps) {
+export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mode = 'new', seeProHref = '/app/settings/plan-pricing', uploadPicture, openLabel = 'Open my portal', moveSiteHref = '/app/services/arion_website_pages?move=site' }: WebsiteBuildWizardProps) {
   const [pre, setPre] = useState<Prefill | null>(null);
   /** Step B's plan answer, asked again when the owner comes back from changing the plan. */
   const [logoAnswers, setLogoAnswers] = useState<LogoAnswers | null>(null);
@@ -729,7 +731,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
               </div>
             )}
           </fieldset>
-          <p className="text-xs text-slate-500">Moving an existing website? Coming next: bring an HTML site or a WordPress site over and turn it into Website Studio pages.</p>
+          <p className="text-xs text-slate-500" data-testid="build-move-site">Moving an existing website? <a className="font-semibold text-blue-700 underline" href={moveSiteHref} data-tour="build-move-site">Bring your current site over</a> instead: we read your WordPress or HTML website and turn every page into Website Studio pages, in Staging, for you to check first.</p>
           </>)}
           {/* Check before we build (mockup tab 5): only what the owner gave; anything not known is left out. */}
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-4" data-testid="build-readback">

@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 129,
   "pages_with_tour": 229,
-  "topics": 35
+  "topics": 36
  },
  "excluded": {
   "router_keys": {
@@ -8773,6 +8773,49 @@
    "inMenu": false,
    "parent": "arion_website_overview",
    "topic": "ai-website-build"
+  },
+  {
+   "id": "topic:site-migration",
+   "kind": "topic",
+   "name": "Bring your site over",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Website",
+   "path": [
+    "Digital Presence",
+    "Website",
+    "Pages"
+   ],
+   "route": "/app/services/arion_website_pages?move=site",
+   "answer": "Bring your current site over reads your current WordPress or HTML website and turns every page into Website Studio pages, with its header, footer, menus, pictures and forms. It is on Digital Presence → Website → Pages, at the top. Everything goes into Staging first, so you check it before anything goes live, and your current website is not changed.",
+   "asks": [
+    "move my website to website studio",
+    "bring my wordpress site over",
+    "migrate my website",
+    "import my old website",
+    "move off wordpress",
+    "copy my html website",
+    "what does kept as html mean",
+    "why was a page not imported",
+    "will my old links still work",
+    "run the import again"
+   ],
+   "synonyms": [
+    "Bring your current website over to Website Studio"
+   ],
+   "feature": {
+    "key": "arion_website_pages",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "arion.arion_website_pages",
+   "inMenu": false,
+   "parent": "arion_website_pages",
+   "topic": "site-migration"
   },
   {
    "id": "topic:design-studio-web-page",

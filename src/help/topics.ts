@@ -47,6 +47,7 @@ import { TOPIC as designStudioWebPage } from "./howto/design-studio-web-page";
 // 6 Nov 2026: the website interview and Update my whole site with AI (scope SCOPE_AI_WEBSITE_INTERVIEW_2026-11-06);
 // 7 Nov 2026: "Build your website in minutes with AI" folded into it (MERGED_TOPICS).
 import { TOPIC as aiWebsiteBuild } from "./howto/ai-website-build";
+import { TOPIC as siteMigration } from "./howto/site-migration";
 import { TOPIC as creativeStudioPosts } from "./howto/creative-studio-posts";
 import { TOPIC as seoBasics } from "./howto/seo-basics";
 import { TOPIC as argusBasics } from "./howto/argus-basics";
@@ -68,7 +69,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   sparkBasics, contactsCompanies, setUpLeadGen, firstLeadRun, emailCampaign, newsletterStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
-  arionBasics, aiWebsiteBuild, designStudioWebPage, creativeStudioPosts, seoBasics,
+  arionBasics, aiWebsiteBuild, siteMigration, designStudioWebPage, creativeStudioPosts, seoBasics,
   argusBasics, argusPermissions, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);
