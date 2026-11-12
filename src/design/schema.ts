@@ -180,8 +180,10 @@ export interface StyleProps {
   opacity?: number;
   /** Style > CSS filters (Image, Video, Map): blur px, the others in % (100 = as it is), hue in degrees. */
   filter?: { blur?: number; brightness?: number; contrast?: number; saturate?: number; hue?: number; grayscale?: number };
-  /** Style > Background type: a two-color gradient (wins over the plain background color). */
-  gradient?: { from: ColorValue; to: ColorValue; angle?: number };
+  /** Style > Background type: a two-color gradient (wins over the plain background color). Radial since 11 Nov 2026 (absent kind = linear). */
+  gradient?: { from: ColorValue; to: ColorValue; angle?: number; kind?: "linear" | "radial" };
+  /** Style > Colors > Text gradient (11 Nov 2026 port): the words painted with a two-color gradient (wins over the text color). */
+  textGradient?: { from: ColorValue; to: ColorValue; angle?: number; kind?: "linear" | "radial" };
   /** Style > Box shadow, custom: wins over the preset `shadow`. */
   boxShadow?: { x: number; y: number; blur: number; spread?: number; color: ColorValue; inset?: boolean };
   /** Advanced > Transform: rotate (degrees), scale (1 = as it is), move x/y (px). Used by Hover too. */

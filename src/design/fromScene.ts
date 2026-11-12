@@ -5,14 +5,20 @@
  *
  * Text, pictures, rectangles, circles, lines and icons come across with their
  * place, size, turn, transparency, lock, group and hidden state; colors stay
- * as they were. What the new canvas does not draw yet (charts, pages after
- * the first, curved text, text effects and outlines, picture masks, filters
- * and frames, gradients and patterns, flips) is left out and listed, so the
- * screen can say so. Pure: no DOM, no random.
+ * as they were. Since the port of 11 Nov 2026 the old editor's curved text,
+ * text effects and outlines, picture masks, adjustments and flips, gradient
+ * fills, a gradient page background, charts and every page come across too. What the new
+ * canvas does not draw yet (patterns, italic, underline and strike, flips of
+ * words and shapes) is left out and listed, so
+ * the screen can say so. Pure: no DOM, no random.
  */
 import type { CanvasDoc, Layer, ShapeLayer, TextLayer } from "../builder/adapters/mybrand/scene";
 import { ICON_PATHS } from "../builder/adapters/mybrand/scene";
 import { DEFAULT_THEME, type DesignDoc, type DesignSite, type Frame, type StyleProps, type WidgetNode } from "./schema";
+import { shapeD } from "./shapes";
+
+/** The old gradient directions as CSS angles (h: left to right, v: top to bottom, d1/d2 the diagonals). */
+const GRAD_ANGLE: Record<string, number> = { h: 90, v: 180, d1: 135, d2: 45 };
 
 export interface SceneConversion {
   site: DesignSite;
@@ -45,81 +51,121 @@ export function sceneToSite(scene: CanvasDoc | null | undefined, o: { id: string
   const left = new Set<string>();
   const width = Math.max(16, Math.round(n(scene?.width, 1080)));
   const height = Math.max(16, Math.round(n(scene?.height, 1080)));
-  const widgets: WidgetNode[] = [];
   let i = 0;
   const id = (p: string) => `${p}-${++i}`;
-  for (const l of scene?.layers ?? []) {
-    if (l.flipH || l.flipV) left.add("flipped pieces (they come across unflipped)");
-    if (l.kind === "text") {
-      const t = l as TextLayer;
-      const st: StyleProps = {};
-      const size = n(t.size, 32);
-      st.fontSize = Math.round(size);
-      const c = color(t.color);
-      if (c) st.color = c;
-      const w = weightOf(t.weight);
-      if (w) st.fontWeight = w;
-      if (t.align) st.align = t.align;
-      if (n(t.lineHeight)) st.lineHeight = n(t.lineHeight);
-      if (n(t.letterSpacing)) st.letterSpacing = n(t.letterSpacing);
-      if (t.textCase === "upper") st.textTransform = "uppercase";
-      if (t.textCase === "lower") st.textTransform = "lowercase";
-      if (t.textCase === "title") st.textTransform = "capitalize";
-      if (t.font && /^[A-Za-z0-9 ,'"-]{1,80}$/.test(t.font)) st.fontFamily = t.font;
-      if (t.curve && Math.abs(t.curve) >= 1) left.add("curved text (it comes across straight)");
-      if (t.effect || t.outline || t.shadow) left.add("text effects, outlines and shadows");
-      if (t.italic || t.underline || t.strike) left.add("italic, underlined and struck-through words");
-      const words = String(t.content ?? "");
-      const big = size >= 34;
-      widgets.push(big
-        ? { id: id("heading"), type: "heading", content: { text: words.replace(/\s*\n\s*/g, " ") }, options: { level: size >= 60 ? "h1" : "h2" }, style: { base: st }, frame: frameOf(l) }
-        : { id: id("text"), type: "text", content: { body: words.split(/\n+/).map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>`).join("") }, style: { base: st }, frame: frameOf(l) });
-      continue;
-    }
-    if (l.kind === "image") {
-      const src = typeof l.src === "string" && l.src ? l.src : "";
-      if (l.mask) left.add("picture shapes (masks) and frames");
-      if (l.filters && Object.keys(l.filters).length) left.add("picture adjustments (brightness, contrast...)");
-      const img = src ? { src, alt: "", ...(l.asset_id ? { assetId: String(l.asset_id) } : {}) } : null;
-      if (!img) left.add("empty picture frames (add the picture again)");
-      const st: StyleProps = {};
-      if (n(l.radius)) st.radius = n(l.radius);
-      widgets.push({ id: id("image"), type: "image", content: img ? { image: img } : {}, options: { fit: "cover" }, ...(Object.keys(st).length ? { style: { base: st } } : {}), frame: frameOf(l) });
-      continue;
-    }
-    if (l.kind === "shape") {
-      const s = l as ShapeLayer;
-      if (s.gradient || s.pattern) left.add("gradient and pattern fills (they come across in one color)");
-      if (s.shape === "icon") {
-        const path = s.icon ? ICON_PATHS[s.icon] : undefined;
-        if (!path) { left.add("an icon the new library does not have"); continue; }
+  // Every page (ported 11 Nov 2026): page one is the scene itself, pages two onward are scene.pages.
+  const sources: { layers: Layer[]; background_color?: string | null; background_gradient?: CanvasDoc["background_gradient"] }[] = [
+    { layers: scene?.layers ?? [], background_color: scene?.background_color, background_gradient: scene?.background_gradient },
+    ...(scene?.pages ?? []).slice(0, 19),
+  ];
+  const docs: DesignDoc[] = sources.map((src, pi) => {
+    const widgets: WidgetNode[] = [];
+    for (const l of src.layers ?? []) {
+      if ((l.flipH || l.flipV) && l.kind !== "image") left.add("flipped words and shapes (they come across unflipped)");
+      if (l.kind === "text") {
+        const t = l as TextLayer;
         const st: StyleProps = {};
-        const c = color(s.fill);
+        const size = n(t.size, 32);
+        st.fontSize = Math.round(size);
+        const c = color(t.color);
         if (c) st.color = c;
-        widgets.push({ id: id("icon"), type: "icon", content: { icon: { name: s.icon!, svg: `<path d="${path.replace(/"/g, "")}"/>`, viewBox: "0 0 100 100", paint: s.iconWeight === "outline" ? "stroke" : "fill" } }, ...(Object.keys(st).length ? { style: { base: st } } : {}), frame: frameOf(l) });
+        const w = weightOf(t.weight);
+        if (w) st.fontWeight = w;
+        if (t.align) st.align = t.align;
+        if (n(t.lineHeight)) st.lineHeight = n(t.lineHeight);
+        if (n(t.letterSpacing)) st.letterSpacing = n(t.letterSpacing);
+        if (t.textCase === "upper") st.textTransform = "uppercase";
+        if (t.textCase === "lower") st.textTransform = "lowercase";
+        if (t.textCase === "title") st.textTransform = "capitalize";
+        if (t.font && /^[A-Za-z0-9 ,'"-]{1,80}$/.test(t.font)) st.fontFamily = t.font;
+        if (t.italic || t.underline || t.strike) left.add("italic, underlined and struck-through words");
+        // Curve, effects, outline and shadow (ported 11 Nov 2026): the old bulge is an arc up or down, by how far it bowed.
+        const tools: Record<string, string | number | boolean> = {};
+        if (t.curve && Math.abs(t.curve) >= 1) { tools.curve = t.curve > 0 ? "up" : "down"; tools.curveAmount = Math.max(5, Math.min(100, Math.round((Math.abs(t.curve) / Math.max(1, n(t.w, 100) / 2)) * 100))); }
+        const effect = t.effect ?? (color(t.outline) ? "outline" : t.shadow ? "shadow" : "");
+        if (effect) tools.effect = effect;
+        const second = color(t.effectColor) ?? (effect === "outline" ? color(t.outline) : undefined);
+        if (second) tools.effectColor = second;
+        const words = String(t.content ?? "");
+        const big = size >= 34;
+        widgets.push(big
+          ? { id: id("heading"), type: "heading", content: { text: words.replace(/\s*\n\s*/g, " ") }, options: { level: size >= 60 ? "h1" : "h2", ...tools }, style: { base: st }, frame: frameOf(l) }
+          : { id: id("text"), type: "text", content: { body: words.split(/\n+/).map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>`).join("") }, ...(Object.keys(tools).length ? { options: tools } : {}), style: { base: st }, frame: frameOf(l) });
         continue;
       }
-      const kind = s.shape === "ellipse" ? "ellipse" : s.shape === "line" ? "line" : "rect";
-      const options: Record<string, string | number | boolean> = { kind, fill: color(s.fill) ?? (kind === "line" ? "@text" : "@action") };
-      const stroke = color(s.stroke);
-      if (stroke) { options.stroke = stroke; options.strokeWidth = n(s.strokeWidth, 1); }
-      if (kind === "line" && n(s.strokeWidth)) options.strokeWidth = n(s.strokeWidth);
-      if (kind === "rect" && n(s.radius)) options.radius = n(s.radius);
-      widgets.push({ id: id("shape"), type: "shape", content: {}, options, frame: frameOf(l) });
-      continue;
+      if (l.kind === "image") {
+        const src = typeof l.src === "string" && l.src ? l.src : "";
+        const img = src ? { src, alt: "", ...(l.asset_id ? { assetId: String(l.asset_id) } : {}) } : null;
+        if (!img) left.add("empty picture frames (add the picture again)");
+        const st: StyleProps = {};
+        if (n(l.radius)) st.radius = n(l.radius);
+        // Masks, adjustments and flips (ported 11 Nov 2026): Crop to a shape, Adjust, Flip.
+        const options: Record<string, string | number | boolean> = { fit: "cover" };
+        if (l.mask && l.mask !== "none") {
+          if (l.mask === "circle" || l.mask === "rounded" || shapeD(l.mask)) options.cropShape = l.mask;
+          else left.add("a picture shape the new set does not have (it comes across as a rectangle)");
+        }
+        const f = l.filters ?? {};
+        if (typeof f.brightness === "number" && f.brightness !== 1) options.brightness = Math.max(-100, Math.min(100, Math.round((f.brightness - 1) * 200)));
+        if (f.grayscale) options.saturation = -100;
+        else if (typeof f.saturation === "number" && f.saturation !== 1) options.saturation = Math.max(-100, Math.min(100, Math.round((f.saturation - 1) * 100)));
+        const tint = color(f.tint);
+        if (tint) { options.tint = tint; options.tintAmount = 100; }
+        if (l.flipH) options.flipH = true;
+        if (l.flipV) options.flipV = true;
+        widgets.push({ id: id("image"), type: "image", content: img ? { image: img } : {}, options, ...(Object.keys(st).length ? { style: { base: st } } : {}), frame: frameOf(l) });
+        continue;
+      }
+      if (l.kind === "shape") {
+        const s = l as ShapeLayer;
+        if (s.pattern) left.add("pattern fills (they come across in one color)");
+        if (s.shape === "icon") {
+          const path = s.icon ? ICON_PATHS[s.icon] : undefined;
+          if (!path) { left.add("an icon the new library does not have"); continue; }
+          const st: StyleProps = {};
+          const c = color(s.fill);
+          if (c) st.color = c;
+          widgets.push({ id: id("icon"), type: "icon", content: { icon: { name: s.icon!, svg: `<path d="${path.replace(/"/g, "")}"/>`, viewBox: "0 0 100 100", paint: s.iconWeight === "outline" ? "stroke" : "fill" } }, ...(Object.keys(st).length ? { style: { base: st } } : {}), frame: frameOf(l) });
+          continue;
+        }
+        const kind = s.shape === "ellipse" ? "ellipse" : s.shape === "line" ? "line" : "rect";
+        const options: Record<string, string | number | boolean> = { kind, fill: color(s.fill) ?? (kind === "line" ? "@text" : "@action") };
+        const stroke = color(s.stroke);
+        if (stroke) { options.stroke = stroke; options.strokeWidth = n(s.strokeWidth, 1); }
+        if (kind === "line" && n(s.strokeWidth)) options.strokeWidth = n(s.strokeWidth);
+        if (kind === "rect" && n(s.radius)) options.radius = n(s.radius);
+        // Gradient fills (ported 11 Nov 2026): linear, in the old direction.
+        const ga = color(s.gradient?.from), gb = color(s.gradient?.to);
+        if (kind !== "line" && ga && gb) { options.fillType = "linear"; options.fill = ga; options.fill2 = gb; options.fillAngle = GRAD_ANGLE[s.gradient!.dir] ?? 90; }
+        widgets.push({ id: id("shape"), type: "shape", content: {}, options, frame: frameOf(l) });
+        continue;
+      }
+      if (l.kind === "chart") {
+        // Charts (ported 11 Nov 2026): bar and line as they were, the donut as a ring, the numbers in the data table.
+        const ch = l as Extract<Layer, { kind: "chart" }>;
+        const rows = (ch.values ?? []).map((v) => ({ label: String(v.label ?? ""), value: String(Number(v.value) || 0) }));
+        const options: Record<string, string | number | boolean> = { kind: ch.chart === "donut" ? "ring" : ch.chart === "line" ? "line" : "bar" };
+        if (ch.showValues) options.showValues = true;
+        if (ch.valuePrefix) options.prefix = String(ch.valuePrefix);
+        if (ch.valueSuffix) options.suffix = String(ch.valueSuffix);
+        widgets.push({ id: id("chart"), type: "chart", content: { rows }, options, frame: frameOf(l) });
+        continue;
+      }
+      left.add("pieces the new canvas does not know");
     }
-    left.add("charts");
-  }
-  if ((scene?.pages ?? []).length) left.add("pages after the first (the new canvas has one page)");
-  if (scene?.background_gradient) left.add("a gradient background (it comes across in one color)");
-  const bg = color(scene?.background_color) ?? "@bg";
-  const doc: DesignDoc = {
-    schema: "ia-design", version: 1, mode: "designhub", id: "design", title: o.title || "Design",
-    size: { name: "custom", width, height, unit: "px" },
-    theme: { ...DEFAULT_THEME, preset: "classic" },
-    sections: [{ id: "canvas", style: { base: { background: bg } }, columns: [{ id: "canvas-c1", widgets }] }],
-  };
-  const site: DesignSite = { schema: "ia-design-site", version: 1, id: o.id.replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 60) || "design", name: o.business, theme: doc.theme, header: [], footer: [], pages: [doc] };
+    // A gradient page background (ported 11 Nov 2026): This design > Background.
+    const pg = src.background_gradient;
+    const pageGradient = pg && color(pg.from) && color(pg.to) ? { from: color(pg.from)!, to: color(pg.to)!, angle: GRAD_ANGLE[String(pg.dir)] ?? 180 } : undefined;
+    const bg = color(src.background_color) ?? "@bg";
+    const pid = pi === 0 ? "design" : `page-${pi + 1}`;
+    return {
+      schema: "ia-design", version: 1, mode: "designhub", id: pid, title: pi === 0 ? o.title || "Design" : `Page ${pi + 1}`,
+      size: { name: "custom", width, height, unit: "px" },
+      theme: { ...DEFAULT_THEME, preset: "classic" },
+      sections: [{ id: pi === 0 ? "canvas" : `${pid}-canvas`, style: { base: { background: bg, ...(pageGradient ? { gradient: pageGradient } : {}) } }, columns: [{ id: pi === 0 ? "canvas-c1" : `${pid}-canvas-c1`, widgets }] }],
+    } as DesignDoc;
+  });
+  const site: DesignSite = { schema: "ia-design-site", version: 1, id: o.id.replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 60) || "design", name: o.business, theme: docs[0].theme, header: [], footer: [], pages: docs };
   return { site, leftOut: [...left] };
 }
 
@@ -129,13 +175,16 @@ export function sceneToSite(scene: CanvasDoc | null | undefined, o: { id: string
  * account and Save to Media Library works from the new canvas, so neither is
  * here any more). Shown where the old editor used to open (Canvas Studio),
  * and kept in one place for the test.
+ *
+ * 11 Nov 2026: the port of the older Creative Studio's tools took off charts,
+ * curved text, text effects, outlines and shadows, picture masks and frames,
+ * picture adjustments, Remove background, gradient fills and a gradient page
+ * background, flipping a picture, and more than one page in a design. What is
+ * still missing stays here.
  */
 export const OLD_EDITOR_ONLY: string[] = [
-  "More than one page in a design (business card front and back, slides).",
-  "Charts (bar, donut, line) with their numbers.",
-  "Curved text, text effects (lift, hollow, echo, splice, neon), outlines and shadows; italic, underline and strike on the canvas.",
-  "Picture masks and frames (circle, arch, slants), picture adjustments, Remove background.",
-  "Gradient and pattern fills, a gradient page background.",
-  "Flip horizontal and vertical.",
+  "Italic, underline and strike on the canvas.",
+  "Pattern fills (stripes, dots, grid, check).",
+  "Flipping words and shapes (pictures flip).",
   "Smart Resize to another platform size, and Brand Sync and Fix contrast.",
 ];

@@ -157,6 +157,7 @@ export const TOPIC: HelpTopic = {
         "A new page needs a way in: Add it to the menu on the New page screen does that; on a WordPress website not built in Website Studio, use Digital Presence → Website → Menus.",
         "On a WordPress website not built in Website Studio yet, Brand & Layout's Headers & footers tab keeps the settings of your WordPress design (business name, logo, menu, the Book now button and the footer words), as before.",
         "The brand check at the top of the builder reads On brand when everything uses your Brand kit.",
+        "The tools from Canvas Studio work on a web page too: Shape (the full set, with a Linear or Radial gradient fill), Frame (a photo inside a shape), Grid (a photo collage) and Chart are on the left. A Heading or Text has Text on the right with an Effect (Shadow, Lift, Hollow, Splice, Outline, Echo, Glitch, Neon, Background) and a Curve (Arc up, Arc down, Full circle); on the Style tab, Colors has Text fill (Gradient or Radial gradient). A picture has Crop, Flip, Adjust and Remove background on the right. A section's Background type has Color, Gradient and Radial gradient.",
         "If the website on your account changed while you were working (another tab, someone else in your business, or Staging), the builder does not save over it: it asks which copy you want, and keeps the other in Versions.",
       ],
     },

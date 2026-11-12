@@ -3,12 +3,16 @@
  * Heading, Text, Button, Image, Raw HTML, Spacer, Divider, Icon, Menu anchor,
  * Video and Map. Elementor equivalents named on each.
  */
-import { attrs, esc, safeHref, sanitizeRich } from "../html";
+import { attrs, esc, safeHref, sanitizeRich, textOf } from "../html";
 import { cssColor } from "../tokens";
 import { asImage, pictureHtml } from "../images";
 import { svgIcon, hasIcon, ICON_NAMES } from "../icons";
 import type { LinkValue } from "../schema";
-import { opt, optAt, slot, str, type WidgetDef } from "./types";
+import { opt, optAt, slot, str, type WidgetDef, type RenderCtx } from "./types";
+import type { WidgetNode } from "../schema";
+import { asCurve, asEffect, curveSvgHtml, effectCss } from "../textEffects";
+import { IMAGE_LOOK_CSS, imageLook, imageLookWeb } from "../imageTools";
+import { IMAGE_TOOL_OPTIONS, TEXT_TOOL_OPTIONS } from "./toolOptions";
 
 const ALL_PAGES: WidgetDef["modes"] = ["website", "document", "designhub", "social", "email"];
 
@@ -29,6 +33,20 @@ export function numOpt(v: unknown, min: number, max: number, fallback: number): 
   return v !== "" && v !== null && v !== undefined && Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
 }
 
+/**
+ * Text effects and Curve on a web page (11 Nov 2026 port): the effect as CSS
+ * on the widget's own rule, and, when curved, the words on an arc (inline
+ * SVG) in place of the straight line. Absent options = nothing written.
+ */
+export function webTextTools(w: WidgetNode, ctx: RenderCtx, words: string): string | null {
+  const effect = asEffect(w.options?.effect);
+  if (effect !== "none") ctx.rule(effectCss(effect, cssColor(String(w.options?.effectColor ?? ""))).join(";"));
+  const curve = asCurve(w.options?.curve);
+  if (curve === "none" || !words.trim()) return null;
+  const amount = Number(w.options?.curveAmount ?? 50);
+  return curveSvgHtml(w.id, words, curve, Number.isFinite(amount) ? amount : 50, esc);
+}
+
 const ICON_CHOICES = ICON_NAMES.map((n) => ({ value: n, label: n.replace(/-/g, " ") }));
 
 export const HEADING: WidgetDef = {
@@ -37,6 +55,8 @@ export const HEADING: WidgetDef = {
   options: {
     level: { label: "Level", type: "select", default: "h2", choices: ["h1", "h2", "h3", "h4", "h5", "h6", "p"].map((v) => ({ value: v, label: v.toUpperCase() })) },
     size: { label: "Size", type: "select", default: "auto", choices: [{ value: "auto", label: "Automatic" }, { value: "xl", label: "Extra large" }, { value: "l", label: "Large" }, { value: "m", label: "Medium" }, { value: "s", label: "Small" }] },
+    // Text effects and Curve (11 Nov 2026 port), shown where the tools are on.
+    ...TEXT_TOOL_OPTIONS,
   },
   // Level and Size weigh what one class weighs (:where), so the widget's own Style rule (.d-ID) always wins
   // (parity spec item 7). Sizes come after levels: a Small H1 is small.
@@ -44,13 +64,17 @@ export const HEADING: WidgetDef = {
     + ".ds-h:where(h1){font-size:clamp(2.1rem,4.5vw,3.4rem)}.ds-h:where(h2){font-size:clamp(1.7rem,3vw,2.4rem)}.ds-h:where(h3){font-size:1.4rem}.ds-h:where(h4,h5,h6){font-size:1.1rem}"
     + ".ds-h:where(.ds-xl){font-size:clamp(2.1rem,4.5vw,3.4rem)}.ds-h:where(.ds-l){font-size:clamp(1.7rem,3vw,2.4rem)}.ds-h:where(.ds-m){font-size:1.4rem}.ds-h:where(.ds-s){font-size:1.1rem}"
     + ".ds-h a{color:inherit;text-decoration:none}",
+  extraCss: { curve: ".ds-curve{display:block;width:100%;height:auto;overflow:visible}" },
   render(w, ctx) {
     const level = String(opt(w, HEADING, "level"));
     const tag = /^(h[1-6]|p)$/.test(level) ? level : "h2";
     const size = String(opt(w, HEADING, "size"));
-    const text = esc(str(slot(w, HEADING, "text")));
+    const words = str(slot(w, HEADING, "text"));
+    const curved = webTextTools(w, ctx, words);
+    const text = curved ?? esc(words);
     const link = linkOf(w.content.link);
     const inner = link ? `<a${linkAttrs(link)}>${text}</a>` : text;
+    if (curved) ctx.use?.("curve");
     return `<${tag}${ctx.root(`ds-h${size !== "auto" ? ` ds-${size}` : ""}`)}>${inner}</${tag}>`;
   },
 };
@@ -58,9 +82,15 @@ export const HEADING: WidgetDef = {
 export const TEXT: WidgetDef = {
   type: "text", label: "Text", group: "Basic", modes: ALL_PAGES, elementor: ["text-editor", "theme-post-content", "theme-post-excerpt", "post-excerpt"],
   slots: { body: { type: "richtext", label: "Text", default: "<p>Write something your customers want to read.</p>", multiline: true } },
+  // Text effects and Curve (11 Nov 2026 port), shown where the tools are on.
+  options: { ...TEXT_TOOL_OPTIONS },
   css: ".ds-t{line-height:1.65}.ds-t>:first-child{margin-top:0}.ds-t>:last-child{margin-bottom:0}.ds-t a{color:var(--ds-action)}",
+  extraCss: { curve: ".ds-curve{display:block;width:100%;height:auto;overflow:visible}" },
   render(w, ctx) {
-    return `<div${ctx.root("ds-t")}>${sanitizeRich(str(slot(w, TEXT, "body")))}</div>`;
+    const body = str(slot(w, TEXT, "body"));
+    const curved = webTextTools(w, ctx, textOf(body));
+    if (curved) ctx.use?.("curve");
+    return `<div${ctx.root("ds-t")}>${curved ?? sanitizeRich(body)}</div>`;
   },
 };
 
@@ -147,7 +177,10 @@ export const IMAGE: WidgetDef = {
     ratio: { label: "Shape", type: "select", default: "", choices: [{ value: "", label: "As the picture is" }, { value: "1/1", label: "Square (1:1)" }, { value: "4/3", label: "4:3" }, { value: "3/2", label: "3:2" }, { value: "16/9", label: "Wide (16:9)" }, { value: "2/3", label: "Tall (2:3)" }, { value: "9/16", label: "Story (9:16)" }] },
     height: { label: "Height (px, 0 = automatic)", type: "number", default: 0, min: 0, max: 2000, responsive: true },
     lightbox: { label: "Click to see it large", type: "bool", default: false },
+    // Crop, Flip and Adjust (11 Nov 2026 port), shown where the tools are on.
+    ...IMAGE_TOOL_OPTIONS,
   },
+  extraCss: { look: IMAGE_LOOK_CSS },
   css: ".ds-img{margin:0}.ds-img img{display:block;max-width:100%;height:auto;border-radius:var(--ds-radius)}.ds-img.ds-cover img{width:100%;aspect-ratio:16/10;object-fit:cover}.ds-img figcaption{font-size:.875rem;color:var(--ds-muted);margin-top:.5em}"
     + ".ds-img:where(.ds-shape) img{width:100%;aspect-ratio:var(--ds-ratio,auto);height:var(--ds-imgh,auto);object-fit:var(--ds-fit,cover)}"
     + ".ds-img .ds-lb{display:none;position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.86);place-items:center;padding:2rem}.ds-img .ds-lb:target{display:grid}.ds-img .ds-lb img{width:auto;height:auto;max-width:100%;max-height:88vh;aspect-ratio:auto;object-fit:contain;border-radius:0}.ds-img .ds-lbx{position:absolute;top:.75rem;right:1rem;color:#fff;font-size:2rem;line-height:1;text-decoration:none}",
@@ -170,7 +203,15 @@ export const IMAGE: WidgetDef = {
     // Click to see it large: a CSS-only view (#lb-<id>), no script; Esc or the X closes it.
     const lb = !link && opt(w, IMAGE, "lightbox") === true;
     const lbId = `lb-${w.id}`;
-    const inner = link ? `<a${linkAttrs(link)}>${pic}</a>` : lb ? `<a href="#${lbId}" aria-label="See the picture large">${pic}</a>` : pic;
+    // Crop, straighten, flip and adjust: the same clip and filter the canvas draws, referenced from CSS.
+    const look = imageLookWeb(w.id, imageLook(w.options), img.width && img.height ? img.width / img.height : 1.5, (c) => cssColor(c));
+    let shown = pic;
+    if (look) {
+      ctx.use?.("look");
+      if (look.vars.length) ctx.rule(look.vars.join(";"));
+      shown = `<span class="ds-fx">${pic}</span>${look.defs}`;
+    }
+    const inner = link ? `<a${linkAttrs(link)}>${shown}</a>` : lb ? `<a href="#${lbId}" aria-label="See the picture large">${shown}</a>` : shown;
     const big = lb ? `<div class="ds-lb" id="${lbId}" role="dialog" aria-label="${esc(img.alt || "Picture")}"><a class="ds-lbx" href="#_" aria-label="Close">&times;</a><img src="${esc(img.sizes?.length ? img.sizes[img.sizes.length - 1].src : img.src)}" alt="${esc(img.alt ?? "")}" loading="lazy"></div>` : "";
     const cap = str(w.content.caption);
     return `<figure${ctx.root(`ds-img${fit === "cover" && !shaped ? " ds-cover" : ""}${shaped ? " ds-shape" : ""}`)}>${inner}${cap ? `<figcaption>${esc(cap)}</figcaption>` : ""}${big}</figure>`;

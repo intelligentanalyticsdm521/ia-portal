@@ -44,6 +44,13 @@ export interface OptionSpec {
    * Accordion opens one at a time; an older one keeps opening independently.
    */
   initial?: string | number | boolean;
+  /**
+   * The studio tool this control belongs to (design/tools.ts): the right panel
+   * shows it only in a studio where that tool is on (11 Nov 2026 port).
+   */
+  tool?: string;
+  /** Shown only while another option of the same widget has (or has not) one of these values. */
+  when?: { key: string; is?: (string | number | boolean)[]; not?: (string | number | boolean)[] };
 }
 
 export interface ScriptPart {
@@ -158,6 +165,8 @@ export interface WidgetDef {
   make?: (id: string) => WidgetNode;
   /** The name on the settings panel for one placed widget (a proposal part says which part). */
   titleOf?: (w: WidgetNode) => string;
+  /** The studio tool that offers this widget (design/tools.ts): a studio lists it only where the tool is on. */
+  tool?: string;
 }
 
 /* ── Slot readers: tolerant, so a half-filled widget still draws ─────────── */
@@ -176,6 +185,15 @@ export function optAt(w: WidgetNode, key: string, device: "tablet" | "phone"): s
   return v === "" ? undefined : v;
 }
 
+/** Should the panel show this option now (its `when`, read against the widget's own values)? */
+export function optionShown(w: WidgetNode, def: WidgetDef, spec: OptionSpec): boolean {
+  if (!spec.when) return true;
+  const v = opt(w, def, spec.when.key);
+  if (spec.when.is && !spec.when.is.includes(v)) return false;
+  if (spec.when.not && spec.when.not.includes(v)) return false;
+  return true;
+}
+
 export function opt(w: WidgetNode, def: WidgetDef, key: string): string | number | boolean {
   const v = w.options?.[key];
   if (v !== undefined) return v;
@@ -192,7 +210,8 @@ export function blankWidget(def: WidgetDef, id: string): WidgetNode {
   const content: Record<string, SlotValue> = {};
   for (const [k, s] of Object.entries(def.slots)) if (s.default !== undefined) content[k] = s.default;
   const options: Record<string, string | number | boolean> = {};
-  for (const [k, o] of Object.entries(def.options ?? {})) options[k] = o.initial ?? o.default;
+  // A tool's controls (design/tools.ts) stay absent until set: they read their default, and a new widget's bytes stay as they were.
+  for (const [k, o] of Object.entries(def.options ?? {})) if (!o.tool) options[k] = o.initial ?? o.default;
   const w: WidgetNode = { id, type: def.type, content };
   if (Object.keys(options).length) w.options = options;
   return w;

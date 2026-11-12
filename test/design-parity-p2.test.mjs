@@ -176,7 +176,8 @@ describe("item 20: Style parts and options for Gallery, Carousel, Accordion, Tab
       }
     }
     const src = read("src/design/ui/DesignBuilder.tsx");
-    assert.match(src, /Object\.entries\(def\.options\)\.filter\(\(\[, o\]\) => !o\.modes \|\| o\.modes\.includes\(mode\)\)/);
+    // 11 Nov 2026: the same mode guard, now beside the studio's tools (design/tools.ts) and an option's `when`.
+    assert.match(src, /Object\.entries\(def\.options\)\.filter\(\(\[, o\]\) => \(!o\.modes \|\| o\.modes\.includes\(mode\)\) && toolOn\(studioId, o\.tool\) && optionShown\(w, def, o\)\)/);
     assert.match(src, /Object\.entries\(def\.parts\)\.filter\(\(\[, part\]\) => !part\.modes \|\| part\.modes\.includes\(mode\)\)/);
   });
 

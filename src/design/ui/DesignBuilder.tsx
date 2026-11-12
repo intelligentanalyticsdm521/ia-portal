@@ -58,7 +58,11 @@ import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
 import { StructurePanel } from "./StructurePanel";
 import { installChrome, type ChromeApi, type DragPayload, type Structure } from "./CanvasChrome";
 import { GlobalSwatches } from "./StyleControls";
-import { Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TransformFields, Typography, h4 } from "./StyleControls";
+import { Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TextGradientFields, TransformFields, Typography, h4 } from "./StyleControls";
+import { toolOn } from "../tools";
+import { optionShown } from "../widgets/types";
+import { REMOVE_BACKGROUND } from "../imageTools";
+import { RemoveBackgroundField } from "./ImageTools";
 import { colorResolver } from "../canvas";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { MODES, widgetsForMode } from "../modes";
@@ -77,7 +81,8 @@ import type { StopNoun } from "../../lib/phoneStop";
 import { openBuilder } from "../../builder/builderOpen";
 import { DocumentFields, field, label, PagesForLinks, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
 import { BUILTIN_TAGS } from "../../builder/merge";
-import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports, framesOf, CanvasLayers, MultiPanel } from "./CanvasParts";
+import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports, framesOf, CanvasLayers, MultiPanel, CanvasPageStrip } from "./CanvasParts";
+import { addCanvasPage, deleteCanvasPage, duplicateCanvasPage, MAX_CANVAS_PAGES, moveCanvasPage } from "../canvasPages";
 import { DesignMediaPicker } from "./DesignMediaPicker";
 import { getShopContext } from "../shopContext";
 import { CANVAS_TYPES, canvasBox as canvasBoxOf } from "../canvas";
@@ -300,7 +305,9 @@ const STRUCTURES: Structure[] = [
 ];
 const EMAIL_STRUCTURES = STRUCTURES.filter((s) => s.spans.length <= 3);
 /** Widgets whose words have a typeface (the Style tab's Typography group). */
-const NO_TYPE = new Set(["spacer", "divider", "image", "group", "video", "map", "html", "anchor", "gallery", "carousel", "shape", "qr-code", "audio"]);
+const NO_TYPE = new Set(["spacer", "divider", "image", "group", "video", "map", "html", "anchor", "gallery", "carousel", "shape", "qr-code", "audio", "frame", "photo-grid", "chart"]);
+/** Widgets whose words take a text gradient on every output (11 Nov 2026 port). */
+const TEXT_GRADIENT_TYPES = new Set(["heading", "text", "text-mark"]);
 /** Widgets with pictures: the Style tab offers CSS filters (blur, brightness...). */
 const FILTER_TYPES = new Set(["image", "video", "map", "gallery", "carousel", "image-box", "site-logo", "cta"]);
 /** Entrance effects (parity spec item 27): every one is CSS only, and none plays for people who ask for less motion. */
@@ -731,7 +738,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const email = useMemo(() => (doc && site && isEmail ? compileEmail({ ...doc, theme: site.theme }, { kit: props.kit, annotate: true, businessName: site.name }) : null), [doc, site, isEmail, props.kit]);
   const guards = useMemo<Guard[]>(() => (email ? emailGuards(email, { marketing: props.emailMarketing !== false }) : []), [email, props.emailMarketing]);
   const meter = email ? sizeMeter(email) : null;
-  const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, props.kit, setMessage);
+  // The PDF prints every page of a canvas design (pages, 11 Nov 2026 port).
+  const allCanvasPages = useMemo(() => (isCanvas && site ? site.pages.map((p) => ({ ...p, theme: site.theme })) : undefined), [isCanvas, site]);
+  const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, props.kit, setMessage, allCanvasPages);
   const costs = useMemo(() => (compiled && doc ? effectCosts(doc, compiled, site ?? undefined) : []), [compiled, doc, site]);
   const weight = useMemo(() => (compiled ? weightReadout(compiled, costs) : null), [compiled, costs]);
   const findings = useMemo(() => {
@@ -1282,7 +1291,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             </select>
           </label>
         )}
-        {!isEmail && !props.part && !props.post && !studio.onePage && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { setNewPageOpen(true); } else { setPage(Number(v)); setSelected(null); } }}>
+        {!isEmail && !isCanvas && !props.part && !props.post && !studio.onePage && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { setNewPageOpen(true); } else { setPage(Number(v)); setSelected(null); } }}>
           {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
           <option value="new">+ New page…</option>
         </select>}
@@ -1422,7 +1431,13 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
 
         {/* ── Canvas ── */}
         <main ref={canvas} style={{ flex: 1, minWidth: 0, background: "#E2E8F0", overflow: "hidden", position: "relative" }}>
-          {isCanvas && doc && (
+          {isCanvas && doc && (() => {
+            // Pages (11 Nov 2026 port): the strip sits below the stage, never over it. Not for a picture handed back to
+            // the screen that opened it (a post's picture is one picture).
+            const strip = toolOn(studioId, "pages") && !props.onApply;
+            return (
+            <>
+            <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: strip ? 48 : 0 }}>
             <CanvasStage doc={{ ...doc, theme: site.theme }} kit={props.kit} selected={selected} onSelect={setSelected} box={canvasBox}
               others={multi.filter((x) => x !== selected)} onSelectMore={toggleMore} onSelectMany={selectMany}
               onMoveMany={(patches) => commit(setFrames(site, page, patches))}
@@ -1430,7 +1445,18 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               onFrame={(id, patch) => commit(setFrame(site, page, id, patch))}
               onText={(id, words) => { const w = findInSite(site, page, id)?.widget; if (!w) return; const r = canvasSlotValue(w.type, words); if (r.value !== w.content[r.slot]) commit(setSlot(site, page, id, r.slot, r.value)); }}
               onMove={(id, dx, dy) => { const w = findInSite(site, page, id)?.widget; if (w?.frame) commit(setFrame(site, page, id, { x: w.frame.x + dx, y: w.frame.y + dy })); }} />
-          )}
+            </div>
+            {strip && (
+              <CanvasPageStrip titles={site.pages.map((p) => p.title)} current={page} max={MAX_CANVAS_PAGES}
+                onOpen={(i) => { setPage(i); setSelected(null); setMulti([]); }}
+                onAdd={() => { const r = addCanvasPage(site, page); commit(r.site); setPage(r.index); setSelected(null); setMulti([]); }}
+                onDuplicate={() => { const r = duplicateCanvasPage(site, page); commit(r.site); setPage(r.index); setSelected(null); setMulti([]); }}
+                onMove={(delta) => { const next = moveCanvasPage(site, page, delta); if (next !== site) { commit(next); setPage(page + delta); } }}
+                onDelete={() => { const next = deleteCanvasPage(site, page); if (next !== site) { commit(next); setPage(Math.max(0, page - 1)); setSelected(null); setMulti([]); setToast({ text: "Page deleted.", undo: true }); } }} />
+            )}
+            </>
+            );
+          })()}
           {!isCanvas && (() => {
             // The page is drawn at the device's real width and scaled to fit,
             // so the desktop layout is the desktop layout even on a small screen.
@@ -1482,9 +1508,13 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             <>
               <h4 style={h4}>This design</h4>
               <label style={label}>Name
-                <input style={field} value={doc!.title} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, title: e.target.value } : p)) })} />
+                {/* The design's name is its first page's (accountStore); with more than one page, every page edits that one name. */}
+                <input style={field} value={site.pages[0]?.title ?? doc!.title} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === 0 ? { ...p, title: e.target.value } : p)) })} />
               </label>
-              <ColorPick label="Background" value={doc!.sections[0]?.style?.base?.background} onChange={(v) => commit(setStyle(site, page, doc!.sections[0].id, "base", { background: v }))} />
+              {/* Background: one color, or a linear or radial gradient where the studio has gradients (11 Nov 2026 port). */}
+              {toolOn(studioId, "gradient")
+                ? <BackgroundFields st={doc!.sections[0]?.style?.base ?? {}} set={(p) => commit(setStyle(site, page, doc!.sections[0].id, "base", p))} />
+                : <ColorPick label="Background" value={doc!.sections[0]?.style?.base?.background} onChange={(v) => commit(setStyle(site, page, doc!.sections[0].id, "base", { background: v }))} />}
               {/* This design > Size (approved mockup screen 4): the New Canvas / New Media sizes and Custom, Keep or Fit; Undo puts it back. */}
               {(mode === "designhub" || mode === "logo") && <CanvasSizeField mode={mode} site={site} page={page} onChange={commit} />}
               {/* Custom size (canvas basics K24): any width and height, in the size's own unit. */}
@@ -1779,7 +1809,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                       {def.options && (() => {
                         // The widget's own options, grouped as the definition says (Button: Button, Icon), each
                         // responsive one with its own tablet and phone value (item 13).
-                        const entries = Object.entries(def.options).filter(([, o]) => !o.modes || o.modes.includes(mode));
+                        // A tool's controls show only where the studio has that tool (design/tools.ts), and only while they apply (`when`).
+                        const entries = Object.entries(def.options).filter(([, o]) => (!o.modes || o.modes.includes(mode)) && toolOn(studioId, o.tool) && optionShown(w, def, o));
                         const sections = [...new Set(entries.map(([, o]) => o.section ?? ""))];
                         const responsive = web && entries.some(([, o]) => o.responsive);
                         const dev = styleDevice;
@@ -1810,6 +1841,14 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                           </Group>
                         ));
                       })()}
+                      {/* Remove background (11 Nov 2026 port): a picture from the Media Library, made again without its background. */}
+                      {(w.type === "image" || w.type === "frame") && toolOn(studioId, "remove-background") && (
+                        <Group title="Remove background" testId="ds-options-remove-background">
+                          <RemoveBackgroundField image={(w.content.image && typeof w.content.image === "object" && !Array.isArray(w.content.image) ? w.content.image : null) as ImageValue | null}
+                            allowed={gate.allows(REMOVE_BACKGROUND.feature, "spend")} lockedNeeds={gate.locked(REMOVE_BACKGROUND.feature) ? gate.needs(REMOVE_BACKGROUND.feature) : null}
+                            post={lumen.post} onDone={(img) => commit(setSlot(site, page, w.id, "image", img as unknown as SlotValue))} />
+                        </Group>
+                      )}
                     </>
                   )
                 )}
@@ -1899,6 +1938,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     )}
                     <Group title="Colors">
                       <ColorPick label="Text color" value={st.color} onChange={(v) => set({ color: v })} />
+                      {/* Text gradient (11 Nov 2026 port): where the studio has gradients, on words (an email client drops it). */}
+                      {w && !isEmail && TEXT_GRADIENT_TYPES.has(w.type) && toolOn(studioId, "gradient") && <TextGradientFields st={st} set={set} />}
                       {/* On a canvas only a button has a background of its own (the page's is under This design). */}
                       {web ? <BackgroundFields st={st} set={set} /> : (!isCanvas || w?.type === "button") && <ColorPick label="Background" value={st.background} onChange={(v) => set({ background: v })} />}
                       {hit.kind === "section" && web && styleDevice === "base" && (
@@ -2437,8 +2478,10 @@ function Shell({ title, toolbar, onClose, backLabel, product, children }: { titl
 function newFrame(doc: DesignDoc | null, type: string): { x: number; y: number; w: number; h: number } {
   const box = doc ? canvasBoxOf(doc) : { width: 1080, height: 1080 };
   const square = type === "qr-code" || type === "icon";
-  const w = Math.round(box.width * (square ? 0.25 : 0.6));
-  const h = square ? w : Math.round(box.height * (type === "text" ? 0.15 : type === "shape" ? 0.2 : 0.12));
+  // A Frame is a square photo; a Grid and a Chart need room for their pictures and bars (11 Nov 2026 port).
+  const roomy = type === "frame" || type === "photo-grid" || type === "chart";
+  const w = Math.round(Math.min(box.width, roomy ? box.height : box.width) * (square ? 0.25 : roomy ? 0.5 : 0.6));
+  const h = square || type === "frame" || type === "photo-grid" ? w : type === "chart" ? Math.round(w * 0.6) : Math.round(box.height * (type === "text" ? 0.15 : type === "shape" ? 0.2 : 0.12));
   return { x: Math.round((box.width - w) / 2), y: Math.round((box.height - h) / 2), w, h };
 }
 
