@@ -11,6 +11,8 @@ import type { LinkValue } from "../schema";
 import { opt, optAt, slot, str, type WidgetDef } from "./types";
 
 const ALL_PAGES: WidgetDef["modes"] = ["website", "document", "designhub", "social", "email"];
+/** An inbox cannot paint words with a gradient: the Highlight look is not offered in Email Studio (its words take the first color). */
+const NO_EMAIL: WidgetDef["modes"] = ["website", "document", "designhub", "social", "logo"];
 
 export function linkOf(v: unknown): LinkValue | null {
   if (typeof v === "string" && v) return { href: v };
@@ -33,10 +35,25 @@ const ICON_CHOICES = ICON_NAMES.map((n) => ({ value: n, label: n.replace(/-/g, "
 
 export const HEADING: WidgetDef = {
   type: "heading", label: "Heading", group: "Basic", modes: [...ALL_PAGES, "logo"], elementor: ["heading", "theme-page-title", "theme-post-title", "theme-archive-title", "animated-headline"],
-  slots: { text: { type: "text", label: "Words", default: "Your heading" }, link: { type: "link", label: "Link" } },
+  slots: {
+    text: { type: "text", label: "Words", default: "Your heading" },
+    link: { type: "link", label: "Link" },
+    // G5 (12 Nov 2026): part of the words in a gradient or a color, as Elementor's Animated Headline's highlighted text.
+    highlight: { type: "text", label: "Highlight these words (type them as they are in the heading)", placeholder: "run with AI." },
+  },
   options: {
     level: { label: "Level", type: "select", default: "h2", choices: ["h1", "h2", "h3", "h4", "h5", "h6", "p"].map((v) => ({ value: v, label: v.toUpperCase() })) },
     size: { label: "Size", type: "select", default: "auto", choices: [{ value: "auto", label: "Automatic" }, { value: "xl", label: "Extra large" }, { value: "l", label: "Large" }, { value: "m", label: "Medium" }, { value: "s", label: "Small" }] },
+    hlLook: { label: "Highlight look", type: "select", default: "gradient", choices: [{ value: "gradient", label: "Gradient" }, { value: "color", label: "One color" }], section: "Highlight", modes: NO_EMAIL },
+    hlFrom: { label: "Highlight: first color (or the one color)", type: "color", default: "@action", section: "Highlight" },
+    hlVia: { label: "Highlight: color between (optional)", type: "color", default: "", section: "Highlight", modes: NO_EMAIL },
+    hlTo: { label: "Highlight: last color", type: "color", default: "@accent", section: "Highlight", modes: NO_EMAIL },
+    hlAngle: { label: "Highlight: angle (degrees)", type: "number", default: 90, min: 0, max: 360, section: "Highlight", modes: NO_EMAIL },
+  },
+  // Style > Highlighted words: their own color, weight, italics (wins over the look above).
+  parts: { highlight: { label: "Highlighted words", selector: ".ds-hl", kind: "text" } },
+  extraCss: {
+    hl: ".ds-h .ds-hl-g{background-image:var(--ds-hl);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}.ds-h .ds-hl-c{color:var(--ds-hl)}",
   },
   // Level and Size weigh what one class weighs (:where), so the widget's own Style rule (.d-ID) always wins
   // (parity spec item 7). Sizes come after levels: a Small H1 is small.
@@ -48,12 +65,36 @@ export const HEADING: WidgetDef = {
     const level = String(opt(w, HEADING, "level"));
     const tag = /^(h[1-6]|p)$/.test(level) ? level : "h2";
     const size = String(opt(w, HEADING, "size"));
-    const text = esc(str(slot(w, HEADING, "text")));
+    const raw = str(slot(w, HEADING, "text"));
+    const hl = highlightOf(w, raw);
+    if (hl) ctx.use?.("hl");
+    if (hl) ctx.rule(`--ds-hl:${hl.look}`);
+    const text = hl ? `${esc(raw.slice(0, hl.at))}<span class="ds-hl ${hl.cls}">${esc(raw.slice(hl.at, hl.at + hl.len))}</span>${esc(raw.slice(hl.at + hl.len))}` : esc(raw);
     const link = linkOf(w.content.link);
     const inner = link ? `<a${linkAttrs(link)}>${text}</a>` : text;
     return `<${tag}${ctx.root(`ds-h${size !== "auto" ? ` ds-${size}` : ""}`)}>${inner}</${tag}>`;
   },
 };
+
+/**
+ * The heading's highlighted words (G5): where they are in the words, and their look as one CSS
+ * value (a gradient or a color). Null when unset, not in the heading, or its colors are not safe.
+ */
+export function highlightOf(w: { content: Record<string, unknown>; options?: Record<string, string | number | boolean> }, raw: string): { at: number; len: number; look: string; cls: string } | null {
+  const words = typeof w.content.highlight === "string" ? w.content.highlight.trim() : "";
+  if (!words) return null;
+  const at = raw.indexOf(words);
+  if (at < 0) return null;
+  const o = w.options ?? {};
+  const pick = (k: string, d: string) => cssColor(typeof o[k] === "string" && o[k] ? String(o[k]) : d);
+  const from = pick("hlFrom", "@action");
+  if (o.hlLook === "color") return from ? { at, len: words.length, look: from, cls: "ds-hl-c" } : null;
+  const to = pick("hlTo", "@accent");
+  const via = typeof o.hlVia === "string" && o.hlVia ? cssColor(o.hlVia) : "";
+  if (!from || !to) return null;
+  const angle = numOpt(o.hlAngle, 0, 360, 90);
+  return { at, len: words.length, look: `linear-gradient(${angle}deg,${[from, via, to].filter(Boolean).join(",")})`, cls: "ds-hl-g" };
+}
 
 export const TEXT: WidgetDef = {
   type: "text", label: "Text", group: "Basic", modes: ALL_PAGES, elementor: ["text-editor", "theme-post-content", "theme-post-excerpt", "post-excerpt"],
