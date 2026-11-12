@@ -40,7 +40,7 @@ const SCOPE_TOPICS = [
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal",
   "stella-basics", "bank-inbox", "import-statement", "reports-close-month",
   // 11 Nov 2026: website-comments, Allow comments (off by default) in Settings > ARION > Publishing.
-  "arion-basics", "ai-website-build", "design-studio-web-page", "website-comments", "creative-studio-posts", "seo-basics",
+  "arion-basics", "ai-website-build", "design-studio-web-page", "website-comments", "creative-studio-posts", "blog-page", "seo-basics",
   "argus-basics", "argus-permissions", "agents-playbook-needs-you",
   "insights-basics", "reading-insights",
 ];

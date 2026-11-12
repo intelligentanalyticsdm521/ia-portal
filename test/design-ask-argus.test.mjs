@@ -77,7 +77,10 @@ describe("the bar has Ask IDA in every studio", () => {
   test("the builder runs every call through the gate, and the dialog holds the keys while it is open", () => {
     assert.match(src, /runAsk\(askGates\.write, \(\) => askSource\.write\(/);
     assert.match(src, /runAsk\(askGates\.picture, \(\) => askSource\.picture\(/);
-    assert.equal((src.match(/askSource\.(write|picture)\(/g) ?? []).length, 2, "no call outside runAsk");
+    // No call outside runAsk: every call is the gated shape (the bar's two, and IDA's blog page guide's Write my heading, 12 Nov 2026).
+    const calls = (src.match(/askSource\.(write|picture)\(/g) ?? []).length;
+    assert.ok(calls >= 2);
+    assert.equal((src.match(/runAsk\(askGates\.(write|picture), \(\) => askSource\.(write|picture)\(/g) ?? []).length, calls, "no call outside runAsk");
     assert.match(src, /const busyDialog = [^;]*askOpen/);
     // The signed-in business's answer, unless the screen brings its own (AI website setup, 6 Nov 2026).
     assert.match(src, /const askFeatures = props\.askFeatures !== undefined \? props\.askFeatures : gate\.features;/);

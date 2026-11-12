@@ -9,6 +9,7 @@
   "src/builder/widgets/families/f8-contact-furniture/bookNow.ts": { "count": 1, "class": "b", "why": "widget default rendered into a business's website" },
   "src/builder/widgets/families/f8-contact-furniture/iaMobileMenu.ts": { "count": 4, "class": "b", "why": "mobile menu widget defaults rendered into a business's website" },
   "src/design/themes.ts": { "count": 4, "class": "b", "why": "design themes a business picks for its own designs" },
+  "src/design/widgets/posts.ts": { "count": 3, "class": "b", "why": "the Posts widget's heading band default color (the IA Posts plugin's own default), rendered into a business's website" },
   "src/design/samples/iaHome.ts": { "count": 2, "class": "b", "why": "Intelligent Analytics' own website sample (IA the business)" },
   "src/pages/public/BusinessCardPublicPage.tsx": { "count": 3, "class": "b", "why": "a business's digital business card shown to the people it shares it with" },
   "src/pages/public/PublicProposalPage.tsx": { "count": 5, "class": "b", "why": "a business's proposal shown to its customer (document default accent and its sign / ask buttons)" },

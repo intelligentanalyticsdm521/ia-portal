@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 129,
   "pages_with_tour": 233,
-  "topics": 40
+  "topics": 41
  },
  "excluded": {
   "router_keys": {
@@ -9262,6 +9262,51 @@
    "inMenu": false,
    "parent": "my_brand_calendar",
    "topic": "creative-studio-posts"
+  },
+  {
+   "id": "topic:blog-page",
+   "kind": "topic",
+   "name": "Your blog page",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Website",
+   "path": [
+    "Digital Presence",
+    "Website",
+    "Posts"
+   ],
+   "route": "/app/services/arion_website_posts",
+   "answer": "Your blog page is where your posts live on your website. You make it from Digital Presence → Website → Posts: + New post with no blog page asks you to create it first, and Website Studio opens on it with IDA's guide. The page holds your posts in one of 13 looks, with the features you turn on, and every post wears the same look.",
+   "asks": [
+    "how do I make a blog page",
+    "create a blog page",
+    "set up my blog",
+    "new post does nothing",
+    "why can't I write a post",
+    "change the look of my blog",
+    "blog layout",
+    "add a subscribe box to my blog",
+    "featured post on my blog",
+    "blog categories as tabs",
+    "stats on my blog page",
+    "set up with ida"
+   ],
+   "synonyms": [
+    "Set up your blog page with IDA"
+   ],
+   "feature": {
+    "key": "arion_website_posts",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "arion.arion_website_posts",
+   "inMenu": false,
+   "parent": "arion_website_posts",
+   "topic": "blog-page"
   },
   {
    "id": "topic:seo-basics",

@@ -856,11 +856,11 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_posts: {
     title: "Posts — your blog",
     body:
-      "Every post on your website, newest first. On a website built in Website Studio, posts live on a landing page (a blog, a newsletter or a portfolio) and go through the same steps as pages: + New post sets the post up (title, address, category, tags, summary, share picture, search title and description, its own header and footer), Start your post shows the post templates, and Website Studio opens on its body. Edit opens a post's body in Website Studio; Details holds the words editor, the date and Publish. On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish.",
+      "Every post on your website, newest first. On a website built in Website Studio, posts live on a blog page (a blog, a newsletter or a portfolio). With none yet, + New post says Create your blog page first, and its button opens Website Studio on a new blog page with IDA's guide: what it lists and its name, one of 13 looks, then the features one at a time (heading band, featured post, filter bar, post cards, page numbers, subscribe bar, stats strip, call to action) and Create blog page. Every plan has 1 blog page. Posts go through the same steps as pages: + New post sets the post up (title, address, category, tags, summary, share picture, search title and description, its own header and footer), Start your post shows the post templates, and Website Studio opens on its body. Edit opens a post's body in Website Studio; Details holds the words editor, the date and Publish. On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish.",
     onPage: [
       {
         title: "Start a post here",
-        body: "+ New post (Add New Post on a WordPress website) starts a blog post: set it up, pick a post template or Start from an empty post, then build it in Website Studio. Nothing is on your website until you press Publish.",
+        body: "+ New post (Add New Post on a WordPress website) starts a blog post: set it up, pick a post template or Start from an empty post, then build it in Website Studio. With no blog page yet it asks you to create one first: Create your blog page opens Website Studio on it with IDA's guide, and Back to your post returns here. Nothing is on your website until you press Publish.",
         targetSelector: '[data-tour="posts-new"]',
         placement: "bottom",
       },
@@ -878,7 +878,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "Where a blog post starts",
-        body: "+ New post sets the post up (title, address, category, tags, summary, share picture, search words, header and footer), then Next: choose a template, then Website Studio opens on its body. On a WordPress website the button reads Add New Post, and it makes the draft as soon as you press it. This practice doesn't press it.",
+        body: "+ New post sets the post up (title, address, category, tags, summary, share picture, search words, header and footer), then Next: choose a template, then Website Studio opens on its body. With no blog page yet it first says Create your blog page first, and its button opens Website Studio on a new blog page with IDA's guide. On a WordPress website the button reads Add New Post, and it makes the draft as soon as you press it. This practice doesn't press it.",
         placement: "bottom",
       },
       {

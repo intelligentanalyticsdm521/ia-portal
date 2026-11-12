@@ -44,7 +44,7 @@ export const TOPIC: HelpTopic = {
     "save a design to my media library",
   ],
   minutes: 6,
-  updated: "2026-11-11",
+  updated: "2026-11-12",
   sections: [
     {
       heading: "What Social Hub and Creative Studio are",
@@ -81,8 +81,8 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: write a blog post",
       steps: [
         "Open Digital Presence → Website → Posts.",
-        "If you have no landing page yet, press New landing page: give it a Name and pick Blog, Newsletter or Portfolio. This is where your posts live on your website.",
-        "Press + New post. Set up the post: its Landing page (when you have more than one), Title (the Address fills in from it), Category, Tags (type one, then Enter), Summary (excerpt), a Share picture from your Media Library, Search title (counts to 60) and Search description (counts to 160), and Header and Footer (Whatever fits this post, or one for this post only).",
+        "If you have no blog page yet, + New post says Create your blog page first: Create your blog page opens Website Studio on it with IDA's guide (the How To Set up your blog page with IDA walks through it). This is where your posts live on your website.",
+        "Press + New post. Set up the post: its Landing page (when you have more than one), Title (the Address fills in from it), Category and Tags (type one, then Enter, or click one your blog page offers under From your blog page), Summary (excerpt), a Share picture from your Media Library, Search title (counts to 60) and Search description (counts to 160), and Header and Footer (Whatever fits this post, or one for this post only).",
         "Press Next: choose a template. Start your post shows only post templates (Article, Article with pictures, How-to steps, Before and after, and Your templates). Pick one, or Start from an empty post.",
         "The post is made as a draft and Website Studio opens on its body: what goes under the post's title, date and picture. Its header and footer show greyed, with Edit header and Edit footer. It saves to your account as you work; Back returns to Posts.",
         "Edit on a post's row opens its body in Website Studio again. Details opens the title, the address, the picture, the summary, categories, tags and Search engines (the SEO check says what is done and what is still to do, out of 100). A post written before had its words in Details; Edit opens those words in Website Studio, and once its body is built there, Details says so.",
