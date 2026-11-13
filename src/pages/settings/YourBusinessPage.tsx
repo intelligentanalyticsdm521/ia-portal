@@ -543,7 +543,7 @@ export function YourBusinessPage() {
         {draft.serviceAreaKind === 'list' && (
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="States"><input className={input} value={draft.serviceAreaStates} onChange={(e) => set({ serviceAreaStates: e.target.value })} placeholder="IA" /></Field>
-            <Field label="Towns and cities"><input className={input} value={draft.serviceAreaCities} onChange={(e) => set({ serviceAreaCities: e.target.value })} placeholder="Ankeny, Altoona" /></Field>
+            <Field label="Towns and cities"><input className={input} value={draft.serviceAreaCities} onChange={(e) => set({ serviceAreaCities: e.target.value })} placeholder="For example: Springfield, Riverside" /></Field>
             <Field label="ZIP code starts"><input className={input} value={draft.serviceAreaZips} onChange={(e) => set({ serviceAreaZips: e.target.value })} placeholder="500, 502" /></Field>
           </div>
         )}
@@ -681,8 +681,8 @@ export function YourBusinessPage() {
       <div id="rules" />
       <Question n={next()} title="What rules should your agents always follow?" ids={['rulesPlainText']}
         uses="Every agent reads these before it writes or sends anything.">
-        <Field label="Your rules, one per line" hint="Plain English. For example: no jobs over two days this month; Ankeny only until November.">
-          <textarea className={`${area} min-h-[110px]`} value={draft.rulesPlainText} onChange={(e) => set({ rulesPlainText: e.target.value })} placeholder={'No jobs over two days this month.\nAnkeny only until November.\nAlways offer the fall package to repeat customers.'} />
+        <Field label="Your rules, one per line" hint="Plain English. For example: no jobs over two days this month; within 25 miles only until November.">
+          <textarea className={`${area} min-h-[110px]`} value={draft.rulesPlainText} onChange={(e) => set({ rulesPlainText: e.target.value })} placeholder={'No jobs over two days this month.\nWithin 25 miles only until November.\nAlways offer the fall package to repeat customers.'} />
         </Field>
         {/* IL-3 — the readback. The owner has just written a paragraph; this is
             where they find out whether the software understood it, and what it

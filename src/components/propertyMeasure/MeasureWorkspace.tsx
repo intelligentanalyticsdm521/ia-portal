@@ -322,7 +322,7 @@ export function AddressStep({ w }: { w: MeasureWork }) {
       <div className="flex flex-wrap items-center gap-2">
         <input className="spark-field-input" style={{ flex: "1 1 320px" }} value={w.query} onChange={(e) => w.setQuery(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") void w.find(); }}
-          placeholder="The property's address, e.g. 3800 Merle Hay Rd, Des Moines, IA" data-measure-address aria-label="Property address" />
+          placeholder="The property's address, for example 1200 Main St, Springfield, IL" data-measure-address aria-label="Property address" />
         <button type="button" className="spark-btn spark-btn-primary" onClick={() => void w.find()} disabled={!!w.busy} data-measure-find>
           {w.busy === "find" ? "Finding…" : "Find the property"}
         </button>

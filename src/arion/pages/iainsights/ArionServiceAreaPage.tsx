@@ -171,7 +171,7 @@ export function ArionServiceAreaPage() {
             <input
               value={form.city || ""}
               onChange={(e) => setForm({ ...form, city: e.target.value })}
-              placeholder="e.g. Des Moines"
+              placeholder="For example: Springfield"
               className="w-full text-sm border border-slate-300 rounded px-2 py-1.5"
             />
           </label>
@@ -190,7 +190,7 @@ export function ArionServiceAreaPage() {
           <input
             value={regionsInput}
             onChange={(e) => setRegionsInput(e.target.value)}
-            placeholder="e.g. Polk County, Dallas County, Ankeny"
+            placeholder="For example: Riverside County, Springfield"
             className="w-full text-sm border border-slate-300 rounded px-2 py-1.5"
           />
           <div className="text-[10px] text-slate-500 mt-1">Used for fuzzy matching against GA4 city/region/country breakdowns.</div>

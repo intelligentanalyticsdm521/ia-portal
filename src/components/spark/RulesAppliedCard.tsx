@@ -128,8 +128,8 @@ export function RulesAppliedCard() {
 
       {!data?.has_rules && !rejected && (
         <p className="mt-2 text-xs text-gray-600">
-          Nothing yet. Write your rules above the way you would say them — “no jobs over two days
-          this month, Ankeny only, commercial first” — and we will apply them to every inquiry.
+          Nothing yet. Write your rules above the way you would say them, like “no jobs over two days
+          this month, within 25 miles only, commercial first”, and we will apply them to every inquiry.
         </p>
       )}
 
