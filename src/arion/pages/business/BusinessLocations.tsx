@@ -289,7 +289,7 @@ export function BusinessLocations() {
       </TierGate>
 
       <ConsultingUpsell
-        headline="Multi-location SEO is its own discipline. IA manages it end-to-end."
+        headline="Multi-location SEO is its own discipline. {agency} manages it end-to-end."
         subtext="Per-location optimization, review monitoring, posting cadence, and consolidated reporting."
         serviceType="Local SEO"
         triggerPage="business-locations"

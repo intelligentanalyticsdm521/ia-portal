@@ -39,6 +39,8 @@ import PhoneInput from "../../components/PhoneInput";
 // state WITHOUT clobbering anything the founder already typed. Same semantics
 // as the unified ClientTenantModal — keep them aligned.
 import { mergeStrict } from "../../lib/mergeStrict";
+import { BRAND } from "../../config/brand";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 // ─── Types ────────────────────────────────────────────────────────────────
 
@@ -185,6 +187,7 @@ interface InProgressOnboarding {
 }
 
 export function ConsultingOnboardClientPageV2() {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { post, get } = useOliverApi();
   const navigate = useNavigate();
 
@@ -862,7 +865,7 @@ export function ConsultingOnboardClientPageV2() {
       open={view === "wizard"}
       onClose={closeWizardToList}
       product="oliver"
-      eyebrow="IA Consulting · Onboard Client"
+      eyebrow={fillAgency("{agency} Consulting · Onboard Client", agencyName)}
       title={cfg.title}
       subtitle={cfg.subtitle}
       size="info"
@@ -1044,7 +1047,7 @@ export function ConsultingOnboardClientPageV2() {
       <div className="mt-6 pt-4 border-t border-slate-200 text-center text-[11px] text-slate-500">
         Need help? <a href="https://book.intelligentanalyticsdm.com" target="_blank" rel="noreferrer"
           className="font-semibold underline" style={{ color: CORE_BLUE }}>
-          Book an Intelligent Analytics consultation today →
+          {fillAgency("Book a consultation with {agency} today →", agencyName)}
         </a>
       </div>
       </div>
@@ -1339,7 +1342,7 @@ function Step1Customer({ mode, setMode, searchEmail, setSearchEmail, results, lo
                   <div className="text-sm font-semibold">{c.name || "(no name)"} · {c.email}</div>
                   <div className="text-[10px] text-slate-500">
                     {c.id} · {(c.subscriptions || []).length} active subs
-                    {c.tenant_id ? ` · business ${c.tenant_id.slice(0, 8)}…` : " · no IA business yet"}
+                    {c.tenant_id ? ` · business ${c.tenant_id.slice(0, 8)}…` : ` · no ${BRAND.platformShortName} business yet`}
                   </div>
                 </button>
               ))}

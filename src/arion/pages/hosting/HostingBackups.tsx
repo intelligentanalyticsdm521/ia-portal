@@ -82,7 +82,7 @@ export function HostingBackups() {
       </Card>
 
       <ConsultingUpsell
-        headline="Need enterprise backup strategy with offsite redundancy? IA manages it."
+        headline="Need enterprise backup strategy with offsite redundancy? {agency} manages it."
         subtext="Automated backups with disaster recovery included."
         serviceType="Managed Backup"
         triggerPage="hosting-backups"

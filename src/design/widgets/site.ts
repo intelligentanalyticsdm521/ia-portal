@@ -13,6 +13,7 @@ import { svgIcon } from "../icons";
 import { linkAttrs, linkOf } from "./basic";
 import { list, opt, slot, str, type HeaderFacts, type RenderCtx, type WidgetDef } from "./types";
 import type { Section, WidgetNode } from "../schema";
+import { BRAND } from "../../config/brand";
 
 export const SITE_LOGO: WidgetDef = {
   type: "site-logo", label: "Site logo", group: "Site", modes: ["website", "document", "designhub", "social", "email"], elementor: ["theme-site-logo", "site-logo"],

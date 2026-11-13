@@ -45,6 +45,7 @@ import type { RenderContext } from "../../../render";
 import { esc } from "../../../esc";
 import { pictureFrom } from "../../../pictures";
 import type { FamilyWidgetDef } from "../types";
+import { BRAND } from "../../../../config/brand";
 
 const str = (v: unknown): string => (v == null ? "" : String(v));
 
@@ -152,7 +153,7 @@ export function renderIaSocialLinks(w: Widget, ctx: RenderContext): string {
 
 export const IA_SOCIAL_LINKS_DEF: FamilyWidgetDef = {
   kind: "ia_social_links",
-  label: "IA Social Links",
+  label: `${BRAND.platformShortName} Social Links`,
   description: "Your accounts, taken from your business profile — nothing to type in.",
   icon: "Link2",
   picture: pictureFrom(`<circle cx="18" cy="20" r="5" fill="#94A3B8" stroke="none"/>`

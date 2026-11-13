@@ -523,7 +523,7 @@ export function SearchIndexing() {
 
       <ConsultingUpsell
         headline="Indexing issues suppress rankings."
-        subtext="IA's technical team fixes indexing coverage and crawl errors."
+        subtext="{agency}'s technical team fixes indexing coverage and crawl errors."
         serviceType="SEO Strategy"
         triggerPage="search-indexing"
       />

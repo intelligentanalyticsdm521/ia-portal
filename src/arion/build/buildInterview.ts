@@ -16,6 +16,7 @@ import type {
   BuildBusiness, InterviewAnswer, InterviewMessage, InterviewQuestion, InterviewSummary, PageChoice, ShopProduct, StartInputs,
 } from './buildApi';
 import { tierMeets } from '../../lib/entitlements';
+import { BRAND } from "../../config/brand";
 
 /** At most 6 owner answers (the server's `max`; this is only the start). */
 export const INTERVIEW_MAX = 6;
@@ -260,7 +261,7 @@ export function readBack(o: {
       // The Reviews page is built only with a real reviews page to send people to.
       if (hasReviews(o.business)) pages.push('Reviews (links to your real reviews)');
     } else if (c.id === 'contact') {
-      pages.push('Contact (with a form connected to your Intelligent Analytics CRM)');
+      pages.push(`Contact (with a form connected to your ${BRAND.platformName} CRM)`);
     } else {
       pages.push(c.title);
     }

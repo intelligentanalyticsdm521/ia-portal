@@ -19,6 +19,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
   AreaChart, Area, Legend,
 } from 'recharts';
+import { BRAND } from "../../../config/brand";
 
 /**
  * Website Overview — visual-first "home" for the Website section.
@@ -241,7 +242,7 @@ function WordPressSiteOverview() {
             onClick={() => setApplyOpen(true)}
             style={{ padding: '8px 16px', fontSize: 12, fontWeight: 600, background: '#fff', color: '#0B1C24', border: '1px solid #CBD5E1', borderRadius: 6, cursor: 'pointer' }}
           >
-            ⚙ Apply IA Defaults
+            ⚙ Apply {BRAND.platformShortName} Defaults
           </button>
         </div>
       )}
@@ -528,8 +529,8 @@ function WordPressSiteOverview() {
       )}
 
       <ConsultingUpsell
-        headline="Your website is the foundation — let IA handle hosting, security, and uptime"
-        subtext="Full-service managed WordPress with IA's proactive monitoring. Zero downtime, automatic updates, quarterly optimization reviews."
+        headline="Your website is the foundation — let {agency} handle hosting, security, and uptime"
+        subtext="Full-service managed WordPress with {agency}'s proactive monitoring. Zero downtime, automatic updates, quarterly optimization reviews."
         serviceType="IT & Hosting Management"
         triggerPage="website-overview"
       />
@@ -541,11 +542,11 @@ function WordPressSiteOverview() {
         open={applyOpen}
         onClose={() => { setApplyOpen(false); setApplyResult(null); }}
         eyebrow="Site configuration"
-        title="Apply IA Defaults"
+        title={`Apply ${BRAND.platformShortName} Defaults`}
         width={720}
       >
         <div style={{ fontSize: 13, color: '#0B1C24', lineHeight: 1.6, marginBottom: 14 }}>
-          This applies IA's recommended configuration across every managed plugin. Safe to run any time — this is also the "Restore Defaults" action if someone has changed settings you want back.
+          This applies {BRAND.platformShortName}'s recommended configuration across every managed plugin. Safe to run any time — this is also the "Restore Defaults" action if someone has changed settings you want back.
         </div>
         <div style={{ background: '#F8FAFC', padding: 14, borderRadius: 6, marginBottom: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>What this does</div>

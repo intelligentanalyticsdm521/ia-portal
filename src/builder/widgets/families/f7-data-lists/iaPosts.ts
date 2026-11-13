@@ -64,6 +64,7 @@ import type {
   EmailRenderContext, FamilyEmailRenderer, FamilyRenderer, FamilyWidgetDef,
 } from "../types";
 import { str } from "./shared";
+import { BRAND } from "../../../../config/brand";
 
 /* ══════════════════════════════════════════════════════════════════════════
    THE PLUGIN'S OWN OPTION LISTS — copied, never remembered
@@ -364,7 +365,7 @@ const PICTURE = pictureFrom(solid(6, 6, 24, 12) + bar(6, 21, 24) + bar(6, 28, 15
 
 export const IA_POSTS_DEF: FamilyWidgetDef = {
   kind: "ia_posts",
-  label: "IA Posts",
+  label: `${BRAND.platformShortName} Posts`,
   description: "Your stories, each with a picture, a few lines and a link to read the rest.",
   icon: "Newspaper",
   picture: PICTURE,
@@ -395,7 +396,7 @@ export const IA_POSTS_DEF: FamilyWidgetDef = {
 
 export const ARTICLE_CARD_DEF: FamilyWidgetDef = {
   kind: "article_card",
-  label: "IA Posts",
+  label: `${BRAND.platformShortName} Posts`,
   description: "Your stories, each with a picture, a few lines and a link to read the rest.",
   icon: "Newspaper",
   picture: PICTURE,

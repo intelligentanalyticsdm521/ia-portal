@@ -418,7 +418,7 @@ export function SeoAiSearch() {
       <GlossaryPanel termKeys={['ai_mentions', 'ai_sources', 'ai_visibility']} title="What do these AI terms mean?" />
 
       <ConsultingUpsell
-        headline="AI search is the new SEO front. IA helps you get cited."
+        headline="AI search is the new SEO front. {agency} helps you get cited."
         subtext="Content-for-AI strategy, prompt coverage analysis, and brand-entity optimization."
         serviceType="SEO Strategy"
         triggerPage="seo-ai-search"

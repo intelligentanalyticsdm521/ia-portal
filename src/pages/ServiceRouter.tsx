@@ -45,6 +45,7 @@ import { PageErrorBoundary } from '../components/PageErrorBoundary';
 import { PhonePageGate } from '../components/mobile/PhoneStop';
 import { phoneStopForPage } from '../lib/phoneStop';
 import { ComingSoonBanner } from '../components/ComingSoonBanner';
+import { BRAND } from "../config/brand";
 
 
 // Business Profile un-gated 2026-07-22 — GBP Connect (client-owned OAuth +
@@ -61,7 +62,7 @@ function withInsightsComingSoon(page: React.ReactNode) {
   return (
     <>
       <ComingSoonBanner
-        feature="Your IA Insights are collecting data"
+        feature={`Your ${BRAND.platformShortName} Insights are collecting data`}
         detail="Once we have 30 days of activity for your business, your insights will be available here. We'll let you know as soon as they're ready."
       />
       {page}

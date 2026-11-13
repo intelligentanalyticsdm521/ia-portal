@@ -31,6 +31,7 @@ import { ConsultantModeBanner } from "./consulting/ConsultantModeBanner";
 // pending tasks. Co-exists with all existing setup banners.
 import { WalkthroughPanel } from "./walkthroughs/WalkthroughPanel";
 import { PageHelpButton } from "./PageHelpButton";
+import { agencyOrNeutral, useAgencyName } from "../lib/agencyName";
 
 // The accountant's nav filter (applyRoleNavFilter) and the rail target
 // (railRouteFor) live in navRoleFilter.ts — pure, so a node test runs the real
@@ -318,9 +319,11 @@ export function AppShell() {
   const onClientConsultingSurface = /^\/app\/consulting(\/|$)/.test(location.pathname);
   const rawSubNavConfig =
     activeProduct !== "overview" ? SUB_NAV_CONFIGS[activeProduct] : null;
+  // The agency serving this business, named from data (lib/agencyName.ts).
+  const agencyName = useAgencyName();
   const clientConsultingSubNav = useMemo<SubNavConfig>(() => ({
     productName: "Consulting",
-    tagline: "Your work with Intelligent Analytics",
+    tagline: `Your work with ${agencyOrNeutral(agencyName)}`,
     groups: [
       {
         label: "Consulting",
@@ -331,7 +334,7 @@ export function AppShell() {
         ],
       },
     ],
-  }), []);
+  }), [agencyName]);
   const subNavConfig = useMemo(() => {
     if (onClientConsultingSurface) return clientConsultingSubNav;
     if (!rawSubNavConfig) return null;

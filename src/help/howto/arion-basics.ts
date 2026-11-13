@@ -1,4 +1,5 @@
 import type { HelpTopic } from "./types";
+import { BRAND } from "../../config/brand";
 
 // Words read 31 Oct 2026 from src/pages/arion/ArionOverviewPage.tsx (the Dashboard),
 // src/components/SubNav.tsx (the Digital Presence menu) and src/arion/components/ArionPageHeader.tsx.
@@ -54,7 +55,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "At the top: the website you are working on, with its address and when it last changed. If you have more than one website, switch here first; every page in Digital Presence then shows that one.",
         "Getting started cards appear while something is not connected yet, like Google Search Console or your Google Business Profile. Each has its own button.",
-        "ARION IA Insights at a glance: your ARION Trend Score. Open Insights goes to your scores and reports; ARGUS opens the Business Pulse across all your products.",
+        "ARION " + BRAND.platformShortName + " Insights at a glance: your ARION Trend Score. Open Insights goes to your scores and reports; ARGUS opens the Business Pulse across all your products.",
         "Then your visitors (Users, Sessions), search (Search Clicks, Impressions, CTR, Avg Position), and the Integrations, Hosting, Console and SEO cards. Last is Workflows for your website: steps that run on their own when a form is sent, a review comes in or a page is published.",
       ],
     },

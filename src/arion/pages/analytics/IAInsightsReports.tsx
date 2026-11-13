@@ -33,7 +33,7 @@ import { CONTENT_RULES } from '../../../components/iainsights/arionContentRules'
 import { LOCAL_RULES } from '../../../components/iainsights/arionLocalRules';
 import { TECHNICAL_RULES } from '../../../components/iainsights/arionTechnicalRules';
 import { PRESENCE_RULES } from '../../../components/iainsights/arionPresenceRules';
-import { brandColor, WARNING_COLORS } from "../../../config/brand";
+import { brandColor, WARNING_COLORS, BRAND } from "../../../config/brand";
 import { PRODUCT_COLORS } from "../../../config/productTheme";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Filler, Tooltip);
@@ -1843,7 +1843,7 @@ export function IAInsightsReports() {
         </div>
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ color: '#fff', fontSize: 18, fontWeight: 500 }}>IA Insights</span>
+            <span style={{ color: '#fff', fontSize: 18, fontWeight: 500 }}>{BRAND.platformShortName} Insights</span>
             <span style={{ background: 'rgba(151,204,4,0.15)', color: '#97CC04', fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 3 }}>Powered by ARGUS</span>
           </div>
           <p style={{ color: brandColor('#A8CDD8'), fontSize: 13, marginTop: 6, lineHeight: 1.5, maxWidth: 700 }}>
@@ -1952,7 +1952,7 @@ export function IAInsightsReports() {
         Want predictive analytics, automated anomaly alerts, and revenue forecasting? Add <span style={{ color: PRODUCT_COLORS.stella, fontWeight: 600 }}>STELLA</span> for advanced BI dashboards powered by <span style={{ color: '#6B9402', fontWeight: 600 }}>ARGUS</span>.
       </div>
 
-      <ConsultingUpsell headline="Want IA to interpret your reports and build a growth plan?" subtext="Strategy sessions with your data." serviceType="Analytics Consulting" triggerPage="ia-insights" />
+      <ConsultingUpsell headline="Want {agency} to interpret your reports and build a growth plan?" subtext="Strategy sessions with your data." serviceType="Analytics Consulting" triggerPage="ia-insights" />
 
       {/* Modal */}
       {activeModal && <ReportModal reportKey={activeModal} data={data} searchData={searchData} gbpData={gbpData} gbpReviews={gbpReviews} gbpPosts={gbpPosts} gbpQanda={gbpQanda} bingData={bingData} seoData={seoData} seoDecayData={seoDecayData} pluginData={pluginData} siteDomain={selectedSite?.primaryDomain || null} onClose={() => setActiveModal(null)} />}

@@ -483,6 +483,7 @@ export function presetFor(kind: string): LayoutPreset | null {
    The IA family is reached through the ONE family index, like every
    other family. */
 import { CATALOGUE_TILE_DEFS } from "./proposal/catalogueTiles";
+import { BRAND } from "../config/brand";
 
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -1111,7 +1112,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
        the same reason `shape` and `qr_code` are here: it exists on ONE
        adapter's canvas and nowhere else. */
     kind: "ia_review",
-    label: "IA Review",
+    label: `${BRAND.platformShortName} Review`,
     description: { brand: "One of your real reviews, with its stars and who left it." },
     icon: "Stars",
     picture: pictureFrom(`<path d="M12 12l1.6 4 4 .4-3.2 2.8 1.2 4-3.6-2.4-3.6 2.4 1.2-4L6.4 16.4l4-.4z" fill="#94A3B8" stroke="none"/>`
@@ -1381,7 +1382,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
   },
   {
     kind: "article_card",
-    label: "IA Posts",
+    label: `${BRAND.platformShortName} Posts`,
     description: "Your stories, each with a picture, a few lines and a link to read the rest.",
     icon: "Newspaper",
     picture: pictureFrom(solid(8, 8, 18, 24) + bar(30, 10, 26, 5) + bar(30, 20, 26) + bar(30, 28, 16)),

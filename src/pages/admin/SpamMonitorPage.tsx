@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ShieldCheck } from 'lucide-react';
 import { useSiteOps, type SpamCounts, type SpamMonitorReport } from '../../arion/sites/siteOpsApi';
+import { BRAND } from "../../config/brand";
 
 const pct = (x: number | null) => (x == null ? '--' : `${(x * 100).toFixed(1)}%`);
 
@@ -40,7 +41,7 @@ export default function SpamMonitorPage() {
       <div className="rounded-lg border bg-white p-5">
         <h1 className="flex items-center gap-2 text-2xl font-semibold"><ShieldCheck className="h-5 w-5 text-[#EF6C33]" />Website spam monitor</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Is the free robot check enough? "Got through" is a message that passed every check and was later marked spam by the business or by IA.
+          Is the free robot check enough? "Got through" is a message that passed every check and was later marked spam by the business or by {BRAND.platformShortName}.
           {data ? ` A site is flagged when more than ${data.thresholds.maxLeaksPerMonth} got through this month, or the leak rate is over ${pct(data.thresholds.maxLeakRate)}${data.thresholds.minPassedForRate ? ` once ${data.thresholds.minPassedForRate} have passed` : ''}.` : ''}
         </p>
       </div>

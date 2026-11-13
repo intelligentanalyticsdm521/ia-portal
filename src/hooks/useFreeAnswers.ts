@@ -14,11 +14,14 @@ import { CHAT_WF } from "../lib/chatWorkflows";
 import { matchIntent } from "../components/argus/argusIntents";
 import { searchJourneySteps } from "../journeys";
 import HELP_INDEX_JSON from "../help/helpIndex.json";
+import { brandHelpWords } from "../help/brandHelpWords";
+import { BRAND } from "../config/brand";
 import type { HelpIndex } from "../lib/helpAnswer";
 import type { DataSources } from "../lib/askArgusData";
 import type { LocalDeps } from "../lib/askArgus";
 
-export const HELP_INDEX = HELP_INDEX_JSON as unknown as HelpIndex;
+// In the brand of the page's address: "IA Insights" reads "IDA Insights" on the IDA address (help/brandHelpWords.ts).
+export const HELP_INDEX = brandHelpWords(HELP_INDEX_JSON as unknown as HelpIndex, BRAND.platformShortName);
 
 export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
   const spark = useSparkApi();

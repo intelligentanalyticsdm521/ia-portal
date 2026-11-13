@@ -7,6 +7,7 @@ import { useFeatureGate } from '../../../hooks/useFeatureGate';
 import { useArionData } from '../../useArionData';
 import { DomainHealthPanel } from './DomainHealthPanel';
 import { BRAND } from "../../../config/brand";
+import { useAgencyName, fillAgency } from "../../../lib/agencyName";
 
 // Session-scoped acknowledgement: "I understand DNS edits could break my site."
 // Persisted to sessionStorage so it survives page nav during a single login but
@@ -138,6 +139,7 @@ function EditRecordRow({ rec, onSave, onCancel, saving, errorMsg }: { rec: any; 
 }
 
 export function HostingDomainDns() {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { selectedSite, activeSiteId, arionApi } = useArionContext();
   // DNS editing follows the catalog key arion_hosting_domain_dns, the same
   // key arion-api gates /hosting/dns on (reads and writes). Until 11 Oct this
@@ -355,10 +357,10 @@ export function HostingDomainDns() {
                     <td>{rec.content ?? '--'}</td>
                     <td>{rec.ttl ?? '--'}</td>
                     {isPro && rec.managed && (
-                      <td data-testid="dns-managed-lock" title="IA manages this record so your website and email keep working. Ask IA to change it.">
+                      <td data-testid="dns-managed-lock" title={fillAgency("{agency} manages this record so your website and email keep working. Ask {agency} to change it.", agencyName)}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#64748B' }}>
                           <svg width="11" height="13" viewBox="0 0 20 24" fill="none" aria-hidden="true"><rect x="1" y="10" width="18" height="13" rx="2" stroke="currentColor" strokeWidth="2" /><path d="M5 10V7a5 5 0 0110 0v3" stroke="currentColor" strokeWidth="2" /></svg>
-                          Managed by IA
+                          {fillAgency("Managed by {agency}", agencyName)}
                         </span>
                       </td>
                     )}
@@ -415,7 +417,7 @@ export function HostingDomainDns() {
       </Card>
 
       <ConsultingUpsell
-        headline="Need DNS configuration help? IA handles complex domain setups safely."
+        headline="Need DNS configuration help? {agency} handles complex domain setups safely."
         subtext="DNS management with zero-downtime migrations."
         serviceType="IT & Hosting Management"
         triggerPage="hosting-domain-dns"

@@ -14,6 +14,7 @@ import { BrandActivityCallout } from '../../components/myBrand/BrandActivityCall
 import { EngagementAlertCallout } from '../../components/insights/EngagementAlertCallout';
 import { ProductWorkflowsLink } from '../../components/flows/ProductWorkflowsLink';
 import { Globe, Search as SearchIcon, MapPin, Layout, Apple as AppleIcon } from 'lucide-react';
+import { BRAND } from "../../config/brand";
 // Task #173 — dashboard onboarding banner that replaced the removed
 // "Get Started" nav entry. Self-gating (checks checklist + localStorage dismiss).
 // ArionDashboardSetupBanner removed 2026-06-17 — single onboarding nag
@@ -307,7 +308,7 @@ function ArionIAInsightsGlance({
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-[#1A7DB5]" />
-          <span className="font-semibold text-slate-900 text-sm">ARION IA Insights at a glance</span>
+          <span className="font-semibold text-slate-900 text-sm">ARION {BRAND.platformShortName} Insights at a glance</span>
         </div>
         <div className="flex items-center gap-3">
           <Link to="/app/services/arion_ia_insights_health" className="text-xs text-[#1A7DB5] hover:underline flex items-center gap-0.5">

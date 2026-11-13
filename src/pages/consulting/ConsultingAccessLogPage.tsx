@@ -15,8 +15,10 @@ import {
   type ConsultingAccessEntry,
 } from "../../lib/platformApi";
 import { ShieldCheck, ShieldOff } from "lucide-react";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 export function ConsultingAccessLogPage() {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { instance } = useMsal();
   // useActiveAccount, NOT useMsal().accounts[0]: under VITE_DEV_AUTH=1 there
   // is no MSAL session, so accounts[0] is undefined and every `if (!account)`
@@ -69,7 +71,7 @@ export function ConsultingAccessLogPage() {
 
   return (
     <OliverPageWrapper
-      title="Intelligent Analytics Access"
+      title={fillAgency("{agency} Access", agencyName)}
       subtitle="Full transparency on managed consulting for this account"
       error={error}
       loading={loading}
@@ -82,9 +84,9 @@ export function ConsultingAccessLogPage() {
             : <ShieldOff className="h-5 w-5 text-slate-400" />}
           <span className="text-slate-800">
             {managed
-              ? <>Intelligent Analytics is providing managed consulting on this account
+              ? <>{fillAgency("{agency} is providing managed consulting on this account", agencyName)}
                   {activeGrants > 0 ? ` (${activeGrants} active grant${activeGrants === 1 ? "" : "s"})` : ""}.</>
-              : "Managed consulting is off. Intelligent Analytics cannot access this account."}
+              : fillAgency("Managed consulting is off. {agency} cannot access this account.", agencyName)}
           </span>
         </div>
         <button
@@ -103,12 +105,12 @@ export function ConsultingAccessLogPage() {
         <div className="card-hdr">
           <div>
             <div className="card-ttl">Access log</div>
-            <div className="card-sub">Everything Intelligent Analytics has done in this account</div>
+            <div className="card-sub">{fillAgency("Everything {agency} has done in this account", agencyName)}</div>
           </div>
         </div>
         <div className="px-4 pb-4 overflow-x-auto">
           {entries.length === 0 ? (
-            <div className="py-6 text-sm text-slate-500 text-center">No IA access recorded.</div>
+            <div className="py-6 text-sm text-slate-500 text-center">{fillAgency("No access by {agency} recorded.", agencyName)}</div>
           ) : (
             <table className="w-full text-sm">
               <thead>

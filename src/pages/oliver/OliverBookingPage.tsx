@@ -1389,7 +1389,7 @@ function BookingPageEditor({
                     {live && buttonSnippet && <CodeBox label="Website button code" value={buttonSnippet} />}
                   </HowToCard>
                   <HowToCard
-                    title="IA Booking Widget"
+                    title={`${BRAND.platformShortName} Booking Widget`}
                     body="Shows this booking page inside your own website, so customers book without leaving it. Paste the code where it should appear (on WordPress, a Custom HTML block)."
                   >
                     <CopyButton label="Copy embed code" copied={copiedKey === "embed"}

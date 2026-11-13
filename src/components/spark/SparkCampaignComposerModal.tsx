@@ -1261,7 +1261,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                           const dn = s.effective_display_name || s.display_name || s.email_address;
                           // Tag the IA shared defaults so users know
                           // they're sending from the platform's domain.
-                          const tag = s.is_system ? " (IA shared)" : s.is_default ? " (default)" : "";
+                          const tag = s.is_system ? ` (${BRAND.platformShortName} shared)` : s.is_default ? " (default)" : "";
                           return (
                             <option key={s.id} value={s.id}>
                               {dn} &lt;{s.email_address}&gt;{tag}

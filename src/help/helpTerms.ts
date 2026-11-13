@@ -14,6 +14,7 @@
 // no internal addresses, no vendor or AI model names beyond what the owner
 // connects (Google, Bing, Apple, Facebook, Instagram, LinkedIn, Stripe).
 
+import { BRAND } from "../config/brand";
 export interface PageTerm {
   /** The name to answer with when the menu label is not what people call it. */
   name?: string;
@@ -242,7 +243,7 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   arion_seo_ai_search: T("Whether AI answers mention your business, Bing Copilot included. The prompts we ask are in a pop-up.", ["do ai search engines mention me", "ai search", "copilot"], { name: "AI Search" }),
   arion_seo_ai_prompts: T("The questions we check in AI search for your business. A pop-up on AI Search.", ["ai prompts"], { via: "Prompts we ask" }),
   arion_seo_market_monitor: T("Market Monitor is split: competitor page changes and big ranking moves are the Competitor moves tab on Keywords & Rankings; new and lost links are Links & Mentions.", ["market monitor", "competitor moves"], { via: "Competitor moves tab" }),
-  arion_seo_reports: T("Your search report for the last 30 days, with a schedule and past reports. It opens from IA Insights > Reports.", ["seo report", "monthly seo report"], { via: "Open the SEO report" }),
+  arion_seo_reports: T("Your search report for the last 30 days, with a schedule and past reports. It opens from " + BRAND.platformShortName + " Insights > Reports.", ["seo report", "monthly seo report"], { via: "Open the SEO report" }),
   arion_search_performance: T("Clicks and appearances on Google and Bing search, together or one at a time.", ["search console", "google clicks", "bing clicks"]),
   arion_search_indexing: T("Whether Google has your pages, and why not. A tab on SEO > Site Audit.", ["is my page on google", "indexing"], { via: "Indexing tab" }),
   arion_search_bing_copilot: T("How your business shows up in Bing and its AI answers. A tab on SEO > AI Search.", ["bing", "copilot"], { via: "Bing Copilot tab" }),

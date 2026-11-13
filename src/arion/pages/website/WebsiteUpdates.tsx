@@ -459,7 +459,7 @@ export function WebsiteUpdates() {
 
       <ConsultingUpsell
         headline="IA-managed updates are tested before deployment"
-        subtext="High-traffic sites benefit from IA's staging-tested update policy — every update verified against your critical workflows before going live."
+        subtext="High-traffic sites benefit from {agency}'s staging-tested update policy — every update verified against your critical workflows before going live."
         serviceType="IT & Hosting Management"
         triggerPage="website-updates"
       />

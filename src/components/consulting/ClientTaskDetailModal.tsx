@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IadmModal } from "../IadmModal";
 import { useOliverApi } from "../../hooks/useOliverApi";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 /** A client-visible message on a request (is_internal = 0 only). */
 interface ClientMessage {
@@ -85,6 +86,7 @@ export function ClientTaskDetailModal({
   onAttach?: (task: ClientTaskLike, file: File) => Promise<void>;
   onClose: () => void;
 }) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   // Revision mode: the note is REQUIRED — a revision with no explanation
   // leaves the founder guessing, which is the whole point of this loop.
   const [mode, setMode] = useState<"idle" | "revision">("idle");
@@ -329,7 +331,7 @@ export function ClientTaskDetailModal({
                     }`}>
                     <div className="whitespace-pre-wrap">{m.body}</div>
                     <div className="mt-0.5 text-[10px] text-slate-400">
-                      {mine ? "You" : (m.author_name || "Intelligent Analytics")} ·{" "}
+                      {mine ? "You" : (m.author_name || fillAgency("{agency}", agencyName))} ·{" "}
                       {new Date(m.created_at).toLocaleString()}
                     </div>
                   </li>

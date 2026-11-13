@@ -11,6 +11,7 @@ import {
   Wrench, Briefcase, UserCheck, Layers, Sun,
   ChevronDown, ChevronRight,
 } from "lucide-react";
+import { BRAND } from "../../config/brand";
 
 interface ScoreInput {
   key: string;
@@ -234,7 +235,7 @@ export function SparkEngineDocsPage() {
 
   return (
     <SparkPageShell
-      title="IA Insights Engine Documentation"
+      title={`${BRAND.platformShortName} Insights Engine Documentation`}
       subtitle="How each trend report's score is computed"
       help="Per-report reference for the analytical engines behind every Trend Score. Each engine reads specific data sources, weights its inputs, and produces a 0-100 score. Bands: green ≥70, amber 50-69, red <50."
     >

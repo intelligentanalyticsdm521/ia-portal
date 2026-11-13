@@ -212,7 +212,7 @@ export function BusinessOverview() {
       )}
 
       <ConsultingUpsell
-        headline="Dominate local search. IA manages your entire local presence — GBP, Bing, Apple Maps."
+        headline="Dominate local search. {agency} manages your entire local presence — GBP, Bing, Apple Maps."
         subtext="Full-service local SEO management, done for you."
         serviceType="Local SEO"
         triggerPage="business-overview"

@@ -43,6 +43,7 @@ import { esc } from "../../../esc";
 import { bar, box, pictureFrom } from "../../../pictures";
 import { editRun } from "../../text";
 import type { FamilyWidgetDef } from "../types";
+import { BRAND } from "../../../../config/brand";
 
 const str = (v: unknown): string => (v == null ? "" : String(v));
 /** A switch whose default is ON: absent means the default, never "off". */
@@ -105,7 +106,7 @@ export function renderIaOliverInvoice(w: Widget, ctx: RenderContext): string {
 
 export const IA_OLIVER_INVOICE_DEF: FamilyWidgetDef = {
   kind: "ia_oliver_invoice",
-  label: "IA OLIVER Invoice",
+  label: `${BRAND.platformShortName} OLIVER Invoice`,
   description: "A customer's own invoice, shown once they are signed in.",
   icon: "Receipt",
   picture: pictureFrom(box(14, 4, 36, 32) + bar(19, 11, 20, 3) + bar(19, 19, 26, 3) + bar(19, 27, 14, 3)),

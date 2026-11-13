@@ -322,7 +322,7 @@ export function AnalyticsAudience() {
       </div>
 
       <ConsultingUpsell
-        headline="84% of your visitors are new. IA builds retention strategies to grow your returning audience."
+        headline="84% of your visitors are new. {agency} builds retention strategies to grow your returning audience."
         subtext="Audience retention backed by data."
         serviceType="Audience Optimization"
         triggerPage="analytics-audience"

@@ -154,7 +154,7 @@ export function BusinessServices() {
       </Card>
 
       <ConsultingUpsell
-        headline="Complete service listings drive more leads. IA manages your business services."
+        headline="Complete service listings drive more leads. {agency} manages your business services."
         subtext="Service listing optimization for local search."
         serviceType="Local SEO"
         triggerPage="business-services"

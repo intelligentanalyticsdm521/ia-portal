@@ -92,7 +92,7 @@ export function HostingPerformance() {
       </div>
 
       <ConsultingUpsell
-        headline="Slow sites lose customers. IA's performance team can optimize your Core Web Vitals."
+        headline="Slow sites lose customers. {agency}'s performance team can optimize your Core Web Vitals."
         subtext="Performance optimization with measurable results."
         serviceType="Performance Optimization"
         triggerPage="hosting-performance"

@@ -664,7 +664,7 @@ function DomainTabStub({ portalKind, status, accent, onSaved }: { portalKind: Po
       return;
     }
     if (normalized.endsWith(`.${BRAND.appDomain}`)) {
-      setMsg("That's an IA hostname — use the default subdomain card above instead.");
+      setMsg(`That's an ${BRAND.platformShortName} hostname. Use the default subdomain card above instead.`);
       return;
     }
     setBinding(true); setMsg(null); setBindResult(null);

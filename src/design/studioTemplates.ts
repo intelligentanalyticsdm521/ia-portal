@@ -34,6 +34,7 @@ import type { CanvasDoc } from "../builder/adapters/mybrand/scene";
 import { chipsFor, startSite, startsFor, type StartContext } from "./samples/siteStarts";
 import { compileEmail } from "./email/compileEmail";
 import { STUDIOS, type StudioId } from "./studios";
+import { BRAND } from "../config/brand";
 
 /**
  * Which studio's start screen this is. Every studio opens on the same picker
@@ -49,7 +50,7 @@ export const PAGE_CATEGORIES: string[] = [];
 
 /** The two tabs: ours (the same for every business) and the business's own (Save as template). */
 export const TEMPLATE_SOURCES = [
-  { id: "ia", label: "IA templates" },
+  { id: "ia", label: `${BRAND.platformShortName} templates` },
   { id: "yours", label: "Your templates" },
 ];
 

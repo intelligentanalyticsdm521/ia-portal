@@ -450,7 +450,7 @@ export function PerformanceCache() {
       </DetailsModal>
 
       <ConsultingUpsell
-        headline="Core Web Vitals impact rankings — let IA's performance team optimize"
+        headline="Core Web Vitals impact rankings — let {agency}'s performance team optimize"
         subtext="Google uses CWV as a ranking signal. If any metric is red, we can identify + fix the root cause — render-blocking scripts, oversized hero images, lazy-loading gaps, or layout shifts."
         serviceType="Performance Optimization"
         triggerPage="performance-cache"

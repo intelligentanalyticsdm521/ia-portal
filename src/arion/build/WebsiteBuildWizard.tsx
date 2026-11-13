@@ -45,6 +45,7 @@ import {
 import { BUSINESS_KINDS } from '../../lib/businessProfileForm';
 import { LogoStep } from './LogoStep';
 import type { LogoAnswers } from './logoRules';
+import { BRAND } from "../../config/brand";
 
 export interface WebsiteBuildWizardProps {
   api: BuildApi;
@@ -620,7 +621,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
                       setPages(e.target.checked ? [...pages, p.id] : pages.filter((x) => x !== p.id));
                       if (p.id === SHOP_PAGE && e.target.checked && !products.length) setProducts([emptyProduct()]);
                     }} data-testid={`build-page-${p.id}`} />
-                    {p.id === 'services' ? `Services, plus one page for each service (${serviceCount})` : p.id === 'contact' ? 'Contact (with a form connected to your Intelligent Analytics CRM)' : p.id === SHOP_PAGE ? 'Shop (your products, prices, photos and checkout)' : p.title}
+                    {p.id === 'services' ? `Services, plus one page for each service (${serviceCount})` : p.id === 'contact' ? `Contact (with a form connected to your ${BRAND.platformName} CRM)` : p.id === SHOP_PAGE ? 'Shop (your products, prices, photos and checkout)' : p.title}
                   </label>
                   {locked && (
                     <p className="ml-6 flex flex-wrap items-center gap-x-2 text-xs text-slate-500" data-testid="build-shop-locked">
