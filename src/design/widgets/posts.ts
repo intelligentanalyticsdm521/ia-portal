@@ -163,7 +163,7 @@ export const POSTS_OPTIONS: Record<string, OptionSpec> = {
   orderby: { label: "Order by", type: "select", choices: ch([["date", "Date"], ["modified", "Last changed"], ["title", "Title"], ["comment_count", "Most comments"], ["rand", "Mixed up"]]), default: "date", section: "Query", showIf: when() },
   order: { label: "Order", type: "select", choices: ch([["DESC", "Newest first"], ["ASC", "Oldest first"]]), default: "DESC", section: "Query", showIf: when() },
   /* Filter bar */
-  filter_bar: { label: "Show the filter bar", type: "bool", default: true, section: "Filter bar", showIf: when(), help: "Category tabs over the posts; it shows once two categories have posts." },
+  filter_bar: { label: "Show the filter bar", type: "bool", default: true, section: "Filter bar", showIf: when(), help: "Category tabs over the posts. It shows only when two or more categories have posts; the preview uses sample categories until then." },
   filter_style: { label: "Tabs look", type: "select", choices: ch([["underline", "Underline"], ["pills", "Pills"]]), default: "underline", section: "Filter bar", showIf: when(isOn("filter_bar")) },
   filter_max_tabs: { label: "Most tabs shown", type: "number", default: 6, min: 1, max: 20, section: "Filter bar", showIf: when(isOn("filter_bar")) },
   filter_more_label: { label: "Words on the button for the rest", type: "text", default: "More topics", section: "Filter bar", showIf: when(isOn("filter_bar")) },
