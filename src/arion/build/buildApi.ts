@@ -184,6 +184,8 @@ export interface StartInputs {
    * there now is kept as a version, and the website stays at its address.
    */
   mode?: 'new' | 'update';
+  /** Right after buying ARION: the unchecked learning opt-out box on step A (arion-api lib/modelLearning.js). */
+  modelLearningOptOut?: boolean;
 }
 
 export class BuildApiError extends Error {

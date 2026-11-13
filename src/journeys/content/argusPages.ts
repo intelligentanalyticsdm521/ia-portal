@@ -223,10 +223,30 @@ export const ARGUS_PAGES: PageContentMap = {
   },
 
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming placeholder.
+  // 13 Nov 2026 (Brandon): the opt-out row under the cards (pages/argus/ArgusSettingsPage.tsx LearningRow,
+  // help how-ida-learns). The Self Guided shows the box and never ticks it.
   argus_settings: {
     title: "ARGUS settings — your agents, your workflows, your usage",
     body:
-      "Three places to set ARGUS up. Agents has one page for each agent and its roles; Workflows lists everything that runs for your business; AI and agent usage says how much of this month you have used, what each agent used, and how to add a boost or a bigger plan.",
+      "Three places to set ARGUS up. Agents has one page for each agent and its roles; Workflows lists everything that runs for your business; AI and agent usage says how much of this month you have used, what each agent used, and how to add a boost or a bigger plan. Under them is the box Opt out: don't use my data to make IDA smarter.",
+    onPage: [
+      {
+        title: "How IDA learns",
+        body: "IDA learns from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. Everyone is in unless they tick Opt out: don't use my data to make IDA smarter. The line under it says who changed it last and when.",
+        targetSelector: '[data-tour="ida-learning-row"]',
+        placement: "top",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="ida-learning-row"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "The opt-out box",
+        body: "Ticking the box saves at once and IDA stops learning from your data; unticking it puts you back in. This practice changes nothing: leave the box as it is and press Next to finish.",
+        placement: "top",
+      },
+    ],
   },
   // Settings → ARGUS → What ARGUS may do (6 Nov 2026, SCOPE_ARGUS_DOES_IT_2026-11-06, approved
   // mockup tab 6). Words read from src/pages/argus/ArgusPermissionsPage.tsx and src/lib/argusDo.ts.

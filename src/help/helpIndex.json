@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 129,
   "pages_with_tour": 229,
-  "topics": 35
+  "topics": 36
  },
  "excluded": {
   "router_keys": {
@@ -8995,6 +8995,50 @@
    "inMenu": false,
    "parent": "argus_settings",
    "topic": "argus-permissions"
+  },
+  {
+   "id": "topic:how-ida-learns",
+   "kind": "topic",
+   "name": "How IDA learns",
+   "product": "argus",
+   "area": "Settings (the gear)",
+   "section": "ARGUS",
+   "path": [
+    "Settings (the gear)",
+    "ARGUS",
+    "ARGUS settings"
+   ],
+   "route": "/app/services/argus_settings",
+   "answer": "IDA gets better at helping you by learning from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. Everyone is in unless they opt out, in Settings (the gear) → ARGUS → ARGUS settings.",
+   "asks": [
+    "how ida learns",
+    "how does ida learn",
+    "does ida use my data",
+    "do you sell my data",
+    "is my data shared",
+    "opt out of ida learning",
+    "don't use my data",
+    "stop using my data to train",
+    "data privacy",
+    "who owns my data",
+    "do you use my customers names"
+   ],
+   "synonyms": [
+    "How IDA learns"
+   ],
+   "feature": {
+    "key": "argus_settings",
+    "product": "argus",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "settings.argus_settings",
+   "inMenu": false,
+   "parent": "argus_settings",
+   "topic": "how-ida-learns"
   },
   {
    "id": "topic:agents-playbook-needs-you",

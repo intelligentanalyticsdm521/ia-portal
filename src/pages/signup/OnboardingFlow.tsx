@@ -52,6 +52,7 @@ import {
 import { DEFAULT_BRAND_INTAKE, type BrandIntake } from '../../types/brandIntake';
 import { BrandIntakeStep } from '../../components/BrandIntakeStep';
 import { BRAND } from "../../config/brand";
+import { OPT_OUT_WORDS } from "../../lib/modelLearning";
 
 const API_BASE = (import.meta.env.VITE_ARION_API_BASE_URL as string)
   || 'https://app-arion-api-prod-e6fuc9gzd8f3hqfe.centralus-01.azurewebsites.net';
@@ -91,7 +92,7 @@ function ArionWebsiteBuildFlow() {
       </header>
       <main className="mx-auto max-w-4xl px-6 py-8">
         <SignInFirst sessionId={sessionId} check={check} info={info} onVerified={() => setSignedUp(true)}>
-          <WebsiteBuildWizard api={api} path="self_serve" seeProHref="/pricing" onOpenPortal={() => { window.location.href = '/app/overview'; }} />
+          <WebsiteBuildWizard api={api} path="self_serve" askLearning seeProHref="/pricing" onOpenPortal={() => { window.location.href = '/app/overview'; }} />
         </SignInFirst>
       </main>
     </div>
@@ -341,6 +342,8 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
   const [stateProv, setStateProv] = useState('');
   const [brandIntake, setBrandIntake] = useState<BrandIntake>({ ...DEFAULT_BRAND_INTAKE });
   const [showBrandIntake, setShowBrandIntake] = useState(false);
+  // Brandon, 13 Nov 2026: everyone is in; the box stays unchecked unless they tick it.
+  const [learningOptOut, setLearningOptOut] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -371,6 +374,7 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
           // Backend persists this on core.tenants.website_status (migration 088).
           ...(websiteStatus ? { websiteStatus } : {}),
           ...(intakeTouched ? { brandIntake: brandIntake as unknown as Record<string, unknown> } : {}),
+          modelLearningOptOut: learningOptOut,
         } as Parameters<typeof createSignupComplete>[1]);
         setDone(true);
         // After tenant is provisioned, drive MSAL straight into CIAM with
@@ -506,6 +510,11 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
               </div>
             )}
           </div>
+
+          <label className="flex items-start gap-2 text-xs text-gray-600" data-testid="signup-learning-opt-out">
+            <input type="checkbox" className="mt-0.5" checked={learningOptOut} onChange={(e) => setLearningOptOut(e.target.checked)} />
+            <span>{OPT_OUT_WORDS}</span>
+          </label>
 
           {err && <div className="text-sm text-red-600">{err}</div>}
           <button disabled={busy} onClick={submit}

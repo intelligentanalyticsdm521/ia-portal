@@ -38,7 +38,7 @@ const SCOPE_TOPICS = [
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal",
   "stella-basics", "bank-inbox", "import-statement", "reports-close-month",
   "arion-basics", "ai-website-build", "design-studio-web-page", "creative-studio-posts", "seo-basics",
-  "argus-basics", "argus-permissions", "agents-playbook-needs-you",
+  "argus-basics", "argus-permissions", "how-ida-learns", "agents-playbook-needs-you",
   "insights-basics", "reading-insights",
 ];
 
