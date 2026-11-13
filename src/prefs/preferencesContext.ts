@@ -15,8 +15,12 @@
  */
 import { createContext, useCallback, useContext } from "react";
 import {
+  BUSINESS_PREFERENCE_DEFAULTS,
   PREFERENCE_DEFAULTS,
+  resolveBusinessPreference,
   resolvePreference,
+  type BusinessPreferenceKey,
+  type BusinessPreferenceMap,
   type PreferenceKey,
   type PreferenceMap,
   type PreferenceValue,
@@ -35,6 +39,17 @@ export interface PreferencesContextValue {
   error: string | null;
   set: (key: PreferenceKey, value: PreferenceValue) => Promise<void>;
   reload: () => Promise<void>;
+  /**
+   * The per-business switches (13 Nov 2026) for the business in `businessId`:
+   * what the server said for it (empty until it answers) and this browser's
+   * last answer for that same business.
+   */
+  businessId: string | null;
+  business: BusinessPreferenceMap;
+  businessCache: BusinessPreferenceMap;
+  /** true once the server has answered for `businessId`. */
+  businessLoaded: boolean;
+  setBusiness: <K extends BusinessPreferenceKey>(key: K, value: (typeof BUSINESS_PREFERENCE_DEFAULTS)[K]) => Promise<void>;
 }
 
 export const PreferencesContext = createContext<PreferencesContextValue | null>(null);
@@ -87,6 +102,55 @@ export function usePreference(key: PreferenceKey, fallback?: PreferenceValue): U
       : resolvePreference(key, ctx.server, ctx.cache),
     set,
     loaded: ctx.loaded,
+    available: ctx.available,
+    error: ctx.error,
+  };
+}
+
+export interface UseBusinessPreferenceResult<K extends BusinessPreferenceKey> {
+  value: (typeof BUSINESS_PREFERENCE_DEFAULTS)[K];
+  set: (next: (typeof BUSINESS_PREFERENCE_DEFAULTS)[K]) => Promise<void>;
+  /** The business these answers are for (the signed-in business). */
+  businessId: string | null;
+  /** true once the server (or, failing that, this browser) has an answer for this business. */
+  known: boolean;
+  loaded: boolean;
+  available: boolean;
+  error: string | null;
+}
+
+/**
+ * ONE per-business switch for the business you are in (13 Nov 2026: Home's
+ * "Get started" list and next-step strip). Server first, this browser's last
+ * answer for the same business second, the default last.
+ */
+export function useBusinessPreference<K extends BusinessPreferenceKey>(key: K): UseBusinessPreferenceResult<K> {
+  const ctx = useContext(PreferencesContext);
+  const setter = ctx?.setBusiness;
+  const set = useCallback(
+    async (next: (typeof BUSINESS_PREFERENCE_DEFAULTS)[K]) => {
+      if (!setter) throw new Error("Settings are not available on this page.");
+      await setter(key, next);
+    },
+    [setter, key],
+  );
+  if (!ctx) {
+    return {
+      value: resolveBusinessPreference(key, null, null),
+      set,
+      businessId: null,
+      known: false,
+      loaded: false,
+      available: false,
+      error: null,
+    };
+  }
+  return {
+    value: resolveBusinessPreference(key, ctx.business, ctx.businessCache),
+    set,
+    businessId: ctx.businessId,
+    known: ctx.businessLoaded || ctx.businessCache[key] !== undefined || !!ctx.error,
+    loaded: ctx.businessLoaded,
     available: ctx.available,
     error: ctx.error,
   };
