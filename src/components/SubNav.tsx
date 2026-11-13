@@ -27,7 +27,7 @@ import { useProductAccess } from "../hooks/useProductAccess";
 import { ProductEndedNotice } from "./ProductEndedNotice";
 import { isOffGatedProduct, offNoticeShownByPage } from "../lib/productAccess";
 // A page that holds several old pages is open when any of its tabs is (ARION navigation, 22 Oct 2026).
-import { pageEntitled } from "../arion/arionNavMap";
+import { menuRowLocked } from "../arion/arionNavMap";
 import { ROLE_NAV, navRowActive, plainRowShadowed } from "../lib/agentNav";
 import { waitingByJob } from "../lib/team";
 import { useNeedsYou } from "../hooks/useNeedsYou";
@@ -1461,7 +1461,8 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
         .filter((it) => !it.merged && !isHiddenFeature(it.key, visCtx))
         .filter((it) => !it.argusDo || argusDoOn)
         .map((it) =>
-          FEATURE_GATING_ENABLED && ((it.key.startsWith("my_brand_") ? myBrandLocked : productLocked) || !pageEntitled(it.key, visCtx))
+          // menuRowLocked: the page's own gate's answer, so a page that opens never wears a lock (13 Nov 2026).
+          FEATURE_GATING_ENABLED && menuRowLocked(it.key, visCtx, it.key.startsWith("my_brand_") ? myBrandLocked : productLocked)
             ? { ...it, locked: true as const }
             : it
         ),
