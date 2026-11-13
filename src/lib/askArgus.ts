@@ -1075,6 +1075,11 @@ const HOW_TO = /^(how (do|can|should) i|how to|where (do|can|is|are)|what (is|ar
  * question about the business, so it is local only when the index matches well.
  */
 const NAVIGATE = /^(how (do|can|should|would) i|how to|how does|how do|where('?s| (do|can|is|are|did|would|should)\b)|show me|teach me|walk me through|take me to|i need help|help (me )?(with|find)|help me|i can'?t find|i cannot find|is there (a|an) (page|way|place)|which page|find (the|my)|go to|open (the|my)|navigate)\b/i;
+/**
+ * Asking for advice about the business ("how can I increase sales?", "how do I get more leads?")
+ * is a question for IDA, not a hunt for a page (13 Nov 2026: "increase sales" answered with Sales tax).
+ */
+export const ADVICE = /\b(increase|grow|improve|boost|raise|double|get more|win more|make more|bring in|attract|keep more|retain|reduce|cut|lower|save)\b.*\b(sales|revenue|leads?|customers?|clients?|jobs?|bookings?|profit|margin|money|cash|costs?|expenses?|churn|reviews?|traffic|reach)\b|\b(more|better) (sales|leads|customers|clients|jobs|revenue|profit|reviews)\b/i;
 /** Words a misspelled question is read against, beside the index's own words. */
 const QUESTION_WORDS = ["where", "what", "which", "how", "does", "call", "calls", "list", "journey", "workflow", "workflows", "automation", "leads", "left", "many", "approval", "approve", "waiting", "campaign", "campaigns", "scheduled", "plan", "usage", "lifecycle", "change", "find", "show", "work", "works", "today"];
 const STUCK = /\b(i'?m stuck|i am stuck|submit a ticket|open a ticket|support ticket|talk to (a )?(person|human|someone))\b/i;
@@ -1102,7 +1107,7 @@ export function routeLocally(text: string, pendingAction: boolean, deps: LocalDe
     const h = helpRoute(t, deps, m);
     if (h) return h;
   }
-  if (!HOW_TO.test(t)) return { kind: "research" };
+  if (!HOW_TO.test(t) || ADVICE.test(t)) return { kind: "research" };
   const hits = deps.searchSteps(t, 3);
   if (hits.length && hits[0].score >= 12) {
     const top = hits[0];
@@ -1133,7 +1138,8 @@ function helpRoute(text: string, deps: LocalDeps, m: IntentLike): LocalRoute | n
     const topic = prepareIndex(help.index).byId.get(`topic:${m.intent.tour}`);
     return { kind: "answer", message: { text: m.intent.reply, cta: m.intent.cta, tourId: m.intent.tour, ...(topic ? { pages: [toCard(topic, help.features ?? null, prepareIndex(help.index).byId)] } : {}), note: HELP_NOTE } };
   }
-  const navigate = NAVIGATE.test(t) || (HOW_TO.test(t) && !/^(what|can i)\b/i.test(t));
+  if (ADVICE.test(t)) return null;
+  const navigate = (NAVIGATE.test(t) || (HOW_TO.test(t) && !/^(what|can i)\b/i.test(t)));
   // "Tell me about my revenue", "what is my open rate": about the business's own numbers, not where a page is.
   if (!navigate && /\bmy\b/i.test(t) && !/^(change|add|set|update|edit|delete|remove|connect|invite|turn|cancel|upgrade|import|reset|find|open)\b/i.test(t)) return null;
   const result = answerHelp(t, help.index, help.features ?? null, { strict: !navigate });
