@@ -5,8 +5,42 @@
  * (design/widgets/posts.ts) and publish (arion/sites/postPages.ts, which makes
  * page 2 on) both read it, so the two can never page differently.
  */
-import type { SlotValue } from "./schema";
+import type { DesignSite, SlotValue } from "./schema";
 import { asImage } from "./images";
+
+/** Pages that are not something the business offers. */
+export const NOT_A_SERVICE = /^(home|about|about us|contact|contact us|blog|news|newsletter|our work|portfolio|privacy|privacy policy|terms|faq|faqs|reviews|testimonials|careers|jobs|book|book now|gallery|thank you|thanks|404|lost\??)$/i;
+/** A page that lists or sells the services rather than being one ("Services" on every generated website). */
+const SERVICES_HUB = /^(services|our services|what we do|service area|service areas|areas we serve|shop|store|product|products|pricing|prices)$/i;
+const plainText = (v: unknown): string => String(typeof v === "string" ? v : v && typeof v === "object" && typeof (v as { text?: unknown }).text === "string" ? (v as { text: string }).text : "")
+  .replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+
+/**
+ * What the business offers, read from its own website (never AI): each service's own page (a generated
+ * website's /services/<name>/ pages), else the services grid's cards ("Service cards": an icon box per
+ * service), else the page titles that are not a standard page or the Services page itself. Series video,
+ * 13 Nov 2026: reading only page titles gave one category, "Services", on every generated website. PURE.
+ */
+export function servicesOf(site: Pick<DesignSite, "pages"> | null | undefined, max = 12): string[] {
+  if (!site || !Array.isArray(site.pages)) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const add = (v: unknown) => {
+    const t = plainText(v);
+    if (!t || t.length > 60 || NOT_A_SERVICE.test(t) || SERVICES_HUB.test(t) || seen.has(t.toLowerCase())) return;
+    seen.add(t.toLowerCase());
+    out.push(t);
+  };
+  for (const d of site.pages) if (/^\/*services\/[^/]+/i.test(String(d.meta?.slug ?? ""))) add(d.title);
+  if (!out.length) {
+    for (const d of site.pages) for (const s of d.sections ?? []) {
+      if (!/^service cards$/i.test(String(s.label ?? ""))) continue;
+      for (const c of s.columns ?? []) for (const w of c.widgets ?? []) if (w.type === "icon-box") add(w.content?.title);
+    }
+  }
+  if (!out.length) for (const d of site.pages.slice(1)) add(d.title);
+  return out.slice(0, max);
+}
 
 /** The 13 looks, in the plugin's order. */
 export const POSTS_SKINS = ["signal", "spotlight", "dispatch", "stream", "sidebar", "showcase", "atlas", "horizon", "archive", "edition", "editorial", "magazine", "broadsheet"] as const;
@@ -31,11 +65,39 @@ export interface PostCard {
   kind: string;
 }
 
-const SAMPLE_TITLES = [
-  "Five signs your lawn needs care this season", "What we learned on our biggest job this year", "A simple checklist before you call a pro",
-  "How we price a job, in plain words", "The tools we trust, and why", "Questions our customers ask most",
-  "Before and after: a weekend project", "When to plan your next project", "Meet the crew",
+/**
+ * The sample titles when the business's services are not known: about any business (series video, 13 Nov
+ * 2026: a coffee shop's preview showed "Five signs your lawn needs care this season").
+ */
+export const SAMPLE_TITLES = [
+  "Five things to know before you book", "What we learned this year", "A simple checklist before you get in touch",
+  "How we price our work, in plain words", "The tools we trust, and why", "Questions our customers ask most",
+  "Behind the scenes: a recent project", "When to plan your next visit", "Meet the team",
 ];
+
+/** A service as it reads inside a sentence: "Tree Removal" -> "tree removal"; "HVAC repair" keeps HVAC. PURE. */
+export function inSentence(service: string): string {
+  return service.split(/\s+/).map((w) => (/^[A-Z][a-z'’-]*$/.test(w) ? w.toLowerCase() : w)).join(" ");
+}
+
+/** Sample titles about what the business offers (its services), then the general ones. PURE. */
+export function sampleTitles(services: string[] = []): string[] {
+  const list = services.map((s) => String(s || "").trim()).filter(Boolean);
+  if (!list.length) return [...SAMPLE_TITLES];
+  const of = (i: number) => list[i % list.length];
+  const lower = (i: number) => inSentence(of(i));
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const about = [
+    `Five things to know about ${lower(0)}`,
+    `${cap(of(1))}: what to expect`,
+    `How we price ${lower(2)}, in plain words`,
+    `Questions customers ask about ${lower(3)}`,
+    `${cap(of(4))}: before and after`,
+    `When to book ${lower(5)}`,
+  ];
+  const seen = new Set<string>();
+  return [...about, ...SAMPLE_TITLES].filter((t) => (seen.has(t) ? false : (seen.add(t), true)));
+}
 
 /** The sample categories the preview tops up with (never published). */
 export const SAMPLE_CATEGORIES = ["Tips", "News", "Projects"];
@@ -45,12 +107,13 @@ export const SAMPLE_CATEGORIES = ["Tips", "News", "Projects"];
  * with sample ones (Tips, News, Projects) to at least three, so the filter bar, which shows only with two or
  * more categories, can be seen before the owner has made two (Brandon, 13 Nov 2026).
  */
-export function samplePosts(count: number, cats: string[] = []): PostCard[] {
+export function samplePosts(count: number, cats: string[] = [], services: string[] = []): PostCard[] {
   const names = [...cats, ...SAMPLE_CATEGORIES.filter((n) => !cats.includes(n))].slice(0, Math.max(3, cats.length));
+  const titles = sampleTitles(services);
   return Array.from({ length: Math.max(1, Math.min(24, count)) }, (_, i) => {
     const day = 28 - i * 3;
     return {
-      title: SAMPLE_TITLES[i % SAMPLE_TITLES.length], excerpt: "This is a sample post so you can see the look. Your real posts take its place when they are published.",
+      title: titles[i % titles.length], excerpt: "This is a sample post so you can see the look. Your real posts take its place when they are published.",
       href: "#", image: null, category: names[i % names.length], categories: [names[i % names.length]], date: `October ${Math.max(1, day)}, 2026`, iso: `2026-10-${String(Math.max(1, day)).padStart(2, "0")}`,
       author: "Your team", readTime: `${3 + (i % 4)} min read`, views: 0, tags: i % 2 ? ["how-to"] : ["season"], price: "", status: "", specs: "", issue: String(9 - i), sample: true, modified: "", kind: "",
     };

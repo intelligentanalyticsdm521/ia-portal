@@ -42,7 +42,7 @@ import type { SlotValue, WidgetNode } from "../schema";
    THE PLUGIN'S OWN LISTS
    ══════════════════════════════════════════════════════════════════════════ */
 
-import { POSTS_SKINS, SKINS_WITHOUT_FEATURED, cardsFrom, featuredOf, filterTabs, hashN, queryPosts, samplePosts, slugish, type PostCard, type PostsSkin } from "../postsQuery";
+import { POSTS_SKINS, SKINS_WITHOUT_FEATURED, cardsFrom, featuredOf, filterTabs, hashN, queryPosts, samplePosts, servicesOf, slugish, type PostCard, type PostsSkin } from "../postsQuery";
 export { POSTS_SKINS, SKINS_WITHOUT_FEATURED, featuredOf, filterTabs, queryPosts, samplePosts, planBlogPages, type PostCard, type PostsSkin } from "../postsQuery";
 
 /** What each look is, in a few words (the plugin's own descriptions). */
@@ -756,7 +756,7 @@ function renderLooked(w: WidgetNode, ctx: RenderCtx): string {
   const perPage = Math.max(1, Math.min(48, Number(o("posts_per_page")) || 9));
   const cats = (s("category_ids") || "").split(",").map((x) => x.trim()).filter(Boolean);
   const sample = !real.length && !!ctx.preview;
-  const all = queryPosts(real.length ? real : sample ? samplePosts(Math.max(perPage, 6), guide?.categories?.length ? guide.categories : cats) : [], { categories: cats, orderby: s("orderby"), order: s("order"), postType: s("post_type") || "any" });
+  const all = queryPosts(real.length ? real : sample ? samplePosts(Math.max(perPage, 6), guide?.categories?.length ? guide.categories : cats, servicesOf(ctx.site)) : [], { categories: cats, orderby: s("orderby"), order: s("order"), postType: s("post_type") || "any" });
   const knownCats: string[] = [];
   for (const p of all) for (const c of p.categories) if (c && !knownCats.includes(c)) knownCats.push(c);
   const L: Look = { w, ctx, o, b, s, skin, cats: knownCats, postType: s("post_type") || "any", colorMode: s("color_mode") || "auto", single: color(o("single_color")), titleTag: ["h2", "h3", "h4", "p"].includes(s("title_tag")) ? s("title_tag") : "h3" };
