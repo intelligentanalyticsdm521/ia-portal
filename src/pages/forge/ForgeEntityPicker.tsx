@@ -129,12 +129,22 @@ export function ForgeEntityPicker({
     return () => { cancelled = true; };
   }, [ready, withParams, entity, value]);
 
+  /* Close when the click or the focus goes anywhere else. Listened for in the
+     CAPTURE phase: inside a form window (IadmModal) the window stops every
+     mousedown from bubbling, so a bubbling listener never heard a click on
+     another box and two lists stayed open at once (Brandon, 13 Nov:
+     Fundraising > Donations > Edit, Campaign and Toward pledge both open).
+     focusin covers Tab to the next box. */
   useEffect(() => {
-    const onDown = (e: MouseEvent) => {
+    const away = (e: Event) => {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    document.addEventListener('mousedown', away, true);
+    document.addEventListener('focusin', away, true);
+    return () => {
+      document.removeEventListener('mousedown', away, true);
+      document.removeEventListener('focusin', away, true);
+    };
   }, []);
 
   const labelOf = (r: Row) => String(r[cfg.primaryField] ?? r[cfg.pk] ?? '');
