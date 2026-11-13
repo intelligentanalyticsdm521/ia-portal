@@ -154,7 +154,7 @@ test("the key section says what the key is for, and that it is shown once", () =
 
 test("the menu leaves Intake out until the organization turns it on", () => {
   const sw = stripComments(read("src/pages/forge/forgeSoftware.ts"));
-  assert.match(sw, /\{ path: 'intake', label: 'Intake', kind: 'intake', entity: 'intake', unreleased: true, optIn: 'intake' \}/,
+  assert.match(sw, /\{ path: 'intake', label: 'Intake', kind: 'intake', entity: 'intake', unreleased: true, optIn: 'intake', section: 'Programs' \}/,
     "after Overview, behind the release switch, and opt-in");
   assert.ok(sw.indexOf("path: 'intake'") < sw.indexOf("path: 'clients'"), "right after Overview");
   const nav = stripComments(read("src/components/SubNav.tsx"));
@@ -163,7 +163,7 @@ test("the menu leaves Intake out until the organization turns it on", () => {
   assert.match(nav, /\.filter\(\(it\) => productKey !== "forge" \|\| optInShown\(it\.key, optInOn\)\)/);
   /* Each opt-in screen answers to its OWN switch, and unknown is off. */
   assert.match(sw, /return !k \|\| on\[k\] === true;/);
-  assert.match(sw, /\{ path: 'board-review', label: 'Board review', kind: 'board_review', unreleased: true, optIn: 'board_review' \}/,
+  assert.match(sw, /\{ path: 'board-review', label: 'Board review', kind: 'board_review', unreleased: true, optIn: 'board_review', section: 'Programs' \}/,
     "Board review is in the menu only once an administrator turns it on (Wave 2 verifier, 10 Oct)");
   const overview = stripComments(read("src/pages/forge/ForgeOverviewPage.tsx"));
   assert.match(overview, /\{intakeReleased && data\?\.intake && \(/, "the tile only when the API sends a count (intake on)");

@@ -119,7 +119,7 @@ test("the one-pager page draws the API's sentences once and offers Print only on
   assert.match(page, /\{!s\.off && s\.empty && /, "the empty sentence is not said on top of the off one");
   assert.match(page, /actions=\{actions\.print \? \(/, "no buttons until the summary has loaded");
   const sw = src("src/pages/forge/forgeSoftware.ts");
-  assert.match(sw, /\{ path: 'board-summary', label: 'Board summary', kind: 'board_summary', unreleased: true, hidden: true \}/,
+  assert.match(sw, /\{ path: 'board-summary', label: 'Board summary', kind: 'board_summary', unreleased: true, hidden: true, section: 'Home' \}/,
     "opened from Reports, not added to anyone's menu, and only with the release");
 });
 

@@ -47,6 +47,12 @@ export interface ForgeScreen {
    * changes nothing an organization sees until it chooses to.
    */
   optIn?: OptInKey;
+  /**
+   * The menu section the screen sits in (13 Nov 2026, Brandon: platform >
+   * software > section > feature). Sections come in the software's
+   * `sections` order; a screen with none goes under the last one.
+   */
+  section?: string;
 }
 
 /** What turns an opt-in screen on: Intake on Organization Setup, Board review under Customize → Features. */
@@ -59,6 +65,8 @@ export interface ForgeSoftware {
   name: string;
   tagline: string;
   description: string;
+  /** The menu's sections, in order (see ForgeScreen.section). */
+  sections?: string[];
   screens: ForgeScreen[];
 }
 
@@ -70,13 +78,17 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
     tagline: 'Non-Profit',
     description:
       'Case management and fundraising for non-profits — who you serve, what they receive, and where the money comes from.',
+    /* Approved 13 Nov 2026 (mockup walks/HESTIA_NAV_MOCKUP_2026-11-13.html,
+       option A): the software is picked at the top of the menu, and below it
+       these sections read like every other platform's. */
+    sections: ['Home', 'Programs', 'Fundraising', 'Grants', 'Contacts', 'Settings'],
     screens: [
-      { path: '', label: 'Overview', kind: 'overview' },
+      { path: '', label: 'Overview', kind: 'overview', section: 'Home' },
       /* Requests for help, before anyone is a client (Phase 3, D6). Needs
          forge-api's intake routes and migrations 016-017, which are not on
          production, so it rides the unreleased switch; and each organization
          turns it on for itself in Organization Setup (optIn). */
-      { path: 'intake', label: 'Intake', kind: 'intake', entity: 'intake', unreleased: true, optIn: 'intake' },
+      { path: 'intake', label: 'Intake', kind: 'intake', entity: 'intake', unreleased: true, optIn: 'intake', section: 'Programs' },
       /* "Needs attention" lived here until 2026-09-27. It was the queue for one
          thing only — the services whose assistance link the migration could not
          confirm — and MS Moments worked it to zero (verified: 0 flagged rows of
@@ -85,25 +97,27 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
          the schema and on the record, for Phase 2's person collapse. */
 
       // Programme — who the organization serves and what it gives them.
-      { path: 'clients', label: 'Clients', kind: 'entity', entity: 'clients' },
-      { path: 'assistance', label: 'Assistance', kind: 'entity', entity: 'assistance' },
-      { path: 'services', label: 'Services', kind: 'entity', entity: 'services' },
-      { path: 'providers', label: 'Providers', kind: 'entity', entity: 'providers' },
-      { path: 'volunteers', label: 'Volunteers', kind: 'entity', entity: 'volunteers' },
+      { path: 'clients', label: 'Clients', kind: 'entity', entity: 'clients', section: 'Programs' },
+      { path: 'assistance', label: 'Assistance', kind: 'entity', entity: 'assistance', section: 'Programs' },
+      { path: 'services', label: 'Services', kind: 'entity', entity: 'services', section: 'Programs' },
 
-      // Fundraising — where the money comes from.
-      { path: 'people', label: 'People', kind: 'entity', entity: 'people', unreleased: true },
-      { path: 'donations', label: 'Donations', kind: 'entity', entity: 'donations', unreleased: true },
-      { path: 'campaigns', label: 'Campaigns', kind: 'entity', entity: 'campaigns', unreleased: true },
-      { path: 'funds', label: 'Funds', kind: 'entity', entity: 'funds', unreleased: true },
-      { path: 'pledges', label: 'Pledges', kind: 'entity', entity: 'pledges', unreleased: true },
-      { path: 'recurring', label: 'Recurring Gifts', kind: 'entity', entity: 'recurring', unreleased: true },
-      { path: 'funders', label: 'Funders', kind: 'entity', entity: 'funders' },
+      // Contacts (People, Volunteers, Providers), then Fundraising — where the
+      // money comes from. The menu groups by `section`; this order is the
+      // order within each section (as the approved 13 Nov mockup lists them).
+      { path: 'people', label: 'People', kind: 'entity', entity: 'people', unreleased: true, section: 'Contacts' },
+      { path: 'volunteers', label: 'Volunteers', kind: 'entity', entity: 'volunteers', section: 'Contacts' },
+      { path: 'providers', label: 'Providers', kind: 'entity', entity: 'providers', section: 'Contacts' },
+      { path: 'donations', label: 'Donations', kind: 'entity', entity: 'donations', unreleased: true, section: 'Fundraising' },
+      { path: 'campaigns', label: 'Campaigns', kind: 'entity', entity: 'campaigns', unreleased: true, section: 'Fundraising' },
+      { path: 'pledges', label: 'Pledges', kind: 'entity', entity: 'pledges', unreleased: true, section: 'Fundraising' },
+      { path: 'recurring', label: 'Recurring Gifts', kind: 'entity', entity: 'recurring', unreleased: true, section: 'Fundraising' },
+      { path: 'funds', label: 'Funds', kind: 'entity', entity: 'funds', unreleased: true, section: 'Fundraising' },
+      { path: 'funders', label: 'Funders', kind: 'entity', entity: 'funders', section: 'Grants' },
       /* ONE name for this screen (Phase 3, D4): "Funding Applications", as in
          the service catalogue and forge-api's registry. It said "Grant
          Applications" here — and in MS Moments' old system a "grant" was money
          going OUT to a client, the opposite direction. */
-      { path: 'applications', label: 'Funding Applications', kind: 'entity', entity: 'applications' },
+      { path: 'applications', label: 'Funding Applications', kind: 'entity', entity: 'applications', section: 'Grants' },
       /* Phase 3 (D11): put a batch of assistance in front of the board, record
          its decisions, apply them in one step. Needs forge-api's board-review
          routes and migrations 022-024, so it rides the unreleased switch; and
@@ -111,24 +125,24 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
          (Customize → Features), so a release changes no organization's menu
          (Wave 2 verifier, 10 Oct). Opened by its address while off, the screen
          says it is off. */
-      { path: 'board-review', label: 'Board review', kind: 'board_review', unreleased: true, optIn: 'board_review' },
+      { path: 'board-review', label: 'Board review', kind: 'board_review', unreleased: true, optIn: 'board_review', section: 'Programs' },
 
       // Obligations and reporting.
-      { path: 'acknowledgements', label: 'Acknowledgements', kind: 'receipts', unreleased: true },
-      { path: 'reports', label: 'Reports', kind: 'reports', unreleased: true },
+      { path: 'acknowledgements', label: 'Acknowledgements', kind: 'receipts', unreleased: true, section: 'Fundraising' },
+      { path: 'reports', label: 'Reports', kind: 'reports', unreleased: true, section: 'Home' },
       /* The board one-pager (Phase 3, stream P: D16): a printable page, opened
          from Reports — not a menu item of its own, so the release adds nothing
          to any organization's menu. Needs forge-api's /board-summary. */
-      { path: 'board-summary', label: 'Board summary', kind: 'board_summary', unreleased: true, hidden: true },
-      { path: 'setup', label: 'Organization Setup', kind: 'setup', unreleased: true },
-      /* Who can do what (Phase 3, D1/D2). Needs forge-api's roles routes and
-         migrations 010-011, which are not on production, so it rides the
-         unreleased switch until the release decides its own. */
-      { path: 'roles', label: 'Roles', kind: 'roles', unreleased: true },
+      { path: 'board-summary', label: 'Board summary', kind: 'board_summary', unreleased: true, hidden: true, section: 'Home' },
+      { path: 'setup', label: 'Organization Setup', kind: 'setup', unreleased: true, section: 'Settings' },
       /* Phase 3 (D3, D4): your own dropdown lists and fields, and what you call
          each record type. Its API and tables (migrations 013-015) ship with
          Phase 2's, so it sits behind the same switch. */
-      { path: 'customize', label: 'Customize', kind: 'customize', unreleased: true },
+      { path: 'customize', label: 'Customize', kind: 'customize', unreleased: true, section: 'Settings' },
+      /* Who can do what (Phase 3, D1/D2). Needs forge-api's roles routes and
+         migrations 010-011, which are not on production, so it rides the
+         unreleased switch until the release decides its own. */
+      { path: 'roles', label: 'Roles', kind: 'roles', unreleased: true, section: 'Settings' },
     ],
   },
 ];
@@ -199,6 +213,22 @@ export const OPT_IN_NAV: ReadonlyMap<string, OptInKey> = new Map(
  * Is this menu item shown? Every item but an opt-in screen is; an opt-in
  * screen only once its switch is known to be on (unknown, or unreadable, is off).
  */
+/** The software a FORGE address belongs to: /app/services/forge/<slug>/… */
+export const softwareSlugFromPath = (path: string): string | null => {
+  const m = /^\/app\/services\/forge\/([^/?#]+)/.exec(path);
+  return m && FORGE_SOFTWARE.some((sw) => sw.slug === m[1]) ? m[1] : null;
+};
+
+/** A software's menu: its sections in order, each with its visible screens. */
+export const softwareSections = (sw: ForgeSoftware): Array<{ label: string; screens: ForgeScreen[] }> => {
+  const order = sw.sections?.length ? sw.sections : [''];
+  const last = order[order.length - 1];
+  const shown = visibleScreens(sw).filter((sc) => !sc.hidden);
+  return order
+    .map((label) => ({ label, screens: shown.filter((sc) => (sc.section && order.includes(sc.section) ? sc.section : last) === label) }))
+    .filter((g) => g.screens.length > 0);
+};
+
 export const optInShown = (navKey: string, on: Partial<Record<OptInKey, boolean>>): boolean => {
   const k = OPT_IN_NAV.get(navKey);
   return !k || on[k] === true;

@@ -1,11 +1,11 @@
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Monitor, Server, ShieldCheck, BarChart2, TrendingUp,
   Search as SearchIcon, MapPin, Star, ChevronDown, Settings,
   Users, Megaphone, Briefcase, Heart, Target, Sparkles,
   Wrench, UserCircle, CreditCard, MessageSquare, LineChart, Zap, Palette, Lock,
-  Wallet,
+  Wallet, Home as HomeIcon, Coins, Landmark,
 } from "lucide-react";
 import type { ProductKey } from "./IconRail";
 import {
@@ -17,7 +17,7 @@ import {
 import { useProductTier } from "../hooks/useProductTier";
 import { useNavAddons } from "../hooks/useNavAddons";
 import { useAppState } from "../app/AppState";
-import { FORGE_SOFTWARE, optInShown, screenRoute, softwareRoot, visibleScreens } from "../pages/forge/forgeSoftware";
+import { FORGE_SOFTWARE, optInShown, screenRoute, softwareRoot, softwareSections, softwareSlugFromPath } from "../pages/forge/forgeSoftware";
 import { featureOn, useForgeFeatures } from "../pages/forge/forgeFeatures";
 import { useForgeLabels } from "../pages/forge/forgeCustomize";
 import { useForgeIntake } from "../pages/forge/forgeIntake";
@@ -79,6 +79,15 @@ export interface SubNavGroup {
    * tenant did not own, and vanished from the nav.
    */
   softwareKey?: string;
+  /**
+   * FORGE only. The software (its slug) this section belongs to. The menu
+   * shows one software's sections at a time, the one picked at the top
+   * (13 Nov 2026: platform > software > section > feature).
+   */
+  forgeSoftware?: string;
+  /** A line above the section: FORGE's Integrations, which belongs to the
+   *  whole FORGE line, not to the software picked above it. */
+  dividerAbove?: boolean;
   /**
    * Optional explicit "landing" route for this section. When a user clicks the
    * collapsible section header, they navigate here AND the section expands.
@@ -703,6 +712,11 @@ const CONSULTING_NAV: SubNavConfig = {
 //
 // HESTIA is the first: non-profit case management. MS Moments is tenant #1.
 // ─────────────────────────────────────────────────────────────────────────────
+/* The icon beside each FORGE section's name, by the section's name. */
+const FORGE_SECTION_ICONS: Record<string, ComponentType<{ className?: string }>> = {
+  Home: HomeIcon, Programs: Heart, Fundraising: Coins, Grants: Landmark, Contacts: Users, Settings,
+};
+
 const FORGE_NAV: SubNavConfig = {
   productName: "Integrations & Software",
   tagline: "FORGE",
@@ -717,22 +731,26 @@ const FORGE_NAV: SubNavConfig = {
     // build across three sibling sections showed the failure mode: with two
     // builds you get HESTIA, Fundraising, Reporting, OtherBuild, Fundraising…
     // and no way to tell which section belongs to which software.
-    ...FORGE_SOFTWARE.map((sw) => ({
-      label: `${sw.name} — ${sw.tagline}`,
-      icon: Heart,
+    // 13 Nov 2026 (Brandon, mockup option A): platform > software > section
+    // > feature. Each build contributes ITS OWN sections (forgeSoftware.ts
+    // `sections`), tagged with the build; the menu shows only the sections of
+    // the software picked at the top, so a second build is a choice in the
+    // picker, never a second long list.
+    ...FORGE_SOFTWARE.flatMap((sw) => softwareSections(sw).map((sec) => ({
+      label: sec.label,
+      icon: FORGE_SECTION_ICONS[sec.label] ?? Heart,
       collapsible: true,
-      sectionId: `forge_${sw.slug}`,
+      sectionId: `forge_${sw.slug}_${sec.label.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`,
       softwareKey: sw.serviceKey,
-      landingRoute: softwareRoot(sw.slug),
-      items: visibleScreens(sw)
-        .filter((sc) => !sc.hidden)
-        .map((sc) => ({
-          key: `forge_${sw.slug}_${sc.path || "overview"}`,
-          label: sc.label,
-          route: screenRoute(sw.slug, sc.path),
-          end: !sc.path,
-        })),
-    })),
+      forgeSoftware: sw.slug,
+      landingRoute: screenRoute(sw.slug, sec.screens[0].path),
+      items: sec.screens.map((sc) => ({
+        key: `forge_${sw.slug}_${sc.path || "overview"}`,
+        label: sc.label,
+        route: screenRoute(sw.slug, sc.path),
+        end: !sc.path,
+      })),
+    }))),
     // Integrations belongs to the FORGE LINE, not to any one build, so it is
     // its own top-level section — a sibling of the software sections, never a
     // child of one. It carries no softwareKey, so it stays visible to a tenant
@@ -742,6 +760,7 @@ const FORGE_NAV: SubNavConfig = {
       icon: Server,
       collapsible: true,
       sectionId: "forge_line_integrations",
+      dividerAbove: true,
       landingRoute: "/app/services/forge_integrations",
       items: [
         { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations" },
@@ -1365,11 +1384,28 @@ export function SubNav({ config }: SubNavProps) {
   // Reporting); they all carry the same softwareKey and so appear or vanish
   // together.
   let visibleGroups = gatedGroups;
+  /* The FORGE software this business owns, and the one whose sections the
+     menu shows: the one in the address, else the first owned. */
+  const ownedSoftware = productKey === "forge" ? FORGE_SOFTWARE.filter((sw) => ownedProducts.has(sw.serviceKey)) : [];
+  const pathSoftware = softwareSlugFromPath(location.pathname);
+  const pickedSoftware = ownedSoftware.find((sw) => sw.slug === pathSoftware) ?? ownedSoftware[0] ?? null;
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerRef = useRef<HTMLDivElement | null>(null);
+  /* A click anywhere else, or Escape, closes the picker. */
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const onDown = (e: MouseEvent) => { if (!pickerRef.current?.contains(e.target as Node)) setPickerOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPickerOpen(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
+  }, [pickerOpen]);
   if (productKey === "forge") {
     const isSoftware = (g: SubNavGroup) => !!g.softwareKey;
     const hadSoftware = gatedGroups.some(isSoftware);
     visibleGroups = gatedGroups.filter(
-      (g) => !isSoftware(g) || ownedProducts.has(g.softwareKey as string)
+      (g) => !isSoftware(g) || (ownedProducts.has(g.softwareKey as string)
+        && (!g.forgeSoftware || g.forgeSoftware === pickedSoftware?.slug))
     );
     if (hadSoftware && !visibleGroups.some(isSoftware)) {
       visibleGroups = [
@@ -1467,6 +1503,49 @@ export function SubNav({ config }: SubNavProps) {
         <p className="text-[10px] text-[#A8CDD8]">{config.tagline}</p>
       </div>
 
+      {/* FORGE: the software picker (13 Nov 2026, option A). Below it the
+          menu reads section > page like every other platform. Only software
+          this business owns is listed. */}
+      {pickedSoftware && (
+        <div ref={pickerRef} className="relative px-3 pb-2">
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={pickerOpen}
+            aria-label={`Software: ${pickedSoftware.name} — ${pickedSoftware.tagline}. Change software`}
+            onClick={() => setPickerOpen((o) => !o)}
+            className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#2A4A5A] bg-[#12303D] px-3 py-2 text-left text-xs font-semibold text-white hover:bg-[#173A49]"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <Heart className="h-3.5 w-3.5 shrink-0 text-[#A8CDD8]" />
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate">{pickedSoftware.name}</span>
+                <span className="block truncate text-[10px] font-normal text-[#A8CDD8]">{pickedSoftware.tagline}</span>
+              </span>
+            </span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#A8CDD8]" />
+          </button>
+          {pickerOpen && (
+            <ul role="listbox" aria-label="Your software" className="absolute left-3 right-3 z-20 mt-1 rounded-lg border border-[#2A4A5A] bg-[#0F2731] p-1 shadow-lg">
+              {ownedSoftware.map((sw) => (
+                <li key={sw.slug}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={sw.slug === pickedSoftware.slug}
+                    onClick={() => { setPickerOpen(false); if (sw.slug !== pathSoftware) navigate(softwareRoot(sw.slug)); }}
+                    className={`block w-full rounded-md px-2 py-1.5 text-left text-xs hover:bg-[#173A49] ${sw.slug === pickedSoftware.slug ? "text-white" : "text-[#C9D6E3]"}`}
+                  >
+                    {sw.name} — {sw.tagline}
+                    <span className="block text-[10px] text-[#7F93A8]">{sw.slug === pickedSoftware.slug ? "Open now" : "Your software"}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
       {/* 2026-08-06 (Brandon) — product NOT owned: the whole feature list stays
           browsable so the customer can see exactly what they'd get, with a
           prominent "add this product" banner above it. Access itself is
@@ -1512,7 +1591,7 @@ export function SubNav({ config }: SubNavProps) {
           return (
             <div
               key={gi}
-              className={gi > 0 ? "mt-1" : ""}
+              className={group.dividerAbove ? "mt-3 border-t border-[#23405A] pt-3" : gi > 0 ? "mt-1" : ""}
               // #256 2026-07-04: expose sectionId so the derived-tour runner's
               // group-intro step can spotlight the entire nav group.
               data-subnav-group={sid || group.label || undefined}
