@@ -47,6 +47,8 @@ import { readCustomValues, reviewCandidates, showCustomValue } from './forgeCust
 import { ForgePersonMerge } from './ForgePersonMerge';
 import { relatedTabSwitchedOff, visibleRelated } from './forgeRelated';
 import { ForgeDocumentsTab } from './ForgeDocumentsTab';
+import { ForgeAddHours } from './ForgeAddHours';
+import { savedLine } from './forgeHoursDays';
 import { hasDocuments } from './forgeDocuments';
 import { featureOn, useForgeFeatures } from './forgeFeatures';
 import { configurationEnabled } from './forgeSoftware';
@@ -735,7 +737,26 @@ export function ForgeRecordModal({
           onOpenRecord={(rid) => setPeek({ entity: peek.entity, id: String(rid) })}
         />
       )}
-      {creating && (
+      {/* Add hours (13 Nov 2026, mockup tab 3 passed): "One day | Several
+          days". One day is the form below, unchanged; Several days saves one
+          entry per day. */}
+      {creating && relatedDefs.find((d) => d.entity === creating.entity)?.severalDays && (
+        <ForgeAddHours
+          volunteerId={recordId}
+          volunteerName={row ? String(row[cfg.primaryField] ?? '') : ''}
+          initial={creating.initial}
+          lookups={lookups}
+          onCancel={() => setCreating(null)}
+          onSaveOne={createChild}
+          onSavedSeveral={(n) => {
+            setChildNote({ entity: creating.entity, text: savedLine(n) });
+            setCreating(null);
+            setRefreshKey((k) => k + 1);
+            onChanged?.();
+          }}
+        />
+      )}
+      {creating && !relatedDefs.find((d) => d.entity === creating.entity)?.severalDays && (
         <EntityForm
           key={`new-${creating.entity}`}
           cfg={cfgOf(creating.entity)}

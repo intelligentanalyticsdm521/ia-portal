@@ -296,6 +296,12 @@ export const getEntityRow = <T = Record<string, unknown>>(p: ForgeParams, entity
 export const createEntityRow = (p: ForgeParams, entity: EntityKey, body: Record<string, unknown>) =>
   request<{ data: Record<string, number>; person?: PersonOutcome }>(p, `/forge/${entity}`, { method: 'POST', body });
 
+/* Add hours > Several days (13 Nov 2026): one Hours entry per day, saved all
+   or none in one call; a refused day is named in words in the error. */
+export const createVolunteerHoursBatch = (p: ForgeParams, body: {
+  volunteer_id: string | number; activity_type?: string | null; days: Array<{ worked_on: string; hours: string | number }>;
+}) => request<{ data: { created: number; total_hours: number; ids: number[] } }>(p, '/forge/volunteer_hours/batch', { method: 'POST', body });
+
 export const updateEntityRow = (p: ForgeParams, entity: EntityKey, id: string | number, body: Record<string, unknown>) =>
   request<{ ok: boolean; person?: PersonOutcome }>(p, `/forge/${entity}/${id}`, { method: 'PATCH', body });
 

@@ -3,7 +3,7 @@
  * entity, driven by forgeConfig. The legacy app had thirteen near-identical
  * PHP files; this is that idea with types, real pagination and a proper form.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Download, Plus, Rows3, Upload } from 'lucide-react';
 import { IadmModal } from '../../components/IadmModal';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -726,8 +726,12 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
   );
 }
 
-export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
+export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave, title, lead }: {
   cfg: typeof FORGE_ENTITIES[EntityKey];
+  /** The heading instead of "New <singular>" (Add hours: "Add hours for Ada Fernsby"). */
+  title?: string;
+  /** Drawn above the fields (Add hours: the "One day | Several days" switch). */
+  lead?: ReactNode;
   row: Record<string, unknown> | null;
   /** Pre-filled values when CREATING — e.g. the client you opened this from,
    *  so adding assistance to a client does not make you pick them again. */
@@ -825,7 +829,7 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
       onClose={onCancel}
       product="forge"
       eyebrow={cfg.singular}
-      title={row ? `Edit ${cfg.singular}` : `New ${cfg.singular}`}
+      title={title ?? (row ? `Edit ${cfg.singular}` : `New ${cfg.singular}`)}
       size="info"
       z={70}
       footer={
@@ -844,6 +848,7 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
         </div>
       }
     >
+      {lead && <div className="px-6 pt-5">{lead}</div>}
       <div className="grid grid-cols-1 gap-4 px-6 py-5 sm:grid-cols-2 lg:grid-cols-3">
         {formFields.map((field) => (
           <FormField

@@ -123,6 +123,9 @@ export interface RelatedDef {
   addLabel?: string;
   /** Values a new child starts with besides the parent (today's date). */
   newDefaults?: (parent?: Record<string, unknown> | null) => Record<string, unknown>;
+  /** The add button opens "One day | Several days" (volunteer hours, 13 Nov 2026):
+   *  One day is the record's own form; Several days saves one entry per day. */
+  severalDays?: boolean;
   /** One sentence above the rows: a total (a volunteer's hours). */
   summarize?: (rows: Array<Record<string, unknown>>) => string;
   /** Needs a release that is not on yet (forgeSoftware peopleRecordsEnabled; 'program' rides the same switch). */
@@ -459,7 +462,7 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
     related: [{
       entity: 'volunteer_hours', foreignKey: 'volunteer_id', title: 'Hours', archive: true, addLabel: 'Add hours',
       newDefaults: () => ({ worked_on: todayIso() }), summarize: (rows) => hoursSummary(rows), release: 'people',
-      feature: 'volunteer_hours',
+      feature: 'volunteer_hours', severalDays: true,
     }],
     fields: [
       f('name', 'Name', 'text', { required: true, maxW: 'max-w-[190px]' }),
