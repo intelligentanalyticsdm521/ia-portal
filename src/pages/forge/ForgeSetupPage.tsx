@@ -6,8 +6,18 @@
  * than merely working: the fiscal year decides what "this year" means in every
  * report, the legal name and EIN decide whether a receipt is valid, and the
  * charity-rate status decides what every card gift costs.
+ *
+ * Layout (mockup D5, passed 13 Nov 2026): the sections are a list on the
+ * left in three groups, each with its status, and only the chosen one shows
+ * on the right, so the page no longer scrolls 3,200 px. The choice is kept in
+ * the address (?section=legal). Every section keeps its own controls and its
+ * own Save. Switching sections never loses typing: every section stays
+ * mounted (only the chosen one is shown), so a draft, a just-made website key
+ * and a Saved line are all still there on the way back, and a row holding
+ * unsaved typing says "Unsaved changes" in place of its status.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   getOrgSettings, getPaymentAccount, listFinancialImports, saveOrgSettings, savePaymentAccount,
   type FinancialImportRow, type OrgSettings, type PaymentAccountResponse,
@@ -24,6 +34,11 @@ import { publishOrgFeatures } from './forgeCustomize';
 import { FORM_SWITCHES, switchSavedText, type FormSwitchKey } from './forgePeople';
 import { capChanged, capDraftFrom, capPayload, capSavedText, type CapDraft } from './forgeProgram';
 import { TIME_ZONES } from './forgeEmail';
+import { useForgeIntake } from './forgeIntake';
+import {
+  UNSAVED_STATUS, offeredGroups, pickSection, sectionBody, sectionDirty, sectionLabel, sectionStatus,
+  type SetupSectionId, type TypedSection,
+} from './forgeSetupSections';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'];
@@ -70,16 +85,37 @@ function Field({ label, value, onChange, hint, problem, wide, type = 'text' }: {
   );
 }
 
+/** One section on the right. All stay mounted; only the chosen one is shown. */
+function SetupPanel({ id, active, children }: { id: SetupSectionId; active: SetupSectionId; children: ReactNode }) {
+  return <div data-setup-section={id} hidden={id !== active}>{children}</div>;
+}
+
 export function ForgeSetupPage() {
   const { ready, withParams } = useForgeApi();
   const [settings, setSettings] = useState<Partial<OrgSettings>>({});
+  /* What was last saved, beside the typing in `settings`: the list's statuses
+     read this, and a section whose typing differs says "Unsaved changes". */
+  const [savedSettings, setSavedSettings] = useState<Partial<OrgSettings>>({});
   const [configured, setConfigured] = useState(false);
   const [payment, setPayment] = useState<PaymentAccountResponse | null>(null);
   const [imports, setImports] = useState<FinancialImportRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<TypedSection | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ section: SetupSectionId; text: string } | null>(null);
+  const [limitDirty, setLimitDirty] = useState(false);
+
+  /* The list (only the sections this HESTIA offers) and the chosen row, kept
+     in the address so a link or a reload lands on it. */
+  const groups = useMemo(() => offeredGroups({
+    forms: peopleRecordsEnabled, intake: intakeReleased, limit: programReportsEnabled,
+  }), []);
+  const [params, setParams] = useSearchParams();
+  const section = pickSection(params.get('section'), groups);
+  const choose = useCallback((id: SetupSectionId) => {
+    setParams((cur) => { const next = new URLSearchParams(cur); next.set('section', id); return next; }, { replace: true });
+  }, [setParams]);
+  const { settings: intakeSettings, loaded: intakeLoaded } = useForgeIntake();
 
   useEffect(() => {
     if (!ready) return;
@@ -92,7 +128,9 @@ export function ForgeSetupPage() {
       .then(([s, p, i]) => {
         if (cancelled) return;
         setConfigured(s.configured);
-        setSettings(s.data ?? { fiscal_year_start_month: 1, receipt_prefix: 'R' });
+        const start = s.data ?? { fiscal_year_start_month: 1, receipt_prefix: 'R' };
+        setSettings(start);
+        setSavedSettings(start);
         setPayment(p);
         setImports(i);
       })
@@ -112,10 +150,21 @@ export function ForgeSetupPage() {
   const einCheck = checkEin(settings.ein);
   const prefixCheck = checkReceiptPrefix(settings.receipt_prefix);
 
-  const save = useCallback(async () => {
-    const problem = [checkEin(settings.ein), checkReceiptPrefix(settings.receipt_prefix)].find((c) => !c.ok);
+  /* A switch or the limit saved on its own: both the typing and the saved copy take it. */
+  const takeSaved = useCallback((fields: Partial<OrgSettings>) => {
+    setSettings((cur) => ({ ...cur, ...fields }));
+    setSavedSettings((cur) => ({ ...cur, ...fields }));
+  }, []);
+
+  /* Each of the three typed sections saves its own fields on its own Save,
+     refusing the same things the one Save at the top used to (the EIN on
+     Legal identity, the prefix on Receipt wording). */
+  const save = useCallback(async (which: TypedSection) => {
+    const checks = which === 'legal' ? [checkEin(settings.ein)]
+      : which === 'receipt' ? [checkReceiptPrefix(settings.receipt_prefix)] : [];
+    const problem = checks.find((c) => !c.ok);
     if (problem) { setSaved(null); setError(problem.message ?? null); return; }
-    setSaving(true);
+    setSaving(which);
     setError(null);
     try {
       /* The two form switches save themselves, the moment they are clicked
@@ -128,17 +177,36 @@ export function ForgeSetupPage() {
         assistance_cap_on: _capOn, assistance_cap_amount: _capAmount, assistance_cap_year: _capYear,
         assistance_cap_counts: _capCounts, ...details
       } = settings;
-      const r = await withParams((p) => saveOrgSettings(p, details));
-      setSettings(r.data);
+      /* ...nor another section's typing: that waits for its own Save. */
+      const r = await withParams((p) => saveOrgSettings(p, sectionBody(which, details)));
+      setSavedSettings(r.data);
+      setSettings((cur) => ({ ...cur, ...sectionBody(which, r.data) }));
       setConfigured(true);
-      setSaved('Saved.');
+      setSaved({ section: which, text: 'Saved.' });
     } catch (err) {
       setError(describeError(err, 'your organization settings'));
       console.error(err);
     } finally {
-      setSaving(false);
+      setSaving(null);
     }
   }, [withParams, settings]);
+
+  const saveButton = (which: TypedSection) => (
+    <Button variant="primary" onClick={() => save(which)} disabled={saving !== null || loading}>
+      {saving === which ? 'Saving…' : `Save ${sectionLabel(which).toLowerCase()}`}
+    </Button>
+  );
+
+  const statusOf = (id: SetupSectionId) => {
+    if ((id === 'legal' || id === 'fiscal' || id === 'receipt') && sectionDirty(id, settings, savedSettings)) return UNSAVED_STATUS;
+    if (id === 'limit' && limitDirty) return UNSAVED_STATUS;
+    return sectionStatus(id, {
+      saved: savedSettings,
+      intakeOn: intakeLoaded ? Boolean(intakeSettings?.enabled) : null,
+      stripeConnected: payment ? payment.connected : null,
+      periods: imports.length,
+    });
+  };
 
   const setCharityStatus = useCallback(async (status: string) => {
     try {
@@ -166,7 +234,6 @@ export function ForgeSetupPage() {
       loading={loading}
       loadingLabel="Loading setup…"
       error={error}
-      actions={<Button variant="primary" onClick={save} disabled={saving || loading}>{saving ? 'Saving…' : 'Save'}</Button>}
     >
       {/* "Not set up" means the legal identity has not been entered. A settings
           row alone does not mean that: turning on a form switch makes one. */}
@@ -176,9 +243,42 @@ export function ForgeSetupPage() {
           acknowledgements cannot be issued — a receipt without them is not a valid one.
         </div>
       )}
-      {saved && <div className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{saved}</div>}
 
-      <Card title="Legal identity">
+      <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
+        {/* The sections, in the mockup's three groups. On a phone this list sits above the section. */}
+        <nav aria-label="Setup sections" className="iadm-card p-2">
+          {groups.map((g) => (
+            <div key={g.label} className="mb-1 last:mb-0">
+              <h3 className="px-2 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{g.label}</h3>
+              {g.sections.map((s) => {
+                const on = s.id === section;
+                const status = statusOf(s.id);
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-current={on ? 'page' : undefined}
+                    onClick={() => choose(s.id)}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${
+                      on ? 'bg-teal-50 font-semibold text-teal-800' : 'text-slate-700 hover:bg-slate-50'}`}
+                  >
+                    <span className="min-w-0">{s.label}</span>
+                    {status && <Pill tone={status.tone}>{status.text}</Pill>}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+
+        {/* Only the chosen section shows. */}
+        <div className="min-w-0 space-y-4">
+      {saved && saved.section === section && (
+        <div className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{saved.text}</div>
+      )}
+
+      <SetupPanel id="legal" active={section}>
+      <Card title={sectionLabel('legal')} action={saveButton('legal')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Legal name" value={settings.legal_name ?? ''} onChange={(v) => set('legal_name', v)} wide
             hint="Exactly as it appears on your IRS determination letter." />
@@ -199,34 +299,39 @@ export function ForgeSetupPage() {
           </p>
         )}
       </Card>
+      </SetupPanel>
 
       {peopleRecordsEnabled && !loading && (
+        <SetupPanel id="forms" active={section}>
         <FormSwitches
           settings={settings}
-          onSaved={(saved) => setSettings((cur) => ({
-            ...cur,
+          onSaved={(saved) => takeSaved({
             collect_demographics: saved.collect_demographics,
             record_service_units: saved.record_service_units,
             track_funder_reports: saved.track_funder_reports,
-          }))}
+          })}
         />
+        </SetupPanel>
       )}
 
       {/* The yearly assistance limit (stream P, D13): OFF until turned on here. */}
       {programReportsEnabled && !loading && (
+        <SetupPanel id="limit" active={section}>
         <AssistanceLimitCard
           settings={settings}
-          onSaved={(saved) => setSettings((cur) => ({
-            ...cur,
+          onDirty={setLimitDirty}
+          onSaved={(saved) => takeSaved({
             assistance_cap_on: saved.assistance_cap_on,
             assistance_cap_amount: saved.assistance_cap_amount,
             assistance_cap_year: saved.assistance_cap_year,
             assistance_cap_counts: saved.assistance_cap_counts,
-          }))}
+          })}
         />
+        </SetupPanel>
       )}
 
-      <Card title="Fiscal year">
+      <SetupPanel id="fiscal" active={section}>
+      <Card title={sectionLabel('fiscal')} action={saveButton('fiscal')}>
         <label className="block max-w-sm">
           <span className="mb-1 block text-xs font-medium text-slate-600">Fiscal year starts in</span>
           <select
@@ -259,8 +364,10 @@ export function ForgeSetupPage() {
         </label>
         <p className="mt-2 text-xs text-slate-500">Scheduled report emails go out at their hour on this clock.</p>
       </Card>
+      </SetupPanel>
 
-      <Card title="Receipt wording">
+      <SetupPanel id="receipt" active={section}>
+      <Card title={sectionLabel('receipt')} action={saveButton('receipt')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Signed by" value={settings.receipt_signer_name ?? ''} onChange={(v) => set('receipt_signer_name', v)} />
           <Field label="Title" value={settings.receipt_signer_title ?? ''} onChange={(v) => set('receipt_signer_title', v)} />
@@ -282,12 +389,14 @@ export function ForgeSetupPage() {
           </span>
         </label>
       </Card>
+      </SetupPanel>
 
       {/* Phase 3 (D6): the intake switch and the website form's key. Saved on
           their own buttons, not by Save above — turning intake on is a
           decision, not a field. */}
-      {intakeReleased && <ForgeIntakeSetup />}
+      {intakeReleased && <SetupPanel id="intake" active={section}><ForgeIntakeSetup /></SetupPanel>}
 
+      <SetupPanel id="donate" active={section}>
       <Card title="Taking donations">
         {payment && (
           <>
@@ -353,7 +462,9 @@ export function ForgeSetupPage() {
           </>
         )}
       </Card>
+      </SetupPanel>
 
+      <SetupPanel id="fin" active={section}>
       <Card
         title="Financial statements"
         action={(
@@ -397,6 +508,9 @@ export function ForgeSetupPage() {
           </table>
         )}
       </Card>
+      </SetupPanel>
+        </div>
+      </div>
     </ForgeLayout>
   );
 }
@@ -481,9 +595,11 @@ function FormSwitches({ settings, onSaved }: {
  * The defaults are the scope's: $2,500 per client, per calendar year, counting
  * assistance awarded — MS Moments' own answer changes these, not the code.
  */
-function AssistanceLimitCard({ settings, onSaved }: {
+function AssistanceLimitCard({ settings, onSaved, onDirty }: {
   settings: Partial<OrgSettings>;
   onSaved: (saved: OrgSettings) => void;
+  /** Told whether the card holds unsaved typing, so the list can say so. */
+  onDirty?: (dirty: boolean) => void;
 }) {
   const { withParams } = useForgeApi();
   const access = useForgeAccess();
@@ -493,6 +609,7 @@ function AssistanceLimitCard({ settings, onSaved }: {
   const [said, setSaid] = useState<{ text: string; bad: boolean } | null>(null);
   const edit = (patch: Partial<CapDraft>) => { setDraft((d) => ({ ...d, ...patch })); setSaid(null); };
   const changed = capChanged(draft, settings as Record<string, unknown>);
+  useEffect(() => { onDirty?.(changed); }, [changed, onDirty]);
 
   const save = async () => {
     setBusy(true);
