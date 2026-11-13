@@ -850,7 +850,8 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
             key={field.key}
             field={field}
             value={values[field.key]}
-            formValues={values}
+            /* The record's own values too (a gift's fund_count), under what is typed. */
+            formValues={row ? { ...row, ...values } : values}
             lookups={lookups}
             onChange={(v) => {
               setValues((s) => withDependentsCleared(formFields, { ...s, [field.key]: v }, field.key, s[field.key]));
@@ -963,6 +964,17 @@ function FormField({ field, value, formValues, lookups, onChange }: {
     </span>
   );
   const cls = 'mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 shadow-sm';
+
+  /* A value this form can't change says where it is changed instead. */
+  const locked = field.lockedWhen?.(formValues ?? {}) ?? null;
+  if (locked) {
+    return (
+      <label>
+        {label}
+        <p className="mt-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">{locked}</p>
+      </label>
+    );
+  }
 
   if (field.type === 'lookup') {
     const options = lookups[field.lookup ?? '']?.values ?? [];

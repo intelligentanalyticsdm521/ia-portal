@@ -104,6 +104,12 @@ export interface FieldDef {
    * client's awards.
    */
   pickerFilter?: { column: string; from: string; fromLabel?: string };
+  /**
+   * On the form: a sentence instead of the box when this value can't be
+   * changed here (a gift split across funds is changed on its Funds tab).
+   * Given the form's values; null means the box is offered as usual.
+   */
+  lockedWhen?: (values: Record<string, unknown>) => string | null;
 }
 
 /** A tab of child records on a record (a client's Assistance, a volunteer's Hours). */
@@ -579,6 +585,16 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
       f('pledge_id', 'Toward pledge', 'entity', {
         entity: 'pledges', displayKey: 'pledge_label', inList: false,
         pickerFilter: { column: 'person_id', from: 'person_id', fromLabel: 'donor' },
+      }),
+      /* The gift's fund, on its own form (13 Nov 2026, Brandon: "I don't even
+         see where I'm supposed to assign this to building fund"). The whole
+         gift goes to the fund picked; a gift split across several funds says
+         so and is changed on its Funds tab. */
+      f('fund_id', 'Fund', 'entity', {
+        entity: 'funds', displayKey: 'fund_name', inList: false,
+        lockedWhen: (v) => Number(v.fund_count ?? 0) > 1
+          ? `${String(v.fund_name ?? 'Split across funds')}. Change the split on the gift's Funds tab.`
+          : null,
       }),
       /* How the GIFT was paid: its own list since 10 Oct 2026. payment_method is
          how a SERVICE is paid (MS Moments' own list on production). */
