@@ -325,7 +325,10 @@ export function DashboardView({ area, slicers, setSlicers, catalogue, boardSumma
   return (
     <div ref={ref} className="flex min-h-0 flex-col gap-2" style={height ? { height } : undefined}>
       {/* Slicers */}
-      <div className="fr-card flex h-10 shrink-0 items-center gap-2 overflow-x-auto px-2.5" data-tour="forge-reports-slicers">
+      {/* One row when it fits, a second row when it does not (13 Nov: on Programs
+          at 1366 the "Showing Polk / Clear" chip and Reset sat past the right
+          edge of a sideways-scrolling strip, out of sight). */}
+      <div className="fr-card flex min-h-10 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-2.5 py-1" data-tour="forge-reports-slicers">
         {(!d || d.slicers.includes('period')) && area !== 'money' && (
           <Sel label="Period" value={slicers.period} choices={PERIOD_CHOICES} onChange={(v) => setSlicers({ ...slicers, period: v })} />
         )}

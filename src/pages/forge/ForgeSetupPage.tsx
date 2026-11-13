@@ -429,8 +429,10 @@ export function ForgeSetupPage() {
                   {payment.rates.charity.percent}% + ${payment.rates.charity.fixed.toFixed(2)}
                 </dd>
               </div>
-              <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500" data-tour="forge-setup-fee">Our fee</dt>
+              {/* The anchor holds the label AND the value, so the tour bubble
+                  sits beside the whole fee, not over the $0.05 (clicked 13 Nov). */}
+              <div data-tour="forge-setup-fee">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Our fee</dt>
                 {/* One rule for every organization (Brandon, 13 Nov 2026): $0.05 per gift. */}
                 <dd className="mt-1 text-lg font-semibold text-slate-900">
                   ${(payment.our_fee?.fixed ?? 0.05).toFixed(2)} per gift

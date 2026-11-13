@@ -23,6 +23,7 @@ export function ForgeLayout({
             {back && (
               <Link
                 to={back.to}
+                data-tour="forge-back"
                 className="mb-3 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 <span aria-hidden="true">←</span> {back.label}

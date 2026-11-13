@@ -164,7 +164,7 @@ function SeveralDays({ volunteerId, volunteerName, title, lead, lookups, onCance
         <div className="flex w-full items-center justify-between gap-3">
           <span className="text-sm text-red-600">{err}</span>
           <div className="flex shrink-0 gap-2">
-            <Button onClick={onCancel}>Cancel</Button>
+            <Button onClick={onCancel} dataTour="forge-form-cancel">Cancel</Button>
             <Button variant="primary" onClick={save} disabled={saving || rows.length === 0}>
               {saving ? 'Saving…' : createLabel(rows.length)}
             </Button>

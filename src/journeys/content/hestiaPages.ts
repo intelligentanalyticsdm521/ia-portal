@@ -156,6 +156,15 @@ export const HESTIA_PAGES: PageContentMap = {
     ],
     doIt: [
       {
+        /* Works from the dashboard and from inside a full report: a report is
+           the same address as the dashboard, so the runner did not move and
+           "Click Programs" could not be found (clicked 13 Nov). */
+        targetSelector: `${T("forge-reports-tab-overview")}, ${T("forge-back")}`,
+        title: "Start from the dashboard",
+        body: "Click Overview. (Inside a full report this is Back, which returns to its dashboard.)",
+        placement: "bottom",
+      },
+      {
         targetSelector: T("forge-reports-tab-programs"),
         title: "Open the Programs dashboard",
         body: "Click Programs.",
@@ -199,9 +208,12 @@ export const HESTIA_PAGES: PageContentMap = {
         advance: "next",
       },
       {
-        targetSelector: T("forge-report-schedule"),
+        /* Pointed at Export, which is always there: the schedule button only
+           exists while Scheduled report emails is on, and a missing target
+           showed "may not be available on your plan" (clicked 13 Nov). */
+        targetSelector: T("forge-report-export"),
         title: "Email on a schedule",
-        body: "Sends this report every week, month or quarter to the people you pick. It shows once Scheduled report emails is turned on. Click Next to finish; nothing was changed.",
+        body: "When Scheduled report emails is turned on (Settings > Customize > Features), an Email on a schedule button sits beside Export: it sends this report every week, month or quarter to the people you pick. Click Next to finish; nothing was changed.",
         placement: "bottom",
         advance: "next",
       },
@@ -252,7 +264,7 @@ export const HESTIA_PAGES: PageContentMap = {
         targetSelector: FIELD("client_id"),
         title: "Client",
         body: "Type part of the client's name and pick them. The list closes when you click anywhere else. Then click Next.",
-        placement: "bottom",
+        placement: "right", // beside the box: below it covered the list of names (clicked 13 Nov)
         advance: "next",
       },
       {
@@ -292,7 +304,7 @@ export const HESTIA_PAGES: PageContentMap = {
       {
         title: "Start a review with these",
         body:
-          "Give the review a title and a meeting date, then press Start a review with these N. The ticked awards move onto that review, listed under Board reviews below.",
+          "Give the review a title and a meeting date, then press the start button (Start a review with these N when awards are ticked, Start review when none are). The ticked awards move onto that review, listed under Board reviews below.",
         targetSelector: T("forge-board-start"),
         placement: "left",
       },
@@ -308,7 +320,7 @@ export const HESTIA_PAGES: PageContentMap = {
       {
         targetSelector: T("forge-board-start"),
         title: "Start the review",
-        body: "Fill in Title and Meeting date, then press Start a review with these N to make the review. Or click Next to finish without starting one.",
+        body: "Fill in Title and Meeting date, then press the start button (Start a review with these N when awards are ticked, Start review when none are) to make the review. Or click Next to finish without starting one.",
         placement: "left",
         advance: "next",
       },
@@ -332,7 +344,7 @@ export const HESTIA_PAGES: PageContentMap = {
         targetSelector: FIELD("person_id"),
         title: "Donor",
         body: "Type part of the donor's name and pick them. The list closes when you click away. Click Next.",
-        placement: "bottom",
+        placement: "right", // beside the box: below it covered the list of names (clicked 13 Nov)
         advance: "next",
       },
       {
@@ -510,15 +522,17 @@ export const HESTIA_PAGES: PageContentMap = {
       {
         targetSelector: T("forge-hours-mode"),
         title: "One day or Several days",
-        body: "Pick One day for a single entry, or Several days to enter a run of days at once. Fill in the boxes, then click Next.",
-        placement: "bottom",
+        body: "Pick One day for a single entry, or Several days to enter a run of days at once, then click Next.",
+        placement: "right", // below it hid the date boxes it asks you to fill (clicked 13 Nov)
         advance: "next",
       },
       {
-        targetSelector: T("forge-hours-mode"),
+        /* At the buttons it names; it sat on the One day / Several days
+           switch (clicked 13 Nov). Both forms draw forge-form-cancel. */
+        targetSelector: T("forge-form-cancel"),
         title: "Save",
-        body: "Press Create Hours entry (or Create N Hours entries for several days) to record them, or Cancel to leave with nothing saved. Click Next to finish.",
-        placement: "bottom",
+        body: "Fill in the boxes (the date and hours, or From, To, the weekdays and the hours each day). Then Create Hours entry (Create N Hours entries for several days) records them, or Cancel leaves with nothing saved. Click Next to finish.",
+        placement: "left",
         advance: "next",
       },
     ],
@@ -555,7 +569,7 @@ export const HESTIA_PAGES: PageContentMap = {
         targetSelector: T("forge-setup-save-legal"),
         title: "Fill it in and save",
         body: "Check Legal name and EIN exactly as on your IRS letter (receipts need both). Press Save legal identity to keep a change, then click Next.",
-        placement: "left",
+        placement: "top", // left of the button it covered the boxes it asks you to check (clicked 13 Nov)
         advance: "next",
       },
       {

@@ -164,7 +164,7 @@ export const HESTIA_HOWTO: readonly HestiaHowTo[] = Object.freeze([
         steps: [
           "Open Programs → Board review. Waiting for the board (N) lists every award set to Pending Approval that is not on a review yet; Home → Overview has a Waiting for the board tile with the same count.",
           "Untick any award you are not taking to this meeting.",
-          "Fill in Title and Meeting date and press Start a review with these N. The review appears under Board reviews, where you record the board's decision on each award and apply them all in one step.",
+          "Fill in Title and Meeting date and press the start button (Start a review with these N when awards are ticked, Start review when none are). The review appears under Board reviews, where you record the board's decision on each award and apply them all in one step.",
         ],
       },
       {
