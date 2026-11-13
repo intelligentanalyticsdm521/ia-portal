@@ -82,9 +82,11 @@ test("VITE_BRAND_HOSTS adds hosts (UAT, previews)", () => {
 test("the registry lists exactly the two Portal addresses plus the local IDA address", () => {
   assert.deepEqual({ ...BRAND_HOSTS }, {
     "portal.intelligentanalyticsdm.com": "ia",
+    "app.getida.ai": "ida",
     "portal.getida.ai": "ida",
     "ida.localhost": "ida",
   });
+  assert.ok(isPortalHost("app.getida.ai"));
   assert.ok(isPortalHost("portal.getida.ai"));
   assert.ok(isPortalHost("Portal.IntelligentAnalyticsDM.com"));
   assert.ok(!isPortalHost("evil.example"));
@@ -105,7 +107,7 @@ test("no setting can change the IA white label; the BRAND_* settings fill IDA on
   const ida = brandForKey("ida", env, "VITE_");
   assert.equal(ida.platformName, "Acme");
   assert.equal(ida.supportEmail, "help@acme.test");
-  assert.equal(ida.portalUrl, "https://portal.getida.ai", "unset fields keep IDA's value");
+  assert.equal(ida.portalUrl, "https://app.getida.ai", "unset fields keep IDA's value");
   assert.deepEqual({ ...brandForKey("ida", {}, "VITE_") }, { ...IDA_BRAND });
 });
 
@@ -119,7 +121,7 @@ test("the IDA brand: approved name and addresses; mail and app hosts stay IA's u
   assert.deepEqual(Object.keys(IDA_BRAND), Object.keys(BRAND_DEFAULTS), "same field list");
   assert.equal(IDA_BRAND.platformName, "IDA");
   assert.equal(IDA_BRAND.platformShortName, "IDA");
-  assert.equal(IDA_BRAND.portalUrl, "https://portal.getida.ai");
+  assert.equal(IDA_BRAND.portalUrl, "https://app.getida.ai");
   assert.equal(IDA_BRAND.marketingSiteUrl, "https://getida.ai");
   assert.deepEqual([...IDA_PENDING_FIELDS], [
     "legalEntityName", "supportEmail", "contactEmail", "senderName", "senderDomain", "noReplyAddress",

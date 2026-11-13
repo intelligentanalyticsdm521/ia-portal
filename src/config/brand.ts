@@ -131,7 +131,9 @@ export const IDA_BRAND: Brand = Object.freeze({
   customerAppHost: BRAND_DEFAULTS.customerAppHost, // TODO(Brandon)
   crewAppHost: BRAND_DEFAULTS.crewAppHost, // TODO(Brandon)
   bookingHost: BRAND_DEFAULTS.bookingHost, // TODO(Brandon)
-  portalUrl: "https://portal.getida.ai",
+  // IDA's own address (Brandon 13 Nov 2026: "app.getida.ai is also acceptable and probably more
+  // business friendly"; decided app.getida.ai). portal.getida.ai stays listed below as an IDA alias.
+  portalUrl: "https://app.getida.ai",
   marketingSiteUrl: "https://getida.ai",
   logoHorizontal: "/ida-lockup-horiz-on-dark.svg",
   logoHorizontalOnDark: "/ida-lockup-horiz-on-light.svg",
@@ -147,6 +149,7 @@ export const IDA_PENDING_FIELDS: readonly BrandField[] = Object.freeze(
 /** Host -> brand. Lower-case host names, no port. */
 export const BRAND_HOSTS: Readonly<Record<string, BrandKey>> = Object.freeze({
   "portal.intelligentanalyticsdm.com": "ia",
+  "app.getida.ai": "ida",
   "portal.getida.ai": "ida",
   "ida.localhost": "ida",
 });

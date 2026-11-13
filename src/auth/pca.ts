@@ -8,6 +8,8 @@ import {
 } from '@azure/msal-browser';
 import { authScopes } from './msalConfig';
 import { resolveAuthRedirects } from './redirectOrigins';
+import { authSettingsFor } from './brandAuth';
+import { BRAND_KEY } from '../config/brand';
 
 let pca: IPublicClientApplication | null = null;
 let initPromise: Promise<void> | null = null;
@@ -36,17 +38,14 @@ function logAuthEvent(event: string, detail: Record<string, unknown> = {}) {
   console.info('[auth]', line);
 }
 
-function parseCsv(value: string | undefined): string[] {
-  if (!value) return [];
-  return value
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
+// The sign-in app for this address (./brandAuth.ts, 13 Nov 2026): the shared
+// VITE_AUTH_* settings, or on an IDA address (app.getida.ai) the
+// VITE_AUTH_IDA_* ones where set. The IA address never reads an IDA setting.
+const brandAuth = authSettingsFor(BRAND_KEY, import.meta.env as unknown as Record<string, unknown>);
 
 function buildConfigFromEnv(): Configuration {
-  const clientId = import.meta.env.VITE_AUTH_CLIENT_ID as string | undefined;
-  const authority = import.meta.env.VITE_AUTH_AUTHORITY as string | undefined;
+  const clientId = brandAuth.clientId || undefined;
+  const authority = brandAuth.authority || undefined;
   const redirectUri = import.meta.env.VITE_AUTH_REDIRECT_URI as string | undefined;
 
   if (!clientId || !authority || !redirectUri) {
@@ -55,9 +54,7 @@ function buildConfigFromEnv(): Configuration {
     );
   }
 
-  const knownAuthorities = parseCsv(
-    import.meta.env.VITE_AUTH_KNOWN_AUTHORITIES as string | undefined
-  );
+  const knownAuthorities = brandAuth.knownAuthorities;
 
   // Brand by host (10 Nov 2026): one build serves the IA and IDA addresses, so
   // sign-in returns to the address the person is on when that origin is in
@@ -74,6 +71,8 @@ function buildConfigFromEnv(): Configuration {
   logAuthEvent('config.redirect', {
     redirect_uri: resolved.redirectUri,
     follows_origin: resolved.followsOrigin,
+    brand: BRAND_KEY,
+    ida_app: brandAuth.usesIdaApp,
   });
 
   return {
@@ -206,7 +205,10 @@ export async function hardLogout(instance: IPublicClientApplication): Promise<vo
   // is exactly what gets sent, and the log line below states it as fact instead
   // of another assumption. This is the same lesson as the phantom-column sweep:
   // stop trusting that a call did what it looked like it did.
-  const authority = String(import.meta.env.VITE_AUTH_AUTHORITY || '').replace(/\/+$/, '');
+  // The authority this address signed in through (./brandAuth.ts), so an IDA
+  // sign-in on another directory also signs out there. Returns to this same
+  // address (post_logout_redirect_uri below is window.location.origin).
+  const authority = brandAuth.authority;
   if (!authority) {
     window.location.assign('/');
     return;
