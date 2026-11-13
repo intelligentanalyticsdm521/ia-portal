@@ -132,3 +132,23 @@ test("one screen at 1280x720 and 1366x768: the dashboard is never forced past th
   assert.match(page, /subtitle=\{tab === 'all' \? 'Every report, one click to the full table\.' : undefined\}/, "no subtitle line on a dashboard");
   assert.match(dash, /grid min-h-0 flex-1 grid-cols-12 grid-rows-2 gap-2/, "both chart rows share the height left");
 });
+
+/* Found clicking, 13 Nov 2026 (lead, 1280x720): the Overview donut's legend
+   read "Gif…", "Gra…"; the Grant pipeline's middle bar read "d, not re". */
+test("chart names wrap onto a second line instead of being cut", () => {
+  assert.deepEqual(R.wrapLabel("Grants received", 70), ["Grants", "received"]);
+  assert.deepEqual(R.wrapLabel("Running the office", 70), ["Running the", "office"]);
+  assert.deepEqual(R.wrapLabel("Individuals", 200), ["Individuals"]);
+  for (const l of R.wrapLabel("Awarded, not received yet from the funder", 60)) assert.ok(l.length <= Math.floor(60 / R.CHAR_PX));
+});
+
+test("the funnel's names sit in their own column, the donut's legend wraps", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../src/pages/forge/ForgeReportCharts.tsx", import.meta.url), "utf8");
+  const funnel = src.slice(src.indexOf("export function Funnel"), src.indexOf("export function Goal"));
+  assert.match(funnel, /<T x=\{0\} y=\{yy \+ bh \/ 2 \+ 4\} fill="var\(--fr-slate\)" size=\{11\.5\}>\{clip\(s\.label, lw - 6\)\}<\/T>/, "a name never inside a bar");
+  assert.match(funnel, /const lw = Math\.min\(160, W \* 0\.45\);/, "room for \"Awarded, not received\" (about 130 px)");
+  assert.doesNotMatch(funnel, /clip\(s\.label, Math\.max\(w/, "a name never clipped to its bar's width");
+  const donut = src.slice(src.indexOf("export function Donut"), src.indexOf("export function Funnel"));
+  assert.match(donut, /wrapLabel\(p\.label, textPx\)/);
+  assert.doesNotMatch(donut, /clip\(p\.label/);
+});

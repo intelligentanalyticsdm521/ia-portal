@@ -240,6 +240,30 @@ export function spreadLabels(ys: number[], gap: number, top: number, bottom: num
   return res;
 }
 
+/** About how wide one character of an 11-12 px chart label is. */
+export const CHAR_PX = 6.2;
+
+/**
+ * A chart label in lines that fit `px` (at most `maxLines`; the last one ends
+ * in … only when even that is not enough). Found clicking, 13 Nov 2026: the
+ * Overview donut's legend read "Gif…", "Gra…" at 1280x720.
+ */
+export function wrapLabel(text: string, px: number, maxLines = 2): string[] {
+  const cap = Math.max(3, Math.floor(px / CHAR_PX));
+  const words = String(text).split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (next.length <= cap || !cur) cur = next;
+    else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  const out = lines.slice(0, maxLines);
+  if (lines.length > maxLines) out[maxLines - 1] = `${out[maxLines - 1]} ${lines.slice(maxLines).join(' ')}`;
+  return out.map((l) => (l.length > cap ? `${l.slice(0, cap - 1)}…` : l));
+}
+
 /* ---------------------------------------------------------------- slicers */
 
 export type Slicers = { period: string; compare: string; county: string; program: string; fund: string; fy: string };

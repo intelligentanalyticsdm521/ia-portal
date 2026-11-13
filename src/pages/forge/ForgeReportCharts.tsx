@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { DashFormat } from '../../lib/forgeApi';
-import { formatValue, spreadLabels } from './forgeReportsRules';
+import { formatValue, spreadLabels, wrapLabel } from './forgeReportsRules';
 
 const TONE: Record<string, string> = {
   d1: 'var(--fr-d1)', d2: 'var(--fr-d2)', d3: 'var(--fr-d3)', d4: 'var(--fr-d4)', cmp: 'var(--fr-cmp)',
@@ -230,14 +230,17 @@ export function Donut({ parts, format }: { parts: Array<{ label: string; value: 
   return (
     <Frame>
       {(W, H) => {
-        const r = Math.min(H / 2 - 4, W * 0.22);
+        /* A smaller ring, so the legend beside it has room for its names. */
+        const r = Math.min(H / 2 - 4, W * 0.15, 52);
         const cx = r + 4;
         const cy = H / 2;
         const total = parts.reduce((s, p) => s + p.value, 0) || 1;
         let a = -Math.PI / 2;
         const P = (rr: number, an: number) => `${cx + rr * Math.cos(an)},${cy + rr * Math.sin(an)}`;
-        const lx = cx + r + 12;
-        const lh = Math.min(20, H / Math.max(1, parts.length));
+        const lx = cx + r + 10;
+        const lh = Math.min(30, H / Math.max(1, parts.length));
+        /* Each name wraps onto a second line rather than being cut. */
+        const textPx = W - lx - 14 - 36;
         return (
           <>
             {parts.map((p, i) => {
@@ -259,7 +262,9 @@ export function Donut({ parts, format }: { parts: Array<{ label: string; value: 
               return (
                 <g key={`l${p.label}`}>
                   <rect x={lx} y={yy - 5} width={9} height={9} rx={2} fill={tones[i % tones.length]} />
-                  <T x={lx + 14} y={yy + 3} fill="var(--fr-slate)" size={11.5}>{clip(p.label, W - lx - 60)}</T>
+                  <text x={lx + 14} y={yy + 3 - (wrapLabel(p.label, textPx).length - 1) * 6} fontSize={11} fill="var(--fr-slate)">
+                    {wrapLabel(p.label, textPx).map((line, li) => <tspan key={li} x={lx + 14} dy={li ? 12 : 0}>{line}</tspan>)}
+                  </text>
                   <T x={W - 2} y={yy + 3} anchor="end" fill="var(--fr-ink)" weight={600} size={11.5}>{`${Math.round((p.value / total) * 100)}%`}</T>
                 </g>
               );
@@ -280,15 +285,19 @@ export function Funnel({ stages, format }: { stages: Array<{ label: string; valu
         const rh = H / n;
         const bh = Math.min(22, rh * 0.7);
         const mx = Math.max(1, ...stages.map((s) => s.value));
-        const cw = W - 70;
+        /* Names in their own column on the left, never inside a bar: a narrow
+           bar cut "Awarded, not received" to "d, not re" (found clicking,
+           13 Nov 2026). The bars are centered in the space between. */
+        const lw = Math.min(160, W * 0.45);
+        const cw = Math.max(20, W - lw - 58);
         return stages.map((s, i) => {
-          const w = Math.max(20, (cw * s.value) / mx);
+          const w = Math.max(6, (cw * s.value) / mx);
           const yy = i * rh + (rh - bh) / 2;
           return (
             <g key={s.label}>
               <title>{`${s.label}: ${formatValue(s.value, format, true)} on ${s.count} application${s.count === 1 ? '' : 's'}`}</title>
-              <rect x={(cw - w) / 2} y={yy} width={w} height={bh} rx={4} fill={tones[i % tones.length]} />
-              <T x={cw / 2} y={yy + bh / 2 + 4} anchor="middle" fill={i === 1 || i === 2 ? '#fff' : 'var(--fr-ink)'} size={11} weight={600}>{clip(s.label, Math.max(w, 120))}</T>
+              <T x={0} y={yy + bh / 2 + 4} fill="var(--fr-slate)" size={11.5}>{clip(s.label, lw - 6)}</T>
+              <rect x={lw + (cw - w) / 2} y={yy} width={w} height={bh} rx={4} fill={tones[i % tones.length]} />
               <T x={W - 2} y={yy + bh / 2 + 4} anchor="end" fill="var(--fr-ink)" weight={600} size={11.5}>{formatValue(s.value, format)}</T>
             </g>
           );
