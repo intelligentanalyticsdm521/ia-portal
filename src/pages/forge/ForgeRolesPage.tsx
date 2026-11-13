@@ -17,6 +17,7 @@ import {
 } from '../../lib/forgeApi';
 import { Card, EmptyState, ForgeLayout, Pill } from './ForgeLayout';
 import { ROLE_HELP, ROLE_ORDER, manageAccessAllowed } from './forgeAccess';
+import { ForgeBoardReportsSetting } from './ForgeBoardReportsSetting';
 import { describeError, forgetForgeAccess, useForgeAccess, useForgeApi } from './useForge';
 
 type RowState = { saving?: boolean; error?: string | null; saved?: string | null };
@@ -135,6 +136,9 @@ export function ForgeRolesPage() {
           Volunteers will get their own sign-in later; there is no volunteer role yet.
         </p>
       </Card>
+
+      {/* Reports redesign (13 Nov 2026): what board members see in Reports, near what each role can do. */}
+      <ForgeBoardReportsSetting />
 
       <Card title="Clients each staff member sees">
         <label className="flex items-start gap-3">

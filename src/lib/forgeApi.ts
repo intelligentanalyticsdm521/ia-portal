@@ -405,7 +405,12 @@ export interface ReportSummary {
   filters: string[];
   /** Phase 3 stream P: what each filter is (its words, choices and default). Absent on the older reports. */
   filterDefs?: ReportFilterDef[];
+  /** Reports redesign (13 Nov 2026): the area of the Reports screen it sits in. */
+  area?: ReportAreaKey | null;
 }
+
+/** The Reports screen's areas (lib/reportAreas.js in forge-api). */
+export type ReportAreaKey = 'overview' | 'programs' | 'fundraising' | 'grants' | 'money';
 
 /** One way to narrow a program report (stream P), as the API describes it. */
 export interface ReportFilterDef {
@@ -458,6 +463,72 @@ export interface ReportResult<T = Record<string, unknown>> {
 
 export const listReports = (p: ForgeParams) =>
   request<{ data: ReportSummary[] }>(p, '/forge/reports').then((r) => r.data);
+
+/** The catalogue with the areas this person is shown, and whether the Board summary is one of them. */
+export interface ReportCatalogue {
+  data: ReportSummary[];
+  areas?: Array<{ key: ReportAreaKey; label: string; shown: boolean }>;
+  boardSummary?: boolean;
+}
+export const listReportCatalogue = (p: ForgeParams) => request<ReportCatalogue>(p, '/forge/reports');
+
+/* ---------------- Reports redesign (13 Nov 2026): the dashboards ---------------- */
+
+export type DashFormat = 'count' | 'money' | 'percent' | 'hours';
+export interface DashKpi {
+  key: string; label: string; format: DashFormat; value: number | null; compare: number | null;
+  /** True when a rise is good news (gifts), false when it is not (reports past due). */
+  up: boolean; spark: number[] | null; note: string | null; report: string | null;
+  /** The feature this needs is off, in words; no figure is shown. */
+  off: string | null; tip: string | null;
+}
+export interface DashSeries { name: string; tone: 'd1' | 'd2' | 'd3' | 'd4' | 'cmp'; values: Array<number | null>; dashed?: boolean }
+export interface DashVisual {
+  key: string; title: string; what: string;
+  kind: 'line' | 'bars' | 'columns' | 'donut' | 'funnel' | 'goal' | 'pairs' | 'list' | 'timeline';
+  report: string | null; area: ReportAreaKey | null; format: DashFormat;
+  off: string | null; empty: string | null; sensitive: boolean;
+  /** Clicking a bar filters the whole page by this slicer. */
+  slicer: 'county' | 'program' | 'fund' | null; legend: string[] | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data: any;
+}
+export interface DashInsight {
+  key: string; area: ReportAreaKey; report: string; short: string; what: string; why: string; todo: string[];
+}
+export interface ReportDashboard {
+  area: ReportAreaKey; title: string; subtitle: string; today: string;
+  period: { key: string; label: string; from: string; to: string } | null;
+  compare: { key: 'ly' | 'pp'; label: string; from: string; to: string };
+  fy: number | null;
+  applied: { county: string | null; program: string | null; fund: string | null };
+  slicers: Array<'period' | 'compare' | 'county' | 'program' | 'fund' | 'fy'>;
+  lists: { counties?: string[]; programs?: string[]; funds?: Array<{ value: string; label: string }>; fiscalYears?: Array<{ value: number; label: string }> };
+  kpis: DashKpi[]; visuals: DashVisual[]; well: DashInsight[]; focus: DashInsight[];
+  nothingWell: string; nothingFocus: string;
+  areas: Array<{ key: ReportAreaKey; label: string; shown: boolean }>;
+}
+export interface DashboardQuery {
+  area: ReportAreaKey; period?: string; compare?: string; county?: string; program?: string; fund?: string; fy?: string | number;
+}
+export const getReportDashboard = (p: ForgeParams, q: DashboardQuery) =>
+  request<{ data: ReportDashboard }>(p, `/forge/reports/dashboard${qs(q as unknown as Record<string, string | number | undefined>)}`).then((r) => r.data);
+
+/* What board members see in Reports (administrators; Roles screen). */
+export interface BoardReportsSetting {
+  areas: Array<{
+    key: ReportAreaKey; label: string; shown: boolean;
+    reports: Array<{ key: string; title: string; shown: boolean; locked: boolean; locked_words: string | null }>;
+  }>;
+  board_summary: { key: string; label: string; shown: boolean };
+  hidden: string[];
+  updated_at: string | null;
+  updated_by: string | null;
+}
+export const getBoardReports = (p: ForgeParams) =>
+  request<{ data: BoardReportsSetting }>(p, '/forge/access/board-reports').then((r) => r.data);
+export const saveBoardReports = (p: ForgeParams, hidden: string[]) =>
+  request<{ data: BoardReportsSetting }>(p, '/forge/access/board-reports', { method: 'PUT', body: { hidden } }).then((r) => r.data);
 
 /** An older report's filters as dropdowns of what it holds, in words (a program report's come with the catalogue). */
 export const reportFilters = (p: ForgeParams, key: string) =>
