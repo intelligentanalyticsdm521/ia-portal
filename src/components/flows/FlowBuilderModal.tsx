@@ -104,6 +104,7 @@ import { TONE } from "../../config/productTheme";
 import { openBuilder } from "../../builder/builderOpen";
 import { PhoneStop } from "../mobile/PhoneStop";
 import { useIsPhone } from "../../hooks/useBreakpoint";
+import { loadAllCampaigns } from "../../lib/campaignListRow";
 
 type Banner = { kind: "error" | "info"; text: string } | null;
 /** What the right-hand pane shows. Nothing selected = the journey's own settings. */
@@ -321,7 +322,8 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
     // A list that does not load leaves its picker empty and says so (never a silent blank).
     setLookupError(null);
     const failed = (what: string) => (err: unknown) => setLookupError(`${what} could not be loaded, so its picker is empty. ${apiErrorMessage(err)}`);
-    spark.get<{ data: Lookups["campaigns"] }>("/api/v1/campaigns").then((r) => setLookups((l) => ({ ...l, campaigns: r?.data || [] }))).catch(failed("Your campaigns"));
+    // Every page of campaigns, not LUMEN's first 25 (13 Nov 2026): a campaign past the 25th could not be picked.
+    loadAllCampaigns<Lookups["campaigns"][number]>(spark.get).then((rows) => setLookups((l) => ({ ...l, campaigns: rows }))).catch(failed("Your campaigns"));
     spark.get<{ data: Lookups["lists"] }>("/api/v1/lists").then((r) => setLookups((l) => ({ ...l, lists: r?.data || [] }))).catch(failed("Your lists"));
     spark.get<{ data: Lookups["tags"] }>("/api/v1/tags").then((r) => setLookups((l) => ({ ...l, tags: r?.data || [] }))).catch(failed("Your tags"));
     // Which campaigns are the B half of an A/B test, so the picker lists only A. Not fatal: without it the "(B)" names still drop.
