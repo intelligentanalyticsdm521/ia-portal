@@ -74,6 +74,7 @@ import {
   saveRefusalWords,
   suggestKind,
   timeZoneChoices,
+  timeZoneHint,
   toDraft,
   unsavedCatalogItems,
   type BusinessProfileDraft,
@@ -701,7 +702,7 @@ export function YourBusinessPage() {
       {/* Process-flow phase 1: journeys send and wait in this time zone. */}
       <Question n={next()} title="What time zone is your business in?" ids={['timeZone']}
         uses="Journeys and every agent's schedule run on this clock (for example, Tuesday at 9:00 AM).">
-        <Field label={FIELD_LABELS.timeZone} hint="Until you pick one, journeys use the platform's default time zone (Central time).">
+        <Field label={FIELD_LABELS.timeZone} hint={timeZoneHint(draft.timeZone, data?.timeZoneFromAddress) || undefined}>
           <select className={input} value={draft.timeZone} onChange={(e) => set({ timeZone: e.target.value })} data-time-zone-select>
             <option value="">Not set</option>
             {timeZoneChoices(draft.timeZone).map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}

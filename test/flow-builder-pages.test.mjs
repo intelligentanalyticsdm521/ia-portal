@@ -128,8 +128,9 @@ test("Check validates on the server, Switch on activates and lists the refusals,
 });
 
 test("the time zone is named on the start card's form and the wait forms", () => {
-  assert.match(builder, /Times are in your business time zone, \$\{timeZone\}\./);
-  assert.match(builder, /getBusinessProfile\(await flows\.params\(\)\)\)\.profile\?\.timeZone/);
+  // 13 Nov 2026: the words live in businessProfileForm.ts flowZoneWords (saved zone, else the address's, else the named last resort).
+  assert.match(builder, /const zoneWords = flowZoneWords\(timeZone, addressZone\);/);
+  assert.match(builder, /const bp = await getBusinessProfile\(await flows\.params\(\)\); return \{ saved: bp\.profile\?\.timeZone \?\? null, fromAddress: bp\.timeZoneFromAddress \?\? null \};/);
 });
 
 test("the client calls exactly the contract's paths", () => {
