@@ -12,6 +12,7 @@ import { QuoteCreateForm } from "./QuoteCreateForm";
 import { QuoteDetailDrawer } from "./OliverQuotesPage";
 import { CreateProposalDrawer, ProposalDetailDrawer, type Proposal } from "./OliverProposalsPage";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
+import { quoteNumberOf, loadAllQuotes } from "../../lib/quoteNumber";
 
 // ONE list for quotes and proposals — the whole point of combining the pages.
 //
@@ -135,10 +136,11 @@ export function OliverQuotesProposalsPage() {
       // The oliver api client auto-unwraps { data: ... }; /quotes answers a
       // bare array, /proposals answers { proposals, summary }. Tolerate all.
       const [q, p] = await Promise.all([
-        get<any>("/quotes"),
+        // Every page of quotes, not the API's first 25 (13 Nov 2026).
+        loadAllQuotes(get),
         get<any>("/proposals"),
       ]);
-      setQuotes(Array.isArray(q) ? q : q?.data ?? []);
+      setQuotes(q);
       setProposals(Array.isArray(p?.proposals) ? p.proposals : Array.isArray(p) ? p : []);
     } catch (err) { setError(err); }
     finally { setLoading(false); }
@@ -152,7 +154,10 @@ export function OliverQuotesProposalsPage() {
       kind: "quote" as const,
       id: q.id,
       title: q.jobTitle || "Quote",
-      number: String(q.id).slice(0, 8).toUpperCase(),
+      // The quote's own number (oliver-api migration 303: the business's
+      // prefix and sequence, like an invoice), never an id fragment; a quote
+      // from before the migration keeps the short id until it is numbered.
+      number: quoteNumberOf(q),
       customer: q.customerName || "—",
       total: Number(q.amount) || 0,
       perEvent: false,
