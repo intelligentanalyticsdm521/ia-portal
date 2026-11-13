@@ -30,9 +30,26 @@ export function narrationOf(steps) {
 
 const xml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
+// PRONUNCIATION (Brandon, 11 and 13 Nov 2026: "the script is say I D A not Ida"): the name is
+// written "IDA" in the captions and on screen and SAID as the letters; the product names are written
+// in caps and said as words. Same rule as LUMEN services/ida/voice/speech.js (IDA Presence).
+export const SAY_AS = Object.freeze({ IDA: "I D A", ARION: "Arion", SPARK: "Spark", OLIVER: "Oliver", STELLA: "Stella", FORGE: "Forge", ARGUS: "Argus" });
+const SAY_AS_RE = /\bI\.D\.A\.(?![A-Za-z])|\b(IDA|ARION|SPARK|OLIVER|STELLA|FORGE|ARGUS)\b/g;
+
+/** XML-escaped words with the names wrapped for Azure: <sub alias="I D A">IDA</sub>. PURE. */
+export function pronounceSsml(escaped) {
+  return String(escaped).replace(SAY_AS_RE, (_m, word) => `<sub alias="${SAY_AS[word || "IDA"]}">${word || "IDA"}</sub>`);
+}
+
+/** True when SSML would let the engine read "IDA" as a word (any IDA outside a <sub alias="I D A">). PURE. */
+export function speaksBareIda(ssml) {
+  const spoken = String(ssml).replace(/<sub alias="I D A">IDA<\/sub>/g, "").replace(/<[^>]*>/g, " ");
+  return /\bIDA\b/.test(spoken);
+}
+
 export function ssmlFor(text, voice = DEFAULT_VOICE) {
   if (!/^[a-z]{2}-[A-Za-z]{2}-[A-Za-z0-9-]+(:[A-Za-z]+)?$/.test(voice)) throw new Error(`not a voice name: ${voice}`);
-  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="${xml(voice)}"><p>${xml(plain(text))}</p><break time="600ms"/></voice></speak>`;
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="${xml(voice)}"><p>${pronounceSsml(xml(plain(text)))}</p><break time="600ms"/></voice></speak>`;
 }
 
 export function estimateMs(text) {
