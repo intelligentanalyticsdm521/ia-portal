@@ -10,7 +10,7 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   BarChart, Bar, PieChart, Pie, Cell,
 } from 'recharts';
-import { brandColor } from "../../../config/brand";
+import { brandColor, BRAND } from "../../../config/brand";
 
 /**
  * Security Overview — visual-first security posture for the site.
@@ -442,13 +442,13 @@ export function SecurityOverview() {
         </div>
         <div style={{ marginBottom: 14, padding: 12, background: '#EFF6FF', borderLeft: '3px solid #0284c7', borderRadius: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <div style={{ fontSize: 12, color: '#0B1C24', lineHeight: 1.5, flex: 1 }}>
-            <strong>One-click IA Recommended</strong> — enables every setting below at once + applies IA defaults to LiteSpeed, Rank Math, SMTP, and Safe SVG. Runs a fresh PageSpeed test too. This is also the "Restore Defaults" action available on Website Overview.
+            <strong>One-click {BRAND.platformShortName} Recommended</strong> — enables every setting below at once + applies {BRAND.platformShortName} defaults to LiteSpeed, Rank Math, SMTP, and Safe SVG. Runs a fresh PageSpeed test too. This is also the "Restore Defaults" action available on Website Overview.
           </div>
           <a
             href="/app/services/arion_website_overview"
             style={{ padding: '8px 14px', fontSize: 11, fontWeight: 600, background: '#0B1C24', color: '#fff', border: 'none', borderRadius: 5, textDecoration: 'none', whiteSpace: 'nowrap' }}
           >
-            Apply All IA Defaults →
+            Apply All {BRAND.platformShortName} Defaults →
           </a>
         </div>
         {configNotice && (
@@ -505,7 +505,7 @@ export function SecurityOverview() {
 
       <ConsultingUpsell
         headline="Security incidents require fast, experienced response"
-        subtext="IA's security team handles emergency patching, malware removal, and post-incident hardening — any time of day."
+        subtext="{agency}'s security team handles emergency patching, malware removal, and post-incident hardening — any time of day."
         serviceType="Security Remediation"
         triggerPage="security-overview"
       />

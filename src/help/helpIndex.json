@@ -13257,17 +13257,17 @@
   {
    "id": "consulting_access_log",
    "kind": "page",
-   "name": "IA Access Log",
+   "name": "Consulting Access Log",
    "product": "consulting",
    "area": null,
    "section": null,
    "path": null,
    "route": "/app/services/consulting_access_log",
-   "answer": "IA Access Log.",
+   "answer": "Transparency: whether your service provider manages this account and a full log of everything it has done in it.",
    "asks": [
-    "where is ia access log",
-    "how do I use ia access log",
-    "open ia access log"
+    "where is consulting access log",
+    "how do I use consulting access log",
+    "open consulting access log"
    ],
    "synonyms": [],
    "feature": {

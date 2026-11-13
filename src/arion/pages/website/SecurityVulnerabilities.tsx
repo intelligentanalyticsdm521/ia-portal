@@ -474,7 +474,7 @@ export function SecurityVulnerabilities() {
 
       <ConsultingUpsell
         headline="Critical vulnerabilities need immediate patching"
-        subtext="IA's security team handles emergency updates during off-peak hours to minimize disruption, and can audit your stack for zero-days that haven't been disclosed yet."
+        subtext="{agency}'s security team handles emergency updates during off-peak hours to minimize disruption, and can audit your stack for zero-days that haven't been disclosed yet."
         serviceType="Security Remediation"
         triggerPage="security-vulnerabilities"
       />

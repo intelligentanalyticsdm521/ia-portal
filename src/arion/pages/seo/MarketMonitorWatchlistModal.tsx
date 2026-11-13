@@ -419,7 +419,7 @@ function LimitEscalationBanner() {
         worth professional attention. Rather than sell you a larger bucket, we'd rather point our team at it directly.
       </p>
       <ConsultingUpsell
-        headline="Let IA build you a custom monitoring strategy"
+        headline="Let {agency} build you a custom monitoring strategy"
         subtext="One of our strategists will scope the watchlist, interpret the diffs you care about, and propose either a consulting engagement or an Enterprise plan tuned to your portfolio."
         serviceType="SEO Strategy"
         triggerPage="seo-market-monitor-watchlist"

@@ -244,7 +244,7 @@ export function SeoSiteAudit() {
       <PluginAuditPanel siteId={activeSiteId} />
 
       <ConsultingUpsell
-        headline="Your site audit is a roadmap. IA executes the fixes and reports back."
+        headline="Your site audit is a roadmap. {agency} executes the fixes and reports back."
         subtext="We prioritize the highest-impact fixes, coordinate with your dev team, and verify resolution in the next audit cycle."
         serviceType="SEO Strategy"
         triggerPage="seo-site-audit"

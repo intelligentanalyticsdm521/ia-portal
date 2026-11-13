@@ -4,6 +4,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { ArgusInsightBox } from "../../components/oliver/ArgusInsightBox";
 import { Sparkles } from "lucide-react";
+import { BRAND } from "../../config/brand";
 
 // ─ Types ─────────────────────────────────────────────────────────────────────
 interface CustomerHealth { tier_distribution: { tier: string | null; n: number }[]; }
@@ -174,7 +175,7 @@ export function SparkInsightsPage() {
       <div className="rounded-md bg-gradient-to-r from-lime-50 to-emerald-50 border border-emerald-200 px-4 py-2.5 mb-4 flex items-center gap-2 text-xs">
         <Sparkles className="h-3.5 w-3.5 text-emerald-600 flex-shrink-0" />
         <span className="text-emerald-900">
-          <strong>Preview.</strong> Full IA Intelligence Layer launches in v2 with regression
+          <strong>Preview.</strong> Full {BRAND.platformShortName} Intelligence Layer launches in v2 with regression
           modeling, forecasting, and prescriptive analytics across 100+ rules per category.
         </span>
       </div>

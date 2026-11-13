@@ -307,7 +307,7 @@ export function AnalyticsOverview() {
 
       {/* ── Consulting upsell ── */}
       <ConsultingUpsell
-        headline="Want IA to interpret this data and build a growth plan? We turn analytics into actions."
+        headline="Want {agency} to interpret this data and build a growth plan? We turn analytics into actions."
         subtext="Data-driven growth strategies from our analytics team."
         serviceType="Analytics Consulting"
         triggerPage="analytics-overview"

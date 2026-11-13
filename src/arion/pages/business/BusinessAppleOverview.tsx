@@ -223,7 +223,7 @@ export function BusinessAppleOverview() {
       </div>
 
       <ConsultingUpsell
-        headline="IA can claim and optimize your Apple Maps listings as part of your managed plan."
+        headline="{agency} can claim and optimize your Apple Maps listings as part of your managed plan."
         subtext="We handle the claim, verification, photo optimization, and ongoing monitoring. Pairs with GBP + Bing Places for full local coverage."
         serviceType="Local SEO"
         triggerPage="business-apple-overview"

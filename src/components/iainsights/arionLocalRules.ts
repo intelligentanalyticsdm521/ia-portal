@@ -7,6 +7,7 @@
 
 import { type InsightRule, fmt, pct } from "./insightRules";
 import { GBP_ENABLED } from "../../config/featureFlags";
+import { BRAND } from "../../config/brand";
 
 export const LOCAL_RULES: InsightRule[] = [
   // ─── GBP Connection + Core Volume ─────────────────────────────────
@@ -316,7 +317,7 @@ export const LOCAL_RULES: InsightRule[] = [
     dataSources: ["bing"],
     priority: 3,
     appliesWhen: () => true,
-    observation: () => `Bing Places and Apple Maps presence isn't tracked in IA Insights yet. Combined they account for ~8-12% of local search traffic — verifying your business on both platforms takes ~15 minutes each and adds two more search surfaces you control.`,
+    observation: () => `Bing Places and Apple Maps presence isn't tracked in ${BRAND.platformShortName} Insights yet. Combined they account for ~8-12% of local search traffic — verifying your business on both platforms takes ~15 minutes each and adds two more search surfaces you control.`,
   },
 
   // ─── Data Quality ─────────────────────────────────────────────────

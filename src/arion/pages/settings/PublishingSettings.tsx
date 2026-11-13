@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, EmptyPanel, Loading } from '../../components/Ui';
 import { useArionContext } from '../../useArionContext';
 import { longDate, useSiteOps, type PublishingState, type Tracking } from '../../sites/siteOpsApi';
+import { useAgencyName, fillAgency } from "../../../lib/agencyName";
 
 const field: React.CSSProperties = { width: '100%', padding: '8px 10px', border: '1px solid var(--border-color, #CBD5E1)', borderRadius: 6, fontSize: 13, boxSizing: 'border-box' };
 const lbl: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-primary, #0B1C24)', margin: '10px 0 4px' };
@@ -33,6 +34,7 @@ function ModeChoice({ value, on, title, text, onPick, disabled }: { value: strin
 }
 
 export function PublishingSettings() {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { selectedSite, activeSiteId, loading: sitesLoading } = useArionContext();
   const ops = useSiteOps();
   const [state, setState] = useState<PublishingState | null>(null);
@@ -106,7 +108,7 @@ export function PublishingSettings() {
         <div style={{ marginTop: 14 }}>
           <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>Where it publishes</div>
           {state.targets.length === 0 && state.mode === 'wordpress' && <div style={{ fontSize: 13 }}>Production: this WordPress website itself.</div>}
-          {state.targets.length === 0 && state.mode === 'static' && <div style={{ fontSize: 13 }}>No host is set up yet. IA sets it up with you before the first publish.</div>}
+          {state.targets.length === 0 && state.mode === 'static' && <div style={{ fontSize: 13 }}>{fillAgency("No host is set up yet. {agency} sets it up with you before the first publish.", agencyName)}</div>}
           {state.targets.map((t) => (
             <div key={t.env} data-testid={`publish-target-${t.env}`} style={{ fontSize: 13, lineHeight: 1.7, borderTop: '1px solid var(--border-color, #EEF2F6)', padding: '6px 0' }}>
               <strong>{envName(t.env)}</strong>: {kindName(t.kind)}{t.host ? ` (${t.host})` : ''}{t.publicUrl ? <> · <a href={t.publicUrl} target="_blank" rel="noreferrer">{t.publicUrl}</a></> : null}

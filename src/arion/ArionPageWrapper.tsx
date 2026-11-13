@@ -2,6 +2,7 @@ import { useLocation } from 'react-router-dom';
 import { ArionPageHeader } from './components/ArionPageHeader';
 import { useArionContext } from './useArionContext';
 import { SiteEnvBanner } from './sites/StagingControls';
+import { BRAND } from "../config/brand";
 
 const SECTION_MAP: Record<string, string> = {
   website: 'Website', hosting: 'Hosting', analytics: 'Website Analytics',
@@ -17,7 +18,7 @@ const PAGE_MAP: Record<string, string> = {
   performance_cache: 'Core Web Vitals', performance_images: 'Media',
   updates: 'Plugins', domain_dns: 'Domain & DNS', backups: 'Backups',
   traffic: 'Traffic', conversions: 'Conversions',
-  ia_cross_platform: 'IA Cross-Platform', ia_cross_channel: 'IA Cross-Platform', ia_reports: 'IA Insights',
+  ia_cross_platform: `${BRAND.platformShortName} Cross-Platform`, ia_cross_channel: `${BRAND.platformShortName} Cross-Platform`, ia_reports: `${BRAND.platformShortName} Insights`,
   rankings: 'Rankings', site_audit: 'Site Audit', competitors: 'Competitors',
   opportunities: 'Opportunities', performance: 'Performance',
   indexing: 'Search & Indexing', sitemaps: 'Sitemaps',

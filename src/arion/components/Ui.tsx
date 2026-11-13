@@ -4,6 +4,7 @@ import { useArionContext } from '../useArionContext';
 import { IadmModal } from '../../components/IadmModal';
 import { useFeatureGate } from '../../hooks/useFeatureGate';
 import { brandColor } from "../../config/brand";
+import { fillAgency } from "../../lib/agencyWords";
 
 /* ── Lock SVG ── */
 function LockIcon({ size = 20 }: { size?: number }) {
@@ -280,6 +281,9 @@ export function SidebarCard({ label, value, valueClass }: { label: string; value
 }
 
 /* ── ConsultingUpsell ── */
+// The headline and subtext name the agency as {agency} (defect 13 Nov 2026:
+// they said "IA" from code on 42 cards); fillAgency puts the agency's own name
+// in, from the same identity read as the button, or "your service provider".
 
 /** The words on the card's button and the dialog's title: the agency's own name, never a hardcoded one. PURE. */
 export function talkToWords(agencyName: string | null | undefined): string {
@@ -326,8 +330,8 @@ export function ConsultingUpsell({ headline, subtext, serviceType, triggerPage }
         <svg viewBox="0 0 18 18" fill="none" width="18" height="18"><path d="M9 2L16 6V12L9 16L2 12V6L9 2Z" stroke={brandColor("#EF6C33")} strokeWidth="1.4" fill="none"/></svg>
       </div>
       <div className="upsell-body">
-        <div className="upsell-t">{headline}</div>
-        <div className="upsell-s">{subtext}</div>
+        <div className="upsell-t">{fillAgency(headline, agencyName)}</div>
+        <div className="upsell-s">{fillAgency(subtext, agencyName)}</div>
       </div>
       {sent ? <span style={{ color: '#27AE60', fontSize: 11, whiteSpace: 'nowrap' }}>Request sent &#10003;</span> :
         <button className="upsell-btn" onClick={() => setOpen(true)}>{talkTo} &rarr;</button>}

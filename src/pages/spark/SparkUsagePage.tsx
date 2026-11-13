@@ -145,7 +145,7 @@ const TIER_FEATURES: { section: string; rows: TierFeature[] }[] = [
       { label: "Forms + UTM source tracking", std: true, pro: true, biz: true, ent: true, status: "built" },
       { label: "ARION form → SPARK auto-flow", desc: "Platform rule, not a tier: automatic (with auto-reply) whenever you own ARION + SPARK", std: true, pro: true, biz: true, ent: true, status: "built" },
       { label: "Dynamic + behavioral segmentation", std: false, pro: true, biz: true, ent: true, status: "scaffold" },
-      { label: "OLIVER data in segments", desc: "Filter by job history, open invoices — unique to IA", std: false, pro: false, biz: true, ent: true, status: "scaffold" },
+      { label: "OLIVER data in segments", desc: `Filter by job history, open invoices — unique to ${BRAND.platformShortName}`, std: false, pro: false, biz: true, ent: true, status: "scaffold" },
       { label: "Web + event tracking segments", std: false, pro: false, biz: true, ent: true, status: "v2" },
     ],
   },
@@ -518,12 +518,12 @@ export function SparkUsagePage() {
                 title="Standard" subtitle="Manual CRM + email" addOn={0}
                 active={tier === "standard"} onClick={() => setTier("standard")}
                 current={currentTier === "standard"}
-                bullets={["Contacts, companies, lists + tags", "Email campaigns, templates + A/B tests", "Forms with hosted page, embed + QR", "Deliverability + IA Insights"]}
+                bullets={["Contacts, companies, lists + tags", "Email campaigns, templates + A/B tests", "Forms with hosted page, embed + QR", `Deliverability + ${BRAND.platformShortName} Insights`]}
               />
               <TierCard
                 title="Pro" subtitle="Marketing power tools" addOn={tierAddOn(addonTable, "pro", billingCycle)}
                 active={tier === "pro"} onClick={() => setTier("pro")} accent current={currentTier === "pro"}
-                bullets={["Segments + Newsletter Studio", "SMS campaigns + inbox", "Landing pages + prebuilt automations", "Pipelines, deals + tasks", "IA Insights Intelligence"]}
+                bullets={["Segments + Newsletter Studio", "SMS campaigns + inbox", "Landing pages + prebuilt automations", "Pipelines, deals + tasks", `${BRAND.platformShortName} Insights Intelligence`]}
                 more={2}
               />
               <TierCard
@@ -662,7 +662,7 @@ export function SparkUsagePage() {
         </div>
 
         <div className="mt-3 text-xs text-slate-500">
-          <strong className="text-slate-700">One-time runs:</strong> $1.75/lead — no subscription needed for ad-hoc research. <a href="mailto:support@iadm.io" className="text-[#EF6C33] hover:underline">Talk to Intelligent Analytics</a>
+          <strong className="text-slate-700">One-time runs:</strong> $1.75/lead — no subscription needed for ad-hoc research. <a href="mailto:support@iadm.io" className="text-[#EF6C33] hover:underline">Talk to {BRAND.platformName}</a>
         </div>
       </div>
 
@@ -671,7 +671,7 @@ export function SparkUsagePage() {
           (cancel, payment method updates, invoice history via Stripe). */}
       <div className="spark-mini-card flex items-center justify-between gap-3">
         <div className="text-xs text-slate-600">
-          <strong className="text-slate-900">Manage every IA platform in one place.</strong>
+          <strong className="text-slate-900">Manage every {BRAND.platformShortName} platform in one place.</strong>
           {" "}See all your subscriptions, add ARION or OLIVER to your account, or update billing details.
         </div>
         <a href="/app/settings/plan-pricing" className="spark-btn spark-btn-sm spark-btn-secondary flex-shrink-0">

@@ -4,6 +4,7 @@ import { useArionData } from '../useArionData';
 import { useIsFounder } from '../../hooks/useIsFounder';
 import { AddWebsiteLink } from './AddWebsiteLink';
 import { brandColor } from "../../config/brand";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 interface ArionPageHeaderProps {
   section: string;
@@ -11,6 +12,7 @@ interface ArionPageHeaderProps {
 }
 
 export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   // 2026-06-20 — lift the ACTIVE SITE dropdown from ArionServiceLayout
   // (only the dashboard route uses it) into this header (every ARION
   // sub-page uses it). Brandon's complaint: "select test-site → click
@@ -146,7 +148,7 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
         <button
           data-tour="wp-admin"
           onClick={handleWpAdmin}
-          title="IA staff only — clients do everything from the Portal."
+          title={fillAgency("{agency} staff only. Clients do everything from the Portal.", agencyName)}
           style={{
             background: brandColor('#0C4A60'), color: '#fff', border: 'none',
             padding: '7px 14px', borderRadius: 6, fontSize: 12,

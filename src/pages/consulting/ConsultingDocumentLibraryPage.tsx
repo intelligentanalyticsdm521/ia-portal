@@ -44,6 +44,7 @@ import { IadmModal } from "../../components/IadmModal";
 import { FileText, ClipboardList, BarChart3, ScrollText, Sparkles, Lock, Plus, Search, Clock } from "lucide-react";
 import { IntakeTemplateEditorModal } from "../../components/consulting/IntakeTemplateEditorModal";
 import { ProposalTemplateEditorModal } from "../../components/consulting/ProposalTemplateEditorModal";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 // ─── Types ──────────────────────────────────────────────────────────────
 
@@ -120,6 +121,7 @@ function fmtRelative(iso?: string | null): string {
 // ─── Page ───────────────────────────────────────────────────────────────
 
 export function ConsultingDocumentLibraryPage() {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { get, ready } = useOliverApi();
 
   const [rows, setRows] = useState<DocumentTemplateRow[]>([]);
@@ -200,7 +202,7 @@ export function ConsultingDocumentLibraryPage() {
   return (
     <OliverPageWrapper
       title="Document Library"
-      subtitle="IA Consulting · Intake forms, proposals, and report templates"
+      subtitle={fillAgency("{agency} Consulting · Intake forms, proposals, and report templates", agencyName)}
       error={null /* errors render inline so the table shell stays visible */}
       loading={false}
     >

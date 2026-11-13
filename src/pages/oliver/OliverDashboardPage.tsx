@@ -28,7 +28,7 @@ import { CustomerModal } from "../../components/oliver/customer/CustomerModal";
 // wizard step: clients pick their own path inside their own portal.
 import { SetupPaymentsCard } from "../../oliver/components/SetupPaymentsCard";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
-import { brandColor } from "../../config/brand";
+import { brandColor, BRAND } from "../../config/brand";
 
 // ─── Inline error boundary ───────────────────────────────────────────────────
 // Containment-only. A runtime exception in any new dashboard section should
@@ -445,7 +445,7 @@ export function OliverDashboardPage() {
       )}
 
       {/* 1. IA Insights — compact header strip with Open Trends + Open ARGUS */}
-      <DashSectionBoundary label="IA Insights">
+      <DashSectionBoundary label={`${BRAND.platformShortName} Insights`}>
         <OliverIAInsightsGlance trendScore={iaTrendScore} trendHistory={iaTrendHistory} />
       </DashSectionBoundary>
 
@@ -881,7 +881,7 @@ function OliverIAInsightsGlance({
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
         <Sparkles className="h-4 w-4" style={{ color: "#FEC82C", flexShrink: 0 }} />
-        <span style={{ fontWeight: 600, fontSize: 13, color: "#0F172A" }}>IA Insights</span>
+        <span style={{ fontWeight: 600, fontSize: 13, color: "#0F172A" }}>{BRAND.platformShortName} Insights</span>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 0.4, color: "#64748B", fontWeight: 600 }}>

@@ -32,6 +32,7 @@ import { sceneToSite } from "./fromScene";
 import { IA_CANVAS_TEMPLATES, iaMediaTemplates, type IaTemplate } from "./samples/canvasTemplates";
 import type { CanvasDoc } from "../builder/adapters/mybrand/scene";
 import { chipsFor, startSite, startsFor, type StartContext } from "./samples/siteStarts";
+import { BRAND } from "../config/brand";
 
 export type StudioKind = "canvas" | "media" | "page" | "post" | "header" | "footer";
 
@@ -42,7 +43,7 @@ export const PAGE_CATEGORIES: string[] = [];
 
 /** The two tabs: ours (the same for every business) and the business's own (Save as template). */
 export const TEMPLATE_SOURCES = [
-  { id: "ia", label: "IA templates" },
+  { id: "ia", label: `${BRAND.platformShortName} templates` },
   { id: "yours", label: "Your templates" },
 ];
 

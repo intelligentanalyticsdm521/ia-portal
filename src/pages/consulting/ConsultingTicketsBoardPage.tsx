@@ -13,6 +13,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { IadmModal } from "../../components/IadmModal";
 import { iconComponentFor } from "./ConsultingCategoryBuilderModal";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 type TicketStatus = "new" | "client_review" | "revision" | "client_revision_review" | "approved" | "completed";
 
@@ -119,6 +120,7 @@ interface Ticket {
 interface Client { tenant_id: string; business_name: string; open_count: number; }
 
 export function ConsultingTicketsBoardPage() {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { get, post, patch, ready } = useOliverApi();
 
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -255,7 +257,7 @@ export function ConsultingTicketsBoardPage() {
   // Gate overlay for clients with no consulting access yet
   if (viewerSide === "client" && hasConsultingAccess === false) {
     return (
-      <OliverPageWrapper title="Consulting Tickets" subtitle="IA Consulting" error={error} loading={loading}>
+      <OliverPageWrapper title="Consulting Tickets" subtitle={fillAgency("{agency} Consulting", agencyName)} error={error} loading={loading}>
         <div className="relative">
           {/* Greyed background placeholder */}
           <div className="opacity-30 pointer-events-none select-none">
@@ -276,7 +278,7 @@ export function ConsultingTicketsBoardPage() {
               <div className="text-3xl mb-2">🎯</div>
               <h3 className="text-xl font-bold text-slate-900 mb-2">Book your consultation today</h3>
               <p className="text-sm text-slate-600 mb-4">
-                Get hands-on help building your brand, foundation, clarity, or engine — direct from the IA team.
+                {fillAgency("Get hands-on help building your brand, foundation, clarity, or engine, direct from the {agency} team.", agencyName)}
                 Once you have an active consulting engagement, your tickets will live here.
               </p>
               <a href="https://book.intelligentanalyticsdm.com" target="_blank" rel="noreferrer"
@@ -291,7 +293,7 @@ export function ConsultingTicketsBoardPage() {
   }
 
   return (
-    <OliverPageWrapper title="Service Requests" subtitle="IA Consulting · Client work pipeline" error={error} loading={loading}>
+    <OliverPageWrapper title="Service Requests" subtitle={fillAgency("{agency} Consulting · Client work pipeline", agencyName)} error={error} loading={loading}>
       <div className="space-y-3">
         {/* Header / actions */}
         <div className="flex flex-wrap items-center gap-2">

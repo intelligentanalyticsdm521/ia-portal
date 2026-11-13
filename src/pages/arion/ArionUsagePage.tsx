@@ -30,6 +30,7 @@ import { changePlan } from "../../lib/billingApi";
 import { PendingChangeBanner } from "../../components/PendingChangeBanner";
 import { CheckoutResultFlash } from "../../components/CheckoutResultFlash";
 import { productColor } from "../../config/productTheme";
+import { BRAND } from "../../config/brand";
 
 interface Props { service?: PortalService; status?: ServiceStatus; }
 
@@ -425,7 +426,7 @@ function FullFeatureTable() {
       {/* F-106 — cross-link to the unified Plan & Pricing hub. */}
       <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3">
         <div className="text-xs text-slate-600">
-          <strong className="text-slate-900">Manage every IA platform in one place.</strong>
+          <strong className="text-slate-900">Manage every {BRAND.platformShortName} platform in one place.</strong>
           {" "}See all your subscriptions, add SPARK or OLIVER, or update billing / cancel via Stripe.
         </div>
         <a href="/app/settings/plan-pricing" className="text-xs font-semibold hover:underline whitespace-nowrap" style={{ color: productColor("arion") }}>

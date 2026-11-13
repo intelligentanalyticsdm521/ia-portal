@@ -13,7 +13,7 @@ import { useAccessToken } from "../../auth/useAccessToken";
 import { useAppState } from "../../app/AppState";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { CheckCircle, XCircle, Circle, Play, RefreshCw, Activity, AlertCircle } from "lucide-react";
-import { brandColor } from "../../config/brand";
+import { brandColor, BRAND } from "../../config/brand";
 
 type Status = "idle" | "running" | "pass" | "fail" | "skipped";
 
@@ -79,19 +79,19 @@ export function SparkSmokeTestPage() {
       return { pass: Array.isArray(r?.data), detail: `${r?.data?.length ?? 0} activity event(s)` };
     } },
     // ── IA Insights ──
-    { key: "ia_inputs_spark", section: "IA Insights", label: "GET /ia-insights/inputs?product=spark (v5.16)", run: async () => {
+    { key: "ia_inputs_spark", section: `${BRAND.platformShortName} Insights`, label: "GET /ia-insights/inputs?product=spark (v5.16)", run: async () => {
       const r = await get<{ period_days?: number }>("/api/v1/ia-insights/inputs?product=spark&days=90");
       return { pass: typeof r?.period_days === "number", detail: `period_days=${r?.period_days}` };
     } },
-    { key: "ia_inputs_oliver", section: "IA Insights", label: "GET /ia-insights/inputs?product=oliver (v5.17)", run: async () => {
+    { key: "ia_inputs_oliver", section: `${BRAND.platformShortName} Insights`, label: "GET /ia-insights/inputs?product=oliver (v5.17)", run: async () => {
       const r = await get<{ period_days?: number }>("/api/v1/ia-insights/inputs?product=oliver&days=90");
       return { pass: typeof r?.period_days === "number", detail: `period_days=${r?.period_days}` };
     } },
-    { key: "ia_prior_spark", section: "IA Insights", label: "GET /ia-insights/prior-scores?product=spark", run: async () => {
+    { key: "ia_prior_spark", section: `${BRAND.platformShortName} Insights`, label: "GET /ia-insights/prior-scores?product=spark", run: async () => {
       const r = await get<{ data: object }>("/api/v1/ia-insights/prior-scores?product=spark");
       return { pass: !!r?.data, detail: `${Object.keys(r?.data || {}).length} report(s) with history` };
     } },
-    { key: "ia_benchmarks", section: "IA Insights", label: "GET /ia-insights/benchmarks?category=home_services (v5.13)", run: async () => {
+    { key: "ia_benchmarks", section: `${BRAND.platformShortName} Insights`, label: "GET /ia-insights/benchmarks?category=home_services (v5.13)", run: async () => {
       const r = await get<{ data: any[] }>("/api/v1/ia-insights/benchmarks?category=home_services");
       return { pass: Array.isArray(r?.data) && r.data.length > 0, detail: `${r?.data?.length ?? 0} benchmark row(s)` };
     } },

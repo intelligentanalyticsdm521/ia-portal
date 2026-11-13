@@ -188,7 +188,7 @@ export function PerformanceImages() {
 
       <ConsultingUpsell
         headline="Large unoptimized images are the #1 cause of slow mobile rankings"
-        subtext="IA's performance team can audit your media library, set up advanced compression rules, and make sure every new upload stays optimized."
+        subtext="{agency}'s performance team can audit your media library, set up advanced compression rules, and make sure every new upload stays optimized."
         serviceType="Performance Optimization"
         triggerPage="performance-images"
       />

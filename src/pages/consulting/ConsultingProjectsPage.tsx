@@ -30,6 +30,7 @@ import {
   iconComponentFor,
   type CategoryShape,
 } from "./ConsultingCategoryBuilderModal";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 // ── Types ───────────────────────────────────────────────────────────────
 
@@ -187,6 +188,7 @@ function statusBadgeColor(status: string): { bg: string; fg: string; label: stri
 // ── Page ────────────────────────────────────────────────────────────────
 
 export function ConsultingProjectsPage() {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   // 2026-06-28 — Per SCOPE_WORKING.md 3134, /consulting/projects is DUAL-ROLE:
   // "Client sees own tenant only; founder sees all." The backend
   // (oliver-api/routes/consultingProjects.js) handles this via `isFounder(req)`
@@ -356,7 +358,7 @@ export function ConsultingProjectsPage() {
   }
 
   return (
-    <OliverPageWrapper title="Projects" subtitle="IA Consulting · Project hub" error={error} loading={false}>
+    <OliverPageWrapper title="Projects" subtitle={fillAgency("{agency} Consulting · Project hub", agencyName)} error={error} loading={false}>
       <div className="space-y-3">
         {/* Header row: title + actions */}
         <div className="flex items-center justify-between gap-2 flex-wrap">

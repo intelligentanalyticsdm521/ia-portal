@@ -637,6 +637,13 @@ export function getConsultingManaged(params: {
   return consultingGet({ ...params, path: '/consulting/managed' });
 }
 
+/** The agency serving this business, by name (platform-api GET /consulting/agency; see lib/agencyName.ts). */
+export function getServingAgency(params: {
+  baseUrl: string; bearerToken: string; tenantId: string;
+}): Promise<{ agencyTenantId: string | null; name: string | null }> {
+  return consultingGet({ ...params, path: '/consulting/agency' });
+}
+
 export function getConsultingAccessLog(params: {
   baseUrl: string; bearerToken: string; tenantId: string;
 }): Promise<{ entries: ConsultingAccessEntry[] }> {

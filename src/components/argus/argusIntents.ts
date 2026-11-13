@@ -15,6 +15,7 @@
 // To add more coverage, append entries to this list. The matcher is
 // dependency-free.
 
+import { BRAND } from "../../config/brand";
 export interface ArgusIntent {
   id: string;
   keywords: string[];
@@ -64,7 +65,7 @@ export const ARGUS_INTENTS: ArgusIntent[] = [
     cta: { label: "Open Plan & Pricing", to: "/app/settings/plan-pricing" } },
   { id: "invoices_account",
     keywords: ["my invoices", "billing history", "past invoices", "see receipts", "download receipt"],
-    reply: "Your account-level invoices (IA billing) live in the account portal. For OLIVER customer invoices, see the Billing section in OLIVER.",
+    reply: "Your account-level invoices (" + BRAND.platformShortName + " billing) live in the account portal. For OLIVER customer invoices, see the Billing section in OLIVER.",
     cta: { label: "Open account billing", to: "/app/settings/plan-pricing" } },
   { id: "business_profile",
     keywords: ["business profile", "business name", "business address", "change business", "company info"],

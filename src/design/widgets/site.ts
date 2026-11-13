@@ -13,6 +13,7 @@ import { svgIcon } from "../icons";
 import { linkAttrs, linkOf } from "./basic";
 import { list, opt, slot, str, type HeaderFacts, type RenderCtx, type WidgetDef } from "./types";
 import type { Section, WidgetNode } from "../schema";
+import { BRAND } from "../../config/brand";
 
 export const SITE_LOGO: WidgetDef = {
   type: "site-logo", label: "Site logo", group: "Site", modes: ["website", "document", "designhub", "social", "email"], elementor: ["theme-site-logo", "site-logo"],
@@ -390,7 +391,7 @@ if(m){m.textContent=f.getAttribute("data-thanks")||"Thanks!";m.hidden=false;}f.r
 
 export const POSTS: WidgetDef = {
   type: "posts", label: "Posts", group: "Posts", modes: ["website"], elementor: ["posts", "ia_posts", "loop-grid", "archive-posts", "portfolio", "taxonomy-filter"],
-  hint: "A grid of your posts in the IA Posts look. Posts come from the platform when the site is published.",
+  hint: `A grid of your posts in the ${BRAND.platformShortName} Posts look. Posts come from the platform when the site is published.`,
   slots: {
     posts: {
       type: "list", label: "Posts",

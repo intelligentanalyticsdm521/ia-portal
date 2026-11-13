@@ -996,7 +996,7 @@ export function SignupPage() {
                       <div className="text-xs font-bold uppercase tracking-wide text-gray-500">Standard</div>
                       <div className="mt-1 text-base font-bold text-gray-900">Included</div>
                       <ul className="mt-3 space-y-1.5 text-[11px] text-gray-700">
-                        {((cat?.volumes?.find((v) => v.volume === '5k')?.features) || ['Full CRM: contacts, companies, lists, tags', 'Email campaigns + templates + A/B tests', 'Forms with hosted page, embed + QR', 'Deliverability + IA Insights']).map((f) => (
+                        {((cat?.volumes?.find((v) => v.volume === '5k')?.features) || ['Full CRM: contacts, companies, lists, tags', 'Email campaigns + templates + A/B tests', 'Forms with hosted page, embed + QR', `Deliverability + ${BRAND.platformShortName} Insights`]).map((f) => (
                           <li key={f} className="flex gap-1.5"><span className="text-[#EF6C33]">✓</span>{f}</li>
                         ))}
                       </ul>
@@ -1014,7 +1014,7 @@ export function SignupPage() {
                         <div className="text-[10px] text-gray-500">+{money(perYear(proAddon, cycle))}/yr</div>
                       )}
                       <ul className="mt-3 space-y-1.5 text-[11px] text-gray-700">
-                        {(proAddon?.features || ['Segments + Newsletter Studio', 'SMS campaigns + inbox', 'Landing pages + prebuilt automations', 'Pipelines, deals + tasks', 'IA Insights Intelligence']).map((f) => (
+                        {(proAddon?.features || ['Segments + Newsletter Studio', 'SMS campaigns + inbox', 'Landing pages + prebuilt automations', 'Pipelines, deals + tasks', `${BRAND.platformShortName} Insights Intelligence`]).map((f) => (
                           <li key={f} className="flex gap-1.5"><span className="text-[#EF6C33]">✓</span>{f}</li>
                         ))}
                       </ul>

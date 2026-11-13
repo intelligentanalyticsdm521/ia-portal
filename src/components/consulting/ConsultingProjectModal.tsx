@@ -51,6 +51,7 @@ import { RecipientPickerDialog } from "./RecipientPickerDialog";
 import { ProposalBuilder } from "../../builder/proposal/ProposalBuilder";
 import { deliverableVisibility, documentDate, type DeliverableVisibilityInput } from "../../lib/projectPeople";
 import { CheckCircle2, ChevronDown, ChevronRight, Lock, User, Send, AlertCircle, Plus } from "lucide-react";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 // ─── Color tokens ────────────────────────────────────────────────────────
 // Locked per F1 brief 2026-06-25.
@@ -383,6 +384,7 @@ export function ConsultingProjectModal({
   onChanged,
   viewerRole = "founder",
 }: ConsultingProjectModalProps) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { get, post, patch, del } = useOliverApi();
 
   const [tab, setTab] = useState<"overview" | "milestones" | "tasks" | "deliverables" | "details" | "activity" | "invoices" | "proposals">("overview");
@@ -713,7 +715,7 @@ export function ConsultingProjectModal({
       open={open}
       onClose={onClose}
       product="oliver"
-      eyebrow="IA CONSULTING · PROJECT"
+      eyebrow={fillAgency("{agency} Consulting · Project", agencyName).toUpperCase()}
       title={project?.name || (loading ? "Loading…" : "Project")}
       subtitle={headerSubtitle}
       size="info"
@@ -3287,6 +3289,7 @@ function ProjectNotesTab({
   projectId: string;
   viewerRole: "founder" | "client";
 }) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { get, post } = useOliverApi();
   const [notes, setNotes] = useState<ProjectNote[]>([]);
   const [loading, setLoading] = useState(true);
@@ -3369,7 +3372,7 @@ function ProjectNotesTab({
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder={viewerRole === "founder" ? "Add a note for your team or your client…" : "Add a note for the IA team…"}
+          placeholder={viewerRole === "founder" ? "Add a note for your team or your client…" : fillAgency("Add a note for the {agency} team…", agencyName)}
           rows={2}
           disabled={busy}
           className="w-full resize-y rounded border border-slate-300 px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-sky-500"

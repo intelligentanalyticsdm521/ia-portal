@@ -398,7 +398,7 @@ export function SeoRankings() {
       <SeoDiagnosticPanel siteId={activeSiteId ?? null} />
 
       <ConsultingUpsell
-        headline="These rankings are your growth roadmap. IA builds a 90-day plan to reach page 1."
+        headline="These rankings are your growth roadmap. {agency} builds a 90-day plan to reach page 1."
         subtext="Our SEO strategists analyze your keyword landscape and build a custom plan."
         serviceType="SEO Strategy"
         triggerPage="seo-rankings"

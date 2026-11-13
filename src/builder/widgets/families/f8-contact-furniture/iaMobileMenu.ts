@@ -33,6 +33,7 @@ import { esc } from "../../../esc";
 import { bar, box, pictureFrom } from "../../../pictures";
 import { editRun } from "../../text";
 import type { FamilyWidgetDef } from "../types";
+import { BRAND } from "../../../../config/brand";
 
 const str = (v: unknown): string => (v == null ? "" : String(v));
 /** Elementor's switcher stores "yes"; a checkbox writes a boolean. One reader. */
@@ -140,7 +141,7 @@ export function renderIaMobileMenu(w: Widget, ctx: RenderContext): string {
 
 export const IA_MOBILE_MENU_DEF: FamilyWidgetDef = {
   kind: "ia_mobile_menu",
-  label: "IA Mobile Menu",
+  label: `${BRAND.platformShortName} Mobile Menu`,
   description: "The menu a visitor sees on a phone — a slide-out panel, a full screen, or a bottom bar.",
   icon: "MenuSquare",
   picture: pictureFrom(box(22, 4, 20, 32) + bar(26, 10, 12, 3) + bar(26, 17, 12, 3) + bar(26, 24, 12, 3)),

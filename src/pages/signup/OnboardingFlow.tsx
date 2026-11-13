@@ -469,7 +469,7 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
           <div>
             <span className="block text-xs font-semibold text-gray-600 mb-2">Your website</span>
             <div className="grid grid-cols-3 gap-2">
-              {wsBtn('existing_ia', 'Existing IA site', `Hosted by ${BRAND.platformName}`)}
+              {wsBtn('existing_ia', `Existing ${BRAND.platformShortName} site`, `Hosted by ${BRAND.platformName}`)}
               {wsBtn('migrate', 'Migrate a site', "You have one elsewhere; we'll move it")}
               {wsBtn('new', 'I need a new site', 'Start fresh with ARION')}
             </div>

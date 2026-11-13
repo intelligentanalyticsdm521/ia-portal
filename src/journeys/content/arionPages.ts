@@ -9,6 +9,7 @@
 // Keys must match SubNav item keys exactly; pageGuide.ts reports any nav page
 // missing an entry rather than shipping filler.
 import type { PageContentMap } from "../pageGuide";
+import { BRAND } from "../../config/brand";
 
 export const ARION_PAGES: PageContentMap = {
   // ── Dashboard ───────────────────────────────────────────────────────────
@@ -35,7 +36,7 @@ export const ARION_PAGES: PageContentMap = {
       },
       {
         title: "Your scores, one click away",
-        body: "ARION IA Insights at a glance: your ARION Trend Score and what it is made of. Open Insights goes to your scores and every report; ARGUS opens the Business Pulse across all your products.",
+        body: "ARION " + BRAND.platformShortName + " Insights at a glance: your ARION Trend Score and what it is made of. Open Insights goes to your scores and every report; ARGUS opens the Business Pulse across all your products.",
         targetSelector: '[data-tour="arion-insights-glance"]',
         placement: "bottom",
       },

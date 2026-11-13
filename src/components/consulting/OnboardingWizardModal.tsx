@@ -56,6 +56,7 @@ import { fetchArionSeoAddons, fetchHostingerExistingDomains, type ArionSeoAddonE
 import { SparkBodyEditor } from "../spark/SparkBodyEditor";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { BRAND } from "../../config/brand";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 const ARION_API_BASE_URL = (import.meta.env.VITE_ARION_API_BASE_URL as string)
   || "https://app-arion-api-prod-e6fuc9gzd8f3hqfe.centralus-01.azurewebsites.net";
@@ -1459,6 +1460,7 @@ async function notifyFounderStuck(bearer: string, tenant_id: string, rec: StepRe
 }
 
 function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg, brandIntake, setBrandIntake }: { v: OnboardingState["arion"]; setV: (v: OnboardingState["arion"]) => void; tenantId: string; profile: OnboardingState["profile"]; arionRunner: ArionRunnerController; integ: OnboardingState["arion_integrations"]; setInteg: (v: OnboardingState["arion_integrations"]) => void; brandIntake: BrandIntake; setBrandIntake: (b: BrandIntake) => void; }) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   // 2026-06-21 — skip-if-provisioned. Brandon hit this himself:
   // ARION onboarding shouldn't re-prompt for site setup if arion.site already
   // has a row for this tenant. Probe on mount; if found, render a compact
@@ -1764,7 +1766,7 @@ function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg
             </div>
             <div className="text-xs text-sky-800 mt-1">
               {v.domain_choice === "migrate" && (
-                <>Save &amp; Continue will flag your business for a guided migration — IA Consulting reaches out within 1 business day. No automated provisioning runs for migrations.</>
+                <>{fillAgency("Save & Continue will flag your business for a guided migration. {agency} reaches out within 1 business day. No automated provisioning runs for migrations.", agencyName)}</>
               )}
               {(v.domain_choice === "byo" || v.domain_choice === "hostinger_existing") && (
                 <>Save &amp; Continue will install the IA Plugin on your existing WordPress site, set up your account, and connect Google + Bing. You'll see the live progress on the next step.</>
@@ -2695,6 +2697,7 @@ function ArionIntegrationsSection({ v, setV, tenantId, arion, arionRunner }: {
   arion: OnboardingState["arion"];
   arionRunner: ArionRunnerController;
 }) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const [siteId, setSiteId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState<string | null>(null);
@@ -2841,7 +2844,7 @@ function ArionIntegrationsSection({ v, setV, tenantId, arion, arionRunner }: {
         <div className="rounded-lg border-2 border-indigo-200 bg-indigo-50 p-4">
           <div className="text-sm font-semibold text-indigo-900">Migration queued for our consulting team</div>
           <div className="text-xs text-indigo-800 mt-1">
-            Your business has been flagged for a guided WordPress migration. IA Consulting reaches out within 1 business day to schedule the cutover — no automated provisioning runs for migrations.
+            {fillAgency("Your business has been flagged for a guided WordPress migration. {agency} reaches out within 1 business day to schedule the cutover. No automated provisioning runs for migrations.", agencyName)}
           </div>
           <div className="text-xs text-indigo-800 mt-2">
             You can keep moving through onboarding — integrations will connect after your site is migrated and live in our system.
@@ -3251,7 +3254,7 @@ function SparkSection({ v, setV, profile, owner, sparkTier }: {
         {sectionHeader(1, "Sender mode", "Where do SPARK emails come from?")}
         <div className="grid grid-cols-2 gap-2">
           {([
-            { id: "ia_default", label: "Use IA's shared domain", desc: "From: anything@send.ia-dm.com. Zero DNS setup. Fine for low-volume sends." },
+            { id: "ia_default", label: `Use ${BRAND.platformShortName}'s shared domain`, desc: "From: anything@send.ia-dm.com. Zero DNS setup. Fine for low-volume sends." },
             { id: "white_label", label: "Use my own domain (white-label)", desc: "From: hello@yourbusiness.com. Better deliverability. We help with DNS in step 2." },
           ] as const).map((opt) => (
             <button
@@ -3467,7 +3470,7 @@ function SparkSection({ v, setV, profile, owner, sparkTier }: {
       {/* ─── Step 7 ─── White-label IA footer toggle ───────────────────── */}
       {v.sender_mode === "white_label" && (
         <div>
-          {sectionHeader(7, "\"Powered by IA\" footer", "Show or hide the small attribution footer on outgoing SPARK emails.")}
+          {sectionHeader(7, `"Powered by ${BRAND.platformShortName}" footer`, "Show or hide the small attribution footer on outgoing SPARK emails.")}
           <label className={`flex items-start gap-2 rounded-lg border-2 p-3 ${isLiteTier ? "border-slate-200 bg-slate-50 opacity-70" : "border-slate-200 bg-white hover:border-slate-400"}`}>
             <input
               type="checkbox"
@@ -3480,7 +3483,7 @@ function SparkSection({ v, setV, profile, owner, sparkTier }: {
               <div className="text-sm font-semibold">Show "Powered by {BRAND.platformName}" footer</div>
               <div className="text-[11px] text-slate-600 mt-0.5">
                 {isLiteTier
-                  ? "Lite tier always shows the IA footer per your subscription. Upgrade to Standard or higher to remove it."
+                  ? `Lite tier always shows the ${BRAND.platformShortName} footer per your subscription. Upgrade to Standard or higher to remove it.`
                   : "Standard and higher can hide this; we recommend leaving it on for the first 90 days for deliverability signals."}
               </div>
             </div>
@@ -4043,11 +4046,12 @@ function PhoneField({ label, value, onChange }: { label: string; value: string; 
 }
 
 function HelpFooter() {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   return (
     <div className="mt-6 pt-4 border-t border-slate-200 text-center text-[11px] text-slate-500">
       Need help? <a href="https://book.intelligentanalyticsdm.com" target="_blank" rel="noreferrer"
         className="font-semibold underline" style={{ color: CORE_BLUE }}>
-        Book an Intelligent Analytics consultation today →
+        {fillAgency("Book a consultation with {agency} today →", agencyName)}
       </a>
     </div>
   );

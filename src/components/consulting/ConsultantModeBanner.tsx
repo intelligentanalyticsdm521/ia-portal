@@ -13,10 +13,12 @@
 
 import { useEffect, useState } from "react";
 import { useAppState } from "../../app/AppState";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 const WORKSPACE_FLAG_KEY = "iadm.portal.consultantWorkspace.v1";
 
 export function ConsultantModeBanner() {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const appState = useAppState();
   const [isWorkspace, setIsWorkspace] = useState(false);
 
@@ -91,7 +93,7 @@ export function ConsultantModeBanner() {
           🟡 Working in: {tenantName}
         </strong>
         <span style={{ marginLeft: 12, color: "#92400e" }}>
-          Intelligent Analytics — Consultant Mode · Your edits are attributed to you.
+          {fillAgency("{agency} · Consultant Mode · Your edits are attributed to you.", agencyName)}
         </span>
       </div>
       <button

@@ -8,6 +8,7 @@
 import { useNavigate } from "react-router-dom";
 import { Sparkles, ArrowRight, CheckCircle, Circle } from "lucide-react";
 import { PRODUCT_COLORS as THEME } from "../../config/productTheme";
+import { BRAND } from "../../config/brand";
 
 interface OnboardingStep {
   label: string;
@@ -49,7 +50,7 @@ export function IAInsightsEmptyState({ product, steps, intro, allCompleted }: Pr
           <Sparkles className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="font-bold text-slate-900 text-base">Get started with {product} IA Insights</h2>
+          <h2 className="font-bold text-slate-900 text-base">Get started with {product} {BRAND.platformShortName} Insights</h2>
           <p className="text-xs text-slate-600 mt-0.5">
             {intro || `Reports populate as data accumulates. Complete the steps below so your ${meta.tagline.toLowerCase()} score reflects reality.`}
           </p>

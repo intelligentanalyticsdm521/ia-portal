@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, Plus, Sparkles } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { type LeadGenCredits, type OneTimeLeadsGrant, dateWords, leadsBucketLines } from "../../lib/leadgenBilling";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 interface ListResp { data: { grants: OneTimeLeadsGrant[]; credits: LeadGenCredits } }
 
@@ -25,6 +26,7 @@ const SOURCE_WORDS: Record<string, string> = {
 };
 
 export function OneTimeLeadsCard({ tenantId, businessName }: { tenantId: string; businessName: string }) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { get, post, del, ready } = useSparkApi();
   const [grants, setGrants] = useState<OneTimeLeadsGrant[]>([]);
   const [credits, setCredits] = useState<LeadGenCredits | null>(null);
@@ -115,7 +117,7 @@ export function OneTimeLeadsCard({ tenantId, businessName }: { tenantId: string;
               <div className={g.revoked_at ? "text-slate-400 line-through" : "text-slate-700"}>
                 <span className="font-semibold tabular-nums">{Number(g.remaining ?? g.leads).toLocaleString()}</span> of {g.leads.toLocaleString()} left — {g.reason}
                 <div className="text-[11px] text-slate-400">
-                  {SOURCE_WORDS[g.source] || `Added by ${g.granted_by_name || "the IA team"}`} · expires {dateWords(g.expires_at, true)}
+                  {SOURCE_WORDS[g.source] || `Added by ${g.granted_by_name || fillAgency("the {agency} team", agencyName)}`} · expires {dateWords(g.expires_at, true)}
                   {g.revoked_at ? " · switched off" : ""}
                 </div>
               </div>

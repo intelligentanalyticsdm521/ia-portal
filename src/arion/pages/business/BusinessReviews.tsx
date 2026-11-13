@@ -234,7 +234,7 @@ export function BusinessReviews() {
 
       <ConsultingUpsell
         headline="Replying to reviews improves local ranking."
-        subtext="IA's team crafts review responses that build trust and rank."
+        subtext="{agency}'s team crafts review responses that build trust and rank."
         serviceType="Local SEO"
         triggerPage="business-reviews"
       />

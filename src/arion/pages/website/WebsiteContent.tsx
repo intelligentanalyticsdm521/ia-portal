@@ -289,7 +289,7 @@ export function WebsiteContent() {
 
       <ConsultingUpsell
         headline="Content that doesn't get updated stops ranking"
-        subtext="IA's content team runs quarterly refresh sprints — updating aging articles, rebuilding thin content, and adding schema + internal links to your pillar pages."
+        subtext="{agency}'s content team runs quarterly refresh sprints — updating aging articles, rebuilding thin content, and adding schema + internal links to your pillar pages."
         serviceType="Content Strategy & Refresh"
         triggerPage="website-content"
       />

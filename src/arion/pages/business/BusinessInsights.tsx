@@ -85,7 +85,7 @@ export function BusinessInsights() {
 
       <ConsultingUpsell
         headline="Turn Google Business traffic into customers."
-        subtext="IA optimizes photos, categories, and posting cadence for maximum local visibility."
+        subtext="{agency} optimizes photos, categories, and posting cadence for maximum local visibility."
         serviceType="Local SEO"
         triggerPage="business-insights"
       />

@@ -264,7 +264,7 @@ export function SearchPerformance() {
       <SeoOldPages />
 
       <ConsultingUpsell
-        headline="Low CTR hurts your traffic. IA's content team improves title tags and meta descriptions."
+        headline="Low CTR hurts your traffic. {agency}'s content team improves title tags and meta descriptions."
         subtext="Search performance optimization for higher click-through rates."
         serviceType="Content Writing"
         triggerPage="search-performance"

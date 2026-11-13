@@ -170,7 +170,7 @@ export function BusinessPosts() {
 
       <ConsultingUpsell
         headline="Posting weekly to GBP drives significantly more profile views."
-        subtext="IA handles your posting cadence so you never miss a week."
+        subtext="{agency} handles your posting cadence so you never miss a week."
         serviceType="Local SEO"
         triggerPage="business-posts"
       />

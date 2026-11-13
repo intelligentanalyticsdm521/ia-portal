@@ -15,6 +15,7 @@ import { UnifiedSetupCard } from "../../components/command/UnifiedSetupCard";
 // surface; co-exists with UnifiedSetupCard (F-87/F-124) and GetStartedCard
 // (v7.0) per Brandon's "don't break existing banners" rule.
 import { WalkthroughPanel } from "../../components/walkthroughs/WalkthroughPanel";
+import { BRAND } from "../../config/brand";
 
 // Each card pulls one piece of data; failures degrade gracefully (card shows "—").
 interface OliverDashboardToday {
@@ -255,7 +256,7 @@ function IAInsightsStrip({
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-[#EF6C33]" />
-            <span className="font-semibold text-slate-900 text-sm">IA Insights — Business Health</span>
+            <span className="font-semibold text-slate-900 text-sm">{BRAND.platformShortName} Insights — Business Health</span>
           </div>
           <Link to="/app/services/argus_health" className="text-xs text-[#EF6C33] hover:underline flex items-center gap-0.5">
             ARGUS Insights <ArrowUpRight className="h-3 w-3" />

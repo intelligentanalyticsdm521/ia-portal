@@ -29,6 +29,7 @@ import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import { linkStrengthOf, LINK_STRENGTH_LABEL, LINK_STRENGTH_PENDING } from '../../utils/linkStrength';
 import { brandColor, WARNING_COLORS } from "../../../config/brand";
+import { useAgencyName, fillAgency } from "../../../lib/agencyName";
 
 type ModalTab = 'added' | 'trust-analysis' | 'content-gap' | 'share-of-voice' | 'add';
 
@@ -277,7 +278,7 @@ export function SeoCompetitors() {
       </div>
 
       <ConsultingUpsell
-        headline="Your competitors are winning keywords you could own. Let IA close the gap."
+        headline="Your competitors are winning keywords you could own. Let {agency} close the gap."
         subtext="Competitive SEO analysis and counter-strategy, custom content plans per quarter."
         serviceType="SEO Strategy"
         triggerPage="seo-competitors"
@@ -920,7 +921,7 @@ function ContentGapTab({ contentGap }: { contentGap: SeoCompetitorContentGapRow[
           </p>
         </div>
         <ConsultingUpsell
-          headline="IA can identify your top content gap opportunities now using manual research"
+          headline="{agency} can identify your top content gap opportunities now using manual research"
           subtext="Our strategists combine live search results, competitor research, and human insight to surface 20+ high-opportunity keywords immediately."
           serviceType="SEO Strategy"
           triggerPage="seo-competitors-gap"
@@ -1068,6 +1069,7 @@ function AddCompetitorTab({
   maxCompetitors: number;
   currentCount: number;
 }) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const atLimit = currentCount >= maxCompetitors;
   return (
     <div style={{ maxWidth: 500 }}>
@@ -1091,7 +1093,7 @@ function AddCompetitorTab({
       )}
       {atLimit && (
         <div style={{ fontSize: 12, color: WARNING_COLORS.text, marginBottom: 12, padding: '6px 10px', background: WARNING_COLORS.tint, borderRadius: 4 }}>
-          You've reached your tier's competitor limit. Upgrade to Authority for up to 10 competitors, or contact IA Consulting for custom tracking.
+          {fillAgency("You've reached your tier's competitor limit. Upgrade to Authority for up to 10 competitors, or contact {agency} for custom tracking.", agencyName)}
         </div>
       )}
       <button

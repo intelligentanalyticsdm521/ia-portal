@@ -10,6 +10,7 @@ import { useAccessToken } from "../../../auth/useAccessToken";
 import { useAppState } from "../../../app/AppState";
 import { MapPin, Save, Check, Trash2, Briefcase } from "lucide-react";
 import { getIaInsightsServiceArea, putIaInsightsServiceArea } from "../../../lib/arionApi";
+import { BRAND } from "../../../config/brand";
 
 interface ServiceArea {
   city?: string;
@@ -150,7 +151,7 @@ export function ArionServiceAreaPage() {
           <Briefcase className="h-4 w-4 text-[#1A7DB5]" />
           <h2 className="text-sm font-bold text-slate-900">Service Category</h2>
         </div>
-        <p className="text-xs text-slate-500 mb-2">Drives which industry benchmarks the IA Insights engines compare your performance against (e.g. typical impression-to-visit %, mobile share, form-conversion rate).</p>
+        <p className="text-xs text-slate-500 mb-2">Drives which industry benchmarks the {BRAND.platformShortName} Insights engines compare your performance against (e.g. typical impression-to-visit %, mobile share, form-conversion rate).</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
           {SERVICE_CATEGORIES.map((c) => (
             <label key={c.value} className={`flex items-start gap-2 cursor-pointer rounded border p-2 text-xs ${serviceCategory === c.value ? "border-[#1A7DB5] bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
@@ -220,7 +221,7 @@ export function ArionServiceAreaPage() {
         </div>
         {savedAt && (
           <div className="text-xs text-emerald-700 flex items-center gap-1">
-            <Check className="h-3.5 w-3.5" /> Saved at {savedAt.toLocaleTimeString()}. The next IA Insights load picks up the change.
+            <Check className="h-3.5 w-3.5" /> Saved at {savedAt.toLocaleTimeString()}. The next {BRAND.platformShortName} Insights load picks up the change.
           </div>
         )}
       </div>

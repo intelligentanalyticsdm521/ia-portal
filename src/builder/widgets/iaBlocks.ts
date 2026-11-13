@@ -17,6 +17,7 @@ import { bar, box, pictureFrom, solid } from "../pictures";
 import { editRun } from "./text";
 import { bindingDefaults } from "./binding";
 import { DOCUMENTS, PAGES, SENDS, SITE_ONLY } from "./audience";
+import { BRAND } from "../../config/brand";
 
 const str = (v: unknown): string => (v == null ? "" : String(v));
 
@@ -62,7 +63,7 @@ export function renderIaPosts(w: Widget, ctx: RenderContext): string {
 
 export const IA_POSTS_DEF: WidgetDef = {
   kind: "ia_posts",
-  label: "IA Posts",
+  label: `${BRAND.platformShortName} Posts`,
   description: "Your stories, each with a picture, a few lines and a link to read the rest.",
   icon: "Newspaper",
   picture: pictureFrom(solid(8, 8, 18, 24) + bar(30, 10, 26, 5) + bar(30, 20, 26) + bar(30, 28, 16)),
@@ -151,7 +152,7 @@ export function renderIaForm(w: Widget, ctx: RenderContext): string {
 
 export const IA_FORM_DEF: WidgetDef = {
   kind: "ia_form",
-  label: "IA Form",
+  label: `${BRAND.platformShortName} Form`,
   description: "Fields a visitor fills in — every submission lands in your inbox and your contacts.",
   icon: "ClipboardList",
   picture: pictureFrom(box(10, 6, 44, 10) + box(10, 19, 44, 10)
@@ -253,16 +254,16 @@ function pluginStub(name: string, note: string, ctx: RenderContext): string {
 }
 
 export function renderIaMegaMenu(_w: Widget, ctx: RenderContext): string {
-  return pluginStub("IA Mega Menu", "Your full menu, drawn on the published page.", ctx);
+  return pluginStub(`${BRAND.platformShortName} Mega Menu`, "Your full menu, drawn on the published page.", ctx);
 }
 export function renderIaMobileMenu(_w: Widget, ctx: RenderContext): string {
-  return pluginStub("IA Mobile Menu", "The phone menu, drawn on the published page.", ctx);
+  return pluginStub(`${BRAND.platformShortName} Mobile Menu`, "The phone menu, drawn on the published page.", ctx);
 }
 export function renderIaOliverInvoice(_w: Widget, ctx: RenderContext): string {
-  return pluginStub("IA OLIVER Invoice", "A customer's invoice, shown once they are signed in.", ctx);
+  return pluginStub(`${BRAND.platformShortName} OLIVER Invoice`, "A customer's invoice, shown once they are signed in.", ctx);
 }
 export function renderIaSocialLinks(_w: Widget, ctx: RenderContext): string {
-  return pluginStub("IA Social Links", "Your accounts, from your business profile.", ctx);
+  return pluginStub(`${BRAND.platformShortName} Social Links`, "Your accounts, from your business profile.", ctx);
 }
 
 const pluginDef = (
@@ -277,17 +278,17 @@ const pluginDef = (
 });
 
 export const IA_MEGA_MENU_DEF = pluginDef(
-  "ia_mega_menu", "IA Mega Menu", "Your full site menu, with everything on it.", "Menu",
+  "ia_mega_menu", `${BRAND.platformShortName} Mega Menu`, "Your full site menu, with everything on it.", "Menu",
   pictureFrom(bar(6, 8, 52, 6) + box(6, 18, 52, 16) + bar(10, 23, 14, 3) + bar(28, 23, 14, 3) + bar(46, 23, 8, 3)),
   SITE_ONLY);
 
 export const IA_MOBILE_MENU_DEF = pluginDef(
-  "ia_mobile_menu", "IA Mobile Menu", "The menu a visitor sees on a phone.", "MenuSquare",
+  "ia_mobile_menu", `${BRAND.platformShortName} Mobile Menu`, "The menu a visitor sees on a phone.", "MenuSquare",
   pictureFrom(box(22, 4, 20, 32) + bar(26, 10, 12, 3) + bar(26, 17, 12, 3) + bar(26, 24, 12, 3)),
   SITE_ONLY);
 
 export const IA_OLIVER_INVOICE_DEF = pluginDef(
-  "ia_oliver_invoice", "IA OLIVER Invoice", "A customer's own invoice, shown once they are signed in.", "Receipt",
+  "ia_oliver_invoice", `${BRAND.platformShortName} OLIVER Invoice`, "A customer's own invoice, shown once they are signed in.", "Receipt",
   pictureFrom(box(14, 4, 36, 32) + bar(19, 11, 20, 3) + bar(19, 19, 26, 3) + bar(19, 27, 14, 3)),
   /* WEBSITE ONLY (D-168). The offer file lists it under `website.ia` and not
      under `landing.ia` — a hosted landing page has no signed-in customer to
@@ -295,6 +296,6 @@ export const IA_OLIVER_INVOICE_DEF = pluginDef(
   SITE_ONLY);
 
 export const IA_SOCIAL_LINKS_DEF = pluginDef(
-  "ia_social_links", "IA Social Links", "Your accounts, taken from your business profile.", "Link2",
+  "ia_social_links", `${BRAND.platformShortName} Social Links`, "Your accounts, taken from your business profile.", "Link2",
   pictureFrom(`<circle cx="18" cy="20" r="5" fill="#94A3B8" stroke="none"/><circle cx="32" cy="20" r="5" fill="#94A3B8" stroke="none"/><circle cx="46" cy="20" r="5" fill="#94A3B8" stroke="none"/>`),
   PAGES);

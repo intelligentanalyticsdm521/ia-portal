@@ -21,6 +21,7 @@
 // backend slice without breaking any host that mounts it.
 import { useCallback, useEffect, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 // ─── Shape ───────────────────────────────────────────────────────────────
 
@@ -52,6 +53,7 @@ export function DeliverableNotesThread({
   deliverableId,
   viewerRole,
 }: DeliverableNotesThreadProps) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { get, post } = useOliverApi();
   const [notes, setNotes] = useState<DeliverableNote[]>([]);
   const [loading, setLoading] = useState(true);
@@ -159,7 +161,7 @@ export function DeliverableNotesThread({
           placeholder={
             viewerRole === "founder"
               ? "Add a note for your team or your client…"
-              : "Add a note for the IA team…"
+              : fillAgency("Add a note for the {agency} team…", agencyName)
           }
           rows={2}
           disabled={busy}

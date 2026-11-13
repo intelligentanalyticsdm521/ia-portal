@@ -231,7 +231,7 @@ export function SeoMarketMonitor({ view = 'competitors' }: { view?: MarketMonito
       />
 
       <ConsultingUpsell
-        headline="Market moves mean opportunity. IA turns signals into strategy."
+        headline="Market moves mean opportunity. {agency} turns signals into strategy."
         subtext="We watch these signals alongside you and surface the ones worth acting on, plus a quarterly competitive review."
         serviceType="SEO Strategy"
         triggerPage="seo-market-monitor"

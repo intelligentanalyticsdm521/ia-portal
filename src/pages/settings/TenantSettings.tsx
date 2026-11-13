@@ -601,7 +601,7 @@ export function SubscriptionBillingTab() {
         title="Your products"
         description={data?.owner
           ? "Platform account — all products are included at no charge."
-          : "Every IA product you pay for, in one place. Open a product's plan to upgrade or downgrade, or remove one product without touching the others."}
+          : `Every ${BRAND.platformShortName} product you pay for, in one place. Open a product's plan to upgrade or downgrade, or remove one product without touching the others.`}
       />
 
       {!canBill && !data?.owner && (

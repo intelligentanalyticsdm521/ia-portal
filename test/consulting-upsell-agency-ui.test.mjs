@@ -158,6 +158,27 @@ describe("ConsultingUpsell names the agency from the business identity", () => {
     broken.unmount();
   });
 
+  // 13 Nov 2026 (defect: 42 cards said "IA builds ..." from code on the IDA path).
+  // Mutation: Ui.tsx `{fillAgency(headline, agencyName)}` -> `{headline}` -> this test RED.
+  test("the headline and subtext name the agency where they write {agency}, else your service provider", async () => {
+    ui.resetAgencyNameForTests();
+    world.answers = { getAgencyIdentity: { agencyTenantId: "A", name: "Cardinal Digital Agency", phone: null, website: null, logoUrl: null } };
+    const named = await ui.mount(ui.ConsultingUpsell, { ...PROPS, headline: "Your site audit is a roadmap. {agency} executes the fixes.", subtext: "{agency}'s team reports back." });
+    await settle();
+    assert.match(text(named.host), /Your site audit is a roadmap\. Cardinal Digital Agency executes the fixes\./);
+    assert.match(text(named.host), /Cardinal Digital Agency's team reports back\./);
+    assert.equal(/\{agency\}|\bIA\b|Intelligent Analytics/.test(text(named.host)), false);
+    named.unmount();
+
+    ui.resetAgencyNameForTests();
+    world.answers = { getAgencyIdentity: { agencyTenantId: "A", name: null, phone: null, website: null, logoUrl: null } };
+    const bare = await ui.mount(ui.ConsultingUpsell, { ...PROPS, headline: "Want {agency} to run your SEO?", subtext: "{agency} monitors threats 24/7" });
+    await settle();
+    assert.match(text(bare.host), /Want your service provider to run your SEO\?/);
+    assert.match(text(bare.host), /Your service provider monitors threats 24\/7/);
+    bare.unmount();
+  });
+
   test("the source carries no hardcoded agency words", () => {
     const src = fs.readFileSync(new URL("src/arion/components/Ui.tsx", ROOT), "utf8");
     assert.equal(/Talk to IA\b/.test(src), false);

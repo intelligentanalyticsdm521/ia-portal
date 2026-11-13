@@ -34,6 +34,7 @@ import { bar, box, pictureFrom } from "../../../pictures";
 import { editRun } from "../../text";
 import type { EmailRenderContext, FamilyWidgetDef } from "../types";
 import { emptyStrip, slideRows, starRow, str, strip, within } from "./carousel";
+import { BRAND } from "../../../../config/brand";
 
 /** Elementor's own repeater row, and the one this family's other slider shares. */
 export interface ReviewSlide {
@@ -212,7 +213,7 @@ export const REVIEWS_DEF: FamilyWidgetDef = {
 
 export const IA_REVIEWS_DEF: FamilyWidgetDef = {
   kind: "ia_reviews",
-  label: "IA Reviews",
+  label: `${BRAND.platformShortName} Reviews`,
   description: {
     website: "Your business's real reviews, with the stars and who left them.",
     landing: "Your business's real reviews, with the stars and who left them.",

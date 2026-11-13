@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Card } from '../../components/Ui';
 import { longDate, useSiteOps, type DnsVerdictRow, type HostingHealth } from '../../sites/siteOpsApi';
+import { useAgencyName, agencyOrNeutral } from "../../../lib/agencyName";
 
 const DOT: Record<DnsVerdictRow['state'], { color: string; word: string }> = {
   ok: { color: '#15803D', word: 'OK' },
@@ -31,6 +32,7 @@ function Row({ r }: { r: DnsVerdictRow }) {
 }
 
 export function DomainHealthPanel({ siteId }: { siteId: string }) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const ops = useSiteOps();
   const [h, setH] = useState<HostingHealth | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -75,7 +77,7 @@ export function DomainHealthPanel({ siteId }: { siteId: string }) {
           <div data-testid="domain-autorenew" style={{ marginTop: 6, color: d.autoRenew === true ? '#15803D' : soon ? '#B91C1C' : 'inherit' }}>
             {d.autoRenew === true
               ? `It renews by itself${d.autoRenewBy === 'owner' ? ' (you told us)' : ''}, so we send no reminders.`
-              : `${d.autoRenew === false ? 'It does not renew by itself.' : 'We cannot tell whether it renews by itself.'} You and IA get a reminder ${d.warningSteps.join(', ').replace(/, ([^,]*)$/, ' and $1')} before it ends.`}
+              : `${d.autoRenew === false ? 'It does not renew by itself.' : 'We cannot tell whether it renews by itself.'} You and ${agencyOrNeutral(agencyName)} get a reminder ${d.warningSteps.join(', ').replace(/, ([^,]*)$/, ' and $1')} before it ends.`}
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
             {d.autoRenew !== true && <button className="abtn" disabled={!!busy} onClick={() => run('renews', () => ops.setDomainAutoRenew(siteId, true))}>{busy === 'renews' ? 'Saving…' : 'It renews by itself'}</button>}

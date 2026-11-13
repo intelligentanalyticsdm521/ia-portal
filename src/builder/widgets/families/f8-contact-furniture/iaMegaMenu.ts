@@ -41,6 +41,7 @@ import { esc } from "../../../esc";
 import { bar, box, pictureFrom } from "../../../pictures";
 import { editRun } from "../../text";
 import type { FamilyWidgetDef } from "../types";
+import { BRAND } from "../../../../config/brand";
 
 const str = (v: unknown): string => (v == null ? "" : String(v));
 
@@ -141,7 +142,7 @@ export function renderIaMegaMenu(w: Widget, ctx: RenderContext): string {
 
 export const IA_MEGA_MENU_DEF: FamilyWidgetDef = {
   kind: "ia_mega_menu",
-  label: "IA Mega Menu",
+  label: `${BRAND.platformShortName} Mega Menu`,
   description: "Your full site menu, with panels that drop out of it.",
   icon: "Menu",
   picture: pictureFrom(bar(6, 8, 52, 6) + box(6, 18, 52, 16)

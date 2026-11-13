@@ -456,7 +456,7 @@ export function ContentSeoOverview() {
       </div>
 
       <ConsultingUpsell
-        headline="Struggling to lift SEO scores? IA's content team specializes in on-page optimization."
+        headline="Struggling to lift SEO scores? {agency}'s content team specializes in on-page optimization."
         subtext="We rewrite underperforming pages with your site's own search recommendations baked in — typical lift: 40-60 points per page."
         serviceType="Content Writing"
         triggerPage="content-seo-overview"

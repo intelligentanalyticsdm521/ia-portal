@@ -356,7 +356,7 @@ export function AnalyticsTraffic() {
 
       {/* ── Consulting upsell ── */}
       <ConsultingUpsell
-        headline="Not sure which traffic sources to invest in? IA builds channel-specific growth strategies."
+        headline="Not sure which traffic sources to invest in? {agency} builds channel-specific growth strategies."
         subtext="Channel optimization based on your traffic data."
         serviceType="Analytics Consulting"
         triggerPage="analytics-traffic"
