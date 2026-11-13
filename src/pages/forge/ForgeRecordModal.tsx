@@ -23,7 +23,6 @@
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { IadmModal } from '../../components/IadmModal';
-import { Link, useLocation } from 'react-router-dom';
 import {
   ForgeApiError, addNote, archiveEntityRow, createEntityRow, getActivity, getEntityRow, getNotes, listEntity,
   markReviewed, updateEntityRow, type ActivityRow, type EntityKey, type NoteRow,
@@ -91,8 +90,12 @@ export function ForgeRecordModal({
   const customDefs = useForgeCustomFields()[entity] ?? [];
   /* A record opened from this one (an Open on a tab, a linked name) closes
      back here, not onto its own list (clicked 31 Oct, Test 30.10). */
-  const location = useLocation();
-  const backHere = { returnTo: location.pathname + location.search };
+  /* 13 Nov 2026 (Brandon, walk B2: the pledge's donor link "took me to the
+     people page. We would want the modal to pop up but stay on the page they
+     are already on."): a linked name, and Open on a row of a tab, open that
+     record as a window ON TOP of this one, on the same page. Closing it shows
+     this record again. */
+  const [peek, setPeek] = useState<{ entity: EntityKey; id: string } | null>(null);
   /* Person merge (Phase 3, D5): People only, an explicit action, never automatic. */
   const [merging, setMerging] = useState<{ otherId?: number } | null>(null);
   const canMerge = entity === 'people' && configurationEnabled && canWrite;
@@ -191,9 +194,9 @@ export function ForgeRecordModal({
      behind it. Guarding here rather than in IadmModal keeps every other call
      site untouched. */
   const closeUnlessNested = useCallback(() => {
-    if (editing || creating || editingChild || merging) return;
+    if (editing || creating || editingChild || merging || peek) return;
     onClose();
-  }, [onClose, editing, creating, editingChild, merging]);
+  }, [onClose, editing, creating, editingChild, merging, peek]);
 
   /* An edit that could not be copied to the person says so (forgePersonOutcome.ts). */
   const [editNote, setEditNote] = useState<string | null>(null);
@@ -312,9 +315,10 @@ export function ForgeRecordModal({
     { key: 'history', label: `History (${activity.length})` },
   ];
 
+  /* The record a linked name opens, when that kind of record has a page. */
   const linkFor = (field: { type: string; entity?: EntityKey }, value: unknown) => {
     if (field.type !== 'entity' || !field.entity || !value) return null;
-    return FORGE_ENTITIES[field.entity].detailRoute?.(value as string | number) ?? null;
+    return FORGE_ENTITIES[field.entity].detailRoute ? { entity: field.entity, id: String(value) } : null;
   };
 
   return (
@@ -460,7 +464,7 @@ export function ForgeRecordModal({
                           <dt className="text-xs font-medium text-slate-500">{f.label}</dt>
                           <dd className="mt-0.5 text-sm text-slate-800">
                             {href ? (
-                              <Link to={href} state={backHere} className="font-medium text-slate-900 underline underline-offset-2">{cellValue(row, f)}</Link>
+                              <button type="button" onClick={() => setPeek(href)} className="font-medium text-slate-900 underline underline-offset-2 hover:text-slate-700">{cellValue(row, f)}</button>
                             ) : f.type === 'derived' && !f.plain ? (
                               <Pill tone={String(cellValue(row, f)).startsWith('Receiving') ? 'green' : 'slate'}>{cellValue(row, f)}</Pill>
                             ) : f.type === 'lookup' && f.lookup?.includes('status') && row[f.key] ? (
@@ -572,10 +576,10 @@ export function ForgeRecordModal({
                                           Documents, History): the row and Edit only open the form
                                           (found clicking, 11 Oct). Read-only people get it too. */}
                                       {rcfg.detailRoute && (
-                                        <Link to={rcfg.detailRoute(r[rcfg.pk] as string | number)} state={backHere}
+                                        <button type="button" onClick={() => setPeek({ entity: def.entity, id: String(r[rcfg.pk]) })}
                                           className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
                                           Open
-                                        </Link>
+                                        </button>
                                       )}
                                       {canWrite && <Button size="sm" onClick={() => setEditingChild({ entity: def.entity, row: r })}>Edit</Button>}
                                       {canWrite && def.archive && (
@@ -708,6 +712,17 @@ export function ForgeRecordModal({
             if (keptId !== Number(recordId)) onOpenRecord?.(keptId, said);
             else { setSaved(said); setRefreshKey((k) => k + 1); }
           }}
+        />
+      )}
+      {peek && (
+        <ForgeRecordModal
+          key={`peek-${peek.entity}-${peek.id}`}
+          entity={peek.entity}
+          recordId={peek.id}
+          onClose={() => setPeek(null)}
+          /* A change made in the window on top shows here too. */
+          onChanged={() => { setRefreshKey((k) => k + 1); onChanged?.(); }}
+          onOpenRecord={(rid) => setPeek({ entity: peek.entity, id: String(rid) })}
         />
       )}
       {creating && (

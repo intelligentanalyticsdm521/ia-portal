@@ -124,10 +124,16 @@ test("a record opened from Find anyone closes back to the Overview", async () =>
 // back on the funder. A record opened from another (an Open on a tab, a linked
 // name on the Overview) carries where it was opened, and Close goes back there.
 // MUTATION-TESTED: either Link without state={backHere} -> red.
-test("a record opened from another record closes back to that record", async () => {
+test("a record opened from another record opens on top of it, on the same page, and closes back to it", async () => {
+  /* 31 Oct this navigated to the other record's page and Close came back;
+     13 Nov (Brandon, walk B2) it opens as a window on top instead: "We would
+     want the modal to pop up but stay on the page they are already on." */
   const { readFileSync } = await import("node:fs");
   const modal = readFileSync(new URL("../src/pages/forge/ForgeRecordModal.tsx", import.meta.url), "utf8");
-  assert.match(modal, /const backHere = \{ returnTo: location\.pathname \+ location\.search \};/);
-  assert.match(modal, /<Link to=\{href\} state=\{backHere\}/, "a linked name on the Overview tab");
-  assert.match(modal, /<Link to=\{rcfg\.detailRoute\(r\[rcfg\.pk\] as string \| number\)\} state=\{backHere\}/, "Open on a related tab");
+  assert.match(modal, /const \[peek, setPeek\] = useState<\{ entity: EntityKey; id: string \} \| null>\(null\);/);
+  assert.match(modal, /<button type="button" onClick=\{\(\) => setPeek\(href\)\}/, "a linked name on the Overview tab");
+  assert.match(modal, /onClick=\{\(\) => setPeek\(\{ entity: def\.entity, id: String\(r\[rcfg\.pk\]\) \}\)\}/, "Open on a related tab");
+  assert.match(modal, /\{peek && \(\s*<ForgeRecordModal[\s\S]{0,200}onClose=\{\(\) => setPeek\(null\)\}/, "closing it shows this record again");
+  assert.match(modal, /if \(editing \|\| creating \|\| editingChild \|\| merging \|\| peek\) return;/, "one Escape closes only the top window");
+  assert.doesNotMatch(modal, /<Link to=/, "nothing in a record leaves the page");
 });
