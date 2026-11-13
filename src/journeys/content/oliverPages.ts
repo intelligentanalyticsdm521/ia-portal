@@ -327,6 +327,11 @@ export const OLIVER_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
+        title: "The cards and the list",
+        body:
+          "The cards count every invoice the business has: Paid all-time, Outstanding (every balance still owed), Overdue (owed and past its due date, the same invoices Reminders chases) and Drafts. The list shows 100 at a time, newest first; Previous and Next move through the rest, and the filters and search look through all of them.",
+      },
+      {
         title: "Send it, then get paid",
         body:
           "Open an invoice. Send invoice emails it to the customer with a pay link, and they pay by card through Stripe. Paid by check or cash? Mark as paid records it. Paid invoices show on Payments, which is the last step of the flow. Refunds are on a paid invoice and send real money back, so this tour only points at them.",
