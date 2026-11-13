@@ -217,7 +217,7 @@ export function FilesCard({
                 className={inputCls}
                 value={fileTitle}
                 onChange={(e) => setFileTitle(e.target.value)}
-                placeholder="Ankeny site map"
+                placeholder="Main street site map"
               />
             </label>
           </div>

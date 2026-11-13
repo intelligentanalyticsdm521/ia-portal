@@ -468,7 +468,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
             <textarea className={`${input} min-h-[96px]`} value={servicesText} onChange={(e) => setServicesText(e.target.value)} data-testid="build-services" />
           </Field>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field title="Where you work" sub="Towns or cities, separated by commas."><input className={input} value={areaInput} onChange={(e) => setAreaInput(e.target.value)} placeholder="Des Moines, Ankeny, Urbandale" /></Field>
+            <Field title="Where you work" sub="Towns or cities, separated by commas."><input className={input} value={areaInput} onChange={(e) => setAreaInput(e.target.value)} placeholder="For example: Springfield, Riverside, Fairview" /></Field>
             <Field title="Your current website (optional)" sub="We read it for words and pictures to keep."><input className={input} value={business.websiteUrl} onChange={(e) => setB({ websiteUrl: e.target.value })} placeholder="summitlawn.com" /></Field>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
