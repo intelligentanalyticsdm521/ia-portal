@@ -3,6 +3,7 @@ import { InteractionStatus } from '@azure/msal-browser';
 import { Navigate } from 'react-router-dom';
 import { useAccessToken } from '../auth/useAccessToken';
 import { BRAND } from "../config/brand";
+import { LEGAL_LINKS } from "../config/legalLinks";
 
 // Public welcome / sign-in page (OUR code). Sign In / Create account hand off
 // to the CIAM (Entra External ID) hosted credential page.
@@ -69,6 +70,13 @@ export function LandingPage() {
         >
           Contact us
         </a>
+      </div>
+
+      {/* The terms the person signs in under: this address's brand (src/config/legalLinks.ts). */}
+      <div className="mt-6 text-center text-xs text-gray-400">
+        <a href={LEGAL_LINKS.terms} target="_blank" rel="noopener" className="underline-offset-2 hover:underline">Terms</a>
+        {' · '}
+        <a href={LEGAL_LINKS.privacy} target="_blank" rel="noopener" className="underline-offset-2 hover:underline">Privacy</a>
       </div>
     </div>
   );

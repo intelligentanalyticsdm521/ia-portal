@@ -36,6 +36,7 @@ import {
 import { WaitlistModal } from '../../components/signup/WaitlistModal';
 import { PRODUCT_COLORS as THEME } from '../../config/productTheme';
 import { BRAND } from "../../config/brand";
+import { LEGAL_LINKS } from "../../config/legalLinks";
 import { keepDemoVisitFromAddress } from "../../lib/demoVisit";
 
 const PRODUCT_COPY: Record<SignupProduct, { title: string; sub: string }> = {
@@ -1110,6 +1111,13 @@ export function SignupPage() {
             {pendingAllFree
               ? "OLIVER Payments is free, so there's no checkout. You'll set up your account next."
               : "Secure checkout via Stripe. You'll set up your account right after payment."}
+          </p>
+          <p className="text-xs text-gray-500">
+            By continuing you agree to the{' '}
+            <a href={LEGAL_LINKS.terms} target="_blank" rel="noopener" className="font-medium text-gray-700 underline underline-offset-2">Terms</a>
+            {' '}and the{' '}
+            <a href={LEGAL_LINKS.privacy} target="_blank" rel="noopener" className="font-medium text-gray-700 underline underline-offset-2">Privacy Policy</a>.
+            {' '}Your business's data stays yours; we never sell it.
           </p>
         </div>
       </main>
