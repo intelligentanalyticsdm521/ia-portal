@@ -760,6 +760,8 @@ export interface PaymentAccountResponse {
     retroactive: boolean;
   };
   effective_rate: { percent: number; fixed: number };
+  /** IA's fee on a gift: one rule for every organization ($0.05, 13 Nov 2026). */
+  our_fee?: { fixed: number; note: string };
   warning: string | null;
 }
 

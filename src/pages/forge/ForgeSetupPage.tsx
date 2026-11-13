@@ -429,13 +429,12 @@ export function ForgeSetupPage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Our platform fee</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Our fee</dt>
+                {/* One rule for every organization (Brandon, 13 Nov 2026): $0.05 per gift. */}
                 <dd className="mt-1 text-lg font-semibold text-slate-900">
-                  {((payment.data?.platform_fee_bps ?? 0) / 100).toFixed(2)}%
+                  ${(payment.our_fee?.fixed ?? 0.05).toFixed(2)} per gift
                 </dd>
-                {payment.data?.platform_fee_note && (
-                  <dd className="mt-1 text-xs text-slate-500">{payment.data.platform_fee_note}</dd>
-                )}
+                <dd className="mt-1 text-xs text-slate-500">{payment.our_fee?.note ?? 'A flat $0.05 per gift, on every plan.'}</dd>
               </div>
             </dl>
 

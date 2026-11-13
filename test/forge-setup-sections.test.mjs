@@ -71,7 +71,7 @@
 //  Cancel, refusals, admin-only note)                                 kept
 //  Taking donations
 //  27  Connected / Not connected (no processor name since 13 Nov), Charity rate: …, Test mode pills kept
-//  28  You pay per gift, Charity rate, Our platform fee (+ fee note)     kept
+//  28  You pay per gift, Charity rate, Our fee ($0.05 per gift since 13 Nov, + its note)  kept
 //  29  The payment warning, "How to get the charity rate" box           kept
 //  30  Mark not applied / applied / approved / declined, refusal said
 //      ('the payment account')                                        kept
@@ -256,7 +256,7 @@ test("Gate D: everything the page did before is still in it", () => {
   // Taking donations
   for (const n of [
     '<Card title="Taking donations">', "'Connected' : 'Not connected'", "Charity rate: {", "<Pill>Test mode</Pill>",
-    "You pay per gift", "Our platform fee", "{payment.data.platform_fee_note}", "{payment.warning}", "How to get the charity rate",
+    "You pay per gift", "Our fee", "per gift", "{payment.warning}", "How to get the charity rate",
     "(['not_applied', 'applied', 'approved', 'declined'] as const)", "Mark {s.replace(/_/g, ' ')}",
     "describeError(err, 'the payment account')",
   ]) has(src, n);
