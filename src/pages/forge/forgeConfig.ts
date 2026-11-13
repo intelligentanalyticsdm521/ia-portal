@@ -51,7 +51,7 @@ export interface FieldDef {
    * What the Add/Edit form calls the field when the list's name for it does
    * not fit the one box the form shows. The Clients list folds street, city,
    * state and ZIP into one Address column keyed on street; the form's box for
-   * that key is the street alone, so it is labelled Street there.
+   * that key is the street alone, so it is labeled Street there.
    */
   formLabel?: string;
   required?: boolean;

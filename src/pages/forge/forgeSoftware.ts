@@ -137,7 +137,10 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
  * Screens the tenant can actually reach. Phase 2 screens are filtered out
  * until their API ships — see `unreleased`.
  */
-const PHASE2_ON = String(import.meta.env.VITE_FORGE_HESTIA_PHASE2 ?? '') === '1';
+/* `?.` so plain node (the tests) can import the FORGE config: the 4 Nov
+   Street-box guard (test/forgeClientForm.test.mjs) imports it, and without
+   Vite import.meta.env is undefined. Under Vite nothing changes. */
+const PHASE2_ON = String(import.meta.env?.VITE_FORGE_HESTIA_PHASE2 ?? '') === '1';
 /** One switch for the whole Phase 2 surface — screens AND the dashboard block.
   * The overview used to hide its fundraising tiles only because the production
   * API happened not to return that data. Depending on an absence is not a
