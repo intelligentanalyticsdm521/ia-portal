@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { tierDisplayName } from "../../lib/tierLabels";
-import { publicFeeRows, shopFeeRows, type PublicFeesBody } from "../../lib/publicFees";
+import { publicFeeRows, shopFeeRows, giftFeeRow, type PublicFeesBody } from "../../lib/publicFees";
 
 const OLIVER_API_BASE =
   (import.meta.env.VITE_OLIVER_API_BASE as string) ||
@@ -34,7 +34,9 @@ export function PublicFeesPage() {
   }, []);
 
   const rows = body ? publicFeeRows(body) : [];
-  const shopRows = body ? shopFeeRows(body) : [];
+  // The Shop by ARION plan, then gifts: one fee on every plan (13 Nov 2026).
+  const giftRow = body ? giftFeeRow(body) : null;
+  const shopRows = body ? [...shopFeeRows(body), ...(giftRow ? [giftRow] : [])] : [];
 
   return (
     <div style={{ minHeight: "100vh", background: "#F4F6F8", padding: "32px 16px" }} data-public-fees>
@@ -88,15 +90,15 @@ export function PublicFeesPage() {
               <section data-shop-fees style={{ marginTop: 28 }}>
                 <h2 style={{ fontSize: 18, fontWeight: 700, color: INK, margin: "0 0 6px" }}>Shop and donations on your website</h2>
                 <p style={{ fontSize: 14, color: MUTED, margin: "0 0 12px", lineHeight: 1.5 }}>
-                  Part of ARION Pro and up. What each sale or gift costs at each plan, and how it splits between our fee and
-                  Stripe&apos;s card processing.
+                  Part of ARION Pro and up. What each sale costs at each plan, what each gift costs on every plan, and how
+                  it splits between our fee and Stripe&apos;s card processing.
                 </p>
                 <div style={{ background: "#fff", borderRadius: 8, overflowX: "auto" }}>
                   <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
                     <thead>
                       <tr style={{ textAlign: "left", color: MUTED, borderBottom: "1px solid #E5E7EB" }}>
                         <th style={{ padding: "10px 12px" }}>Plan</th>
-                        <th style={{ padding: "10px 12px" }}>Per sale, in all</th>
+                        <th style={{ padding: "10px 12px" }}>Per sale or gift, in all</th>
                         <th style={{ padding: "10px 12px" }}>Our fee</th>
                         <th style={{ padding: "10px 12px" }}>Stripe&apos;s processing (charged by Stripe)</th>
                       </tr>

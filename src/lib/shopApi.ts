@@ -32,6 +32,8 @@ export interface ShopStatus {
   settings: ShopSettings;
   public_base: string;
   fees_line: string;
+  /** "Gifts, every plan: 2.9% + 35¢ per gift" (13 Nov 2026); absent from an older API. */
+  gift_fees_line?: string;
   fees_link_label: string;
   fees_href: string;
 }
