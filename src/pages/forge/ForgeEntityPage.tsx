@@ -36,6 +36,7 @@ import type { CustomFieldDef } from '../../lib/forgeApi';
 import { personOutcomeNotice } from './forgePersonOutcome';
 import { noticeFromState } from './forgeIntakeCore';
 import { isFlagged, withDependentsCleared, withReview } from './forgePeople';
+import { ROLE_CHIPS, personTags, tagClass } from './forgePeopleTags';
 import { capQuery, capWarningText, confirmCodeOf } from './forgeProgram';
 import { programReportsEnabled } from './forgeSoftware';
 
@@ -122,6 +123,9 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
     const seeded: Record<string, string> = {};
     const known = new Set(FORGE_ENTITIES[entity].fields.map((f) => f.key));
     searchParams.forEach((value, key) => { if (known.has(key)) seeded[key] = value; });
+    /* People's role chips link like the other filters (?role=donor). */
+    const role = searchParams.get('role');
+    if (FORGE_ENTITIES[entity].roleChips && role && ROLE_CHIPS.some((c) => c.value === role)) seeded.role = role;
     return seeded;
   });
   const [loading, setLoading] = useState(true);
@@ -492,6 +496,38 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
           })}
         </div>
       )}
+      {cfg.roleChips && (
+        /* Everyone / Donors / Volunteers / Clients / More than one role
+           (mockup KXUz6MXU4p1KQvZAcYr41C, Pass 13 Nov). The same rule as the
+           tags and the counts, worked out by forge-api. */
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Show people by role" data-tour="forge-role-chips">
+          {ROLE_CHIPS.map((c) => {
+            const on = (filters.role ?? '') === c.value;
+            return (
+              <button
+                key={c.value || 'all'}
+                type="button"
+                aria-pressed={on}
+                onClick={() => {
+                  setFilters((f) => {
+                    const next = { ...f };
+                    if (c.value) next.role = c.value; else delete next.role;
+                    return next;
+                  });
+                  setSearchParams((prev) => {
+                    const next = new URLSearchParams(prev);
+                    if (c.value) next.set('role', c.value); else next.delete('role');
+                    return next;
+                  });
+                }}
+                className={`rounded-full border px-3 py-1 text-sm ${on ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
+              >
+                {c.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {summaryScopeNote(access, Boolean(result?.summary?.tiles.length)) && (
         <p className="-mt-2 text-xs text-slate-500">{summaryScopeNote(access, true)}</p>
       )}
@@ -626,6 +662,12 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
                                 >
                                   {text}
                                 </button>
+                              ) : f.tags ? (
+                                <span className="flex gap-1">
+                                  {personTags(row).length === 0 ? <span className="text-slate-400">—</span> : personTags(row).map((t) => (
+                                    <span key={t.key} className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${tagClass(t)}`}>{t.label}</span>
+                                  ))}
+                                </span>
                               ) : f.type === 'derived' && !f.plain ? (
                               <Pill tone={String(cellValue(row, f)).startsWith('Receiving') ? 'green' : 'slate'}>{cellValue(row, f)}</Pill>
                             ) : f.type === 'lookup' && f.lookup?.includes('status') ? (

@@ -249,15 +249,24 @@ export const HESTIA_HOWTO: readonly HestiaHowTo[] = Object.freeze([
     title: "People, volunteers and providers",
     short: "Contacts",
     answer:
-      "Contacts live under {path}: People holds everyone once (donors, board members), Volunteers lists the people who give their time and their hours, and Providers the vendors who deliver services.",
+      "Contacts live under {path}: People holds everyone once (donors, volunteers, clients, board members) and tags each person Donor, Volunteer or Client, Volunteers lists the people who give their time and their hours, and Providers the vendors who deliver services.",
     path: ["HESTIA", "Contacts", "Volunteers"],
     open: { label: "Open Volunteers", route: R("volunteers") },
     tour: [S("people"), S("volunteers"), S("providers")],
     selfGuided: [S("volunteers")],
-    asks: ["log volunteer hours", "add hours for several days", "add a donor", "add a provider"],
+    asks: ["log volunteer hours", "add hours for several days", "add a donor", "add a provider", "who is a donor and a volunteer", "donors who were also clients"],
     minutes: 4,
     updated: UPDATED,
     sections: [
+      {
+        heading: "Steps: who is a donor, a volunteer, a client",
+        steps: [
+          "Open Contacts → People. The Roles column tags each person Donor, Volunteer or Client; the counts above say how many of each, and how many are in more than one role.",
+          "Press a chip (Donors, Volunteers, Clients, More than one role) to show only those people. Everyone shows them all again.",
+          "Open a person. Their tags sit under the name, and Also on record as lists their other records: Open client and Open volunteer open that record on top; Donations tab shows their gifts.",
+          "Nothing is typed: a gift or pledge makes a Donor, a volunteer record a Volunteer, a client record a Client. An archived client or volunteer record shows as past.",
+        ],
+      },
       {
         heading: "Steps: volunteer hours",
         steps: [

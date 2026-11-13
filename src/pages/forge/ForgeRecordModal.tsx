@@ -52,6 +52,7 @@ import { savedLine } from './forgeHoursDays';
 import { hasDocuments } from './forgeDocuments';
 import { featureOn, useForgeFeatures } from './forgeFeatures';
 import { configurationEnabled } from './forgeSoftware';
+import { alsoOnRecord, personTags, tagClass } from './forgePeopleTags';
 
 type Row = Record<string, unknown>;
 
@@ -344,7 +345,15 @@ export function ForgeRecordModal({
         product="forge"
         eyebrow={cfg.singular}
         title={title}
-        subtitle={row && Boolean(row.is_archived) ? 'Archived' : undefined}
+        subtitle={row && Boolean(row.is_archived) ? 'Archived'
+          /* A person's roles beside the name (13 Nov 2026). */
+          : row && cfg.roleChips && personTags(row).length > 0 ? (
+            <span className="flex flex-wrap gap-1" data-tour="forge-record-tags">
+              {personTags(row).map((t) => (
+                <span key={t.key} className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tagClass(t)}`}>{t.label}</span>
+              ))}
+            </span>
+          ) : undefined}
         size="info"
         z={60}
         /* No buttons until the record has loaded. Edit alone showed while it
@@ -444,6 +453,25 @@ export function ForgeRecordModal({
                       Waiting for the board:{' '}
                       <Link className="font-medium underline underline-offset-2" to={screenRoute('hestia', 'board-review')}>Programs › Board review</Link>.
                     </p>
+                  )}
+                  {/* "Also on record as" (mockup Pass 13 Nov): the client and
+                      volunteer records open on top of this one, as B2 asked. */}
+                  {cfg.roleChips && alsoOnRecord(row).length > 0 && (
+                    <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3" data-tour="forge-record-also">
+                      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Also on record as</div>
+                      {alsoOnRecord(row).map((line) => (
+                        <div key={line.key} className="flex flex-wrap items-center justify-between gap-2 py-1 text-sm">
+                          <span><span className="font-medium text-slate-900">{line.title}</span> <span className="text-slate-500">· {line.detail}</span></span>
+                          <button
+                            type="button"
+                            onClick={() => (line.open ? setPeek(line.open) : setTab('donations'))}
+                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                          >
+                            {line.action}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   )}
                   {Boolean(row.needs_review) && canWrite && (
                     <NeedsReviewBanner

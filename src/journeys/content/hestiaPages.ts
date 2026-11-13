@@ -462,8 +462,16 @@ export const HESTIA_PAGES: PageContentMap = {
   [hestiaKey("people")]: {
     title: "People: one record per person or organization",
     body:
-      "Contacts > People holds everyone once: donors, volunteers, board members. Open a person to see their donations and pledges.",
-    onPage: listStops("People", "Person"),
+      "Contacts > People holds everyone once: donors, volunteers, clients, board members. Each row says what the person is: Donor, Volunteer, Client, or more than one. Open a person to see their donations and pledges.",
+    onPage: [
+      ...listStops("People", "Person"),
+      {
+        title: "Who is a donor, a volunteer, a client",
+        body: "Press a chip to show only Donors, Volunteers, Clients, or the people in more than one role. The tags are decided by the records: a gift or pledge makes a Donor, a volunteer record a Volunteer, a client record a Client. An archived record shows as past. The counts above use the same rule.",
+        targetSelector: T("forge-role-chips"),
+        placement: "bottom" as const,
+      },
+    ],
   },
   [hestiaKey("volunteers")]: {
     title: "Volunteers: people who give their time",

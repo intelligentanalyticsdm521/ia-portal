@@ -14,6 +14,7 @@ import {
   RESULT_CHOICES, ageBand, hoursSummary, releasePeopleFeatures, todayIso,
 } from './forgePeople';
 import { paymentsSummary } from './forgeProgram';
+import { personTags } from './forgePeopleTags';
 
 export type FieldType =
   | 'text' | 'longtext' | 'date' | 'daterange' | 'money' | 'number' | 'percent' | 'lookup' | 'entity'
@@ -110,6 +111,8 @@ export interface FieldDef {
    * Given the form's values; null means the box is offered as usual.
    */
   lockedWhen?: (values: Record<string, unknown>) => string | null;
+  /** A 'derived' cell shown as the person's role tags (Donor, Volunteer, Client), 13 Nov 2026. */
+  tags?: boolean;
 }
 
 /** A tab of child records on a record (a client's Assistance, a volunteer's Hours). */
@@ -177,6 +180,8 @@ export interface EntityConfig {
    * the migration could not confirm). The label is the filter's words.
    */
   reviewFilter?: string;
+  /** People (13 Nov 2026): the role chips above the list, ?role=donor|volunteer|client|multi. */
+  roleChips?: boolean;
   /** The record modal shows a "Funds" tab with the split editor (gifts only). */
   designations?: boolean;
   fields: FieldDef[];
@@ -551,8 +556,14 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
     /* A person a save could not decide about carries a mark on the list, and
        the list narrows to them — the Overview's "People to review" opens it. */
     reviewFilter: 'Needs review',
+    /* Donor / Volunteer / Client, decided by the records (mockup Pass 13 Nov). */
+    roleChips: true,
     fields: [
       f('full_name', 'Name', 'text', { required: true, maxW: 'max-w-[190px]' }),
+      f('role_donor', 'Roles', 'derived', {
+        inForm: false, inRecord: false, tags: true, noFilter: true, maxW: 'max-w-none',
+        derive: (row) => personTags(row).map((t) => t.label).join(', ') || '—',
+      }),
       f('organization', 'Organization'),
       f('email', 'Email'),
       f('phone', 'Phone'),
