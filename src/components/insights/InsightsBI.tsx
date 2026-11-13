@@ -40,7 +40,7 @@ import {
   fmtValue, groupAddress, groupInsights, groupVisuals, insightHeadline, insightKpi, insightMeaning, insightReport, insightTarget,
   kpiAgainst, kpiChange, kpiOf, levelOf, modelSeriesLength, overviewAddress, overviewKpiKeys, overviewVisuals, panelInsights, projectionOf,
   areaBlankLabel, recordsPage, reportAddress, reportHeadline, reportName, reportRows, reportTotal, sectionOfReport, sectionReport, sharesHomeKey, tabLinks, trailingGap, unusualMonths,
-  windowSentence,
+  kpiValueWords, windowSentence,
   type ActiveFilter, type AreaInsights, type BIAddress, type BIInsight, type BIProduct, type Dimension, type Kpi,
   type ReportRow, type VisualSpec,
 } from "../../analytics/insightsBI";
@@ -428,7 +428,7 @@ function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; 
     const k = t.k;
     const good = k.good == null ? MUTED : k.good ? DELTA_COLORS.up : DELTA_COLORS.down;
     style.background = "#fff";
-    tip = `${k.label}|${fmtValue(k.value, k.format)} ${k.area?.group === "intelligence" ? "now" : RANGE_LABEL[a.range].toLowerCase()}${k.prior != null ? `|${fmtValue(k.prior, k.format)} ${COMPARE_LABEL[a.compare].toLowerCase()}` : ""}${k.unmeasured ? `|${plainWords(k.unmeasured)}` : ""}`;
+    tip = `${k.label}|${kpiValueWords(k, a, k.area?.group === "intelligence")}${k.prior != null ? `|${fmtValue(k.prior, k.format)} ${COMPARE_LABEL[a.compare].toLowerCase()}` : ""}${k.unmeasured ? `|${plainWords(k.unmeasured)}` : ""}`;
     body = (
       <>
         <span className="col-span-2 truncate text-[11.5px]" style={{ color: SLATE }}>{k.label}</span>

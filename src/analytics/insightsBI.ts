@@ -530,6 +530,19 @@ export interface Meaning {
   keep: string;
 }
 
+/**
+ * What a KPI card's number is, for its hover line: over more than one month a
+ * count or an amount is the MONTHLY AVERAGE across the window, and says so
+ * (13 Nov 2026: "$44.5k last 12 months" read as a year's total next to
+ * "$48.8k last 3 months"). The words windowSentence uses.
+ */
+export function kpiValueWords(k: Pick<Kpi, "value" | "format">, a: Pick<BIAddress, "range">, intelligence = false): string {
+  const v = fmtValue(k.value, k.format);
+  if (intelligence) return `${v} now`;
+  if (a.range === 1) return `${v} in the latest month`;
+  return `${v}${AVERAGED_FORMATS.has(k.format) ? " on average" : " a month on average"}, ${RANGE_LABEL[a.range].toLowerCase()}`;
+}
+
 /** "over the last 3 months, a month on average, against ... the 3 months before" in words, for a KPI read over the window. */
 export function windowSentence(k: Kpi, a: BIAddress): string | null {
   if (k.value == null) return null;
@@ -593,6 +606,18 @@ export function insightMeaning(it: BIInsight, productName: string, a?: BIAddress
 // ── 3. windows over monthly series ───────────────────────────────────────────
 
 /** Can the series hold the compare window? Previous needs 2x the range; last year needs 12 months more. */
+/**
+ * How many months of history the Insights pages read: enough for the longest
+ * comparison they offer (the last 12 months against the 12 before, or against
+ * the same 12 months last year). Demo recording 13 Nov 2026: the pages read 13
+ * months, so "Last 12 months" (and "Last year" at any range) said "Not enough
+ * history" on a business with three years of numbers. The servers' cap is 24.
+ */
+export const INSIGHTS_HISTORY_MONTHS = 24;
+
+/** The models (Intelligence, the Platform Score's history) read the last 12 months and this one, as before. */
+export const INSIGHTS_MODEL_MONTHS = 13;
+
 export function compareFits(len: number, range: RangeMonths, compare: CompareMode): boolean {
   return compare === "prev" ? len >= range * 2 : len >= range + 12;
 }

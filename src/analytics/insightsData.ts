@@ -151,8 +151,33 @@ export function productData(
   return { model, tiles };
 }
 
+/** Most months the models read (the last 12 and this one); the Trend areas get every month the page fetched. */
+const MODEL_MONTHS = 13;
+
+/**
+ * The payload cut to its last `n` months (every metric series, the month
+ * names, each detail report's item series). The Insights pages fetch 24 months
+ * so "Last 12 months" can be compared (13 Nov 2026); the Intelligence models
+ * and the Platform Score's history still read the last 13, as they always did. PURE.
+ */
+export function lastMonthsOf<T extends MetricsPayload>(payload: T, n = MODEL_MONTHS): T {
+  if (!payload) return payload;
+  const cut = <S,>(s: S): S => (Array.isArray(s) && s.length > n ? (s.slice(-n) as unknown as S) : s);
+  const metrics: Record<string, Array<number | null>> = {};
+  for (const [k, s] of Object.entries(payload.metrics || {})) metrics[k] = cut(s);
+  const out: any = { ...payload, metrics };
+  if (Array.isArray((payload as any).months)) out.months = cut((payload as any).months);
+  const detail = (payload as any).detail as DetailPayload | undefined;
+  if (detail && typeof detail === "object") {
+    const d: any = {};
+    for (const [id, r] of Object.entries(detail)) d[id] = r && Array.isArray((r as any).items) ? { ...r, items: (r as any).items.map((it: any) => ({ ...it, series: cut(it.series) })) } : r;
+    out.detail = d;
+  }
+  return out as T;
+}
+
 function mirror(payload: MetricsPayload, cfg: MirrorConfig, detail?: DetailPayload) {
-  const p = detail === undefined ? payload : { ...payload, detail };
+  const p = lastMonthsOf(detail === undefined ? payload : { ...payload, detail });
   return { intel: buildIntelligenceMirror(p, cfg), prior: priorIntelligence(p, cfg) };
 }
 
@@ -165,9 +190,9 @@ export function arionData(
 ): ProductInsightsData | null {
   if (!payload) return null;
   const { intel, prior } = mirror(payload, ARION_MIRROR);
-  const pulse = demoBusinessPulse(others.seed || "arion", { arionPayload: payload, sparkPayload: others.sparkPayload, oliverPayload: others.oliverPayload });
+  const pulse = demoBusinessPulse(others.seed || "arion", { arionPayload: lastMonthsOf(payload), sparkPayload: others.sparkPayload, oliverPayload: others.oliverPayload });
   const data = productData("arion", buildArionDashboards(payload), payload.detail, intel, prior, pulse);
-  data.history = platformHistory(payload, buildArionDashboards, ARION_MIRROR);
+  data.history = platformHistory(lastMonthsOf(payload), buildArionDashboards, ARION_MIRROR);
   return data;
 }
 
@@ -189,10 +214,10 @@ export function sparkData(
   // The cross-product Pulse only with real numbers from every product (or the dev flag).
   const crossProductReal = !!(opts.arionPayload && real && opts.oliverPayload);
   const pulse = crossProductReal || opts.demo
-    ? demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: real, oliverPayload: opts.oliverPayload, sample: opts.demo && !crossProductReal })
+    ? demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: real && lastMonthsOf(real), oliverPayload: opts.oliverPayload, sample: opts.demo && !crossProductReal })
     : null;
   const data = productData("spark", buildSparkDashboards(metrics), detail, intel, prior, pulse);
-  data.history = platformHistory(metrics, buildSparkDashboards, SPARK_MIRROR);
+  data.history = platformHistory(lastMonthsOf(metrics), buildSparkDashboards, SPARK_MIRROR);
   return data;
 }
 
@@ -209,9 +234,9 @@ export function oliverData(
     ? (real.detail && Object.keys(real.detail).length ? real.detail : undefined)
     : demoOliverDetail(seed);
   const { intel, prior } = mirror(metrics, OLIVER_MIRROR, detail || {});
-  const pulse = demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: opts.sparkPayload, oliverPayload: real });
+  const pulse = demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: opts.sparkPayload, oliverPayload: real && lastMonthsOf(real) });
   const data = productData("oliver", buildOliverDashboards(metrics), detail, intel, prior, pulse);
-  data.history = platformHistory(metrics, buildOliverDashboards, OLIVER_MIRROR);
+  data.history = platformHistory(lastMonthsOf(metrics), buildOliverDashboards, OLIVER_MIRROR);
   return data;
 }
 
