@@ -101,8 +101,11 @@ const REPORT_KEYS = ["people-served", "services-delivered", "demographics", "com
 test("R1-R21: every report of the old page has an area, a dashboard list and a small chart", async () => {
   const { REPORT_AREA, MINI_CHARTS } = await import("../src/pages/forge/forgeReportsRules.ts");
   assert.equal(REPORT_KEYS.length, 21);
-  assert.deepEqual(Object.keys(REPORT_AREA).sort(), [...REPORT_KEYS].sort());
-  assert.deepEqual(Object.keys(MINI_CHARTS).sort(), [...REPORT_KEYS].sort());
+  /* Plus People by role (13 Nov 2026, people tags): new, in Programs. */
+  const NOW = [...REPORT_KEYS, "people-roles"].sort();
+  assert.deepEqual(Object.keys(REPORT_AREA).sort(), NOW);
+  assert.deepEqual(Object.keys(MINI_CHARTS).sort(), NOW);
+  assert.equal(REPORT_AREA["people-roles"], "programs");
   assert.equal(REPORT_AREA["funder-pipeline"], "grants");
   assert.equal(REPORT_AREA["funder-reports"], "grants");
   for (const k of ["receipts-due", "statement-of-activities", "functional-expense"]) assert.equal(REPORT_AREA[k], "money");

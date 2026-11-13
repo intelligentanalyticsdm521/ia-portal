@@ -265,6 +265,7 @@ export const HESTIA_HOWTO: readonly HestiaHowTo[] = Object.freeze([
           "Press a chip (Donors, Volunteers, Clients, More than one role) to show only those people. Everyone shows them all again.",
           "Open a person. Their tags sit under the name, and Also on record as lists their other records: Open client and Open volunteer open that record on top; Donations tab shows their gifts.",
           "Nothing is typed: a gift or pledge makes a Donor, a volunteer record a Volunteer, a client record a Client. An archived client or volunteer record shows as past.",
+          "For the whole list in a report: open Home → Reports, the Programs tab, then People by role. Filter Roles to Donor, Client for donors who were also helped; export it as CSV, Excel or PDF.",
         ],
       },
       {
@@ -319,7 +320,7 @@ export const HESTIA_HOWTO: readonly HestiaHowTo[] = Object.freeze([
       {
         heading: "Good to know",
         text: [
-          "Demographics is never shown to board members, whatever is ticked.",
+          "Demographics and People by role are never shown to board members, whatever is ticked: one holds sensitive fields, the other names the people you helped.",
         ],
       },
     ],

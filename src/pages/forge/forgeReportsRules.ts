@@ -35,6 +35,7 @@ export const AREA_LABEL: Record<ReportAreaKey, string> = {
 export const REPORT_AREA: Record<string, Exclude<ReportAreaKey, 'overview'>> = {
   'people-served': 'programs', 'services-delivered': 'programs', demographics: 'programs', 'committed-vs-paid': 'programs',
   'assistance-limit': 'programs', 'volunteer-hours': 'programs', 'program-activity': 'programs', 'assistance-summary': 'programs',
+  'people-roles': 'programs',
   'giving-summary': 'fundraising', 'donor-summary': 'fundraising', 'lybunt-sybunt': 'fundraising', 'campaign-performance': 'fundraising',
   'fund-activity': 'fundraising', 'gift-size': 'fundraising', 'recurring-health': 'fundraising', 'pledge-status': 'fundraising',
   'funder-pipeline': 'grants', 'funder-reports': 'grants',
@@ -124,6 +125,7 @@ export const MINI_CHARTS: Record<string, MiniSpec> = {
   'volunteer-hours': { kind: 'bars', label: (r) => String(r.volunteer_name ?? r.activity ?? ''), value: 'hours', top: 8, title: 'Hours given' },
   'program-activity': { kind: 'bars', label: 'service_type', value: 'service_count', top: 8, title: 'Services delivered by type' },
   'assistance-summary': { kind: 'bars', label: 'status', value: 'total_awarded', title: 'Amount awarded by status' },
+  'people-roles': { kind: 'bars', label: 'roles', count: true, top: 8, title: 'People by role' },
   'giving-summary': { kind: 'bars', label: (r) => `FY${r.fiscal_year} Q${r.fiscal_quarter}`, value: 'total_raised', keepOrder: true, top: 8, title: 'Given by quarter' },
   'donor-summary': { kind: 'bars', label: 'donor_name', value: 'lifetime_total', top: 8, title: 'Top lifetime donors' },
   'lybunt-sybunt': { kind: 'bars', label: 'lapse_status', count: true, title: 'Donors by lapse status' },
