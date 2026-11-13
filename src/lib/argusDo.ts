@@ -18,7 +18,7 @@
 //
 // PURE: no React, no MSAL, no fetch of its own (the transport is handed in), so
 // test/argus-do-lib.test.mjs imports it directly.
-import { OUT_OF_CREDITS_WORDS, type StorageLike } from "./askArgus";
+import { ADVICE, OUT_OF_CREDITS_WORDS, type StorageLike } from "./askArgus";
 import { asksAboutThisPage, routeBubble, NOT_HERE_WORDS, type BubbleDeps, type BubbleRoute } from "./askArgusBubble";
 
 // -- the contract's shapes ---------------------------------------------------------------------------
@@ -777,6 +777,8 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   const t = text.trim();
   if (!t) return { kind: "do" };
   if (STUCK.test(t)) return { kind: "free", route: { kind: "ticket" } };
+  // Advice about the business ("how can I increase sales?") is IDA's to answer, not the help index's (13 Nov 2026).
+  if (ADVICE.test(t)) return { kind: "do" };
   if (!asksAboutThisPage(t) && !FREE_HELP.test(t)) return { kind: "do" };
   const route = routeBubble(t, pathname, deps);
   if (route.kind === "answer" && route.message.text === NOT_HERE_WORDS) return { kind: "do" };

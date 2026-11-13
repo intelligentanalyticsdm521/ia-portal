@@ -22,3 +22,10 @@ test("finding a page is still a help question", () => {
     assert.ok(!ADVICE.test(q), q);
   }
 });
+
+test("in the Ask IDA panel, advice goes to IDA (the doer), not the free help finder", async () => {
+  const { doRoute } = await import("../src/lib/argusDo.ts");
+  const deps = { help: { index: { entries: [], topics: [] }, features: null, flowNames: [] }, matchIntent: () => ({ intent: null, score: 0 }), searchSteps: () => [] };
+  assert.equal(doRoute("How can I increase sales?", "/app/overview", deps).kind, "do");
+  assert.equal(doRoute("How do I get more leads?", "/app/overview", deps).kind, "do");
+});
