@@ -335,8 +335,11 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
       f('end_date', 'End', 'date', { inList: false }),
       /* How much was delivered (Phase 3, D8). On the form only once an
          administrator turns on "Record units of service" (OFF by default). */
-      f('units', 'Units', 'number', { step: '0.25', inList: false, feature: 'units' }),
-      f('unit_type', 'Unit', 'lookup', { lookup: 'unit_type', inList: false, noFilter: true, feature: 'units' }),
+      /* Named so the two read as one measurement (13 Nov 2026, Brandon:
+         "Those are also confusing ... total units | unit measurement"). A
+         number needs its unit; the API refuses one without. */
+      f('units', 'Total units', 'number', { step: '0.25', inList: false, feature: 'units' }),
+      f('unit_type', 'Unit of measure', 'lookup', { lookup: 'unit_type', inList: false, noFilter: true, feature: 'units' }),
     ],
   },
 
