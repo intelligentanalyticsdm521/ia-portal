@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { getDashboard, globalSearch, type DashboardResponse, type SearchHit } from '../../lib/forgeApi';
+import { getDashboard, globalSearch, listWaitingAwards, type DashboardResponse, type SearchHit } from '../../lib/forgeApi';
 import { Card, EmptyState, ForgeLayout, Pill, StatTile, statusTone } from './ForgeLayout';
 import { ForgeExportButton } from './ForgeExportButton';
 import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv';
@@ -45,6 +45,18 @@ export function ForgeOverviewPage() {
   /* "Volunteer hours this year" only while the organization has hours on. */
   const { features } = useForgeFeatures();
   const hoursOn = featureOn(features, 'volunteer_hours');
+  /* "Waiting for the board" (13 Nov 2026, mockup tab 2 passed): only while
+     board review is on; it opens Programs > Board review. */
+  const boardOn = featureOn(features, 'board_review');
+  const [waitingCount, setWaitingCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!ready || !boardOn) { setWaitingCount(null); return; }
+    let cancelled = false;
+    withParams(listWaitingAwards)
+      .then((a) => { if (!cancelled) setWaitingCount(a.length); })
+      .catch((e) => { if (!cancelled) setWaitingCount(null); console.error(e); });
+    return () => { cancelled = true; };
+  }, [ready, withParams, boardOn]);
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -154,6 +166,15 @@ export function ForgeOverviewPage() {
               hint={newRequestsHint(data.intake.new_requests)}
               tone={data.intake.new_requests > 0 ? 'warn' : 'default'}
               to={`${R('intake')}?status=new`}
+            />
+          )}
+          {boardOn && waitingCount !== null && (
+            <StatTile
+              label="Waiting for the board"
+              value={waitingCount.toLocaleString()}
+              hint={waitingCount === 1 ? 'An award waiting for approval' : 'Awards waiting for approval'}
+              tone={waitingCount > 0 ? 'warn' : 'default'}
+              to={R('board-review')}
             />
           )}
           {/* Each tile is named the way the organization names that record type (Phase 3, D4). */}

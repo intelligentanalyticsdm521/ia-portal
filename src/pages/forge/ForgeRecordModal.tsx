@@ -22,6 +22,8 @@
  * system and would restyle the cards inside this modal.
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { screenRoute } from './forgeSoftware';
 import { IadmModal } from '../../components/IadmModal';
 import {
   ForgeApiError, addNote, archiveEntityRow, createEntityRow, getActivity, getEntityRow, getNotes, listEntity,
@@ -431,6 +433,14 @@ export function ForgeRecordModal({
                       its own "Saved. ..."; an earlier edit's "Saved." goes, or
                       both showed at once (clicked, 10 Oct). */}
                   {overviewTop?.(row, () => { setSaved(null); setEditNote(null); setRefreshKey((k) => k + 1); onChanged?.(); })}
+                  {/* 13 Nov 2026 (mockup tab 2 passed): an award waiting for
+                      approval says where the board sees it. */}
+                  {entity === 'assistance' && featureOn(features, 'board_review') && String(row.status ?? '') === 'Pending Approval' && (
+                    <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                      Waiting for the board:{' '}
+                      <Link className="font-medium underline underline-offset-2" to={screenRoute('hestia', 'board-review')}>Programs › Board review</Link>.
+                    </p>
+                  )}
                   {Boolean(row.needs_review) && canWrite && (
                     <NeedsReviewBanner
                       reason={row.review_reason as string | null}

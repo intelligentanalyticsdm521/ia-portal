@@ -112,6 +112,27 @@ function ReviewList({ onOpen }: { onOpen: (id: number) => void }) {
   const [meeting, setMeeting] = useState('');
   const [msg, setMsg] = useState<Msg | null>(null);
   const [busy, setBusy] = useState(false);
+  /* What is waiting for the board, on the page itself (13 Nov 2026, Brandon,
+     walk E1: "I see the client in assistance and their status is pending
+     review but I don't see them in board review"; mockup tab 2 passed). The
+     awards were only listed after Start review > Add awards. All are ticked
+     to start with; a review starts with the ticked ones in one step. */
+  const [waiting, setWaiting] = useState<WaitingAward[] | null>(null);
+  const [unticked, setUnticked] = useState<Set<number>>(new Set());
+  useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+    withParams(listWaitingAwards)
+      .then((a) => { if (!cancelled) setWaiting(a); })
+      .catch((e) => { if (!cancelled) setWaiting([]); console.error(e); });
+    return () => { cancelled = true; };
+  }, [ready, withParams]);
+  const picked = (waiting ?? []).filter((a) => !unticked.has(a.assistance_id)).map((a) => a.assistance_id);
+  const toggleWaiting = (aid: number) => setUnticked((s) => {
+    const n = new Set(s);
+    if (n.has(aid)) n.delete(aid); else n.add(aid);
+    return n;
+  });
 
   useEffect(() => {
     if (!ready) return;
@@ -126,6 +147,14 @@ function ReviewList({ onOpen }: { onOpen: (id: number) => void }) {
     setBusy(true); setMsg(null);
     try {
       const made = await withParams((p) => createBoardReview(p, { title, meeting_on: meeting || null }));
+      if (picked.length) {
+        try {
+          await withParams((p) => addBoardReviewAwards(p, made.board_review_id, picked));
+        } catch (e) {
+          /* The review exists; say so rather than lose it. It opens, and Add awards is there. */
+          console.error(e);
+        }
+      }
       onOpen(made.board_review_id);   // a new review opens as soon as it is made
     } catch (e) { setMsg({ error: describeError(e, 'the new board review') }); console.error(e); }
     finally { setBusy(false); }
@@ -137,22 +166,62 @@ function ReviewList({ onOpen }: { onOpen: (id: number) => void }) {
       subtitle="Put a batch of assistance waiting for approval in front of your board, record the board's decision on each award, then apply them all in one step."
       error={error}
     >
-      {canStart && (
-        <Card title="Start a board review">
-          <div className="grid gap-3 sm:grid-cols-[1fr_200px_auto] sm:items-end">
-            <label className="block">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Title</span>
-              <input className={`${inputCls} mt-1`} value={title} placeholder="October board meeting" onChange={(e) => setTitle(e.target.value)} />
-            </label>
-            <label className="block">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Meeting date</span>
-              <input type="date" className={`${inputCls} mt-1`} value={meeting} onChange={(e) => setMeeting(e.target.value)} />
-            </label>
-            <Button variant="primary" onClick={start} disabled={busy}>{busy ? 'Starting…' : 'Start review'}</Button>
+      <Card title={waiting ? `Waiting for the board (${waiting.length})` : 'Waiting for the board'}
+        action={<span className="text-xs text-slate-500">Assistance waiting for approval and not on a review yet</span>}>
+        {!waiting ? <EmptyState>Loading…</EmptyState> : waiting.length === 0 ? (
+          <EmptyState>Nothing is waiting for the board. An award set to “Pending Approval” on the Assistance screen shows here.</EmptyState>
+        ) : (
+          <div className="-mx-6 overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {canStart && <th className="w-8 px-2.5 py-2 pl-5"><span className="sr-only">Include</span></th>}
+                  <th className={`px-2.5 py-2 ${canStart ? '' : 'pl-5'}`}>Client</th>
+                  <th className="px-2.5 py-2">Award</th>
+                  <th className="px-2.5 py-2 text-right">Amount</th>
+                  <th className="px-2.5 py-2 pr-5">From</th>
+                </tr>
+              </thead>
+              <tbody>
+                {waiting.map((a) => (
+                  <tr key={a.assistance_id} className="border-b border-slate-100">
+                    {canStart && (
+                      <td className="px-2.5 py-2 pl-5">
+                        <input type="checkbox" aria-label={`Include ${a.client_name ?? 'this award'} ${a.award_ref}`}
+                          checked={!unticked.has(a.assistance_id)} onChange={() => toggleWaiting(a.assistance_id)} />
+                      </td>
+                    )}
+                    <td className={`px-2.5 py-2 font-medium text-slate-900 ${canStart ? '' : 'pl-5'}`}>{a.client_name ?? 'A client'}</td>
+                    <td className="px-2.5 py-2 text-slate-600">{a.award_ref}</td>
+                    <td className="px-2.5 py-2 text-right tabular-nums text-slate-700">{dollars(a.value_amount)}</td>
+                    <td className="px-2.5 py-2 pr-5 text-slate-600">{a.start_date ? shortDate(a.start_date) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <Said msg={msg} className="mt-2" />
-        </Card>
-      )}
+        )}
+        {canStart && (
+          <div className="mt-3">
+            <div className="grid gap-3 sm:grid-cols-[1fr_200px_auto] sm:items-end">
+              <label className="block">
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Title</span>
+                <input className={`${inputCls} mt-1`} value={title} placeholder="October board meeting" onChange={(e) => setTitle(e.target.value)} />
+              </label>
+              <label className="block">
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Meeting date</span>
+                <input type="date" className={`${inputCls} mt-1`} value={meeting} onChange={(e) => setMeeting(e.target.value)} />
+              </label>
+              <Button variant="primary" onClick={start} disabled={busy}>
+                {busy ? 'Starting…' : picked.length
+                  ? `Start a review with these ${picked.length}`
+                  : 'Start review'}
+              </Button>
+            </div>
+            <Said msg={msg} className="mt-2" />
+          </div>
+        )}
+      </Card>
       <Card
         title="Board reviews"
         action={(
