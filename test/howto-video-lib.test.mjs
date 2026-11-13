@@ -19,14 +19,17 @@ test("SSML uses the HD voice and escapes the words", () => {
   assert.throws(() => ssmlFor("x", 'bad" onload="x'));
 });
 
-test("the voice says IDA as the letters I D A and the products as words; the captions keep IDA", () => {
+test("the voice says IDA as the name Ida (never the letters) and the products as words; the captions keep IDA", () => {
   const s = ssmlFor("Ask IDA. IDA's answer came from SPARK and OLIVER, not Ida or an idea.");
-  assert.match(s, /Ask <sub alias="I D A">IDA<\/sub>\./);
-  assert.match(s, /<sub alias="I D A">IDA<\/sub>&apos;s answer/);
+  assert.match(s, /Ask <sub alias="Ida">IDA<\/sub>\./);
+  assert.match(s, /<sub alias="Ida">IDA<\/sub>&apos;s answer/);
+  assert.doesNotMatch(s, /I D A|I\. D\. A\./, "Brandon 13 Nov 2026: never the letters");
   assert.match(s, /<sub alias="Spark">SPARK<\/sub> and <sub alias="Oliver">OLIVER<\/sub>/);
   assert.match(s, /not Ida or an idea/, "Ida and idea are left alone");
   assert.equal(speaksBareIda(s), false);
   assert.equal(speaksBareIda('<speak><voice name="x">Ask IDA</voice></speak>'), true, "the guard catches a bare IDA");
+  assert.equal(speaksBareIda('<speak><voice name="x">Ask <sub alias="I D A">IDA</sub></voice></speak>'), true, "the guard catches the old letters alias");
+  assert.equal(speaksBareIda('<speak><voice name="x">Ask I. D. A. now</voice></speak>'), true, "the guard catches spelled-out letters");
   const v = vttOf([{ startMs: 0, endMs: 3000, text: "Ask IDA" }]);
   assert.match(v, /Ask IDA/, "captions say IDA");
 });

@@ -30,21 +30,26 @@ export function narrationOf(steps) {
 
 const xml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
-// PRONUNCIATION (Brandon, 11 and 13 Nov 2026: "the script is say I D A not Ida"): the name is
-// written "IDA" in the captions and on screen and SAID as the letters; the product names are written
-// in caps and said as words. Same rule as LUMEN services/ida/voice/speech.js (IDA Presence).
-export const SAY_AS = Object.freeze({ IDA: "I D A", ARION: "Arion", SPARK: "Spark", OLIVER: "Oliver", STELLA: "Stella", FORGE: "Forge", ARGUS: "Argus" });
+// PRONUNCIATION (Brandon, 13 Nov 2026: "it's still saying I D A not the name Ida"): the name is
+// written "IDA" in the captions and on screen and SAID as the name Ida (EYE-duh), never the letters
+// (this replaces the letters rule of 23de3b88). The product names are written in caps and said as
+// words. Same rule as LUMEN services/ida/voice/speech.js (IDA Presence). Checked on Azure 13 Nov 2026
+// (Ava Multilingual): the "Ida" alias reads the same as the word Ida and the IPA phoneme.
+export const SAY_AS = Object.freeze({ IDA: "Ida", ARION: "Arion", SPARK: "Spark", OLIVER: "Oliver", STELLA: "Stella", FORGE: "Forge", ARGUS: "Argus" });
 const SAY_AS_RE = /\bI\.D\.A\.(?![A-Za-z])|\b(IDA|ARION|SPARK|OLIVER|STELLA|FORGE|ARGUS)\b/g;
+const IDA_SAID = '<sub alias="Ida">IDA</sub>';
 
-/** XML-escaped words with the names wrapped for Azure: <sub alias="I D A">IDA</sub>. PURE. */
+/** XML-escaped words with the names wrapped for Azure: <sub alias="Ida">IDA</sub>. PURE. */
 export function pronounceSsml(escaped) {
   return String(escaped).replace(SAY_AS_RE, (_m, word) => `<sub alias="${SAY_AS[word || "IDA"]}">${word || "IDA"}</sub>`);
 }
 
-/** True when SSML would let the engine read "IDA" as a word (any IDA outside a <sub alias="I D A">). PURE. */
+/** True when SSML would not say IDA as the name Ida: any IDA outside <sub alias="Ida">IDA</sub>, or the letters ("I D A" alias or words). PURE. */
 export function speaksBareIda(ssml) {
-  const spoken = String(ssml).replace(/<sub alias="I D A">IDA<\/sub>/g, "").replace(/<[^>]*>/g, " ");
-  return /\bIDA\b/.test(spoken);
+  const s = String(ssml);
+  if (/alias="\s*I\.?\s+D\.?\s+A\.?\s*"/i.test(s)) return true;
+  const spoken = s.split(IDA_SAID).join(" ").replace(/<[^>]*>/g, " ");
+  return /\bIDA\b/.test(spoken) || /\bI\.?\s+D\.?\s+A\b/.test(spoken);
 }
 
 export function ssmlFor(text, voice = DEFAULT_VOICE) {
