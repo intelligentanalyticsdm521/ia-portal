@@ -5,6 +5,9 @@ import type { HelpTopic } from "./types";
 // data, and the How To for the one row on Settings > ARGUS settings that turns
 // it off ("Opt out: don't use my data to make IDA smarter. (We never sell it; we
 // just help IDA get better at helping you.)", src/lib/modelLearning.ts).
+// 13 Nov 2026 (Brandon: "yes, keep learning from their own data"): opting out
+// takes a business out of the learning SHARED across businesses only; IDA keeps
+// learning that business from its own data, for that business alone.
 // Words match what the code does: LUMEN services/il/learningPopulation.js (who
 // is learned from) and services/il/idOnly.js (IDs, never names, emails or phone
 // numbers; addresses only as places). Its Tour and Self Guided are the ARGUS
@@ -16,7 +19,7 @@ export const TOPIC: HelpTopic = {
   title: "How IDA learns",
   short: "How IDA learns",
   answer:
-    "IDA gets better at helping you by learning from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. Everyone is in unless they opt out, in {path}.",
+    "IDA gets better at helping you by learning from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. What IDA learns across businesses includes everyone unless they opt out, in {path}; IDA always keeps learning your own business, only for you.",
   learn: "To learn how IDA learns and how to opt out:",
   path: ["Settings (the gear)", "ARGUS", "ARGUS settings"],
   open: { label: "Open ARGUS settings", route: "/app/services/argus_settings" },
@@ -42,10 +45,10 @@ export const TOPIC: HelpTopic = {
       heading: "How IDA learns",
       text: [
         "Your business owns its data. We never sell it, and we never share your business's real data with anyone, ever. Nothing of yours is ever shown to another business.",
-        "IDA gets better at helping you by learning from what happens in your business: the inquiries that come in, the quotes and jobs that follow, and what your customers did next. It learns from that activity together with other businesses' activity, so every business gets a smarter IDA.",
+        "IDA gets better at helping you by learning from what happens in your business: the inquiries that come in, the quotes and jobs that follow, and what your customers did next. It learns in two ways. It learns your own business from your own data, only for you: that is how it runs your business with you. And it learns from many businesses' activity together, so every business gets a smarter IDA.",
         "IDA's models learn from each person by the unique ID they already have in your data. They never learn from your customers' names, email addresses or phone numbers: those are taken out before anything is learned. An address is used only as a place (a city, a ZIP code or a point on the map), so IDA can learn where your work comes from.",
         "Dental, medical and other healthcare businesses' patient details are left out of IDA's learning.",
-        "Everyone is in unless they opt out. Opting out stops IDA learning from your data; IDA still works the same for you, reading your inquiries and answering your questions.",
+        "Everyone is in the learning across businesses unless they opt out. Opting out keeps your data out of what IDA learns across businesses. IDA still learns your own business from your own data, only for you, and works the same for you.",
       ],
     },
     {

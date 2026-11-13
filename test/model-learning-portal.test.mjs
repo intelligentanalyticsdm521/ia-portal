@@ -99,9 +99,13 @@ describe("help: How IDA learns", () => {
   test("the topic says the rule plainly", () => {
     assert.ok(topic, "no How IDA learns topic");
     const words = topic.sections.flatMap((s) => [...(s.text || []), ...(s.steps || [])]).join(" ");
-    for (const say of ["never sell", "never share", "unique ID", "names, email addresses or phone numbers", "only as a place", "healthcare", OPT_OUT_WORDS]) {
+    for (const say of ["never sell", "never share", "unique ID", "names, email addresses or phone numbers", "only as a place", "healthcare", OPT_OUT_WORDS, "IDA still learns your own business from your own data, only for you"]) {
       assert.ok(words.includes(say), `How To does not say: ${say}`);
     }
+    // Brandon, 13 Nov 2026: opting out leaves the SHARED learning only; IDA keeps learning the business for itself.
+    assert.doesNotMatch(words, /stops IDA learning from your data/);
+    assert.match(HOW_IDA_LEARNS_SHORT, /IDA still learns your own business, only for you/);
+    for (const st of [...ARGUS_PAGES.argus_settings.onPage, ...ARGUS_PAGES.argus_settings.doIt]) assert.doesNotMatch(st.body, /stops learning from your data/);
     assert.deepEqual(topic.tour, ["settings.argus_settings"]);
     assert.equal(topic.open.route, "/app/services/argus_settings");
   });

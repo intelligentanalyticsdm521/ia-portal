@@ -9009,7 +9009,7 @@
     "ARGUS settings"
    ],
    "route": "/app/services/argus_settings",
-   "answer": "IDA gets better at helping you by learning from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. Everyone is in unless they opt out, in Settings (the gear) → ARGUS → ARGUS settings.",
+   "answer": "IDA gets better at helping you by learning from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. What IDA learns across businesses includes everyone unless they opt out, in Settings (the gear) → ARGUS → ARGUS settings; IDA always keeps learning your own business, only for you.",
    "asks": [
     "how ida learns",
     "how does ida learn",

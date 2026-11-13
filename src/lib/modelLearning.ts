@@ -19,7 +19,7 @@ export const OPT_OUT_WORDS =
 
 /** The plain-words promise under the switch in Settings (help "How IDA learns" says it in full). */
 export const HOW_IDA_LEARNS_SHORT =
-  "IDA learns from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared with anyone.";
+  "IDA learns from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared with anyone. Opting out keeps your data out of what IDA learns across businesses; IDA still learns your own business, only for you.";
 
 /** The row's two notes (the page file carries no screen words of its own: test/argus-settings). */
 export const LEARNING_NOT_SAVABLE_WORDS = "This setting can't be saved here yet.";

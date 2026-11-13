@@ -232,7 +232,7 @@ export const ARGUS_PAGES: PageContentMap = {
     onPage: [
       {
         title: "How IDA learns",
-        body: "IDA learns from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. Everyone is in unless they tick Opt out: don't use my data to make IDA smarter. The line under it says who changed it last and when.",
+        body: "IDA learns from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. Everyone is in the learning across businesses unless they tick Opt out: don't use my data to make IDA smarter. IDA still learns your own business, only for you. The line under it says who changed it last and when.",
         targetSelector: '[data-tour="ida-learning-row"]',
         placement: "top",
       },
@@ -243,7 +243,7 @@ export const ARGUS_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "The opt-out box",
-        body: "Ticking the box saves at once and IDA stops learning from your data; unticking it puts you back in. This practice changes nothing: leave the box as it is and press Next to finish.",
+        body: "Ticking the box saves at once and keeps your data out of what IDA learns across businesses (it still learns your own business, only for you); unticking it puts you back in. This practice changes nothing: leave the box as it is and press Next to finish.",
         placement: "top",
       },
     ],
