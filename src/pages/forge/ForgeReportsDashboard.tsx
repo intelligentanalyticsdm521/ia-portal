@@ -81,7 +81,12 @@ const wideNow = () => (typeof window !== 'undefined' && typeof window.matchMedia
  * only its cards scroll. On a phone or narrow window the cards stack instead,
  * and the page scrolls (the mockup's phone view).
  */
-function useFitHeight(min = 620) {
+/* The least the dashboard is ever squeezed to. Was 620, which is taller than
+   what is left under the header at 1366x768 (found clicking, 13 Nov 2026: the
+   second row of charts ran below the fold). */
+export const FIT_MIN_HEIGHT = 380;
+
+function useFitHeight(min = FIT_MIN_HEIGHT) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [h, setH] = useState<number | null>(null);
   const [wide, setWide] = useState(wideNow);

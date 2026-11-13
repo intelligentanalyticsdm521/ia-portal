@@ -217,6 +217,29 @@ export function sortRows<T extends Row>(rows: T[], key: string | null, dir: 1 | 
   return [...body, ...totals];
 }
 
+/* ------------------------------------------------------- chart end labels */
+
+/**
+ * The y of each line's end label, moved apart so no two overlap (found
+ * clicking, 13 Nov 2026: "$350" and "$690" drew on top of each other when the
+ * two lines ended close together). Labels keep their order top to bottom, are
+ * at least `gap` apart, and stay inside [top, bottom]. Returns the new y's in
+ * the order given.
+ */
+export function spreadLabels(ys: number[], gap: number, top: number, bottom: number): number[] {
+  const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y || a.i - b.i);
+  const out = order.map((o) => o.y);
+  for (let k = 1; k < out.length; k += 1) if (out[k] - out[k - 1] < gap) out[k] = out[k - 1] + gap;
+  /* Pushed past the bottom: move the whole run back up, never above the top. */
+  const over = out.length ? out[out.length - 1] - bottom : 0;
+  if (over > 0) for (let k = 0; k < out.length; k += 1) out[k] -= over;
+  for (let k = 0; k < out.length; k += 1) if (out[k] < top) out[k] = top;
+  for (let k = 1; k < out.length; k += 1) if (out[k] - out[k - 1] < gap) out[k] = out[k - 1] + gap;
+  const res = new Array<number>(ys.length);
+  order.forEach((o, k) => { res[o.i] = out[k]; });
+  return res;
+}
+
 /* ---------------------------------------------------------------- slicers */
 
 export type Slicers = { period: string; compare: string; county: string; program: string; fund: string; fy: string };

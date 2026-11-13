@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { DashFormat } from '../../lib/forgeApi';
-import { formatValue } from './forgeReportsRules';
+import { formatValue, spreadLabels } from './forgeReportsRules';
 
 const TONE: Record<string, string> = {
   d1: 'var(--fr-d1)', d2: 'var(--fr-d2)', d3: 'var(--fr-d3)', d4: 'var(--fr-d4)', cmp: 'var(--fr-cmp)',
@@ -90,6 +90,12 @@ export function LineChart({ labels, long, series, format, shadeFrom }: {
         const x = (i: number) => L + (n > 1 ? (i * (W - L - Rr)) / (n - 1) : 0);
         const y = (v: number) => Tp + (1 - v / mx) * (H - Tp - B);
         const st = n > 1 ? (W - L - Rr) / (n - 1) : W - L - Rr;
+        /* Each solid line's end label, moved apart so none overlaps another. */
+        const ends = series.map((s) => (s.dashed ? null : Number(s.values[n - 1] ?? 0)));
+        const solid = ends.map((v, i) => ({ v, i })).filter((e) => e.v !== null);
+        const placed = spreadLabels(solid.map((e) => y(e.v as number) + 3), 12, Tp + 6, H - B);
+        const labelY: Record<number, number> = {};
+        solid.forEach((e, k) => { labelY[e.i] = placed[k]; });
         return (
           <>
             {shadeFrom !== undefined && shadeFrom >= 0 && (
@@ -102,7 +108,7 @@ export function LineChart({ labels, long, series, format, shadeFrom }: {
               </g>
             ))}
             {labels.map((l, i) => ((W > 360 || i % 2 === 0) ? <T key={i} x={x(i)} y={H - 3} anchor="middle">{l}</T> : null))}
-            {series.map((s) => {
+            {series.map((s, si) => {
               const vals = s.values.map((v) => Number(v ?? 0));
               const color = TONE[s.tone ?? 'd1'] ?? 'var(--fr-d1)';
               const lv = vals[n - 1];
@@ -113,7 +119,7 @@ export function LineChart({ labels, long, series, format, shadeFrom }: {
                   {!s.dashed && (
                     <>
                       <circle cx={x(n - 1)} cy={y(lv)} r={3} fill={color} />
-                      <T x={x(n - 1) + 6} y={y(lv) + 3} fill="var(--fr-ink)" weight={600}>{formatValue(lv, format)}</T>
+                      <T x={x(n - 1) + 6} y={labelY[si] ?? y(lv) + 3} fill="var(--fr-ink)" weight={600}>{formatValue(lv, format)}</T>
                     </>
                   )}
                 </g>

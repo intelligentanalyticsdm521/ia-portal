@@ -199,20 +199,26 @@ export function ForgeReportsPage() {
     );
   }
 
+  /* The tabs sit in the header row beside Board summary and Scheduled emails,
+     as in the mockup, and the dashboards carry no subtitle: at 1366x768 the
+     tab row and subtitle pushed the second row of charts below the fold
+     (found clicking, 13 Nov 2026). */
   const header = (
-    <>
+    <div className="forge-reports flex flex-wrap items-center gap-2 text-[13px]">
+      <style>{REPORT_TOKENS_CSS}</style>
+      <ReportTabs tab={tab} areas={cat?.areas} onTab={openTab} />
       {boardSummaryTo && (
         <Link to={boardSummaryTo} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
           Board summary
         </Link>
       )}
       <Button onClick={() => setSchedulesOpen(true)}>Scheduled emails</Button>
-    </>
+    </div>
   );
   return (
     <ForgeLayout
       title="Reports"
-      subtitle={tab === 'all' ? 'Every report, one click to the full table.' : `${AREA_LABEL[tab]}: the numbers a board, a funder and the IRS ask for.`}
+      subtitle={tab === 'all' ? 'Every report, one click to the full table.' : undefined}
       loading={loading}
       loadingLabel="Loading reports…"
       error={error}
@@ -220,9 +226,6 @@ export function ForgeReportsPage() {
     >
       <div className="forge-reports text-[13px] text-[color:var(--fr-ink)]">
         <style>{REPORT_TOKENS_CSS}</style>
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <ReportTabs tab={tab} areas={cat?.areas} onTab={openTab} />
-        </div>
         {tab === 'all' ? (
           <AllReportsView catalogue={catalogue} boardSummaryTo={boardSummaryTo} areas={cat?.areas}
             onReport={openReport} onTab={openTab} onSchedules={() => setSchedulesOpen(true)} />

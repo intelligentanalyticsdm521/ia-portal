@@ -101,3 +101,34 @@ test("the board setting: unticking adds, ticking removes", async () => {
   assert.match(src, /disabled=\{r\.locked \|\| !a\.shown \|\| state\.saving\}/, "Demographics (locked) cannot be ticked; an unticked area's reports wait for it");
   assert.match(src, /setState\(\{ saved: 'Saved\.' \}\)/);
 });
+
+/* Found clicking, 13 Nov 2026 (lead, 1366x768, Overview): "$350" and "$690",
+   the two lines' end labels, drew on top of each other. */
+test("line end labels never overlap, keep their order, and stay inside the chart", () => {
+  assert.deepEqual(R.spreadLabels([100, 104], 12, 10, 200), [100, 112]);
+  assert.deepEqual(R.spreadLabels([104, 100], 12, 10, 200), [112, 100], "order kept by height, results in the order given");
+  assert.deepEqual(R.spreadLabels([50, 150], 12, 10, 200), [50, 150], "far apart: untouched");
+  const pinned = R.spreadLabels([198, 199, 200], 12, 10, 200);
+  assert.deepEqual(pinned, [176, 188, 200], "pushed back up from the bottom");
+  const ys = R.spreadLabels([60, 61, 62, 63], 12, 10, 200).sort((a, b) => a - b);
+  for (let i = 1; i < ys.length; i += 1) assert.ok(ys[i] - ys[i - 1] >= 12);
+});
+
+/* Found clicking, 13 Nov 2026 (lead, 1366x768 and 1280x720): the dashboard's
+   second chart row ran below the fold. The dashboard is sized to what is left
+   of the window; it must never be forced taller than that at 720 px high.
+   Measured then: the dashboard started 268 px down; the tab row (48) and the
+   subtitle (24) now leave the space above it, so it starts about 196 px down. */
+test("one screen at 1280x720 and 1366x768: the dashboard is never forced past the fold", async () => {
+  const fs = await import("node:fs");
+  const dash = fs.readFileSync(new URL("../src/pages/forge/ForgeReportsDashboard.tsx", import.meta.url), "utf8");
+  const page = fs.readFileSync(new URL("../src/pages/forge/ForgeReportsPage.tsx", import.meta.url), "utf8");
+  const min = Number(/export const FIT_MIN_HEIGHT = (\d+);/.exec(dash)[1]);
+  for (const h of [720, 768]) assert.ok(min <= h - 196 - 16, `at ${h} px high the dashboard may be at most ${h - 212} px; it is never forced to ${min}`);
+  assert.match(dash, /function useFitHeight\(min = FIT_MIN_HEIGHT\)/);
+  assert.match(dash, /setH\(Math\.max\(min, window\.innerHeight - top - 16\)\)/, "sized to the rest of the window");
+  const header = page.slice(page.indexOf("const header = ("), page.indexOf("return (", page.indexOf("const header = (")));
+  assert.match(header, /<ReportTabs tab=\{tab\}/, "the tabs share the header row");
+  assert.match(page, /subtitle=\{tab === 'all' \? 'Every report, one click to the full table\.' : undefined\}/, "no subtitle line on a dashboard");
+  assert.match(dash, /grid min-h-0 flex-1 grid-cols-12 grid-rows-2 gap-2/, "both chart rows share the height left");
+});
