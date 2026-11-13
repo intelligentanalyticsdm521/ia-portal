@@ -69,7 +69,8 @@ import { useFlowsApi } from "../../hooks/useFlows";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
-import { PlatformApiError, getBusinessProfile } from "../../lib/platformApi";
+import { PlatformApiError, getBusinessProfile, type AddressTimeZone } from "../../lib/platformApi";
+import { flowZoneWords } from "../../lib/businessProfileForm";
 import {
   layoutGraph, slotPosition, NODE_W, NODE_H, RANK_GAP, type FlowDirection, type GraphPlaced,
 } from "./layout";
@@ -257,6 +258,7 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
   const [picker, setPicker] = useState(false);
   const [check, setCheck] = useState<ReturnType<typeof checkLines> | null>(null);
   const [timeZone, setTimeZone] = useState<string | null>(null);
+  const [addressZone, setAddressZone] = useState<AddressTimeZone | null>(null);
   const [lookups, setLookups] = useState<Lookups>({ campaigns: [], abTests: [], lists: [], tags: [], webhooks: [], connections: [], reports: [], tools: [], flows: [], playbooks: [], selfFlowId: null });
   const isChat = !!chat;
   const chatId = chat?.playbookId ?? null;
@@ -297,7 +299,7 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
       const [f, c, tz] = await Promise.allSettled([
         flows.get(flowId),
         flows.catalog(),
-        (async () => (await getBusinessProfile(await flows.params())).profile?.timeZone ?? null)(),
+        (async () => { const bp = await getBusinessProfile(await flows.params()); return { saved: bp.profile?.timeZone ?? null, fromAddress: bp.timeZoneFromAddress ?? null }; })(),
       ]);
       if (cancelled) return;
       if (f.status === "fulfilled") {
@@ -309,7 +311,8 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
       }
       if (c.status === "fulfilled") { setCatalog(c.value); setCatalogError(null); }
       else setCatalogError(`The list of steps could not be loaded, so steps cannot be added. ${apiErrorMessage(c.reason)}`);
-      setTimeZone(tz.status === "fulfilled" ? tz.value : null);
+      setTimeZone(tz.status === "fulfilled" ? tz.value.saved : null);
+      setAddressZone(tz.status === "fulfilled" ? tz.value.fromAddress : null);
       setLoading(false);
     })();
     return () => { cancelled = true; };
@@ -609,9 +612,7 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
   }
 
   const selected = panel.kind === "step" && def ? def.nodes.find((n) => n.id === panel.id) || null : null;
-  const zoneWords = timeZone
-    ? `Times are in your business time zone, ${timeZone}.`
-    : "Your business has no time zone set, so times use the platform's default (Central time). Set yours in Settings, Your business.";
+  const zoneWords = flowZoneWords(timeZone, addressZone);
 
   // A flow has a trigger once its start step is one the catalog knows. With one, a + never offers
   // another trigger; without one, the Triggers group on the left is the way in.

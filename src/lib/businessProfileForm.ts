@@ -25,7 +25,7 @@
  * what is promised and what never goes out without a person.
  */
 
-import type { BusinessProfileFields } from './platformApi';
+import type { AddressTimeZone, BusinessProfileFields } from './platformApi';
 import { timeZoneOptions } from './chatWorkflows';
 
 /* ── the kind of business (§1.2) ─────────────────────────────────────────── */
@@ -640,4 +640,27 @@ export function describeValue(v: unknown): string {
 export function timeZoneChoices(current: string): string[] {
   const all = timeZoneOptions();
   return current && !all.includes(current) ? [current, ...all] : all;
+}
+
+/** The last-resort zone the servers use when a business has no zone saved and its address does not say (13 Nov 2026). */
+export const LAST_RESORT_TIME_ZONE = 'America/Chicago';
+
+/**
+ * The line under "What time zone is your business in?" (13 Nov 2026; Brandon: "fix the time
+ * zone default too"). A business with no zone saved runs on its address's zone, never silently
+ * on Central: the line says which, and the select above it is the way to change it. PURE.
+ */
+export function timeZoneHint(saved: string, fromAddress: AddressTimeZone | null | undefined): string {
+  const z = (saved || '').trim();
+  if (z && fromAddress && z === fromAddress.zone) return `Time zone: ${fromAddress.words}, from your address. Pick another if your business keeps a different clock.`;
+  if (z) return '';
+  if (fromAddress) return `Time zone: ${fromAddress.words}, from your address, until you pick one.`;
+  return `No time zone yet, and your address does not say one: journeys use the last-resort default, Central (${LAST_RESORT_TIME_ZONE}), until you pick one or add your address on Business Profile.`;
+}
+
+/** The workflow builder's line about the clock its times are in. PURE. */
+export function flowZoneWords(saved: string | null, fromAddress: AddressTimeZone | null | undefined): string {
+  if (saved) return `Times are in your business time zone, ${saved}.`;
+  if (fromAddress) return `Times are in ${fromAddress.words}, from your business address. Set yours in Settings, Your business.`;
+  return `Your business has no time zone set and its address does not say one, so times use the last-resort default, Central (${LAST_RESORT_TIME_ZONE}). Set yours in Settings, Your business.`;
 }
