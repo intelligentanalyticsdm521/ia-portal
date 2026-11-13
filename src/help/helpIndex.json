@@ -9015,7 +9015,8 @@
     "reopen a closed month",
     "cash or accrual",
     "sales tax report",
-    "accountant pack"
+    "accountant pack",
+    "ask IDA to close the month"
    ],
    "synonyms": [
     "Run your financial reports and close the month"

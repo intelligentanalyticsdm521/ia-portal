@@ -25,9 +25,10 @@ export const TOPIC: HelpTopic = {
     "cash or accrual",
     "sales tax report",
     "accountant pack",
+    "ask IDA to close the month",
   ],
   minutes: 5,
-  updated: "2026-11-11",
+  updated: "2026-11-13",
   sections: [
     {
       heading: "What they are",
@@ -63,6 +64,7 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       text: [
         "Close months in order, oldest first. The STELLA Dashboard's Month-end close tile names the next month to close.",
+        "You can also ask IDA, for example Close October's books. IDA checks the month is ready first, then shows a card: it closes the month only when you press Allow once, it asks every time (there is no Always for closing a month), and Undo reopens it.",
         "Custom reports of your own are under Ledger & Reporting → Custom Reporting → Report Builder, and can be sent on a schedule from Scheduled Reports.",
       ],
     },
