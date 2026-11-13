@@ -137,7 +137,7 @@ export function sectionStatus(id: SetupSectionId, s: StatusInputs): SectionStatu
     }
     case 'donate':
       if (s.stripeConnected === null) return null;
-      return s.stripeConnected ? { text: 'Stripe connected', tone: 'green' } : { text: 'Not connected', tone: 'amber' };
+      return s.stripeConnected ? { text: 'Connected', tone: 'green' } : { text: 'Not connected', tone: 'amber' };
     case 'fin':
       return s.periods === 0 ? { text: 'None yet', tone: 'slate' }
         : { text: `${s.periods} ${s.periods === 1 ? 'period' : 'periods'}`, tone: 'slate' };

@@ -244,12 +244,14 @@ export function ForgeSetupPage() {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
         {/* The sections, in the mockup's three groups. On a phone this list sits above the section. */}
         <nav aria-label="Setup sections" className="iadm-card p-2">
           {groups.map((g) => (
-            <div key={g.label} className="mb-1 last:mb-0">
-              <h3 className="px-2 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{g.label}</h3>
+            <div key={g.label} className="mb-2 last:mb-0">
+              {/* A group name, not a row: larger, dark and underlined, so it is
+                  not mistaken for something to click (Brandon, 13 Nov, D5b). */}
+              <h3 className="mx-2 mb-1 border-b border-slate-200 pb-1.5 pt-3 text-sm font-bold text-slate-900">{g.label}</h3>
               {g.sections.map((s) => {
                 const on = s.id === section;
                 const status = statusOf(s.id);
@@ -259,11 +261,12 @@ export function ForgeSetupPage() {
                     type="button"
                     aria-current={on ? 'page' : undefined}
                     onClick={() => choose(s.id)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${
+                    className={`grid w-full grid-cols-[minmax(0,1fr)_7.5rem] items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm ${
                       on ? 'bg-teal-50 font-semibold text-teal-800' : 'text-slate-700 hover:bg-slate-50'}`}
                   >
                     <span className="min-w-0">{s.label}</span>
-                    {status && <Pill tone={status.tone}>{status.text}</Pill>}
+                    {/* Status in its own column, lined up, never touching the words. */}
+                    <span className="flex justify-start">{status && <span className="whitespace-nowrap text-[11px]"><Pill tone={status.tone}>{status.text}</Pill></span>}</span>
                   </button>
                 );
               })}
@@ -402,7 +405,8 @@ export function ForgeSetupPage() {
           <>
             <div className="flex flex-wrap items-center gap-3">
               <Pill tone={payment.connected ? 'green' : 'amber'}>
-                {payment.connected ? 'Stripe connected' : 'Not connected'}
+                {/* OLIVER Payments is ours; the processor behind it is not named (Brandon, 13 Nov). */}
+                {payment.connected ? 'Connected' : 'Not connected'}
               </Pill>
               <Pill tone={payment.data?.charity_rate_status === 'approved' ? 'green'
                 : payment.data?.charity_rate_status === 'declined' ? 'red' : 'amber'}>

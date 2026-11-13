@@ -70,7 +70,7 @@
 //  once with Copy, Replace the key… with its warning, Replace the key /
 //  Cancel, refusals, admin-only note)                                 kept
 //  Taking donations
-//  27  Stripe connected / Not connected, Charity rate: …, Test mode pills kept
+//  27  Connected / Not connected (no processor name since 13 Nov), Charity rate: …, Test mode pills kept
 //  28  You pay per gift, Charity rate, Our platform fee (+ fee note)     kept
 //  29  The payment warning, "How to get the charity rate" box           kept
 //  30  Mark not applied / applied / approved / declined, refusal said
@@ -146,7 +146,7 @@ test("each row's status comes from the real settings", () => {
   assert.equal(st("limit", { assistance_cap_on: true, assistance_cap_amount: 2500 }).text, "$2,500");
   assert.equal(st("limit", { assistance_cap_on: true, assistance_cap_amount: 1250.5 }).text, "$1,250.50");
   assert.equal(st("limit", { assistance_cap_on: false, assistance_cap_amount: 2500 }).text, "Off");
-  assert.deepEqual(st("donate", {}), { text: "Stripe connected", tone: "green" });
+  assert.deepEqual(st("donate", {}), { text: "Connected", tone: "green" });
   assert.deepEqual(st("donate", {}, { stripeConnected: false }), { text: "Not connected", tone: "amber" });
   assert.equal(st("fin", {}).text, "1 period");
   assert.equal(st("fin", {}, { periods: 3 }).text, "3 periods");
@@ -172,8 +172,10 @@ test("the page keeps the choice in the address and draws the list from it", () =
   assert.match(src, /next\.set\('section', id\)/);
   assert.match(src, /<nav aria-label="Setup sections"/);
   assert.match(src, /aria-current=\{on \? 'page' : undefined\}/);
-  assert.match(src, /\{status && <Pill tone=\{status\.tone\}>\{status\.text\}<\/Pill>\}/);
-  assert.match(src, /lg:grid-cols-\[16rem_minmax\(0,1fr\)\]/, "two panes on a wide screen; the list above on a phone");
+  assert.match(src, /\{status && <span className="whitespace-nowrap text-\[11px\]"><Pill tone=\{status\.tone\}>\{status\.text\}<\/Pill><\/span>\}/);
+  assert.match(src, /grid-cols-\[minmax\(0,1fr\)_7\.5rem\]/, "the status sits in its own lined-up column (13 Nov)");
+  assert.match(src, /<h3 className="mx-2 mb-1 border-b border-slate-200 pb-1\.5 pt-3 text-sm font-bold text-slate-900">\{g\.label\}<\/h3>/, "group names read as headers, not rows (13 Nov)");
+  assert.match(src, /lg:grid-cols-\[20rem_minmax\(0,1fr\)\]/, "two panes on a wide screen; the list above on a phone");
   assert.match(src, /forms: peopleRecordsEnabled, intake: intakeReleased, limit: programReportsEnabled/);
 });
 
@@ -253,7 +255,7 @@ test("Gate D: everything the page did before is still in it", () => {
   ]) has(intake, n);
   // Taking donations
   for (const n of [
-    '<Card title="Taking donations">', "'Stripe connected' : 'Not connected'", "Charity rate: {", "<Pill>Test mode</Pill>",
+    '<Card title="Taking donations">', "'Connected' : 'Not connected'", "Charity rate: {", "<Pill>Test mode</Pill>",
     "You pay per gift", "Our platform fee", "{payment.data.platform_fee_note}", "{payment.warning}", "How to get the charity rate",
     "(['not_applied', 'applied', 'approved', 'declined'] as const)", "Mark {s.replace(/_/g, ' ')}",
     "describeError(err, 'the payment account')",
