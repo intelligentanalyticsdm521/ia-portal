@@ -10,6 +10,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { tierDisplayName } from "../../lib/tierLabels";
 import { BRAND } from "../../config/brand";
+import { ourFeeCell } from "../../lib/publicFees";
 
 interface FeeBreakdown {
   tier: string;
@@ -84,7 +85,7 @@ export function OliverFeesPage() {
             <thead>
               <tr className="text-left text-slate-600 border-b border-slate-200">
                 <th className="py-2 pr-3 font-semibold">Plan</th>
-                <th className="py-2 px-3 font-semibold">Our fee per payment</th>
+                <th className="py-2 px-3 font-semibold">Our fee</th>
                 <th className="py-2 px-3 font-semibold">Our cap per payment</th>
                 <th className="py-2 pl-3 font-semibold">Stripe's processing (charged by Stripe)</th>
               </tr>
@@ -106,11 +107,7 @@ export function OliverFeesPage() {
                     )}
                   </td>
                   <td className="py-3 px-3 text-slate-700">
-                    <div className="font-medium">
-                      {r.ia.percent === 0 && r.ia.flat === 0
-                        ? "None"
-                        : `${r.ia.percent}% + ${money(r.ia.flat)}`}
-                    </div>
+                    <div className="font-medium">{ourFeeCell(r.ia)}</div>
                     <div className="text-[11px] text-slate-500 mt-0.5">{r.ia.note}</div>
                   </td>
                   <td className="py-3 px-3 text-slate-700">
@@ -148,11 +145,7 @@ export function OliverFeesPage() {
               <div className="text-[11px] uppercase tracking-wide text-[#1A7DB5]">
                 Our fee
               </div>
-              <div className="text-lg font-bold text-slate-800 mt-1">
-                {mine.ia.percent === 0 && mine.ia.flat === 0
-                  ? "None"
-                  : `${mine.ia.percent}% + ${money(mine.ia.flat)}`}
-              </div>
+              <div className="text-lg font-bold text-slate-800 mt-1">{ourFeeCell(mine.ia)}</div>
               <div className="text-[11px] text-slate-500 mt-1">
                 {mine.ia.cap != null ? `Capped at ${money(mine.ia.cap)} per payment` : "No cap"}
               </div>
