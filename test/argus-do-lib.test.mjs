@@ -396,3 +396,16 @@ test("the Undo button uses the server's words for the deadline (the business's z
   assert.equal(undoLabel(p.undo.until, p.undo.untilText), "Undo (until Tuesday, Nov 10 at 2:00 pm)");
   assert.match(undoLabel("2026-11-10T22:00:00.000Z"), /^Undo \(until /, "older answers still read");
 });
+
+// Series video 13 Nov 2026: a waiting card took the next message as its answer. Only a whole plain yes or no
+// answers it now. Mutation check: typedCardAnswer returning "no" for anything unknown turns this red.
+describe("typedCardAnswer: only a plain yes or no answers a waiting card", async () => {
+  const { typedCardAnswer } = await import("../src/lib/argusDo.ts");
+  test("yes words allow it once; no words say no", () => {
+    for (const t of ["yes", "Yes.", "YES!", "ok", "Okay", "go ahead", "Yes, go ahead.", "do it", "Allow once", "approve", "send them", "yes please", "Sure thanks"]) assert.equal(typedCardAnswer(t), "allow_once", t);
+    for (const t of ["no", "No.", "nope", "no thanks", "Don't", "don’t send it", "cancel", "not now", "never mind"]) assert.equal(typedCardAnswer(t), "no", t);
+  });
+  test("anything else is a new question (null), including a yes with more to it", () => {
+    for (const t of ["", "Put STELLA's suggested categories on the bank lines", "yes, but only the ones in Plano", "Only the ones in Plano", "Send it Wednesday instead", "no, send it Wednesday", "What did I invoice last month?", "okay so what about the bank lines"]) assert.equal(typedCardAnswer(t), null, t);
+  });
+});

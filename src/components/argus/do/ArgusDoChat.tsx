@@ -13,8 +13,9 @@
 //   Free first   a how-do-I, where-is, this page or I'm stuck question is answered
 //                from the help index, as the bubble always has, with no AI usage
 //                (lib/argusDo.ts doRoute); everything else goes to /argus/do.
-//   While a permission card waits, the box is for what to change (mockup tab 3:
-//                "Or tell me what to change..."): its words are sent as the change.
+//   While a permission card waits, a plain yes or no typed in the box answers it (lib/argusDo.ts
+//                typedCardAnswer); anything else is a new question and the card keeps waiting
+//                (series video 13 Nov 2026: a new ask was sent as a change and declined the card).
 //   Busy         Send and the cards' buttons wait; "ARGUS is working on it..." is read out.
 //   Failures     one plain sentence (lib/argusDo.ts doFailure), never the raw answer.
 //
@@ -39,7 +40,7 @@ import { useArgusDoConversation } from "../../../hooks/useArgusDo";
 import { answerData, type DataSources } from "../../../lib/askArgusData";
 import { pageEntryFor, type BubbleDeps } from "../../../lib/askArgusBubble";
 import {
-  DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, DO_INTRO, DO_PAGE_STARTS, DO_STARTS, doRoute,
+  DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, DO_INTRO, DO_PAGE_STARTS, DO_STARTS, doRoute, typedCardAnswer,
   type ArgusDoApi, type PermissionChoice,
 } from "../../../lib/argusDo";
 import { launchHelpTopic, launchJourneyStep, type HelpMode, type TopicMode } from "../../walkthroughs/walkthroughLaunchBus";
@@ -99,8 +100,11 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     if (!text || busy) return;
     setInput("");
     onAsked?.(text);
-    // A permission card is waiting: what is typed is what to change (sent as the change, never as an allow).
-    if (pending && raw === undefined) { choose(pending, "no", text); return; }
+    // A permission card is waiting: only a plain yes or no answers it; anything else is asked as new.
+    if (pending && raw === undefined) {
+      const answer = typedCardAnswer(text);
+      if (answer) { choose(pending, answer); return; }
+    }
     const r = doRoute(text, pathname, free.localDeps);
     if (r.kind === "do") {
       // Only for products the business does not have: said plainly, with that product's plans (no AI usage).
@@ -242,7 +246,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
             rows={wide ? 2 : 1}
             placeholder={placeholder}
             className="min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-1 text-sm focus:outline-none"
-            aria-label={pending ? `Tell ${IDA_NAME} what to change` : `Message ${IDA_NAME}`}
+            aria-label={pending ? `Answer yes or no, or message ${IDA_NAME}` : `Message ${IDA_NAME}`}
             data-tour="argus-do-message"
             data-do-input
           />

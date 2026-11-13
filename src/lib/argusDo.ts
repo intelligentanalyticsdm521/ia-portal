@@ -526,8 +526,30 @@ export function doFailure(err: unknown): DoFailure {
 // -- the words on the screens ------------------------------------------------------------------------
 
 export const DO_TITLE = "Ask IDA";
-/** Mockup tab 3: while a permission card waits, the box is for what to change. */
-export const DO_CHANGE_PLACEHOLDER = "Or tell me what to change...";
+/**
+ * While a permission card waits, the box takes a plain yes or no for the card, or a new question.
+ * (Mockup tab 3 had the box send whatever was typed as a change to the card; series video 13 Nov 2026:
+ * "Put STELLA's suggested categories on the bank lines" became a change to 15 waiting reminders, which
+ * were declined, and the bank lines were never done. A change is the card's own Change something.)
+ */
+export const DO_CHANGE_PLACEHOLDER = "Say yes or no, or ask something else...";
+
+const CARD_YES = new Set(["yes", "y", "yeah", "yep", "yup", "sure", "ok", "okay", "k", "go ahead", "do it", "go for it", "allow", "allow it", "allow once", "allow it once", "approve", "approved", "approve it", "confirm", "confirmed", "send it", "send them", "yes do it", "yes go ahead", "yes send it", "yes send them", "sounds good", "looks good"]);
+const CARD_NO = new Set(["no", "n", "nope", "nah", "no thanks", "no thank you", "not now", "don't", "dont", "do not", "don't do it", "dont do it", "decline", "declined", "cancel", "cancel it", "stop", "never mind", "nevermind", "skip it", "don't send it", "dont send it", "do not send it"]);
+
+/**
+ * What a typed message says to a waiting permission card: "allow_once" for a plain yes, "no" for a plain no,
+ * null for anything else (a new question; the card keeps waiting). Only the whole message counts, so
+ * "yes, but only the ones in Plano" is not a yes. PURE.
+ */
+export function typedCardAnswer(text: string): "allow_once" | "no" | null {
+  const t = String(text || "").toLowerCase().replace(/[‘’]/g, "'").replace(/[.!,]+/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/^(ok |okay )(?=yes|go|do|send)/, "").replace(/ (please|thanks|thank you)$/, "").replace(/^please /, "").trim();
+  if (!t) return null;
+  if (CARD_YES.has(t)) return "allow_once";
+  if (CARD_NO.has(t)) return "no";
+  return null;
+}
 export const DO_INTRO = "Ask about your business, or ask me to do something. IDA Basic answers and guides for free. IDA Advanced does the work and uses your AI usage: I say roughly how much and wait for your OK before I do anything.";
 export const DO_BUSY_WORDS = "IDA is working on it...";
 /** The examples from the approved scope (the forecast, increasing sales, the late invoices). */

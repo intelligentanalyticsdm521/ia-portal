@@ -128,11 +128,11 @@ describe("4. the How To says the screens' words", () => {
     const w = words("ask-argus-do-it");
     // 9 Nov 2026: every Ask ARGUS is a new chat; Start over is gone (replace means delete).
     // 11 Nov 2026: the chat is Ask IDA (approved mockup); its lists name the chats, newest first.
-    for (const say of ["Ask IDA", "IDA Basic", "IDA Advanced", ...permissionButtons({ kind: "send.campaign", alwaysLabel: "x" }).filter((b) => b.key !== "always").map((b) => b.label), "Send the change", "Show me first", "Do it", "Turn it on", "Open it", "Undo (until it sends)", "+ New chat", "IDA, this morning", "Or tell me what to change", "Nothing was done"]) {
+    for (const say of ["Ask IDA", "IDA Basic", "IDA Advanced", ...permissionButtons({ kind: "send.campaign", alwaysLabel: "x" }).filter((b) => b.key !== "always").map((b) => b.label), "Send the change", "Show me first", "Do it", "Turn it on", "Open it", "Undo (until it sends)", "+ New chat", "IDA, this morning", "Say yes or no, or ask something else", "Nothing was done"]) {
       assert.ok(w.includes(say), `the How To says "${say}"`);
     }
     assert.ok(!w.includes("Start over") && !w.includes("same conversation"), "the old one-conversation words are gone");
-    assert.ok(DO_CHANGE_PLACEHOLDER.startsWith("Or tell me what to change"));
+    assert.ok(DO_CHANGE_PLACEHOLDER.startsWith("Say yes or no, or ask something else"));
     for (const say of ["Send the change", "Show me first", "Turn it on", "IDA, this morning"]) assert.ok(SCREENS.includes(say) || read("src/lib/argusDo.ts").includes(say), `the screens say "${say}"`);
     assert.ok(read("src/lib/askIda.ts").includes('NEW_CHAT_LABEL = "+ New chat"'), "the screens say + New chat");
   });

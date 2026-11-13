@@ -340,15 +340,37 @@ describe("C. the buttons send the right calls", () => {
     assert.equal(text(m.host.querySelector('[data-do-permission="req-1"] [data-do-answered]')), "You asked for a change: Send it Wednesday instead");
     assert.ok(m.host.querySelector('[data-do-permission="req-2"]'), "the revised plan asks again");
   });
-  test("C5 with a card waiting, the box says 'Or tell me what to change...' and Enter sends the change", async () => {
+  // Series video 13 Nov 2026: with 15 reminders waiting, "Put STELLA's suggested categories on the bank lines" was
+  // sent as a change to the reminders (declined) and the bank lines were never done. Mutation check: the old
+  // `if (pending && raw === undefined) { choose(pending, "no", text); return; }` turns C5 red.
+  test("C5 with a card waiting, a new question is asked as new (the card keeps waiting); only a plain yes or no answers the card", async () => {
     const card = await withCard();
     const input = m.host.querySelector("[data-do-input]");
-    assert.equal(input.placeholder, "Or tell me what to change...");
-    assert.equal(input.getAttribute("aria-label"), "Tell IDA what to change");
-    await type(input, "Only the ones in Plano");
+    assert.equal(input.placeholder, "Say yes or no, or ask something else...");
+    assert.equal(input.getAttribute("aria-label"), "Answer yes or no, or message IDA");
+    const before = doCalls().length;
+    await type(input, "Put STELLA's suggested categories on the bank lines");
     await key(input, "Enter");
-    assert.deepEqual(doCalls().at(-1).body, { choice: "no", change: "Only the ones in Plano" });
+    const asked = doCalls().slice(before);
+    assert.ok(!asked.some((c) => c.path.includes("/permissions/")), "the card was not answered");
+    assert.equal(asked.at(-1).path, "/api/v1/argus/do");
+    assert.equal(asked.at(-1).body.message, "Put STELLA's suggested categories on the bank lines");
+    assert.equal(card.querySelector("[data-do-answered]"), null, "the card still waits");
     void card;
+  });
+  test("C5b with a card waiting, a typed plain yes allows it once", async () => {
+    await withCard();
+    const input = m.host.querySelector("[data-do-input]");
+    await type(input, "Yes, go ahead.");
+    await key(input, "Enter");
+    assert.deepEqual(doCalls().at(-1), { method: "POST", path: "/api/v1/argus/do/permissions/req-1", body: { choice: "allow_once" } });
+  });
+  test("C5c with a card waiting, a typed plain no says no", async () => {
+    await withCard({ "POST /api/v1/argus/do/permissions/req-1": turn([{ type: "text", text: "OK, I won't send it." }]) });
+    const box = m.host.querySelector("[data-do-input]");
+    await type(box, "no thanks");
+    await key(box, "Enter");
+    assert.deepEqual(doCalls().at(-1), { method: "POST", path: "/api/v1/argus/do/permissions/req-1", body: { choice: "no" } });
   });
   test("C6 Do it, Show me first and Turn it on send the suggestion's ask to /argus/do", async () => {
     await withCard();
