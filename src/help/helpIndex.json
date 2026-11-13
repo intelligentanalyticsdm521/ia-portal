@@ -7476,18 +7476,20 @@
     "Tutorials"
    ],
    "route": "/app/settings/tutorials",
-   "answer": "Your switches for the built-in help: the welcome walk-through and builder tips, Run onboarding again, and when you last took each walkthrough.",
+   "answer": "Your switches for the built-in help: the welcome walk-through and builder tips, Get started on Home and the next step strip (for this business), Run onboarding again, and when you last took each walkthrough.",
    "asks": [
     "show me the tutorials",
     "turn off the tours",
     "turn off builder tips",
     "run onboarding again",
-    "when did I last take a tour"
+    "when did I last take a tour",
+    "bring back get started"
    ],
    "synonyms": [
     "tips",
     "onboarding",
-    "welcome walk-through"
+    "welcome walk-through",
+    "get started"
    ],
    "feature": null,
    "related": [],

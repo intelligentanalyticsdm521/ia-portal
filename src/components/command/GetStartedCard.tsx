@@ -7,25 +7,37 @@
 //
 // This consolidates the per-product "Get Started" banners that previously lived
 // inside the IA Insights Trends pages — see release note in CHANGES.md.
+//
+// 13 Nov 2026 (Brandon: "even when I've dismissed them or completed them they
+// seem to always come back"): what is done and whether the list is hidden now
+// live on the server per person per business (useBusinessPreference ->
+// platform-api core.user_preference). A step seen done once stays done, a
+// person can tick a step or hide the list, and ARION reads every site. The
+// rules are getStartedModel.ts; this file draws them.
 import { useEffect, useMemo, useState } from "react";
 import { GBP_ENABLED } from "../../config/featureFlags";
 import { Link } from "react-router-dom";
-import { CheckCircle, Circle, ArrowRight, Sparkles, X, ChevronRight, ChevronLeft } from "lucide-react";
+import { Check, CheckCircle, Circle, ArrowRight, Sparkles, X, ChevronRight, ChevronLeft } from "lucide-react";
 import { useAppState } from "../../app/AppState";
 import { useEnabledServices } from "../../hooks/useEnabledServices";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useAccessToken } from "../../auth/useAccessToken";
 import { PRODUCT_COLORS as THEME } from "../../config/productTheme";
+import { useBusinessPreference } from "../../prefs/preferencesContext";
+import { getArionOverview, listArionSites } from "../../lib/arionApi";
+import {
+  applyDoneSteps,
+  arionDoneAcrossSites,
+  getStartedVisible,
+  stepsToRemember,
+  withStepDone,
+  type ArionOverviewSignals,
+  type GetStartedProduct as Product,
+  type GetStartedStep as Step,
+} from "./getStartedModel";
 
-type Product = "ARION" | "SPARK" | "OLIVER";
-
-interface Step {
-  product: Product;
-  label: string;
-  description: string;
-  route: string;
-  completed: boolean;
-}
+/** At most this many sites are asked about (a business with more is rare; each ask is one call). */
+const MAX_ARION_SITES = 5;
 
 const PRODUCT_COLOR: Record<Product, string> = {
   ARION: THEME.arion,
@@ -43,13 +55,18 @@ export function GetStartedCard() {
   const hasSpark = enabledServices.has("spark_overview") || enabledServices.has("spark_contacts");
   const hasOliver = enabledServices.has("oliver_dashboard") || enabledServices.has("oliver_jobs");
 
-  const [steps, setSteps] = useState<Step[]>([]);
+  // Tagged with the business it was probed for: after a business switch the
+  // last business's ticks must never be remembered against the new one.
+  const [probedFor, setProbedFor] = useState<{ tenantId: string; steps: Step[] } | null>(null);
   const [open, setOpen] = useState(false);
   const [idx, setIdx] = useState(0);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const hiddenPref = useBusinessPreference("home.getStarted.hidden");
+  const donePref = useBusinessPreference("home.getStarted.doneSteps");
 
-  // Probe each product's known endpoints to derive completion flags. All
-  // failures degrade to `completed=false` — the worst case is showing a step
-  // that's already done, which is recoverable.
+  // Probe each product's known endpoints to derive completion flags. A failed
+  // probe says "not done" for NOW only: a step seen done once is remembered on
+  // the server (below), so a slow or failed probe can no longer bring it back.
   useEffect(() => {
     if (!activeTenantId) return;
     let cancelled = false;
@@ -61,22 +78,26 @@ export function GetStartedCard() {
       if (hasArion) {
         try {
           const token = await getToken();
-          const apiBase = (import.meta.env.VITE_ARION_API_BASE_URL as string)?.replace(/\/$/, "") || "";
-          const headers: HeadersInit = {
-            Authorization: `Bearer ${token.accessToken}`,
-            "x-tenant-key": activeTenantId,
-          };
-          // Pull a single overview to check GA4 + GSC + service area presence.
-          const overviewRes = apiBase
-            ? await globalThis.fetch(`${apiBase}/arion/overview`, { headers }).catch(() => null)
-            : null;
-          const ovBody = overviewRes && overviewRes.ok ? await overviewRes.json().catch(() => null) : null;
-          const ov = ovBody?.data || ovBody;
-          next.push({ product: "ARION", label: "Connect Google Analytics 4", description: "Required for traffic, audience, and conversion trend reports.", route: "/app/settings/integrations", completed: !!ov?.integrations?.googleAnalytics });
-          next.push({ product: "ARION", label: "Connect Google Search Console", description: "Powers the Search trend report (clicks, impressions, CTR, position).", route: "/app/settings/integrations", completed: !!ov?.integrations?.googleSearchConsole });
+          const baseUrl = (import.meta.env.VITE_ARION_API_BASE_URL as string) || "";
+          const call = { baseUrl, bearerToken: token.accessToken, tenantId: activeTenantId };
+          // EVERY site's overview, not only the oldest one (/arion/overview with
+          // no siteId): GA4, Search Console and the service area are saved
+          // against whichever site was selected, and that is often not the first.
+          let overviews: Array<ArionOverviewSignals | null> = [];
+          if (baseUrl) {
+            const list = await listArionSites(call).catch(() => null);
+            const siteIds = (list?.sites || []).map((x) => x.siteId).filter(Boolean).slice(0, MAX_ARION_SITES);
+            overviews = siteIds.length
+              ? await Promise.all(siteIds.map((siteId) =>
+                  getArionOverview({ ...call, siteId }).then((o) => o as unknown as ArionOverviewSignals).catch(() => null)))
+              : [await getArionOverview(call).then((o) => o as unknown as ArionOverviewSignals).catch(() => null)];
+          }
+          const arion = arionDoneAcrossSites(overviews);
+          next.push({ key: "arion.ga4", product: "ARION", label: "Connect Google Analytics 4", description: "Required for traffic, audience, and conversion trend reports.", route: "/app/settings/integrations", completed: arion.ga4 });
+          next.push({ key: "arion.gsc", product: "ARION", label: "Connect Google Search Console", description: "Powers the Search trend report (clicks, impressions, CTR, position).", route: "/app/settings/integrations", completed: arion.gsc });
           // GBP connect is gated off (dead-end until Workspace migration) — no nag.
-          if (GBP_ENABLED) next.push({ product: "ARION", label: "Connect Google Business Profile", description: "Enables Local Presence trend (reviews, calls, direction asks).", route: "/app/settings/integrations", completed: !!ov?.integrations?.googleBusinessProfile });
-          next.push({ product: "ARION", label: "Configure your service area", description: "Drives the geographic relevance check in Visibility & Reach.", route: "/app/services/arion_service_area", completed: !!ov?.serviceArea?.city || !!ov?.serviceArea?.state });
+          if (GBP_ENABLED) next.push({ key: "arion.gbp", product: "ARION", label: "Connect Google Business Profile", description: "Enables Local Presence trend (reviews, calls, direction asks).", route: "/app/settings/integrations", completed: arion.gbp });
+          next.push({ key: "arion.serviceArea", product: "ARION", label: "Configure your service area", description: "Drives the geographic relevance check in Visibility & Reach.", route: "/app/services/arion_service_area", completed: arion.serviceArea });
         } catch { /* skip ARION */ }
       }
 
@@ -91,10 +112,10 @@ export function GetStartedCard() {
           // 9 Nov 2026: LUMEN answers with the bundle itself (no { data } wrapper), so reading
           // `.data` left every SPARK step "not done" for ever. Take either shape.
           const d = inputsRes?.data ?? inputsRes ?? null;
-          next.push({ product: "SPARK", label: "Import or capture your first contacts", description: "Use the CSV import wizard or wire a form to start the contact base.", route: "/app/services/spark_contact_import", completed: (d?.contact_totals?.active ?? 0) > 0 });
-          next.push({ product: "SPARK", label: "Capture your first leads", description: "Lead funnel powers conversion + revenue attribution reports.", route: "/app/services/spark_leads", completed: (d?.lead_funnel?.length ?? 0) > 0 });
-          next.push({ product: "SPARK", label: "Send your first campaign", description: "Email + SMS engagement signals feed Campaign Performance.", route: "/app/services/spark_campaigns", completed: (d?.campaign_recent?.sent ?? 0) > 0 });
-          next.push({ product: "SPARK", label: "Define your first segment", description: "Segmentation report compares engagement across cohorts.", route: "/app/services/spark_segments", completed: (d?.segments?.length ?? 0) > 0 });
+          next.push({ key: "spark.contacts", product: "SPARK", label: "Import or capture your first contacts", description: "Use the CSV import wizard or wire a form to start the contact base.", route: "/app/services/spark_contact_import", completed: (d?.contact_totals?.active ?? 0) > 0 });
+          next.push({ key: "spark.leads", product: "SPARK", label: "Capture your first leads", description: "Lead funnel powers conversion + revenue attribution reports.", route: "/app/services/spark_leads", completed: (d?.lead_funnel?.length ?? 0) > 0 });
+          next.push({ key: "spark.campaign", product: "SPARK", label: "Send your first campaign", description: "Email + SMS engagement signals feed Campaign Performance.", route: "/app/services/spark_campaigns", completed: (d?.campaign_recent?.sent ?? 0) > 0 });
+          next.push({ key: "spark.segment", product: "SPARK", label: "Define your first segment", description: "Segmentation report compares engagement across cohorts.", route: "/app/services/spark_segments", completed: (d?.segments?.length ?? 0) > 0 });
         } catch { /* skip SPARK */ }
       }
 
@@ -109,28 +130,59 @@ export function GetStartedCard() {
             .catch(() => null);
           const d = inputsRes?.data ?? inputsRes ?? null;
           const jobCount = (d?.job_status || []).reduce((s: number, r: any) => s + (r.n || 0), 0);
-          next.push({ product: "OLIVER", label: "Create your first job", description: "Drives Operations Health + Crew Capacity reports.", route: "/app/services/oliver_job_board", completed: jobCount > 0 });
-          next.push({ product: "OLIVER", label: "Send your first invoice", description: "Revenue Performance + Cash Flow report inputs.", route: "/app/services/oliver_invoices", completed: (d?.revenue_recent?.invoices ?? 0) > 0 });
-          next.push({ product: "OLIVER", label: "Send your first quote", description: "Quote Win Rate report tracks conversion + cycle time.", route: "/app/services/oliver_proposals", completed: (d?.quote_funnel?.total ?? 0) > 0 });
-          next.push({ product: "OLIVER", label: "Assign at least one crew member", description: "Crew Utilization + Capacity reports need worker assignments.", route: "/app/services/oliver_workers", completed: (d?.crew?.workers_with_assignments ?? 0) > 0 });
+          next.push({ key: "oliver.job", product: "OLIVER", label: "Create your first job", description: "Drives Operations Health + Crew Capacity reports.", route: "/app/services/oliver_job_board", completed: jobCount > 0 });
+          next.push({ key: "oliver.invoice", product: "OLIVER", label: "Send your first invoice", description: "Revenue Performance + Cash Flow report inputs.", route: "/app/services/oliver_invoices", completed: (d?.revenue_recent?.invoices ?? 0) > 0 });
+          next.push({ key: "oliver.quote", product: "OLIVER", label: "Send your first quote", description: "Quote Win Rate report tracks conversion + cycle time.", route: "/app/services/oliver_proposals", completed: (d?.quote_funnel?.total ?? 0) > 0 });
+          next.push({ key: "oliver.crew", product: "OLIVER", label: "Assign at least one crew member", description: "Crew Utilization + Capacity reports need worker assignments.", route: "/app/services/oliver_workers", completed: (d?.crew?.workers_with_assignments ?? 0) > 0 });
         } catch { /* skip OLIVER */ }
       }
 
-      if (!cancelled) setSteps(next);
+      if (!cancelled) setProbedFor({ tenantId: activeTenantId, steps: next });
     })();
 
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTenantId, hasArion, hasSpark, hasOliver, spark.ready]);
 
+  // Remember every step the probes saw done, once, on the server, so a later
+  // failed probe cannot un-tick it. Writes only when something new was seen,
+  // and only after this business's answer is in (never over an unread list).
+  const sameBusiness = (a: string | null | undefined, b: string | null | undefined) =>
+    !!a && !!b && a.toLowerCase() === b.toLowerCase();
+  const probed = useMemo(
+    () => (probedFor && sameBusiness(probedFor.tenantId, activeTenantId) ? probedFor.steps : []),
+    [probedFor, activeTenantId],
+  );
+  const prefsAreThisBusiness = sameBusiness(donePref.businessId, activeTenantId);
+  const doneSteps = donePref.value;
+  useEffect(() => {
+    if (!donePref.loaded || !donePref.available || !prefsAreThisBusiness) return;
+    const next = stepsToRemember(probed, doneSteps);
+    if (!next) return;
+    donePref.set(next).catch((e) => console.warn("[GetStartedCard] could not remember finished steps", e));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [probed, doneSteps, donePref.loaded, donePref.available, prefsAreThisBusiness]);
+
+  const steps = useMemo(() => applyDoneSteps(probed, doneSteps), [probed, doneSteps]);
   const remaining = useMemo(() => steps.filter((s) => !s.completed), [steps]);
   const top5 = remaining.slice(0, 5);
   const completedCount = steps.length - remaining.length;
   const pct = steps.length > 0 ? Math.round((completedCount / steps.length) * 100) : 0;
 
-  // Hide entirely once everything is done.
-  if (steps.length > 0 && remaining.length === 0) return null;
-  if (steps.length === 0) return null;
+  // Gone when hidden for this business, when nothing is left, and until this
+  // person's answer for this business is known (no flash of a hidden list).
+  if (!getStartedVisible({ known: prefsAreThisBusiness && hiddenPref.known && donePref.known, hidden: hiddenPref.value, steps })) return null;
+
+  const hideList = async () => {
+    setSaveError(null);
+    try { await hiddenPref.set(true); }
+    catch (e) { setSaveError((e as Error).message || "That did not save."); }
+  };
+  const markDone = async (key: string) => {
+    setSaveError(null);
+    try { await donePref.set(withStepDone(doneSteps, key)); }
+    catch (e) { setSaveError((e as Error).message || "That did not save."); }
+  };
 
   return (
     <>
@@ -144,13 +196,26 @@ export function GetStartedCard() {
                 <p className="text-[11px] text-slate-500">First {Math.min(5, remaining.length)} remaining steps across your products.</p>
               </div>
             </div>
-            <button
-              onClick={() => { setIdx(0); setOpen(true); }}
-              className="text-xs px-2.5 py-1 rounded border border-slate-300 hover:bg-slate-50"
-            >
-              Walk through
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => { setIdx(0); setOpen(true); }}
+                className="text-xs px-2.5 py-1 rounded border border-slate-300 hover:bg-slate-50"
+              >
+                Walk through
+              </button>
+              <button
+                type="button"
+                onClick={() => void hideList()}
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Hide Get started"
+                title="Hide Get started for this business. Settings > Tutorials brings it back."
+                data-get-started-hide
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
+          {saveError && <div className="mb-2 text-[11px] text-red-600">{saveError}</div>}
           <div className="mb-2 flex items-center gap-2 text-[10px] text-slate-500">
             <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
               <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: "#16A34A" }} />
@@ -158,11 +223,11 @@ export function GetStartedCard() {
             <span className="font-semibold tabular-nums">{completedCount}/{steps.length}</span>
           </div>
           <ul className="space-y-1">
-            {top5.map((s, i) => (
-              <li key={`${s.product}-${i}`}>
+            {top5.map((s) => (
+              <li key={s.key} className="flex items-start gap-1">
                 <Link
                   to={s.route}
-                  className="flex items-start gap-2 rounded p-2 text-xs hover:bg-slate-50"
+                  className="flex min-w-0 flex-1 items-start gap-2 rounded p-2 text-xs hover:bg-slate-50"
                 >
                   <Circle className="h-4 w-4 mt-0.5 flex-shrink-0 text-slate-300" />
                   <span
@@ -177,6 +242,16 @@ export function GetStartedCard() {
                   </div>
                   <ArrowRight className="h-4 w-4 text-slate-400 flex-shrink-0 mt-0.5" />
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => void markDone(s.key)}
+                  className="mt-1.5 flex-shrink-0 rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 hover:border-slate-400 hover:text-slate-900"
+                  aria-label={`Mark "${s.label}" done`}
+                  title="Mark this step done. It will not come back."
+                  data-get-started-done={s.key}
+                >
+                  <Check className="inline h-3 w-3" /> Done
+                </button>
               </li>
             ))}
           </ul>
