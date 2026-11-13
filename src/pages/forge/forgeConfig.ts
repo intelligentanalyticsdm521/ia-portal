@@ -96,7 +96,7 @@ export interface FieldDef {
    * form's own `from` field — an outcome's Assistance offers only that
    * client's awards.
    */
-  pickerFilter?: { column: string; from: string };
+  pickerFilter?: { column: string; from: string; fromLabel?: string };
 }
 
 /** A tab of child records on a record (a client's Assistance, a volunteer's Hours). */
@@ -109,7 +109,7 @@ export interface RelatedDef {
   /** The button that adds one ("Add hours"); "New <singular>" when absent. */
   addLabel?: string;
   /** Values a new child starts with besides the parent (today's date). */
-  newDefaults?: () => Record<string, unknown>;
+  newDefaults?: (parent?: Record<string, unknown> | null) => Record<string, unknown>;
   /** One sentence above the rows: a total (a volunteer's hours). */
   summarize?: (rows: Array<Record<string, unknown>>) => string;
   /** Needs a release that is not on yet (forgeSoftware peopleRecordsEnabled; 'program' rides the same switch). */
@@ -563,6 +563,12 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
          figure is stated for an in-kind gift (10 Oct 2026). */
       f('deductible_amount', 'Deductible', 'money', { inForm: false, blankWhen: statesNoDeductible }),
       f('campaign_id', 'Campaign', 'entity', { entity: 'campaigns', displayKey: 'campaign_name', maxW: 'max-w-[160px]' }),
+      /* The pledge this gift pays down (13 Nov 2026): only the donor's own
+         pledges are offered, and the API refuses any other. */
+      f('pledge_id', 'Toward pledge', 'entity', {
+        entity: 'pledges', displayKey: 'pledge_label', inList: false,
+        pickerFilter: { column: 'person_id', from: 'person_id', fromLabel: 'donor' },
+      }),
       /* How the GIFT was paid: its own list since 10 Oct 2026. payment_method is
          how a SERVICE is paid (MS Moments' own list on production). */
       f('payment_method', 'Method', 'lookup', { lookup: 'gift_payment_method' }),
@@ -626,10 +632,19 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
     subtitle: 'Promises to give, and how much of each is still outstanding.',
     pk: 'pledge_id',
     primaryField: 'donor_name',
+    pickerSubtitle: ['pledge_label', 'owed_label'],
+    pickerChosen: ['pledge_label'],
     detailRoute: (id) => `${screenRoute('hestia', 'pledges')}?record=${id}`,
+    /* The gifts that pay it down (13 Nov 2026). A gift added here is from
+       the pledge's donor, dated today. */
+    related: [{ entity: 'donations', foreignKey: 'pledge_id', title: 'Gifts toward it', addLabel: 'Add a gift',
+      newDefaults: (parent) => ({ person_id: parent?.person_id, received_on: todayIso(), campaign_id: parent?.campaign_id ?? undefined }) }],
     fields: [
       f('person_id', 'Donor', 'entity', { entity: 'people', displayKey: 'donor_name', required: true, maxW: 'max-w-[190px]' }),
       f('total_amount', 'Pledged', 'money', { required: true }),
+      /* Worked out by the API from the gifts toward it; never typed. */
+      f('paid_amount', 'Paid so far', 'money', { inForm: false }),
+      f('outstanding_amount', 'Still owed', 'money', { inForm: false }),
       f('pledged_on', 'Pledged on', 'date'),
       f('due_by', 'Due by', 'date'),
       f('status', 'Status', 'lookup', { lookup: 'pledge_status' }),

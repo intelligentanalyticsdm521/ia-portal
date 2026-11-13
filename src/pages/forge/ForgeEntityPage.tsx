@@ -1029,7 +1029,7 @@ function FormField({ field, value, formValues, lookups, onChange }: {
     if (field.pickerFilter && (scope === undefined || scope === null || scope === '')) {
       /* With no client chosen the Assistance box offered every client's
          awards (21 of them, clicked 31 Oct, Test 28.4): say what comes first. */
-      const first = field.pickerFilter.from.replace(/_id$/, '').replace(/_/g, ' ');
+      const first = field.pickerFilter.fromLabel ?? field.pickerFilter.from.replace(/_id$/, '').replace(/_/g, ' ');
       return (
         <label>
           {label}

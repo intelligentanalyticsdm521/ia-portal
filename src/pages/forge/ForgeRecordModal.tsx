@@ -513,7 +513,7 @@ export function ForgeRecordModal({
                       {canWrite && (
                         <Button onClick={() => {
                           setChildNote(null);
-                          setCreating({ entity: def.entity, initial: { [def.foreignKey]: recordId, ...(def.newDefaults?.() ?? {}) } });
+                          setCreating({ entity: def.entity, initial: { [def.foreignKey]: recordId, ...(def.newDefaults?.(row) ?? {}) } });
                         }}>
                           {def.addLabel ?? `New ${rcfg.singular}`}
                         </Button>
