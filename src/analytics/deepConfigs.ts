@@ -527,10 +527,13 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
   // an unsubscribe spike is the one number worth stopping for.
   spark_campaigns: {
     // Bands on OPEN RATE rather than send volume: a big send that nobody opens
-    // is not a good campaign, and volume bands would say it was.
+    // is not a good campaign, and volume bands would say it was. Each campaign's
+    // series is its open rate in the month it went out (LUMEN productMetrics,
+    // 13 Nov 2026); the Strong and Healthy tests were stubbed false, so every
+    // campaign read Weak ("0 in Strong" beside a 47% campaign).
     bands: [
-      { label: "Strong (40%+ open)", color: "#15803d", test: () => false },
-      { label: "Healthy (25-39%)", color: "#65a30d", test: () => false },
+      { label: "Strong (40%+ open)", color: "#15803d", test: (v) => v >= 40 },
+      { label: "Healthy (25-39%)", color: "#65a30d", test: (v) => v >= 25 },
       { label: "Weak (under 25%)", color: "#f59e0b", test: () => true },
     ],
     segments: [

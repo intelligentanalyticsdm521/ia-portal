@@ -24,7 +24,7 @@ import { useProductInsightsPayload } from "../../hooks/useProductInsightsPayload
 import { useProductAccess } from "../../hooks/useProductAccess";
 import { featureContext } from "../../components/navVisibility";
 import { InsightsBIView, type ExtraReport } from "../../components/insights/InsightsBI";
-import { parseBIAddress, withReportDataPoints, type BIAddress, type BIProduct } from "../../analytics/insightsBI";
+import { parseBIAddress, withReportDataPoints, INSIGHTS_HISTORY_MONTHS, type BIAddress, type BIProduct } from "../../analytics/insightsBI";
 import { InsightsEmpty, InsightsError, InsightsLoading } from "../../components/insights/InsightsStateView";
 import { insightsDemoAllowed } from "../../components/insights/insightsDemo";
 import { SPARK_INSIGHT_SOURCES } from "../../components/insights/sparkInsightSources";
@@ -67,7 +67,7 @@ export function ArionIAInsights() {
     if (!activeSiteId) return;
     let cancelled = false;
     setLoading(true);
-    (arionApi as any).getInsightsMetrics?.(activeSiteId, 13)
+    (arionApi as any).getInsightsMetrics?.(activeSiteId, INSIGHTS_HISTORY_MONTHS)
       .then((r: any) => { if (!cancelled) { setPayload(r); setLoading(false); } })
       .catch(() => { if (!cancelled) { setPayload(null); setLoading(false); } });
     return () => { cancelled = true; };
@@ -102,7 +102,7 @@ export function ArionIAInsights() {
 export function SparkIAInsights() {
   const address = useBIAddress("spark");
   const { activeTenantId } = useAppState();
-  const state = useProductInsightsPayload("spark");
+  const state = useProductInsightsPayload("spark", { months: INSIGHTS_HISTORY_MONTHS });
   const arionPayload = useArionInsightsPayload();
   const oliverPayload = useProductInsightsPayload("oliver").payload;
   const demo = insightsDemoAllowed();
@@ -147,7 +147,7 @@ export function SparkIAInsights() {
 export function OliverIAInsights() {
   const address = useBIAddress("oliver");
   const { activeTenantId } = useAppState();
-  const state = useProductInsightsPayload("oliver");
+  const state = useProductInsightsPayload("oliver", { months: INSIGHTS_HISTORY_MONTHS });
   const arionPayload = useArionInsightsPayload();
   const sparkPayload = useProductInsightsPayload("spark").payload;
   const data = useMemo(
