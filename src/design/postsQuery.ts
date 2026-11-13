@@ -37,9 +37,16 @@ const SAMPLE_TITLES = [
   "Before and after: a weekend project", "When to plan your next project", "Meet the crew",
 ];
 
-/** Sample cards for the Studio's preview, never published. `cats`: the categories the owner made (or three plain ones). */
+/** The sample categories the preview tops up with (never published). */
+export const SAMPLE_CATEGORIES = ["Tips", "News", "Projects"];
+
+/**
+ * Sample cards for the Studio's preview, never published. `cats`: the categories the owner made, topped up
+ * with sample ones (Tips, News, Projects) to at least three, so the filter bar, which shows only with two or
+ * more categories, can be seen before the owner has made two (Brandon, 13 Nov 2026).
+ */
 export function samplePosts(count: number, cats: string[] = []): PostCard[] {
-  const names = cats.length ? cats : ["Tips", "News", "Projects"];
+  const names = [...cats, ...SAMPLE_CATEGORIES.filter((n) => !cats.includes(n))].slice(0, Math.max(3, cats.length));
   return Array.from({ length: Math.max(1, Math.min(24, count)) }, (_, i) => {
     const day = 28 - i * 3;
     return {

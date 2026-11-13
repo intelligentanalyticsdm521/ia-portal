@@ -202,8 +202,8 @@ export function suggestFeature(feature: Feature, f: BusinessFacts, options: Opts
       return f.categories.length >= 2
         ? { on: true, why: `You have ${f.categories.length} categories, so tabs help readers find what they want.`, set: { filter_style: String(options.filter_style || "underline") } }
         : f.services.length >= 2
-          ? { on: true, why: `Make a category for each thing you do (${f.services.slice(0, 3).join(", ")}) and they become tabs. The bar shows once two categories have posts.` }
-          : { on: false, why: "Tabs help once you write about two or more topics. Add categories any time and they become tabs." };
+          ? { on: true, why: `Make a category for each thing you do (${f.services.slice(0, 3).join(", ")}) and they become tabs. The bar shows only when you have two or more categories with posts; until then the preview uses sample categories.` }
+          : { on: false, why: "The bar shows only when you have two or more categories with posts. The preview uses sample categories until then. Add categories any time and they become tabs." };
     case "cards":
       return f.postCount > 0 && f.postCount <= 4
         ? { on: true, why: "Two cards in a row give a few posts more room, with the date and read time so readers know what to expect.", set: { columns: 2, posts_per_page: 6, show_read_time: true, show_date: true } }
