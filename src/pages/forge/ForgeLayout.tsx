@@ -51,9 +51,11 @@ export function ForgeLayout({
   );
 }
 
-export function Card({ title, action, children }: PropsWithChildren<{ title?: string; action?: ReactNode }>) {
+/* `dataTour`: the tour anchor (journeys/content/hestiaPages.ts points at it;
+   test/forge-hestia-tutorials.test.mjs fails if a tour's anchor goes missing). */
+export function Card({ title, action, children, dataTour }: PropsWithChildren<{ title?: string; action?: ReactNode; dataTour?: string }>) {
   return (
-    <section className="iadm-card">
+    <section className="iadm-card" data-tour={dataTour}>
       {(title || action) && (
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
           {title && <h2 className="text-sm font-semibold text-slate-900">{title}</h2>}
@@ -72,8 +74,8 @@ export function Card({ title, action, children }: PropsWithChildren<{ title?: st
  * three. Without it the reader has to work out which nav item corresponds to
  * the number they just read.
  */
-export function StatTile({ label, value, hint, tone = 'default', to }: {
-  label: string; value: ReactNode; hint?: string; tone?: 'default' | 'warn'; to?: string;
+export function StatTile({ label, value, hint, tone = 'default', to, dataTour }: {
+  label: string; value: ReactNode; hint?: string; tone?: 'default' | 'warn'; to?: string; dataTour?: string;
 }) {
   const base = `block rounded-xl border px-4 py-3 ${
     tone === 'warn' ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-white'
@@ -86,10 +88,11 @@ export function StatTile({ label, value, hint, tone = 'default', to }: {
     </>
   );
 
-  if (!to) return <div className={base}>{body}</div>;
+  if (!to) return <div className={base} data-tour={dataTour}>{body}</div>;
   return (
     <Link
       to={to}
+      data-tour={dataTour}
       className={`${base} group transition hover:border-slate-300 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-400`}
     >
       {body}
@@ -98,7 +101,7 @@ export function StatTile({ label, value, hint, tone = 'default', to }: {
   );
 }
 
-export function Button({ children, onClick, variant = 'secondary', size = 'md', type = 'button', disabled }: PropsWithChildren<{
+export function Button({ children, onClick, variant = 'secondary', size = 'md', type = 'button', disabled, dataTour }: PropsWithChildren<{
   onClick?: () => void;
   variant?: 'primary' | 'secondary' | 'danger';
   /**
@@ -110,6 +113,8 @@ export function Button({ children, onClick, variant = 'secondary', size = 'md', 
   size?: 'sm' | 'md';
   type?: 'button' | 'submit';
   disabled?: boolean;
+  /** The tour anchor (see Card). */
+  dataTour?: string;
 }>) {
   /* inline-flex, so a button can carry an icon beside its label and have the two
      sit on one baseline — the header row (Export, Import, Bulk add, New X) reads
@@ -123,7 +128,7 @@ export function Button({ children, onClick, variant = 'secondary', size = 'md', 
     danger: 'border border-red-200 bg-white text-red-600 hover:bg-red-50',
   }[variant];
   return (
-    <button type={type} onClick={onClick} disabled={disabled} className={`${base} ${styles}`}>
+    <button type={type} onClick={onClick} disabled={disabled} className={`${base} ${styles}`} data-tour={dataTour}>
       {children}
     </button>
   );

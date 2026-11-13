@@ -61,9 +61,9 @@ export function ReportTabs({ tab, areas, onTab }: {
 }) {
   const shown = REPORT_TABS.filter((t) => t.key === 'all' || !areas || areas.find((a) => a.key === t.key)?.shown !== false);
   return (
-    <div role="tablist" aria-label="Reports areas" className="flex max-w-full shrink-0 gap-0.5 overflow-x-auto rounded-[9px] border border-[color:var(--fr-line)] bg-[color:var(--fr-card)] p-[3px]">
+    <div role="tablist" aria-label="Reports areas" data-tour="forge-reports-tabs" className="flex max-w-full shrink-0 gap-0.5 overflow-x-auto rounded-[9px] border border-[color:var(--fr-line)] bg-[color:var(--fr-card)] p-[3px]">
       {shown.map((t) => (
-        <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => onTab(t.key)}
+        <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => onTab(t.key)} data-tour={`forge-reports-tab-${t.key}`}
           className={`whitespace-nowrap rounded-md px-3 py-[5px] text-[13px] font-medium ${tab === t.key
             ? 'bg-[color:var(--fr-anchor)] text-white' : 'text-[color:var(--fr-slate)] hover:text-[color:var(--fr-ink)]'}`}>
           {t.label}
@@ -325,7 +325,7 @@ export function DashboardView({ area, slicers, setSlicers, catalogue, boardSumma
   return (
     <div ref={ref} className="flex min-h-0 flex-col gap-2" style={height ? { height } : undefined}>
       {/* Slicers */}
-      <div className="fr-card flex h-10 shrink-0 items-center gap-2 overflow-x-auto px-2.5">
+      <div className="fr-card flex h-10 shrink-0 items-center gap-2 overflow-x-auto px-2.5" data-tour="forge-reports-slicers">
         {(!d || d.slicers.includes('period')) && area !== 'money' && (
           <Sel label="Period" value={slicers.period} choices={PERIOD_CHOICES} onChange={(v) => setSlicers({ ...slicers, period: v })} />
         )}
@@ -369,7 +369,7 @@ export function DashboardView({ area, slicers, setSlicers, catalogue, boardSumma
       ) : (
         <>
           {/* KPI band */}
-          <div className={`grid shrink-0 gap-2 ${wide ? 'auto-cols-[minmax(0,1fr)] grid-flow-col' : 'grid-cols-2'} ${loading ? 'opacity-60' : ''}`}>
+          <div data-tour="forge-reports-kpis" className={`grid shrink-0 gap-2 ${wide ? 'auto-cols-[minmax(0,1fr)] grid-flow-col' : 'grid-cols-2'} ${loading ? 'opacity-60' : ''}`}>
             {d.kpis.map((k, i) => (
               <KpiTile key={k.key} k={k} hero={i === 0} compareLabel={d.compare.label}
                 onOpen={canOpen(k.report) ? () => onReport(k.report!) : undefined} />
@@ -378,7 +378,7 @@ export function DashboardView({ area, slicers, setSlicers, catalogue, boardSumma
 
           {/* IDA says: one Doing well and one Focus on (an area); the full lists sit on the Overview */}
           {area !== 'overview' && (
-            <div className="fr-card flex h-[34px] shrink-0 items-stretch overflow-hidden">
+            <div className="fr-card flex h-[34px] shrink-0 items-stretch overflow-hidden" data-tour="forge-reports-insights">
               <span className="flex items-center gap-1.5 whitespace-nowrap bg-[color:var(--fr-accS)] px-3 text-xs font-semibold text-[color:var(--fr-accT)]">IDA says</span>
               {(['well', 'focus'] as const).map((kind) => {
                 const item = kind === 'well' ? d.well[0] : d.focus[0];
@@ -396,13 +396,13 @@ export function DashboardView({ area, slicers, setSlicers, catalogue, boardSumma
           )}
 
           {/* Visuals */}
-          <div className={wide ? 'grid min-h-0 flex-1 grid-cols-12 grid-rows-2 gap-2' : 'flex flex-col gap-2'}>
+          <div data-tour="forge-reports-visuals" className={wide ? 'grid min-h-0 flex-1 grid-cols-12 grid-rows-2 gap-2' : 'flex flex-col gap-2'}>
             {d.visuals.slice(0, 5).map((v, i) => (
               <VisualCard key={v.key} v={v} slicers={slicers} onSlice={onSlice} onReport={onReport} onArea={(a) => onTab(a)}
                 style={wide ? { gridColumn: SPANS[i], gridRow: ROWS[i] } : { height: 240 }} />
             ))}
             {area === 'overview' ? (
-              <section className="fr-card flex min-h-0 flex-col gap-0.5 overflow-auto px-[11px] py-2" style={wide ? { gridColumn: '10 / span 3', gridRow: '1 / span 2' } : undefined}>
+              <section data-tour="forge-reports-insights" className="fr-card flex min-h-0 flex-col gap-0.5 overflow-auto px-[11px] py-2" style={wide ? { gridColumn: '10 / span 3', gridRow: '1 / span 2' } : undefined}>
                 {(['well', 'focus'] as const).map((kind) => {
                   const items = (kind === 'well' ? d.well : d.focus).slice(0, 4);
                   const color = kind === 'well' ? 'var(--fr-up)' : 'var(--fr-amb)';
@@ -424,7 +424,7 @@ export function DashboardView({ area, slicers, setSlicers, catalogue, boardSumma
                 })}
               </section>
             ) : (
-              <section className="fr-card flex min-h-0 flex-col overflow-hidden px-[11px] pb-[7px] pt-[9px]" style={wide ? { gridColumn: '10 / span 3', gridRow: '1 / span 2' } : undefined}>
+              <section data-tour="forge-reports-list" className="fr-card flex min-h-0 flex-col overflow-hidden px-[11px] pb-[7px] pt-[9px]" style={wide ? { gridColumn: '10 / span 3', gridRow: '1 / span 2' } : undefined}>
                 <h3 className="text-[13px] font-semibold">Reports in {AREA_LABEL[area]} ({areaReports.length})</h3>
                 <div className="truncate text-[11px] text-[color:var(--fr-mut)]">Every report opens as a full table with filters, export and email.</div>
                 <div className="-mx-1 mt-1 min-h-0 flex-1 overflow-auto">
@@ -445,7 +445,7 @@ export function DashboardView({ area, slicers, setSlicers, catalogue, boardSumma
                 </div>
                 <div className="mt-1 flex gap-2.5 border-t border-[color:var(--fr-line)] pt-1.5 text-[11.5px] text-[color:var(--fr-mut)]">
                   <span>Export: CSV, Excel, PDF</span>
-                  <button type="button" className="text-[color:var(--fr-accT)] hover:underline" onClick={onSchedules}>Email on a schedule</button>
+                  <button type="button" className="text-[color:var(--fr-accT)] hover:underline" onClick={onSchedules} data-tour="forge-reports-email">Email on a schedule</button>
                 </div>
               </section>
             )}
@@ -476,7 +476,7 @@ export function AllReportsView({ catalogue, boardSummaryTo, areas, onReport, onT
       <div className="fr-card flex h-10 items-center gap-2 px-2.5">
         <label className="flex items-center gap-1.5">
           <span className="text-[10.5px] font-semibold uppercase tracking-wide text-[color:var(--fr-mut)]">Find a report</span>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a word, like donor or county"
+          <input data-tour="forge-reports-find" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a word, like donor or county"
             className="h-7 w-72 rounded-md border border-[color:var(--fr-line)] bg-[color:var(--fr-card)] px-2 text-[12.5px]" />
         </label>
         <span className="min-w-0 flex-1 truncate text-[11.5px] text-[color:var(--fr-mut)]">

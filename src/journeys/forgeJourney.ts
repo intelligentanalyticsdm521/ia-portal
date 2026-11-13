@@ -6,6 +6,8 @@
 import type { Journey } from "./types";
 import { buildPageSteps } from "./pageGuide";
 import { FORGE_PAGES } from "./content/forgePages";
+// HESTIA's pages, its software picker stop and its Ask ARGUS words (13 Nov 2026, Gate B).
+import { HESTIA_PAGES, HESTIA_PICKER_STEP, withHestiaKeywords } from "./content/hestiaPages";
 
 export const FORGE_JOURNEY: Journey = {
   product: "forge",
@@ -16,5 +18,5 @@ export const FORGE_JOURNEY: Journey = {
   tourTitle: "Custom Software — guided by your consultant",
   interactiveTitle: "Custom Software — do it with me",
   oneLiner: "Software built for one business",
-  steps: buildPageSteps("forge", FORGE_PAGES),
+  steps: [HESTIA_PICKER_STEP, ...withHestiaKeywords(buildPageSteps("forge", { ...FORGE_PAGES, ...HESTIA_PAGES }))],
 };

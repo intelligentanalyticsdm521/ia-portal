@@ -50,7 +50,7 @@ export function ForgeReportDownloads({
   }, [withParams, reportKey, filters]);
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col items-end gap-1" data-tour="forge-report-export">
       <div className="flex flex-wrap items-center justify-end gap-2">
         {REPORT_FORMATS.map(({ format, label, noun }) => (
           <ForgeExportButton

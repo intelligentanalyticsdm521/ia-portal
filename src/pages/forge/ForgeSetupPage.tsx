@@ -192,7 +192,7 @@ export function ForgeSetupPage() {
   }, [withParams, settings]);
 
   const saveButton = (which: TypedSection) => (
-    <Button variant="primary" onClick={() => save(which)} disabled={saving !== null || loading}>
+    <Button variant="primary" onClick={() => save(which)} disabled={saving !== null || loading} dataTour={`forge-setup-save-${which}`}>
       {saving === which ? 'Saving…' : `Save ${sectionLabel(which).toLowerCase()}`}
     </Button>
   );
@@ -246,7 +246,7 @@ export function ForgeSetupPage() {
 
       <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
         {/* The sections, in the mockup's three groups. On a phone this list sits above the section. */}
-        <nav aria-label="Setup sections" className="iadm-card p-2">
+        <nav aria-label="Setup sections" className="iadm-card p-2" data-tour="forge-setup-sections">
           {groups.map((g) => (
             <div key={g.label} className="mb-2 last:mb-0">
               {/* A group name, not a row: larger, dark and underlined, so it is
@@ -260,6 +260,7 @@ export function ForgeSetupPage() {
                     key={s.id}
                     type="button"
                     aria-current={on ? 'page' : undefined}
+                    data-tour={`forge-setup-row-${s.id}`}
                     onClick={() => choose(s.id)}
                     className={`grid w-full grid-cols-[minmax(0,1fr)_7.5rem] items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm ${
                       on ? 'bg-teal-50 font-semibold text-teal-800' : 'text-slate-700 hover:bg-slate-50'}`}
@@ -429,7 +430,7 @@ export function ForgeSetupPage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Our fee</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500" data-tour="forge-setup-fee">Our fee</dt>
                 {/* One rule for every organization (Brandon, 13 Nov 2026): $0.05 per gift. */}
                 <dd className="mt-1 text-lg font-semibold text-slate-900">
                   ${(payment.our_fee?.fixed ?? 0.05).toFixed(2)} per gift
@@ -446,7 +447,7 @@ export function ForgeSetupPage() {
             )}
 
             <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-700">
-              <p className="font-medium text-slate-800">How to get the charity rate</p>
+              <p className="font-medium text-slate-800" data-tour="forge-setup-charity">How to get the charity rate</p>
               <p className="mt-1">{payment.rates.how_to_apply}</p>
               <p className="mt-1 text-slate-600">{payment.rates.requirements} Review takes {payment.rates.review_time}.</p>
             </div>

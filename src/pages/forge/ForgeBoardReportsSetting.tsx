@@ -53,7 +53,7 @@ export function ForgeBoardReportsSetting() {
   }, [setting, withParams]);
 
   return (
-    <Card title="What board members see in Reports">
+    <Card title="What board members see in Reports" dataTour="forge-board-reports">
       <p className="text-sm text-slate-600">
         Tick what your board members may open under Reports. Everything starts ticked, which is what board members
         see today. Unticking an area hides its dashboard and every report in it. Changes save as soon as you make them.

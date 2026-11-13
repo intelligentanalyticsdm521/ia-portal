@@ -1507,7 +1507,7 @@ export function SubNav({ config }: SubNavProps) {
           menu reads section > page like every other platform. Only software
           this business owns is listed. */}
       {pickedSoftware && (
-        <div ref={pickerRef} className="relative px-3 pb-2">
+        <div ref={pickerRef} className="relative px-3 pb-2" data-tour="forge-software-picker">
           <button
             type="button"
             aria-haspopup="listbox"

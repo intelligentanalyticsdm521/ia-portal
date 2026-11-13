@@ -355,6 +355,7 @@ export function ForgeRecordModal({
             {(!canEditRow || canEditRow(row)) && (
               <button
                 type="button"
+                data-tour="forge-record-edit"
                 onClick={() => setEditing(true)}
                 className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/20"
               >
@@ -391,12 +392,13 @@ export function ForgeRecordModal({
             rendered 60px tall and pushed the strip from 43px to 75px. */}
         {/* sticky, not shrink-0: IadmModal gives its children ONE scrolling
             box, so a plain strip would scroll away with the content. */}
-        <div className="sticky top-0 z-10 overflow-x-auto border-b border-slate-100 bg-white px-6 pt-3">
+        <div className="sticky top-0 z-10 overflow-x-auto border-b border-slate-100 bg-white px-6 pt-3" data-tour="forge-record-tabs">
           <div className="inline-flex flex-nowrap overflow-hidden rounded-lg border border-slate-200">
             {tabs.map((t) => (
               <button
                 key={t.key}
                 type="button"
+                data-tour={`forge-record-tab-${t.key}`}
                 onClick={() => setTab(t.key)}
                 className={`shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-medium transition ${
                   tab === t.key ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
@@ -438,7 +440,7 @@ export function ForgeRecordModal({
                   {/* 13 Nov 2026 (mockup tab 2 passed): an award waiting for
                       approval says where the board sees it. */}
                   {entity === 'assistance' && featureOn(features, 'board_review') && String(row.status ?? '') === 'Pending Approval' && (
-                    <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                    <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800" data-tour="forge-record-board-note">
                       Waiting for the board:{' '}
                       <Link className="font-medium underline underline-offset-2" to={screenRoute('hestia', 'board-review')}>Programs › Board review</Link>.
                     </p>
@@ -472,11 +474,11 @@ export function ForgeRecordModal({
                     {cfg.fields.filter((f) => f.key !== 'needs_review' && f.type !== 'daterange' && f.inRecord !== false).map((f) => {
                       const href = linkFor(f, row[f.key]);
                       return (
-                        <div key={f.key}>
+                        <div key={f.key} data-tour={`forge-value-${f.key}`}>
                           <dt className="text-xs font-medium text-slate-500">{f.label}</dt>
                           <dd className="mt-0.5 text-sm text-slate-800">
                             {href ? (
-                              <button type="button" onClick={() => setPeek(href)} className="font-medium text-slate-900 underline underline-offset-2 hover:text-slate-700">{cellValue(row, f)}</button>
+                              <button type="button" onClick={() => setPeek(href)} data-tour="forge-record-link" className="font-medium text-slate-900 underline underline-offset-2 hover:text-slate-700">{cellValue(row, f)}</button>
                             ) : f.type === 'derived' && !f.plain ? (
                               <Pill tone={String(cellValue(row, f)).startsWith('Receiving') ? 'green' : 'slate'}>{cellValue(row, f)}</Pill>
                             ) : f.type === 'lookup' && f.lookup?.includes('status') && row[f.key] ? (
@@ -527,7 +529,7 @@ export function ForgeRecordModal({
                         onError={setError}
                       />
                       {canWrite && (
-                        <Button onClick={() => {
+                        <Button dataTour="forge-related-add" onClick={() => {
                           setChildNote(null);
                           setCreating({ entity: def.entity, initial: { [def.foreignKey]: recordId, ...(def.newDefaults?.(row) ?? {}) } });
                         }}>
@@ -588,7 +590,7 @@ export function ForgeRecordModal({
                                           Documents, History): the row and Edit only open the form
                                           (found clicking, 11 Oct). Read-only people get it too. */}
                                       {rcfg.detailRoute && (
-                                        <button type="button" onClick={() => setPeek({ entity: def.entity, id: String(r[rcfg.pk]) })}
+                                        <button type="button" data-tour="forge-related-open" onClick={() => setPeek({ entity: def.entity, id: String(r[rcfg.pk]) })}
                                           className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
                                           Open
                                         </button>

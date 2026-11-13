@@ -1,0 +1,627 @@
+// hestiaPages.ts - the Tour and Self Guided for HESTIA (the non-profit
+// software in the FORGE line), as the screens stand on 13 Nov 2026.
+//
+// Gate B (knowledge-base WORK_PROCESS.md section 4): whatever a change
+// touches, its Tour, Self Guided and How To are created or updated in the same
+// change. HESTIA had none, so these are new. They plug into the FORGE journey
+// the same way every product's pages do (pageGuide.buildPageSteps walks the
+// FORGE menu, section by section, and uses this copy for each page), so the
+// Tour reads Home > Programs > Fundraising > Grants > Contacts > Settings, in
+// menu order, and every page can be jumped to on its own.
+//
+//   Tour         `body` (the menu stop) and `onPage` (what each thing on the
+//                screen is)
+//   Self Guided  `doIt`: it stops on each box so the person fills it in,
+//                then moves on. Money is never moved as practice: a gift or a
+//                pledge form ends on Cancel, with Create explained, not pressed.
+//   Ask ARGUS    HESTIA_KEYWORDS: the ways people ask; ARGUS answers with the
+//                step's title and body and offers Tour | Self Guided.
+//   How To       hestiaHowTo.ts (the same walkthrough as a plain document).
+//
+// Every selector is a data-tour anchor drawn by a HESTIA screen;
+// test/forge-hestia-tutorials.test.mjs fails when one goes missing, so a later
+// screen change cannot quietly break a tour. Kept in its own file so the
+// FORGE line's own tour words (forgePages.ts) stay as they are.
+//
+// PURE: types only from the journey modules, no React.
+import type { PageContentMap } from "../pageGuide";
+import type { JourneyStep } from "../types";
+import { screenRoute } from "../../pages/forge/forgeSoftware";
+
+const R = (path: string) => screenRoute("hestia", path);
+const T = (anchor: string) => `[data-tour=${JSON.stringify(anchor)}]`;
+const FIELD = (key: string) => T(`forge-field-${key}`);
+
+/** The menu key of a HESTIA page: forge_hestia_<path> (SubNav.tsx FORGE_NAV). */
+export const hestiaKey = (path: string) => `forge_hestia_${path || "overview"}`;
+
+/* ------------------------------------------------------------------ the list
+   Every HESTIA list screen (Clients, Donations, Pledges...) is the same screen,
+   so its stops are written once. */
+const listStops = (plural: string, singular: string) => [
+  {
+    title: `New ${singular}`,
+    body: `Adds a ${singular.toLowerCase()}. The form opens on top of this page; Create saves it, Cancel closes it with nothing saved. Import and Bulk add sit beside it for many at once.`,
+    targetSelector: T("forge-list-new"),
+    placement: "bottom" as const,
+  },
+  {
+    title: "Search",
+    body: `Type any part of a name to narrow the list of ${plural.toLowerCase()}. The boxes beside it filter by status and type.`,
+    targetSelector: T("forge-list-search"),
+    placement: "bottom" as const,
+  },
+  {
+    title: "Open a record",
+    body: "Open shows the whole record as a window over this page, with its tabs (Overview, related records, Notes, History). Close it and you are back where you were.",
+    targetSelector: T("forge-row-open"),
+    placement: "left" as const,
+  },
+];
+
+const nameLinkStop = {
+  title: "Linked names open on top",
+  body: "A name in the list (a client, a donor, a funder) is a link. Clicking it opens that record as a window over this page, so you never lose your place.",
+  targetSelector: T("forge-name-link"),
+  placement: "bottom" as const,
+};
+
+/* -------------------------------------------------------------- the picker */
+
+export const HESTIA_PICKER_STEP: JourneyStep = {
+  id: "forge.hestia_picker",
+  label: "Your software",
+  sectionLabel: "Your software",
+  route: R(""),
+  keywords: ["hestia", "non profit", "nonprofit", "switch software", "software picker", "hestia menu", "where is hestia"],
+  explain: {
+    title: "HESTIA: your non-profit software",
+    body:
+      "The box at the top of the menu says which software you are in: HESTIA, Non-Profit. Below it the menu reads Home, Programs, Fundraising, Grants, Contacts and Settings. If your organization has more than one piece of software, click the box to switch. Integrations sits under the line at the bottom.",
+    targetSelector: T("forge-software-picker"),
+    placement: "right",
+  },
+};
+
+/* --------------------------------------------------------------- the pages */
+
+export const HESTIA_PAGES: PageContentMap = {
+  // Home
+  [hestiaKey("")]: {
+    title: "Overview: the organization at a glance",
+    body:
+      "Home > Overview counts your clients, assistance, gifts and volunteer hours. Every tile is a link to the records behind its number.",
+    onPage: [
+      {
+        title: "Waiting for the board",
+        body:
+          "With board review on, this tile counts the assistance awards set to Pending Approval that are not on a review yet. Click it to open Programs > Board review.",
+        targetSelector: T("forge-tile-board"),
+        placement: "bottom",
+      },
+    ],
+  },
+  [hestiaKey("reports")]: {
+    title: "Reports: dashboards first, full reports one click away",
+    body:
+      "Home > Reports opens on the Overview dashboard. Programs, Fundraising, Grants and Money & compliance each have their own dashboard, and All reports lists every report.",
+    onPage: [
+      {
+        title: "The dashboards",
+        body:
+          "Overview, Programs, Fundraising, Grants, Money & compliance, then All reports. Each tab is one screen of tiles and charts for that area.",
+        targetSelector: T("forge-reports-tabs"),
+        placement: "bottom",
+      },
+      {
+        title: "Filters for the whole page",
+        body:
+          "Period and Compare to set the time span. County, Program or Fund narrow the page. Reset puts everything back.",
+        targetSelector: T("forge-reports-slicers"),
+        placement: "bottom",
+      },
+      {
+        title: "The numbers",
+        body:
+          "Each tile shows a number for the period and how it moved against the comparison. Click a tile to open the report behind it.",
+        targetSelector: T("forge-reports-kpis"),
+        placement: "bottom",
+      },
+      {
+        title: "Charts: click a bar to filter",
+        body:
+          "Each chart says What is this under its name. Click a bar (a county, a program, a fund) and every number and chart on the page filters to it; Clear in the Showing chip takes it off. Full report opens the table behind the chart.",
+        targetSelector: T("forge-reports-visuals"),
+        placement: "top",
+      },
+      {
+        title: "Doing well and Focus on",
+        body:
+          "IDA reads the numbers and lists what is going well and what needs attention. Click one to see What this means, Why it matters and What to do, with a button to the report behind it.",
+        targetSelector: T("forge-reports-insights"),
+        placement: "left",
+      },
+      {
+        title: "Board summary",
+        body: "A one-page, printable summary for your board: people served, assistance, the funding pipeline, reports due and volunteer hours.",
+        targetSelector: T("forge-reports-board-summary"),
+        placement: "bottom",
+      },
+      {
+        title: "Scheduled emails",
+        body: "Every report set to email itself, who gets it and how often. A full report's Email on a schedule button adds one.",
+        targetSelector: T("forge-reports-scheduled"),
+        placement: "bottom",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: T("forge-reports-tab-programs"),
+        title: "Open the Programs dashboard",
+        body: "Click Programs.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: T("forge-reports-visuals"),
+        title: "Click a bar",
+        body: "Click any bar in a chart. The whole page filters to it and a Showing chip appears at the top. Then click Next.",
+        placement: "top",
+        advance: "next",
+        waitForMs: 8000,
+      },
+      {
+        targetSelector: T("forge-reports-list"),
+        title: "Open a full report",
+        body: "Click any report in this list. It opens as a full table.",
+        placement: "left",
+      },
+      {
+        targetSelector: T("forge-report-filters"),
+        title: "The report's filters",
+        body: "Change a filter and the table runs again. Back to the defaults puts them back. Click Next.",
+        placement: "bottom",
+        advance: "next",
+        waitForMs: 8000,
+      },
+      {
+        targetSelector: T("forge-report-table"),
+        title: "The table",
+        body: "Click a column name to sort. Search this table finds a word in any row. Click Next.",
+        placement: "top",
+        advance: "next",
+        waitForMs: 8000,
+      },
+      {
+        targetSelector: T("forge-report-export"),
+        title: "Export",
+        body: "CSV, Excel and PDF download this report with the filters you picked. Click Next.",
+        placement: "bottom",
+        advance: "next",
+      },
+      {
+        targetSelector: T("forge-report-schedule"),
+        title: "Email on a schedule",
+        body: "Sends this report every week, month or quarter to the people you pick. It shows once Scheduled report emails is turned on. Click Next to finish; nothing was changed.",
+        placement: "bottom",
+        advance: "next",
+      },
+    ],
+  },
+
+  // Programs
+  [hestiaKey("intake")]: {
+    title: "Intake: requests for help, before anyone is a client",
+    body:
+      "Programs > Intake holds requests for help as they come in, from your website form or typed in by staff. Review a request, then turn it into a client or close it. Turn intake on in Settings > Organization Setup > Intake requests.",
+  },
+  [hestiaKey("clients")]: {
+    title: "Clients: the people you serve",
+    body:
+      "Programs > Clients is everyone your organization serves. Open a client to see their assistance, services, outcomes, notes and history in one window.",
+    onPage: listStops("Clients", "Client"),
+  },
+  [hestiaKey("assistance")]: {
+    title: "Assistance: what you committed to a client",
+    body:
+      "Programs > Assistance lists each award: the client, the amount and the period. An award set to Pending Approval waits for your board when board review is on.",
+    onPage: [
+      ...listStops("Assistance", "Assistance"),
+      nameLinkStop,
+      {
+        title: "Waiting for the board",
+        body:
+          "Open an award that is Pending Approval and its Overview says Waiting for the board, with a link to Programs > Board review, where the board sees it.",
+        targetSelector: T("forge-row-open"),
+        placement: "left",
+      },
+    ],
+  },
+  [hestiaKey("services")]: {
+    title: "Services: what a client actually receives",
+    body:
+      "Programs > Services is each service a client receives, from which provider, and how it is paid. With units of service on, a service also records how much was delivered.",
+    onPage: listStops("Services", "Service"),
+    doIt: [
+      {
+        targetSelector: T("forge-list-new"),
+        title: "Start a service",
+        body: "Click New Service.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: FIELD("client_id"),
+        title: "Client",
+        body: "Type part of the client's name and pick them. The list closes when you click anywhere else. Then click Next.",
+        placement: "bottom",
+        advance: "next",
+      },
+      {
+        targetSelector: FIELD("units"),
+        title: "Total units",
+        body: "How much was delivered, as a number (for example 4 or 2.5). Only shown when Settings > Organization Setup > What your forms ask > Record units of service is on. Click Next.",
+        placement: "top",
+        advance: "next",
+      },
+      {
+        targetSelector: FIELD("unit_type"),
+        title: "Unit of measure",
+        body: "What the number counts: hours, visits, nights. Once Total units has a number, a unit is required. Click Next.",
+        placement: "top",
+        advance: "next",
+      },
+      {
+        targetSelector: T("forge-form-cancel"),
+        title: "Save or cancel",
+        body: "For a real service, press Create Service. For this practice, press Cancel and nothing is saved.",
+        placement: "top",
+      },
+    ],
+  },
+  [hestiaKey("board-review")]: {
+    title: "Board review: put awards in front of your board",
+    body:
+      "Programs > Board review gathers the assistance waiting for approval, records the board's decision on each award, and applies them all in one step. An administrator turns it on in Settings > Customize > Features.",
+    onPage: [
+      {
+        title: "Waiting for the board",
+        body:
+          "Every award set to Pending Approval that is not on a review yet. Each has a tick; untick any you are not taking to this meeting.",
+        targetSelector: T("forge-board-waiting"),
+        placement: "bottom",
+      },
+      {
+        title: "Start a review with these",
+        body:
+          "Give the review a title and a meeting date, then press Start a review with these N. The ticked awards move onto that review, listed under Board reviews below.",
+        targetSelector: T("forge-board-start"),
+        placement: "left",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: T("forge-board-waiting"),
+        title: "The waiting list",
+        body: "Look over the awards. Untick any that are not going to this meeting. Click Next.",
+        placement: "bottom",
+        advance: "next",
+      },
+      {
+        targetSelector: T("forge-board-start"),
+        title: "Start the review",
+        body: "Fill in Title and Meeting date, then press Start a review with these N to make the review. Or click Next to finish without starting one.",
+        placement: "left",
+        advance: "next",
+      },
+    ],
+  },
+
+  // Fundraising
+  [hestiaKey("donations")]: {
+    title: "Donations: every gift received",
+    body:
+      "Fundraising > Donations lists every gift, what is deductible, and where it was designated. Open a gift to see its funds, acknowledgement and history.",
+    onPage: [...listStops("Donations", "Donation"), nameLinkStop],
+    doIt: [
+      {
+        targetSelector: T("forge-list-new"),
+        title: "Start a gift",
+        body: "Click New Donation.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: FIELD("person_id"),
+        title: "Donor",
+        body: "Type part of the donor's name and pick them. The list closes when you click away. Click Next.",
+        placement: "bottom",
+        advance: "next",
+      },
+      {
+        targetSelector: FIELD("amount"),
+        title: "Amount",
+        body: "Type the gift's amount. Click Next.",
+        placement: "bottom",
+        advance: "next",
+      },
+      {
+        targetSelector: FIELD("pledge_id"),
+        title: "Toward pledge",
+        body: "If this gift pays down a pledge, pick it here. Only this donor's pledges are offered, so pick the donor first. Click Next.",
+        placement: "top",
+        advance: "next",
+      },
+      {
+        targetSelector: FIELD("fund_id"),
+        title: "Fund",
+        body: "The fund the whole gift goes to (for example Building fund). A gift split across several funds says so here, and the split is changed on the gift's Funds tab. Click Next.",
+        placement: "top",
+        advance: "next",
+      },
+      {
+        targetSelector: T("forge-form-cancel"),
+        title: "Save or cancel",
+        body: "For a real gift you would press Create Donation. For this practice, press Cancel and nothing is recorded.",
+        placement: "top",
+      },
+    ],
+  },
+  [hestiaKey("campaigns")]: {
+    title: "Campaigns: appeals and events",
+    body:
+      "Fundraising > Campaigns is each appeal or event: what you asked for, what it cost and what came in. Open one to see the gifts it brought.",
+    onPage: listStops("Campaigns", "Campaign"),
+  },
+  [hestiaKey("pledges")]: {
+    title: "Pledges: promises to give",
+    body:
+      "Fundraising > Pledges lists each promise, how much has been paid so far and how much is still owed. Gifts paid toward a pledge bring Still owed down by themselves.",
+    onPage: [
+      ...listStops("Pledges", "Pledge"),
+      {
+        title: "Paid so far, Still owed, Gifts toward it",
+        body:
+          "Open a pledge: its Overview shows Paid so far and Still owed, worked out from the gifts. The Gifts toward it tab lists those gifts, and Add a gift records the next one from this donor, dated today.",
+        targetSelector: T("forge-row-open"),
+        placement: "left",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: T("forge-row-open"),
+        title: "Open a pledge",
+        body: "Click Open on any pledge.",
+        placement: "left",
+      },
+      {
+        targetSelector: T("forge-value-paid_amount"),
+        title: "Paid so far",
+        body: "The total of the gifts toward this pledge. Still owed beside it is what is left. Click Next.",
+        placement: "bottom",
+        advance: "next",
+        waitForMs: 6000,
+      },
+      {
+        targetSelector: T("forge-record-tab-donations"),
+        title: "Gifts toward it",
+        body: "Click the Gifts toward it tab.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: T("forge-related-add"),
+        title: "Add a gift",
+        body: "Click Add a gift. The form opens with this pledge's donor and today's date filled in.",
+        placement: "left",
+      },
+      {
+        targetSelector: FIELD("pledge_id"),
+        title: "Toward pledge",
+        body: "Already set to this pledge. Click Next.",
+        placement: "top",
+        advance: "next",
+      },
+      {
+        targetSelector: T("forge-form-cancel"),
+        title: "Save or cancel",
+        body: "For a real gift you would type the Amount and press Create Donation, and Still owed goes down. For this practice, press Cancel.",
+        placement: "top",
+      },
+    ],
+  },
+  [hestiaKey("recurring")]: {
+    title: "Recurring Gifts: standing gifts",
+    body:
+      "Fundraising > Recurring Gifts lists each standing gift, when it next runs, and any that have failed so you can follow up.",
+    onPage: listStops("Recurring Gifts", "Recurring Gift"),
+  },
+  [hestiaKey("funds")]: {
+    title: "Funds: where gifts are designated",
+    body:
+      "Fundraising > Funds is each fund (General, Building fund...) and whether donors restricted it. Open a fund to see every gift designated to it.",
+    onPage: listStops("Funds", "Fund"),
+  },
+  [hestiaKey("acknowledgements")]: {
+    title: "Acknowledgements: thank-you letters and receipts",
+    body:
+      "Fundraising > Acknowledgements lists the gifts still to be thanked and sends the letters, with the wording from Settings > Organization Setup > Receipt wording.",
+  },
+
+  // Grants
+  [hestiaKey("funders")]: {
+    title: "Funders: foundations and grantors",
+    body:
+      "Grants > Funders is each foundation or grantor you apply to. Open a funder to see every application you made to them.",
+    onPage: listStops("Funders", "Funder"),
+  },
+  [hestiaKey("applications")]: {
+    title: "Funding Applications: what you applied for",
+    body:
+      "Grants > Funding Applications lists each application: the funder, the amount, the status and when its report is due.",
+    onPage: [...listStops("Funding Applications", "Funding Application"), nameLinkStop],
+  },
+
+  // Contacts
+  [hestiaKey("people")]: {
+    title: "People: one record per person or organization",
+    body:
+      "Contacts > People holds everyone once: donors, volunteers, board members. Open a person to see their donations and pledges.",
+    onPage: listStops("People", "Person"),
+  },
+  [hestiaKey("volunteers")]: {
+    title: "Volunteers: people who give their time",
+    body:
+      "Contacts > Volunteers lists your volunteers. With volunteer hours on, each has an Hours tab where hours are added for one day or several days at once.",
+    onPage: [
+      ...listStops("Volunteers", "Volunteer"),
+      {
+        title: "Add hours: One day or Several days",
+        body:
+          "Open a volunteer, click the Hours tab, then Add hours. One day is one entry. Several days takes a From and To date, ticks the weekdays, and saves one entry per day.",
+        targetSelector: T("forge-row-open"),
+        placement: "left",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: T("forge-row-open"),
+        title: "Open a volunteer",
+        body: "Click Open on any volunteer.",
+        placement: "left",
+      },
+      {
+        targetSelector: T("forge-record-tab-volunteer_hours"),
+        title: "Hours",
+        body: "Click the Hours tab. (No Hours tab? An administrator turns on Volunteer hours in Settings > Customize > Features.)",
+        placement: "bottom",
+        waitForMs: 6000,
+      },
+      {
+        targetSelector: T("forge-related-add"),
+        title: "Add hours",
+        body: "Click Add hours.",
+        placement: "left",
+      },
+      {
+        targetSelector: T("forge-hours-mode"),
+        title: "One day or Several days",
+        body: "Pick One day for a single entry, or Several days to enter a run of days at once. Fill in the boxes, then click Next.",
+        placement: "bottom",
+        advance: "next",
+      },
+      {
+        targetSelector: T("forge-hours-mode"),
+        title: "Save",
+        body: "Press Create Hours entry (or Create N Hours entries for several days) to record them, or Cancel to leave with nothing saved. Click Next to finish.",
+        placement: "bottom",
+        advance: "next",
+      },
+    ],
+  },
+  [hestiaKey("providers")]: {
+    title: "Providers: who delivers services",
+    body:
+      "Contacts > Providers is each vendor that delivers services to your clients. Open one to see the services they delivered.",
+    onPage: listStops("Providers", "Provider"),
+  },
+
+  // Settings
+  [hestiaKey("setup")]: {
+    title: "Organization Setup: the details everything depends on",
+    body:
+      "Settings > Organization Setup lists its sections on the left in three groups: Your organization, Clients and intake, and Money. Pick one; only that section shows, and it saves on its own button.",
+    onPage: [
+      {
+        title: "The sections and their status",
+        body:
+          "Your organization (Legal identity, Fiscal year and time zone, Receipt wording), Clients and intake (What your forms ask, Intake requests, Yearly assistance limit) and Money (Taking donations, Financial statements). The status beside each says whether it is done.",
+        targetSelector: T("forge-setup-sections"),
+        placement: "right",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: T("forge-setup-row-legal"),
+        title: "Legal identity",
+        body: "Click Legal identity.",
+        placement: "right",
+      },
+      {
+        targetSelector: T("forge-setup-save-legal"),
+        title: "Fill it in and save",
+        body: "Check Legal name and EIN exactly as on your IRS letter (receipts need both). Press Save legal identity to keep a change, then click Next.",
+        placement: "left",
+        advance: "next",
+      },
+      {
+        targetSelector: T("forge-setup-row-donate"),
+        title: "Taking donations",
+        body: "Click Taking donations.",
+        placement: "right",
+      },
+      {
+        targetSelector: T("forge-setup-fee"),
+        title: "Connected, and our fee",
+        body: "Connected means gifts can be taken online. Our fee is $0.05 per gift, on every plan. Click Next.",
+        placement: "bottom",
+        advance: "next",
+      },
+      {
+        targetSelector: T("forge-setup-charity"),
+        title: "The charity rate",
+        body: "Your organization applies for the lower charity rate itself; the steps are written here. Once you hear back, press the matching Mark button. Click Next to finish.",
+        placement: "top",
+        advance: "next",
+      },
+    ],
+  },
+  [hestiaKey("customize")]: {
+    title: "Customize: your lists, fields and names",
+    body:
+      "Settings > Customize sets your own dropdown lists, your own fields, what you call each record, and which features are on (Board review, Volunteer hours, Documents and more).",
+  },
+  [hestiaKey("roles")]: {
+    title: "Roles: who can do what",
+    body:
+      "Settings > Roles says what each role can do and who is in your organization. It also sets what board members see in Reports.",
+    onPage: [
+      {
+        title: "What board members see in Reports",
+        body:
+          "Tick the dashboards and reports board members may open. Unticking an area hides its dashboard and every report in it. Demographics is never shown to board members. Changes save as you make them.",
+        targetSelector: T("forge-board-reports"),
+        placement: "top",
+      },
+    ],
+  },
+};
+
+/** How people ask for each HESTIA page (Ask ARGUS matches these; journeys/index.ts searchJourneySteps). */
+export const HESTIA_KEYWORDS: Record<string, string[]> = {
+  [hestiaKey("")]: ["hestia overview", "hestia dashboard", "waiting for the board"],
+  [hestiaKey("reports")]: ["hestia reports", "nonprofit reports", "board summary", "scheduled emails", "email a report", "doing well", "focus on", "export a report", "all reports"],
+  [hestiaKey("intake")]: ["intake", "request for help", "intake request"],
+  [hestiaKey("clients")]: ["add a client", "new client", "clients"],
+  [hestiaKey("assistance")]: ["assistance", "award", "pending approval"],
+  [hestiaKey("services")]: ["new service", "units of service", "total units", "unit of measure"],
+  [hestiaKey("board-review")]: ["board review", "start a review", "board approval", "board meeting"],
+  [hestiaKey("donations")]: ["record a donation", "new donation", "record a gift", "gift fund", "assign gift to fund", "building fund", "toward pledge"],
+  [hestiaKey("campaigns")]: ["campaign", "appeal", "fundraising event"],
+  [hestiaKey("pledges")]: ["pledge", "paid so far", "still owed", "gifts toward it", "add a gift to a pledge"],
+  [hestiaKey("recurring")]: ["recurring gift", "monthly gift", "failed gift"],
+  [hestiaKey("funds")]: ["funds", "restricted fund", "split a gift"],
+  [hestiaKey("acknowledgements")]: ["acknowledgement", "thank you letter", "donation receipt"],
+  [hestiaKey("funders")]: ["funder", "foundation", "grantor"],
+  [hestiaKey("applications")]: ["funding application", "grant application", "apply for a grant"],
+  [hestiaKey("people")]: ["donor", "people", "board member"],
+  [hestiaKey("volunteers")]: ["volunteer hours", "add hours", "several days", "log volunteer hours"],
+  [hestiaKey("providers")]: ["provider", "vendor"],
+  [hestiaKey("setup")]: ["organization setup", "legal name", "ein", "taking donations", "charity rate", "our fee"],
+  [hestiaKey("customize")]: ["customize hestia", "dropdown list", "turn on board review", "turn on volunteer hours"],
+  [hestiaKey("roles")]: ["hestia roles", "what board members see", "board members reports"],
+};
+
+/** The FORGE journey's steps with HESTIA's ways of asking added (forgeJourney.ts). */
+export function withHestiaKeywords(steps: JourneyStep[]): JourneyStep[] {
+  return steps.map((s) => {
+    const extra = HESTIA_KEYWORDS[s.id.replace(/^forge\./, "")];
+    return extra ? { ...s, keywords: [...(s.keywords ?? []), ...extra] } : s;
+  });
+}

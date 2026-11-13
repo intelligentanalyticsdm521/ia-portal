@@ -166,7 +166,7 @@ function ReviewList({ onOpen }: { onOpen: (id: number) => void }) {
       subtitle="Put a batch of assistance waiting for approval in front of your board, record the board's decision on each award, then apply them all in one step."
       error={error}
     >
-      <Card title={waiting ? `Waiting for the board (${waiting.length})` : 'Waiting for the board'}
+      <Card dataTour="forge-board-waiting" title={waiting ? `Waiting for the board (${waiting.length})` : 'Waiting for the board'}
         action={<span className="text-xs text-slate-500">Assistance waiting for approval and not on a review yet</span>}>
         {!waiting ? <EmptyState>Loading…</EmptyState> : waiting.length === 0 ? (
           <EmptyState>Nothing is waiting for the board. An award set to “Pending Approval” on the Assistance screen shows here.</EmptyState>
@@ -212,7 +212,7 @@ function ReviewList({ onOpen }: { onOpen: (id: number) => void }) {
                 <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Meeting date</span>
                 <input type="date" className={`${inputCls} mt-1`} value={meeting} onChange={(e) => setMeeting(e.target.value)} />
               </label>
-              <Button variant="primary" onClick={start} disabled={busy}>
+              <Button variant="primary" onClick={start} disabled={busy} dataTour="forge-board-start">
                 {busy ? 'Starting…' : picked.length
                   ? `Start a review with these ${picked.length}`
                   : 'Start review'}

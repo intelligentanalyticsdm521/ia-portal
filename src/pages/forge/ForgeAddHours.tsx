@@ -47,7 +47,7 @@ function ModeSwitch({ mode, onMode }: { mode: Mode; onMode: (m: Mode) => void })
     </button>
   );
   return (
-    <div className="inline-flex overflow-hidden rounded-lg border border-slate-300" role="group" aria-label="How many days">
+    <div className="inline-flex overflow-hidden rounded-lg border border-slate-300" role="group" aria-label="How many days" data-tour="forge-hours-mode">
       {btn('one', 'One day')}
       <span className="w-px bg-slate-300" aria-hidden />
       {btn('several', 'Several days')}

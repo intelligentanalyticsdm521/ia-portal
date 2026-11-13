@@ -208,11 +208,11 @@ export function ForgeReportsPage() {
       <style>{REPORT_TOKENS_CSS}</style>
       <ReportTabs tab={tab} areas={cat?.areas} onTab={openTab} />
       {boardSummaryTo && (
-        <Link to={boardSummaryTo} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
+        <Link to={boardSummaryTo} data-tour="forge-reports-board-summary" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
           Board summary
         </Link>
       )}
-      <Button onClick={() => setSchedulesOpen(true)}>Scheduled emails</Button>
+      <span data-tour="forge-reports-scheduled"><Button onClick={() => setSchedulesOpen(true)}>Scheduled emails</Button></span>
     </div>
   );
   return (
@@ -410,7 +410,7 @@ function ReportView({ reportKey, catalogue, catalogueLoading, catalogueError, sl
               disabled={downloads.disabled}
             />
           )}
-          {scheduleOn && <Button variant="primary" onClick={() => setScheduleOpen(true)}>Email on a schedule</Button>}
+          {scheduleOn && <Button variant="primary" onClick={() => setScheduleOpen(true)} dataTour="forge-report-schedule">Email on a schedule</Button>}
         </>
       ) : undefined}
     >
@@ -468,7 +468,7 @@ function ReportView({ reportKey, catalogue, catalogueLoading, catalogueError, sl
                 <p className="text-sm text-slate-600"><b className="font-semibold text-slate-900">What is this:</b> {activeReport.description}</p>
 
                 {defs && defs.length > 0 ? (
-                  <div className="mt-4 flex flex-wrap items-end gap-3">
+                  <div className="mt-4 flex flex-wrap items-end gap-3" data-tour="forge-report-filters">
                     {defs.map((d) => (
                       <label key={d.key} className="text-xs font-medium text-slate-600">
                         <span className="mb-1 block">{d.label}</span>
@@ -546,7 +546,7 @@ function ReportView({ reportKey, catalogue, catalogueLoading, catalogueError, sl
               ) : (
                 <>
                   {tq && rows.length === 0 && <p className="mb-2 text-sm text-slate-600">No row has &ldquo;{tq}&rdquo; in it.</p>}
-                  <div className="-mx-5 max-h-[65vh] overflow-x-auto overflow-y-auto px-5">
+                  <div className="-mx-5 max-h-[65vh] overflow-x-auto overflow-y-auto px-5" data-tour="forge-report-table">
                     <table className="min-w-full text-sm">
                       <thead className="sticky top-0 bg-white">
                         <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">

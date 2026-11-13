@@ -377,7 +377,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
             </Button>
           )}
           {canWrite && (
-            <Button variant="primary" onClick={() => setCreating(true)}>
+            <Button variant="primary" onClick={() => setCreating(true)} dataTour="forge-list-new">
               <Plus className="h-3.5 w-3.5" /> New {cfg.singular}
             </Button>
           )}
@@ -389,6 +389,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
           <label className="flex-1 min-w-[220px] text-xs font-semibold uppercase tracking-wide text-slate-500">
             Search
             <input
+              data-tour="forge-list-search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={`Search ${cfg.title.toLowerCase()}…`}
@@ -531,7 +532,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
              instead of losing it: 48px of width back on every screen, which is
              most of a column. The first and last cells carry px-6 so the text
              still lines up with the card's own title. */
-          <div ref={scrollBox} className="-mx-6 overflow-x-auto">
+          <div ref={scrollBox} className="-mx-6 overflow-x-auto" data-tour="forge-list-table">
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -612,7 +613,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
                                    CLIENT, not the service — that is what a
                                    reader expects, and the row keeps its own
                                    way in via the Open action. */
-                                <Link to={fkHref(f, row) as string} className="min-w-0 truncate font-medium text-slate-900 hover:underline">
+                                <Link to={fkHref(f, row) as string} data-tour="forge-name-link" className="min-w-0 truncate font-medium text-slate-900 hover:underline">
                                   {text}
                                 </Link>
                               ) : i === 0 ? (
@@ -647,7 +648,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
                         }`}
                       >
                         <div className="inline-flex items-center justify-end gap-1.5">
-                          <Button size="sm" onClick={() => openRecord(id)}>Open</Button>
+                          <Button size="sm" onClick={() => openRecord(id)} dataTour="forge-row-open">Open</Button>
                           {/* Below `sm` the pinned column would eat 224px of a
                               308px scroll box and leave 84px for the data. Only
                               Open stays; Edit and Archive are on the record,
@@ -840,8 +841,8 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave, title
           {/* shrink-0: a long message wraps; the buttons never do ("Create Hours
               entry" broke onto two lines beside the 24-hour refusal, 31 Oct, Test 28.2). */}
           <div className="flex shrink-0 gap-2">
-            <Button onClick={onCancel}>Cancel</Button>
-            <Button variant="primary" onClick={submit} disabled={saving || (Boolean(confirm) && confirmHeld)}>
+            <Button onClick={onCancel} dataTour="forge-form-cancel">Cancel</Button>
+            <Button variant="primary" onClick={submit} disabled={saving || (Boolean(confirm) && confirmHeld)} dataTour="forge-form-save">
               {saving ? 'Saving…' : confirm ? 'Save anyway' : row ? 'Save changes' : `Create ${cfg.singular}`}
             </Button>
           </div>
@@ -955,7 +956,21 @@ function CustomFormField({ def, value, lookups, onChange }: {
   );
 }
 
-function FormField({ field, value, formValues, lookups, onChange }: {
+/* Every field carries its tour anchor, forge-field-<key> (journeys/content/
+   hestiaPages.ts; test/forge-hestia-tutorials.test.mjs fails when a tour points
+   at a field the form no longer has). The wrapper is the grid item now, so it
+   takes the one column span a field had (a long text box, two columns). */
+function FormField(props: Parameters<typeof FormFieldBody>[0]) {
+  const { field, formValues } = props;
+  const wide = field.type === 'longtext' && !field.lockedWhen?.(formValues ?? {});
+  return (
+    <div data-tour={`forge-field-${field.key}`} className={`flex flex-col ${wide ? 'sm:col-span-2' : ''}`}>
+      <FormFieldBody {...props} />
+    </div>
+  );
+}
+
+function FormFieldBody({ field, value, formValues, lookups, onChange }: {
   field: FieldDef;
   value: unknown;
   /** The whole form, for a picker narrowed by another field (an outcome's client). */

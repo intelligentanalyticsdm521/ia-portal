@@ -171,6 +171,7 @@ export function ForgeOverviewPage() {
           {boardOn && waitingCount !== null && (
             <StatTile
               label="Waiting for the board"
+              dataTour="forge-tile-board"
               value={waitingCount.toLocaleString()}
               hint={waitingCount === 1 ? 'An award waiting for approval' : 'Awards waiting for approval'}
               tone={waitingCount > 0 ? 'warn' : 'default'}
