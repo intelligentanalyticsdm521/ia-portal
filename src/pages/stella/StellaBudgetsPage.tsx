@@ -20,6 +20,7 @@ import { useStellaApi } from "../../hooks/useStellaApi";
 import { EmptyState } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
+import { StellaBasisSwitch, budgetPlanLabel } from "./StellaBasisSwitch";
 
 interface Budget { budget_id: string; name: string; fiscal_year: number; line_count: number; total_budgeted: number }
 interface BudgetLine { budget_line_id: string; coa_account_id: string; period_month: number; amount: number; coa_code: string | null; account_name: string | null; account_type: string | null }
@@ -119,15 +120,9 @@ export function StellaBudgetsPage() {
         <>
           <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 14, flexWrap: "wrap" }}>
             <select value={selected} onChange={(e) => setSelected(e.target.value)} style={{ ...input, width: 260 }}>
-              {budgets.map((b) => <option key={b.budget_id} value={b.budget_id}>{b.name} — {b.fiscal_year}</option>)}
+              {budgets.map((b) => <option key={b.budget_id} value={b.budget_id}>{budgetPlanLabel(b)}</option>)}
             </select>
-            <div className="ptabs">
-              {(["cash", "accrual"] as const).map((b) => (
-                <button key={b} className={`ptab${basis === b ? " active" : ""}`} onClick={() => setBasis(b)}>
-                  {b === "cash" ? "Cash" : "Accrual"}
-                </button>
-              ))}
-            </div>
+            <StellaBasisSwitch basis={basis} onChange={setBasis} />
             <button onClick={() => setEditing(true)}
               style={{ padding: "6px 12px", fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY, background: "#fff", border: `1px solid ${STELLA_RASPBERRY}`, borderRadius: 6, cursor: "pointer" }}>
               Edit the numbers

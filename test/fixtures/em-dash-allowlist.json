@@ -254,7 +254,6 @@
   "src/pages/stella/RecurringTab.tsx": 3,
   "src/pages/stella/StellaAssetsPage.tsx": 7,
   "src/pages/stella/StellaBillsPage.tsx": 3,
-  "src/pages/stella/StellaBudgetsPage.tsx": 1,
   "src/pages/stella/StellaCoaPage.tsx": 4,
   "src/pages/stella/StellaLedgerInboxPage.tsx": 4,
   "src/pages/stella/StellaOverviewView.tsx": 3,
