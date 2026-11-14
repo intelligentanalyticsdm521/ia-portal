@@ -9,7 +9,7 @@ import {
 import { authScopes } from './msalConfig';
 import { resolveAuthRedirects } from './redirectOrigins';
 import { authSettingsFor } from './brandAuth';
-import { BRAND_KEY } from '../config/brand';
+import { BRAND_KEY, ADDRESS_BRAND_KEY } from '../config/brand';
 
 let pca: IPublicClientApplication | null = null;
 let initPromise: Promise<void> | null = null;
@@ -41,7 +41,11 @@ function logAuthEvent(event: string, detail: Record<string, unknown> = {}) {
 // The sign-in app for this address (./brandAuth.ts, 13 Nov 2026): the shared
 // VITE_AUTH_* settings, or on an IDA address (app.getida.ai) the
 // VITE_AUTH_IDA_* ones where set. The IA address never reads an IDA setting.
-const brandAuth = authSettingsFor(BRAND_KEY, import.meta.env as unknown as Record<string, unknown>);
+// It follows the ADDRESS's brand (ADDRESS_BRAND_KEY), never the app brand the
+// IDA switch sets: with VITE_BRAND_DEFAULT=ida the app is IDA everywhere, but
+// portal.intelligentanalyticsdm.com still signs in through IA's app (Brandon
+// 14 Nov 2026: IA's clients stay on the IA address; they are IA clients).
+const brandAuth = authSettingsFor(ADDRESS_BRAND_KEY, import.meta.env as unknown as Record<string, unknown>);
 
 function buildConfigFromEnv(): Configuration {
   const clientId = brandAuth.clientId || undefined;
@@ -72,6 +76,7 @@ function buildConfigFromEnv(): Configuration {
     redirect_uri: resolved.redirectUri,
     follows_origin: resolved.followsOrigin,
     brand: BRAND_KEY,
+    address_brand: ADDRESS_BRAND_KEY,
     ida_app: brandAuth.usesIdaApp,
   });
 

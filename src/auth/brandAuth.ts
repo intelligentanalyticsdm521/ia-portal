@@ -26,6 +26,8 @@
 //
 // Pure module (no import.meta.env): safe under `node --test`.
 
+import { addressBrandKeyForHost } from "../config/brand";
+
 export type AuthBrandKey = "ia" | "ida";
 
 export interface BrandAuthSettings {
@@ -60,6 +62,14 @@ export function parseCsv(value: unknown): string[] {
  * The sign-in settings for the brand of this address. `env` is the Vite env
  * bag (import.meta.env). A blank IDA setting counts as unset.
  */
+/**
+ * The sign-in settings for a host: the ADDRESS's own brand decides (never the
+ * app brand the IDA switch sets). Pure; `env` is the Vite env bag.
+ */
+export function authSettingsForHost(host: unknown, env: Record<string, unknown> = {}): BrandAuthSettings {
+  return authSettingsFor(addressBrandKeyForHost(host, env, "VITE_"), env);
+}
+
 export function authSettingsFor(key: AuthBrandKey, env: Record<string, unknown> = {}): BrandAuthSettings {
   let usesIdaApp = false;
   const pick = ([shared, ida]: readonly [string, string]): string => {

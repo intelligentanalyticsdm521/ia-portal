@@ -544,6 +544,9 @@ export const BRAND_KEY: BrandKey = brandKeyForHost(currentHost, viteEnv, "VITE_"
 
 export const BRAND: Brand = brandForKey(BRAND_KEY, viteEnv, "VITE_");
 
+/** The ADDRESS's own brand (not the switched app brand): what the sign-in app and the Terms follow. */
+export const ADDRESS_BRAND: Brand = brandForKey(ADDRESS_BRAND_KEY, viteEnv, "VITE_");
+
 export const BRAND_THEME: BrandTheme = themeForKey(BRAND_KEY);
 
 /** The sign-in page on this address: its white label's colors, name and logo. */
