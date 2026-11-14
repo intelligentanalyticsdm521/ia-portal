@@ -108,6 +108,7 @@ describe("4. the phone header row: the header's button in place of Call (mockup 
     assert.ok(!nav.includes("ds-pm-cta"), "the button is not drawn twice");
     assert.ok(css.includes(".d-book{"), "the header button's own look applies to it");
     assert.ok(css.includes(".ds-nav.ds-pm.ds-pm-b .ds-pm-btn{display:inline-flex"), "shown in the phone row");
+    assert.ok(css.includes(".ds-nav.ds-pm.ds-pm-b.ds-open .ds-pm-btn{grid-area:1/2;margin:0 8px}"), "open, it keeps a gap from the logo (clicked 14 Nov: it touched the logo)");
     assert.ok(css.includes(".ds-nav a:where(:not(.ds-btn)){color:inherit;text-decoration:none;font-weight:500;padding:.4em 0;display:inline-block}"), "the Menu's link rule (same weight) never reaches a button, so its colors and padding stay its own");
   });
 

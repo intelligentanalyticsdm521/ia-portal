@@ -139,7 +139,7 @@ export const PHONE_ROW_BUTTON_CSS = ".ds-nav .ds-pm-btn{display:none}@media (max
   + ".ds-nav.ds-pm.ds-pm-b .ds-pm-btn{display:inline-flex;flex:none;white-space:nowrap;width:auto;margin:0}"
   + ".ds-nav.ds-pm.ds-pm-b .ds-pm-brand img{height:auto;max-height:36px;object-fit:contain;object-position:left center}"
   + ".ds-nav.ds-pm.ds-pm-b.ds-open{grid-template-columns:minmax(0,1fr) auto auto}"
-  + ".ds-nav.ds-pm.ds-pm-b.ds-open .ds-pm-btn{grid-area:1/2;margin-right:8px}.ds-nav.ds-pm.ds-pm-b.ds-open .ds-nav-tg{grid-area:1/3}"
+  + ".ds-nav.ds-pm.ds-pm-b.ds-open .ds-pm-btn{grid-area:1/2;margin:0 8px}.ds-nav.ds-pm.ds-pm-b.ds-open .ds-nav-tg{grid-area:1/3}"
   + ".ds-nav.ds-pm.ds-pm-b.ds-open>ul{grid-area:2/1/3/4}.ds-nav.ds-pm.ds-pm-b.ds-open .ds-pm-foot{grid-area:3/1/4/4}}";
 
 const PM = ".ds-nav.ds-pm";
