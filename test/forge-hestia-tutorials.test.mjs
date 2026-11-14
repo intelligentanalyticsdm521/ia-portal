@@ -27,7 +27,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { HESTIA_PAGES, HESTIA_PICKER_STEP, HESTIA_KEYWORDS, hestiaKey } from "../src/journeys/content/hestiaPages.ts";
-import { HESTIA_HOWTO } from "../src/journeys/content/hestiaHowTo.ts";
+import { HESTIA_HOWTO } from "../src/help/howto/hestia.ts";
 import { FORGE_SOFTWARE } from "../src/pages/forge/forgeSoftware.ts";
 import { FORGE_ENTITIES } from "../src/pages/forge/forgeConfig.ts";
 import { SETUP_SECTION_IDS } from "../src/pages/forge/forgeSetupSections.ts";
@@ -178,7 +178,7 @@ test("How To: every menu path is real, every Tour and Self Guided id is a journe
 });
 
 test("plain words: never tenant, never the agency's name", () => {
-  for (const rel of ["src/journeys/content/hestiaPages.ts", "src/journeys/content/hestiaHowTo.ts"]) {
+  for (const rel of ["src/journeys/content/hestiaPages.ts", "src/help/howto/hestia.ts"]) {
     const text = read(rel).split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
     assert.ok(!/tenant/i.test(text), `${rel} says tenant`);
     assert.ok(!/\bIA\b|Intelligent Analytics/.test(text), `${rel} names the agency`);

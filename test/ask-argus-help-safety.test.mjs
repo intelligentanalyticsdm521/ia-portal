@@ -15,13 +15,20 @@ import { fileURLToPath } from "node:url";
 
 import { unsafeHits, stringsIn, CODE_FIELDS, UNSAFE } from "../scripts/help-safety.mjs";
 import { CLIENT_NAMES } from "./client-names.mjs";
+import { forgeMenus } from "../scripts/gen-help-index.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
 const INDEX_TEXT = read("src/help/helpIndex.json");
 const INDEX = JSON.parse(INDEX_TEXT);
 const BANNED = JSON.parse(read("test/fixtures/help-banned-names.json"));
-const NAMES = [...new Set([...BANNED.dev, ...BANNED.clients, ...CLIENT_NAMES])];
+// A FORGE software's own name (HESTIA) is a product in the menu, not a client (gen-help-index.mjs bannedNames).
+const PRODUCTS = new Set(forgeMenus().map((sw) => sw.name.toLowerCase()));
+const NAMES = [...new Set([...BANNED.dev, ...BANNED.clients, ...CLIENT_NAMES])].filter((n) => !PRODUCTS.has(n.toLowerCase()));
+test("only the FORGE software names are let through, and every other client name is still banned", () => {
+  assert.deepEqual([...PRODUCTS], ["hestia"]);
+  assert.ok(NAMES.includes("MS Moments") && !NAMES.some((n) => n.toLowerCase() === "hestia"));
+});
 
 test("the index names no business, person, address, secret, price, defect or vendor (every string scanned)", () => {
   const hits = [];

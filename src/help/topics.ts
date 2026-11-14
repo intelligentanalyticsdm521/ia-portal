@@ -59,6 +59,8 @@ import { TOPIC as argusPermissions } from "./howto/argus-permissions";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
 import { TOPIC as readingInsights } from "./howto/reading-insights";
 
+// 13 Nov 2026 (rel/hestia-1119): HESTIA's seven How Tos, group "forge"; their Tour and Self Guided are the FORGE journey's HESTIA steps.
+import { HESTIA_HOWTO } from "./howto/hestia";
 export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 
 /** The scope's topics, in Help page order (the basics overview first in each group). */
@@ -69,6 +71,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
   arionBasics, aiWebsiteBuild, designStudioWebPage, creativeStudioPosts, seoBasics,
+  ...HESTIA_HOWTO,
   argusBasics, argusPermissions, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);
@@ -81,6 +84,7 @@ export const HELP_GROUPS: ReadonlyArray<{ key: HelpGroup; label: string; product
   { key: "oliver", label: "OLIVER", product: "Invoicing & Administration", journey: "oliver" },
   { key: "stella", label: "STELLA", product: "Ledger & Reporting", journey: "stella" },
   { key: "arion", label: "ARION", product: "Digital Presence", journey: "arion" },
+  { key: "forge", label: "HESTIA", product: "Integrations & Software", journey: "forge" },
   { key: "argus", label: "ARGUS", product: "Agents & Automations", journey: "argus" },
   { key: "insights", label: "Insights", product: "Every product", journey: null },
 ]);

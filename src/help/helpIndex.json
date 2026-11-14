@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 190,
   "pages_with_tour": 229,
-  "topics": 35
+  "topics": 42
  },
  "excluded": {
   "router_keys": {
@@ -8910,6 +8910,227 @@
    "inMenu": false,
    "parent": "arion_seo_overview",
    "topic": "seo-basics"
+  },
+  {
+   "id": "topic:hestia-basics",
+   "kind": "topic",
+   "name": "HESTIA basics",
+   "product": null,
+   "area": "HESTIA",
+   "section": "Home",
+   "path": [
+    "HESTIA",
+    "Home",
+    "Overview"
+   ],
+   "route": "/app/services/forge/hestia",
+   "answer": "HESTIA is your non-profit software: the people you serve, the help you give them, and where the money comes from. It starts at HESTIA → Home → Overview. The box at the top of the menu says HESTIA, Non-Profit; below it are Home, Programs, Fundraising, Grants, Contacts and Settings.",
+   "asks": [
+    "what is hestia",
+    "how does hestia work",
+    "hestia tour",
+    "where do i start in hestia",
+    "nonprofit software"
+   ],
+   "synonyms": [
+    "HESTIA basics: find your way around"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null,
+   "topic": "hestia-basics"
+  },
+  {
+   "id": "topic:hestia-reports",
+   "kind": "topic",
+   "name": "Reports and dashboards",
+   "product": null,
+   "area": "HESTIA",
+   "section": "Home",
+   "path": [
+    "HESTIA",
+    "Home",
+    "Reports"
+   ],
+   "route": "/app/services/forge/hestia/reports",
+   "answer": "Reports live in HESTIA → Home → Reports. The page opens on the Overview dashboard; Programs, Fundraising, Grants and Money & compliance each have a dashboard, and All reports lists every report as a full table you can filter, export and email on a schedule.",
+   "asks": [
+    "hestia reports",
+    "board summary",
+    "email a report every month",
+    "export a report to excel",
+    "what does focus on mean",
+    "filter the dashboard"
+   ],
+   "synonyms": [
+    "Read your HESTIA reports and dashboards"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null,
+   "topic": "hestia-reports"
+  },
+  {
+   "id": "topic:hestia-programs",
+   "kind": "topic",
+   "name": "Programs",
+   "product": null,
+   "area": "HESTIA",
+   "section": "Programs",
+   "path": [
+    "HESTIA",
+    "Programs",
+    "Clients"
+   ],
+   "route": "/app/services/forge/hestia/clients",
+   "answer": "Your programs live under HESTIA → Programs → Clients: Intake for requests, Clients for the people you serve, Assistance for what you committed, Services for what they receive, and Board review for awards waiting for your board.",
+   "asks": [
+    "add a client to a program",
+    "record a service",
+    "units of service",
+    "board review",
+    "waiting for the board",
+    "start a board review"
+   ],
+   "synonyms": [
+    "Run your programs: intake, clients, assistance, services and board review"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null,
+   "topic": "hestia-programs"
+  },
+  {
+   "id": "topic:hestia-fundraising",
+   "kind": "topic",
+   "name": "Fundraising",
+   "product": null,
+   "area": "HESTIA",
+   "section": "Fundraising",
+   "path": [
+    "HESTIA",
+    "Fundraising",
+    "Donations"
+   ],
+   "route": "/app/services/forge/hestia/donations",
+   "answer": "Fundraising lives under HESTIA → Fundraising → Donations: Donations for every gift, Campaigns for appeals, Pledges for promises and what is still owed, Recurring Gifts, Funds for where gifts go, and Acknowledgements for thank-you letters.",
+   "asks": [
+    "record a donation",
+    "assign a gift to a fund",
+    "building fund",
+    "pay toward a pledge",
+    "how much is still owed on a pledge",
+    "split a gift across funds"
+   ],
+   "synonyms": [
+    "Record gifts, pledges and funds"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null,
+   "topic": "hestia-fundraising"
+  },
+  {
+   "id": "topic:hestia-grants",
+   "kind": "topic",
+   "name": "Grants",
+   "product": null,
+   "area": "HESTIA",
+   "section": "Grants",
+   "path": [
+    "HESTIA",
+    "Grants",
+    "Funding Applications"
+   ],
+   "route": "/app/services/forge/hestia/applications",
+   "answer": "Grants live under HESTIA → Grants → Funding Applications: Funders for the foundations you apply to, and Funding Applications for each application, its status and when its report is due.",
+   "asks": [
+    "add a funder",
+    "grant application",
+    "funding application",
+    "when is the grant report due"
+   ],
+   "synonyms": [
+    "Track funders and funding applications"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null,
+   "topic": "hestia-grants"
+  },
+  {
+   "id": "topic:hestia-contacts",
+   "kind": "topic",
+   "name": "Contacts",
+   "product": null,
+   "area": "HESTIA",
+   "section": "Contacts",
+   "path": [
+    "HESTIA",
+    "Contacts",
+    "Volunteers"
+   ],
+   "route": "/app/services/forge/hestia/volunteers",
+   "answer": "Contacts live under HESTIA → Contacts → Volunteers: People holds everyone once (donors, volunteers, clients, board members) and tags each person Donor, Volunteer or Client, Volunteers lists the people who give their time and their hours, and Providers the vendors who deliver services.",
+   "asks": [
+    "log volunteer hours",
+    "add hours for several days",
+    "add a donor",
+    "add a provider",
+    "who is a donor and a volunteer",
+    "donors who were also clients"
+   ],
+   "synonyms": [
+    "People, volunteers and providers"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null,
+   "topic": "hestia-contacts"
+  },
+  {
+   "id": "topic:hestia-settings",
+   "kind": "topic",
+   "name": "Settings",
+   "product": null,
+   "area": "HESTIA",
+   "section": "Settings",
+   "path": [
+    "HESTIA",
+    "Settings",
+    "Organization Setup"
+   ],
+   "route": "/app/services/forge/hestia/setup",
+   "answer": "HESTIA's settings live under HESTIA → Settings → Organization Setup: Organization Setup for your legal details, forms, intake and taking donations; Customize for your own lists, fields, names and features; and Roles for who can do what and what board members see in Reports.",
+   "asks": [
+    "organization setup",
+    "set up hestia",
+    "charity rate",
+    "what is your fee",
+    "what board members see",
+    "hide a report from the board"
+   ],
+   "synonyms": [
+    "Set up your organization, roles and what the board sees"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null,
+   "topic": "hestia-settings"
   },
   {
    "id": "topic:argus-basics",

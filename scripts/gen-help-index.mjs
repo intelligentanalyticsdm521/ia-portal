@@ -114,6 +114,43 @@ export function readMenus() {
   return map;
 }
 
+/**
+ * Each FORGE software's menu, the way the Portal production build shows it:
+ * forgeSoftware.ts `sections` in order, each with its screens (a screen with no
+ * section goes under the last; hidden screens are not in the menu; a screen
+ * marked unreleased unless .env.production sets VITE_FORGE_HESTIA_PHASE2=0, the
+ * same default as forgeSoftware.ts PHASE2_ON).
+ * Read as TypeScript, never imported, like the rest of the menus.
+ */
+export function forgeMenus() {
+  const sf = src("src/pages/forge/forgeSoftware.ts");
+  let list = null;
+  sf.forEachChild((n) => {
+    if (!ts.isVariableStatement(n)) return;
+    for (const d of n.declarationList.declarations) {
+      if (ts.isIdentifier(d.name) && d.name.text === "FORGE_SOFTWARE" && d.initializer) {
+        let init = d.initializer;
+        while (ts.isAsExpression(init) || ts.isCallExpression(init) || ts.isParenthesizedExpression(init)) init = ts.isCallExpression(init) ? init.arguments[0] : init.expression;
+        list = literal(init);
+      }
+    }
+  });
+  if (!Array.isArray(list)) throw new Error("gen-help-index: FORGE_SOFTWARE in forgeSoftware.ts is not a plain list");
+  const phase2 = !/^VITE_FORGE_HESTIA_PHASE2=0\s*$/m.test(read(".env.production"));
+  return list.map((sw) => {
+    const order = sw.sections?.length ? sw.sections : [""];
+    const last = order[order.length - 1];
+    const shown = (sw.screens || []).filter((sc) => !sc.hidden && (phase2 || !sc.unreleased));
+    return {
+      name: sw.name,
+      slug: sw.slug,
+      sections: order
+        .map((label) => ({ label, items: shown.filter((sc) => (sc.section && order.includes(sc.section) ? sc.section : last) === label).map((sc) => sc.label) }))
+        .filter((g) => g.items.length > 0),
+    };
+  });
+}
+
 /** Every menu row as { product, key, label, route, merged }. */
 export function menuRows() {
   const out = [];
@@ -143,6 +180,10 @@ export function menuTree() {
     tree[root] = kids;
   }
   tree.Home = [];
+  // FORGE software (13 Nov 2026, rel/hestia-1119): its menu is made from forgeSoftware.ts
+  // (SubNav's FORGE_NAV spreads FORGE_SOFTWARE, which this reader cannot evaluate), so each
+  // software is a root of its own, as a How To writes it: "HESTIA → Contacts → People".
+  for (const sw of forgeMenus()) tree[sw.name] = sw.sections.map((sec) => ({ label: sec.label, items: sec.items }));
   // A rail entry with no menu of its own is a root too (Ask IDA, 11 Nov 2026: the full chat page).
   for (const r of Object.values(rail)) if (!(r.label in tree) && r.label !== "Home") tree[r.label] = [];
   // The account menu: <MenuSection label="..."> holds <MenuItem ... label="..." /> (and <InstallAppItem label="..." />,
@@ -296,7 +337,12 @@ function bannedNames() {
   } catch { /* no fixture: the safety test still scans the file */ }
   const m = /export const CLIENT_NAMES = \[([\s\S]*?)\]/.exec(existsSync(path.join(ROOT, "test", "client-names.mjs")) ? read("test/client-names.mjs") : "");
   if (m) out.push(...[...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]));
-  return [...new Set(out)];
+  // A FORGE software's own name is a product in the menu, not a client: "Hestia" is on
+  // test/client-names.mjs for the document templates (D-146), and HESTIA is also the
+  // software picked at the top of the Integrations & Software menu (13 Nov 2026). The
+  // help names the product; the templates' denylist keeps the word.
+  const products = new Set(forgeMenus().map((sw) => sw.name.toLowerCase()));
+  return [...new Set(out)].filter((n) => !products.has(String(n).toLowerCase()));
 }
 const NAMES = bannedNames();
 

@@ -16,7 +16,7 @@
 //                pledge form ends on Cancel, with Create explained, not pressed.
 //   Ask ARGUS    HESTIA_KEYWORDS: the ways people ask; ARGUS answers with the
 //                step's title and body and offers Tour | Self Guided.
-//   How To       hestiaHowTo.ts (the same walkthrough as a plain document).
+//   How To       help/howto/hestia.ts (the same walkthrough as a plain document).
 //
 // Every selector is a data-tour anchor drawn by a HESTIA screen;
 // test/forge-hestia-tutorials.test.mjs fails when one goes missing, so a later
@@ -468,6 +468,43 @@ export const HESTIA_PAGES: PageContentMap = {
     body:
       "Grants > Funding Applications lists each application: the funder, the amount, the status and when its report is due.",
     onPage: [...listStops("Funding Applications", "Funding Application"), nameLinkStop],
+    /* Self Guided (rel/hestia-1119, 13 Nov 2026): main's Help gives every topic
+       one; it ends on Cancel, so practice records no application. */
+    doIt: [
+      {
+        targetSelector: T("forge-list-new"),
+        title: "Start an application",
+        body: "Click New Funding Application.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: FIELD("funder_id"),
+        title: "Funder",
+        body: "Type part of the funder's name and pick them. A funder not on the list is added first under Grants > Funders. Click Next.",
+        placement: "right",
+        advance: "next",
+      },
+      {
+        targetSelector: FIELD("amount_applied_for"),
+        title: "Applied for",
+        body: "Type the amount you asked for. Awarded is filled in when the funder decides. Click Next.",
+        placement: "bottom",
+        advance: "next",
+      },
+      {
+        targetSelector: FIELD("reporting_due_date"),
+        title: "Reporting due",
+        body: "The date your report to the funder is due. Click Next.",
+        placement: "top",
+        advance: "next",
+      },
+      {
+        targetSelector: T("forge-form-cancel"),
+        title: "Save or cancel",
+        body: "For a real application you would press Create Funding Application. For this practice, press Cancel and nothing is recorded.",
+        placement: "top",
+      },
+    ],
   },
 
   // Contacts

@@ -41,6 +41,9 @@ const SCOPE_TOPICS = [
   "argus-basics", "argus-permissions", "agents-playbook-needs-you",
   "insights-basics", "reading-insights",
 ];
+// 13 Nov 2026 (rel/hestia-1119, Gate B): HESTIA's seven, group "forge", between ARION and ARGUS as on the rail.
+SCOPE_TOPICS.splice(SCOPE_TOPICS.indexOf("argus-basics"), 0,
+  "hestia-basics", "hestia-reports", "hestia-programs", "hestia-fundraising", "hestia-grants", "hestia-contacts", "hestia-settings");
 
 /** Every string a person reads in a topic, with where it is. */
 function topicWords(t) {

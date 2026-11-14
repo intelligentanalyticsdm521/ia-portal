@@ -154,7 +154,13 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
 /* `?.` so plain node (the tests) can import the FORGE config: the 4 Nov
    Street-box guard (test/forgeClientForm.test.mjs) imports it, and without
    Vite import.meta.env is undefined. Under Vite nothing changes. */
-const PHASE2_ON = String(import.meta.env?.VITE_FORGE_HESTIA_PHASE2 ?? '') === '1';
+/* ON from rel/hestia-1119 (the 19 Nov 2026 release, Brandon's go): the Phase 2
+   and 3 screens are released, so the switch defaults to on everywhere (the
+   production build, a developer's machine, the tests, which read the menu the
+   way production shows it). It stays one switch: a build with
+   VITE_FORGE_HESTIA_PHASE2=0 hides every Phase 2 and 3 screen again, the
+   emergency way back. Until this release it was off unless set to 1. */
+const PHASE2_ON = String(import.meta.env?.VITE_FORGE_HESTIA_PHASE2 ?? '1') !== '0';
 /** One switch for the whole Phase 2 surface — screens AND the dashboard block.
   * The overview used to hide its fundraising tiles only because the production
   * API happened not to return that data. Depending on an absence is not a
