@@ -138,8 +138,9 @@ export function phoneRowButtonHtml(f: HeaderFacts): string {
 /** Only with "button": the row's button shown on a phone (its own look wins, the Menu's link rule never reaches it); open, the list drops under the row. */
 export const PHONE_ROW_BUTTON_CSS = ".ds-nav .ds-pm-btn{display:none}@media (max-width:767px){"
   + ".ds-nav.ds-pm.ds-pm-b .ds-pm-btn{display:inline-flex;flex:none;white-space:nowrap;width:auto;margin:0}"
-  // The logo keeps the row's left edge whatever margin its own Style sets (clicked 15 Nov: its margin:0 let it drift right).
-  + ".ds-nav.ds-pm.ds-pm-b .ds-pm-brand{margin:0 auto 0 0}"
+  // The row fills its column and the logo keeps the left edge, whatever the column's Spread or the logo's margin
+  // (clicked 15 Nov: a 168 px logo left the row short, and the column's Spread: End pushed it right).
+  + ".ds-nav.ds-pm.ds-pm-b{flex:1 1 auto;min-width:0}.ds-nav.ds-pm.ds-pm-b .ds-pm-brand{margin:0 auto 0 0}"
   + ".ds-nav.ds-pm.ds-pm-b .ds-pm-brand img{width:auto;height:auto;max-height:36px;object-fit:contain;object-position:left center}"
   // Open, the list drops under the row (the mockup's phone menu), in the page's flow: the row stays,
   // the header stops sticking so a long list scrolls with the page, and the page behind is not locked.

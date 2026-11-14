@@ -129,7 +129,7 @@ describe("4. the phone header row: the header's button in place of Call (mockup 
     assert.ok(css.includes("html.ds-pm-on:has(.ds-pm-b){overflow:visible}"), "the page behind is not locked");
     // The row's logo carries the header Site logo's class, so its Style (a phone width) applies.
     assert.match(nav, /<a class="ds-pm-brand d-logo" href="\/">/);
-    assert.ok(css.includes(".ds-nav.ds-pm.ds-pm-b .ds-pm-brand{margin:0 auto 0 0}"), "the logo keeps the left edge whatever margin its Style sets");
+    assert.ok(css.includes(".ds-nav.ds-pm.ds-pm-b{flex:1 1 auto;min-width:0}.ds-nav.ds-pm.ds-pm-b .ds-pm-brand{margin:0 auto 0 0}"), "the logo keeps the left edge whatever margin its Style sets");
     assert.ok(css.includes(".ds-nav a:where(:not(.ds-btn)){color:inherit;text-decoration:none;font-weight:500;padding:.4em 0;display:inline-block}"), "the Menu's link rule (same weight) never reaches a button, so its colors and padding stay its own");
   });
 
