@@ -59,6 +59,8 @@ import { type SavedSearch, NEW_SEARCH_PATH, editSearchPath } from "../../lib/lea
 import { fitSkipPhrases, fitSkipCount, notCheckedLine } from "../../lib/leadRunFit";
 import { parsePlace, cityLine } from "../../lib/leadScoreWhy";
 import { scoreTip as scoreTipFor, SCORE_PARTS_SENTENCE } from "../../lib/leadScoreParts";
+// 13 Nov 2026: a person lead by their name, not their email; an unscored lead "—", not 0.
+import { leadTitle, leadSubLine, leadScoreText, personName, NOT_SCORED_TIP } from "../../lib/leadDisplay";
 import { runLabel, runLabelOr } from "../../lib/leadgenRunLabel";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { ContactActions } from "../../components/mobile/ContactActions";
@@ -94,6 +96,8 @@ const TAB_INFO: Record<TabKey, { title: string; body: React.ReactNode }> = {
         <p>
           Each row scores the lead Hot, Warm, or Cold ({SCORE_PARTS_SENTENCE}). Hover
           the score chip for the breakdown; a lead capped at cold says why first.
+          A lead not scored yet shows a dash. A person (a homeowner, say) is listed
+          by their name; the line under it is their company when they have one, else their email.
         </p>
         <p>
           The <strong>Verified</strong> column tells you whether the lead passed our
@@ -782,6 +786,7 @@ function LeadInboxTab() {
     if (!q) return leads;
     return leads.filter((l) => (
       (l.business_name || "").toLowerCase().includes(q) ||
+      (personName(l) || "").toLowerCase().includes(q) ||
       (l.domain || "").toLowerCase().includes(q) ||
       (l.email || "").toLowerCase().includes(q)
     ));
@@ -848,7 +853,7 @@ function LeadInboxTab() {
     }
   };
 
-  const leadName = (l: Lead) => [l.first_name, l.last_name].filter(Boolean).join(" ") || l.business_name || l.domain || l.email || null;
+  const leadName = (l: Lead) => personName(l) || leadTitle(l, "") || null;
   const asStageLead = (l: Lead): StageLead => ({ id: l.id, lifecycle_stage: l.lifecycle_stage, stage: l.stage, in_contacts: l.in_contacts, contact_id: l.contact_id, name: leadName(l) });
 
   // Move to contacts: a Lead is asked "Make them a Prospect too?" first; any
@@ -1278,7 +1283,7 @@ function LeadInboxTab() {
         <div className="space-y-2" data-phone-cards>
           {filteredLeads.map((l) => {
             const tier = l.hot_warm_cold;
-            const name = l.business_name || l.domain || l.email || "Unnamed";
+            const name = leadTitle(l);
             return (
               <div key={l.id} data-card-row className="rounded-xl border border-slate-200 bg-white shadow-sm">
                 <div className="flex gap-3 px-3 py-3">
@@ -1289,8 +1294,8 @@ function LeadInboxTab() {
                     <div className="flex items-start justify-between gap-2">
                       <span className="min-w-0 text-[15px] font-semibold text-slate-900 [overflow-wrap:anywhere]">{name}</span>
                       {showIntel && (
-                        <span title={scoreTipFor(l)} data-tour="lead-score" className={`shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ${tier ? TIER_BADGE[tier] : "bg-slate-100 text-slate-600"}`}>
-                          {l.composite_score ?? 0}<span className="ml-1 opacity-70">{tier ? tier[0].toUpperCase() : "—"}</span>
+                        <span title={l.composite_score == null ? NOT_SCORED_TIP : scoreTipFor(l)} data-tour="lead-score" className={`shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ${tier ? TIER_BADGE[tier] : "bg-slate-100 text-slate-600"}`}>
+                          {leadScoreText(l.composite_score)}<span className="ml-1 opacity-70">{tier ? tier[0].toUpperCase() : "—"}</span>
                         </span>
                       )}
                     </div>
@@ -1386,27 +1391,27 @@ function LeadInboxTab() {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {filteredLeads.map((l) => {
-              const score = l.composite_score ?? 0;
+              const score = leadScoreText(l.composite_score);
               const tier = l.hot_warm_cold;
               // 21 Oct 2026 — score v2's parts, the cap first when capped.
-              const scoreTip = scoreTipFor(l);
+              const scoreTip = l.composite_score == null ? NOT_SCORED_TIP : scoreTipFor(l);
               return (
                 <tr
                   key={l.id}
                   className="hover:bg-slate-50 relative cursor-pointer"
-                  title="Open this business"
+                  title="Open this lead"
                   onClick={() => { dismissVisitPill(); setOpenLeadId(l.id); }}
                 >
                   <td className="w-8 px-3 py-3" onClick={(e) => e.stopPropagation()}>
-                    <input type="checkbox" aria-label={`Pick ${l.business_name || l.email || "this lead"}`} checked={picked.has(l.id)} onChange={() => togglePick(l.id)} />
+                    <input type="checkbox" aria-label={`Pick ${leadTitle(l, "this lead")}`} checked={picked.has(l.id)} onChange={() => togglePick(l.id)} />
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
                       <div>
-                        <div className="font-semibold text-slate-900">{l.business_name || l.domain || l.email || "Unnamed"}</div>
+                        <div className="font-semibold text-slate-900">{leadTitle(l)}</div>
                         {/* A person lead has no domain (G-1) — show how to
                             reach them instead of an empty line. */}
-                        <div className="text-[10px] text-slate-500">{l.domain || l.email || ""}</div>
+                        <div className="text-[10px] text-slate-500">{leadSubLine(l)}</div>
                       </div>
                       {l.review_flag === "same_contact_diff_business" && (
                         <span title="Same email matched at another business — review and decide: legit new business, update existing, or merge."

@@ -12,7 +12,7 @@ import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
 import { PRODUCT_COLORS } from "../../config/productTheme";
 // 27 Oct 2026: system sends never list; a journey's campaign shows its real sends.
-import { isSystemCampaign, rowNumbers, openRateText, clickRateText, type CampaignListRowData } from "../../lib/campaignListRow";
+import { isSystemCampaign, rowNumbers, openRateText, clickRateText, loadAllCampaigns, type CampaignListRowData } from "../../lib/campaignListRow";
 // Draft / Ready / Archived, Used by, and the campaign window (27 Oct 2026, D-CAMPAIGN-SENDS-DESIGN).
 import { lifecycleOf, lifecycleBadgeClass, LIFECYCLE_WORDS, sendStateNote, usedByText } from "../../lib/campaignWindow";
 import { SparkCampaignWindow } from "../../components/spark/SparkCampaignWindow";
@@ -112,8 +112,9 @@ export function SparkCampaignsPage() {
     setLoading(true);
     setError(null);
     try {
-      const raw = await get<{ data: Campaign[] }>("/api/v1/campaigns");
-      setCampaigns(raw.data || []);
+      // Every page, not LUMEN's first 25: a new draft sorts after the sent
+      // campaigns, so it was on a page the list never read (13 Nov 2026).
+      setCampaigns(await loadAllCampaigns<Campaign>(get));
       // Not fatal: without it the list shows every campaign as a plain row.
       const ab = await get<{ data: AbTestRow[] }>("/api/v1/ab-tests").catch(() => null);
       setAbTests(ab?.data || []);

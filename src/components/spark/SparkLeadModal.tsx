@@ -63,6 +63,8 @@ import { LeadRuleChip } from "./LeadRuleChip";
 // email field would otherwise look like a bug.
 import { MailOnlyBadge, isMailOnly } from "./MailOnlyBadge";
 import { runLabel } from "../../lib/leadgenRunLabel";
+// 13 Nov 2026: a person lead by their name, never their email address.
+import { leadTitle, isPersonLead, personName, leadCompany } from "../../lib/leadDisplay";
 
 export interface LeadContactRow {
   id: number;
@@ -91,6 +93,9 @@ export interface LeadDetail {
   id: number;
   domain: string;
   business_name: string | null;
+  /** A person lead's own name (lumen.lead first_name / last_name). */
+  first_name?: string | null;
+  last_name?: string | null;
   phone: string | null;
   email: string | null;
   full_address: string | null;
@@ -203,7 +208,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
     if (!open) { setLead(null); setNewNote(""); setFollowUpDays(""); }
   }, [open, leadId, load, initialTab]);
 
-  const name = lead?.business_name || lead?.domain || "Lead";
+  const name = lead ? leadTitle(lead, "Lead") : "Lead";
   const locked = !!lead?.locked;
 
   // 21 Oct 2026 — score v2's four parts (lib/leadScoreParts.ts), each with its hover help.
@@ -398,7 +403,11 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
           {tab === "overview" && lead && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Field icon={Building2} label="Business">{lead.business_name || "—"}</Field>
+                {isPersonLead(lead)
+                  ? <Field icon={Building2} label="Person">{personName(lead) || lead.business_name || "—"}</Field>
+                  : <Field icon={Building2} label="Business">{lead.business_name || "—"}</Field>}
+                {/* A person's company, only when there is one (13 Nov 2026). */}
+                {isPersonLead(lead) && leadCompany(lead) && <Field icon={Building2} label="Business">{leadCompany(lead)}</Field>}
                 <Field icon={Mail} label="Domain">{lead.domain}</Field>
                 <Field icon={Phone} label="Phone">{lead.phone || "—"}</Field>
                 <Field icon={MapPin} label="Address">

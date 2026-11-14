@@ -87,3 +87,32 @@ export function clickRateText(n: RowNumbers): string {
   if (n.tracked === 0) return "Not tracked";
   return `${Math.round((n.clicked / n.sent) * 100)}%`;
 }
+
+/**
+ * Every campaign, not LUMEN's first page (13 Nov 2026, video series batch 2).
+ *
+ * GET /api/v1/campaigns answers 25 rows unless asked for more, most recently
+ * sent first and never-sent campaigns after. The page read that one answer, so
+ * on a business with 25 or more sent campaigns a draft just saved was on page
+ * two and never showed ("there it is" could not be said). This reads every
+ * page, 100 at a time, in LUMEN's order. `maxPages` only stops a runaway loop.
+ */
+export async function loadAllCampaigns<T>(
+  get: <R>(path: string) => Promise<R>,
+  opts: { perPage?: number; maxPages?: number } = {},
+): Promise<T[]> {
+  const perPage = opts.perPage ?? 100;
+  const maxPages = opts.maxPages ?? 50;
+  const out: T[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const raw = await get<{ data?: T[]; meta?: { total?: number; total_pages?: number } }>(
+      `/api/v1/campaigns?limit=${perPage}&page=${page}`,
+    );
+    const rows = raw?.data || [];
+    out.push(...rows);
+    const total = Number(raw?.meta?.total);
+    if (rows.length < perPage) break;
+    if (Number.isFinite(total) && out.length >= total) break;
+  }
+  return out;
+}

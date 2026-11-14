@@ -246,7 +246,9 @@ describe("4. a merge never changes what a plan can see", () => {
     assert.equal(by.arion_website_shop.availability, "live");
   });
   test("the menu and the page wall read the tabbed answer", () => {
-    assert.match(read("src/components/SubNav.tsx"), /!pageEntitled\(it\.key, visCtx\)/);
+    // 13 Nov 2026: SubNav reads menuRowLocked, which reads pageEntitled (the tabbed answer).
+    assert.match(read("src/components/SubNav.tsx"), /menuRowLocked\(it\.key, visCtx, /);
+    assert.match(read("src/arion/arionNavMap.ts"), /if \(pageEntitled\(key, ctx\)\) return false;/);
     assert.match(read("src/components/PlanWall.tsx"), /tabbedPageLocks\(serviceKey, ctx\)/);
   });
 });

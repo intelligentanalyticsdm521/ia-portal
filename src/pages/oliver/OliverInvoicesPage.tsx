@@ -21,6 +21,11 @@ import { depositReceivedOf, depositReceivedLabel } from "../../lib/onsiteMoney";
 import { isChangeOrderHeader } from "../../lib/onsiteJob";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { invoiceToOpen } from "../../lib/invoiceDeepLink";
+import {
+  INVOICE_PAGE_SIZE, EMPTY_INVOICE_SUMMARY, invoiceListQuery, invoiceSummaryQuery,
+  normalizeInvoiceSummary, invoicePillCounts, invoicePageLabel, isLateRow,
+  type InvoiceListSummary,
+} from "../../lib/invoiceList";
 import { brandColor } from "../../config/brand";
 
 /**
@@ -44,7 +49,11 @@ interface InvoiceRow {
   jobTitle: string;
   customerName?: string;
   amount: number;
+  /** What is still owed on it. */
+  balanceDue?: number | null;
   status: string;
+  /** Late by the one rule (oliver-api lib/lateInvoices.js); read through isLateRow. */
+  isLate?: boolean | null;
   issuedAt: string;
   dueDate?: string | null;
   stripePaymentLink?: string | null;
@@ -112,6 +121,8 @@ interface InvoiceDetail {
   total_refunded?: number;
   balance_due: number;
   due_date?: string | null;
+  /** Late by the one rule (oliver-api lib/lateInvoices.js); read through isLateRow. */
+  is_late?: boolean | null;
   stripe_payment_url?: string | null;
   sent_at?: string | null;
   paid_at?: string | null;
@@ -164,6 +175,10 @@ export function OliverInvoicesPage() {
   // guard below it turns the control into a button that does nothing.
   const activeAccount = useActiveAccount();
   const [rows, setRows] = useState<InvoiceRow[]>([]);
+  // The list is one page of the business's invoices; the cards and the pill
+  // counts are the whole business (lib/invoiceList.ts says why).
+  const [page, setPage] = useState(1);
+  const [summary, setSummary] = useState<InvoiceListSummary>(EMPTY_INVOICE_SUMMARY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const [filter, setFilter] = useState("");
@@ -239,16 +254,24 @@ export function OliverInvoicesPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await get<InvoiceRow[]>(withLocation("/invoices", loc.selectedLocationId));
+      const [data, sum] = await Promise.all([
+        get<InvoiceRow[]>(withLocation(`/invoices?${invoiceListQuery({ status: filter, search, page })}`, loc.selectedLocationId)),
+        get<unknown>(withLocation(`/invoices/summary?${invoiceSummaryQuery({ status: filter, search })}`, loc.selectedLocationId)),
+      ]);
       setRows(data || []);
+      setSummary(normalizeInvoiceSummary(sum));
     } catch (err) {
       setError(err);
     } finally {
       setLoading(false);
     }
-  }, [get, loc.selectedLocationId]);
+  }, [get, loc.selectedLocationId, filter, search, page]);
 
   useEffect(() => { if (ready) reload(); }, [ready, reload]);
+
+  // A new filter or search starts at the first page; otherwise page 4 of a
+  // narrower list is empty and looks like a bug.
+  useEffect(() => { setPage(1); setSelected(new Set()); }, [filter, search, loc.selectedLocationId]);
 
   // When a Duplicate action fires from inside a drawer, jump to the new invoice.
   useEffect(() => {
@@ -308,40 +331,21 @@ export function OliverInvoicesPage() {
   }, [searchParams, setSearchParams]);
   const [batchNote, setBatchNote] = useState<string | null>(null);
 
-  const filtered = useMemo(() => {
-    let list = rows;
-    if (filter) list = list.filter((r) => r.status === filter);
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter((r) =>
-        r.invoiceNumber.toLowerCase().includes(q) ||
-        r.jobTitle?.toLowerCase().includes(q) ||
-        r.customerName?.toLowerCase().includes(q)
-      );
-    }
-    return list;
-  }, [rows, filter, search]);
+  // The server filtered and paged the rows (status pill, search, page).
+  const filtered = rows;
 
-  const counts = useMemo(() => {
-    const c: Record<string, number> = { "": rows.length };
-    for (const r of rows) c[r.status] = (c[r.status] || 0) + 1;
-    return c;
-  }, [rows]);
+  // Pill counts and the cards: the whole business, from /invoices/summary.
+  const counts = useMemo(() => invoicePillCounts(summary), [summary]);
 
   const pills = FILTER_PILLS.map((p) => ({ ...p, count: counts[p.key] ?? 0 }));
 
-  // KPI summary
-  const kpis = useMemo(() => {
-    const sum = (pred: (r: InvoiceRow) => boolean) => rows.filter(pred).reduce((s, r) => s + Number(r.amount || 0), 0);
-    const today = new Date();
-    const isOverdue = (r: InvoiceRow): boolean => !!(r.status === "sent" && r.dueDate && new Date(r.dueDate) < today);
-    return {
-      paid: sum((r) => r.status === "paid"),
-      outstanding: sum((r) => r.status === "sent"),
-      overdue: sum(isOverdue),
-      overdueCount: rows.filter(isOverdue).length,
-    };
-  }, [rows]);
+  const kpis = {
+    paid: summary.paid,
+    outstanding: summary.outstanding,
+    overdue: summary.overdue,
+    overdueCount: summary.overdue_count,
+  };
+  const pageLabel = invoicePageLabel(page, summary.matching);
 
   const columns: Column<InvoiceRow>[] = [
     {
@@ -393,10 +397,7 @@ export function OliverInvoicesPage() {
       header: "Status",
       sortable: true,
       sortAccessor: (r) => r.status,
-      render: (r) => {
-        const overdue = r.status === "sent" && r.dueDate && new Date(r.dueDate) < new Date();
-        return overdue ? <StatusBadge status="overdue" /> : <StatusBadge status={r.status} />;
-      },
+      render: (r) => (isLateRow(r) ? <StatusBadge status="overdue" /> : <StatusBadge status={r.status} />),
     },
     {
       key: "dueDate",
@@ -483,12 +484,12 @@ export function OliverInvoicesPage() {
         <div className="stat-card">
           <div className="stat-lbl">Paid all-time</div>
           <div className="stat-val">{fmtMoney(kpis.paid)}</div>
-          <div className="stat-delta neu">{counts["paid"] ?? 0} paid</div>
+          <div className="stat-delta neu">{summary.paid_count} paid</div>
         </div>
         <div className="stat-card">
           <div className="stat-lbl">Outstanding</div>
           <div className="stat-val">{fmtMoney(kpis.outstanding)}</div>
-          <div className="stat-delta neu">{counts["sent"] ?? 0} sent</div>
+          <div className="stat-delta neu">{summary.outstanding_count} owed</div>
         </div>
         <div className="stat-card">
           <div className="stat-lbl">Overdue</div>
@@ -528,7 +529,7 @@ export function OliverInvoicesPage() {
         </IadmModal>
       )}
 
-      {!rows.length && !showCreate ? (
+      {!summary.total && !rows.length && !showCreate ? (
         <EmptyState
           title="No invoices yet"
           description="Create your first invoice to start collecting payments. Each invoice generates a Stripe-hosted Pay Now link."
@@ -592,6 +593,14 @@ export function OliverInvoicesPage() {
             onSelectionChange={setSelected}
             isRowSelectable={(r) => r.status === "draft" || r.status === "sent"}
           />
+
+          {pageLabel && (
+            <div className="flex items-center justify-end gap-2 mt-3" data-testid="invoice-pager">
+              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} title="The newer invoices">Previous</Button>
+              <span className="text-sm text-slate-600 tabular-nums">{pageLabel}</span>
+              <Button variant="secondary" disabled={page * INVOICE_PAGE_SIZE >= summary.matching} onClick={() => setPage((p) => p + 1)} title="The older invoices">Next</Button>
+            </div>
+          )}
         </>
       )}
 
@@ -795,7 +804,7 @@ function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: DrawerProps
     setEditItems((prev) => [...prev, { description: "Sales Tax", quantity: 1, unit_price: 0, is_tax: true }]);
   }
 
-  const overdue = inv.status === "sent" && inv.due_date && new Date(inv.due_date) < new Date();
+  const overdue = isLateRow(inv);
   const refundable = Number(inv.amount_paid || 0) - Number(inv.total_refunded || 0);
 
   return (
