@@ -35,6 +35,8 @@ import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv'
 import { EntityForm } from './ForgeEntityPage';
 import { describeError, useForgeApi, useForgeLookups } from './useForge';
 
+import { CardValue } from './CardValue';
+
 type Row = Record<string, unknown>;
 
 export function ForgeRecordModal({
@@ -304,16 +306,20 @@ export function ForgeRecordModal({
                     {cfg.fields.filter((f) => f.key !== 'needs_review' && f.type !== 'daterange').map((f) => {
                       const href = linkFor(f, row[f.key]);
                       return (
-                        <div key={f.key}>
+                        /* min-w-0: a grid item is as wide as its longest word by default, so a
+                           long email ran over the Address beside it on the HESTIA client card
+                           (IDA videos, 13 Nov 2026). The value now ends in an ellipsis with the
+                           whole of it on hover (title) and on a tap (CardValue). */
+                        <div key={f.key} className="min-w-0" data-card-field={f.key}>
                           <dt className="text-xs font-medium text-slate-500">{f.label}</dt>
-                          <dd className="mt-0.5 text-sm text-slate-800">
+                          <dd className="mt-0.5 min-w-0 text-sm text-slate-800">
                             {href ? (
-                              <Link to={href} className="font-medium text-slate-900 underline underline-offset-2">{cellValue(row, f)}</Link>
+                              <Link to={href} title={cellValue(row, f)} className="block truncate font-medium text-slate-900 underline underline-offset-2">{cellValue(row, f)}</Link>
                             ) : f.type === 'derived' ? (
                               <Pill tone={String(cellValue(row, f)).startsWith('Receiving') ? 'green' : 'slate'}>{cellValue(row, f)}</Pill>
                             ) : f.type === 'lookup' && f.lookup?.includes('status') && row[f.key] ? (
                               <Pill tone={statusTone(row[f.key] as string)}>{humanizeValue(String(row[f.key]))}</Pill>
-                            ) : cellValue(row, f)}
+                            ) : <CardValue text={cellValue(row, f)} />}
                           </dd>
                         </div>
                       );

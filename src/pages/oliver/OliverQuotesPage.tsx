@@ -18,6 +18,8 @@ import {
   type MilestoneShape,
 } from "../../components/oliver/ApproveMilestoneModal";
 import { brandColor } from "../../config/brand";
+import { formatBusinessDate, formatDeadlineDay } from "../../lib/businessDates";
+import { useBusinessTimeZone } from "../../hooks/useBusinessTimeZone";
 
 interface QuoteRow {
   id: string;
@@ -79,14 +81,20 @@ function fmtMoney(n?: number | null) {
 // The data was never wrong; only the reading of it. Forcing timeZone: "UTC"
 // reads the date back the way it was written. Do NOT "fix" this by shifting the
 // stored value — that breaks it for everyone east of Greenwich instead.
+// 13 Nov 2026: a quote accepted in a Central evening read "Accepted Nov 14,
+// 2026": this one formatter read EVERY date in UTC, instants included. Two
+// readers now (lib/businessDates.ts): fmtDate for an instant (sent, accepted,
+// created: the business's clock), fmtDay for a day picked on the calendar
+// (valid_until: that day, the 1 Sep fix above kept).
 function fmtDate(d?: string | null) {
-  if (!d) return "—";
-  return new Date(d).toLocaleDateString(undefined, {
-    year: "numeric", month: "short", day: "numeric", timeZone: "UTC",
-  });
+  return formatBusinessDate(d);
+}
+function fmtDay(d?: string | null) {
+  return formatDeadlineDay(d);
 }
 
 export function OliverQuotesPage({ embedded = false, createSignal = 0, createCards }: { embedded?: boolean; createSignal?: number; createCards?: React.ReactNode } = {}) {
+  useBusinessTimeZone(); // dates on the business's clock; re-renders when the zone arrives (13 Nov 2026)
   // Reports covering THIS function (Brandon 2026-08-14). Above any early
   // return — a hook below one runs on some renders only.
   const insightsPayload = useProductInsightsPayload('oliver').payload;
@@ -249,7 +257,7 @@ export function OliverQuotesPage({ embedded = false, createSignal = 0, createCar
         return (
           <div>
             <div className={`text-sm ${expired ? "text-red-600 font-semibold" : expiring ? "text-amber-600 font-semibold" : "text-slate-600"}`}>
-              {fmtDate(r.validUntil)}
+              {fmtDay(r.validUntil)}
             </div>
             {expiring && !expired && (
               <div className="text-[10px] font-semibold text-amber-600 uppercase tracking-wide mt-0.5">
@@ -784,7 +792,7 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged, api }: { quoteI
         <StatusBadge status={q.status} size="md" />
         {q.sent_at && <span className="text-sm text-slate-500">Sent {fmtDate(q.sent_at)}</span>}
         {q.accepted_at && <span className="text-sm text-emerald-700">Accepted {fmtDate(q.accepted_at)}</span>}
-        {q.valid_until && <span className="text-sm text-slate-500">Valid until {fmtDate(q.valid_until)}</span>}
+        {q.valid_until && <span className="text-sm text-slate-500">Valid until {fmtDay(q.valid_until)}</span>}
       </div>
 
       <div className="rounded-xl bg-slate-50 ring-1 ring-gray-200 p-4 mb-5 text-sm">
