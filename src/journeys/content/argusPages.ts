@@ -220,10 +220,30 @@ export const ARGUS_PAGES: PageContentMap = {
 
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming placeholder. 11 Nov 2026: What IDA may
   // do and the agents moved to Settings > IDA; ARGUS keeps its workflows, automations, connections and Insights.
+  // 13 Nov 2026 (Brandon): the opt-out row under the cards (pages/argus/ArgusSettingsPage.tsx LearningRow,
+  // help how-ida-learns). The Self Guided shows the box and never ticks it.
   argus_settings: {
     title: "ARGUS settings: workflows, automations, connections and Insights",
     body:
-      "Four places to set ARGUS up. Workflows lists everything that runs for your business; Automations every setting that makes something happen on its own; Connections your outside apps and webhook connections; Insights the health of the whole business. What IDA may do and the agents are in Settings > IDA.",
+      "Four places to set ARGUS up. Workflows lists everything that runs for your business; Automations every setting that makes something happen on its own; Connections your outside apps and webhook connections; Insights the health of the whole business. What IDA may do and the agents are in Settings > IDA. Under the cards is the box Opt out: don't use my data to make IDA smarter.",
+    onPage: [
+      {
+        title: "How IDA learns",
+        body: "IDA learns from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. Everyone is in the learning across businesses unless they tick Opt out: don't use my data to make IDA smarter. IDA still learns your own business, only for you. The line under it says who changed it last and when.",
+        targetSelector: '[data-tour="ida-learning-row"]',
+        placement: "top",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="ida-learning-row"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "The opt-out box",
+        body: "Ticking the box saves at once and keeps your data out of what IDA learns across businesses (it still learns your own business, only for you); unticking it puts you back in. This practice changes nothing: leave the box as it is and press Next to finish.",
+        placement: "top",
+      },
+    ],
   },
 
   // Settings > IDA (Brandon, 11 Nov 2026, approved walks/MOCKUP_IDA_SETTINGS_2026-11-11.html). Words

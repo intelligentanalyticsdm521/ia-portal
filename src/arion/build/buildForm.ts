@@ -207,6 +207,8 @@ export interface BuildDraft {
   interview?: InterviewState;
   /** The Shop page's products as typed. */
   products?: ProductRow[];
+  /** Step A's "Opt out: don't use my data to make IDA smarter." box, ticked (Brandon, 13 Nov 2026). */
+  learningOptOut?: boolean;
 }
 
 /** Kept for 30 days; older answers are dropped and the prefill is used. */
@@ -247,6 +249,7 @@ export function readDraft(raw: string | null, siteId: string, now: number = Date
     bought: typeof d.bought === 'string' ? d.bought : null,
     interview: readInterviewDraft(d.interview),
     products: readProductsDraft(d.products),
+    learningOptOut: d.learningOptOut === true,
   };
 }
 
