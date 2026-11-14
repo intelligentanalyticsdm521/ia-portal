@@ -334,7 +334,7 @@ export class PageCompiler {
     if (w.style?.base?.textDecoration) partRules += `${sel} a{text-decoration:inherit}`;
     for (const [key, props] of Object.entries(w.style?.parts ?? {})) {
       const part = def.parts?.[key];
-      if (part && part.kind === "text" && props?.textDecoration && !part.selector.includes(":")) partRules += part.selector.split(",").map((x) => { const t = x.trim(); return `${t.startsWith(">") ? `${sel}${t}` : `${sel} ${t}`} a`; }).join(",") + "{text-decoration:inherit}";
+      if (part && (part.kind === "text" || part.kind === "box") && props?.textDecoration && !part.selector.includes(":")) partRules += part.selector.split(",").map((x) => { const t = x.trim(); return `${t.startsWith(">") ? `${sel}${t}` : `${sel} ${t}`} a`; }).join(",") + "{text-decoration:inherit}";
     }
     const baseExtra = (ownRule ? `${sel}{${ownRule}}` : "") + partRules;
     const extra: Partial<Collected> = {};

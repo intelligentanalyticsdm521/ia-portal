@@ -65,6 +65,11 @@ describe("2. link underlines follow the style (mockup: no underline except the f
     assert.ok(css.includes(".d-tx a{text-decoration:inherit}"));
   });
 
+  test("a part's Decoration reaches its links too (an FAQ answer's link)", () => {
+    const { css } = compileHome([{ id: "fq", type: "accordion", content: { items: [{ title: "Q", body: "<p>See <a href=\"/pricing/\">Pricing</a></p>" }] }, style: { parts: { content: { textDecoration: "none" } } } }]);
+    assert.ok(css.includes(".d-fq .ds-t a{text-decoration:inherit}"));
+  });
+
   test("a Text widget with no Decoration set keeps its bytes (links underlined as before)", () => {
     const { css } = compileHome([{ id: "tx", type: "text", content: { body: "<p><a href=\"/b/\">Build</a></p>" }, style: { base: { color: "#123456" } } }]);
     assert.ok(!css.includes(".d-tx a{"), "no link rule");
