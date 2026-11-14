@@ -97,7 +97,7 @@ const TAB_INFO: Record<TabKey, { title: string; body: React.ReactNode }> = {
           Each row scores the lead Hot, Warm, or Cold ({SCORE_PARTS_SENTENCE}). Hover
           the score chip for the breakdown; a lead capped at cold says why first.
           A lead not scored yet shows a dash. A person (a homeowner, say) is listed
-          by their name; their email is the line under it.
+          by their name; the line under it is their company when they have one, else their email.
         </p>
         <p>
           The <strong>Verified</strong> column tells you whether the lead passed our

@@ -13,7 +13,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { leadTitle, leadSubLine, leadScoreText, isPersonLead } from "../src/lib/leadDisplay.ts";
+import { leadTitle, leadSubLine, leadScoreText, isPersonLead, leadCompany } from "../src/lib/leadDisplay.ts";
 
 const src = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
 
@@ -46,4 +46,23 @@ test("the row, the phone card and the lead window read the helpers", () => {
   const modal = src("components/spark/SparkLeadModal.tsx");
   assert.match(modal, /const name = lead \? leadTitle\(lead, "Lead"\) : "Lead";/);
   assert.match(modal, /label="Person">\{personName\(lead\)/);
+});
+
+// IDA videos, 13 Nov 2026: the Business column read "Unnamed" for person leads. A person is titled by
+// their name (above); the column says a company only when there is one. MUTATION CHECK: leadCompany
+// returning business_name for a person whatever it holds -> RED (LUMEN intake's own name row would
+// read as a company); leadSubLine ignoring the company -> RED.
+test("a person's company shows only when there is one; never 'Unnamed'", () => {
+  const withCompany = { ...homeowner, business_name: "Reyes Family Dental" };
+  assert.equal(leadTitle(withCompany), "Dana Reyes");
+  assert.equal(leadCompany(withCompany), "Reyes Family Dental");
+  assert.equal(leadSubLine(withCompany), "Reyes Family Dental", "the company under the name");
+  assert.equal(leadCompany(homeowner), null, "no company: none is said");
+  assert.equal(leadSubLine(homeowner), homeowner.email);
+  assert.equal(leadCompany({ kind: "person", first_name: "Dana", last_name: "Reyes", business_name: "dana reyes" }), null, "LUMEN intake's name row is not a company");
+  assert.equal(leadCompany({ kind: "person", business_name: "Dana Reyes" }), null, "a name only in business_name is the person");
+  assert.equal(leadCompany(business), "Cedar Lane Roofing");
+  assert.notEqual(leadTitle({ kind: "person", phone: "515-555-0100" }), "", "a phone-only person lead still has a title");
+  const modal = src("components/spark/SparkLeadModal.tsx");
+  assert.match(modal, /isPersonLead\(lead\) && leadCompany\(lead\) && <Field icon=\{Building2\} label="Business">\{leadCompany\(lead\)\}<\/Field>/);
 });

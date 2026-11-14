@@ -41,8 +41,23 @@ export function leadTitle(l: LeadNameFields, fallback = "Unnamed"): string {
   return first || String(l.domain ?? "").trim() || String(l.email ?? "").trim() || fallback;
 }
 
-/** The small line under the title: the domain for a business, the email for a person. */
+/**
+ * The company a lead works for, only when there is one: a business lead's name; for a person, a
+ * business_name that is not just their own name (LUMEN intake writes the person's name there),
+ * else null. The Lead Inbox's Business column read "Unnamed" for person leads (IDA videos, 13 Nov
+ * 2026): a person is titled by their name, and a company is said only when there is one.
+ */
+export function leadCompany(l: LeadNameFields): string | null {
+  const biz = String(l.business_name ?? "").trim();
+  if (!biz) return null;
+  if (!isPersonLead(l)) return biz;
+  const person = personName(l);
+  return person && person.toLowerCase() === biz.toLowerCase() ? null : (person ? biz : null);
+}
+
+/** The small line under the title: the domain for a business; for a person, their company when there is one, else the email. */
 export function leadSubLine(l: LeadNameFields): string {
+  if (isPersonLead(l)) return leadCompany(l) || String(l.email ?? "").trim();
   return String(l.domain ?? "").trim() || String(l.email ?? "").trim();
 }
 

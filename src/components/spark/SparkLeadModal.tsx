@@ -64,7 +64,7 @@ import { LeadRuleChip } from "./LeadRuleChip";
 import { MailOnlyBadge, isMailOnly } from "./MailOnlyBadge";
 import { runLabel } from "../../lib/leadgenRunLabel";
 // 13 Nov 2026: a person lead by their name, never their email address.
-import { leadTitle, isPersonLead, personName } from "../../lib/leadDisplay";
+import { leadTitle, isPersonLead, personName, leadCompany } from "../../lib/leadDisplay";
 
 export interface LeadContactRow {
   id: number;
@@ -406,6 +406,8 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                 {isPersonLead(lead)
                   ? <Field icon={Building2} label="Person">{personName(lead) || lead.business_name || "—"}</Field>
                   : <Field icon={Building2} label="Business">{lead.business_name || "—"}</Field>}
+                {/* A person's company, only when there is one (13 Nov 2026). */}
+                {isPersonLead(lead) && leadCompany(lead) && <Field icon={Building2} label="Business">{leadCompany(lead)}</Field>}
                 <Field icon={Mail} label="Domain">{lead.domain}</Field>
                 <Field icon={Phone} label="Phone">{lead.phone || "—"}</Field>
                 <Field icon={MapPin} label="Address">
