@@ -35,7 +35,7 @@ export const FONT_CHOICES: readonly FontChoice[] = [
   sys("System font", "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"),
   web("Inter"), web("Roboto", false, [100, 300, 400, 500, 700, 900]), web("Open Sans", false, [300, 400, 500, 600, 700, 800]),
   web("Lato", false, [100, 300, 400, 700, 900]), web("Montserrat"), web("Poppins"), web("Raleway"), web("Nunito", false, [200, 300, 400, 500, 600, 700, 800, 900]),
-  web("Work Sans"), web("DM Sans"), web("Rubik", false, [300, 400, 500, 600, 700, 800, 900]), web("Karla", false, [200, 300, 400, 500, 600, 700, 800]),
+  web("Work Sans"), web("DM Sans"), web("Manrope", false, [200, 300, 400, 500, 600, 700, 800]), web("Rubik", false, [300, 400, 500, 600, 700, 800, 900]), web("Karla", false, [200, 300, 400, 500, 600, 700, 800]),
   web("Oswald", false, [200, 300, 400, 500, 600, 700]), web("Bebas Neue", false, [400]),
   web("Playfair Display", true, [400, 500, 600, 700, 800, 900]), web("Merriweather", true, [300, 400, 700, 900]), web("Lora", true, [400, 500, 600, 700]),
   web("PT Serif", true, [400, 700]), web("Libre Baskerville", true, [400, 700]),

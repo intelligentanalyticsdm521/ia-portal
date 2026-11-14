@@ -12,7 +12,8 @@
 //   GET  /__sites                 what has been published here
 //   GET  /__site/<id>             make <id> the site served at /
 //   POST /__forms                 the forms' dev endpoint: spam checks, then logged to forms.jsonl
-//   GET  /...                     the current site's files
+//   GET  /...                     the current site's files, with its .htaccess redirects and 404 page
+//   GET  http://<id>.localhost:<port>/...   that site's files, whatever /__site/<id> last picked
 //
 // Local development only: it binds 127.0.0.1 and allows CORS from the Portal's
 // dev ports (5173-5176).
@@ -25,6 +26,7 @@ import { compileSite } from "../../src/design/compile.ts";
 import { setShopContext } from "../../src/design/shopContext.ts";
 import { normalizeSite } from "../../src/design/schema.ts";
 import { iaSampleSite, IA_SAMPLE_KIT } from "../../src/design/samples/iaHome.ts";
+import { parseHtaccess, redirectFor, siteFromHost } from "./devPublishRoutes.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -145,15 +147,23 @@ const server = http.createServer(async (req, res) => {
       return send(res, 303, "", "text/plain", { Location: back });
     }
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: "method" });
-    if (!current) return send(res, 200, "<p>Nothing published yet. POST /__publish or start with --sample.</p>", "text/html; charset=utf-8");
-    const root = path.join(OUT, current);
+    // http://<id>.localhost:5190/ pins one site whatever /__site/<id> last picked (devPublishRoutes.mjs).
+    const site = siteFromHost(req.headers.host, (id) => existsSync(path.join(OUT, id))) || current;
+    if (!site) return send(res, 200, "<p>Nothing published yet. POST /__publish or start with --sample.</p>", "text/html; charset=utf-8");
+    const root = path.join(OUT, site);
+    // The site's own .htaccess, as its host reads it: redirects first, then its 404 page.
+    const ht = existsSync(path.join(root, ".htaccess")) ? parseHtaccess(readFileSync(path.join(root, ".htaccess"), "utf8")) : { rules: [], notFound: null };
+    const moved = redirectFor(url.pathname, ht.rules);
+    if (moved) return send(res, moved.code, "", "text/plain", { Location: moved.to });
     let rel = decodeURIComponent(url.pathname);
     if (rel.endsWith("/")) rel += "index.html";
     const file = path.normalize(path.join(root, rel));
     if (!file.startsWith(root + path.sep) && file !== root) return send(res, 403, "no");
-    if (!existsSync(file) || !statSync(file).isFile()) {
+    if (!existsSync(file) || !statSync(file).isFile() || path.basename(file).startsWith(".ht") || path.basename(file) === ".ia-manifest.json") {
       const alt = path.join(file, "index.html");
       if (existsSync(alt)) return send(res, 301, "", "text/plain", { Location: url.pathname + "/" });
+      const page404 = ht.notFound ? path.normalize(path.join(root, ht.notFound)) : "";
+      if (page404 && page404.startsWith(root + path.sep) && existsSync(page404)) return send(res, 404, readFileSync(page404), "text/html; charset=utf-8");
       return send(res, 404, "<h1>Not found</h1>", "text/html; charset=utf-8");
     }
     const type = TYPES[path.extname(file).toLowerCase()] || "application/octet-stream";
