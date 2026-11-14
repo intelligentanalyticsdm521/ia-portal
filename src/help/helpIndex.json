@@ -4,7 +4,7 @@
   "pages": 327,
   "pages_answerable": 229,
   "controls": 61,
-  "features": 129,
+  "features": 190,
   "pages_with_tour": 229,
   "topics": 35
  },
@@ -258,10 +258,10 @@
    "feature": {
     "key": "arion_website_performance_images",
     "product": "arion",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "ARION Standard"
    },
    "related": [
     "arion_website_overview",
@@ -386,10 +386,10 @@
    "feature": {
     "key": "arion_website_shop",
     "product": "arion",
-    "min_tier": "pro",
-    "addon": null,
+    "min_tier": null,
+    "addon": "online_store",
     "availability": "live",
-    "plan": "ARION Pro"
+    "plan": "the online store add-on"
    },
    "related": [
     "arion_website_overview",
@@ -830,10 +830,10 @@
    "feature": {
     "key": "arion_website_performance_cache",
     "product": "arion",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "ARION Standard"
    },
    "related": [
     "arion_analytics_overview",
@@ -1158,10 +1158,10 @@
    "feature": {
     "key": "arion_business_overview",
     "product": "arion",
-    "min_tier": "pro",
+    "min_tier": null,
     "addon": null,
     "availability": "live",
-    "plan": "ARION Pro"
+    "plan": null
    },
    "related": [
     "arion_business_locations",
@@ -1199,10 +1199,10 @@
    "feature": {
     "key": "arion_business_locations",
     "product": "arion",
-    "min_tier": "pro",
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": "ARION Pro"
+    "plan": "ARION Standard"
    },
    "related": [
     "arion_business_overview",
@@ -1241,10 +1241,10 @@
    "feature": {
     "key": "arion_business_reviews",
     "product": "arion",
-    "min_tier": "pro",
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": "ARION Pro"
+    "plan": "ARION Standard"
    },
    "related": [
     "arion_business_overview",
@@ -1325,10 +1325,10 @@
    "feature": {
     "key": "arion_business_insights",
     "product": "arion",
-    "min_tier": "pro",
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": "ARION Pro"
+    "plan": "ARION Standard"
    },
    "related": [
     "arion_business_overview",
@@ -1366,10 +1366,10 @@
    "feature": {
     "key": "arion_business_services",
     "product": "arion",
-    "min_tier": "pro",
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": "ARION Pro"
+    "plan": "ARION Standard"
    },
    "related": [
     "arion_business_overview",
@@ -1411,10 +1411,10 @@
    "feature": {
     "key": "my_brand_calendar",
     "product": "my_brand",
-    "min_tier": "standard",
+    "min_tier": null,
     "addon": null,
     "availability": "live",
-    "plan": "MY_BRAND Standard"
+    "plan": null
    },
    "related": [
     "my_brand_templates",
@@ -1453,10 +1453,10 @@
    "feature": {
     "key": "my_brand_templates",
     "product": "my_brand",
-    "min_tier": "standard",
+    "min_tier": null,
     "addon": null,
     "availability": "live",
-    "plan": "MY_BRAND Standard"
+    "plan": null
    },
    "related": [
     "my_brand_calendar",
@@ -1826,10 +1826,10 @@
    "feature": {
     "key": "oliver_booking",
     "product": "oliver",
-    "min_tier": "standard",
-    "addon": null,
+    "min_tier": null,
+    "addon": "booking_pages",
     "availability": "live",
-    "plan": "OLIVER Standard"
+    "plan": "the booking pages add-on"
    },
    "related": [
     "oliver_contacts",
@@ -2782,10 +2782,10 @@
    "feature": {
     "key": "spark_accounts",
     "product": "spark",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "SPARK Standard"
    },
    "related": [
     "spark_contacts",
@@ -3048,10 +3048,10 @@
    "feature": {
     "key": "spark_newsletter",
     "product": "spark",
-    "min_tier": "pro",
-    "addon": null,
+    "min_tier": null,
+    "addon": "newsletter_studio",
     "availability": "live",
-    "plan": "SPARK Pro"
+    "plan": "the newsletter studio add-on"
    },
    "related": [
     "spark_campaigns",
@@ -3091,10 +3091,10 @@
    "feature": {
     "key": "spark_deliverability",
     "product": "spark",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "SPARK Standard"
    },
    "related": [
     "spark_campaigns",
@@ -3658,10 +3658,10 @@
    "feature": {
     "key": "spark_audience_sync",
     "product": "spark",
-    "min_tier": "business",
+    "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": "SPARK Business"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_tasks",
@@ -3802,10 +3802,10 @@
    "feature": {
     "key": "spark_lead_sources",
     "product": "spark",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "SPARK Standard"
    },
    "related": [
     "spark_lead_inbox",
@@ -4111,10 +4111,10 @@
    "feature": {
     "key": "spark_reviews",
     "product": "spark",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "SPARK Standard"
    },
    "related": [
     "spark_nps",
@@ -4150,10 +4150,10 @@
    "feature": {
     "key": "spark_referrals",
     "product": "spark",
-    "min_tier": "business",
+    "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": "SPARK Business"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_nps",
@@ -6455,10 +6455,10 @@
    "feature": {
     "key": "spark_customer_lifecycle",
     "product": "spark",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "SPARK Standard"
    },
    "related": [
     "spark_contacts",
@@ -6584,10 +6584,10 @@
    "feature": {
     "key": "spark_custom_fields",
     "product": "spark",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "SPARK Standard"
    },
    "related": [
     "spark_customer_lifecycle",
@@ -8150,10 +8150,10 @@
    "feature": {
     "key": "spark_newsletter",
     "product": "spark",
-    "min_tier": "pro",
-    "addon": null,
+    "min_tier": null,
+    "addon": "newsletter_studio",
     "availability": "live",
-    "plan": "SPARK Pro"
+    "plan": "the newsletter studio add-on"
    },
    "related": [],
    "tourStep": "spark.spark_newsletter",
@@ -8499,10 +8499,10 @@
    "feature": {
     "key": "oliver_booking",
     "product": "oliver",
-    "min_tier": "standard",
-    "addon": null,
+    "min_tier": null,
+    "addon": "booking_pages",
     "availability": "live",
-    "plan": "OLIVER Standard"
+    "plan": "the booking pages add-on"
    },
    "related": [],
    "tourStep": "oliver.oliver_booking",
@@ -8857,10 +8857,10 @@
    "feature": {
     "key": "my_brand_calendar",
     "product": "my_brand",
-    "min_tier": "standard",
+    "min_tier": null,
     "addon": null,
     "availability": "live",
-    "plan": "MY_BRAND Standard"
+    "plan": null
    },
    "related": [],
    "tourStep": "arion.my_brand_calendar",
@@ -10115,10 +10115,10 @@
    "feature": {
     "key": "arion_business_posts",
     "product": "arion",
-    "min_tier": "pro",
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": "ARION Pro"
+    "plan": "ARION Standard"
    },
    "related": [
     "my_brand_calendar",
@@ -12250,10 +12250,10 @@
    "feature": {
     "key": "spark_sms_templates",
     "product": "spark",
-    "min_tier": "pro",
-    "addon": null,
+    "min_tier": "standard",
+    "addon": "spark_texting",
     "availability": "live",
-    "plan": "SPARK Pro"
+    "plan": "SPARK Standard with the spark texting add-on"
    },
    "related": [
     "spark_campaigns",
@@ -12291,10 +12291,10 @@
    "feature": {
     "key": "spark_sms_campaigns",
     "product": "spark",
-    "min_tier": "pro",
-    "addon": null,
+    "min_tier": "standard",
+    "addon": "spark_texting",
     "availability": "live",
-    "plan": "SPARK Pro"
+    "plan": "SPARK Standard with the spark texting add-on"
    },
    "related": [
     "spark_campaigns",
@@ -12412,10 +12412,10 @@
    "feature": {
     "key": "spark_contact_merge",
     "product": "spark",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "SPARK Standard"
    },
    "related": [],
    "tourStep": null,
@@ -13364,10 +13364,10 @@
    "feature": {
     "key": "my_brand_social_channels",
     "product": "my_brand",
-    "min_tier": "standard",
+    "min_tier": null,
     "addon": null,
     "availability": "live",
-    "plan": "MY_BRAND Standard"
+    "plan": null
    },
    "related": [],
    "tourStep": null,
@@ -13393,10 +13393,10 @@
    "feature": {
     "key": "my_brand_compose",
     "product": "my_brand",
-    "min_tier": "standard",
+    "min_tier": null,
     "addon": null,
     "availability": "live",
-    "plan": "MY_BRAND Standard"
+    "plan": null
    },
    "related": [],
    "tourStep": null,
@@ -13429,10 +13429,10 @@
    "feature": {
     "key": "my_brand_social_content",
     "product": "my_brand",
-    "min_tier": "standard",
+    "min_tier": null,
     "addon": null,
     "availability": "live",
-    "plan": "MY_BRAND Standard"
+    "plan": null
    },
    "related": [
     "my_brand_calendar",
@@ -13576,9 +13576,9 @@
     "key": "spark_sender_domains",
     "product": "spark",
     "min_tier": null,
-    "addon": null,
+    "addon": "custom_domain",
     "availability": "live",
-    "plan": null
+    "plan": "the custom domain add-on"
    },
    "related": [
     "spark_customer_lifecycle",
@@ -14173,10 +14173,10 @@
    "feature": {
     "key": "spark_newsletter",
     "product": "spark",
-    "min_tier": "pro",
-    "addon": null,
+    "min_tier": null,
+    "addon": "newsletter_studio",
     "availability": "live",
-    "plan": "SPARK Pro"
+    "plan": "the newsletter studio add-on"
    },
    "related": [
     "spark_newsletter"
@@ -14212,10 +14212,10 @@
    "feature": {
     "key": "spark_newsletter",
     "product": "spark",
-    "min_tier": "pro",
-    "addon": null,
+    "min_tier": null,
+    "addon": "newsletter_studio",
     "availability": "live",
-    "plan": "SPARK Pro"
+    "plan": "the newsletter studio add-on"
    },
    "related": [
     "spark_newsletter"
@@ -14249,10 +14249,10 @@
    "feature": {
     "key": "spark_newsletter",
     "product": "spark",
-    "min_tier": "pro",
-    "addon": null,
+    "min_tier": null,
+    "addon": "newsletter_studio",
     "availability": "live",
-    "plan": "SPARK Pro"
+    "plan": "the newsletter studio add-on"
    },
    "related": [
     "spark_newsletter"
@@ -14288,10 +14288,10 @@
    "feature": {
     "key": "spark_newsletter",
     "product": "spark",
-    "min_tier": "pro",
-    "addon": null,
+    "min_tier": null,
+    "addon": "newsletter_studio",
     "availability": "live",
-    "plan": "SPARK Pro"
+    "plan": "the newsletter studio add-on"
    },
    "related": [
     "spark_newsletter"
@@ -15925,10 +15925,10 @@
    "feature": {
     "key": "spark_customer_lifecycle",
     "product": "spark",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "SPARK Standard"
    },
    "related": [
     "spark_customer_lifecycle"
@@ -15964,10 +15964,10 @@
    "feature": {
     "key": "spark_customer_lifecycle",
     "product": "spark",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "SPARK Standard"
    },
    "related": [
     "spark_customer_lifecycle"
@@ -16021,28 +16021,499 @@
    "selector": "[data-tour=\"sending-domain-card\"]"
   },
   {
-   "id": "oliver_booking_link",
+   "id": "arion_feature_website",
    "kind": "feature",
-   "name": "Public booking link",
+   "name": "Website",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Website.",
+   "asks": [
+    "can I use website",
+    "where is website",
+    "do I have website"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_feature_website",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "my_brand_write_assist",
+   "kind": "feature",
+   "name": "Ask ARGUS: write words",
+   "product": "my_brand",
+   "area": "Digital Presence",
+   "section": "Creative Studio",
+   "path": [
+    "Digital Presence",
+    "Creative Studio",
+    "Social Studio",
+    "Ask ARGUS: write words"
+   ],
+   "route": "/app/services/my_brand_calendar",
+   "answer": "Ask ARGUS: write words, on Social Studio.",
+   "asks": [
+    "can I use ask argus: write words",
+    "where is ask argus: write words",
+    "do I have ask argus: write words"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "my_brand_write_assist",
+    "product": "my_brand",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "MY_BRAND Standard"
+   },
+   "related": [
+    "my_brand_calendar"
+   ],
+   "tourStep": "arion.my_brand_calendar",
+   "inMenu": false,
+   "parent": "my_brand_calendar"
+  },
+  {
+   "id": "oliver_feature_invoices_payments",
+   "kind": "feature",
+   "name": "Invoices & Payments",
    "product": "oliver",
    "area": null,
    "section": null,
    "path": null,
    "route": null,
-   "answer": "Public booking link.",
+   "answer": "Invoices & Payments.",
    "asks": [
-    "can I use public booking link",
-    "where is public booking link",
-    "do I have public booking link"
+    "can I use invoices & payments",
+    "where is invoices & payments",
+    "do I have invoices & payments"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_feature_invoices_payments",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_feature_quotes_proposals",
+   "kind": "feature",
+   "name": "Quotes & Proposals",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Quotes & Proposals.",
+   "asks": [
+    "can I use quotes & proposals",
+    "where is quotes & proposals",
+    "do I have quotes & proposals"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_feature_quotes_proposals",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_feature_customers",
+   "kind": "feature",
+   "name": "Customers",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Customers.",
+   "asks": [
+    "can I use customers",
+    "where is customers",
+    "do I have customers"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_feature_customers",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_feature_jobs",
+   "kind": "feature",
+   "name": "Jobs",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Jobs.",
+   "asks": [
+    "can I use jobs",
+    "where is jobs",
+    "do I have jobs"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_feature_jobs",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_feature_schedule_dispatch",
+   "kind": "feature",
+   "name": "Schedule & Dispatch",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Schedule & Dispatch.",
+   "asks": [
+    "can I use schedule & dispatch",
+    "where is schedule & dispatch",
+    "do I have schedule & dispatch"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_feature_schedule_dispatch",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_feature_customer_portal",
+   "kind": "feature",
+   "name": "Customer Portal",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Customer Portal.",
+   "asks": [
+    "can I use customer portal",
+    "where is customer portal",
+    "do I have customer portal"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_feature_customer_portal",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_feature_booking_pages",
+   "kind": "feature",
+   "name": "Booking Pages",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Booking Pages.",
+   "asks": [
+    "can I use booking pages",
+    "where is booking pages",
+    "do I have booking pages"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_feature_booking_pages",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_feature_crew_app",
+   "kind": "feature",
+   "name": "Crew App",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Crew App.",
+   "asks": [
+    "can I use crew app",
+    "where is crew app",
+    "do I have crew app"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_feature_crew_app",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_feature_automations",
+   "kind": "feature",
+   "name": "Automations",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Automations.",
+   "asks": [
+    "can I use automations",
+    "where is automations",
+    "do I have automations"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_feature_automations",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_feature_ai",
+   "kind": "feature",
+   "name": "AI",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "AI.",
+   "asks": [
+    "can I use ai",
+    "where is ai",
+    "do I have ai"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_feature_ai",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_feature_reports_insights",
+   "kind": "feature",
+   "name": "Reports & Insights",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Reports & Insights.",
+   "asks": [
+    "can I use reports & insights",
+    "where is reports & insights",
+    "do I have reports & insights"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_feature_reports_insights",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_feature_team_control_storage",
+   "kind": "feature",
+   "name": "Team, Control & Storage",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Team, Control & Storage.",
+   "asks": [
+    "can I use team, control & storage",
+    "where is team, control & storage",
+    "do I have team, control & storage"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_feature_team_control_storage",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_feature_connections",
+   "kind": "feature",
+   "name": "Connections",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Connections.",
+   "asks": [
+    "can I use connections",
+    "where is connections",
+    "do I have connections"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_feature_connections",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_feature_account_setup",
+   "kind": "feature",
+   "name": "Account & Setup",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Account & Setup.",
+   "asks": [
+    "can I use account & setup",
+    "where is account & setup",
+    "do I have account & setup"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_feature_account_setup",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_booking_link",
+   "kind": "feature",
+   "name": "Public booking link , live times, deposits",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Public booking link , live times, deposits.",
+   "asks": [
+    "can I use public booking link , live times, deposits",
+    "where is public booking link , live times, deposits",
+    "do I have public booking link , live times, deposits"
    ],
    "synonyms": [],
    "feature": {
     "key": "oliver_booking_link",
     "product": "oliver",
-    "min_tier": "pro",
-    "addon": null,
+    "min_tier": null,
+    "addon": "booking_pages",
     "availability": "live",
-    "plan": "OLIVER Pro"
+    "plan": "the booking pages add-on"
    },
    "related": [],
    "tourStep": null,
@@ -16638,35 +17109,6 @@
    "parent": "forge_integrations"
   },
   {
-   "id": "oliver_client_experience",
-   "kind": "feature",
-   "name": "Client Experience",
-   "product": "oliver",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Client Experience.",
-   "asks": [
-    "can I use client experience",
-    "where is client experience",
-    "do I have client experience"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "oliver_client_experience",
-    "product": "oliver",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
    "id": "spark_automations",
    "kind": "feature",
    "name": "Automations",
@@ -17051,7 +17493,7 @@
   {
    "id": "oliver_active_job_limit",
    "kind": "feature",
-   "name": "Active job limit",
+   "name": "Jobs",
    "product": "oliver",
    "area": "Invoicing & Administration",
    "section": "Jobs",
@@ -17059,14 +17501,14 @@
     "Invoicing & Administration",
     "Jobs",
     "Job Board",
-    "Active job limit"
+    "Jobs"
    ],
    "route": "/app/services/oliver_job_board",
-   "answer": "Active job limit, on Job Board.",
+   "answer": "Jobs, on Job Board.",
    "asks": [
-    "can I use active job limit",
-    "where is active job limit",
-    "do I have active job limit"
+    "can I use jobs",
+    "where is jobs",
+    "do I have jobs"
    ],
    "synonyms": [
     "active_job_limit"
@@ -17089,7 +17531,7 @@
   {
    "id": "oliver_digital_signatures",
    "kind": "feature",
-   "name": "Digital signatures on quotes and invoices",
+   "name": "E-signature on quotes and invoices",
    "product": "oliver",
    "area": "Invoicing & Administration",
    "section": "Billing",
@@ -17097,16 +17539,16 @@
     "Invoicing & Administration",
     "Billing",
     "Quotes & Proposals",
-    "Digital signatures on quotes and invoices"
+    "E-signature on quotes and invoices"
    ],
    "route": "/app/services/oliver_quotes",
    "answer": "Customers sign quotes and invoices online.",
    "asks": [
     "e-signature",
     "customer signs the quote",
-    "where is digital signatures on quotes and invoices",
-    "how do I use digital signatures on quotes and invoices",
-    "open digital signatures on quotes and invoices"
+    "where is e-signature on quotes and invoices",
+    "how do I use e-signature on quotes and invoices",
+    "open e-signature on quotes and invoices"
    ],
    "synonyms": [
     "digital_signatures"
@@ -17114,10 +17556,10 @@
    "feature": {
     "key": "oliver_digital_signatures",
     "product": "oliver",
-    "min_tier": "standard",
+    "min_tier": null,
     "addon": null,
     "availability": "live",
-    "plan": "OLIVER Standard"
+    "plan": null
    },
    "related": [
     "oliver_quotes"
@@ -17667,15 +18109,10 @@
    "kind": "feature",
    "name": "Crew portal",
    "product": "oliver",
-   "area": "Invoicing & Administration",
-   "section": "Customers",
-   "path": [
-    "Invoicing & Administration",
-    "Customers",
-    "Customer & Crew Portals",
-    "Crew portal"
-   ],
-   "route": "/app/services/oliver_portals_hub",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
    "answer": "The crew app: schedule, job offers, status, proof of work and time clock.",
    "asks": [
     "crew app",
@@ -17695,28 +18132,21 @@
     "availability": "live",
     "plan": "OLIVER Pro"
    },
-   "related": [
-    "oliver_portals_hub"
-   ],
-   "tourStep": "oliver.oliver_portals_hub",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "oliver_portals_hub"
+   "parent": null
   },
   {
    "id": "oliver_crew_schedule",
    "kind": "feature",
    "name": "View schedule and accept job offers",
    "product": "oliver",
-   "area": "Invoicing & Administration",
-   "section": "Customers",
-   "path": [
-    "Invoicing & Administration",
-    "Customers",
-    "Customer & Crew Portals",
-    "View schedule and accept job offers"
-   ],
-   "route": "/app/services/oliver_portals_hub",
-   "answer": "View schedule and accept job offers, on Customer & Crew Portals.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "View schedule and accept job offers.",
    "asks": [
     "can I use view schedule and accept job offers",
     "where is view schedule and accept job offers",
@@ -17733,28 +18163,21 @@
     "availability": "live",
     "plan": "OLIVER Pro"
    },
-   "related": [
-    "oliver_portals_hub"
-   ],
-   "tourStep": "oliver.oliver_portals_hub",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "oliver_portals_hub"
+   "parent": null
   },
   {
    "id": "oliver_crew_status_proof",
    "kind": "feature",
    "name": "Update job status and proof-of-work",
    "product": "oliver",
-   "area": "Invoicing & Administration",
-   "section": "Customers",
-   "path": [
-    "Invoicing & Administration",
-    "Customers",
-    "Customer & Crew Portals",
-    "Update job status and proof-of-work"
-   ],
-   "route": "/app/services/oliver_portals_hub",
-   "answer": "Update job status and proof-of-work, on Customer & Crew Portals.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Update job status and proof-of-work.",
    "asks": [
     "can I use update job status and proof-of-work",
     "where is update job status and proof-of-work",
@@ -17771,28 +18194,21 @@
     "availability": "live",
     "plan": "OLIVER Pro"
    },
-   "related": [
-    "oliver_portals_hub"
-   ],
-   "tourStep": "oliver.oliver_portals_hub",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "oliver_portals_hub"
+   "parent": null
   },
   {
    "id": "oliver_crew_notes_checklists",
    "kind": "feature",
    "name": "Access notes and checklists",
    "product": "oliver",
-   "area": "Invoicing & Administration",
-   "section": "Customers",
-   "path": [
-    "Invoicing & Administration",
-    "Customers",
-    "Customer & Crew Portals",
-    "Access notes and checklists"
-   ],
-   "route": "/app/services/oliver_portals_hub",
-   "answer": "Access notes and checklists, on Customer & Crew Portals.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Access notes and checklists.",
    "asks": [
     "can I use access notes and checklists",
     "where is access notes and checklists",
@@ -17809,28 +18225,21 @@
     "availability": "live",
     "plan": "OLIVER Pro"
    },
-   "related": [
-    "oliver_portals_hub"
-   ],
-   "tourStep": "oliver.oliver_portals_hub",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "oliver_portals_hub"
+   "parent": null
   },
   {
    "id": "oliver_crew_time_clock",
    "kind": "feature",
    "name": "Time tracking",
    "product": "oliver",
-   "area": "Invoicing & Administration",
-   "section": "Customers",
-   "path": [
-    "Invoicing & Administration",
-    "Customers",
-    "Customer & Crew Portals",
-    "Time tracking"
-   ],
-   "route": "/app/services/oliver_portals_hub",
-   "answer": "Time tracking, on Customer & Crew Portals.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Time tracking.",
    "asks": [
     "can I use time tracking",
     "where is time tracking",
@@ -17847,28 +18256,21 @@
     "availability": "live",
     "plan": "OLIVER Pro"
    },
-   "related": [
-    "oliver_portals_hub"
-   ],
-   "tourStep": "oliver.oliver_portals_hub",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "oliver_portals_hub"
+   "parent": null
   },
   {
    "id": "oliver_crew_messaging",
    "kind": "feature",
    "name": "2-way messaging with dispatcher",
    "product": "oliver",
-   "area": "Invoicing & Administration",
-   "section": "Customers",
-   "path": [
-    "Invoicing & Administration",
-    "Customers",
-    "Customer & Crew Portals",
-    "2-way messaging with dispatcher"
-   ],
-   "route": "/app/services/oliver_portals_hub",
-   "answer": "2-way messaging with dispatcher, on Customer & Crew Portals.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "2-way messaging with dispatcher.",
    "asks": [
     "can I use 2-way messaging with dispatcher",
     "where is 2-way messaging with dispatcher",
@@ -17885,12 +18287,10 @@
     "availability": "live",
     "plan": "OLIVER Pro"
    },
-   "related": [
-    "oliver_portals_hub"
-   ],
-   "tourStep": "oliver.oliver_portals_hub",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "oliver_portals_hub"
+   "parent": null
   },
   {
    "id": "oliver_public_estimate_viewer",
@@ -18123,7 +18523,7 @@
   {
    "id": "oliver_document_templates",
    "kind": "feature",
-   "name": "Custom document templates",
+   "name": "Document designs",
    "product": "oliver",
    "area": "Settings (the gear)",
    "section": "OLIVER",
@@ -18131,14 +18531,14 @@
     "Settings (the gear)",
     "OLIVER",
     "Document Design",
-    "Custom document templates"
+    "Document designs"
    ],
    "route": "/app/services/oliver_templates",
-   "answer": "Custom document templates, on Document Design.",
+   "answer": "Document designs, on Document Design.",
    "asks": [
-    "can I use custom document templates",
-    "where is custom document templates",
-    "do I have custom document templates"
+    "can I use document designs",
+    "where is document designs",
+    "do I have document designs"
    ],
    "synonyms": [
     "document_templates"
@@ -18201,7 +18601,7 @@
   {
    "id": "oliver_recurring_billing",
    "kind": "feature",
-   "name": "Recurring billing for service plans",
+   "name": "Service plans",
    "product": "oliver",
    "area": "Invoicing & Administration",
    "section": "Billing",
@@ -18209,14 +18609,14 @@
     "Invoicing & Administration",
     "Billing",
     "Subscriptions",
-    "Recurring billing for service plans"
+    "Service plans"
    ],
    "route": "/app/services/oliver_recurring",
-   "answer": "Recurring billing for service plans, on Subscriptions.",
+   "answer": "Service plans, on Subscriptions.",
    "asks": [
-    "can I use recurring billing for service plans",
-    "where is recurring billing for service plans",
-    "do I have recurring billing for service plans"
+    "can I use service plans",
+    "where is service plans",
+    "do I have service plans"
    ],
    "synonyms": [
     "recurring_billing"
@@ -18431,7 +18831,7 @@
   {
    "id": "oliver_included_users",
    "kind": "feature",
-   "name": "Included users",
+   "name": "Users included",
    "product": "oliver",
    "area": "Invoicing & Administration",
    "section": "Team",
@@ -18439,14 +18839,14 @@
     "Invoicing & Administration",
     "Team",
     "Workers",
-    "Included users"
+    "Users included"
    ],
    "route": "/app/services/oliver_workers",
-   "answer": "Included users, on Workers.",
+   "answer": "Users included, on Workers.",
    "asks": [
-    "can I use included users",
-    "where is included users",
-    "do I have included users"
+    "can I use users included",
+    "where is users included",
+    "do I have users included"
    ],
    "synonyms": [
     "included_users"
@@ -18469,7 +18869,7 @@
   {
    "id": "oliver_additional_seats",
    "kind": "feature",
-   "name": "Additional seats",
+   "name": "Extra user",
    "product": "oliver",
    "area": "Invoicing & Administration",
    "section": "Team",
@@ -18477,14 +18877,14 @@
     "Invoicing & Administration",
     "Team",
     "Workers",
-    "Additional seats"
+    "Extra user"
    ],
    "route": "/app/services/oliver_workers",
-   "answer": "Additional seats, on Workers.",
+   "answer": "Extra user, on Workers.",
    "asks": [
-    "can I use additional seats",
-    "where is additional seats",
-    "do I have additional seats"
+    "can I use extra user",
+    "where is extra user",
+    "do I have extra user"
    ],
    "synonyms": [
     "additional_seats"
@@ -18492,10 +18892,10 @@
    "feature": {
     "key": "oliver_additional_seats",
     "product": "oliver",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "OLIVER Standard"
    },
    "related": [
     "oliver_workers"
@@ -18967,16 +19367,11 @@
    "kind": "feature",
    "name": "Connect Facebook",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Connect Facebook"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Connect Facebook, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Connect Facebook.",
    "asks": [
     "can I use connect facebook",
     "where is connect facebook",
@@ -18988,33 +19383,26 @@
    "feature": {
     "key": "my_brand_social_connect_facebook",
     "product": "my_brand",
-    "min_tier": "standard",
+    "min_tier": null,
     "addon": null,
     "availability": "live",
-    "plan": "MY_BRAND Standard"
+    "plan": null
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_social_connect_instagram",
    "kind": "feature",
    "name": "Connect Instagram",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Connect Instagram"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Connect Instagram, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Connect Instagram.",
    "asks": [
     "can I use connect instagram",
     "where is connect instagram",
@@ -19026,33 +19414,26 @@
    "feature": {
     "key": "my_brand_social_connect_instagram",
     "product": "my_brand",
-    "min_tier": "standard",
+    "min_tier": null,
     "addon": null,
     "availability": "live",
-    "plan": "MY_BRAND Standard"
+    "plan": null
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_social_connect_x",
    "kind": "feature",
    "name": "Connect X",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Connect X"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Connect X, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Connect X.",
    "asks": [
     "can I use connect x",
     "where is connect x",
@@ -19070,28 +19451,21 @@
     "availability": "live",
     "plan": "MY_BRAND Pro"
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_social_connect_linkedin",
    "kind": "feature",
    "name": "Connect LinkedIn",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Connect LinkedIn"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Connect LinkedIn, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Connect LinkedIn.",
    "asks": [
     "can I use connect linkedin",
     "where is connect linkedin",
@@ -19108,28 +19482,21 @@
     "availability": "live",
     "plan": "MY_BRAND Pro"
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_social_connect_multi",
    "kind": "feature",
    "name": "Connect several accounts per network",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Connect several accounts per network"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Connect several accounts per network, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Connect several accounts per network.",
    "asks": [
     "can I use connect several accounts per network",
     "where is connect several accounts per network",
@@ -19146,28 +19513,21 @@
     "availability": "live",
     "plan": "MY_BRAND Business"
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_social_compose_30d",
    "kind": "feature",
    "name": "Schedule posts up to 30 days ahead",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Schedule posts up to 30 days ahead"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Schedule posts up to 30 days ahead, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Schedule posts up to 30 days ahead.",
    "asks": [
     "can I use schedule posts up to 30 days ahead",
     "where is schedule posts up to 30 days ahead",
@@ -19184,28 +19544,21 @@
     "availability": "live",
     "plan": "MY_BRAND Standard"
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_social_compose_90d",
    "kind": "feature",
    "name": "Schedule posts up to 90 days ahead",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Schedule posts up to 90 days ahead"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Schedule posts up to 90 days ahead, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Schedule posts up to 90 days ahead.",
    "asks": [
     "can I use schedule posts up to 90 days ahead",
     "where is schedule posts up to 90 days ahead",
@@ -19222,28 +19575,21 @@
     "availability": "live",
     "plan": "MY_BRAND Pro"
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_social_compose_unlimited",
    "kind": "feature",
    "name": "Schedule posts with no limit",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Schedule posts with no limit"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Schedule posts with no limit, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Schedule posts with no limit.",
    "asks": [
     "can I use schedule posts with no limit",
     "where is schedule posts with no limit",
@@ -19260,28 +19606,21 @@
     "availability": "live",
     "plan": "MY_BRAND Business"
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_social_compose_bulk_import",
    "kind": "feature",
    "name": "Bulk import posts",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Bulk import posts"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Bulk import posts, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Bulk import posts.",
    "asks": [
     "can I use bulk import posts",
     "where is bulk import posts",
@@ -19298,28 +19637,21 @@
     "availability": "live",
     "plan": "MY_BRAND Business"
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_social_calendar_list",
    "kind": "feature",
    "name": "Social calendar: list view",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Social calendar: list view"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Social calendar: list view, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Social calendar: list view.",
    "asks": [
     "can I use social calendar: list view",
     "where is social calendar: list view",
@@ -19331,33 +19663,26 @@
    "feature": {
     "key": "my_brand_social_calendar_list",
     "product": "my_brand",
-    "min_tier": "standard",
+    "min_tier": null,
     "addon": null,
     "availability": "live",
-    "plan": "MY_BRAND Standard"
+    "plan": null
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_social_calendar_grid",
    "kind": "feature",
    "name": "Social calendar: grid view",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Social calendar: grid view"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Social calendar: grid view, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Social calendar: grid view.",
    "asks": [
     "can I use social calendar: grid view",
     "where is social calendar: grid view",
@@ -19374,28 +19699,21 @@
     "availability": "live",
     "plan": "MY_BRAND Pro"
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_social_calendar_multi",
    "kind": "feature",
    "name": "Several social calendars",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Several social calendars"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Several social calendars, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Several social calendars.",
    "asks": [
     "can I use several social calendars",
     "where is several social calendars",
@@ -19412,28 +19730,21 @@
     "availability": "live",
     "plan": "MY_BRAND Business"
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_social_analytics_30d",
    "kind": "feature",
    "name": "Social analytics: last 30 days",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Social analytics: last 30 days"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Social analytics: last 30 days, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Social analytics: last 30 days.",
    "asks": [
     "can I use social analytics: last 30 days",
     "where is social analytics: last 30 days",
@@ -19450,28 +19761,21 @@
     "availability": "live",
     "plan": "MY_BRAND Standard"
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_social_analytics_90d",
    "kind": "feature",
    "name": "Social analytics: last 90 days",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Social analytics: last 90 days"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Social analytics: last 90 days, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Social analytics: last 90 days.",
    "asks": [
     "can I use social analytics: last 90 days",
     "where is social analytics: last 90 days",
@@ -19488,28 +19792,21 @@
     "availability": "live",
     "plan": "MY_BRAND Pro"
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_social_analytics_csv",
    "kind": "feature",
    "name": "Social analytics: CSV export",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Social analytics: CSV export"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Social analytics: CSV export, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Social analytics: CSV export.",
    "asks": [
     "can I use social analytics: csv export",
     "where is social analytics: csv export",
@@ -19526,28 +19823,21 @@
     "availability": "live",
     "plan": "MY_BRAND Business"
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_social_approval_workflow",
    "kind": "feature",
    "name": "Post approval workflow",
    "product": "my_brand",
-   "area": "Digital Presence",
-   "section": "Creative Studio",
-   "path": [
-    "Digital Presence",
-    "Creative Studio",
-    "Social Studio",
-    "Post approval workflow"
-   ],
-   "route": "/app/services/my_brand_calendar",
-   "answer": "Post approval workflow, on Social Studio.",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Post approval workflow.",
    "asks": [
     "can I use post approval workflow",
     "where is post approval workflow",
@@ -19564,12 +19854,10 @@
     "availability": "live",
     "plan": "MY_BRAND Business"
    },
-   "related": [
-    "my_brand_calendar"
-   ],
-   "tourStep": "arion.my_brand_calendar",
+   "related": [],
+   "tourStep": null,
    "inMenu": false,
-   "parent": "my_brand_calendar"
+   "parent": null
   },
   {
    "id": "my_brand_bg_remove",
@@ -19628,10 +19916,10 @@
    "feature": {
     "key": "spark_sms",
     "product": "spark",
-    "min_tier": "pro",
-    "addon": null,
+    "min_tier": "standard",
+    "addon": "spark_texting",
     "availability": "live",
-    "plan": "SPARK Pro"
+    "plan": "SPARK Standard with the spark texting add-on"
    },
    "related": [
     "spark_campaigns"
@@ -19697,10 +19985,10 @@
    "feature": {
     "key": "oliver_donations",
     "product": "arion",
-    "min_tier": "pro",
-    "addon": null,
+    "min_tier": null,
+    "addon": "online_store",
     "availability": "live",
-    "plan": "ARION Pro"
+    "plan": "the online store add-on"
    },
    "related": [],
    "tourStep": null,
@@ -19784,10 +20072,10 @@
    "feature": {
     "key": "oliver_shop",
     "product": "arion",
-    "min_tier": "pro",
-    "addon": null,
+    "min_tier": null,
+    "addon": "online_store",
     "availability": "live",
-    "plan": "ARION Pro"
+    "plan": "the online store add-on"
    },
    "related": [],
    "tourStep": null,
@@ -20486,6 +20774,180 @@
    "parent": "argus_agent_oliver"
   },
   {
+   "id": "oliver_booking_pages_addon",
+   "kind": "feature",
+   "name": "Booking pages add-on",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Booking pages add-on.",
+   "asks": [
+    "can I use booking pages add-on",
+    "where is booking pages add-on",
+    "do I have booking pages add-on"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_booking_pages_addon",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_recurring_invoices",
+   "kind": "feature",
+   "name": "Recurring invoices",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Recurring invoices.",
+   "asks": [
+    "can I use recurring invoices",
+    "where is recurring invoices",
+    "do I have recurring invoices"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_recurring_invoices",
+    "product": "oliver",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "OLIVER Standard"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_price_book_items",
+   "kind": "feature",
+   "name": "Price book items",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Price book items.",
+   "asks": [
+    "can I use price book items",
+    "where is price book items",
+    "do I have price book items"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_price_book_items",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_property_maps",
+   "kind": "feature",
+   "name": "Property Maps measurements a month",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Property Maps measurements a month.",
+   "asks": [
+    "can I use property maps measurements a month",
+    "where is property maps measurements a month",
+    "do I have property maps measurements a month"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_property_maps",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_storage",
+   "kind": "feature",
+   "name": "Storage",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Storage.",
+   "asks": [
+    "can I use storage",
+    "where is storage",
+    "do I have storage"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_storage",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_extra_storage",
+   "kind": "feature",
+   "name": "Extra storage",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Extra storage.",
+   "asks": [
+    "can I use extra storage",
+    "where is extra storage",
+    "do I have extra storage"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_extra_storage",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
    "id": "agent_argus",
    "kind": "feature",
    "name": "ARGUS agent",
@@ -20772,6 +21234,1166 @@
    "tourStep": "settings.settings_usage_plan",
    "inMenu": false,
    "parent": "settings_usage_plan"
+  },
+  {
+   "id": "arion_feature_hosting_security",
+   "kind": "feature",
+   "name": "Hosting & Security",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Hosting & Security.",
+   "asks": [
+    "can I use hosting & security",
+    "where is hosting & security",
+    "do I have hosting & security"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_feature_hosting_security",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_feature_search_analytics",
+   "kind": "feature",
+   "name": "Search & Analytics",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Search & Analytics.",
+   "asks": [
+    "can I use search & analytics",
+    "where is search & analytics",
+    "do I have search & analytics"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_feature_search_analytics",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_feature_google_profile",
+   "kind": "feature",
+   "name": "Google Profile & Listings",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Google Profile & Listings.",
+   "asks": [
+    "can I use google profile & listings",
+    "where is google profile & listings",
+    "do I have google profile & listings"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_feature_google_profile",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_feature_reviews",
+   "kind": "feature",
+   "name": "Reviews",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Reviews.",
+   "asks": [
+    "can I use reviews",
+    "where is reviews",
+    "do I have reviews"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_feature_reviews",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_feature_social_media",
+   "kind": "feature",
+   "name": "Social Media",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Social Media.",
+   "asks": [
+    "can I use social media",
+    "where is social media",
+    "do I have social media"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_feature_social_media",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_feature_creative_studio",
+   "kind": "feature",
+   "name": "Creative Studio",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Creative Studio.",
+   "asks": [
+    "can I use creative studio",
+    "where is creative studio",
+    "do I have creative studio"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_feature_creative_studio",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_feature_seo",
+   "kind": "feature",
+   "name": "SEO",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "SEO.",
+   "asks": [
+    "can I use seo",
+    "where is seo",
+    "do I have seo"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_feature_seo",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_feature_digital_marketing",
+   "kind": "feature",
+   "name": "Digital Marketing",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Digital Marketing.",
+   "asks": [
+    "can I use digital marketing",
+    "where is digital marketing",
+    "do I have digital marketing"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_feature_digital_marketing",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_feature_ai",
+   "kind": "feature",
+   "name": "AI",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "AI.",
+   "asks": [
+    "can I use ai",
+    "where is ai",
+    "do I have ai"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_feature_ai",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_feature_insights",
+   "kind": "feature",
+   "name": "Insights",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Insights.",
+   "asks": [
+    "can I use insights",
+    "where is insights",
+    "do I have insights"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_feature_insights",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_feature_account_setup",
+   "kind": "feature",
+   "name": "Account & Setup",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Account & Setup.",
+   "asks": [
+    "can I use account & setup",
+    "where is account & setup",
+    "do I have account & setup"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_feature_account_setup",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_websites",
+   "kind": "feature",
+   "name": "Websites",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Websites.",
+   "asks": [
+    "can I use websites",
+    "where is websites",
+    "do I have websites"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_websites",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_pages_limit",
+   "kind": "feature",
+   "name": "Pages per website",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Pages per website.",
+   "asks": [
+    "can I use pages per website",
+    "where is pages per website",
+    "do I have pages per website"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_pages_limit",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_own_domain",
+   "kind": "feature",
+   "name": "Your own domain",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Your own domain.",
+   "asks": [
+    "can I use your own domain",
+    "where is your own domain",
+    "do I have your own domain"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_own_domain",
+    "product": "arion",
+    "min_tier": null,
+    "addon": "custom_domain",
+    "availability": "live",
+    "plan": "the custom domain add-on"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_storage",
+   "kind": "feature",
+   "name": "Storage",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Storage.",
+   "asks": [
+    "can I use storage",
+    "where is storage",
+    "do I have storage"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_storage",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_business_manage",
+   "kind": "feature",
+   "name": "Manage your Google Business Profile",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Manage your Google Business Profile.",
+   "asks": [
+    "can I use manage your google business profile",
+    "where is manage your google business profile",
+    "do I have manage your google business profile"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_business_manage",
+    "product": "arion",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "ARION Standard"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_business_multi_location",
+   "kind": "feature",
+   "name": "Multiple locations",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Multiple locations.",
+   "asks": [
+    "can I use multiple locations",
+    "where is multiple locations",
+    "do I have multiple locations"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_business_multi_location",
+    "product": "arion",
+    "min_tier": "business",
+    "addon": null,
+    "availability": "live",
+    "plan": "ARION Business"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "my_brand_social_post_now",
+   "kind": "feature",
+   "name": "Post now",
+   "product": "my_brand",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Post now.",
+   "asks": [
+    "can I use post now",
+    "where is post now",
+    "do I have post now"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "my_brand_social_post_now",
+    "product": "my_brand",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "my_brand_social_networks",
+   "kind": "feature",
+   "name": "Social networks connected",
+   "product": "my_brand",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Social networks connected.",
+   "asks": [
+    "can I use social networks connected",
+    "where is social networks connected",
+    "do I have social networks connected"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "my_brand_social_networks",
+    "product": "my_brand",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "my_brand_social_posts_month",
+   "kind": "feature",
+   "name": "Social posts a month",
+   "product": "my_brand",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Social posts a month.",
+   "asks": [
+    "can I use social posts a month",
+    "where is social posts a month",
+    "do I have social posts a month"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "my_brand_social_posts_month",
+    "product": "my_brand",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_crm",
+   "kind": "feature",
+   "name": "CRM",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "CRM.",
+   "asks": [
+    "can I use crm",
+    "where is crm",
+    "do I have crm"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_crm",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_capture",
+   "kind": "feature",
+   "name": "Capture",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Capture.",
+   "asks": [
+    "can I use capture",
+    "where is capture",
+    "do I have capture"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_capture",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_email",
+   "kind": "feature",
+   "name": "Email",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Email.",
+   "asks": [
+    "can I use email",
+    "where is email",
+    "do I have email"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_email",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_sending",
+   "kind": "feature",
+   "name": "Sending",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Sending.",
+   "asks": [
+    "can I use sending",
+    "where is sending",
+    "do I have sending"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_sending",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_newsletter",
+   "kind": "feature",
+   "name": "Newsletter Studio",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Newsletter Studio.",
+   "asks": [
+    "can I use newsletter studio",
+    "where is newsletter studio",
+    "do I have newsletter studio"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_newsletter",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_texting",
+   "kind": "feature",
+   "name": "Texting",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Texting.",
+   "asks": [
+    "can I use texting",
+    "where is texting",
+    "do I have texting"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_texting",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_conversations",
+   "kind": "feature",
+   "name": "Conversations",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Conversations.",
+   "asks": [
+    "can I use conversations",
+    "where is conversations",
+    "do I have conversations"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_conversations",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_journeys",
+   "kind": "feature",
+   "name": "Journeys & Automations",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Journeys & Automations.",
+   "asks": [
+    "can I use journeys & automations",
+    "where is journeys & automations",
+    "do I have journeys & automations"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_journeys",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_sales",
+   "kind": "feature",
+   "name": "Sales",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Sales.",
+   "asks": [
+    "can I use sales",
+    "where is sales",
+    "do I have sales"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_sales",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_referrals",
+   "kind": "feature",
+   "name": "Referrals & Loyalty",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Referrals & Loyalty.",
+   "asks": [
+    "can I use referrals & loyalty",
+    "where is referrals & loyalty",
+    "do I have referrals & loyalty"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_referrals",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_audiences",
+   "kind": "feature",
+   "name": "Audiences for Ads",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Audiences for Ads.",
+   "asks": [
+    "can I use audiences for ads",
+    "where is audiences for ads",
+    "do I have audiences for ads"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_audiences",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_leads",
+   "kind": "feature",
+   "name": "Leads",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Leads.",
+   "asks": [
+    "can I use leads",
+    "where is leads",
+    "do I have leads"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_leads",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_direct_mail",
+   "kind": "feature",
+   "name": "Direct Mail",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Direct Mail.",
+   "asks": [
+    "can I use direct mail",
+    "where is direct mail",
+    "do I have direct mail"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_direct_mail",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_ai",
+   "kind": "feature",
+   "name": "AI",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "AI.",
+   "asks": [
+    "can I use ai",
+    "where is ai",
+    "do I have ai"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_ai",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_insights",
+   "kind": "feature",
+   "name": "Insights",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Insights.",
+   "asks": [
+    "can I use insights",
+    "where is insights",
+    "do I have insights"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_insights",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_feature_account_setup",
+   "kind": "feature",
+   "name": "Account & Setup",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Account & Setup.",
+   "asks": [
+    "can I use account & setup",
+    "where is account & setup",
+    "do I have account & setup"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_feature_account_setup",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_contacts_included",
+   "kind": "feature",
+   "name": "Contacts included",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Contacts included.",
+   "asks": [
+    "can I use contacts included",
+    "where is contacts included",
+    "do I have contacts included"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_contacts_included",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_emails_month",
+   "kind": "feature",
+   "name": "Emails a month included",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Emails a month included.",
+   "asks": [
+    "can I use emails a month included",
+    "where is emails a month included",
+    "do I have emails a month included"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_emails_month",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_sending_domains",
+   "kind": "feature",
+   "name": "Sending domains included",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Sending domains included.",
+   "asks": [
+    "can I use sending domains included",
+    "where is sending domains included",
+    "do I have sending domains included"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sending_domains",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_texts_month",
+   "kind": "feature",
+   "name": "Texts a month included",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Texts a month included.",
+   "asks": [
+    "can I use texts a month included",
+    "where is texts a month included",
+    "do I have texts a month included"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_texts_month",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
   }
  ]
 }
