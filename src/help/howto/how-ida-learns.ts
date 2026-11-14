@@ -2,7 +2,7 @@ import type { HelpTopic } from "./types";
 
 // How IDA learns (Brandon, 13 Nov 2026; PLAN_IDA_LAUNCH_2026-11-12 "Data terms
 // at relaunch"): the plain-words statement of how IDA's models use a business's
-// data, and the How To for the one row on Settings > ARGUS settings that turns
+// data, and the How To for the one row on Settings > IDA > How IDA works for you that turns
 // it off ("Opt out: don't use my data to make IDA smarter. (We never sell it; we
 // just help IDA get better at helping you.)", src/lib/modelLearning.ts).
 // 13 Nov 2026 (Brandon: "yes, keep learning from their own data"): opting out
@@ -10,9 +10,10 @@ import type { HelpTopic } from "./types";
 // learning that business from its own data, for that business alone.
 // Words match what the code does: LUMEN services/il/learningPopulation.js (who
 // is learned from) and services/il/idOnly.js (IDs, never names, emails or phone
-// numbers; addresses only as places). Its Tour and Self Guided are the ARGUS
-// settings stop in the Settings walkthrough (journeys/content/argusPages.ts
-// argus_settings); the Self Guided never ticks the box.
+// numbers; addresses only as places). Its Tour and Self Guided are the How IDA
+// works for you stop in the Settings walkthrough (journeys/content/argusPages.ts
+// ida_about); the Self Guided never ticks the box. 14 Nov 2026: the row moved
+// there from Settings > ARGUS settings (Brandon asked for it in Settings > IDA).
 export const TOPIC: HelpTopic = {
   id: "how-ida-learns",
   group: "argus",
@@ -21,10 +22,10 @@ export const TOPIC: HelpTopic = {
   answer:
     "IDA gets better at helping you by learning from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. What IDA learns across businesses includes everyone unless they opt out, in {path}; IDA always keeps learning your own business, only for you.",
   learn: "To learn how IDA learns and how to opt out:",
-  path: ["Settings (the gear)", "ARGUS", "ARGUS settings"],
-  open: { label: "Open ARGUS settings", route: "/app/services/argus_settings" },
-  tour: ["settings.argus_settings"],
-  selfGuided: ["settings.argus_settings"],
+  path: ["Settings (the gear)", "IDA", "How IDA works for you"],
+  open: { label: "Open How IDA works for you", route: "/app/services/argus_settings?view=ida&tab=about" },
+  tour: ["settings.ida_about"],
+  selfGuided: ["settings.ida_about"],
   asks: [
     "how ida learns",
     "how does ida learn",
@@ -39,7 +40,7 @@ export const TOPIC: HelpTopic = {
     "do you use my customers names",
   ],
   minutes: 2,
-  updated: "2026-11-13",
+  updated: "2026-11-14",
   sections: [
     {
       heading: "How IDA learns",
@@ -54,8 +55,8 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: opt out",
       steps: [
-        "Open Settings (the gear) → ARGUS → ARGUS settings.",
-        "Under the cards, find the box Opt out: don't use my data to make IDA smarter. (We never sell it; we just help IDA get better at helping you.)",
+        "Open Settings (the gear) → IDA → How IDA works for you.",
+        "Under What IDA can see, find the box Opt out: don't use my data to make IDA smarter. (We never sell it; we just help IDA get better at helping you.)",
         "Tick the box. It saves the moment you tick it, and the line under it says who changed it and when.",
         "To be back in, untick it.",
       ],

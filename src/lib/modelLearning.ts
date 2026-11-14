@@ -5,8 +5,8 @@
 // Everyone is IN by default. The box is UNCHECKED on the onboarding step where
 // the business reviews its information (pages/signup/OnboardingFlow.tsx for
 // OLIVER, SPARK and STELLA; arion/build/WebsiteBuildWizard.tsx step A for
-// ARION) and the same switch is one row on Settings > ARGUS settings
-// (pages/argus/ArgusSettingsPage.tsx).
+// ARION) and the same switch is one row on Settings > IDA > How IDA works for you
+// (components/ida/ModelLearningRow.tsx; moved from Settings > ARGUS settings 14 Nov 2026).
 //
 // PURE apart from the two calls at the bottom (no React, no MSAL, no
 // import.meta), so test/model-learning-portal.test.mjs reads exactly what the

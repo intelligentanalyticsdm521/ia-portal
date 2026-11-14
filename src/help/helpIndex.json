@@ -9585,14 +9585,14 @@
    "name": "How IDA learns",
    "product": "argus",
    "area": "Settings (the gear)",
-   "section": "ARGUS",
+   "section": "IDA",
    "path": [
     "Settings (the gear)",
-    "ARGUS",
-    "ARGUS settings"
+    "IDA",
+    "How IDA works for you"
    ],
-   "route": "/app/services/argus_settings",
-   "answer": "IDA gets better at helping you by learning from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. What IDA learns across businesses includes everyone unless they opt out, in Settings (the gear) → ARGUS → ARGUS settings; IDA always keeps learning your own business, only for you.",
+   "route": "/app/services/argus_settings?view=ida&tab=about",
+   "answer": "IDA gets better at helping you by learning from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. What IDA learns across businesses includes everyone unless they opt out, in Settings (the gear) → IDA → How IDA works for you; IDA always keeps learning your own business, only for you.",
    "asks": [
     "how ida learns",
     "how does ida learn",

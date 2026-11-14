@@ -220,27 +220,17 @@ export const ARGUS_PAGES: PageContentMap = {
 
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming placeholder. 11 Nov 2026: What IDA may
   // do and the agents moved to Settings > IDA; ARGUS keeps its workflows, automations, connections and Insights.
-  // 13 Nov 2026 (Brandon): the opt-out row under the cards (pages/argus/ArgusSettingsPage.tsx LearningRow,
-  // help how-ida-learns). The Self Guided shows the box and never ticks it.
+  // 13 Nov 2026 (Brandon): the opt-out row sat under the cards; 14 Nov 2026 it moved to Settings > IDA >
+  // How IDA works for you (ida_about below), where he asked for it.
   argus_settings: {
     title: "ARGUS settings: workflows, automations, connections and Insights",
     body:
-      "Four places to set ARGUS up. Workflows lists everything that runs for your business; Automations every setting that makes something happen on its own; Connections your outside apps and webhook connections; Insights the health of the whole business. What IDA may do and the agents are in Settings > IDA. Under the cards is the box Opt out: don't use my data to make IDA smarter.",
+      "Four places to set ARGUS up. Workflows lists everything that runs for your business; Automations every setting that makes something happen on its own; Connections your outside apps and webhook connections; Insights the health of the whole business. What IDA may do, the agents and the learning opt-out are in Settings > IDA.",
     onPage: [
       {
-        title: "How IDA learns",
-        body: "IDA learns from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. Everyone is in the learning across businesses unless they tick Opt out: don't use my data to make IDA smarter. IDA still learns your own business, only for you. The line under it says who changed it last and when.",
-        targetSelector: '[data-tour="ida-learning-row"]',
-        placement: "top",
-      },
-    ],
-    doIt: [
-      {
-        targetSelector: '[data-tour="ida-learning-row"]',
-        advance: "next",
-        waitForMs: 8000,
-        title: "The opt-out box",
-        body: "Ticking the box saves at once and keeps your data out of what IDA learns across businesses (it still learns your own business, only for you); unticking it puts you back in. This practice changes nothing: leave the box as it is and press Next to finish.",
+        title: "Four places",
+        body: "Workflows, Automations, Connections and Insights each open their own page. What IDA may do, the agents and the box Opt out: don't use my data to make IDA smarter are in Settings > IDA.",
+        targetSelector: '[data-argus-settings-ida]',
         placement: "top",
       },
     ],
@@ -369,12 +359,28 @@ export const ARGUS_PAGES: PageContentMap = {
   ida_about: {
     title: "How IDA works for you: your plan, how she talks, what she sees",
     body:
-      "Your IDA plan: IDA Basic on every plan (answers, guides and drafts, free) and IDA Advanced (IDA does the work and uses your AI usage). How IDA talks: in your business's voice, from your Brand kit. What IDA can see: every product you have, never bank details or passwords.",
+      "Your IDA plan: IDA Basic on every plan (answers, guides and drafts, free) and IDA Advanced (IDA does the work and uses your AI usage). How IDA talks: in your business's voice, from your Brand kit. What IDA can see: every product you have, never bank details or passwords. Under it is the box Opt out: don't use my data to make IDA smarter.",
     onPage: [
       {
         title: "Your plan and your voice",
         body: "Open AI and agent usage shows your plan and this month's meter. Open Brand kit is where IDA's voice comes from. Talk to IDA (voice) is coming soon.",
         targetSelector: '[data-ida-about]',
+        placement: "top",
+      },
+      {
+        title: "How IDA learns",
+        body: "IDA learns from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. Everyone is in the learning across businesses unless they tick Opt out: don't use my data to make IDA smarter. IDA still learns your own business, only for you. The line under it says who changed it last and when.",
+        targetSelector: '[data-tour="ida-learning-row"]',
+        placement: "top",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="ida-learning-row"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "The opt-out box",
+        body: "Ticking the box saves at once and keeps your data out of what IDA learns across businesses (it still learns your own business, only for you); unticking it puts you back in. This practice changes nothing: leave the box as it is and press Next to finish.",
         placement: "top",
       },
     ],

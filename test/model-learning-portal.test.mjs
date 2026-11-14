@@ -1,13 +1,15 @@
 // test/model-learning-portal.test.mjs - "Opt out: don't use my data to make IDA
 // smarter. (We never sell it; we just help IDA get better at helping you.)"
 // (Brandon, 13 Nov 2026): the unchecked box on the onboarding step where the
-// business reviews its information, the same switch on Settings > ARGUS >
-// ARGUS settings, and the "How IDA learns" help.
+// business reviews its information, the same switch on Settings > IDA > How IDA
+// works for you (moved from Settings > ARGUS settings 14 Nov 2026, where Brandon
+// asked for it), and the "How IDA learns" help.
 //
 // MUTATION CHECKS (run by hand when written; each went red):
 //   - the signup box starting ticked (useState(true))      -> "starts unchecked"
 //   - the signup payload dropping modelLearningOptOut      -> "is sent"
-//   - the Settings row removed from the page              -> "one row on ARGUS settings"
+//   - the Settings row removed from the page              -> "the row is on the page"
+//   - the row left on ARGUS settings too (14 Nov)          -> "one home"
 //   - setModelLearning sending { opt_out }                 -> "the save sends exactly { optOut }"
 import test, { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -36,7 +38,7 @@ describe("Brandon's words", () => {
   test("no em dash and no 'tenant' in anything an owner reads", () => {
     const topic = HELP_TOPICS.find((t) => t.id === "how-ida-learns");
     const all = [OPT_OUT_WORDS, HOW_IDA_LEARNS_SHORT, topic.answer, ...topic.sections.flatMap((s) => [...(s.text || []), ...(s.steps || [])]),
-      ARGUS_PAGES.argus_settings.onPage[0].body, ARGUS_PAGES.argus_settings.doIt[0].body].join(" ");
+      ...ARGUS_PAGES.ida_about.onPage.map((st) => st.body), ARGUS_PAGES.ida_about.doIt[0].body].join(" ");
     assert.doesNotMatch(all, /—/);
     assert.doesNotMatch(all, /tenant/i);
   });
@@ -64,12 +66,19 @@ describe("onboarding: the box starts unchecked and is sent", () => {
   });
 });
 
-describe("Settings > ARGUS > ARGUS settings: one row", () => {
-  const page = read("src/pages/argus/ArgusSettingsPage.tsx");
-  test("the row is on the page, under the cards", () => {
-    assert.match(page, /<LearningRow \/>/);
-    assert.match(page, /data-tour="ida-learning-row"/);
-    assert.match(page, /checked=\{!!setting\?\.optOut\}/, "the box shows what the server stored, never a local guess");
+describe("Settings > IDA > How IDA works for you: one row", () => {
+  const page = read("src/pages/ida/IdaSettingsPage.tsx");
+  const row = read("src/components/ida/ModelLearningRow.tsx");
+  test("the row is on the page, under What IDA can see", () => {
+    const about = page.slice(page.indexOf("function IdaAboutPage"));
+    assert.match(about, /What IDA can see[\s\S]*<ModelLearningRow \/>/);
+    assert.match(row, /data-tour="ida-learning-row"/);
+    assert.match(row, /checked=\{!!setting\?\.optOut\}/, "the box shows what the server stored, never a local guess");
+  });
+  test("one home: ARGUS settings no longer has the box, it points to Settings > IDA", () => {
+    const argus = read("src/pages/argus/ArgusSettingsPage.tsx");
+    assert.doesNotMatch(argus, /LearningRow|ModelLearningRow|data-learning-opt-out/);
+    assert.match(ARGUS_PAGES.argus_settings.body, /learning opt-out are in Settings > IDA/);
   });
   test("the save sends exactly { optOut } to PUT /me/model-learning", async () => {
     const calls = [];
@@ -105,13 +114,13 @@ describe("help: How IDA learns", () => {
     // Brandon, 13 Nov 2026: opting out leaves the SHARED learning only; IDA keeps learning the business for itself.
     assert.doesNotMatch(words, /stops IDA learning from your data/);
     assert.match(HOW_IDA_LEARNS_SHORT, /IDA still learns your own business, only for you/);
-    for (const st of [...ARGUS_PAGES.argus_settings.onPage, ...ARGUS_PAGES.argus_settings.doIt]) assert.doesNotMatch(st.body, /stops learning from your data/);
-    assert.deepEqual(topic.tour, ["settings.argus_settings"]);
-    assert.equal(topic.open.route, "/app/services/argus_settings");
+    for (const st of [...ARGUS_PAGES.ida_about.onPage, ...ARGUS_PAGES.ida_about.doIt]) assert.doesNotMatch(st.body, /stops learning from your data/);
+    assert.deepEqual(topic.tour, ["settings.ida_about"]);
+    assert.equal(topic.open.route, "/app/services/argus_settings?view=ida&tab=about");
   });
   test("its Tour and Self Guided point at the row; the practice ticks nothing", () => {
-    const step = ARGUS_PAGES.argus_settings;
-    assert.equal(step.onPage[0].targetSelector, '[data-tour="ida-learning-row"]');
+    const step = ARGUS_PAGES.ida_about;
+    assert.ok(step.onPage.some((st) => st.targetSelector === '[data-tour="ida-learning-row"]'));
     assert.equal(step.doIt[0].advance, "next");
     assert.match(step.doIt[0].body, /changes nothing/);
   });
@@ -119,6 +128,6 @@ describe("help: How IDA learns", () => {
     const idx = JSON.parse(read("src/help/helpIndex.json"));
     const e = idx.entries.find((x) => x.id === "topic:how-ida-learns");
     assert.ok(e, "help index not rebuilt");
-    assert.equal(e.route, "/app/services/argus_settings");
+    assert.equal(e.route, "/app/services/argus_settings?view=ida&tab=about");
   });
 });
