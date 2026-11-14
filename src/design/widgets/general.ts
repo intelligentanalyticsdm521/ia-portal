@@ -73,7 +73,8 @@ export const ICON_BOX: WidgetDef = {
     middle: ".ds-ib:where(.ds-mid)>.ds-ic{align-self:center}",
     // An Icon box with a Link is clickable all over: the title's link covers the box (a card, as the
     // mockup's service tiles; IA site 14 Nov 2026, S7). A link in its text stays on top and works on its own.
-    link: ".ds-ib-link{position:relative}.ds-ib-link h3>a::after{content:\"\";position:absolute;inset:0;z-index:1;border-radius:inherit}.ds-ib-link .ds-t a{position:relative;z-index:2}",
+    // As a card it fills its column, as the Image box's card does, so cards in a stretched row are one height.
+    link: ".ds-ib-link{position:relative}.ds-ib-link h3>a::after{content:\"\";position:absolute;inset:0;z-index:1;border-radius:inherit}.ds-ib-link .ds-t a{position:relative;z-index:2}:where(.ds-col,.ds-box)>.ds-ib-link{flex-grow:1}",
   },
   render(w, ctx) {
     const link = linkOf(w.content.link);

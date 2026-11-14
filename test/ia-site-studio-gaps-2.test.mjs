@@ -20,7 +20,7 @@ const page = (widgets) => ({ schema: "ia-design", version: 1, mode: "website", i
 const header = (navOptions, buttonStyle) => [{
   id: "hd", tag: "header",
   columns: [
-    { id: "hlogo", widgets: [{ id: "logo", type: "site-logo", content: { image: { src: "/m.svg", alt: "IA" }, link: { href: "/" } } }] },
+    { id: "hlogo", widgets: [{ id: "logo", type: "site-logo", content: { image: { src: "/m.svg", alt: "IA" }, link: { href: "/" } }, style: { phone: { maxWidth: 168, maxWidthUnit: "px" } } }] },
     { id: "hnav", widgets: [
       { id: "nav", type: "nav-menu", content: { items: [{ label: "Services", link: { href: "/services/" } }] }, options: navOptions },
       { id: "ph", type: "phone-hours", content: { phone: "515-200-2100", hours: "", email: "" } },
@@ -46,6 +46,21 @@ describe("1. button widths (mockup .btns: each button as wide as its words; full
   test("a button wider than its words (Width: Full) centers them", () => {
     const { css } = compileHome([btn("b1", "Book a call", { style: { phone: { widthMode: "full" } } })]);
     assert.match(css, /\.ds-btn\{display:inline-flex;align-items:center;justify-content:center;/);
+  });
+});
+
+describe("5. widths and heights the widgets already set (second pass, 15 Nov 2026)", () => {
+  test("Width: Custom or Inline keeps that width in a side-by-side Container", () => {
+    const dot = { id: "dot", type: "text", content: { body: "<p>1</p>" }, style: { base: { width: 32, widthMode: "custom" } } };
+    const words = { id: "words", type: "text", content: { body: "<p>What's working</p>" } };
+    const { css } = compileHome([{ id: "row", type: "group", content: {}, options: { direction: "row" }, children: [dot, words] }]);
+    assert.ok(css.includes(".ds-box.ds-row>.d-dot{flex:0 0 auto;min-width:0}"));
+    assert.ok(!css.includes(".ds-box.ds-row>.d-words"), "a widget with no width set still shares the row (its bytes are as before)");
+  });
+
+  test("a linked Icon box (a card) fills its column, so a stretched row of cards is one height", () => {
+    const { css } = compileHome([{ id: "ib", type: "icon-box", content: { icon: "star", title: "A", body: "<p>b</p>", link: { href: "/a/" } } }]);
+    assert.ok(css.includes(":where(.ds-col,.ds-box)>.ds-ib-link{flex-grow:1}"));
   });
 });
 
@@ -102,13 +117,18 @@ describe("4. the phone header row: the header's button in place of Call (mockup 
   test("'One row with the header's button and Menu' draws the button, in its own look, and no Call icon", () => {
     const { html, css } = compileHome([], { phoneMenu: "button" });
     const nav = html.slice(html.indexOf("<nav"), html.indexOf("</nav>"));
-    assert.match(nav, /<a class="ds-pm-brand"[^]*<a class="ds-btn ds-s d-book ds-pm-btn" href="https:\/\/book\.example\.com">Book a call<\/a><button class="ds-nav-tg"/);
+    assert.match(nav, /<a class="ds-pm-brand[^"]*"[^]*<a class="ds-btn ds-s d-book ds-pm-btn" href="https:\/\/book\.example\.com">Book a call<\/a><button class="ds-nav-tg"/);
     assert.ok(!nav.includes("ds-pm-call"), "no Call icon in the row");
     assert.ok(nav.includes('<a class="ds-pm-tel" href="tel:5152002100">Call 515-200-2100</a>'), "Call is in the open menu's foot");
     assert.ok(!nav.includes("ds-pm-cta"), "the button is not drawn twice");
     assert.ok(css.includes(".d-book{"), "the header button's own look applies to it");
     assert.ok(css.includes(".ds-nav.ds-pm.ds-pm-b .ds-pm-btn{display:inline-flex"), "shown in the phone row");
-    assert.ok(css.includes(".ds-nav.ds-pm.ds-pm-b.ds-open .ds-pm-btn{grid-area:1/2;margin:0 8px}"), "open, it keeps a gap from the logo (clicked 14 Nov: it touched the logo)");
+    // Open, the list drops under the row in the page's flow (the mockup), not a full-screen layer.
+    assert.ok(css.includes(".ds-nav.ds-pm.ds-pm-b.ds-open{position:static;inset:auto;z-index:auto;display:flex;flex-wrap:wrap"), "open: in the flow");
+    assert.ok(css.includes(".ds-s:has(.ds-pm-b.ds-open){position:relative}"), "the header stops sticking while the list is open");
+    assert.ok(css.includes("html.ds-pm-on:has(.ds-pm-b){overflow:visible}"), "the page behind is not locked");
+    // The row's logo carries the header Site logo's class, so its Style (a phone width) applies.
+    assert.match(nav, /<a class="ds-pm-brand d-logo" href="\/">/);
     assert.ok(css.includes(".ds-nav a:where(:not(.ds-btn)){color:inherit;text-decoration:none;font-weight:500;padding:.4em 0;display:inline-block}"), "the Menu's link rule (same weight) never reaches a button, so its colors and padding stay its own");
   });
 
@@ -120,6 +140,7 @@ describe("4. the phone header row: the header's button in place of Call (mockup 
   test("'One row with Call and Menu' is as before: Call icon, the button in the foot", () => {
     const { html, css } = compileHome([], { phoneMenu: "screen" });
     const nav = html.slice(html.indexOf("<nav"), html.indexOf("</nav>"));
+    assert.ok(nav.includes('<a class="ds-pm-brand" href="/">'), "its logo lends no class (its bytes are as before)");
     assert.ok(nav.includes('class="ds-pm-call"'));
     assert.ok(nav.includes('<a class="ds-pm-cta" href="https://book.example.com">Book a call</a>'));
     assert.ok(!nav.includes("ds-pm-btn") && !css.includes("ds-pm-btn"), "nothing of the button row ships");

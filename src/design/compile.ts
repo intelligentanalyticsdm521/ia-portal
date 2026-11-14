@@ -336,6 +336,11 @@ export class PageCompiler {
       const part = def.parts?.[key];
       if (part && (part.kind === "text" || part.kind === "box") && props?.textDecoration && !part.selector.includes(":")) partRules += part.selector.split(",").map((x) => { const t = x.trim(); return `${t.startsWith(">") ? `${sel}${t}` : `${sel} ${t}`} a`; }).join(",") + "{text-decoration:inherit}";
     }
+    // Advanced > Width: Inline or Custom keeps that width in a side-by-side Container, which otherwise
+    // shares the row equally (IA site 14 Nov 2026: a 32 px number dot and a 110 px label were stretched).
+    // Not set: no rule, so a design keeps its bytes.
+    const wm = w.style?.base?.widthMode;
+    if (wm === "inline" || wm === "custom") partRules += `.ds-box.ds-row>${sel}{flex:0 0 auto;min-width:0}`;
     const baseExtra = (ownRule ? `${sel}{${ownRule}}` : "") + partRules;
     const extra: Partial<Collected> = {};
     if (baseExtra) extra.base = baseExtra;

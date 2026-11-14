@@ -86,6 +86,8 @@ export interface HeaderFacts {
   logo: ImageValue | null;
   /** Where the logo goes (the Site logo's link, else "/"). */
   home: LinkValue;
+  /** The header Site logo's id (absent when it is hidden on a phone): the phone row with the header's button lends its class to the row's logo. */
+  logoId?: string;
   /** The header's Buttons with "Also show it in the phone menu" on (G15): rows in the folded menu. Absent when none. */
   menuLinks?: { label: string; link: LinkValue }[];
 }
