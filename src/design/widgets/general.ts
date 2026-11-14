@@ -31,7 +31,9 @@ export const ICON_LIST: WidgetDef = {
   },
   options: { inline: { label: "In a row", type: "bool", default: false }, iconSize: { label: "Icon size (px)", type: "number", default: 18, min: 8, max: 64 }, gap: { label: "Space between items (px)", type: "number", default: 8, min: 0, max: 60 } },
   parts: { icon: { label: "Icons", selector: ".ds-ic", kind: "picture" }, text: { label: "Words", selector: "li>span", kind: "text" } },
-  css: ".ds-il{list-style:none;margin:0;padding:0;display:grid;gap:.5em}.ds-il:where(.ds-row){display:flex;flex-wrap:wrap;gap:.5em 1.5em}.ds-il li{display:flex;align-items:flex-start;gap:.6em}.ds-il .ds-ic{flex:none;color:var(--ds-action);margin-top:.15em}.ds-il a{color:inherit}",
+  // A line's link takes the list's words: color and decoration (Elementor's Icon list: no underline; its Words
+  // style can set one). IA site 14 Nov 2026, S6: every footer link was underlined.
+  css: ".ds-il{list-style:none;margin:0;padding:0;display:grid;gap:.5em}.ds-il:where(.ds-row){display:flex;flex-wrap:wrap;gap:.5em 1.5em}.ds-il li{display:flex;align-items:flex-start;gap:.6em}.ds-il .ds-ic{flex:none;color:var(--ds-action);margin-top:.15em}.ds-il a{color:inherit;text-decoration:inherit}",
   render(w, ctx) {
     const iconPx = Math.max(8, Math.min(64, Number(opt(w, ICON_LIST, "iconSize")) || 18));
     const gap = Number(opt(w, ICON_LIST, "gap"));
@@ -69,15 +71,19 @@ export const ICON_BOX: WidgetDef = {
   extraCss: {
     right: ".ds-ib:where(.ds-right){grid-template-columns:1fr auto;column-gap:1em}.ds-ib:where(.ds-right)>.ds-ic{grid-column:2;grid-row:1/span 2}.ds-ib:where(.ds-right)>h3{grid-column:1;grid-row:1}.ds-ib:where(.ds-right)>.ds-t{grid-column:1;grid-row:2}",
     middle: ".ds-ib:where(.ds-mid)>.ds-ic{align-self:center}",
+    // An Icon box with a Link is clickable all over: the title's link covers the box (a card, as the
+    // mockup's service tiles; IA site 14 Nov 2026, S7). A link in its text stays on top and works on its own.
+    link: ".ds-ib-link{position:relative}.ds-ib-link h3>a::after{content:\"\";position:absolute;inset:0;z-index:1;border-radius:inherit}.ds-ib-link .ds-t a{position:relative;z-index:2}",
   },
   render(w, ctx) {
     const link = linkOf(w.content.link);
+    if (link) ctx.use?.("link");
     const title = esc(str(slot(w, ICON_BOX, "title")));
     const layout = String(opt(w, ICON_BOX, "layout"));
     const mid = layout !== "top" && opt(w, ICON_BOX, "vAlign") === "middle";
     if (layout === "right") ctx.use?.("right");
     if (mid) ctx.use?.("middle");
-    const cls = `ds-ib${layout === "left" ? " ds-left" : layout === "right" ? " ds-right" : ""}${mid ? " ds-mid" : ""}`;
+    const cls = `ds-ib${link ? " ds-ib-link" : ""}${layout === "left" ? " ds-left" : layout === "right" ? " ds-right" : ""}${mid ? " ds-mid" : ""}`;
     return `<div${ctx.root(cls)}>${svgIcon(slot(w, ICON_BOX, "icon"), Math.max(12, Math.min(160, Number(opt(w, ICON_BOX, "iconSize")) || 36)))}<h3>${link ? `<a${linkAttrs(link)}>${title}</a>` : title}</h3><div class="ds-t">${sanitizeRich(str(slot(w, ICON_BOX, "body")))}</div></div>`;
   },
 };

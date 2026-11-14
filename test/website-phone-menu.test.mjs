@@ -101,7 +101,7 @@ describe("the AI build's Main header on a phone", () => {
       { id: "b2", type: "button", content: { label: "Second", link: { href: "/x/" } } },
       { id: "l", type: "site-logo", content: { link: { href: "/home/" } } },
     ] }] }]);
-    assert.deepEqual(f, { phone: "(515) 555-0100", hours: "Daily", cta: { label: "Book now", link: { href: "/book/" } }, logo: null, home: { href: "/home/" } });
+    assert.deepEqual(f, { phone: "(515) 555-0100", hours: "Daily", cta: { label: "Book now", link: { href: "/book/" }, id: "b1" }, logo: null, home: { href: "/home/" } });
   });
 });
 

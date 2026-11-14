@@ -80,7 +80,8 @@ export type WidgetGroup = "Layout" | "Basic" | "General" | "Site" | "Media" | "F
 export interface HeaderFacts {
   phone: string;
   hours: string;
-  cta: { label: string; link: LinkValue } | null;
+  /** The header's first Button; its id, Look, Size and "hidden on a phone" let the phone row draw it in its own look. */
+  cta: { label: string; link: LinkValue; id?: string; variant?: string; size?: string; phoneHidden?: boolean } | null;
   /** The header's Site logo picture when it has its own; else the Brand kit logo is used. */
   logo: ImageValue | null;
   /** Where the logo goes (the Site logo's link, else "/"). */
