@@ -22,6 +22,8 @@ import { isChangeOrderHeader } from "../../lib/onsiteJob";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { invoiceToOpen } from "../../lib/invoiceDeepLink";
 import { brandColor } from "../../config/brand";
+import { formatBusinessDate, formatDeadlineDay } from "../../lib/businessDates";
+import { useBusinessTimeZone } from "../../hooks/useBusinessTimeZone";
 
 /**
  * The $0 "Change order: {reason}" line an accepted change order leaves on the
@@ -144,14 +146,20 @@ const FILTER_PILLS = [
 function fmtMoney(n?: number | null) {
   return `$${Number(n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
+// Dates on the BUSINESS's clock, not the browser's (13 Nov 2026, lib/businessDates.ts): fmtDate for
+// an instant (issued, sent, paid); fmtDay for the due date, a day picked on the calendar and stored
+// as midnight UTC, which the browser's clock west of Greenwich read as the day before.
 function fmtDate(d?: string | null) {
-  if (!d) return "—";
-  return new Date(d).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return formatBusinessDate(d);
+}
+function fmtDay(d?: string | null) {
+  return formatDeadlineDay(d);
 }
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export function OliverInvoicesPage() {
+  useBusinessTimeZone(); // dates on the business's clock; re-renders when the zone arrives (13 Nov 2026)
   // Reports covering THIS function (Brandon 2026-08-14). Above any early
   // return — a hook below one runs on some renders only.
   const insightsPayload = useProductInsightsPayload('oliver').payload;
@@ -403,7 +411,7 @@ export function OliverInvoicesPage() {
       header: "Due",
       sortable: true,
       sortAccessor: (r) => r.dueDate ?? "",
-      render: (r) => <span className="text-sm text-slate-600">{fmtDate(r.dueDate)}</span>,
+      render: (r) => <span className="text-sm text-slate-600">{fmtDay(r.dueDate)}</span>,
     },
     {
       key: "issuedAt",
@@ -1117,7 +1125,7 @@ function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: DrawerProps
       <div className="text-xs text-slate-400 space-y-1">
         <div>Invoice ID: <span className="font-mono">{inv.invoice_id}</span></div>
         <div>Job ID: <span className="font-mono">{inv.job_id}</span></div>
-        {inv.due_date && <div>Due: {fmtDate(inv.due_date)}</div>}
+        {inv.due_date && <div>Due: {fmtDay(inv.due_date)}</div>}
       </div>
 
       {refundOpen && (

@@ -19,6 +19,8 @@ import {
   type MilestoneShape,
 } from "../../components/oliver/ApproveMilestoneModal";
 import { brandColor } from "../../config/brand";
+import { formatBusinessDate, formatDeadlineDay, formatBusinessDateTime } from "../../lib/businessDates";
+import { useBusinessTimeZone } from "../../hooks/useBusinessTimeZone";
 
 export interface Proposal {
   proposal_id: string;
@@ -130,14 +132,20 @@ function fmtMoney(n?: number | null) {
 // The data was never wrong; only the reading of it. Forcing timeZone: "UTC"
 // reads the date back the way it was written. Do NOT "fix" this by shifting the
 // stored value — that breaks it for everyone east of Greenwich instead.
+// 13 Nov 2026: this one formatter read EVERY date in UTC, instants included,
+// so a date in a Central evening read as tomorrow ("Accepted Nov 14" on a
+// quote accepted at 8 PM on the 13th). Two readers now (lib/businessDates.ts):
+// fmtDate for an instant (the business's clock), fmtDay for a day picked on
+// the calendar (valid_until: that day, the fix above kept).
 function fmtDate(d?: string | null) {
-  if (!d) return "—";
-  return new Date(d).toLocaleDateString(undefined, {
-    year: "numeric", month: "short", day: "numeric", timeZone: "UTC",
-  });
+  return formatBusinessDate(d);
+}
+function fmtDay(d?: string | null) {
+  return formatDeadlineDay(d);
 }
 
 export function OliverProposalsPage({ embedded = false, createSignal = 0, createCards }: { embedded?: boolean; createSignal?: number; createCards?: React.ReactNode } = {}) {
+  useBusinessTimeZone(); // dates on the business's clock; re-renders when the zone arrives (13 Nov 2026)
   const insightsPayload = useProductInsightsPayload('oliver').payload;
   const { get, post, patch, ready } = useOliverApi();
   const [proposals, setProposals] = useState<Proposal[]>([]);
@@ -265,7 +273,7 @@ export function OliverProposalsPage({ embedded = false, createSignal = 0, create
         return (
           <div>
             <div style={{ fontSize: 12, color: expired ? "#B91C1C" : expiring ? "#D97706" : "#5A7A8A", fontWeight: expired || expiring ? 600 : 400 }}>
-              {fmtDate(p.valid_until)}
+              {fmtDay(p.valid_until)}
             </div>
             {(expired || expiring) && (
               <div style={{ fontSize: 10, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.4, marginTop: 2, color: expired ? "#B91C1C" : "#D97706" }}>
@@ -798,7 +806,7 @@ export function ProposalDetailDrawer({
             </span>
             <span style={{ textAlign: "right" }}>
               <strong>{sg.signer_name}</strong>
-              <span style={{ color: "#5A7A8A" }}> · {new Date(sg.signed_at).toLocaleString()} · v{sg.document_version}{sg.ip_address ? ` · ${sg.ip_address}` : ""}</span>
+              <span style={{ color: "#5A7A8A" }}> · {formatBusinessDateTime(sg.signed_at)} · v{sg.document_version}{sg.ip_address ? ` · ${sg.ip_address}` : ""}</span>
             </span>
           </div>
         ))}

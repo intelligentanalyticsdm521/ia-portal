@@ -31,6 +31,7 @@ import { ConsultantModeBanner } from "./consulting/ConsultantModeBanner";
 // pending tasks. Co-exists with all existing setup banners.
 import { WalkthroughPanel } from "./walkthroughs/WalkthroughPanel";
 import { PageHelpButton } from "./PageHelpButton";
+import { useLoadBusinessTimeZone } from "../hooks/useBusinessTimeZone";
 
 // The accountant's nav filter (applyRoleNavFilter) and the rail target
 // (railRouteFor) live in navRoleFilter.ts — pure, so a node test runs the real
@@ -241,6 +242,8 @@ export function AppShell() {
   // doesn't briefly flash a restricted view for real admins.
   const { roleInfo } = useOliverRole();
   const appState = useAppState();
+  // Every date on every page on the business's own clock (13 Nov 2026: lib/businessDates.ts).
+  useLoadBusinessTimeZone();
   // isFounder drives day-to-day founder UX (Consulting > Onboard Client,
   // Access Log, Tenant Workspace). 2026-06-24 — decoupled from
   // isSuperUser, which is now reserved as an emergency-only role. The

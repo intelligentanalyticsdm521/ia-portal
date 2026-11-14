@@ -17,6 +17,7 @@ import { IDA_DARK, IdaOrb } from "../../ida/IdaParts";
 import { doFailure, yesterdayIso, type ArgusDoApi, type DoSummary, type SummaryLine } from "../../../lib/argusDo";
 import { createDoStore } from "../../../lib/argusDoStore";
 import { ArgusDoParts, PermissionCard } from "./ArgusDoParts";
+import { useBusinessTimeZone } from "../../../hooks/useBusinessTimeZone";
 
 export const SUMMARY_TITLE = "IDA, this morning";
 export const SUMMARY_EMPTY = "Nothing yet. Ask IDA to do something with the Ask IDA button, and what it did shows here each morning.";
@@ -38,7 +39,9 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
   // Answers given on this card: their own little conversation (lib/argusDoStore.ts), never the chat's.
   const store = useMemo(() => createDoStore(null), []);
   const state = useSyncExternalStore(store.subscribe, store.get, store.get);
-  const date = useMemo(() => yesterdayIso(now || new Date()), [now]);
+  // The business's yesterday and today, on its own clock (13 Nov 2026), else the browser's.
+  const zone = useBusinessTimeZone();
+  const date = useMemo(() => yesterdayIso(now || new Date(), zone), [now, zone]);
 
   useEffect(() => {
     if (api.ready === false) return;
@@ -52,7 +55,7 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
 
   // "IDA, this morning" is IDA speaking, so it wears IDA's own brand (Brandon, walk 11 Nov 2026).
   const accent = IDA_DARK;
-  const day = (now || new Date()).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+  const day = (now || new Date()).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: zone });
   const empty = summary && !summary.done.length && !summary.waiting.length && !summary.worthALook.length;
 
   return (

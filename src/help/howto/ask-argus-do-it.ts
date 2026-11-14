@@ -100,7 +100,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Each morning on Home",
       text: [
-        "Home shows IDA, this morning: what IDA did yesterday, what is waiting for your OK with an Allow button that opens its card right there, anything worth a look from your numbers, and how much of this month's AI usage is used.",
+        "Home shows IDA, this morning: what IDA did yesterday (your business's yesterday, on its own time zone), what is waiting for your OK with an Allow button that opens its card right there, anything worth a look from your numbers, and how much of this month's AI usage is used.",
       ],
     },
   ],

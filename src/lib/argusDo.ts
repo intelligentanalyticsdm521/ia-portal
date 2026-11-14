@@ -20,6 +20,7 @@
 // test/argus-do-lib.test.mjs imports it directly.
 import { OUT_OF_CREDITS_WORDS, type StorageLike } from "./askArgus";
 import { asksAboutThisPage, routeBubble, NOT_HERE_WORDS, type BubbleDeps, type BubbleRoute } from "./askArgusBubble";
+import { businessYesterdayIso } from "./businessDates";
 
 // -- the contract's shapes ---------------------------------------------------------------------------
 
@@ -559,8 +560,13 @@ export function whenWords(d: Date): string {
   return `${day}, ${time}`;
 }
 
-/** The day before `now`, as YYYY-MM-DD in local time: the daily summary is about yesterday. */
-export function yesterdayIso(now: Date = new Date()): string {
+/**
+ * The day before `now`, as YYYY-MM-DD: the daily summary is about yesterday. With the business's
+ * zone (lib/businessDates.ts), its yesterday (13 Nov 2026: the morning note is about the business's
+ * day, not the viewer's); without one, the browser's.
+ */
+export function yesterdayIso(now: Date = new Date(), timeZone?: string): string {
+  if (timeZone) return businessYesterdayIso(now, timeZone);
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
