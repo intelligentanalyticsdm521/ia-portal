@@ -4,6 +4,7 @@ import { Navigate } from 'react-router-dom';
 import { useAccessToken } from '../auth/useAccessToken';
 import type { CSSProperties } from 'react';
 import { BRAND, SIGN_IN } from "../config/brand";
+import { LEGAL_LINKS } from "../config/legalLinks";
 
 // The sign-in white label (T18, Brandon 11 Nov 2026): this page's name, logo
 // and colors come from the address's white label (SIGN_IN, config/brand.ts),
@@ -80,6 +81,13 @@ export function LandingPage() {
         >
           Contact us
         </a>
+      </div>
+
+      {/* The terms the person signs in under: this address's brand (src/config/legalLinks.ts). */}
+      <div className="mt-6 text-center text-xs text-gray-400">
+        <a href={LEGAL_LINKS.terms} target="_blank" rel="noopener" className="underline-offset-2 hover:underline">Terms</a>
+        {' · '}
+        <a href={LEGAL_LINKS.privacy} target="_blank" rel="noopener" className="underline-offset-2 hover:underline">Privacy</a>
       </div>
     </div>
   );
