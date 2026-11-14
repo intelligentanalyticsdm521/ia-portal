@@ -136,9 +136,14 @@ export function siteTailCss(s: SiteSettings | undefined, types: Set<string>, wit
     if (fg) d.push(`color:${fg}`);
     if (d.length) out += `.ds-btn{${d.join(";")}}`;
     const hv = cssColor(bt.hoverBackground);
-    if (hv) out += `@media (hover:hover){.ds-btn:hover{background:${hv};border-color:${hv};filter:none}}`;
+    // The hover fill is a Filled button's only: an Outline or Text-only button keeps its clear background
+    // under the pointer (DEFECT 13 Nov 2026, the IA site: "See what we do" filled orange on hover).
+    if (hv) out += `@media (hover:hover){.ds-btn:not(.ds-outline,.ds-ghost):hover{background:${hv};border-color:${hv};filter:none}}`;
     // The Look and Size classes come again after, so an outline, small or large button keeps its own.
     if (d.length || hv) out += BUTTON_LOOK_CSS;
+    // An Outline button's line is its words' color (the theme's action color), not the Filled color set
+    // here (DEFECT 13 Nov 2026: Site settings > Buttons > Color drew every Outline button's border orange).
+    if (bg) out += ".ds-btn:where(.ds-outline){border-color:var(--ds-action)}";
   }
   const f = s.forms;
   if (f && types.has("form")) {
