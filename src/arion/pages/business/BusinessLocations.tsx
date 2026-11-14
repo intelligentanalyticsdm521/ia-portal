@@ -86,7 +86,7 @@ export function BusinessLocations() {
       const r = await arionApi.syncBusinessLocations(activeSiteId);
       const stats = r?.data;
       if (stats) {
-        setToast(`Sync complete — ${stats.added} added, ${stats.updated} updated, ${stats.removed} removed. Total: ${stats.total}.`);
+        setToast(`Sync complete: ${stats.added} added, ${stats.updated} updated, ${stats.removed} removed. Total: ${stats.total}.`);
       } else {
         setToast('Sync complete.');
       }

@@ -150,7 +150,7 @@ function day(v?: string | null): string {
 export function inboxTile(overview: OverviewInput | null): NeedTile {
   const base = { key: "inbox" as const, title: "Ledger inbox", route: STELLA_DASHBOARD_ROUTES.inbox, linkLabel: "Ledger → Inbox" };
   if (!overview) {
-    return { ...base, state: "unknown", headline: COULD_NOT_CHECK, detail: "The inbox didn't answer — open it to see what's waiting." };
+    return { ...base, state: "unknown", headline: COULD_NOT_CHECK, detail: "The inbox didn't answer: open it to see what's waiting." };
   }
   const n = Math.max(0, Math.round(num(overview.inboxCount)));
   if (n > 0) {
@@ -181,7 +181,7 @@ export function billOverdue(b: ApAgingBill, today: string): boolean {
 export function billsTile(apAging: ApAgingInput | null, today: string): NeedTile {
   const base = { key: "bills" as const, title: "Bills", route: STELLA_DASHBOARD_ROUTES.bills, linkLabel: "Bills" };
   if (!apAging) {
-    return { ...base, state: "unknown", headline: COULD_NOT_CHECK, detail: "Your bills didn't answer — open Bills to see what you owe." };
+    return { ...base, state: "unknown", headline: COULD_NOT_CHECK, detail: "Your bills didn't answer: open Bills to see what you owe." };
   }
   const open = (Array.isArray(apAging.bills) ? apAging.bills : []).filter((b) => num(b.balance_due) > 0);
   const soonest = addDays(today, DUE_SOON_DAYS);
@@ -223,7 +223,7 @@ export function billsTile(apAging: ApAgingInput | null, today: string): NeedTile
 export function owedTile(overview: OverviewInput | null): NeedTile {
   const base = { key: "owed" as const, title: "Owed to you", route: STELLA_DASHBOARD_ROUTES.owed, linkLabel: "Ledger → Transactions" };
   if (!overview) {
-    return { ...base, state: "unknown", headline: COULD_NOT_CHECK, detail: "What you're owed didn't load — open Transactions to see it." };
+    return { ...base, state: "unknown", headline: COULD_NOT_CHECK, detail: "What you're owed didn't load: open Transactions to see it." };
   }
   const owed = num(overview.owedToYou);
   if (owed > 0) {
@@ -284,7 +284,7 @@ export function closeTile(periods: PeriodInput[] | null, lastMonthCount: number 
     linkLabel: "Settings → Period Close",
   };
   if (!Array.isArray(periods)) {
-    return { ...base, state: "unknown", headline: COULD_NOT_CHECK, detail: "Your closed months didn't load — open Period Close to see them." };
+    return { ...base, state: "unknown", headline: COULD_NOT_CHECK, detail: "Your closed months didn't load: open Period Close to see them." };
   }
   if (monthClosed(periods, lm.start, lm.end)) {
     return { ...base, state: "clear", headline: `${lm.label} is closed`, detail: "Nothing dated in it can change unless you reopen it." };
@@ -327,8 +327,8 @@ export function needsSummary(needs: NeedTile[]): string {
     const base = `${waiting} of ${needs.length} ${waiting === 1 ? "needs" : "need"} a look`;
     return unknown > 0 ? `${base}, and ${unchecked}.` : `${base}.`;
   }
-  if (unknown > 0 && unknown === needs.length) return "None of these could be checked right now — open each one to see it.";
-  if (unknown > 0) return `Nothing waiting that we could check — ${unchecked}.`;
+  if (unknown > 0 && unknown === needs.length) return "None of these could be checked right now: open each one to see it.";
+  if (unknown > 0) return `Nothing waiting that we could check: ${unchecked}.`;
   return "Nothing is waiting on you right now.";
 }
 

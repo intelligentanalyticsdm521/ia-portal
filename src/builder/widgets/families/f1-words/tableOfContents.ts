@@ -196,7 +196,7 @@ export const TABLE_OF_CONTENTS_DEF: FamilyWidgetDef = {
     { key: "html_tag", label: "HTML Tag", type: "select", tab: "content", section: "Table of Contents", options: TOC_HEADING_TAGS },
     {
       key: "headings_by_tags", label: "Anchors By Tags", type: "list", tab: "content", section: "Table of Contents",
-      help: "Which heading sizes to list, one per line — h2, h3, and so on.",
+      help: "Which heading sizes to list, one per line: h2, h3, and so on.",
     },
     { key: "marker_view", label: "Marker View", type: "select", tab: "content", section: "Table of Contents", options: TOC_MARKER_VIEWS },
     { key: "no_headings_message", label: "No Headings Found Message", type: "text", tab: "content", section: "Table of Contents" },

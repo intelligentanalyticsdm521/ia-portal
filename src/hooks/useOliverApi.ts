@@ -82,7 +82,7 @@ export function useOliverApi() {
   const getFounder = useCallback(
     <T>(path: string): Promise<T> => {
       if (!isFounder) {
-        return Promise.reject(new Error("getFounder called by non-founder — backend requireFounder will 403 this request"));
+        return Promise.reject(new Error("getFounder called by non-founder: backend requireFounder will 403 this request"));
       }
       return oliverGet<T>(instance, account, path, BYPASS_TENANT_OVERRIDE);
     },
@@ -91,7 +91,7 @@ export function useOliverApi() {
   const postFounder = useCallback(
     <T>(path: string, body?: unknown): Promise<T> => {
       if (!isFounder) {
-        return Promise.reject(new Error("postFounder called by non-founder — backend requireFounder will 403 this request"));
+        return Promise.reject(new Error("postFounder called by non-founder: backend requireFounder will 403 this request"));
       }
       return oliverPost<T>(instance, account, path, body, BYPASS_TENANT_OVERRIDE);
     },
@@ -104,7 +104,7 @@ export function useOliverApi() {
   const patchFounder = useCallback(
     <T>(path: string, body: unknown): Promise<T> => {
       if (!isFounder) {
-        return Promise.reject(new Error("patchFounder called by non-founder — backend founder gate will reject this request"));
+        return Promise.reject(new Error("patchFounder called by non-founder: backend founder gate will reject this request"));
       }
       return oliverPatch<T>(instance, account, path, body, BYPASS_TENANT_OVERRIDE);
     },
@@ -125,7 +125,7 @@ export function useOliverApi() {
   const uploadFounder = useCallback(
     <T>(path: string, form: FormData): Promise<T> => {
       if (!isFounder) {
-        return Promise.reject(new Error("uploadFounder called by non-founder — backend requireFounder will 403 this request"));
+        return Promise.reject(new Error("uploadFounder called by non-founder: backend requireFounder will 403 this request"));
       }
       return oliverUpload<T>(instance, account, path, form);
     },

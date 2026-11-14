@@ -116,7 +116,7 @@ export function OliverAddonsPanel() {
       <FamilySection
         family="SMS"
         icon={<MessageSquare className="h-5 w-5" />}
-        intro="Send booking confirmations, 24h reminders, on-the-way alerts, and overdue invoice texts. Decoupled from SPARK marketing SMS — different products, different counters."
+        intro="Send booking confirmations, 24h reminders, on-the-way alerts, and overdue invoice texts. Decoupled from SPARK marketing SMS: different products, different counters."
         catalog={smsCatalog}
         activeKeys={activeKeys}
         subs={subs}

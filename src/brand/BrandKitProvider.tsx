@@ -102,7 +102,7 @@ export function BrandKitProvider({ children }: { children: ReactNode }) {
 
   const save = useCallback(async (patch: BrandKitPatch) => {
     const params = await callParams();
-    if (!params) throw new Error("No active business — cannot save the brand kit.");
+    if (!params) throw new Error("No active business: cannot save the brand kit.");
     const saved = await saveBrandKit({ ...params, patch });
     // One setState, every subscriber repaints: this line IS the no-reload
     // round trip in the walk row.

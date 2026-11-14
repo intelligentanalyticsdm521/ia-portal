@@ -71,12 +71,12 @@ export function SparkInsightsPage() {
     if (!ch) return { observations: obs, actions: act };
     const tiers = ch.tier_distribution || [];
     const total = tiers.reduce((a, t) => a + t.n, 0);
-    if (total === 0) { obs.push("No contact intelligence data yet — scoring will populate as contacts engage."); return { observations: obs, actions: act }; }
+    if (total === 0) { obs.push("No contact intelligence data yet: scoring will populate as contacts engage."); return { observations: obs, actions: act }; }
     const xTier = tiers.find(t => t.tier === "X")?.n || 0;
     const zTier = tiers.find(t => t.tier === "Z")?.n || 0;
-    if (xTier > 0) obs.push(`${xTier} contacts (${Math.round(xTier * 100 / total)}%) are Tier X — your highest-value, most-engaged segment.`);
+    if (xTier > 0) obs.push(`${xTier} contacts (${Math.round(xTier * 100 / total)}%) are Tier X: your highest-value, most-engaged segment.`);
     if (zTier > total * 0.5) {
-      obs.push(`${zTier} contacts (${Math.round(zTier * 100 / total)}%) are Tier Z — cold or stale, dragging down deliverability.`);
+      obs.push(`${zTier} contacts (${Math.round(zTier * 100 / total)}%) are Tier Z: cold or stale, dragging down deliverability.`);
       act.push("Run a winback automation on Tier Z contacts; suppress those who don't engage after 2 attempts.");
     }
     if (xTier > 0) act.push("Build a 'VIP' segment from Tier X contacts and target with high-value offers.");
@@ -88,17 +88,17 @@ export function SparkInsightsPage() {
     if (!cp) return { observations: obs, actions: act };
     if (cp.totals.sent === 0) { obs.push("No campaigns sent in the last 90 days."); return { observations: obs, actions: act }; }
     if (cp.open_rate < 15) {
-      obs.push(`Open rate is ${cp.open_rate}% — well below the 22% small-business benchmark.`);
+      obs.push(`Open rate is ${cp.open_rate}%: well below the 22% small-business benchmark.`);
       act.push("Test new subject lines (use the AI Writer); verify your from-name/email isn't being treated as suspicious by inbox providers.");
     } else if (cp.open_rate > 30) {
-      obs.push(`Open rate is ${cp.open_rate}% — strong; you're well above the industry benchmark.`);
+      obs.push(`Open rate is ${cp.open_rate}%: strong; you're well above the industry benchmark.`);
     }
     if (cp.bounce_rate > 3) {
-      obs.push(`Bounce rate is ${cp.bounce_rate}% — anything above 2% will hurt sender reputation.`);
+      obs.push(`Bounce rate is ${cp.bounce_rate}%: anything above 2% will hurt sender reputation.`);
       act.push("Run a list-cleaning pass (NeverBounce, ZeroBounce) and suppress hard-bounced addresses.");
     }
     if (cp.click_rate < 1.5 && cp.totals.opened > 50) {
-      obs.push(`Click-to-open is ${cp.click_rate}% — readers open but don't act.`);
+      obs.push(`Click-to-open is ${cp.click_rate}%: readers open but don't act.`);
       act.push("Strengthen calls-to-action; one primary CTA per email outperforms multiple.");
     }
     return { observations: obs, actions: act };
@@ -112,10 +112,10 @@ export function SparkInsightsPage() {
     if (won && lost) {
       const winRate = Math.round((won.n / (won.n + lost.n)) * 100);
       obs.push(`Win rate is ${winRate}% (${won.n} won / ${lost.n} lost) in the last ${pv.window_days} days.`);
-      if (winRate < 25) act.push("Review the loss reasons on recent deals — most common loss reasons reveal positioning or qualification gaps.");
+      if (winRate < 25) act.push("Review the loss reasons on recent deals: most common loss reasons reveal positioning or qualification gaps.");
     }
     const big = pv.by_stage.find(s => s.deal_count > 0 && s.deal_count === Math.max(...pv.by_stage.map(x => x.deal_count)));
-    if (big && big.deal_count > 5) obs.push(`Largest concentration of open deals is in "${big.stage}" — $${Number(big.total_value).toLocaleString()} pipeline value waiting.`);
+    if (big && big.deal_count > 5) obs.push(`Largest concentration of open deals is in "${big.stage}": $${Number(big.total_value).toLocaleString()} pipeline value waiting.`);
     return { observations: obs, actions: act };
   }, [pv]);
 
@@ -124,12 +124,12 @@ export function SparkInsightsPage() {
     if (!rep) return { observations: obs, actions: act };
     if (rep.nps.total > 0) {
       obs.push(`NPS is ${rep.nps.score} (${rep.nps.promoters} promoters / ${rep.nps.detractors} detractors out of ${rep.nps.total} responses).`);
-      if (rep.nps.score >= 50) act.push("Route promoters to your review-request flow — Google + Yelp reviews follow naturally from this segment.");
-      if (rep.nps.detractors > rep.nps.promoters) act.push("Each detractor is a churn risk — reach out personally before they leave bad reviews publicly.");
+      if (rep.nps.score >= 50) act.push("Route promoters to your review-request flow: Google + Yelp reviews follow naturally from this segment.");
+      if (rep.nps.detractors > rep.nps.promoters) act.push("Each detractor is a churn risk: reach out personally before they leave bad reviews publicly.");
     }
     const negativeBySource = rep.reviews_by_source.find(r => Number(r.avg_rating || 5) < 4);
     if (negativeBySource) {
-      obs.push(`Average rating on ${negativeBySource.source} is ${Number(negativeBySource.avg_rating).toFixed(1)} ★ — below the 4.0 threshold most buyers screen for.`);
+      obs.push(`Average rating on ${negativeBySource.source} is ${Number(negativeBySource.avg_rating).toFixed(1)} ★: below the 4.0 threshold most buyers screen for.`);
       act.push(`Audit recent ${negativeBySource.source} reviews and respond to every 1–3 star review publicly to demonstrate accountability.`);
     }
     return { observations: obs, actions: act };
@@ -137,12 +137,12 @@ export function SparkInsightsPage() {
 
   const revenueArgus = useMemo(() => {
     const obs: string[] = []; const act: string[] = [];
-    if (!ra || ra.by_source.length === 0) { obs.push("No attributed revenue in the window — UTM tagging across campaigns will unlock attribution."); return { observations: obs, actions: act }; }
+    if (!ra || ra.by_source.length === 0) { obs.push("No attributed revenue in the window: UTM tagging across campaigns will unlock attribution."); return { observations: obs, actions: act }; }
     const top = ra.by_source[0];
     const totalRev = ra.by_source.reduce((a, r) => a + Number(r.revenue || 0), 0);
     if (totalRev > 0) {
-      obs.push(`Top revenue source is "${top.source}" — $${Number(top.revenue).toLocaleString()} (${Math.round(Number(top.revenue) * 100 / totalRev)}% of attributed revenue).`);
-      if (Number(top.revenue) > totalRev * 0.6) act.push("You're concentrated in one channel — diversify before that channel changes algorithms or pricing.");
+      obs.push(`Top revenue source is "${top.source}": $${Number(top.revenue).toLocaleString()} (${Math.round(Number(top.revenue) * 100 / totalRev)}% of attributed revenue).`);
+      if (Number(top.revenue) > totalRev * 0.6) act.push("You're concentrated in one channel: diversify before that channel changes algorithms or pricing.");
     }
     return { observations: obs, actions: act };
   }, [ra]);
@@ -150,12 +150,12 @@ export function SparkInsightsPage() {
   const leadGenArgus = useMemo(() => {
     const obs: string[] = []; const act: string[] = [];
     if (!lg) return { observations: obs, actions: act };
-    if (lg.total_leads === 0) { obs.push("No leads pulled yet — configure a Search Profile to start lead generation."); return { observations: obs, actions: act }; }
+    if (lg.total_leads === 0) { obs.push("No leads pulled yet: configure a Search Profile to start lead generation."); return { observations: obs, actions: act }; }
     const acceptRate = lg.total_leads ? Math.round((lg.accepted / lg.total_leads) * 100) : 0;
     obs.push(`Pulled ${lg.total_leads} leads, accepted ${lg.accepted} (${acceptRate}%). ${lg.hot} were scored Hot.`);
     if (lg.from_cache > 0) obs.push(`${lg.from_cache} of those came from the shared platform cache (free for you, paid by the original enricher).`);
     if (lg.revenue_from_leads > 0) obs.push(`Closed-won deals from lead-generated contacts: $${Number(lg.revenue_from_leads).toLocaleString()}.`);
-    if (acceptRate < 20 && lg.total_leads > 10) act.push("Acceptance rate is low — tighten your search profile (smaller geos, fewer categories) for higher-fit leads.");
+    if (acceptRate < 20 && lg.total_leads > 10) act.push("Acceptance rate is low: tighten your search profile (smaller geos, fewer categories) for higher-fit leads.");
     return { observations: obs, actions: act };
   }, [lg]);
 
@@ -163,9 +163,9 @@ export function SparkInsightsPage() {
     const obs: string[] = []; const act: string[] = [];
     if (!gv) return { observations: obs, actions: act };
     obs.push(`Growth Velocity score: ${gv.growth_velocity_score} / 100 (composite over the last ${gv.window_days} days).`);
-    if (gv.new_contacts === 0) act.push("No new contacts captured this window — add a lead capture form to your highest-traffic pages.");
+    if (gv.new_contacts === 0) act.push("No new contacts captured this window: add a lead capture form to your highest-traffic pages.");
     if (gv.deals_won > 0) obs.push(`Closed-won: ${gv.deals_won} deals worth $${Number(gv.revenue_won).toLocaleString()}.`);
-    if (gv.active_automations === 0) act.push("No active automations — even a single welcome sequence captures revenue you currently miss.");
+    if (gv.active_automations === 0) act.push("No active automations: even a single welcome sequence captures revenue you currently miss.");
     return { observations: obs, actions: act };
   }, [gv]);
 

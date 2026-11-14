@@ -449,7 +449,7 @@ export function OliverRecurringPage() {
         <div className="card">
           <div className="card-hdr" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
             <div>
-              <div className="card-ttl">Renewal forecast — {forecastRange.label}</div>
+              <div className="card-ttl">Renewal forecast: {forecastRange.label}</div>
               <div className="card-sub">
                 {fmtMoney(forecastTotal)} expected · prior period {fmtMoney(priorTotal)}
                 {priorTotal > 0 && (
@@ -597,7 +597,7 @@ function CouponPick({ d, coupons, onChange, mini }: {
       {d.mode === "coupon" && (
         <select style={{ ...st, width: mini ? 170 : 220 }} value={d.couponId}
           onChange={(e) => onChange({ ...d, couponId: e.target.value })}>
-          <option value="">— pick a coupon —</option>
+          <option value="">pick a coupon</option>
           {coupons.map((c) => (
             <option key={c.coupon_id} value={c.coupon_id}>
               {c.code}{c.percent_off != null ? ` (${c.percent_off}% off)` : c.amount_off != null ? ` ($${c.amount_off} off)` : ""}
@@ -788,7 +788,7 @@ function SubscriptionDrawer({ mode, subId, api, onClose, onSaved }: {
     <DetailDrawer
       open onClose={onClose} width="lg"
       title={mode === "new" ? "New subscription" : (sub?.service_name || "Edit subscription")}
-      subtitle={mode === "new" ? "Created in Stripe + OLIVER in one step — no Stripe trip" : "Changes sync to Stripe immediately"}
+      subtitle={mode === "new" ? "Created in Stripe + OLIVER in one step: no Stripe trip" : "Changes sync to Stripe immediately"}
       footer={<>
         <div style={{ flex: 1 }} />
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -802,7 +802,7 @@ function SubscriptionDrawer({ mode, subId, api, onClose, onSaved }: {
           <div>
             <Lbl>Customer</Lbl>
             <select style={inS} value={contactId} onChange={(e) => setContactId(e.target.value)}>
-              <option value="">— Select a customer —</option>
+              <option value="">Select a customer</option>
               {contacts.map((c) => (
                 <option key={c.contact_id} value={c.contact_id}>
                   {c.company_name || `${c.first_name ?? ""} ${c.last_name ?? ""}`.trim() || c.email}
@@ -821,10 +821,10 @@ function SubscriptionDrawer({ mode, subId, api, onClose, onSaved }: {
                 quantity: 1, discount: { ...NO_LD },
               }]);
             }}>
-              <option value="">— Add a recurring price —</option>
+              <option value="">Add a recurring price</option>
               {allPrices.map((p) => <option key={p.price_id} value={p.price_id}>{p.label}</option>)}
             </select>
-            {!allPrices.length && <div style={{ fontSize: 11, color: "#B45309", marginTop: 4 }}>No recurring prices in your catalog yet — add monthly/annual prices to a product first.</div>}
+            {!allPrices.length && <div style={{ fontSize: 11, color: "#B45309", marginTop: 4 }}>No recurring prices in your catalog yet: add monthly/annual prices to a product first.</div>}
           </div>
           {lines.length > 0 && (
             <div style={{ border: "1px solid #eef2f4", borderRadius: 8 }}>

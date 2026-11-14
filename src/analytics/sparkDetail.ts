@@ -109,7 +109,7 @@ export function demoSparkDetail(seed: string): DetailPayload {
       { key: "campaign", label: "From campaign", format: "text" },
     ],
   }, [
-    { name: "/book-now", series: [], extra: { clicks: 84, ctr: 2.1, campaign: "Summer Promo — 20% off" } },
+    { name: "/book-now", series: [], extra: { clicks: 84, ctr: 2.1, campaign: "Summer Promo: 20% off" } },
     { name: "/services", series: [], extra: { clicks: 61, ctr: 1.5, campaign: "July Newsletter" } },
     { name: "Review us on Google", series: [], extra: { clicks: 48, ctr: 3.4, campaign: "Review Request Blast" } },
     { name: "/pricing", series: [], extra: { clicks: 37, ctr: 0.9, campaign: "July Newsletter" } },
@@ -125,7 +125,7 @@ export function demoSparkDetail(seed: string): DetailPayload {
       { key: "clickRate", label: "Click %", format: "percent" },
       { key: "when", label: "Sent on", format: "text" },
     ],
-  }, ["July Newsletter", "Summer Promo — 20% off", "Review Request Blast", "Service Reminder", "June Newsletter", "Spring Cleanup Offer", "Referral Program Launch", "May Newsletter"].map((n, i) => ({
+  }, ["July Newsletter", "Summer Promo: 20% off", "Review Request Blast", "Service Reminder", "June Newsletter", "Spring Cleanup Offer", "Referral Program Launch", "May Newsletter"].map((n, i) => ({
     name: n, series: [],
     extra: { sent: 380 + ((i * 97) % 300), openRate: Number((16 + ((i * 13) % 14) + (i === 1 ? 6 : 0)).toFixed(1)), clickRate: Number((1.2 + ((i * 7) % 30) / 10).toFixed(1)), when: `${i * 11 + 4}d ago` },
   })));

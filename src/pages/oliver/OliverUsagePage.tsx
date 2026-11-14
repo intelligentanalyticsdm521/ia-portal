@@ -220,7 +220,7 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
   {
     section: "Customer & crew portals",
     rows: [
-      { label: "Customer portal — view jobs, accept quotes, pay", lite: false, std: true, pro: true, biz: true, status: "built" },
+      { label: "Customer portal: view jobs, accept quotes, pay", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "2-way messaging", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Customer reschedule", desc: "Standard: request + approval · Pro+: instant", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Portal on your own domain", lite: false, std: true, pro: true, biz: true, status: "built" },
@@ -243,8 +243,8 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
     section: "Reporting & insights",
     rows: [
       { label: "Revenue + payment reports", desc: "Payments: 30-day window", lite: true, std: true, pro: true, biz: true, status: "built" },
-      { label: `${BRAND.platformShortName} Insights — Health + Trends + Reports`, lite: true, std: true, pro: true, biz: true, status: "built" },
-      { label: `${BRAND.platformShortName} Insights — Intelligence`, lite: false, std: false, pro: true, biz: true, status: "built" },
+      { label: `${BRAND.platformShortName} Insights: Health + Trends + Reports`, lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: `${BRAND.platformShortName} Insights: Intelligence`, lite: false, std: false, pro: true, biz: true, status: "built" },
       { label: "Job costing + profit reporting", lite: false, std: false, pro: false, biz: true, status: "built" },
     ],
   },
@@ -342,7 +342,7 @@ export function OliverUsagePage() {
   }
 
   return (
-    <OliverPageWrapper title="Plan & Pricing" subtitle={usage?.tier ? `You're on the OLIVER ${tierDisplayName("oliver", usage.tier)} plan` : "Pick your tier — usage tracked live"} error={error} loading={loading}>
+    <OliverPageWrapper title="Plan & Pricing" subtitle={usage?.tier ? `You're on the OLIVER ${tierDisplayName("oliver", usage.tier)} plan` : "Pick your tier: usage tracked live"} error={error} loading={loading}>
       <PendingChangeBanner getToken={getToken} tenantId={activeTenantId} product="oliver" />
       <CheckoutResultFlash product="OLIVER" />
       {/* ── CURRENT USAGE STRIP ─────────────────────────────────────────── */}
@@ -419,7 +419,7 @@ export function OliverUsagePage() {
           <div className="card">
             <div className="card-hdr">
               <div>
-                <div className="card-ttl">{tierDef.name} — included</div>
+                <div className="card-ttl">{tierDef.name}: included</div>
                 <div className="card-sub">{tierDef.oneLiner}</div>
               </div>
               <button onClick={() => setShowFullFeatures(s => !s)} className="text-xs text-[#1A7DB5] font-medium flex items-center gap-1 hover:underline">

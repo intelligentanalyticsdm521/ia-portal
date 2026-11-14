@@ -73,7 +73,7 @@ export function SeoCompetitors() {
   if (!connected && !hasSeoAddon) {
     return (
       <AddonUpsell
-        title="SEO Tools — Add-on not active"
+        title="SEO Tools: Add-on not active"
         description="Track your competitors' keyword rankings, visibility scores, and content gaps."
         price="$24.99"
         planName="Starter"
@@ -847,7 +847,7 @@ function TrustAnalysisTab({ competitors, ourTrust, ourDomain }: { competitors: a
         </div>
         <div style={{ fontSize: 11, color: '#5A7A8A', marginTop: 8, lineHeight: 1.6 }}>
           <strong>{LINK_STRENGTH_LABEL}</strong> is our 0-100 figure for how strongly other websites link to a site, from the link checks.
-          {gapToTop > 15 && <span style={{ color: '#D85A30', fontWeight: 600 }}> Your top competitor leads by {gapToTop} points — focus on acquiring high-authority backlinks.</span>}
+          {gapToTop > 15 && <span style={{ color: '#D85A30', fontWeight: 600 }}> Your top competitor leads by {gapToTop} points: focus on acquiring high-authority backlinks.</span>}
           {gapToTop > 0 && gapToTop <= 15 && <span style={{ color: brandColor('#EF6C33') }}> You're within striking distance of the top competitor ({gapToTop} points back).</span>}
           {gapToTop <= 0 && scored.length > 0 && <span style={{ color: '#1D9E75', fontWeight: 600 }}> You lead the tracked competitive set on link strength.</span>}
         </div>
@@ -874,7 +874,7 @@ function TrustAnalysisTab({ competitors, ourTrust, ourDomain }: { competitors: a
                 <td style={{ textAlign: 'right', padding: '8px 6px', fontWeight: 600 }}>{theirs}</td>
                 <td style={{ textAlign: 'right', padding: '8px 6px', color, fontWeight: 600 }}>{gap > 0 ? `+${gap}` : gap}</td>
                 <td style={{ padding: '8px 6px', fontSize: 11, color }}>
-                  {gap > 0 ? 'Above you — close the gap' : gap < 0 ? 'Below you — maintain lead' : 'Tied'}
+                  {gap > 0 ? 'Above you: close the gap' : gap < 0 ? 'Below you: maintain lead' : 'Tied'}
                 </td>
               </tr>
             );
@@ -912,7 +912,7 @@ function ContentGapTab({ contentGap }: { contentGap: SeoCompetitorContentGapRow[
     return (
       <div>
         <div style={{ fontSize: 12, color: '#5A7A8A', lineHeight: 1.6, marginBottom: 16 }}>
-          Content gap analysis surfaces keywords your competitors rank top-10 for but you don't — your highest-ROI content targets.
+          Content gap analysis surfaces keywords your competitors rank top-10 for but you don't: your highest-ROI content targets.
         </div>
         <div style={{ padding: 20, background: '#F8FAFC', borderRadius: 8, textAlign: 'center' }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 6 }}>Data accumulating</div>

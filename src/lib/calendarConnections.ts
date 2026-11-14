@@ -58,7 +58,7 @@ export const PROVIDER_LABEL: Record<CalendarProvider, string> = {
 /** The sentence for the one-time Google console step, when the API has not
  *  sent one of its own. */
 export const GOOGLE_NOT_CONFIGURED_FALLBACK =
-  "Google is not set up for calendar access yet — this needs a one-time step in the Google console";
+  "Google is not set up for calendar access yet: this needs a one-time step in the Google console";
 
 /** oliverApi throws `Error("OLIVER API 503: {json}")`. The code inside that
  *  body is the difference between "try again" and "this needs a one-time

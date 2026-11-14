@@ -88,7 +88,7 @@ export function SparkUsageReportPage() {
               </div>
               {b.limit != null && p >= 90 && (
                 <div className="mt-2 text-xs text-rose-600">
-                  You're near your limit — <Link to="/app/services/spark_usage" className="underline">upgrade your volume</Link>.
+                  You're near your limit: <Link to="/app/services/spark_usage" className="underline">upgrade your volume</Link>.
                 </div>
               )}
             </div>

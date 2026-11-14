@@ -41,7 +41,7 @@ export const SECTION_META: Record<string, SectionMeta> = {
   impression_to_visit:   S("Impression to Visit Rate", "percent", true, "gauge", "Of everyone who saw you in search results, how many actually clicked through."),
   local_traffic_share:   S("Local Traffic Share", "percent", true, "donut", "How much of your traffic comes from the area you actually serve."),
   channel_diversity:     S("Channel Diversity", "percent", true, "donut", "How spread out your traffic is. Relying on one channel is a risk."),
-  non_brand_impressions: S("Non-Brand Impressions", "number", true, "line", "People finding you who were not already searching your name — real new demand."),
+  non_brand_impressions: S("Non-Brand Impressions", "number", true, "line", "People finding you who were not already searching your name: real new demand."),
   avg_position:          S("Average Position", "position", false, "line", "Where you typically rank. Lower is better; position 1 is the top result."),
   ctr_vs_benchmark:      S("Click-Through vs Typical", "percent", true, "gauge", "Whether your titles and descriptions earn more clicks than a typical listing at your position."),
   quick_win_count:       S("Quick-Win Keywords", "count", true, "bar", "Keywords sitting on page 2. Small gains here move them to page 1."),
@@ -50,7 +50,7 @@ export const SECTION_META: Record<string, SectionMeta> = {
   // ── Audience & Conversion ──
   engagement_rate:       S("Engagement Rate", "percent", true, "gauge", "How many visitors actually did something instead of leaving immediately."),
   bounce_rate:           S("Bounce Rate", "percent", false, "gauge", "Visitors who left without interacting. Lower is better."),
-  mobile_share:          S("Mobile Share", "percent", true, "donut", "How much of your audience is on a phone — it changes what to optimize."),
+  mobile_share:          S("Mobile Share", "percent", true, "donut", "How much of your audience is on a phone: it changes what to optimize."),
   new_returning_balance: S("New vs Returning", "percent", true, "donut", "A healthy business grows new visitors while keeping the old ones coming back."),
   session_quality:       S("Session Quality", "score", true, "line", "How deeply people engage once they arrive."),
   visit_to_submit:       S("Visit to Inquiry Rate", "percent", true, "line", "Of everyone who visits, how many contact you. The number that becomes revenue."),
@@ -63,7 +63,7 @@ export const SECTION_META: Record<string, SectionMeta> = {
   // Both SATURATE — once the profile is complete and connected they contribute
   // a constant forever and can never explain a month-over-month change. They
   // belong to setup/coverage, not to a trend score.
-  rating:                S("Average Rating", "rating", true, "gauge", "Your star rating — the first thing a local customer looks at."),
+  rating:                S("Average Rating", "rating", true, "gauge", "Your star rating: the first thing a local customer looks at."),
   review_velocity_30d:   S("Review Velocity", "count", true, "bar", "New reviews in the last 30 days. A steady flow signals an active business."),
   response_rate:         S("Review Response Rate", "percent", true, "gauge", "How many reviews you reply to. Replying visibly affects ranking and trust."),
   customer_action_rate:  S("Customer Action Rate", "percent", true, "line", "Of everyone who found you on Google, how many called, asked for directions, or visited your site."),
@@ -80,7 +80,7 @@ export const SECTION_META: Record<string, SectionMeta> = {
 
   // ── Technical & Site Health ──
   mobile_perf:           S("Mobile Performance", "score", true, "gauge", "How fast your site feels on a phone, scored by Google."),
-  cwv_score:             S("Core Web Vitals", "score", true, "gauge", "Google's real-world speed and stability measures — a ranking factor."),
+  cwv_score:             S("Core Web Vitals", "score", true, "gauge", "Google's real-world speed and stability measures: a ranking factor."),
   security_score:        S("Security Posture", "score", true, "gauge", "Blocked attacks, firewall status and known vulnerabilities."),
   plugins_updates:       S("Plugin and Update Health", "score", true, "stat", "Out-of-date plugins are the most common way a site gets compromised."),
 };
@@ -149,9 +149,9 @@ export function sectionDelta(
   const dir = rose ? "up" : "down";
 
   let blurb: string;
-  if (improved && mag >= 20) blurb = `Great month — ${dir} ${mag.toFixed(0)}% on last month.`;
+  if (improved && mag >= 20) blurb = `Great month: ${dir} ${mag.toFixed(0)}% on last month.`;
   else if (improved)         blurb = `Moving the right way, ${dir} ${mag.toFixed(0)}% on last month.`;
-  else if (mag >= 20)        blurb = `Down sharply — ${dir} ${mag.toFixed(0)}% on last month. Worth a look.`;
+  else if (mag >= 20)        blurb = `Down sharply: ${dir} ${mag.toFixed(0)}% on last month. Worth a look.`;
   else                       blurb = `Slipped ${mag.toFixed(0)}% on last month.`;
 
   return { pct, improved, blurb };

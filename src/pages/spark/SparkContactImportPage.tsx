@@ -139,7 +139,7 @@ export function SparkContactImportPage() {
     <SparkPageShell
       title="Import contacts (CSV)"
       subtitle={step === 1 ? "Upload a CSV file" : step === 2 ? `Map ${headers.length} columns` : step === 3 ? `Preview ${dataRows.length} rows` : "Import complete"}
-      help="Upload up to 10,000 contacts at a time. The wizard auto-detects column types (email, phone, name, etc.) — you can override before previewing. Existing emails get merged; invalid rows are flagged before commit."
+      help="Upload up to 10,000 contacts at a time. The wizard auto-detects column types (email, phone, name, etc.): you can override before previewing. Existing emails get merged; invalid rows are flagged before commit."
       loading={!ready}
     >
       {/* Step ribbon */}

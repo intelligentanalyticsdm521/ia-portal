@@ -89,7 +89,7 @@ const ARION_ENGINES: EngineDoc[] = [
       { key: "plugins_updates", weight: 0.20, source: "Outdated plugin count" },
     ] },
   { key: "presence", label: "Business Presence Score", question: "Synthesis: complete online presence?", icon: Award, weight: 0, product: "ARION",
-    description: "The ARION Trend Score shown in the 4-gauge header. Weighted composite of the other 7 reports. NOT a separate card — its content becomes the drill-down from the Trend gauge.",
+    description: "The ARION Trend Score shown in the 4-gauge header. Weighted composite of the other 7 reports. NOT a separate card: its content becomes the drill-down from the Trend gauge.",
     scoreInputs: [
       { key: "visibility", weight: 0.20, source: "Visibility & Reach score" },
       { key: "conversion", weight: 0.20, source: "Conversion Intelligence score" },

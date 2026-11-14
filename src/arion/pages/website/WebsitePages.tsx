@@ -525,7 +525,7 @@ function PagesList({ onOpen, kind }: { onOpen: (pageId: number) => void; kind: P
             rows={3}
             value={askText}
             onChange={(e) => setAskText(e.target.value)}
-            placeholder='Describe the change — e.g. "Swap the phone number in the banner for 01000 960 118."'
+            placeholder='Describe the change: e.g. "Swap the phone number in the banner for 01000 960 118."'
             style={{
               width: '100%', fontSize: 16, padding: 10, borderRadius: 8,
               border: '1px solid var(--border)', resize: 'vertical', boxSizing: 'border-box',

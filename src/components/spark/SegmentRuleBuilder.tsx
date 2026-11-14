@@ -50,7 +50,7 @@ export const SEGMENT_FIELDS: FieldDef[] = [
   { key: "city",       label: "City",       group: "Location", kind: "text", ops: TEXT_OPS },
   { key: "state",      label: "State",      group: "Location", kind: "text", ops: TEXT_OPS },
   { key: "source",     label: "How we met them", group: "Person", kind: "text", ops: TEXT_OPS,
-    hint: "Where the contact came from — a form, an import, the API." },
+    hint: "Where the contact came from: a form, an import, the API." },
   { key: "stage",      label: "Lifecycle status", group: "Person", kind: "text", ops: TEXT_OPS },
   { key: "lead_score", label: "Lead score", group: "Engagement", kind: "number", ops: NUM_OPS },
   { key: "tag",        label: "Tag",        group: "Grouping", kind: "tags",  ops: ["in", "not in"],
@@ -137,7 +137,7 @@ export function SegmentRuleBuilder({ value, onChange, tags = [], lists = [], mat
           <AlertTriangle className="mt-px h-3.5 w-3.5 flex-shrink-0" />
           <span>
             <strong className="font-semibold">No rules yet.</strong> A segment with no rules matches
-            every contact you have — add at least one rule before saving.
+            every contact you have: add at least one rule before saving.
           </span>
         </div>
       )}
@@ -240,8 +240,8 @@ function ValueInput({
           : "Type a value…"
         }
         emptyHint={
-          kind === "tags" ? "No tags yet — add one on a contact first."
-          : kind === "lists" ? "No lists yet — create one first."
+          kind === "tags" ? "No tags yet: add one on a contact first."
+          : kind === "lists" ? "No lists yet: create one first."
           : undefined
         }
       />

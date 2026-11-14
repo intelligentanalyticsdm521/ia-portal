@@ -541,13 +541,13 @@ export function OliverBookingPage() {
   return (
     <OliverPageWrapper
       title="Booking"
-      subtitle="Your public booking pages — branded to you, served by OLIVER."
+      subtitle="Your public booking pages: branded to you, served by OLIVER."
       error={error}
       loading={loading}
     >
       <PageHeader
         title="Booking"
-        subtitle="Your public booking pages — branded to you, served by OLIVER. Customers don't need an account to book."
+        subtitle="Your public booking pages: branded to you, served by OLIVER. Customers don't need an account to book."
         actions={canCreate ? (
           <Button variant="primary" data-tour="oliver-booking-create" onClick={() => { setNotice(null); setEditing({ pageId: null }); }}>
             + Create new
@@ -763,7 +763,7 @@ function BookingPageCard({
       )}
 
       <div className="text-xs text-slate-600">
-        {n === 0 ? "No services picked — books one general appointment" : `${n} service${n === 1 ? "" : "s"}`}
+        {n === 0 ? "No services picked: books one general appointment" : `${n} service${n === 1 ? "" : "s"}`}
         {" · "}
         {booked} booking{booked === 1 ? "" : "s"} in the last month
       </div>
@@ -1019,7 +1019,7 @@ function BookingPageEditor({
         const created = await post<{ booking_page_id?: string }>(`/booking/pages`, body);
         setToast(linkLocked
           ? "Published. Customers can book this page from your customer portal."
-          : "Published. Your booking page is live — its link, website button, embed code and QR code are in \"Your booking link\" below.");
+          : "Published. Your booking page is live: its link, website button, embed code and QR code are in \"Your booking link\" below.");
         if (created?.booking_page_id) setCurrentId(created.booking_page_id);
       }
       setPreviewNonce((n) => n + 1);
@@ -1234,7 +1234,7 @@ function BookingPageEditor({
           <>
             <span className="mr-auto text-xs text-slate-500">
               {isNew
-                ? "Not published yet — set it up, then publish it"
+                ? "Not published yet: set it up, then publish it"
                 : dirty ? "Unsaved changes" : "All changes saved"}
             </span>
             <button
@@ -1578,8 +1578,8 @@ function BookingPageEditor({
                           It does now — the active crew count — so the label can say what it
                           actually means. */}
                       <option value="auto">One job per crew member on shift</option>
-                      <option value="fixed">Fixed — set attendees per slot</option>
-                      <option value="group">Group — unlimited attendees per slot</option>
+                      <option value="fixed">Fixed: set attendees per slot</option>
+                      <option value="group">Group: unlimited attendees per slot</option>
                     </select>
                   </Field>
                   {draft?.capacity_mode === "fixed" && (
@@ -1795,7 +1795,7 @@ function BookingPageEditor({
                     <span className="text-sm">
                       <span className="font-medium">Ask customers for the address</span>
                       <span className="block text-xs text-slate-500">
-                        On for work you travel to — the address and any access notes land on the job, and
+                        On for work you travel to: the address and any access notes land on the job, and
                         your crew gets a map link. Off for phone or video calls, where asking is intrusive.
                       </span>
                     </span>
@@ -1918,7 +1918,7 @@ function BookingPageEditor({
                     <span className="text-sm">
                       <span className="font-medium">Show the price to returning customers</span>
                       <span className="block text-xs text-slate-500">
-                        Off by default — repeat customers already know what they pay, so the confirmation stays focused on the appointment.
+                        Off by default: repeat customers already know what they pay, so the confirmation stays focused on the appointment.
                       </span>
                     </span>
                   </label>
@@ -1954,7 +1954,7 @@ function BookingPageEditor({
                     </datalist>
                     {!draft?.timezone && (
                       <span className="text-xs text-slate-600">
-                        Using <strong>{bookingPage?.effective_timezone || "your location's time zone"}</strong> — your
+                        Using <strong>{bookingPage?.effective_timezone || "your location's time zone"}</strong>: your
                         location's time zone. Change it under Locations and every product follows.
                       </span>
                     )}
@@ -1966,7 +1966,7 @@ function BookingPageEditor({
                     )}
                   </div>
                   <p className="mt-1.5 text-xs text-slate-500">
-                    Customers always see these times in your time zone, with the zone named — so somebody
+                    Customers always see these times in your time zone, with the zone named, so somebody
                     booking from another state cannot misread 2pm.
                   </p>
                 </div>
@@ -1985,7 +1985,7 @@ function BookingPageEditor({
                     </div>
                   ) : (
                     <div className="mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
-                      These are your opening hours from <a href="/app/settings" className="underline">your business profile</a> —
+                      These are your opening hours from <a href="/app/settings" className="underline">your business profile</a>: 
                       change them there and this page follows. Editing a day below makes this page keep its own,
                       narrower hours instead.
                       {isNew && " A new page shows them here once it is published."}

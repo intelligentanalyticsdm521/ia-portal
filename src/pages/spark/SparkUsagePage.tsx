@@ -59,7 +59,7 @@ const TIER_FEATURES: { section: string; rows: TierFeature[] }[] = [
       { label: "Forms + UTM source tracking", std: true, pro: true, biz: true, ent: true, status: "built" },
       { label: "ARION form → SPARK auto-flow", desc: "Platform rule, not a tier: automatic (with auto-reply) whenever you own ARION + SPARK", std: true, pro: true, biz: true, ent: true, status: "built" },
       { label: "Dynamic + behavioral segmentation", std: false, pro: true, biz: true, ent: true, status: "scaffold" },
-      { label: "OLIVER data in segments", desc: `Filter by job history, open invoices — unique to ${BRAND.platformShortName}`, std: false, pro: false, biz: true, ent: true, status: "scaffold" },
+      { label: "OLIVER data in segments", desc: `Filter by job history, open invoices: unique to ${BRAND.platformShortName}`, std: false, pro: false, biz: true, ent: true, status: "scaffold" },
       { label: "Web + event tracking segments", std: false, pro: false, biz: true, ent: true, status: "v2" },
     ],
   },
@@ -79,7 +79,7 @@ const TIER_FEATURES: { section: string; rows: TierFeature[] }[] = [
   {
     section: "Automations & Journeys",
     rows: [
-      { label: "Basic automation — form triggers", std: true, pro: true, biz: true, ent: true, status: "scaffold" },
+      { label: "Basic automation: form triggers", std: true, pro: true, biz: true, ent: true, status: "scaffold" },
       { label: "Visual journey builder", std: false, pro: true, biz: true, ent: true, status: "v2" },
       { label: "Landing pages + popups", std: false, pro: true, biz: true, ent: true, status: "built" },
       { label: "Sales Pipeline via OLIVER Workflows", std: false, pro: true, biz: true, ent: true, status: "built" },
@@ -144,7 +144,7 @@ export function SparkUsagePage() {
     let cancelled = false;
     fetchSignupCatalog("spark", "monthly")
       .then((c) => { if (!cancelled) setCatalog(c); })
-      .catch((e) => { console.error("[SparkUsagePage] catalog unavailable — showing fallback prices", e); });
+      .catch((e) => { console.error("[SparkUsagePage] catalog unavailable: showing fallback prices", e); });
     return () => { cancelled = true; };
   }, []);
   const volumeRows = useMemo(() => sparkVolumeRows(catalog), [catalog]);
@@ -367,7 +367,7 @@ export function SparkUsagePage() {
               Lead Generation add-on
               <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">Separate subscription</span>
             </h2>
-            <p className="text-xs text-slate-500 mt-1">Verified B2B leads — research, scoring, and enrichment delivered to your inbox. Available at any base tier; no free leads included with Standard/Pro/Business.</p>
+            <p className="text-xs text-slate-500 mt-1">Verified B2B leads: research, scoring, and enrichment delivered to your inbox. Available at any base tier; no free leads included with Standard/Pro/Business.</p>
           </div>
           {leadGenTier && (
             <button onClick={() => setLeadGenTier(null)} className="text-xs text-slate-500 hover:text-slate-700 underline">
@@ -391,7 +391,7 @@ export function SparkUsagePage() {
         </div>
 
         <div className="mt-3 text-xs text-slate-500">
-          <strong className="text-slate-700">One-time runs:</strong> $1.75/lead — no subscription needed for ad-hoc research. <a href="mailto:support@iadm.io" className="text-[#EF6C33] hover:underline">Talk to {BRAND.platformName}</a>
+          <strong className="text-slate-700">One-time runs:</strong> $1.75/lead: no subscription needed for ad-hoc research. <a href="mailto:support@iadm.io" className="text-[#EF6C33] hover:underline">Talk to {BRAND.platformName}</a>
         </div>
       </div>
 

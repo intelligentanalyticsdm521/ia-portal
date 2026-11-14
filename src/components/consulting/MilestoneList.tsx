@@ -382,7 +382,7 @@ function ChecklistPreview({ milestone }: { milestone: MilestoneShape }) {
   if (items.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-slate-200 px-3 py-2 text-[11px] text-slate-500">
-        Internal review checklist — empty for now.
+        Internal review checklist: empty for now.
       </div>
     );
   }

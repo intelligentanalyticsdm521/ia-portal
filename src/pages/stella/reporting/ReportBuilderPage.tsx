@@ -235,7 +235,7 @@ export function StellaReportBuilderPage() {
                   <BarChart3 size={26} color="#C7D0DB" />
                   <div style={{ fontSize: 13, fontWeight: 600, color: "#334155", marginTop: 10 }}>Pick a field to begin</div>
                   <div style={{ fontSize: 11, marginTop: 6, maxWidth: 380, margin: "6px auto 0", lineHeight: 1.5 }}>
-                    Try <strong>Amount</strong> and <strong>Date</strong> from Transactions — that is “what did we spend, by month”.
+                    Try <strong>Amount</strong> and <strong>Date</strong> from Transactions: that is “what did we spend, by month”.
                   </div>
                 </div>
               ) : !result ? <DbLoading /> : (
@@ -246,7 +246,7 @@ export function StellaReportBuilderPage() {
             {/* Shelves */}
             <DbCard title="What this report shows">
               <Shelf
-                label="Grouped by" empty="Nothing — the report will show one total row."
+                label="Grouped by" empty="Nothing: the report will show one total row."
                 items={dimensions.map((d, i) => {
                   const c = view?.columns.find((x) => x.key === d.column);
                   return {
@@ -265,7 +265,7 @@ export function StellaReportBuilderPage() {
                 })}
               />
               <Shelf
-                label="Measuring" empty="Nothing — add a number to total."
+                label="Measuring" empty="Nothing: add a number to total."
                 items={metrics.map((m, i) => {
                   const c = view?.columns.find((x) => x.key === m.column);
                   return {
@@ -328,7 +328,7 @@ export function StellaReportBuilderPage() {
                             value={f.column} style={{ fontSize: 11 }}
                             onChange={(e) => setFilters((p) => p.map((x, xi) => xi === i ? { ...x, column: e.target.value } : x))}
                           >
-                            <option value="">— field —</option>
+                            <option value="">field</option>
                             {view?.columns.filter((c) => c.filterable).map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
                           </DbSelect>
                           <DbButton variant="ghost" onClick={() => setFilters((p) => p.filter((_, xi) => xi !== i))}>
@@ -409,11 +409,11 @@ export function StellaReportBuilderPage() {
               <DbInput autoFocus value={saveForm.name} maxLength={300} placeholder="e.g. Spend by month"
                 onChange={(e) => setSaveForm({ ...saveForm, name: e.target.value })} />
             </DbField>
-            <DbField label="Description" hint="Optional — what question does this answer?">
+            <DbField label="Description" hint="Optional: what question does this answer?">
               <DbInput value={saveForm.description} maxLength={1000}
                 onChange={(e) => setSaveForm({ ...saveForm, description: e.target.value })} />
             </DbField>
-            <DbField label="Folder" hint="Optional — groups it in the library">
+            <DbField label="Folder" hint="Optional: groups it in the library">
               <DbInput value={saveForm.folder} maxLength={200} placeholder="e.g. Month end"
                 onChange={(e) => setSaveForm({ ...saveForm, folder: e.target.value })} />
             </DbField>

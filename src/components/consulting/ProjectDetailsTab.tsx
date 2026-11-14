@@ -88,7 +88,7 @@ export function ProjectDetailsTab({
           </div>
           <p className="mt-1 text-[11px]" style={{ color: style.text }}>
             {band === "over" || band === "high"
-              ? "The tasks on this project now add up to more than it was budgeted for — reset expectations or cut scope before it slips."
+              ? "The tasks on this project now add up to more than it was budgeted for: reset expectations or cut scope before it slips."
               : `${capacity?.task_count ?? 0} tasks · ${capacity?.done_count ?? 0} done · ${capacity?.actual_hours ?? 0}h logged`}
             {(capacity?.unsized ?? 0) > 0 && (
               <strong> · {capacity?.unsized} unsized, so the real number is higher.</strong>
@@ -157,7 +157,7 @@ export function ProjectDetailsTab({
                 patch({ estimate_hours: next });
               }} />
             <p className="mt-1 text-[11px] text-slate-500">
-              Blank means <strong>no baseline</strong> — never treated as zero.
+              Blank means <strong>no baseline</strong>: never treated as zero.
             </p>
           </div>
           <div>
@@ -181,7 +181,7 @@ export function ProjectDetailsTab({
       <div className="rounded-xl border border-slate-200 bg-white p-4">
         <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
           Internal notes <span className="font-normal normal-case tracking-normal text-slate-400">
-            — never shown to the client
+            : never shown to the client
           </span>
         </div>
         <textarea value={notes} rows={4} disabled={readOnly || savingDetail}

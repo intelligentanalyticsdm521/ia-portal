@@ -281,7 +281,7 @@ export function StellaBankPage() {
         await reload();
       } catch (e) {
         console.error("[stella.bank] account switch failed", e);
-        setActionError("That switch couldn't be saved — please try again.");
+        setActionError("That switch couldn't be saved: please try again.");
       } finally {
         setScoping(null);
       }
@@ -299,7 +299,7 @@ export function StellaBankPage() {
       } catch (e) {
         // The server's 500 text is a database message, not a sentence for the owner.
         console.error("[stella.bank] personal-card switch failed", e);
-        setActionError("That switch couldn't be saved — please try again.");
+        setActionError("That switch couldn't be saved: please try again.");
       } finally {
         setDesignating(null);
       }
@@ -405,7 +405,7 @@ export function StellaBankPage() {
   return (
     <StellaShell
       title="Bank and card accounts"
-      subtitle="Link the accounts your business runs on — balances and transactions pull in automatically."
+      subtitle="Link the accounts your business runs on: balances and transactions pull in automatically."
       error={error}
       loading={loading && !status}
       actions={
@@ -479,7 +479,7 @@ export function StellaBankPage() {
             </div>
             <div style={{ fontSize: 12, color: "#334155", lineHeight: 1.55, maxWidth: 380, margin: "0 auto" }}>
               {configured
-                ? "Nothing linked yet. Use Connect a bank or card to link your first account — transactions pull in automatically and queue in the Ledger Inbox for a one-tap review."
+                ? "Nothing linked yet. Use Connect a bank or card to link your first account: transactions pull in automatically and queue in the Ledger Inbox for a one-tap review."
                 : "Connecting your bank and cards isn't available on this account yet. Once it is, balances and transactions come in by themselves and wait in your Inbox for a quick review."}
             </div>
           </div>
@@ -508,7 +508,7 @@ export function StellaBankPage() {
                       <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2 }}>
                         {[
                           fmtDate(it.created_at) ? `Connected ${fmtDate(it.created_at)}` : null,
-                          synced ? `Last synced ${synced}` : "Not synced yet — balances land after first sync",
+                          synced ? `Last synced ${synced}` : "Not synced yet: balances land after first sync",
                         ]
                           .filter(Boolean)
                           .join(" · ")}
@@ -517,7 +517,7 @@ export function StellaBankPage() {
                     <SwitchToggle
                       on={designated}
                       disabled={designating === it.raw_plaid_item_id}
-                      label="Personal card — business use"
+                      label="Personal card: business use"
                       onToggle={() => toggleDesignation(it)}
                     />
                     <Button variant="secondary" size="sm" onClick={() => syncNow(it.item_id)} disabled={syncing} loading={syncing}>
@@ -582,7 +582,7 @@ export function StellaBankPage() {
                       <Wallet size={13} style={{ flexShrink: 0, marginTop: 1 }} />
                       <span>
                         This is a personal card you also use for business. New charges arrive flagged
-                        "needs reimbursement" so you can pay yourself back — and anything that's purely
+                        "needs reimbursement" so you can pay yourself back, and anything that's purely
                         personal can be excluded from your books entirely.
                       </span>
                     </div>
@@ -592,7 +592,7 @@ export function StellaBankPage() {
             })}
             <div style={{ fontSize: 10, color: "#94A3B8", marginTop: 8, lineHeight: 1.5 }}>
               The switch saves instantly. Turn it on for the scenario where you put business expenses on a
-              personal card and reimburse yourself later — new charges from that card default to
+              personal card and reimburse yourself later: new charges from that card default to
               "needs reimbursement" and roll into the Owed to you total. Already-imported transactions
               are never re-flagged automatically.
             </div>
@@ -612,7 +612,7 @@ export function StellaBankPage() {
           <span style={bankIconDisc}><Landmark size={18} color={STELLA_RASPBERRY} /></span>
           <div style={bankTypeTitle}>Checking &amp; savings</div>
           <div style={bankTypeCopy}>
-            Your operating accounts. Deposits post as income candidates, withdrawals as expense candidates — everything
+            Your operating accounts. Deposits post as income candidates, withdrawals as expense candidates: everything
             reviewable in the Inbox before it touches a report.
           </div>
         </div>
@@ -626,12 +626,12 @@ export function StellaBankPage() {
         <div data-tour="stella-bank-personal" style={{ ...bankCard, border: `1px solid ${STELLA_RASPBERRY}55` }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <span style={bankIconDisc}><Wallet size={18} color={STELLA_RASPBERRY} /></span>
-            <span style={pill}>Personal card — business use</span>
+            <span style={pill}>Personal card: business use</span>
           </div>
           <div style={bankTypeTitle}>Personal card you use for the business</div>
           <div style={bankTypeCopy}>
             For when you put business expenses on your personal card and pay yourself back later. Flip the switch on a
-            connected card and its new charges arrive flagged "needs reimbursement" — they roll into the Owed to you
+            connected card and its new charges arrive flagged "needs reimbursement": they roll into the Owed to you
             total on the Overview until you reimburse yourself and mark them settled. Charges that are purely personal
             can be excluded from your books entirely.
           </div>

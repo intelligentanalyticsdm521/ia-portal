@@ -62,7 +62,7 @@ export function cardOnFileLabel(card: SavedCard): string {
 /** The badge's hover text: "Visa ending 1234 — the default card Stripe charges." */
 export function cardOnFileTitle(card: SavedCard): string {
   const brand = cardBrandName(card.brand);
-  return `${brand ? `${brand} ending` : "Card ending"} ${card.last4} — the card charges run against.`;
+  return `${brand ? `${brand} ending` : "Card ending"} ${card.last4}: the card charges run against.`;
 }
 
 /** When the lookup fails: said, not hidden (a hidden badge would read as "no card"). */
@@ -101,14 +101,14 @@ export function parseDepositPercent(text: string): DepositPercentParse {
   const t = String(text ?? "").trim().replace(/%$/, "").trim();
   if (t === "") return { ok: true, value: null };
   if (!/^\d+(\.\d+)?$/.test(t)) {
-    return { ok: false, message: "The deposit must be a number between 1 and 100 — for example 25 for 25%. Leave it empty to ask for no deposit." };
+    return { ok: false, message: "The deposit must be a number between 1 and 100: for example 25 for 25%. Leave it empty to ask for no deposit." };
   }
   const n = Number(t);
   if (n < 1 || n > 100) {
     return { ok: false, message: "The deposit must be between 1% and 100%. Leave it empty to ask for no deposit." };
   }
   if (Math.round(n * 100) !== n * 100) {
-    return { ok: false, message: "The deposit can have at most two decimal places — for example 12.5." };
+    return { ok: false, message: "The deposit can have at most two decimal places: for example 12.5." };
   }
   return { ok: true, value: n };
 }

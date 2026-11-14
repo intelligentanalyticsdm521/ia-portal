@@ -57,7 +57,7 @@ export function OliverFeesPage() {
   return (
     <OliverPageWrapper
       title="Processing fees"
-      subtitle="Exactly what you pay per transaction — full breakdown by plan"
+      subtitle="Exactly what you pay per transaction: full breakdown by plan"
       error={error}
       loading={loading}
     >
@@ -175,7 +175,7 @@ export function OliverFeesPage() {
             standard US card rate, and deducted from each payment before payout.
             {BRAND.platformName} does not set, receive, or control this amount.
             Rates for non-US cards, currency conversion, chargebacks, and
-            alternative payment methods are set by Stripe and may differ — see
+            alternative payment methods are set by Stripe and may differ: see
             your Stripe dashboard for the authoritative schedule.
           </div>
           <div>
@@ -183,7 +183,7 @@ export function OliverFeesPage() {
               {BRAND.platformName} platform fee
             </div>
             Collected at the time the customer pays, as a Stripe Connect
-            application fee on the same transaction — there is no separate
+            application fee on the same transaction: there is no separate
             invoice and nothing is billed to you later. Where a cap is shown, the
             platform fee never exceeds that amount on a single transaction
             regardless of size. Plans with no platform fee are charged nothing on

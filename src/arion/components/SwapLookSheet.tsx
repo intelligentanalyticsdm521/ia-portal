@@ -102,9 +102,9 @@ export function SwapLookSheet({
               >
                 <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>
                   {v.label}
-                  {isCurrent && <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}> — the one you have</span>}
+                  {isCurrent && <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>: the one you have</span>}
                   {busyBlueprint === v.blueprintId && (
-                    <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}> — changing…</span>
+                    <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>: changing…</span>
                   )}
                 </span>
                 {!v.available && (

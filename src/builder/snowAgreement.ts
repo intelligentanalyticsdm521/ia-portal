@@ -345,10 +345,10 @@ function propertyResponsibilities(): Section {
 function pricingSchedule(): Section {
   return clauseSection("Pricing schedule", [
     makeWidget("paragraph", {
-      text: "This page is the single source of truth for what this property costs. Each line below is priced per event, and the quantity on it is the measurement the rate is charged on — thousands of square feet of paved area for the lot lines, thousands of square feet of walk for the pedestrian lines.",
+      text: "This page is the single source of truth for what this property costs. Each line below is priced per event, and the quantity on it is the measurement the rate is charged on: thousands of square feet of paved area for the lot lines, thousands of square feet of walk for the pedestrian lines.",
     }),
     rate(
-      "Snow plowing — per push at the trigger depth",
+      "Snow plowing: per push at the trigger depth",
       /* NEUTRAL. This sentence used to read "Every further 2 inches of
          accumulation is another push at the same rate", which typed the
          trigger depth into the words (the Details box already carries it) and
@@ -364,7 +364,7 @@ function pricingSchedule(): Section {
        storm costs what the first did — and a number invented here is a number
        that goes out under somebody's signature. */
     rate(
-      "Additional snow push — each additional trigger",
+      "Additional snow push: each additional trigger",
       "When accumulation reaches the trigger depth again during the same storm, the property is cleared again and that visit is billed at this rate.",
       12, 0, "per push",
       [],
@@ -391,7 +391,7 @@ function pricingSchedule(): Section {
       1, 95, "per event",
     ),
     rate(
-      "Storm monitoring — November to March",
+      "Storm monitoring: November to March",
       "We watch the forecast for this property through the season, hold a slot on the route and dispatch without waiting to be called.",
       1, 200, "per month",
     ),
@@ -399,24 +399,24 @@ function pricingSchedule(): Section {
        reason as the additional push: what an extraordinary storm costs is the
        business's to state, and it is a rate, not a quote. */
     rate(
-      "Severe or extraordinary event — {{severe_event_threshold}} or more, or special conditions",
+      "Severe or extraordinary event: {{severe_event_threshold}} or more, or special conditions",
       "A storm above the severe-event depth, a storm that runs for days, a declared emergency, or anything needing equipment we would not normally bring.",
       1, 0, "per event",
       [],
-      "The rate, or the hourly rate, this work is handled at — leave it blank and it is agreed case by case",
+      "The rate, or the hourly rate, this work is handled at: leave it blank and it is agreed case by case",
     ),
     /* A QUOTED ROW, not a priced one. The draft's snow-hauling line carries no
        amount at all: the work is measured when it is needed. A price line
        showing $0.00 would read as free, and it would put a seventh basis into
        `pricedOnOneBasis` for a charge that has none — so it is a plain fact,
        with the words the draft uses. */
-    makeWidget("paragraph", { text: `**Snow hauling — if required** ${QUOTED_SEPARATELY}` }),
+    makeWidget("paragraph", { text: `**Snow hauling: if required** ${QUOTED_SEPARATELY}` }),
     makeWidget("paragraph", {
       text: "Loading, carrying and tipping snow away from the property is measured and quoted before the work starts, because what it costs depends on how much snow there is and how far it has to go.",
     }),
     makeWidget("heading", { text: "Storm example", level: 3 }),
     makeWidget("paragraph", {
-      text: "An example, not a charge. If the trigger depth is {{snow_trigger}} and a storm drops enough snow to reach it three times, the property is cleared three times: the first visit at the plowing rate and each further one at the additional-push rate on the schedule above. That is what per-push pricing means — a long storm is more than one visit.",
+      text: "An example, not a charge. If the trigger depth is {{snow_trigger}} and a storm drops enough snow to reach it three times, the property is cleared three times: the first visit at the plowing rate and each further one at the additional-push rate on the schedule above. That is what per-push pricing means: a long storm is more than one visit.",
     }),
     makeWidget("heading", { text: "Minimum charge", level: 3 }),
     makeWidget("paragraph", {
@@ -424,7 +424,7 @@ function pricingSchedule(): Section {
     }),
     makeWidget("heading", { text: "Before the season", level: 3 }),
     makeWidget("paragraph", {
-      text: "The pre-season site walk — marking obstacles, agreeing where the snow goes and setting the route — is included at no charge when this agreement is signed for the full service term.",
+      text: "The pre-season site walk, marking obstacles, agreeing where the snow goes and setting the route, is included at no charge when this agreement is signed for the full service term.",
     }),
   ]);
 }

@@ -284,7 +284,7 @@ describe("the workflow card on Lead sources", () => {
     assert.match(card, /playbook\.site_label \|\| "all your websites"/);
     assert.match(card, /Change in ARGUS → Workflows/);
     assert.match(card, /The name visitors see when someone will reply/);
-    assert.match(card, /Draft — not shown to visitors: &lsquo;\{d\.label\}&rsquo;/);
+    assert.match(card, /Draft, not shown to visitors: &lsquo;\{d\.label\}&rsquo;/);
   });
 
   test("the path switch PUTs that path, the Live switch PUTs the status, the name saves on blur", () => {
@@ -352,7 +352,7 @@ describe("Your own tools", () => {
   test("the secret is shown once and clears on close (P3)", () => {
     assert.match(card, /title="Your tool's secret"/);
     assert.ok(card.includes("{SECRET_SENTENCE}"));
-    assert.equal(SECRET_SENTENCE, "Paste this into your tool's settings. It's shown once — if you lose it, replace it.");
+    assert.equal(SECRET_SENTENCE, "Paste this into your tool's settings. It's shown once: if you lose it, replace it.");
     // Only the create and rotate answers ever put a secret in state…
     const sets = [...card.matchAll(/setSecret\(\{ name: [^,]+, value: ([^}]+) \}\)/g)].map((m) => m[1].trim());
     assert.deepEqual(sets, ["r.secret", "r.secret"]);

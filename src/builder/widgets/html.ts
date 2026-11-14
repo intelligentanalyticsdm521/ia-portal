@@ -55,7 +55,7 @@ export function htmlBody(props: Record<string, unknown> | undefined | null, edit
   const code = htmlOf(props);
   if (!code.trim()) {
     return editing
-      ? `<div class="bx-html bx-html-empty" data-html-empty="1">Paste your own HTML — it goes on the page exactly as you type it.</div>`
+      ? `<div class="bx-html bx-html-empty" data-html-empty="1">Paste your own HTML: it goes on the page exactly as you type it.</div>`
       : "";
   }
   // The author's markup, on the page, unchanged. That is the whole widget: a

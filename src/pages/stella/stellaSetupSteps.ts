@@ -126,8 +126,8 @@ export function bankStep(status: PlaidStatusInput | null, items: PlaidItemInput[
       key: "bank",
       label: "Connect your bank and card",
       detail: done
-        ? `${count} ${count === 1 ? "connection is" : "connections are"} on file, but automatic bank connection isn't switched on yet — use + Record → Import a statement for new transactions.`
-        : "Automatic bank connection isn't switched on yet — use + Record → Import a statement to bring your transactions in.",
+        ? `${count} ${count === 1 ? "connection is" : "connections are"} on file, but automatic bank connection isn't switched on yet: use + Record → Import a statement for new transactions.`
+        : "Automatic bank connection isn't switched on yet: use + Record → Import a statement to bring your transactions in.",
       done,
       // 19 Oct 2026: a statement file goes straight into the Inbox from the
       // + Record menu (ImportStatementModal); the reconciliation import stays
@@ -154,7 +154,7 @@ export function bankStep(status: PlaidStatusInput | null, items: PlaidItemInput[
     key: "bank",
     label: "Connect your bank and card",
     detail: done
-      ? `Connected (${count} ${count === 1 ? "connection" : "connections"}) — new transactions come in on their own.`
+      ? `Connected (${count} ${count === 1 ? "connection" : "connections"}): new transactions come in on their own.`
       : "Link your business bank account and card so transactions come in on their own.",
     done,
     route: STELLA_SETUP_ROUTES.bank,
@@ -169,7 +169,7 @@ export function personalCardStep(items: PlaidItemInput[] | null): StellaSetupSte
     key: "personal_card",
     label: "Mark your personal card",
     detail: done
-      ? "Your personal card is marked — its business charges add up under Owed to you."
+      ? "Your personal card is marked: its business charges add up under Owed to you."
       : list.length === 0
         ? "Once your cards are connected, turn on the personal-card switch on any card that's your own."
         : "If one of your connected cards is your own, turn on its personal-card switch so you can pay yourself back.",
@@ -204,11 +204,11 @@ export function coaStep(coa: CoaAccountInput[] | null, confirmedAt: string | nul
     key: "coa",
     label: "Confirm your chart of accounts",
     detail: confirmed
-      ? "Confirmed — the list is right as it stands; rename, add or hide accounts any time."
+      ? "Confirmed: the list is right as it stands; rename, add or hide accounts any time."
       : done
         ? "You've made the list your own."
         : empty
-          ? "Set up the categories your money is sorted into — the standard set for a service business is one click."
+          ? "Set up the categories your money is sorted into: the standard set for a service business is one click."
           : "Look over the categories your money is sorted into, then press This list is right (or rename, add or hide any that don't fit).",
     done,
     route: STELLA_SETUP_ROUTES.coa,
@@ -223,7 +223,7 @@ export function salesTaxStep(rates: TaxRateInput[] | null): StellaSetupStep {
     key: "sales_tax",
     label: "Set your sales-tax rate",
     detail: done
-      ? `${active.length === 1 ? "Your rate is" : `${active.length} rates are`} set — keep ${active.length === 1 ? "it" : "them"} current when the rate changes.`
+      ? `${active.length === 1 ? "Your rate is" : `${active.length} rates are`} set: keep ${active.length === 1 ? "it" : "them"} current when the rate changes.`
       : "Enter the sales-tax rate you charge so invoices and your sales-tax total come out right.",
     done,
     route: STELLA_SETUP_ROUTES.salesTax,
@@ -237,7 +237,7 @@ export function firstStatementStep(bookedCount: number | null): StellaSetupStep 
     key: "first_statement",
     label: "Review your first statement",
     detail: done
-      ? "Transactions are being booked — keep the Inbox clear as new ones arrive."
+      ? "Transactions are being booked: keep the Inbox clear as new ones arrive."
       : "Go through the transactions waiting in the Inbox and give each one a category.",
     done,
     route: STELLA_SETUP_ROUTES.inbox,
@@ -259,9 +259,9 @@ export function accountantAccessStep(accountantCount: number | null | undefined,
     key: "accountant_access",
     label: "Give your accountant access",
     detail: invited
-      ? `${n === 1 ? "Your accountant has" : `${n} accountants have`} the Accountant role — they see the books and reports, not your bank links or settings.`
+      ? `${n === 1 ? "Your accountant has" : `${n} accountants have`} the Accountant role: they see the books and reports, not your bank links or settings.`
       : packDownloaded
-        ? "Pack downloaded — or give your accountant the Accountant role under Team Access so they pull what they need themselves."
+        ? "Pack downloaded, or give your accountant the Accountant role under Team Access so they pull what they need themselves."
         : "Invite your accountant under Settings → Team Members, then give them the Accountant role under Team Access; they see the books and reports (and can download the accountant pack), not your bank links or settings.",
     done,
     route: invited || !packDownloaded ? STELLA_SETUP_ROUTES.teamAccess : STELLA_SETUP_ROUTES.accountantPack,

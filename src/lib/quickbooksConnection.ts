@@ -59,25 +59,25 @@ export interface QboAttentionItem {
 /** The sentence for the one-time Intuit registration, when the API has not
  *  sent one of its own (an older build, or a network error on the status call). */
 export const NOT_CONFIGURED_FALLBACK =
-  "QuickBooks is not set up yet — this needs a one-time Intuit app registration";
+  "QuickBooks is not set up yet: this needs a one-time Intuit app registration";
 
 /** What actually leaves OLIVER. Rendered as a list on the card rather than
  *  described in prose, because "what will this do to my books" is the question
  *  every owner asks before pressing Connect, and the honest answer includes
  *  what it will NOT do. */
 export const PUSHES = [
-  "Customers — name, email, phone and billing address",
-  "Invoices you have sent — line items, sales tax and the due date",
-  "Payments — recorded against the invoice they paid",
+  "Customers: name, email, phone and billing address",
+  "Invoices you have sent: line items, sales tax and the due date",
+  "Payments: recorded against the invoice they paid",
   // QB-1. Named as a credit note because that is the word an owner will see in
   // QuickBooks, and the sentence says where it lands, because "we sent your
   // refund somewhere" is not an answer an accountant can work with.
-  "Refunds — as a credit note in QuickBooks, applied to the invoice they came from",
+  "Refunds: as a credit note in QuickBooks, applied to the invoice they came from",
 ] as const;
 
 export const DOES_NOT_PUSH = [
-  "Invoices imported from your previous system — that money is already in your old books, and pushing it would count your revenue twice",
-  "Anything from QuickBooks back into OLIVER — this only ever goes one way",
+  "Invoices imported from your previous system: that money is already in your old books, and pushing it would count your revenue twice",
+  "Anything from QuickBooks back into OLIVER: this only ever goes one way",
   "Estimates, your chart of accounts, and your bank feed",
 ] as const;
 

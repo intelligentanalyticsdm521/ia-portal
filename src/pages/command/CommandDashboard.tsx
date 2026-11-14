@@ -186,18 +186,18 @@ export function CommandDashboard() {
           <div className="iadm-card-body">
             <h3 className="text-base font-semibold">Today's focus</h3>
             <ul className="mt-3 space-y-2 text-sm text-gray-700">
-              {oliverToday?.overdue_invoices ? <li>💰 {oliverToday.overdue_invoices} overdue invoices (${Number(oliverToday.overdue_amount).toLocaleString()}) — send reminders.</li> : null}
-              {oliverToday?.open_requests ? <li>📋 {oliverToday.open_requests} new service requests waiting — respond before they go cold.</li> : null}
+              {oliverToday?.overdue_invoices ? <li>💰 {oliverToday.overdue_invoices} overdue invoices (${Number(oliverToday.overdue_amount).toLocaleString()}): send reminders.</li> : null}
+              {oliverToday?.open_requests ? <li>📋 {oliverToday.open_requests} new service requests waiting: respond before they go cold.</li> : null}
               {oliverToday?.disputes_open ? <li>⚠ {oliverToday.disputes_open} Stripe disputes need response.</li> : null}
-              {sparkGrowth?.new_contacts === 0 ? <li>👥 No new contacts in 30 days — capture forms may need attention.</li> : null}
-              {sparkNps && sparkNps.nps < 0 ? <li>🔴 NPS is negative — talk to a detractor today.</li> : null}
+              {sparkGrowth?.new_contacts === 0 ? <li>👥 No new contacts in 30 days: capture forms may need attention.</li> : null}
+              {sparkNps && sparkNps.nps < 0 ? <li>🔴 NPS is negative: talk to a detractor today.</li> : null}
               {!oliverToday && !sparkGrowth && !oliverFailed && <li className="text-gray-500">Loading focus items…</li>}
-              {oliverFailed && !oliverToday && <li className="text-amber-700">Couldn&apos;t load today&apos;s OLIVER figures — the rest of this page is still accurate.</li>}
+              {oliverFailed && !oliverToday && <li className="text-amber-700">Couldn&apos;t load today&apos;s OLIVER figures: the rest of this page is still accurate.</li>}
               {(oliverToday || sparkGrowth)
                 && !oliverToday?.overdue_invoices && !oliverToday?.open_requests && !oliverToday?.disputes_open
                 && !(sparkGrowth && sparkGrowth.new_contacts === 0)
                 && (!sparkNps || sparkNps.nps >= 0)
-                && <li className="text-emerald-700">✅ No critical signals — keep going.</li>}
+                && <li className="text-emerald-700">✅ No critical signals: keep going.</li>}
             </ul>
           </div>
         </div>
@@ -256,7 +256,7 @@ function IAInsightsStrip({
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-[#EF6C33]" />
-            <span className="font-semibold text-slate-900 text-sm">{BRAND.platformShortName} Insights — Business Health</span>
+            <span className="font-semibold text-slate-900 text-sm">{BRAND.platformShortName} Insights: Business Health</span>
           </div>
           <Link to="/app/services/argus_health" className="text-xs text-[#EF6C33] hover:underline flex items-center gap-0.5">
             ARGUS Insights <ArrowUpRight className="h-3 w-3" />

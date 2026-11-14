@@ -31,7 +31,7 @@ export const CONVERSION_RULES: InsightRule[] = [
       const ses = Number(c.ga4?.summary?.totalSessions || 0);
       const eng = Number(c.ga4?.engagement?.engagedSessions || 0);
       const erPct = ses > 0 ? Math.round((eng / ses) * 100) : 0;
-      return `Of ${fmt(ses)} visitors this period, ${eng} engaged meaningfully (${erPct}% engagement rate) but 0 submitted a form. Engaged visitors are seeing value but finding no path to act on it — this is the single biggest recoverable revenue lever on the site.`;
+      return `Of ${fmt(ses)} visitors this period, ${eng} engaged meaningfully (${erPct}% engagement rate) but 0 submitted a form. Engaged visitors are seeing value but finding no path to act on it: this is the single biggest recoverable revenue lever on the site.`;
     },
     action: () => `Add a short contact form (name + email + phone, 3 fields max) to the bottom of every service page. Wire it to SPARK with form ID + page-source attribution so every submission carries full context.`,
   },
@@ -48,9 +48,9 @@ export const CONVERSION_RULES: InsightRule[] = [
       const eng = Number(c.ga4?.engagement?.engagedSessions || 0);
       const sessionCr = ses > 0 ? (forms / ses) * 100 : 0;
       const engagedCr = eng > 0 ? (forms / eng) * 100 : 0;
-      if (sessionCr < 1) return `${forms} form submissions across ${fmt(ses)} sessions — ${sessionCr.toFixed(2)}% conversion rate. Most service-business sites convert 2-5% of visitors; you're well below that. The biggest fixes are usually (1) more visible CTAs on top-traffic pages and (2) fewer form fields.`;
-      if (sessionCr < 3) return `${forms} form submissions across ${fmt(ses)} sessions — ${sessionCr.toFixed(2)}% session conversion (${engagedCr.toFixed(2)}% of engaged sessions). Within industry norms; tactical CRO from here (button placement, copy, form-field tests) typically lifts another 0.5-1.0 percentage points.`;
-      return `${forms} form submissions across ${fmt(ses)} sessions — ${sessionCr.toFixed(2)}% conversion rate. Above industry average. Protect this with site-speed monitoring and A/B-test conservatively (you don't want to regress).`;
+      if (sessionCr < 1) return `${forms} form submissions across ${fmt(ses)} sessions: ${sessionCr.toFixed(2)}% conversion rate. Most service-business sites convert 2-5% of visitors; you're well below that. The biggest fixes are usually (1) more visible CTAs on top-traffic pages and (2) fewer form fields.`;
+      if (sessionCr < 3) return `${forms} form submissions across ${fmt(ses)} sessions: ${sessionCr.toFixed(2)}% session conversion (${engagedCr.toFixed(2)}% of engaged sessions). Within industry norms; tactical CRO from here (button placement, copy, form-field tests) typically lifts another 0.5-1.0 percentage points.`;
+      return `${forms} form submissions across ${fmt(ses)} sessions: ${sessionCr.toFixed(2)}% conversion rate. Above industry average. Protect this with site-speed monitoring and A/B-test conservatively (you don't want to regress).`;
     },
   },
   {
@@ -66,7 +66,7 @@ export const CONVERSION_RULES: InsightRule[] = [
     },
     observation: (c) => {
       const eng = Number(c.ga4?.engagement?.engagedSessions || 0);
-      return `${eng} visitors engaged meaningfully (10+ second session OR 2+ pageviews) but none converted. Engaged-without-converting is the warmest unaddressed-prospect cohort you have — they're showing interest signals and your funnel offers no next step.`;
+      return `${eng} visitors engaged meaningfully (10+ second session OR 2+ pageviews) but none converted. Engaged-without-converting is the warmest unaddressed-prospect cohort you have: they're showing interest signals and your funnel offers no next step.`;
     },
   },
 
@@ -82,8 +82,8 @@ export const CONVERSION_RULES: InsightRule[] = [
       const scrolls = Number(c.ga4?.engagement?.scrollEvents90 || 0);
       const forms = Number(c.ga4?.summary?.formSubmissions || 0);
       const gap = scrolls - forms;
-      if (gap > 20) return `${scrolls} users scrolled past 90% of a page — these are your most interested visitors. With only ${forms} form submission${forms === 1 ? "" : "s"}, ${gap} highly-interested visitors found nothing to do at the bottom of the page.`;
-      return `${scrolls} deep-scroll events recorded — visitors are reading. Make sure there's a conversion mechanism at the scroll point (in-page CTA, sticky form, exit-intent overlay).`;
+      if (gap > 20) return `${scrolls} users scrolled past 90% of a page: these are your most interested visitors. With only ${forms} form submission${forms === 1 ? "" : "s"}, ${gap} highly-interested visitors found nothing to do at the bottom of the page.`;
+      return `${scrolls} deep-scroll events recorded: visitors are reading. Make sure there's a conversion mechanism at the scroll point (in-page CTA, sticky form, exit-intent overlay).`;
     },
     action: () => `Add an in-page CTA or short form 70% of the way down each top-traffic page. Deep-scrollers are pre-qualified by their behavior; not asking them to act is a measurable miss.`,
   },
@@ -114,9 +114,9 @@ export const CONVERSION_RULES: InsightRule[] = [
       const home = pages.find((p: any) => p.path === "/" || /^\/?$/.test(p.path || "") || /^home/i.test(p.path || ""));
       const homeViews = Number(home?.views || home?.pageviews || 0);
       const share = total > 0 ? Math.round((homeViews / total) * 100) : 0;
-      if (share > 50) return `The homepage receives ${share}% of all pageviews (${fmt(homeViews)} of ${fmt(total)}). Most visitors see only one page. The homepage is functioning as a brochure, not a funnel — add prominent internal links to your top 3 service pages above the fold.`;
-      if (share > 30) return `Homepage is ${share}% of pageviews — moderate funnel-top concentration. Drive more visitors to deeper pages with explicit "Learn more about X" CTAs in the homepage hero.`;
-      return `Homepage is only ${share}% of pageviews — your traffic is well-distributed across the site. Visitors are entering on many different pages, which is healthy.`;
+      if (share > 50) return `The homepage receives ${share}% of all pageviews (${fmt(homeViews)} of ${fmt(total)}). Most visitors see only one page. The homepage is functioning as a brochure, not a funnel: add prominent internal links to your top 3 service pages above the fold.`;
+      if (share > 30) return `Homepage is ${share}% of pageviews: moderate funnel-top concentration. Drive more visitors to deeper pages with explicit "Learn more about X" CTAs in the homepage hero.`;
+      return `Homepage is only ${share}% of pageviews: your traffic is well-distributed across the site. Visitors are entering on many different pages, which is healthy.`;
     },
   },
   {
@@ -138,7 +138,7 @@ export const CONVERSION_RULES: InsightRule[] = [
       const contactViews = Number(contact?.views || contact?.pageviews || 0);
       const total = Number(c.ga4?.summary?.totalSessions || 0);
       const share = total > 0 ? ((contactViews / total) * 100).toFixed(1) : "0";
-      return `Your /contact page receives only ${contactViews} views from ${fmt(total)} sessions (${share}%) — meaning ${(100 - Number(share)).toFixed(1)}% of visitors never see your primary conversion page. Content is not guiding visitors toward contact.`;
+      return `Your /contact page receives only ${contactViews} views from ${fmt(total)} sessions (${share}%): meaning ${(100 - Number(share)).toFixed(1)}% of visitors never see your primary conversion page. Content is not guiding visitors toward contact.`;
     },
     action: () => `Add a "Get a quote" or "Contact us" link in your main navigation as the rightmost item (highest-conversion position) AND a CTA above the fold on every service page.`,
   },
@@ -156,7 +156,7 @@ export const CONVERSION_RULES: InsightRule[] = [
       const pages = c.ga4?.topPages || [];
       const notFound = pages.filter((p: any) => /not found|404|page.not.found/i.test(p.title || ""));
       const sum = notFound.reduce((s: number, p: any) => s + Number(p.views || p.pageviews || 0), 0);
-      return `${sum} pageviews landed on 404 / "Page not found" pages this period. Either a page was deleted, a campaign URL is wrong, or there's a broken internal link — each 404 is a high-intent visitor who got bounced because the experience broke.`;
+      return `${sum} pageviews landed on 404 / "Page not found" pages this period. Either a page was deleted, a campaign URL is wrong, or there's a broken internal link: each 404 is a high-intent visitor who got bounced because the experience broke.`;
     },
     action: () => `Identify which URLs are 404ing (check the page paths in the GA4 page report) and either restore them, 301-redirect them to the closest current page, or fix the broken inbound link.`,
   },
@@ -172,10 +172,10 @@ export const CONVERSION_RULES: InsightRule[] = [
     observation: (c) => {
       const calls = Number(c.gbp?.metrics?.calls || 0);
       const forms = Number(c.ga4?.summary?.formSubmissions || 0);
-      if (calls === 0 && forms === 0) return `Zero phone calls from GBP and zero form submissions this period — there is no measured conversion happening through either channel. Verify the call-tracking conversion is configured in GA4 + that the contact form fires a form_submit event.`;
-      if (calls > forms * 2) return `GBP generated ${calls} phone calls vs ${forms} form submissions. Phone is your dominant conversion channel — your website is awareness, the actual buyer handoff happens on a call. Track phone as a primary conversion in GA4 + SPARK, and keep click-to-call prominent above the fold.`;
+      if (calls === 0 && forms === 0) return `Zero phone calls from GBP and zero form submissions this period: there is no measured conversion happening through either channel. Verify the call-tracking conversion is configured in GA4 + that the contact form fires a form_submit event.`;
+      if (calls > forms * 2) return `GBP generated ${calls} phone calls vs ${forms} form submissions. Phone is your dominant conversion channel: your website is awareness, the actual buyer handoff happens on a call. Track phone as a primary conversion in GA4 + SPARK, and keep click-to-call prominent above the fold.`;
       if (forms > calls * 2) return `Forms (${forms}) are out-converting GBP phone calls (${calls}) by 2:1. Web-form is your primary conversion path; keep phone visible for click-to-call but optimize CRO around the form.`;
-      return `Phone (${calls}) and form (${forms}) volumes are comparable — both channels deserve equal weight in your lead-source reporting.`;
+      return `Phone (${calls}) and form (${forms}) volumes are comparable: both channels deserve equal weight in your lead-source reporting.`;
     },
   },
 
@@ -195,9 +195,9 @@ export const CONVERSION_RULES: InsightRule[] = [
       const devs = c.ga4?.devices || [];
       const mob = devs.find((d: any) => /mobile/i.test(d.category || d.device));
       const b = pct(Number(mob.bounceRate || 0));
-      return `Mobile bounce rate is ${b} across ${mob.sessions} sessions. Mobile visitors are arriving and leaving immediately — usually due to (1) slow load, (2) intrusive modal/popup, or (3) the content above the fold not matching the search intent. Lighthouse mobile audit is the fastest diagnostic.`;
+      return `Mobile bounce rate is ${b} across ${mob.sessions} sessions. Mobile visitors are arriving and leaving immediately: usually due to (1) slow load, (2) intrusive modal/popup, or (3) the content above the fold not matching the search intent. Lighthouse mobile audit is the fastest diagnostic.`;
     },
-    action: () => `Run Lighthouse on a real mobile device on your top 3 entry pages and address the top 3 opportunities — render-blocking JS, oversized images, and Cumulative Layout Shift typically account for 80% of mobile bounce.`,
+    action: () => `Run Lighthouse on a real mobile device on your top 3 entry pages and address the top 3 opportunities: render-blocking JS, oversized images, and Cumulative Layout Shift typically account for 80% of mobile bounce.`,
   },
   {
     id: "conv.device.desktop_conversion_only",
@@ -215,7 +215,7 @@ export const CONVERSION_RULES: InsightRule[] = [
       const devs = c.ga4?.devices || [];
       const mob = devs.find((d: any) => /mobile/i.test(d.category || d.device));
       const dk = devs.find((d: any) => /desktop/i.test(d.category || d.device));
-      return `${dk.conversions} conversions from desktop vs 0 from mobile (${mob.sessions} mobile sessions). The mobile experience is preventing conversion — either the form is unusable on a phone, payment flow breaks on mobile, or the page is too slow to load before the visitor gives up.`;
+      return `${dk.conversions} conversions from desktop vs 0 from mobile (${mob.sessions} mobile sessions). The mobile experience is preventing conversion: either the form is unusable on a phone, payment flow breaks on mobile, or the page is too slow to load before the visitor gives up.`;
     },
   },
 
@@ -263,7 +263,7 @@ export const CONVERSION_RULES: InsightRule[] = [
       const fl = Number(c.ga4?.formLength || c.ga4?.formFieldCount || 0);
       return `Your contact form has ${fl} fields. Industry data shows form-completion rates drop ~10% for each field added beyond 4. Reducing to 3-4 fields (name, email, phone, message) typically increases submissions 20-40%.`;
     },
-    action: () => `Reduce form fields to 3-4. If you need more data, collect it in a follow-up email after the first submission — first-step friction is the conversion-killer.`,
+    action: () => `Reduce form fields to 3-4. If you need more data, collect it in a follow-up email after the first submission: first-step friction is the conversion-killer.`,
   },
 
   // ─── Source-Specific Conversion ───────────────────────────────────
@@ -281,7 +281,7 @@ export const CONVERSION_RULES: InsightRule[] = [
     observation: (c) => {
       const sources = c.ga4?.sources || [];
       const direct = sources.find((s: any) => /^direct|\(direct\)/i.test(s.source || ""));
-      return `${direct.sessions} direct sessions but 0 conversions. Direct traffic is the highest-intent channel (visitors typed your URL or bookmarked you) — if they're not converting, the homepage isn't presenting a strong-enough next step for someone already convinced about the brand.`;
+      return `${direct.sessions} direct sessions but 0 conversions. Direct traffic is the highest-intent channel (visitors typed your URL or bookmarked you): if they're not converting, the homepage isn't presenting a strong-enough next step for someone already convinced about the brand.`;
     },
   },
   {
@@ -299,7 +299,7 @@ export const CONVERSION_RULES: InsightRule[] = [
       const sources = c.ga4?.sources || [];
       const organic = sources.find((s: any) => /organic/i.test(s.medium || ""));
       const cr = Number(organic.sessions || 0) > 0 ? (Number(organic.conversions || 0) / Number(organic.sessions || 0)) * 100 : 0;
-      if (cr === 0) return `Organic search delivered ${organic.sessions} sessions but 0 conversions. Search visitors arrive with specific intent — if they're not converting, the landing pages aren't answering the question the search was asking. Audit which queries are sending traffic vs which pages they're landing on.`;
+      if (cr === 0) return `Organic search delivered ${organic.sessions} sessions but 0 conversions. Search visitors arrive with specific intent: if they're not converting, the landing pages aren't answering the question the search was asking. Audit which queries are sending traffic vs which pages they're landing on.`;
       return `Organic search converts at ${cr.toFixed(2)}% (${organic.conversions || 0} from ${organic.sessions} sessions). Compare to direct: organic-search-conversion-rate is the cleanest measure of how well your content matches your audience's intent.`;
     },
   },
@@ -325,7 +325,7 @@ export const CONVERSION_RULES: InsightRule[] = [
       const hv = Number(home?.views || 0);
       const cv = Number(contact?.views || 0);
       const ratio = hv > 0 ? Math.round((cv / hv) * 100) : 0;
-      return `Only ${ratio}% of homepage visitors reach the contact page (${cv} from ${hv}). The homepage isn't successfully handing visitors off to the conversion page. The fix is usually a prominent, repeated "Contact us" CTA — not a subtle nav link.`;
+      return `Only ${ratio}% of homepage visitors reach the contact page (${cv} from ${hv}). The homepage isn't successfully handing visitors off to the conversion page. The fix is usually a prominent, repeated "Contact us" CTA, not a subtle nav link.`;
     },
     action: () => `Add a bold "Get a quote" or "Contact us" button in the homepage hero, in a sticky bottom bar on mobile, AND at the bottom of every service section. Repetition wins.`,
   },
@@ -339,7 +339,7 @@ export const CONVERSION_RULES: InsightRule[] = [
     priority: 10,
     appliesWhen: (c) => !c.ga4 || c.ga4?.connected === false || c.ga4?.summary == null,
     observation: () => `Google Analytics 4 is not connected (or hasn't returned data yet). Without GA4 there's no visibility into sessions, engagement, form submissions, scroll depth, device breakdown, or any other behavioral conversion signal.`,
-    action: () => `Connect Google Analytics 4 in Settings → Connected Accounts. GA4 is the foundation for every Conversion Intelligence observation — connect it first, then ARION starts emitting real insights within 24 hours of data arriving.`,
+    action: () => `Connect Google Analytics 4 in Settings → Connected Accounts. GA4 is the foundation for every Conversion Intelligence observation: connect it first, then ARION starts emitting real insights within 24 hours of data arriving.`,
   },
   {
     id: "conv.gap.no_form_event",
@@ -366,7 +366,7 @@ export const CONVERSION_RULES: InsightRule[] = [
     appliesWhen: (c) => Number(c.ga4?.summary?.totalSessions || 0) < 100,
     observation: (c) => {
       const ses = Number(c.ga4?.summary?.totalSessions || 0);
-      return `${ses} sessions this period — too few for statistically meaningful conversion analysis. Patterns called out here are directional but not yet conclusive; revisit conversion CRO once you're sustaining 300+ sessions/month.`;
+      return `${ses} sessions this period: too few for statistically meaningful conversion analysis. Patterns called out here are directional but not yet conclusive; revisit conversion CRO once you're sustaining 300+ sessions/month.`;
     },
   },
 ];

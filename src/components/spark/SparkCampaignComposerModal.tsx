@@ -723,7 +723,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
         }
       }
       setEditStatus("draft");
-      setScheduleMsg("Unscheduled — this is a draft again, so you can edit or re-time it.");
+      setScheduleMsg("Unscheduled: this is a draft again, so you can edit or re-time it.");
       onCreated?.(effectiveCampaignId);
     } catch (e) {
       setError((e as Error).message || "Could not unschedule this campaign.");
@@ -794,7 +794,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
       const parts = [`${succeeded} delivered`];
       if (failed) parts.push(`${failed} failed`);
       if (suppressed) parts.push(`${suppressed} skipped (unsubscribed or bounced)`);
-      alert(`Campaign sent — ${parts.join(", ")}.`);
+      alert(`Campaign sent: ${parts.join(", ")}.`);
     } catch (err) {
       setError(String((err as Error)?.message || err));
     } finally {
@@ -823,9 +823,9 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
       }
       subtitle={
         step === "channel"
-          ? "Email Basic, Email Studio or SMS — saved as a draft you can refine"
+          ? "Email Basic, Email Studio or SMS: saved as a draft you can refine"
           : isEditMode && editStatus && editStatus !== "draft"
-            ? `Read-only — campaigns can only be edited while in draft. Current status: ${editStatus}.`
+            ? `Read-only: campaigns can only be edited while in draft. Current status: ${editStatus}.`
             : undefined
       }
       // F-107 — dynamic size: nav-sized picker on step 1, info-sized form on
@@ -922,7 +922,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
               <span>
                 <strong className="font-semibold">Draft saved.</strong> Keep editing, pick a time
                 with <strong className="font-semibold">Schedule</strong>, or use{" "}
-                <strong className="font-semibold">Send now</strong> — it is safe to close this too.
+                <strong className="font-semibold">Send now</strong>: it is safe to close this too.
               </span>
             </div>
           )}
@@ -971,7 +971,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                   </div>
                 </div>
                 <div className="px-4 py-3 text-xs text-slate-600 leading-relaxed">
-                  This draft is deleted permanently — there's no trash to
+                  This draft is deleted permanently: there's no trash to
                   restore it from. It was never sent, so no reporting or
                   campaign history changes.
                 </div>
@@ -1007,7 +1007,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
               {([
                 // Brandon's words, 22 Oct 2026.
                 { key: "email",  channel: "email", mode: "basic",  label: "Email Basic",  icon: Mail,          blurb: "Write quick text-based emails to reach your contacts." },
-                { key: "studio", channel: "email", mode: "studio", label: "Email Studio", icon: Palette,       blurb: "Design custom, branded emails — beautifully and simply — with Email Studio." },
+                { key: "studio", channel: "email", mode: "studio", label: "Email Studio", icon: Palette,       blurb: "Design custom, branded emails, beautifully and simply, with Email Studio." },
                 { key: "sms",    channel: "sms",   mode: "basic",  label: "SMS",          icon: MessageSquare, blurb: "Short, fast, ~160 char per part." },
               ] as Array<{ key: string; channel: Channel; mode: EmailMode; label: string; icon: typeof Mail; blurb: string }>).map((c) => {
                 const Icon = c.icon;
@@ -1044,7 +1044,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           {step === "channel" && studioUpsell && (
             <div className="rounded-lg border-2 border-slate-200 bg-white p-5" data-testid="email-studio-upsell">
               <div className="flex items-center gap-2 font-semibold text-slate-900"><Lock className="h-4 w-4 text-[#EF6C33]" /> Email Studio is in {studioNeeds}</div>
-              <p className="mt-2 text-sm text-slate-600">Design custom, branded emails — beautifully and simply — with Email Studio: a layout every inbox can show, your brand on it, a newsletter that goes to your website, and checks that keep it out of spam.</p>
+              <p className="mt-2 text-sm text-slate-600">Design custom, branded emails, beautifully and simply, with Email Studio: a layout every inbox can show, your brand on it, a newsletter that goes to your website, and checks that keep it out of spam.</p>
               <p className="mt-1 text-sm text-slate-600">Your plan has Email Basic: quick text-based emails to your contacts.</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <a href="/app/settings/plan-pricing" className="rounded bg-[#EF6C33] px-3 py-1.5 text-sm font-semibold text-white">See plans</a>
@@ -1122,7 +1122,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                   onChange={(e) => setListId(e.target.value === "" ? "" : Number(e.target.value))}
                   className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm bg-white focus:border-[#EF6C33] focus:outline-none focus:ring-1 focus:ring-[#EF6C33]"
                 >
-                  <option value="">— Pick a list (or leave blank for now) —</option>
+                  <option value="">Pick a list (or leave blank for now)</option>
                   {lists.map((l) => (
                     <option key={l.id} value={l.id}>{l.name}{l.contact_count != null ? ` (${l.contact_count})` : ""}</option>
                   ))}
@@ -1256,7 +1256,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                         }}
                         className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm bg-white focus:border-[#EF6C33] focus:outline-none focus:ring-1 focus:ring-[#EF6C33]"
                       >
-                        <option value="">— Pick a sender —</option>
+                        <option value="">Pick a sender</option>
                         {senders.map((s) => {
                           const dn = s.effective_display_name || s.display_name || s.email_address;
                           // Tag the IA shared defaults so users know
@@ -1282,7 +1282,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                               address under "Senders". That was the plumbing showing
                               through, and it is now one page where adding a sender does
                               both. */}
-                          No senders yet — set one up under{" "}
+                          No senders yet: set one up under{" "}
                           <a href="/app/services/spark_senders" className="text-[#EF6C33] hover:underline">Senders</a>.
                           It walks you through the whole thing, domain included.
                           Until then campaigns send from the {BRAND.platformName} address.
@@ -1301,7 +1301,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                         onChange={(e) => setSignatureId(e.target.value === "" ? "" : Number(e.target.value))}
                         className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm bg-white focus:border-[#EF6C33] focus:outline-none focus:ring-1 focus:ring-[#EF6C33]"
                       >
-                        <option value="">— None —</option>
+                        <option value="">None</option>
                         {signatures.map((s) => (
                           <option key={s.id} value={s.id}>
                             {s.name}{s.is_default ? " (default)" : ""}

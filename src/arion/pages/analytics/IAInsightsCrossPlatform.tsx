@@ -119,7 +119,7 @@ export function IAInsightsCrossPlatform() {
 
       {/* ── Consulting Upsell ── */}
       <ConsultingUpsell
-        headline="Add SPARK and OLIVER to see your full revenue funnel — from web visit to closed job."
+        headline="Add SPARK and OLIVER to see your full revenue funnel: from web visit to closed job."
         subtext={`Cross-platform insights powered by your ${BRAND.platformShortName} platform data.`}
         serviceType="Analytics Consulting"
         triggerPage="ia-insights-cross-platform"

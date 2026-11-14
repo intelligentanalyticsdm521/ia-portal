@@ -226,7 +226,7 @@ export function SparkQuietHoursPage() {
               />
               <span>
                 <span className="font-medium">Queued</span>
-                <span className="text-slate-500"> — held until the window ends, then delivered automatically.</span>
+                <span className="text-slate-500">: held until the window ends, then delivered automatically.</span>
               </span>
             </label>
             <label className="flex items-start gap-2 text-sm text-slate-700">
@@ -241,7 +241,7 @@ export function SparkQuietHoursPage() {
               />
               <span>
                 <span className="font-medium">Rejected</span>
-                <span className="text-slate-500"> — the API returns an error and the send is not retried.</span>
+                <span className="text-slate-500">: the API returns an error and the send is not retried.</span>
               </span>
             </label>
           </fieldset>
@@ -341,7 +341,7 @@ function ClockRing({ startHour, endHour, enabled }: { startHour: number; endHour
             stroke="white"
             strokeWidth={1.5}
           >
-            <title>{`${String(h).padStart(2, "0")}:00 — ${quiet ? "Quiet" : "Allowed"}`}</title>
+            <title>{`${String(h).padStart(2, "0")}:00, ${quiet ? "Quiet" : "Allowed"}`}</title>
           </path>
         );
       })}

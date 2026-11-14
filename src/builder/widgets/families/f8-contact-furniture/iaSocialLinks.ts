@@ -154,7 +154,7 @@ export function renderIaSocialLinks(w: Widget, ctx: RenderContext): string {
 export const IA_SOCIAL_LINKS_DEF: FamilyWidgetDef = {
   kind: "ia_social_links",
   label: `${BRAND.platformShortName} Social Links`,
-  description: "Your accounts, taken from your business profile — nothing to type in.",
+  description: "Your accounts, taken from your business profile: nothing to type in.",
   icon: "Link2",
   picture: pictureFrom(`<circle cx="18" cy="20" r="5" fill="#94A3B8" stroke="none"/>`
     + `<circle cx="32" cy="20" r="5" fill="#94A3B8" stroke="none"/>`

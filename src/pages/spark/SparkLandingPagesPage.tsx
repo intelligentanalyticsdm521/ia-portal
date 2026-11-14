@@ -170,8 +170,8 @@ export function SparkLandingPagesPage() {
       const row = (r?.data ?? r) as LandingPage | null;
       await load();
       setFlash(row?.published_url
-        ? `Published ✓ — “${p.name}” is live at ${row.published_url}`
-        : `Published ✓ — “${p.name}” is live.`);
+        ? `Published ✓: “${p.name}” is live at ${row.published_url}`
+        : `Published ✓: “${p.name}” is live.`);
     } catch (err) { setError(err); } finally { setBusyId(null); }
   }
 
@@ -185,7 +185,7 @@ export function SparkLandingPagesPage() {
     setAsk({
       title: `Delete “${p.name}”?`,
       body: live
-        ? "It is live — anybody holding the link will get a “page not found”. The page and every submission on it are gone for good."
+        ? "It is live: anybody holding the link will get a “page not found”. The page and every submission on it are gone for good."
         : "The page and every submission on it are gone for good.",
       confirmLabel: "Yes, delete it",
       run: () => remove(p),
@@ -312,7 +312,7 @@ export function SparkLandingPagesPage() {
         onClose={() => setDrawerOpen(false)}
         product="spark"
         title="New landing page"
-        subtitle="Name it first — then you'll build the page itself (headline, copy, image, button, contact form)."
+        subtitle="Name it first, then you'll build the page itself (headline, copy, image, button, contact form)."
         size="info"
         footer={
           <>

@@ -265,7 +265,7 @@ export const VIDEO_DEF: FamilyWidgetDef = {
   description: {
     website: "A video from YouTube, Vimeo or Dailymotion, playing on the page.",
     landing: "A video from YouTube, Vimeo or Dailymotion, playing on the page.",
-    email: "A picture of your video that opens it when the reader presses it — no mailbox can play one.",
+    email: "A picture of your video that opens it when the reader presses it: no mailbox can play one.",
   },
   icon: "Play",
   picture: pictureFrom(box(8, 8, 48, 24) + `<path d="M28 15l10 5-10 5z" fill="#94A3B8" stroke="none"/>`),

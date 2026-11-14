@@ -140,7 +140,7 @@ export function OliverSlaPoliciesPage() {
     <OliverPageWrapper title="SLA Policies" subtitle="Service-level commitments and breach tracking" error={error} loading={loading && !policies.length}>
       <PageHeader
         title="SLA Policies"
-        subtitle="Define response, arrival, and completion targets — track which jobs meet or miss them."
+        subtitle="Define response, arrival, and completion targets: track which jobs meet or miss them."
         actions={<Button variant="primary" onClick={() => setShowCreate(true)}><Plus size={12} /> New policy</Button>}
       />
 
@@ -185,7 +185,7 @@ export function OliverSlaPoliciesPage() {
       {!policies.length && !loading ? (
         <EmptyState
           title="No SLA policies"
-          description="Define service-level commitments — response time, arrival time, and completion. Each job will be measured against your targets."
+          description="Define service-level commitments: response time, arrival time, and completion. Each job will be measured against your targets."
           action={<Button variant="primary" onClick={() => setShowCreate(true)}>+ Create first policy</Button>}
         />
       ) : (

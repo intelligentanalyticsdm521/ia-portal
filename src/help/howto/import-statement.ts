@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
         "Open Ledger & Reporting → Ledger → Inbox and click + Record.",
         "Click Import a statement.",
         "Under Which account is this file from?, click My business bank account, or A personal card I use for business.",
-        "For a bank account, pick the ledger account that stands for it (your main checking is Cash — Operating).",
+        "For a bank account, pick the ledger account that stands for it (your main checking is Cash: Operating).",
         "Leave Layout on Auto unless the preview reads the file wrong.",
         "Click Choose the file and pick the statement.",
         "Check the preview: Lines, Money in, Money out and Would import, plus any lines Already there or In a closed month. Pick another file starts over.",

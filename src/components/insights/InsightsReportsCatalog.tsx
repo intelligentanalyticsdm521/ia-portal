@@ -99,7 +99,7 @@ export function InsightsReportsCatalog({
         <h1 className="text-lg font-bold text-slate-900">Reports</h1>
         <p className="mt-1 text-sm text-slate-600">
           {intro ||
-            "Every report we produce, grouped by the part of your business it covers. Each one is the full analysis — the same report you reach from the page itself or by drilling into a score."}
+            "Every report we produce, grouped by the part of your business it covers. Each one is the full analysis: the same report you reach from the page itself or by drilling into a score."}
         </p>
       </div>
 
@@ -117,7 +117,7 @@ export function InsightsReportsCatalog({
             <Clock className="h-4 w-4" /> Still collecting data
           </div>
           <p className="mt-1 text-[13px]">
-            Reports appear here as soon as there is something real to say. Nothing is hidden — there
+            Reports appear here as soon as there is something real to say. Nothing is hidden: there
             is simply no history yet.
           </p>
         </div>

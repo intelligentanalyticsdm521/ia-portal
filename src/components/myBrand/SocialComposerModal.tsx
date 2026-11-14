@@ -793,7 +793,7 @@ export function SocialComposerModal({
         const msg = (err as Error)?.message || "Submit failed";
         // Friendly hint for the known wave-2 backend gap.
         const friendly = /404|Not Found/i.test(msg)
-          ? "Composer backend isn't live yet — POST /api/v1/my-brand/social/posts returned 404. Wave-3 will land it."
+          ? "Composer backend isn't live yet: POST /api/v1/my-brand/social/posts returned 404. Wave-3 will land it."
           : msg;
         setError(friendly);
       }
@@ -820,7 +820,7 @@ export function SocialComposerModal({
       subtitle={draft
         ? "Saves the draft in Needs you. Approve it there when it's ready."
         : initialPost
-          ? "Saves as a new post — the original stays on the calendar until you cancel it."
+          ? "Saves as a new post: the original stays on the calendar until you cancel it."
           : "Compose once and publish to every connected channel."}
       size="info"
       footer={
@@ -870,7 +870,7 @@ export function SocialComposerModal({
               </div>
               {contentType !== "post" && (
                 <div className="mt-1.5 text-[11px] text-slate-500">
-                  {contentType === "story" ? "Stories" : "Reels"} publish to Facebook and Instagram only — LinkedIn and X are feed-post platforms.
+                  {contentType === "story" ? "Stories" : "Reels"} publish to Facebook and Instagram only: LinkedIn and X are feed-post platforms.
                 </div>
               )}
             </section>}
@@ -894,7 +894,7 @@ export function SocialComposerModal({
                 <div className="mb-3 flex items-start gap-2 rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                   <div className="flex-1">
-                    Channel connections are unavailable right now — connection status may be out of date. Reload the page to retry.
+                    Channel connections are unavailable right now: connection status may be out of date. Reload the page to retry.
                   </div>
                 </div>
               )}
@@ -902,7 +902,7 @@ export function SocialComposerModal({
                 <div className="mb-3 flex items-start gap-2 rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                   <div className="flex-1">
-                    <strong>Mixed orientations.</strong> Your attached assets include both portrait and landscape images. Pick the destinations you want manually — Instagram favors portrait, Facebook + LinkedIn favor landscape.
+                    <strong>Mixed orientations.</strong> Your attached assets include both portrait and landscape images. Pick the destinations you want manually: Instagram favors portrait, Facebook + LinkedIn favor landscape.
                     <button
                       type="button"
                       onClick={() => setOrientationPrompt(null)}
@@ -1049,7 +1049,7 @@ export function SocialComposerModal({
             {!draft && <section>
               <div className="mb-2 flex items-center justify-between">
                 <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                  Attachments ({attachedAssets.length} / {maxAttachments}{destinations.has("x") ? " — X limit" : ""})
+                  Attachments ({attachedAssets.length} / {maxAttachments}{destinations.has("x") ? ": X limit" : ""})
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <button
@@ -1185,7 +1185,7 @@ export function SocialComposerModal({
               {/* Submit context line — the action itself lives in the modal footer. */}
               <div className="mt-3 text-xs text-slate-500">
                 {anyOverflow && <span className="font-semibold text-rose-700">One or more destinations exceed the character limit.</span>}
-                {!anyOverflow && approvalRequired && <span>Approval mode is on for this business — posts route through the founder approval inbox.</span>}
+                {!anyOverflow && approvalRequired && <span>Approval mode is on for this business: posts route through the founder approval inbox.</span>}
                 {!anyOverflow && !approvalRequired && scheduledIso && <span>Will publish at {new Date(scheduledIso).toLocaleString()} ({tenantTimezone}).</span>}
                 {!anyOverflow && !approvalRequired && !scheduledIso && <span>Publishing immediately to {destinations.size} channel{destinations.size === 1 ? "" : "s"}.</span>}
               </div>
@@ -1349,7 +1349,7 @@ function VoiceCheckChip({ scoring, score, driftReasons, surfaceLabel }: VoiceChe
   return (
     <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
       <span className="inline-block h-2 w-2 rounded-full" style={{ background: dot }} />
-      <span className="font-semibold text-slate-700">Brand Voice — {surfaceLabel}:</span>
+      <span className="font-semibold text-slate-700">Brand Voice: {surfaceLabel}:</span>
       <span className="text-slate-700">{label}{score != null ? ` (${score.toFixed(2)})` : ""}</span>
       {scoring && <Loader2 className="h-3 w-3 animate-spin text-slate-400" />}
       {driftReasons.length > 0 && (

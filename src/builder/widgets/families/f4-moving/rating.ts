@@ -174,7 +174,7 @@ export const RATING_DEF: FamilyWidgetDef = {
   /* ELEMENTOR'S OWN TITLE, which is "Rating". "Star Rating" is the DEPRECATED
      widget's title and it is not a tile a person is offered. */
   label: "Rating",
-  description: "A row of stars out of five — four and a half, or however many you choose.",
+  description: "A row of stars out of five: four and a half, or however many you choose.",
   icon: "Stars",
   picture: pictureFrom(`<path d="M12 14l2 5 5 .5-4 3.5 1.5 5-4.5-3-4.5 3 1.5-5-4-3.5 5-.5z" fill="#94A3B8" stroke="none"/>`
     + `<path d="M32 14l2 5 5 .5-4 3.5 1.5 5-4.5-3-4.5 3 1.5-5-4-3.5 5-.5z" fill="#94A3B8" stroke="none"/>`

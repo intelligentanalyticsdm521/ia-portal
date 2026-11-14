@@ -304,7 +304,7 @@ describe("ProjectPeopleSection (rendered)", () => {
       projectId: "p", viewerRole: "founder",
       initial: { people: [{ ...OWNER, is_primary: 0 }], primary_missing: true },
     });
-    assert.match(none, /No primary person — pick one/);
+    assert.match(none, /No primary person: pick one/);
     const empty = ui.render(ui.ProjectPeopleSection, {
       projectId: "p", viewerRole: "founder", initial: { people: [], primary_missing: true },
     });

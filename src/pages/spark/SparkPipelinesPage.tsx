@@ -206,7 +206,7 @@ export function SparkPipelinesPage() {
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Description</label>
-          <textarea className="spark-field-textarea" value={pipelineForm.description} onChange={e => setPipelineForm({ ...pipelineForm, description: e.target.value })} placeholder="Optional — used for internal context only" />
+          <textarea className="spark-field-textarea" value={pipelineForm.description} onChange={e => setPipelineForm({ ...pipelineForm, description: e.target.value })} placeholder="Optional: used for internal context only" />
         </div>
         {pipelineError && <p className="text-xs text-rose-700" role="alert" data-pipeline-error>{pipelineError}</p>}
       </SparkDrawer>

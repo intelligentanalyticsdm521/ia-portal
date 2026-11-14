@@ -200,7 +200,7 @@ test("an empty blockquote draws nothing for a customer and a slot for the author
 
 test("blockquotePlain is the one sentence paper and mailboxes share", () => {
   assert.equal(blockquotePlain({ blockquote_content: "Great job", author_name: "Dana" }),
-    "“Great job” — Dana");
+    "“Great job”: Dana");
   assert.equal(blockquotePlain({}), "");
 });
 

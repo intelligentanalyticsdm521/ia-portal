@@ -154,7 +154,7 @@ export function PageSettingsSheet({
           {settings && (
             <>
               {settings.isHomePage && (
-                <Note tone="good">This is your home page — it is what people see first.</Note>
+                <Note tone="good">This is your home page: it is what people see first.</Note>
               )}
               {settings.slugAdjusted && (
                 <Note tone="warn">
@@ -196,7 +196,7 @@ export function PageSettingsSheet({
                 ))}
               </select>
               <div style={helpStyle}>
-                A blank canvas has no header or footer — useful for a landing page, wrong for most pages.
+                A blank canvas has no header or footer: useful for a landing page, wrong for most pages.
               </div>
 
               <label style={labelStyle} htmlFor="page-parent">Sits inside</label>
@@ -204,7 +204,7 @@ export function PageSettingsSheet({
                 id="page-parent" style={inputStyle} value={String(parentId)}
                 onChange={(e) => setParentId(Number(e.target.value))}
               >
-                <option value="0">Nothing — it is a top-level page</option>
+                <option value="0">Nothing: it is a top-level page</option>
                 {settings.parents.map((p) => (
                   <option key={p.pageId ?? 0} value={String(p.pageId ?? 0)}>
                     {p.title}{p.status !== 'publish' ? ' (draft)' : ''}
@@ -225,7 +225,7 @@ export function PageSettingsSheet({
                     type="button" style={{ ...smallButton, minHeight: 44 }}
                     disabled={busy !== null || isDraft}
                     title={isDraft
-                      ? 'Publish this page first — a draft home page would leave your website blank.'
+                      ? 'Publish this page first: a draft home page would leave your website blank.'
                       : undefined}
                     onClick={() => {
                       if (window.confirm('Make this the first page people see on your website?')) {
@@ -349,7 +349,7 @@ export function PageSettingsSheet({
                   placeholder={settings.title}
                 />
                 <div style={helpStyle}>
-                  {seoTitle.length} characters — about {seo?.recommended?.title ?? 60} works best.
+                  {seoTitle.length} characters: about {seo?.recommended?.title ?? 60} works best.
                 </div>
 
                 <label style={labelStyle} htmlFor="seo-desc">The line underneath</label>
@@ -361,7 +361,7 @@ export function PageSettingsSheet({
                   placeholder="Weekly lawn care in Ashby, from £18 a visit."
                 />
                 <div style={helpStyle}>
-                  {seoDesc.length} characters — about {seo?.recommended?.description ?? 160} works best.
+                  {seoDesc.length} characters: about {seo?.recommended?.description ?? 160} works best.
                 </div>
 
                 <label style={labelStyle} htmlFor="seo-keyword">What this page is about, in a few words</label>

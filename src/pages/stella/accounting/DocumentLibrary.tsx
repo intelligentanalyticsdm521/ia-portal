@@ -179,7 +179,7 @@ export function DocumentLibrary() {
                   {TYPES.filter(Boolean).map((t) => <option key={t} value={t}>{typeWord(t)}</option>)}
                 </DbSelect>
               </DbField>
-              <DbField label="Expires" hint="Optional — shows a renewal warning">
+              <DbField label="Expires" hint="Optional: shows a renewal warning">
                 <DbInput type="date" value={form.expires_on} onChange={(e) => setForm({ ...form, expires_on: e.target.value })} />
               </DbField>
             </div>

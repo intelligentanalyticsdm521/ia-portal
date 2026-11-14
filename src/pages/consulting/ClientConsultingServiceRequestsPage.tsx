@@ -43,12 +43,12 @@ interface ServiceRequest {
 
 // Client-perspective labels for the 7-stage pipeline.
 const STAGE_LABEL: Record<string, string> = {
-  new: "Submitted — awaiting review",
+  new: "Submitted: awaiting review",
   in_progress: "In progress",
   client_review: "Awaiting your review",
   revision: "In revision",
   client_revision_review: "Awaiting your review",
-  approved: "Approved — deploying soon",
+  approved: "Approved: deploying soon",
   completed: "Completed",
   cancelled: "Canceled",
 };
@@ -285,7 +285,7 @@ export function ClientConsultingServiceRequestsPage() {
           <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
             {requests.length === 0 ? (
               <>Need a design, copy edit, or a quick consulting question? Click <strong>New Request</strong>
-              {" "}to file one — we&apos;ll pick it up and keep you posted here.</>
+              {" "}to file one: we&apos;ll pick it up and keep you posted here.</>
             ) : (
               <>Switch the filter above to see other requests.</>
             )}

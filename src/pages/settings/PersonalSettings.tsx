@@ -260,7 +260,7 @@ function ProfileTab() {
         </div>
         <p className="mt-1 text-xs text-gray-500">
           This is the address you signed in with. It is managed by your sign-in provider, so it cannot be
-          changed here — see the Sign-in tab.
+          changed here: see the Sign-in tab.
         </p>
       </div>
 
@@ -733,7 +733,7 @@ function SignInTab() {
         <h3 className="text-sm font-semibold text-gray-900">How you sign in</h3>
         <p className="mt-1 text-sm text-gray-600">
           Your account is held by our sign-in provider, not inside this app. That is why there is no password
-          field here — we never store or see your password.
+          field here: we never store or see your password.
         </p>
       </div>
 
@@ -752,7 +752,7 @@ function SignInTab() {
         <p className="font-medium text-gray-900">Need to change your password?</p>
         <p className="mt-1">
           Sign out, then choose <span className="font-medium">Forgot password</span> on the sign-in screen. That
-          sends a reset to the address above, and it is the only supported way to change it — nobody here,
+          sends a reset to the address above, and it is the only supported way to change it: nobody here,
           including us, can set it for you.
         </p>
       </div>

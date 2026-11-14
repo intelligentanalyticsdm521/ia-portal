@@ -510,8 +510,8 @@ function slotCaption(il: ImageLayer): string {
   const isLogo = String((il as unknown as { role?: string }).role || "") === "logo"
     || /logo/i.test(String(il.id || ""));
   return isLogo
-    ? "Your logo goes here — add it under My Brand"
-    : "Picture goes here — click the slot, then Replace";
+    ? "Your logo goes here: add it under My Brand"
+    : "Picture goes here: click the slot, then Replace";
 }
 
 /**

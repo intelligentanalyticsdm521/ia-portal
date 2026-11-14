@@ -433,7 +433,7 @@ export function SearchIndexing() {
       {connected && (
         <Card title="URL Inspection">
           <p style={{ color: 'var(--text-muted)', fontSize: 12, marginBottom: 8 }}>
-            Check how Google sees a specific page — crawl status, indexing status, and detected issues. After inspecting, you can request re-indexing across all supported engines.
+            Check how Google sees a specific page: crawl status, indexing status, and detected issues. After inspecting, you can request re-indexing across all supported engines.
           </p>
           <div style={{ display: 'flex', gap: 8 }}>
             <input type="text" placeholder={domain ? `https://${domain}/page` : 'https://yoursite.com/page'} value={inspectUrl}
@@ -496,7 +496,7 @@ export function SearchIndexing() {
       {bingConnected && bingStats?.crawl && (
         <Card title="Bing Crawl Activity (last 30 days)">
           <div style={{ fontSize: 11, color: '#5A7A8A', marginBottom: 10, lineHeight: 1.5 }}>
-            How Bing is crawling your site. Google doesn't expose equivalent data publicly — this is Bing-only.
+            How Bing is crawling your site. Google doesn't expose equivalent data publicly: this is Bing-only.
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
             {[
@@ -515,7 +515,7 @@ export function SearchIndexing() {
           </div>
           {bingStats.quota && (
             <div style={{ marginTop: 14, padding: '10px 14px', background: '#F0F9FF', borderLeft: '3px solid #2D9CDB', borderRadius: 4, fontSize: 12, color: brandColor('#0C4A60') }}>
-              Bing URL submission quota — <strong>{bingStats.quota.dailyRemaining ?? '--'}</strong> remaining today · <strong>{bingStats.quota.monthlyRemaining ?? '--'}</strong> remaining this month.
+              Bing URL submission quota: <strong>{bingStats.quota.dailyRemaining ?? '--'}</strong> remaining today · <strong>{bingStats.quota.monthlyRemaining ?? '--'}</strong> remaining this month.
             </div>
           )}
         </Card>

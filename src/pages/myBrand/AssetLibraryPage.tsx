@@ -926,7 +926,7 @@ function DetailPreview({ asset }: { asset: BrandAsset }) {
           {asset.font_pair.heading}
         </div>
         <div style={{ fontFamily: asset.font_pair.body, fontSize: 14, color: "#475569", textAlign: "center", maxWidth: 420 }}>
-          {asset.font_pair.body} — The quick brown fox jumps over the lazy dog. 0123456789.
+          {asset.font_pair.body}: The quick brown fox jumps over the lazy dog. 0123456789.
         </div>
       </div>
     );

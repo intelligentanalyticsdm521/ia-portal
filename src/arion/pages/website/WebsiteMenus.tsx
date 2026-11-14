@@ -405,7 +405,7 @@ export function WebsiteMenus() {
                   <button type="button" style={smallButton} disabled={!linkTitle.trim() || !linkUrl.trim()} onClick={addLink}>Add</button>
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6 }}>
-                  A phone number goes in as <code>tel:+15551234567</code> — tapping it on a phone starts the call.
+                  A phone number goes in as <code>tel:+15551234567</code>: tapping it on a phone starts the call.
                 </div>
               </div>
             )}

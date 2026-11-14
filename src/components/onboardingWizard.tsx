@@ -237,7 +237,7 @@ export function DomainStep({ value, whois, onWhoisChange, onChange, onContinue }
                     <div className="font-medium text-gray-900">{r.domain}</div>
                     <div className="text-xs text-gray-500">
                       {r.available
-                        ? `Available — $${r.price_per_year?.toFixed(2) || '14.99'}/yr`
+                        ? `Available: $${r.price_per_year?.toFixed(2) || '14.99'}/yr`
                         : 'Taken'}
                     </div>
                   </div>
@@ -421,7 +421,7 @@ export function QuestionnaireStep({ value, onChange, onBack, onContinue }: {
                 checked={!value.hasExistingWebsite}
                 onChange={() => set('hasExistingWebsite', false)}
               />
-              <span>No — build me a new site</span>
+              <span>No: build me a new site</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -430,7 +430,7 @@ export function QuestionnaireStep({ value, onChange, onBack, onContinue }: {
                 checked={value.hasExistingWebsite}
                 onChange={() => set('hasExistingWebsite', true)}
               />
-              <span>Yes — keep my existing site, just add ARION</span>
+              <span>Yes: keep my existing site, just add ARION</span>
             </label>
           </div>
           {value.hasExistingWebsite && (
@@ -526,7 +526,7 @@ export function QuestionnaireStep({ value, onChange, onBack, onContinue }: {
               onChange={(e) => set('publishPdfs', e.target.checked)}
             />
             <span className="text-sm text-gray-700">
-              Yes — install PDF Embedder so I can drop PDFs onto pages with an inline viewer
+              Yes: install PDF Embedder so I can drop PDFs onto pages with an inline viewer
             </span>
           </label>
         </Field>
@@ -553,7 +553,7 @@ export function BrandIntakeWizardStep({ value, onChange, onBack, onContinue }: {
     <div>
       <h2 className="text-2xl font-bold text-gray-900">Brand direction</h2>
       <p className="mt-2 text-sm text-gray-600">
-        Optional — but these answers shape every AI-generated piece of copy and design on
+        Optional, but these answers shape every AI-generated piece of copy and design on
         your site, your campaigns, and your customer messages. Skip what you're unsure of.
       </p>
       <div className="mt-6">
@@ -604,7 +604,7 @@ export function BrandingStep({ value, onChange, onBack, onSubmit, submitLabel = 
           </div>
         </Field>
         <Field label="Logo (optional)">
-          <p className="text-xs text-gray-500">You can upload a logo after signup — we'll use a clean text logo until then.</p>
+          <p className="text-xs text-gray-500">You can upload a logo after signup: we'll use a clean text logo until then.</p>
         </Field>
       </div>
       <div className="mt-10 flex justify-between">

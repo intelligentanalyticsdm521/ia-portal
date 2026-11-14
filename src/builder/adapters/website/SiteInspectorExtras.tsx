@@ -200,7 +200,7 @@ export function SiteSectionFields({
           <div style={{ ...L, marginBottom: 6 }}>
             {listSpec.label}{" "}
             <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 400 }}>
-              {allOnPanel ? (takesCatalogue(kind) ? "from your price list, or typed here" : "") : takesCatalogue(kind) ? "— from your price list, or typed on the page" : "— typed on the page"}
+              {allOnPanel ? (takesCatalogue(kind) ? "from your price list, or typed here" : "") : takesCatalogue(kind) ? "from your price list, or typed on the page" : "typed on the page"}
             </span>
           </div>
           <CountRow

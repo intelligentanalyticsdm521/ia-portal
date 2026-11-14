@@ -394,7 +394,7 @@ test("the job form offers a return-visit picker built from that customer's own j
   assert.match(JOB_FORM, /Is this a return visit\?/);
   assert.match(JOB_FORM, /\/contacts\/\$\{contactId\}\/activity/,
     "the options come from the customer's real job history, not a free-text id");
-  assert.match(JOB_FORM, /No — this is new work/, "not picking one is an explicit choice");
+  assert.match(JOB_FORM, /No: this is new work/, "not picking one is an explicit choice");
 });
 
 test("MUTATION: return_of_job_id is sent ONLY when one was picked", () => {

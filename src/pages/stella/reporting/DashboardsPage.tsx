@@ -157,13 +157,13 @@ export function StellaDashboardsPage() {
           <div style={{ display: "grid", gap: 12 }}>
             <DbField label="Which report?">
               <DbSelect value={pick} onChange={(e) => setPick(e.target.value)}>
-                <option value="">— pick a saved report —</option>
+                <option value="">pick a saved report</option>
                 {reports.map((r) => <option key={r.saved_report_id} value={r.saved_report_id}>{r.name}</option>)}
               </DbSelect>
             </DbField>
             {!reports.length && (
               <div style={{ fontSize: 11, color: "#B54708" }}>
-                You have no saved reports yet — build one first and save it.
+                You have no saved reports yet: build one first and save it.
               </div>
             )}
             <div style={{ display: "flex", gap: 8 }}>

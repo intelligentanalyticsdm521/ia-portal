@@ -139,7 +139,7 @@ export function SeoAiSearch() {
   if (!hasSeoAddon) {
     return (
       <AddonUpsell
-        title="SEO Tools — Add-on not active"
+        title="SEO Tools: Add-on not active"
         description="AI Search Results are included with the SEO add-on at Growth (Google AI Overviews and AI Mode) and Authority (adds ChatGPT, Gemini and Claude)."
         price="$99.99"
         planName="Growth"
@@ -206,7 +206,7 @@ export function SeoAiSearch() {
 
   return (
     <div>
-      <InfoCard title={`AI Search Results — ${selectedSite.primaryDomain || selectedSite.wpUrl || 'Site'}`}>
+      <InfoCard title={`AI Search Results: ${selectedSite.primaryDomain || selectedSite.wpUrl || 'Site'}`}>
         <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', alignItems: 'center', fontSize: 12 }}>
           <MetaItem label="Tracked engines" value={`${trackedCount} of ${totalEngines}`} />
           <MetaItem label="Mentions this period" value={String(totalMentions)} />
@@ -313,7 +313,7 @@ export function SeoAiSearch() {
       {/* Mentions Over Time */}
       <div style={{ marginTop: 22 }}>
         <WidgetContainer
-          title="Mentions — Current vs Prior"
+          title="Mentions: Current vs Prior"
           subtitle="Grouped comparison by AI engine"
           action={null}
         >
@@ -493,7 +493,7 @@ function NoCheckYet({ data, site }: { data: SeoAiSearchOursResponse; site: strin
   const included = (data.engines || []).filter((e) => e.unlocked).map((e) => e.label);
   return (
     <div>
-      <InfoCard title={`AI Search Results — ${site}`}>
+      <InfoCard title={`AI Search Results: ${site}`}>
         <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', alignItems: 'center', fontSize: 12 }}>
           <MetaItem label="Status" value={NO_CHECK_YET} />
           <MetaItem label="Prompts" value={String(data.aggregate?.totalPromptsTracked ?? 0)} />
@@ -733,7 +733,7 @@ function EngineBreakdownCard({ engine, onOpen }: { engine: SeoAiEngine; onOpen: 
     return (
       <div style={{ background: '#F8FAFC', border: '1px dashed #CBD5E1', borderRadius: 8, padding: 14, opacity: 0.85 }}>
         <div style={{ fontSize: 12, fontWeight: 700, color: '#0B1C24' }}>{engine.label}</div>
-        <div style={{ fontSize: 11, color: '#5A7A8A', marginTop: 4 }}>Locked — requires {engine.tierRequired}</div>
+        <div style={{ fontSize: 11, color: '#5A7A8A', marginTop: 4 }}>Locked: requires {engine.tierRequired}</div>
       </div>
     );
   }
@@ -869,7 +869,7 @@ function EngineBadges({ engines }: { engines: string[] }) {
 
 function CompetitorMentionsWidget({ mentions }: { mentions: SeoAiCompetitorMention[] }) {
   if (!mentions || mentions.length === 0) {
-    return <AwaitingData message="Competitor mentions appear once AI responses name rival brands. If you are not seeing competitors, you may be the dominant brand in your prompts — nice problem to have." />;
+    return <AwaitingData message="Competitor mentions appear once AI responses name rival brands. If you are not seeing competitors, you may be the dominant brand in your prompts: nice problem to have." />;
   }
   const top = mentions.slice(0, 10);
   return (
@@ -1164,7 +1164,7 @@ function EnginesTab({ data }: { data: SeoAiSearchResponse }) {
             {open && (
               <div style={{ padding: 14 }}>
                 {!e.unlocked ? (
-                  <AwaitingData message={`Locked — requires ${e.tierRequired}`} />
+                  <AwaitingData message={`Locked: requires ${e.tierRequired}`} />
                 ) : (
                   <>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>

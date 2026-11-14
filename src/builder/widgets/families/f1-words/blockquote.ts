@@ -126,7 +126,7 @@ export function renderBlockquote(w: Widget, ctx: RenderContext): string {
 export function blockquotePlain(props: Record<string, unknown> | undefined | null): string {
   const f = blockquoteFields(props);
   if (!f.content.trim() && !f.author.trim()) return "";
-  return f.author.trim() ? `“${f.content.trim()}” — ${f.author.trim()}` : `“${f.content.trim()}”`;
+  return f.author.trim() ? `“${f.content.trim()}”: ${f.author.trim()}` : `“${f.content.trim()}”`;
 }
 
 export const BLOCKQUOTE_DEF: FamilyWidgetDef = {

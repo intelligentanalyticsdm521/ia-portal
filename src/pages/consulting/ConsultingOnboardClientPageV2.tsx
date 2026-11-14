@@ -799,7 +799,7 @@ export function ConsultingOnboardClientPageV2() {
                 { tenant_id: t.tenant_id }
               );
               const sent = !!(r as { ok?: boolean; welcome?: { sent?: boolean } })?.welcome?.sent;
-              alert(sent ? `Welcome email resent to ${t.contact_email}.` : "Resend returned without confirmation — check ACS logs.");
+              alert(sent ? `Welcome email resent to ${t.contact_email}.` : "Resend returned without confirmation: check ACS logs.");
               if (sent) {
                 setInProgress((rows) => rows.map((row) => row.tenant_id === t.tenant_id
                   ? { ...row, welcome_sent_at: new Date().toISOString(), welcome_expired: false }
@@ -1074,7 +1074,7 @@ function LifecyclePill({ row, fallbackIncomplete, fallbackStatus }: {
   if (row.lifecycle_status === "waiting_on_client") {
     const tipBits: string[] = [];
     if (row.welcome_sent_at) tipBits.push(`Welcome sent ${new Date(row.welcome_sent_at).toLocaleString()}`);
-    if (row.welcome_expired) tipBits.push("Activation link expired — Resend will rotate it");
+    if (row.welcome_expired) tipBits.push("Activation link expired: Resend will rotate it");
     else if (row.welcome_expires_at) tipBits.push(`Link expires ${new Date(row.welcome_expires_at).toLocaleString()}`);
     return <Pill bg={row.welcome_expired ? "bg-amber-200" : "bg-amber-100"} text="text-amber-900" label={row.welcome_expired ? "⏳ Link expired" : "⏳ Waiting on client"} tip={tipBits.join(" · ") || undefined} />;
   }
@@ -1217,7 +1217,7 @@ function OnboardingsList({ rows, loading, onNew, onCancel, onContinue, onResendW
                             const link = `${window.location.origin}/app?welcome=1&prefill_email=${encodeURIComponent(r.contact_email)}`;
                             try {
                               await navigator.clipboard.writeText(link);
-                              alert(`Registration link copied — send it to ${r.contact_email}:\n\n${link}\n\nIt never expires. They set their own password; we never see it.`);
+                              alert(`Registration link copied: send it to ${r.contact_email}:\n\n${link}\n\nIt never expires. They set their own password; we never see it.`);
                             } catch {
                               // Clipboard blocked (permissions/insecure ctx) —
                               // prompt() lets the founder copy it manually.
@@ -1232,7 +1232,7 @@ function OnboardingsList({ rows, loading, onNew, onCancel, onContinue, onResendW
                       )}
                       {r.can_resend_welcome && (
                         <button onClick={() => onResendWelcome(r)}
-                          title={r.welcome_expired ? "Welcome link expired — send a new one" : "Send another activation email"}
+                          title={r.welcome_expired ? "Welcome link expired: send a new one" : "Send another activation email"}
                           className="text-[11px] font-semibold text-white px-3 py-1 rounded-md mr-1"
                           style={{ background: r.welcome_expired ? "#b45309" : "#6366f1" }}
                         >
@@ -1411,7 +1411,7 @@ function Step2Cart({ cart, upsertCart, removeCart, cycle, setCycle, arionPlans, 
       {/* ARION — driven by fetchPlanCatalog('arion') */}
       <ProductSection title="ARION" tagline="AI-built websites + SEO automation" inCart={!!arionInCart} onRemove={() => removeCart("arion")}>
         {arionPlans.length === 0 ? (
-          <div className="text-xs text-amber-600">ARION plans not available — check arion-api /onboarding/checkout/catalog.</div>
+          <div className="text-xs text-amber-600">ARION plans not available: check arion-api /onboarding/checkout/catalog.</div>
         ) : (
           <div className="space-y-3">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
@@ -1503,7 +1503,7 @@ function Step2Cart({ cart, upsertCart, removeCart, cycle, setCycle, arionPlans, 
       {/* OLIVER — driven by fetchSignupCatalog('oliver') */}
       <ProductSection title="OLIVER" tagline="Field service + jobs + invoicing" inCart={!!oliverInCart} onRemove={() => removeCart("oliver")}>
         {!oliverCat?.plans || oliverCat.plans.length === 0 ? (
-          <div className="text-xs text-amber-600">OLIVER plans not available — Stripe prices not configured.</div>
+          <div className="text-xs text-amber-600">OLIVER plans not available: Stripe prices not configured.</div>
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
             {oliverCat.plans.map((p) => {
@@ -1536,7 +1536,7 @@ function Step2Cart({ cart, upsertCart, removeCart, cycle, setCycle, arionPlans, 
       </ProductSection>
 
       {/* Consulting — founder-only, separate from /pricing */}
-      <ProductSection title="Consulting" tagline="Retainer engagements — sourced from OLIVER service offerings. Founder picks engagement; price overridable per business. Cycle toggle above changes the default."
+      <ProductSection title="Consulting" tagline="Retainer engagements: sourced from OLIVER service offerings. Founder picks engagement; price overridable per business. Cycle toggle above changes the default."
         inCart={!!consultingPick} onRemove={() => setConsultingPick(null)}>
         {!consultingProducts || consultingProducts.length === 0 ? (
           <div className="text-xs space-y-1">
@@ -1609,7 +1609,7 @@ function SparkPicker({ cat, item, upsert, cycle }: {
   };
 
   if (volumes.length === 0) {
-    return <div className="text-xs text-amber-600">SPARK volumes not available — Stripe prices not configured.</div>;
+    return <div className="text-xs text-amber-600">SPARK volumes not available: Stripe prices not configured.</div>;
   }
 
   // 2026-07-10 fix: SPARK is NOT in the cart until the founder explicitly adds
@@ -1800,7 +1800,7 @@ function ConsultingPicker({ products, pick, setPick, cycle }: {
             </div>
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Price (this business only) — USD
+                Price (this business only): USD
               </label>
               <input type="number" min={0} step={0.01} value={(pick.unitAmount / 100).toFixed(2)}
                 onChange={(e) => updateAmount(Math.round(parseFloat(e.target.value || "0") * 100))}
@@ -1876,7 +1876,7 @@ function Step3Checkout({ couponQuery, setCouponQuery, couponOptions, couponLoadi
             surface why. */}
         {couponIs100Off && (
           <div className="mb-2 px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
-            This coupon is 100% off — no card required, no Stripe Checkout URL will be created.
+            This coupon is 100% off: no card required, no Stripe Checkout URL will be created.
           </div>
         )}
         <div className="space-y-2">
@@ -1900,7 +1900,7 @@ function PaymentChoice({ active, onClick, title, desc, disabled }: { active: boo
     <button onClick={onClick} disabled={disabled}
       className={`w-full text-left p-4 rounded-xl border-2 ${active ? "bg-white" : "border-slate-200 bg-white hover:border-slate-300"} disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-slate-200`}
       style={active ? { borderColor: ACCENT } : {}}
-      title={disabled ? "Disabled — coupon covers 100%, no charge needed" : undefined}
+      title={disabled ? "Disabled: coupon covers 100%, no charge needed" : undefined}
     >
       <div className="text-sm font-bold" style={{ color: INK }}>{title}</div>
       <div className="text-xs text-slate-500 mt-1">{desc}</div>
@@ -1954,7 +1954,7 @@ function Step4BusinessProfile({ profile, setProfile, businessName, setBusinessNa
           tip="Existing website URL. Used by the logo-picker's site-scan + as the main address ARION tracks for SEO. Leave blank if you'll spin one up via ARION." />
       </div>
       <Field label="Industry" value={profile.industry} onChange={(v) => setProfile({ ...profile, industry: v })} placeholder="e.g. Roller skating rink, Roofing, Restaurant"
-        tip="Picks the ARION starter-template family + brand voice for AI-generated copy. Be specific — 'Roller skating rink' beats 'Entertainment'." />
+        tip="Picks the ARION starter-template family + brand voice for AI-generated copy. Be specific: 'Roller skating rink' beats 'Entertainment'." />
 
       {/* Logo — full LogoPicker (upload / website scan / paste URL) */}
       <div>
@@ -2139,7 +2139,7 @@ function Step7Progress({ result, checkoutUrl, businessName, contactEmail, cart, 
           {result.stripe_customer_id && <> · Stripe customer <code className="text-[10px]">{result.stripe_customer_id}</code></>}
         </div>
         <div className="text-xs text-emerald-800 mt-1">
-          You can continue setting up products while the client completes payment — provisioning
+          You can continue setting up products while the client completes payment: provisioning
           kicks off automatically when the Stripe webhook fires.
         </div>
       </div>
@@ -2186,28 +2186,28 @@ function Step7Progress({ result, checkoutUrl, businessName, contactEmail, cart, 
         </div>
         <div className="grid grid-cols-2 gap-2">
           {arionInCart && (
-            <button onClick={() => { alert("Client modal coming — for now use the standalone product pages."); }}
+            <button onClick={() => { alert("Client modal coming: for now use the standalone product pages."); }}
               className="p-3 rounded-lg border-2 border-slate-200 hover:border-sky-400 bg-white text-left">
               <div className="text-xs font-bold text-slate-900">ARION setup →</div>
               <div className="text-[10px] text-slate-500">Questionnaire, domain, plugin install</div>
             </button>
           )}
           {sparkInCart && (
-            <button onClick={() => { alert("Client modal coming — for now use the standalone product pages."); }}
+            <button onClick={() => { alert("Client modal coming: for now use the standalone product pages."); }}
               className="p-3 rounded-lg border-2 border-slate-200 hover:border-amber-400 bg-white text-left">
               <div className="text-xs font-bold text-slate-900">SPARK setup →</div>
               <div className="text-[10px] text-slate-500">Contacts import, brand voice</div>
             </button>
           )}
           {oliverInCart && (
-            <button onClick={() => { alert("Client modal coming — for now use the standalone product pages."); }}
+            <button onClick={() => { alert("Client modal coming: for now use the standalone product pages."); }}
               className="p-3 rounded-lg border-2 border-slate-200 hover:border-yellow-400 bg-white text-left">
               <div className="text-xs font-bold text-slate-900">OLIVER setup →</div>
               <div className="text-[10px] text-slate-500">Customer list, Stripe Connect</div>
             </button>
           )}
           {consultingPick && (
-            <button onClick={() => { alert("Client modal coming — for now use the standalone product pages."); }}
+            <button onClick={() => { alert("Client modal coming: for now use the standalone product pages."); }}
               className="p-3 rounded-lg border-2 border-slate-200 hover:border-emerald-400 bg-white text-left">
               <div className="text-xs font-bold text-slate-900">Consulting setup →</div>
               <div className="text-[10px] text-slate-500">Open {consultingPick.productName} engagement</div>
@@ -2301,11 +2301,11 @@ function Step7Progress({ result, checkoutUrl, businessName, contactEmail, cart, 
       {result.handoff?.arion && (
         <Card title="ARION plugin install handoff">
           <details open>
-            <summary className="cursor-pointer text-xs font-semibold">Method A — Hostinger SSH + WP-CLI</summary>
+            <summary className="cursor-pointer text-xs font-semibold">Method A: Hostinger SSH + WP-CLI</summary>
             <pre className="mt-2 bg-slate-900 text-emerald-300 text-[11px] p-3 rounded overflow-x-auto whitespace-pre-wrap">{result.handoff.arion.manual_install.method_a_hostinger_ssh.join("\n")}</pre>
           </details>
           <details>
-            <summary className="cursor-pointer text-xs font-semibold">Method B — manual .zip upload</summary>
+            <summary className="cursor-pointer text-xs font-semibold">Method B: manual .zip upload</summary>
             <pre className="mt-2 bg-slate-900 text-emerald-300 text-[11px] p-3 rounded overflow-x-auto whitespace-pre-wrap">{result.handoff.arion.manual_install.method_b_manual_zip.join("\n")}</pre>
           </details>
           <div className="mt-3 text-xs">

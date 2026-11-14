@@ -221,7 +221,7 @@ export function SparkSmokeTestPage() {
     <SparkPageShell
       title="Business Smoke Test"
       subtitle={`${tests.length} read-only checks across ${sections.length} feature areas`}
-      help="Run every check to verify your business's backend wiring is healthy. All tests are GET-only — no data is created. Results persist in localStorage per-business so you can leave the page and come back."
+      help="Run every check to verify your business's backend wiring is healthy. All tests are GET-only: no data is created. Results persist in localStorage per-business so you can leave the page and come back."
       actions={
         <div className="flex items-center gap-2">
           {lastRunAt && <span className="text-[10px] text-slate-500">Last run {new Date(lastRunAt).toLocaleString()}</span>}

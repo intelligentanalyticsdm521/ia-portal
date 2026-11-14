@@ -153,7 +153,7 @@ export function renderIaForm(w: Widget, ctx: RenderContext): string {
 export const IA_FORM_DEF: WidgetDef = {
   kind: "ia_form",
   label: `${BRAND.platformShortName} Form`,
-  description: "Fields a visitor fills in — every submission lands in your inbox and your contacts.",
+  description: "Fields a visitor fills in: every submission lands in your inbox and your contacts.",
   icon: "ClipboardList",
   picture: pictureFrom(box(10, 6, 44, 10) + box(10, 19, 44, 10)
     + `<rect x="10" y="32" width="20" height="6" rx="3" fill="#94A3B8" stroke="none"/>`),
@@ -187,7 +187,7 @@ export const NEWSLETTER_SIGNUP_DEF: WidgetDef = {
      blank a page a customer has. See test/builder-offers.test.mjs. */
   hidden: true,
   label: "Newsletter Signup",
-  description: "One box and a button — an address straight onto your mailing list.",
+  description: "One box and a button: an address straight onto your mailing list.",
   icon: "Mail",
   picture: pictureFrom(bar(8, 8, 30, 5) + box(8, 18, 34, 12)
     + `<rect x="45" y="18" width="13" height="12" rx="3" fill="#94A3B8" stroke="none"/>`),

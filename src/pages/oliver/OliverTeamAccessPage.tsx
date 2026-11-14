@@ -31,7 +31,7 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 const ROLE_DESCRIPTION: Record<string, string> = {
-  admin: "Full access to every OLIVER surface — jobs, dispatch, billing, settings.",
+  admin: "Full access to every OLIVER surface: jobs, dispatch, billing, settings.",
   accountant: "Read-only view of Billing, Invoices, Payments, Reports, and Reminders.",
 };
 
@@ -309,7 +309,7 @@ export function OliverTeamAccessPage() {
         </div>
         {scopeEnabled && (
           <div style={{ marginTop: 6 }}>
-            <strong>Location scope</strong> — limit a user to specific locations. Users with no limit see every location.
+            <strong>Location scope</strong>: limit a user to specific locations. Users with no limit see every location.
           </div>
         )}
       </div>
@@ -371,7 +371,7 @@ function LocationScopeModal({ user, locations, current, onClose, onSave }: {
     <div style={{ position: "fixed", inset: 0, background: "rgba(11,28,36,0.4)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ width: 440, maxWidth: "94vw", background: "#fff", borderRadius: 8 }}>
         <div style={{ padding: 18, borderBottom: "1px solid #E2E8F0" }}>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#1A3A4A" }}>Location scope — {name}</h2>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#1A3A4A" }}>Location scope: {name}</h2>
           <div style={{ fontSize: 12, color: "#5A7A8A", marginTop: 4 }}>Which locations this user can see and work in.</div>
         </div>
         <div style={{ padding: 18, display: "grid", gap: 10, fontSize: 13, color: "#334155" }}>

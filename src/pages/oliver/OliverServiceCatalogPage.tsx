@@ -234,7 +234,7 @@ export function OliverServiceCatalogPage() {
       ]} />
       <PageHeader
         title="Service Catalog"
-        subtitle="What your business sells — services, products, subscriptions, coupons, shipping. Mirrors your Stripe account."
+        subtitle="What your business sells: services, products, subscriptions, coupons, shipping. Mirrors your Stripe account."
         actions={
           <>
             <Button variant="ghost" onClick={syncFromStripe} loading={syncing}>
@@ -433,7 +433,7 @@ function NewCouponModal({ onClose, onCreated, api }: { onClose: () => void; onCr
   }
 
   return (
-    <DetailDrawer open onClose={onClose} title="New coupon" subtitle="Stripe coupon — applies to subscriptions or invoices" width="md"
+    <DetailDrawer open onClose={onClose} title="New coupon" subtitle="Stripe coupon: applies to subscriptions or invoices" width="md"
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} onClick={submit}>Create coupon</Button></>}
     >
       {err && <div className="info-card" style={{ marginBottom: 12, background: "#FEE2E2", borderColor: "#FCA5A5" }}><div className="info-body" style={{ color: "#991B1B" }}>{err}</div></div>}
@@ -777,7 +777,7 @@ function OfferingDrawer({ offering, categories, onClose, onSaved, api }: Offerin
     onSaved();
   }
   async function archivePrice(price: PriceVariant) {
-    if (!confirm("Archive this price? Stripe Prices can't be deleted — this hides it from new sales.")) return;
+    if (!confirm("Archive this price? Stripe Prices can't be deleted: this hides it from new sales.")) return;
     await api.patch(`/catalog/prices/${price.price_id}`, { isActive: false });
     onSaved();
   }
@@ -872,7 +872,7 @@ function OfferingDrawer({ offering, categories, onClose, onSaved, api }: Offerin
                 value={draft.category_id ?? ""}
                 onChange={(e) => setDraft({ ...draft, category_id: e.target.value || null })}
                 className="block w-full rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm">
-                <option value="">— Uncategorized —</option>
+                <option value="">Uncategorized</option>
                 {categories.map((c) => <option key={c.category_id} value={c.category_id}>{c.name}</option>)}
               </select>
             </Field>
@@ -934,7 +934,7 @@ function OfferingDrawer({ offering, categories, onClose, onSaved, api }: Offerin
             <div>
               <h3 className="text-sm font-semibold text-oliver-teal">Pricing</h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Add as many prices as you want — e.g. a monthly <em>and</em> an annual rate.
+                Add as many prices as you want: e.g. a monthly <em>and</em> an annual rate.
                 {isNew ? " They’re created in Stripe when you save." : " Edit a price’s amount or frequency and we archive the old Stripe Price and create the corrected one automatically (Stripe’s required pattern)."}
               </p>
             </div>
@@ -943,7 +943,7 @@ function OfferingDrawer({ offering, categories, onClose, onSaved, api }: Offerin
 
           {isNew ? (
             draftPrices.length === 0 ? (
-              <div className="text-sm text-slate-500 italic py-3">No prices yet — add at least one (e.g. Monthly, then Annual).</div>
+              <div className="text-sm text-slate-500 italic py-3">No prices yet: add at least one (e.g. Monthly, then Annual).</div>
             ) : (
               <div className="rounded-lg ring-1 ring-gray-200 divide-y divide-gray-100">
                 {draftPrices.map((p) => (
@@ -962,7 +962,7 @@ function OfferingDrawer({ offering, categories, onClose, onSaved, api }: Offerin
               </div>
             )
           ) : (draft.prices ?? []).length === 0 ? (
-            <div className="text-sm text-slate-500 italic py-3">No price variants yet — add one to enable selling this service.</div>
+            <div className="text-sm text-slate-500 italic py-3">No price variants yet: add one to enable selling this service.</div>
           ) : (
             <div className="rounded-lg ring-1 ring-gray-200 divide-y divide-gray-100">
               {(draft.prices ?? []).map((p) => (
@@ -1164,7 +1164,7 @@ function CategoryManagerDrawer({ categories, onClose, onSaved, api }: { categori
       <div className="space-y-5">
         <div className="rounded-lg ring-1 ring-gray-200 divide-y divide-gray-100">
           {categories.length === 0 && (
-            <div className="px-4 py-6 text-center text-sm text-slate-500 italic">No categories yet — add one below.</div>
+            <div className="px-4 py-6 text-center text-sm text-slate-500 italic">No categories yet: add one below.</div>
           )}
           {categories.map((c) => (
             <div key={c.category_id} className="px-3 py-2 flex items-center gap-2">

@@ -241,7 +241,7 @@ export function OliverSettingsPage() {
     if (!flag) return;
 
     if (flag === "success") {
-      setStripeMessage("Onboarding complete — syncing status from Stripe…");
+      setStripeMessage("Onboarding complete: syncing status from Stripe…");
       (async () => {
         try {
           await post<StripeStatus>("/settings/stripe/sync");
@@ -252,7 +252,7 @@ export function OliverSettingsPage() {
         }
       })();
     } else if (flag === "refresh") {
-      setStripeMessage("Onboarding link expired — generating a fresh one…");
+      setStripeMessage("Onboarding link expired: generating a fresh one…");
       (async () => {
         try {
           const res = await post<{ onboardingUrl: string }>("/settings/stripe/refresh");
@@ -378,8 +378,8 @@ export function OliverSettingsPage() {
       <div className="card">
         <div className="card-hdr">
           <div>
-            <div className="card-ttl">Payments — Stripe Connect</div>
-            <div className="card-sub">Money flows directly from your customers to your bank — never to {BRAND.platformName}</div>
+            <div className="card-ttl">Payments: Stripe Connect</div>
+            <div className="card-sub">Money flows directly from your customers to your bank: never to {BRAND.platformName}</div>
           </div>
         </div>
 
@@ -412,7 +412,7 @@ export function OliverSettingsPage() {
 
                 {!stripe.readyToCharge && (
                   <div style={{ marginTop: 10, fontSize: 11, color: "#B45309", padding: "8px 10px", background: "#FEF3C7", borderRadius: 6 }}>
-                    Onboarding isn't quite complete. Click <strong>Continue setup</strong> to finish in Stripe —
+                    Onboarding isn't quite complete. Click <strong>Continue setup</strong> to finish in Stripe: 
                     once charges are enabled, OLIVER can start sending invoices on your behalf.
                   </div>
                 )}

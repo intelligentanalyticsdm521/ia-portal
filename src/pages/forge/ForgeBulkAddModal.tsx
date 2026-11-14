@@ -129,7 +129,7 @@ export function ForgeBulkAddModal({
       product="forge"
       eyebrow={`HESTIA · ${cfg.title.toUpperCase()}`}
       title={`Bulk add ${cfg.title.toLowerCase()}`}
-      subtitle="Tab across the fields — Tab on the last one starts a new row. Paste a block from Excel and it fills in. Nothing saves until you press Save."
+      subtitle="Tab across the fields: Tab on the last one starts a new row. Paste a block from Excel and it fills in. Nothing saves until you press Save."
       size="info"
       z={60}
       footer={(
@@ -231,8 +231,8 @@ export function ForgeBulkAddModal({
           </table>
         </div>
         <p className="text-xs text-slate-500">
-          A row that matches an existing {cfg.singular.toLowerCase()} — same email, or the same
-          name — updates that record instead of adding a second one.
+          A row that matches an existing {cfg.singular.toLowerCase()}: same email, or the same
+          name: updates that record instead of adding a second one.
         </p>
       </div>
     </IadmModal>

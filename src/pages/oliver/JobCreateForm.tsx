@@ -243,7 +243,7 @@ export function JobCreateForm({ onCreated, onCancel }: JobCreateProps) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
         <div>
           <div className="card-ttl">New job</div>
-          <div className="card-sub">Create a job manually — picks up from "inquiry" status and flows through your normal pipeline</div>
+          <div className="card-sub">Create a job manually: picks up from "inquiry" status and flows through your normal pipeline</div>
         </div>
         <button onClick={onCancel} style={{ background: "none", border: "none", color: "#5A7A8A", cursor: "pointer", fontSize: 12 }}>Cancel</button>
       </div>
@@ -266,7 +266,7 @@ export function JobCreateForm({ onCreated, onCancel }: JobCreateProps) {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
           <Field label="Customer">
             <select value={contactId} onChange={(e) => setContactId(e.target.value)} style={selectStyle}>
-              <option value="">— Pick a customer —</option>
+              <option value="">Pick a customer</option>
               {contacts.map((c) => (
                 <option key={c.contact_id} value={c.contact_id}>
                   {contactName(c)}{c.email ? ` · ${c.email}` : ""}
@@ -282,7 +282,7 @@ export function JobCreateForm({ onCreated, onCancel }: JobCreateProps) {
               disabled={!contactId || loadingAddrs}
             >
               <option value="">
-                {!contactId ? "Pick a customer first" : loadingAddrs ? "Loading…" : addresses.length ? "— Pick an address (optional) —" : "(no addresses — leave blank if not needed)"}
+                {!contactId ? "Pick a customer first" : loadingAddrs ? "Loading…" : addresses.length ? "Pick an address (optional)" : "(no addresses: leave blank if not needed)"}
               </option>
               {addresses.map((a) => (
                 <option key={a.address_id} value={a.address_id}>
@@ -293,7 +293,7 @@ export function JobCreateForm({ onCreated, onCancel }: JobCreateProps) {
             {contactId && !loadingAddrs && !addresses.length && (
               <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 4 }}>
                 No address on file for this customer. Leave blank if this job doesn't need
-                an address — you'll still be able to add one from the customer's record later.
+                an address: you'll still be able to add one from the customer's record later.
               </div>
             )}
           </Field>
@@ -363,7 +363,7 @@ export function JobCreateForm({ onCreated, onCancel }: JobCreateProps) {
         <div style={{ marginBottom: 12 }}>
           <Field label="Is this a return visit? (optional)">
             <select value={returnOfJobId} onChange={(e) => setReturnOfJobId(e.target.value)} style={selectStyle}>
-              <option value="">No — this is new work</option>
+              <option value="">No: this is new work</option>
               {pastJobs.map((j) => (
                 <option key={j.job_id} value={j.job_id}>
                   {[j.job_number, j.title].filter(Boolean).join(" — ")}

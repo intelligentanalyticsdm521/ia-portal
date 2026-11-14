@@ -98,10 +98,10 @@ const SIZE_OPTIONS: SizeOption[] = [
 ];
 
 const STYLE_OPTIONS: { key: StyleKey; label: string; hint: string }[] = [
-  { key: "photorealistic", label: "Photorealistic", hint: "Crisp photographic look — best for product, lifestyle, location shots." },
-  { key: "illustration", label: "Illustration", hint: "Stylized, hand-drawn feel — fits storytelling + lifestyle blogs." },
-  { key: "flat", label: "Flat / Vector", hint: "Bold flat shapes — best for icons, social graphics, hero cards." },
-  { key: "watercolor", label: "Watercolor", hint: "Soft painted texture — great for hero illustrations + headers." },
+  { key: "photorealistic", label: "Photorealistic", hint: "Crisp photographic look: best for product, lifestyle, location shots." },
+  { key: "illustration", label: "Illustration", hint: "Stylized, hand-drawn feel: fits storytelling + lifestyle blogs." },
+  { key: "flat", label: "Flat / Vector", hint: "Bold flat shapes: best for icons, social graphics, hero cards." },
+  { key: "watercolor", label: "Watercolor", hint: "Soft painted texture: great for hero illustrations + headers." },
 ];
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -228,7 +228,7 @@ export function ImageStudioPage() {
   const onGenerate = useCallback(async () => {
     const trimmed = prompt.trim();
     if (!trimmed) {
-      setError({ tone: "warn", message: "Describe what you want to see — at least one sentence." });
+      setError({ tone: "warn", message: "Describe what you want to see: at least one sentence." });
       return;
     }
     if (!api.ready) {
@@ -541,7 +541,7 @@ function PromptPanel({
       <div>
         <label className="block text-xs font-semibold text-slate-700">Describe what you want</label>
         <p className="mt-0.5 text-[11px] text-slate-500">
-          Be specific — subject, setting, mood, framing. Stay away from real people and brand logos to avoid policy blocks.
+          Be specific: subject, setting, mood, framing. Stay away from real people and brand logos to avoid policy blocks.
         </p>
         <textarea
           ref={promptRef}
@@ -726,7 +726,7 @@ function VariationsPane({
           ))}
         </div>
         <p className="mt-1 text-[11px] text-slate-500">
-          gpt-image-1 typically takes 15–30 seconds for 4 variations. Hang tight — we'll never time out without telling you.
+          gpt-image-1 typically takes 15–30 seconds for 4 variations. Hang tight: we'll never time out without telling you.
         </p>
       </div>
     );
@@ -811,7 +811,7 @@ function VariationsPane({
       {perVariantErrors.length > 0 && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
           <span className="font-semibold">Some variants didn't make it:</span>{" "}
-          {perVariantErrors.map((e) => `#${e.variant_n} — ${e.message}`).join("; ")}
+          {perVariantErrors.map((e) => `#${e.variant_n}: ${e.message}`).join("; ")}
         </div>
       )}
     </div>
@@ -1071,7 +1071,7 @@ function EditAssetModal({ open, target, onClose, onChanged }: EditAssetModalProp
       product="spark"
       eyebrow="MY BRAND · IMAGE"
       title="Edit image"
-      subtitle="Tint, text overlay, crop — server-side, no editor download."
+      subtitle="Tint, text overlay, crop: server-side, no editor download."
       size="info"
       footer={
         <>
@@ -1173,7 +1173,7 @@ function EditAssetModal({ open, target, onClose, onChanged }: EditAssetModalProp
                 maxLength={200}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Spring tune-up — 20% off this week"
+                placeholder="Spring tune-up: 20% off this week"
                 className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm"
               />
               <div className="grid grid-cols-3 gap-2">
@@ -1229,7 +1229,7 @@ function EditAssetModal({ open, target, onClose, onChanged }: EditAssetModalProp
             </div>
             {cropEnabled && (!naturalW || !naturalH) && (
               <p className="text-[10px] text-amber-700">
-                Loading source dimensions — Apply will be disabled until the image finishes loading.
+                Loading source dimensions: Apply will be disabled until the image finishes loading.
               </p>
             )}
           </Section>

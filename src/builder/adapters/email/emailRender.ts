@@ -737,7 +737,7 @@ function emPersonalNote(p: any, c: EmailRenderContext): string {
   const greeting = p.greeting || c.mode === "edit"
     ? `<p style="${base}margin:0 0 10px 0;font-weight:600;"${edit("greeting", c, "Hi {{first name}},")}>${t(p.greeting, c)}</p>` : "";
   const sign = p.signoff || c.mode === "edit"
-    ? `<p style="${base}margin:12px 0 0 0;"${edit("signoff", c, "— your name")}>${t(p.signoff, c)}</p>` : "";
+    ? `<p style="${base}margin:12px 0 0 0;"${edit("signoff", c, "your name")}>${t(p.signoff, c)}</p>` : "";
   return greeting + paras(p.text, c, "text", base) + sign;
 }
 
@@ -1220,7 +1220,7 @@ function emFooter(p: any, c: EmailRenderContext): string {
   const addressLine = address
     ? `<div style="${small}margin:0 0 6px 0;"${edit("address", c, "Your postal address")}>${esc(name ? `${name} · ${address}` : address)}</div>`
     : c.mode === "edit"
-      ? `<div style="${small}margin:0 0 6px 0;color:#B45309;"${edit("address", c, "Add your postal address — the law asks for it on every marketing email")}></div>`
+      ? `<div style="${small}margin:0 0 6px 0;color:#B45309;"${edit("address", c, "Add your postal address: the law asks for it on every marketing email")}></div>`
       : `<div style="${small}margin:0 0 6px 0;">${esc(name)}</div>`;
   const unsub = `<a href="${esc(c.unsubscribeUrl)}" style="color:#6B7280;text-decoration:underline;">${esc(p.unsubscribeLabel || "Unsubscribe")}</a>`;
   const prefs = c.preferencesUrl

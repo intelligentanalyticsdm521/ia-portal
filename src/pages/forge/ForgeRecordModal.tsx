@@ -503,7 +503,7 @@ function NeedsReviewBanner({
           </p>
           <p className="mt-1 text-xs text-amber-700">
             Flagged during the migration from the old system. Check the details are right,
-            correct anything that is not, then mark it reviewed — that clears the flag and
+            correct anything that is not, then mark it reviewed: that clears the flag and
             records the decision in Notes.
           </p>
         </div>

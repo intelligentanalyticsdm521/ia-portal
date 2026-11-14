@@ -298,7 +298,7 @@ function WalkthroughModal({
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-[#EF6C33]" />
-            <span className="font-semibold text-slate-900 text-sm">Get started — step {idx + 1} of {steps.length}</span>
+            <span className="font-semibold text-slate-900 text-sm">Get started: step {idx + 1} of {steps.length}</span>
           </div>
           <button onClick={onClose} className="p-1 hover:bg-slate-100 rounded" aria-label="Close">
             <X className="h-4 w-4 text-slate-500" />

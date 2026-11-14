@@ -100,7 +100,7 @@ describe("the studio's tools are registry entries, like every other builder's", 
       const line = widgetDescription(w, "brand");
       assert.ok(line.length >= 25, `${w.kind}'s line is too short to explain anything`);
       assert.ok(!line.includes("\n"), `${w.kind}'s line is not one line`);
-      assert.equal(widgetTooltip(w, "brand"), `${widgetLabel(w, "brand")} — ${line}`);
+      assert.equal(widgetTooltip(w, "brand"), `${widgetLabel(w, "brand")}: ${line}`);
       assert.ok(w.controls.length > 0, `${w.kind} has no controls`);
     }
   });
@@ -776,7 +776,7 @@ describe("every button in the studio carries a tooltip — SD-010", () => {
       assert.match(s.label, /^Your /);
       assert.ok(SENTINEL_SET.has(s.colour.toUpperCase()));
     }
-    assert.match(read("builder/adapters/mybrand/LayerInspector.tsx"), /title=\{`\$\{s\.label\} — \$\{s\.colour\}`\}/);
+    assert.match(read("builder/adapters/mybrand/LayerInspector.tsx"), /title=\{`\$\{s\.label\}: \$\{s\.colour\}`\}/);
   });
 
   test("a custom hex is typeable, not just pickable", () => {

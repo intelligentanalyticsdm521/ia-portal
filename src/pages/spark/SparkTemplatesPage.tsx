@@ -153,7 +153,7 @@ export function SparkTemplatesPage() {
     <SparkPageShell
       title="Templates"
       subtitle="Email + SMS template library"
-      help="One library for every template. Click an email template and it opens on the builder — the same canvas as the Newsletter Studio, with your logo at the top and your unsubscribe footer at the bottom. SMS templates open a short form, because 160 characters do not need a canvas."
+      help="One library for every template. Click an email template and it opens on the builder: the same canvas as the Newsletter Studio, with your logo at the top and your unsubscribe footer at the bottom. SMS templates open a short form, because 160 characters do not need a canvas."
       loading={loading}
       error={error}
     >
@@ -346,7 +346,7 @@ function EmptyState({ onNew }: { onNew: () => void }) {
       </div>
       <h3 className="text-lg font-semibold text-slate-900">No templates yet</h3>
       <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-        Pre-built system templates appear here too — start one to customize it for your business.
+        Pre-built system templates appear here too: start one to customize it for your business.
       </p>
       <button onClick={onNew} className="mt-4 inline-flex items-center gap-1 rounded-lg bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#d75a25]">
         <Plus className="h-3.5 w-3.5" /> New template

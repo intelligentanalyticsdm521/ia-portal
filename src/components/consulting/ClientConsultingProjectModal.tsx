@@ -545,7 +545,7 @@ export function ClientConsultingProjectModal({ open, projectId, onClose, onChang
                         )}
                         {mDocs.length > 0 && (
                           <div className="pt-1 text-[11px] text-slate-500">
-                            {mDocs.length} document{mDocs.length === 1 ? "" : "s"} — see the
+                            {mDocs.length} document{mDocs.length === 1 ? "" : "s"}: see the
                             Deliverables tab.
                           </div>
                         )}

@@ -891,7 +891,7 @@ function NewProjectModal({
         {step === "category" ? (
           <>
             <p className="text-sm text-slate-600">
-              Choose the project category — the milestone template clones from this pick.
+              Choose the project category: the milestone template clones from this pick.
             </p>
             {categories.length === 0 ? (
               <div className="text-xs text-slate-500 italic">Loading categories…</div>

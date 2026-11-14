@@ -51,7 +51,7 @@ export const PHASE_LABELS: Record<JobPhase, { label: string; help: string }> = {
   enriching: { label: "Finding emails",       help: "Best matches first: a named person and a verified work email. One lookup per business, never more than the leads still needed." },
   scoring:   { label: "Scoring and saving",   help: "Each lead is scored on contact, place, record and source, and the reasons are written on it." },
   complete:  { label: "Done",                 help: "Review your leads below." },
-  failed:    { label: "Failed",               help: "Something went wrong — see the error above." },
+  failed:    { label: "Failed",               help: "Something went wrong: see the error above." },
 };
 
 /** progress_step (what the orchestrator writes) → the stop on the bar. */

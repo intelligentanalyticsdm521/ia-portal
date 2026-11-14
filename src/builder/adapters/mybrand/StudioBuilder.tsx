@@ -102,7 +102,7 @@ import { useIsPhone } from "../../../hooks/useBreakpoint";
 
 /** What the Ask ARGUS box suggests you type. One sentence, in plain words. */
 const PROMPT_PLACEHOLDER =
-  'Describe it — "punchy headline for our spring special" or "a golden retriever in a hard hat"';
+  'Describe it: "punchy headline for our spring special" or "a golden retriever in a hard hat"';
 
 export interface StudioBuilderProps {
   open: boolean;
@@ -442,7 +442,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
           options: BUSINESS_FIELDS.map((f) => ({
             value: f.key,
             label: f.label,
-            hint: brand.record[f.key] || `Not set yet — it will say "${f.placeholder || f.label}"`,
+            hint: brand.record[f.key] || `Not set yet: it will say "${f.placeholder || f.label}"`,
           })),
         });
         return;
@@ -1203,7 +1203,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
                   <div style={{ display: "flex", flexDirection: "column", gap: 5, marginTop: 7 }}>
                     {chooser.options.map((o) => (
                       <button key={o.value} type="button" data-chooser-option={o.value}
-                        title={o.hint ? `${o.label} — ${o.hint}` : o.label}
+                        title={o.hint ? `${o.label}: ${o.hint}` : o.label}
                         onClick={() => void answerChooser(o.value)}
                         style={{
                           display: "flex", alignItems: "center", gap: 8, textAlign: "left",
@@ -1348,7 +1348,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
               disabled={pages >= MAX_PAGES}
               title={pages >= MAX_PAGES
                 ? `A design can have up to ${MAX_PAGES} sides`
-                : "Add another side — the back of a card, the second page of a flyer. Every side is the same size, and the PDF download carries them all."}
+                : "Add another side: the back of a card, the second page of a flyer. Every side is the same size, and the PDF download carries them all."}
               className="ml-1 inline-flex items-center gap-1 rounded border border-dashed border-slate-300 px-2 py-1 font-semibold text-slate-600 hover:bg-slate-50 disabled:text-slate-300"
             >
               <Plus className="h-2.5 w-2.5" /> Add a side
@@ -1383,7 +1383,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
                     type="button"
                     data-structure-toggle
                     onClick={() => setStructureOpen((v) => !v)}
-                    title="Structure — the list of everything on this design, as a window you can drag out of the way (⌘/Ctrl+I)"
+                    title="Structure: the list of everything on this design, as a window you can drag out of the way (⌘/Ctrl+I)"
                     className={"inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold hover:bg-slate-100 " +
                       (structureOpen ? "bg-slate-100 text-slate-900" : "text-slate-700")}
                   >
@@ -1395,7 +1395,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
                     onClick={hasProTools ? () => setResizeOpen(true) : undefined}
                     disabled={!hasProTools}
                     title={hasProTools
-                      ? "Resize this design for another platform, or a size of your own — everything re-anchors itself"
+                      ? "Resize this design for another platform, or a size of your own: everything re-anchors itself"
                       : `Resizing a finished design needs ${studioNeeds}`}
                     className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300"
                   >
@@ -1407,7 +1407,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
                     onClick={hasProTools ? () => apply(brandSync(doc, brandSwatches(brand).map((s) => s.colour))) : undefined}
                     disabled={!hasProTools}
                     title={hasProTools
-                      ? "Brand Sync — pull every color in this design to the nearest color in your brand. Undo puts it back."
+                      ? "Brand Sync: pull every color in this design to the nearest color in your brand. Undo puts it back."
                       : `Brand Sync needs ${studioNeeds}`}
                     className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300"
                   >
@@ -1576,12 +1576,12 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
             />
             <div className="mt-2 flex flex-wrap gap-2">
               <IadmButton variant="ghost" disabled={!aiPrompt.trim() || !!aiBusy}
-                title="Write three options for the words — uses your AI and agent usage"
+                title="Write three options for the words: uses your AI and agent usage"
                 onClick={() => void aiWrite()}>
                 {aiBusy === "write" ? "Writing…" : "Write copy · 1cr"}
               </IadmButton>
               <button type="button" style={IDA_ACTION} data-ask-ida-action disabled={!aiPrompt.trim() || !!aiBusy}
-                title="Make a picture from your description — uses your AI and agent usage"
+                title="Make a picture from your description: uses your AI and agent usage"
                 onClick={() => void aiGenerate()}>
                 {aiBusy === "image" ? "Making…" : "Make image · 8cr"}
               </button>
@@ -1597,7 +1597,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
                     {o}
                   </button>
                 ))}
-                <div className="text-[10px] text-slate-400">Click one — it replaces the selected words, or drops in fresh.</div>
+                <div className="text-[10px] text-slate-400">Click one: it replaces the selected words, or drops in fresh.</div>
               </div>
             )}
           </div>
@@ -1608,7 +1608,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
         <IadmModal
           open onClose={() => setResizeOpen(false)} product={product}
           eyebrow="MY BRAND · DESIGN STUDIO" title="Resize this design"
-          subtitle="Everything re-anchors itself — edges stay on edges, full-width bands stay full width."
+          subtitle="Everything re-anchors itself: edges stay on edges, full-width bands stay full width."
           size="nav"
         >
           <div className="max-h-[60vh] overflow-y-auto p-5">
@@ -1653,13 +1653,13 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
               blurb="Full quality, saved to this computer. Keeps a see-through background."
               disabled={!!exporting} onClick={() => void exportLocal("png")} />
             <ExportOption icon={<Download className="h-5 w-5" />} title="Download JPG"
-              blurb="Smaller file, no transparency — fine for a photo-heavy post."
+              blurb="Smaller file, no transparency: fine for a photo-heavy post."
               disabled={!!exporting} onClick={() => void exportLocal("jpg")} />
             <ExportOption icon={<Download className="h-5 w-5" />} title="Download SVG"
-              blurb="Sharp at any size — what a sign maker or a printer asks for."
+              blurb="Sharp at any size: what a sign maker or a printer asks for."
               disabled={!!exporting} onClick={() => void exportLocal("svg")} />
             <ExportOption icon={<FileText className="h-5 w-5" />} title="Download PDF"
-              blurb={`One page at its real size — ${pageSize.label}, ${pageSize.dpi} dpi. What a print shop asks for.`}
+              blurb={`One page at its real size: ${pageSize.label}, ${pageSize.dpi} dpi. What a print shop asks for.`}
               disabled={!!exporting} onClick={() => void exportLocal("pdf")} />
             <ExportOption icon={<FileImage className="h-5 w-5" />} title="Save to your Media Library"
               blurb="We render it on our side and keep it with your other pictures."
@@ -1770,7 +1770,7 @@ function CustomSize({ width, height, onApply }: {
           <input
             type="number" min={MIN_CANVAS_SIDE} max={MAX_CANVAS_SIDE}
             value={w}
-            title={`How wide, in pixels — between ${MIN_CANVAS_SIDE} and ${MAX_CANVAS_SIDE}`}
+            title={`How wide, in pixels: between ${MIN_CANVAS_SIDE} and ${MAX_CANVAS_SIDE}`}
             aria-label="Custom width in pixels"
             data-custom-width
             onChange={(e) => {
@@ -1785,7 +1785,7 @@ function CustomSize({ width, height, onApply }: {
           <input
             type="number" min={MIN_CANVAS_SIDE} max={MAX_CANVAS_SIDE}
             value={h}
-            title={`How tall, in pixels — between ${MIN_CANVAS_SIDE} and ${MAX_CANVAS_SIDE}`}
+            title={`How tall, in pixels: between ${MIN_CANVAS_SIDE} and ${MAX_CANVAS_SIDE}`}
             aria-label="Custom height in pixels"
             data-custom-height
             onChange={(e) => {
@@ -1797,7 +1797,7 @@ function CustomSize({ width, height, onApply }: {
         </label>
         <label
           className="flex items-center gap-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500"
-          title="Keep the same shape — change one side and the other follows"
+          title="Keep the same shape: change one side and the other follows"
         >
           <input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} />
           Keep the shape
@@ -1814,7 +1814,7 @@ function CustomSize({ width, height, onApply }: {
       </div>
       {(cw !== Number(w) || ch !== Number(h)) && (
         <div className="mt-1.5 text-[10px] text-amber-700">
-          Sides are kept between {MIN_CANVAS_SIDE} and {MAX_CANVAS_SIDE} pixels — that is the biggest picture we can render for you.
+          Sides are kept between {MIN_CANVAS_SIDE} and {MAX_CANVAS_SIDE} pixels: that is the biggest picture we can render for you.
         </div>
       )}
     </div>
@@ -1888,7 +1888,7 @@ function ExportOption({ icon, title, blurb, onClick, disabled, accent }: {
 }) {
   return (
     <button
-      type="button" onClick={onClick} disabled={disabled} title={`${title} — ${blurb}`}
+      type="button" onClick={onClick} disabled={disabled} title={`${title}: ${blurb}`}
       className="group flex items-start gap-3 rounded-lg border-2 border-slate-200 bg-white p-4 text-left transition-colors hover:border-[#EF6C33] hover:bg-[#EF6C33]/5 disabled:opacity-50"
     >
       <span className={"flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-md " +

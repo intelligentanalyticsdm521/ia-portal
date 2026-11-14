@@ -62,7 +62,7 @@ export class PageErrorBoundary extends Component<Props, State> {
             className="card-sub"
             style={{ marginTop: 4, color: "#5A7A8A" }}
           >
-            The rest of the app is fine — try a different page from the menu, or
+            The rest of the app is fine: try a different page from the menu, or
             reload this one.
           </div>
           <pre

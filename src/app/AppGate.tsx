@@ -467,7 +467,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
                nobody has to open DevTools to find out. */
             setError(
               `Sign-in state is stuck in THIS browser (${err.errorCode}). ` +
-              'Nothing is wrong with the server — signing in from another device will work. ' +
+              'Nothing is wrong with the server: signing in from another device will work. ' +
               'Click "Clear & Retry" to reset this browser’s session storage and reload. ' +
               'If it happens again, clear site data for this domain ' +
               '(DevTools → Application → Clear site data) and quote the code above.'

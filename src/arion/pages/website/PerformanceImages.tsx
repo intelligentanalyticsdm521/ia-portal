@@ -137,7 +137,7 @@ export function PerformanceImages() {
       <div style={{ marginTop: 16 }}>
         <Card title="LiteSpeed image optimization">
           {!ls?.installed ? (
-            <EmptyInline message="LiteSpeed Cache is not installed. LiteSpeed's built-in image optimization converts JPEG/PNG to WebP automatically and serves responsive sizes — install it from the Hosting → Plugins section." />
+            <EmptyInline message="LiteSpeed Cache is not installed. LiteSpeed's built-in image optimization converts JPEG/PNG to WebP automatically and serves responsive sizes: install it from the Hosting → Plugins section." />
           ) : (
             <div>
               <HealthRow status={ls.image_optimization ? 'ok' : 'warn'} label="Image optimization" value={ls.image_optimization ? 'Enabled' : 'Disabled'} />
@@ -159,7 +159,7 @@ export function PerformanceImages() {
           <div style={{ fontSize: 12, color: '#0B1C24', lineHeight: 1.7 }}>
             {pendingCount != null && pendingCount > 100 && (
               <div style={{ padding: 10, background: '#FEF3C7', borderLeft: '3px solid #D97706', marginBottom: 8, borderRadius: 4 }}>
-                <strong style={{ color: '#78350F' }}>{pendingCount.toLocaleString()} unoptimized images</strong> — large unoptimized images are the #1 cause of slow mobile pages. Use the "Run bulk optimization" button above to process them now.
+                <strong style={{ color: '#78350F' }}>{pendingCount.toLocaleString()} unoptimized images</strong>: large unoptimized images are the #1 cause of slow mobile pages. Use the "Run bulk optimization" button above to process them now.
               </div>
             )}
             {ls?.installed && !ls.image_optimization && (
@@ -169,7 +169,7 @@ export function PerformanceImages() {
             )}
             {ls?.installed && ls.image_optimization && !ls.webp_replace && (
               <div style={{ padding: 10, background: '#FEF3C7', borderLeft: '3px solid #D97706', marginBottom: 8, borderRadius: 4 }}>
-                Image optimization is on but <strong>WebP serving is off</strong>. Enable WebP replacement — modern browsers support it and it saves 25-35% on image weight.
+                Image optimization is on but <strong>WebP serving is off</strong>. Enable WebP replacement: modern browsers support it and it saves 25-35% on image weight.
               </div>
             )}
             {ls?.installed && !ls.lazy_load_images && (

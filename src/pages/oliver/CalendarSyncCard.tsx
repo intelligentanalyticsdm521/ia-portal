@@ -178,7 +178,7 @@ export function CalendarSyncCard({ api }: { api: Api }) {
           <h2 className="text-base font-semibold text-slate-900">Calendar sync</h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Connect the calendars you already use and OLIVER will hide the times you are
-            already busy. Read-only — OLIVER never adds, moves or deletes anything on your calendar.
+            already busy. Read-only: OLIVER never adds, moves or deletes anything on your calendar.
           </p>
         </div>
       </div>
@@ -264,14 +264,14 @@ export function CalendarSyncCard({ api }: { api: Api }) {
                   {unavailable && (
                     <div className="mt-1 max-w-lg text-xs text-slate-600">
                       {googleUnavailableReason || GOOGLE_NOT_CONFIGURED_FALLBACK}.
-                      {" "}Nothing for you to do — we will turn it on.
+                      {" "}Nothing for you to do: we will turn it on.
                     </div>
                   )}
 
                   {!connected && !unavailable && (
                     <div className="mt-1 max-w-lg text-xs text-slate-600">
                       {row.provider === "google"
-                        ? "OLIVER will read only when you are free or busy — never what your meetings are."
+                        ? "OLIVER will read only when you are free or busy: never what your meetings are."
                         : "OLIVER reads your busy times only, and never creates or changes events."}
                     </div>
                   )}
@@ -359,7 +359,7 @@ export function CalendarSyncCard({ api }: { api: Api }) {
                         </button>
                         <span className="text-[11px] text-slate-500">
                           {picked.length === 0
-                            ? "None ticked — your main calendar will be used."
+                            ? "None ticked: your main calendar will be used."
                             : `${picked.length} selected`}
                         </span>
                       </div>

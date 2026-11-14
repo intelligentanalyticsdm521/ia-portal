@@ -56,7 +56,7 @@ export function SparkNpsPage() {
   return (
     <SparkPageShell
       title="NPS"
-      subtitle="Net Promoter Score — 90-day rolling"
+      subtitle="Net Promoter Score: 90-day rolling"
       actions={
         <button onClick={() => setDrawerOpen(true)} className="spark-btn spark-btn-accent">
           <Plus className="h-3.5 w-3.5" /> Submit response

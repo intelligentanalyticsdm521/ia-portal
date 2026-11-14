@@ -434,7 +434,7 @@ export function OliverServiceRequestsPage() {
     <OliverPageWrapper title="Service Requests" subtitle="Inbound job inquiries" error={error} loading={loading}>
       <PageHeader
         title="Service Requests"
-        subtitle="Job inquiries from the customer portal — review, schedule, or convert to a quote"
+        subtitle="Job inquiries from the customer portal: review, schedule, or convert to a quote"
         actions={
           <Button variant="secondary" onClick={() => navigate("/app/services/oliver_job_board")}>
             Open job board
@@ -550,7 +550,7 @@ export function OliverServiceRequestsPage() {
             <div style={{ fontSize: 12, color: confirmedNotice.job_number ? "#065F46" : "#92400E" }}>
               {confirmedNotice.job_id && confirmedNotice.job_number ? (
                 <>
-                  Confirmed — now{" "}
+                  Confirmed: now{" "}
                   <Link to={jobHref(confirmedNotice.job_id)} style={{ color: "#065F46", fontWeight: 700, textDecoration: "underline" }}>
                     {confirmedNotice.job_number} on Jobs
                   </Link>

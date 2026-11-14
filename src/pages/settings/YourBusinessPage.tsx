@@ -92,7 +92,7 @@ function PrefillHint({ source }: { source: string }) {
   return (
     <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200">
       <Info className="h-3 w-3" />
-      We filled this in from {source} — check it
+      We filled this in from {source}: check it
     </span>
   );
 }
@@ -370,7 +370,7 @@ export function YourBusinessPage() {
         {data && data.prefilled.length > 0 && (
           <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">
             We filled in {data.prefilled.length} answer{data.prefilled.length === 1 ? '' : 's'} from what
-            you have already told us. Nothing is saved until you press Save — read them over first.
+            you have already told us. Nothing is saved until you press Save: read them over first.
           </p>
         )}
       </section>
@@ -764,7 +764,7 @@ export function YourBusinessPage() {
       {/* Borrowed basics, for completeness */}
       <Borrowed title="Your business name, address and contact details" editedOn="Business Profile" to="/app/settings/business-profile">
         {basics?.businessName || 'Not set yet.'}
-        {basics?.city ? ` — ${basics.city}` : ''}
+        {basics?.city ? `: ${basics.city}` : ''}
         <p className="mt-1 text-[11px] text-gray-500">
           Kept in one place so invoices, your website and every email agree.
         </p>
@@ -774,7 +774,7 @@ export function YourBusinessPage() {
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-white px-4 py-3 text-xs text-gray-600">
         <span>
           {data?.exists
-            ? <>Version {data.version}{data.updatedAt ? ` — last changed ${new Date(data.updatedAt).toLocaleString()}` : ''}</>
+            ? <>Version {data.version}{data.updatedAt ? `: last changed ${new Date(data.updatedAt).toLocaleString()}` : ''}</>
             : 'Not saved yet'}
         </span>
         <button

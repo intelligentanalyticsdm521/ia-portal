@@ -177,7 +177,7 @@ export function OliverJobsArchivePage() {
     <OliverPageWrapper title="Jobs Archive" subtitle="Closed jobs (paid + canceled)" error={error} loading={loading}>
       <PageHeader
         title="Jobs Archive"
-        subtitle="Closed jobs — paid and canceled. Search any window of time."
+        subtitle="Closed jobs: paid and canceled. Search any window of time."
         actions={
           <Link to="/app/services/oliver_job_board" className="text-xs text-blue-600 hover:underline">
             ← Back to Job Board

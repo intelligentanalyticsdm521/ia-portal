@@ -179,7 +179,7 @@ function fmtMonthLong(m: string) {
 /** Colored margin-% pill — teal when positive, coral when negative. */
 function MarginPct({ pct }: { pct: number | null }) {
   if (pct == null) {
-    return <span style={{ fontSize: 11, color: "#94A3B8" }} title="No revenue in the period — margin % undefined">—</span>;
+    return <span style={{ fontSize: 11, color: "#94A3B8" }} title="No revenue in the period: margin % undefined">—</span>;
   }
   const positive = pct >= 0;
   return (
@@ -383,7 +383,7 @@ export function StellaAllocationsPage() {
       key: "source", header: "Cost pool",
       render: (r) => (
         <span style={{ fontSize: 11, color: "#5A7A8A" }}>
-          {r.source_coa_name ? (r.source_coa_code ? `${r.source_coa_code} — ${r.source_coa_name}` : r.source_coa_name) : "All untagged overhead"}
+          {r.source_coa_name ? (r.source_coa_code ? `${r.source_coa_code}: ${r.source_coa_name}` : r.source_coa_name) : "All untagged overhead"}
         </span>
       ),
     },
@@ -467,7 +467,7 @@ export function StellaAllocationsPage() {
   return (
     <StellaShell
       title="Allocations"
-      subtitle="How shared and overhead costs get spread across jobs — the rules that define it and every batch that ran."
+      subtitle="How shared and overhead costs get spread across jobs: the rules that define it and every batch that ran."
       error={error}
       loading={loading && !methods.length}
     >
@@ -489,7 +489,7 @@ export function StellaAllocationsPage() {
           {rules.length === 0 ? (
             <EmptyState
               title="No allocation rules yet"
-              description="A rule names a method for spreading overhead across your jobs. Direct (job-tagged) and Percentage of revenue are live now — create your first rule to start allocating."
+              description="A rule names a method for spreading overhead across your jobs. Direct (job-tagged) and Percentage of revenue are live now: create your first rule to start allocating."
             />
           ) : (
             <DataTable
@@ -520,7 +520,7 @@ export function StellaAllocationsPage() {
             <div style={{ fontSize: 12, fontWeight: 700, color: "#0B1C24", marginBottom: 8 }}>Run allocation</div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <select value={runRuleId} onChange={(e) => setRunRuleId(e.target.value)} style={{ ...pInput, minWidth: 260 }} aria-label="Allocation rule">
-                <option value="">Full pass — Direct + % of revenue</option>
+                <option value="">Full pass: Direct + % of revenue</option>
                 {rules.map((r) => (
                   <option key={r.allocation_rule_id} value={r.allocation_rule_id}>
                     {r.name} ({r.method_name || r.method_code})
@@ -536,11 +536,11 @@ export function StellaAllocationsPage() {
               />
             </div>
             <div style={{ fontSize: 11, color: "#94A3B8", marginTop: 8 }}>
-              Re-running the same rule + period replaces that run's results — allocations stay idempotent and auditable.
+              Re-running the same rule + period replaces that run's results: allocations stay idempotent and auditable.
             </div>
             {runResult && (
               <div style={{ marginTop: 10, padding: "10px 12px", fontSize: 12, background: "#D1FAE5", color: "#047857", border: "1px solid #A7F3D0", borderRadius: 8, lineHeight: 1.5 }}>
-                ✓ Run complete — <strong>{fmtMoney(runResult.total_allocated)}</strong> allocated for {fmtDate(runResult.period.from)} – {fmtDate(runResult.period.to)}:{" "}
+                ✓ Run complete: <strong>{fmtMoney(runResult.total_allocated)}</strong> allocated for {fmtDate(runResult.period.from)} – {fmtDate(runResult.period.to)}:{" "}
                 {fmtMoney(runResult.direct.amount)} direct across {runResult.direct.transactions} tagged transaction{runResult.direct.transactions === 1 ? "" : "s"},{" "}
                 {fmtMoney(runResult.overhead.amount)} overhead spread over {runResult.overhead.jobs_with_revenue} job{runResult.overhead.jobs_with_revenue === 1 ? "" : "s"} with revenue
                 {" "}({runResult.result_rows} result rows). Margins for this period now reflect it.
@@ -567,7 +567,7 @@ export function StellaAllocationsPage() {
                 <div style={{ padding: "18px 0", fontSize: 12, color: "#94A3B8" }}>Loading run breakdown…</div>
               ) : runChart.length === 0 ? (
                 <div style={{ padding: "18px 0", fontSize: 12, color: "#94A3B8" }}>
-                  No job-level costs landed in this run's period — tag expenses to jobs or check the period.
+                  No job-level costs landed in this run's period: tag expenses to jobs or check the period.
                 </div>
               ) : (
                 <div style={{ display: "flex", gap: 18, alignItems: "flex-start", flexWrap: "wrap", marginTop: 8 }}>
@@ -711,7 +711,7 @@ function NewRuleModal({
                     type="button"
                     onClick={() => !disabled && setMethod(m.code)}
                     disabled={disabled}
-                    title={disabled ? "Tier-gated — lands in a later phase" : undefined}
+                    title={disabled ? "Tier-gated: lands in a later phase" : undefined}
                     style={{
                       display: "flex", alignItems: "flex-start", gap: 10, textAlign: "left",
                       padding: "10px 12px", borderRadius: 8, cursor: disabled ? "not-allowed" : "pointer",
@@ -858,7 +858,7 @@ export function StellaMarginsPage() {
   return (
     <StellaShell
       title="Margins"
-      subtitle="Profitability per job and per customer — revenue minus direct (job-tagged) cost minus allocated overhead."
+      subtitle="Profitability per job and per customer: revenue minus direct (job-tagged) cost minus allocated overhead."
       error={error}
       loading={loading && !data}
     >
@@ -867,7 +867,7 @@ export function StellaMarginsPage() {
         <PeriodPicker from={period.from} to={period.to} busy={loading} onApply={(from, to) => setPeriod({ from, to })} />
         {data && data.allocation_run_id == null && jobs.length > 0 && (
           <span style={{ fontSize: 11, color: "#92400E", background: "#FEF3C7", border: "1px solid #FDE68A", borderRadius: 99, padding: "4px 10px" }}>
-            No allocation run matches this exact period — overhead shows $0.00 until you run one from Allocations.
+            No allocation run matches this exact period: overhead shows $0.00 until you run one from Allocations.
           </span>
         )}
       </div>
@@ -891,7 +891,7 @@ export function StellaMarginsPage() {
                   label: "Total margin",
                   value: data.totals.margin,
                   color: data.totals.margin >= 0 ? MARGIN_TEAL : MARGIN_CORAL,
-                  sub: data.totals.margin_pct == null ? "no revenue — margin % undefined" : `${data.totals.margin_pct >= 0 ? "" : "−"}${Math.abs(data.totals.margin_pct).toFixed(1)}% margin`,
+                  sub: data.totals.margin_pct == null ? "no revenue: margin % undefined" : `${data.totals.margin_pct >= 0 ? "" : "−"}${Math.abs(data.totals.margin_pct).toFixed(1)}% margin`,
                   subColor: data.totals.margin_pct == null ? undefined : data.totals.margin_pct >= 0 ? MARGIN_TEAL : MARGIN_CORAL,
                 },
               ].map((t) => (
@@ -1029,9 +1029,9 @@ export function StellaReconciliationPage() {
       <div style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, padding: "14px 18px", marginBottom: 14 }}>
         <div style={{ fontSize: 12, fontWeight: 700, color: STELLA_RASPBERRY, letterSpacing: 0.4, marginBottom: 6 }}>HOW RECONCILIATION WORKS</div>
         <div style={{ fontSize: 12, color: "#334155", lineHeight: 1.6, maxWidth: 720 }}>
-          <strong>OLIVER is the leading edge</strong> — new payments land there first. The daily sync copies collected
+          <strong>OLIVER is the leading edge</strong>: new payments land there first. The daily sync copies collected
           invoice income into STELLA's ledger; once synced, <strong>STELLA's reconciled numbers supersede</strong> as the
-          trusted figure (master v2.1). A <em>Drift</em> row normally means the sync hasn't caught that month up yet —
+          trusted figure (master v2.1). A <em>Drift</em> row normally means the sync hasn't caught that month up yet: 
           it clears on the next sync, not by editing either side.
         </div>
       </div>

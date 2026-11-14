@@ -113,7 +113,7 @@ export function PaymentMethodsCard({
         <div style={{ fontSize: 12, color: "#5A7A8A", padding: "8px 0" }}>Loading…</div>
       ) : methods.length === 0 ? (
         <div style={{ fontSize: 12, color: "#5A7A8A", fontStyle: "italic", padding: "8px 0" }}>
-          No cards on file. Click "+ Add card" to save one (entered securely via Stripe — your portal never sees the number).
+          No cards on file. Click "+ Add card" to save one (entered securely via Stripe: your portal never sees the number).
         </div>
       ) : (
         <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
@@ -207,7 +207,7 @@ function AddCardForm({
   return (
     <div style={{ marginTop: 12, padding: 14, border: "1px solid #E5E7EB", borderRadius: 8, background: "#F8FAFC" }}>
       <div style={{ fontSize: 12, color: "#0B1C24", marginBottom: 10 }}>
-        <strong>Add a card</strong> — entered securely via Stripe. Your portal never sees the number.
+        <strong>Add a card</strong>: entered securely via Stripe. Your portal never sees the number.
       </div>
       <Elements stripe={stripe} options={{ clientSecret: intent.client_secret }}>
         <CardCapture

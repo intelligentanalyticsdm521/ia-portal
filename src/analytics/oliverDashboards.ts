@@ -38,12 +38,12 @@ export const OLIVER_DASHBOARDS: DashboardDef[] = [
         met("jobs_scheduled", "Jobs Scheduled", "count", "line", true, 0.4, "Jobs booked into the calendar.", undefined, 2),
       ]},
       { key: "reliability", label: "Reliability", weight: 0.4, metrics: [
-        met("on_time_rate", "On-Time Rate", "percent", "gauge", true, 0.6, "Share of jobs completed on schedule — the failure a customer notices.", { value: 90, kind: "cohort" }),
+        met("on_time_rate", "On-Time Rate", "percent", "gauge", true, 0.6, "Share of jobs completed on schedule: the failure a customer notices.", { value: 90, kind: "cohort" }),
         met("reschedule_rate", "Reschedule Rate", "percent", "gauge", false, 0.4, "Share of jobs pushed to another day.", { value: 10, kind: "cohort" }),
       ]},
       { key: "backlog", label: "Backlog", weight: 0.2, metrics: [
         met("open_jobs", "Open Jobs", "count", "line", false, 0.5, "Jobs booked but not yet done."),
-        met("unassigned_jobs", "Unassigned Jobs", "count", "bar", false, 0.5, "Jobs with no crew assigned — a scheduling risk.", { value: 0, kind: "absolute" }),
+        met("unassigned_jobs", "Unassigned Jobs", "count", "bar", false, 0.5, "Jobs with no crew assigned: a scheduling risk.", { value: 0, kind: "absolute" }),
       ]},
     ],
   },
@@ -73,7 +73,7 @@ export const OLIVER_DASHBOARDS: DashboardDef[] = [
         met("jobs_per_crew", "Jobs per Crew", "number", "line", true, 0.4, "Average jobs completed per crew member."),
       ]},
       { key: "capacity", label: "Capacity", weight: 0.5, metrics: [
-        met("booked_ahead_days", "Booked-Ahead Days", "number", "line", true, 0.5, "How far out the schedule is filled — demand health.", { value: 14, kind: "cohort" }),
+        met("booked_ahead_days", "Booked-Ahead Days", "number", "line", true, 0.5, "How far out the schedule is filled: demand health.", { value: 14, kind: "cohort" }),
         met("idle_capacity", "Idle Capacity", "percent", "gauge", false, 0.5, "Share of crew hours with no work.", { value: 20, kind: "cohort" }),
       ]},
     ],
@@ -84,7 +84,7 @@ export const OLIVER_DASHBOARDS: DashboardDef[] = [
     sections: [
       { key: "recurring", label: "Recurring Revenue", weight: 0.45, metrics: [
         met("recurring_revenue", "Recurring Revenue", "currency", "line", true, 0.6, "Revenue from repeat and subscription customers."),
-        met("recurring_share", "Recurring Share", "percent", "donut", true, 0.4, "Share of revenue that's recurring — the biggest driver of business value.", { value: 40, kind: "cohort" }),
+        met("recurring_share", "Recurring Share", "percent", "donut", true, 0.4, "Share of revenue that's recurring: the biggest driver of business value.", { value: 40, kind: "cohort" }),
       ]},
       { key: "loyalty", label: "Loyalty", weight: 0.55, metrics: [
         met("repeat_rate", "Repeat Customer Rate", "percent", "gauge", true, 0.5, "Share of customers who booked again.", { value: 50, kind: "cohort" }),

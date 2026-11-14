@@ -475,7 +475,7 @@ export const GROUP: WidgetDef = {
     // The money rule, said on the page (builder/totals.ts rule 1): a set of
     // options in a document is a choice, never a sum.
     const offers = (w.children ?? []).filter((c) => c.type === "price-table" || (c.type === "proposal-block" && ["card", "catalog_card"].includes(String(c.content.kind)))).length;
-    const note = ctx.mode === "document" && offers >= 2 ? `<p class="ds-note">Comparison only — the plan you choose becomes the priced line. These figures are not added to any total.</p>` : "";
+    const note = ctx.mode === "document" && offers >= 2 ? `<p class="ds-note">Comparison only: the plan you choose becomes the priced line. These figures are not added to any total.</p>` : "";
     return `<div${root}>${ctx.renderChildren(w.children, share)}${note}</div>`;
   },
 };

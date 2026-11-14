@@ -27,7 +27,7 @@ export function StellaMileageMaterialsPage() {
   return (
     <StellaShell
       title="Mileage & Materials"
-      subtitle="Job-cost capture — business miles at the IRS rate, and materials that feed per-job margin."
+      subtitle="Job-cost capture: business miles at the IRS rate, and materials that feed per-job margin."
       showRecord
     >
       <StellaTabs tabs={MM_TABS} active={tab} onChange={setTab} />

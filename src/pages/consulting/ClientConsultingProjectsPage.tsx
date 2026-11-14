@@ -237,7 +237,7 @@ export function ClientConsultingProjectsPage() {
       </div>
       {shown.length === 0 && (
         <div className="rounded-xl bg-slate-50 border border-slate-200 px-6 py-8 text-center text-xs text-slate-500">
-          No {filter} projects — switch the filter above to see others.
+          No {filter} projects: switch the filter above to see others.
         </div>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

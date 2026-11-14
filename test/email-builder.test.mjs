@@ -435,7 +435,7 @@ describe("the email builder offers a restricted set, and draws all of it", () =>
        draws. Elementor's names, the mailbox's own ids:
          **Product Cards** = `product_card` · **IA Posts** = `article_card`
          **Unsubscribe Footer** = `email_footer` · **Social Icons** = `social_links`
-       — the shared vocabulary's first rule, an id that exists keeps its id and
+ the shared vocabulary's first rule, an id that exists keeps its id and
        takes the new label.
        GONE: `personal_note` and `countdown` (no Elementor name, not on the IA
        list), `card`, `totals`, `address_block` and `key_fact` (the proposal's,
@@ -446,7 +446,7 @@ describe("the email builder offers a restricted set, and draws all of it", () =>
        no other: Reviews and Book Now.
        ADDED BY B-168 f6-money: `price_table` and `price_list`, which the offer
        file puts on the newsletter. They pass the same bar as the five above —
-       a TABLE renderer, no flex, no grid, no class, and a plain-text twin —
+       a TABLE renderer, no flex, no grid, no class, and a plain-text twin: 
        and they meet it from the FAMILY folder rather than from this file, now
        that the default branch asks `renderFamily` in both halves. */
     assert.deepEqual(widgetsFor("email").map((w) => w.kind).sort(), [

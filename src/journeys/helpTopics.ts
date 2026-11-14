@@ -38,7 +38,7 @@ export function topicTour(topic: HelpTopic, journeys: Journey[] = ALL_JOURNEYS, 
   const from = fromStepId ? hits.findIndex((h) => h.step.id === fromStepId) : -1;
   return {
     id: `help_${topic.id}_tour`,
-    title: `${topic.short} — Tour`,
+    title: `${topic.short}: Tour`,
     accent: hits[0].journey.accent,
     steps: stepsToTourSteps(hits.map((h) => h.step)),
     // Jump to a section, as every journey has (the runners hide it for a single section).
@@ -58,7 +58,7 @@ export function topicSelfGuided(topic: HelpTopic, journeys: Journey[] = ALL_JOUR
     ...(from > 0 ? { startAt: stepsToInteractiveSteps(hits.slice(0, from).map((h) => h.step)).length } : {}),
     id: `help_${topic.id}_self`,
     product: hits[0].journey.product,
-    title: `${topic.short} — Self Guided`,
+    title: `${topic.short}: Self Guided`,
     oneLiner: topic.title,
     estimatedMinutes: interactiveMinutes(steps),
     steps,

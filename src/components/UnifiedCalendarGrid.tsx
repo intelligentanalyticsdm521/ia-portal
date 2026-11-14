@@ -161,7 +161,7 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
       setEvents(r?.events || []);
       const errs = r?.errors_by_kind || [];
       if (errs.length) {
-        setError(`Partial calendar load — ${errs.map((e) => `${e.kind}: ${e.message}`).join("; ")}`);
+        setError(`Partial calendar load: ${errs.map((e) => `${e.kind}: ${e.message}`).join("; ")}`);
       }
     } catch (e) {
       setError((e as Error).message);
@@ -319,7 +319,7 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
                       key={e.id}
                       type={onEventClick ? "button" : undefined}
                       onClick={onEventClick ? (ev: React.MouseEvent) => { ev.stopPropagation(); onEventClick(e); } : undefined}
-                      title={canDrag ? `${tip} — click to open, drag to another day to reschedule` : tip}
+                      title={canDrag ? `${tip}: click to open, drag to another day to reschedule` : tip}
                       draggable={canDrag}
                       onDragStart={canDrag ? (ev) => {
                         ev.stopPropagation();

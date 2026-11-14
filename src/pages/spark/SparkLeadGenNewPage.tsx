@@ -288,7 +288,7 @@ function AutocompleteCombo<T>({
             <div className="px-3 py-2 text-xs text-slate-400">Searching…</div>
           )}
           {!loading && results.length === 0 && value.trim() && !onPickCustom && (
-            <div className="px-3 py-2 text-xs text-slate-400">{emptyText || "No matches — press Enter to add it as a custom term."}</div>
+            <div className="px-3 py-2 text-xs text-slate-400">{emptyText || "No matches: press Enter to add it as a custom term."}</div>
           )}
           {results.map((r, i) => (
             <button
@@ -982,7 +982,7 @@ export function SparkLeadGenNewPage({ embedded = false }: { embedded?: boolean }
       title={editing ? `Editing: ${editing.name}` : "New B2B Lead Search"}
       subtitle={editing
         ? "Change anything, then Save it or Start Search"
-        : "Find verified B2B leads — see exactly what you're searching for before you pay"}
+        : "Find verified B2B leads: see exactly what you're searching for before you pay"}
       help="Set your categories, location, and search mode. Pick more than one category and the search asks each of them in turn. The live preview on the right shows expanded keywords, resolved cities/ZIPs, the leads it will use and estimated runtime, and tells you when a search looks too strict to fill your order. A search uses the leads you have and is never charged."
       actions={
         <span className="inline-flex items-center gap-3">
@@ -1007,7 +1007,7 @@ export function SparkLeadGenNewPage({ embedded = false }: { embedded?: boolean }
               today; the B2C card is the explainer, not a form. */}
           <Section
             title="What are we looking for?"
-            hint="Businesses today. Household lists for postcards arrive in October — and they stay postcard-only."
+            hint="Businesses today. Household lists for postcards arrive in October, and they stay postcard-only."
           >
             <ModelChooser value={model} onChange={setModel} models={models} />
           </Section>
@@ -1034,7 +1034,7 @@ export function SparkLeadGenNewPage({ embedded = false }: { embedded?: boolean }
           {/* Business Categories (A13 — more than one per run) */}
           <Section
             title="Business Categories"
-            hint="Add one or more. Each category brings its own search topics, shown under it — remove any you don't want searched. The search asks the categories in turn so one cannot crowd out another."
+            hint="Add one or more. Each category brings its own search topics, shown under it: remove any you don't want searched. The search asks the categories in turn so one cannot crowd out another."
           >
             {/* 2026-10-01 — each category's topics directly under its chip, from
                 the same expansion and the same excludedTerms as the Live Preview,
@@ -1071,7 +1071,7 @@ export function SparkLeadGenNewPage({ embedded = false }: { embedded?: boolean }
                 </label>
                 <AutocompleteCombo
                   placeholder={catTop25Only
-                    ? "Browse the curated Top 25 — type to filter"
+                    ? "Browse the curated Top 25: type to filter"
                     : form.categories.length
                       ? "Add another business category"
                       : "Start typing a business category (e.g. plumbing contractors)"}
@@ -1112,7 +1112,7 @@ export function SparkLeadGenNewPage({ embedded = false }: { embedded?: boolean }
               ))}
             </div>
             <AutocompleteCombo
-              placeholder="Type a service, product, or topic — press Enter to add as custom"
+              placeholder="Type a service, product, or topic: press Enter to add as custom"
               value={termQuery}
               onChange={setTermQuery}
               results={termResults}
@@ -1398,7 +1398,7 @@ export function SparkLeadGenNewPage({ embedded = false }: { embedded?: boolean }
                   {split.fromMonthly > 0 && <><span className="font-semibold">{split.fromMonthly.toLocaleString()}</span> from this month&apos;s leads</>}
                   {split.fromMonthly > 0 && split.fromOneTime > 0 && " · "}
                   {split.fromOneTime > 0 && <><span className="font-semibold">{split.fromOneTime.toLocaleString()}</span> extra leads</>}
-                  {split.fromCredits > 0 && !overCap && " — no charge for this run"}
+                  {split.fromCredits > 0 && !overCap && ": no charge for this run"}
                 </p>
               )}
               {overCap && overCapText && (
@@ -1468,7 +1468,7 @@ export function SparkLeadGenNewPage({ embedded = false }: { embedded?: boolean }
                       <button
                         type="button"
                         onClick={() => toggleTerm(k.term)}
-                        title={off ? "Excluded — click to include" : "Included — click to exclude"}
+                        title={off ? "Excluded: click to include" : "Included: click to exclude"}
                         className={`w-full flex items-center gap-2 text-[12px] text-left rounded px-1 -mx-1 hover:bg-slate-50 ${off ? "text-slate-400 line-through" : "text-slate-800"}`}
                       >
                         {off ? <X className="h-3 w-3 text-slate-400 flex-shrink-0" /> : <Check className="h-3 w-3 text-emerald-600 flex-shrink-0" />}
@@ -1513,7 +1513,7 @@ export function SparkLeadGenNewPage({ embedded = false }: { embedded?: boolean }
                       <button
                         type="button"
                         onClick={() => toggleCity(c.city_id)}
-                        title={off ? "Excluded — click to include" : "Included — click to exclude"}
+                        title={off ? "Excluded: click to include" : "Included: click to exclude"}
                         className={`w-full flex items-center gap-2 text-[12px] text-left rounded px-1 -mx-1 hover:bg-slate-50 ${off ? "text-slate-400 line-through" : "text-slate-800"}`}
                       >
                         {off ? <X className="h-3 w-3 text-slate-400 flex-shrink-0" /> : <Check className="h-3 w-3 text-emerald-600 flex-shrink-0" />}

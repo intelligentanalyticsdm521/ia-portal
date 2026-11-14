@@ -142,7 +142,7 @@ const CANNOT_REPLY: Record<string, string> = {
   consent_declined: "This customer said no to texting. You can still email or call.",
   unsubscribed: "They replied STOP, so we cannot text them. You can still email or call.",
   shared_line_marketing:
-    "Campaign and marketing texts cannot go out from our shared number — it is registered to us, "
+    "Campaign and marketing texts cannot go out from our shared number: it is registered to us, "
     + "not to your business. Your own number lifts that, and we file the carrier registration for you.",
   shared_line_cap:
     "You have used this month's allowance on our shared number. Your own number lifts that limit.",
@@ -189,7 +189,7 @@ function Bubble({ m }: { m: SmsMessageRow }) {
           <div className="mt-1 flex items-start gap-1 text-[10px] text-rose-700">
             <AlertTriangle className="mt-0.5 h-3 w-3 flex-shrink-0" />
             <span>
-              {blocked ? "Not sent — " : "Failed — "}
+              {blocked ? "Not sent: " : "Failed: "}
               {(m.error && CANNOT_REPLY[m.error]) || m.error || "we could not send this one."}
             </span>
           </div>
@@ -224,7 +224,7 @@ function CallCard({ c }: { c: CallRow }) {
         <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-slate-700">“{c.transcript}”</p>
       )}
       {!c.transcript && c.transcript_status === "pending" && (
-        <p className="mt-1 text-[11px] text-slate-500">Writing the message down — this takes a minute.</p>
+        <p className="mt-1 text-[11px] text-slate-500">Writing the message down: this takes a minute.</p>
       )}
       {!c.transcript && c.transcript_status === "failed" && (
         <p className="mt-1 text-[11px] text-slate-500">
@@ -334,7 +334,7 @@ export function LeadTextsCallsPanel({ leadId, onChanged }: Props) {
         <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
           <Lock className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
           <span>
-            Your own number is being set up — it takes {meta.line.setup_estimate || "a few weeks"} while the
+            Your own number is being set up: it takes {meta.line.setup_estimate || "a few weeks"} while the
             carrier verifies your business. Texting and call forwarding switch on the day it is live.
           </span>
         </div>
@@ -385,7 +385,7 @@ export function LeadTextsCallsPanel({ leadId, onChanged }: Props) {
               {t.can_reply ? (
                 <>
                   <label htmlFor="ia-lead-sms-reply" className="mb-1 block text-[11px] font-semibold text-slate-600">
-                    Text them back — it arrives on their phone straight away
+                    Text them back: it arrives on their phone straight away
                   </label>
                   <textarea
                     id="ia-lead-sms-reply"
@@ -409,7 +409,7 @@ export function LeadTextsCallsPanel({ leadId, onChanged }: Props) {
                     <p className="mt-1 text-[10px] text-slate-500">
                       Sent from our shared number, so it starts with{" "}
                       <span className="font-medium text-slate-700">&ldquo;{prefix.trim()}&rdquo;</span>{" "}
-                      — the carriers require it. Your own number sends as just you.
+                      : the carriers require it. Your own number sends as just you.
                     </p>
                   )}
                   <div className="mt-2 flex flex-wrap items-center gap-2">

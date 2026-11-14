@@ -101,7 +101,7 @@ export function OliverServiceCategoriesPage() {
     <OliverPageWrapper title="Service Categories" subtitle="Crew skill taxonomy" error={error} loading={loading}>
       <PageHeader
         title="Service Categories"
-        subtitle="Define the service categories your business covers (Plumbing, Electrical, Cleaning, Pet grooming, etc.). Then tag workers with the categories they cover — used by auto-assignment and the customer's preferred-crew picker."
+        subtitle="Define the service categories your business covers (Plumbing, Electrical, Cleaning, Pet grooming, etc.). Then tag workers with the categories they cover: used by auto-assignment and the customer's preferred-crew picker."
       />
 
       <div className="card">
@@ -118,7 +118,7 @@ export function OliverServiceCategoriesPage() {
             type="text"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="Service category — e.g. Plumbing, Electrical, HVAC"
+            placeholder="Service category: e.g. Plumbing, Electrical, HVAC"
             onKeyDown={(e) => e.key === "Enter" && add()}
             style={{ flex: "1 1 220px", borderRadius: 6, border: "1px solid #cbd5e1", padding: "8px 10px", fontSize: 13 }}
           />
@@ -216,7 +216,7 @@ export function OliverServiceCategoriesPage() {
           <li><strong>Crew tagging.</strong> On a worker's drawer, pick the categories they cover (with optional proficiency).</li>
           <li><strong>Auto-assignment.</strong> The "Skill-match" auto-assign strategy filters workers to those tagged with the job's category before picking the best fit.</li>
           <li><strong>Customer worker preferences.</strong> On a customer's record, you (or they, in the portal) can lock in a preferred crew + ordered backups. The preferred list is filtered by category match for the job.</li>
-          <li><strong>Booking & service request routing.</strong> Service requests and booking submissions inherit the category from the service they're booking — workflow rules can route by category.</li>
+          <li><strong>Booking & service request routing.</strong> Service requests and booking submissions inherit the category from the service they're booking: workflow rules can route by category.</li>
         </ul>
       </div>
     </OliverPageWrapper>

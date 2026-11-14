@@ -119,7 +119,7 @@ export function CsvImportWidget({ product, source, onDone, onSkip }: Props) {
   async function handleImport() {
     if (!rows.length) return;
     if (!mapping.email && !mapping.phone) {
-      setError('We need at least an email or phone column mapped — those are how we dedupe.');
+      setError('We need at least an email or phone column mapped: those are how we dedupe.');
       return;
     }
     setIsImporting(true);
@@ -186,7 +186,7 @@ export function CsvImportWidget({ product, source, onDone, onSkip }: Props) {
           value={presetKey}
           onChange={(e) => onPresetChange(e.target.value)}
         >
-          <option value="">Something else — I&apos;ll check the columns myself</option>
+          <option value="">Something else: I&apos;ll check the columns myself</option>
           {presetOptions.map((p) => (
             <option key={p.preset_key} value={p.preset_key}>{p.label}</option>
           ))}
@@ -234,7 +234,7 @@ export function CsvImportWidget({ product, source, onDone, onSkip }: Props) {
                   value={mapping[tf.key] || ''}
                   onChange={(e) => setMapping({ ...mapping, [tf.key]: e.target.value || undefined })}
                 >
-                  <option value="">— not in CSV —</option>
+                  <option value="">not in CSV</option>
                   {headers.map((h) => (
                     <option key={h} value={h}>{h}</option>
                   ))}
@@ -322,7 +322,7 @@ export function CsvImportWidget({ product, source, onDone, onSkip }: Props) {
             onClick={onSkip}
             className="text-sm text-slate-500 hover:text-iadm-ink"
           >
-            Skip — I&apos;ll add {noun} later
+            Skip: I&apos;ll add {noun} later
           </button>
         </div>
       )}

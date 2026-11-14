@@ -52,7 +52,7 @@ function SparkUpsellOverlay({ status, service }: SparkUpsellOverlayProps) {
             {service.displayName} is coming soon
           </h2>
           <p className="iadm-upsell-subtitle">
-            This section is a placeholder for upcoming SPARK — Growth Platform
+            This section is a placeholder for upcoming SPARK: Growth Platform
             capabilities. Once SPARK is launched for your account you&apos;ll
             see live CRM, campaign, and reporting data here.
           </p>
@@ -99,7 +99,7 @@ function SparkUpsellOverlay({ status, service }: SparkUpsellOverlayProps) {
     <div className="iadm-upsell-backdrop">
       <div className="iadm-upsell-card">
         <h2 className="iadm-upsell-title">
-          <span>Scale Smarter, Not Harder—Power Your Success with </span>
+          <span>Scale Smarter, Not Harder: Power Your Success with </span>
           <span className="iadm-upsell-title-highlight">SPARK</span>
         </h2>
 

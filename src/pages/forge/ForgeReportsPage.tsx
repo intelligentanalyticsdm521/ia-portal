@@ -170,7 +170,7 @@ export function ForgeReportsPage() {
   return (
     <ForgeLayout
       title="Reports"
-      subtitle="Fundraising, program and financial reporting — the questions a board, a funder and the IRS ask."
+      subtitle="Fundraising, program and financial reporting: the questions a board, a funder and the IRS ask."
       loading={loading}
       loadingLabel="Loading reports…"
       error={error}

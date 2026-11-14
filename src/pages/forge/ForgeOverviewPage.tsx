@@ -84,7 +84,7 @@ export function ForgeOverviewPage() {
   return (
     <ForgeLayout
       title="Overview"
-      subtitle="Case management for your organization — the people you serve, what they receive, and where the money comes from."
+      subtitle="Case management for your organization: the people you serve, what they receive, and where the money comes from."
       error={error}
       loading={loading && !data}
       loadingLabel="Loading FORGE…"
@@ -132,7 +132,7 @@ export function ForgeOverviewPage() {
           two halves are the same organization and a director should not have
           to know which screen holds which number. */}
       {phase2Enabled && fr && fr.fiscal_year !== null && (
-        <Card title={`Fundraising — FY${fr.fiscal_year}`}>
+        <Card title={`Fundraising: FY${fr.fiscal_year}`}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile
               label="Raised this year"

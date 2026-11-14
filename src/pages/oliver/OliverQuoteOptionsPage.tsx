@@ -91,7 +91,7 @@ export function OliverQuoteOptionsPage() {
     <OliverPageWrapper title="Quote Options" subtitle="Good / better / best alternatives for a single quote" error={error} loading={loading && !options.length}>
       <PageHeader
         title="Quote Options"
-        subtitle={quoteId ? `Quote ${quoteId.slice(0, 8)} — present multiple price points so customers can pick the tier that fits.` : "Missing quoteId."}
+        subtitle={quoteId ? `Quote ${quoteId.slice(0, 8)}: present multiple price points so customers can pick the tier that fits.` : "Missing quoteId."}
         actions={<Button variant="primary" onClick={() => setShowCreate(true)} disabled={!quoteId || options.length >= 5}><Plus size={12} /> Add option</Button>}
       />
 
@@ -100,7 +100,7 @@ export function OliverQuoteOptionsPage() {
       {!options.length && !loading ? (
         <EmptyState
           title="No options yet"
-          description="Offer good/better/best alternatives — customers convert faster when given a choice. Add 2–3 options to this quote."
+          description="Offer good/better/best alternatives: customers convert faster when given a choice. Add 2–3 options to this quote."
           action={<Button variant="primary" onClick={() => setShowCreate(true)} disabled={!quoteId}>+ Add first option</Button>}
         />
       ) : (

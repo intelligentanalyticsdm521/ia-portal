@@ -209,7 +209,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
       {
         description: price?.recurring_interval
           ? `${off.name} (${fmtPrice(price)})`
-          : (price?.label ? `${off.name} — ${price.label}` : off.name),
+          : (price?.label ? `${off.name}: ${price.label}` : off.name),
         quantity: 1,
         unit_price: price ? Number(price.unit_amount) : 0,
         service_offering_id: off.offering_id,
@@ -235,7 +235,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
         lineOut.push({ description: it.description, quantity: it.quantity, unit_price: it.unit_price, is_tax: false, service_offering_id: it.service_offering_id, service_price_id: it.service_price_id });
         const lt = Number(it.quantity || 0) * Number(it.unit_price || 0);
         const da = discountAmount(it.discount, lt, coupons);
-        if (da > 0 && it.discount) lineOut.push({ description: `${couponLabel(it.discount)} — ${it.description}`, quantity: 1, unit_price: -Number(da.toFixed(2)), is_tax: false });
+        if (da > 0 && it.discount) lineOut.push({ description: `${couponLabel(it.discount)}: ${it.description}`, quantity: 1, unit_price: -Number(da.toFixed(2)), is_tax: false });
       }
       if (totals.invDiscount > 0) lineOut.push({ description: couponLabel(invDisc), quantity: 1, unit_price: -Number(totals.invDiscount.toFixed(2)), is_tax: false });
       if (totals.tax > 0) lineOut.push({ description: taxMode === "amount" ? "Sales Tax" : `Sales Tax (${Number(taxRate)}%)`, quantity: 1, unit_price: Number(totals.tax.toFixed(2)), is_tax: true });
@@ -258,7 +258,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
       if (!created?.quote_id) {
         // Created, but we cannot address it to send. Say exactly that rather
         // than letting "Quote created." stand for a quote nobody received.
-        onCreated("Quote created, but we couldn't read its id back to send it — open it from the list and press Send to customer.");
+        onCreated("Quote created, but we couldn't read its id back to send it: open it from the list and press Send to customer.");
         return;
       }
       try {
@@ -269,7 +269,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
         // hunting for a quote that is already sitting in the list, and
         // reporting plain success would be the exact lie this release has
         // spent itself removing.
-        onCreated(`Quote created, but sending failed: ${apiErrorMessage(e)} — open it from the list and press Send to customer.`);
+        onCreated(`Quote created, but sending failed: ${apiErrorMessage(e)}: open it from the list and press Send to customer.`);
       }
     } catch (e) {
       setError(`Create failed: ${(e as Error).message}`);
@@ -304,7 +304,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
       {templates.length > 0 && (
         <Field label="Start from template (optional)" style={{ marginBottom: 12 }}>
           <select value={templateId} onChange={(e) => onSelectTemplate(e.target.value)} style={selectStyle}>
-            <option value="">— No template —</option>
+            <option value="">No template</option>
             {templates.map((t) => (
               <option key={t.template_id} value={t.template_id}>
                 {t.name}{t.is_default ? " (default)" : ""}
@@ -332,7 +332,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
         {mode === "customer" ? (
           <Field label="Customer">
             <select data-tour="oliver-quote-customer" value={selectedContactId} onChange={(e) => setSelectedContactId(e.target.value)} style={selectStyle}>
-              <option value="">— Pick a customer —</option>
+              <option value="">Pick a customer</option>
               {contacts.map((c) => (
                 <option key={c.contact_id} value={c.contact_id}>
                   {contactName(c)}{c.email ? ` · ${c.email}` : ""}
@@ -343,7 +343,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
         ) : (
           <Field label="Job">
             <select value={selectedJobId} onChange={(e) => setSelectedJobId(e.target.value)} style={selectStyle}>
-              <option value="">— Pick a job —</option>
+              <option value="">Pick a job</option>
               {jobs.map((j) => (
                 <option key={j.id} value={j.id}>
                   {j.title || "(untitled)"} — {j.customerName} ({j.status})
@@ -365,7 +365,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
             style={selectStyle}
             defaultValue=""
           >
-            <option value="">— Add offering as line item —</option>
+            <option value="">Add offering as line item</option>
             {offerings.map((o) => {
               const ps = o.prices ?? [];
               if (!ps.length) {
@@ -528,7 +528,7 @@ function DiscountPicker({ d, coupons, onChange }: { d: Disc; coupons: CouponLite
       )}
       {d.mode === "coupon" && (
         <select value={d.couponId} style={{ ...mini, width: 150 }} onChange={(e) => onChange({ ...d, couponId: e.target.value })}>
-          <option value="">— pick coupon —</option>
+          <option value="">pick coupon</option>
           {coupons.map((c) => <option key={c.coupon_id} value={c.coupon_id}>{c.code}{c.percent_off != null ? ` (${c.percent_off}%)` : c.amount_off != null ? ` ($${c.amount_off})` : ""}</option>)}
         </select>
       )}

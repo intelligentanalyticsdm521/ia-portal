@@ -220,7 +220,7 @@ export function ForgeImportModal({
             </label>
             <p className="text-slate-600">
               <span className="font-medium text-slate-900">Want the exact template?</span>{' '}
-              Close this and press Export CSV — the file that comes out has the headings this
+              Close this and press Export CSV: the file that comes out has the headings this
               expects. Keep its <span className="font-medium">{cfg.singular} id</span> column and
               re-importing will UPDATE those records instead of adding copies of them.
             </p>
@@ -269,7 +269,7 @@ export function ForgeImportModal({
                               setMapping((m) => ({ ...m, [i]: e.target.value }));
                             }}
                           >
-                            <option value="">— don&apos;t import this —</option>
+                            <option value="">don&apos;t import this</option>
                             {targets.map((t) => (
                               <option key={t.key} value={t.key}>{t.label}</option>
                             ))}
@@ -322,7 +322,7 @@ export function ForgeImportModal({
                 )}
                 {preview.counts.error > 0 && (
                   <div className="text-xs text-slate-600">
-                    Rows with a problem are skipped — the rest still come in. Fix those rows in your
+                    Rows with a problem are skipped: the rest still come in. Fix those rows in your
                     file and import it again; the ones that already landed will update rather than
                     duplicate.
                   </div>

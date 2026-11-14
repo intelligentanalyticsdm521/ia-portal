@@ -47,7 +47,7 @@ export function renderSidebar(w: Widget, ctx: RenderContext): string {
   }
   const said = id
     ? `Sidebar: ${id}`
-    : "Pick a sidebar — type its id, for example sidebar-1.";
+    : "Pick a sidebar: type its id, for example sidebar-1.";
   return `<div class="bx-sidebar-slot" style="border:1px dashed #CBD5E1;border-radius:6px;padding:10px 12px;color:#64748B;font-size:11px">`
     + `<span data-edit="sidebar" data-placeholder="sidebar-1">${esc(said)}</span>`
     + `<div class="bx-card-note">The widgets in this sidebar show here on your published site.</div>`

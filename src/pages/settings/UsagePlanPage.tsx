@@ -281,7 +281,7 @@ export function UsagePlanPage() {
                 <p className="mt-1 text-xs text-slate-700">{st.words}</p>
                 {(st.state === 'available' || st.state === 'trial') && offer?.on_sale && (
                   <button type="button" className={`${buyBtn} mt-2`} disabled={!!busy} onClick={() => void buy('agent', a)} data-buy-agent={a}>
-                    {busy === `agent:${a}` ? 'Starting checkout…' : `Switch on ${AGENT_NAME[a]} — ${priceWords(offer) || ''}`}
+                    {busy === `agent:${a}` ? 'Starting checkout…' : `Switch on ${AGENT_NAME[a]}: ${priceWords(offer) || ''}`}
                   </button>
                 )}
               </div>

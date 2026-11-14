@@ -201,7 +201,7 @@ export function AgentApprovalCard({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={2}
-              placeholder={declinePrompt || "Why not? One line is enough — it is how this gets better."}
+              placeholder={declinePrompt || "Why not? One line is enough: it is how this gets better."}
               className="w-full rounded border border-slate-300 px-2 py-1 text-xs"
             />
             <div className="flex gap-2">

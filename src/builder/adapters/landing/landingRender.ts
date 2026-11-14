@@ -1127,7 +1127,7 @@ export function embedSnippet(publicUrl: string, opts: { height?: number; title?:
   const url = String(publicUrl || "").trim();
   const height = Math.max(200, Number(opts.height) || 900);
   const title = String(opts.title || "Landing page");
-  return `<!-- ${title} — hosted by your ${BRAND.platformName} account -->
+  return `<!-- ${title}: hosted by your ${BRAND.platformName} account -->
 <iframe
   src="${escAttr(url)}"
   title="${escAttr(title)}"

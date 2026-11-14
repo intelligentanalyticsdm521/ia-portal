@@ -121,7 +121,7 @@ export function RulesAppliedCard() {
           <div>
             <div className="font-semibold">We could not turn all of that into a rule</div>
             <p className="mt-0.5">{data?.rejected_reason}</p>
-            <p className="mt-0.5">Try saying it the way you would to a new employee — a place, a job length, a kind of customer.</p>
+            <p className="mt-0.5">Try saying it the way you would to a new employee: a place, a job length, a kind of customer.</p>
           </div>
         </div>
       )}

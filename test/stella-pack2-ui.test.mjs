@@ -123,7 +123,7 @@ test("a taxpayer id is never rendered by the reports page, and the whole one is 
 
 test("the download says it is recorded, and a vendor with no W-9 cannot be filed for", () => {
   assert.match(ten99, /This download is recorded/);
-  assert.match(ten99, /No taxpayer id on file — ask this vendor for a W-9 first/);
+  assert.match(ten99, /No taxpayer id on file: ask this vendor for a W-9 first/);
   assert.match(reportsPage, /disabled=\{!chosen\.hasTin\}/);
 });
 

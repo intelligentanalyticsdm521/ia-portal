@@ -34,7 +34,7 @@ const IMPORT_COLUMNS = [
 ];
 
 const fyLabel = (m: number) => {
-  if (m === 1) return 'Calendar year — 1 January to 31 December.';
+  if (m === 1) return 'Calendar year: 1 January to 31 December.';
   const end = MONTHS[(m + 10) % 12];
   return `1 ${MONTHS[m - 1]} to the last day of ${end}, labeled by the year it ends in.`;
 };
@@ -140,7 +140,7 @@ export function ForgeSetupPage() {
       {!configured && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           This organization has not been set up yet. Until the legal name and EIN are entered,
-          acknowledgements cannot be issued — a receipt without them is not a valid one.
+          acknowledgements cannot be issued: a receipt without them is not a valid one.
         </div>
       )}
       {saved && <div className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{saved}</div>}
@@ -284,8 +284,8 @@ export function ForgeSetupPage() {
         )}
       >
         <p className="text-sm text-slate-600">
-          Contribution income comes from this system. The expense side comes from your ledger —
-          STELLA if you have it, otherwise an import — so the Statement of Activities and the
+          Contribution income comes from this system. The expense side comes from your ledger: 
+          STELLA if you have it, otherwise an import, so the Statement of Activities and the
           functional expense split can still be produced.
         </p>
         {imports.length === 0 ? (

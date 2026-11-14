@@ -215,7 +215,7 @@ test("the card never says 'tenant' to a business owner", () => {
 test("the card promises read-only, because that is decision O-1", () => {
   assert.match(CARD, /never adds, moves or deletes/,
     "OLIVER reads free/busy and never writes an event — the card has to say so where the owner grants access");
-  assert.match(CARD, /free or busy — never what your meetings are/,
+  assert.match(CARD, /free or busy: never what your meetings are/,
     "and it should say what Google is actually being asked for");
 });
 

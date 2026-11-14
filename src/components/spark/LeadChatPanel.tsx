@@ -186,7 +186,7 @@ export function LeadChatPanel({ leadId, onChanged }: Props) {
       });
       setDraft("");
       setNotice(r.data?.marked_contacted
-        ? "Sent — and this lead is marked as contacted."
+        ? "Sent, and this lead is marked as contacted."
         : "Sent.");
       await load();
       onChanged?.();
@@ -279,7 +279,7 @@ export function LeadChatPanel({ leadId, onChanged }: Props) {
               {c.status === "open" ? (
                 <>
                   <label htmlFor="ia-lead-chat-reply" className="mb-1 block text-[11px] font-semibold text-slate-600">
-                    {c.first_name ? `Reply to ${c.first_name}` : "Your reply"} — they see it straight away
+                    {c.first_name ? `Reply to ${c.first_name}` : "Your reply"}: they see it straight away
                   </label>
                   <textarea
                     id="ia-lead-chat-reply"

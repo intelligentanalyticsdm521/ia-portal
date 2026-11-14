@@ -40,7 +40,7 @@ export function BusinessPosts() {
 
   }
   if (!d || d.error || d.connected === false) {
-    return <InfoCard title="Google Business Profile — Not Connected"><p style={{ margin: 0 }}>Connect Google in Settings → Connected Accounts to create and view posts.</p></InfoCard>;
+    return <InfoCard title="Google Business Profile: Not Connected"><p style={{ margin: 0 }}>Connect Google in Settings → Connected Accounts to create and view posts.</p></InfoCard>;
   }
 
   const posts: any[] = d.posts || [];

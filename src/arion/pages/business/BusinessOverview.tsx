@@ -212,7 +212,7 @@ export function BusinessOverview() {
       )}
 
       <ConsultingUpsell
-        headline="Dominate local search. {agency} manages your entire local presence — GBP, Bing, Apple Maps."
+        headline="Dominate local search. {agency} manages your entire local presence: GBP, Bing, Apple Maps."
         subtext="Full-service local SEO management, done for you."
         serviceType="Local SEO"
         triggerPage="business-overview"
@@ -371,7 +371,7 @@ function GbpConnectChooser({ siteId, connectedNoLocation, onDone }: {
       return;
     }
     if (draft.serviceArea && !draft.serviceAreaPlaces.split(',').some(s => s.trim())) {
-      setIntakeError('List at least one area you serve — e.g. "Dallas TX, Plano TX". Google requires this for service-area businesses.');
+      setIntakeError('List at least one area you serve: e.g. "Dallas TX, Plano TX". Google requires this for service-area businesses.');
       return;
     }
     setIntakeError(null);
@@ -404,7 +404,7 @@ function GbpConnectChooser({ siteId, connectedNoLocation, onDone }: {
     return (
       <Card title="Which Google Business Profile account?">
         <p style={{ margin: 0, marginBottom: 12, fontSize: 13, color: '#334155' }}>
-          Your Google login manages more than one Business Profile account. Choose where the new listing should live — you stay the owner either way.
+          Your Google login manages more than one Business Profile account. Choose where the new listing should live: you stay the owner either way.
         </p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {accountChoices.map((a) => (
@@ -430,7 +430,7 @@ function GbpConnectChooser({ siteId, connectedNoLocation, onDone }: {
         <GbpLocationPickerCard siteId={siteId} onSelected={onDone} />
         <Card title="Don't have a listing yet?">
           <p style={{ margin: 0, marginBottom: 10, fontSize: 13, color: '#334155' }}>
-            If your business isn't on Google yet, we can create the listing for you — it will belong to your Google account.
+            If your business isn't on Google yet, we can create the listing for you: it will belong to your Google account.
           </p>
           <button className="abtn abtn-sky" onClick={() => setShowIntake(true)}>Create my Business Profile</button>
           {createError && <div style={{ marginTop: 10, fontSize: 12, color: '#dc2626' }}>{createError}</div>}
@@ -462,7 +462,7 @@ function GbpConnectChooser({ siteId, connectedNoLocation, onDone }: {
         </Card>
         <Card title="I need one created" style={{ flex: '1 1 320px', minWidth: 300 }}>
           <p style={{ margin: 0, marginBottom: 12, fontSize: 13, color: '#334155' }}>
-            Not on Google yet? Tell us about your business and we'll create your Business Profile — owned by <strong>your</strong> Google account, verified from right here.
+            Not on Google yet? Tell us about your business and we'll create your Business Profile, owned by <strong>your</strong> Google account, verified from right here.
           </p>
           <button className="abtn abtn-sky" onClick={() => setShowIntake(true)} disabled={connecting !== null}>
             Get started
@@ -500,7 +500,7 @@ function GbpIntakeModal({ open, draft, setDraft, error, busy, onClose, onSubmit 
       product="arion"
       size="info"
       title="Create your Google Business Profile"
-      subtitle="Owned by your Google account — you approve everything with your own Google sign-in."
+      subtitle="Owned by your Google account: you approve everything with your own Google sign-in."
       footer={
         <>
           <IadmButton variant="ghost" onClick={onClose} disabled={busy}>Cancel</IadmButton>
@@ -512,7 +512,7 @@ function GbpIntakeModal({ open, draft, setDraft, error, busy, onClose, onSubmit 
     >
       <div style={{ padding: 20, maxWidth: 720 }}>
         <p style={{ marginTop: 0, marginBottom: 16, fontSize: 13, color: '#334155' }}>
-          Fill in the basics, then sign in with Google. The listing is created under <strong>your</strong> Google account, so your business stays yours. Google will then ask to verify the business (usually a phone call, text, or postcard) — you can do that from this page too.
+          Fill in the basics, then sign in with Google. The listing is created under <strong>your</strong> Google account, so your business stays yours. Google will then ask to verify the business (usually a phone call, text, or postcard): you can do that from this page too.
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: '170px 1fr', rowGap: 12, columnGap: 12, alignItems: 'center' }}>
           <div style={fieldLabel}>Business name *</div>
@@ -542,7 +542,7 @@ function GbpIntakeModal({ open, draft, setDraft, error, busy, onClose, onSubmit 
             </label>
             {draft.serviceArea && (
               <div>
-                <div style={fieldLabel}>Areas you serve (comma-separated — Google requires at least one)</div>
+                <div style={fieldLabel}>Areas you serve (comma-separated: Google requires at least one)</div>
                 <input
                   className="field-input"
                   value={draft.serviceAreaPlaces}
@@ -621,7 +621,7 @@ function GbpLocationPickerCard({ siteId, onSelected }: { siteId: string; onSelec
         <div>
           {showAll && (
             <p style={{ margin: 0, marginBottom: 10, fontSize: 12, color: '#B45309' }}>
-              Showing every listing your Google account can manage — make sure you pick the business this website belongs to.
+              Showing every listing your Google account can manage: make sure you pick the business this website belongs to.
             </p>
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
@@ -752,7 +752,7 @@ function GbpVerificationPanel({ siteId, onVerified }: { siteId: string; onVerifi
         setPhase('verified');
         onVerified?.();
       } else {
-        setMsg('Code accepted. Google can take a few minutes to activate the listing — use "Check status" below.');
+        setMsg('Code accepted. Google can take a few minutes to activate the listing: use "Check status" below.');
       }
     } catch (e: any) {
       setMsg(e?.message || 'Google rejected that code. Double-check it and try again.');
@@ -769,7 +769,7 @@ function GbpVerificationPanel({ siteId, onVerified }: { siteId: string; onVerifi
         setPhase('verified');
         onVerified?.();
       } else {
-        setMsg('Not verified yet — Google still shows this listing as pending.');
+        setMsg('Not verified yet: Google still shows this listing as pending.');
       }
     } catch (e: any) {
       setMsg(e?.message || 'Could not check verification status.');
@@ -782,7 +782,7 @@ function GbpVerificationPanel({ siteId, onVerified }: { siteId: string; onVerifi
     return (
       <Card title="Google Business Profile verified">
         <p style={{ margin: 0, fontSize: 13, color: '#15803D' }}>
-          Your business is verified with Google. Your listing is live — reviews, insights, and profile edits all flow through this page.
+          Your business is verified with Google. Your listing is live: reviews, insights, and profile edits all flow through this page.
         </p>
       </Card>
     );
@@ -807,7 +807,7 @@ function GbpVerificationPanel({ siteId, onVerified }: { siteId: string; onVerifi
           ) : options.length === 0 ? (
             <div>
               <p style={{ margin: 0, marginBottom: 10 }}>
-                Google didn't return any verification options yet — a brand-new listing can take a few minutes to become verifiable.
+                Google didn't return any verification options yet: a brand-new listing can take a few minutes to become verifiable.
               </p>
               <button className="abtn" onClick={loadOptions}>Reload options</button>
             </div>

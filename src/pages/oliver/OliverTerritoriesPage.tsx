@@ -155,7 +155,7 @@ export function OliverTerritoriesPage() {
     <OliverPageWrapper title="Territories" subtitle="Geographic service zones and worker assignments" error={error} loading={loading && !territories.length}>
       <PageHeader
         title="Territories"
-        subtitle="Define service zones by state, city, or ZIP — auto-route incoming jobs to the right worker."
+        subtitle="Define service zones by state, city, or ZIP: auto-route incoming jobs to the right worker."
         actions={<Button variant="primary" onClick={() => setShowCreate(true)}><Plus size={12} /> New territory</Button>}
       />
 
@@ -264,7 +264,7 @@ function TerritoryDrawer({ territory, workers, onClose, onSaved, api }: {
 
           <label><span style={pLabel}>Primary worker</span>
             <select style={pInput} value={primary} onChange={(e) => setPrimary(e.target.value)}>
-              <option value="">— Unassigned —</option>
+              <option value="">Unassigned</option>
               {workers.map((w) => {
                 const name = w.display_name || `${w.first_name ?? ""} ${w.last_name ?? ""}`.trim() || w.email || w.worker_id.slice(0, 8);
                 return <option key={w.worker_id} value={w.worker_id}>{name}</option>;

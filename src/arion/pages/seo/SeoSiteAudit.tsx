@@ -58,7 +58,7 @@ export function SeoSiteAudit() {
   if (!connected && !hasSeoAddon) {
     return (
       <AddonUpsell
-        title="SEO Tools — Add-on not active"
+        title="SEO Tools: Add-on not active"
         description="Site health monitoring, issue tracking, and historical trends from our own crawl of your website."
         price="$24.99"
         planName="Starter"
@@ -116,7 +116,7 @@ export function SeoSiteAudit() {
 
   return (
     <div>
-      <InfoCard title={`Website Audit — ${selectedSite.primaryDomain || selectedSite.wpUrl}`}>
+      <InfoCard title={`Website Audit: ${selectedSite.primaryDomain || selectedSite.wpUrl}`}>
         <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', alignItems: 'center', fontSize: 12 }}>
           <MetaItem label="Last audit" value={a.lastAuditDate ? new Date(a.lastAuditDate).toLocaleDateString() : '—'} />
           <MetaItem label="Next scheduled" value={a.nextScheduledDate ? new Date(a.nextScheduledDate).toLocaleDateString() : nextScheduledFromTier(tier, a.lastAuditDate)} />
@@ -205,7 +205,7 @@ export function SeoSiteAudit() {
           {a.httpStatus ? (
             <HttpStatusWidget data={a.httpStatus} />
           ) : (
-            <AwaitingData message="Status-code distribution appears after the next page-level crawl. All 200 responses are normal — this chart highlights redirects and broken pages." />
+            <AwaitingData message="Status-code distribution appears after the next page-level crawl. All 200 responses are normal: this chart highlights redirects and broken pages." />
           )}
         </WidgetContainer>
       </div>
@@ -523,7 +523,7 @@ function HistoryComparisonBody({ history, current, activeTab, healthScore }: { h
         </div>
       ) : (
         <div style={{ fontSize: 11, color: '#94A3B8', marginBottom: 10, fontStyle: 'italic' }}>
-          No {activeTab} snapshot available yet — comparison data appears after your tier's audit cycle runs.
+          No {activeTab} snapshot available yet: comparison data appears after your tier's audit cycle runs.
         </div>
       )}
       <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
@@ -611,7 +611,7 @@ function IssueBreakdownWidget({ issues }: { issues: { errors: number; warnings: 
 
 function UseCasesTable({ useCases, onClick }: { useCases: Array<{ slug: string; name: string; count: number }>; onClick: () => void }) {
   if (!useCases || useCases.length === 0) {
-    return <AwaitingData message="Use cases surface after your next full audit — quick-filter shortcuts to non-indexable pages, metadata issues, redirect chains, and more." />;
+    return <AwaitingData message="Use cases surface after your next full audit: quick-filter shortcuts to non-indexable pages, metadata issues, redirect chains, and more." />;
   }
   return (
     <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
@@ -733,7 +733,7 @@ function CoreWebVitalsWidget({ data }: { data: NonNullable<SeoAuditResponse['cor
       <div style={{ padding: 20, background: '#F8FAFC', borderRadius: 6, textAlign: 'center', color: '#5A7A8A', fontSize: 12 }}>
         <div style={{ fontWeight: 600, color: '#0B1C24', marginBottom: 4 }}>Core Web Vitals data pending</div>
         <p style={{ margin: 0, fontSize: 11, lineHeight: 1.6, maxWidth: 480, marginInline: 'auto' }}>
-          Your project is on the v1 audit engine — v2.0 audits include Chrome UX Report + Lighthouse lab metrics.
+          Your project is on the v1 audit engine: v2.0 audits include Chrome UX Report + Lighthouse lab metrics.
           The next audit cycle will populate these.
         </p>
       </div>
@@ -829,7 +829,7 @@ function TopIssuesTable({ issues, onIssueClick }: { issues: SeoAuditTopIssue[]; 
   if (issues.length === 0) {
     return (
       <div style={{ padding: 16, background: '#F8FAFC', borderRadius: 6, textAlign: 'center', color: '#5A7A8A', fontSize: 12 }}>
-        No issues loaded yet — they'll appear after your next audit completes.
+        No issues loaded yet: they'll appear after your next audit completes.
       </div>
     );
   }
@@ -1128,7 +1128,7 @@ function FoundResourcesTab({ audit }: { audit: SeoAuditResponse }) {
   const pages = audit.pages ?? [];
   const totals = audit.foundResources ?? { images: 0, cssSizeBytes: 0, jsSizeBytes: 0, total: 0 };
   if (pages.length === 0) {
-    return <AwaitingData message="Resource weights per page (images, CSS, JS bytes) come from /audit/{id}/pages. Populates once the per-page crawl payload is ready — see Crawled Pages tab for timing." />;
+    return <AwaitingData message="Resource weights per page (images, CSS, JS bytes) come from /audit/{id}/pages. Populates once the per-page crawl payload is ready: see Crawled Pages tab for timing." />;
   }
 
   // Top pages by resource weight (CSS+JS+img size)
@@ -1177,7 +1177,7 @@ function FoundResourcesTab({ audit }: { audit: SeoAuditResponse }) {
         </tbody>
       </table>
       <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 14, fontStyle: 'italic' }}>
-        Pages over 1,000 KB of combined resources are optimization candidates — large images and uncompressed CSS/JS slow page load.
+        Pages over 1,000 KB of combined resources are optimization candidates: large images and uncompressed CSS/JS slow page load.
       </div>
     </div>
   );
@@ -1311,7 +1311,7 @@ function AuditComparisonTab({ audit }: { audit: SeoAuditResponse }) {
 function TabPlaceholder({ label, body }: { label: string; body: string }) {
   return (
     <div style={{ padding: 32, background: '#F8FAFC', borderRadius: 8, textAlign: 'center' }}>
-      <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24' }}>{label} — Coming Soon</div>
+      <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24' }}>{label}: Coming Soon</div>
       <p style={{ fontSize: 12, color: '#5A7A8A', maxWidth: 520, margin: '8px auto 0', lineHeight: 1.6 }}>{body}</p>
     </div>
   );
@@ -1605,13 +1605,13 @@ function PageOverviewTab({ page, issues }: { page: Record<string, any>; issues: 
         <FactCard
           label="Title"
           value={title || '—'}
-          sub={titleLen != null ? `${titleLen} chars${titleWarn ? ' — outside 30–60 range' : ''}` : null}
+          sub={titleLen != null ? `${titleLen} chars${titleWarn ? ': outside 30–60 range' : ''}` : null}
           valueColor={titleWarn ? WARNING_COLORS.text : undefined}
         />
         <FactCard
           label="Meta Description"
           value={description || '—'}
-          sub={descLen != null ? `${descLen} chars${descWarn ? ' — outside 70–160 range' : ''}` : null}
+          sub={descLen != null ? `${descLen} chars${descWarn ? ': outside 70–160 range' : ''}` : null}
           valueColor={descWarn ? WARNING_COLORS.text : undefined}
         />
         <FactCard label="Page Size" value={size != null ? `${Math.round(size / 1024).toLocaleString()} KB` : '—'} />

@@ -140,7 +140,7 @@ export function SearchBingIndexNow() {
         <HealthRow
           label="IndexNow Protocol"
           status={verified ? 'ok' : hasKey ? 'warn' : 'warn'}
-          value={verified ? 'Active' : hasKey ? 'Key generated — awaiting verification' : 'Not configured'}
+          value={verified ? 'Active' : hasKey ? 'Key generated: awaiting verification' : 'Not configured'}
         />
         <HealthRow
           label="Key File Location"
@@ -193,7 +193,7 @@ export function SearchBingIndexNow() {
 
             <div style={{ marginTop: 16, padding: '12px 14px', background: '#F0F9FF', borderLeft: '3px solid #2D9CDB', borderRadius: 4, fontSize: 12, color: brandColor('#0C4A60'), lineHeight: 1.6 }}>
               <div style={{ fontWeight: 600, marginBottom: 6 }}>Putting this file on <code>{host}</code></div>
-              This is ours to do, not yours — it goes in a place only your website's host can reach.
+              This is ours to do, not yours: it goes in a place only your website's host can reach.
               Tell us the key above is waiting and we will put the file in place, usually the same
               day; then come back here and press Verify. If somebody else looks after your hosting,
               send them the file name and the contents above and ask for it at the top level of the

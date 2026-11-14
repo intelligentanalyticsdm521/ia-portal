@@ -53,7 +53,7 @@ export function StellaAccountingPage() {
   return (
     <StellaShell
       title="Accounting"
-      subtitle="The bookkeeper's drawer — opening balances, journal entries, bank reconciliation, a record of who changed what, your documents and the dates you can't miss."
+      subtitle="The bookkeeper's drawer: opening balances, journal entries, bank reconciliation, a record of who changed what, your documents and the dates you can't miss."
     >
       <StellaTabs
         tabs={[
@@ -136,7 +136,7 @@ function JournalTab() {
         }
       >
         <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 12 }}>
-          Every entry behind your reports. Most are <strong>derived</strong> from transactions you already recorded —
+          Every entry behind your reports. Most are <strong>derived</strong> from transactions you already recorded: 
           those change when the transaction changes. Entries you write by hand are marked <em>manual</em> or <em>adjusting</em>.
         </div>
         {!entries ? <DbLoading /> : entries.length === 0 ? (
@@ -261,7 +261,7 @@ function NewEntryModal({ accounts, onClose, onDone }: {
             <tr key={i}>
               <td style={{ padding: "3px 6px 3px 0" }}>
                 <DbSelect value={l.coa_account_id} onChange={(e) => set(i, "coa_account_id", e.target.value)}>
-                  <option value="">— pick an account —</option>
+                  <option value="">pick an account</option>
                   {accounts.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} · {a.name}</option>)}
                 </DbSelect>
               </td>
@@ -373,7 +373,7 @@ function ReconcileTab() {
   }
 
   async function abandon(r: Rec) {
-    if (!window.confirm("Delete this reconciliation? Nothing in your ledger changes — only this worksheet goes.")) return;
+    if (!window.confirm("Delete this reconciliation? Nothing in your ledger changes: only this worksheet goes.")) return;
     setBusy(true); setError(null);
     try { await api.del(`/ledger/reconciliations/${r.bank_reconciliation_id}`); showNotice("Reconciliation removed."); load(); }
     catch (e) { setError(e); } finally { setBusy(false); }
@@ -384,7 +384,7 @@ function ReconcileTab() {
     setBusy(true); setError(null);
     try {
       const r = await api.post<{ cleared_items: number }>(`/ledger/reconciliations/${open}/complete`, {});
-      showNotice(`Reconciled — ${r.cleared_items} item${r.cleared_items === 1 ? "" : "s"} marked cleared.`);
+      showNotice(`Reconciled: ${r.cleared_items} item${r.cleared_items === 1 ? "" : "s"} marked cleared.`);
       loadDetail(); load();
     } catch (e) {
       const d = (e as { details?: string })?.details;
@@ -404,7 +404,7 @@ function ReconcileTab() {
           </DbButton>}
         >
           <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 12 }}>
-            Tick off what cleared your bank statement. STELLA will not let you finish one that does not balance —
+            Tick off what cleared your bank statement. STELLA will not let you finish one that does not balance: 
             a reconciliation you can close while it is out is a reconciliation that means nothing.
           </div>
           {!list ? <DbLoading /> : (
@@ -487,7 +487,7 @@ function ReconcileTab() {
           <div style={{ display: "grid", gap: 12 }}>
             <DbField label="Account">
               <DbSelect value={form.coa_account_id} onChange={(e) => setForm({ ...form, coa_account_id: e.target.value })}>
-                <option value="">— pick a bank or card account —</option>
+                <option value="">pick a bank or card account</option>
                 {accounts.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} · {a.name}</option>)}
               </DbSelect>
             </DbField>

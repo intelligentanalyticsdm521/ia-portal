@@ -320,7 +320,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
  */
 async function flate(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
   if (typeof CompressionStream !== "function") {
-    throw new Error("this browser cannot make a PDF — download the PNG instead");
+    throw new Error("this browser cannot make a PDF: download the PNG instead");
   }
   const source = new ReadableStream<BufferSource>({
     start(c) { c.enqueue(bytes); c.close(); },

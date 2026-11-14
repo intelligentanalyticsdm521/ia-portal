@@ -92,7 +92,7 @@ export type VisualDirection = typeof VISUAL_DIRECTION_OPTIONS[number]["value"];
 export const PHOTOGRAPHY_OPTIONS = [
   { value: "real_photos", label: "Real photos of our work" },
   { value: "stock_ok", label: "Stock photography is fine" },
-  { value: "both", label: "Both — mix real + stock" },
+  { value: "both", label: "Both: mix real + stock" },
 ] as const;
 
 export type PhotographyPreference = typeof PHOTOGRAPHY_OPTIONS[number]["value"];

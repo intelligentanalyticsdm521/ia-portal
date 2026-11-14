@@ -536,10 +536,10 @@ export function CatalogPicker({ offerings, label, onPick, onPickAll, bulkLabel, 
               {(o.prices?.length ? o.prices : [null]).map((pr, i) => (
                 <button key={pr?.price_id || i} type="button" style={PICK_BTN}
                   title={pr
-                    ? `Adds at ${fmtMoney(Number(pr.unit_amount ?? 0))}${cadenceOf(pr) ? `, ${cadenceOf(pr)}` : ""} — the basis is written onto the line`
-                    : "No catalog price — starts at $0 and you type it"}
+                    ? `Adds at ${fmtMoney(Number(pr.unit_amount ?? 0))}${cadenceOf(pr) ? `, ${cadenceOf(pr)}` : ""}: the basis is written onto the line`
+                    : "No catalog price: starts at $0 and you type it"}
                   onClick={() => onPick(o, pr)}>
-                  {pr ? `${pr.label ? `${pr.label} · ` : ""}${fmtMoney(Number(pr.unit_amount ?? 0))}` : "No price — type one"}
+                  {pr ? `${pr.label ? `${pr.label} · ` : ""}${fmtMoney(Number(pr.unit_amount ?? 0))}` : "No price: type one"}
                 </button>
               ))}
               {onPickAll && (o.prices?.length ?? 0) > 1 && (

@@ -453,7 +453,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
         <div style={{ background: '#F8FAFC', borderRadius: 6, padding: '12px 16px' }}>
           <div style={{ fontSize: 11, color: '#5A7A8A', textTransform: 'uppercase' }}>Brand queries</div>
           <div style={{ fontSize: 20, fontWeight: 600, color: '#0B1C24', marginTop: 4 }}>21 clicks</div>
-          <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>"intelligent analytics" — 1,437 impressions</div>
+          <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>"intelligent analytics": 1,437 impressions</div>
         </div>
         <div style={{ background: '#F8FAFC', borderRadius: 6, padding: '12px 16px' }}>
           <div style={{ fontSize: 11, color: '#5A7A8A', textTransform: 'uppercase' }}>Non-brand queries</div>
@@ -495,7 +495,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
       </div>
 
       {/* Signal vs noise table */}
-      <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>Signal vs noise — traffic source quality</div>
+      <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>Signal vs noise: traffic source quality</div>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, marginBottom: 16 }}>
         <thead>
           <tr style={{ borderBottom: '2px solid #eee' }}>
@@ -553,7 +553,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
             {(d?.hourlyBreakdown || []).map((h: any, i: number) => {
               const max = Math.max(...(d?.hourlyBreakdown || []).map((x: any) => x.sessions), 1);
               return (
-                <div key={i} style={{ flex: 1, background: `rgba(45,156,219,${0.1 + (h.sessions / max) * 0.9})`, height: `${Math.max(4, (h.sessions / max) * 100)}%`, borderRadius: '2px 2px 0 0' }} title={`${h.hour}:00 — ${h.sessions} sessions`} />
+                <div key={i} style={{ flex: 1, background: `rgba(45,156,219,${0.1 + (h.sessions / max) * 0.9})`, height: `${Math.max(4, (h.sessions / max) * 100)}%`, borderRadius: '2px 2px 0 0' }} title={`${h.hour}:00, ${h.sessions} sessions`} />
               );
             })}
           </div>
@@ -770,7 +770,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
       {/* CTR curve chart */}
       {hasData && (
         <div style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>CTR curve — benchmark vs actual</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>CTR curve: benchmark vs actual</div>
           <div style={{ fontSize: 11, color: '#5A7A8A', marginBottom: 8 }}>
             Dashed line = industry benchmark CTR at each position. Solid dot = your actual CTR at your average position.
             Shaded area between them = clicks being lost.
@@ -948,10 +948,10 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
             <div style={{ background: dependencyBg, borderLeft: `3px solid ${dependencyColor}`, borderRadius: 4, padding: '10px 14px', fontSize: 12, color: '#5A7A8A', marginBottom: 12 }}>
               <strong style={{ color: dependencyColor }}>Brand dependency: {brandSharePct}%</strong> of your search clicks come from brand queries.{' '}
               {dependencyTone === 'bad'
-                ? 'Very high — you\'re mostly being found by people who already know you. Non-brand content is a growth lever.'
+                ? 'Very high: you\'re mostly being found by people who already know you. Non-brand content is a growth lever.'
                 : dependencyTone === 'warn'
-                  ? 'Moderate — there is non-brand visibility but room to expand topic coverage.'
-                  : 'Healthy balance — you\'re earning non-brand visibility alongside brand recognition.'}
+                  ? 'Moderate: there is non-brand visibility but room to expand topic coverage.'
+                  : 'Healthy balance: you\'re earning non-brand visibility alongside brand recognition.'}
             </div>
             {whitespaceQueries.length > 0 ? (
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
@@ -973,8 +973,8 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
                       <td style={{ textAlign: 'right', padding: '6px 8px', color: q.ctr < q.expectedCtr * 0.5 ? '#D85A30' : '#5A7A8A' }}>{q.ctr.toFixed(2)}%</td>
                       <td style={{ padding: '6px 8px', color: '#5A7A8A' }}>
                         {q.position <= 15
-                          ? 'Refresh + internal links — within striking distance of page 1'
-                          : 'New dedicated page or cluster — currently under-served'}
+                          ? 'Refresh + internal links: within striking distance of page 1'
+                          : 'New dedicated page or cluster: currently under-served'}
                       </td>
                     </tr>
                   ))}
@@ -995,12 +995,12 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
         const hasFeatureData = Array.isArray(featureData) && featureData.length > 0;
 
         const SERP_FEATURES = [
-          { key: 'paa', label: 'People Also Ask', desc: 'Expandable Q&A blocks — answering these can earn the slot.' },
+          { key: 'paa', label: 'People Also Ask', desc: 'Expandable Q&A blocks: answering these can earn the slot.' },
           { key: 'featured_snippet', label: 'Featured Snippet', desc: 'The "position zero" answer box above the blue links.' },
-          { key: 'local_pack', label: 'Local Pack (Maps)', desc: 'Map + 3 business results — owned via Google Business Profile signals.' },
-          { key: 'video', label: 'Video', desc: 'YouTube carousel or single video — owned by creating indexed video content.' },
-          { key: 'image', label: 'Image Pack', desc: 'Image carousel — earned with alt-tagged on-page imagery and structured data.' },
-          { key: 'news', label: 'Top Stories', desc: 'News carousel — only available to publishers with News-approved sitemaps.' },
+          { key: 'local_pack', label: 'Local Pack (Maps)', desc: 'Map + 3 business results: owned via Google Business Profile signals.' },
+          { key: 'video', label: 'Video', desc: 'YouTube carousel or single video: owned by creating indexed video content.' },
+          { key: 'image', label: 'Image Pack', desc: 'Image carousel: earned with alt-tagged on-page imagery and structured data.' },
+          { key: 'news', label: 'Top Stories', desc: 'News carousel: only available to publishers with News-approved sitemaps.' },
         ];
 
         return (
@@ -1096,7 +1096,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
             </div>
             {quickWins.length === 0 ? (
               <div style={{ background: '#F0FDF4', borderLeft: '3px solid #1D9E75', borderRadius: 4, padding: '10px 14px', marginBottom: 16, fontSize: 12, color: '#1D9E75' }}>
-                No tracked keywords in position 11-20 right now — all tracked keywords are either already on page 1 or further back than position 20.
+                No tracked keywords in position 11-20 right now: all tracked keywords are either already on page 1 or further back than position 20.
               </div>
             ) : (
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, marginBottom: 16 }}>
@@ -1131,9 +1131,9 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
 
             {topByVolume.length > 0 && (
               <>
-                <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>Keyword position snapshot — top 5 by volume</div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>Keyword position snapshot: top 5 by volume</div>
                 <div style={{ fontSize: 11, color: '#5A7A8A', marginBottom: 10 }}>
-                  Inverted axis — lower numbers (closer to position 1) are better.
+                  Inverted axis: lower numbers (closer to position 1) are better.
                 </div>
                 <div style={{ height: 200, background: '#F8FAFC', borderRadius: 6, padding: 8, marginBottom: 16 }}>
                   <ResponsiveContainer width="100%" height="100%">
@@ -1268,7 +1268,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
         </table>
       ) : (
         <div style={{ background: '#F0FDF4', borderLeft: '3px solid #1D9E75', borderRadius: 4, padding: '10px 14px', marginBottom: 16, fontSize: 12, color: '#1D9E75' }}>
-          No thin content detected — all pages show acceptable engagement thresholds.
+          No thin content detected: all pages show acceptable engagement thresholds.
         </div>
       )}
 
@@ -1288,7 +1288,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
         if (decaying.length === 0) {
           return (
             <div style={{ background: '#F0FDF4', borderLeft: '3px solid #1D9E75', borderRadius: 4, padding: '10px 14px', marginBottom: 16, fontSize: 12, color: '#1D9E75' }}>
-              No content decay detected this period — tracked pages are holding or improving their rankings month over month.
+              No content decay detected this period: tracked pages are holding or improving their rankings month over month.
             </div>
           );
         }
@@ -1296,7 +1296,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
           <>
             <div style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24', marginBottom: 6 }}>Content decay detection</div>
             <div style={{ fontSize: 11, color: '#5A7A8A', marginBottom: 10 }}>
-              Pages that dropped 3+ positions vs the prior 30 days. Decay is typically caused by newer competitor content — refreshing these pages with updated statistics, new sections, and an internal-link pass is the fastest recovery action.
+              Pages that dropped 3+ positions vs the prior 30 days. Decay is typically caused by newer competitor content: refreshing these pages with updated statistics, new sections, and an internal-link pass is the fastest recovery action.
             </div>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
               <thead>
@@ -1343,7 +1343,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
     return (
       <div>
         <div style={{ background: '#FFF8E1', borderLeft: '3px solid #D4A800', borderRadius: 4, padding: '14px 18px', marginBottom: 18 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 4 }}>{GBP_ENABLED ? 'Report locked — connect Google Business Profile' : 'Report not available'}</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 4 }}>{GBP_ENABLED ? 'Report locked: connect Google Business Profile' : 'Report not available'}</div>
           <p style={{ fontSize: 12, color: '#5A7A8A', lineHeight: 1.6, margin: 0 }}>
             {GBP_ENABLED ? 'Connect Google in Settings → Connected Accounts to generate this report from live GBP data.' : 'This report isn’t available for your account yet.'}
           </p>
@@ -1493,18 +1493,18 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
   return (
     <div>
       <div style={{ background: '#F0F9FF', borderLeft: '3px solid #2D9CDB', borderRadius: 4, padding: '14px 18px', marginBottom: 18 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 4 }}>Report coming soon — additional data sources unlock more</div>
+        <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 4 }}>Report coming soon: additional data sources unlock more</div>
         <p style={{ fontSize: 12, color: '#5A7A8A', lineHeight: 1.6, margin: 0 }}>
-          This report aggregates every technical health signal across your site — PageSpeed scores, Core Web Vitals, SEO audit findings, GSC coverage, WordPress plugin status, security scans, and uptime.
+          This report aggregates every technical health signal across your site: PageSpeed scores, Core Web Vitals, SEO audit findings, GSC coverage, WordPress plugin status, security scans, and uptime.
         </p>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <div>
           <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.3, color: '#1D9E75', marginBottom: 8 }}>Available now</div>
           <ul style={{ fontSize: 11, color: '#5A7A8A', lineHeight: 1.7, paddingLeft: 18, marginTop: 0 }}>
-            <li>PageSpeed Insights — mobile and desktop scores + Core Web Vitals</li>
-            <li>Site audit — our score, errors, warnings (when SEO Tools are on)</li>
-            <li>Google Search Console — indexed pages, coverage errors, mobile usability</li>
+            <li>PageSpeed Insights: mobile and desktop scores + Core Web Vitals</li>
+            <li>Site audit: our score, errors, warnings (when SEO Tools are on)</li>
+            <li>Google Search Console: indexed pages, coverage errors, mobile usability</li>
             <li>Bing crawl errors (when Bing Webmaster connected)</li>
           </ul>
         </div>
@@ -1820,13 +1820,13 @@ export function IAInsightsReports() {
   const gbpConnectedLive = gbpData?.connected === true && !gbpData?.error;
   const reports = [
     // Row 1
-    { key: 'visibility', title: 'Visibility & Reach', desc: 'How findable you are across every channel — and who you\'re invisible to', color: '#2D9CDB', hasData: true },
+    { key: 'visibility', title: 'Visibility & Reach', desc: 'How findable you are across every channel, and who you\'re invisible to', color: '#2D9CDB', hasData: true },
     { key: 'audience', title: 'Audience Intelligence', desc: 'Who\'s visiting, whether they\'re the right people, and when to reach them', color: brandColor('#EF6C33'), hasData: true },
-    { key: 'conversion', title: 'Conversion Intelligence', desc: 'The complete path from visit to action — and exactly where it breaks', color: brandColor('rgba(12,74,96,0.8)'), hasData: true },
+    { key: 'conversion', title: 'Conversion Intelligence', desc: 'The complete path from visit to action, and exactly where it breaks', color: brandColor('rgba(12,74,96,0.8)'), hasData: true },
     { key: 'search', title: 'Search Intelligence', desc: 'Your full search presence, quick wins, and the clicks you should be getting', color: '#2D9CDB', hasData: true },
     // Row 2
     { key: 'content', title: 'Content Intelligence', desc: 'Which content earns its place and which is wasted effort', color: brandColor('rgba(12,74,96,0.8)'), hasData: true },
-    { key: 'local', title: 'Local Presence & Reputation', desc: 'How your business appears in Google Maps, local search, and review platforms — and whether that presence is building or losing trust', color: '#2D9CDB', hasData: gbpConnectedLive, statusText: gbpConnectedLive ? undefined : 'Requires Google Business Profile connection' },
+    { key: 'local', title: 'Local Presence & Reputation', desc: 'How your business appears in Google Maps, local search, and review platforms, and whether that presence is building or losing trust', color: '#2D9CDB', hasData: gbpConnectedLive, statusText: gbpConnectedLive ? undefined : 'Requires Google Business Profile connection' },
     { key: 'tech', title: 'Technical & Site Health', desc: 'PageSpeed, Core Web Vitals, security, uptime, and SEO health across your website infrastructure', color: brandColor('#EF6C33'), hasData: true },
     { key: 'presence', title: 'Business Presence Score', desc: 'Your holistic online health across search, maps, website, and reviews', color: '#999', hasData: true },
   ];

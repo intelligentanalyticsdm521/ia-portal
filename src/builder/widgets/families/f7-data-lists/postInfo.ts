@@ -34,7 +34,7 @@ const DEFAULT_FACTS = [{ type: "author" }, { type: "date" }, { type: "comments" 
 export const POST_INFO_DEF: FamilyWidgetDef = {
   kind: "post_info",
   label: "Post Info",
-  description: "The small line of facts under a title — who wrote it, when, how many comments.",
+  description: "The small line of facts under a title: who wrote it, when, how many comments.",
   icon: "Info",
   picture: pictureFrom(bar(6, 17, 14, 5) + bar(25, 17, 14, 5) + bar(44, 17, 14, 5)),
   category: "Site",

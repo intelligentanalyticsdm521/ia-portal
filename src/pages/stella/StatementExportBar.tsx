@@ -135,7 +135,7 @@ export function StellaPrintStyles() {
          * there is exactly one <nav> in the shell and no <aside> at all, so a
          * printed Balance Sheet carried the nine-item product rail, the STELLA
          * sub-nav's product heading, "Welcome, Summit Lawn & Landscape", the
-         * Explain-this-page button, Record, and the Ask IDA launcher —
+         * Explain-this-page button, Record, and the Ask IDA launcher: 
          * measured by applying these very rules to the live page.
          *
          * [data-app-chrome] is the marker every piece of shell now carries
@@ -144,7 +144,7 @@ export function StellaPrintStyles() {
          * page has to learn a STELLA class name. */
         .stella-no-print, [data-app-chrome], nav, aside, header, [data-tour] button { display: none !important; }
         /* Cards should not be boxed twice on paper, and must not be cut in half
-           across a page break — a P&L split mid-section is unreadable. */
+           across a page break: a P&L split mid-section is unreadable. */
         .stella-print-block { break-inside: avoid; box-shadow: none !important; }
         body { background: #fff !important; }
         a[href]:after { content: "" !important; }

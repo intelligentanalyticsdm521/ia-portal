@@ -379,7 +379,7 @@ function SuggestionsTab({
 
       <h3 style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>Competitor pages</h3>
       {compByDomain.size === 0 && (
-        <div style={{ fontSize: 12, color: '#94A3B8' }}>No competitor suggestions yet — add competitors on the Competitors page first.</div>
+        <div style={{ fontSize: 12, color: '#94A3B8' }}>No competitor suggestions yet: add competitors on the Competitors page first.</div>
       )}
       {Array.from(compByDomain.entries()).map(([domain, list]) => (
         <div key={domain} style={{ marginBottom: 20 }}>

@@ -16,11 +16,11 @@ export const ARION_PAGES: PageContentMap = {
   arion_dashboard: {
     title: "Your website at a glance",
     body:
-      "Start here. This is the one screen that tells you whether your site is healthy, being found, and getting visitors — without opening anything else. Everything below in the menu is the detail behind one of these numbers.",
+      "Start here. This is the one screen that tells you whether your site is healthy, being found, and getting visitors: without opening anything else. Everything below in the menu is the detail behind one of these numbers.",
     onPage: [
       {
         title: "The site you're working on",
-        body: "The domain, when it was created, and when it last changed. Run more than one site and you switch between them here — everything on screen then refers to that site.",
+        body: "The domain, when it was created, and when it last changed. Run more than one site and you switch between them here: everything on screen then refers to that site.",
         targetSelector: '[data-tour="site-domain"]',
         placement: "bottom",
       },
@@ -30,7 +30,7 @@ export const ARION_PAGES: PageContentMap = {
         // this one" — and that button is IA staff only now, so the step was
         // about to point a client at something they cannot see.
         title: "Where you actually change your website",
-        body: "Everything you edit lives under Website. Pages is where you write and publish a page, Posts is your blog, Menus is what people click to get around, and Brand & Layout holds your colors, text styles, header and footer. You never sign in anywhere else — this is the whole of it.",
+        body: "Everything you edit lives under Website. Pages is where you write and publish a page, Posts is your blog, Menus is what people click to get around, and Brand & Layout holds your colors, text styles, header and footer. You never sign in anywhere else: this is the whole of it.",
         targetSelector: "a[href='/app/services/arion_website_pages']",
         placement: "right",
       },
@@ -87,7 +87,7 @@ export const ARION_PAGES: PageContentMap = {
   // ── Website ─────────────────────────────────────────────────────────────
   arion_website_overview: {
     body:
-      "The health of the site itself — is it up, is it fast, is the certificate valid, is the plugin talking to us. When someone says \"my website is broken\", this is the first page to open. Update my whole site with AI, at the top, makes a new version of every page.",
+      "The health of the site itself: is it up, is it fast, is the certificate valid, is the plugin talking to us. When someone says \"my website is broken\", this is the first page to open. Update my whole site with AI, at the top, makes a new version of every page.",
     // Update my whole site with AI and the website interview (scope SCOPE_AI_WEBSITE_INTERVIEW_2026-11-06,
     // approved 6 Nov 2026). Words read from src/arion/build/WebsiteAiUpdate.tsx, WebsiteBuildWizard.tsx
     // and ArgusInterviewPanel.tsx.
@@ -302,31 +302,31 @@ export const ARION_PAGES: PageContentMap = {
   // ── Hosting ─────────────────────────────────────────────────────────────
   arion_hosting_overview: {
     body:
-      "Where your site actually lives — the plan, the server, disk and bandwidth. Mostly you'll never touch this; it's here for when you need to prove something to a developer.",
+      "Where your site actually lives: the plan, the server, disk and bandwidth. Mostly you'll never touch this; it's here for when you need to prove something to a developer.",
   },
   arion_hosting_domain_dns: {
     body:
       "Your domain name and its DNS records. Two things matter: the domain doesn't expire, and the SSL certificate stays valid. An expired certificate shows every visitor a security warning, which costs you more than a slow month of SEO.",
   },
   arion_hosting_backups: {
-    title: "Backups — the page that makes everything else safe",
+    title: "Backups: the page that makes everything else safe",
     body:
       "Your site is backed up automatically and you can roll back to an earlier day yourself. Look at this once so you believe it: the reason most owners never touch their own website is fear of breaking it permanently. You can't.",
   },
 
   // ── Moved by the 22 Oct 2026 navigation: Security (Hosting), Site speed (Website Analytics), Media (Website) ──
   arion_website_security_overview: {
-    title: "Security — scans, sign-in protection, and the WordPress tabs",
+    title: "Security: scans, sign-in protection, and the WordPress tabs",
     body:
       "Scans and sign-in protection. Most hacked small-business sites weren't targeted; they had an unpatched door open. On a WordPress site, Vulnerabilities (known weak spots, treat the criticals as real) and Plugins (updates waiting) are tabs here.",
   },
   arion_website_performance_cache: {
-    title: "Site speed — how fast your website feels",
+    title: "Site speed: how fast your website feels",
     body:
       "Core Web Vitals: Google's measure of how fast your site feels to a real person. Load time is a ranking factor and a bounce factor: a slow page loses the visitor before your words get a chance.",
   },
   arion_website_performance_images: {
-    title: "Media — the pictures on your website",
+    title: "Media: the pictures on your website",
     body:
       "Images are the usual reason a site is slow: a photo straight off a phone can be twenty times bigger than it needs to be. This shows every picture and makes them lighter without a difference you can see.",
   },
@@ -334,32 +334,32 @@ export const ARION_PAGES: PageContentMap = {
   // ── Website Analytics ───────────────────────────────────────────────────
   arion_analytics_overview: {
     body:
-      "Who visited, how many, and the trend. If Google Analytics isn't connected yet, this and the next four pages stay dark — connecting it is the highest-value five minutes in ARION.",
+      "Who visited, how many, and the trend. If Google Analytics isn't connected yet, this and the next four pages stay dark: connecting it is the highest-value five minutes in ARION.",
   },
   arion_analytics_traffic: {
     body:
-      "Where visitors came from — search, direct, social, referral, paid. The mix matters more than the total: all-search is fragile, all-direct means nothing new is finding you.",
+      "Where visitors came from: search, direct, social, referral, paid. The mix matters more than the total: all-search is fragile, all-direct means nothing new is finding you.",
   },
   arion_analytics_audience: {
     body:
-      "Who they are — devices, cities, new versus returning. The city breakdown is the one to check: if most of your traffic is outside your service area, your content is attracting the wrong people.",
+      "Who they are: devices, cities, new versus returning. The city breakdown is the one to check: if most of your traffic is outside your service area, your content is attracting the wrong people.",
   },
   arion_analytics_content: {
     body:
-      "Which pages actually get read. Usually a surprise — a page you forgot about is doing the work while the one you labored over sits idle. Put your effort where the traffic already is.",
+      "Which pages actually get read. Usually a surprise: a page you forgot about is doing the work while the one you labored over sits idle. Put your effort where the traffic already is.",
   },
   arion_analytics_conversions: {
     body:
-      "Visits that turned into something — a form, a call, a booking. This is the number that connects the website to money. Everything else on the analytics pages is a means to this.",
+      "Visits that turned into something: a form, a call, a booking. This is the number that connects the website to money. Everything else on the analytics pages is a means to this.",
   },
 
   // ── SEO ─────────────────────────────────────────────────────────────────
   arion_seo_overview: {
     body:
-      "What to do next comes first: three to five actions chosen from your own data, each with the button that does it. Then your search health in one score, with what's moving it. Search moves slowly — check this monthly, not daily, or you'll be reacting to noise.",
+      "What to do next comes first: three to five actions chosen from your own data, each with the button that does it. Then your search health in one score, with what's moving it. Search moves slowly: check this monthly, not daily, or you'll be reacting to noise.",
   },
   arion_seo_rankings: {
-    title: "Keywords & Rankings — what customers type, and where you show up",
+    title: "Keywords & Rankings: what customers type, and where you show up",
     body:
       "Where you sit for each keyword, month over month. Positions 1-3 take most of the clicks; the cheapest wins are terms at 11-20, one nudge from page one. Your competitors' places sit beside yours by default. Research keywords, Add keyword and Competitors open as pop-ups at the top; the Map grid (where you show on the map across your area, and who is above you) and Competitor moves are tabs.",
     doIt: [
@@ -423,12 +423,12 @@ export const ARION_PAGES: PageContentMap = {
     ],
   },
   arion_seo_redirects: {
-    title: "Redirects & 404s — keep old addresses working",
+    title: "Redirects & 404s: keep old addresses working",
     body:
       "Pages people could not find comes first: addresses someone asked for that your website does not have, most asked first (your website's own 404 page tells us). Redirect it sends one to the right page. Redirects lists them all: yours, and the ones made by themselves when a post's, landing page's, category's or tag's address changed. Good means moved for good (what search engines want); For now is for a sale or a short closure. A change reaches your website the next time you publish.",
   },
   arion_seo_links_mentions: {
-    title: "Links & Mentions — who links to you",
+    title: "Links & Mentions: who links to you",
     body:
       "Two tabs. Links: the websites that link to yours, checked every three months on Growth and every month on Authority (Bing's every week when connected); a lost link from a good site is worth asking about, a new one is worth thanking. Mentions (Authority): pages that name you without linking, link to the wrong place, print the wrong phone, list your competitors but not you, and pages AI answers cite that skip you; each has an email asking for the link that you send yourself.",
   },
@@ -445,7 +445,7 @@ export const ARION_PAGES: PageContentMap = {
 
   // ── Business Profile ────────────────────────────────────────────────────
   arion_business_overview: {
-    title: "Google Business Profile — for a local business this outranks your website",
+    title: "Google Business Profile: for a local business this outranks your website",
     body:
       "When someone searches for what you do near where they are, Google shows map listings first. That listing (hours, photos, services, reviews) does more work than your homepage. If you fix one thing this month, make it this. Google posts now live in Social Hub.",
   },
@@ -454,22 +454,22 @@ export const ARION_PAGES: PageContentMap = {
       "Your address, hours and service area as Google shows them. Wrong hours is the single most expensive small error in local search: someone drives to you and you're shut.",
   },
   arion_business_reviews: {
-    title: "Reviews — the cheapest advantage available to you",
+    title: "Reviews: the cheapest advantage available to you",
     body:
-      "About 89% of customers expect a reply and only around 5% of businesses give one. Answer everything within a couple of days, especially the negatives — a calm reply to a bad review persuades more future customers than the five-star ones do.",
+      "About 89% of customers expect a reply and only around 5% of businesses give one. Answer everything within a couple of days, especially the negatives: a calm reply to a bad review persuades more future customers than the five-star ones do.",
   },
   arion_business_listings: {
-    title: "Listings — Google, Bing and Apple in one place",
+    title: "Listings: Google, Bing and Apple in one place",
     body:
       "Your business on Google, Bing Places and Apple Maps. Every iPhone reads Apple's listing, not Google's, and Bing feeds Copilot, so a listing you haven't claimed is a customer who can't find you. All shows the three side by side; each has its own tab.",
   },
   arion_business_insights: {
     body:
-      "How people found the listing and what they did — calls, direction requests, website clicks. These are people trying to reach you, so it's closer to revenue than most website metrics.",
+      "How people found the listing and what they did: calls, direction requests, website clicks. These are people trying to reach you, so it's closer to revenue than most website metrics.",
   },
   arion_business_services: {
     body:
-      "The services listed on your profile. Fill these in properly — they're matched against what people search for, and a thin list means you simply don't appear for half of what you actually do.",
+      "The services listed on your profile. Fill these in properly: they're matched against what people search for, and a thin list means you simply don't appear for half of what you actually do.",
   },
 
   // ── Creative Studio ─────────────────────────────────────────────────
@@ -840,19 +840,19 @@ export const ARION_PAGES: PageContentMap = {
 
   // Added 2026-09-01 — the last ARION nav pages with no teaching copy.
   arion_service_area: {
-    title: "Service Area — where you actually work",
+    title: "Service Area: where you actually work",
     body:
-      "The towns and radius you serve. This is not just a map on your website: it feeds the local-relevance checks in SEO and decides which searches you're expected to show up for. Set it honestly — claiming the whole state when you work one county makes every ranking report look worse than it is.",
+      "The towns and radius you serve. This is not just a map on your website: it feeds the local-relevance checks in SEO and decides which searches you're expected to show up for. Set it honestly: claiming the whole state when you work one county makes every ranking report look worse than it is.",
   },
   arion_plugin_provisioning: {
-    title: "Plugin Provisioning — connecting your WordPress site",
+    title: "Plugin Provisioning: connecting your WordPress site",
     body:
       "Installs and configures the IA plugin on your site, which is what lets the portal read real data and act on the site rather than guessing. Until this is done, website pages here show what we can see from outside only.",
   },
 
   // 22 Oct 2026 (SCOPE_ARION_REDESIGN step 5): Settings > ARION > Publishing.
   arion_publishing: {
-    title: "Publishing — how your website goes live",
+    title: "Publishing: how your website goes live",
     body:
       "Static sends plain, fast files to your host; WordPress keeps the website on WordPress and puts your pages in without a page builder. Below that are the tracking codes (Google Analytics, the Meta pixel, your own scripts) that go on every page the next time you publish, and Comments: Allow comments, off unless you turn it on.",
     // 11 Nov 2026: comments off by default (help/howto/website-comments.ts).
@@ -881,7 +881,7 @@ export const ARION_PAGES: PageContentMap = {
   // ARION since 23 Oct 2026; the Dashboard's "Workflows for your website" opens it.
   // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
   arion_website_posts: {
-    title: "Posts — your blog",
+    title: "Posts: your blog",
     body:
       "Every post on your website, newest first. On a website built in Website Studio, posts live on a blog page (a blog, a newsletter or a portfolio). With none yet, + New post says Create your blog page first, and its button opens Website Studio on a new blog page with IDA's guide: what it lists and its name, one of 13 looks, then the features one at a time (heading band, featured post, filter bar, post cards, page numbers, subscribe bar, stats strip, call to action) and Create blog page. Every plan has 1 blog page. Posts go through the same steps as pages: + New post sets the post up (title, address, category, tags, summary, share picture, search title and description, its own header and footer), Start your post shows the post templates, and Website Studio opens on its body. Edit opens a post's body in Website Studio; Details holds the words editor, the date and Publish. On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish.",
     onPage: [
@@ -919,12 +919,12 @@ export const ARION_PAGES: PageContentMap = {
     ],
   },
   arion_website_menus: {
-    title: "Menus — how people get around your website",
+    title: "Menus: how people get around your website",
     body:
       "The links at the top and bottom of your website. Add a page you just built, drag it into order, and choose where the menu shows. A page nobody can reach from a menu is a page nobody finds.",
   },
   arion_website_design: {
-    title: "Brand & Layout — your site's look, on every page",
+    title: "Brand & Layout: your site's look, on every page",
     body:
       "Your site's name and tagline on top, then three tabs. Colors and Text set the look once and every page follows. Headers & footers lists every header and footer your website has, each with where it shows, and + New makes another; the chat bubble switch is under the list. A website that is a second brand (its own colors, fonts and logo) sets them in Website Studio: Site settings, Brand kit for this site.",
     onPage: [
@@ -978,7 +978,7 @@ export const ARION_PAGES: PageContentMap = {
     ],
   },
   arion_website_shop: {
-    title: "Shop — sell and take donations on your website",
+    title: "Shop: sell and take donations on your website",
     body:
       "Products are your OLIVER catalog, each with its choices (size, color) and stock. Orders lists every sale and gift; each is a paid OLIVER invoice you can mark shipped or refund. Storefront design sets shipping, tax, donations and discount codes, and Website Studio's Shop widgets put it all on your site.",
   },

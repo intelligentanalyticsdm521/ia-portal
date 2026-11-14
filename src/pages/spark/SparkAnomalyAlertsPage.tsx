@@ -199,7 +199,7 @@ export function SparkAnomalyAlertsPage() {
             <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 py-10 text-center">
               <Mail className="h-8 w-8 mx-auto text-slate-300 mb-2" />
               <div className="text-sm font-medium text-slate-700">No subscribers yet.</div>
-              <div className="text-xs text-slate-500 mt-1">Anomaly alerts will still be recorded — they just won't send email.</div>
+              <div className="text-xs text-slate-500 mt-1">Anomaly alerts will still be recorded: they just won't send email.</div>
             </div>
           ) : (
             <ul className="space-y-2">

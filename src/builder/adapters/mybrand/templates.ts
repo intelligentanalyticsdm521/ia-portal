@@ -121,7 +121,7 @@ export const PREMADE_DESIGNS: PremadeDesign[] = [
   {
     key: "ig_post",
     label: "Instagram post",
-    blurb: "A square announcement — your name, one headline, your colors.",
+    blurb: "A square announcement: your name, one headline, your colors.",
     group: "Social",
     w: 1080, h: 1080,
     build: (b) => doc(1080, 1080, b.colours.background, [
@@ -129,14 +129,14 @@ export const PREMADE_DESIGNS: PremadeDesign[] = [
       logo(b, 80, 96, 320),
       text({ x: 80, y: 470, w: 920, content: "Say the one thing here", size: 96, font: b.fonts.heading, color: b.colours.text, weight: "700", lineHeight: 1.1 }),
       rule(80, 700, 260, b.colours.accent, 10),
-      text({ x: 80, y: 760, w: 920, content: "A line of detail underneath — what it is, when it runs, who it is for.", size: 38, font: b.fonts.body, color: b.colours.text, lineHeight: 1.35 }),
+      text({ x: 80, y: 760, w: 920, content: "A line of detail underneath: what it is, when it runs, who it is for.", size: 38, font: b.fonts.body, color: b.colours.text, lineHeight: 1.35 }),
       text({ x: 80, y: 950, w: 920, content: b.businessName, size: 34, font: b.fonts.heading, color: b.colours.secondary, weight: "600", letterSpacing: 3 }),
     ]),
   },
   {
     key: "ig_tips",
     label: "Instagram tips post",
-    blurb: "A numbered list people save — three tips is the usual number.",
+    blurb: "A numbered list people save: three tips is the usual number.",
     group: "Social",
     w: 1080, h: 1080,
     count: { min: 2, max: 6, label: "How many tips?", default: 3 },
@@ -149,7 +149,7 @@ export const PREMADE_DESIGNS: PremadeDesign[] = [
         const y = top + i * slot;
         rows.push(band(80, y, 80, 80, b.colours.accent, 40));
         rows.push(text({ x: 80, y: y + 18, w: 80, content: String(i + 1), size: 44, font: b.fonts.heading, color: b.colours.background, weight: "700", align: "center" }));
-        rows.push(text({ x: 196, y: y + 8, w: 804, content: `Tip ${i + 1} — say it in one line.`, size: 42, font: b.fonts.body, color: b.colours.text, lineHeight: 1.3 }));
+        rows.push(text({ x: 196, y: y + 8, w: 804, content: `Tip ${i + 1}: say it in one line.`, size: 42, font: b.fonts.body, color: b.colours.text, lineHeight: 1.3 }));
       }
       return doc(1080, 1080, b.colours.background, [
         band(0, 0, 1080, 260, b.colours.primary),
@@ -162,7 +162,7 @@ export const PREMADE_DESIGNS: PremadeDesign[] = [
   {
     key: "ig_story",
     label: "Instagram story",
-    blurb: "Full-screen and vertical — the one people swipe through.",
+    blurb: "Full-screen and vertical: the one people swipe through.",
     group: "Social",
     w: 1080, h: 1920,
     build: (b) => doc(1080, 1920, b.colours.background, [
@@ -178,7 +178,7 @@ export const PREMADE_DESIGNS: PremadeDesign[] = [
   {
     key: "fb_post",
     label: "Facebook post",
-    blurb: "The wide one — a picture on the left, your message on the right.",
+    blurb: "The wide one: a picture on the left, your message on the right.",
     group: "Social",
     w: 1200, h: 630,
     build: (b) => doc(1200, 630, b.colours.background, [
@@ -207,7 +207,7 @@ export const PREMADE_DESIGNS: PremadeDesign[] = [
   {
     key: "business_card",
     label: "Business card",
-    blurb: "Standard 3.5 × 2 — print-ready, both sides in your colors.",
+    blurb: "Standard 3.5 × 2: print-ready, both sides in your colors.",
     group: "Print",
     w: 1050, h: 600,
     build: (b) => doc(1050, 600, b.colours.background, [
@@ -231,7 +231,7 @@ export const PREMADE_DESIGNS: PremadeDesign[] = [
       text({ x: 90, y: 500, w: 1095, content: "The offer, in a few words", size: 104, font: b.fonts.heading, color: b.colours.text, weight: "700", lineHeight: 1.08 }),
       rule(90, 740, 300, b.colours.accent, 12),
       { id: uid("image"), kind: "image", x: 90, y: 800, w: 1095, h: 480, src: null, blob_ref: null, visible: true } as ImageLayer,
-      text({ x: 90, y: 1330, w: 1095, content: "What it is, who it is for, and when it runs. Two or three lines is plenty — the picture does the rest.", size: 36, font: b.fonts.body, color: b.colours.text, lineHeight: 1.4 }),
+      text({ x: 90, y: 1330, w: 1095, content: "What it is, who it is for, and when it runs. Two or three lines is plenty: the picture does the rest.", size: 36, font: b.fonts.body, color: b.colours.text, lineHeight: 1.4 }),
       band(90, 1490, 520, 120, b.colours.accent, 60),
       text({ x: 90, y: 1526, w: 520, content: "CALL TODAY", size: 40, font: b.fonts.heading, color: b.colours.background, weight: "700", align: "center", letterSpacing: 4 }),
       text({ x: 680, y: 1530, w: 505, content: b.businessName, size: 32, font: b.fonts.heading, color: b.colours.secondary, weight: "600", align: "right" }),
@@ -239,7 +239,7 @@ export const PREMADE_DESIGNS: PremadeDesign[] = [
   },
   {
     key: "logo_stacked",
-    label: "Logo lockup — stacked",
+    label: "Logo lockup: stacked",
     blurb: "Your mark over your name, on a see-through background.",
     group: "Brand marks",
     w: 1024, h: 1024,
@@ -253,7 +253,7 @@ export const PREMADE_DESIGNS: PremadeDesign[] = [
   },
   {
     key: "logo_wide",
-    label: "Logo lockup — wide",
+    label: "Logo lockup: wide",
     blurb: "Your mark beside your name, for a header or a van door.",
     group: "Brand marks",
     w: 1600, h: 600,

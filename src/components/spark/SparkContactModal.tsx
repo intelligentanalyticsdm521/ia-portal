@@ -671,8 +671,8 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
               {/* Status flags */}
               {(contact.email_unsubscribed || contact.email_invalid || contact.sms_unsubscribed) && (
                 <div className="space-y-1">
-                  {contact.email_unsubscribed && <Flag color="rose">Email unsubscribed — campaigns will be suppressed</Flag>}
-                  {contact.email_invalid && <Flag color="amber">Email marked invalid — past delivery failures</Flag>}
+                  {contact.email_unsubscribed && <Flag color="rose">Email unsubscribed: campaigns will be suppressed</Flag>}
+                  {contact.email_invalid && <Flag color="amber">Email marked invalid: past delivery failures</Flag>}
                   {contact.sms_unsubscribed && <Flag color="rose">SMS unsubscribed</Flag>}
                 </div>
               )}
@@ -1142,7 +1142,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                     onChange={(e) => setPickerListId(e.target.value === "" ? "" : Number(e.target.value))}
                     className="flex-1 rounded border border-slate-300 px-2 py-1.5 text-sm bg-white focus:border-[#EF6C33] focus:outline-none focus:ring-1 focus:ring-[#EF6C33]"
                   >
-                    <option value="">— Pick a list —</option>
+                    <option value="">Pick a list</option>
                     {availableLists
                       .filter((al) => !lists?.some((l) => l.id === al.id))
                       .map((l) => (
@@ -1160,7 +1160,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                   </IadmButton>
                 </div>
                 <p className="text-[11px] text-slate-500 mt-1">
-                  Lists are static, manually-curated groups. Segments are dynamic (auto-updated by filter rules) — manage those on the Segments page.
+                  Lists are static, manually-curated groups. Segments are dynamic (auto-updated by filter rules): manage those on the Segments page.
                 </p>
               </div>
             </div>

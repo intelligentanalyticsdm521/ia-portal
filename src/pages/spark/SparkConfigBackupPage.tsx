@@ -62,7 +62,7 @@ export function SparkConfigBackupPage() {
     reader.onload = (ev) => {
       try {
         const obj = JSON.parse(String(ev.target?.result || ""));
-        if (!obj.version) throw new Error("missing version — not a valid IADM SPARK export");
+        if (!obj.version) throw new Error("missing version, not a valid IADM SPARK export");
         setImportPreview(obj);
       } catch (err) {
         setImportError(`Could not parse file: ${(err as Error).message}`);
@@ -91,7 +91,7 @@ export function SparkConfigBackupPage() {
     <SparkPageShell
       title="Configuration Backup"
       subtitle="Export and import business configuration"
-      help="Download your business's SPARK configuration as a JSON file: dashboards, reports, custom fields, saved searches, workflow triggers, anomaly rules, templates, quiet hours, and rate-limit settings. Import is additive — it skips items whose name/key already exists."
+      help="Download your business's SPARK configuration as a JSON file: dashboards, reports, custom fields, saved searches, workflow triggers, anomaly rules, templates, quiet hours, and rate-limit settings. Import is additive: it skips items whose name/key already exists."
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Export card */}
@@ -120,7 +120,7 @@ export function SparkConfigBackupPage() {
             <h3 className="text-sm font-bold text-slate-900">Import</h3>
           </div>
           <p className="text-xs text-slate-600 mb-4">
-            Upload a previously exported file. Existing items keep their settings — only new items are added.
+            Upload a previously exported file. Existing items keep their settings: only new items are added.
           </p>
           <label className="block w-full cursor-pointer rounded border border-dashed border-slate-300 bg-slate-50 p-3 text-center text-xs text-slate-600 hover:bg-slate-100 mb-2">
             <FileJson className="h-5 w-5 mx-auto text-slate-400 mb-1" />
@@ -166,13 +166,13 @@ export function SparkConfigBackupPage() {
                         {k}: added {v?.inserted ?? 0}
                         {v?.skipped_existing ? `, already there ${v.skipped_existing}` : ""}
                         {v?.failed ? `, FAILED ${v.failed}` : ""}
-                        {v?.first_error ? ` — ${v.first_error}` : ""}
+                        {v?.first_error ? `: ${v.first_error}` : ""}
                       </li>
                     ))}
                   </ul>
                   {!!importResult.not_imported?.length && (
                     <div className="mt-1 not-italic">
-                      Not restored (no importer for these yet — they stay in your file):{" "}
+                      Not restored (no importer for these yet, they stay in your file):{" "}
                       <span className="font-mono">
                         {importResult.not_imported.map((n) => `${n.section} (${n.in_file})`).join(", ")}
                       </span>

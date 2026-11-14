@@ -62,13 +62,13 @@ export const DEFAULT_MERGE_TAGS: MergeTag[] = [
   // Business
   { key: "tenant.business_name", label: "My business name", category: "Your business", example: "your own business", description: "Your own business name (the sender, not the recipient)." },
   { key: "tenant.website",       label: "Website",         category: "Your business", example: "https://example.com", description: "Your business website URL." },
-  { key: "tenant.phone",         label: "Business phone",  category: "Your business", example: "(555) 555-1234",      description: "YOUR business phone number — the Contact one above is the recipient's." },
+  { key: "tenant.phone",         label: "Business phone",  category: "Your business", example: "(555) 555-1234",      description: "YOUR business phone number: the Contact one above is the recipient's." },
   { key: "tenant.owner_name",    label: "Owner name",      category: "Your business", example: "Brandon Sheriff",     description: "Your name as the business owner. Use in signatures or 'from Brandon' lines." },
   { key: "tenant.address",       label: "Address",         category: "Your business", example: "123 Main St",         description: "Your business mailing address." },
   // Setup Links — server resolves these per-send with the correct URL for the recipient + event.
-  { key: "vars.welcome_link",    label: "Welcome link",     category: "Setup Links", example: "First-time account setup",  description: "URL where a NEW user verifies their email + creates their password. Use ONCE per recipient — clicking it activates their account. Auto-expires after 72h. THIS is the link to use in welcome emails." },
+  { key: "vars.welcome_link",    label: "Welcome link",     category: "Setup Links", example: "First-time account setup",  description: "URL where a NEW user verifies their email + creates their password. Use ONCE per recipient: clicking it activates their account. Auto-expires after 72h. THIS is the link to use in welcome emails." },
   { key: "vars.onboarding_link", label: "Onboarding link",  category: "Setup Links", example: "Open the setup wizard",     description: "Deep-link into the in-app setup wizard. Use when the recipient ALREADY has an account and just needs to finish configuring it (e.g. after they self-checkout and have already done CIAM signup)." },
-  { key: "vars.activation_link", label: "Activation link",  category: "Setup Links", example: "Activate a trial / feature", description: "Generic activation URL. Use for 'activate your trial', 'verify subscription', or 're-enable account' style emails. NOT the same as the welcome link — that's for first-time setup only." },
+  { key: "vars.activation_link", label: "Activation link",  category: "Setup Links", example: "Activate a trial / feature", description: "Generic activation URL. Use for 'activate your trial', 'verify subscription', or 're-enable account' style emails. NOT the same as the welcome link: that's for first-time setup only." },
   { key: "vars.product_list",    label: "Product list",     category: "Setup Links", example: "ARION, SPARK, and OLIVER",  description: "Comma-separated list of products the recipient bought (e.g. 'ARION, SPARK, and OLIVER'). Renders as natural English in a sentence." },
   // Campaign
   { key: "campaign.send_date",       label: "Send date",       category: "Campaign", example: "Jun 17, 2026",   description: "The date this campaign was sent (or scheduled to send)." },
@@ -146,7 +146,7 @@ export function MergeTagPicker({
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={`inline-flex items-center gap-1 rounded border border-slate-300 bg-white hover:bg-slate-50 ${compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-xs"} font-semibold text-slate-700`}
-        title="Insert a merge tag — auto-fills with each recipient's info"
+        title="Insert a merge tag: auto-fills with each recipient's info"
       >
         <Tag className={compact ? "h-2.5 w-2.5" : "h-3 w-3"} />
         {label || "Insert"}
@@ -334,7 +334,7 @@ export function useMergeTagAutoComplete({
       style={{ top: "100%" }}
     >
       <div className="px-2 py-1 text-[10px] uppercase font-bold tracking-wide text-slate-500">
-        Merge tag {filter && <span className="text-slate-400 normal-case font-normal">— filter: {filter}</span>}
+        Merge tag {filter && <span className="text-slate-400 normal-case font-normal">: filter: {filter}</span>}
       </div>
       {filtered.map((t, idx) => (
         <button

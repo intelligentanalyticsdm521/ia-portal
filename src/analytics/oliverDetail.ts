@@ -158,11 +158,11 @@ export function demoOliverDetail(seed: string): DetailPayload {
     itemLabel: "Contract", primaryLabel: "Monthly Value", format: "currency", higherIsBetter: true,
     columns: [{ key: "cadence", label: "Cadence", format: "text" }, { key: "since", label: "Since", format: "text" }],
   }, [
-    { name: "Whitfield HOA — grounds", series: S("rc0", 1800, { drift: 0.01, integer: true, noise: 0.05 }), extra: { cadence: "Weekly", since: "2022" } },
-    { name: "Rasmussen PM — 12 properties", series: S("rc1", 1450, { drift: 0.02, dir: 1, integer: true, noise: 0.06 }), extra: { cadence: "Weekly", since: "2023" } },
-    { name: "Thorne Commercial — campus", series: S("rc2", 1100, { drift: 0.005, integer: true, noise: 0.06 }), extra: { cadence: "Bi-weekly", since: "2021" } },
-    { name: "Keating Estates — seasonal", series: S("rc3", 640, { drift: 0.03, dir: 1, integer: true, noise: 0.1 }), extra: { cadence: "Monthly", since: "2025" } },
-    { name: "Sandoval Rentals — 6 units", series: S("rc4", 520, { drift: -0.01, dir: -1, integer: true, noise: 0.1 }), extra: { cadence: "Bi-weekly", since: "2022" } },
+    { name: "Whitfield HOA: grounds", series: S("rc0", 1800, { drift: 0.01, integer: true, noise: 0.05 }), extra: { cadence: "Weekly", since: "2022" } },
+    { name: "Rasmussen PM: 12 properties", series: S("rc1", 1450, { drift: 0.02, dir: 1, integer: true, noise: 0.06 }), extra: { cadence: "Weekly", since: "2023" } },
+    { name: "Thorne Commercial: campus", series: S("rc2", 1100, { drift: 0.005, integer: true, noise: 0.06 }), extra: { cadence: "Bi-weekly", since: "2021" } },
+    { name: "Keating Estates: seasonal", series: S("rc3", 640, { drift: 0.03, dir: 1, integer: true, noise: 0.1 }), extra: { cadence: "Monthly", since: "2025" } },
+    { name: "Sandoval Rentals: 6 units", series: S("rc4", 520, { drift: -0.01, dir: -1, integer: true, noise: 0.1 }), extra: { cadence: "Bi-weekly", since: "2022" } },
   ]);
 
   add("oliver_top_customers", {

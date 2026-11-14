@@ -135,7 +135,7 @@ export function renderCounter(w: Widget, ctx: RenderContext): string {
 export const COUNTER_DEF: WidgetDef = {
   kind: "counter",
   label: "Counter",
-  description: "One big number with a label — years in business, jobs done.",
+  description: "One big number with a label: years in business, jobs done.",
   icon: "Hash",
   picture: pictureFrom(bar(20, 10, 24, 12) + bar(16, 28, 32)),
   category: "General",
@@ -171,7 +171,7 @@ export function renderProgressBar(w: Widget, ctx: RenderContext): string {
 export const PROGRESS_BAR_DEF: WidgetDef = {
   kind: "progress_bar",
   label: "Progress Bar",
-  description: "A bar filled to a percentage — how far along something is.",
+  description: "A bar filled to a percentage: how far along something is.",
   icon: "BarChart3",
   picture: pictureFrom(`<rect x="6" y="16" width="52" height="10" rx="5" fill="#E2E8F0" stroke="none"/>`
     + `<rect x="6" y="16" width="34" height="10" rx="5" fill="#94A3B8" stroke="none"/>`),
@@ -238,7 +238,7 @@ const PANEL_CONTROLS = (section: string) => ([
 export const TABS_DEF: WidgetDef = {
   kind: "tabs",
   label: "Tabs",
-  description: "Several panels behind a row of titles — the visitor clicks one at a time.",
+  description: "Several panels behind a row of titles: the visitor clicks one at a time.",
   icon: "PanelTop",
   picture: pictureFrom(box(6, 12, 52, 22) + `<path d="M6 12h16v-6h-16z" fill="#94A3B8" stroke="none"/>`
     + bar(26, 7, 12, 4) + bar(42, 7, 12, 4) + bar(12, 20, 34)),
@@ -268,7 +268,7 @@ export const TOGGLE_DEF: WidgetDef = {
      blank a page a customer has. See test/builder-offers.test.mjs. */
   hidden: true,
   label: "Toggle",
-  description: "Questions that open independently — as many at once as the visitor wants.",
+  description: "Questions that open independently: as many at once as the visitor wants.",
   icon: "ListCollapse",
   picture: pictureFrom(box(6, 5, 52, 9) + box(6, 17, 52, 15) + bar(10, 8, 26, 3) + bar(10, 21, 30, 3) + bar(10, 27, 22, 3)),
   category: "General",
@@ -352,7 +352,7 @@ export function renderShortcode(w: Widget, ctx: RenderContext): string {
   const code = str(p.shortcode).trim();
   if (!code) {
     return ctx.mode === "edit"
-      ? `<div class="bx-imgdrop">Paste a shortcode — it runs on the published page.</div>` : "";
+      ? `<div class="bx-imgdrop">Paste a shortcode: it runs on the published page.</div>` : "";
   }
   // The canvas shows the shortcode ITSELF, because only the published site can
   // run it and drawing a guess at its output would be a lie the author cannot

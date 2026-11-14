@@ -159,7 +159,7 @@ export function BillingCard({
             <input className={inputCls} value={form.po_number} onChange={(e) => setForm({ ...form, po_number: e.target.value })} placeholder="2026-SNOW-014" /></label>
           <label className="text-xs md:col-span-2"><div className={labelCls}>Billing contact</div>
             <select className={inputCls} value={form.billing_contact_id} onChange={(e) => setForm({ ...form, billing_contact_id: e.target.value })}>
-              <option value="">Nobody set — invoices go to the customer</option>
+              <option value="">Nobody set: invoices go to the customer</option>
               {candidates.map((p) => <option key={p.person_contact_id} value={p.person_contact_id}>{personName(p)}</option>)}
             </select>
             <p className="mt-0.5 text-[11px] text-slate-500">
@@ -179,7 +179,7 @@ export function BillingCard({
       ) : (
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           <Field label="Billing contact" value={billingContact ? `${personName(billingContact)}${billingContact.email ? ` · ${billingContact.email}` : ""}` : null}
-            empty="Nobody set — invoices go to the customer" />
+            empty="Nobody set: invoices go to the customer" />
           <Field label="Billing address" value={formatLocationAddress(profile as unknown as CustomerLocation) || null} empty="Not set" />
           <Field label="Terms · PO"
             value={[profile?.payment_terms_days != null ? `Net ${profile.payment_terms_days}` : null,

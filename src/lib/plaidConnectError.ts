@@ -37,14 +37,14 @@
 export const PLAID_NEEDS_SETUP_CODES: readonly string[] = ["INVALID_LINK_CUSTOMIZATION"];
 
 export const PLAID_SENTENCES = {
-  needsSetup: "Bank connections can't open yet because one setting on our side isn't finished — until then, bring your transactions in with + Record → Import a statement on any Ledger page.",
-  notSwitchedOn: "Bank connections aren't switched on here yet — you can bring transactions in with + Record → Import a statement on any Ledger page.",
-  connect: "The bank connection couldn't start — please try again.",
-  finish: "The bank connection couldn't be finished — please try again.",
-  sync: "That account couldn't sync just now — please try again.",
-  disconnect: "We couldn't reach the bank network to disconnect that account, so it is still connected — please try again in a few minutes.",
+  needsSetup: "Bank connections can't open yet because one setting on our side isn't finished, until then, bring your transactions in with + Record → Import a statement on any Ledger page.",
+  notSwitchedOn: "Bank connections aren't switched on here yet: you can bring transactions in with + Record → Import a statement on any Ledger page.",
+  connect: "The bank connection couldn't start: please try again.",
+  finish: "The bank connection couldn't be finished: please try again.",
+  sync: "That account couldn't sync just now: please try again.",
+  disconnect: "We couldn't reach the bank network to disconnect that account, so it is still connected: please try again in a few minutes.",
   closedEarly: "The bank window closed before an account was connected, so nothing changed.",
-  loadFailed: "Your bank and card accounts couldn't be loaded just now — please try again.",
+  loadFailed: "Your bank and card accounts couldn't be loaded just now: please try again.",
 } as const;
 
 export type PlaidAction = "connect" | "finish" | "sync" | "disconnect";

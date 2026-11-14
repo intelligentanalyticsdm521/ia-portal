@@ -162,7 +162,7 @@ export function PerformanceCache() {
       return {
         tone: 'info' as const,
         headline: 'PageSpeed data collection is scheduled.',
-        body: `Google PageSpeed Insights runs automatically for your site on a ${cadenceLabel} cadence (based on your plan tier). Your first scheduled run will populate this page with mobile + desktop scores, Core Web Vitals, and Lighthouse opportunities — no manual action needed.`,
+        body: `Google PageSpeed Insights runs automatically for your site on a ${cadenceLabel} cadence (based on your plan tier). Your first scheduled run will populate this page with mobile + desktop scores, Core Web Vitals, and Lighthouse opportunities: no manual action needed.`,
       };
     }
     if (pageState === 'passing') {
@@ -176,7 +176,7 @@ export function PerformanceCache() {
       return {
         tone: 'warn' as const,
         headline: `${goodCount} of ${measuredCount} Core Web Vitals are passing.`,
-        body: `One or more metrics need work. Google uses Core Web Vitals as a direct ranking signal — the weakest metric drags rankings even if the others are strong. See Full Details for Lighthouse's top optimization opportunities.`,
+        body: `One or more metrics need work. Google uses Core Web Vitals as a direct ranking signal: the weakest metric drags rankings even if the others are strong. See Full Details for Lighthouse's top optimization opportunities.`,
       };
     }
     return {
@@ -338,7 +338,7 @@ export function PerformanceCache() {
         <div style={{ marginTop: 14 }}>
           <Card title="Top opportunities to lift your score">
             <div style={{ fontSize: 11, color: '#5A7A8A', marginBottom: 10, lineHeight: 1.5 }}>
-              Lighthouse's specific suggestions for THIS site, ranked by estimated savings. Cache + minify don't fix these — they require code changes or feature toggles.
+              Lighthouse's specific suggestions for THIS site, ranked by estimated savings. Cache + minify don't fix these: they require code changes or feature toggles.
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 10 }}>
               {latestSnapshot.mobile.opportunities.slice(0, 4).map((op: any) => (
@@ -370,7 +370,7 @@ export function PerformanceCache() {
           ) : !ls?.installed ? (
             <div style={{ padding: 12, background: '#FEF3C7', borderLeft: '3px solid #D97706', borderRadius: 4, fontSize: 12, color: '#78350F', lineHeight: 1.5 }}>
               <strong>Your pages are not being cached.</strong> Caching is what makes a page open
-              quickly for somebody who has been there before, and it is part of what we look after —
+              quickly for somebody who has been there before, and it is part of what we look after: 
               tell us and we will switch it on for you.
             </div>
           ) : (
@@ -403,7 +403,7 @@ export function PerformanceCache() {
                   {purgeBusy ? 'Purging…' : 'Purge cache'}
                 </button>
                 <span style={{ fontSize: 11, color: '#5A7A8A' }}>
-                  Safe action — forces next visitor to fetch fresh assets. Use after design or content changes.
+                  Safe action: forces next visitor to fetch fresh assets. Use after design or content changes.
                 </span>
               </div>
             </>
@@ -450,8 +450,8 @@ export function PerformanceCache() {
       </DetailsModal>
 
       <ConsultingUpsell
-        headline="Core Web Vitals impact rankings — let {agency}'s performance team optimize"
-        subtext="Google uses CWV as a ranking signal. If any metric is red, we can identify + fix the root cause — render-blocking scripts, oversized hero images, lazy-loading gaps, or layout shifts."
+        headline="Core Web Vitals impact rankings: let {agency}'s performance team optimize"
+        subtext="Google uses CWV as a ranking signal. If any metric is red, we can identify + fix the root cause: render-blocking scripts, oversized hero images, lazy-loading gaps, or layout shifts."
         serviceType="Performance Optimization"
         triggerPage="performance-cache"
       />
@@ -509,7 +509,7 @@ function MetricsTab({ chartData }: { chartData: any[] }) {
   return (
     <div>
       <div style={{ marginBottom: 14 }}>
-        <div style={{ fontSize: 12, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>LCP (Largest Contentful Paint) — mobile</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>LCP (Largest Contentful Paint): mobile</div>
         <div style={{ height: 180 }}>
           <ResponsiveContainer>
             <LineChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
@@ -588,7 +588,7 @@ function CruxTab({ latestSnapshot }: { latestSnapshot: any }) {
   return (
     <div>
       <div style={{ fontSize: 12, color: '#5A7A8A', marginBottom: 14, lineHeight: 1.5 }}>
-        Field data from real Chrome users visiting your site over the last 28 days. This is what Google actually uses for ranking — lab scores above are a proxy; this is the real signal.
+        Field data from real Chrome users visiting your site over the last 28 days. This is what Google actually uses for ranking: lab scores above are a proxy; this is the real signal.
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
         {metrics.map((m) => {
@@ -631,7 +631,7 @@ function OpportunitiesTab({ latestSnapshot }: { latestSnapshot: any }) {
   return (
     <div>
       <div style={{ fontSize: 12, color: '#5A7A8A', marginBottom: 14, lineHeight: 1.5 }}>
-        Lighthouse's ranked list of performance improvements for your site. Each item shows the estimated savings if you resolve it — fix the top items first for the biggest impact on mobile scores.
+        Lighthouse's ranked list of performance improvements for your site. Each item shows the estimated savings if you resolve it: fix the top items first for the biggest impact on mobile scores.
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 10 }}>
         {opportunities.map((op: any) => (

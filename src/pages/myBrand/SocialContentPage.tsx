@@ -258,7 +258,7 @@ export function SocialContentPage({ embedded = false }: { embedded?: boolean } =
                     {r.targets.map((t, i) => {
                       const b = PLATFORM_BRAND[t.platform] || { color: "#64748B", label: t.platform };
                       return (
-                        <span key={i} title={`${b.label}${t.error_class ? ` — ${t.error_class}` : ""}`}
+                        <span key={i} title={`${b.label}${t.error_class ? `: ${t.error_class}` : ""}`}
                           style={{ background: `${b.color}18`, color: b.color }}
                           className="rounded-full px-2 py-0.5 text-[11px] font-semibold">
                           {b.label}{t.error_class ? " !" : ""}

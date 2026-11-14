@@ -364,7 +364,7 @@ export function SparkSavedSearchesPage() {
                 spellCheck={false}
               />
               {jsonError && <div className="text-[11px] text-rose-600 mt-1">{jsonError}</div>}
-              <p className="text-[10px] text-slate-500 mt-1">Opaque JSON — the shape is determined by the entity's filter schema.</p>
+              <p className="text-[10px] text-slate-500 mt-1">Opaque JSON: the shape is determined by the entity's filter schema.</p>
             </div>
             <div className="flex flex-wrap gap-4 text-xs text-slate-700">
               <label className="flex items-center gap-1.5">

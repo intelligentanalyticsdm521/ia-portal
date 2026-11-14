@@ -532,7 +532,7 @@ export function ArgusWorkflowsPage() {
                   {at && <span>· {at}</span>}
                   {item.reason === "hold" && (
                     <span className="rounded-full bg-rose-50 px-2 py-0.5 font-semibold text-rose-800 ring-1 ring-rose-200">
-                      Complaint, refund or legal — answer it yourself
+                      Complaint, refund or legal: answer it yourself
                     </span>
                   )}
                 </div>

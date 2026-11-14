@@ -174,7 +174,7 @@ export function StellaVendorsPage() {
   return (
     <StellaShell
       title="Vendors & Customers"
-      subtitle="Everyone you pay and everyone who pays you — with W-9, 1099, and TIN tracking."
+      subtitle="Everyone you pay and everyone who pays you: with W-9, 1099, and TIN tracking."
       showRecord
       actions={addButton}
       error={error}
@@ -308,7 +308,7 @@ function AddCounterpartyModal({ onClose, onCreated }: { onClose: () => void; onC
           </div>
           <label>
             <span style={mLabel}>TIN</span>
-            <input style={mInput} placeholder="Optional — EIN or SSN for 1099 filing" value={tin} onChange={(e) => setTin(e.target.value)} />
+            <input style={mInput} placeholder="Optional: EIN or SSN for 1099 filing" value={tin} onChange={(e) => setTin(e.target.value)} />
           </label>
           {err && (
             <div style={{ padding: 10, fontSize: 12, background: "#FEF2F2", color: "#991B1B", border: "1px solid #FECACA", borderRadius: 6 }}>
@@ -546,13 +546,13 @@ function CounterpartyDetailModal({
             <div style={{ fontSize: 12, fontWeight: 600, color: form.is_1099 ? (form.w9_on_file && form.tin.trim() ? "#047857" : "#92400E") : "#0B1C24" }}>
               {form.is_1099
                 ? form.w9_on_file && form.tin.trim()
-                  ? "1099 ready — W-9 and TIN on file for year-end 1099-NEC filing."
-                  : `1099 contractor — still missing ${[!form.w9_on_file && "a W-9", !form.tin.trim() && "a TIN"].filter(Boolean).join(" and ")}. Collect before year-end filing.`
+                  ? "1099 ready: W-9 and TIN on file for year-end 1099-NEC filing."
+                  : `1099 contractor: still missing ${[!form.w9_on_file && "a W-9", !form.tin.trim() && "a TIN"].filter(Boolean).join(" and ")}. Collect before year-end filing.`
                 : "Not flagged for 1099."}
             </div>
             {!form.is_1099 && (
               <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2, lineHeight: 1.45 }}>
-                Flag as a 1099 contractor if you pay them $600+ per year for services — they'll appear in the year-end 1099 report.
+                Flag as a 1099 contractor if you pay them $600+ per year for services: they'll appear in the year-end 1099 report.
               </div>
             )}
           </div>
@@ -594,7 +594,7 @@ function CounterpartyDetailModal({
                   return (
                     <tr key={t.transaction_id}>
                       <td style={{ padding: "7px 8px", color: "#0B1C24", borderBottom: "1px solid #F1F5F9" }}>
-                        {t.coa_account_name ? (t.coa_code ? `${t.coa_code} — ${t.coa_account_name}` : t.coa_account_name) : "Uncategorized"}
+                        {t.coa_account_name ? (t.coa_code ? `${t.coa_code}: ${t.coa_account_name}` : t.coa_account_name) : "Uncategorized"}
                       </td>
                       <td style={{ padding: "7px 8px", color: "#5A7A8A", borderBottom: "1px solid #F1F5F9" }}>{fmtDate(t.posted_date)}</td>
                       <td

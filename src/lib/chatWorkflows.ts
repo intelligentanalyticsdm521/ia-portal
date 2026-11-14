@@ -374,7 +374,7 @@ export function historyLine(h: Pick<WorkflowHistoryRow, "action_label" | "status
   if (!label) return words;
   if (!words) return label;
   if (words.toLowerCase().startsWith(label.toLowerCase())) return words;
-  return `${label} — ${words}`;
+  return `${label}: ${words}`;
 }
 
 /**
@@ -966,7 +966,7 @@ export const TOOL_FIELDS: Array<{ key: string; label: string }> = [
 ];
 
 export const SECRET_SENTENCE =
-  "Paste this into your tool's settings. It's shown once — if you lose it, replace it.";
+  "Paste this into your tool's settings. It's shown once: if you lose it, replace it.";
 
 /** Time zones for the inline picker. The browser's own list when it has one. */
 export function timeZoneOptions(): string[] {

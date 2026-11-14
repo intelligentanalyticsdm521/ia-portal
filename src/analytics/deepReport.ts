@@ -391,7 +391,7 @@ export function deriveDeepReport(report: DetailReport, cfg?: DeepConfig): DeepRe
   // Narrative + headline stats
   const flagged = Object.keys(flags).length;
   let narrative = `${items.length} ${pluralize(report.itemLabel, items.length)} tracked`;
-  if (trendItems.length && !cfg?.categorical) narrative += ` — ${gainers.length} improving, ${losers.length} declining this month`;
+  if (trendItems.length && !cfg?.categorical) narrative += `: ${gainers.length} improving, ${losers.length} declining this month`;
   if (distribution?.kind === "bands" && cfg?.bands) {
     const gi = goalBandIndex(cfg, cfg.bands);
     const top = distribution.series[gi];
@@ -495,7 +495,7 @@ function buildDerivedMeaning(ctx: {
     if (total) {
       out.push({
         tone: badN > goodN ? "watch" : "good",
-        text: `If current trends hold, ${goodN} of your ${total} ${nouns} will be in better shape three months from now and ${badN} will be worse. Nothing here is fate — the projection just shows where today's momentum leads.`,
+        text: `If current trends hold, ${goodN} of your ${total} ${nouns} will be in better shape three months from now and ${badN} will be worse. Nothing here is fate: the projection just shows where today's momentum leads.`,
       });
     }
     const low = trendItems.filter((it) => it.extra?.confidence === "low").length;
@@ -504,10 +504,10 @@ function buildDerivedMeaning(ctx: {
       out.push({
         tone: "info",
         text: high && low
-          ? `The model is confident about ${high} of these (their history is steady). The ${low} marked "low" bounce around too much to pin down — read those as a rough direction, not a number to bank on.`
+          ? `The model is confident about ${high} of these (their history is steady). The ${low} marked "low" bounce around too much to pin down: read those as a rough direction, not a number to bank on.`
           : high
-          ? `The history behind these is steady, so the projections are worth taking seriously — "high" confidence means the pattern has held for months.`
-          : `None of these have a steady enough history for a confident number yet — treat every projection here as a rough direction, not a promise.`,
+          ? `The history behind these is steady, so the projections are worth taking seriously: "high" confidence means the pattern has held for months.`
+          : `None of these have a steady enough history for a confident number yet: treat every projection here as a rough direction, not a promise.`,
       });
     }
     const worst = [...losers].sort((a, b) => a.imp * a.w - b.imp * b.w)[0];
@@ -521,7 +521,7 @@ function buildDerivedMeaning(ctx: {
     if (best) {
       out.push({
         tone: "good",
-        text: `Best trajectory: ${best.it.name}, on track to improve ${pctOf(best.imp)}. Whatever is driving it is working — protect it.`,
+        text: `Best trajectory: ${best.it.name}, on track to improve ${pctOf(best.imp)}. Whatever is driving it is working: protect it.`,
       });
     }
     return out.slice(0, 4);
@@ -531,12 +531,12 @@ function buildDerivedMeaning(ctx: {
     const alerts = trendItems.filter((it) => it.extra?.status === "Alert");
     const watches = trendItems.filter((it) => it.extra?.status === "Watch");
     if (!alerts.length && !watches.length) {
-      out.push({ tone: "good", text: `Nothing broke its normal pattern this month — every ${noun} behaved the way its own history says it should. That's exactly what you want from this page.` });
+      out.push({ tone: "good", text: `Nothing broke its normal pattern this month: every ${noun} behaved the way its own history says it should. That's exactly what you want from this page.` });
     } else {
       const names = [...alerts, ...watches].slice(0, 2).map((i) => i.name).join(" and ");
       out.push({
         tone: alerts.length ? "bad" : "watch",
-        text: `${alerts.length + watches.length} of your ${total} ${nouns} behaved unusually this month — most notably ${names}. Unusual isn't automatically bad: check whether YOU caused it (a campaign, a price change, a season) before treating it as a problem.`,
+        text: `${alerts.length + watches.length} of your ${total} ${nouns} behaved unusually this month: most notably ${names}. Unusual isn't automatically bad: check whether YOU caused it (a campaign, a price change, a season) before treating it as a problem.`,
       });
       const top = alerts[0] || watches[0];
       const z = Number(top?.extra?.z ?? 0);
@@ -545,7 +545,7 @@ function buildDerivedMeaning(ctx: {
           tone: "info",
           text: z >= 0
             ? `${top.name} came in well ABOVE its usual range. If you know what caused the spike, that's a recipe worth repeating; if you don't, it's worth five minutes to find out.`
-            : `${top.name} came in well BELOW its usual range. One odd month isn't a trend — but if next month looks the same, act on it.`,
+            : `${top.name} came in well BELOW its usual range. One odd month isn't a trend, but if next month looks the same, act on it.`,
         });
       }
     }
@@ -559,20 +559,20 @@ function buildDerivedMeaning(ctx: {
       const slipping = (top.momPct ?? 0) < 0;
       out.push({
         tone: "info",
-        text: `This list is sorted by what moves your business most — not by the biggest percentage. A small change in a heavyweight ${noun} beats a big change in a lightweight one, so work strictly top-down.`,
+        text: `This list is sorted by what moves your business most, not by the biggest percentage. A small change in a heavyweight ${noun} beats a big change in a lightweight one, so work strictly top-down.`,
       });
       out.push({
         tone: slipping ? "bad" : "good",
         text: slipping
           ? `${top.name} is your #1 lever right now: it carries real weight and it's slipping (${pctOf(top.momPct ?? 0)}). Recovering it is likely the fastest single win available to you this month.`
-          : `${top.name} is your #1 lever and it's already gaining (${pctOf(top.momPct ?? 0)}). Feed it — momentum plus weight is where growth compounds.`,
+          : `${top.name} is your #1 lever and it's already gaining (${pctOf(top.momPct ?? 0)}). Feed it: momentum plus weight is where growth compounds.`,
       });
     }
     const slippers = trendItems.filter((it) => (it.momPct ?? 0) < -1).length;
     if (total) {
       out.push({
         tone: slippers > total / 2 ? "watch" : "info",
-        text: `${slippers} of the ${total} ${nouns} here are losing ground. Don't try to fix all of them — the top two or three rows cover most of the impact.`,
+        text: `${slippers} of the ${total} ${nouns} here are losing ground. Don't try to fix all of them: the top two or three rows cover most of the impact.`,
       });
     }
     return out.slice(0, 4);
@@ -588,7 +588,7 @@ function buildDerivedMeaning(ctx: {
     } else if (losers.length >= gainers.length * 2) {
       out.push({ tone: "bad", text: `This area needs attention: ${losers.length} of your ${total} ${nouns} lost ground this month against ${gainers.length} that improved. The movement table below shows exactly where the slide is.` });
     } else {
-      out.push({ tone: "info", text: `A mixed month: ${gainers.length} up, ${losers.length} down. The wins and losses roughly balance — the details below show which side deserves your energy.` });
+      out.push({ tone: "info", text: `A mixed month: ${gainers.length} up, ${losers.length} down. The wins and losses roughly balance: the details below show which side deserves your energy.` });
     }
   }
 
@@ -602,15 +602,15 @@ function buildDerivedMeaning(ctx: {
     out.push({
       tone: d > 0 ? "good" : d < 0 ? "bad" : "info",
       text: d > 0
-        ? `You now have ${nowN} ${pluralize(report.itemLabel, nowN)} in "${top.label}" — ${d} more than a year ago. That is the group worth growing — it is the one this report is trying to get you to.`
+        ? `You now have ${nowN} ${pluralize(report.itemLabel, nowN)} in "${top.label}": ${d} more than a year ago. That is the group worth growing: it is the one this report is trying to get you to.`
         : d < 0
-        ? `You're down to ${nowN} ${pluralize(report.itemLabel, nowN)} in "${top.label}" — ${Math.abs(d)} fewer than a year ago. That is the group this report is trying to get you to, so winning those back matters more than anything else on this page.`
-        : `You have ${nowN} ${pluralize(report.itemLabel, nowN)} in "${top.label}" — the same as a year ago. Holding position isn't failure, but the gain here comes from moving more ${nouns} into that group.`,
+        ? `You're down to ${nowN} ${pluralize(report.itemLabel, nowN)} in "${top.label}": ${Math.abs(d)} fewer than a year ago. That is the group this report is trying to get you to, so winning those back matters more than anything else on this page.`
+        : `You have ${nowN} ${pluralize(report.itemLabel, nowN)} in "${top.label}": the same as a year ago. Holding position isn't failure, but the gain here comes from moving more ${nouns} into that group.`,
     });
     if (entered.length) {
-      out.push({ tone: "good", text: `Fresh wins: ${entered.slice(0, 2).map((i) => i.name).join(" and ")} just moved into "${cfg.bands[goalBandIndex(cfg, cfg.bands)].label}" in the last three months. New arrivals are fragile — a little reinforcement now locks them in.` });
+      out.push({ tone: "good", text: `Fresh wins: ${entered.slice(0, 2).map((i) => i.name).join(" and ")} just moved into "${cfg.bands[goalBandIndex(cfg, cfg.bands)].label}" in the last three months. New arrivals are fragile: a little reinforcement now locks them in.` });
     } else if (dropped.length) {
-      out.push({ tone: "watch", text: `${dropped.slice(0, 2).map((i) => i.name).join(" and ")} recently fell out of "${cfg.bands[goalBandIndex(cfg, cfg.bands)].label}". Recent drops are usually the easiest to reverse — they were there a few weeks ago.` });
+      out.push({ tone: "watch", text: `${dropped.slice(0, 2).map((i) => i.name).join(" and ")} recently fell out of "${cfg.bands[goalBandIndex(cfg, cfg.bands)].label}". Recent drops are usually the easiest to reverse: they were there a few weeks ago.` });
     }
   }
 
@@ -623,9 +623,9 @@ function buildDerivedMeaning(ctx: {
       const topSlice = [...distribution.series].sort((a, b) => (b.values[last] || 0) - (a.values[last] || 0))[0];
       const share = ((topSlice.values[last] || 0) / totalNow) * 100;
       if (share >= 45 && topSlice.label !== "Other") {
-        out.push({ tone: "watch", text: `${topSlice.label} makes up ${share.toFixed(0)}% of the total here. Great while it performs — but that much riding on one ${noun} means a bad month there is a bad month everywhere. Growing a second strong source is the hedge.` });
+        out.push({ tone: "watch", text: `${topSlice.label} makes up ${share.toFixed(0)}% of the total here. Great while it performs, but that much riding on one ${noun} means a bad month there is a bad month everywhere. Growing a second strong source is the hedge.` });
       } else if (topSlice.label !== "Other") {
-        out.push({ tone: "info", text: `${topSlice.label} is your biggest contributor at ${share.toFixed(0)}% of the total, with the rest reasonably spread out — a healthy mix that doesn't depend on any single source.` });
+        out.push({ tone: "info", text: `${topSlice.label} is your biggest contributor at ${share.toFixed(0)}% of the total, with the rest reasonably spread out: a healthy mix that doesn't depend on any single source.` });
       }
       if (totalYear > 0) {
         let bestShift: { label: string; from: number; to: number } | null = null;
@@ -657,7 +657,7 @@ function buildDerivedMeaning(ctx: {
       });
     } else if (gainers.length && out.length < 3) {
       const best = gainers[0];
-      out.push({ tone: "good", text: `Your strongest mover is ${best.it.name}, improving ${pctOf(best.imp)} — and it's one of the heavyweights, so that gain shows up in your real results, not just this table.` });
+      out.push({ tone: "good", text: `Your strongest mover is ${best.it.name}, improving ${pctOf(best.imp)}, and it's one of the heavyweights, so that gain shows up in your real results, not just this table.` });
     }
   }
 
@@ -668,7 +668,7 @@ function buildDerivedMeaning(ctx: {
       tone: opp.lede ? "watch" : "good",
       text: opp.lede
         ? opp.lede(opp.total, report.itemLabel)
-        : `${opp.total} ${pluralize(report.itemLabel, opp.total)} qualify as "${opp.title}" — already close enough that a small push gets them over the line. These are usually the cheapest wins on this page.`,
+        : `${opp.total} ${pluralize(report.itemLabel, opp.total)} qualify as "${opp.title}": already close enough that a small push gets them over the line. These are usually the cheapest wins on this page.`,
     });
   }
 
@@ -689,7 +689,7 @@ function buildDerivedMeaning(ctx: {
   if (out.length < 5 && !cfg?.categorical) {
     const volatile = Object.entries(itemStats).sort((a, b) => b[1].volatilityPct - a[1].volatilityPct)[0];
     if (volatile && volatile[1].volatilityPct >= 50) {
-      out.push({ tone: "info", text: `${volatile[0]} swings about ±${volatile[1].volatilityPct.toFixed(0)}% month to month — that's its normal personality. Judge it on the three-month picture, not any single month.` });
+      out.push({ tone: "info", text: `${volatile[0]} swings about ±${volatile[1].volatilityPct.toFixed(0)}% month to month: that's its normal personality. Judge it on the three-month picture, not any single month.` });
     }
   }
 

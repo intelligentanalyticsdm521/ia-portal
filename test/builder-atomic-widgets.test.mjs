@@ -431,7 +431,7 @@ describe("D-157 · subtotal, tax rate, discount, coupon", () => {
     const d2 = doc([...lines(), flat]);
     assert.equal(widgetTotals(d1, pct.id, pct.props).discount, 350);
     assert.equal(widgetTotals(d2, flat.id, flat.props).discount, 50);
-    assert.ok(view(d1).includes("Discount — SPRING25"));
+    assert.ok(view(d1).includes("Discount: SPRING25"));
   });
 
   test("tax and a discount together, in the platform's own order", () => {
@@ -555,7 +555,7 @@ describe("D-156 · the service address, and one short answer", () => {
 
   test("typed, when the location does not exist yet", () => {
     /* The author's own words live in `overrides`, on the field they belong to
-       — the ONE store F.2 owns, and the one the upgrade writes into. */
+ the ONE store F.2 owns, and the one the upgrade writes into. */
     const w = makeWidget("custom_field", {
       field: "service_location.address", overrides: { address: "44 Mill Road, Columbus" },
     });

@@ -471,7 +471,7 @@ export function SparkLeadGenJobPage() {
                     {credits > 0 && metered > 0 && " · "}
                     {metered > 0 && <>{metered} at {fmtUsd(b.rate_cents)} = <span className="font-semibold">{fmtUsd(settled ? b.amount_cents : (b.metered_reserved ?? 0) * (b.rate_cents ?? 0))}</span></>}
                     {credits === 0 && metered === 0 && "No charge"}
-                    {!settled && metered > 0 && " — invoiced for delivered leads when the run finishes"}
+                    {!settled && metered > 0 && ": invoiced for delivered leads when the run finishes"}
                     {b.error_message && <span className="text-rose-700"> · {b.error_message}</span>}
                   </div>
                 </div>
@@ -504,7 +504,7 @@ export function SparkLeadGenJobPage() {
               {/* 2 Oct 2026 — each stop reason says what really happened
                   (lib/leadgenStopReason.ts); not every stop is a cap. */}
               <div className="text-sm font-semibold text-rose-900" data-testid="run-stop-title">
-                Run stopped early — {stopReasonWords(status.budget_stop_reason).title}
+                Run stopped early: {stopReasonWords(status.budget_stop_reason).title}
               </div>
               <p className="text-[12px] text-rose-800 mt-0.5" data-testid="run-stop-body">
                 {/* 23 Oct 2026 — a stop with its own sentence from the server (diminishing returns). */}

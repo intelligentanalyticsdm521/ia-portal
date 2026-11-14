@@ -41,7 +41,7 @@ export const TOPIC: HelpTopic = {
         "Open Settings (the gear) → STELLA → Bank and card accounts.",
         "Click Connect a bank or card. Your bank's own secure sign-in opens; sign in there. Your sign-in details go to your bank, never to STELLA.",
         "Back on the page, Connected accounts shows the bank and the accounts behind it. In your books switches each account on or off.",
-        "A personal card you also use for business? Switch on Personal card — business use on it. Its new charges arrive marked needs reimbursement and add up in Owed to you.",
+        "A personal card you also use for business? Switch on Personal card: business use on it. Its new charges arrive marked needs reimbursement and add up in Owed to you.",
         "Sync now pulls the latest lines; Disconnect stops new lines coming in.",
         "If Connect a bank or card is grayed out, connecting isn't switched on for your account yet. Bring lines in from a statement instead: Ledger & Reporting → Ledger → Inbox → + Record → Import a statement.",
       ],

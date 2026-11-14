@@ -58,7 +58,7 @@ export function PlatformAdminPage() {
             Client-Facing Error Log
           </div>
           <div className="mt-1 text-xs text-gray-500">
-            Every 4xx/5xx across all four APIs — when a client says "it broke", the attempt is here.
+            Every 4xx/5xx across all four APIs: when a client says "it broke", the attempt is here.
           </div>
         </Link>
         <Link
@@ -70,7 +70,7 @@ export function PlatformAdminPage() {
             Website Change Requests
           </div>
           <div className="mt-1 text-xs text-gray-500">
-            What clients have asked us to change on their websites — move one to Done and they get told.
+            What clients have asked us to change on their websites: move one to Done and they get told.
           </div>
         </Link>
         <a

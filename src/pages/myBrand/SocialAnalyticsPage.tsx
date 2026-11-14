@@ -137,7 +137,7 @@ export function SocialAnalyticsPage() {
     setRefreshing(true); setRefreshMessage(null);
     try {
       await post(`/api/v1/my-brand/social/analytics/refresh`, { platform: platform === "all" ? null : platform });
-      setRefreshMessage("Refresh queued — data will repopulate in ~60 seconds.");
+      setRefreshMessage("Refresh queued: data will repopulate in ~60 seconds.");
       // Pull fresh summary after a short delay so the "last refreshed" stamp
       // updates without making the user click again.
       setTimeout(() => { load(); }, 4000);
@@ -168,7 +168,7 @@ export function SocialAnalyticsPage() {
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">Social Analytics</h1>
           <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-            See what's working — total impressions, engagement, voice fidelity, and your top posts of the last 30 days.
+            See what's working: total impressions, engagement, voice fidelity, and your top posts of the last 30 days.
           </p>
         </div>
         <Link
@@ -486,7 +486,7 @@ function PostsVsEngagementCard({ trends }: { trends: TrendPoint[] }) {
       </div>
       {data.length < 3 ? (
         <div className="py-8 text-center text-xs text-slate-500">
-          Need a few more days of posting to plot this — publish steadily and check back.
+          Need a few more days of posting to plot this: publish steadily and check back.
         </div>
       ) : (
         <div style={{ width: "100%", height: 220 }}>
@@ -549,7 +549,7 @@ function VoiceVsEngagementCard({ trends }: { trends: TrendPoint[] }) {
         <div className="py-8 text-center text-xs text-slate-500">
           {trends.length === 0
             ? "No data yet."
-            : "Capture a brand voice profile to start scoring posts — then this chart fills in."}
+            : "Capture a brand voice profile to start scoring posts, then this chart fills in."}
           {trends.length > 0 && (
             <div className="mt-2">
               <Link

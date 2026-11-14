@@ -117,7 +117,7 @@ function CreateRequestModal({
       product="oliver"
       eyebrow="NEW SERVICE REQUEST"
       title="Create a service request"
-      subtitle="Standalone work not tied to a project. It starts in New — approve it to create the OLIVER job."
+      subtitle="Standalone work not tied to a project. It starts in New: approve it to create the OLIVER job."
       size="info"
     >
       <div className="p-4 space-y-3">

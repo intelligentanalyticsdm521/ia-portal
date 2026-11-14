@@ -433,7 +433,7 @@ describe("the screens", () => {
 
   test("the composer offers Email Basic | Email Studio | SMS, in Brandon's words", () => {
     assert.match(composer, /label: "Email Basic",\s+icon: Mail,\s+blurb: "Write quick text-based emails to reach your contacts\." \}/);
-    assert.match(composer, /label: "Email Studio", icon: Palette,\s+blurb: "Design custom, branded emails — beautifully and simply — with Email Studio\." \}/);
+    assert.match(composer, /label: "Email Studio", icon: Palette,\s+blurb: "Design custom, branded emails, beautifully and simply, with Email Studio\." \}/);
     assert.match(composer, /label: "SMS",/);
     assert.match(composer, /<div className="grid grid-cols-3 gap-3">/);
   });

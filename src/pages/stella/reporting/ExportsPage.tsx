@@ -58,14 +58,14 @@ export function StellaExportsPage() {
   return (
     <StellaShell
       title="Exports"
-      subtitle="Take any saved report out as a spreadsheet or a PDF — and see everything that has run."
+      subtitle="Take any saved report out as a spreadsheet or a PDF, and see everything that has run."
     >
       <DbNotice text={notice} />
       <DbError error={error} />
 
       <DbCard title="Export a report">
         <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 12 }}>
-          Charts are exported as pictures from the report itself — open a report in the library and use its
+          Charts are exported as pictures from the report itself: open a report in the library and use its
           Export menu for that. Here you get the data behind it.
         </div>
         {!reports ? <DbLoading /> : reports.length === 0 ? (

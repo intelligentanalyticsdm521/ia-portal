@@ -66,7 +66,7 @@ test("B4: the decline reason is read from the API row (decline_reason, migration
 
 test("B4: the row says 'Declined — <reason>', or 'Declined' with none, and nothing for other statuses", () => {
   assert.equal(lib.changeOrderDeclinedLine({ status: "declined", declineReason: "Not this season, maybe next spring" }),
-    "Declined — Not this season, maybe next spring");
+    "Declined: Not this season, maybe next spring");
   assert.equal(lib.changeOrderDeclinedLine({ status: "declined", declineReason: null }), "Declined");
   assert.equal(lib.changeOrderDeclinedLine({ status: "accepted", declineReason: "x" }), null);
   assert.match(card, /const declined = changeOrderDeclinedLine\(row\);/);

@@ -90,7 +90,7 @@ export function OliverWorkersPage() {
       // What actually happened, per person, in words. "Invited" over a message
       // the gate suppressed is the failure this platform keeps rediscovering.
       setInviteNote(r.ok
-        ? { ok: true, text: `Sent to ${r.email}. It carries ${r.portalUrl} — the same address every time, and it does not expire.` }
+        ? { ok: true, text: `Sent to ${r.email}. It carries ${r.portalUrl}: the same address every time, and it does not expire.` }
         : { ok: false, text: `Not sent to ${w.first_name}: ${workerInviteReason(r.reason, r.status)}` });
       await reload();
     } catch (e) {
@@ -570,7 +570,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
             onChange={setSkills}
             placeholder="e.g. Drain cleaning, Tankless install, Bilingual ES"
           />
-          <p className="text-[10px] text-slate-400 mt-1">Finer-grained than categories — quick filterable tags for the customer's preferred-crew picker.</p>
+          <p className="text-[10px] text-slate-400 mt-1">Finer-grained than categories: quick filterable tags for the customer's preferred-crew picker.</p>
         </Field>
       </section>
 
@@ -706,7 +706,7 @@ function CrewPermissionsPanel({ workerId, firstName, api }: {
                   className="mt-0.5"
                 />
                 <span className="flex-1">
-                  <span className="block text-sm font-medium text-slate-800">{p.label}{busyKey === p.key ? " — saving…" : ""}</span>
+                  <span className="block text-sm font-medium text-slate-800">{p.label}{busyKey === p.key ? ": saving…" : ""}</span>
                   <span className="block text-xs text-slate-500">{p.help}</span>
                 </span>
               </label>

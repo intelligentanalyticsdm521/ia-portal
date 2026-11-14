@@ -144,7 +144,7 @@ export function SparkLeadPoolCard({ className = "" }: { className?: string }) {
       </div>
       <p className="mt-1 text-sm text-slate-600">
         {showIntel
-          ? "Leads nobody has worked lose ground over time; leads you touch keep theirs. Nothing here moved out of your inbox — only you can do that."
+          ? "Leads nobody has worked lose ground over time; leads you touch keep theirs. Nothing here moved out of your inbox: only you can do that."
           : "Where your Lead Inbox stands this month."}
       </p>
 
@@ -158,7 +158,7 @@ export function SparkLeadPoolCard({ className = "" }: { className?: string }) {
       {report.capacity && !report.capacity.unlimited && report.capacity.cap != null && (
         <p className="mt-2.5 text-xs text-slate-500">
           Lead Inbox: <strong className="text-slate-700">{report.capacity.used} of {report.capacity.cap}</strong> ({report.capacity.pct}% full)
-          {report.capacity.full && " — it is full; clear space to start a new search."}
+          {report.capacity.full && ": it is full; clear space to start a new search."}
         </p>
       )}
       {report.capacity?.unlimited && (
@@ -183,7 +183,7 @@ export function SparkLeadPoolCard({ className = "" }: { className?: string }) {
         </div>
       ) : (
         <p className="mt-3 text-sm text-slate-500">
-          Nothing has gone cold — every lead in your inbox has been worked in the last {report.cold.days} days.
+          Nothing has gone cold: every lead in your inbox has been worked in the last {report.cold.days} days.
         </p>
       )}
 

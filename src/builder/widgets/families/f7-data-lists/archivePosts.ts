@@ -24,7 +24,7 @@ import {
 export const ARCHIVE_POSTS_DEF: FamilyWidgetDef = {
   kind: "archive_posts",
   label: "Archive Posts",
-  description: "The stories of whichever list is being looked at — a category, a tag, a month.",
+  description: "The stories of whichever list is being looked at: a category, a tag, a month.",
   icon: "LibraryBig",
   picture: pictureFrom(solid(6, 8, 22, 10) + bar(6, 22, 22) + bar(6, 29, 14)
     + solid(36, 8, 22, 10) + bar(36, 22, 22) + bar(36, 29, 14)),

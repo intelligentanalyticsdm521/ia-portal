@@ -396,7 +396,7 @@ export function ConsultingDocumentLibraryPage() {
                       <div className="text-sm font-semibold text-slate-900">{m?.label || k}</div>
                       <div className="text-[11px] text-slate-500">
                         {k === "intake"
-                          ? "Scored question form — sliders, multi/single-select, free text."
+                          ? "Scored question form: sliders, multi/single-select, free text."
                           : "Markdown body with merge-tag autocomplete."}
                       </div>
                     </div>

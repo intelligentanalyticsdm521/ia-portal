@@ -90,7 +90,7 @@ const TAB_INFO: Record<TabKey, { title: string; body: React.ReactNode }> = {
     body: (
       <div className="space-y-3 text-sm text-slate-700">
         <p>
-          The Lead Inbox is where new B2B leads land — discovered by Lead Gen sweeps,
+          The Lead Inbox is where new B2B leads land: discovered by Lead Gen sweeps,
           captured from your forms, or imported from ARION + other sources.
         </p>
         <p>
@@ -120,14 +120,14 @@ const TAB_INFO: Record<TabKey, { title: string; body: React.ReactNode }> = {
     body: (
       <div className="space-y-3 text-sm text-slate-700">
         <p>
-          A saved search remembers everything you set on New B2B Lead Search — the
+          A saved search remembers everything you set on New B2B Lead Search: the
           categories and the search topics under them, the search mode, the state,
           cities, radius and ZIP codes, and how many leads you want.
         </p>
         <p className="font-semibold text-slate-900 pt-1">Use this tab to:</p>
         <ul className="list-disc pl-5 space-y-1">
-          <li><strong>Run again</strong> — run a saved search exactly as it was saved.</li>
-          <li>Click a search to open it, change anything, and run it — or <strong>Save</strong> the changes, or <strong>Save as new search</strong> to keep the original as it was.</li>
+          <li><strong>Run again</strong>: run a saved search exactly as it was saved.</li>
+          <li>Click a search to open it, change anything, and run it, or <strong>Save</strong> the changes, or <strong>Save as new search</strong> to keep the original as it was.</li>
           <li>Start a fresh search with the orange button at the top of the tab.</li>
         </ul>
         <p className="text-xs text-slate-500 pt-1">
@@ -148,7 +148,7 @@ const TAB_INFO: Record<TabKey, { title: string; body: React.ReactNode }> = {
         <p>
           This is separate from the email <em>deliverability</em> suppression list,
           which tracks hard bounces and complaints from the SPARK sending
-          infrastructure — that's an automatic, infrastructure-level thing.
+          infrastructure: that's an automatic, infrastructure-level thing.
           Suppressed Domains is YOUR list, manually curated.
         </p>
         <p className="font-semibold text-slate-900 pt-1">Use this tab to:</p>
@@ -160,7 +160,7 @@ const TAB_INFO: Record<TabKey, { title: string; body: React.ReactNode }> = {
         </ul>
         <p className="text-xs text-slate-500 pt-1">
           Tip: the easiest way to add an entry is to use the <strong>Suppress
-          domain</strong> action right from the Lead Inbox row menu — it lands here
+          domain</strong> action right from the Lead Inbox row menu: it lands here
           automatically.
         </p>
       </div>
@@ -177,7 +177,7 @@ const TAB_INFO: Record<TabKey, { title: string; body: React.ReactNode }> = {
         </p>
         <p>
           Rules can be any combination of states, cities, ZIP prefixes, industries,
-          and countries. The first matching territory wins — order doesn't matter,
+          and countries. The first matching territory wins: order doesn't matter,
           just specificity.
         </p>
         <p className="font-semibold text-slate-900 pt-1">Use this tab to:</p>
@@ -188,7 +188,7 @@ const TAB_INFO: Record<TabKey, { title: string; body: React.ReactNode }> = {
           <li>Edit ownership when a rep changes role.</li>
         </ul>
         <p className="text-xs text-slate-500 pt-1">
-          Pairs with the <strong>Routing Rules</strong> page — pick the
+          Pairs with the <strong>Routing Rules</strong> page: pick the
           "territory" strategy there to actually assign new leads to the
           territory's owner.
         </p>
@@ -200,7 +200,7 @@ const TAB_INFO: Record<TabKey, { title: string; body: React.ReactNode }> = {
     body: (
       <div className="space-y-3 text-sm text-slate-700">
         <p>
-          Every B2B lead search is billed per <strong>delivered</strong> lead — a business with a
+          Every B2B lead search is billed per <strong>delivered</strong> lead: a business with a
           verified email. If we find fewer than you asked for, you only pay for what we deliver.
         </p>
         <p>
@@ -264,7 +264,7 @@ export function SparkLeadInboxPage({ initialTab }: Props = {}) {
   return (
     <SparkPageShell
       title="Lead Inbox"
-      subtitle="B2B leads, suppression list, and territories — all in one place"
+      subtitle="B2B leads, suppression list, and territories: all in one place"
       actions={
         <div className="flex items-center gap-3">
           {/* SPARK pack 2: the way through to everything that has NOT become a
@@ -947,11 +947,11 @@ function LeadInboxTab() {
       const n = action === "move_to_contacts" ? (d.moved ?? 0) : (d.removed ?? 0);
       setColdResult(
         n === 0
-          ? "No cold leads to move — everything in your inbox has been touched in the last 90 days."
+          ? "No cold leads to move: everything in your inbox has been touched in the last 90 days."
           : action === "move_to_contacts"
             ? `Moved ${n} lead${n === 1 ? "" : "s"} to Contacts on the "Cold leads" list.`
             : `Removed ${n} lead${n === 1 ? "" : "s"} from your inbox.`
-        + ((d.skipped ?? 0) > 0 ? ` ${d.skipped} could not be moved — try again.` : ""),
+        + ((d.skipped ?? 0) > 0 ? ` ${d.skipped} could not be moved: try again.` : ""),
       );
       await load();
       await refreshColdCount();
@@ -1027,7 +1027,7 @@ function LeadInboxTab() {
 
       {lastRescoredAt && (
         <p className="text-xs text-slate-500">
-          Last re-scored {lastRescoredAt.toLocaleDateString()} — leads nobody has worked lose ground
+          Last re-scored {lastRescoredAt.toLocaleDateString()}: leads nobody has worked lose ground
           over time; nothing leaves this inbox unless you move it.
         </p>
       )}
@@ -1056,7 +1056,7 @@ function LeadInboxTab() {
               <CheckCircle2 className="h-5 w-5 text-emerald-600 flex-shrink-0 mt-0.5" />
               <div>
                 <div className="font-semibold text-emerald-900 text-sm">
-                  {runLabelOr(recentRun.tenant_run_no, "Your lead search")} complete — {recentRun.summary?.delivered ?? recentRun.leads_found ?? 0} of {recentRun.summary?.target_count ?? recentRun.target_count ?? 0} delivered
+                  {runLabelOr(recentRun.tenant_run_no, "Your lead search")} complete: {recentRun.summary?.delivered ?? recentRun.leads_found ?? 0} of {recentRun.summary?.target_count ?? recentRun.target_count ?? 0} delivered
                   {(recentRun.summary?.from_cache ?? 0) > 0 && (
                     <span className="ml-2 inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700">{recentRun.summary?.from_cache} cached</span>
                   )}
@@ -1097,7 +1097,7 @@ function LeadInboxTab() {
                   <div className="mt-1 text-xs text-emerald-800" data-testid="run-diminishing-returns">{recentRun.summary.diminishing_returns_message}</div>
                 ) : (recentRun.summary?.delivered ?? 0) < (recentRun.summary?.target_count ?? 0) && (
                   <div className="mt-1 text-xs text-emerald-800">
-                    Under-delivered — try expanding your search (broader radius, more terms, or Search Mode = Broad).
+                    Under-delivered: try expanding your search (broader radius, more terms, or Search Mode = Broad).
                   </div>
                 )}
               </div>
@@ -1144,7 +1144,7 @@ function LeadInboxTab() {
                 onClick={() => { setVerifiedFilter(v.value); setPage(1); }}
                 title={
                   v.value === "true"  ? "Passed SMTP probe + domain freshness check (F-LG.15 adversarial verify)" :
-                  v.value === "false" ? "Refuted by at least one verifier — check the Verified column for the reason" :
+                  v.value === "false" ? "Refuted by at least one verifier: check the Verified column for the reason" :
                   "All leads regardless of verification outcome"
                 }
               >
@@ -1227,7 +1227,7 @@ function LeadInboxTab() {
             disabled={exporting || !leads.length}
             title={
               !leads.length
-                ? "Nothing to export yet — there are no leads matching these filters."
+                ? "Nothing to export yet: there are no leads matching these filters."
                 : exporting
                   ? "Building your file…"
                   : "Download these leads as a spreadsheet (CSV), with the filters above applied."
@@ -1414,7 +1414,7 @@ function LeadInboxTab() {
                         <div className="text-[10px] text-slate-500">{leadSubLine(l)}</div>
                       </div>
                       {l.review_flag === "same_contact_diff_business" && (
-                        <span title="Same email matched at another business — review and decide: legit new business, update existing, or merge."
+                        <span title="Same email matched at another business, review and decide: legit new business, update existing, or merge."
                               className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-100 text-amber-800">
                           Review
                         </span>
@@ -1427,13 +1427,13 @@ function LeadInboxTab() {
                         </span>
                       )}
                       {l.is_from_cache && (
-                        <span title={`From cache (${l.cache_age_days ?? "?"}d old) — reused from another business's earlier discovery, saving Hunter cost.`}
+                        <span title={`From cache (${l.cache_age_days ?? "?"}d old): reused from another business's earlier discovery, saving Hunter cost.`}
                               className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-slate-100 text-slate-600">
                           Cached
                         </span>
                       )}
                       {!!l.locked && (
-                        <span title="Locked — the invoice for this lead's search run is unpaid. Pay it under the Billing tab to unlock."
+                        <span title="Locked: the invoice for this lead's search run is unpaid. Pay it under the Billing tab to unlock."
                               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-100 text-amber-800 ring-1 ring-amber-200">
                           <Lock className="h-3 w-3" /> Locked
                         </span>
@@ -1479,7 +1479,7 @@ function LeadInboxTab() {
                   <td className="px-4 py-3">
                     {l.verification_status === "promoted" && (
                       <span
-                        title="Verified — passed SMTP probe and domain freshness check."
+                        title="Verified: passed SMTP probe and domain freshness check."
                         className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200"
                       >
                         <ShieldCheck className="h-3 w-3" />
@@ -1488,7 +1488,7 @@ function LeadInboxTab() {
                     )}
                     {l.verification_status === "suppressed" && (
                       <span
-                        title={`Failed verification — ${firstRefusalReason(l.verification_reasons_json) || "refuted by adversarial verify gate"}`}
+                        title={`Failed verification: ${firstRefusalReason(l.verification_reasons_json) || "refuted by adversarial verify gate"}`}
                         className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-700 ring-1 ring-rose-200"
                       >
                         <ShieldX className="h-3 w-3" />
@@ -1506,7 +1506,7 @@ function LeadInboxTab() {
                     )}
                     {l.verification_status == null && (
                       <span
-                        title="Not yet verified — predates adversarial verify gate, or verifier didn't run."
+                        title="Not yet verified: predates adversarial verify gate, or verifier didn't run."
                         className="inline-flex items-center gap-1 text-slate-400 text-xs"
                       >
                         —
@@ -1533,7 +1533,7 @@ function LeadInboxTab() {
                             className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
                             data-row-move
                           >
-                            {l.contact_id ? "✓ In your contacts" : l.locked ? "Locked — payment pending" : "Move to contacts"}
+                            {l.contact_id ? "✓ In your contacts" : l.locked ? "Locked: payment pending" : "Move to contacts"}
                           </button>
                           <button
                             onClick={() => navigateToDeal(`/app/services/spark_deals?lead_id=${l.id}`)}
@@ -1633,7 +1633,7 @@ function LeadInboxTab() {
         <div className="px-6 py-5 space-y-4 text-sm text-slate-700">
           <p>
             A lead is <strong>cold</strong> when nobody has touched it for 90 days and it never became a
-            contact. Cold leads stay in your inbox until you decide what to do with them — nothing here
+            contact. Cold leads stay in your inbox until you decide what to do with them: nothing here
             happens on its own.
           </p>
           <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm">

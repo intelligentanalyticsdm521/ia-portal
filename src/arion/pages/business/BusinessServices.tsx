@@ -91,10 +91,10 @@ export function BusinessServices() {
         </div>
       )}
 
-      <Card title={`Your services${d.categoryName ? ` — ${d.categoryName}` : ''}`}>
+      <Card title={`Your services${d.categoryName ? `: ${d.categoryName}` : ''}`}>
         {list.length === 0 ? (
           <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-            No services listed yet. Add from the suggestions below or create your own —
+            No services listed yet. Add from the suggestions below or create your own: 
             they appear on your Google Business Profile.
           </p>
         ) : (
@@ -136,7 +136,7 @@ export function BusinessServices() {
             style={{ flex: 2, minWidth: 200 }}
             value={customName}
             onChange={(e) => setCustomName(e.target.value)}
-            placeholder="Service name — e.g. Emergency call-outs"
+            placeholder="Service name: e.g. Emergency call-outs"
             maxLength={120}
           />
           <input

@@ -149,7 +149,7 @@ export function StellaTagsTab() {
             <DbField label="Name">
               <DbInput
                 value={name} autoFocus maxLength={120}
-                placeholder="e.g. Grant — Community Fund"
+                placeholder="e.g. Grant: Community Fund"
                 onChange={(e) => setName(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") create(); }}
               />

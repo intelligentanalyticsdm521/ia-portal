@@ -58,7 +58,7 @@ const WORDS: Record<string, StopReasonWords> = {
   // 2 Oct 2026: the website check cannot run at all (a key or model problem on our side), so the run stops before it spends.
   website_check_misconfigured: {
     title: "the website check is not working on our side",
-    body: `The check we run on each business's website could not run at all — a setup problem on our side, not yours. We stopped before spending anything on this run. ${NOTHING_MORE} We have been told; try again once it is fixed.`,
+    body: `The check we run on each business's website could not run at all: a setup problem on our side, not yours. We stopped before spending anything on this run. ${NOTHING_MORE} We have been told; try again once it is fixed.`,
   },
   // 21 Oct 2026 — the batched search: the run's search budget, and no website check on our side.
   search_budget: {

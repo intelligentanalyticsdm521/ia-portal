@@ -130,7 +130,7 @@ export function poolLines(p: FunnelPool | null | undefined): string[] {
 export function coldShareLine(f: SearchFunnel | null | undefined): string | null {
   if (!f || !f.delivered) return null;
   const pct = Math.round((f.cold_share || 0) * 1000) / 10;
-  return `${pct}% cold (${f.bands.cold} of ${f.delivered}) — target 5-10%${pct <= 10 ? ", on target" : ", too cold"}`;
+  return `${pct}% cold (${f.bands.cold} of ${f.delivered}): target 5-10%${pct <= 10 ? ", on target" : ", too cold"}`;
 }
 
 /** Does any engine here use OpenStreetMap? Then its credit is shown. */

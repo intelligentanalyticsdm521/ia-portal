@@ -35,7 +35,7 @@ export function ArgusInsightBox({
 
       {obs.length === 0 ? (
         <div style={{ color: brandColor("#A8CDD8"), fontSize: 12, fontStyle: "italic", padding: "6px 0" }}>
-          Insufficient data to surface observations yet — more activity will
+          Insufficient data to surface observations yet: more activity will
           unlock specific intelligence here.
         </div>
       ) : (

@@ -102,7 +102,7 @@ export const REFRESH_MODES: ReadonlyArray<{ value: RefreshMode; label: string; h
   },
   {
     value: "snapshot_send", label: "Keep this price when sent",
-    help: "Pin the figures as they go to the customer — what they were quoted must not move under them",
+    help: "Pin the figures as they go to the customer: what they were quoted must not move under them",
   },
 ];
 

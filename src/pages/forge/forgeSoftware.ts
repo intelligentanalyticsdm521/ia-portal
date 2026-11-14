@@ -58,7 +58,7 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
     name: 'HESTIA',
     tagline: 'Non-Profit',
     description:
-      'Case management and fundraising for non-profits — who you serve, what they receive, and where the money comes from.',
+      'Case management and fundraising for non-profits: who you serve, what they receive, and where the money comes from.',
     screens: [
       { path: '', label: 'Overview', kind: 'overview' },
       /* "Needs attention" lived here until 2026-09-27. It was the queue for one

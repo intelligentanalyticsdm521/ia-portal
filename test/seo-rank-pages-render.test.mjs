@@ -280,7 +280,7 @@ describe("RK: Rankings on our tables", () => {
     const filterBar = buttons(host, /^See Full Details/)[0];
     assert.ok(sw.compareDocumentPosition(filterBar) & 4, "the switch sits above the filter bar");
     assert.ok(t.includes(PAUSED_SENTENCE), "a site paused by hand says so on Rankings");
-    assert.match(t, /Rank tracking — our checks and the history moved in/);
+    assert.match(t, /Rank tracking: our checks and the history moved in/);
     const reads = world.calls.filter((c) => c.name === "getSeoFeedSwitch");
     assert.ok(reads.length >= 1 && reads.every((c) => c.args.length === 1 && c.args[0] === SITE_ID), "the switch is read for this site");
     assert.doesNotMatch(t, VENDORS);
@@ -295,7 +295,7 @@ describe("RK: Rankings on our tables", () => {
     const { host, unmount } = await ui.mount(ui.SeoRankings);
     await settle();
     const t = text(host);
-    assert.match(t, /Rank tracking — the old rank tracker/);
+    assert.match(t, /Rank tracking: the old rank tracker/);
     assert.doesNotMatch(t, VENDORS);
     unmount();
   });

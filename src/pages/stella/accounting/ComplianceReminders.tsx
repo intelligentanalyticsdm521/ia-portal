@@ -90,7 +90,7 @@ export function ComplianceReminders() {
       }}>
         <CalendarClock size={14} color="#B54708" style={{ flexShrink: 0, marginTop: 1 }} />
         <div style={{ fontSize: 11, color: "#B54708", lineHeight: 1.5 }}>
-          Reminders are tracked here and shown on this page. STELLA does not email them yet — that's a separate
+          Reminders are tracked here and shown on this page. STELLA does not email them yet: that's a separate
           piece of work, so keep checking this list rather than waiting for a message.
         </div>
       </div>
@@ -137,7 +137,7 @@ export function ComplianceReminders() {
             empty={<DbEmpty
               title={tab === "open" ? "Nothing due" : `Nothing ${tab}`}
               reason={tab === "open"
-                ? "Add the dates you can't afford to miss — an annual report, an insurance renewal, a license."
+                ? "Add the dates you can't afford to miss: an annual report, an insurance renewal, a license."
                 : undefined}
             />}
           />
@@ -152,7 +152,7 @@ export function ComplianceReminders() {
                 {TYPES.map((t) => <option key={t} value={t}>{label(t)}</option>)}
               </DbSelect>
             </DbField>
-            <DbField label="What is it?" hint="Optional — defaults to the type">
+            <DbField label="What is it?" hint="Optional: defaults to the type">
               <DbInput value={form.title} maxLength={400} placeholder="e.g. File LLC annual report"
                 onChange={(e) => setForm({ ...form, title: e.target.value })} />
             </DbField>

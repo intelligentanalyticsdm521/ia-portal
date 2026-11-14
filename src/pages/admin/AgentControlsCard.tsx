@@ -96,9 +96,9 @@ const VERDICT_TONE: Record<string, string> = {
 const VERDICT_WORDS: Record<string, string> = {
   ok: "within its limit",
   warn: "getting close",
-  breached: "over the limit — runs are halted",
+  breached: "over the limit: runs are halted",
   no_ceiling_configured: "no limit set",
-  not_enforced: "limit switched off — capping nothing",
+  not_enforced: "limit switched off: capping nothing",
   ceiling_unreadable: "could not be checked",
 };
 
@@ -149,7 +149,7 @@ export function AgentControlsCard({ onChanged }: { onChanged?: () => void }) {
     const typed = window.prompt(
       enable
         ? `This lets every AI feature on the platform spend again.\n\nType exactly:\n${phrase}`
-        : `This stops EVERY AI call on the whole platform, for every business, immediately — agents, the Responder, Canvas Studio, all of it.\n\nType exactly:\n${phrase}`,
+        : `This stops EVERY AI call on the whole platform, for every business, immediately: agents, the Responder, Canvas Studio, all of it.\n\nType exactly:\n${phrase}`,
     );
     if (typed == null) return;
     void run("spend", async () => {
@@ -177,14 +177,14 @@ export function AgentControlsCard({ onChanged }: { onChanged?: () => void }) {
       await lumenPut(instance, account!, "/api/v1/il/admin/agents/controls/ceiling", {
         tenant_id: row.tenant_id, enforced,
       });
-      return enforced ? "The limit will stop runs again." : "The limit is switched off — it is now caps nothing.";
+      return enforced ? "The limit will stop runs again." : "The limit is switched off: it is now caps nothing.";
     });
 
   const stopAgent = (a: AgentEnablement) => {
     if (!c) return;
     const typed = window.prompt(
       `This switches "${a.label}" off for all ${a.on_count} business(es) that have it on.\n\n`
-      + `Turning it back on is per business, on that business's own Agents page — there is no start-everywhere button, on purpose.\n\n`
+      + `Turning it back on is per business, on that business's own Agents page: there is no start-everywhere button, on purpose.\n\n`
       + `Type exactly:\n${c.confirm_words.STOP_AGENT}`,
     );
     if (typed == null) return;
@@ -224,7 +224,7 @@ export function AgentControlsCard({ onChanged }: { onChanged?: () => void }) {
             ))}
           </ul>
           <p className="mt-1">
-            Nothing above should be read as "switched off" — a permission we do not have and a
+            Nothing above should be read as "switched off": a permission we do not have and a
             switch that is off look identical from here, and they are not the same thing.
           </p>
         </div>
@@ -243,7 +243,7 @@ export function AgentControlsCard({ onChanged }: { onChanged?: () => void }) {
                     ? "Allowed. Every AI feature can spend."
                     : c.spend_switch.enabled === false
                       ? "Stopped. No AI call anywhere can spend."
-                      : "UNKNOWN — we could not read the switch. Do not assume either answer."}
+                      : "UNKNOWN: we could not read the switch. Do not assume either answer."}
                 </div>
                 {c.spend_switch.note && <div className="mt-0.5 text-[11px] text-slate-400">{c.spend_switch.note}</div>}
               </div>

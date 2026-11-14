@@ -36,7 +36,7 @@ export function ComingSoonBanner({ feature, detail, eta }: Props) {
         <Sparkles className="h-3.5 w-3.5" />
       </div>
       <div className="text-sm text-amber-900">
-        <div className="font-semibold">{feature} — Coming Soon</div>
+        <div className="font-semibold">{feature}: Coming Soon</div>
         <div className="mt-0.5 text-xs text-amber-800">
           {detail || (
             <>

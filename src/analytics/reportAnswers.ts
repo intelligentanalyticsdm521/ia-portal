@@ -8,7 +8,7 @@ import type { InsightsProduct } from "./insightsNav";
 
 export const ARION_ANSWERS: Record<string, string> = {
   component_upkeep: "Is anyone actually looking after this site?",
-  content_library: "Page by page — what is thin, stale, or competing with itself?",
+  content_library: "Page by page: what is thin, stale, or competing with itself?",
   page_reachability: "Which pages can nobody actually find?",
   search_by_country: "Where in the world am I being found?",
   page_query_pairs: "What is each page actually ranking for?",

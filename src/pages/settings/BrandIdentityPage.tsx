@@ -514,7 +514,7 @@ export function BrandIdentityPage({ embedded = false }: { embedded?: boolean } =
       {kitError && (
         <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           Your brand could not be loaded ({kitError}). The colors and fonts below are the
-          platform defaults, not yours — reload before saving.
+          platform defaults, not yours: reload before saving.
         </div>
       )}
 
@@ -551,7 +551,7 @@ export function BrandIdentityPage({ embedded = false }: { embedded?: boolean } =
       <Section
         icon={<Palette className="h-4 w-4" />}
         title="Colors"
-        description="Primary and secondary always apply. Accent is optional — used for portal highlights."
+        description="Primary and secondary always apply. Accent is optional: used for portal highlights."
       >
         <div className="space-y-3">
           {/* The swatch a picker shows for an UNSET colour is the kit neutral,
@@ -625,10 +625,10 @@ export function BrandIdentityPage({ embedded = false }: { embedded?: boolean } =
                   onChange={(e) => setTypographyDraft((p) => ({ ...p, [kind]: e.target.value }))}
                   className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-black focus:outline-none focus:ring-1 focus:ring-black"
                 >
-                  <option value="">— Use default —</option>
+                  <option value="">Use default</option>
                   {fontCatalog.map((f) => (
                     <option key={f.value} value={f.value}>
-                      {f.label}{f.export_safe ? "" : " — web only"}
+                      {f.label}{f.export_safe ? "" : ": web only"}
                     </option>
                   ))}
                 </select>
@@ -659,7 +659,7 @@ export function BrandIdentityPage({ embedded = false }: { embedded?: boolean } =
         </div>
         <p className="mt-3 text-[11px] text-slate-400">
           Fonts marked “web only” render everywhere on screen but are substituted in a
-          downloaded graphic — only the faces bundled with the export renderer come out exact.
+          downloaded graphic: only the faces bundled with the export renderer come out exact.
         </p>
       </Section>
 
@@ -782,7 +782,7 @@ function BrandVoicePicker({
               disabled={disabled}
               title={
                 disabled
-                  ? `You've picked the max of ${max} voices — deselect one to pick another.`
+                  ? `You've picked the max of ${max} voices: deselect one to pick another.`
                   : undefined
               }
               className={`text-left rounded-lg border-2 p-2.5 transition ${

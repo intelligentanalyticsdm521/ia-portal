@@ -179,7 +179,7 @@ export function OliverInsightsPage() {
       if (allTotal > 0) {
         const top5Pct = Math.round((top5Total / allTotal) * 100);
         if (top5Pct >= 50) {
-          observations.push(`Your top 5 customers account for ${top5Pct}% of revenue — classic Pareto distribution. Any one of them churning would be significant. When did you last personally reach out to each?`);
+          observations.push(`Your top 5 customers account for ${top5Pct}% of revenue: classic Pareto distribution. Any one of them churning would be significant. When did you last personally reach out to each?`);
         }
       }
     }
@@ -207,13 +207,13 @@ export function OliverInsightsPage() {
     if (losingOfferings.length > 0) {
       const worstName = losingOfferings[0].offering_name;
       const worst = losingOfferings[0];
-      observations.push(`${worstName} is running at ${worst.margin_pct != null ? `${Number(worst.margin_pct).toFixed(0)}% margin` : "negative margin"} — labor cost (${fmtMoney(worst.labor_cost)}) exceeds revenue (${fmtMoney(worst.revenue)}). Review pricing or labor allocation.`);
+      observations.push(`${worstName} is running at ${worst.margin_pct != null ? `${Number(worst.margin_pct).toFixed(0)}% margin` : "negative margin"}: labor cost (${fmtMoney(worst.labor_cost)}) exceeds revenue (${fmtMoney(worst.revenue)}). Review pricing or labor allocation.`);
       actions.push(`Raise the price on ${worstName} by 10-15% on the next quote. Customers who chose it once will likely accept a modest increase before shopping around.`);
     }
     const high = offerings.find((o) => (o.margin_pct ?? 0) >= 50);
     if (high) {
       observations.push(`${high.offering_name} delivers your strongest margin at ${high.margin_pct != null ? Number(high.margin_pct).toFixed(0) : "—"}%. Selling 2 more of these per month is worth ${fmtMoney(Number(high.profit) * 2 / Math.max(1, high.job_count))} in net profit.`);
-      actions.push(`Promote ${high.offering_name} on your customer portal or in your next email campaign — it's your most profitable service line.`);
+      actions.push(`Promote ${high.offering_name} on your customer portal or in your next email campaign: it's your most profitable service line.`);
     }
     const lowMargin = offerings.filter((o) => o.margin_pct != null && o.margin_pct < 20 && o.margin_pct >= 0);
     if (lowMargin.length >= 2) {
@@ -229,7 +229,7 @@ export function OliverInsightsPage() {
     const sum = cashflow.summary ?? ({} as Partial<CashFlowSummary>);
     const buckets = cashflow.buckets ?? [];
     if (Number(sum.total_expected_90d ?? 0) > 0) {
-      observations.push(`${fmtMoney(sum.total_expected_90d)} is expected to come in over the next 90 days — ${fmtMoney(sum.total_outstanding)} from outstanding invoices + ${fmtMoney(sum.total_subscriptions)} from subscription renewals.`);
+      observations.push(`${fmtMoney(sum.total_expected_90d)} is expected to come in over the next 90 days: ${fmtMoney(sum.total_outstanding)} from outstanding invoices + ${fmtMoney(sum.total_subscriptions)} from subscription renewals.`);
     }
     // Find weeks ≥ $X
     const heavyWeeks = buckets.filter((b) => Number(b?.total_expected ?? 0) > 2500);
@@ -238,7 +238,7 @@ export function OliverInsightsPage() {
     }
     const gap = buckets.findIndex((b, i) => i > 0 && Number(b?.total_expected ?? 0) === 0);
     if (gap > 0 && gap < 13) {
-      observations.push(`Week ${gap} has no scheduled inflow — a potential cash dip ${gap} week${gap === 1 ? "" : "s"} out. Schedule outreach to fill it.`);
+      observations.push(`Week ${gap} has no scheduled inflow: a potential cash dip ${gap} week${gap === 1 ? "" : "s"} out. Schedule outreach to fill it.`);
       actions.push(`Send a marketing nudge this week to fill the ${gap}-week-out cash gap. Sequence: re-engage a previous customer or run a limited-time offer.`);
     }
     if (Number(sum.total_outstanding ?? 0) > Number(sum.total_subscriptions ?? 0)) {
@@ -256,22 +256,22 @@ export function OliverInsightsPage() {
     if (decided > 0) {
       const rate = Math.round((s.accepted || 0) * 100 / decided);
       if (rate < 60) {
-        observations.push(`Your quote acceptance rate is ${rate}% — below the 60% industry average. Quotes with itemized line items typically convert 23% better than lump-sum quotes.`);
+        observations.push(`Your quote acceptance rate is ${rate}%: below the 60% industry average. Quotes with itemized line items typically convert 23% better than lump-sum quotes.`);
         actions.push(`Add a "What's included" section to your quote template. Customers cite clarity as a top reason for choosing one vendor over another.`);
       } else {
-        observations.push(`Your quote acceptance rate is ${rate}% — above the 60% industry average. Your pricing and presentation are working.`);
+        observations.push(`Your quote acceptance rate is ${rate}%: above the 60% industry average. Your pricing and presentation are working.`);
       }
     }
     if ((s.expired || 0) >= 3 && (s.expired_value || 0) > 0) {
       observations.push(`${s.expired} expired quotes from the last period totaled ${fmtMoney(s.expired_value)} in lost pipeline. A re-engagement email to expired-quote contacts recovers 15-20% of that on average.`);
-      actions.push(`Set up an automated re-engagement sequence for expired quotes — most service businesses leave this revenue on the table.`);
+      actions.push(`Set up an automated re-engagement sequence for expired quotes: most service businesses leave this revenue on the table.`);
     }
     // Find low-converting price bucket
     const worstBucket = (quoteIntel.by_price_bucket ?? [])
       .filter((b) => Number(b?.total_count ?? 0) >= 3 && b?.conversion_pct != null)
       .sort((a, b) => (Number(a.conversion_pct) - Number(b.conversion_pct)))[0];
     if (worstBucket && Number(worstBucket.conversion_pct) < 40) {
-      observations.push(`Quotes in the ${worstBucket.bucket} range convert at only ${worstBucket.conversion_pct != null ? Number(worstBucket.conversion_pct).toFixed(0) : "—"}% — the weakest segment. Consider a payment plan option to lift these.`);
+      observations.push(`Quotes in the ${worstBucket.bucket} range convert at only ${worstBucket.conversion_pct != null ? Number(worstBucket.conversion_pct).toFixed(0) : "—"}%: the weakest segment. Consider a payment plan option to lift these.`);
     }
     const avg = Number(quoteIntel.time_to_accept?.avg_hours || 0);
     if (avg > 72) {
@@ -296,22 +296,22 @@ export function OliverInsightsPage() {
     const total = (ttv.within_1d || 0) + (ttv.one_to_three_d || 0) + (ttv.three_to_seven_d || 0) + (ttv.over_week || 0);
     if (total >= 3 && (ttv.within_1d || 0) >= 1) {
       const fastPct = Math.round((ttv.within_1d || 0) * 100 / total);
-      observations.push(`${fastPct}% of clients open your proposal within 24 hours. Fast openers accept at 2-3× the rate of clients who delay — your timely follow-up matters.`);
+      observations.push(`${fastPct}% of clients open your proposal within 24 hours. Fast openers accept at 2-3× the rate of clients who delay: your timely follow-up matters.`);
     }
     if ((s.expired || 0) > 0 && (s.expired_value || 0) > 0) {
-      observations.push(`${s.expired} proposal${s.expired === 1 ? "" : "s"} expired without action — ${fmtMoney(s.expired_value)} in pipeline that walked away.`);
+      observations.push(`${s.expired} proposal${s.expired === 1 ? "" : "s"} expired without action: ${fmtMoney(s.expired_value)} in pipeline that walked away.`);
       actions.push(`Set a 7-day-out reminder on every sent proposal to nudge before expiry.`);
     }
     if ((s.accepted_with_payment_link || 0) > 0 && (s.accepted || 0) > 0) {
       const payRate = Math.round((s.accepted_with_payment_link || 0) * 100 / (s.accepted || 1));
       if (payRate >= 50) {
-        observations.push(`${payRate}% of your accepted proposals included a Stripe payment link — strong signal that immediate-payment friction is what wins deals.`);
+        observations.push(`${payRate}% of your accepted proposals included a Stripe payment link: strong signal that immediate-payment friction is what wins deals.`);
       } else if (payRate < 25) {
         actions.push(`Attach a Stripe payment link to every accepted proposal. Customers who can pay immediately convert at significantly higher rates.`);
       }
     }
     if ((s.total || 0) === 0) {
-      observations.push(`No proposals sent in this range yet. Start sending — proposals convert 2-3× better than informal estimates.`);
+      observations.push(`No proposals sent in this range yet. Start sending: proposals convert 2-3× better than informal estimates.`);
     }
     return { observations, actions };
   }, [proposalPerf]);
@@ -328,7 +328,7 @@ export function OliverInsightsPage() {
       if (peak.revenue > 0) {
         const monthName = new Date(peak.yr, peak.mo - 1, 1).toLocaleDateString(undefined, { month: "long" });
         observations.push(`${monthName} is your peak revenue month over the last 12 (${fmtMoney(peak.revenue)}). Begin pre-season marketing 6 weeks before to capture the rush.`);
-        actions.push(`Schedule your top promotional campaign for ${peak.mo > 1 ? new Date(peak.yr, peak.mo - 2, 1).toLocaleDateString(undefined, { month: "long" }) : "December"} — one month ahead of your historical peak.`);
+        actions.push(`Schedule your top promotional campaign for ${peak.mo > 1 ? new Date(peak.yr, peak.mo - 2, 1).toLocaleDateString(undefined, { month: "long" }) : "December"}: one month ahead of your historical peak.`);
       }
 
       // YoY check
@@ -341,7 +341,7 @@ export function OliverInsightsPage() {
             observations.push(`This month is up ${yoy}% YoY (${fmtMoney(thisMonth.revenue)} vs ${fmtMoney(lastYr.revenue)} a year ago). Your growth is accelerating.`);
           } else if (yoy <= -10) {
             observations.push(`This month is down ${Math.abs(yoy)}% YoY. Investigate: customer mix? pricing? competitor? seasonality shift?`);
-            actions.push(`Run a same-month YoY comparison with your top customers — find out who isn't coming back and why.`);
+            actions.push(`Run a same-month YoY comparison with your top customers: find out who isn't coming back and why.`);
           }
         }
       }
@@ -353,8 +353,8 @@ export function OliverInsightsPage() {
       const max = crew[0];
       const min = crew[crew.length - 1];
       if (max.hours_worked_30d > 0 && Number(max.hours_worked_30d) >= 2 * Number(min.hours_worked_30d)) {
-        observations.push(`${max.worker_name} worked ${Math.round(Number(max.hours_worked_30d))} hours in the last 30 days vs ${min.worker_name}'s ${Math.round(Number(min.hours_worked_30d))} — rebalancing dispatch could improve quality and retention.`);
-        actions.push(`Review the next 2 weeks of scheduling — assign more jobs to ${min.worker_name} and offload from ${max.worker_name}.`);
+        observations.push(`${max.worker_name} worked ${Math.round(Number(max.hours_worked_30d))} hours in the last 30 days vs ${min.worker_name}'s ${Math.round(Number(min.hours_worked_30d))}: rebalancing dispatch could improve quality and retention.`);
+        actions.push(`Review the next 2 weeks of scheduling: assign more jobs to ${min.worker_name} and offload from ${max.worker_name}.`);
       }
     }
 
@@ -363,7 +363,7 @@ export function OliverInsightsPage() {
     if ((c.total_scheduled || 0) > 10) {
       const cancelPct = Math.round((c.cancelled || 0) * 100 / Math.max(1, c.total_scheduled || 0));
       if (cancelPct > 5) {
-        observations.push(`${cancelPct}% of jobs scheduled in the last 90 days were canceled. Industry target is under 5% — review cancellation reasons and consider a deposit policy.`);
+        observations.push(`${cancelPct}% of jobs scheduled in the last 90 days were canceled. Industry target is under 5%: review cancellation reasons and consider a deposit policy.`);
         actions.push(`Require a deposit on bookings worth more than $${500}. This reduces no-show / late-cancel rates by 40-60% in service businesses.`);
       }
     }
@@ -417,7 +417,7 @@ export function OliverInsightsPage() {
             title="At-risk"
             icon="📉"
             tone="amber"
-            empty="No customers have gone quiet — everyone's still active."
+            empty="No customers have gone quiet: everyone's still active."
             rows={health?.at_risk || []}
             renderMetric={(r) => (
               <>
@@ -539,7 +539,7 @@ export function OliverInsightsPage() {
         <div className="card-hdr">
           <div>
             <div className="card-ttl">Cash flow forecast</div>
-            <div className="card-sub">Next 13 weeks — expected inflow from outstanding invoices + subscription renewals</div>
+            <div className="card-sub">Next 13 weeks: expected inflow from outstanding invoices + subscription renewals</div>
           </div>
           {cashflow && (
             <div style={{ textAlign: "right" }}>
@@ -764,7 +764,7 @@ export function OliverInsightsPage() {
           {seasonal.crew_utilization.length > 0 && (
             <div style={{ marginTop: 18 }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: "#5A7A8A", textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 8 }}>
-                Crew load — last 30 days
+                Crew load: last 30 days
               </div>
               <table className="tbl">
                 <thead>

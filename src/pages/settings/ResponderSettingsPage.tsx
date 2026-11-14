@@ -211,7 +211,7 @@ export function ResponderSettingsPage() {
         <div className="rounded-lg border border-violet-200 bg-violet-50 p-4 text-sm text-gray-800">
           <div className="font-semibold text-gray-900">You don't have the Responder yet</div>
           <p className="mt-1">
-            It answers every inquiry the minute it lands, writes the reply, and — with OLIVER — attaches a quote
+            It answers every inquiry the minute it lands, writes the reply, and, with OLIVER, attaches a quote
             from your price list so one click sends it. Ask us to switch it on for your business.
           </p>
         </div>
@@ -243,7 +243,7 @@ export function ResponderSettingsPage() {
         />
         <Toggle
           label="Email them back straight away"
-          hint="A short note in your voice that says we have their message and when you will get back to them. Email only — we never text somebody who filled in a form."
+          hint="A short note in your voice that says we have their message and when you will get back to them. Email only: we never text somebody who filled in a form."
           checked={c.ack_email}
           disabled={!c.enabled}
           onChange={(v) => save({ ack_email: v })}
@@ -314,7 +314,7 @@ export function ResponderSettingsPage() {
             <span className="flex-1">
               <span className="block text-sm font-medium text-gray-900">Draft the reply for me</span>
               <span className="mt-0.5 block text-xs text-gray-500">
-                A short answer grounded in what you told us about your business — never a price you don't charge, never
+                A short answer grounded in what you told us about your business: never a price you don't charge, never
                 a date you didn't promise. This is OLIVER's Virtual Assistant role.
               </span>
               <Link to={agentRoute('oliver', null, 'oliver.assistant')} className="mt-1 inline-block text-xs font-medium text-gray-600 underline">
@@ -404,7 +404,7 @@ export function ResponderSettingsPage() {
           </div>
           <span className="mt-1 block text-xs text-gray-500">
             Anything above this waits for you. So does anything that reads like a complaint, a refund or a legal
-            matter — whatever the amount.
+            matter: whatever the amount.
           </span>
         </label>
       </section>

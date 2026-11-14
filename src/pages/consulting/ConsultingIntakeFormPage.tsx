@@ -259,7 +259,7 @@ export function ConsultingIntakeFormPage() {
             <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 mb-3">
               <CheckCircle2 className="h-7 w-7" />
             </div>
-            <div className="text-lg font-bold text-emerald-900">Thanks — intake submitted.</div>
+            <div className="text-lg font-bold text-emerald-900">Thanks: intake submitted.</div>
             <p className="text-sm text-emerald-800 mt-1">
               Your project owner has been notified. You can download the snapshot below or jump back to your project.
             </p>

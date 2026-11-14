@@ -65,24 +65,24 @@ import { tokensIn, tagLabel, lookup, BUILTIN_TAGS, type MergeContext } from "../
 const PACK_LABELS: Record<string, { label: string; help: string }> = {
   snow_trigger: {
     label: "Trigger depth",
-    help: "How much snow before you plow — e.g. 2 inches",
+    help: "How much snow before you plow: e.g. 2 inches",
   },
   severe_event_threshold: {
     label: "Severe-event threshold",
-    help: "Snowfall above this is billed separately — e.g. 8 inches",
+    help: "Snowfall above this is billed separately: e.g. 8 inches",
   },
-  plow_rate: { label: "Plowing rate", help: "What one push costs — e.g. $625" },
+  plow_rate: { label: "Plowing rate", help: "What one push costs: e.g. $625" },
   salt_rate: { label: "Salting rate", help: "What one application costs" },
-  response_time: { label: "Response time", help: "How long after the trigger you are on site — e.g. 4 hours" },
+  response_time: { label: "Response time", help: "How long after the trigger you are on site: e.g. 4 hours" },
   season_start: { label: "Season starts", help: "The first date you are on call" },
   season_end: { label: "Season ends", help: "The last date you are on call" },
   payment_terms: {
     label: "Payment terms",
-    help: "When an invoice is due — e.g. 30 days from the invoice date",
+    help: "When an invoice is due: e.g. 30 days from the invoice date",
   },
   minimum_charge: {
     label: "Minimum charge",
-    help: "The smallest amount any one visit is billed at — e.g. $175",
+    help: "The smallest amount any one visit is billed at: e.g. $175",
   },
 };
 

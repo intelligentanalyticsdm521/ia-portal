@@ -246,7 +246,7 @@ export function WalkthroughPanel({ variant = "dashboard", product }: Walkthrough
             <div className="text-xs text-slate-600">
               {visibleTasks.length > 0
                 ? `${visibleTasks.length} ${visibleTasks.length === 1 ? "task" : "tasks"} to go`
-                : "All caught up — great job!"}
+                : "All caught up: great job!"}
             </div>
           </div>
         </div>

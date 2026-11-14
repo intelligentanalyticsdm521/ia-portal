@@ -52,7 +52,7 @@ const n = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 export function deliverySummary(result: RunNowResult | null | undefined): string {
   const delivery = String(result?.delivery || "portal");
   if (delivery !== "email") {
-    return "It was saved to Report history — this schedule emails nobody.";
+    return "It was saved to Report history: this schedule emails nobody.";
   }
   const s = result?.sent || {};
   const recipients = n(result?.recipients);
@@ -75,7 +75,7 @@ export function runNowSummary(result: RunNowResult | null | undefined): string {
   const rows = n(result?.row_count);
   const file = String(result?.file_name || "").trim();
   const into = file ? ` into ${file}` : "";
-  return `Ran now — ${rows} ${rows === 1 ? "row" : "rows"}${into}. ${deliverySummary(result)}`;
+  return `Ran now: ${rows} ${rows === 1 ? "row" : "rows"}${into}. ${deliverySummary(result)}`;
 }
 
 /**

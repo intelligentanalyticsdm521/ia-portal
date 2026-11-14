@@ -59,7 +59,7 @@ interface OverviewData {
 }
 
 const REASON_LABEL: Record<string, string> = {
-  untriaged_client_request: "New client request — not triaged",
+  untriaged_client_request: "New client request, not triaged",
   revision_requested: "Client asked for changes",
   overdue: "Overdue",
   other: "Needs attention",
@@ -110,7 +110,7 @@ function WaitingLine({ r }: { r: WaitingRow }) {
           <span className="font-medium text-slate-600">{clientOf(r)}</span>
           {r.target_end_date && (
             <> · project due {fmtDate(r.target_end_date)}
-              {r.project_overdue === 1 && <strong className="text-red-600"> — already past</strong>}
+              {r.project_overdue === 1 && <strong className="text-red-600">: already past</strong>}
             </>
           )}
         </div>
@@ -287,7 +287,7 @@ export function ConsultingWorkOverviewPage() {
       {/* ── 2. WAITING ON CLIENT ──────────────────────────────────────────── */}
       {waiting.length > 0 && (
         <Band icon={<Clock className="h-4 w-4" />} tone="#2563eb"
-          title="Waiting on the client" subtitle="Their move — chase the old ones" count={waiting.length}
+          title="Waiting on the client" subtitle="Their move: chase the old ones" count={waiting.length}
           onViewAll={() => setViewAll("waiting")}>
           <div className="divide-y divide-slate-100">
             {waiting.slice(0, BAND_LIMIT).map((r) => <WaitingLine key={r.id} r={r} />)}
@@ -314,7 +314,7 @@ export function ConsultingWorkOverviewPage() {
             <Link to={`${BOARD}?assigned_to=unassigned`}
               className="block px-4 py-3 text-xs text-slate-600 hover:bg-slate-50">
               {unassigned.n} item{unassigned.n === 1 ? "" : "s"}
-              {unassigned.hours ? <> · {unassigned.hours}h estimated</> : null} — assign or drop
+              {unassigned.hours ? <> · {unassigned.hours}h estimated</> : null}: assign or drop
             </Link>
           </Band>
         )}

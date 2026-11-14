@@ -83,7 +83,7 @@ export function BusinessCardPublicPage() {
       ? null
       : `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='80' fill='%230F172A'/><rect x='72' y='72' width='368' height='368' rx='32' fill='white'/><g fill='%230F172A'><rect x='112' y='112' width='88' height='88'/><rect x='312' y='112' width='88' height='88'/><rect x='112' y='312' width='88' height='88'/><rect x='224' y='224' width='24' height='24'/><rect x='264' y='224' width='24' height='24'/><rect x='224' y='264' width='24' height='24'/><rect x='264' y='264' width='24' height='24'/></g><text x='256' y='460' font-family='-apple-system,Segoe UI,sans-serif' font-weight='700' font-size='40' fill='white' text-anchor='middle'>${initials.toUpperCase() || "QR"}</text></svg>`;
     const manifest = {
-      name: `${name} — Card`,
+      name: `${name}: Card`,
       short_name: data.vcard_first_name || name.split(" ")[0] || "Card",
       start_url: `/card/${data.short_code}`,
       scope: `/card/${data.short_code}`,
@@ -120,7 +120,7 @@ export function BusinessCardPublicPage() {
   useEffect(() => {
     if (!data) return;
     const name = [data.vcard_first_name, data.vcard_last_name].filter(Boolean).join(" ") || data.label || "Business Card";
-    document.title = `${name} — Card`;
+    document.title = `${name}: Card`;
   }, [data]);
 
   if (err) {

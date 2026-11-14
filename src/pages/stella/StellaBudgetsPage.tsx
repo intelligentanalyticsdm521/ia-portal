@@ -113,7 +113,7 @@ export function StellaBudgetsPage() {
       {!budgets.length && !loading ? (
         <EmptyState
           title="No budget yet"
-          description="A budget is a number per account per month. Put one in and this page shows how the year is going against it — from your books, on the same basis as your Profit & Loss."
+          description="A budget is a number per account per month. Put one in and this page shows how the year is going against it: from your books, on the same basis as your Profit & Loss."
         />
       ) : (
         <>
@@ -187,7 +187,7 @@ export function StellaBudgetsPage() {
                 </table>
               </div>
               <div style={{ fontSize: 11, color: "#94A3B8", marginTop: 8 }}>
-                A green difference means better than plan — under budget on a cost, over budget on
+                A green difference means better than plan: under budget on a cost, over budget on
                 income. An account you spent on but never planned for still appears: "we did not
                 plan for this" is exactly the row worth seeing.
               </div>
@@ -248,7 +248,7 @@ function NewBudgetForm({ post, onSaved }: { post: <T>(p: string, b?: unknown) =>
         setSaving(true); setErr(null);
         try {
           const r = await post<{ budget_id: string }>("/ledger/budgets", { name, fiscal_year: Number(year) });
-          onSaved(r.budget_id, `${name} created — put your numbers in with "Edit the numbers".`);
+          onSaved(r.budget_id, `${name} created: put your numbers in with "Edit the numbers".`);
         } catch (e) { setErr(e instanceof Error ? e.message : "Could not create that budget."); }
         finally { setSaving(false); }
       }}>{saving ? "Creating…" : "Create it"}</IadmButton>

@@ -49,7 +49,7 @@ export const TOPIC: HelpTopic = {
         "Connect your bank: open Settings (the gear) → STELLA → Bank and card accounts and click Connect a bank or card. Your bank's own sign-in opens; your sign-in details go to your bank, never to STELLA.",
         "No connection? Open Ledger & Reporting → Ledger → Inbox, click + Record and pick Import a statement to bring in the PDF statement or a CSV file.",
         "Clear the Inbox: on Ledger & Reporting → Ledger → Inbox, pick a category on each line and click Categorize, or click Personal for a line that isn't business.",
-        "Record a cash or card expense by hand: on Ledger & Reporting → Ledger → Transactions, click + Record, then Record expense. Fill in the Vendor, Account, Amount and Date, tick Paid personally — needs reimbursement if you used your own card or cash, and click Record expense.",
+        "Record a cash or card expense by hand: on Ledger & Reporting → Ledger → Transactions, click + Record, then Record expense. Fill in the Vendor, Account, Amount and Date, tick Paid personally: needs reimbursement if you used your own card or cash, and click Record expense.",
         "See how you're doing: Ledger & Reporting → Ledger → Overview shows the month's Money in, Money out, Net and Owed to you.",
         "Read the reports: open Ledger & Reporting → Insights. It fits on one screen: your income, expenses, net profit and cash, what your statements say, and Open an area (Profitability, for example) for its reports as full tables.",
         "At month end, close the month: Settings (the gear) → STELLA → Period Close.",

@@ -1758,7 +1758,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
                         {item.locked && (
                           <span
                             title={`Requires ${requirementLabel(item.key, visCtx)}`}
-                            aria-label={`Locked — requires ${requirementLabel(item.key, visCtx)}`}
+                            aria-label={`Locked: requires ${requirementLabel(item.key, visCtx)}`}
                             style={{
                               flexShrink: 0,
                               marginLeft: 'auto',

@@ -56,8 +56,8 @@ test("the default card is named; else the first; a row without four digits is no
 
 test("the badge's words: 'Card on file •••• 1234', the brand in the hover text", () => {
   assert.equal(lib.cardOnFileLabel({ last4: "1234", brand: "visa" }), "Card on file •••• 1234");
-  assert.equal(lib.cardOnFileTitle({ last4: "1234", brand: "visa" }), "Visa ending 1234 — the card charges run against.");
-  assert.equal(lib.cardOnFileTitle({ last4: "1234", brand: "card" }), "Card ending 1234 — the card charges run against.");
+  assert.equal(lib.cardOnFileTitle({ last4: "1234", brand: "visa" }), "Visa ending 1234: the card charges run against.");
+  assert.equal(lib.cardOnFileTitle({ last4: "1234", brand: "card" }), "Card ending 1234: the card charges run against.");
   assert.equal(lib.cardBrandName("amex"), "American Express");
   assert.equal(lib.CARD_CHECK_FAILED, "Could not check for a card on file.");
 });

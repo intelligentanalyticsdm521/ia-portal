@@ -76,7 +76,7 @@ export function SparkApiKeysPage() {
     <SparkPageShell
       title="API keys"
       subtitle={`${list.filter(k => k.is_active).length} active · ${list.length} total`}
-      help="Issue API keys for Zapier, n8n, or your own integrations. Keys carry business + scope context — share them like passwords. Revoke any key instantly if it leaks."
+      help="Issue API keys for Zapier, n8n, or your own integrations. Keys carry business + scope context: share them like passwords. Revoke any key instantly if it leaks."
       actions={
         <button onClick={() => setCreating(true)} className="text-sm px-3 py-1.5 rounded bg-[#EF6C33] text-white flex items-center gap-1">
           <Plus className="h-4 w-4" /> New key
@@ -169,7 +169,7 @@ export function SparkApiKeysPage() {
             </div>
             <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded p-2 flex items-start gap-1">
               <AlertCircle className="h-3 w-3 flex-shrink-0 mt-0.5" />
-              You'll see the full key once after creation. Save it somewhere safe — you cannot retrieve it later.
+              You'll see the full key once after creation. Save it somewhere safe: you cannot retrieve it later.
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button onClick={() => setCreating(false)} className="text-sm px-3 py-1.5 rounded border border-slate-200">Cancel</button>

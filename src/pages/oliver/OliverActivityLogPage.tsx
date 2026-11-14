@@ -169,7 +169,7 @@ export function OliverActivityLogPage() {
       {!events.length ? (
         <EmptyState
           title="No activity yet"
-          description="Activity events appear here as you create jobs, send quotes, mark invoices paid, and more. The audit trail is automatic — every important action is recorded."
+          description="Activity events appear here as you create jobs, send quotes, mark invoices paid, and more. The audit trail is automatic: every important action is recorded."
         />
       ) : (
         <>

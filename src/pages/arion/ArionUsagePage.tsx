@@ -65,9 +65,9 @@ const SEO_TIERS: SeoTier[] = [
   { key: "essentials", name: "SEO Essentials", monthly: 49.99, keywords: 25,
     bullets: ["25 tracked keywords · 3 competitors", "Monthly rank checks (Google desktop + mobile, Bing)", "Site audit every 30 days", "1 keyword group"] },
   { key: "growth", name: "SEO Growth", monthly: 99.99, keywords: 60, badge: "Most Popular", highlight: true,
-    bullets: ["60 tracked keywords · 5 competitors", "Weekly rank checks (Google desktop + mobile, Bing)", "Site audit every 14 days", "Link checks every quarter, with our link strength", "Weekly AI search checks — Google AI Overviews + AI Mode (5 prompts)", "5 keyword groups"] },
+    bullets: ["60 tracked keywords · 5 competitors", "Weekly rank checks (Google desktop + mobile, Bing)", "Site audit every 14 days", "Link checks every quarter, with our link strength", "Weekly AI search checks: Google AI Overviews + AI Mode (5 prompts)", "5 keyword groups"] },
   { key: "authority", name: "SEO Authority", monthly: 199.99, keywords: 150,
-    bullets: ["150 tracked keywords · 10 competitors", "Weekly rank checks (Google desktop + mobile, Bing)", "Site audit every 7 days", "Link checks every month, with our link strength", "Weekly AI search checks — AI Overviews + AI Mode + ChatGPT + Gemini + Claude (5 prompts)", "Market Monitor (competitor page changes, backlinks, ranking swings)", "15 keyword groups"] },
+    bullets: ["150 tracked keywords · 10 competitors", "Weekly rank checks (Google desktop + mobile, Bing)", "Site audit every 7 days", "Link checks every month, with our link strength", "Weekly AI search checks: AI Overviews + AI Mode + ChatGPT + Gemini + Claude (5 prompts)", "Market Monitor (competitor page changes, backlinks, ranking swings)", "15 keyword groups"] },
 ];
 
 const annualPrice = (m: number) => +(m * 0.9).toFixed(2);
@@ -218,9 +218,9 @@ export function ArionUsagePage(_: Props) {
         </div>
         <div className="px-1 pb-2 text-xs text-slate-600">
           <strong className="text-slate-800">How pricing works:</strong>{" "}
-          Your <strong>base tier</strong> covers the AI-built website, managed hosting, security, Google/Bing analytics and Business Profile — never keyword tracking.{" "}
-          The <strong>SEO add-on</strong> is optional and stacks on any tier — four tiers unlock keyword + rank tracking, site audits, competitor monitoring, AI-search tracking and (Authority) Market Monitor.{" "}
-          Annual billing saves 10% on both. Self-serve — no setup fee (need hands-on onboarding? add a one-time consultation).
+          Your <strong>base tier</strong> covers the AI-built website, managed hosting, security, Google/Bing analytics and Business Profile: never keyword tracking.{" "}
+          The <strong>SEO add-on</strong> is optional and stacks on any tier: four tiers unlock keyword + rank tracking, site audits, competitor monitoring, AI-search tracking and (Authority) Market Monitor.{" "}
+          Annual billing saves 10% on both. Self-serve: no setup fee (need hands-on onboarding? add a one-time consultation).
         </div>
       </div>
 
@@ -253,7 +253,7 @@ export function ArionUsagePage(_: Props) {
           <div className="card">
             <div className="card-hdr">
               <div>
-                <div className="card-ttl">{baseDef.name} — included{curBase === base && <span className="ml-2 text-[10px] uppercase font-bold text-emerald-600">Current</span>}</div>
+                <div className="card-ttl">{baseDef.name}: included{curBase === base && <span className="ml-2 text-[10px] uppercase font-bold text-emerald-600">Current</span>}</div>
                 <div className="card-sub">{baseDef.sites}</div>
               </div>
               <button onClick={() => setShowFullFeatures(s => !s)} className="text-xs text-[#1A7DB5] font-medium flex items-center gap-1 hover:underline">

@@ -190,7 +190,7 @@ export function PublicRevisionPage() {
       <div style={{ maxWidth: 820, margin: "0 auto", padding: "24px 16px 60px" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12, flexWrap: "wrap" }}>
           <div style={{ fontSize: 12, color: "#5A7A8A" }}>
-            {data.proposal.proposal_number} · <strong>version {data.document_version}</strong> — an update to the document you were sent
+            {data.proposal.proposal_number} · <strong>version {data.document_version}</strong>: an update to the document you were sent
           </div>
           <a href={`${OLIVER_API_BASE}/p/revisions/${token}/pdf`} target="_blank" rel="noreferrer"
             title={isAccepted ? "Open the signed PDF of this version" : "Open this version as a PDF"}
@@ -221,7 +221,7 @@ export function PublicRevisionPage() {
           {data.delta_cents != null && data.delta_cents > 0 && (
             <div style={{ marginTop: 6, fontWeight: 600 }}>
               Change to the price: {fmtMoneyDollars(Number(data.delta_cents) / 100, data.proposal.currency)}
-              {data.requires_payment ? " — payable when you accept." : ""}
+              {data.requires_payment ? ": payable when you accept." : ""}
             </div>
           )}
           {Object.keys(diff.sections).length > 0 && (
@@ -349,7 +349,7 @@ function LegacyRevision({ data }: { data: RevisionPayload }) {
     <div style={{ padding: 32 }}>
       <h1 style={{ fontSize: 22, marginTop: 0 }}>{data.proposal.title}</h1>
       <p style={{ color: "#5A7A8A", fontSize: 13 }}>
-        This update was raised before documents were versioned, so there is no full copy to show —
+        This update was raised before documents were versioned, so there is no full copy to show: 
         only what changed.
       </p>
       {data.scope_change_notes && <p style={{ whiteSpace: "pre-wrap" }}>{data.scope_change_notes}</p>}

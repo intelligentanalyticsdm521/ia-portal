@@ -138,7 +138,7 @@ export function ClientConsultingDeliverablesPage() {
         <Inbox className="mx-auto mb-2 h-8 w-8 text-slate-400" />
         <div className="text-sm font-semibold text-slate-700">Nothing sent to you yet.</div>
         <p className="mx-auto mt-1 max-w-md text-xs text-slate-500">
-          Every document we send you — designs, plans, reports — lands here with the date it
+          Every document we send you, designs, plans, reports, lands here with the date it
           was sent and whether it&apos;s been approved.
         </p>
       </div>

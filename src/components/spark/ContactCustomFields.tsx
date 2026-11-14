@@ -123,7 +123,7 @@ export function ContactCustomFields({ contactId, editing, draft, onDraftChange, 
       {!fields.length && !adding && editing && (
         <p className="mt-1 text-[11px] text-slate-500">
           No custom fields yet. Add one for anything your business tracks that the
-          standard fields do not cover — it becomes available on every contact.
+          standard fields do not cover: it becomes available on every contact.
         </p>
       )}
     </div>

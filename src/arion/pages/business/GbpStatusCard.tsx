@@ -15,12 +15,12 @@ import { InfoCard } from '../../components/Ui';
 // just the connected flag.
 export function gbpErrorTitle(err: string | null | undefined): string {
   if (err === 'gbp_quota_exceeded' || err === 'gbp_api_disabled') {
-    return 'Google Business Profile — API Access Pending';
+    return 'Google Business Profile: API Access Pending';
   }
-  if (err === 'gbp_auth_expired') return 'Google Business Profile — Reconnect Needed';
-  if (err === 'gbp_location_not_selected') return 'Google Business Profile — Choose Your Listing';
-  if (err === 'location_not_found') return 'Google Business Profile — No Listing Found';
-  return 'Google Business Profile — Not Connected';
+  if (err === 'gbp_auth_expired') return 'Google Business Profile: Reconnect Needed';
+  if (err === 'gbp_location_not_selected') return 'Google Business Profile: Choose Your Listing';
+  if (err === 'location_not_found') return 'Google Business Profile: No Listing Found';
+  return 'Google Business Profile: Not Connected';
 }
 
 export function gbpErrorBody(err: string | null | undefined, surface: 'insights' | 'reviews' | 'overview'): string {
@@ -61,10 +61,10 @@ export function GbpPendingVerificationCard({ what }: { what: string }) {
     <InfoCard title="Google is verifying your business">
       <p style={{ margin: 0 }}>
         Your account is connected and your listing has been created. Google is
-        now verifying and activating your business — this usually completes
+        now verifying and activating your business: this usually completes
         within 24 hours of finishing the verification step on the Overview tab
         (postcard verification can take up to two weeks). Your {what} will
-        appear here automatically once Google activates the listing — please
+        appear here automatically once Google activates the listing: please
         check back later.
       </p>
     </InfoCard>

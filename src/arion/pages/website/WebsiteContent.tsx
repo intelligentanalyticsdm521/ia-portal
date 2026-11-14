@@ -90,9 +90,9 @@ export function WebsiteContent() {
   const freshRatio = totalContent > 0 ? (((ageData.fresh?.count || 0) + (ageData.current?.count || 0)) / totalContent) : 0;
   const storyBand = (() => {
     if (totalContent === 0) return { tone: 'warn' as const, text: 'No published content detected yet.' };
-    if (freshRatio >= 0.5) return { tone: 'ok' as const, text: `Your library is fresh — ${Math.round(freshRatio * 100)}% of content is under 90 days old.` };
+    if (freshRatio >= 0.5) return { tone: 'ok' as const, text: `Your library is fresh: ${Math.round(freshRatio * 100)}% of content is under 90 days old.` };
     if (freshRatio >= 0.25) return { tone: 'warn' as const, text: `About ${Math.round(freshRatio * 100)}% of your content is fresh. Consider updating aging articles to keep rankings strong.` };
-    return { tone: 'err' as const, text: `Only ${Math.round(freshRatio * 100)}% of content is under 90 days old. Stale content hurts rankings — prioritize updates.` };
+    return { tone: 'err' as const, text: `Only ${Math.round(freshRatio * 100)}% of content is under 90 days old. Stale content hurts rankings: prioritize updates.` };
   })();
 
   const toneColors: Record<string, { bg: string; border: string }> = {
@@ -289,7 +289,7 @@ export function WebsiteContent() {
 
       <ConsultingUpsell
         headline="Content that doesn't get updated stops ranking"
-        subtext="{agency}'s content team runs quarterly refresh sprints — updating aging articles, rebuilding thin content, and adding schema + internal links to your pillar pages."
+        subtext="{agency}'s content team runs quarterly refresh sprints: updating aging articles, rebuilding thin content, and adding schema + internal links to your pillar pages."
         serviceType="Content Strategy & Refresh"
         triggerPage="website-content"
       />

@@ -155,7 +155,7 @@ export function revisionLine(r: RevisionRow): { what: string; who: string } {
     : r.kind === "status" ? `${version}${r.note || "Status changed"}`
     : `${version}Changed ${r.fields_words || "the campaign"}`;
   const person = r.changed_by_name || r.changed_by || null;
-  const who = person && r.changed_by_organization ? `${r.changed_by_organization} — ${person}` : person || (r.kind === "baseline" ? "" : "Someone on your team");
+  const who = person && r.changed_by_organization ? `${r.changed_by_organization}: ${person}` : person || (r.kind === "baseline" ? "" : "Someone on your team");
   return { what, who };
 }
 

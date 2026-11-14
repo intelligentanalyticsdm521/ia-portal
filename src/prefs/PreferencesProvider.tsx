@@ -98,7 +98,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   const set = useCallback(async (key: PreferenceKey, value: PreferenceValue) => {
     const params = await callParams();
-    if (!params) throw new Error("Not signed in — cannot save that setting.");
+    if (!params) throw new Error("Not signed in: cannot save that setting.");
     // Throws on a refusal, and the caller shows it. A save that swallows its
     // own failure is how a switch springs back with no explanation.
     const saved = await putPreference({ ...params, key, value });
@@ -115,7 +115,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   const setBusiness = useCallback(async <K extends BusinessPreferenceKey>(key: K, value: (typeof BUSINESS_PREFERENCE_DEFAULTS)[K]) => {
     const params = await callParams();
-    if (!params) throw new Error("Not signed in — cannot save that setting.");
+    if (!params) throw new Error("Not signed in: cannot save that setting.");
     // Throws on a refusal; the caller shows it.
     const saved = await putBusinessPreference({ ...params, key, value });
     setBusinessServer((prev) => {

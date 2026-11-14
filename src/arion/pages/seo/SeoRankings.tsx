@@ -71,7 +71,7 @@ export function SeoRankings() {
   if (!connected && !hasSeoAddon) {
     return (
       <AddonUpsell
-        title="SEO Tools — Add-on not active"
+        title="SEO Tools: Add-on not active"
         description="Track keyword positions across Google, Bing, and AI search engines."
         price="$24.99"
         planName="Starter"
@@ -197,7 +197,7 @@ export function SeoRankings() {
       )}
 
       {connected && !upstreamError && (
-        <InfoCard title={fromOurChecks ? 'Rank tracking — our checks and the history moved in' : 'Rank tracking — the old rank tracker'}>
+        <InfoCard title={fromOurChecks ? 'Rank tracking: our checks and the history moved in' : 'Rank tracking: the old rank tracker'}>
           <p style={{ margin: 0, fontSize: 12 }}>
             <strong>{stats?.totalKeywords || 0}</strong> tracked keywords · <strong>{stats?.rankingKeywords || 0}</strong> ranking · <strong>{engineMeta.length || r?.engines?.availableIds?.length || 0}</strong> engines · <strong>{rangeLabel}</strong>
             {canonicalFallback && (
@@ -499,7 +499,7 @@ function PagesWidget({ keywords, onSelectKeyword }: { keywords: SeoKeywordRecord
         <div>
           <div style={{ fontSize: 14, fontWeight: 700, color: '#0B1C24' }}>Pages</div>
           <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>
-            Your landing URLs by ranking performance — avg position, top-10 count, and traffic forecast per page
+            Your landing URLs by ranking performance: avg position, top-10 count, and traffic forecast per page
           </div>
         </div>
         <div style={{ fontSize: 11, color: '#5A7A8A' }}>{pages.length} unique page{pages.length === 1 ? '' : 's'} tracked</div>
@@ -682,7 +682,7 @@ function MovementShareBar({ jumped, dropped, unchanged, total }: { jumped: numbe
   return (
     <div>
       <div style={{ fontSize: 10, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600, marginBottom: 6 }}>
-        Keywords in SERP — {total} tracked
+        Keywords in SERP: {total} tracked
       </div>
       <div style={{ display: 'flex', height: 12, borderRadius: 4, overflow: 'hidden', background: '#e2e8f0', marginBottom: 8 }}>
         <div style={{ width: `${pct(jumped)}%`, background: '#1D9E75' }} />
@@ -947,7 +947,7 @@ function SeoFullRankingsModal({
       >
         <div style={{ padding: '16px 24px', borderBottom: '1px solid #eee', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <div style={{ fontSize: 11, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5 }}>Keyword Rankings — Full Details</div>
+            <div style={{ fontSize: 11, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5 }}>Keyword Rankings: Full Details</div>
             <div style={{ fontSize: 18, fontWeight: 700, color: '#0B1C24', marginTop: 2 }}>{keywords.length} tracked keywords · {data.range.label}</div>
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 24, cursor: 'pointer', color: '#999', padding: '0 4px' }}>&times;</button>

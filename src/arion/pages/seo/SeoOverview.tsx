@@ -96,7 +96,7 @@ export function SeoOverview() {
   if (!connected && !hasSeoAddon) {
     return (
       <AddonUpsell
-        title="SEO Tools — Add-on not active"
+        title="SEO Tools: Add-on not active"
         description="Full SEO intelligence across Google, Bing, and AI search engines."
         price="$24.99"
         planName="Starter"

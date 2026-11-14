@@ -208,7 +208,7 @@ function BusinessHoursEditor({
     <div className="mt-2 rounded-md border border-gray-200 bg-white">
       {isUnset && (
         <div className="border-b border-gray-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
-          No hours saved yet — showing suggested defaults (Mon–Fri 9–5). Adjust below and click Save.
+          No hours saved yet: showing suggested defaults (Mon–Fri 9–5). Adjust below and click Save.
         </div>
       )}
       <ul className="divide-y divide-gray-100">
@@ -320,7 +320,7 @@ export function OrganizationTab() {
         ...(draft.businessHours !== undefined ? { businessHours: draft.businessHours } : {}),
       });
       setProfile(updated); setDraft(updated);
-      setToast('Business profile saved — shared across all products');
+      setToast('Business profile saved: shared across all products');
     } catch (e) {
       // The API's own sentence ("An EIN is nine digits…"), not its JSON.
       setErrMsg(`Save failed: ${apiErrorMessage(e)}`);
@@ -338,7 +338,7 @@ export function OrganizationTab() {
   return (
     <div className="space-y-6">
       <p className="text-xs text-gray-500">
-        This profile is shared everywhere — OLIVER invoices/quotes/portal, ARION, SPARK. Set it once here.
+        This profile is shared everywhere: OLIVER invoices/quotes/portal, ARION, SPARK. Set it once here.
       </p>
 
       {errMsg && <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{errMsg}</div>}
@@ -477,13 +477,13 @@ interface ProductMeta {
   usagePath?: string;
 }
 const PLAN_HUB_PRODUCTS: ProductMeta[] = [
-  { key: "oliver", name: "OLIVER", desc: "Field service operations — jobs, invoices, recurring", accent: THEME.oliver, usagePath: "/app/services/oliver_usage" },
-  { key: "spark",  name: "SPARK",  desc: "Marketing & CRM — campaigns, lists, forms",             accent: THEME.spark, usagePath: "/app/services/spark_usage" },
-  { key: "arion",  name: "ARION",  desc: "Website intelligence — SEO, security, performance",     accent: THEME.arion, usagePath: "/app/services/arion_usage" },
+  { key: "oliver", name: "OLIVER", desc: "Field service operations: jobs, invoices, recurring", accent: THEME.oliver, usagePath: "/app/services/oliver_usage" },
+  { key: "spark",  name: "SPARK",  desc: "Marketing & CRM: campaigns, lists, forms",             accent: THEME.spark, usagePath: "/app/services/spark_usage" },
+  { key: "arion",  name: "ARION",  desc: "Website intelligence: SEO, security, performance",     accent: THEME.arion, usagePath: "/app/services/arion_usage" },
   // 2026-09-02 — the second row. All three are live and were missing from the
   // one page that is supposed to show every platform a business is paying for.
   // Colors are config/productTheme's (IA Brand Standards v2.1, 1 Nov 2026).
-  { key: "stella", name: "STELLA", desc: "Ledger & reporting — books, reports",           accent: THEME.stella },
+  { key: "stella", name: "STELLA", desc: "Ledger & reporting: books, reports",           accent: THEME.stella },
   { key: "forge",  name: "FORGE",  desc: "Custom software, integrations, and platform builds",    accent: THEME.forge },
   { key: "argus",  name: "ARGUS",  desc: "Orchestration, automation, and platform intelligence",  accent: THEME.argus },
 ];
@@ -601,7 +601,7 @@ export function SubscriptionBillingTab() {
       <SectionLabel
         title="Your products"
         description={data?.owner
-          ? "Platform account — all products are included at no charge."
+          ? "Platform account: all products are included at no charge."
           : `Every ${BRAND.platformShortName} product you pay for, in one place. Open a product's plan to upgrade or downgrade, or remove one product without touching the others.`}
       />
 
@@ -889,7 +889,7 @@ function GooglePropertyModal({ ga4Properties, gscSites, currentGa4PropertyId, lo
         if (fails.length === 3) {
           setProvisionError(`Auto-provision failed:\n• ${fails.join('\n• ')}`);
         } else if (fails.length > 0) {
-          setProvisionError(`Partial provision — some sub-tasks failed:\n• ${fails.join('\n• ')}`);
+          setProvisionError(`Partial provision, some sub-tasks failed:\n• ${fails.join('\n• ')}`);
         }
         if (onRefreshProperties) await onRefreshProperties();
       }
@@ -1209,7 +1209,7 @@ export function ConnectedAccountsTab() {
         ...kickoff,
         connected: false,
         stage: 'verify_timeout',
-        error: 'DNS record is in place but Bing has not verified yet. This sometimes takes up to 15 minutes. Check back soon and click Connect again — the key is already written, so it should complete quickly.',
+        error: 'DNS record is in place but Bing has not verified yet. This sometimes takes up to 15 minutes. Check back soon and click Connect again: the key is already written, so it should complete quickly.',
       });
     } catch (e: any) {
       setBingAutoResult({ connected: false, error: e.message || 'Auto-connect failed' });
@@ -1234,7 +1234,7 @@ export function ConnectedAccountsTab() {
         setBingAdvancedOpen(false);
         const s = await getBingStatus({ baseUrl: apiBaseUrl, bearerToken: token.accessToken, tenantId: activeTenantId, siteId });
         setBingStatus(s);
-        setToast('Bing Webmaster Tools connected' + (r.warning ? ' — with warnings' : ''));
+        setToast('Bing Webmaster Tools connected' + (r.warning ? ': with warnings' : ''));
       }
     } catch (e: any) {
       setBingResult({ verified: false, error: e.message || 'Verification failed' });
@@ -1293,7 +1293,7 @@ export function ConnectedAccountsTab() {
                 </div>
               )}
               {gaConnected && !currentGa4PropertyId && (
-                <div className="mt-1 text-[11px] text-amber-700">⚠ No GA4 property selected — click Change property</div>
+                <div className="mt-1 text-[11px] text-amber-700">⚠ No GA4 property selected: click Change property</div>
               )}
             </div>
             <div className="flex gap-2">
@@ -1351,7 +1351,7 @@ export function ConnectedAccountsTab() {
                 disabled={bingAutoConnecting || !siteId}
                 className="rounded-md bg-black px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800 disabled:opacity-50"
               >
-                {bingAutoConnecting ? 'Connecting — verifying ownership...' : 'Connect'}
+                {bingAutoConnecting ? 'Connecting: verifying ownership...' : 'Connect'}
               </button>
             )}
           </div>
@@ -1379,7 +1379,7 @@ export function ConnectedAccountsTab() {
                 onClick={() => setBingAdvancedOpen(v => !v)}
                 className="text-[10px] text-gray-400 hover:text-gray-600"
               >
-                {bingAdvancedOpen ? '▾ Hide advanced' : '▸ Advanced — use my own Bing account'}
+                {bingAdvancedOpen ? '▾ Hide advanced' : '▸ Advanced: use my own Bing account'}
               </button>
               {bingAdvancedOpen && (
                 <div className="mt-2 rounded border border-gray-200 bg-gray-50 p-3">
@@ -1663,7 +1663,7 @@ function GbpIntegrationCard({ siteId, gaConnected, gaConnecting, onConnectGoogle
               <span className="text-xs text-amber-700 font-medium">Improved integration coming soon</span>
             </div>
             <div className="mt-2 text-[11px] text-gray-500 leading-relaxed max-w-md">
-              GBP auto-provisioning is being rebuilt against Google Workspace so new clients connect with zero clicks. Existing GBP data already wired to a site continues to populate ARION dashboards through the prior Google OAuth pull — no action needed.
+              GBP auto-provisioning is being rebuilt against Google Workspace so new clients connect with zero clicks. Existing GBP data already wired to a site continues to populate ARION dashboards through the prior Google OAuth pull: no action needed.
             </div>
           </div>
           <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-amber-700 whitespace-nowrap">
@@ -1745,7 +1745,7 @@ function GbpIntegrationCardFull({ siteId, gaConnected, gaConnecting, onConnectGo
         if (fails.length === 3) {
           setErrorMsg(`Auto-provision failed for all three APIs:\n• ${fails.join('\n• ')}\n\nMost common cause: the IA master service account (id-ia-master-provisioner@iadm-arion-prod.iam.gserviceaccount.com) is not yet a member with create permission of your GA4 account / GBP business group.`);
         } else if (fails.length > 0) {
-          setErrorMsg(`Partial provision — some sub-tasks failed:\n• ${fails.join('\n• ')}`);
+          setErrorMsg(`Partial provision, some sub-tasks failed:\n• ${fails.join('\n• ')}`);
         }
       }
       await loadPicker(false);
@@ -1849,7 +1849,7 @@ function GbpIntegrationCardFull({ siteId, gaConnected, gaConnecting, onConnectGo
               </div>
               <div className="text-xs text-gray-500 mt-1">
                 {showAll
-                  ? 'Showing all GBP listings on the connected account — be careful to pick the one for ' + (siteDomain || 'this site') + '.'
+                  ? 'Showing all GBP listings on the connected account: be careful to pick the one for ' + (siteDomain || 'this site') + '.'
                   : 'Only listings matching this domain are shown.'}
               </div>
             </div>
@@ -1865,7 +1865,7 @@ function GbpIntegrationCardFull({ siteId, gaConnected, gaConnecting, onConnectGo
                   </p>
                   <p className="mt-1 text-xs text-blue-800">
                     {canAutoProvision
-                      ? "We'll create a new listing under our master Google account and invite the client as Manager — they receive an email invite, you click nothing else."
+                      ? "We'll create a new listing under our master Google account and invite the client as Manager: they receive an email invite, you click nothing else."
                       : 'No matches on the connected Google account. Use Show all below if you have it under another account name, or click Reconnect to switch accounts.'}
                   </p>
                   {canAutoProvision && (
@@ -1977,7 +1977,7 @@ function OliverStripeConnectCard() {
           <div className="mt-1 flex items-center gap-1.5">
             <span className={`h-2 w-2 rounded-full ${ready2 ? 'bg-green-500' : connected ? 'bg-amber-500' : 'bg-gray-300'}`} />
             <span className="text-xs text-gray-500">
-              {ready2 ? 'Connected — ready to charge' : connected ? 'Connected — finish onboarding' : 'Not connected'}
+              {ready2 ? 'Connected: ready to charge' : connected ? 'Connected: finish onboarding' : 'Not connected'}
             </span>
           </div>
           {connected && st?.stripeAccountId && (
@@ -2172,7 +2172,7 @@ export function DataPrivacyTab() {
           </button>
           <p className="mt-2 text-xs text-gray-500">
             This files a request with {contact?.agency_name || 'your provider'} and emails you a confirmation with a
-            reference number. A person prepares the export — it is not an instant download.
+            reference number. A person prepares the export: it is not an instant download.
           </p>
           {latest && !open && (
             <p className="mt-2 text-xs text-gray-500">

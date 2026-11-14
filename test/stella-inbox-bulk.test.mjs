@@ -299,7 +299,7 @@ describe("the one line after a bulk action", () => {
     const answer = { done: 9, failed: 2, results: [...okRows(9), closedRow("x"), closedRow("y")] };
     const datesById = new Map([["x", "2026-07-03"], ["y", "2026-07-28"]]);
     const line = bulkResultSentence({ action: "categorize", categoryName: "Vehicle & Fuel", answer, datesById });
-    assert.equal(line, "Assigned 9 to Vehicle & Fuel. 2 are in a month you've closed (July 2026) — reopen that month under Period Close to change them.");
+    assert.equal(line, "Assigned 9 to Vehicle & Fuel. 2 are in a month you've closed (July 2026): reopen that month under Period Close to change them.");
     assert.doesNotMatch(line, /period_closed/, "a short code is never on screen");
   });
 
@@ -307,11 +307,11 @@ describe("the one line after a bulk action", () => {
     const answer = { done: 5, failed: 5, results: [...okRows(5), ...["a", "b", "c", "d", "e"].map(closedRow)] };
     const datesById = new Map([["a", "2026-07-01"], ["b", "2026-07-09"], ["c", "2026-08-15"], ["d", "2026-08-30"], ["e", "2026-07-20"]]);
     const line = bulkResultSentence({ action: "categorize", categoryName: "Meals", answer, datesById });
-    assert.equal(line, "Assigned 5 to Meals. 5 are in months you've closed (July and August 2026) — reopen those months under Period Close to change them.");
+    assert.equal(line, "Assigned 5 to Meals. 5 are in months you've closed (July and August 2026): reopen those months under Period Close to change them.");
     assert.doesNotMatch(line, /this line|\d{4}-\d{2}-\d{2}/);
     assert.equal(
       bulkResultSentence({ action: "personal", answer: { done: 0, failed: 1, results: [closedRow("a")] }, datesById }),
-      "1 is in a month you've closed (July 2026) — reopen that month under Period Close to change it."
+      "1 is in a month you've closed (July 2026): reopen that month under Period Close to change it."
     );
   });
 
@@ -333,19 +333,19 @@ describe("the one line after a bulk action", () => {
     };
     const datesById = new Map([["b", "2026-07-03"], ["c", "2026-07-04"]]);
     assert.deepEqual(refusalGroups(answer, datesById), [
-      { count: 2, known: true, reason: "are in a month you've closed (July 2026) — reopen that month under Period Close to change them" },
+      { count: 2, known: true, reason: "are in a month you've closed (July 2026): reopen that month under Period Close to change them" },
       { count: 1, known: true, reason: "was no longer waiting in your inbox" },
     ]);
     assert.equal(
       bulkResultSentence({ action: "personal", answer, datesById }),
-      "3 could not be changed: 2 are in a month you've closed (July 2026) — reopen that month under Period Close to change them; 1 was no longer waiting in your inbox."
+      "3 could not be changed: 2 are in a month you've closed (July 2026): reopen that month under Period Close to change them; 1 was no longer waiting in your inbox."
     );
   });
 
   test("each refusal the API names reads as a sentence about that many lines", () => {
     const one = (error) => bulkResultSentence({ action: "personal", answer: { done: 0, failed: 1, results: [{ transaction_id: "a", ok: false, error, message: "x" }] } });
     assert.equal(one("already_void"), "1 was voided, so it's already out of your books.");
-    assert.equal(one("not_found"), "1 could not be found — refresh the page and try again.");
+    assert.equal(one("not_found"), "1 could not be found: refresh the page and try again.");
     assert.equal(one("personal_not_allowed"),
       "1 is money coming in, which can be marked personal only when it came from a card you've set as a personal card under Bank and card accounts.");
     // A reason without a code the page knows is said in the API's own words.
@@ -415,7 +415,7 @@ describe("the one line after a bulk action", () => {
 describe("the whole queue", () => {
   test("the count is the API's total, with what is showing", () => {
     assert.equal(INBOX_PAGE_SIZE, 100);
-    assert.equal(queueLine(305, 100), "305 to review — showing 100");
+    assert.equal(queueLine(305, 100), "305 to review: showing 100");
     assert.equal(queueLine(12, 12), "12 to review");
     assert.equal(queueLine(0, 0), "");
   });
@@ -459,10 +459,10 @@ describe("the whole queue", () => {
 
   test("a pill filter says how many it hides from what is loaded, like the search does", () => {
     assert.equal(shownNote({ search: "", filterLabel: "Flagged", shown: 3, loaded: 100, more: 100 }),
-      "3 of the 100 shown are flagged — Show more below to see the rest");
+      "3 of the 100 shown are flagged: Show more below to see the rest");
     assert.equal(shownNote({ search: "", filterLabel: "Flagged", shown: 1, loaded: 12, more: 0 }), "1 of the 12 shown is flagged");
     assert.equal(shownNote({ search: "coffee", filterLabel: null, shown: 4, loaded: 100, more: 100 }),
-      "4 of the 100 shown match — Show more below to search the rest");
+      "4 of the 100 shown match: Show more below to search the rest");
     assert.equal(shownNote({ search: "  ", filterLabel: null, shown: 100, loaded: 100, more: 5 }), "", "nothing hidden, nothing said");
   });
 });

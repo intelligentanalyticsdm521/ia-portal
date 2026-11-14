@@ -49,7 +49,7 @@ const TYPE_META: Record<FieldType, { icon: typeof Type; label: string; color: st
 /** What each `show_on` target means, in the words the card it lands on uses. */
 const SHOW_ON_META: Array<{ key: ShowOnTarget; label: string; help: string }> = [
   { key: "customer_card", label: "Customer card", help: "On the customer's record, next to their billing details." },
-  { key: "location_card", label: "Location card", help: "On the property page — where the crew reads it before they drive there." },
+  { key: "location_card", label: "Location card", help: "On the property page: where the crew reads it before they drive there." },
   { key: "job_sheet", label: "Job sheet", help: "On the job itself, and on what the crew sees in the field." },
   { key: "merge_field", label: "Merge field", help: "Usable as a tag in emails and documents. Nothing else puts it there." },
 ];
@@ -102,7 +102,7 @@ export function CustomFieldsPage() {
       alert("The key must be snake_case, start with a letter and be 60 characters or fewer.");
       return;
     }
-    if (!form.label.trim()) { alert("Give the field a label — it is what the person filling it in reads."); return; }
+    if (!form.label.trim()) { alert("Give the field a label: it is what the person filling it in reads."); return; }
     const opts = form.enum_options.split(/[\n,]/).map((s) => s.trim()).filter(Boolean);
     if (form.field_type === "enum" && opts.length === 0) {
       alert("A pick list needs at least one option.");
@@ -150,7 +150,7 @@ export function CustomFieldsPage() {
   }
 
   async function remove(id: number, label: string) {
-    if (!confirm(`Remove "${label}"? The values already filled in stay in the database — the field just stops being offered.`)) return;
+    if (!confirm(`Remove "${label}"? The values already filled in stay in the database: the field just stops being offered.`)) return;
     try { await del(`/api/v1/custom-fields/${id}`); await fetchFields(); }
     catch (err) { alert(`Could not remove it: ${(err as Error).message}`); }
   }
@@ -164,7 +164,7 @@ export function CustomFieldsPage() {
       help={
         <>
           <strong className="mb-1 block">The extra things your business needs to know.</strong>
-          A field exists on a KIND of record — a customer, a property, a job or a deal — and it appears
+          A field exists on a KIND of record, a customer, a property, a job or a deal, and it appears
           wherever you tick “Show on”. A field with nothing ticked is stored and shown nowhere, which is
           deliberate: it is how “internal” fields stay internal.
           <br /><br />
@@ -308,14 +308,14 @@ export function CustomFieldsPage() {
             {form.show_on.length === 0 && (
               <p className="mt-1 text-[11px] text-amber-700">
                 Nothing ticked: the field will be stored and shown nowhere. That is a real answer for an
-                internal note — tick something if anybody is meant to fill it in.
+                internal note: tick something if anybody is meant to fill it in.
               </p>
             )}
           </fieldset>
 
           <label className="mt-2 flex items-center gap-1.5 text-xs">
             <input type="checkbox" checked={form.required} onChange={(e) => setForm({ ...form, required: e.target.checked })} />
-            Required — the card marks it, and it is the first thing missing on a half-filled record
+            Required: the card marks it, and it is the first thing missing on a half-filled record
           </label>
 
           <div className="mt-3 flex justify-end gap-2">
@@ -333,7 +333,7 @@ export function CustomFieldsPage() {
           <div className="text-sm font-medium text-slate-700">No custom fields on {active.noun}s yet.</div>
           <div className="mt-1 text-xs text-slate-500">
             {tab === "property"
-              ? "Trigger depth, plowing areas, snow storage, gate notes — the things a crew needs before they arrive."
+              ? "Trigger depth, plowing areas, snow storage, gate notes: the things a crew needs before they arrive."
               : "Add the things your business asks about that nobody else does."}
           </div>
         </div>

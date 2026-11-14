@@ -800,7 +800,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
       {askingBrief && job && (
         <NameBlockDialog
           title="What should it be about?"
-          intro="One line is enough. It writes the draft from it and leaves it in Needs you for you to read — nothing is sent."
+          intro="One line is enough. It writes the draft from it and leaves it in Needs you for you to read: nothing is sent."
           nameLabel="In one line"
           namePlaceholder="Spring clean-ups, booking from the first week of April"
           askNote={false}

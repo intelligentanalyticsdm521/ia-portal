@@ -80,7 +80,7 @@ export function useLeadgenAccess(): LeadgenAccess {
         // NOT swallowed into a silent "no". The console says what happened, and
         // the state stays unresolved — which renders nothing rather than
         // rendering a wrong answer in either direction.
-        console.error('[useLeadgenAccess] could not resolve Lead Gen access — surfaces stay hidden.', err);
+        console.error('[useLeadgenAccess] could not resolve Lead Gen access: surfaces stay hidden.', err);
         if (!cancelled) setState(UNRESOLVED);
       }
     })();

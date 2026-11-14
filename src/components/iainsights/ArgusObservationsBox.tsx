@@ -47,7 +47,7 @@ export function ArgusObservationsBox({
 
       {observations.length === 0 && actions.length === 0 ? (
         <p className="text-xs text-slate-400 italic">
-          Not enough data yet — observations populate after the first scoring period.
+          Not enough data yet: observations populate after the first scoring period.
         </p>
       ) : (
         <>

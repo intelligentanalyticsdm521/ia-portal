@@ -42,7 +42,7 @@ export default function SparkLeadGenTermsPage() {
   return (
     <SparkPageShell
       title="Lead Use Terms"
-      subtitle={`SPARK Lead Gen — version ${VERSION}, effective ${EFFECTIVE}`}
+      subtitle={`SPARK Lead Gen: version ${VERSION}, effective ${EFFECTIVE}`}
       actions={
         <button
           type="button"

@@ -571,7 +571,7 @@ export function railLockWords(product: string, tagline: string, label: string, w
     }
     if (kind === 'ended') return { badge: 'ENDED', title: `Your ${name} subscription ended. Open ${name} to re-subscribe.` };
   }
-  return { badge: 'ADD', title: `${tagline} is not part of your plan — add ${tagline} to enable ${label}` };
+  return { badge: 'ADD', title: `${tagline} is not part of your plan: add ${tagline} to enable ${label}` };
 }
 
 /** Why each off-gated product is not live, from GET /billing/subscriptions

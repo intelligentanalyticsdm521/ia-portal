@@ -576,7 +576,7 @@ function renderContainer(c: Container, ctx: RenderContext, depth = 0): string {
 function offerNote(c: Container): string {
   const offers = childrenOf(c).filter((k) => k.kind === "card" || k.kind === "catalog_card").length;
   return offers >= 2
-    ? `<p class="bx-smallprint">Comparison only — the plan you choose becomes the priced line. These figures are not added to any total.</p>`
+    ? `<p class="bx-smallprint">Comparison only: the plan you choose becomes the priced line. These figures are not added to any total.</p>`
     : "";
 }
 
@@ -930,7 +930,7 @@ export const DOCUMENT_CSS = `
 .bx-w-narrow .bx-grid { max-width: 520px; margin: 0 auto; }
 .bx-w-contained .bx-grid { max-width: 700px; margin: 0 auto; }
 
-/* A BOX (§11.12, D-156). Nothing but a block until the author lays it out —
+/* A BOX (§11.12, D-156). Nothing but a block until the author lays it out: 
    containerLayoutDeclarations() writes the flex or the grid into the section's
    own stylesheet, and a box nobody has touched must not change the spacing of
    a document that was written before boxes existed.
@@ -999,7 +999,7 @@ export const DOCUMENT_CSS = `
 .bx-card-price { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
 .bx-was { text-decoration: line-through; color: #94A3B8; } .bx-now { font-size: 18px; font-weight: 700; } .bx-per { color: #5A7A8A; font-size: 11px; }
 /* The price is the number the customer pays. An empty one has to be as easy to
-   hit as the "was" beside it — see D-01. */
+   hit as the "was" beside it: see D-01. */
 .bx-now-slot:empty { min-width: 90px; }
 .bx-card-pitch { color: #5A7A8A; margin-bottom: 8px; }
 .bx-card-feats { margin: 0; padding-left: 16px; } .bx-card-feats li { margin-bottom: 3px; }
@@ -1076,13 +1076,13 @@ export const DOCUMENT_CSS = `
    keeps its columns, a table that pushes the page sideways, or a padding
    written in the HTML that eats 80 of the 390.
 
-   A CONTAINER query, not a media query — see responsive.ts. The same
+   A CONTAINER query, not a media query: see responsive.ts. The same
    stylesheet is therefore true on the customer's phone AND in the builder's
    phone preview, which is the whole point of one renderer. */
 ${STACK_QUERY} {
   /* 1. Everything laid out in columns becomes one column. */
   .bx-cols-2 .bx-grid, .bx-cols-3 .bx-grid { grid-template-columns: 1fr; }
-  /* A ROW STACKS ON A PHONE, exactly as the section's columns do — three cards
+  /* A ROW STACKS ON A PHONE, exactly as the section's columns do: three cards
      side by side in a 390px window are three unreadable slivers.
      !important because the box's own desktop rule is written into the
      section's stylesheet, which comes LATER in source order and would otherwise

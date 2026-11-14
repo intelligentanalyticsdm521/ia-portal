@@ -115,7 +115,7 @@ export function FilesCard({
 
   async function remove(file: CustomerFile) {
     // eslint-disable-next-line no-alert
-    if (!window.confirm(`Remove "${file.title}"? It stays on the record — it just stops showing here.`)) return;
+    if (!window.confirm(`Remove "${file.title}"? It stays on the record: it just stops showing here.`)) return;
     setBusy(true); setErr(null);
     try {
       await del(`/customers/files/${file.customer_file_id}`);

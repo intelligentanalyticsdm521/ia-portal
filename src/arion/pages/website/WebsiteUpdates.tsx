@@ -83,9 +83,9 @@ export function WebsiteUpdates() {
         // v2.0.11 — Surface plugin activation state honestly. If plugin was
         // active before update but isn't now, the upgrade deactivated it.
         if (d?.was_active && !d?.is_active) {
-          flashNotice('error', `Updated ${pluginFile}, but it did not start up again afterwards (${d?.reactivate_error || 'no reason given'}). Tell us — putting it back on is something we do, and nothing on your website is broken while it is off.`);
+          flashNotice('error', `Updated ${pluginFile}, but it did not start up again afterwards (${d?.reactivate_error || 'no reason given'}). Tell us: putting it back on is something we do, and nothing on your website is broken while it is off.`);
         } else if (d?.was_active && d?.reactivated) {
-          flashNotice('success', `Updated ${pluginFile} — reactivated automatically.`);
+          flashNotice('success', `Updated ${pluginFile}: reactivated automatically.`);
         } else {
           flashNotice('success', `Updated ${pluginFile}`);
         }
@@ -459,7 +459,7 @@ export function WebsiteUpdates() {
 
       <ConsultingUpsell
         headline="IA-managed updates are tested before deployment"
-        subtext="High-traffic sites benefit from {agency}'s staging-tested update policy — every update verified against your critical workflows before going live."
+        subtext="High-traffic sites benefit from {agency}'s staging-tested update policy: every update verified against your critical workflows before going live."
         serviceType="IT & Hosting Management"
         triggerPage="website-updates"
       />

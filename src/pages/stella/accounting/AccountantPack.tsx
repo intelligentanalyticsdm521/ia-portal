@@ -86,7 +86,7 @@ export function AccountantPack() {
         let msg = `Export failed (${res.status})`;
         try {
           const j = JSON.parse(text);
-          msg = j.details ? `${j.error} — ${j.details}` : j.error || msg;
+          msg = j.details ? `${j.error}: ${j.details}` : j.error || msg;
         } catch { /* non-JSON error body */ }
         throw new Error(msg);
       }
@@ -116,7 +116,7 @@ export function AccountantPack() {
         <div style={{ fontSize: 12, color: "#5A7A8A", marginBottom: 14, lineHeight: 1.6 }}>
           Everything a CPA asks for, for one year: the <strong>general ledger</strong> (every journal line by
           account), the <strong>trial balance</strong>, and the <strong>transaction list</strong>. The Excel
-          version is one workbook with all three plus a summary sheet — the format most accountants want.
+          version is one workbook with all three plus a summary sheet: the format most accountants want.
           Every row says whether its period is closed, so they know which numbers can still move.
         </div>
 
@@ -188,7 +188,7 @@ export function AccountantPack() {
         )}
 
         <div style={{ fontSize: 10, color: "#94A3B8", marginTop: 12, lineHeight: 1.6 }}>
-          Tax filing, payroll tax and sales-tax remittance stay with your CPA — STELLA gives them the books,
+          Tax filing, payroll tax and sales-tax remittance stay with your CPA: STELLA gives them the books,
           not the return. Invoice history brought in from another system is held out of these numbers until you
           explicitly bring it into your books, so the switch-over month is not counted twice.
         </div>
@@ -196,7 +196,7 @@ export function AccountantPack() {
 
       <div style={{ height: 16 }} />
 
-      <DbCard title={`Trial balance — ${range.from} to ${range.to}`}>
+      <DbCard title={`Trial balance: ${range.from} to ${range.to}`}>
         {!meta && !loading && !error && (
           <div style={{ fontSize: 12, color: "#5A7A8A" }}>Pick a year above.</div>
         )}
@@ -207,7 +207,7 @@ export function AccountantPack() {
           }}>
             <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
             <span>
-              This period does not foot — debits and credits are {fmtMoney(Math.abs(meta.difference))} apart.
+              This period does not foot: debits and credits are {fmtMoney(Math.abs(meta.difference))} apart.
               STELLA will not hand an accountant books that do not balance, so the download is refused until
               this is fixed.
             </span>

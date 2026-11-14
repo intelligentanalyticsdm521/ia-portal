@@ -275,7 +275,7 @@ export function OliverQuotesProposalsPage() {
          the word, and the column prints the word. */
       render: (r) => (r.perEvent ? (
         <span data-per-event="1" style={{ fontSize: 11, color: "#5A7A8A" }}
-          title="The lines on this document are charged on different bases — per push, per application, per month — so there is no one total">
+          title="The lines on this document are charged on different bases, per push, per application, per month, so there is no one total">
           {PER_EVENT_AMOUNT}
         </span>
       ) : (
@@ -339,7 +339,7 @@ export function OliverQuotesProposalsPage() {
               style={rowBtn(true)}
               title={CAN_HARD_DELETE.has(r.status)
                 ? "Delete this proposal. It comes off the list for good."
-                : "Archive this proposal. A document that has been sent or signed is kept, not destroyed — it comes off the list."}
+                : "Archive this proposal. A document that has been sent or signed is kept, not destroyed: it comes off the list."}
               onClick={() => setConfirmDelete(r)}
             >
               <Trash2 size={11} /> {CAN_HARD_DELETE.has(r.status) ? "Delete" : "Archive"}
@@ -449,7 +449,7 @@ export function OliverQuotesProposalsPage() {
           <span>
             <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "#0B1C24" }}>Create a quote</span>
             <span style={{ display: "block", fontSize: 11.5, color: "#5A7A8A", marginTop: 3, lineHeight: 1.45 }}>
-              A price for a known job — line items and totals the customer can
+              A price for a known job: line items and totals the customer can
               accept. Accepted quotes flow straight to a job and an invoice.
             </span>
           </span>
@@ -459,7 +459,7 @@ export function OliverQuotesProposalsPage() {
           <span>
             <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "#0B1C24" }}>Create a proposal</span>
             <span style={{ display: "block", fontSize: 11.5, color: "#5A7A8A", marginTop: 3, lineHeight: 1.45 }}>
-              A pitch document — written sections, services pulled from your
+              A pitch document: written sections, services pulled from your
               catalog with their descriptions, tracked send and
               click-to-accept. Use it when you're selling the work, not just
               pricing it.
@@ -496,7 +496,7 @@ export function OliverQuotesProposalsPage() {
       {rows.length === 0 ? (
         <EmptyState
           title={kindFilter === "all" ? "Nothing here yet" : `No ${kindFilter}s yet`}
-          description="Create a quote to price a job, or a proposal to pitch the work — both land in this pipeline."
+          description="Create a quote to price a job, or a proposal to pitch the work: both land in this pipeline."
         />
       ) : (
         <DataTable<Row>
@@ -580,7 +580,7 @@ export function OliverQuotesProposalsPage() {
                   } catch (e) {
                     // A delete that failed and said nothing is how sixteen test
                     // rows came to sit on the list with no way to shift them.
-                    setFlash(`That failed — ${(e as Error).message}`);
+                    setFlash(`That failed: ${(e as Error).message}`);
                   } finally {
                     setDeleting(false);
                   }
@@ -594,7 +594,7 @@ export function OliverQuotesProposalsPage() {
           <div style={{ padding: 20, fontSize: 13, color: "#334155", lineHeight: 1.6 }}>
             {CAN_HARD_DELETE.has(confirmDelete.status)
               ? "Nobody has been sent this one, so it comes off the list for good. This cannot be undone."
-              : "This one has already gone to the customer, so it is kept as a record of what you offered — it just comes off this list. Their link stops working."}
+              : "This one has already gone to the customer, so it is kept as a record of what you offered: it just comes off this list. Their link stops working."}
           </div>
         </IadmModal>
       )}

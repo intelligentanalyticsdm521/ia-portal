@@ -374,7 +374,7 @@ describe("D-04 · a saved draft opens in the builder from the row", () => {
 
   test("the record modal has it too, and says no revision is created", () => {
     assert.ok(RECORD.includes('data-open-in-builder="1"'));
-    assert.ok(RECORD.includes("No revision is created — this is the document itself."));
+    assert.ok(RECORD.includes("No revision is created: this is the document itself."));
   });
 
   test("a draft opens straight into the builder, and leaving the builder leaves the record (2 Oct 2026)", () => {
@@ -663,7 +663,7 @@ describe("D-14 · a proposal can be deleted, and the button says which", () => {
   });
 
   test("a delete that fails SAYS so rather than quietly leaving the row", () => {
-    assert.ok(LIST.includes("setFlash(`That failed — ${(e as Error).message}`)"));
+    assert.ok(LIST.includes("setFlash(`That failed: ${(e as Error).message}`)"));
   });
 });
 

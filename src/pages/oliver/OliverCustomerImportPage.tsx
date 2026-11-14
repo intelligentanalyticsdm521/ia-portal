@@ -64,7 +64,7 @@ interface BatchRow {
 }
 
 const TABS: { key: ImportEntity; label: string; blurb: string }[] = [
-  { key: 'contacts', label: 'Customers', blurb: 'Your customer list — names, contact details and addresses.' },
+  { key: 'contacts', label: 'Customers', blurb: 'Your customer list: names, contact details and addresses.' },
   { key: 'jobs', label: 'Jobs', blurb: 'Past and upcoming work. Each job needs a customer and a service address.' },
   { key: 'invoices', label: 'Invoices', blurb: 'Invoice history. Paid invoices stay out of your books until you say otherwise.' },
 ];
@@ -226,7 +226,7 @@ function ImportPanel({ entity, blurb, onImported }: {
       const parsed = parseCsv(String(ev.target?.result || ''));
       if (!parsed.headers.length) { setError('That file looks empty, or it is not a CSV.'); return; }
       if (parsed.rows.length > MAX_ROWS) {
-        setError(`That file has ${parsed.rows.length.toLocaleString()} rows. We import up to ${MAX_ROWS.toLocaleString()} at a time — split it and import the parts.`);
+        setError(`That file has ${parsed.rows.length.toLocaleString()} rows. We import up to ${MAX_ROWS.toLocaleString()} at a time: split it and import the parts.`);
         return;
       }
       setFileName(file.name);
@@ -308,7 +308,7 @@ function ImportPanel({ entity, blurb, onImported }: {
             value={presetKey}
             onChange={(e) => onPresetChange(e.target.value)}
           >
-            <option value="">Something else — I&apos;ll map the columns myself</option>
+            <option value="">Something else: I&apos;ll map the columns myself</option>
             {options.map((p) => (
               <option key={p.preset_key} value={p.preset_key}>{p.label}</option>
             ))}
@@ -361,7 +361,7 @@ function ImportPanel({ entity, blurb, onImported }: {
                     value={mapping[f.key] || ''}
                     onChange={(e) => setField(f.key, e.target.value)}
                   >
-                    <option value="">— not in this file —</option>
+                    <option value="">not in this file</option>
                     {headers.map((h) => <option key={h} value={h}>{h}</option>)}
                   </select>
                 </div>
@@ -446,7 +446,7 @@ function ImportPanel({ entity, blurb, onImported }: {
         </>
       )}
 
-      {dryResult && !finalResult && <ResultBlock title="Nothing has been imported yet — this is what will happen" result={dryResult} />}
+      {dryResult && !finalResult && <ResultBlock title="Nothing has been imported yet: this is what will happen" result={dryResult} />}
       {finalResult && <ResultBlock title={finalResult.replayed ? 'This file was already imported' : 'Import finished'} result={finalResult} done />}
     </section>
   );

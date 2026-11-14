@@ -726,7 +726,7 @@ function CampaignDetailCard({
           )}
         </div>
         <pre className="text-xs font-mono bg-slate-50 border border-slate-200 rounded px-3 py-2 whitespace-pre-wrap break-words max-h-48 overflow-y-auto">
-          {c.body || "(template body — not inlined on this record)"}
+          {c.body || "(template body, not inlined on this record)"}
         </pre>
       </div>
     </div>

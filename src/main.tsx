@@ -36,7 +36,7 @@ window.addEventListener('vite:preloadError', (e) => {
   if (preloadReloaded) return;
   preloadReloaded = true;
   e.preventDefault();
-  console.warn('[portal] stale chunk after deploy — reloading');
+  console.warn('[portal] stale chunk after deploy: reloading');
   window.location.reload();
 });
 

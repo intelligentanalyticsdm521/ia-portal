@@ -150,7 +150,7 @@ export const renderThemePostTitle: FamilyRenderer = (w, ctx) => heading(
 
 export const THEME_ARCHIVE_TITLE_DEF: FamilyWidgetDef = headingDef(
   "theme_archive_title", "Archive Title", "Library",
-  "The name of the list being looked at — a category, a tag, a month.",
+  "The name of the list being looked at: a category, a tag, a month.",
   "h1");
 
 export const renderThemeArchiveTitle: FamilyRenderer = (w, ctx) => heading(

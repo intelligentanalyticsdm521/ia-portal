@@ -155,7 +155,7 @@ let installed = false;
 export function installDevAuthFetch(): void {
   if (!DEV_AUTH || installed) return;
   if (!DEV_TENANT) {
-    console.error('[devAuth] VITE_DEV_AUTH=1 but VITE_DEV_TENANT is empty — every API call will 401.');
+    console.error('[devAuth] VITE_DEV_AUTH=1 but VITE_DEV_TENANT is empty: every API call will 401.');
     return;
   }
   installed = true;
@@ -194,7 +194,7 @@ export function installDevAuthFetch(): void {
   // those two differ the moment you switch, and a banner naming the wrong
   // business is worse than no banner.
   console.info(
-    `%c[devAuth] LOCAL DEV — MSAL bypassed. x-dev-tenant: ${resolveDevTenant()}. Loopback requests only.`,
+    `%c[devAuth] LOCAL DEV: MSAL bypassed. x-dev-tenant: ${resolveDevTenant()}. Loopback requests only.`,
     'color:#ef6c33;font-weight:bold'
   );
 }

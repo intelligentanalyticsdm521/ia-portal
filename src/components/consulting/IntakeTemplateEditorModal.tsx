@@ -88,10 +88,10 @@ export const MAPS_TO_OPTIONS: { group: string; items: { value: string; label: st
       { value: "profile.primary_contact_email", label: "Business contact email" },
       { value: "profile.phone", label: "Business phone" },
       { value: "profile.website", label: "Website URL" },
-      { value: "profile.address_street", label: "Address — street" },
-      { value: "profile.address_city", label: "Address — city" },
-      { value: "profile.address_state", label: "Address — state/province" },
-      { value: "profile.address_zip", label: "Address — postal code" },
+      { value: "profile.address_street", label: "Address: street" },
+      { value: "profile.address_city", label: "Address: city" },
+      { value: "profile.address_state", label: "Address: state/province" },
+      { value: "profile.address_zip", label: "Address: postal code" },
       { value: "profile.primary_color", label: "Brand color (primary)" },
       { value: "profile.logo_url", label: "Logo URL" },
     ],
@@ -109,10 +109,10 @@ export const MAPS_TO_OPTIONS: { group: string; items: { value: string; label: st
     items: [
       { value: "brand.voice_traits", label: "Voice traits (multi-select)" },
       { value: "brand.tones_to_avoid", label: "Tones to avoid (multi-select)" },
-      { value: "brand.slider_casual_formal", label: "Slider — casual ↔ formal" },
-      { value: "brand.slider_affordable_premium", label: "Slider — affordable ↔ premium" },
-      { value: "brand.slider_traditional_modern", label: "Slider — traditional ↔ modern" },
-      { value: "brand.slider_local_corporate", label: "Slider — local ↔ corporate" },
+      { value: "brand.slider_casual_formal", label: "Slider: casual ↔ formal" },
+      { value: "brand.slider_affordable_premium", label: "Slider: affordable ↔ premium" },
+      { value: "brand.slider_traditional_modern", label: "Slider: traditional ↔ modern" },
+      { value: "brand.slider_local_corporate", label: "Slider: local ↔ corporate" },
       { value: "brand.differentiators", label: "Differentiators (bullet list)" },
       { value: "brand.visual_direction", label: "Visual direction (single-select)" },
       { value: "brand.photography_preference", label: "Photography preference (single-select)" },
@@ -470,7 +470,7 @@ export function IntakeTemplateEditorModal({
         scope: "founder",
       });
       if (r?.template?.template_id) {
-        setInfo("Cloned to a new founder-scope template — close this modal to see it in the library.");
+        setInfo("Cloned to a new founder-scope template: close this modal to see it in the library.");
       } else {
         setInfo("Clone request sent.");
       }
@@ -502,7 +502,7 @@ export function IntakeTemplateEditorModal({
       subtitle={
         <span className="text-xs">
           {readOnly
-            ? "System template — read-only. Clone to founder scope to edit."
+            ? "System template: read-only. Clone to founder scope to edit."
             : "Drag rows to reorder. Each question can carry custom scoring rules."}
         </span>
       }
@@ -591,7 +591,7 @@ export function IntakeTemplateEditorModal({
                   disabled={readOnly}
                   className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm font-mono disabled:bg-slate-50 disabled:text-slate-500"
                 />
-                <p className="text-[10px] text-slate-500 mt-0.5">Used in the URL + as a stable identifier — auto-generated from name if blank.</p>
+                <p className="text-[10px] text-slate-500 mt-0.5">Used in the URL + as a stable identifier: auto-generated from name if blank.</p>
               </div>
               <div className="md:col-span-2">
                 <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
@@ -628,7 +628,7 @@ export function IntakeTemplateEditorModal({
             <ol className="space-y-2" onDragEnd={onDragEnd}>
               {questions.length === 0 && (
                 <li className="rounded-lg border border-dashed border-slate-300 px-4 py-10 text-center text-sm text-slate-500">
-                  No questions yet — pick a question type above to add one.
+                  No questions yet: pick a question type above to add one.
                 </li>
               )}
               {questions.map((q, idx) => (
@@ -651,7 +651,7 @@ export function IntakeTemplateEditorModal({
 
             <div className="text-[10px] text-slate-500 italic pt-2">
               Version v{version}. Saving creates a new version snapshot. Existing submissions
-              keep the version they were submitted against — edits never invalidate a snapshot.
+              keep the version they were submitted against: edits never invalidate a snapshot.
             </div>
           </div>
         )}
@@ -709,7 +709,7 @@ function QuestionRow({
       <div className="flex items-start gap-2 px-3 py-2">
         <span
           className={`mt-1 ${readOnly ? "text-slate-300" : "text-slate-400 cursor-grab"}`}
-          title={readOnly ? "System template — locked" : "Drag to reorder"}
+          title={readOnly ? "System template: locked" : "Drag to reorder"}
         >
           <GripVertical className="h-4 w-4" />
         </span>
@@ -875,7 +875,7 @@ function QuestionRow({
               disabled={readOnly}
               className="w-full rounded border border-slate-300 px-2 py-1 text-xs bg-white disabled:bg-slate-50"
             >
-              <option value="">— Doesn't pre-fill anything</option>
+              <option value="">: Doesn't pre-fill anything</option>
               {MAPS_TO_OPTIONS.map((g) => (
                 <optgroup key={g.group} label={g.group}>
                   {g.items.map((o) => (
@@ -888,8 +888,8 @@ function QuestionRow({
               <p className="mt-0.5 text-[10px] text-slate-500">
                 On submit, this answer pre-fills <code>{question.maps_to}</code>
                 {question.maps_to.startsWith("profile.") || question.maps_to.startsWith("owner.")
-                  ? " — shown in onboarding for confirmation, never written silently."
-                  : " — synced to the client's brand voice profile."}
+                  ? ": shown in onboarding for confirmation, never written silently."
+                  : ": synced to the client's brand voice profile."}
               </p>
             )}
           </div>

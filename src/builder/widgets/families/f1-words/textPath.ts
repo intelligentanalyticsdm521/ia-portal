@@ -125,7 +125,7 @@ export function renderTextPath(w: Widget, ctx: RenderContext): string {
 export const TEXT_PATH_DEF: FamilyWidgetDef = {
   kind: "text_path",
   label: "Text Path",
-  description: "A line of words that follows a curve — a wave, an arc, a circle or your own shape.",
+  description: "A line of words that follows a curve: a wave, an arc, a circle or your own shape.",
   icon: "Spline",
   picture: pictureFrom(
     `<path d="M6 26 C16 10 26 34 34 22 C42 10 52 30 58 18" stroke="#94A3B8"/>`

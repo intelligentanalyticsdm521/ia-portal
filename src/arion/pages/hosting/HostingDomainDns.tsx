@@ -75,7 +75,7 @@ function normalizeContent(type: string, raw: string): { value: string; error?: s
     // Must be a hostname (letters, digits, dashes, dots). Append trailing dot for canonical form.
     const cleaned = v.replace(/\/+$/, ''); // strip trailing slashes users sometimes paste
     if (!/^[a-zA-Z0-9.-]+\.[a-zA-Z0-9.-]+$/.test(cleaned.replace(/\.$/, ''))) {
-      return { value: cleaned, error: `${type} record needs a valid hostname like example.com — got "${v}"` };
+      return { value: cleaned, error: `${type} record needs a valid hostname like example.com: got "${v}"` };
     }
     const withDot = cleaned.endsWith('.') ? cleaned : cleaned + '.';
     return { value: withDot };

@@ -65,37 +65,37 @@ export const DEV_BUSINESSES: readonly DevBusiness[] = Object.freeze([
     tenantId: '1a1a1a1a-0000-4000-8000-00000001a1a1',
     name: 'Intelligent Analytics (POC fixture)',
     kind: 'agency',
-    note: 'The agency stand-in for IA — ARGUS agents, quotes, dunning, win-back',
+    note: 'The agency stand-in for IA: ARGUS agents, quotes, dunning, win-back',
   },
   {
     tenantId: '0a6e0c00-0000-4000-8000-00000000a6e0',
     name: 'The Software Company',
     kind: 'agency',
-    note: 'Fixture agency — its dev user is the super user',
+    note: 'Fixture agency: its dev user is the super user',
   },
   {
     tenantId: 'a0000001-0000-0000-0000-000000000001',
     name: 'Summit Lawn & Landscape',
     kind: 'client',
-    note: 'Business tier — ARION + SPARK + OLIVER, the default dev pin',
+    note: 'Business tier: ARION + SPARK + OLIVER, the default dev pin',
   },
   {
     tenantId: 'b0000002-0000-0000-0000-000000000002',
     name: 'Bluebird Dental',
     kind: 'client',
-    note: 'Standard tier — OLIVER + SPARK',
+    note: 'Standard tier: OLIVER + SPARK',
   },
   {
     tenantId: 'c0000003-0000-0000-0000-000000000003',
     name: 'Harbor Point Coffee',
     kind: 'client',
-    note: 'Lite tier — the thin end of every gate',
+    note: 'Lite tier: the thin end of every gate',
   },
   {
     tenantId: 'd0000004-0000-0000-0000-000000000004',
     name: 'Redbird Insurance',
     kind: 'client',
-    note: 'SPARK only — the business with no ARION or OLIVER history',
+    note: 'SPARK only: the business with no ARION or OLIVER history',
   },
   // BUSINESS GROUPS (walk Part 6, 11 Nov 2026): Dana's two made-up sister
   // businesses, seeded on the dev database by the business group build. The

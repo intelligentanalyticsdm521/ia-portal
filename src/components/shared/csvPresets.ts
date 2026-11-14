@@ -124,7 +124,7 @@ export const TARGET_FIELDS: Record<ImportEntity, FieldSpec[]> = {
   invoices: [
     { key: 'external_id', label: 'Invoice ID in the old system', hint: 'Stops a repeat import creating duplicates' },
     { key: 'invoice_number', label: 'Invoice number' },
-    { key: 'job_external_id', label: 'Job ID this belongs to', hint: 'Optional — we make a completed job if there is none' },
+    { key: 'job_external_id', label: 'Job ID this belongs to', hint: 'Optional: we make a completed job if there is none' },
     { key: 'customer_name', label: 'Customer name' },
     { key: 'customer_email', label: 'Customer email' },
     { key: 'customer_phone', label: 'Customer phone' },
@@ -190,7 +190,7 @@ const QBO_CONTACTS: CsvPreset = {
   vendor: 'quickbooks_online',
   vendor_label: 'QuickBooks Online',
   entity: 'contacts',
-  label: 'QuickBooks Online — Customer Contact List',
+  label: 'QuickBooks Online: Customer Contact List',
   export_path: 'Reports → Customer Contact List → Export to Excel/CSV',
   confidence: 'likely',
   confirmed_against_real_export: UNCONFIRMED,
@@ -217,7 +217,7 @@ const QBO_CONTACTS: CsvPreset = {
     notes: ['Notes', 'Memo'],
     external_id: ['Customer ID', 'Id', 'ID'],
   },
-  notes: 'The Full Name and Billing Address columns are single cells — we split them. Check the preview.',
+  notes: 'The Full Name and Billing Address columns are single cells: we split them. Check the preview.',
 };
 
 const QBO_JOBS: CsvPreset = {
@@ -225,7 +225,7 @@ const QBO_JOBS: CsvPreset = {
   vendor: 'quickbooks_online',
   vendor_label: 'QuickBooks Online',
   entity: 'jobs',
-  label: 'QuickBooks Online — Projects (no true job export)',
+  label: 'QuickBooks Online: Projects (no true job export)',
   export_path: 'Projects → (Plus/Advanced only) export the project list',
   confidence: 'unconfirmed',
   confirmed_against_real_export: UNCONFIRMED,
@@ -245,7 +245,7 @@ const QBO_JOBS: CsvPreset = {
     canceled: 'cancelled', cancelled: 'cancelled',
   },
   date_order: 'mdy',
-  notes: 'QuickBooks Online has no work-order/job object outside Projects. Most businesses will not have this file — map by hand or skip the Jobs tab.',
+  notes: 'QuickBooks Online has no work-order/job object outside Projects. Most businesses will not have this file: map by hand or skip the Jobs tab.',
 };
 
 const QBO_INVOICES: CsvPreset = {
@@ -253,7 +253,7 @@ const QBO_INVOICES: CsvPreset = {
   vendor: 'quickbooks_online',
   vendor_label: 'QuickBooks Online',
   entity: 'invoices',
-  label: 'QuickBooks Online — Invoice List',
+  label: 'QuickBooks Online: Invoice List',
   export_path: 'Reports → Invoice List (or Sales → Invoices) → Export to Excel/CSV',
   confidence: 'likely',
   confirmed_against_real_export: UNCONFIRMED,
@@ -279,7 +279,7 @@ const QBO_INVOICES: CsvPreset = {
     void: 'void', voided: 'void',
   },
   date_order: 'mdy',
-  notes: '"Num" is spelled "No." in some QuickBooks regions — both are mapped. The Invoice List is header-level, so each invoice imports as one line item.',
+  notes: '"Num" is spelled "No." in some QuickBooks regions: both are mapped. The Invoice List is header-level, so each invoice imports as one line item.',
 };
 
 // ─── Wave ────────────────────────────────────────────────────────────────
@@ -289,7 +289,7 @@ const WAVE_CONTACTS: CsvPreset = {
   vendor: 'wave',
   vendor_label: 'Wave',
   entity: 'contacts',
-  label: 'Wave — Customers export',
+  label: 'Wave: Customers export',
   export_path: 'Sales → Customers → Export (CSV)',
   confidence: 'unconfirmed',
   confirmed_against_real_export: UNCONFIRMED,
@@ -321,14 +321,14 @@ const WAVE_JOBS: CsvPreset = {
   vendor: 'wave',
   vendor_label: 'Wave',
   entity: 'jobs',
-  label: 'Wave — no job export',
+  label: 'Wave: no job export',
   export_path: 'Wave has no jobs or work orders',
   confidence: 'unconfirmed',
   confirmed_against_real_export: UNCONFIRMED,
   vendor_has_no_native_export: true,
   assumed_headers: [],
   aliases: {},
-  notes: 'Wave is accounting only — it has no job or work-order record to export. Import your customers and invoices, and start jobs fresh in OLIVER.',
+  notes: 'Wave is accounting only: it has no job or work-order record to export. Import your customers and invoices, and start jobs fresh in OLIVER.',
 };
 
 const WAVE_INVOICES: CsvPreset = {
@@ -336,7 +336,7 @@ const WAVE_INVOICES: CsvPreset = {
   vendor: 'wave',
   vendor_label: 'Wave',
   entity: 'invoices',
-  label: 'Wave — Invoices export',
+  label: 'Wave: Invoices export',
   export_path: 'Sales → Invoices → Export (CSV)',
   confidence: 'unconfirmed',
   confirmed_against_real_export: UNCONFIRMED,
@@ -370,7 +370,7 @@ const JOBBER_CONTACTS: CsvPreset = {
   vendor: 'jobber',
   vendor_label: 'Jobber',
   entity: 'contacts',
-  label: 'Jobber — Clients export',
+  label: 'Jobber: Clients export',
   export_path: 'Clients → ⋯ → Export clients (CSV)',
   confidence: 'unconfirmed',
   confirmed_against_real_export: UNCONFIRMED,
@@ -405,7 +405,7 @@ const JOBBER_JOBS: CsvPreset = {
   vendor: 'jobber',
   vendor_label: 'Jobber',
   entity: 'jobs',
-  label: 'Jobber — Jobs export',
+  label: 'Jobber: Jobs export',
   export_path: 'Jobs → ⋯ → Export jobs (CSV)',
   confidence: 'unconfirmed',
   confirmed_against_real_export: UNCONFIRMED,
@@ -443,7 +443,7 @@ const JOBBER_JOBS: CsvPreset = {
     'late': 'scheduled',
   },
   date_order: 'dmy',
-  notes: 'Jobber is Canadian — numeric dates are read day/month/year. If your file uses month/day, switch the date order on the preview.',
+  notes: 'Jobber is Canadian: numeric dates are read day/month/year. If your file uses month/day, switch the date order on the preview.',
 };
 
 const JOBBER_INVOICES: CsvPreset = {
@@ -451,7 +451,7 @@ const JOBBER_INVOICES: CsvPreset = {
   vendor: 'jobber',
   vendor_label: 'Jobber',
   entity: 'invoices',
-  label: 'Jobber — Invoices export',
+  label: 'Jobber: Invoices export',
   export_path: 'Invoices → ⋯ → Export invoices (CSV)',
   confidence: 'unconfirmed',
   confirmed_against_real_export: UNCONFIRMED,
@@ -490,7 +490,7 @@ const HCP_CONTACTS: CsvPreset = {
   vendor: 'housecall_pro',
   vendor_label: 'Housecall Pro',
   entity: 'contacts',
-  label: 'Housecall Pro — Customers export',
+  label: 'Housecall Pro: Customers export',
   export_path: 'Customers → Export (CSV)',
   confidence: 'unconfirmed',
   confirmed_against_real_export: UNCONFIRMED,
@@ -526,7 +526,7 @@ const HCP_JOBS: CsvPreset = {
   vendor: 'housecall_pro',
   vendor_label: 'Housecall Pro',
   entity: 'jobs',
-  label: 'Housecall Pro — Jobs export',
+  label: 'Housecall Pro: Jobs export',
   export_path: 'Jobs → Export (CSV)',
   confidence: 'unconfirmed',
   confirmed_against_real_export: UNCONFIRMED,
@@ -571,7 +571,7 @@ const HCP_INVOICES: CsvPreset = {
   vendor: 'housecall_pro',
   vendor_label: 'Housecall Pro',
   entity: 'invoices',
-  label: 'Housecall Pro — Invoices export',
+  label: 'Housecall Pro: Invoices export',
   export_path: 'Invoices → Export (CSV)',
   confidence: 'unconfirmed',
   confirmed_against_real_export: UNCONFIRMED,
@@ -635,7 +635,7 @@ export function presetWarning(preset: CsvPreset): string | null {
     return `${preset.vendor_label} does not export this. ${preset.notes || 'Map your columns by hand and check the preview.'}`;
   }
   if (!preset.confirmed_against_real_export) {
-    return `We have not yet confirmed this against a real ${preset.vendor_label} export — check the preview carefully before you import.`;
+    return `We have not yet confirmed this against a real ${preset.vendor_label} export: check the preview carefully before you import.`;
   }
   return null;
 }

@@ -42,7 +42,7 @@ export interface JobLite {
 }
 
 export function jobOptionLabel(j: JobLite): string {
-  return j.jobNumber ? `${j.jobNumber} — ${j.title || "Untitled job"}` : j.title || "Untitled job";
+  return j.jobNumber ? `${j.jobNumber}: ${j.title || "Untitled job"}` : j.title || "Untitled job";
 }
 
 export function RecordTransactionModal({
@@ -155,7 +155,7 @@ export function RecordTransactionModal({
 
   const optionFor = (a: CoaAccount) => (
     <option key={a.coa_account_id} value={a.coa_account_id}>
-      {a.code ? `${a.code} — ${a.name}` : a.name}
+      {a.code ? `${a.code}: ${a.name}` : a.name}
     </option>
   );
 
@@ -221,7 +221,7 @@ export function RecordTransactionModal({
               {splitting ? "Use one account instead" : "Split across accounts"}
             </button>
             <span style={{ display: "block", fontSize: 10, color: "#94A3B8", marginTop: 4, lineHeight: 1.4 }}>
-              One charge, several accounts — a hardware-store run that was part materials and part a tool.
+              One charge, several accounts: a hardware-store run that was part materials and part a tool.
               It stays one line on your register so it still matches your statement.
             </span>
           </div>
@@ -244,7 +244,7 @@ export function RecordTransactionModal({
               ))}
             </select>
             <span style={{ display: "block", fontSize: 10, color: "#94A3B8", marginTop: 3, lineHeight: 1.4 }}>
-              Tagging ties this line to a job — expenses count as direct job cost in Unit Economics margins.
+              Tagging ties this line to a job: expenses count as direct job cost in Unit Economics margins.
             </span>
           </label>
           <label>
@@ -269,7 +269,7 @@ export function RecordTransactionModal({
               />
               <span>
                 <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>
-                  Paid personally — needs reimbursement
+                  Paid personally: needs reimbursement
                 </span>
                 <span style={{ display: "block", fontSize: 11, color: "#5A7A8A", marginTop: 2, lineHeight: 1.45 }}>
                   Paid with a personal card or cash. STELLA tracks it under "Owed to you" until you mark it reimbursed.

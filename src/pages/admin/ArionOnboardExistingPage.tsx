@@ -95,7 +95,7 @@ export function ArionOnboardExistingPage() {
                 style={{ width: "100%", fontFamily: "monospace", fontSize: 12 }}
               />
             </p>
-            <p><strong>Welcome email:</strong> {result.handoff.arion?.activation_email_sent ? "✓ Sent" : "✗ Failed — copy plugin link above"}</p>
+            <p><strong>Welcome email:</strong> {result.handoff.arion?.activation_email_sent ? "✓ Sent" : "✗ Failed: copy plugin link above"}</p>
           </div>
           <details style={{ marginTop: 16 }}>
             <summary style={{ cursor: "pointer", fontSize: 13 }}>View steps log</summary>
@@ -123,7 +123,7 @@ export function ArionOnboardExistingPage() {
               <input className="ia-input" value={form.name} onChange={set("name")} placeholder="Acme Plumbing LLC" />
             </Field>
             <Field label="Brand name (public-facing, optional)">
-              <input className="ia-input" value={form.brandName} onChange={set("brandName")} placeholder="Acme Plumbing — uses legal name if blank" />
+              <input className="ia-input" value={form.brandName} onChange={set("brandName")} placeholder="Acme Plumbing: uses legal name if blank" />
             </Field>
             <Field label="Customer email *">
               <input className="ia-input" type="email" value={form.email} onChange={set("email")} placeholder="owner@acme-plumbing.com" />

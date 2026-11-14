@@ -386,7 +386,7 @@ function CreateProjectDrawer({
                 placeholder="0" value={budget} onChange={(e) => setBudget(e.target.value)} />
             </div>
             <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 4 }}>
-              Internal target — not shown to the customer.
+              Internal target, not shown to the customer.
             </div>
           </label>
 

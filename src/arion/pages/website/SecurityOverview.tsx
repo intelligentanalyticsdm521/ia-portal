@@ -125,7 +125,7 @@ export function SecurityOverview() {
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
           <span style={{ fontSize: 22 }}>🛡️</span>
-          <h2 style={{ margin: 0, fontSize: 18, color: '#0B1C24' }}>Security — Shield Security</h2>
+          <h2 style={{ margin: 0, fontSize: 18, color: '#0B1C24' }}>Security: Shield Security</h2>
         </div>
         <div style={{ background: '#F0FDF4', borderLeft: '4px solid #1D9E75', padding: '14px 18px', borderRadius: 6, marginBottom: 16 }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: '#0B1C24' }}>
@@ -159,7 +159,7 @@ export function SecurityOverview() {
         )}
         {scanNever && (
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 12 }}>
-            A full malware/file scan hasn't run yet — Shield scans on its schedule; detailed scan results appear here after the first run.
+            A full malware/file scan hasn't run yet: Shield scans on its schedule; detailed scan results appear here after the first run.
           </div>
         )}
       </div>
@@ -253,7 +253,7 @@ export function SecurityOverview() {
       {/* Blocked attacks timeseries */}
       <Card title="Blocked attacks (last 30 days)">
         {blocked30d.length === 0 ? (
-          <EmptyInline message="No blocked-attack data yet — Shield collects this in the background." />
+          <EmptyInline message="No blocked-attack data yet: Shield collects this in the background." />
         ) : (
           <div style={{ height: 220 }}>
             <ResponsiveContainer>
@@ -345,7 +345,7 @@ export function SecurityOverview() {
               )}
               {users.inactive_admins?.length > 0 && (
                 <div style={{ padding: 10, background: '#FEF3C7', borderRadius: 6, fontSize: 11 }}>
-                  <strong>{users.inactive_admins.length} inactive admin{users.inactive_admins.length === 1 ? '' : 's'}</strong> — consider removing to reduce attack surface.
+                  <strong>{users.inactive_admins.length} inactive admin{users.inactive_admins.length === 1 ? '' : 's'}</strong>: consider removing to reduce attack surface.
                 </div>
               )}
             </div>
@@ -357,7 +357,7 @@ export function SecurityOverview() {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         eyebrow="Security"
-        title={`Full Details — ${issues.length} scan findings`}
+        title={`Full Details: ${issues.length} scan findings`}
       >
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 12, color: '#5A7A8A', marginBottom: 8 }}>
@@ -366,7 +366,7 @@ export function SecurityOverview() {
         </div>
         {issues.length === 0 ? (
           <div style={{ padding: 30, background: '#F0FDF4', borderRadius: 8, textAlign: 'center' }}>
-            <strong style={{ color: '#065F46' }}>No active scan findings — clean site.</strong>
+            <strong style={{ color: '#065F46' }}>No active scan findings: clean site.</strong>
           </div>
         ) : (
           <table className="tbl" style={{ width: '100%', fontSize: 12 }}>
@@ -438,11 +438,11 @@ export function SecurityOverview() {
         width={700}
       >
         <div style={{ fontSize: 12, color: '#5A7A8A', marginBottom: 14, lineHeight: 1.5 }}>
-          These settings tighten your site's security. ARION only allows you to <strong>enable</strong> protections here — to disable any of them you must go to the Shield Security admin directly. This keeps your site safe from accidental misconfigurations.
+          These settings tighten your site's security. ARION only allows you to <strong>enable</strong> protections here: to disable any of them you must go to the Shield Security admin directly. This keeps your site safe from accidental misconfigurations.
         </div>
         <div style={{ marginBottom: 14, padding: 12, background: '#EFF6FF', borderLeft: '3px solid #0284c7', borderRadius: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <div style={{ fontSize: 12, color: '#0B1C24', lineHeight: 1.5, flex: 1 }}>
-            <strong>One-click {BRAND.platformShortName} Recommended</strong> — enables every setting below at once + applies {BRAND.platformShortName} defaults to LiteSpeed, Rank Math, SMTP, and Safe SVG. Runs a fresh PageSpeed test too. This is also the "Restore Defaults" action available on Website Overview.
+            <strong>One-click {BRAND.platformShortName} Recommended</strong>: enables every setting below at once + applies {BRAND.platformShortName} defaults to LiteSpeed, Rank Math, SMTP, and Safe SVG. Runs a fresh PageSpeed test too. This is also the "Restore Defaults" action available on Website Overview.
           </div>
           <a
             href="/app/services/arion_website_overview"
@@ -505,7 +505,7 @@ export function SecurityOverview() {
 
       <ConsultingUpsell
         headline="Security incidents require fast, experienced response"
-        subtext="{agency}'s security team handles emergency patching, malware removal, and post-incident hardening — any time of day."
+        subtext="{agency}'s security team handles emergency patching, malware removal, and post-incident hardening: any time of day."
         serviceType="Security Remediation"
         triggerPage="security-overview"
       />

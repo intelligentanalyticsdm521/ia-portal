@@ -223,7 +223,7 @@ const SITE_ROWS = [
   },
   {
     index: 2, handle: null, kind: null, editable: false, reason: "custom",
-    label: "Custom section — built on the site",
+    label: "Custom section: built on the site",
     fields: null,
     node: { id: "a3", elType: "section", settings: {}, elements: [] },
   },
@@ -388,7 +388,7 @@ describe("D-24 / D-31 · the studio opens clean", () => {
   test("a picture that will not load becomes a labelled slot, not a broken box", () => {
     assert.match(bridge, /swapPlaceholder\(placeholder, emptySlot\(/,
       "the catch used to swallow and leave a grey rectangle");
-    assert.match(bridge, /Your logo goes here — add it under My Brand/);
+    assert.match(bridge, /Your logo goes here: add it under My Brand/);
     assert.match(bridge, /Picture goes here/);
   });
 

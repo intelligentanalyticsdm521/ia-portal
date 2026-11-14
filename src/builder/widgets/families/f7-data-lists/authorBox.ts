@@ -24,7 +24,7 @@ import { fromTheSite, num, on, str } from "./shared";
 export const AUTHOR_BOX_DEF: FamilyWidgetDef = {
   kind: "author_box",
   label: "Author Box",
-  description: "Who wrote it — their picture, their name and a line or two about them.",
+  description: "Who wrote it: their picture, their name and a line or two about them.",
   icon: "UserCircle",
   picture: pictureFrom(`<circle cx="16" cy="20" r="9" fill="#94A3B8" stroke="none"/>`
     + bar(32, 12, 24, 5) + bar(32, 22, 26) + bar(32, 30, 16)),

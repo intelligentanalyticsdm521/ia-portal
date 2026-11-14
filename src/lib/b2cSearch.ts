@@ -53,7 +53,7 @@ export interface TriggerSelection {
  *  locks is a card that got somebody's hopes up. */
 export const FALLBACK_MODELS: SearchModelRow[] = [
   { key: "b2b", label: "B2B (businesses)", available: true, note: null, message: "Businesses with a verified work email. Reach them by email, phone or post." },
-  { key: "b2c_mail", label: "B2C direct mail only", available: false, note: "Coming in October", message: "Households from a licensed list. We find households, you reach them by mail — no email or text, ever; the system cannot store them." },
+  { key: "b2c_mail", label: "B2C direct mail only", available: false, note: "Coming in October", message: "Households from a licensed list. We find households, you reach them by mail: no email or text, ever; the system cannot store them." },
   { key: "blended", label: "Blended", available: false, note: "Coming", message: "Businesses and households in one run." },
 ];
 

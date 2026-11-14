@@ -115,7 +115,7 @@ export function OneTimeLeadsCard({ tenantId, businessName }: { tenantId: string;
           {grants.map((g) => (
             <li key={g.grant_id} className="py-2 flex items-center justify-between gap-3 text-sm">
               <div className={g.revoked_at ? "text-slate-400 line-through" : "text-slate-700"}>
-                <span className="font-semibold tabular-nums">{Number(g.remaining ?? g.leads).toLocaleString()}</span> of {g.leads.toLocaleString()} left — {g.reason}
+                <span className="font-semibold tabular-nums">{Number(g.remaining ?? g.leads).toLocaleString()}</span> of {g.leads.toLocaleString()} left: {g.reason}
                 <div className="text-[11px] text-slate-400">
                   {SOURCE_WORDS[g.source] || `Added by ${g.granted_by_name || fillAgency("the {agency} team", agencyName)}`} · expires {dateWords(g.expires_at, true)}
                   {g.revoked_at ? " · switched off" : ""}

@@ -130,7 +130,7 @@ export function PhoneRegistrationPage() {
       setErrors(map);
       setChecks(r.checks || {});
       setNotice(r.can_file
-        ? "Saved. Everything the carriers need is in — we file it next."
+        ? "Saved. Everything the carriers need is in: we file it next."
         : "Saved. There is still something missing before we can file it.");
       await load();
     } catch (err) {
@@ -162,7 +162,7 @@ export function PhoneRegistrationPage() {
         <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-800">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
           We get one go at this. Once it is filed it cannot be changed, and a refusal means starting
-          again — so it is worth checking your answers before you finish.
+          again, so it is worth checking your answers before you finish.
         </p>
       </header>
 
@@ -172,7 +172,7 @@ export function PhoneRegistrationPage() {
 
       {!loading && !payload?.data?.line_id && (
         <div className="rounded border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-          Ask for a number first — this registration is filed against a specific number.{" "}
+          Ask for a number first: this registration is filed against a specific number.{" "}
           <Link to="/app/settings/phone-texting" className="underline">Phone &amp; texting</Link>
         </div>
       )}
@@ -244,7 +244,7 @@ export function PhoneRegistrationPage() {
                     ? "We can see this page and it mentions text messages."
                     : checks[f.key].status === "skipped"
                       ? "We have not been able to check this page yet."
-                      : `We could not use this page — ${checks[f.key].reason}.`}
+                      : `We could not use this page: ${checks[f.key].reason}.`}
                 </p>
               )}
               {f.key === "ein" && !form.ein && payload.meta.sole_proprietor_warning && (
@@ -261,7 +261,7 @@ export function PhoneRegistrationPage() {
             <p className="mt-0.5 text-[11px] text-slate-500">
               Three to five real examples of what you would text a customer. The carrier reads these.
               Public link shorteners ({(payload.meta.blocked_shorteners || []).slice(0, 3).join(", ")}…)
-              are blocked outright — use your own web address.
+              are blocked outright: use your own web address.
             </p>
             {samples.map((sample, i) => (
               <input
@@ -301,7 +301,7 @@ export function PhoneRegistrationPage() {
           {payload.data.complete && (
             <p className="flex items-start gap-1.5 rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
               <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
-              Everything the carriers need is in. We file it for you — nothing else to do.
+              Everything the carriers need is in. We file it for you: nothing else to do.
             </p>
           )}
 

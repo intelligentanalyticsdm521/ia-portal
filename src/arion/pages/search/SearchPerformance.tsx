@@ -119,7 +119,7 @@ export function SearchPerformance() {
 
       {bingNotConnected ? (
         <div style={{ background: '#FFF8E1', borderLeft: '3px solid #D4A800', borderRadius: 4, padding: '14px 18px', fontSize: 13, color: '#5A7A8A', lineHeight: 1.6 }}>
-          <strong style={{ color: '#0B1C24' }}>Bing Webmaster Tools — Not Connected</strong>
+          <strong style={{ color: '#0B1C24' }}>Bing Webmaster Tools: Not Connected</strong>
           <p style={{ margin: '4px 0 0' }}>Connect Bing in Settings → Connected Accounts to see Bing search impressions, clicks, CTR, and ranking data alongside your Google results.</p>
         </div>
       ) : !d ? (
@@ -153,7 +153,7 @@ export function SearchPerformance() {
           )}
 
           {queries.length > 0 && (
-            <Card title="Top Queries — by Impressions">
+            <Card title="Top Queries: by Impressions">
               <BarChartViz
                 data={queries.slice(0, 10).map((q: any) => ({
                   label: q.query?.slice(0, 25) || '--',

@@ -209,7 +209,7 @@ export default function ConsultingClientsPage() {
       case 'recently_closed': return 'Recently closed';
       case 'byb_sub': return 'Build Your Brand';
       case 'onboarding_in_progress': return 'Onboarding in progress';
-      case 'paid_finished_onboarding': return 'Paid — finished onboarding';
+      case 'paid_finished_onboarding': return 'Paid: finished onboarding';
       case 'active_oliver': return 'Active OLIVER';
       case 'contact_project': return 'Onboarding (contact)';
       default: return '—';
@@ -224,7 +224,7 @@ export default function ConsultingClientsPage() {
           Clients
         </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Open a client's workspace to run consulting work — SPARK campaigns, OLIVER templates, ARION insights, as if you were signed in to their account. Everything you do there is recorded under your name.
+          Open a client's workspace to run consulting work: SPARK campaigns, OLIVER templates, ARION insights, as if you were signed in to their account. Everything you do there is recorded under your name.
         </p>
       </div>
 

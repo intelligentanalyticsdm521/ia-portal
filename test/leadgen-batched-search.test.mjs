@@ -53,7 +53,7 @@ test("the funnel reads in plain words, every row the brief asked for", () => {
     "Refreshed and verified from our pool: 0 (cost $0.000)",
     "Retired from our pool: 1 (cost $0.037)",
   ]);
-  assert.equal(coldShareLine(funnel([model()])), "33.3% cold (1 of 3) — target 5-10%, too cold");
+  assert.equal(coldShareLine(funnel([model()])), "33.3% cold (1 of 3): target 5-10%, too cold");
   assert.equal(usd(12.5), "$12.50");
   assert.equal(usesOsm(funnel([model({ key: "osm_overpass", unique: 2 })])), true);
 });

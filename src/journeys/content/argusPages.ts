@@ -68,9 +68,9 @@ export const ARGUS_PAGES: PageContentMap = {
   },
 
   argus_workflows: {
-    title: "Workflows — what runs for you, and what needs you",
+    title: "Workflows: what runs for you, and what needs you",
     body:
-      "Each workflow starts with something that happens — a visitor writes in the chat on your website — and runs its steps. Choose Automatic, or Ask me first to check anything before it goes to a customer. Needs you is where those wait, along with chat messages ARGUS couldn't place. Automations lists every setting on your products that makes something happen on its own, with a link to each.",
+      "Each workflow starts with something that happens, a visitor writes in the chat on your website, and runs its steps. Choose Automatic, or Ask me first to check anything before it goes to a customer. Needs you is where those wait, along with chat messages ARGUS couldn't place. Automations lists every setting on your products that makes something happen on its own, with a link to each.",
   },
 
   // 11 Nov 2026: AI Projects and Chat left the ARGUS menu; the chats and projects are Ask IDA's full
@@ -208,7 +208,7 @@ export const ARGUS_PAGES: PageContentMap = {
   },
 
   argus_agent_stella: {
-    title: "STELLA — coming soon",
+    title: "STELLA: coming soon",
     body:
       "STELLA's roles, Accounting and Database Management, are listed so you can see what it will do. Nothing runs yet.",
   },
@@ -472,7 +472,7 @@ export const ARGUS_PAGES: PageContentMap = {
 
   // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
   argus_automations: {
-    title: "Automations — everything that happens by itself",
+    title: "Automations: everything that happens by itself",
     body:
       "Every setting that makes something happen on its own, one per feature and grouped by product: review requests after a job, invoice reminders, lifecycle rules. Each row says whether it is on and links to the page where it is set.",
   },

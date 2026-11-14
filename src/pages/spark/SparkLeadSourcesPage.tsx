@@ -475,7 +475,7 @@ export function SparkLeadSourcesPage() {
 
 `
       + `It is $${((lineMeta?.monthly_fee_cents ?? 500) / 100).toFixed(2)} a month`
-      + `${lineMeta?.included_in_plan ? " — included on your plan" : ""}, and it takes `
+      + `${lineMeta?.included_in_plan ? ": included on your plan" : ""}, and it takes `
       + `${lineMeta?.setup_estimate || "a few weeks"}: the carrier has to verify your business before `
       + `it will carry a single message. We will email you when it is live.`
     )) return;
@@ -508,7 +508,7 @@ export function SparkLeadSourcesPage() {
   }
 
   async function rotateKey(c: Connection) {
-    if (!confirm(`Issue a new key for “${c.label}”?\n\nThe current key stops working immediately — you will need to paste the new one into the platform.`)) return;
+    if (!confirm(`Issue a new key for “${c.label}”?\n\nThe current key stops working immediately: you will need to paste the new one into the platform.`)) return;
     setBusy(true);
     try {
       const r = await post<CreateResponse>(`/api/v1/intake/connections/${c.id}/rotate-key`, {});
@@ -537,7 +537,7 @@ export function SparkLeadSourcesPage() {
         `/api/v1/intake/connections/${c.id}/test`, {}
       );
       setNotice(r.message
-        || `Sample lead sent — the Lead Inbox shows it as “${c.label}”.`);
+        || `Sample lead sent: the Lead Inbox shows it as “${c.label}”.`);
       // Nothing to re-copy for an email source, so no modal is opened over it.
       if (!isEmail) {
         setIssued({ data: c, key: r.key ?? null, webhook_url: r.webhook_url ?? null, instructions: r.instructions ?? null });
@@ -587,7 +587,7 @@ export function SparkLeadSourcesPage() {
     <SparkPageShell
       title="Lead sources"
       subtitle="Connect the places your leads already come from. Every one of them lands in your Lead Inbox."
-      help="A lead source is a platform that already collects inquiries for you — a Google Ads lead form, and soon Local Services Ads, Facebook and Instagram. Connect one and its leads arrive here automatically, scored, next to the ones we find for you."
+      help="A lead source is a platform that already collects inquiries for you: a Google Ads lead form, and soon Local Services Ads, Facebook and Instagram. Connect one and its leads arrive here automatically, scored, next to the ones we find for you."
       error={error}
       loading={loading}
     >
@@ -609,7 +609,7 @@ export function SparkLeadSourcesPage() {
           <div className="flex items-start gap-2">
             <Globe className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
             <div>
-              <h2 className="font-semibold text-slate-900">Inbound — your own website</h2>
+              <h2 className="font-semibold text-slate-900">Inbound: your own website</h2>
               <p className="mt-0.5 text-xs text-slate-600">
                 A website we host needs nothing pasted. For any other website, add it below and
                 copy one line into it.
@@ -807,7 +807,7 @@ export function SparkLeadSourcesPage() {
                 <dd className="mt-0.5 text-xs text-slate-700">
                   {chatMeta?.hours_line || (
                     <span className="text-slate-500">
-                      Not set — the bubble says nothing about opening times. Add them under Settings &rsaquo; Business.
+                      Not set: the bubble says nothing about opening times. Add them under Settings &rsaquo; Business.
                     </span>
                   )}
                 </dd>
@@ -815,7 +815,7 @@ export function SparkLeadSourcesPage() {
               <div className="rounded-lg bg-slate-50 px-3 py-2">
                 <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">What we answer with, straight away</dt>
                 <dd className="mt-0.5 text-xs text-slate-700">
-                  {chatMeta?.ack_preview || "Thanks — we have got that."}
+                  {chatMeta?.ack_preview || "Thanks: we have got that."}
                 </dd>
               </div>
             </dl>
@@ -860,7 +860,7 @@ export function SparkLeadSourcesPage() {
                     : `$${((lineMeta?.monthly_fee_cents ?? 500) / 100).toFixed(2)} a month.`}{" "}
                   <span className="font-normal text-slate-600">
                     {lineMeta?.registration_promise
-                      || "Your number is reserved today; texts flow when the carrier approves — we file it for you."}{" "}
+                      || "Your number is reserved today; texts flow when the carrier approves: we file it for you."}{" "}
                     Calls work as soon as we switch it on; texting takes{" "}
                     {lineMeta?.setup_estimate || "a few weeks"}.
                   </span>
@@ -892,7 +892,7 @@ export function SparkLeadSourcesPage() {
                   </div>
                   <div className="mt-0.5">
                     {line.registration_promise
-                      || "Your number is reserved today; texts flow when the carrier approves — we file it for you."}{" "}
+                      || "Your number is reserved today; texts flow when the carrier approves: we file it for you."}{" "}
                     Until then everything carries on exactly as it does now.
                   </div>
                 </div>
@@ -908,7 +908,7 @@ export function SparkLeadSourcesPage() {
                       <div className="font-semibold">Calls are working. Texting is still with the carrier.</div>
                       <div className="mt-0.5">
                         {line.registration_promise
-                          || "Your number is reserved; texts flow when the carrier approves — we file it for you."}{" "}
+                          || "Your number is reserved; texts flow when the carrier approves: we file it for you."}{" "}
                         Your texts keep going out from our shared number in the meantime, exactly as they do now.
                       </div>
                     </div>
@@ -1010,7 +1010,7 @@ export function SparkLeadSourcesPage() {
         </section>
 
         <div className="pt-1">
-          <h2 className="font-semibold text-slate-900">Intake — platforms you connect</h2>
+          <h2 className="font-semibold text-slate-900">Intake: platforms you connect</h2>
           <p className="mt-0.5 text-xs text-slate-600">
             Somebody else collects the inquiry and hands it to us through their own API.
           </p>
@@ -1192,7 +1192,7 @@ export function SparkLeadSourcesPage() {
             />
           </label>
           <p className="text-xs text-slate-600">
-            This is what your leads will say they came from — every lead reads
+            This is what your leads will say they came from: every lead reads
             “<strong>{newLabel.trim() || connectFor?.label}</strong> · via {connectFor?.channel}”.
             One name per form works best.
           </p>
@@ -1208,7 +1208,7 @@ export function SparkLeadSourcesPage() {
         title={issued?.instructions?.title || "Your webhook details"}
         subtitle={issued?.inbound_address
           ? "Copy this address into the platform. It does not change, so you can come back for it."
-          : "Copy both of these into the platform now — the key is not shown again."}
+          : "Copy both of these into the platform now: the key is not shown again."}
         size="lg"
         footer={
           <div className="flex justify-end">
@@ -1249,7 +1249,7 @@ export function SparkLeadSourcesPage() {
         onClose={() => setEventsFor(null)}
         product="spark"
         eyebrow="SPARK · LEAD SOURCES"
-        title={eventsFor ? `Recent activity — ${eventsFor.label}` : ""}
+        title={eventsFor ? `Recent activity: ${eventsFor.label}` : ""}
         subtitle="The last 50 deliveries from this platform and what happened to each."
         size="lg"
       >

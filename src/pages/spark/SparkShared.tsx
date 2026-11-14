@@ -41,7 +41,7 @@ export function SparkFrame({
         <div>
           <h1 className="text-2xl font-semibold">{serviceName}</h1>
           <p className="mt-1 text-sm text-gray-600">
-            SPARK — Growth Platform reporting for{" "}
+            SPARK: Growth Platform reporting for{" "}
             <span className="font-medium">{tenantName}</span>.
           </p>
         </div>

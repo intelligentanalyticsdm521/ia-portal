@@ -22,9 +22,9 @@ type RescheduleMode = "auto_confirm" | "admin_approval" | "disabled";
 // three stored modes; the manage link's buttons, the customer portal and the
 // email wording all follow this one setting (oliver-api lib/selfService.js).
 const RESCHEDULE_MODE_LABELS: Record<RescheduleMode, string> = {
-  auto_confirm: "Yes — a move is confirmed right away",
-  admin_approval: "Ask us first — we approve each move",
-  disabled: "No — customers call the office",
+  auto_confirm: "Yes: a move is confirmed right away",
+  admin_approval: "Ask us first: we approve each move",
+  disabled: "No: customers call the office",
 };
 
 interface WorkflowSettings {
@@ -159,7 +159,7 @@ export function OliverWorkflowSettingsPage() {
             <Field
               label="Can customers move or cancel a visit themselves?"
               hint={wf.effective_reschedule_mode && wf.effective_reschedule_mode !== wf.reschedule_mode
-                ? `Running as: ${RESCHEDULE_MODE_LABELS[wf.effective_reschedule_mode]} — instant auto-confirm is included with OLIVER Pro and above; on your plan customer reschedules go to your approval queue.`
+                ? `Running as: ${RESCHEDULE_MODE_LABELS[wf.effective_reschedule_mode]}: instant auto-confirm is included with OLIVER Pro and above; on your plan customer reschedules go to your approval queue.`
                 : "Drives the change-or-cancel link in emails, the buttons on the booking link, and the customer portal. \"No\" shows your phone number instead."}
             >
               <select value={wf.reschedule_mode} onChange={(e) => setWfField("reschedule_mode", e.target.value as WorkflowSettings["reschedule_mode"])} className="input">

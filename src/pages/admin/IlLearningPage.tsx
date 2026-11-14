@@ -162,7 +162,7 @@ export default function IlLearningPage() {
           <div>
             <h1 className="text-2xl font-semibold">Intelligence Layer</h1>
             <p className="mt-0.5 text-sm text-gray-500">
-              Can we trust the model yet, and what is it costing us? Read-only — nothing here changes a
+              Can we trust the model yet, and what is it costing us? Read-only: nothing here changes a
               decision, and no label ever acts on its own.
             </p>
           </div>
@@ -189,7 +189,7 @@ export default function IlLearningPage() {
               onClick={() => run("train", async () => {
                 const r = await trainIlModel(instance, account!, {});
                 if (r.trained) {
-                  return `Retrained on ${r.from_log} checked decisions plus the ${r.from_seed}-line starter set — version ${r.version}, ${pct((r.holdout_accuracy ?? 0) * 100)} on held-out messages. It starts over at full checking.`;
+                  return `Retrained on ${r.from_log} checked decisions plus the ${r.from_seed}-line starter set: version ${r.version}, ${pct((r.holdout_accuracy ?? 0) * 100)} on held-out messages. It starts over at full checking.`;
                 }
                 return r.reason || "Nothing to retrain on yet.";
               })}
@@ -227,7 +227,7 @@ export default function IlLearningPage() {
 
       {/* ── this month, in three numbers ───────────────────────────────── */}
       <section className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Decisions this month" value={monthDecisions.toLocaleString()} sub="Every tier is logged — logging is free." />
+        <Stat label="Decisions this month" value={monthDecisions.toLocaleString()} sub="Every tier is logged: logging is free." />
         <Stat label="Checked by the judge" value={monthJudged.toLocaleString()} sub={monthDecisions ? `${((monthJudged / monthDecisions) * 100).toFixed(0)}% of decisions` : "—"} />
         <Stat label="Cost of checking" value={`$${monthCost.toFixed(2)}`} sub="Platform cost. No client is billed for it." />
       </section>
@@ -293,8 +293,8 @@ export default function IlLearningPage() {
           <h2 className="text-sm font-semibold text-gray-900">By business</h2>
           {th && (
             <span className="text-xs text-gray-500">
-              A business below {th.tenant_min_pct}% agreement — or with fewer than {th.tenant_min_judged} checked
-              decisions — stays fully checked no matter how well the model is doing everywhere else.
+              A business below {th.tenant_min_pct}% agreement, or with fewer than {th.tenant_min_judged} checked
+              decisions: stays fully checked no matter how well the model is doing everywhere else.
             </span>
           )}
         </header>
@@ -361,7 +361,7 @@ export default function IlLearningPage() {
           {learning?.thresholds && (
             <span className="text-xs text-gray-500">
               The score is 100 points across four things. Once a business has {learning.thresholds.tenant_min_outcomes} finished
-              leads we re-share those 100 points according to which of them actually became jobs for them — never below{" "}
+              leads we re-share those 100 points according to which of them actually became jobs for them: never below{" "}
               {learning.thresholds.min_weight} or above {learning.thresholds.max_weight} for any one of them, and never until the
               prediction has been checked against what happened.
             </span>
@@ -404,7 +404,7 @@ export default function IlLearningPage() {
                             <span
                               key={d}
                               title={`${learning?.dimension_labels?.[d] || d}${prior
-                                ? ` — ${prior.successes} of ${prior.n} became jobs (everyone else: ${rate(prior.platform_rate)})${prior.shrunk ? "; too few to stand on its own yet, so it is blended with everyone else's" : ""}`
+                                ? `: ${prior.successes} of ${prior.n} became jobs (everyone else: ${rate(prior.platform_rate)})${prior.shrunk ? "; too few to stand on its own yet, so it is blended with everyone else's" : ""}`
                                 : ""}`}
                               className={`rounded px-1.5 py-0.5 text-[11px] tabular-nums ${moved ? "bg-indigo-50 text-indigo-800" : "bg-slate-100 text-slate-600"}`}
                             >
@@ -435,12 +435,12 @@ export default function IlLearningPage() {
       <section className="rounded-lg border bg-white">
         <header className="flex items-baseline gap-3 border-b px-5 py-3">
           <Target className="h-4 w-4 shrink-0 text-slate-500" />
-          <h2 className="text-sm font-semibold text-gray-900">Calibration — we said Hot. Did Hot convert?</h2>
+          <h2 className="text-sm font-semibold text-gray-900">Calibration: we said Hot. Did Hot convert?</h2>
           {learning?.thresholds && (
             <span className="text-xs text-gray-500">
               Predicted from every scored lead that arrived before the last {learning.thresholds.calibration_period_days} days;
               measured against what the leads inside those {learning.thresholds.calibration_period_days} days actually did. Two
-              different sets of leads on purpose — a prediction checked against the leads that made it is not a check.
+              different sets of leads on purpose: a prediction checked against the leads that made it is not a check.
               Everyone&rsquo;s bands must land within {learning.thresholds.platform_max_error_pts} points, and one business within{" "}
               {learning.thresholds.tenant_max_error_pts}, before it is scored on its own numbers.
             </span>
@@ -476,7 +476,7 @@ export default function IlLearningPage() {
                       {c.error_pts == null
                         ? <span className="text-gray-400">—</span>
                         : thin
-                          ? <span className="text-gray-400" title={`Fewer than ${learning?.thresholds.band_min_n} leads — too few to hold anyone to`}>{c.error_pts} pts (too few)</span>
+                          ? <span className="text-gray-400" title={`Fewer than ${learning?.thresholds.band_min_n} leads: too few to hold anyone to`}>{c.error_pts} pts (too few)</span>
                           : <span className={off ? "font-semibold text-amber-700" : "text-emerald-700"}>{c.error_pts} pts</span>}
                     </td>
                     <td className="px-4 py-2 tabular-nums">{c.n}</td>
@@ -486,7 +486,7 @@ export default function IlLearningPage() {
               {!learning?.calibration?.length && !loading && (
                 <tr><td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-400">
                   Nothing measured yet. Calibration needs leads that arrived, were scored, and then either became jobs or did
-                  not — it cannot be back-filled from history, because the score on an old lead is not the score it arrived with.
+                  not: it cannot be back-filled from history, because the score on an old lead is not the score it arrived with.
                 </td></tr>
               )}
             </tbody>
@@ -500,7 +500,7 @@ export default function IlLearningPage() {
           <Coins className="h-4 w-4 shrink-0 text-slate-500" />
           <h2 className="text-sm font-semibold text-gray-900">What happened to the leads</h2>
           <span className="text-xs text-gray-500">
-            By the band the lead arrived in, not the band it is in now. Money is money actually collected — paid invoices only,
+            By the band the lead arrived in, not the band it is in now. Money is money actually collected: paid invoices only,
             never a quote total.
           </span>
           <label className="ml-auto flex items-center gap-2 text-xs text-gray-600">
@@ -639,7 +639,7 @@ export default function IlLearningPage() {
       <section className="rounded-lg border bg-white">
         <header className="flex flex-wrap items-center gap-3 border-b px-5 py-3">
           <ClipboardCheck className="h-4 w-4 shrink-0 text-gray-500" />
-          <h2 className="text-sm font-semibold text-gray-900">Audit — did we look at everybody?</h2>
+          <h2 className="text-sm font-semibold text-gray-900">Audit: did we look at everybody?</h2>
           <span className="flex-1 text-xs text-gray-500">
             {auditHistory?.runs?.[0]
               ? `Last audit: ${new Date(auditHistory.runs[0].started_at).toLocaleString()} · ${auditHistory.runs[0].rejudged} re-checked across ${auditHistory.runs[0].tenants_sampled} of ${auditHistory.runs[0].tenants_total} businesses · ${pct(auditHistory.runs[0].agreement_pct)} agreement · ${usd(auditHistory.runs[0].spent_usd)}${auditHistory.runs[0].budget_exhausted ? " · CEILING REACHED" : ""}`
@@ -660,7 +660,7 @@ export default function IlLearningPage() {
             onClick={() => run("audit", async () => {
               const r = await runIlAudit(instance, account!, { budget_usd: Number(auditBudget) || undefined });
               return r.ok
-                ? `Audited ${r.rejudged} decisions across ${r.tenants_total} businesses — ${pct(r.agreement_pct)} agreement, ${usd(r.spent_usd)} spent${r.budget_exhausted ? " (ceiling reached)" : ""}.`
+                ? `Audited ${r.rejudged} decisions across ${r.tenants_total} businesses: ${pct(r.agreement_pct)} agreement, ${usd(r.spent_usd)} spent${r.budget_exhausted ? " (ceiling reached)" : ""}.`
                 : `The audit failed: ${r.error}`;
             })}
             className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
@@ -694,7 +694,7 @@ export default function IlLearningPage() {
               ))}
               {!(auditHistory?.tenants || []).length && (
                 <tr><td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-400">
-                  Run the audit to see the coverage list — one row per business, including the ones with a single decision.
+                  Run the audit to see the coverage list: one row per business, including the ones with a single decision.
                 </td></tr>
               )}
             </tbody>
@@ -716,7 +716,7 @@ export default function IlLearningPage() {
           The sample is {auditHistory ? `${Math.round(auditHistory.thresholds.sample_pct * 100)}%` : "5%"} of the
           quarter&rsquo;s decisions, never fewer than {auditHistory?.thresholds.sample_min ?? 20} and never more than{" "}
           {auditHistory?.thresholds.sample_max ?? 200}, and it is handed out{" "}
-          <strong className="font-medium text-gray-700">per business, smallest first</strong> — a business with one
+          <strong className="font-medium text-gray-700">per business, smallest first</strong>: a business with one
           decision is never skipped in favour of the biggest one. Anything under{" "}
           {auditHistory?.thresholds.tenant_floor_pct ?? 90}% goes straight back to having every decision checked.
           Nothing else is changed by a run.
@@ -728,7 +728,7 @@ export default function IlLearningPage() {
         <header className="flex items-baseline gap-3 border-b px-5 py-3">
           <h2 className="text-sm font-semibold text-gray-900">Latest decisions</h2>
           <span className="text-xs text-gray-500">
-            What was written is kept to the first 200 characters, on purpose — this is a decision log, not a copy of anyone's inbox.
+            What was written is kept to the first 200 characters, on purpose: this is a decision log, not a copy of anyone's inbox.
           </span>
         </header>
         <div className="overflow-x-auto">

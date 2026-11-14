@@ -87,9 +87,9 @@ export const PRESENCE_RULES: InsightRule[] = [
       const all = ["performance", "security", "content", "local", "search"];
       const missing = all.filter((x) => !measured.includes(x));
       if (missing.length === 0) return "";
-      return `Your presence score is averaged across ${usable.length} of 5 possible components — ${missing.join(", ")} ${missing.length === 1 ? "is not" : "are not"} connected yet. Adding the missing data sources expands the score's accuracy.`;
+      return `Your presence score is averaged across ${usable.length} of 5 possible components: ${missing.join(", ")} ${missing.length === 1 ? "is not" : "are not"} connected yet. Adding the missing data sources expands the score's accuracy.`;
     },
-    action: () => `Connect any missing data sources from the Connected Accounts settings — each additional source narrows the gap between measured and actual presence.`,
+    action: () => `Connect any missing data sources from the Connected Accounts settings: each additional source narrows the gap between measured and actual presence.`,
   },
   {
     id: "presence.composite.weakest_link",
@@ -103,15 +103,15 @@ export const PRESENCE_RULES: InsightRule[] = [
       const weakest = usable.slice().sort((a, b) => a.score - b.score)[0];
       const gap = Math.round((usable.reduce((s, p) => s + p.score, 0) / usable.length) - weakest.score);
       if (gap < 10) return "";
-      return `Your weakest component is ${weakest.label} at ${Math.round(weakest.score)}/100 — ${gap} points below your average. Closing this gap is the single highest-leverage move on your overall presence score.`;
+      return `Your weakest component is ${weakest.label} at ${Math.round(weakest.score)}/100: ${gap} points below your average. Closing this gap is the single highest-leverage move on your overall presence score.`;
     },
     action: (c) => {
       const { usable } = compositeScore(c);
       const weakest = usable.slice().sort((a, b) => a.score - b.score)[0];
       const map: Record<string, string> = {
-        performance: `Run Lighthouse on the homepage and address the top 3 opportunities — typically render-blocking JS, oversized images, and CLS.`,
-        security: `Open the Security Overview page — install or reconfigure Shield, enable 2FA on all admin accounts, and resolve any critical scan findings.`,
-        content: `Audit posts with Rank Math SEO scores below 50 — fix focus keywords, meta descriptions, and heading hierarchy on the top-traffic ones.`,
+        performance: `Run Lighthouse on the homepage and address the top 3 opportunities: typically render-blocking JS, oversized images, and CLS.`,
+        security: `Open the Security Overview page: install or reconfigure Shield, enable 2FA on all admin accounts, and resolve any critical scan findings.`,
+        content: `Audit posts with Rank Math SEO scores below 50: fix focus keywords, meta descriptions, and heading hierarchy on the top-traffic ones.`,
         local: `Reply to unanswered GBP reviews, publish 1 GBP post this week, and upload 3-5 photos. Each compounds your local-pack ranking.`,
         search: `Identify quick-win keywords ranking 11-20 on SEO > Rankings. A focused content refresh + 2-3 internal links can push them onto page 1.`,
       };
@@ -129,7 +129,7 @@ export const PRESENCE_RULES: InsightRule[] = [
       const { usable } = compositeScore(c);
       const strongest = usable.slice().sort((a, b) => b.score - a.score)[0];
       if (strongest.score < 80) return "";
-      return `Your strongest component is ${strongest.label} at ${Math.round(strongest.score)}/100. Protect this — high-component scores decay if maintenance is dropped.`;
+      return `Your strongest component is ${strongest.label} at ${Math.round(strongest.score)}/100. Protect this: high-component scores decay if maintenance is dropped.`;
     },
   },
 
@@ -141,7 +141,7 @@ export const PRESENCE_RULES: InsightRule[] = [
     dataSources: ["gsc"],
     priority: 7,
     appliesWhen: (c) => Number(c.gsc?.summary?.avgPosition || 0) === 0,
-    observation: () => `Search Console isn't reporting an average position — either the property has no ranking queries yet or GSC hasn't accumulated enough data. Until search visibility data exists, it's a missing leg of the presence composite.`,
+    observation: () => `Search Console isn't reporting an average position: either the property has no ranking queries yet or GSC hasn't accumulated enough data. Until search visibility data exists, it's a missing leg of the presence composite.`,
     action: () => `Confirm GSC is verified for the site domain (not just www) and that the sitemap is submitted. Position data usually appears within 7-14 days of indexing.`,
   },
   {
@@ -151,7 +151,7 @@ export const PRESENCE_RULES: InsightRule[] = [
     dataSources: ["gbp"],
     priority: 8,
     appliesWhen: (c) => c.gbp?.connected !== true,
-    observation: () => `Google Business Profile not connected. For service businesses, local presence is often the largest single component of presence — Maps discovery is invisible without it.`,
+    observation: () => `Google Business Profile not connected. For service businesses, local presence is often the largest single component of presence: Maps discovery is invisible without it.`,
     action: () => `Connect GBP in Settings → Connected Accounts. Local component lights up immediately once linked.`,
   },
   {
@@ -161,7 +161,7 @@ export const PRESENCE_RULES: InsightRule[] = [
     dataSources: ["plugin"],
     priority: 8,
     appliesWhen: (c) => c.plugin?.wfFull && !c.plugin.wfFull.installed,
-    observation: () => `Shield not installed. Security posture is currently unmeasured + unprotected — a public WordPress site without a firewall is exposed to commodity attacks regardless of how careful the rest of your security is.`,
+    observation: () => `Shield not installed. Security posture is currently unmeasured + unprotected: a public WordPress site without a firewall is exposed to commodity attacks regardless of how careful the rest of your security is.`,
     action: () => `Install Shield (free tier sufficient). Enable Firewall, Login Security (2FA), and daily scans within 15 minutes of activation.`,
   },
   {
@@ -174,7 +174,7 @@ export const PRESENCE_RULES: InsightRule[] = [
       const psi = c.plugin?.psi;
       return !Array.isArray(psi) || psi.length === 0;
     },
-    observation: () => `No PageSpeed data captured yet. The monthly PSI snapshot fires on the 1st of each month — first measurement may be a few weeks out depending on provisioning date. Run a manual snapshot from the Core Web Vitals page to get a baseline now.`,
+    observation: () => `No PageSpeed data captured yet. The monthly PSI snapshot fires on the 1st of each month: first measurement may be a few weeks out depending on provisioning date. Run a manual snapshot from the Core Web Vitals page to get a baseline now.`,
   },
   {
     id: "presence.content.no_plugin",
@@ -183,7 +183,7 @@ export const PRESENCE_RULES: InsightRule[] = [
     dataSources: ["plugin"],
     priority: 6,
     appliesWhen: (c) => Number(c.plugin?.seoAgg?.seo?.avg_seo_score || 0) === 0,
-    observation: () => `Content-side presence is unmeasured — either the IA Plugin isn't connected, or no posts have Rank Math SEO scores populated. Connecting the plugin auto-populates within 24 hours.`,
+    observation: () => `Content-side presence is unmeasured: either the IA Plugin isn't connected, or no posts have Rank Math SEO scores populated. Connecting the plugin auto-populates within 24 hours.`,
   },
 
   // ─── Trend Direction ──────────────────────────────────────────────
@@ -208,7 +208,7 @@ export const PRESENCE_RULES: InsightRule[] = [
       if (firstClicks === 0 && firstImp === 0) return "";
       const clickChange = firstClicks > 0 ? ((secondClicks - firstClicks) / firstClicks) * 100 : 0;
       const impChange = firstImp > 0 ? ((secondImp - firstImp) / firstImp) * 100 : 0;
-      if (clickChange > 15 && impChange > 0) return `Search clicks grew ${Math.round(clickChange)}% over the last ${Math.round(dates.length / 2)} days — your search presence is on an upward trajectory. Continue current content + SEO investments.`;
+      if (clickChange > 15 && impChange > 0) return `Search clicks grew ${Math.round(clickChange)}% over the last ${Math.round(dates.length / 2)} days: your search presence is on an upward trajectory. Continue current content + SEO investments.`;
       if (clickChange < -15) return `Search clicks declined ${Math.abs(Math.round(clickChange))}% over the last ${Math.round(dates.length / 2)} days. Decline of this magnitude usually signals an algorithm update, seasonal demand shift, or technical regression. Investigate GSC Coverage + Core Web Vitals.`;
       return "";
     },
@@ -249,7 +249,7 @@ export const PRESENCE_RULES: InsightRule[] = [
       const reviews = c.gbpReviews?.reviews || [];
       const avg = Number(c.gbpReviews?.averageRating || 0);
       const responseRate = Math.round((reviews.filter((r: any) => r.replyComment).length / reviews.length) * 100);
-      if (avg >= 4.5 && responseRate >= 70) return `Your reputation profile (${avg.toFixed(1)}★ across ${reviews.length} reviews, ${responseRate}% response rate) is a measurable competitive advantage for local-pack inclusion. Defend it — review response cadence + new-review velocity are both monitored signals.`;
+      if (avg >= 4.5 && responseRate >= 70) return `Your reputation profile (${avg.toFixed(1)}★ across ${reviews.length} reviews, ${responseRate}% response rate) is a measurable competitive advantage for local-pack inclusion. Defend it: review response cadence + new-review velocity are both monitored signals.`;
       if (avg >= 4.0 && responseRate < 50) return `Your ${avg.toFixed(1)}★ rating is competitive but the ${responseRate}% review-response rate is dragging your local ranking. Catching up on replies is the single fastest local-presence lift you can make this week.`;
       return "";
     },
@@ -272,7 +272,7 @@ export const PRESENCE_RULES: InsightRule[] = [
       if (c.seo?.connected === true) connected.push("SEO tracking");
       if (c.plugin?.wfFull?.installed === true) connected.push("Shield");
       if (c.plugin?.psi != null) connected.push("PSI");
-      return `Data sources currently feeding presence analysis: ${connected.length > 0 ? connected.join(" · ") : "none"}. ${connected.length < 4 ? "Adding the missing sources expands the accuracy of every other observation." : "Strong cross-source coverage — most observations have enough data to be reliable."}`;
+      return `Data sources currently feeding presence analysis: ${connected.length > 0 ? connected.join(" · ") : "none"}. ${connected.length < 4 ? "Adding the missing sources expands the accuracy of every other observation." : "Strong cross-source coverage: most observations have enough data to be reliable."}`;
     },
   },
 
@@ -292,7 +292,7 @@ export const PRESENCE_RULES: InsightRule[] = [
       const gsc = Number(c.gsc?.summary?.impressions || 0);
       const gbp = Number(c.gbp?.metrics?.impressions || 0);
       const ratio = (gbp / gsc).toFixed(1);
-      return `GBP is delivering ${ratio}x more impressions than organic search. Local presence is your dominant surface — investment in GBP optimization (photos, posts, reviews) has more leverage than blog content for the next quarter.`;
+      return `GBP is delivering ${ratio}x more impressions than organic search. Local presence is your dominant surface: investment in GBP optimization (photos, posts, reviews) has more leverage than blog content for the next quarter.`;
     },
   },
   {
@@ -308,7 +308,7 @@ export const PRESENCE_RULES: InsightRule[] = [
     },
     observation: (c) => {
       const gsc = Number(c.gsc?.summary?.impressions || 0);
-      return `Organic search (${fmt(gsc)} impressions) significantly outweighs your local presence. Content + on-page SEO have the most leverage on your overall presence right now — local optimization is a secondary investment.`;
+      return `Organic search (${fmt(gsc)} impressions) significantly outweighs your local presence. Content + on-page SEO have the most leverage on your overall presence right now: local optimization is a secondary investment.`;
     },
   },
 

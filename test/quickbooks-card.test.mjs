@@ -55,7 +55,7 @@ const CONNECTED = {
 test("before the Intuit app exists, nobody is offered a button", () => {
   const s = {
     ...CONNECTED, configured: false, connected: false, status: null,
-    not_configured_reason: "QuickBooks is not set up yet — this needs a one-time Intuit app registration",
+    not_configured_reason: "QuickBooks is not set up yet: this needs a one-time Intuit app registration",
     not_configured_code: "intuit_client_not_configured",
   };
   assert.equal(cardState(s), "not_configured");
@@ -165,7 +165,7 @@ test("what IS sent is the four objects and nothing more", () => {
 /* ── QB-1, refunds ────────────────────────────────────────────────────────── */
 
 test("refunds are sent, and the card no longer says they are not", () => {
-  assert.match(PUSHES.join(" "), /Refunds — as a credit note in QuickBooks, applied to the invoice they came from/);
+  assert.match(PUSHES.join(" "), /Refunds: as a credit note in QuickBooks, applied to the invoice they came from/);
   assert.doesNotMatch(DOES_NOT_PUSH.join(" ").toLowerCase(), /refund/,
     "the never-sent list said 'Refunds' until QB-1; leaving it there tells the owner the opposite of the truth");
 });
@@ -186,7 +186,7 @@ test("a refund in the needs-attention list is called a Refund, not a credit memo
 /* ── errors from the API ──────────────────────────────────────────────────── */
 
 test("the API's own code and sentence survive the trip", () => {
-  const err = new Error('OLIVER API 503: {"error":"intuit_client_not_configured","code":"intuit_client_not_configured","message":"QuickBooks is not set up yet — this needs a one-time Intuit app registration"}');
+  const err = new Error('OLIVER API 503: {"error":"intuit_client_not_configured","code":"intuit_client_not_configured","message":"QuickBooks is not set up yet: this needs a one-time Intuit app registration"}');
   assert.equal(errorCodeOf(err), "intuit_client_not_configured");
   assert.match(errorMessageOf(err, "fallback"), /one-time Intuit app registration/);
 });

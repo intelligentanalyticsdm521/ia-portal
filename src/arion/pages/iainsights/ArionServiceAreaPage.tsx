@@ -131,18 +131,18 @@ export function ArionServiceAreaPage() {
           <MapPin className="h-6 w-6 text-[#1A7DB5]" /> Service Area
         </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Where your business actually serves customers. The Visibility &amp; Reach trend engine uses this to flag traffic from outside your service area — that traffic doesn't convert for a local service business, so its presence inflates impression counts without contributing real opportunity.
+          Where your business actually serves customers. The Visibility &amp; Reach trend engine uses this to flag traffic from outside your service area: that traffic doesn't convert for a local service business, so its presence inflates impression counts without contributing real opportunity.
         </p>
       </div>
 
       {noSite && (
         <div className="mb-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-          No website is selected, so there's nothing to save this against yet. Add or pick a site in ARION first — this page can't store a service area without one.
+          No website is selected, so there's nothing to save this against yet. Add or pick a site in ARION first: this page can't store a service area without one.
         </div>
       )}
       {loadError && (
         <div className="mb-3 rounded border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-          Couldn't load your saved service area: {loadError} The form below is empty — saving now would overwrite whatever is stored. Reload the page first.
+          Couldn't load your saved service area: {loadError} The form below is empty: saving now would overwrite whatever is stored. Reload the page first.
         </div>
       )}
 

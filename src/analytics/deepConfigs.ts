@@ -60,7 +60,7 @@ const keywordOpportunities = [
     sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.volume || 0) - Number(a.extra?.volume || 0),
   },
   {
-    title: "Declining but valuable — defend these",
+    title: "Declining but valuable: defend these",
     filter: (it: DetailItem) => { const m = it.momPct; return m != null && m > 3 && Number(it.extra?.volume || 0) > 800; }, // position rising = worse
     sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.volume || 0) - Number(a.extra?.volume || 0),
   },
@@ -72,7 +72,7 @@ const cannibalizationFlag = (it: DetailItem, all: DetailItem[]): string | null =
   const p = lastOf(it);
   if (p == null || p > 30) return null;
   const rival = all.find((o) => o !== it && o.extra?.url === url && (lastOf(o) ?? 99) <= 30);
-  return rival ? `Cannibalization risk — competes with "${rival.name}" for ${url}` : null;
+  return rival ? `Cannibalization risk: competes with "${rival.name}" for ${url}` : null;
 };
 
 // ── the config map ────────────────────────────────────────────────────────
@@ -83,8 +83,8 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
   query_performance: {
     weightKey: "impressions",
     opportunities: [{
-      title: "Ranking well, under-clicked — title/meta rewrites",
-      note: "Position is top-10 but CTR is below 2% — the listing isn't earning its position.",
+      title: "Ranking well, under-clicked: title/meta rewrites",
+      note: "Position is top-10 but CTR is below 2%: the listing isn't earning its position.",
       filter: (it) => Number(it.extra?.position || 99) <= 10 && Number(it.extra?.ctr || 99) < 2,
       sortBy: (a, b) => Number(b.extra?.impressions || 0) - Number(a.extra?.impressions || 0),
     }],
@@ -176,7 +176,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
     ],
     opportunities: [
       {
-        title: "Update these first — running and behind",
+        title: "Update these first: running and behind",
         note: "Active components with a published update waiting. Each one is a fix that exists and has not been taken.",
         lede: (n: number, label: string) =>
           `${n} active ${pluralize(label.toLowerCase(), n)} ${n === 1 ? "is" : "are"} running a version behind the one that is published. Out-of-date plugins are the number-one way small-business sites get broken into, and every one of these is a fix that already exists and simply has not been applied.`,
@@ -184,10 +184,10 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         sortBy: (a: DetailItem, b: DetailItem) => String(a.name).localeCompare(String(b.name)),
       },
       {
-        title: "Dormant risk — inactive but still installed",
+        title: "Dormant risk: inactive but still installed",
         note: "Deactivated code still sits on the server and still carries its vulnerabilities. Remove it or keep it patched; leaving it is the worst of both.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} ${n === 1 ? "is" : "are"} switched off but still installed. Deactivating is not removing — the code is still on the server, still reachable, and still carries whatever it carried. Delete what you have stopped using.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} ${n === 1 ? "is" : "are"} switched off but still installed. Deactivating is not removing: the code is still on the server, still reachable, and still carries whatever it carried. Delete what you have stopped using.`,
         filter: (it: DetailItem) => Number(it.extra?.is_active) === 0,
         sortBy: (a: DetailItem, b: DetailItem) => String(a.name).localeCompare(String(b.name)),
       },
@@ -196,8 +196,8 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
     flag: (it: DetailItem) => {
       const needs = Number(it.extra?.needs_update) === 1;
       const active = Number(it.extra?.is_active) === 1;
-      if (needs && !active) return "Inactive AND outdated — its code still ships with the site";
-      if (!active) return "Inactive — still installed, still a surface";
+      if (needs && !active) return "Inactive AND outdated: its code still ships with the site";
+      if (!active) return "Inactive: still installed, still a surface";
       if (needs) return "Update published and not applied";
       return null;
     },
@@ -223,7 +223,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Empty segments",
         note: "A segment matching nobody is a filter that will silently send to no one.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} ${n === 1 ? "matches" : "match"} nobody at all. Send to one by mistake and the campaign goes nowhere with no error — worth deleting or fixing the filter behind them.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} ${n === 1 ? "matches" : "match"} nobody at all. Send to one by mistake and the campaign goes nowhere with no error: worth deleting or fixing the filter behind them.`,
         filter: (it: DetailItem) => Number(lastOf(it) || 0) === 0,
       },
     ],
@@ -244,7 +244,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Tags nobody uses",
         note: "Created once and never applied. They clutter every picker and make the useful tags harder to find.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} ${n === 1 ? "has" : "have"} never been applied to anybody. Every one of them clutters the picker your team uses, which is how tagging quietly stops happening — delete them and the ones that matter get used more.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} ${n === 1 ? "has" : "have"} never been applied to anybody. Every one of them clutters the picker your team uses, which is how tagging quietly stops happening: delete them and the ones that matter get used more.`,
         filter: (it: DetailItem) => Number(lastOf(it) || 0) === 0,
       },
     ],
@@ -269,7 +269,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         filter: (it: DetailItem) => /bounce|complain|spam|drop|fail/i.test(it.name),
       },
     ],
-    flag: (it: DetailItem) => (/complain|spam/i.test(it.name) ? "Spam complaints — the most damaging signal there is" : null),
+    flag: (it: DetailItem) => (/complain|spam/i.test(it.name) ? "Spam complaints: the most damaging signal there is" : null),
   },
 
   // An automation built and left switched off is work already paid for that is
@@ -280,7 +280,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Built but switched off",
         note: "Someone did the work of setting these up and they are not running.",
         lede: (n: number, label: string) =>
-          `${n} automation ${pluralize(label.toLowerCase(), n)} contain automations that were built and never switched on. That is work already paid for and not collecting — usually one toggle away from running.`,
+          `${n} automation ${pluralize(label.toLowerCase(), n)} contain automations that were built and never switched on. That is work already paid for and not collecting: usually one toggle away from running.`,
         filter: (it: DetailItem) => Number(it.extra?.idle || 0) > 0,
         sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.idle || 0) - Number(a.extra?.idle || 0),
       },
@@ -295,7 +295,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Forms bringing in nothing",
         note: "Live and collecting no submissions. Either nobody can find it, or something on it is broken.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} ${n === 1 ? "is" : "are"} live and ${n === 1 ? "has" : "have"} brought in nothing. A form that collects nothing is usually either unreachable or broken — worth submitting one yourself to find out which.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} ${n === 1 ? "is" : "are"} live and ${n === 1 ? "has" : "have"} brought in nothing. A form that collects nothing is usually either unreachable or broken: worth submitting one yourself to find out which.`,
         filter: (it: DetailItem) => Number(lastOf(it) || 0) === 0 && String(it.extra?.state) === "Live",
       },
     ],
@@ -330,12 +330,12 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Accounts going quiet",
         note: "Low health and no recent engagement. An account you stop hearing from is usually one already deciding to leave.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} are scoring low on health. An account that has gone quiet is rarely happy and quiet — it is normally one that has already started looking, and a call now is worth more than a discount later.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} are scoring low on health. An account that has gone quiet is rarely happy and quiet: it is normally one that has already started looking, and a call now is worth more than a discount later.`,
         filter: (it: DetailItem) => Number(lastOf(it) || 0) < 50,
         sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.contacts || 0) - Number(a.extra?.contacts || 0),
       },
     ],
-    flag: (it: DetailItem) => (Number(lastOf(it) || 0) < 50 ? `Health ${lastOf(it)} — last engaged ${it.extra?.seen}` : null),
+    flag: (it: DetailItem) => (Number(lastOf(it) || 0) < 50 ? `Health ${lastOf(it)}: last engaged ${it.extra?.seen}` : null),
     weightKey: "contacts",
   },
 
@@ -350,7 +350,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Needs a quote before anyone can buy",
         note: "Every quote is a delay and a chance to lose the job. Anything with a predictable price could be bookable instead.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} cannot be bought without a quote first. Every quote is a delay and a chance for the customer to call someone else — anything with a predictable price is a candidate for self-service booking.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} cannot be bought without a quote first. Every quote is a delay and a chance for the customer to call someone else: anything with a predictable price is a candidate for self-service booking.`,
         filter: (it: DetailItem) => String(it.extra?.buy) === "Needs a quote",
       },
       {
@@ -369,7 +369,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Discounts still live",
         note: "An active code with no expiry keeps discounting forever, including to customers who would have paid full price.",
         lede: (n: number, label: string) =>
-          `${n} discount ${pluralize(label.toLowerCase(), n)} are still active. A live code with no end date keeps taking margin indefinitely — including from customers who would have paid full price and from anyone who finds it on a voucher site.`,
+          `${n} discount ${pluralize(label.toLowerCase(), n)} are still active. A live code with no end date keeps taking margin indefinitely, including from customers who would have paid full price and from anyone who finds it on a voucher site.`,
         filter: (it: DetailItem) => String(it.extra?.state) === "Active",
         sortBy: (a: DetailItem, b: DetailItem) => Number(lastOf(b) || 0) - Number(lastOf(a) || 0),
       },
@@ -391,7 +391,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Jobs that did not go to plan",
         note: "SLA breaches and repeatedly moved appointments. Both are visible before the customer complains.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} cover work that did not go to plan — a missed commitment or an appointment moved more than once. A job rescheduled three times is a customer losing patience, and you can see it here before they tell you.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} cover work that did not go to plan: a missed commitment or an appointment moved more than once. A job rescheduled three times is a customer losing patience, and you can see it here before they tell you.`,
         filter: (it: DetailItem) => !/clean/i.test(it.name),
       },
     ],
@@ -418,9 +418,9 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
     opportunities: [
       {
         title: "Sent and never opened",
-        note: "Not a pricing problem — the proposal never reached anyone. Wrong address, spam folder, or lost in a thread.",
+        note: "Not a pricing problem: the proposal never reached anyone. Wrong address, spam folder, or lost in a thread.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} ${n === 1 ? "was" : "were"} sent and never opened. That is not a pricing objection — it never reached a human. Wrong address, spam folder, or buried in a thread, and a phone call resolves all three.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} ${n === 1 ? "was" : "were"} sent and never opened. That is not a pricing objection: it never reached a human. Wrong address, spam folder, or buried in a thread, and a phone call resolves all three.`,
         filter: (it: DetailItem) => /never opened/i.test(it.name),
       },
       {
@@ -440,12 +440,12 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Past their target date",
         note: "Still open with the target end date behind them.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} are past the date you told the customer. Whether or not that is a problem, they have not heard it from you — and the call is far easier before they notice than after.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} are past the date you told the customer. Whether or not that is a problem, they have not heard it from you, and the call is far easier before they notice than after.`,
         filter: (it: DetailItem) => String(it.extra?.late) === "YES",
         sortBy: (a: DetailItem, b: DetailItem) => Number(lastOf(b) || 0) - Number(lastOf(a) || 0),
       },
     ],
-    flag: (it: DetailItem) => (String(it.extra?.late) === "YES" ? `Overdue — target was ${it.extra?.due}` : null),
+    flag: (it: DetailItem) => (String(it.extra?.late) === "YES" ? `Overdue: target was ${it.extra?.due}` : null),
   },
 
   oliver_crew_roster: {
@@ -461,7 +461,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
       },
     ],
     flag: (it: DetailItem) =>
-      Number(it.extra?.hours || 0) === 0 ? "No weekly hours set — capacity planning cannot include them" : null,
+      Number(it.extra?.hours || 0) === 0 ? "No weekly hours set: capacity planning cannot include them" : null,
   },
 
   // ── SPARK / OLIVER (2026-08-14) ────────────────────────────────────────
@@ -490,14 +490,14 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
     opportunities: [
       {
         title: "Dead weight on the list",
-        note: "Cannot be emailed at all — invalid, unsubscribed, or no address. They still count against your list size and your sender reputation.",
+        note: "Cannot be emailed at all: invalid, unsubscribed, or no address. They still count against your list size and your sender reputation.",
         lede: (n: number, label: string) =>
           `${n} ${pluralize(label.toLowerCase(), n)} on this list cannot be emailed at all. They inflate your list size, drag your open rate down, and on some platforms they cost you money every month. Removing them makes every report about your sending honest.`,
         filter: (it: DetailItem) => /Invalid|Unsubscribed|No email/i.test(it.name),
       },
       {
         title: "Reachable but silent",
-        note: "Deliverable and not responding. A re-engagement send, then a decision — keeping people who never open teaches inbox providers to filter you.",
+        note: "Deliverable and not responding. A re-engagement send, then a decision: keeping people who never open teaches inbox providers to filter you.",
         lede: (n: number, label: string) =>
           `${n} ${pluralize(label.toLowerCase(), n)} can be emailed and never respond. One re-engagement send, then a decision: keeping people who never open teaches inbox providers that your mail is ignorable, which costs you delivery to the people who do care.`,
         filter: (it: DetailItem) => /Never engaged|Silent/i.test(it.name),
@@ -553,7 +553,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Opened and not clicked",
         note: "The subject line did its job and the content did not. That is a rewrite, not a list problem.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} ${n === 1 ? "was" : "were"} opened and barely clicked. The subject line did its job — people showed up. What they found did not give them a reason to act, and that is a content fix rather than anything to do with your list.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} ${n === 1 ? "was" : "were"} opened and barely clicked. The subject line did its job: people showed up. What they found did not give them a reason to act, and that is a content fix rather than anything to do with your list.`,
         filter: (it: DetailItem) => Number(it.extra?.openRate || 0) >= 15 && Number(it.extra?.clickRate || 0) < 2,
         sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.sent || 0) - Number(a.extra?.sent || 0),
       },
@@ -561,7 +561,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Barely opened",
         note: "Under 15% opened. Usually the subject line, the sender name, or a list that has stopped paying attention.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} ${n === 1 ? "was" : "were"} opened by almost nobody. That is nearly always one of three things: the subject line, the name it came from, or a list that stopped paying attention — and List Health tells you whether it is the third.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} ${n === 1 ? "was" : "were"} opened by almost nobody. That is nearly always one of three things: the subject line, the name it came from, or a list that stopped paying attention, and List Health tells you whether it is the third.`,
         filter: (it: DetailItem) => Number(it.extra?.sent || 0) > 0 && Number(it.extra?.openRate || 0) < 15,
         sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.sent || 0) - Number(a.extra?.sent || 0),
       },
@@ -620,7 +620,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
       },
     ],
     flag: (it: DetailItem) =>
-      Number(it.extra?.days || 0) > 60 ? `${it.extra?.days} days late — ${it.extra?.who}` : null,
+      Number(it.extra?.days || 0) > 60 ? `${it.extra?.days} days late: ${it.extra?.who}` : null,
   },
 
   // Recurring revenue, and the customers who have already decided to leave.
@@ -633,7 +633,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Canceling at the end of the period",
         note: "These customers have already chosen to leave and have not told you. There is still time to ask why.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} have subscriptions set to cancel at the end of the current period. Those customers have already decided and not told you — and the period has not ended yet, so this is the only report in the product where a phone call today still changes the outcome.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} have subscriptions set to cancel at the end of the current period. Those customers have already decided and not told you, and the period has not ended yet, so this is the only report in the product where a phone call today still changes the outcome.`,
         filter: (it: DetailItem) => Number(it.extra?.leaving || 0) > 0,
         sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.leaving || 0) - Number(a.extra?.leaving || 0),
       },
@@ -646,7 +646,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
     opportunities: [
       {
         title: "Worth locking in",
-        note: "Recurring work is the most valuable revenue a service business has — it is predictable and it costs nothing to win twice.",
+        note: "Recurring work is the most valuable revenue a service business has: it is predictable and it costs nothing to win twice.",
         filter: () => true,
       },
     ],
@@ -656,9 +656,9 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
     opportunities: [
       {
         title: "Work sitting still",
-        note: "Jobs piled in one status are usually a bottleneck rather than a workload — and finished-but-uninvoiced work is revenue you have earned and not billed.",
+        note: "Jobs piled in one status are usually a bottleneck rather than a workload, and finished-but-uninvoiced work is revenue you have earned and not billed.",
         lede: (n: number, label: string) =>
-          `${n} job ${pluralize("status", n)} hold work that is not moving. A pile in one place is normally a bottleneck rather than a busy week — and anything sitting completed-but-uninvoiced is money you have already earned.`,
+          `${n} job ${pluralize("status", n)} hold work that is not moving. A pile in one place is normally a bottleneck rather than a busy week, and anything sitting completed-but-uninvoiced is money you have already earned.`,
         filter: (it: DetailItem) => /pending|hold|await|draft|complete/i.test(it.name),
       },
     ],
@@ -680,7 +680,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Ahead of you on page one",
         note: "These domains hold more page-one positions than you do for the same searches.",
         lede: (n: number, label: string) =>
-          `${n} competing ${pluralize(label.toLowerCase(), n)} hold more page-one positions than you do for the same searches. That is the gap in plain terms — and the keyword report tells you which specific searches to take back first.`,
+          `${n} competing ${pluralize(label.toLowerCase(), n)} hold more page-one positions than you do for the same searches. That is the gap in plain terms, and the keyword report tells you which specific searches to take back first.`,
         filter: (it: DetailItem) => String(it.extra?.is_you) === "Competitor" && Number(it.extra?.top10 || 0) > 0,
         sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.top10 || 0) - Number(a.extra?.top10 || 0),
       },
@@ -715,7 +715,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.authority || 0) - Number(a.extra?.authority || 0),
       },
     ],
-    flag: (it: DetailItem) => (/lost|removed|broken/i.test(String(it.extra?.status)) ? `Lost — was authority ${it.extra?.authority}` : null),
+    flag: (it: DetailItem) => (/lost|removed|broken/i.test(String(it.extra?.status)) ? `Lost: was authority ${it.extra?.authority}` : null),
     weightKey: "authority",
   },
 
@@ -786,7 +786,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Fix these first",
         note: "Ordered by how much each one costs the score. The top of this list is where an hour of developer time goes furthest.",
         lede: (n: number, label: string) =>
-          `${n} accessibility ${pluralize("check", n)} are failing. Each one is somebody who cannot use part of your site — a screen reader announcing a button as \"button\", text nobody can read against its background. It is also the area most likely to attract a complaint.`,
+          `${n} accessibility ${pluralize("check", n)} are failing. Each one is somebody who cannot use part of your site: a screen reader announcing a button as \"button\", text nobody can read against its background. It is also the area most likely to attract a complaint.`,
         filter: (it: DetailItem) => Number(it.extra?.impact || 0) >= 3,
         sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.impact || 0) - Number(a.extra?.impact || 0),
       },
@@ -811,7 +811,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Fix these first",
         note: "Ordered by how much each one costs the score. The top of this list is where an hour of developer time goes furthest.",
         lede: (n: number, label: string) =>
-          `${n} technical SEO ${pluralize("check", n)} are failing. These are the mechanical things Google needs in order to read the page properly — not content problems, and usually quick.`,
+          `${n} technical SEO ${pluralize("check", n)} are failing. These are the mechanical things Google needs in order to read the page properly, not content problems, and usually quick.`,
         filter: (it: DetailItem) => Number(it.extra?.impact || 0) >= 3,
         sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.impact || 0) - Number(a.extra?.impact || 0),
       },
@@ -836,7 +836,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Fix these first",
         note: "Ordered by how much each one costs the score. The top of this list is where an hour of developer time goes furthest.",
         lede: (n: number, label: string) =>
-          `${n} best-practice ${pluralize("check", n)} are failing — security, deprecated APIs, console errors, out-of-date libraries. Individually small, and collectively the difference between a site that is maintained and one that is not.`,
+          `${n} best-practice ${pluralize("check", n)} are failing: security, deprecated APIs, console errors, out-of-date libraries. Individually small, and collectively the difference between a site that is maintained and one that is not.`,
         filter: (it: DetailItem) => Number(it.extra?.impact || 0) >= 3,
         sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.impact || 0) - Number(a.extra?.impact || 0),
       },
@@ -861,11 +861,11 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Below Google's bar",
         note: "Google calls anything under 90 short of good. Under 50 is where visitors notice.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} sit below what Google calls good. Mobile is the one to fix first — it is scored on a throttled connection because that is what most people are actually on.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} sit below what Google calls good. Mobile is the one to fix first: it is scored on a throttled connection because that is what most people are actually on.`,
         filter: (it: DetailItem) => String(it.extra?.verdict) !== "Good",
       },
     ],
-    flag: (it: DetailItem) => (String(it.extra?.verdict) === "Poor" ? "Poor — visitors feel this" : null),
+    flag: (it: DetailItem) => (String(it.extra?.verdict) === "Poor" ? "Poor: visitors feel this" : null),
   },
 
   // Lab vs field is the distinction that settles most speed arguments: the lab
@@ -881,11 +881,11 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Real visitors are having a bad time",
         note: "Measured from actual Chrome users over 28 days, not a lab test. This is the version Google ranks on.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} fail for real visitors, not just in the lab. Field data is 28 days of actual Chrome users and it is what Google uses for ranking — when the lab score looks fine and this does not, believe this one.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} fail for real visitors, not just in the lab. Field data is 28 days of actual Chrome users and it is what Google uses for ranking: when the lab score looks fine and this does not, believe this one.`,
         filter: (it: DetailItem) => String(it.extra?.verdict) !== "Good" && String(it.extra?.verdict) !== "-",
       },
     ],
-    flag: (it: DetailItem) => (String(it.extra?.verdict) === "Poor" ? `Poor for real visitors — Google wants ${it.extra?.good_at}` : null),
+    flag: (it: DetailItem) => (String(it.extra?.verdict) === "Poor" ? `Poor for real visitors: Google wants ${it.extra?.good_at}` : null),
   },
 
   // ── The four that had no config (2026-08-14) ─────────────────────────────
@@ -918,7 +918,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Rewrite these titles first",
         note: "Ranking on page one and clicked far less than that position normally earns. The listing text is the thing losing the click.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} rank on page one and get clicked far less than that position normally earns. You already did the hard part — the position is won. What is losing the click is the title and description Google is showing, and rewriting those is an afternoon's work.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} rank on page one and get clicked far less than that position normally earns. You already did the hard part: the position is won. What is losing the click is the title and description Google is showing, and rewriting those is an afternoon's work.`,
         filter: (it: DetailItem) => Number(it.extra?.position || 99) <= 10 && Number(it.extra?.potential || 0) > 0,
         sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.potential || 0) - Number(a.extra?.potential || 0),
       },
@@ -953,7 +953,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
     ],
     flag: (it: DetailItem) => {
       const v = Number(it.series?.filter((x): x is number => x != null).slice(-1)[0] || 0);
-      return v > 0 && v < 20 ? `Only ${v.toFixed(0)}% engage — most arrive and leave` : null;
+      return v > 0 && v < 20 ? `Only ${v.toFixed(0)}% engage: most arrive and leave` : null;
     },
   },
 
@@ -983,7 +983,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Terms worth a page of their own",
         note: "People are already finding your listing with these. A page on your site targeting the same term compounds it.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} bring people to your listing regularly. Each one is a proven demand signal — a page on your own site aimed at the same term turns one listing into two results.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} bring people to your listing regularly. Each one is a proven demand signal: a page on your own site aimed at the same term turns one listing into two results.`,
         filter: (it: DetailItem) => Number(it.series?.filter((x): x is number => x != null).slice(-1)[0] || 0) >= 25,
         sortBy: (a: DetailItem, b: DetailItem) =>
           Number(b.series?.filter((x): x is number => x != null).slice(-1)[0] || 0) -
@@ -1001,15 +1001,15 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
     ],
     opportunities: [
       {
-        title: "Something changed here — find out what",
+        title: "Something changed here: find out what",
         note: "A sharp drop that held. Compare the month against anything you changed: a redesign, a migration, a plugin, a Google update.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} did not drift — they stepped down and stayed there. A break like this has a cause with a date on it. Look at what changed that month before treating it as a slow decline, because the fix is usually to undo one thing rather than to work harder at everything.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} did not drift: they stepped down and stayed there. A break like this has a cause with a date on it. Look at what changed that month before treating it as a slow decline, because the fix is usually to undo one thing rather than to work harder at everything.`,
         filter: (it: DetailItem) => Number(it.extra?.changePct || 0) <= -15,
         sortBy: (a: DetailItem, b: DetailItem) => Number(a.extra?.changePct || 0) - Number(b.extra?.changePct || 0),
       },
       {
-        title: "Something worked — find out what",
+        title: "Something worked: find out what",
         note: "A sharp rise that held. Worth knowing what caused it so it can be repeated.",
         filter: (it: DetailItem) => Number(it.extra?.changePct || 0) >= 15,
         sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.changePct || 0) - Number(a.extra?.changePct || 0),
@@ -1040,7 +1040,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "High bounce, real volume",
         note: "Enough visitors to matter, and almost all of them leave immediately.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} send you real traffic that leaves almost immediately. Either the page does not match what they expected, or they were never your customer — worth knowing which before paying for more of it.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} send you real traffic that leaves almost immediately. Either the page does not match what they expected, or they were never your customer: worth knowing which before paying for more of it.`,
         filter: (it: DetailItem) => Number(it.extra?.bounce || 0) > 70,
         sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.users || 0) - Number(a.extra?.users || 0),
       },
@@ -1057,11 +1057,11 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Something is wrong in this browser",
         note: "Bounce rate well above the site's norm. Usually a layout or script that only breaks here.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} lose almost everyone who arrives in them. When one browser behaves this differently from the others it is nearly always broken rather than unpopular — open the site in it and look.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} lose almost everyone who arrives in them. When one browser behaves this differently from the others it is nearly always broken rather than unpopular: open the site in it and look.`,
         filter: (it: DetailItem) => Number(it.extra?.bounce || 0) > 75 && Number(it.series?.filter((v): v is number => v != null).slice(-1)[0] || 0) >= 5,
       },
     ],
-    flag: (it: DetailItem) => (Number(it.extra?.bounce || 0) > 75 ? `${it.extra?.bounce}% bounce — check the site in this browser` : null),
+    flag: (it: DetailItem) => (Number(it.extra?.bounce || 0) > 75 ? `${it.extra?.bounce}% bounce: check the site in this browser` : null),
   },
 
   device_os_split: {
@@ -1102,7 +1102,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Campaigns that are not landing",
         note: "Traffic arrives and leaves. The ad and the page are promising different things.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} bring people who leave immediately. That is money buying a click and nothing else — usually the landing page does not say what the ad said.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} bring people who leave immediately. That is money buying a click and nothing else: usually the landing page does not say what the ad said.`,
         filter: (it: DetailItem) => Number(it.extra?.bounce || 0) > 70,
         sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.users || 0) - Number(a.extra?.users || 0),
       },
@@ -1144,9 +1144,9 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
     opportunities: [
       {
         title: "One push from page one",
-        note: "This page already ranks 11-20 for this search. It does not need a new page — it needs this one to be better.",
+        note: "This page already ranks 11-20 for this search. It does not need a new page: it needs this one to be better.",
         lede: (n: number, label: string) =>
-          `${n} page-and-search ${pluralize("pair", n)} sit at position 11-20 — page two. The page already exists and Google already associates it with the search; it needs strengthening, not replacing. This is the cheapest ranking work on the site.`,
+          `${n} page-and-search ${pluralize("pair", n)} sit at position 11-20: page two. The page already exists and Google already associates it with the search; it needs strengthening, not replacing. This is the cheapest ranking work on the site.`,
         filter: (it: DetailItem) => {
           const p = Number(it.extra?.position || 0);
           return p >= 11 && p <= 20;
@@ -1186,11 +1186,11 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Failing Google's threshold",
         note: "These are the numbers Google ranks on. Anything here is costing rankings and visitors at the same time.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} are outside what Google calls good. These are not vanity numbers — they are a ranking input and a direct measure of what a visitor on a phone puts up with before giving up.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} are outside what Google calls good. These are not vanity numbers: they are a ranking input and a direct measure of what a visitor on a phone puts up with before giving up.`,
         filter: (it: DetailItem) => String(it.extra?.verdict) === "Poor" || String(it.extra?.verdict) === "Needs work",
       },
     ],
-    flag: (it: DetailItem) => (String(it.extra?.verdict) === "Poor" ? `Poor — Google wants ${it.extra?.good_at}` : null),
+    flag: (it: DetailItem) => (String(it.extra?.verdict) === "Poor" ? `Poor: Google wants ${it.extra?.good_at}` : null),
   },
 
   pagespeed_opportunities: {
@@ -1199,7 +1199,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Biggest wins first",
         note: "Each row is a specific change with the time it saves. Hand this list to whoever maintains the site.",
         lede: (n: number, label: string) =>
-          `${n} named ${pluralize(label.toLowerCase(), n)}, each with what it is worth. This is the list to hand a developer — it is specific enough to act on without anyone needing to diagnose anything first.`,
+          `${n} named ${pluralize(label.toLowerCase(), n)}, each with what it is worth. This is the list to hand a developer: it is specific enough to act on without anyone needing to diagnose anything first.`,
         filter: () => true,
       },
     ],
@@ -1390,7 +1390,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Published with nothing on them",
         note: "No body content at all. The page is live and indexable, and there is nothing on it but the site's own header and footer.",
         lede: (n: number, label: string) =>
-          `${n} published ${pluralize(label.toLowerCase(), n)} have no content at all — live, indexable, and carrying nothing but your header and footer. Either finish them or unpublish them; an empty page that ranks is worse than one that doesn't exist.`,
+          `${n} published ${pluralize(label.toLowerCase(), n)} have no content at all: live, indexable, and carrying nothing but your header and footer. Either finish them or unpublish them; an empty page that ranks is worse than one that doesn't exist.`,
         filter: (it: DetailItem) => Number(it.extra?.words || 0) === 0,
       },
       {
@@ -1481,7 +1481,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
       valueKey: "balance",
       filter: (it: DetailItem) => Number(it.extra?.days_overdue || 0) > 60,
       sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.balance || 0) - Number(a.extra?.balance || 0),
-      lede: (n: number) => `${n} ${n === 1 ? "invoice is" : "invoices are"} more than 60 days late. The older a debt gets the less likely it is to be paid — these are the calls to make first.`,
+      lede: (n: number) => `${n} ${n === 1 ? "invoice is" : "invoices are"} more than 60 days late. The older a debt gets the less likely it is to be paid: these are the calls to make first.`,
     }],
     flag: (it: DetailItem) => Number(it.extra?.days_overdue || 0) > 90 ? `${it.extra?.days_overdue} days late` : null,
   },
@@ -1499,7 +1499,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
       title: "W-9 missing",
       valueKey: "paid_ytd",
       filter: (it: DetailItem) => String(it.extra?.w9 || "") === "Missing",
-      lede: (n: number) => `${n} ${n === 1 ? "vendor needs" : "vendors need"} a W-9 before a 1099 can be filed for them. Ask now — January is when everyone asks at once.`,
+      lede: (n: number) => `${n} ${n === 1 ? "vendor needs" : "vendors need"} a W-9 before a 1099 can be filed for them. Ask now: January is when everyone asks at once.`,
     }],
   },
   stella_sales_tax: {},

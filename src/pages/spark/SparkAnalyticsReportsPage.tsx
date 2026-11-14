@@ -234,7 +234,7 @@ export function SparkAnalyticsReportsPage() {
     <SparkPageShell
       title="Analytics Reports"
       subtitle={`${list.length} saved`}
-      help="Build saved analytics reports out of named sections — activity, health, SMS, email, contacts, and anomalies. Run a report to fetch fresh data; star one as default; share with the business."
+      help="Build saved analytics reports out of named sections: activity, health, SMS, email, contacts, and anomalies. Run a report to fetch fresh data; star one as default; share with the business."
       actions={
         <button onClick={openCreate} className="text-sm px-3 py-1.5 rounded bg-[#EF6C33] text-white flex items-center gap-1">
           <Plus className="h-4 w-4" /> New report
@@ -267,7 +267,7 @@ export function SparkAnalyticsReportsPage() {
         <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 py-12 text-center">
           <BarChart3 className="h-8 w-8 mx-auto text-slate-300 mb-2" />
           <div className="text-sm font-medium text-slate-700">No reports yet</div>
-          <div className="text-xs text-slate-500 mt-1">Create your first analytics report — a starter layout is included.</div>
+          <div className="text-xs text-slate-500 mt-1">Create your first analytics report: a starter layout is included.</div>
           <button onClick={openCreate} className="mt-4 text-xs px-3 py-1.5 rounded bg-[#EF6C33] text-white">
             Create report
           </button>

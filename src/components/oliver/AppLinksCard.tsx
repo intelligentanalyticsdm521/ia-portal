@@ -36,9 +36,9 @@ import { BRAND } from "../../config/brand";
 type AppKind = "customer" | "crew" | "booking";
 
 const APPS: Array<{ kind: AppKind; host: string; name: string; who: string }> = [
-  { kind: "customer", host: BRAND.customerAppHost, name: "Customer app", who: "Your customers — jobs, quotes, invoices" },
-  { kind: "crew", host: BRAND.crewAppHost, name: "Crew app", who: "Your team in the field — today's jobs, proof of work" },
-  { kind: "booking", host: BRAND.bookingHost, name: "Booking page", who: "Anyone — book an appointment with you" },
+  { kind: "customer", host: BRAND.customerAppHost, name: "Customer app", who: "Your customers: jobs, quotes, invoices" },
+  { kind: "crew", host: BRAND.crewAppHost, name: "Crew app", who: "Your team in the field: today's jobs, proof of work" },
+  { kind: "booking", host: BRAND.bookingHost, name: "Booking page", who: "Anyone: book an appointment with you" },
 ];
 
 // On a dev machine the three apps run on their Vite / built-bundle ports, so
@@ -221,7 +221,7 @@ export function AppLinksCard({ slug }: { slug: string | null }) {
             <dd className="mt-1 text-sm text-slate-700">
               Open the link in <span className="font-medium">Safari</span>, tap{" "}
               <span className="font-medium">Share</span>, scroll down and choose{" "}
-              <span className="font-medium">Add to Home Screen</span>. Safari has no install button —
+              <span className="font-medium">Add to Home Screen</span>. Safari has no install button: 
               this is the only way, and it does not work in Chrome on an iPhone.
             </dd>
           </div>

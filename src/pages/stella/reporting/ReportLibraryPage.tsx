@@ -85,7 +85,7 @@ export function StellaReportLibraryPage() {
   return (
     <StellaShell
       title="Report Library"
-      subtitle="Reports you've saved — run them, share them, schedule them, or export what they show."
+      subtitle="Reports you've saved: run them, share them, schedule them, or export what they show."
       actions={<DbButton onClick={() => nav("/app/services/stella_report_builder")}>Build a new report</DbButton>}
     >
       <DbNotice text={notice} />
@@ -117,7 +117,7 @@ export function StellaReportLibraryPage() {
         <DbCard>
           <DbEmpty
             title="No saved reports yet"
-            reason="Build one in the Report Builder and save it here — then it can be scheduled, exported, or pinned to a dashboard."
+            reason="Build one in the Report Builder and save it here, then it can be scheduled, exported, or pinned to a dashboard."
           />
         </DbCard>
       ) : (

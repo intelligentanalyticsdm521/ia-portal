@@ -102,7 +102,7 @@ export const CUSTOM_FIELD_CHOICES: readonly CustomFieldChoice[] = RECORD_KINDS.f
     record,
     field: f.key,
     group: FIELD_GROUPS[record],
-    optionLabel: `${FIELD_GROUPS[record]} — ${f.label}`,
+    optionLabel: `${FIELD_GROUPS[record]}: ${f.label}`,
   })),
 );
 
@@ -227,7 +227,7 @@ export function renderCustomFieldWith(w: Widget, ctx: RenderContext, book: Recor
   if (!choice) {
     return editing
       ? `<div class="bx-prose bx-customfield" data-field="">`
-        + `<p class="bx-p bx-slot" data-placeholder="Pick a field on the right — customer name, service address, your phone number."></p></div>`
+        + `<p class="bx-p bx-slot" data-placeholder="Pick a field on the right: customer name, service address, your phone number."></p></div>`
       : "";
   }
 
@@ -261,7 +261,7 @@ export function renderCustomFieldWith(w: Widget, ctx: RenderContext, book: Recor
   // AN OVERRIDE IS MARKED WHERE IT IS, AND PUT BACK IN THE PANEL — F.2's own
   // sentence, and the same shape a retyped product card carries.
   const mark = editing && r.overridden
-    ? ` data-overridden="1" title="${esc(`${TYPED_NOT_LIVE} — ${PUT_IT_BACK} in the panel to follow the record again.`)}"`
+    ? ` data-overridden="1" title="${esc(`${TYPED_NOT_LIVE}: ${PUT_IT_BACK} in the panel to follow the record again.`)}"`
     : "";
   const empty = r.value.trim() ? "" : " bx-slot";
   return `<div class="bx-prose bx-customfield" data-field="${esc(choice.key)}"${mark}>`
@@ -310,7 +310,7 @@ const FIELD_CONTROLS: WidgetControl[] = [
 export const CUSTOM_FIELD_DEF: FamilyWidgetDef = {
   kind: CUSTOM_FIELD_KIND,
   label: "Custom Field",
-  description: "One fact from your own records — the customer's name, the service address, your phone number.",
+  description: "One fact from your own records: the customer's name, the service address, your phone number.",
   icon: "Database",
   picture: pictureFrom(bar(6, 12, 16) + bar(26, 12, 32) + bar(6, 24, 16) + bar(26, 24, 22)),
   category: "Intelligent Analytics",

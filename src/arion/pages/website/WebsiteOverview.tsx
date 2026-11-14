@@ -195,11 +195,11 @@ function WordPressSiteOverview() {
     const s = healthScore.score;
     const missing = healthScore.breakdown.filter((b) => b.value == null).map((b) => b.label);
     const missingNote = missing.length > 0
-      ? ` Note: ${missing.join(' + ')} ${missing.length === 1 ? 'score is' : 'scores are'} not yet available — they\'ll populate once data flows in.`
+      ? ` Note: ${missing.join(' + ')} ${missing.length === 1 ? 'score is' : 'scores are'} not yet available: they\'ll populate once data flows in.`
       : '';
     if (s == null) return `Health score is initializing. ${missing.length > 0 ? 'Waiting on: ' + missing.join(', ') + '.' : 'Plugin data still loading.'}`;
     if (s >= 85) return `Your website is in excellent shape across the ${healthScore.breakdown.filter((b) => b.value != null).length} axes we can measure.${missingNote}`;
-    if (s >= 70) return `Your website is healthy overall with a few opportunities to improve — check the breakdown below.${missingNote}`;
+    if (s >= 70) return `Your website is healthy overall with a few opportunities to improve: check the breakdown below.${missingNote}`;
     if (s >= 50) return `Your website has some attention-worthy issues. Focus on the lowest-scoring areas first.${missingNote}`;
     return `Your website needs immediate attention. Address the lowest-scoring areas now.${missingNote}`;
   })();
@@ -369,7 +369,7 @@ function WordPressSiteOverview() {
               {secL ? (
                 <div style={{ padding: 10, color: '#5A7A8A', fontSize: 12 }}>Loading…</div>
               ) : !pluginConnected ? (
-                <Empty message="Plugin not reachable — connect to see live security status." />
+                <Empty message="Plugin not reachable: connect to see live security status." />
               ) : (
                 <div>
                   <HealthRow status={wf?.firewall_enabled ? 'ok' : wf?.installed ? 'err' : 'warn'} label="Shield firewall" value={wf?.installed ? (wf.firewall_enabled ? 'Active' : 'Disabled') : 'Not installed'} />
@@ -435,7 +435,7 @@ function WordPressSiteOverview() {
               {perfL ? (
                 <div style={{ padding: 10, color: '#5A7A8A', fontSize: 12 }}>Loading…</div>
               ) : !srv ? (
-                <Empty message="Server info unavailable — plugin not reachable." />
+                <Empty message="Server info unavailable: plugin not reachable." />
               ) : (
                 <div>
                   <HealthRow status="ok" label="PHP version" value={srv.php_version} />
@@ -529,7 +529,7 @@ function WordPressSiteOverview() {
       )}
 
       <ConsultingUpsell
-        headline="Your website is the foundation — let {agency} handle hosting, security, and uptime"
+        headline="Your website is the foundation: let {agency} handle hosting, security, and uptime"
         subtext="Full-service managed WordPress with {agency}'s proactive monitoring. Zero downtime, automatic updates, quarterly optimization reviews."
         serviceType="IT & Hosting Management"
         triggerPage="website-overview"
@@ -546,17 +546,17 @@ function WordPressSiteOverview() {
         width={720}
       >
         <div style={{ fontSize: 13, color: '#0B1C24', lineHeight: 1.6, marginBottom: 14 }}>
-          This applies {BRAND.platformShortName}'s recommended configuration across every managed plugin. Safe to run any time — this is also the "Restore Defaults" action if someone has changed settings you want back.
+          This applies {BRAND.platformShortName}'s recommended configuration across every managed plugin. Safe to run any time: this is also the "Restore Defaults" action if someone has changed settings you want back.
         </div>
         <div style={{ background: '#F8FAFC', padding: 14, borderRadius: 6, marginBottom: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>What this does</div>
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: '#5A7A8A', lineHeight: 1.8 }}>
-            <li><strong>LiteSpeed Cache</strong> — page + mobile + browser cache, CSS/JS minify, image optimization + WebP, lazy-load, DB cleanup (~30 settings)</li>
-            <li><strong>Shield Security</strong> — firewall ON, brute-force protection, require 2FA for admins, all scans enabled, block fake bots, hide WP version (~20 settings)</li>
-            <li><strong>Rank Math SEO</strong> — headless support, readability analysis, sitemap generation</li>
-            <li><strong>WP Mail SMTP</strong> — sets From email/name to your admin email + site name (doesn't touch SMTP credentials)</li>
-            <li><strong>Safe SVG</strong> — verifies active</li>
-            <li><strong>PageSpeed test</strong> — fires a fresh mobile + desktop run so you see the before/after impact</li>
+            <li><strong>LiteSpeed Cache</strong>: page + mobile + browser cache, CSS/JS minify, image optimization + WebP, lazy-load, DB cleanup (~30 settings)</li>
+            <li><strong>Shield Security</strong>: firewall ON, brute-force protection, require 2FA for admins, all scans enabled, block fake bots, hide WP version (~20 settings)</li>
+            <li><strong>Rank Math SEO</strong>: headless support, readability analysis, sitemap generation</li>
+            <li><strong>WP Mail SMTP</strong>: sets From email/name to your admin email + site name (doesn't touch SMTP credentials)</li>
+            <li><strong>Safe SVG</strong>: verifies active</li>
+            <li><strong>PageSpeed test</strong>: fires a fresh mobile + desktop run so you see the before/after impact</li>
           </ul>
         </div>
         {applyResult && !applyResult.error && (

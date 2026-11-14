@@ -140,7 +140,7 @@ export function SparkOverviewPage() {
             id: "spark_no_campaign",
             icon: Megaphone,
             title: "Send a starter campaign",
-            body: "Pick a template, choose a list, and you're live — most teams send the first one in under 10 minutes.",
+            body: "Pick a template, choose a list, and you're live: most teams send the first one in under 10 minutes.",
             cta: { label: "Open campaigns", to: "/app/services/spark_campaigns" },
             show: !!usage && usage.usage.emails_sent === 0,
             accent: brandColor("#EF6C33"),

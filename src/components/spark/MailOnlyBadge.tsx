@@ -16,10 +16,10 @@ import { Mailbox } from "lucide-react";
 /** The sentence. Kept as an export so a test can assert the same words appear
  *  wherever the badge is used, and so nobody paraphrases it in a hurry. */
 export const MAIL_ONLY_SENTENCE =
-  "We find households, you reach them by mail — no email or text, ever. The system cannot store an email address or phone number for these records.";
+  "We find households, you reach them by mail: no email or text, ever. The system cannot store an email address or phone number for these records.";
 
 /** The short form, for a tight row where the full sentence will not fit. */
-export const MAIL_ONLY_SHORT = "Household record — direct mail only (licensed data; no email or SMS).";
+export const MAIL_ONLY_SHORT = "Household record: direct mail only (licensed data; no email or SMS).";
 
 export function MailOnlyBadge({
   variant = "full",

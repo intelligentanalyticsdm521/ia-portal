@@ -186,7 +186,7 @@ describe("step 3 — Confirm your chart of accounts", () => {
     // there is no save or approve so I can't check that off".
     const s = coaStep(seeded, "2026-10-19T14:02:11.000Z");
     assert.equal(s.done, true);
-    assert.match(s.detail, /^Confirmed — the list is right as it stands/);
+    assert.match(s.detail, /^Confirmed: the list is right as it stands/);
     assert.equal(coaStep(seeded, null).done, false);
     assert.equal(coaStep(seeded, "not a date").done, false);
     assert.match(coaStep(seeded, null).detail, /press This list is right/, "the reminder names the button");
@@ -353,7 +353,7 @@ describe("Ledger → Overview — the Ledger's own overview, without the setup c
     assert.doesNotMatch(html, /Finish setup|Finish setting up|of 6 done|Mark your personal card/);
     const kpi = html.indexOf('data-tour="stella-overview-kpis"');
     const hero = html.indexOf('data-tour="stella-overview-hero"');
-    const charts = html.indexOf("Cash flow — last 8 weeks");
+    const charts = html.indexOf("Cash flow: last 8 weeks");
     assert.ok(kpi >= 0 && hero > kpi && charts > hero);
     for (const label of ["Money in", "Money out", "Net", "Owed to you"]) assert.ok(html.indexOf(label) < hero, label);
   });

@@ -122,7 +122,7 @@ export function StellaFinishSetup({ steps, title = "Finish setting up" }: { step
         style={{ ...card, display: "flex", alignItems: "center", gap: 10, marginBottom: 16, padding: "10px 18px" }}
       >
         <CheckCircle2 size={16} color="#047857" style={{ flexShrink: 0 }} />
-        <span style={{ flex: 1, fontSize: 12, color: "#0B1C24" }}>Setup finished — all {steps.length} steps are done.</span>
+        <span style={{ flex: 1, fontSize: 12, color: "#0B1C24" }}>Setup finished: all {steps.length} steps are done.</span>
         <button type="button" onClick={() => setShown(true)} style={linkButton}>
           Show setup
         </button>

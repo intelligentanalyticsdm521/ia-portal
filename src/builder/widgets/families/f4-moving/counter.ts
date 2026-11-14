@@ -135,7 +135,7 @@ export const COUNTER_DEF: FamilyWidgetDef = {
   kind: "counter",
   /* ELEMENTOR'S OWN TITLE. */
   label: "Counter",
-  description: "One big number that counts up as the visitor reaches it — years in business, jobs done.",
+  description: "One big number that counts up as the visitor reaches it: years in business, jobs done.",
   icon: "Hash",
   picture: pictureFrom(bar(20, 10, 24, 12) + bar(16, 28, 32)),
   /* Elementor's own group, read off the machine file's `categories`. */

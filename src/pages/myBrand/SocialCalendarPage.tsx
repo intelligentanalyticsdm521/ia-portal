@@ -627,7 +627,7 @@ function EmptyState({ onNew }: { onNew: () => void }) {
       </div>
       <h3 className="text-lg font-semibold text-slate-900">No posts yet</h3>
       <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-        Connect a channel and schedule your first post — it will appear here as soon as it's queued.
+        Connect a channel and schedule your first post: it will appear here as soon as it's queued.
       </p>
       <div className="mt-4 flex items-center justify-center gap-2">
         <Link

@@ -103,7 +103,7 @@ export function RecurringTab() {
         `/ledger/recurring/${t.recurring_template_id}/run`, {},
       );
       showNotice(r.ended
-        ? `Posted ${fmtMoney(r.amount)} for ${r.posted_date}. That was the last one — this template has ended.`
+        ? `Posted ${fmtMoney(r.amount)} for ${r.posted_date}. That was the last one: this template has ended.`
         : `Posted ${fmtMoney(r.amount)} for ${r.posted_date}. Next due ${r.next_due}.`);
       load();
     } catch (e) { setError(e); } finally { setBusyId(null); }
@@ -113,7 +113,7 @@ export function RecurringTab() {
     const paused = String(t.status) === "paused" || !t.is_active;
     try {
       await api.patch(`/ledger/recurring/${t.recurring_template_id}`, { status: paused ? "active" : "paused" });
-      showNotice(paused ? "Template resumed." : "Template paused — it will not post until you resume it.");
+      showNotice(paused ? "Template resumed." : "Template paused: it will not post until you resume it.");
       load();
     } catch (e) { setError(e); }
   }
@@ -143,7 +143,7 @@ export function RecurringTab() {
         }
       >
         <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 12, lineHeight: 1.5 }}>
-          Rent, software, insurance, a retainer — the money that moves on a schedule. Each template posts
+          Rent, software, insurance, a retainer: the money that moves on a schedule. Each template posts
           <strong> once per period</strong>, however many times it is run, so a double click cannot bill you twice.
           Switch on <em>Post automatically</em> and STELLA books it each period without being asked.
         </div>
@@ -191,7 +191,7 @@ export function RecurringTab() {
             }) as never}
             empty={<DbEmpty
               title="No recurring templates yet"
-              reason="Add one for anything that moves on a schedule — rent, software, insurance, a retainer." />}
+              reason="Add one for anything that moves on a schedule: rent, software, insurance, a retainer." />}
           />
         )}
       </DbCard>
@@ -257,7 +257,7 @@ function TemplateModal({ template, accounts, onClose, onDone }: {
     <DbModal title={editing ? "Edit template" : "New recurring template"} onClose={onClose} width={620}>
       <DbError error={error} />
       <div style={{ display: "grid", gap: 12 }}>
-        <DbField label="Name" hint="What it is — this becomes the transaction description">
+        <DbField label="Name" hint="What it is: this becomes the transaction description">
           <DbInput value={name} maxLength={300} placeholder="Office rent" autoFocus
             onChange={(e) => setName(e.target.value)} />
         </DbField>
@@ -283,16 +283,16 @@ function TemplateModal({ template, accounts, onClose, onDone }: {
         </div>
         <DbField
           label="Account"
-          hint={coaId ? (willBeIncome ? "a revenue account — this will post as money IN" : "this will post as money OUT") : "the template cannot run without one"}
+          hint={coaId ? (willBeIncome ? "a revenue account: this will post as money IN" : "this will post as money OUT") : "the template cannot run without one"}
         >
           <DbSelect value={coaId} onChange={(e) => setCoaId(e.target.value)}>
-            <option value="">— pick an account —</option>
+            <option value="">pick an account</option>
             {accounts.map((a) => (
               <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} · {a.name} ({a.type})</option>
             ))}
           </DbSelect>
         </DbField>
-        <DbField label="Memo" hint="optional — goes on every transaction this template posts">
+        <DbField label="Memo" hint="optional: goes on every transaction this template posts">
           <DbInput value={memo} maxLength={1000} onChange={(e) => setMemo(e.target.value)} />
         </DbField>
 
@@ -305,7 +305,7 @@ function TemplateModal({ template, accounts, onClose, onDone }: {
           <span>
             <strong>Post automatically</strong>
             <span style={{ display: "block", color: "#5A7A8A", marginTop: 2, lineHeight: 1.5 }}>
-              STELLA books this each period without asking. Leave it off and the template just reminds you —
+              STELLA books this each period without asking. Leave it off and the template just reminds you: 
               you press <em>Run now</em> when the bill actually arrives.
             </span>
           </span>
@@ -335,10 +335,10 @@ function HistoryModal({ template, onClose }: { template: RecurringTemplate; onCl
   }, [api, template.recurring_template_id]);
 
   return (
-    <DbModal title={`${template.name} — run history`} onClose={onClose} width={720}>
+    <DbModal title={`${template.name}: run history`} onClose={onClose} width={720}>
       <DbError error={error} />
       <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 10, lineHeight: 1.5 }}>
-        One row per period. A period that was <strong>skipped</strong> says why — a skipped period never posts later
+        One row per period. A period that was <strong>skipped</strong> says why: a skipped period never posts later
         on its own, which is what stops a paused template catching up by surprise when you resume it.
       </div>
       {!runs ? <DbLoading /> : (

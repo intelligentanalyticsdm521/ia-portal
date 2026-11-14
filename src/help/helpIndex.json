@@ -212,7 +212,8 @@
    ],
    "synonyms": [
     "blog",
-    "articles"
+    "articles",
+    "Posts: your blog"
    ],
    "feature": {
     "key": "arion_website_posts",
@@ -253,7 +254,8 @@
    ],
    "synonyms": [
     "images",
-    "pictures"
+    "pictures",
+    "Media: the pictures on your website"
    ],
    "feature": {
     "key": "arion_website_performance_images",
@@ -292,7 +294,9 @@
     "add a page to the menu",
     "navigation"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Menus: how people get around your website"
+   ],
    "feature": {
     "key": "arion_website_menus",
     "product": "arion",
@@ -337,7 +341,8 @@
     "website settings",
     "site identity",
     "chat bubble",
-    "book now button"
+    "book now button",
+    "Brand & Layout: your site's look, on every page"
    ],
    "feature": {
     "key": "arion_website_design",
@@ -381,7 +386,8 @@
     "ida shop",
     "store",
     "ecommerce",
-    "donations"
+    "donations",
+    "Shop: sell and take donations on your website"
    ],
    "feature": {
     "key": "arion_website_shop",
@@ -539,7 +545,9 @@
     "security scan",
     "website security"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Security: scans, sign-in protection, and the WordPress tabs"
+   ],
    "feature": {
     "key": "arion_website_security_overview",
     "product": "arion",
@@ -578,7 +586,9 @@
     "how do I use backups",
     "open backups"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Backups: the page that makes everything else safe"
+   ],
    "feature": {
     "key": "arion_hosting_backups",
     "product": "arion",
@@ -825,7 +835,9 @@
     "core web vitals",
     "site speed"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Site speed: how fast your website feels"
+   ],
    "feature": {
     "key": "arion_website_performance_cache",
     "product": "arion",
@@ -907,7 +919,9 @@
     "where do I rank",
     "keywords"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Keywords & Rankings: what customers type, and where you show up"
+   ],
    "feature": {
     "key": "arion_seo_rankings",
     "product": "arion",
@@ -1026,7 +1040,9 @@
     "page not found",
     "old address"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Redirects & 404s: keep old addresses working"
+   ],
    "feature": {
     "key": "arion_seo_redirects",
     "product": "arion",
@@ -1070,7 +1086,8 @@
     "backlinks",
     "referring domains",
     "mentions",
-    "unlinked mentions"
+    "unlinked mentions",
+    "Links & Mentions: who links to you"
    ],
    "feature": {
     "key": "arion_seo_links_mentions",
@@ -1152,7 +1169,7 @@
     "gbp",
     "google maps listing",
     "Business Overview",
-    "Google Business Profile"
+    "Google Business Profile: for a local business this outranks your website"
    ],
    "feature": {
     "key": "arion_business_overview",
@@ -1235,7 +1252,8 @@
     "open reviews"
    ],
    "synonyms": [
-    "Business Reviews"
+    "Business Reviews",
+    "Reviews: the cheapest advantage available to you"
    ],
    "feature": {
     "key": "arion_business_reviews",
@@ -1277,7 +1295,8 @@
    ],
    "synonyms": [
     "directory listings",
-    "maps listings"
+    "maps listings",
+    "Listings: Google, Bing and Apple in one place"
    ],
    "feature": {
     "key": "arion_business_listings",
@@ -1537,7 +1556,7 @@
     "health",
     "website score",
     "overview",
-    "IA Insights — Health",
+    "IA Insights: Health",
     "Insights Overview: what matters right now",
     "Overview"
    ],
@@ -1577,7 +1596,7 @@
     "what should I fix on my website"
    ],
    "synonyms": [
-    "IA Insights — Trends",
+    "IA Insights: Trends",
     "Trends: how each area is moving"
    ],
    "feature": {
@@ -1619,7 +1638,7 @@
    ],
    "synonyms": [
     "forecast",
-    "IA Insights — Intelligence",
+    "IA Insights: Intelligence",
     "Intelligence: where things are heading"
    ],
    "feature": {
@@ -1659,7 +1678,7 @@
     "seo report"
    ],
    "synonyms": [
-    "IA Insights — Reports",
+    "IA Insights: Reports",
     "Every ARION report, as a full table"
    ],
    "feature": {
@@ -1735,7 +1754,8 @@
     "open contacts"
    ],
    "synonyms": [
-    "customers"
+    "customers",
+    "Contacts: everyone you do business with"
    ],
    "feature": {
     "key": "oliver_contacts",
@@ -1904,6 +1924,7 @@
    "synonyms": [
     "jobs",
     "work orders",
+    "Job Board: everything in flight",
     "kanban_board",
     "oliver_kanban_board"
    ],
@@ -1945,7 +1966,8 @@
     "schedule"
    ],
    "synonyms": [
-    "calendar"
+    "calendar",
+    "Schedule: the calendar"
    ],
    "feature": {
     "key": "oliver_schedule",
@@ -1985,7 +2007,8 @@
     "send a job to my crew"
    ],
    "synonyms": [
-    "assign"
+    "assign",
+    "Dispatch: who takes each job"
    ],
    "feature": {
     "key": "oliver_dispatch",
@@ -2026,7 +2049,9 @@
     "how do I use reschedule queue",
     "open reschedule queue"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Reschedule Queue: customers asking to move a visit"
+   ],
    "feature": {
     "key": "oliver_reschedule_requests",
     "product": "oliver",
@@ -2108,7 +2133,8 @@
    "synonyms": [
     "price list",
     "services",
-    "products"
+    "products",
+    "Products & Services: build this first"
    ],
    "feature": {
     "key": "oliver_catalog",
@@ -2228,7 +2254,8 @@
    "synonyms": [
     "estimates",
     "proposals",
-    "bids"
+    "bids",
+    "Quotes & Proposals: speed wins more than price does"
    ],
    "feature": {
     "key": "oliver_quotes",
@@ -2272,6 +2299,7 @@
     "bills to customers",
     "billing",
     "accounts receivable",
+    "Invoices: where the money actually lands",
     "invoicing_stripe_link",
     "oliver_invoicing_stripe_link"
    ],
@@ -2352,7 +2380,9 @@
     "who paid",
     "payment history"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Payments: every charge, in one place"
+   ],
    "feature": {
     "key": "oliver_payments",
     "product": "oliver",
@@ -2477,7 +2507,7 @@
     "insights",
     "health",
     "overview",
-    "IA Insights — Health",
+    "IA Insights: Health",
     "Insights Overview: what matters right now",
     "Overview"
    ],
@@ -2519,7 +2549,7 @@
     "open trends"
    ],
    "synonyms": [
-    "IA Insights — Trends",
+    "IA Insights: Trends",
     "Trends: how each area is moving"
    ],
    "feature": {
@@ -2561,7 +2591,7 @@
    ],
    "synonyms": [
     "forecast",
-    "IA Insights — Intelligence",
+    "IA Insights: Intelligence",
     "Intelligence: where things are heading"
    ],
    "feature": {
@@ -2692,7 +2722,8 @@
     "address book",
     "people",
     "import contacts",
-    "upload a spreadsheet"
+    "upload a spreadsheet",
+    "Contacts: the foundation everything keys off"
    ],
    "feature": {
     "key": "spark_contacts",
@@ -2821,7 +2852,7 @@
     "email list",
     "mailing list",
     "audience",
-    "Lists vs Segments vs Tags"
+    "Lists vs Segments vs Tags: settled"
    ],
    "feature": {
     "key": "spark_lists",
@@ -2994,7 +3025,8 @@
     "email campaign",
     "send an email",
     "email marketing",
-    "text campaign"
+    "text campaign",
+    "Campaigns: one message to a group"
    ],
    "feature": {
     "key": "spark_campaigns",
@@ -3087,7 +3119,8 @@
    "synonyms": [
     "spam",
     "bounces",
-    "unsubscribes"
+    "unsubscribes",
+    "Deliverability: check this before your first send"
    ],
    "feature": {
     "key": "spark_deliverability",
@@ -3141,7 +3174,8 @@
     "phone list",
     "who to call",
     "call sheet",
-    "call tasks"
+    "call tasks",
+    "Call list: who to call, hottest first"
    ],
    "feature": {
     "key": "spark_call_list",
@@ -3186,7 +3220,8 @@
     "messages",
     "chats",
     "texts",
-    "inbox"
+    "inbox",
+    "Conversations: the ones that never became a lead"
    ],
    "feature": {
     "key": "spark_conversations",
@@ -3228,7 +3263,8 @@
    "synonyms": [
     "contact form",
     "web form",
-    "sign up form"
+    "sign up form",
+    "Forms: the fix for the #1 reason CRMs get abandoned"
    ],
    "feature": {
     "key": "spark_forms",
@@ -3486,6 +3522,7 @@
     "needs you",
     "approval queue",
     "review before sending",
+    "Approvals: what waits for your OK",
     "approval_workflow"
    ],
    "feature": {
@@ -3621,7 +3658,8 @@
     "new leads",
     "inquiries",
     "prospects",
-    "lead list"
+    "lead list",
+    "Lead Inbox: every new lead, before it becomes a contact"
    ],
    "feature": {
     "key": "spark_lead_inbox",
@@ -3764,7 +3802,8 @@
     "sales",
     "proposal tracking",
     "quiet deals",
-    "booking link"
+    "booking link",
+    "Deals: your Sales pipeline"
    ],
    "feature": {
     "key": "spark_deals",
@@ -4105,7 +4144,7 @@
     "health",
     "marketing score",
     "overview",
-    "IA Insights — Health",
+    "IA Insights: Health",
     "Insights Overview: what matters right now",
     "Overview"
    ],
@@ -4145,7 +4184,7 @@
     "what should I focus on"
    ],
    "synonyms": [
-    "IA Insights — Trends",
+    "IA Insights: Trends",
     "Trends: how each area is moving"
    ],
    "feature": {
@@ -4185,7 +4224,7 @@
    ],
    "synonyms": [
     "forecast",
-    "IA Insights — Intelligence",
+    "IA Insights: Intelligence",
     "Intelligence: where things are heading"
    ],
    "feature": {
@@ -4383,7 +4422,7 @@
     "open overview"
    ],
    "synonyms": [
-    "Consulting"
+    "Consulting: the work we're doing for you"
    ],
    "feature": {
     "key": "consulting_overview",
@@ -4417,7 +4456,8 @@
     "open work"
    ],
    "synonyms": [
-    "Service Requests"
+    "Service Requests",
+    "Work: the recurring jobs"
    ],
    "feature": {
     "key": "consulting_tickets",
@@ -4444,13 +4484,15 @@
     "Projects"
    ],
    "route": "/app/admin/consulting/projects",
-   "answer": "Project list — filterable by status / client / category, sorted by most recent activity. Click a row to open the full project modal.",
+   "answer": "Project list: filterable by status / client / category, sorted by most recent activity. Click a row to open the full project modal.",
    "asks": [
     "where is projects",
     "how do I use projects",
     "open projects"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Projects: work with a beginning and an end"
+   ],
    "feature": {
     "key": "consulting_projects",
     "product": "consulting",
@@ -4476,13 +4518,15 @@
     "Deliverables"
    ],
    "route": "/app/services/consulting_deliverables",
-   "answer": "Unified artifact library — logos, code, copy, designs. Tagged by Build Your Series. Sourced from Projects + standalone uploads.",
+   "answer": "Unified artifact library: logos, code, copy, designs. Tagged by Build Your Series. Sourced from Projects + standalone uploads.",
    "asks": [
     "where is deliverables",
     "how do I use deliverables",
     "open deliverables"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Deliverables: your library of finished work"
+   ],
    "feature": {
     "key": "consulting_deliverables",
     "product": "consulting",
@@ -4514,7 +4558,9 @@
     "how do I use document library",
     "open document library"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Document Library: the templates behind client documents"
+   ],
    "feature": {
     "key": "consulting_documents",
     "product": "consulting",
@@ -4540,13 +4586,15 @@
     "Clients"
    ],
    "route": "/app/admin/consulting/clients",
-   "answer": "List of every client business. Click a row to open their workspace modal — scoped to their business for ongoing consulting work.",
+   "answer": "List of every client business. Click a row to open their workspace modal: scoped to their business for ongoing consulting work.",
    "asks": [
     "where is clients",
     "how do I use clients",
     "open clients"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Clients: every business you work with"
+   ],
    "feature": {
     "key": "consulting_workspace",
     "product": "consulting",
@@ -4583,7 +4631,8 @@
     "Ledger & Data Management",
     "Data Management",
     "Ledger & Reporting",
-    "STELLA"
+    "STELLA",
+    "Dashboard: STELLA at a glance"
    ],
    "feature": {
     "key": "stella_dashboard",
@@ -4648,7 +4697,7 @@
     "Intelligence"
    ],
    "route": "/app/services/stella_ia_insights_intelligence",
-   "answer": "IL-generated financial insights — anomalies, cost variance, and cash-flow signals. Follows the platform insights redesign.",
+   "answer": "IL-generated financial insights: anomalies, cost variance, and cash-flow signals. Follows the platform insights redesign.",
    "asks": [
     "where is intelligence",
     "how do I use intelligence",
@@ -4690,7 +4739,8 @@
    ],
    "synonyms": [
     "financial reports",
-    "statements"
+    "statements",
+    "Reports: your financial statements"
    ],
    "feature": {
     "key": "stella_ledger_reports",
@@ -4724,7 +4774,9 @@
     "money in and out",
     "cash flow"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Overview: how the business is doing"
+   ],
    "feature": {
     "key": "stella_ledger_overview",
     "product": "stella",
@@ -4766,7 +4818,8 @@
    "synonyms": [
     "bank lines",
     "uncategorized",
-    "transactions to review"
+    "transactions to review",
+    "Inbox: the five-minute bookkeeping habit"
    ],
    "feature": {
     "key": "stella_ledger_inbox",
@@ -4805,7 +4858,9 @@
     "find a transaction",
     "spending this year"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Transactions: the canonical ledger"
+   ],
    "feature": {
     "key": "stella_ledger_transactions",
     "product": "stella",
@@ -4843,7 +4898,9 @@
     "1099",
     "add a vendor"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Vendors & Customers: everyone money moves with"
+   ],
    "feature": {
     "key": "stella_ledger_vendors",
     "product": "stella",
@@ -4883,7 +4940,7 @@
    ],
    "synonyms": [
     "categories",
-    "Categories"
+    "Categories: the list every report is built from"
    ],
    "feature": {
     "key": "stella_ledger_coa",
@@ -4922,7 +4979,9 @@
     "where do receipts go",
     "scan a receipt"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Receipts: the paper trail for every expense"
+   ],
    "feature": {
     "key": "stella_ledger_receipts",
     "product": "stella",
@@ -4962,7 +5021,9 @@
     "how do I use mileage & materials",
     "open mileage & materials"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Mileage & Materials: coming in a later phase"
+   ],
    "feature": {
     "key": "stella_ledger_mileage_materials",
     "product": "stella",
@@ -5000,7 +5061,9 @@
     "reconcile my bank",
     "manual entry"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Accounting: journal entries and reconciling"
+   ],
    "feature": {
     "key": "stella_ledger_accounting",
     "product": "stella",
@@ -5040,7 +5103,8 @@
    ],
    "synonyms": [
     "accounts payable",
-    "bills to pay"
+    "bills to pay",
+    "Bills: what you owe your suppliers"
    ],
    "feature": {
     "key": "stella_bills",
@@ -5077,7 +5141,9 @@
     "depreciation",
     "equipment"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Assets: the truck, the mower, the laptop"
+   ],
    "feature": {
     "key": "stella_assets",
     "product": "stella",
@@ -5115,7 +5181,9 @@
     "how do I use budgets",
     "open budgets"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Budgets: the plan beside what happened"
+   ],
    "feature": {
     "key": "stella_budgets",
     "product": "stella",
@@ -5151,7 +5219,9 @@
     "profit per customer",
     "margins"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Margins: what each job actually made"
+   ],
    "feature": {
     "key": "stella_ue_margins",
     "product": "stella",
@@ -5187,7 +5257,9 @@
     "how do I use allocations",
     "open allocations"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Allocations: splitting shared costs fairly"
+   ],
    "feature": {
     "key": "stella_ue_allocations",
     "product": "stella",
@@ -5223,7 +5295,9 @@
     "how do I use reconciliation",
     "open reconciliation"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Reconciliation: does the ledger agree with the rest of the platform?"
+   ],
    "feature": {
     "key": "stella_ue_reconciliation",
     "product": "stella",
@@ -5309,7 +5383,8 @@
     "data export",
     "raw data",
     "excel export",
-    "csv export"
+    "csv export",
+    "Report Builder: pick fields, get a report"
    ],
    "feature": {
     "key": "stella_report_builder",
@@ -5386,7 +5461,9 @@
     "how do I use scheduled reports",
     "open scheduled reports"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Scheduled Reports: set it, then check it worked"
+   ],
    "feature": {
     "key": "stella_report_scheduled",
     "product": "stella",
@@ -5473,7 +5550,8 @@
     "all workflows",
     "automations list",
     "process list",
-    "ARGUS — Workflows"
+    "ARGUS: Workflows",
+    "Workflows: what runs for you, and what needs you"
    ],
    "feature": {
     "key": "argus_workflows",
@@ -5515,7 +5593,8 @@
    "synonyms": [
     "automatic",
     "auto rules",
-    "ARGUS — Automations"
+    "ARGUS: Automations",
+    "Automations: everything that happens by itself"
    ],
    "feature": {
     "key": "argus_automations",
@@ -5722,7 +5801,7 @@
     "business pulse"
    ],
    "synonyms": [
-    "ARGUS — Health",
+    "ARGUS: Health",
     "Insights: how the whole business is doing, across your products"
    ],
    "feature": {
@@ -5761,7 +5840,7 @@
     "open trends"
    ],
    "synonyms": [
-    "ARGUS — Trends",
+    "ARGUS: Trends",
     "ARGUS Trends: how each cross-product area is moving"
    ],
    "feature": {
@@ -5800,7 +5879,7 @@
     "marketing to revenue"
    ],
    "synonyms": [
-    "IA Insights — Intelligence",
+    "IA Insights: Intelligence",
     "ARGUS Intelligence: where the whole business is heading"
    ],
    "feature": {
@@ -5883,7 +5962,7 @@
    "synonyms": [
     "agents overview",
     "ai employees",
-    "Agents — Overview",
+    "Agents: Overview",
     "Agents: each product's agent and its jobs"
    ],
    "feature": {
@@ -6088,7 +6167,8 @@
     "open stella agent"
    ],
    "synonyms": [
-    "STELLA"
+    "STELLA",
+    "STELLA: coming soon"
    ],
    "feature": {
     "key": "argus_agent_stella",
@@ -6125,7 +6205,9 @@
     "where do I work",
     "zip codes"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Service Area: where you actually work"
+   ],
    "feature": {
     "key": "arion_service_area",
     "product": "arion",
@@ -6164,7 +6246,9 @@
     "how do I use plugin provisioning",
     "open plugin provisioning"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Plugin Provisioning: connecting your WordPress site"
+   ],
    "feature": {
     "key": "arion_plugin_provisioning",
     "product": "arion",
@@ -6207,7 +6291,8 @@
    "synonyms": [
     "comments",
     "blog comments",
-    "comment settings"
+    "comment settings",
+    "Publishing: how your website goes live"
    ],
    "feature": {
     "key": "arion_publishing",
@@ -6288,7 +6373,9 @@
     "connect stripe",
     "get paid online"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Business Setup: payments and the details every document inherits"
+   ],
    "feature": {
     "key": "oliver_settings",
     "product": "oliver",
@@ -6542,7 +6629,8 @@
     "lifecycle settings",
     "customer status",
     "lead status",
-    "funnel"
+    "funnel",
+    "Customer lifecycle: Lead, Prospect, Customer"
    ],
    "feature": {
     "key": "spark_customer_lifecycle",
@@ -6588,7 +6676,8 @@
     "from address",
     "sender domain",
     "email domain",
-    "cold email domain"
+    "cold email domain",
+    "Senders: the name and address on your email"
    ],
    "feature": {
     "key": "spark_senders",
@@ -6671,7 +6760,8 @@
    ],
    "synonyms": [
     "custom field",
-    "extra field"
+    "extra field",
+    "Custom Fields: the things we didn't think of"
    ],
    "feature": {
     "key": "spark_custom_fields",
@@ -6749,7 +6839,8 @@
     "bank feed"
    ],
    "synonyms": [
-    "bank connection"
+    "bank connection",
+    "Bank and card accounts: where transactions come from"
    ],
    "feature": {
     "key": "stella_settings_bank",
@@ -6786,7 +6877,9 @@
     "month end",
     "lock last month"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Period Close: drawing a line under a month"
+   ],
    "feature": {
     "key": "stella_settings_period_close",
     "product": "stella",
@@ -6824,7 +6917,9 @@
     "how do I use sales tax",
     "open sales tax"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "Sales tax: your rate and what is taxable"
+   ],
    "feature": {
     "key": "stella_settings_sales_tax",
     "product": "stella",
@@ -9671,7 +9766,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/arion_onboarding",
-   "answer": "Guided onboarding — site, GA4, Search Console, Business Profile, Bing, SEO add-on.",
+   "answer": "Guided onboarding: site, GA4, Search Console, Business Profile, Bing, SEO add-on.",
    "asks": [
     "where is get started",
     "how do I use get started",
@@ -9969,7 +10064,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/arion_analytics_pages",
-   "answer": "Per-page analytics — pageviews, time on page, and exit rates.",
+   "answer": "Per-page analytics: pageviews, time on page, and exit rates.",
    "asks": [
     "where is analytics pages",
     "how do I use analytics pages",
@@ -10114,7 +10209,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/argus_ia_insights",
-   "answer": "Cross-platform intelligence. Business Pulse composite gauge plus 6 cross-platform reports — Web-to-Revenue Funnel, Acquisition Quality, Marketing→Ops Loop, CLV, Retention Recovery, Growth Composite.",
+   "answer": "Cross-platform intelligence. Business Pulse composite gauge plus 6 cross-platform reports: Web-to-Revenue Funnel, Acquisition Quality, Marketing→Ops Loop, CLV, Retention Recovery, Growth Composite.",
    "asks": [
     "where is argus ia insights",
     "how do I use argus ia insights",
@@ -10137,17 +10232,17 @@
   {
    "id": "argus_intelligence",
    "kind": "page",
-   "name": "ARGUS — Intelligence",
+   "name": "ARGUS: Intelligence",
    "product": "argus",
    "area": null,
    "section": null,
    "path": null,
    "route": "/app/services/argus_intelligence",
-   "answer": "5 ARGUS Intelligence reports — Platform Connectivity Health, Automation ROI, Event Volume Anomaly Detection, Cross-Platform Data Quality, Workflow Optimization.",
+   "answer": "5 ARGUS Intelligence reports: Platform Connectivity Health, Automation ROI, Event Volume Anomaly Detection, Cross-Platform Data Quality, Workflow Optimization.",
    "asks": [
-    "where is argus — intelligence",
-    "how do I use argus — intelligence",
-    "open argus — intelligence"
+    "where is argus: intelligence",
+    "how do I use argus: intelligence",
+    "open argus: intelligence"
    ],
    "synonyms": [],
    "feature": {
@@ -10166,17 +10261,17 @@
   {
    "id": "argus_cross_channel",
    "kind": "page",
-   "name": "IA Insights — Intelligence",
+   "name": "IA Insights: Intelligence",
    "product": "argus",
    "area": null,
    "section": null,
    "path": null,
    "route": "/app/services/argus_cross_channel",
-   "answer": "IA Insights — Intelligence.",
+   "answer": "IA Insights: Intelligence.",
    "asks": [
-    "where is ia insights — intelligence",
-    "how do I use ia insights — intelligence",
-    "open ia insights — intelligence"
+    "where is ia insights: intelligence",
+    "how do I use ia insights: intelligence",
+    "open ia insights: intelligence"
    ],
    "synonyms": [],
    "feature": {
@@ -11245,7 +11340,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/oliver_job_offers",
-   "answer": "Broadcast a job to multiple workers — first to accept claims it.",
+   "answer": "Broadcast a job to multiple workers: first to accept claims it.",
    "asks": [
     "where is job offers",
     "how do I use job offers",
@@ -11309,7 +11404,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/oliver_time_tracking",
-   "answer": "Worker time entries — clock in/out + manual + billable rollup (Pro).",
+   "answer": "Worker time entries: clock in/out + manual + billable rollup (Pro).",
    "asks": [
     "where is time tracking",
     "how do I use time tracking",
@@ -11535,7 +11630,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/oliver_argus",
-   "answer": "AI-generated weekly business insights — margin alerts, ticket triage, cash flow flags (Business).",
+   "answer": "AI-generated weekly business insights: margin alerts, ticket triage, cash flow flags (Business).",
    "asks": [
     "where is argus insights",
     "how do I use argus insights",
@@ -12144,7 +12239,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/spark_insights",
-   "answer": "Cross-platform SPARK insights — 7 categories with ARGUS observation boxes.",
+   "answer": "Cross-platform SPARK insights: 7 categories with ARGUS observation boxes.",
    "asks": [
     "where is insights",
     "how do I use insights",
@@ -12505,7 +12600,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/spark_scoring_rules",
-   "answer": "Rules-based lead scoring engine — assign points on event triggers (Business).",
+   "answer": "Rules-based lead scoring engine: assign points on event triggers (Business).",
    "asks": [
     "where is scoring rules",
     "how do I use scoring rules",
@@ -12621,7 +12716,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/spark_onboarding",
-   "answer": "Guided onboarding checklist — profile, sender domain, contact import, first campaign, first automation.",
+   "answer": "Guided onboarding checklist: profile, sender domain, contact import, first campaign, first automation.",
    "asks": [
     "where is get started",
     "how do I use get started",
@@ -12992,7 +13087,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/forge_overview",
-   "answer": "Case management at a glance — people served, services delivered, funding pipeline.",
+   "answer": "Case management at a glance: people served, services delivered, funding pipeline.",
    "asks": [
     "where is overview",
     "how do I use overview",
@@ -13224,7 +13319,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/forge_people",
-   "answer": "One record per person or organization — donor, volunteer, board member, or someone you serve.",
+   "answer": "One record per person or organization: donor, volunteer, board member, or someone you serve.",
    "asks": [
     "where is people",
     "how do I use people",
@@ -13282,7 +13377,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/forge_campaigns",
-   "answer": "Appeals and events — what you asked for, what it cost, what came in.",
+   "answer": "Appeals and events: what you asked for, what it cost, what came in.",
    "asks": [
     "where is campaigns",
     "how do I use campaigns",
@@ -13427,7 +13522,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/forge_reports",
-   "answer": "Fundraising, program and financial reporting — the questions a board, a funder and the IRS ask.",
+   "answer": "Fundraising, program and financial reporting: the questions a board, a funder and the IRS ask.",
    "asks": [
     "where is reports",
     "how do I use reports",
@@ -13717,7 +13812,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/consulting_calendar",
-   "answer": "Scheduled events — discovery calls, QBRs, strategy sessions, reviews.",
+   "answer": "Scheduled events: discovery calls, QBRs, strategy sessions, reviews.",
    "asks": [
     "where is calendar & events",
     "how do I use calendar & events",
@@ -13866,7 +13961,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/my_brand_compose",
-   "answer": "Compose once and publish to every connected channel. Waiting on the same platform approvals as Social Channels — until they land, finished posts download for you to put up yourself.",
+   "answer": "Compose once and publish to every connected channel. Waiting on the same platform approvals as Social Channels, until they land, finished posts download for you to put up yourself.",
    "asks": [
     "where is composer",
     "how do I use composer",
@@ -15273,7 +15368,7 @@
     "Start from a template"
    ],
    "route": "/app/services/spark_journey_builder",
-   "answer": "Ready-made workflows: the Lead Journey for new leads (New leads — weekly outreach), welcome new contacts, re-engage quiet contacts, win back past customers, happy birthday, and more. Use this makes one, paused.",
+   "answer": "Ready-made workflows: the Lead Journey for new leads (New leads, weekly outreach), welcome new contacts, re-engage quiet contacts, win back past customers, happy birthday, and more. Use this makes one, paused.",
    "asks": [
     "journey templates",
     "workflow templates",

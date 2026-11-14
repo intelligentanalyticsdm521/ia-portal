@@ -178,7 +178,7 @@ export interface StepValidationResult {
 export function validateSteps(steps: Step[]): StepValidationResult {
   const errors: StepValidationError[] = [];
   if (!steps.length) {
-    errors.push({ stepIndex: -1, message: "No steps — add at least one before saving." });
+    errors.push({ stepIndex: -1, message: "No steps: add at least one before saving." });
     return { valid: false, errors };
   }
   steps.forEach((s, i) => {
@@ -282,7 +282,7 @@ export function summarizeStep(step: Step): string {
     if (d > 0) return `Wait ${d} day${d === 1 ? "" : "s"}`;
     if (h > 0) return `Wait ${h} hour${h === 1 ? "" : "s"}`;
     if (m > 0) return `Wait ${m} min${m === 1 ? "" : "s"}`;
-    return "Wait —";
+    return "Wait:";
   }
   if (t.startsWith("branch_")) {
     if (cfg.gte != null) return `score >= ${cfg.gte}`;
@@ -455,7 +455,7 @@ export function StepConfigEditor({
               value={String(cfg.template_key || "")}
               onChange={(e) => setCfg({ template_key: e.target.value || null })}
             >
-              <option value="">(no template — use subject + body)</option>
+              <option value="">(no template: use subject + body)</option>
               {lookups.emailTemplates.map((tpl) => (
                 <option key={tpl.id} value={tpl.template_key}>
                   {tpl.name} ({tpl.template_key})
@@ -476,7 +476,7 @@ export function StepConfigEditor({
               rows={3}
               value={String(cfg.message || "")}
               onChange={(e) => setCfg({ message: e.target.value })}
-              placeholder="Hi {{first_name}}, quick follow-up — reply STOP to opt out."
+              placeholder="Hi {{first_name}}, quick follow-up: reply STOP to opt out."
             />
           </div>
           {/* Optional alternate body — kept for the task editor surface; the
@@ -499,7 +499,7 @@ export function StepConfigEditor({
               value={String(cfg.template_key || "")}
               onChange={(e) => setCfg({ template_key: e.target.value || null })}
             >
-              <option value="">(no template — use message)</option>
+              <option value="">(no template: use message)</option>
               {lookups.smsTemplates.map((tpl) => (
                 <option key={tpl.id} value={tpl.template_key}>
                   {tpl.name} ({tpl.template_key})
@@ -582,7 +582,7 @@ export function StepConfigEditor({
               {sparkTasks.map((tk) => (
                 <option key={tk.task_id} value={String(tk.task_id)}>
                   {tk.name}
-                  {tk.step_count ? ` — ${tk.step_count} step${tk.step_count === 1 ? "" : "s"}` : ""}
+                  {tk.step_count ? `: ${tk.step_count} step${tk.step_count === 1 ? "" : "s"}` : ""}
                 </option>
               ))}
               <option value="__custom__">Custom task_id…</option>
@@ -590,7 +590,7 @@ export function StepConfigEditor({
             <div className="mt-1 text-[10px] text-slate-500">
               {sparkTasks.length
                 ? `Choose a saved task from this business or pick "Custom task_id" to reference one by id.`
-                : `No named tasks yet — create one in the IL admin or use "Custom task_id" to reference an existing row in lumen.spark_task.`}
+                : `No named tasks yet: create one in the IL admin or use "Custom task_id" to reference an existing row in lumen.spark_task.`}
             </div>
           </div>
           {taskIsCustom && (

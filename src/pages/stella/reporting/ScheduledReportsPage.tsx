@@ -64,7 +64,7 @@ export function StellaScheduledReportsPage() {
       await api.post("/reporting/scheduled", { ...form, ...delivery });
       showNotice(
         delivery.recipients.length
-          ? `Schedule created — it will email ${delivery.recipients.join(", ")}. Use “Run it now” to check it does what you expect.`
+          ? `Schedule created: it will email ${delivery.recipients.join(", ")}. Use “Run it now” to check it does what you expect.`
           : "Schedule created. Use “Run it now” to check it does what you expect.",
       );
       setCreating(false);
@@ -101,7 +101,7 @@ export function StellaScheduledReportsPage() {
   return (
     <StellaShell
       title="Scheduled Reports"
-      subtitle="Reports that run on their own — daily, weekly, monthly or quarterly."
+      subtitle="Reports that run on their own: daily, weekly, monthly or quarterly."
       actions={<DbButton onClick={() => setCreating(true)}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Plus size={13} /> Schedule a report</span>
       </DbButton>}
@@ -200,7 +200,7 @@ export function StellaScheduledReportsPage() {
           <div style={{ display: "grid", gap: 12 }}>
             <DbField label="Which report?">
               <DbSelect value={form.saved_report_id} onChange={(e) => setForm({ ...form, saved_report_id: e.target.value })}>
-                <option value="">— pick a saved report —</option>
+                <option value="">pick a saved report</option>
                 {reports.map((r) => <option key={r.saved_report_id} value={r.saved_report_id}>{r.name}</option>)}
               </DbSelect>
             </DbField>
@@ -239,7 +239,7 @@ export function StellaScheduledReportsPage() {
             <div style={{ fontSize: 11, color: "#5A7A8A", lineHeight: 1.5 }}>
               Every run is saved to <strong>Report history</strong> where you can download it, whether it is emailed or
               not. Leave the address box empty and the report simply waits for you there. Put addresses in and each run
-              is emailed to them with the file attached — <strong>Run it now</strong> tells you exactly how many
+              is emailed to them with the file attached: <strong>Run it now</strong> tells you exactly how many
               messages were queued, suppressed or held.
             </div>
             <div style={{ display: "flex", gap: 8, marginTop: 4 }}>

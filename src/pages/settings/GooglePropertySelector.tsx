@@ -155,7 +155,7 @@ export function GooglePropertySelector({ siteId, onComplete }: { siteId: string;
           <p className="mt-1 text-xs text-blue-800">
             We didn't find any Google properties tied to this domain on the connecting account.
             {meta.canAutoProvision
-              ? ' We can create new ones under our master account and invite the client as Admin — zero further clicks for them.'
+              ? ' We can create new ones under our master account and invite the client as Admin: zero further clicks for them.'
               : ' Provision GOOGLE-MASTER-SERVICE-ACCOUNT-JSON in Key Vault to enable auto-create, or use "Show all properties" below if you genuinely have the right property under another account name.'}
           </p>
           {meta.canAutoProvision && (
@@ -173,7 +173,7 @@ export function GooglePropertySelector({ siteId, onComplete }: { siteId: string;
             onClick={toggleShowAll}
             className="ml-3 text-xs font-medium text-blue-700 underline hover:text-blue-900"
           >
-            Show all properties anyway (advanced — risk of picking another business's data)
+            Show all properties anyway (advanced: risk of picking another business's data)
           </button>
         </div>
       )}
@@ -200,10 +200,10 @@ export function GooglePropertySelector({ siteId, onComplete }: { siteId: string;
               onChange={(e) => setSelectedGA4(e.target.value)}
               className="mt-2 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 shadow-sm"
             >
-              <option value="">— Select a GA4 property —</option>
+              <option value="">Select a GA4 property</option>
               {ga4Properties.map((p) => (
                 <option key={p.propertyId} value={p.propertyId}>
-                  {p.displayName} ({p.account}) — ID: {p.propertyId}
+                  {p.displayName} ({p.account}), ID: {p.propertyId}
                 </option>
               ))}
             </select>
@@ -218,7 +218,7 @@ export function GooglePropertySelector({ siteId, onComplete }: { siteId: string;
               onChange={(e) => setSelectedGSC(e.target.value)}
               className="mt-2 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 shadow-sm"
             >
-              <option value="">— Select a GSC site —</option>
+              <option value="">Select a GSC site</option>
               {gscSites.map((s) => (
                 <option key={s.siteUrl} value={s.siteUrl}>
                   {s.siteUrl} ({s.permissionLevel === 'siteOwner' ? 'Owner' : 'User'})

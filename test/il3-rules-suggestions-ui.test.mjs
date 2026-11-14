@@ -137,7 +137,7 @@ test("the suggestions card is on the SPARK overview and hides when empty", () =>
 
 test("the founder page gained a rules block and an audit block", () => {
   assert.match(founderPage, /Rules, in each owner/);
-  assert.match(founderPage, /Audit — did we look at everybody\?/);
+  assert.match(founderPage, /Audit: did we look at everybody\?/);
   assert.match(founderPage, /Last audit:/);
   assert.match(founderPage, /getIlRules|ruleAdmin/);
   assert.match(founderPage, /runIlAudit/);

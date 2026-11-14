@@ -779,7 +779,7 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged, api }: { quoteI
           {q.status === "draft" && <Button variant="primary" loading={busy === "send"} onClick={send}>Send to customer</Button>}
           {q.status === "sent" && (
             <Button variant="primary" loading={busy === "accept"} onClick={markAccepted}
-              title="Record that the customer accepted — use this when they said yes by phone or email">
+              title="Record that the customer accepted: use this when they said yes by phone or email">
               Mark accepted
             </Button>
           )}
@@ -912,7 +912,7 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged, api }: { quoteI
         {splitKind === "custom" && milestones.length === 0 && (
           <div style={{ marginBottom: 12, padding: 10, background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 6 }}>
             <div style={{ fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 6 }}>
-              Custom milestones — must sum to 100%
+              Custom milestones: must sum to 100%
             </div>
             {customRows.map((r, i) => (
               <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 90px 32px", gap: 6, marginBottom: 6, alignItems: "center" }}>

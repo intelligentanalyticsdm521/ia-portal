@@ -217,7 +217,7 @@ export function BusinessReviews() {
                         <button className="abtn abtn-sky" disabled={rep.saving || !rep.text.trim()} onClick={() => submitReply(r.reviewId)}>
                           {rep.saving ? 'Posting...' : 'Submit reply'}
                         </button>
-                        <button className="abtn" disabled={rep.drafting} onClick={() => draftWithAi(r)} title="Draft a reply in your brand voice — uses your AI and agent usage">
+                        <button className="abtn" disabled={rep.drafting} onClick={() => draftWithAi(r)} title="Draft a reply in your brand voice: uses your AI and agent usage">
                           {rep.drafting ? 'Drafting…' : '✨ Draft with AI · 1cr'}
                         </button>
                         <button className="abtn" onClick={() => setReplyState(prev => { const { [r.reviewId]: _x, ...rest } = prev; return rest; })}>Cancel</button>

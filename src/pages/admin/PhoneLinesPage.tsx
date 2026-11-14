@@ -407,7 +407,7 @@ export function PhoneLinesPage() {
           <div className="font-semibold">You cannot see this.</div>
           <p className="mt-1">{refused}</p>
           <p className="mt-2 text-xs text-amber-800">
-            Phone lines are founder-only. Nothing below is hidden or empty — it was not read at all,
+            Phone lines are founder-only. Nothing below is hidden or empty: it was not read at all,
             so this page is showing you no numbers rather than the wrong ones.
           </p>
         </div>
@@ -444,7 +444,7 @@ export function PhoneLinesPage() {
                 Number pool: <span className="font-semibold tabular-nums">{meta.pool.available}</span> spare
                 {meta.pool.targets
                   ? <> of {meta.pool.targets.total} ({meta.pool.targets.local} local · {meta.pool.targets.toll_free} toll-free)</>
-                  : <span className="ml-1 text-amber-800">— we could not read the targets from the platform service</span>}
+                  : <span className="ml-1 text-amber-800">: we could not read the targets from the platform service</span>}
                 {(meta.pool.short_by ?? 0) > 0 && (
                   <span className="ml-1 text-amber-800">
                     — {meta.pool.short_by} short; the 15-minute top-up will{" "}
@@ -466,7 +466,7 @@ export function PhoneLinesPage() {
                 {" · "}{money(meta.pricing.overage_cents_per_segment)}/text over
                 {" "}<span className={meta.pricing.overage_billed ? "text-rose-800" : ""}>
                   ({meta.pricing.overage_billed ? "CHARGED" : "counted, not charged"}
-                  {meta.pricing.overage_billing_flag ? ` — ${meta.pricing.overage_billing_flag}` : ""})
+                  {meta.pricing.overage_billing_flag ? `: ${meta.pricing.overage_billing_flag}` : ""})
                 </span>
                 {" · "}{money(meta.pricing.activation.full_fee_cents)} activation
                 {" (waived on Authority, Business and OLIVER Pro+)"}
@@ -478,7 +478,7 @@ export function PhoneLinesPage() {
             {meta.pricing_unavailable && (
               <div className="mt-1 text-xs text-amber-800">
                 The price list could not be read from the platform service. Provisioning will refuse until
-                it can — a line stamped with a guessed allowance carries it for years.
+                it can: a line stamped with a guessed allowance carries it for years.
               </div>
             )}
           </div>
@@ -670,13 +670,13 @@ function BankLevel({ pool }: { pool: PoolStatus }) {
           a job for the tick, and saying it is would leave somebody waiting. */}
       {(pool.short_by_kind?.local ?? 0) > 0 && (
         <p className="mt-2 text-[11px] text-amber-800">
-          {pool.short_by_kind?.local} local short — the 15-minute top-up will{" "}
+          {pool.short_by_kind?.local} local short: the 15-minute top-up will{" "}
           {pool.purchase_live ? "BUY" : "mint stand-ins for"} them.
         </p>
       )}
       {(pool.short_by_kind?.toll_free ?? 0) > 0 && (
         <p className="mt-1 text-[11px] text-slate-600">
-          {pool.short_by_kind?.toll_free} toll-free short. Nothing will buy those on its own — a toll-free
+          {pool.short_by_kind?.toll_free} toll-free short. Nothing will buy those on its own: a toll-free
           number cannot text until its own verification clears, so we buy one when a client asks for an 800
           number and not before.
         </p>
@@ -689,7 +689,7 @@ function BankLevel({ pool }: { pool: PoolStatus }) {
               <span className="text-slate-400">{KIND_LABEL[c.kind] || c.kind}</span>
               <span>
                 {c.releasable_now
-                  ? "cool-off finished — it can go back to the carrier"
+                  ? "cool-off finished: it can go back to the carrier"
                   : `back to the carrier after ${when(c.releasable_at)}`}
               </span>
               {c.never_reassign && (
@@ -697,7 +697,7 @@ function BankLevel({ pool }: { pool: PoolStatus }) {
                 // their customers still have it in their phones.
                 <span
                   className="rounded-full bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-800 ring-1 ring-rose-200"
-                  title="This number belonged to a business that left. It goes back to the carrier — never to another client."
+                  title="This number belonged to a business that left. It goes back to the carrier: never to another client."
                 >
                   never reassign
                 </span>
@@ -786,7 +786,7 @@ function RegistrationProvidersCard({ info }: { info: RegistrationProviders }) {
       </div>
       <p className="mt-2 text-[10px] text-slate-400">
         Ask Microsoft about Messaging Connect first. If it does not give us per-client registration under one
-        resource, the texting registration moves to Twilio before the eleventh client — retrofitting thirty
+        resource, the texting registration moves to Twilio before the eleventh client: retrofitting thirty
         clients&rsquo; registrations is a month of work.
       </p>
     </section>
@@ -806,20 +806,20 @@ function SharedLineLoadCard({ load }: { load: SharedLineLoad }) {
       </div>
       <div className="mt-1 text-sm text-slate-700">
         <span className="font-semibold tabular-nums">{load.businesses}</span>{" "}
-        {load.businesses === 1 ? "business is" : "businesses are"} sending from it this month —{" "}
+        {load.businesses === 1 ? "business is" : "businesses are"} sending from it this month: {" "}
         <span className="font-semibold tabular-nums">{load.segments}</span> texts, capped at{" "}
         {load.cap_per_business} each.
       </div>
       {heavy && (
         <p className="mt-1 text-[11px] text-amber-900">
           Ten or more businesses on one registered brand. Get a written read from the aggregator and a
-          telecom-compliance attorney before the next one joins — this is the rule that can end the
+          telecom-compliance attorney before the next one joins: this is the rule that can end the
           product line, and it is cheaper to ask now.
         </p>
       )}
       {!load.fallback_enabled && (
         <p className="mt-1 text-[11px] text-slate-600">
-          SHARED_LINE_FALLBACK_ENABLED is off, so nothing is riding it — every business texts from its
+          SHARED_LINE_FALLBACK_ENABLED is off, so nothing is riding it: every business texts from its
           own number or not at all.
         </p>
       )}
@@ -895,7 +895,7 @@ function SegmentsThisMonth({ rows, cap }: { rows: AllowanceRow[]; cap: number | 
         </table>
       </div>
       <p className="mt-1 text-[10px] text-slate-400">
-        Overage is counted, never charged — there is no charge code for it yet. &ldquo;Refused&rdquo; is
+        Overage is counted, never charged: there is no charge code for it yet. &ldquo;Refused&rdquo; is
         what we did not send and why: no consent on file, past the shared-number cap, or a campaign that
         cannot ride our brand&rsquo;s number.
       </p>
@@ -931,7 +931,7 @@ function Row({ l, meta, busy, onProvision, onVerify, onActivate, onSuspend, onRe
             {l.is_mock && (
               <span
                 className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold uppercase text-violet-800 ring-1 ring-violet-200"
-                title="No number was bought — nothing is billed for this line."
+                title="No number was bought: nothing is billed for this line."
               >
                 Stand-in
               </span>
@@ -965,12 +965,12 @@ function Row({ l, meta, busy, onProvision, onVerify, onActivate, onSuspend, onRe
               l.days_waiting >= 14 ? "text-amber-700" : "text-slate-500"
             }`}>
               Waiting {l.days_waiting} day{l.days_waiting === 1 ? "" : "s"}
-              {l.days_waiting >= 14 && " — worth checking the Regulatory Documents blade"}
+              {l.days_waiting >= 14 && ": worth checking the Regulatory Documents blade"}
             </div>
           )}
           {l.registration_status === "rejected" && !!l.registration_sunk_cents && (
             <div className="mt-0.5 text-[10px] font-semibold text-rose-700">
-              Refused — {money(l.registration_sunk_cents)} spent and not coming back
+              Refused: {money(l.registration_sunk_cents)} spent and not coming back
             </div>
           )}
           {/* SMS-15 — what the client still has to give us before this can be
@@ -978,7 +978,7 @@ function Row({ l, meta, busy, onProvision, onVerify, onActivate, onSuspend, onRe
               the one who has to ring them about it. */}
           {l.number && l.registration_status === "none" && !l.registration_complete && (
             <div className="mt-1 rounded bg-amber-50 px-2 py-1 text-[10px] text-amber-900 ring-1 ring-amber-200">
-              Cannot file yet — still needed from the client:{" "}
+              Cannot file yet, still needed from the client:{" "}
               <span className="font-semibold">
                 {(l.registration_missing || []).map((f) => f.replace(/_/g, " ")).join(", ") || "the form"}
               </span>
@@ -991,7 +991,7 @@ function Row({ l, meta, busy, onProvision, onVerify, onActivate, onSuspend, onRe
           )}
           {l.sole_proprietor && l.registration_status !== "approved" && (
             <div className="mt-1 text-[10px] text-slate-500">
-              No EIN — filing as a sole proprietor: one campaign, low daily limit, no upgrade later
+              No EIN, filing as a sole proprietor: one campaign, low daily limit, no upgrade later
               without registering again.
             </div>
           )}
@@ -1074,7 +1074,7 @@ function Row({ l, meta, busy, onProvision, onVerify, onActivate, onSuspend, onRe
           {!meta?.text_back_enabled && (
             <span className="flex items-center gap-1 text-amber-700">
               <AlertTriangle className="h-3 w-3" />
-              nothing will send — {meta?.text_back_flag} is off platform-wide, pending the texting-consent read
+              nothing will send: {meta?.text_back_flag} is off platform-wide, pending the texting-consent read
             </span>
           )}
         </label>

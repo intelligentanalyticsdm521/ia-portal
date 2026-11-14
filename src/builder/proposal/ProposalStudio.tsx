@@ -1161,7 +1161,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
           ? ` ${named} Their link is ${(sent as any).url}`
           : to
             ? ` Sent to ${to}. Their link is ${(sent as any).url}`
-            : ` Sent — the customer's link is ${(sent as any).url}`;
+            : ` Sent: the customer's link is ${(sent as any).url}`;
       }
       if (close || send) { setPickingRecipients(false); onSaved(msg); return msg; }
       // Stay put, and SAY so. Leaving later tells the list what was saved, so it shows the draft.
@@ -1238,7 +1238,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
       const held = sendAnswerWords(sent as any);
       if (held) { setApprovalTick((n) => n + 1); onSaved(held); return; }
       const url = (sent as any)?.data?.public_url || (sent as any)?.public_url;
-      onSaved(`Revision v${revMeta?.document_version ?? 2} sent — they must sign it again.${url ? ` Their link is ${url}` : ""}`);
+      onSaved(`Revision v${revMeta?.document_version ?? 2} sent: they must sign it again.${url ? ` Their link is ${url}` : ""}`);
     } catch (e) {
       refuse(anchor, `Could not ${send ? "send" : "save"} the revision: ${apiErrorMessage(e)}`);
     } finally {
@@ -1663,7 +1663,7 @@ function RequestedChanges({
         <div style={{ marginTop: 4, color: "#451A03", whiteSpace: "pre-wrap" }}>{note}</div>
       ) : (
         <div style={{ marginTop: 4, color: "#92400E" }}>
-          No note — you started this revision yourself.
+          No note: you started this revision yourself.
         </div>
       )}
 
@@ -1878,7 +1878,7 @@ function WidgetExtras({
         <div data-plan-from-document="1" style={{ fontSize: 10, color: "#5A7A8A", lineHeight: 1.4 }}>
           This is the location chosen for the whole document
           {planLocationName(locations, documentLocationId)
-            ? ` — ${planLocationName(locations, documentLocationId)}` : ""}.
+            ? `: ${planLocationName(locations, documentLocationId)}` : ""}.
           Pick another above to point this page somewhere else.
         </div>
       )}
@@ -1915,7 +1915,7 @@ function WidgetExtras({
             </div>
             {retyped.map((key) => (
               <button key={key} type="button" style={miniBtn} data-put-back={key}
-                title={`${PUT_IT_BACK} — this field follows your own record again`}
+                title={`${PUT_IT_BACK}: this field follows your own record again`}
                 onClick={() => patch(putCustomFieldBackProps(p))}>
                 {PUT_IT_BACK}: {choice ? choice.label : key}
               </button>
@@ -1924,7 +1924,7 @@ function WidgetExtras({
         ) : (
           <div style={{ fontSize: 10, color: "#5A7A8A", lineHeight: 1.4 }}>
             This comes straight from your own records and changes when the customer
-            does. Type over it on the page and it stops following — you can put it
+            does. Type over it on the page and it stops following: you can put it
             back from here.
           </div>
         )}
@@ -2055,7 +2055,7 @@ function WidgetExtras({
         <span style={LBL}>From your clause library</span>
         {!clauses.length && (
           <div style={{ border: "1px dashed #CBD5E1", borderRadius: 6, padding: 10, fontSize: 11, color: "#5A7A8A" }}>
-            Your library is empty. Start from a pack and edit the words — they become yours.
+            Your library is empty. Start from a pack and edit the words: they become yours.
             <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
               <button type="button" style={miniBtn} title="Add the snow & ice starter clauses to your library"
                 onClick={() => void onSeedClauses("snow_ice")}>Snow &amp; ice</button>
@@ -2107,11 +2107,11 @@ function WidgetExtras({
         <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
           <button type="button" data-logo="brand"
             style={{ ...miniBtn, background: !current ? "#0B6E8C" : "#fff", color: !current ? "#fff" : "#334155" }}
-            title="Use the logo from your brand settings — the one every document wears"
+            title="Use the logo from your brand settings: the one every document wears"
             onClick={() => patch({ logoUrl: "" })}>Your brand logo</button>
           <button type="button" data-logo="none"
             style={{ ...miniBtn, background: current === "none" ? "#0B6E8C" : "#fff", color: current === "none" ? "#fff" : "#334155" }}
-            title="No picture — your business name in its place"
+            title="No picture: your business name in its place"
             onClick={() => patch({ logoUrl: "none" })}>No logo</button>
           <label style={{ ...miniBtn, cursor: "pointer" }}
             title="Upload a picture for this document only. PNG, JPG or SVG, up to 200 KB.">
@@ -2223,7 +2223,7 @@ function TagControls({ widget, patch }: { widget: Widget; patch: (props: Record<
               color: tag?.preset === preset.preset ? "#fff" : "#334155",
             }}
             title={preset.preset === "recommended"
-              ? "Put “Recommended” on this card. Only one card in a row can have it — putting it here takes it off the others."
+              ? "Put “Recommended” on this card. Only one card in a row can have it: putting it here takes it off the others."
               : `Put “${preset.text}” on this card`}
             onClick={() => patch(ribbonProps({ text: preset.text, colour: preset.colour, preset: preset.preset }))}>
             {preset.text}
@@ -2233,7 +2233,7 @@ function TagControls({ widget, patch }: { widget: Widget; patch: (props: Record<
           onClick={() => patch(ribbonProps(null))}>No ribbon</button>
       </div>
       <input style={INPUT} value={tag?.text || ""} data-tag-text="1"
-        placeholder="Or type your own — “Best for corner lots”"
+        placeholder="Or type your own: “Best for corner lots”"
         title="The words on the ribbon at the top of the card"
         onChange={(e) => {
           const text = e.target.value;
@@ -2365,7 +2365,7 @@ function CatalogCardPanel({
           <div style={{ fontSize: 11, color: "#5A7A8A", lineHeight: 1.45 }} data-catalog-source={resolved.source}>
             {resolved.source === "live"
               ? `Showing ${live?.offering.name} at today's catalog price. Change the price in Products & Services and this card follows it.`
-              : "This card is showing the price it was loaded with — your catalog is not open here. Reopen the builder to refresh it."}
+              : "This card is showing the price it was loaded with: your catalog is not open here. Reopen the builder to refresh it."}
           </div>
           <button type="button" style={miniBtn} data-use-plan={widget.id}
             title="Put this plan on the document as a priced line, so it counts towards the total"
@@ -2568,7 +2568,7 @@ function AskArgusModal({ api, context, onClose, onAccept }: {
         <div style={{ display: "flex", gap: 6 }}>
           {(["section", "document"] as const).map((k) => (
             <button key={k} type="button" onClick={() => setScope(k)}
-              title={k === "section" ? "One section" : "Several sections — a whole document"}
+              title={k === "section" ? "One section" : "Several sections: a whole document"}
               style={{ ...miniBtn, background: scope === k ? "#0B1C24" : "#fff", color: scope === k ? "#fff" : "#334155" }}>
               {k === "section" ? "One section" : "A whole document"}
             </button>
@@ -2766,7 +2766,7 @@ function TokenBox({ token, label, help, value, onSet, onClose }: {
       </div>
       <input ref={box} data-token-input={token} style={INPUT} value={value}
         placeholder={help || `Type the ${label.toLowerCase()}`}
-        title={`${label} — typed once, filled everywhere it appears`}
+        title={`${label}: typed once, filled everywhere it appears`}
         onChange={(e) => onSet(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === "Escape") onClose(); }} />
     </div>

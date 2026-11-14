@@ -93,7 +93,7 @@ export function CommandAlerts() {
             // 2026-09-02 — and it belongs in this alert more than any other
             // step, because "send your first paid invoice" is exactly the
             // moment a manual payout schedule strands the money in Stripe.
-            description: "Complete guided setup — business profile, Stripe, how you get paid, invoice template, catalog — so you can send your first paid invoice.",
+            description: "Complete guided setup, business profile, Stripe, how you get paid, invoice template, catalog, so you can send your first paid invoice.",
             href: "/app/services/oliver_onboarding",
           });
         }

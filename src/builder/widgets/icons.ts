@@ -64,7 +64,7 @@ export function renderIcon(w: Widget, ctx: RenderContext): string {
 export const ICON_DEF: WidgetDef = {
   kind: "icon",
   label: "Icon",
-  description: "One symbol — a tick, a star, a phone — in the color you choose.",
+  description: "One symbol, a tick, a star, a phone, in the color you choose.",
   icon: "Star",
   picture: pictureFrom(`<path d="M32 10l5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1z" fill="#94A3B8" stroke="none"/>`),
   category: "Basic",
@@ -112,10 +112,10 @@ export const ICON_BOX_DEF: WidgetDef = {
   kind: "icon_box",
   label: "Icon Box",
   description: {
-    proposal: "A symbol with a title and a line under it — the three-across row.",
-    website: "A symbol with a title and a line under it — the three-across row every page has.",
-    landing: "A symbol with a title and a line under it — the three-across row every page has.",
-    email: "A symbol with a title and a line under it — three across reads well in a mailbox.",
+    proposal: "A symbol with a title and a line under it: the three-across row.",
+    website: "A symbol with a title and a line under it: the three-across row every page has.",
+    landing: "A symbol with a title and a line under it: the three-across row every page has.",
+    email: "A symbol with a title and a line under it: three across reads well in a mailbox.",
     brand: "A symbol with a title and a line under it, placed on the design.",
   },
   icon: "SquareDashedBottomCode",
@@ -294,7 +294,7 @@ export const STAR_RATING_DEF: WidgetDef = {
      Elementor 2.x and it is not what the tile says today. The stored `kind`
      stays `star_rating` because documents carry it. */
   label: "Rating",
-  description: "A row of stars with an optional label — four and a half out of five.",
+  description: "A row of stars with an optional label: four and a half out of five.",
   icon: "Stars",
   picture: pictureFrom(`<path d="M12 14l2 5 5 .5-4 3.5 1.5 5-4.5-3-4.5 3 1.5-5-4-3.5 5-.5z" fill="#94A3B8" stroke="none"/>`
     + `<path d="M32 14l2 5 5 .5-4 3.5 1.5 5-4.5-3-4.5 3 1.5-5-4-3.5 5-.5z" fill="#94A3B8" stroke="none"/>`

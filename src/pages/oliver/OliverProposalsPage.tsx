@@ -237,7 +237,7 @@ export function OliverProposalsPage({ embedded = false, createSignal = 0, create
          column prints the word instead of inventing a number. */
       render: (p) => (p.pricing_basis === "per_event" ? (
         <span data-per-event="1" style={{ fontSize: 11, color: "#5A7A8A" }}
-          title="The lines on this document are charged on different bases — per push, per application, per month — so there is no one total">
+          title="The lines on this document are charged on different bases, per push, per application, per month, so there is no one total">
           Per event
         </span>
       ) : (
@@ -352,7 +352,7 @@ export function OliverProposalsPage({ embedded = false, createSignal = 0, create
       {!proposals.length && !loading ? (
         <EmptyState
           title="No proposals yet"
-          description="Send your first branded proposal. The customer gets a tracked link they click to accept — OLIVER auto-creates the quote on acceptance."
+          description="Send your first branded proposal. The customer gets a tracked link they click to accept: OLIVER auto-creates the quote on acceptance."
           action={!embedded ? <Button variant="primary" onClick={() => setShowCreate(true)}>+ Create your first proposal</Button> : undefined}
         />
       ) : (
@@ -762,7 +762,7 @@ export function ProposalDetailDrawer({
           {proposalSummary?.status === "draft" ? "Edit in the builder" : "Open in the builder"}
         </button>
         <span style={{ fontSize: 11, color: "#5A7A8A" }}>
-          No revision is created — this is the document itself.
+          No revision is created: this is the document itself.
         </span>
       </div>
 
@@ -786,7 +786,7 @@ export function ProposalDetailDrawer({
           </span>
           {publicToken && (
             <a href={`${OLIVER_PDF_BASE}/p/proposals/${publicToken}/pdf`} target="_blank" rel="noreferrer"
-              title="Open this document as a PDF, with any signatures on it — the same file the customer gets"
+              title="Open this document as a PDF, with any signatures on it: the same file the customer gets"
               style={{ fontSize: 11, fontWeight: 600, color: "#1A7DB5" }}>Open the PDF</a>
           )}
         </div>
@@ -864,7 +864,7 @@ export function ProposalDetailDrawer({
           background: "#FEF3C7", border: "1px solid #FCD34D", borderRadius: 8,
           fontSize: 12, color: "#92400E", fontWeight: 600,
         }}>
-          Paused — awaiting payment{pausingRevision ? ` for revision v${pausingRevision.revision_number}` : ""}.
+          Paused: awaiting payment{pausingRevision ? ` for revision v${pausingRevision.revision_number}` : ""}.
         </div>
       )}
 
@@ -918,7 +918,7 @@ export function ProposalDetailDrawer({
         {splitKind === "custom" && milestones.length === 0 && (
           <div style={{ marginBottom: 12, padding: 10, background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 6 }}>
             <div style={{ fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 6 }}>
-              Custom milestones — must sum to 100%
+              Custom milestones: must sum to 100%
             </div>
             {customRows.map((r, i) => (
               <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 90px 32px", gap: 6, marginBottom: 6, alignItems: "center" }}>
@@ -1100,7 +1100,7 @@ export function ProposalDetailDrawer({
                           variant={rev.status === "draft" ? "primary" : "secondary"}
                           onClick={() => setBuilderRevision({ proposalId, revisionId: rev.revision_id })}
                           title={rev.status === "draft"
-                            ? "Open this revision in the builder — the same builder the original was written in"
+                            ? "Open this revision in the builder: the same builder the original was written in"
                             : "Open the version that was sent"}
                         >
                           {rev.status === "draft" ? "Open in builder" : "Open"}

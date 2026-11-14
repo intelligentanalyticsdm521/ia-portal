@@ -307,7 +307,7 @@ export function AnalyticsAudience() {
                   background: `rgba(45,156,219, ${s / maxHour})`,
                   borderRight: i < 23 ? '1px solid var(--card-bg, #fff)' : 'none',
                 }}
-                title={`${i}:00 — ${s} sessions`}
+                title={`${i}:00, ${s} sessions`}
               />
             ))}
           </div>

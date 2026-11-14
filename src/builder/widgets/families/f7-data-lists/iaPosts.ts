@@ -481,7 +481,7 @@ function querySentence(s: IaPostsSettings): string {
   const kind = s.postType === "any" ? "posts" : `${s.postType} posts`;
   const by = { date: "by the day they went up", modified: "by when they were last changed", title: "by title", comment_count: "by how many comments they have", rand: "in a random order" }[s.orderBy] || "";
   const dir = s.orderBy === "rand" ? "" : s.order === "DESC" ? ", newest first" : ", oldest first";
-  return `Your real ${kind} fill these cards in — ${s.perPage} of them, ${by}${dir}.`;
+  return `Your real ${kind} fill these cards in: ${s.perPage} of them, ${by}${dir}.`;
 }
 
 export const renderIaPosts: FamilyRenderer = (w: Widget, ctx: RenderContext) => {

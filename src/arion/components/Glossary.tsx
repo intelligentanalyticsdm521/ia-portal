@@ -41,7 +41,7 @@ export const GLOSSARY_TERMS: Record<string, GlossaryTerm> = {
   change: {
     title: 'Change',
     description: 'How many positions this keyword moved up or down compared to the start of the selected date range.',
-    context: 'Green upward arrow means you improved (moved closer to position 1). Red downward arrow means you lost ground. Daily rankings naturally fluctuate — watch trends over weeks, not days.',
+    context: 'Green upward arrow means you improved (moved closer to position 1). Red downward arrow means you lost ground. Daily rankings naturally fluctuate: watch trends over weeks, not days.',
     category: 'SEO',
   },
   volume: {
@@ -53,7 +53,7 @@ export const GLOSSARY_TERMS: Record<string, GlossaryTerm> = {
   cpc: {
     title: 'CPC (Cost Per Click)',
     description: 'How much advertisers pay Google on average every time someone clicks their ad for this keyword.',
-    context: 'Higher CPC means the keyword is valuable — advertisers are willing to pay more because searchers are more likely to buy. Ranking organically for high-CPC keywords is worth real money you don\'t have to pay Google.',
+    context: 'Higher CPC means the keyword is valuable: advertisers are willing to pay more because searchers are more likely to buy. Ranking organically for high-CPC keywords is worth real money you don\'t have to pay Google.',
     category: 'SEO',
   },
   competition: {
@@ -64,7 +64,7 @@ export const GLOSSARY_TERMS: Record<string, GlossaryTerm> = {
   },
   engines: {
     title: 'Search Engines',
-    description: 'The different search platforms we\'re tracking this keyword across — Google Desktop, Google Mobile, Bing Desktop, Bing Mobile, and AI search engines like ChatGPT (on higher tiers).',
+    description: 'The different search platforms we\'re tracking this keyword across: Google Desktop, Google Mobile, Bing Desktop, Bing Mobile, and AI search engines like ChatGPT (on higher tiers).',
     context: 'A keyword can rank differently on mobile vs desktop, or on Google vs Bing. We show an average across all engines where you rank, and flag any engine where you\'re not in the top 100.',
     category: 'SEO',
   },
@@ -73,7 +73,7 @@ export const GLOSSARY_TERMS: Record<string, GlossaryTerm> = {
   avg_position: {
     title: 'Average Position',
     description: 'The average of where all your tracked keywords rank in search results.',
-    context: 'A lower number is better (position 1 is best). This is an easy pulse-check of overall SEO health — watch if it trends up or down over time.',
+    context: 'A lower number is better (position 1 is best). This is an easy pulse-check of overall SEO health: watch if it trends up or down over time.',
     category: 'SEO',
   },
   search_visibility: {
@@ -91,14 +91,14 @@ export const GLOSSARY_TERMS: Record<string, GlossaryTerm> = {
   traffic_forecast: {
     title: 'Traffic Forecast',
     description: 'An estimate of how many clicks your tracked keywords could bring you each month based on their current positions and search volumes.',
-    context: 'This uses industry-standard CTR assumptions (~27% at position 1, ~2% at position 10). It\'s a forecast, not a guarantee — actual traffic depends on your title tags, search intent match, and seasonality.',
+    context: 'This uses industry-standard CTR assumptions (~27% at position 1, ~2% at position 10). It\'s a forecast, not a guarantee: actual traffic depends on your title tags, search intent match, and seasonality.',
     category: 'SEO',
   },
 
   // ───────── Analytics glossary (GA4) — for future wiring ─────────
   bounce_rate: {
     title: 'Bounce Rate',
-    description: 'The percentage of visitors who land on your site and leave without interacting — no clicks, no scroll, no second page.',
+    description: 'The percentage of visitors who land on your site and leave without interacting: no clicks, no scroll, no second page.',
     context: 'A high bounce rate isn\'t always bad (if the visitor got their answer and left satisfied, that\'s fine). It matters most on pages designed to lead to a next step, like product or services pages.',
     category: 'Analytics',
   },
@@ -123,8 +123,8 @@ export const GLOSSARY_TERMS: Record<string, GlossaryTerm> = {
   // ───────── Search Console glossary ─────────
   impressions: {
     title: 'Impressions (GSC)',
-    description: 'The number of times your site appeared in Google search results — whether the searcher clicked or not.',
-    context: 'Impressions are your visibility. Even if you got zero clicks, a high impression count means Google is showing your page to searchers — you just need to improve the result to get more clicks.',
+    description: 'The number of times your site appeared in Google search results: whether the searcher clicked or not.',
+    context: 'Impressions are your visibility. Even if you got zero clicks, a high impression count means Google is showing your page to searchers: you just need to improve the result to get more clicks.',
     category: 'Search',
   },
   ctr: {
@@ -152,7 +152,7 @@ export const GLOSSARY_TERMS: Record<string, GlossaryTerm> = {
   ai_mentions: {
     title: 'AI Mentions',
     description: 'How often your brand or site is mentioned when someone asks an AI assistant (ChatGPT, Gemini, Claude, or Google\'s AI Overview) about topics in your space.',
-    context: 'AI search is growing fast. Being cited by AI as a source for answers is the new "ranking in the top 3" — it determines whether AI users discover your business.',
+    context: 'AI search is growing fast. Being cited by AI as a source for answers is the new "ranking in the top 3": it determines whether AI users discover your business.',
     category: 'SEO',
   },
   // ───────── Market Monitor glossary ─────────
@@ -164,26 +164,26 @@ export const GLOSSARY_TERMS: Record<string, GlossaryTerm> = {
   },
   backlinks_lost: {
     title: 'Lost Backlinks',
-    description: 'Links that used to point to your site but have disappeared — the other site either removed them, redirected them, or went offline.',
+    description: 'Links that used to point to your site but have disappeared: the other site either removed them, redirected them, or went offline.',
     context: 'Losing a few low-authority backlinks is normal. A sudden spike in lost backlinks, especially from trusted sites, is worth investigating.',
     category: 'SEO',
   },
   page_changes: {
     title: 'Page Changes',
-    description: 'Content edits detected on pages we watch on a schedule — typically competitor pages and your own high-value pages.',
+    description: 'Content edits detected on pages we watch on a schedule: typically competitor pages and your own high-value pages.',
     context: 'When a competitor updates a page that already ranks well, they are usually defending or extending their lead. Change alerts let you respond in hours instead of weeks.',
     category: 'SEO',
   },
   competitor_moves: {
     title: 'Competitor Moves',
-    description: 'Significant ranking swings — gains or drops of five positions or more — by the competitors you track.',
+    description: 'Significant ranking swings, gains or drops of five positions or more, by the competitors you track.',
     context: 'Big jumps can signal a new piece of content, a redesign, or a SERP feature change. Big drops often create recoverable opportunities for you.',
     category: 'SEO',
   },
   ai_sources: {
     title: 'AI Sources',
     description: 'Specific pages on your site that AI assistants cite as answer sources when users ask questions.',
-    context: 'If ChatGPT is citing /services/data-analytics as a source, that\'s AI-era attribution — visibility you couldn\'t previously measure. Pages cited by AI are treated as authoritative.',
+    context: 'If ChatGPT is citing /services/data-analytics as a source, that\'s AI-era attribution: visibility you couldn\'t previously measure. Pages cited by AI are treated as authoritative.',
     category: 'SEO',
   },
 };

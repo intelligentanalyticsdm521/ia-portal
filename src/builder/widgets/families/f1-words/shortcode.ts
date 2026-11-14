@@ -35,7 +35,7 @@ export function renderShortcode(w: Widget, ctx: RenderContext): string {
   const code = shortcodeOf(w.props);
   if (!code) {
     return ctx.mode === "edit"
-      ? `<div class="bx-imgdrop">Paste a shortcode — it runs on the published page.</div>` : "";
+      ? `<div class="bx-imgdrop">Paste a shortcode: it runs on the published page.</div>` : "";
   }
   return ctx.mode === "edit"
     ? `<div class="bx-shortcode" style="font-family:ui-monospace,monospace;font-size:11px;background:#F1F5F9;border-radius:6px;padding:8px 10px;color:#475569">${esc(code)}<div class="bx-card-note">This runs on your published page, not here.</div></div>`

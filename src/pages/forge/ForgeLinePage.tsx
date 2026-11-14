@@ -35,7 +35,7 @@ export function ForgeLinePage() {
               Need custom software?
             </h1>
             <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">
-              FORGE is where we build the thing that does not exist yet — the system your
+              FORGE is where we build the thing that does not exist yet: the system your
               organization runs on, designed around how you actually work rather than how
               an off-the-shelf tool assumes you do. We scope it with you, build it, and it
               lives here alongside the rest of your platform.
@@ -80,7 +80,7 @@ export function ForgeLinePage() {
         <Card title="How a FORGE build works">
           <ol className="space-y-3 text-sm text-slate-600">
             <li><span className="font-medium text-slate-900">1. Scope.</span> We map what you do now, what it costs you, and what the software has to be true about.</li>
-            <li><span className="font-medium text-slate-900">2. Build.</span> Your software, on your data, in your portal — not a template with your logo on it.</li>
+            <li><span className="font-medium text-slate-900">2. Build.</span> Your software, on your data, in your portal, not a template with your logo on it.</li>
             <li><span className="font-medium text-slate-900">3. Run.</span> It sits beside your other tools and shares the same login, billing and support.</li>
           </ol>
         </Card>

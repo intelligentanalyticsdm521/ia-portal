@@ -273,7 +273,7 @@ function SeriesChart({
                 const h = padT + innerH - y;
                 return (
                   <rect key={i} x={xAt(i) - bw / 2} y={y} width={bw} height={Math.max(0, h)} fill={color} fillOpacity={0.7}>
-                    <title>{`${p.day} — ${m.label}: ${v.toLocaleString()}`}</title>
+                    <title>{`${p.day}: ${m.label}: ${v.toLocaleString()}`}</title>
                   </rect>
                 );
               })}
@@ -290,7 +290,7 @@ function SeriesChart({
             <path d={linePath} fill="none" stroke={color} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" />
             {pts.map((pt, i) => (
               <circle key={i} cx={pt.x} cy={pt.y} r={1.6} fill={color}>
-                <title>{`${series[i].day} — ${m.label}: ${Number(series[i][m.key] ?? 0).toLocaleString()}`}</title>
+                <title>{`${series[i].day}: ${m.label}: ${Number(series[i][m.key] ?? 0).toLocaleString()}`}</title>
               </circle>
             ))}
           </g>

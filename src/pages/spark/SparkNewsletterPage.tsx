@@ -315,7 +315,7 @@ export function SparkNewsletterPage() {
     setMenuFor(null);
     setConfirmAsk({
       title: `Delete issue #${issue.issue_number} “${issue.title}”?`,
-      body: "It goes from this list for good. This cannot be undone. An issue already on your website, or one a send was built from, is refused — and your newsletter says why.",
+      body: "It goes from this list for good. This cannot be undone. An issue already on your website, or one a send was built from, is refused, and your newsletter says why.",
       confirmLabel: "Yes, delete it",
       onConfirm: () => { void remove(issue); },
     });

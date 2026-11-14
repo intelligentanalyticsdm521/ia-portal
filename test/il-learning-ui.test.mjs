@@ -88,7 +88,7 @@ test("the page is read-only apart from recompute, retrain and the roll-up", () =
 
 test("the founder page has the three IL-2 blocks", () => {
   assert.match(page, /Scoring weights, fitted from real results/);
-  assert.match(page, /Calibration — we said Hot\. Did Hot convert\?/);
+  assert.match(page, /Calibration: we said Hot\. Did Hot convert\?/);
   assert.match(page, /What happened to the leads/);
   // The learning read is ONE call, not three (the data-fetching convention).
   assert.match(page, /getIlLearning\(instance, account\)/);
@@ -101,7 +101,7 @@ test("calibration says out loud that the prediction and the measurement are diff
 });
 
 test("money on the founder page is money COLLECTED, and the page says so", () => {
-  assert.match(page, /Money is money actually collected — paid invoices only/);
+  assert.match(page, /Money is money actually collected: paid invoices only/);
   assert.doesNotMatch(page, /revenue|forecast/i);
 });
 

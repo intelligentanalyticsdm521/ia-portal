@@ -155,9 +155,9 @@ export const CALL_TO_ACTION_DEF: FamilyWidgetDef = {
   kind: "call_to_action",
   label: "Call to Action",
   description: {
-    website: "A picture panel with a title, a line and a button — the thing you want them to do.",
-    landing: "A picture panel with a title, a line and a button — the thing you want them to do.",
-    proposal: "A panel with a title, a line and a button — the thing you want them to do next.",
+    website: "A picture panel with a title, a line and a button: the thing you want them to do.",
+    landing: "A picture panel with a title, a line and a button: the thing you want them to do.",
+    proposal: "A panel with a title, a line and a button: the thing you want them to do next.",
   },
   icon: "MousePointerClick",
   picture: pictureFrom(

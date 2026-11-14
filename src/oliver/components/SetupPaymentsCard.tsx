@@ -184,7 +184,7 @@ export function SetupPaymentsCard() {
             >
               <AlertCircle className="h-3.5 w-3.5" style={{ flexShrink: 0, marginTop: 1 }} />
               <span>
-                Linking an existing Stripe account isn't available yet. Use <strong>Set one up for me</strong> instead — you can still use your existing Stripe email so payouts land in the same bank.
+                Linking an existing Stripe account isn't available yet. Use <strong>Set one up for me</strong> instead: you can still use your existing Stripe email so payouts land in the same bank.
               </span>
             </div>
           )}

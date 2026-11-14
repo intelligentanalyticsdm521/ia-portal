@@ -162,7 +162,7 @@ export function OliverWorkflowTemplatesPage() {
       {!templates.length && !loading ? (
         <EmptyState
           title="No workflow templates yet"
-          description="Templates let you standardize common service types — define the checklist, required proofs, default price and duration once, then spin up jobs in seconds."
+          description="Templates let you standardize common service types: define the checklist, required proofs, default price and duration once, then spin up jobs in seconds."
           action={<Button variant="primary" onClick={() => setShowCreate(true)}>+ Create your first template</Button>}
         />
       ) : (
@@ -309,7 +309,7 @@ function InstantiateModal({ template, onClose, onCreated, api }: {
         <div style={{ padding: 18, display: "grid", gap: 12 }}>
           <label><span style={pLabel}>Contact</span>
             <select style={pInput} value={contactId} onChange={(e) => setContactId(e.target.value)}>
-              <option value="">— Pick a contact —</option>
+              <option value="">Pick a contact</option>
               {contacts.map((c) => (
                 <option key={c.contact_id} value={c.contact_id}>
                   {c.company_name || `${c.first_name ?? ""} ${c.last_name ?? ""}`.trim() || c.email || "(no name)"}

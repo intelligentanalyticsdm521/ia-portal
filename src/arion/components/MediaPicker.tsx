@@ -221,9 +221,9 @@ export function MediaPicker({
       setSelected((cur) => ({ ...cur, url: res.url }));
       setManageNote(
         res.usedOn > 0
-          ? `Done — the ${res.usedOn} ${res.usedOn === 1 ? 'page' : 'pages'} using this picture now show `
+          ? `Done: the ${res.usedOn} ${res.usedOn === 1 ? 'page' : 'pages'} using this picture now show `
             + 'the new one. Your own browser may hold the old one for a while; reload to see it.'
-          : 'Done — that picture has been replaced everywhere it is used.',
+          : 'Done: that picture has been replaced everywhere it is used.',
       );
       setUsage(null);
       await load(page, query);
@@ -239,7 +239,7 @@ export function MediaPicker({
 
   const confirm = async () => {
     if (!selected.url) { setError('Choose a picture first.'); return; }
-    if (altMissing) { setError(`${altLabel} — say what is in the picture before you use it.`); return; }
+    if (altMissing) { setError(`${altLabel}: say what is in the picture before you use it.`); return; }
     setBusy(true); setError(null);
     try {
       // Save the description onto the picture itself as well, so every other
@@ -331,7 +331,7 @@ export function MediaPicker({
                 <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                   {query
                     ? `Nothing on your website matches “${query}”.`
-                    : 'There are no pictures on your website yet — upload one.'}
+                    : 'There are no pictures on your website yet: upload one.'}
                 </div>
               )}
 
@@ -463,8 +463,8 @@ export function MediaPicker({
             {selected.url && (
               <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6 }}>
                 {selected.attachmentId
-                  ? 'On your website — it will load at the right size for each screen.'
-                  : 'Kept somewhere else — it will load at one size on every screen.'}
+                  ? 'On your website: it will load at the right size for each screen.'
+                  : 'Kept somewhere else: it will load at one size on every screen.'}
               </div>
             )}
 
@@ -560,7 +560,7 @@ export function MediaPicker({
                   style={{ ...altInput, borderColor: altMissing ? '#FCA5A5' : 'var(--border)' }}
                 />
                 <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-                  Say what is in the picture, so somebody using a screen reader — and Google —
+                  Say what is in the picture, so somebody using a screen reader, and Google, 
                   knows what it shows.
                 </div>
               </div>

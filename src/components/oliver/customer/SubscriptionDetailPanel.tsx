@@ -225,7 +225,7 @@ export function SubscriptionDetailPanel({ subscriptionId, api, onChanged, topSlo
         recurring_job_template_id: linkTemplateId,
       });
       setLinkPickerOpen(false); setLinkTemplateId("");
-      setToast("Linked — next cycle will auto-create a job");
+      setToast("Linked: next cycle will auto-create a job");
       await reload();
       onChanged?.();
     } catch (e) { setErr(`Link failed: ${(e as Error).message}`); }
@@ -282,7 +282,7 @@ export function SubscriptionDetailPanel({ subscriptionId, api, onChanged, topSlo
       {/* Actions */}
       <div className="card">
         <div className="card-ttl">Subscription actions</div>
-        <div className="card-sub" style={{ marginBottom: 10 }}>All actions sync to Stripe immediately — no need to open the Stripe Dashboard.</div>
+        <div className="card-sub" style={{ marginBottom: 10 }}>All actions sync to Stripe immediately: no need to open the Stripe Dashboard.</div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           {!isPaused && !isCanceled && (
             <Button variant="secondary" disabled={busy === "pause"}
@@ -335,7 +335,7 @@ export function SubscriptionDetailPanel({ subscriptionId, api, onChanged, topSlo
           <div style={{ marginTop: 10, padding: 10, background: "#F8FAFC", border: "1px solid #E5E7EB", borderRadius: 6 }}>
             <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 6 }}>
               Pick a future date. The next charge moves to this date and the
-              billing cadence keeps running from there — no pro-rating.
+              billing cadence keeps running from there: no pro-rating.
             </div>
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               <input type="datetime-local" value={reschedDate}
@@ -592,7 +592,7 @@ export function SubscriptionDetailPanel({ subscriptionId, api, onChanged, topSlo
                               setNewItems(prev => [...prev, {
                                 tempId,
                                 price_id: price.price_id,
-                                product_name: offering.name + (price.label ? ` — ${price.label}` : ""),
+                                product_name: offering.name + (price.label ? `: ${price.label}` : ""),
                                 unit_amount: price.unit_amount,
                                 recurring_interval: price.recurring_interval || null,
                                 recurring_interval_count: price.recurring_interval_count || null,
@@ -645,7 +645,7 @@ export function SubscriptionDetailPanel({ subscriptionId, api, onChanged, topSlo
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <select value={linkTemplateId} onChange={(e) => setLinkTemplateId(e.target.value)}
               style={{ flex: 1, minWidth: 200, padding: "8px 10px", fontSize: 13, borderRadius: 6, border: "1px solid #cbd5e1" }}>
-              <option value="">— Pick a recurring job template —</option>
+              <option value="">Pick a recurring job template</option>
               {unlinkedTemplates.map((t) => <option key={t.id} value={t.id}>{t.title} · {t.recurrenceInterval}</option>)}
             </select>
             <Button variant="primary" onClick={linkTemplate} disabled={!linkTemplateId || busy === "link"}>

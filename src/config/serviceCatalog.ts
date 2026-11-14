@@ -25,14 +25,14 @@ export interface PortalService {
 // two words per platform, used verbatim in IconRail taglines + SubNav headers.
 export const LAYER_LABELS: Record<PortalService['section'], string> = {
   Shared: 'Overview',
-  ARION: 'ARION — Digital Presence',
-  STELLA: 'STELLA — Expenses & Data',
-  OLIVER: 'OLIVER — Operations',
-  LUMEN: 'SPARK — CRM',
+  ARION: 'ARION: Digital Presence',
+  STELLA: 'STELLA: Expenses & Data',
+  OLIVER: 'OLIVER: Operations',
+  LUMEN: 'SPARK: CRM',
   MY_BRAND: 'Creative Studio',
-  FORGE: 'FORGE — Custom Software',
-  ARGUS: 'ARGUS — Automations',
-  CONSULTING: 'CONSULTING — Projects'
+  FORGE: 'FORGE: Custom Software',
+  ARGUS: 'ARGUS: Automations',
+  CONSULTING: 'CONSULTING: Projects'
 };
 
 const RAW_SERVICE_CATALOG: PortalService[] = [
@@ -45,9 +45,9 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
     description: 'High-level account overview and shortcuts into each Intelligence Layer.'
   },
   // ARION — Full Web & Digital Presence suite (46 pages)
-  { key: 'arion_onboarding', displayName: 'Get Started', section: 'ARION', route: '/app/services/arion_onboarding', description: 'Guided onboarding — site, GA4, Search Console, Business Profile, Bing, SEO add-on.' },
+  { key: 'arion_onboarding', displayName: 'Get Started', section: 'ARION', route: '/app/services/arion_onboarding', description: 'Guided onboarding: site, GA4, Search Console, Business Profile, Bing, SEO add-on.' },
   { key: 'arion_dashboard', displayName: 'Dashboard', section: 'ARION', route: '/app/services/arion_dashboard', description: 'High-level ARION dashboard with website, hosting, SEO, and business profile status.' },
-  { key: 'arion_website_overview', displayName: 'Website Overview', section: 'ARION', route: '/app/services/arion_website_overview', description: 'Website health summary — uptime, WordPress version, plugin status, and quick actions.' },
+  { key: 'arion_website_overview', displayName: 'Website Overview', section: 'ARION', route: '/app/services/arion_website_overview', description: 'Website health summary: uptime, WordPress version, plugin status, and quick actions.' },
   { key: 'arion_website_content', displayName: 'Website Content', section: 'ARION', route: '/app/services/arion_website_content', description: 'Page and post content inventory with last-modified dates and publish status.' },
   // Site builder Phase 1A (2026-09-05) — edit the words and pictures on a page
   // from the Portal instead of opening WordPress. Every ARION tier (W-4).
@@ -61,7 +61,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // page and could only be done by signing into WordPress. Every ARION tier.
   { key: 'arion_website_menus', displayName: 'Menus', section: 'ARION', route: '/app/services/arion_website_menus', description: 'What people click to get around your website. Add a page you just built, reorder it, and choose where it shows.' },
   { key: 'arion_website_design', displayName: 'Brand & Layout', section: 'ARION', route: '/app/services/arion_website_design', description: 'Your site identity, colors, text styles, and what sits at the top and bottom of every page.' },
-  { key: 'arion_website_content_seo_overview', displayName: 'Content SEO', section: 'ARION', route: '/app/services/arion_website_content_seo_overview', description: 'Rank Math SEO coverage — per-page and per-post scores, focus keywords, schema, and top optimization opportunities.' },
+  { key: 'arion_website_content_seo_overview', displayName: 'Content SEO', section: 'ARION', route: '/app/services/arion_website_content_seo_overview', description: 'Rank Math SEO coverage: per-page and per-post scores, focus keywords, schema, and top optimization opportunities.' },
   { key: 'arion_website_security_overview', displayName: 'Security', section: 'ARION', route: '/app/services/arion_website_security_overview', description: 'Hosting security: the certificate, scans and sign-in protection. On a WordPress site, Vulnerabilities and Plugins are tabs here.' },
   { key: 'arion_website_security_vulnerabilities', displayName: 'Security Vulnerabilities', section: 'ARION', route: '/app/services/arion_website_security_vulnerabilities', description: 'Known plugin and theme vulnerabilities with severity and patch status.' },
   { key: 'arion_website_security_firewall', displayName: 'Security Firewall', section: 'ARION', route: '/app/services/arion_website_security_firewall', description: 'Shield Security firewall rules, blocked IPs, and brute-force protection status.' },
@@ -71,96 +71,96 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'arion_website_staging', displayName: 'Website Staging', section: 'ARION', route: '/app/services/arion_website_staging', description: 'Staging environment status, sync actions, and deploy history.' },
   { key: 'arion_website_shop', displayName: 'Shop', section: 'ARION', route: '/app/services/arion_website_shop', description: 'Sell products and take donations on your website, paid through OLIVER Payments.' },
   { key: 'arion_website_support', displayName: 'Website Support', section: 'ARION', route: '/app/services/arion_website_support', description: 'Support ticket history and quick-request submission for website issues.' },
-  { key: 'arion_website_settings', displayName: 'Website Settings', section: 'ARION', route: '/app/services/arion_website_settings', description: 'Site-level configuration — PHP version, WP settings, and environment variables.' },
-  { key: 'arion_hosting_overview', displayName: 'Hosting Overview', section: 'ARION', route: '/app/services/arion_hosting_overview', description: 'Hosting plan summary — server health, resource usage, and uptime.' },
+  { key: 'arion_website_settings', displayName: 'Website Settings', section: 'ARION', route: '/app/services/arion_website_settings', description: 'Site-level configuration: PHP version, WP settings, and environment variables.' },
+  { key: 'arion_hosting_overview', displayName: 'Hosting Overview', section: 'ARION', route: '/app/services/arion_hosting_overview', description: 'Hosting plan summary: server health, resource usage, and uptime.' },
   { key: 'arion_hosting_domain_dns', displayName: 'Domain & DNS', section: 'ARION', route: '/app/services/arion_hosting_domain_dns', description: 'Domain registration, DNS records, SSL certificate status, and propagation checks.' },
   { key: 'arion_hosting_backups', displayName: 'Backups', section: 'ARION', route: '/app/services/arion_hosting_backups', description: 'Backup schedule, retention, restore points, and download options.' },
   { key: 'arion_hosting_performance', displayName: 'Hosting Performance', section: 'ARION', route: '/app/services/arion_hosting_performance', description: 'Server response times, PHP workers, bandwidth, and resource utilization.' },
-  { key: 'arion_analytics_overview', displayName: 'Analytics Overview', section: 'ARION', route: '/app/services/arion_analytics_overview', description: 'Google Analytics summary — sessions, users, bounce rate, and top pages.' },
+  { key: 'arion_analytics_overview', displayName: 'Analytics Overview', section: 'ARION', route: '/app/services/arion_analytics_overview', description: 'Google Analytics summary: sessions, users, bounce rate, and top pages.' },
   { key: 'arion_analytics_traffic', displayName: 'Analytics Traffic', section: 'ARION', route: '/app/services/arion_analytics_traffic', description: 'Traffic sources, channels, referrals, and acquisition trends.' },
   { key: 'arion_analytics_audience', displayName: 'Analytics Audience', section: 'ARION', route: '/app/services/arion_analytics_audience', description: 'New vs returning users, browser breakdown, hourly and daily patterns.' },
   { key: 'arion_analytics_content', displayName: 'Analytics Content', section: 'ARION', route: '/app/services/arion_analytics_content', description: 'Top pages by views and engagement, landing page performance.' },
   { key: 'arion_analytics_conversions', displayName: 'Analytics Conversions', section: 'ARION', route: '/app/services/arion_analytics_conversions', description: 'Form submissions, engagement metrics, and conversion tracking.' },
-  { key: 'arion_analytics_pages', displayName: 'Analytics Pages', section: 'ARION', route: '/app/services/arion_analytics_pages', description: 'Per-page analytics — pageviews, time on page, and exit rates.' },
+  { key: 'arion_analytics_pages', displayName: 'Analytics Pages', section: 'ARION', route: '/app/services/arion_analytics_pages', description: 'Per-page analytics: pageviews, time on page, and exit rates.' },
   { key: 'arion_analytics_reports', displayName: 'Analytics Reports', section: 'ARION', route: '/app/services/arion_analytics_reports', description: 'Scheduled and on-demand analytics reports with PDF export.' },
   { key: 'arion_analytics_ia_cross_platform', displayName: `${BRAND.platformShortName} Cross-Platform Insights`, section: 'ARION', route: '/app/services/arion_analytics_ia_cross_platform', description: 'Cross-platform analytics funnel combining web, search, and business data.' },
   // Back-compat alias — old route /arion_analytics_ia_cross_channel still
   // resolves to the same page so existing bookmarks/deep links keep working.
-  { key: 'arion_analytics_ia_cross_channel', displayName: `${BRAND.platformShortName} Cross-Platform Insights`, section: 'ARION', route: '/app/services/arion_analytics_ia_cross_channel', description: 'Legacy alias — see arion_analytics_ia_cross_platform.' },
+  { key: 'arion_analytics_ia_cross_channel', displayName: `${BRAND.platformShortName} Cross-Platform Insights`, section: 'ARION', route: '/app/services/arion_analytics_ia_cross_channel', description: 'Legacy alias: see arion_analytics_ia_cross_platform.' },
   { key: 'arion_analytics_ia_reports', displayName: `${BRAND.platformShortName} Insight Reports`, section: 'ARION', route: '/app/services/arion_analytics_ia_reports', description: 'ARGUS-powered automated insight reports with AI-generated recommendations.' },
   // v5.x — new IA Insights architecture (top-level)
   // v7.0 — Health pages own the 4-gauge + 2 bar-chart composite; Trends/Intelligence host the report engines.
-  { key: 'arion_ia_insights_health', displayName: `${BRAND.platformShortName} Insights — Health`, section: 'ARION', route: '/app/services/arion_ia_insights_health', description: 'ARION Health composite — Overall Business Score, ARION Score, Trend Score, Intelligence Score, plus the trend/intelligence breakdown bars.' },
-  { key: 'arion_ia_insights_trends', displayName: `${BRAND.platformShortName} Insights — Trends`, section: 'ARION', route: '/app/services/arion_ia_insights_trends', description: '8 ARION Trend reports with dedicated analytical engines per business question — Visibility, Audience, Conversion, Search, Content, Local, Technical, Business Presence Score.' },
-  { key: 'arion_ia_insights_reports', displayName: `${BRAND.platformShortName} Insights — Reports`, section: 'ARION', route: '/app/services/arion_ia_insights_reports', description: 'The catalog of every report produced for this site, grouped by the part of the digital presence it covers. Third door into the same report definition the operational pages and the Trends drill-down render.' },
-  { key: 'arion_ia_insights_intelligence', displayName: `${BRAND.platformShortName} Insights — Intelligence`, section: 'ARION', route: '/app/services/arion_ia_insights_intelligence', description: 'Modeled cross-product Intelligence reports — Acquisition Efficiency, Lead Source Quality, Content ROI, Reputation→Revenue, Visibility Trajectory, Competitive Gap.' },
+  { key: 'arion_ia_insights_health', displayName: `${BRAND.platformShortName} Insights: Health`, section: 'ARION', route: '/app/services/arion_ia_insights_health', description: 'ARION Health composite: Overall Business Score, ARION Score, Trend Score, Intelligence Score, plus the trend/intelligence breakdown bars.' },
+  { key: 'arion_ia_insights_trends', displayName: `${BRAND.platformShortName} Insights: Trends`, section: 'ARION', route: '/app/services/arion_ia_insights_trends', description: '8 ARION Trend reports with dedicated analytical engines per business question: Visibility, Audience, Conversion, Search, Content, Local, Technical, Business Presence Score.' },
+  { key: 'arion_ia_insights_reports', displayName: `${BRAND.platformShortName} Insights: Reports`, section: 'ARION', route: '/app/services/arion_ia_insights_reports', description: 'The catalog of every report produced for this site, grouped by the part of the digital presence it covers. Third door into the same report definition the operational pages and the Trends drill-down render.' },
+  { key: 'arion_ia_insights_intelligence', displayName: `${BRAND.platformShortName} Insights: Intelligence`, section: 'ARION', route: '/app/services/arion_ia_insights_intelligence', description: 'Modeled cross-product Intelligence reports: Acquisition Efficiency, Lead Source Quality, Content ROI, Reputation→Revenue, Visibility Trajectory, Competitive Gap.' },
   { key: 'arion_publishing', displayName: 'Publishing', section: 'ARION', route: '/app/services/arion_publishing', description: 'How the website goes live (Static or WordPress), where each environment publishes, and the tracking and scripts on every page.' },
   { key: 'arion_service_area', displayName: 'Service Area', section: 'ARION', route: '/app/services/arion_service_area', description: 'Service area config (city, state, regions, ZIPs). Drives the geographic relevance check in the Visibility & Reach trend engine.' },
-  { key: 'spark_ia_insights_health', displayName: `${BRAND.platformShortName} Insights — Health`, section: 'LUMEN', route: '/app/services/spark_ia_insights_health', description: 'SPARK Health composite — Overall Business Score, SPARK Score, Trend Score, Intelligence Score, plus the trend/intelligence breakdown bars.' },
-  { key: 'spark_ia_insights_trends', displayName: `${BRAND.platformShortName} Insights — Trends`, section: 'LUMEN', route: '/app/services/spark_ia_insights_trends', description: 'SPARK Trend reports — Contact Health, Lead Pipeline, Campaign Performance, Marketing Attribution, Customer Segmentation, Automation Effectiveness, Retention Risk, Revenue Attribution.' },
-  { key: 'spark_ia_insights_intelligence', displayName: `${BRAND.platformShortName} Insights — Intelligence`, section: 'LUMEN', route: '/app/services/spark_ia_insights_intelligence', description: 'Modeled SPARK Intelligence reports — Churn Prediction, LTV Cohorts, Campaign ROI, Optimal Send Time, Segment Forecast.' },
+  { key: 'spark_ia_insights_health', displayName: `${BRAND.platformShortName} Insights: Health`, section: 'LUMEN', route: '/app/services/spark_ia_insights_health', description: 'SPARK Health composite: Overall Business Score, SPARK Score, Trend Score, Intelligence Score, plus the trend/intelligence breakdown bars.' },
+  { key: 'spark_ia_insights_trends', displayName: `${BRAND.platformShortName} Insights: Trends`, section: 'LUMEN', route: '/app/services/spark_ia_insights_trends', description: 'SPARK Trend reports: Contact Health, Lead Pipeline, Campaign Performance, Marketing Attribution, Customer Segmentation, Automation Effectiveness, Retention Risk, Revenue Attribution.' },
+  { key: 'spark_ia_insights_intelligence', displayName: `${BRAND.platformShortName} Insights: Intelligence`, section: 'LUMEN', route: '/app/services/spark_ia_insights_intelligence', description: 'Modeled SPARK Intelligence reports: Churn Prediction, LTV Cohorts, Campaign ROI, Optimal Send Time, Segment Forecast.' },
   { key: 'spark_service_category', displayName: 'Service Category', section: 'LUMEN', route: '/app/services/spark_service_category', description: `Industry classification (home services, legal, health, b2b) that drives benchmark selection in SPARK + OLIVER ${BRAND.platformShortName} Insights.` },
-  { key: 'oliver_ia_insights_health', displayName: `${BRAND.platformShortName} Insights — Health`, section: 'OLIVER', route: '/app/services/oliver_ia_insights_health', description: 'OLIVER Health composite — Overall Business Score, OLIVER Score, Trend Score, Intelligence Score, plus the trend/intelligence breakdown bars.' },
-  { key: 'oliver_ia_insights_trends', displayName: `${BRAND.platformShortName} Insights — Trends`, section: 'OLIVER', route: '/app/services/oliver_ia_insights_trends', description: 'OLIVER Trend reports — Operations Health, Revenue Performance, Cash Flow, Quote Win Rate, Customer Retention, Crew Capacity, Service Line, Seasonal Planning.' },
-  { key: 'oliver_ia_insights_intelligence', displayName: `${BRAND.platformShortName} Insights — Intelligence`, section: 'OLIVER', route: '/app/services/oliver_ia_insights_intelligence', description: 'Modeled OLIVER Intelligence reports — Demand Forecast, Cash Pressure, Churn Prediction, Pipeline Revenue, Crew Utilization, Margin Analysis.' },
-  { key: 'argus_ia_insights', displayName: `ARGUS ${BRAND.platformShortName} Insights`, section: 'ARGUS', route: '/app/services/argus_ia_insights', description: 'Cross-platform intelligence. Business Pulse composite gauge plus 6 cross-platform reports — Web-to-Revenue Funnel, Acquisition Quality, Marketing→Ops Loop, CLV, Retention Recovery, Growth Composite.' },
+  { key: 'oliver_ia_insights_health', displayName: `${BRAND.platformShortName} Insights: Health`, section: 'OLIVER', route: '/app/services/oliver_ia_insights_health', description: 'OLIVER Health composite: Overall Business Score, OLIVER Score, Trend Score, Intelligence Score, plus the trend/intelligence breakdown bars.' },
+  { key: 'oliver_ia_insights_trends', displayName: `${BRAND.platformShortName} Insights: Trends`, section: 'OLIVER', route: '/app/services/oliver_ia_insights_trends', description: 'OLIVER Trend reports: Operations Health, Revenue Performance, Cash Flow, Quote Win Rate, Customer Retention, Crew Capacity, Service Line, Seasonal Planning.' },
+  { key: 'oliver_ia_insights_intelligence', displayName: `${BRAND.platformShortName} Insights: Intelligence`, section: 'OLIVER', route: '/app/services/oliver_ia_insights_intelligence', description: 'Modeled OLIVER Intelligence reports: Demand Forecast, Cash Pressure, Churn Prediction, Pipeline Revenue, Crew Utilization, Margin Analysis.' },
+  { key: 'argus_ia_insights', displayName: `ARGUS ${BRAND.platformShortName} Insights`, section: 'ARGUS', route: '/app/services/argus_ia_insights', description: 'Cross-platform intelligence. Business Pulse composite gauge plus 6 cross-platform reports: Web-to-Revenue Funnel, Acquisition Quality, Marketing→Ops Loop, CLV, Retention Recovery, Growth Composite.' },
   // v9.0 — ARGUS as full product (Health/Trends/Intelligence/Cross-Platform) per Platform Intelligence & ARGUS spec.
-  { key: 'argus_health', displayName: 'ARGUS — Health', section: 'ARGUS', route: '/app/services/argus_health', description: 'ARGUS Health composite — Business Pulse, ARGUS Platform Score, Trend Score, Intelligence Score, plus active-products indicator and 2 bar charts.' },
-  { key: 'argus_trends', displayName: 'ARGUS — Trends', section: 'ARGUS', route: '/app/services/argus_trends', description: 'ARGUS Trend reports — Automation Health, Event Flow, Workflow Performance, Cross-Product Trigger Chains.' },
-  { key: 'argus_intelligence', displayName: 'ARGUS — Intelligence', section: 'ARGUS', route: '/app/services/argus_intelligence', description: '5 ARGUS Intelligence reports — Platform Connectivity Health, Automation ROI, Event Volume Anomaly Detection, Cross-Platform Data Quality, Workflow Optimization.' },
+  { key: 'argus_health', displayName: 'ARGUS: Health', section: 'ARGUS', route: '/app/services/argus_health', description: 'ARGUS Health composite: Business Pulse, ARGUS Platform Score, Trend Score, Intelligence Score, plus active-products indicator and 2 bar charts.' },
+  { key: 'argus_trends', displayName: 'ARGUS: Trends', section: 'ARGUS', route: '/app/services/argus_trends', description: 'ARGUS Trend reports: Automation Health, Event Flow, Workflow Performance, Cross-Product Trigger Chains.' },
+  { key: 'argus_intelligence', displayName: 'ARGUS: Intelligence', section: 'ARGUS', route: '/app/services/argus_intelligence', description: '5 ARGUS Intelligence reports: Platform Connectivity Health, Automation ROI, Event Volume Anomaly Detection, Cross-Platform Data Quality, Workflow Optimization.' },
   // 2026-06-21: page renamed to "IA Insights — Intelligence" to align with
   // the per-platform Insights pattern.
   // 2026-06-22: canonical service key renamed to `argus_cross_platform`.
   // Legacy `argus_cross_channel` retained as a back-compat alias below.
-  { key: 'argus_cross_platform', displayName: `${BRAND.platformShortName} Insights — Intelligence`, section: 'ARGUS', route: '/app/services/argus_cross_platform', description: 'Six ARGUS Intelligence reports — Acquisition Performance, Marketing Effectiveness, Reputation Impact, Channel Performance, Customer Lifetime Value, Business Health Trajectory.' },
+  { key: 'argus_cross_platform', displayName: `${BRAND.platformShortName} Insights: Intelligence`, section: 'ARGUS', route: '/app/services/argus_cross_platform', description: 'Six ARGUS Intelligence reports: Acquisition Performance, Marketing Effectiveness, Reputation Impact, Channel Performance, Customer Lifetime Value, Business Health Trajectory.' },
   // ARGUS → Agents (2026-10-15, scope SCOPE_PLATFORM_AGENTS §2.5) — the
   // Overview and one page per agent. Replaced the three employee rows
   // (argus_team_web / _marketer / _office, deleted; their links redirect).
   // ARGUS → ARGUS AI (agents phase B, scope §2.6-2.7; renamed 21 Oct 2026, key unchanged). "Ask ARGUS" is the chat bubble.
   // 11 Nov 2026 (approved Ask IDA mockup): Ask IDA's full chat page; the key, section and address are unchanged.
   { key: 'argus_chat', displayName: 'Ask IDA', section: 'ARGUS', route: '/app/services/argus_chat', description: 'Ask IDA, the full chat page: your projects and chats, the conversation, and where IDA sent each part. IDA Basic answers for free; IDA Advanced does the work and uses your AI usage. Nothing is posted or sent until you say yes.' },
-  { key: 'argus_agents', displayName: 'Agents — Overview', section: 'ARGUS', route: '/app/services/argus_agents', description: 'Every agent, switched on or not: its roles, what it did this week, and how much of your usage it used.' },
+  { key: 'argus_agents', displayName: 'Agents: Overview', section: 'ARGUS', route: '/app/services/argus_agents', description: 'Every agent, switched on or not: its roles, what it did this week, and how much of your usage it used.' },
   { key: 'argus_agent_arion', displayName: 'ARION', section: 'ARGUS', route: '/app/services/argus_agent_arion', description: 'Your digital presence: SEO, social posts, blog posts and review replies.' },
   { key: 'argus_agent_spark', displayName: 'SPARK', section: 'ARGUS', route: '/app/services/argus_agent_spark', description: 'Your marketing: email and text campaigns, boosted posts, ads and promotions.' },
   { key: 'argus_agent_oliver', displayName: 'OLIVER', section: 'ARGUS', route: '/app/services/argus_agent_oliver', description: 'Your office: new inquiries, follow-ups on quotes and invoices, reviews after a job, and who takes each job.' },
   { key: 'argus_agent_stella', displayName: 'STELLA', section: 'ARGUS', route: '/app/services/argus_agent_stella', description: 'Coming soon: your books and your records.' },
   { key: 'argus_agent_argus', displayName: 'ARGUS', section: 'ARGUS', route: '/app/services/argus_agent_argus', description: 'Research: answers from your own data and the web, with sources.' },
-  { key: 'argus_workflows', displayName: 'ARGUS — Workflows', section: 'ARGUS', route: '/app/services/argus_workflows', description: 'Every process that runs for your business in one list: what starts it, whether it runs automatically or waits for you, and what it did.' },
-  { key: 'argus_automations', displayName: 'ARGUS — Automations', section: 'ARGUS', route: '/app/services/argus_automations', description: 'Every setting that makes something happen on its own, one on each feature, grouped by product, with a link to where it is set.' },
-  { key: 'argus_cross_channel', displayName: `${BRAND.platformShortName} Insights — Intelligence`, section: 'ARGUS', route: '/app/services/argus_cross_channel', description: 'Legacy alias — see argus_cross_platform.' },
-  { key: 'arion_seo_overview', displayName: 'SEO Overview', section: 'ARION', route: '/app/services/arion_seo_overview', description: 'SEO summary — What to do next (3 to 5 actions from your own data), our visibility score, tracked keywords, and trends.' },
-  { key: 'arion_seo_keywords', displayName: 'SEO Keywords', section: 'ARION', route: '/app/services/arion_seo_keywords', description: 'Keyword research wizard plus tracked-keyword management — add, remove, run suggestions/related/longtail/questions.' },
+  { key: 'argus_workflows', displayName: 'ARGUS: Workflows', section: 'ARGUS', route: '/app/services/argus_workflows', description: 'Every process that runs for your business in one list: what starts it, whether it runs automatically or waits for you, and what it did.' },
+  { key: 'argus_automations', displayName: 'ARGUS: Automations', section: 'ARGUS', route: '/app/services/argus_automations', description: 'Every setting that makes something happen on its own, one on each feature, grouped by product, with a link to where it is set.' },
+  { key: 'argus_cross_channel', displayName: `${BRAND.platformShortName} Insights: Intelligence`, section: 'ARGUS', route: '/app/services/argus_cross_channel', description: 'Legacy alias: see argus_cross_platform.' },
+  { key: 'arion_seo_overview', displayName: 'SEO Overview', section: 'ARION', route: '/app/services/arion_seo_overview', description: 'SEO summary: What to do next (3 to 5 actions from your own data), our visibility score, tracked keywords, and trends.' },
+  { key: 'arion_seo_keywords', displayName: 'SEO Keywords', section: 'ARION', route: '/app/services/arion_seo_keywords', description: 'Keyword research wizard plus tracked-keyword management: add, remove, run suggestions/related/longtail/questions.' },
   { key: 'arion_seo_rankings', displayName: 'Keywords & Rankings', section: 'ARION', route: '/app/services/arion_seo_rankings', description: 'Where you rank for each tracked keyword beside your competitors, the Map grid (where you show on the map across your area) and competitor moves; research keywords, add keywords and manage competitors in pop-ups.' },
   { key: 'arion_seo_site_audit', displayName: 'SEO Site Audit', section: 'ARION', route: '/app/services/arion_seo_site_audit', description: 'Technical SEO audit results with Fix it / Approve / How to, Indexing (with Bing crawl issues), and the competitor content gap.' },
   { key: 'arion_seo_competitors', displayName: 'SEO Competitors', section: 'ARION', route: '/app/services/arion_seo_competitors', description: 'Competitor visibility comparison, shared keywords, and gap analysis.' },
   { key: 'arion_seo_redirects', displayName: 'Redirects & 404s', section: 'ARION', route: '/app/services/arion_seo_redirects', description: 'Send old addresses on your website to new ones, and see the pages people asked for that your website does not have.' },
   { key: 'arion_seo_ai_search', displayName: 'AI Search', section: 'ARION', route: '/app/services/arion_seo_ai_search', description: 'Whether AI assistants mention your business: Google AI Overviews and AI Mode, ChatGPT, Gemini and Bing Copilot. The prompts we ask are in a pop-up.' },
-  { key: 'arion_seo_ai_prompts', displayName: 'AI Search Prompts', section: 'ARION', route: '/app/services/arion_seo_ai_prompts', description: 'SEO add-on, Growth/Authority only — manage the AI search prompts we check on each engine for brand mentions.' },
-  { key: 'arion_seo_market_monitor', displayName: 'Market Monitor', section: 'ARION', route: '/app/services/arion_seo_market_monitor', description: 'SEO add-on, Authority tier only — new/lost backlinks, competitor page changes, and large ranking moves.' },
+  { key: 'arion_seo_ai_prompts', displayName: 'AI Search Prompts', section: 'ARION', route: '/app/services/arion_seo_ai_prompts', description: 'SEO add-on, Growth/Authority only: manage the AI search prompts we check on each engine for brand mentions.' },
+  { key: 'arion_seo_market_monitor', displayName: 'Market Monitor', section: 'ARION', route: '/app/services/arion_seo_market_monitor', description: 'SEO add-on, Authority tier only: new/lost backlinks, competitor page changes, and large ranking moves.' },
   { key: 'arion_seo_links_mentions', displayName: 'Links & Mentions', section: 'ARION', route: '/app/services/arion_seo_links_mentions', description: 'The mention finder (pages that name you without a link, link to the wrong place or print the wrong phone, name your competitors but not you, and AI sources that skip you, each with an ask for the link; SEO add-on, Authority) and the websites that link to yours (SEO add-on, Growth and up).' },
   { key: 'arion_seo_opportunities', displayName: 'SEO Opportunities', section: 'ARION', route: '/app/services/arion_seo_opportunities', description: 'Keyword and content opportunities from your Search Console searches and our rank checks.' },
   { key: 'arion_seo_reports', displayName: 'SEO Reports', section: 'ARION', route: '/app/services/arion_seo_reports', description: 'Scheduled SEO reports with ranking snapshots and audit summaries.' },
-  { key: 'arion_search_performance', displayName: 'Search Performance', section: 'ARION', route: '/app/services/arion_search_performance', description: 'Google Search Console performance — clicks, impressions, CTR, and position.' },
+  { key: 'arion_search_performance', displayName: 'Search Performance', section: 'ARION', route: '/app/services/arion_search_performance', description: 'Google Search Console performance: clicks, impressions, CTR, and position.' },
   { key: 'arion_search_indexing', displayName: 'Search Indexing', section: 'ARION', route: '/app/services/arion_search_indexing', description: 'Index coverage status, crawl errors, and URL inspection results.' },
   { key: 'arion_search_sitemaps', displayName: 'Search Sitemaps', section: 'ARION', route: '/app/services/arion_search_sitemaps', description: 'Sitemap submission status, indexed URL counts, and sitemap errors.' },
   { key: 'arion_search_core_web_vitals', displayName: 'Core Web Vitals', section: 'ARION', route: '/app/services/arion_search_core_web_vitals', description: 'LCP, FID, CLS, and INP scores from CrUX with mobile and desktop breakdowns.' },
   { key: 'arion_search_bing_copilot', displayName: 'Bing Copilot', section: 'ARION', route: '/app/services/arion_search_bing_copilot', description: 'Bing Copilot AI appearance tracking and citation monitoring.' },
   { key: 'arion_search_bing_indexnow', displayName: 'Bing IndexNow', section: 'ARION', route: '/app/services/arion_search_bing_indexnow', description: 'IndexNow submission history, accepted URLs, and instant indexing status.' },
-  { key: 'arion_business_overview', displayName: 'Business Overview', section: 'ARION', route: '/app/services/arion_business_overview', description: 'Google Business Profile summary — listing status, hours, and categories.' },
-  { key: 'arion_business_locations', displayName: 'Business Locations', section: 'ARION', route: '/app/services/arion_business_locations', description: 'All Google Business Profile locations imported for this business — pick which is the primary and re-sync from Google.' },
+  { key: 'arion_business_overview', displayName: 'Business Overview', section: 'ARION', route: '/app/services/arion_business_overview', description: 'Google Business Profile summary: listing status, hours, and categories.' },
+  { key: 'arion_business_locations', displayName: 'Business Locations', section: 'ARION', route: '/app/services/arion_business_locations', description: 'All Google Business Profile locations imported for this business: pick which is the primary and re-sync from Google.' },
   { key: 'arion_business_reviews', displayName: 'Business Reviews', section: 'ARION', route: '/app/services/arion_business_reviews', description: 'Customer reviews across Google, Bing, and Apple with sentiment tracking.' },
-  { key: 'arion_business_insights', displayName: 'Business Performance', section: 'ARION', route: '/app/services/arion_business_insights', description: 'GBP performance metrics — searches, views, direction requests, and calls.' },
-  { key: 'arion_business_posts', displayName: 'Business Posts', section: 'ARION', route: '/app/services/arion_business_posts', description: 'Google Business Profile posts — updates, offers, and event announcements.' },
+  { key: 'arion_business_insights', displayName: 'Business Performance', section: 'ARION', route: '/app/services/arion_business_insights', description: 'GBP performance metrics: searches, views, direction requests, and calls.' },
+  { key: 'arion_business_posts', displayName: 'Business Posts', section: 'ARION', route: '/app/services/arion_business_posts', description: 'Google Business Profile posts: updates, offers, and event announcements.' },
   { key: 'arion_business_services', displayName: 'Business Services', section: 'ARION', route: '/app/services/arion_business_services', description: 'GBP services and product catalog management.' },
   { key: 'arion_business_listings', displayName: 'Listings', section: 'ARION', route: '/app/services/arion_business_listings', description: 'Your business listings on Google, Bing Places and Apple Maps in one place: All, Google, Bing and Apple.' },
   { key: 'arion_business_bing_overview', displayName: 'Bing Places', section: 'ARION', route: '/app/services/arion_business_bing_overview', description: 'Bing Places for Business listing status and profile management.' },
   { key: 'arion_business_apple_overview', displayName: 'Apple Business Connect', section: 'ARION', route: '/app/services/arion_business_apple_overview', description: 'Apple Business Connect listing and Apple Maps presence management.' },
-  { key: 'arion_brand', displayName: 'Your Brand', section: 'ARION', route: '/app/services/arion_brand', description: 'Brand management tools — assets, style guides, and digital brand presence.' },
+  { key: 'arion_brand', displayName: 'Your Brand', section: 'ARION', route: '/app/services/arion_brand', description: 'Brand management tools: assets, style guides, and digital brand presence.' },
   // (My Brand entries live under the MY_BRAND section block further down —
   // sibling Wave 2 agent owns the full taxonomy. Don't add LUMEN-scoped
   // duplicates here.)
   { key: 'arion_usage', displayName: 'Plan & Pricing', section: 'ARION', route: '/app/services/arion_usage', description: 'ARION hosting tier comparison + SEO add-on picker with live total.' },
-  { key: 'arion_plugin_provisioning', displayName: 'Plugin Provisioning', section: 'ARION', route: '/app/services/arion_plugin_provisioning', description: 'Mint plugin provisioning codes — WP-CLI zero-touch, magic link, or manual paste install paths.' },
+  { key: 'arion_plugin_provisioning', displayName: 'Plugin Provisioning', section: 'ARION', route: '/app/services/arion_plugin_provisioning', description: 'Mint plugin provisioning codes: WP-CLI zero-touch, magic link, or manual paste install paths.' },
   // ── STELLA — Ledger + Unit Economics 4-nav shell (August build) ────────────
   // Supersedes the parked 0.1.0 MLP (stella_coming Overview + stella_expenses_coming
   // Expenses), which read oliver-api /expenses + /stella/pnl. This is the full
@@ -182,25 +182,25 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // own dashboard/overview … that's where the platform cross features stuff
   // lives, like finish set up". Ledger → Overview below is the LEDGER feature's
   // overview and stays the Ledger group's landing.
-  { key: 'stella_dashboard', displayName: 'Dashboard', section: 'STELLA', route: '/app/services/stella_dashboard', description: 'Everything across STELLA in one place — what is left to set up, what needs you (inbox, bills, money owed to you, month-end close), and a way into every part.' },
-  { key: 'stella_ledger_overview', displayName: 'Overview', section: 'STELLA', route: '/app/services/stella_ledger_overview', description: 'Your bookkeeping at a glance — month money in/out/net, cash-flow trend, bank balances, what needs review, and what you\'re owed.' },
-  { key: 'stella_ledger_inbox', displayName: 'Inbox', section: 'STELLA', route: '/app/services/stella_ledger_inbox', description: 'Needs-review queue — uncategorized, flagged and duplicate transactions with one-tap accept/reject.' },
-  { key: 'stella_ledger_transactions', displayName: 'Transactions', section: 'STELLA', route: '/app/services/stella_ledger_transactions', description: 'The canonical ledger — every money-in and money-out line with income, expense, and recurring views, manual record entry, and personal-card reimbursement tracking (what the business owes you).' },
-  { key: 'stella_ledger_vendors', displayName: 'Vendors & Customers', section: 'STELLA', route: '/app/services/stella_ledger_vendors', description: 'Counterparties — vendors, subcontractors, customers, and employees with W-9 / 1099 tracking.' },
+  { key: 'stella_dashboard', displayName: 'Dashboard', section: 'STELLA', route: '/app/services/stella_dashboard', description: 'Everything across STELLA in one place: what is left to set up, what needs you (inbox, bills, money owed to you, month-end close), and a way into every part.' },
+  { key: 'stella_ledger_overview', displayName: 'Overview', section: 'STELLA', route: '/app/services/stella_ledger_overview', description: 'Your bookkeeping at a glance: month money in/out/net, cash-flow trend, bank balances, what needs review, and what you\'re owed.' },
+  { key: 'stella_ledger_inbox', displayName: 'Inbox', section: 'STELLA', route: '/app/services/stella_ledger_inbox', description: 'Needs-review queue: uncategorized, flagged and duplicate transactions with one-tap accept/reject.' },
+  { key: 'stella_ledger_transactions', displayName: 'Transactions', section: 'STELLA', route: '/app/services/stella_ledger_transactions', description: 'The canonical ledger: every money-in and money-out line with income, expense, and recurring views, manual record entry, and personal-card reimbursement tracking (what the business owes you).' },
+  { key: 'stella_ledger_vendors', displayName: 'Vendors & Customers', section: 'STELLA', route: '/app/services/stella_ledger_vendors', description: 'Counterparties: vendors, subcontractors, customers, and employees with W-9 / 1099 tracking.' },
   { key: 'stella_ledger_coa', displayName: 'Chart of Accounts', section: 'STELLA', route: '/app/services/stella_ledger_coa', description: 'Your seeded, customizable service-business chart of accounts.' },
-  { key: 'stella_ledger_mileage_materials', displayName: 'Mileage & Materials', section: 'STELLA', route: '/app/services/stella_ledger_mileage_materials', description: 'Job-cost capture — business miles at the IRS deduction rate, and job materials that feed per-job margin.' },
-  { key: 'stella_ledger_receipts', displayName: 'Receipts', section: 'STELLA', route: '/app/services/stella_ledger_receipts', description: 'Snap or upload a receipt, type the vendor, date, amount and tax, and book it — the file stays attached to the transaction.' },
+  { key: 'stella_ledger_mileage_materials', displayName: 'Mileage & Materials', section: 'STELLA', route: '/app/services/stella_ledger_mileage_materials', description: 'Job-cost capture: business miles at the IRS deduction rate, and job materials that feed per-job margin.' },
+  { key: 'stella_ledger_receipts', displayName: 'Receipts', section: 'STELLA', route: '/app/services/stella_ledger_receipts', description: 'Snap or upload a receipt, type the vendor, date, amount and tax, and book it: the file stays attached to the transaction.' },
   { key: 'stella_ledger_accounting', displayName: 'Accounting', section: 'STELLA', route: '/app/services/stella_ledger_accounting', description: 'Journal entries, bank reconciliation with CSV statement import, and a record of who changed what.' },
   // STELLA Accounting tabs (22 Oct 2026, moved from the Database Manager). Not
   // pages of their own: the address opens the Accounting tab (stella/stellaNavMap),
   // and the rows name the lock card when a plan lacks the tab (PlanWall).
   { key: 'stella_ledger_documents', displayName: 'Document Library', section: 'STELLA', route: '/app/services/stella_ledger_accounting?tab=documents', description: 'Receipts, contracts, W-9s and anything else that belongs with your books, kept beside them.' },
   { key: 'stella_ledger_compliance', displayName: 'Compliance Reminders', section: 'STELLA', route: '/app/services/stella_ledger_accounting?tab=compliance', description: 'Renewals, filings and licenses, with how long you have left.' },
-  { key: 'stella_ledger_reports', displayName: 'Reports', section: 'STELLA', route: '/app/services/stella_ledger_reports', description: 'Financial statements in one place — P&L, Balance Sheet, Statement of Cash Flows, AR and AP Aging, the sales-tax return, 1099-NEC forms, and the accountant hand-off pack.' },
+  { key: 'stella_ledger_reports', displayName: 'Reports', section: 'STELLA', route: '/app/services/stella_ledger_reports', description: 'Financial statements in one place: P&L, Balance Sheet, Statement of Cash Flows, AR and AP Aging, the sales-tax return, 1099-NEC forms, and the accountant hand-off pack.' },
   // STELLA pack 2 — the three surfaces that close the QuickBooks gap.
-  { key: 'stella_bills', displayName: 'Bills', section: 'STELLA', route: '/app/services/stella_bills', description: 'What you owe your suppliers — record a bill when it arrives, pay it in part or in full, and see what is overdue.' },
+  { key: 'stella_bills', displayName: 'Bills', section: 'STELLA', route: '/app/services/stella_bills', description: 'What you owe your suppliers: record a bill when it arrives, pay it in part or in full, and see what is overdue.' },
   { key: 'stella_assets', displayName: 'Assets', section: 'STELLA', route: '/app/services/stella_assets', description: 'Vehicles, machines and tools the business owns, and the slice of their cost that belongs to each month.' },
-  { key: 'stella_budgets', displayName: 'Budgets', section: 'STELLA', route: '/app/services/stella_budgets', description: 'What you planned to earn and spend, beside what actually happened — from your books, on either basis.' },
+  { key: 'stella_budgets', displayName: 'Budgets', section: 'STELLA', route: '/app/services/stella_budgets', description: 'What you planned to earn and spend, beside what actually happened: from your books, on either basis.' },
   // UNIT ECONOMICS (Layer 2 — LIVE). Allocation Rules + Runs merged into one
   // two-tab Allocations page in the same consolidation.
   { key: 'stella_ue_margins', displayName: 'Margins', section: 'STELLA', route: '/app/services/stella_ue_margins', description: 'Profitability per job, per customer, per employee, and per service line.' },
@@ -210,7 +210,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // IA Insights pattern. Trends/Intelligence build AFTER the Aug-6 insights
   // redesign lands, following THAT structure (founder direction).
   { key: 'stella_ia_insights_trends', displayName: 'Trends', section: 'STELLA', route: '/app/services/stella_ia_insights_trends', description: 'Income vs expenses, spend trajectory, and margin trends over time. Follows the platform insights redesign.' },
-  { key: 'stella_ia_insights_intelligence', displayName: 'Intelligence', section: 'STELLA', route: '/app/services/stella_ia_insights_intelligence', description: 'IL-generated financial insights — anomalies, cost variance, and cash-flow signals. Follows the platform insights redesign.' },
+  { key: 'stella_ia_insights_intelligence', displayName: 'Intelligence', section: 'STELLA', route: '/app/services/stella_ia_insights_intelligence', description: 'IL-generated financial insights: anomalies, cost variance, and cash-flow signals. Follows the platform insights redesign.' },
   // DATABASE MANAGER — retired 22 Oct 2026 (Brandon: customers never add or
   // change platform data except through the products' own screens); its keys
   // are gone (their addresses redirect, stella/stellaNavMap). Tags (23 Oct
@@ -227,14 +227,14 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // SETTINGS_KEYS membership flips deriveProduct into Settings mode, so a key
   // listed in both navs would hijack the STELLA SubNav. Replaces the old
   // stella_settings_coming placeholder.)
-  { key: 'stella_settings_bank', displayName: 'Bank and card accounts', section: 'STELLA', route: '/app/services/stella_settings_bank', description: 'Link the accounts your business runs on — bank and card feeds, plus the personal-card business-use designation.' },
+  { key: 'stella_settings_bank', displayName: 'Bank and card accounts', section: 'STELLA', route: '/app/services/stella_settings_bank', description: 'Link the accounts your business runs on: bank and card feeds, plus the personal-card business-use designation.' },
   { key: 'stella_settings_period_close', displayName: 'Period Close', section: 'STELLA', route: '/app/services/stella_settings_period_close', description: 'Close a month, lock prior periods, and post adjusting entries.' },
-  { key: 'stella_settings_sales_tax', displayName: 'Sales tax', section: 'STELLA', route: '/app/services/stella_settings_sales_tax', description: 'The sales-tax rates you charge and which of your services are taxable. You keep the rates current — automatic rate updates are a 2027 decision.' },
+  { key: 'stella_settings_sales_tax', displayName: 'Sales tax', section: 'STELLA', route: '/app/services/stella_settings_sales_tax', description: 'The sales-tax rates you charge and which of your services are taxable. You keep the rates current: automatic rate updates are a 2027 decision.' },
   // Back-compat aliases for the retired 0.1.0 MLP deep links. Not shown in any
   // nav (coming_soon keeps them out of GlobalSearch); ServiceRouter redirects
   // them to the live Ledger equivalents so old bookmarks / email CTAs don't 404.
-  { key: 'stella_coming', displayName: 'STELLA', section: 'STELLA', route: '/app/services/stella_coming', description: 'Legacy alias — redirects to the STELLA Dashboard.' },
-  { key: 'stella_expenses_coming', displayName: 'STELLA', section: 'STELLA', route: '/app/services/stella_expenses_coming', description: 'Legacy alias — redirects to the STELLA Dashboard.' },
+  { key: 'stella_coming', displayName: 'STELLA', section: 'STELLA', route: '/app/services/stella_coming', description: 'Legacy alias: redirects to the STELLA Dashboard.' },
+  { key: 'stella_expenses_coming', displayName: 'STELLA', section: 'STELLA', route: '/app/services/stella_expenses_coming', description: 'Legacy alias: redirects to the STELLA Dashboard.' },
   // OLIVER — Full FSM suite (16 pages)
   { key: 'oliver_dashboard', displayName: 'Dashboard', section: 'OLIVER', route: '/app/services/oliver_dashboard', description: 'KPI overview: active jobs, revenue, open invoices, and recent activity.' },
   { key: 'oliver_job_board', displayName: 'Job Board', section: 'OLIVER', route: '/app/services/oliver_job_board', description: 'List and Kanban views of all jobs with status filtering.' },
@@ -245,7 +245,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'oliver_crew_performance', displayName: 'Team Performance', section: 'OLIVER', route: '/app/services/oliver_crew_performance', description: 'Per-member job completion stats and assignment counts.' },
   { key: 'oliver_contacts', displayName: 'Contacts', section: 'OLIVER', route: '/app/services/oliver_contacts', description: 'Customer contact list from SPARK CRM cache.' },
   { key: 'oliver_service_requests', displayName: 'Service Requests', section: 'OLIVER', route: '/app/services/oliver_service_requests', description: 'Inbound job inquiries from the customer portal.' },
-  { key: 'oliver_booking', displayName: 'Booking', section: 'OLIVER', route: '/app/services/oliver_booking', description: 'Public scheduling page — configure your subdomain, availability, and what customers can book.' },
+  { key: 'oliver_booking', displayName: 'Booking', section: 'OLIVER', route: '/app/services/oliver_booking', description: 'Public scheduling page: configure your subdomain, availability, and what customers can book.' },
   { key: 'oliver_quotes', displayName: 'Quotes & Proposals', section: 'OLIVER', route: '/app/services/oliver_quotes', description: 'Create, send, and track quotes & proposals (one place). Convert accepted ones to invoices.' },
   { key: 'oliver_invoices', displayName: 'Invoices', section: 'OLIVER', route: '/app/services/oliver_invoices', description: 'Invoice management with Stripe payment links.' },
   { key: 'oliver_payments', displayName: 'Payments', section: 'OLIVER', route: '/app/services/oliver_payments', description: 'Payment history and received payment overview.' },
@@ -271,7 +271,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'oliver_addons', displayName: 'OLIVER add-ons', section: 'OLIVER', route: '/app/settings/plan-pricing#oliver-addons', description: 'Stack-on subscriptions: SMS Essentials/Growth/Authority for operational notifications. Future: native mobile apps for each business.' },
   { key: 'oliver_portal_domains', displayName: 'Portals & Domains', section: 'OLIVER', route: '/app/services/oliver_portal_domains', description: 'Customer + crew portal URLs. Default subdomains (xxx.' + BRAND.customerAppHost + ') free; bring your own domain when your plan includes it.' },
   // F-114 — Unified Customer & Crew portals hub (replaces 3 scattered surfaces).
-  { key: 'oliver_portals_hub', displayName: 'Customer & Crew Portals', section: 'OLIVER', route: '/app/services/oliver_portals_hub', description: 'Single hub to manage both portals — the customer portal look, signup form, domain binding, and workflow rules.' },
+  { key: 'oliver_portals_hub', displayName: 'Customer & Crew Portals', section: 'OLIVER', route: '/app/services/oliver_portals_hub', description: 'Single hub to manage both portals: the customer portal look, signup form, domain binding, and workflow rules.' },
   // F-70 + F-72 + F-63 — Workflow Settings (reschedule policy, post-booking
   // actions, customer signup form config).
   { key: 'oliver_workflow_settings', displayName: 'Workflow Settings', section: 'OLIVER', route: '/app/services/oliver_workflow_settings', description: 'Reschedule policy + after-booking actions (auto-invoice, confirmation email, auto-assign) + the customer signup form library.' },
@@ -282,15 +282,15 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // nav. Real "Proposal Templates" feature will land later as a sibling of
   // the Quotes feature when that gets full-feature treatment.
   // { key: 'oliver_workflow_templates', displayName: 'Workflow Templates', section: 'OLIVER', route: '/app/services/oliver_workflow_templates', description: 'Pre-built job templates (HVAC, plumbing, mobile pet, cleaning, etc.) with default checklists, durations, and prices.' },
-  { key: 'oliver_job_offers', displayName: 'Job Offers', section: 'OLIVER', route: '/app/services/oliver_job_offers', description: 'Broadcast a job to multiple workers — first to accept claims it.' },
+  { key: 'oliver_job_offers', displayName: 'Job Offers', section: 'OLIVER', route: '/app/services/oliver_job_offers', description: 'Broadcast a job to multiple workers: first to accept claims it.' },
   { key: 'oliver_support_tickets', displayName: 'Support Tickets', section: 'OLIVER', route: '/app/services/oliver_support_tickets', description: 'Customer-facing support tickets with threaded replies + convert-to-job.' },
-  { key: 'oliver_time_tracking', displayName: 'Time Tracking', section: 'OLIVER', route: '/app/services/oliver_time_tracking', description: 'Worker time entries — clock in/out + manual + billable rollup (Pro).' },
+  { key: 'oliver_time_tracking', displayName: 'Time Tracking', section: 'OLIVER', route: '/app/services/oliver_time_tracking', description: 'Worker time entries: clock in/out + manual + billable rollup (Pro).' },
   // F-116 — OLIVER Expenses deprecated; rebuilds expansively in STELLA.
   // Status set to coming_soon so it surfaces in the platform service
   // catalog but never appears as an active OLIVER feature. Route kept for
   // deep-link safety but page redirects to STELLA placeholder (see
   // ServiceRouter).
-  { key: 'oliver_expenses', displayName: 'Expenses (moved to STELLA)', section: 'OLIVER', route: '/app/services/oliver_expenses', description: 'Deprecated — Expenses moves to STELLA for the expanded build. Existing data preserved.' },
+  { key: 'oliver_expenses', displayName: 'Expenses (moved to STELLA)', section: 'OLIVER', route: '/app/services/oliver_expenses', description: 'Deprecated: Expenses moves to STELLA for the expanded build. Existing data preserved.' },
   // F-116 — the STELLA 0.1.0 Expenses MLP (stella_expenses_coming) is retired;
   // superseded by the STELLA Ledger (Transactions + Inbox) rows above.
   { key: 'oliver_reschedule_requests', displayName: 'Reschedule Queue', section: 'OLIVER', route: '/app/services/oliver_reschedule_requests', description: 'Customer self-service reschedule requests with admin approval (Pro).' },
@@ -298,14 +298,14 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'oliver_territories', displayName: 'Territories', section: 'OLIVER', route: '/app/services/oliver_territories', description: 'Service area rules + primary/backup workers (Business).' },
   { key: 'oliver_sla_policies', displayName: 'SLA Policies', section: 'OLIVER', route: '/app/services/oliver_sla_policies', description: 'Service-level commitments + breach reporting (Business).' },
   { key: 'oliver_job_costing', displayName: 'Job Costing', section: 'OLIVER', route: '/app/services/oliver_job_costing', description: 'Per-job revenue vs cost margin analysis. Sync from time entries + expenses (Business).' },
-  { key: 'oliver_argus', displayName: 'ARGUS Insights', section: 'OLIVER', route: '/app/services/oliver_argus', description: 'AI-generated weekly business insights — margin alerts, ticket triage, cash flow flags (Business).' },
+  { key: 'oliver_argus', displayName: 'ARGUS Insights', section: 'OLIVER', route: '/app/services/oliver_argus', description: 'AI-generated weekly business insights: margin alerts, ticket triage, cash flow flags (Business).' },
   { key: 'oliver_payouts', displayName: 'Stripe Payouts', section: 'OLIVER', route: '/app/services/oliver_payouts', description: 'Stripe Connect payout dashboard: account status, balance, schedule, recent transfers (Pro).' },
   { key: 'oliver_reminders', displayName: 'Reminders', section: 'OLIVER', route: '/app/services/oliver_reminders', description: 'Overdue invoice tracker. See which automated reminders have fired and send manual nudges.' },
   { key: 'oliver_onboarding', displayName: 'Get Started', section: 'OLIVER', route: '/app/services/oliver_onboarding', description: 'Guided 5-step setup wizard for new businesses.' },
-  { key: 'oliver_settings', displayName: 'Business Setup', section: 'OLIVER', route: '/app/services/oliver_settings', description: 'Deprecated — profile moved to Organization Settings, templates to Template Library, connections to Connected Accounts.' },
+  { key: 'oliver_settings', displayName: 'Business Setup', section: 'OLIVER', route: '/app/services/oliver_settings', description: 'Deprecated: profile moved to Organization Settings, templates to Template Library, connections to Connected Accounts.' },
   { key: 'oliver_templates', displayName: 'Document Design', section: 'OLIVER', route: '/app/services/oliver_templates', description: 'How your invoices, quotes and proposals look. Lives in Business Setup with the invoice template.' },
   { key: 'oliver_team_access', displayName: 'Team Access', section: 'OLIVER', route: '/app/services/oliver_team_access', description: 'Assign Admin or Accountant roles to OLIVER users. Accountants get a read-only Billing/Reports view.' },
-  { key: 'oliver_locations', displayName: 'Locations', section: 'OLIVER', route: '/app/services/oliver_locations', description: 'Business locations — scope jobs, team, invoices and reports per location. A second location needs OLIVER Business.' },
+  { key: 'oliver_locations', displayName: 'Locations', section: 'OLIVER', route: '/app/services/oliver_locations', description: 'Business locations: scope jobs, team, invoices and reports per location. A second location needs OLIVER Business.' },
   { key: 'oliver_coupons', displayName: 'Coupons', section: 'OLIVER', route: '/app/services/oliver_coupons', description: 'Discount codes & promotion codes, synced bidirectionally with Stripe.' },
   { key: 'oliver_insights', displayName: 'Insights', section: 'OLIVER', route: '/app/services/oliver_insights', description: 'Customer health, service profitability, and cash flow forecast.' },
   { key: 'oliver_projects', displayName: 'Projects', section: 'OLIVER', route: '/app/services/oliver_projects', description: 'Group multiple jobs into a single multi-stage customer engagement.' },
@@ -373,7 +373,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // composer, Email Studio and the social post composer; the row names its lock.
   { key: 'spark_ai_writer', displayName: 'Write with AI', section: 'LUMEN', route: '/app/services/spark_campaigns?new=1', description: 'Write an email from a sentence, five subject lines from the email, or rewrite what you wrote, shorter, warmer or more persuasive, right where you write it: a campaign, Email Studio, a text message or a social post.' },
   // Cross-platform
-  { key: 'spark_insights', displayName: 'Insights', section: 'LUMEN', route: '/app/services/spark_insights', description: 'Cross-platform SPARK insights — 7 categories with ARGUS observation boxes.' },
+  { key: 'spark_insights', displayName: 'Insights', section: 'LUMEN', route: '/app/services/spark_insights', description: 'Cross-platform SPARK insights: 7 categories with ARGUS observation boxes.' },
   { key: 'spark_activity_stream', displayName: 'Activity Stream', section: 'LUMEN', route: '/app/services/spark_activity_stream', description: 'Unified contact activity timeline across SPARK, OLIVER, and ARION with filterable feed and 30-day summary.' },
   { key: 'spark_health_score', displayName: 'Health Score', section: 'LUMEN', route: '/app/services/spark_health_score', description: 'Customer health score 0-100 from engagement, recency, tenure, behavioral score, and negative signals. Distribution + per-contact breakdown.' },
   { key: 'spark_dashboards', displayName: 'Dashboards', section: 'LUMEN', route: '/app/services/spark_dashboards', description: 'Saved widget layouts you can return to. Pin a default; share with the whole business.' },
@@ -391,7 +391,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'spark_lead_territories', displayName: 'Lead Territories', section: 'LUMEN', route: '/app/services/spark_lead_territories', description: 'Geographic and industry-based rules to auto-assign new leads.' },
   { key: 'spark_autotag_rules', displayName: 'Auto-Tag Rules', section: 'LUMEN', route: '/app/services/spark_autotag_rules', description: 'Rules that auto-tag leads based on score, industry, geography, etc.' },
   { key: 'spark_competitor_watch', displayName: 'Competitor Watch', section: 'LUMEN', route: '/app/services/spark_competitor_watch', description: 'Track competitor domains for new-hire and funding signals.' },
-  { key: 'spark_scoring_rules', displayName: 'Scoring Rules', section: 'LUMEN', route: '/app/services/spark_scoring_rules', description: 'Rules-based lead scoring engine — assign points on event triggers (Business).' },
+  { key: 'spark_scoring_rules', displayName: 'Scoring Rules', section: 'LUMEN', route: '/app/services/spark_scoring_rules', description: 'Rules-based lead scoring engine: assign points on event triggers (Business).' },
   { key: 'spark_routing_rules', displayName: 'Routing Rules', section: 'LUMEN', route: '/app/services/spark_routing_rules', description: 'Round-robin / weighted / territory routing for new leads (Business).' },
   // Sept-A F5: spark_attribution retired as a standalone service — attribution is a
   // tabbed report group under IA Insights Trends > Lead Pipeline (route redirects).
@@ -399,8 +399,8 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // nav: its analysis ships as the spark_send_times report in SPARK
   // Intelligence. The Reports hubs are the IA Insights "general reporting" bucket.
   { key: 'spark_stella', displayName: 'STELLA Send Intelligence', section: 'LUMEN', route: '/app/services/spark_stella', description: 'Best-time-to-send heatmap and per-contact recommendation, learned from your historical engagement data.' },
-  { key: 'spark_ia_insights_reports', displayName: 'Reports', section: 'LUMEN', route: '/app/services/spark_ia_insights_reports', description: 'Operational reports — real-time activity, usage, and the audit log.' },
-  { key: 'oliver_ia_insights_reports', displayName: 'Reports', section: 'OLIVER', route: '/app/services/oliver_ia_insights_reports', description: 'Operational reports — the activity log behind your scored insights.' },
+  { key: 'spark_ia_insights_reports', displayName: 'Reports', section: 'LUMEN', route: '/app/services/spark_ia_insights_reports', description: 'Operational reports: real-time activity, usage, and the audit log.' },
+  { key: 'oliver_ia_insights_reports', displayName: 'Reports', section: 'OLIVER', route: '/app/services/oliver_ia_insights_reports', description: 'Operational reports: the activity log behind your scored insights.' },
   { key: 'spark_scheduled_reports', displayName: 'Scheduled Reports', section: 'LUMEN', route: '/app/services/spark_scheduled_reports', description: 'Save report configurations and have them emailed on a daily/weekly/monthly cadence (Business).' },
   { key: 'spark_audience_sync', displayName: 'Audience Sync', section: 'LUMEN', route: '/app/services/spark_audience_sync', description: 'Export hashed audiences for Google Ads Customer Match + Meta Custom Audiences (Business).' },
   { key: 'spark_journey_builder', displayName: 'Journey Builder', section: 'LUMEN', route: '/app/services/spark_journey_builder', description: 'Visual graph editor for branching automation journeys with yes/no edge wiring.' },
@@ -411,7 +411,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // SPARK Composer v1.1 (2026-06-24) — Senders + Signatures CRUD.
   { key: 'spark_senders', displayName: 'Senders', section: 'LUMEN', route: '/app/services/spark_senders', description: 'The addresses your email goes out from (hello@, support@, welcome@). Adding one walks you through the whole setup, including the domain.' },
   { key: 'spark_signatures', displayName: 'Signatures', section: 'LUMEN', route: '/app/services/spark_signatures', description: 'Reusable closing blocks (signatures) picked from the SPARK Composer Signature dropdown.' },
-  { key: 'spark_onboarding', displayName: 'Get Started', section: 'LUMEN', route: '/app/services/spark_onboarding', description: 'Guided onboarding checklist — profile, sender domain, contact import, first campaign, first automation.' },
+  { key: 'spark_onboarding', displayName: 'Get Started', section: 'LUMEN', route: '/app/services/spark_onboarding', description: 'Guided onboarding checklist: profile, sender domain, contact import, first campaign, first automation.' },
   { key: 'spark_account_profile', displayName: 'Business Profile', section: 'LUMEN', route: '/app/services/spark_account_profile', description: 'Review-and-save your shared business profile (name, contact, address, branding). One source of truth across every product.' },
   { key: 'spark_templates', displayName: 'Templates', section: 'LUMEN', route: '/app/services/spark_templates', description: 'Unified Email + SMS template library. Click any row to edit; click + New to start one. The advanced visual block editor is one click deep inside any email template.' },
   // Phase 3A (2026-06-16) — kept for back-compat deep links; routes to the
@@ -428,7 +428,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // own webhook stack in v1.5. Pulled from main nav.
   // 'coming_soon' → 'not_subscribed' 2026-09-08 (SPARK pack 1): the page is real
   // now, and coming_soon also kept it out of the global search box.
-  { key: 'spark_webhooks', displayName: 'Webhooks', section: 'LUMEN', route: '/app/services/spark_webhooks', description: 'Tell another system when something happens here — signed, retried, with a log of every message we sent.' },
+  { key: 'spark_webhooks', displayName: 'Webhooks', section: 'LUMEN', route: '/app/services/spark_webhooks', description: 'Tell another system when something happens here: signed, retried, with a log of every message we sent.' },
   { key: 'spark_sms_templates', displayName: 'SMS Templates', section: 'LUMEN', route: '/app/services/spark_sms_templates', description: 'Reusable SMS templates with {{vars}}. System templates (review request, appointment reminder, etc.) included.' },
   { key: 'spark_sms_campaigns', displayName: 'SMS Campaigns', section: 'LUMEN', route: '/app/services/spark_sms_campaigns', description: 'Bulk SMS broadcasts to lists/segments/tags with scheduling, audience preview, and delivery log.' },
   { key: 'spark_contact_import', displayName: 'Import Contacts', section: 'LUMEN', route: '/app/services/spark_contact_import', description: '4-step CSV import wizard: upload, map columns, preview, commit with optional list + tags.' },
@@ -461,7 +461,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // Workflow Builder filtered to ARION. The row names the lock card.
   { key: 'arion_flows', displayName: 'Workflows for your website', section: 'ARION', route: '/app/services/argus_workflows?tag=arion', description: 'Steps that run on their own when something happens on your website, in the same builder as every workflow.' },
   { key: 'flow_custom_steps', displayName: 'Webhook connections', section: 'FORGE', route: '/app/services/flow_custom_steps', description: 'A web address in or out, made once and used in any workflow: another system calls yours to start a workflow, or a workflow calls theirs.' },
-  { key: 'forge_coming', displayName: 'FORGE Overview', section: 'FORGE', route: '/app/services/forge_coming', description: 'FORGE integration hub — coming soon. The home for cross-product integrations and data plumbing.' },
+  { key: 'forge_coming', displayName: 'FORGE Overview', section: 'FORGE', route: '/app/services/forge_coming', description: 'FORGE integration hub: coming soon. The home for cross-product integrations and data plumbing.' },
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming "Coming soon"
   // placeholder (ServiceRouter redirects that old key here). Settings nav only.
   // 11 Nov 2026 (approved Settings > IDA): the same key is Settings > IDA (?view=ida) and Settings > ARGUS.
@@ -469,7 +469,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'spark_config_backup', displayName: 'Configuration Backup', section: 'LUMEN', route: '/app/services/spark_config_backup', description: 'Export and import the business SPARK configuration (dashboards, reports, fields, rules, templates).' },
   // ── FORGE › HESTIA — non-profit case management (MS Moments is tenant #1) ──
   // Gated on the per-software key `forge_hestia`, not the `forge` line key.
-  { key: 'forge_overview', displayName: 'Overview', section: 'FORGE', route: '/app/services/forge_overview', description: 'Case management at a glance — people served, services delivered, funding pipeline.' },
+  { key: 'forge_overview', displayName: 'Overview', section: 'FORGE', route: '/app/services/forge_overview', description: 'Case management at a glance: people served, services delivered, funding pipeline.' },
   { key: 'forge_clients', displayName: 'Clients', section: 'FORGE', route: '/app/services/forge_clients', description: 'People your organization serves.' },
   { key: 'forge_assistance', displayName: 'Assistance', section: 'FORGE', route: '/app/services/forge_assistance', description: 'Financial assistance committed to a client over a period.' },
   { key: 'forge_services', displayName: 'Services', section: 'FORGE', route: '/app/services/forge_services', description: 'A client receiving a service from a provider, paid from their assistance.' },
@@ -479,14 +479,14 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'forge_volunteers', displayName: 'Volunteers', section: 'FORGE', route: '/app/services/forge_volunteers', description: 'People who give their time.' },
   // Phase 2 — fundraising, acknowledgements and reporting. Same gating as the
   // rest of HESTIA: the per-software `forge_hestia` key, not the FORGE line.
-  { key: 'forge_people', displayName: 'People', section: 'FORGE', route: '/app/services/forge_people', description: 'One record per person or organization — donor, volunteer, board member, or someone you serve.' },
+  { key: 'forge_people', displayName: 'People', section: 'FORGE', route: '/app/services/forge_people', description: 'One record per person or organization: donor, volunteer, board member, or someone you serve.' },
   { key: 'forge_donations', displayName: 'Donations', section: 'FORGE', route: '/app/services/forge_donations', description: 'Every gift received, with what is deductible and where it was designated.' },
-  { key: 'forge_campaigns', displayName: 'Campaigns', section: 'FORGE', route: '/app/services/forge_campaigns', description: 'Appeals and events — what you asked for, what it cost, what came in.' },
+  { key: 'forge_campaigns', displayName: 'Campaigns', section: 'FORGE', route: '/app/services/forge_campaigns', description: 'Appeals and events: what you asked for, what it cost, what came in.' },
   { key: 'forge_funds', displayName: 'Funds', section: 'FORGE', route: '/app/services/forge_funds', description: 'Where gifts are designated, and whether the donor restricted them.' },
   { key: 'forge_pledges', displayName: 'Pledges', section: 'FORGE', route: '/app/services/forge_pledges', description: 'Promises to give, and how much of each is still outstanding.' },
   { key: 'forge_recurring', displayName: 'Recurring Gifts', section: 'FORGE', route: '/app/services/forge_recurring', description: 'Standing gifts, when each next runs, and which ones have failed.' },
   { key: 'forge_receipts', displayName: 'Acknowledgements', section: 'FORGE', route: '/app/services/forge_receipts', description: 'Written acknowledgements and year-end giving statements, to the IRS rules.' },
-  { key: 'forge_reports', displayName: 'Reports', section: 'FORGE', route: '/app/services/forge_reports', description: 'Fundraising, program and financial reporting — the questions a board, a funder and the IRS ask.' },
+  { key: 'forge_reports', displayName: 'Reports', section: 'FORGE', route: '/app/services/forge_reports', description: 'Fundraising, program and financial reporting: the questions a board, a funder and the IRS ask.' },
   { key: 'forge_setup', displayName: 'Organization Setup', section: 'FORGE', route: '/app/services/forge_setup', description: 'Legal identity, fiscal year, receipt wording and payment setup.' },
   {
     key: 'forge_integrations',
@@ -513,18 +513,18 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'consulting_clarity_deliverables', displayName: 'Clarity Deliverables', section: 'CONSULTING', route: '/app/services/consulting_clarity_deliverables', description: '(Deprecated) See Deliverables library.' },
   { key: 'consulting_engine_tasks', displayName: 'Engine Tasks', section: 'CONSULTING', route: '/app/services/consulting_engine_tasks', description: '(Deprecated) See Service Requests.' },
   { key: 'consulting_engine_deliverables', displayName: 'Engine Deliverables', section: 'CONSULTING', route: '/app/services/consulting_engine_deliverables', description: '(Deprecated) See Deliverables library.' },
-  { key: 'consulting_calendar', displayName: 'Calendar & Events', section: 'CONSULTING', route: '/app/services/consulting_calendar', description: 'Scheduled events — discovery calls, QBRs, strategy sessions, reviews.' },
+  { key: 'consulting_calendar', displayName: 'Calendar & Events', section: 'CONSULTING', route: '/app/services/consulting_calendar', description: 'Scheduled events: discovery calls, QBRs, strategy sessions, reviews.' },
   // 2026-06-29 — Founder-side Consulting URLs relocated to /app/admin/consulting/*.
   // The catalog rows kept the original service_key values (other surfaces
   // reference them) but the route now points at the new admin URL so
   // GlobalSearch + GetStartedCard send the user directly to the canonical
   // location without bouncing through the ServiceRouter redirect.
-  { key: 'consulting_workspace', displayName: 'Clients', section: 'CONSULTING', route: '/app/admin/consulting/clients', description: 'List of every client business. Click a row to open their workspace modal — scoped to their business for ongoing consulting work.' },
+  { key: 'consulting_workspace', displayName: 'Clients', section: 'CONSULTING', route: '/app/admin/consulting/clients', description: 'List of every client business. Click a row to open their workspace modal: scoped to their business for ongoing consulting work.' },
   { key: 'consulting_access_log', displayName: 'Consulting Access Log', section: 'CONSULTING', route: '/app/services/consulting_access_log', description: 'Transparency: whether your service provider manages this account and a full log of everything it has done in it.' },
-  { key: 'consulting_onboard_client', displayName: 'Onboard Client', section: 'CONSULTING', route: '/app/admin/consulting/onboard-client', description: `Founder-only — onboard a new or existing client onto the ${BRAND.platformShortName} platform (creates the business, links/creates Stripe customer, sets up ARION site + plugin provisioning).` },
-  { key: 'consulting_tickets', displayName: 'Service Requests', section: 'CONSULTING', route: '/app/admin/consulting/requests', description: 'Recurring Build-Your-Business work — blog posts, monthly SEO reviews, quarterly content refreshes. Auto-generates next instance on close based on cadence. Founder sees all clients; clients see only their own.' },
-  { key: 'consulting_projects', displayName: 'Projects', section: 'CONSULTING', route: '/app/admin/consulting/projects', description: 'Project list — filterable by status / client / category, sorted by most recent activity. Click a row to open the full project modal.' },
-  { key: 'consulting_deliverables', displayName: 'Deliverables', section: 'CONSULTING', route: '/app/services/consulting_deliverables', description: 'Unified artifact library — logos, code, copy, designs. Tagged by Build Your Series. Sourced from Projects + standalone uploads.' },
+  { key: 'consulting_onboard_client', displayName: 'Onboard Client', section: 'CONSULTING', route: '/app/admin/consulting/onboard-client', description: `Founder-only: onboard a new or existing client onto the ${BRAND.platformShortName} platform (creates the business, links/creates Stripe customer, sets up ARION site + plugin provisioning).` },
+  { key: 'consulting_tickets', displayName: 'Service Requests', section: 'CONSULTING', route: '/app/admin/consulting/requests', description: 'Recurring Build-Your-Business work: blog posts, monthly SEO reviews, quarterly content refreshes. Auto-generates next instance on close based on cadence. Founder sees all clients; clients see only their own.' },
+  { key: 'consulting_projects', displayName: 'Projects', section: 'CONSULTING', route: '/app/admin/consulting/projects', description: 'Project list: filterable by status / client / category, sorted by most recent activity. Click a row to open the full project modal.' },
+  { key: 'consulting_deliverables', displayName: 'Deliverables', section: 'CONSULTING', route: '/app/services/consulting_deliverables', description: 'Unified artifact library: logos, code, copy, designs. Tagged by Build Your Series. Sourced from Projects + standalone uploads.' },
   { key: 'consulting_documents', displayName: 'Document Library', section: 'CONSULTING', route: '/app/admin/consulting/document-library', description: 'Founder-only library of intake form + proposal + report + scope-of-work + custom templates. Drag-drop intake builder with scoring; rich-text editor with merge-tag autocomplete for the rest.' },
 
   // MY_BRAND — Creative Studio (re-added 2026-07-18, Item 1 Task 2). The 10
@@ -534,7 +534,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // (ARION > Your Brand), now routed to MyBrandLandingPage; these rows register
   // the 9 sub-page routes the hub tiles deep-link to. Backend access is
   // fail-closed via MY_BRAND_LAUNCHED (LUMEN lib/myBrand/tierCheck.js) until launch.
-  { key: 'my_brand_image_studio', displayName: 'Image Studio', section: 'MY_BRAND', route: '/app/services/my_brand_image_studio', description: 'Generate on-brand images from a prompt — uses your brand colors, fonts, and logo.' },
+  { key: 'my_brand_image_studio', displayName: 'Image Studio', section: 'MY_BRAND', route: '/app/services/my_brand_image_studio', description: 'Generate on-brand images from a prompt: uses your brand colors, fonts, and logo.' },
   { key: 'my_brand_voice', displayName: 'Brand kit', section: 'MY_BRAND', route: '/app/services/my_brand_voice', description: 'Your logo, colors, text styles and brand voice in one place, with brand checks on your copy. Every builder reads it.' },
   // Renames 2026-07-22 (Brandon's re-cut, MY_BRAND_RECUT doc): Template
   // Studio → Design Studio, Asset Library → Media Library, Calendar+Composer
@@ -542,7 +542,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'my_brand_templates', displayName: 'Canvas Studio', section: 'MY_BRAND', route: '/app/services/my_brand_templates', description: 'Design social posts, flyers, ads and email banners from templates already in your brand.' },
   { key: 'my_brand_assets', displayName: 'Media Studio', section: 'MY_BRAND', route: '/app/services/my_brand_assets', description: 'Make your logo and icons, and keep every logo, photo, generated image and finished design in one library.' },
   { key: 'my_brand_social_channels', displayName: 'Social Channels', section: 'MY_BRAND', route: '/app/services/my_brand_social_channels', description: 'Connect Facebook, Instagram, LinkedIn, X, TikTok, YouTube and Google Business. Each platform has to approve our app for your business before we can connect it, and those reviews are with them.' },
-  { key: 'my_brand_compose', displayName: 'Composer', section: 'MY_BRAND', route: '/app/services/my_brand_compose', description: 'Compose once and publish to every connected channel. Waiting on the same platform approvals as Social Channels — until they land, finished posts download for you to put up yourself.' },
+  { key: 'my_brand_compose', displayName: 'Composer', section: 'MY_BRAND', route: '/app/services/my_brand_compose', description: 'Compose once and publish to every connected channel. Waiting on the same platform approvals as Social Channels, until they land, finished posts download for you to put up yourself.' },
   { key: 'my_brand_calendar', displayName: 'Social Hub', section: 'MY_BRAND', route: '/app/services/my_brand_calendar', description: 'The calendar of every scheduled post, and below it every post across your connected channels with how it did. Google Business posts live here too.' },
   { key: 'my_brand_social_content', displayName: 'Social Content', section: 'MY_BRAND', route: '/app/services/my_brand_social_content', description: 'Every published and scheduled post with its numbers. Fills up once channels can connect.' },
   { key: 'my_brand_social_report', displayName: 'Social Report', section: 'MY_BRAND', route: '/app/services/my_brand_social_report', description: 'Totals and daily trends across connected platforms. Fills up once channels can connect.' },

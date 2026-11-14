@@ -176,7 +176,7 @@ export function sectionStory(sec: SectionScore): Array<{ tone: "good" | "bad" | 
   const lift = measured.filter((dp) => !isBad(dp)).sort((a, b) => Math.abs(b.movementPct!) * b.weight - Math.abs(a.movementPct!) * a.weight)[0];
 
   const dir = sec.movementPct == null ? "" : sec.movementPct < -0.5 ? ` and slipped ${Math.abs(sec.movementPct).toFixed(0)}% vs last month` : sec.movementPct > 0.5 ? ` and gained ${sec.movementPct.toFixed(0)}% vs last month` : ` and is flat vs last month`;
-  out.push({ tone: "info", text: `${sec.label} scores ${sec.score} — ${band(sec.score).label.toLowerCase()}${dir}.` });
+  out.push({ tone: "info", text: `${sec.label} scores ${sec.score}: ${band(sec.score).label.toLowerCase()}${dir}.` });
 
   if (drag) {
     const from = drag.priorMonth != null ? formatValue(drag.priorMonth, drag.format) : null;
@@ -184,14 +184,14 @@ export function sectionStory(sec: SectionScore): Array<{ tone: "good" | "bad" | 
     // Movement is 3-month smoothed; when last month's literal value matches
     // the current one, "(10,438 → 10,438)" reads absurd — drop it.
     const vals = from && to && from !== to ? ` (${from} → ${to})` : "";
-    out.push({ tone: "bad", text: `The biggest drag is ${drag.label}, ${drag.higherIsBetter ? "down" : "up"} ${Math.abs(drag.movementPct!).toFixed(0)}% this month${vals} — it carries ${Math.round(drag.weight * 100)}% of this score.` });
+    out.push({ tone: "bad", text: `The biggest drag is ${drag.label}, ${drag.higherIsBetter ? "down" : "up"} ${Math.abs(drag.movementPct!).toFixed(0)}% this month${vals}: it carries ${Math.round(drag.weight * 100)}% of this score.` });
   }
   if (lift) {
     const flat = Math.abs(lift.movementPct!) < 1;
     const vals = lift.current != null ? ` at ${formatValue(lift.current, lift.format)}` : "";
     out.push({ tone: "good", text: `${flat ? "Holding steady" : "Working in your favor"}: ${lift.label}${vals}${flat ? "" : ` (${lift.higherIsBetter ? "up" : "improved"} ${Math.abs(lift.movementPct!).toFixed(0)}%)`}.` });
   } else if (drag) {
-    out.push({ tone: "bad", text: `Nothing in this section improved this month — the reports below show exactly which items are sliding.` });
+    out.push({ tone: "bad", text: `Nothing in this section improved this month: the reports below show exactly which items are sliding.` });
   }
   return out;
 }

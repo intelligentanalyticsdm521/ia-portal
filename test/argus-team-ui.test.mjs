@@ -62,7 +62,7 @@ const AGENT_PAGES = [
 /* ── where it lives ──────────────────────────────────────────────────── */
 
 test("the Overview and five agent pages are in the catalog; the agent pages are all the same page, one role at a time", () => {
-  assert.match(catalog, /\{ key: 'argus_agents', displayName: 'Agents — Overview', section: 'ARGUS', route: '\/app\/services\/argus_agents'/);
+  assert.match(catalog, /\{ key: 'argus_agents', displayName: 'Agents: Overview', section: 'ARGUS', route: '\/app\/services\/argus_agents'/);
   for (const [key, name] of AGENT_PAGES) {
     assert.match(catalog, new RegExp(`\\{ key: '${key}', displayName: '${name}', section: 'ARGUS', route: '/app/services/${key}'`));
   }
@@ -340,7 +340,7 @@ test("one writer: the switch and the mode PUT /me/team/jobs/:key and show what t
   assert.match(jobRow, /const out = await writer\.write\(job, patch\);/);
   assert.match(jobRow, /if \(out\.ok\) \{\s*onChanged\(out\.job\);/);
   assert.equal((stripComments(jobRow).match(/onChanged\(/g) || []).length, 1,
-    "the card changes only to what the server answered — never an optimistic guess first");
+    "the card changes only to what the server answered, never an optimistic guess first");
   assert.match(useTeam, /const next = await team\.putJob\(job\.job_key, patch\);/);
   assert.match(platformApi, /return teamRequest<JobView & \{ changed\?: boolean \}>\(params, `\/me\/team\/jobs\/\$\{encodeURIComponent\(params\.jobKey\)\}`, \{\s*method: 'PUT',/);
   assert.match(useTeam, /return \{ ok: true, job: next, words: jobWriteWords\(job\.display_name, patch, next\) \};/, "the toast is built from the server's answer");

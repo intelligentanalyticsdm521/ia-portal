@@ -144,7 +144,7 @@ export function SparkScoringRulesPage() {
     <SparkPageShell
       title="Scoring rules"
       subtitle={`${rows.length} rule${rows.length === 1 ? "" : "s"}`}
-      help="Award (or deduct) points when a lead does something or matches a field condition. The cumulative score drives temperature (hot/warm/cold) and can feed routing. Decay days slowly returns awarded points to zero — useful for engagement-based scoring."
+      help="Award (or deduct) points when a lead does something or matches a field condition. The cumulative score drives temperature (hot/warm/cold) and can feed routing. Decay days slowly returns awarded points to zero: useful for engagement-based scoring."
       actions={actions}
       loading={loading}
       error={error}

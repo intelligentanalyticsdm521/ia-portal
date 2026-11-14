@@ -78,7 +78,7 @@ export function OliverTemplateLibraryPage() {
           <Button
             variant="primary"
             disabled={!data?.canCreate}
-            title={!data?.canCreate ? "Tier limit reached — upgrade for more templates" : undefined}
+            title={!data?.canCreate ? "Tier limit reached: upgrade for more templates" : undefined}
             onClick={() => setEditing("new")}
           >
             + New template
@@ -97,7 +97,7 @@ export function OliverTemplateLibraryPage() {
           <div style={{ fontSize: 12, color: brandColor("#0C4A60") }}>
             {data.used} of {data.limit == null ? "unlimited" : data.limit} templates used.
             {data.limit != null && !data.canCreate && (
-              <> Tier limit reached — <Link to="/app/services/oliver_usage" style={{ fontWeight: 700, textDecoration: "underline", color: brandColor("#0C4A60") }}>upgrade</Link> for more.</>
+              <> Tier limit reached: <Link to="/app/services/oliver_usage" style={{ fontWeight: 700, textDecoration: "underline", color: brandColor("#0C4A60") }}>upgrade</Link> for more.</>
             )}{" "}
             Logo & brand color come from your{" "}
             <Link to="/app/settings?tab=Organization" style={{ fontWeight: 700, textDecoration: "underline", color: brandColor("#0C4A60") }}>business profile</Link>{" "}

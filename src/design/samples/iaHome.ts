@@ -36,9 +36,9 @@ const link = (href: string) => ({ href });
 
 const PLATFORMS: [string, string, string, string[], string][] = [
   ["ARION", "Automated Responsive Infrastructure for Online Navigation", "Web & Digital Presence", ["Website Builder & Hosting", "SEO Software & Reporting", "Lead Capture & Chat", "SEM / Paid Ads Reporting"], "/platforms/arion/"],
-  ["SPARK", "Sales Pipeline, Automation & Relationship Kinetics", "Marketing & Growth", ["CRM — Contacts & Accounts", "Email & SMS Marketing", "Campaign Automation", "B2B Lead Generator"], "/platforms/spark/"],
+  ["SPARK", "Sales Pipeline, Automation & Relationship Kinetics", "Marketing & Growth", ["CRM: Contacts & Accounts", "Email & SMS Marketing", "Campaign Automation", "B2B Lead Generator"], "/platforms/spark/"],
   ["OLIVER", "Operations, Logistics & Integrated Vendor/Employee Resource", "Operations & Execution", ["Customer & Employee Portals", "Scheduling & Auto-Bidding", "Payments Hub (Stripe)", "Microsoft IT Solutions"], "/platforms/oliver/"],
-  ["STELLA", "Structured Trend & Event-Level Lifecycle Analytics", "Data & Business Intelligence", ["KPI Dashboards", "Business Reporting Suite", "Watchtower — Anomaly Detection", "Power BI Integration Layer"], "/platforms/stella/"],
+  ["STELLA", "Structured Trend & Event-Level Lifecycle Analytics", "Data & Business Intelligence", ["KPI Dashboards", "Business Reporting Suite", "Watchtower: Anomaly Detection", "Power BI Integration Layer"], "/platforms/stella/"],
   ["FORGE", "Flexible Operations & Requirements-Governed Engineering", "Custom Business Software", ["Industry-Specific Applications", "Custom Workflow Extensions", "API & Third-Party Integrations", "Custom Forms & Data Capture"], "/platforms/forge/"],
   ["ARGUS", "Automated Routing & Governance for Unified Systems", "Orchestration & Automation", ["Automation Orchestration", "Cross-System Activity Tracking", "Rules Engine", "Event Logging Service"], "/platforms/argus/"],
 ];
@@ -51,7 +51,7 @@ const TRACKS: [string, string, string, string[], string, string][] = [
 ];
 
 const menuItems = (): SlotRecord[] => [
-  { label: "Platforms", link: link("/platforms/"), children: PLATFORMS.map(([name, , area, , href]) => ({ label: `${name} — ${area}`, link: link(href) })) },
+  { label: "Platforms", link: link("/platforms/"), children: PLATFORMS.map(([name, , area, , href]) => ({ label: `${name}: ${area}`, link: link(href) })) },
   { label: "About", link: link("/about/"), children: [{ label: "About Us", link: link("/about/") }, { label: "Our Commitment to Non-Profits", link: link("/non-profit-commitment/") }] },
   { label: "Consulting", link: link("/ia-consulting/"), children: TRACKS.map(([name, , , , , href]) => ({ label: name, link: link(href) })) },
   { label: "Insights", link: link("/articles/"), children: [{ label: "Articles", link: link("/articles/") }, { label: "The Intelligence Brief", link: link("/intelligence-brief/") }, { label: "How-To & Resources", link: link("/how-to/") }] },
@@ -80,7 +80,7 @@ export function iaSampleSite(): DesignSite {
     columns: [col([
       w("text", { body: "<p><strong>Services Business Software</strong></p>" }, { style: { base: { color: "@brand-accent" } } }),
       w("heading", { text: "Services Business Software That Builds, Implements, and Grows With You" }, { options: { level: "h1" } }),
-      w("text", { body: "<p>Six connected Intelligence Layers — CRM, operations, marketing, analytics, custom software, and automation — built for small and mid-sized service businesses that need more than a collection of disconnected tools. No extra subscriptions. No manual data transfer.</p>" }, { style: { base: { fontSize: 19 } } }),
+      w("text", { body: "<p>Six connected Intelligence Layers, CRM, operations, marketing, analytics, custom software, and automation, built for small and mid-sized service businesses that need more than a collection of disconnected tools. No extra subscriptions. No manual data transfer.</p>" }, { style: { base: { fontSize: 19 } } }),
       w("buttons", { items: [{ label: "Book a Discovery Call", link: link("/contact/"), variant: "primary" }, { label: "Get Started →", link: link("/get-started/"), variant: "outline" }] }, { options: { size: "l" } }),
       w("text", { body: "<p>Headquartered in Urbandale, Iowa · Serving service businesses nationwide</p>" }, { style: { base: { fontSize: 14, color: "@muted" } } }),
     ], { span: 3 }), col([
@@ -96,7 +96,7 @@ export function iaSampleSite(): DesignSite {
     columns: [col([
       w("text", { body: "<p><strong>The Intelligence Layers</strong></p>" }, { style: { base: { color: "@brand-accent" } } }),
       w("heading", { text: "Six Platforms. One System." }),
-      w("text", { body: "<p>Every part of your service business, connected. Each Intelligence Layer handles a critical domain — and they share data automatically. A lead on your website becomes a CRM contact, becomes an operations job, becomes revenue data. No middleware. No manual transfer.</p>" }),
+      w("text", { body: "<p>Every part of your service business, connected. Each Intelligence Layer handles a critical domain, and they share data automatically. A lead on your website becomes a CRM contact, becomes an operations job, becomes revenue data. No middleware. No manual transfer.</p>" }),
     ], { style: { base: { align: "center" } } })],
   };
 
@@ -115,16 +115,16 @@ export function iaSampleSite(): DesignSite {
     columns: [col([
       w("text", { body: "<p><strong>Why Intelligent Analytics</strong></p>" }, { style: { base: { color: "@brand-accent" } } }),
       w("heading", { text: "Not your software vendor. Not your consultant. The team that builds the system your business runs on." }),
-      w("text", { body: "<p><strong>Intelligent Analytics</strong> is services business software for small businesses and nonprofits — six Intelligence Layers connecting web presence, CRM, operations, analytics, custom software, and automation in one platform. A lead captured on your ARION website becomes a SPARK contact, becomes an OLIVER job, becomes STELLA revenue data — automatically. No middleware. No manual transfer. No disconnected service company tools held together with workarounds.</p>" }),
+      w("text", { body: "<p><strong>Intelligent Analytics</strong> is services business software for small businesses and nonprofits: six Intelligence Layers connecting web presence, CRM, operations, analytics, custom software, and automation in one platform. A lead captured on your ARION website becomes a SPARK contact, becomes an OLIVER job, becomes STELLA revenue data: automatically. No middleware. No manual transfer. No disconnected service company tools held together with workarounds.</p>" }),
     ])],
   };
 
   const pillars: Section = {
     id: "pillars", label: "Software, implementation, partnership",
     columns: [
-      ["01 — Software", "Six tools. One platform.", "Every Intelligence Layer works independently or together — built specifically for service businesses that need their CRM, ops, and analytics to share the same data."],
-      ["02 — Implementation", "We build it with you.", "Intelligent Analytics Consulting sets up, configures, and launches your platform — so you get a working system from day one, not a login and a tutorial."],
-      ["03 — Partnership", "We stay as you grow.", "Managed service retainers keep your campaigns running, platform healthy, and data clean — every month, without another agency relationship to manage."],
+      ["01: Software", "Six tools. One platform.", "Every Intelligence Layer works independently or together: built specifically for service businesses that need their CRM, ops, and analytics to share the same data."],
+      ["02: Implementation", "We build it with you.", "Intelligent Analytics Consulting sets up, configures, and launches your platform, so you get a working system from day one, not a login and a tutorial."],
+      ["03: Partnership", "We stay as you grow.", "Managed service retainers keep your campaigns running, platform healthy, and data clean: every month, without another agency relationship to manage."],
     ].map(([k, h, t]) => col([w("icon-box", { icon: "bolt", title: `${k}: ${h}`, body: `<p>${t}</p>` })])),
   };
 
@@ -153,7 +153,7 @@ export function iaSampleSite(): DesignSite {
     id: "community", label: "Community commitment", width: "narrow", style: { base: { align: "center" } },
     columns: [col([
       w("heading", { text: "Community Commitment" }),
-      w("text", { body: "<p>Dedicated pricing and support for nonprofits and mission-driven organizations. The organizations doing the most important work deserve infrastructure built for them — not adapted from an enterprise product at full price.</p>" }),
+      w("text", { body: "<p>Dedicated pricing and support for nonprofits and mission-driven organizations. The organizations doing the most important work deserve infrastructure built for them, not adapted from an enterprise product at full price.</p>" }),
       w("button", { label: "Our Commitment to Non-Profits", link: link("/non-profit-commitment/") }, { options: { variant: "outline" } }),
     ], { style: { base: { align: "center" } } })],
   };

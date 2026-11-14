@@ -87,7 +87,7 @@ export function AddSiteFlow() {
         msg = err.status === 403
           ? `Site limit reached on your current plan. Upgrade to add another site.`
           : err.status === 425
-          ? `Domain DNS hasn't propagated yet. We'll keep checking — try again in a few minutes, or come back when the nameserver change has spread.`
+          ? `Domain DNS hasn't propagated yet. We'll keep checking: try again in a few minutes, or come back when the nameserver change has spread.`
           : `Couldn't start the site build (${err.status}): ${err.message}`;
       } else {
         msg = (err as Error).message;

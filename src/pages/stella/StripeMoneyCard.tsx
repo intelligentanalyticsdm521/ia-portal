@@ -57,7 +57,7 @@ export function StripeMoneyCard() {
       <div style={{ fontSize: 11.5, color: "#5A7A8A", lineHeight: 1.55, marginTop: 8, maxWidth: 720 }}>
         Every payment a customer makes through OLIVER stays in your books gross. Stripe's fee on it is booked to
         Bank &amp; Merchant Fees, and when the payout reaches your bank the deposit line is matched to those payments by
-        itself — gross, fees, net, nothing counted twice. A platform fee you collect from a client lands as income the same way.
+        itself: gross, fees, net, nothing counted twice. A platform fee you collect from a client lands as income the same way.
       </div>
       <div data-testid="stripe-money-status" style={{ fontSize: 12, color: "#0B1C24", marginTop: 10, lineHeight: 1.5 }}>{stripeStatusWords(status)}</div>
       {status?.last_pull_at && <div style={{ fontSize: 10, color: "#94A3B8", marginTop: 2 }}>{lastPullWords(status.last_pull_at)}</div>}

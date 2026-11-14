@@ -55,7 +55,7 @@ export function htmlBody(props: Record<string, unknown> | undefined | null, edit
   const code = htmlOf(props);
   if (!code.trim()) {
     return editing
-      ? `<div class="bx-html bx-html-empty" data-html-empty="1">Paste your own HTML — it goes on the page exactly as you type it.</div>`
+      ? `<div class="bx-html bx-html-empty" data-html-empty="1">Paste your own HTML: it goes on the page exactly as you type it.</div>`
       : "";
   }
   return editing ? `<div class="bx-html" data-html-preview="1">${code}</div>` : code;
@@ -81,7 +81,7 @@ export function emailHtml(w: Widget, ctx: EmailRenderContext): string {
     return editing
       ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"`
         + ` style="margin:0 0 16px 0;"><tr><td style="padding:0;font-size:12px;color:#64748B;">`
-        + `Paste your own HTML — it goes in the email exactly as you type it.</td></tr></table>`
+        + `Paste your own HTML: it goes in the email exactly as you type it.</td></tr></table>`
       : "";
   }
   return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"`

@@ -82,7 +82,7 @@ export function SparkContactBulkPage() {
     <SparkPageShell
       title="Bulk Contact Operations"
       subtitle={`${ids.length} contact ID${ids.length === 1 ? "" : "s"} parsed`}
-      help="Apply the same change to many contacts at once. Paste contact IDs (one per line, comma-, semicolon-, or space-separated). Operations are non-transactional — partial failures don't roll back."
+      help="Apply the same change to many contacts at once. Paste contact IDs (one per line, comma-, semicolon-, or space-separated). Operations are non-transactional: partial failures don't roll back."
       loading={false}
     >
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4">
@@ -126,7 +126,7 @@ export function SparkContactBulkPage() {
             <label className="block text-xs mb-3">
               <div className="text-[10px] font-semibold text-slate-600 uppercase tracking-wide mb-1">Tag</div>
               <select value={tagId ?? ""} onChange={(e) => setTagId(parseInt(e.target.value) || null)} className="w-full text-sm border border-slate-300 rounded px-2 py-1.5">
-                <option value="">— pick a tag —</option>
+                <option value="">pick a tag</option>
                 {tags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
             </label>
@@ -135,7 +135,7 @@ export function SparkContactBulkPage() {
             <label className="block text-xs mb-3">
               <div className="text-[10px] font-semibold text-slate-600 uppercase tracking-wide mb-1">List</div>
               <select value={listId ?? ""} onChange={(e) => setListId(parseInt(e.target.value) || null)} className="w-full text-sm border border-slate-300 rounded px-2 py-1.5">
-                <option value="">— pick a list —</option>
+                <option value="">pick a list</option>
                 {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>
             </label>

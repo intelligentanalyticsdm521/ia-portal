@@ -470,7 +470,7 @@ export function CustomerModal({
               gap: 12,
             }}>
               <div>
-                <strong>Still a SPARK prospect.</strong> No OLIVER jobs/invoices yet —
+                <strong>Still a SPARK prospect.</strong> No OLIVER jobs/invoices yet: 
                 this customer hasn't been promoted to OLIVER (typically on first
                 paid invoice). Current lifecycle: <code style={{ background: "#FDE68A", padding: "1px 6px", borderRadius: 4 }}>{detail.lifecycle_stage || "lead"}</code>
               </div>
@@ -711,7 +711,7 @@ export function CustomerModal({
                   <thead><tr><th>Job #</th><th>Title</th><th>Status</th><th>Scheduled</th><th></th></tr></thead>
                   <tbody>
                     {activity.jobs.length === 0 ? (
-                      <tr><td colSpan={5} style={{ textAlign: "center", padding: "20px 0", color: "#5A7A8A" }}>No jobs yet — click "+ New job" to create the first.</td></tr>
+                      <tr><td colSpan={5} style={{ textAlign: "center", padding: "20px 0", color: "#5A7A8A" }}>No jobs yet: click "+ New job" to create the first.</td></tr>
                     ) : activity.jobs.map((j) => (
                       <tr key={j.job_id} style={{ cursor: "pointer" }} onClick={() => setFocusedJobId(j.job_id)}>
                         <td><strong>{j.job_number || j.job_id.slice(0, 8)}</strong></td>
@@ -746,7 +746,7 @@ export function CustomerModal({
                   <thead><tr><th>Status</th><th style={{ textAlign: "right" }}>Total</th><th>Valid until</th><th>Created</th></tr></thead>
                   <tbody>
                     {activity.quotes.length === 0 ? (
-                      <tr><td colSpan={4} style={{ textAlign: "center", padding: "20px 0", color: "#5A7A8A" }}>No quotes yet — quotes are optional. Click "+ New job" to skip straight to scheduling.</td></tr>
+                      <tr><td colSpan={4} style={{ textAlign: "center", padding: "20px 0", color: "#5A7A8A" }}>No quotes yet: quotes are optional. Click "+ New job" to skip straight to scheduling.</td></tr>
                     ) : activity.quotes.map((q) => (
                       <tr key={q.quote_id}>
                         <td><StatusBadge status={q.status} /></td>
@@ -768,7 +768,7 @@ export function CustomerModal({
               <tbody>
                 {(activity.proposals?.length ?? 0) === 0 ? (
                   <tr><td colSpan={4} style={{ textAlign: "center", padding: "20px 0", color: "#5A7A8A" }}>
-                    No proposals yet. Build one from Quotes &amp; Proposals — a proposal can cover several of this customer's locations.
+                    No proposals yet. Build one from Quotes &amp; Proposals: a proposal can cover several of this customer's locations.
                   </td></tr>
                 ) : (activity.proposals || []).map((p) => (
                   <tr key={p.proposal_id}>
@@ -1024,7 +1024,7 @@ function CustomerInfoCard({
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
         <div>
           <div className="card-ttl">Customer info</div>
-          <div className="card-sub">Shared contact record — also visible in SPARK CRM.</div>
+          <div className="card-sub">Shared contact record: also visible in SPARK CRM.</div>
         </div>
         {!editing && (
           <Button variant="secondary" onClick={startEdit}>Edit</Button>
@@ -1041,7 +1041,7 @@ function CustomerInfoCard({
         <div style={{ marginTop: 12 }}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div style={{ gridColumn: "1 / -1" }}>
-              <label style={labelS}>Display name <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: 0, color: "#7C97A6" }}>— appears on invoices</span></label>
+              <label style={labelS}>Display name <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: 0, color: "#7C97A6" }}>: appears on invoices</span></label>
               <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} style={inputS} placeholder="e.g. Summit Lawn & Landscape, LLC" />
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
@@ -1065,7 +1065,7 @@ function CustomerInfoCard({
               <PhoneInput value={phone} onChange={setPhone} style={inputS} />
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
-              <label style={labelS}>Internal notes (crew only — auto-prefills new jobs)</label>
+              <label style={labelS}>Internal notes (crew only: auto-prefills new jobs)</label>
               <textarea
                 rows={3}
                 value={internalNotes}
@@ -1280,7 +1280,7 @@ function PreferredCrewCard({
           <div>
             <label style={labelS}>Primary worker</label>
             <select value={preferred} onChange={(e) => setPreferred(e.target.value)} style={inputS}>
-              <option value="">— None (use business default) —</option>
+              <option value="">None (use business default)</option>
               {workers.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.name || `${w.first_name ?? ""} ${w.last_name ?? ""}`.trim() || w.email}
@@ -1381,7 +1381,7 @@ function InvoiceRowActions({
       if (status === "paid") {
         onCharged();
       } else if (status === "requires_action") {
-        setErr("Card requires 3DS confirmation — switch to 'Send payment link' for this one (full Elements confirm path lands in a follow-up).");
+        setErr("Card requires 3DS confirmation: switch to 'Send payment link' for this one (full Elements confirm path lands in a follow-up).");
       } else {
         setErr(`Charge result: ${status || "unknown"}`);
       }
@@ -1389,7 +1389,7 @@ function InvoiceRowActions({
       const msg = (e as Error).message || "";
       // Surface human-friendly variants
       if (msg.includes("No payment method")) {
-        setErr("No card on file — add one in Overview, or send a payment link.");
+        setErr("No card on file: add one in Overview, or send a payment link.");
       } else { setErr(msg); }
     } finally { setBusy(null); }
   }

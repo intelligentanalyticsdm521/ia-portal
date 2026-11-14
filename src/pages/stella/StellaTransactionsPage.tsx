@@ -233,7 +233,7 @@ export function StellaTransactionsPage() {
     if (!coaFilter) return null;
     const a = coa.find((x) => x.coa_account_id === coaFilter);
     if (!a) return "Selected account";
-    return a.code ? `${a.code} — ${a.name}` : a.name;
+    return a.code ? `${a.code}: ${a.name}` : a.name;
   }, [coa, coaFilter]);
 
   // Chip label for the ?job filter — "JOB-99001 — Patio install". The rows
@@ -243,7 +243,7 @@ export function StellaTransactionsPage() {
     if (!jobFilter) return null;
     const r = rows.find((x) => x.job_id && String(x.job_id).toLowerCase() === jobFilter.toLowerCase());
     if (!r) return "Selected job";
-    return r.job_number ? `${r.job_number}${r.job_title ? ` — ${r.job_title}` : ""}` : r.job_title || "Selected job";
+    return r.job_number ? `${r.job_number}${r.job_title ? `: ${r.job_title}` : ""}` : r.job_title || "Selected job";
   }, [rows, jobFilter]);
 
   const filtered = useMemo(() => {
@@ -293,7 +293,7 @@ export function StellaTransactionsPage() {
                 e.stopPropagation();
                 setJobFilter(String(r.job_id));
               }}
-              title={`Tagged to ${r.job_number || "a job"}${r.job_title ? ` — ${r.job_title}` : ""}. Click to filter.`}
+              title={`Tagged to ${r.job_number || "a job"}${r.job_title ? `: ${r.job_title}` : ""}. Click to filter.`}
               style={{
                 fontSize: 9, fontWeight: 700, padding: "1px 7px", borderRadius: 99,
                 background: `${STELLA_RASPBERRY}14`, color: STELLA_RASPBERRY,
@@ -317,7 +317,7 @@ export function StellaTransactionsPage() {
           return (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
               <span
-                title="This charge is split across several accounts — open it to see the lines."
+                title="This charge is split across several accounts: open it to see the lines."
                 style={{
                   fontSize: 9, fontWeight: 700, padding: "1px 7px", borderRadius: 99,
                   background: `${STELLA_RASPBERRY}14`, color: STELLA_RASPBERRY, whiteSpace: "nowrap",
@@ -350,7 +350,7 @@ export function StellaTransactionsPage() {
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6, justifyContent: "flex-end" }}>
             {!!r.is_reimbursable && (
               <span
-                title={r.reimbursed_at ? `Personal card — reimbursed ${fmtDate(r.reimbursed_at)}` : "Personal card — needs reimbursement"}
+                title={r.reimbursed_at ? `Personal card: reimbursed ${fmtDate(r.reimbursed_at)}` : "Personal card: needs reimbursement"}
                 style={{
                   fontSize: 9, fontWeight: 700, padding: "1px 7px", borderRadius: 99,
                   background: r.reimbursed_at ? "#F1F5F9" : `${STELLA_RASPBERRY}14`,
@@ -425,7 +425,7 @@ export function StellaTransactionsPage() {
   return (
     <StellaShell
       title="Transactions"
-      subtitle="Your canonical ledger — every money-in and money-out line, cash-basis by default."
+      subtitle="Your canonical ledger: every money-in and money-out line, cash-basis by default."
       showRecord
       onRecorded={(msg, transactionId) => {
         setNewTxnId(transactionId || null);

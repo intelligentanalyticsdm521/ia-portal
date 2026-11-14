@@ -597,7 +597,7 @@ function TicketDetailModal({ ticketId, onClose, onChanged }: { ticketId: string;
                 <div className="text-xs font-semibold text-purple-900">Pick a project type to convert into:</div>
                 <select value={convertType} onChange={(e) => setConvertType(e.target.value)}
                   className="w-full rounded border border-purple-300 px-2 py-1 text-sm">
-                  <option value="">— pick a type —</option>
+                  <option value="">pick a type</option>
                   {convertTypes.map(ct => <option key={ct.type_key} value={ct.type_key}>{ct.display_name}</option>)}
                 </select>
                 {convertType && (convertTypes.find(c => c.type_key === convertType)?.default_phases?.length ?? 0) > 0 && (
@@ -619,7 +619,7 @@ function TicketDetailModal({ ticketId, onClose, onChanged }: { ticketId: string;
         )}
         {t.project_id && (
           <div className="bg-purple-50 border border-purple-200 rounded p-2 text-xs">
-            🔗 Part of project — <a href={`/app/admin/consulting/projects?open=${t.project_id}`} className="font-semibold text-purple-700 hover:underline">open project</a>
+            🔗 Part of project: <a href={`/app/admin/consulting/projects?open=${t.project_id}`} className="font-semibold text-purple-700 hover:underline">open project</a>
           </div>
         )}
 
@@ -746,7 +746,7 @@ function CreateTicketModal({ clients, viewerSide, engagementTypes, onClose, onCr
             <label className="block text-xs font-semibold text-slate-700 mb-1">Client *</label>
             <select value={clientTenantId} onChange={(e) => setClientTenantId(e.target.value)}
               className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm">
-              <option value="">— pick a client —</option>
+              <option value="">pick a client</option>
               {clients.map(c => <option key={c.tenant_id} value={c.tenant_id}>{c.business_name}</option>)}
             </select>
           </div>
@@ -766,7 +766,7 @@ function CreateTicketModal({ clients, viewerSide, engagementTypes, onClose, onCr
             <label className="block text-xs font-semibold text-slate-700 mb-1">Category (tag)</label>
             <select value={engagementType} onChange={(e) => setEngagementType(e.target.value)}
               className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm">
-              <option value="">— none —</option>
+              <option value="">none</option>
               {engagementTypes.map(et => <option key={et.key} value={et.key}>{et.label}</option>)}
             </select>
           </div>

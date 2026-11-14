@@ -100,7 +100,7 @@ export function StellaSalesTaxPage() {
       {notice && <div style={{ padding: "9px 12px", marginBottom: 12, fontSize: 12, background: "#ECFDF5", color: "#065F46", border: "1px solid #A7F3D0", borderRadius: 8 }}>{notice}</div>}
 
       <div style={{ padding: "11px 14px", marginBottom: 16, fontSize: 12, color: "#475569", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 8, lineHeight: 1.6 }}>
-        <strong>You keep these rates current.</strong> STELLA does not watch for rate changes —
+        <strong>You keep these rates current.</strong> STELLA does not watch for rate changes: 
         automatic updates need a paid tax-data service and that is a decision for 2027. What is here
         is enough to charge the right tax, record what you collected per jurisdiction, and produce
         the figure you file: <strong>Reports → Sales Tax</strong>.
@@ -154,7 +154,7 @@ export function StellaSalesTaxPage() {
       <div style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24", marginBottom: 4 }}>What you charge tax on</div>
       <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 10 }}>
         Nothing is taxable until you say so. In most states labor is not taxed and parts and
-        materials are — your accountant will know which of yours are. {taxableCount} of {offerings.length} marked taxable.
+        materials are: your accountant will know which of yours are. {taxableCount} of {offerings.length} marked taxable.
       </div>
       {!offerings.length ? (
         <EmptyState
@@ -217,7 +217,7 @@ function RateForm({ post, onClose, onSaved }: {
       <label style={label}>Call it</label>
       <input value={name} onChange={(e) => setName(e.target.value)} style={{ ...input, marginBottom: 12 }} placeholder="Ohio state + Franklin County" />
       <label style={label}>You file it to</label>
-      <input value={jurisdiction} onChange={(e) => setJurisdiction(e.target.value)} style={{ ...input, marginBottom: 12 }} placeholder="OH — Franklin" />
+      <input value={jurisdiction} onChange={(e) => setJurisdiction(e.target.value)} style={{ ...input, marginBottom: 12 }} placeholder="OH: Franklin" />
       <label style={label}>Percent</label>
       <input value={percent} inputMode="decimal" onChange={(e) => setPercent(e.target.value)} style={{ ...input, marginBottom: 12 }} placeholder="7.5" />
       <label style={label}>How often you file</label>

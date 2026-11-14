@@ -190,7 +190,7 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
       {
         description: price?.recurring_interval
           ? `${off.name} (${fmtPrice(price)})`
-          : (price?.label ? `${off.name} — ${price.label}` : off.name),
+          : (price?.label ? `${off.name}: ${price.label}` : off.name),
         quantity: 1,
         unit_price: price ? Number(price.unit_amount) : 0,
         is_tax: false,
@@ -225,7 +225,7 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
         const lt = Number(it.quantity || 0) * Number(it.unit_price || 0);
         const da = discountAmount(it.discount, lt, coupons);
         if (da > 0 && it.discount) {
-          lineOut.push({ description: `${couponLabel(it.discount)} — ${it.description}`, quantity: 1, unit_price: -Number(da.toFixed(2)), is_tax: false });
+          lineOut.push({ description: `${couponLabel(it.discount)}: ${it.description}`, quantity: 1, unit_price: -Number(da.toFixed(2)), is_tax: false });
         }
       }
       if (totals.invDiscount > 0) {
@@ -311,7 +311,7 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
               onChange={(e) => setSelectedJobId(e.target.value)}
               style={selectStyle}
             >
-              <option value="">— Pick a completed/invoiced job —</option>
+              <option value="">Pick a completed/invoiced job</option>
               {jobs.map((j) => (
                 <option key={j.id} value={j.id}>
                   {j.title || "(untitled)"} — {j.customerName} ({j.status})
@@ -329,7 +329,7 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
       {offerings.length > 0 && (
         <Field label="Add from your service catalog (optional)">
           <select onChange={(e) => { if (e.target.value) { addPriceLine(e.target.value); e.target.value = ""; } }} style={selectStyle} defaultValue="">
-            <option value="">— Add offering as line item —</option>
+            <option value="">Add offering as line item</option>
             {offerings.map((o) => {
               const ps = o.prices ?? [];
               if (!ps.length) {
@@ -526,7 +526,7 @@ function DiscountPicker({ d, coupons, onChange }: {
       {d.mode === "coupon" && (
         <select value={d.couponId} style={{ ...mini, width: 150 }}
           onChange={(e) => onChange({ ...d, couponId: e.target.value })}>
-          <option value="">— pick coupon —</option>
+          <option value="">pick coupon</option>
           {coupons.map((c) => (
             <option key={c.coupon_id} value={c.coupon_id}>
               {c.code}{c.percent_off != null ? ` (${c.percent_off}%)` : c.amount_off != null ? ` ($${c.amount_off})` : ""}

@@ -144,8 +144,8 @@ export function OpeningBalances() {
       const r = await api.post<{ lines: number; balancing_line: PreviewLine | null }>("/ledger/opening-balance", body());
       showNotice(
         r.balancing_line
-          ? `Opening balances posted — ${r.lines} lines, including ${fmtMoney(r.balancing_line.debit || r.balancing_line.credit)} to Retained Earnings to make them balance.`
-          : `Opening balances posted — ${r.lines} lines, and they balanced on their own.`,
+          ? `Opening balances posted: ${r.lines} lines, including ${fmtMoney(r.balancing_line.debit || r.balancing_line.credit)} to Retained Earnings to make them balance.`
+          : `Opening balances posted: ${r.lines} lines, and they balanced on their own.`,
       );
       setConfirming(false); setPreview(null); setCsv(null); setCsvName(null);
       setRows([emptyRow(), emptyRow()]);
@@ -245,7 +245,7 @@ export function OpeningBalances() {
       <DbCard title={existing ? "Replace your opening balances" : "Set your opening balances"}>
         <div style={{ fontSize: 12, color: "#5A7A8A", marginBottom: 14, lineHeight: 1.55 }}>
           If your business existed before STELLA did, tell it where you stood on the day your books start here.
-          Enter what you had — bank and card balances, loans, equipment, money owed to you — and STELLA posts one
+          Enter what you had, bank and card balances, loans, equipment, money owed to you, and STELLA posts one
           balanced entry dated that day. {existing && <strong>Posting again replaces what is above.</strong>}
         </div>
 
@@ -318,7 +318,7 @@ export function OpeningBalances() {
               </DbButton>
             </div>
             <div style={{ fontSize: 10, color: "#94A3B8", lineHeight: 1.5 }}>
-              Only what you own, owe and are worth — accounts of the asset, liability and equity kind. Income and
+              Only what you own, owe and are worth: accounts of the asset, liability and equity kind. Income and
               expense accounts are not offered on purpose: your past trading is already inside the retained-earnings
               figure below, and entering it twice would double it.
             </div>
@@ -342,7 +342,7 @@ export function OpeningBalances() {
                 <strong>Carry in what customers still owe you</strong>
                 {data.carry_in.open_ar.total
                   ? <> — {data.carry_in.open_ar.invoices} open invoice{data.carry_in.open_ar.invoices === 1 ? "" : "s"} totalling {fmtMoney(data.carry_in.open_ar.total)} dated on or before your start date.</>
-                  : <> — nothing to carry in; there are no open invoices dated on or before your start date.</>}
+                  : <>: nothing to carry in; there are no open invoices dated on or before your start date.</>}
               </span>
             </label>
             <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, color: "#334155", cursor: data.carry_in.open_ap.total ? "pointer" : "default" }}>
@@ -356,7 +356,7 @@ export function OpeningBalances() {
                 <strong>Carry in what you still owe suppliers</strong>
                 {data.carry_in.open_ap.total
                   ? <> — {data.carry_in.open_ap.bills} unpaid bill{data.carry_in.open_ap.bills === 1 ? "" : "s"} totalling {fmtMoney(data.carry_in.open_ap.total)} dated on or before your start date.</>
-                  : <> — nothing to carry in.</>}
+                  : <>: nothing to carry in.</>}
               </span>
             </label>
             {data.carry_in.open_ap.reason && (
@@ -421,7 +421,7 @@ export function OpeningBalances() {
             <div style={{ marginTop: 12, padding: "10px 12px", background: "#FDF1F7", border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, fontSize: 12, color: "#334155", lineHeight: 1.55 }}>
               <strong>The last line is the figure you did not have to know.</strong> Your accounts are out by{" "}
               {fmtMoney(preview.balancing_line.debit || preview.balancing_line.credit)}, and that difference IS your
-              accumulated profit to date — so it goes to <strong>Retained Earnings</strong>. That is what an accountant
+              accumulated profit to date, so it goes to <strong>Retained Earnings</strong>. That is what an accountant
               would do, and it is why the entry balances.
             </div>
           )}

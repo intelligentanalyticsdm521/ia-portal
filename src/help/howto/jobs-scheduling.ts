@@ -39,7 +39,7 @@ export const TOPIC: HelpTopic = {
         "Open Invoicing & Administration → Jobs → Job Board and click + New job.",
         "Search for the customer and pick them, or create a new one there.",
         "Click Next: what and when.",
-        "Keep New job picked (pick New quote instead if the customer needs a price first) and click Continue — open new job form.",
+        "Keep New job picked (pick New quote instead if the customer needs a price first) and click Continue: open new job form.",
         "Keep One-time (or pick Recurring for repeat work), type a Job title and pick the Location.",
         "Set the Scheduled start and Scheduled end, or leave them for later.",
         "Add Customer notes (visible in portal), Internal team notes and any line items.",
