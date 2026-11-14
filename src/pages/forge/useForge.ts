@@ -7,8 +7,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppState } from '../../app/AppState';
 import { useAccessToken } from '../../auth/useAccessToken';
 import {
-  ForgeApiError, getLookups, type ForgeParams, type LookupSets,
+  ForgeApiError, getLookups, getMyAccess, listOrgMembers,
+  type ForgeParams, type LookupSets, type MyAccess, type OrgMember,
 } from '../../lib/forgeApi';
+import { describeError } from './forgeErrors';
+import { accessEnabled } from './forgeSoftware';
 
 export function useForgeApi() {
   const { activeTenantId } = useAppState();
@@ -32,13 +35,63 @@ export function useForgeApi() {
   return useMemo(() => ({ ready, withParams, tenantId: activeTenantId }), [ready, withParams, activeTenantId]);
 }
 
-export function describeError(err: unknown, what: string) {
-  if (err instanceof ForgeApiError) {
-    if (err.status === 403) return `You do not have access to ${what}.`;
-    if (err.status === 404) return `${what} was not found.`;
-    return `Unable to load ${what} (${err.status}).`;
-  }
-  return `Unable to load ${what}.`;
+/* Lives in forgeErrors.ts (pure, so it can be tested); re-exported here so
+   every screen keeps importing it from where it always has. */
+export { describeError } from './forgeErrors';
+
+/* Who am I in HESTIA — fetched once per organization and shared by every
+   screen for a minute, rather than once per list, modal and form. A role an
+   administrator changes takes effect in the API at once; the screens catch up
+   within the minute, or straight away after forgetForgeAccess(). */
+const ACCESS_TTL_MS = 60_000;
+const accessCache = new Map<string, { at: number; promise: Promise<MyAccess> }>();
+
+export function forgetForgeAccess() { accessCache.clear(); }
+
+export function useForgeAccess(): MyAccess | null {
+  const { ready, withParams, tenantId } = useForgeApi();
+  const [access, setAccess] = useState<MyAccess | null>(null);
+
+  useEffect(() => {
+    /* Before the Phase 3 access release there is no /me/access to ask, and
+       every screen behaves as it always has (writeAllowed(null) is yes; the
+       API is the gate). */
+    if (!accessEnabled) return;
+    if (!ready || !tenantId) return;
+    let cancelled = false;
+    let hit = accessCache.get(tenantId);
+    if (!hit || Date.now() - hit.at > ACCESS_TTL_MS) {
+      hit = { at: Date.now(), promise: withParams(getMyAccess) };
+      accessCache.set(tenantId, hit);
+      hit.promise.catch(() => accessCache.delete(tenantId));
+    }
+    hit.promise
+      .then((a) => { if (!cancelled) setAccess(a); })
+      .catch((err) => console.error(err));
+    return () => { cancelled = true; };
+  }, [ready, tenantId, withParams]);
+
+  return access;
+}
+
+/** The organization's members, for "Assigned to". Names only. */
+export function useOrgMembers() {
+  const { ready, withParams } = useForgeApi();
+  const [members, setMembers] = useState<OrgMember[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (!accessEnabled) return; // no /members before the Phase 3 access release
+    if (!ready || started.current) return;
+    started.current = true;
+    withParams(listOrgMembers)
+      .then((m) => { setMembers(m); setLoaded(true); })
+      .catch((err) => { setError(describeError(err, 'the list of people in your organization')); console.error(err); });
+  }, [ready, withParams]);
+
+  return { members, error, loaded };
 }
 
 /** Lookups are small and shared across every screen — fetched once per mount. */

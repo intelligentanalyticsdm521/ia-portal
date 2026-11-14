@@ -595,8 +595,8 @@ function MergeTagPicker({ filter, setFilter, filteredTags, onPick, onClose }: Pi
     function onDocClick(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     }
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
+    document.addEventListener("mousedown", onDocClick, true);
+    return () => document.removeEventListener("mousedown", onDocClick, true);
   }, [onClose]);
 
   // Group by category for the picker (not the autocomplete — autocomplete

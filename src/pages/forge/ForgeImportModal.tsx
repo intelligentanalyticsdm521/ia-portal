@@ -21,6 +21,8 @@ import {
 } from '../../lib/forgeApi';
 import { Button } from './ForgeLayout';
 import { FORGE_ENTITIES } from './forgeConfig';
+import { useEntityConfig, useForgeCustomFields } from './forgeCustomize';
+import { ownFieldTargets } from './forgeCustomizeCore';
 import { describeError, useForgeApi } from './useForge';
 
 /** Headers, however they were typed, compared on the same footing. */
@@ -37,7 +39,9 @@ export function ForgeImportModal({
   /** The list behind the modal refreshes on anything that landed. */
   onImported: () => void;
 }) {
-  const cfg = FORGE_ENTITIES[entity];
+  /* In the organization's own words (Phase 3, D4). */
+  const cfg = useEntityConfig(entity);
+  const ownDefs = useForgeCustomFields()[entity];
   const { withParams } = useForgeApi();
   const fileInput = useRef<HTMLInputElement | null>(null);
 
@@ -55,8 +59,13 @@ export function ForgeImportModal({
      record it is. */
   const targets = useMemo(() => ([
     { key: cfg.pk, label: `${cfg.singular} id (updates an existing record)` },
-    ...cfg.fields.map((f) => ({ key: f.key, label: f.label })),
-  ]), [cfg]);
+    /* Not "Assigned to": a spreadsheet cannot assign a client (the API names
+       that column back as ignored), so it is not offered as a target. */
+    ...cfg.fields.filter((f) => f.type !== 'member').map((f) => ({ key: f.key, label: f.label })),
+    /* Your own fields (D3), as "custom:<key>": the API checks each with the
+       form's rules, so a required one missing is that row's error. */
+    ...ownFieldTargets(ownDefs ?? []),
+  ]), [cfg, ownDefs]);
 
   const reset = useCallback(() => {
     setFileName(null); setGrid([]); setMapping({});
