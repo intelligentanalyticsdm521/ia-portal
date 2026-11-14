@@ -135,7 +135,7 @@ export function phoneRowButtonHtml(f: HeaderFacts): string {
   return `<a class="ds-btn${variant}${size}${own} ds-pm-btn"${linkAttrs(c.link)}>${esc(c.label)}</a>`;
 }
 
-/** Only with "button": the row's button shown on a phone (its own look wins, the Menu's link rule never reaches it), the open grid made three wide. */
+/** Only with "button": the row's button shown on a phone (its own look wins, the Menu's link rule never reaches it); open, the list drops under the row. */
 export const PHONE_ROW_BUTTON_CSS = ".ds-nav .ds-pm-btn{display:none}@media (max-width:767px){"
   + ".ds-nav.ds-pm.ds-pm-b .ds-pm-btn{display:inline-flex;flex:none;white-space:nowrap;width:auto;margin:0}"
   // The logo keeps the row's left edge whatever margin its own Style sets (clicked 15 Nov: its margin:0 let it drift right).
@@ -144,7 +144,7 @@ export const PHONE_ROW_BUTTON_CSS = ".ds-nav .ds-pm-btn{display:none}@media (max
   // Open, the list drops under the row (the mockup's phone menu), in the page's flow: the row stays,
   // the header stops sticking so a long list scrolls with the page, and the page behind is not locked.
   + ".ds-nav.ds-pm.ds-pm-b.ds-open{position:static;inset:auto;z-index:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:55px;background:none}"
-  + ".ds-nav.ds-pm.ds-pm-b.ds-open .ds-pm-btn,.ds-nav.ds-pm.ds-pm-b.ds-open .ds-nav-tg{margin:0}"
+  + ".ds-nav.ds-pm.ds-pm-b.ds-open .ds-pm-brand{margin:0 auto 0 0}.ds-nav.ds-pm.ds-pm-b.ds-open .ds-pm-btn,.ds-nav.ds-pm.ds-pm-b.ds-open .ds-nav-tg{margin:0}"
   + ".ds-nav.ds-pm.ds-pm-b.ds-open>ul,.ds-nav.ds-pm.ds-pm-b.ds-open .ds-pm-foot{flex:0 0 calc(100% + 24px);margin:0 -12px;overflow:visible}"
   + ".ds-s:has(.ds-pm-b.ds-open){position:relative}html.ds-pm-on:has(.ds-pm-b){overflow:visible}}";
 
