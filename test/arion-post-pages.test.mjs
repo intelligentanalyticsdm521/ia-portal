@@ -181,7 +181,7 @@ test("category and tag pages wear the blog page's own page title section (its lo
   assert.deepEqual(cat.sections[0].style, hero.style, "the landing page's look and effect");
   const ws = cat.sections[0].columns[0].widgets;
   assert.deepEqual(ws.map((w) => w.type), ["text", "heading", "text"]);
-  assert.equal(ws[1].content.text, "Lawn &lt;Care&gt;");
+  assert.equal(ws[1].content.text, "Lawn <Care>", "plain words; the heading widget escapes them");
   assert.equal(ws[1].options.hlText, undefined, "no highlight carried over");
   assert.equal(ws[2].content.body, "<p>Mowing &amp; more.</p>");
   const ids = JSON.stringify(cat).match(/"id":"[^"]+"/g);
@@ -193,8 +193,10 @@ test("category and tag pages wear the blog page's own page title section (its lo
   assert.deepEqual(tag.sections[0].columns[0].widgets.map((x) => x.type), ["text", "heading"], "no description: the line under the title is gone");
   assert.equal(tag.sections[0].columns[0].widgets[1].content.text, "Tagged: Spring");
   const p2 = out.pages.find((p) => p.meta?.slug === "category/lawn/page/2");
-  assert.equal(p2.sections[0].columns[0].widgets[1].content.text, "Lawn &lt;Care&gt;, page 2");
+  assert.equal(p2.sections[0].columns[0].widgets[1].content.text, "Lawn <Care>, page 2");
   // A landing page with no title section of its own keeps the widget's boxed title.
+  const html = compileForPublish(s, { extraPages: (x) => withPostPages(x, c, NOW) })["category/lawn/index.html"];
+  assert.match(html, /<h1[^>]*>Lawn &lt;Care&gt;<\/h1>/, "escaped once on the page, never &amp;lt;");
   const plain = withPostPages(siteWithPostsWidget(), looked([post(1)]), NOW).pages.find((p) => p.meta?.slug === "category/lawn");
   assert.equal(plain.sections[0].columns[0].widgets[0].options.show_hero, true);
 });

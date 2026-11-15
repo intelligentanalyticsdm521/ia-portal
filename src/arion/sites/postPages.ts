@@ -202,7 +202,7 @@ export function landingHero(site: DesignSite, slug: string): Section | null {
   return ws.some((w) => w.type === 'heading' && w.options?.level === 'h1') ? first : null;
 }
 
-/** That section with fresh ids, the H1 saying `title` (no highlight) and the line under it saying `sub` (or gone). */
+/** That section with fresh ids, the H1 saying `title` (plain words: the heading widget escapes them; no highlight) and the line under it saying `sub` (or gone). */
 export function heroWith(hero: Section, title: string, sub: string, next: () => string): Section {
   const fresh = <T,>(v: T): T => {
     if (Array.isArray(v)) return v.map(fresh) as T;
@@ -214,7 +214,7 @@ export function heroWith(hero: Section, title: string, sub: string, next: () => 
   const at = col.widgets.findIndex((w) => w.type === 'heading' && w.options?.level === 'h1');
   const h = col.widgets[at];
   const opts = Object.fromEntries(Object.entries(h.options ?? {}).filter(([k]) => !/^hl/.test(k)));
-  col.widgets[at] = { ...h, content: { ...(h.content ?? {}), text: escText(title) }, options: opts as WidgetNode['options'] };
+  col.widgets[at] = { ...h, content: { ...(h.content ?? {}), text: title }, options: opts as WidgetNode['options'] };
   const line = col.widgets[at + 1];
   if (line?.type === 'text') {
     if (sub) col.widgets[at + 1] = { ...line, content: { ...(line.content ?? {}), body: `<p>${escText(sub)}</p>` } };
