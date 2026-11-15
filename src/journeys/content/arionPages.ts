@@ -897,6 +897,12 @@ export const ARION_PAGES: PageContentMap = {
         targetSelector: '[data-tour="posts-row-edit"]',
         placement: "left",
       },
+      {
+        title: "Bring posts over from WordPress",
+        body: "Moving off WordPress? Bring posts over from WordPress (shown once your website has a blog page) copies every published post with its date, author, categories, tags and pictures onto the blog page you choose. Each old WordPress address then goes to the post's new address by itself (Digital Presence, SEO, Redirects & 404s), categories and tags keep their addresses, and links between your posts point at the new addresses. Nothing on WordPress changes, and bringing them over twice never makes a post twice.",
+        targetSelector: '[data-tour="posts-import"]',
+        placement: "bottom",
+      },
     ],
     // Self Guided for "Blog and social posts" (Help, 31 Oct 2026): looks and searches; creates nothing.
     doIt: [
@@ -914,6 +920,13 @@ export const ARION_PAGES: PageContentMap = {
         waitForMs: 6000,
         title: "Find a post",
         body: "Type a word from a post's title: the list narrows to the posts that match (on a WordPress website, press Search posts beside the box). Then press Next. Clear the box to see every post again.",
+        placement: "bottom",
+      },      {
+        targetSelector: '[data-tour="posts-import"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Where WordPress posts come over",
+        body: "Bring posts over from WordPress opens a box: Put them on (the blog page) and WordPress website (empty reads your own address), then Bring them over. The old addresses redirect to the new ones by themselves. This practice doesn't press it. Press Next.",
         placement: "bottom",
       },
     ],

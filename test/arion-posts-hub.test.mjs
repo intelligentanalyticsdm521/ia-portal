@@ -77,3 +77,14 @@ test("Bring posts over from WordPress says how many old addresses now go to thei
   assert.match(modal, /still open\$\{r\.filesLeft === 1 \? 's' : ''\} a file on the WordPress site/);
   assert.match(read("src/arion/sites/siteOpsApi.ts"), /redirects\?: number; filesLeft\?: number;/);
 });
+
+test("the Posts tour and Self Guided show Bring posts over from WordPress, on its own button", () => {
+  const hub = read("src/arion/sites/PostsHub.tsx");
+  assert.match(hub, /data-tour="posts-import" onClick=\{\(\) => setImportOpen\(true\)\}>Bring posts over from WordPress</);
+  const tours = read("src/journeys/content/arionPages.ts");
+  const posts = tours.slice(tours.indexOf("arion_website_posts: {"), tours.indexOf("arion_website_menus: {"));
+  const doIt = posts.slice(posts.indexOf("doIt: ["));
+  assert.ok(posts.slice(0, posts.indexOf("doIt: [")).includes(`targetSelector: '[data-tour="posts-import"]'`), "a Tour stop");
+  assert.ok(doIt.includes(`targetSelector: '[data-tour="posts-import"]'`), "a Self Guided stop");
+  assert.match(doIt, /This practice doesn't press it/);
+});

@@ -217,7 +217,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
         <h1 className="wpp-title">Posts</h1>
         <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} data-tour="posts-new" onClick={() => (landings.length ? setSetup(true) : setNeedLanding(true))}>+ New post</button>
         <button type="button" style={{ ...small, minHeight: 44 }} onClick={() => setTermsOpen(true)}>Categories &amp; tags</button>
-        {landings.length > 0 && <button type="button" style={{ ...small, minHeight: 44 }} onClick={() => setImportOpen(true)}>Bring posts over from WordPress</button>}
+        {landings.length > 0 && <button type="button" style={{ ...small, minHeight: 44 }} data-tour="posts-import" onClick={() => setImportOpen(true)}>Bring posts over from WordPress</button>}
       </div>
 
       <Card title="Landing pages" subtitle={`Where your posts live on your website.${limit != null ? ` ${landings.length} of ${limit} used.` : ''}`} action={
