@@ -6,7 +6,7 @@
 //   3. Manrope is in the font list (IA's heading font).
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { parseHtaccess, redirectFor, siteFromHost } from "../scripts/design/devPublishRoutes.mjs";
+import { parseHtaccess, redirectFor, siteFromHost, byteRange } from "../scripts/design/devPublishRoutes.mjs";
 import { siteTailCss } from "../src/design/siteSettings.ts";
 import { FONT_CHOICES, webFontsUsed, webFontLink } from "../src/design/fonts.ts";
 
@@ -65,6 +65,20 @@ describe("dev publish target: the site's .htaccess", () => {
     assert.equal(siteFromHost("localhost:5190", exists), null);
     assert.equal(siteFromHost("missing.localhost:5190", exists), null);
     assert.equal(siteFromHost("../x.localhost", exists), null);
+  });
+
+  // 15 Nov 2026: a video set to load only its length (preload metadata) asks for parts of the file; the dev target sent
+  // the whole .mp4. It answers a Range the way the host does (206 with the part, 416 when it cannot be met).
+  test("a video's Range ask: the part, the last N bytes, to the end, too far, or none", () => {
+    assert.deepEqual(byteRange("bytes=0-1023", 5000), { start: 0, end: 1023 });
+    assert.deepEqual(byteRange("bytes=4000-", 5000), { start: 4000, end: 4999 });
+    assert.deepEqual(byteRange("bytes=-500", 5000), { start: 4500, end: 4999 });
+    assert.deepEqual(byteRange("bytes=0-99999", 5000), { start: 0, end: 4999 }, "an end past the file is the file's end");
+    assert.equal(byteRange("bytes=5000-", 5000), "bad");
+    assert.equal(byteRange("bytes=20-10", 5000), "bad");
+    assert.equal(byteRange(undefined, 5000), null);
+    assert.equal(byteRange("bytes=-", 5000), null);
+    assert.equal(byteRange("bytes=0-1,5-9", 5000), null, "more than one range: the whole file");
   });
 });
 

@@ -11,6 +11,7 @@
 //   parseHtaccess(text)          -> { rules: [{ re, to, code }], notFound: '/404.html' | null }
 //   redirectFor(pathname, rules) -> { to, code } | null
 //   siteFromHost(host, exists)   -> '<id>' for http://<id>.localhost:5190/, else null
+//   byteRange(header, size)      -> { start, end } for a "Range: bytes=" ask, 'bad' if it cannot be met, null if none
 
 /** The RewriteRule and ErrorDocument lines the publisher writes; anything else is ignored. */
 export function parseHtaccess(text) {
@@ -53,4 +54,21 @@ export function siteFromHost(host, exists) {
   return exists(id) ? id : null;
 }
 
-export default { parseHtaccess, redirectFor, siteFromHost };
+/**
+ * A video's "Range: bytes=a-b" ask, as the site's host answers it (LiteSpeed sends 206 with the part). Without it the
+ * dev target sent every .mp4 whole, so a video set to load only its length before it plays (preload metadata) pulled
+ * the full file on dev (found 15 Nov 2026, getida.ai's demo videos). One range only; anything else is the whole file.
+ * @returns {{ start: number, end: number } | 'bad' | null}
+ */
+export function byteRange(header, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(header || '').trim());
+  if (!m || (m[1] === '' && m[2] === '')) return null;
+  let start;
+  let end;
+  if (m[1] === '') { start = Math.max(0, size - Number(m[2])); end = size - 1; } // the last N bytes
+  else { start = Number(m[1]); end = m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1); }
+  if (start >= size || start > end) return 'bad';
+  return { start, end };
+}
+
+export default { parseHtaccess, redirectFor, siteFromHost, byteRange };

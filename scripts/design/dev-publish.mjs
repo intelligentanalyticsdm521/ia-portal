@@ -18,7 +18,7 @@
 // Local development only: it binds 127.0.0.1 and allows CORS from the Portal's
 // dev ports (5173-5176).
 import http from "node:http";
-import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, statSync, appendFileSync, copyFileSync, rmSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, statSync, appendFileSync, copyFileSync, rmSync, createReadStream } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
@@ -26,7 +26,7 @@ import { compileSite } from "../../src/design/compile.ts";
 import { setShopContext } from "../../src/design/shopContext.ts";
 import { normalizeSite } from "../../src/design/schema.ts";
 import { iaSampleSite, IA_SAMPLE_KIT } from "../../src/design/samples/iaHome.ts";
-import { parseHtaccess, redirectFor, siteFromHost } from "./devPublishRoutes.mjs";
+import { parseHtaccess, redirectFor, siteFromHost, byteRange } from "./devPublishRoutes.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -46,6 +46,7 @@ const TYPES = {
   ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
   ".avif": "image/avif", ".xml": "application/xml", ".txt": "text/plain; charset=utf-8", ".json": "application/json",
   ".ico": "image/x-icon", ".webmanifest": "application/manifest+json",
+  ".mp4": "video/mp4", ".webm": "video/webm", ".vtt": "text/vtt; charset=utf-8", ".pdf": "application/pdf",
 };
 
 /** Write one compiled site; the folder is replaced so no stale file survives. */
@@ -170,7 +171,16 @@ const server = http.createServer(async (req, res) => {
       return send(res, 404, "<h1>Not found</h1>", "text/html; charset=utf-8");
     }
     const type = TYPES[path.extname(file).toLowerCase()] || "application/octet-stream";
-    return send(res, 200, readFileSync(file), type, h);
+    // A video asks for parts of the file (Range), as the site's host answers it (devPublishRoutes.mjs byteRange).
+    const size = statSync(file).size;
+    const part = byteRange(req.headers.range, size);
+    if (part === "bad") return send(res, 416, "", "text/plain", { ...h, "Content-Range": `bytes */${size}` });
+    if (part) {
+      res.writeHead(206, { "Content-Type": type, "Cache-Control": "no-store", "Accept-Ranges": "bytes", "Content-Range": `bytes ${part.start}-${part.end}/${size}`, "Content-Length": part.end - part.start + 1, ...h });
+      if (req.method === "HEAD") return res.end();
+      return createReadStream(file, { start: part.start, end: part.end }).pipe(res);
+    }
+    return send(res, 200, readFileSync(file), type, { ...h, "Accept-Ranges": "bytes" });
   } catch (e) {
     return send(res, 500, { error: String(e?.message || e) }, "application/json", h);
   }
