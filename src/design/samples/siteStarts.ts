@@ -25,6 +25,10 @@ export interface StartContext {
   booking?: { label: string; href: string } | null;
   /** The phone number, when known. */
   phone?: string;
+  /** The business's address in one line, when known (lib/businessContact.ts). */
+  address?: string | null;
+  /** The opening hours in one line ("Mon to Fri, 8am to 5pm"), when known (lib/businessContact.ts). */
+  hours?: string | null;
   /**
    * The name of the agency serving the business (lib/agencyName.ts
    * useAgencyName, platform-api GET /consulting/agency), for the "Designed
@@ -95,7 +99,7 @@ export const PAGE_STARTS: SiteStart[] = [
       return [
         sec(n("s"), [[w(n("h"), "heading", { text: `About ${c.name}` }, { level: "h1" }), w(n("t"), "text", { body: "<p>How you started, what you care about, and why customers keep coming back.</p>" })]], { label: "Our story" }),
         sec(n("s"), [[w(n("ib"), "icon-box", { icon: "users", title: "Our team", body: "<p>Who does the work.</p>" })], [w(n("ib"), "icon-box", { icon: "pin", title: "Where we work", body: "<p>The towns and areas you serve.</p>" })]], { label: "Team and area" }),
-        sec(n("s"), [[w(n("m"), "map", { address: "Your address" })]], { label: "Map" }),
+        sec(n("s"), [[w(n("m"), "map", { address: c.address || "Your address" })]], { label: "Map" }),
       ];
     },
   },
@@ -120,7 +124,7 @@ export const PAGE_STARTS: SiteStart[] = [
     sections: (c) => {
       const n = ids("contact");
       return [
-        sec(n("s"), [[w(n("h"), "heading", { text: "Contact us" }, { level: "h1" }), w(n("f"), "form", {})], [w(n("ph"), "phone-hours", { phone: c.phone ?? "", hours: "Mon to Fri, 8am to 5pm" }), w(n("m"), "map", { address: "Your address" })]], { label: "Contact", anchor: "contact" }),
+        sec(n("s"), [[w(n("h"), "heading", { text: "Contact us" }, { level: "h1" }), w(n("f"), "form", {})], [w(n("ph"), "phone-hours", { phone: c.phone ?? "", hours: c.hours || "Mon to Fri, 8am to 5pm" }), w(n("m"), "map", { address: c.address || "Your address" })]], { label: "Contact", anchor: "contact" }),
       ];
     },
   },
@@ -238,7 +242,7 @@ export const HEADER_STARTS: SiteStart[] = [
     sections: (c) => {
       const n = ids("htop");
       return [
-        sec(n("s"), [[w(n("ph"), "phone-hours", { phone: c.phone ?? "", hours: "Mon to Fri, 8am to 5pm" })]], { tag: "header", invert: true, style: { base: { padding: { top: 6, bottom: 6 } } } }),
+        sec(n("s"), [[w(n("ph"), "phone-hours", { phone: c.phone ?? "", hours: c.hours || "Mon to Fri, 8am to 5pm" })]], { tag: "header", invert: true, style: { base: { padding: { top: 6, bottom: 6 } } } }),
         sec(n("s"), [[logo(n)], [menu(n, c)]], { tag: "header", style: { base: { alignItems: "center" } } }),
       ];
     },
@@ -276,7 +280,7 @@ export const FOOTER_STARTS: SiteStart[] = [
         sec(n("s"), [
           [logo(n), w(n("t"), "text", { body: `<p>${c.name}. A line on what you do.</p>` })],
           [w(n("h"), "heading", { text: "Pages" }, { level: "h4" }), w(n("menu"), "nav-menu", { items: c.menu, label: "Footer" }, { align: "start", breakpoint: "never" })],
-          [w(n("h"), "heading", { text: "Get in touch" }, { level: "h4" }), w(n("ph"), "phone-hours", { phone: c.phone ?? "", hours: "Mon to Fri, 8am to 5pm" }), w(n("so"), "social-icons", {})],
+          [w(n("h"), "heading", { text: "Get in touch" }, { level: "h4" }), w(n("ph"), "phone-hours", { phone: c.phone ?? "", hours: c.hours || "Mon to Fri, 8am to 5pm" }), w(n("so"), "social-icons", {})],
         ], { tag: "footer", invert: true }),
         sec(n("s"), [[w(n("t"), "text", { body: `<p><small>© ${c.name}. All rights reserved.</small></p>` })]], { tag: "footer", invert: true }),
       ];
@@ -306,11 +310,11 @@ export const FOOTER_STARTS: SiteStart[] = [
         ], { tag: "footer", invert: true, label: "Call to action" }),
         sec(n("s"), [
           [w(n("h"), "heading", { text: "Phone" }, { level: "h4" }), w(n("ph"), "phone-hours", { phone: c.phone ?? "", hours: "" })],
-          [w(n("h"), "heading", { text: "Address" }, { level: "h4" }), w(n("t"), "text", { body: `<p>${ADDRESS}</p>` })],
-          [w(n("h"), "heading", { text: "Hours" }, { level: "h4" }), w(n("t"), "text", { body: `<p>${HOURS}</p>` })],
+          [w(n("h"), "heading", { text: "Address" }, { level: "h4" }), w(n("t"), "text", { body: `<p>${addressOf(c)}</p>` })],
+          [w(n("h"), "heading", { text: "Hours" }, { level: "h4" }), w(n("t"), "text", { body: `<p>${hoursOf(c)}</p>` })],
           [w(n("h"), "heading", { text: "Follow us" }, { level: "h4" }), w(n("so"), "social-icons", {})],
         ], { tag: "footer", invert: true, label: "Phone, address, hours, social" }),
-        sec(n("s"), [[w(n("t"), "text", { body: `<p><small>${escText(c.name)} · ${ADDRESS} · ${c.phone ? escText(c.phone) : "Your phone"}</small></p>` })]], { tag: "footer", invert: true, label: "Small print" }),
+        sec(n("s"), [[w(n("t"), "text", { body: `<p><small>${escText(c.name)} · ${addressOf(c)} · ${c.phone ? escText(c.phone) : "Your phone"}</small></p>` })]], { tag: "footer", invert: true, label: "Small print" }),
       ];
     },
   },
@@ -325,7 +329,7 @@ export const FOOTER_STARTS: SiteStart[] = [
         [w(n("h"), "heading", { text: "Services" }, { level: "h4" }), links(n, [{ label: "First service", link: { href: "/services/" } }, { label: "Second service", link: { href: "/services/" } }])],
         [w(n("h"), "heading", { text: "Company" }, { level: "h4" }), links(n, c.menu)],
         [w(n("h"), "heading", { text: "Resources" }, { level: "h4" }), links(n, [{ label: "A helpful link", link: { href: "#" } }])],
-        [w(n("h"), "heading", { text: "Talk to us" }, { level: "h4" }), w(n("ph"), "phone-hours", { phone: c.phone ?? "", hours: HOURS }), bookingButton(n, c, "Book a call")],
+        [w(n("h"), "heading", { text: "Talk to us" }, { level: "h4" }), w(n("ph"), "phone-hours", { phone: c.phone ?? "", hours: c.hours || HOURS }), bookingButton(n, c, "Book a call")],
       ], { tag: "footer", invert: true, label: "Logo and link columns" });
       top.columns[0].span = 2;
       const small = sec(n("s"), [
@@ -365,7 +369,7 @@ export const FOOTER_STARTS: SiteStart[] = [
       const out = [
         sec(n("s"), [[
           { ...logo(n), style: CENTER },
-          w(n("t"), "text", { body: `<p>${ADDRESS}</p>` }),
+          w(n("t"), "text", { body: `<p>${addressOf(c)}</p>` }),
           w(n("t"), "text", { body: `<p>${phoneLine(c.phone)}</p>` }),
           w(n("t"), "text", { body: '<p><a href="/privacy/">Privacy Policy</a></p>' }),
         ]], { tag: "footer", style: CENTER, label: "Logo, address and phone" }),
@@ -381,6 +385,9 @@ export const FOOTER_STARTS: SiteStart[] = [
 
 /** Placeholders the owner replaces (the same words the other starts use). Never a made-up fact. */
 const ADDRESS = "Your address";
+/** The business's own address and hours when the start knows them (escaped), else the neutral words. */
+const addressOf = (c: StartContext) => (c.address ? escText(c.address) : ADDRESS);
+const hoursOf = (c: StartContext) => (c.hours ? escText(c.hours) : HOURS);
 const HOURS = "Mon to Fri, 8am to 5pm";
 const RIGHT: StyleSet = { base: { align: "right" } };
 const CENTER: StyleSet = { base: { align: "center" } };

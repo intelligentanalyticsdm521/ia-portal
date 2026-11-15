@@ -194,7 +194,7 @@ describe("2. Designed and powered by: the agency's own name, from data", () => {
     const h = read("src/arion/sites/HeadersFooters.tsx");
     assert.match(h, /import \{ useAgencyName \} from '\.\.\/\.\.\/lib\/agencyName';/);
     assert.match(h, /const agency = useAgencyName\(\);/);
-    assert.match(h, /webStudioTemplates\(step\.draft\.kind, \{ name: site\.name \|\| name, menu: siteMenuItems\(site, pagePathOf\), booking: booking \?\? null, agency \}, site, rows\)/);
+    assert.match(h, /webStudioTemplates\(step\.draft\.kind, \{ name: site\.name \|\| name, menu: siteMenuItems\(site, pagePathOf\), booking: booking \?\? null, agency, /);
   });
 });
 

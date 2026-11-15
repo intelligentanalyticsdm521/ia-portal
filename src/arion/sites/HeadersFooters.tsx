@@ -43,6 +43,7 @@ import { closeStudio, openStudio, studioTarget } from './studioRoute';
 import { builderSiteKey } from './siteEnv';
 import { brandColor } from "../../config/brand";
 import { useAgencyName } from '../../lib/agencyName';
+import { useBusinessContact } from '../../lib/businessContact';
 
 const store = (): BrowserStore | null => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
 const btn: React.CSSProperties = { fontSize: 13, padding: '6px 12px', borderRadius: 6, border: '1px solid var(--border, #CBD5E1)', background: 'var(--surface, #fff)', cursor: 'pointer', fontWeight: 600, minHeight: 36, color: 'var(--text-primary, #0B1C24)' };
@@ -120,6 +121,8 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
   const rows = useAccountWebTemplates();
   // The agency serving this business, from data (lib/agencyName.ts): the footer start's "Designed and powered by" line.
   const agency = useAgencyName();
+  // The business's own phone, address and hours (business profile), so a start never asks for what we know.
+  const contact = useBusinessContact();
   const [posts, setPosts] = useState<RulePost[]>([]);
   const [step, setStep] = useState<Step>({ at: 'list' });
   // Next (or Save) with no name says why, under the Name box, and puts the cursor there.
@@ -150,8 +153,8 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
   }), [site, posts]);
   const templates = useMemo(() => {
     if (!site || step.at !== 'template') return [];
-    return webStudioTemplates(step.draft.kind, { name: site.name || name, menu: siteMenuItems(site, pagePathOf), booking: booking ?? null, agency }, site, rows);
-  }, [site, step, name, rows, booking, agency]);
+    return webStudioTemplates(step.draft.kind, { name: site.name || name, menu: siteMenuItems(site, pagePathOf), booking: booking ?? null, agency, ...(contact.phone ? { phone: contact.phone } : {}), address: contact.address, hours: contact.hours }, site, rows);
+  }, [site, step, name, rows, booking, agency, contact]);
 
   const editPart = (p: { kind: PartKind; id: string }) => setParams(openStudio(params, { kind: p.kind, id: p.id }), { replace: false });
 
