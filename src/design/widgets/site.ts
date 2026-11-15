@@ -11,8 +11,9 @@ import { esc, safeHref } from "../html";
 import { asImage, pictureHtml } from "../images";
 import { svgIcon } from "../icons";
 import { linkAttrs, linkOf } from "./basic";
-import { MEGA_CSS, MEGA_ITEM_SLOTS, MEGA_JS, megaItemHtml, megaKind } from "./megaMenu";
-import { list, opt, slot, str, type HeaderFacts, type RenderCtx, type WidgetDef } from "./types";
+import { MEGA_CSS, MEGA_ITEM_SLOTS, MEGA_JS, MEGA_CHEVRON, PX_CHEV, megaItemHtml, megaKind, pxBack } from "./megaMenu";
+import { TOUCH_ACCORDION_CSS, TOUCH_CSS, TOUCH_DRILL_CSS, TOUCH_JS, TOUCH_LEVELS_CSS, TOUCH_SIMPLE_CSS } from "./phoneMenuStyles";
+import { list, opt, optAt, slot, str, type HeaderFacts, type RenderCtx, type WidgetDef } from "./types";
 import type { Section, WidgetNode } from "../schema";
 import { BRAND } from "../../config/brand";
 
@@ -116,9 +117,44 @@ const AI_HEADER_MENU = /^hdr-menu-\d+$/;
  */
 export function phoneMenuOf(w: WidgetNode, ctx: Pick<RenderCtx, "header">): "screen" | "dropdown" {
   if (!ctx.header) return "dropdown";
+  // Phone menu > Opens as: Full screen needs the phone row (its Close), so it turns it on (15 Nov 2026).
+  if (w.options?.phoneOpens === "screen") return "screen";
   const v = w.options?.phoneMenu;
   if (v === undefined || v === "") return AI_HEADER_MENU.test(w.id) ? "screen" : "dropdown";
   return v === "screen" || v === "button" ? "screen" : "dropdown";
+}
+
+/* -- Phone menu styles (approved mockup MOCKUP_PHONE_MENUS_2026-11-15, Brandon, 15 Nov 2026) -- */
+
+export type PhoneStyle = "simple" | "accordion" | "drill";
+
+/**
+ * The phone menu's style: the Menu's own choice, or Automatic (the mockup's
+ * recommendation, and what a Menu without the setting gets): Drill-down when
+ * it has a mega menu, Accordion when it only has drop-downs, Simple for plain
+ * links. Pure.
+ */
+export function phoneStyleOf(w: WidgetNode, items: Record<string, unknown>[]): PhoneStyle {
+  const v = w.options?.phoneStyle;
+  if (v === "simple" || v === "accordion" || v === "drill") return v;
+  if (items.some((r) => megaKind(r) !== "list")) return "drill";
+  if (items.some((r) => list((r.children ?? null) as never).length > 0)) return "accordion";
+  return "simple";
+}
+
+/**
+ * How the open phone menu sits: "screen" (it fills the screen, the header's
+ * buttons pinned at the bottom) or "panel" (it drops down under the row).
+ * Automatic keeps what the Menu did before the setting: full screen with the
+ * phone row's Call and Menu, under the row with the header's button, and the
+ * drop-down list otherwise. Only in a header; elsewhere it always drops down.
+ */
+export function phoneOpensOf(w: WidgetNode, ctx: Pick<RenderCtx, "header">): "screen" | "panel" {
+  if (!ctx.header) return "panel";
+  const v = w.options?.phoneOpens;
+  if (v === "screen" || v === "panel") return v;
+  if (w.options?.phoneMenu === "button") return "panel";
+  return phoneMenuOf(w, ctx) === "screen" ? "screen" : "panel";
 }
 
 /**
@@ -136,21 +172,28 @@ export function phoneRowButtonHtml(f: HeaderFacts): string {
   return `<a class="ds-btn${variant}${size}${own} ds-pm-btn"${linkAttrs(c.link)}>${esc(c.label)}</a>`;
 }
 
-/** Only with "button": the row's button shown on a phone (its own look wins, the Menu's link rule never reaches it); open, the list drops under the row. */
+/** Only with "button": the row's button shown on a phone (its own look wins, the Menu's link rule never reaches it). */
 export const PHONE_ROW_BUTTON_CSS = ".ds-nav .ds-pm-btn{display:none}@media (max-width:767px){"
   + ".ds-nav.ds-pm.ds-pm-b .ds-pm-btn{display:inline-flex;flex:none;white-space:nowrap;width:auto;margin:0}"
   // The row fills its column and the logo keeps the left edge, whatever the column's Spread or the logo's margin
   // (clicked 15 Nov: a 168 px logo left the row short, and the column's Spread: End pushed it right).
   + ".ds-nav.ds-pm.ds-pm-b{flex:1 1 auto;min-width:0}.ds-nav.ds-pm.ds-pm-b .ds-pm-brand{margin:0 auto 0 0}"
   + ".ds-nav.ds-pm.ds-pm-b .ds-pm-brand img{width:auto;height:auto;max-height:36px;object-fit:contain;object-position:left center}"
-  // Open, the list drops under the row (the mockup's phone menu), in the page's flow: the row stays,
-  // the header stops sticking so a long list scrolls with the page, and the page behind is not locked.
-  // Layout at full weight (it must beat the full-screen layer); the looks a Style tab sets weigh one class (item 7 guard).
-  + ".ds-nav.ds-pm.ds-pm-b.ds-open{position:static;inset:auto;display:flex;flex-wrap:wrap;align-items:center}"
-  + ".ds-nav:where(.ds-pm.ds-pm-b.ds-open){z-index:auto;gap:6px;min-height:55px;background:none}"
-  + ".ds-nav.ds-pm.ds-pm-b.ds-open .ds-pm-brand{margin:0 auto 0 0}.ds-nav.ds-pm.ds-pm-b.ds-open .ds-pm-btn,.ds-nav.ds-pm.ds-pm-b.ds-open .ds-nav-tg{margin:0}"
-  + ".ds-nav.ds-pm.ds-pm-b.ds-open>ul,.ds-nav.ds-pm.ds-pm-b.ds-open .ds-pm-foot{flex:0 0 calc(100% + 24px);margin:0 -12px;overflow:visible}"
-  + ".ds-s:has(.ds-pm-b.ds-open){position:relative}html.ds-pm-on:has(.ds-pm-b){overflow:visible}}";
+  // Open full screen (Phone menu > Opens as), the row is the logo and Close: the button is at the bottom.
+  + ".ds-nav.ds-pm.ds-pm-b.ds-open:not(.ds-pm-d) .ds-pm-btn{display:none}}";
+
+/**
+ * Phone menu > Opens as: Drop-down panel, on a Menu with the phone row (and what the row with the header's
+ * button always did): open, the list drops under the row (the mockup's phone menu), in the page's flow: the
+ * row stays, the header stops sticking so a long list scrolls with the page, and the page behind is not locked.
+ * Layout at full weight (it must beat the full-screen layer); the looks a Style tab sets weigh one class (item 7 guard).
+ */
+export const PHONE_PANEL_CSS = "@media (max-width:767px){"
+  + ".ds-nav.ds-pm.ds-pm-d.ds-open{position:static;inset:auto;display:flex;flex-wrap:wrap;align-items:center}"
+  + ".ds-nav:where(.ds-pm.ds-pm-d.ds-open){z-index:auto;gap:6px;min-height:55px;background:none}"
+  + ".ds-nav.ds-pm.ds-pm-d.ds-open .ds-pm-brand{margin:0 auto 0 0}.ds-nav.ds-pm.ds-pm-d.ds-open .ds-pm-btn,.ds-nav.ds-pm.ds-pm-d.ds-open .ds-nav-tg{margin:0}"
+  + ".ds-nav.ds-pm.ds-pm-d.ds-open>ul,.ds-nav.ds-pm.ds-pm-d.ds-open .ds-pm-foot{flex:0 0 calc(100% + 24px);margin:0 -12px;overflow:visible}"
+  + ".ds-s:has(.ds-pm-d.ds-open){position:relative}html.ds-pm-on:has(.ds-pm-d){overflow:visible}}";
 
 const PM = ".ds-nav.ds-pm";
 const PM_OPEN = `${PM}.ds-open`;
@@ -182,6 +225,8 @@ export const PHONE_MENU_CSS = ".ds-nav .ds-pm-brand,.ds-nav .ds-pm-call,.ds-nav 
   + `${PM_OPEN} li ul{display:grid;position:static;margin:0;padding:0 0 6px 30px;min-width:0;border:0;border-radius:0;box-shadow:none;background:none}`
   + `${PM_OPEN} li ul a{display:block;padding:9px 0;font-size:14px;font-weight:400}`
   + `${PM_OPEN} .ds-pm-foot{grid-area:3/1/4/3;display:grid;gap:10px;padding:14px 16px;border-top:1px solid var(--ds-border);background:var(--ds-bg)}`
+  // The header's buttons (Phone menu > Header buttons at the bottom): one row if they fit, else one under another.
+  + `${PM} .ds-pm-fb{display:flex;flex-wrap:wrap;gap:10px}${PM} .ds-pm-fb>a{flex:1 1 auto;white-space:nowrap}`
   + `${PM} .ds-pm-cta{display:block;padding:13px;border-radius:10px;background:var(--ds-action);color:var(--ds-on-action);font-weight:700;text-align:center}`
   + `${PM} .ds-pm-tel{display:block;padding:11px;border:1px solid var(--ds-border);border-radius:10px;color:var(--ds-text);font-weight:600;text-align:center}`
   + `${PM} .ds-pm-hrs{margin:0;font-size:12px;color:var(--ds-muted);text-align:center}`
@@ -227,10 +272,24 @@ export const NAV_MENU: WidgetDef = {
     pointer: { label: "Pointer (pointer over a link, and this page's link)", type: "select", default: "text", choices: [{ value: "text", label: "Color only" }, { value: "underline", label: "Underline" }, { value: "overline", label: "Overline" }, { value: "double", label: "Double line" }, { value: "framed", label: "Framed" }, { value: "background", label: "Background" }] },
     indicator: { label: "Mark links that open a list", type: "select", default: "none", choices: [{ value: "none", label: "No mark" }, { value: "chevron", label: "Arrow" }, { value: "plus", label: "Plus" }] },
     breakpoint: { label: "Fold into a button on", type: "select", default: "tablet", choices: [{ value: "tablet", label: "Tablets and phones" }, { value: "phone", label: "Phones only" }, { value: "never", label: "Never" }] },
+    // Elementor's Nav Menu "Space between" (15 Nov 2026): the gap between the top links, with a tablet and a phone value.
+    space: { label: "Space between links (px, 0 = as the theme)", type: "number", default: 0, min: 0, max: 120, responsive: true },
     // The approved phone menu (6 Nov 2026). Only in a header; computers and tablets do not change.
     phoneMenu: { label: "On a phone (in a header)", type: "select", default: "dropdown", choices: [{ value: "dropdown", label: "The list drops down" }, { value: "screen", label: "One row with Call and Menu; the menu fills the screen" }, { value: "button", label: "One row with the header's button and Menu; the menu fills the screen" }] },
     // Mega menus: how far below the menu the panel opens (mockup Style tab, "The panel").
     megaGap: { label: "Mega menu: space between the menu and its panel (px)", type: "number", default: 0, min: 0, max: 80, section: "Mega menu" },
+    // The phone menu's style (approved mockup MOCKUP_PHONE_MENUS_2026-11-15, Brandon, 15 Nov 2026).
+    phoneStyle: {
+      label: "Style", type: "select", default: "auto", section: "Phone menu", modes: ["website"],
+      choices: [{ value: "auto", label: "Automatic" }, { value: "simple", label: "Simple" }, { value: "accordion", label: "Accordion" }, { value: "drill", label: "Drill-down" }],
+      help: "Automatic: Drill-down when the menu has a mega menu, Accordion when it only has drop-downs, Simple for plain links. Simple: big plain links. Accordion: opens in place, one at a time. Drill-down: one level at a time, with Back.",
+    },
+    phoneOpens: {
+      label: "Opens as", type: "select", default: "auto", section: "Phone menu", modes: ["website"],
+      choices: [{ value: "auto", label: "Automatic" }, { value: "screen", label: "Full screen" }, { value: "panel", label: "Drop-down panel" }],
+      help: "Automatic keeps how this menu opened before: full screen with the phone row's Call and Menu, under the row otherwise. Full screen in a header gives the phone one row with the logo and Menu.",
+    },
+    phoneButtons: { label: "Header buttons at the bottom", type: "bool", default: true, section: "Phone menu", modes: ["website"], help: "The header's button and Call (when the header has a phone number), at the bottom of the open menu." },
   },
   parts: {
     links: { label: "Links", selector: ">ul>li>a", kind: "text" },
@@ -257,6 +316,11 @@ export const NAV_MENU: WidgetDef = {
     megaPicture: { label: "Mega menu columns: pictures", selector: ".ds-mc-m img", kind: "picture" },
     megaHeading: { label: "Mega menu columns: headings", selector: ".ds-mc-h", kind: "text" },
     megaBar: { label: "Mega menu: the bar along the bottom", selector: ".ds-mega-bar", kind: "box" },
+    // The phone menu (only while it is folded and open: .ds-pxj.ds-open), as heavy as its own looks and written after them.
+    phoneBg: { label: "Phone menu: background", selector: "&.ds-pxj.ds-open>ul,&.ds-pxj.ds-open>.ds-pm-foot", kind: "box" },
+    phoneLinks: { label: "Phone menu: links", selector: "&.ds-pxj.ds-open>ul>li>a,&.ds-pxj.ds-open .ds-px-go", kind: "text" },
+    phoneInner: { label: "Phone menu: groups and links one level in", selector: "&.ds-pxj.ds-open li ul a,&.ds-pxj.ds-open .ds-px-gr,&.ds-pxj.ds-open .ds-mg-a,&.ds-pxj.ds-open .ds-mc-ls a", kind: "text" },
+    phoneLines: { label: "Phone menu: divider lines (Color sets the lines)", selector: "&.ds-pxj.ds-open>ul>li::after,&.ds-pxj.ds-open .ds-mg-p::after,&.ds-pxj.ds-open .ds-mc-c::after", kind: "box" },
   },
   extraCss: {
     line: ".ds-nav:where(.ds-pt-line)>ul>li>a{position:relative}.ds-nav:where(.ds-pt-line)>ul>li>a::after{content:'';position:absolute;left:0;right:0;height:2px;background:var(--ds-action);transform:scaleX(0);transition:transform .2s}.ds-nav:where(.ds-pt-line)>ul>li>a:is(:hover,[aria-current])::after{transform:none}"
@@ -268,11 +332,24 @@ export const NAV_MENU: WidgetDef = {
     never: navUnfold("(max-width:1024px)", "ds-bp-never"),
     screen: PHONE_MENU_CSS,
     screenButton: PHONE_ROW_BUTTON_CSS,
+    screenPanel: PHONE_PANEL_CSS,
+    // Phone menu styles: the shared pieces, then each style's own (written after the phone menu and mega menu CSS).
+    touch: TOUCH_CSS,
+    touchLevels: TOUCH_LEVELS_CSS,
+    touchStyleAccordion: TOUCH_ACCORDION_CSS,
+    touchStyleDrill: TOUCH_DRILL_CSS,
+    touchStyleSimple: TOUCH_SIMPLE_CSS,
+    // Space between (only when set): the gap between the top links.
+    space: ".ds-nav:where(.ds-sp)>ul{column-gap:var(--ds-nav-gap,1.4em)}",
+    // A desktop drop-down as wide as its longest link on one line, within a sensible width; folded, it wraps as before.
+    dropWidth: ".ds-nav li ul{width:max-content;max-width:min(24em,calc(100vw - 32px))}"
+      + "@media (max-width:1024px){.ds-nav.ds-js:not(.ds-bp-phone,.ds-bp-never) li ul{width:auto;max-width:none}}"
+      + "@media (max-width:767px){.ds-nav.ds-js.ds-bp-phone li ul{width:auto;max-width:none}}",
     // G15: header buttons in the folded menu; hidden wherever the menu is a row of links.
     mega: MEGA_CSS,
     buttons: ".ds-nav>ul>.ds-nav-x{display:none}@media (max-width:1024px){.ds-nav.ds-js:not(.ds-bp-phone,.ds-bp-never)>ul>.ds-nav-x{display:list-item}}@media (max-width:767px){.ds-nav.ds-js.ds-bp-phone>ul>.ds-nav-x,.ds-nav.ds-pm>ul>.ds-nav-x{display:list-item}}",
   },
-  extraJs: { screen: { id: "menu-screen", code: PHONE_MENU_JS }, mega: { id: "menu-mega", code: MEGA_JS } },
+  extraJs: { screen: { id: "menu-screen", code: PHONE_MENU_JS }, mega: { id: "menu-mega", code: MEGA_JS }, touch: { id: "menu-touch", code: TOUCH_JS } },
   css: ".ds-nav{position:relative}.ds-nav>ul{display:flex;flex-wrap:wrap;gap:.25em 1.4em;list-style:none;margin:0;padding:0;justify-content:var(--ds-nav-j,flex-end)}"
     + ".ds-nav a:where(:not(.ds-btn)){color:inherit;text-decoration:none;font-weight:500;padding:.4em 0;display:inline-block}.ds-nav a:where(:not(.ds-btn)):hover,.ds-nav a[aria-current]{color:var(--ds-action)}"
     + ".ds-nav li{position:relative}.ds-nav li ul{list-style:none;margin:0;padding:.5em 0;position:absolute;top:100%;left:-1em;min-width:14em;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-radius);box-shadow:0 10px 30px rgba(0,0,0,.12);display:none;z-index:20}"
@@ -291,6 +368,12 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&n.classList
   render(w, ctx) {
     const align = String(opt(w, NAV_MENU, "align"));
     if (align !== "end") ctx.rule(`--ds-nav-j:${align === "start" ? "flex-start" : "center"}`);
+    // Space between (Elementor's): the top links' gap, on every screen and on a tablet or a phone of its own.
+    const px = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(120, Math.round(n)) : 0; };
+    const sp = px(w.options?.space);
+    const spAt = { tablet: px(optAt(w, "space", "tablet")), phone: px(optAt(w, "space", "phone")) };
+    if (sp) ctx.rule(`--ds-nav-gap:${sp}px`);
+    for (const d of ["tablet", "phone"] as const) if (spAt[d]) ctx.ruleAt?.(d, `--ds-nav-gap:${spAt[d]}px`);
     const pointer = String(opt(w, NAV_MENU, "pointer"));
     const mark = String(opt(w, NAV_MENU, "indicator"));
     const screen = phoneMenuOf(w, ctx) === "screen";
@@ -302,58 +385,101 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&n.classList
     if (pointer === "framed") { ctx.use?.("framed"); cls.push("ds-pt-framed"); }
     if (pointer === "background") { ctx.use?.("background"); cls.push("ds-pt-bg"); }
     if (bp === "phone" || bp === "never") { ctx.use?.(bp); cls.push(`ds-bp-${bp}`); }
-    const markChar = mark === "chevron" ? "&#9662;" : mark === "plus" ? "+" : "";
+    if (sp || spAt.tablet || spAt.phone) { ctx.use?.("space"); cls.push("ds-sp"); }
+    const rows = list(slot(w, NAV_MENU, "items")) as Record<string, unknown>[];
+    const hasMega = rows.some((r) => megaKind(r) !== "list");
+    // Arrow marks: a plain drop-down beside a mega menu wears the mega item's own arrow, so one menu has one mark
+    // (IA site, 15 Nov 2026: Services showed the arrow icon, About a small triangle).
+    const markChar = mark === "chevron" ? (hasMega ? MEGA_CHEVRON : "&#9662;") : mark === "plus" ? "+" : "";
     if (markChar) ctx.use?.("indicator");
     const here = ctx.pagePath;
     const menuId = `${w.id}-m`;
-    // The Studio's preview draws the mega menu of the link open in the panel (its words are typed in place).
+    // The phone menu's style (MOCKUP_PHONE_MENUS_2026-11-15), only on a Menu that folds.
+    const folds = screen || bp !== "never";
+    const style = folds ? phoneStyleOf(w, rows) : null;
+    const levels = style === "accordion" || style === "drill";
+    if (style) {
+      ctx.use?.("touch");
+      if (levels) ctx.use?.("touchLevels");
+      ctx.use?.(style === "drill" ? "touchStyleDrill" : style === "accordion" ? "touchStyleAccordion" : "touchStyleSimple");
+      cls.push(style === "drill" ? "ds-ps-d" : style === "accordion" ? "ds-ps-a" : "ds-ps-s");
+    }
+    // The Studio's preview draws the mega menu of the link open in the panel (its words are typed in place);
+    // on a phone the menu is drawn open one level in on that link.
     const shown = ctx.preview ? (ctx.extras?.megaOpen ?? null) as { widgetId?: string; index?: number } | null : null;
-    let mega = false;
+    const shownAt = shown?.widgetId === w.id && typeof shown.index === "number" ? shown.index : -1;
+    let drawnOpen = false;
+    let dropdowns = false;
     const top = (r: Record<string, unknown>, i: number): string => {
-      if (megaKind(r) === "list") return item(r);
-      mega = true;
+      if (megaKind(r) === "list") return item(r, i);
       const link = linkOf(r.link) ?? { href: "#" };
       const current = safeHref(link.href) === here ? ' aria-current="page"' : "";
-      return megaItemHtml(r as Record<string, never>, i, menuId, ctx, { current, open: shown?.widgetId === w.id && shown.index === i });
+      const pxIn = levels && shownAt === i;
+      if (pxIn) drawnOpen = true;
+      return megaItemHtml(r as Record<string, never>, i, menuId, ctx, { current, open: shownAt === i, px: levels, pxIn });
     };
-    const item = (r: Record<string, unknown>): string => {
+    const item = (r: Record<string, unknown>, at?: number): string => {
       const link = linkOf(r.link) ?? { href: "#" };
       const current = safeHref(link.href) === here ? ' aria-current="page"' : "";
       const kids = list((r.children ?? null) as never).map((c) => item(c as Record<string, unknown>)).join("");
-      return `<li><a${linkAttrs(link)}${current}>${esc(str(r.label))}${kids && markChar ? `<span class="ds-sub-i" aria-hidden="true">${markChar}</span>` : ""}</a>${kids ? `<ul>${kids}</ul>` : ""}</li>`;
+      if (kids) dropdowns = true;
+      const words = esc(str(r.label));
+      const sub = kids && markChar ? `<span class="ds-sub-i" aria-hidden="true">${markChar}</span>` : "";
+      if (!(levels && at !== undefined && kids)) return `<li><a${linkAttrs(link)}${current}>${words}${sub}</a>${kids ? `<ul>${kids}</ul>` : ""}</li>`;
+      // Accordion or Drill-down: the row that opens the list, Back and the title above it, "All of" under it.
+      const sid = `${menuId}-x${at}`;
+      const pin = shownAt === at;
+      if (pin) drawnOpen = true;
+      const own = linkOf(r.link);
+      const all = own ? `<li class="ds-px-all"><a${linkAttrs(own)}>All of ${words}</a></li>` : "";
+      return `<li class="ds-px${pin ? " ds-px-in" : ""}"><a${linkAttrs(link)}${current}>${words}${sub}</a>`
+        + `<button class="ds-px-go" type="button" aria-expanded="${pin}" aria-controls="${sid}">${words}${PX_CHEV}</button>`
+        + `<ul id="${sid}"><li class="ds-px-hd">${pxBack("Menu")}<p class="ds-px-t">${words}</p></li>${kids}${all}</ul></li>`;
     };
     // The header's buttons marked "Also show it in the phone menu" (G15): rows at the end of the folded list.
     const extraRows = (ctx.header?.menuLinks ?? []).map((m) => `<li class="ds-nav-x"><a${linkAttrs(m.link)}>${esc(m.label)}</a></li>`).join("");
     if (extraRows) ctx.use?.("buttons");
-    const items = list(slot(w, NAV_MENU, "items")).map((r, i) => top(r as Record<string, unknown>, i)).join("") + extraRows;
-    if (mega) {
+    const f = ctx.header;
+    const tel = f ? f.phone.replace(/[^0-9+]/g, "") : "";
+    const buttonsOn = !!f && !!style && w.options?.phoneButtons !== false;
+    const ctaFoot = buttonsOn && f!.cta && !(f!.menuLinks ?? []).some((m) => m.label === f!.cta!.label) ? f!.cta : null;
+    let items = rows.map((r, i) => top(r, i)).join("") + extraRows;
+    if (dropdowns) ctx.use?.("dropWidth");
+    if (hasMega) {
       ctx.use?.("mega");
       cls.push("ds-mm");
       const gap = Math.max(0, Math.min(80, Number(opt(w, NAV_MENU, "megaGap")) || 0));
       if (gap) ctx.rule(`--ds-mega-gap:${gap}px`);
     }
+    // In the preview, a link open one level in shows the phone menu open (the canvas runs no scripts).
+    if (drawnOpen) cls.push("ds-open");
     const label = esc(str(slot(w, NAV_MENU, "label")));
     if (!screen || !ctx.header) {
-      return `<nav${ctx.root(cls.join(" "))} aria-label="${label}"><button class="ds-nav-tg" type="button" aria-expanded="false" aria-controls="${menuId}" aria-label="Menu">${svgIcon("menu", 26)}</button><ul id="${menuId}">${items}</ul></nav>`;
+      // The header's buttons at the bottom of a Menu that drops down (phone menu styles): Call, then the button.
+      if (buttonsOn && (tel || ctaFoot)) {
+        items += `<li class="ds-px-ft">${tel ? `<a href="tel:${esc(tel)}">Call</a>` : ""}${ctaFoot ? `<a class="ds-px-pri"${linkAttrs(ctaFoot.link)}>${esc(ctaFoot.label)}</a>` : ""}</li>`;
+      }
+      return `<nav${ctx.root(cls.join(" "))} aria-label="${label}"><button class="ds-nav-tg" type="button" aria-expanded="${drawnOpen}" aria-controls="${menuId}" aria-label="Menu">${svgIcon("menu", 26)}</button><ul id="${menuId}">${items}</ul></nav>`;
     }
     ctx.use?.("screen");
     cls.push("ds-pm");
-    const f = ctx.header;
+    const hf = ctx.header;
     const name = ctx.site?.name ?? ctx.doc.title;
     const kit = ctx.kit.logo_url ? { src: ctx.kit.logo_url, alt: name, height: 36 } : null;
-    const logo = f.logo ?? kit;
+    const logo = hf.logo ?? kit;
     // "button": the row's logo carries the header Site logo's own class, so its Style (a phone width) applies.
-    const logoCls = w.options?.phoneMenu === "button" && f.cta && f.logoId && f.logo ? ` d-${f.logoId}` : "";
-    const brand = `<a class="ds-pm-brand${logoCls}"${linkAttrs(f.home)}>${logo ? pictureHtml({ ...logo, alt: logo.alt || name }, ctx, { noLcp: true }) : `<span>${esc(name)}</span>`}</a>`;
-    const tel = f.phone.replace(/[^0-9+]/g, "");
-    // "button": the header's button in the row in place of Call (and so not again in the foot).
-    const rowBtn = w.options?.phoneMenu === "button" && f.cta ? phoneRowButtonHtml(f) : "";
+    const logoCls = w.options?.phoneMenu === "button" && hf.cta && hf.logoId && hf.logo ? ` d-${hf.logoId}` : "";
+    const brand = `<a class="ds-pm-brand${logoCls}"${linkAttrs(hf.home)}>${logo ? pictureHtml({ ...logo, alt: logo.alt || name }, ctx, { noLcp: true }) : `<span>${esc(name)}</span>`}</a>`;
+    // "button": the header's button in the row in place of Call.
+    const rowBtn = w.options?.phoneMenu === "button" && hf.cta ? phoneRowButtonHtml(hf) : "";
     if (rowBtn) { ctx.use?.("screenButton"); cls.push("ds-pm-b"); }
-    const call = rowBtn ? rowBtn : tel ? `<a class="ds-pm-call" href="tel:${esc(tel)}" aria-label="Call ${esc(f.phone)}">${svgIcon("phone", 20)}</a>` : "";
-    const foot = (f.cta && !rowBtn ? `<a class="ds-pm-cta"${linkAttrs(f.cta.link)}>${esc(f.cta.label)}</a>` : "")
-      + (tel ? `<a class="ds-pm-tel" href="tel:${esc(tel)}">Call ${esc(f.phone)}</a>` : "")
-      + (f.hours ? `<p class="ds-pm-hrs">${esc(f.hours)}</p>` : "");
-    return `<nav${ctx.root(cls.join(" "))} aria-label="${label}">${brand}${call}<button class="ds-nav-tg" type="button" aria-expanded="false" aria-controls="${menuId}" aria-label="Menu">${svgIcon("menu", 26)}<span class="ds-pm-x">${svgIcon("x", 22)}</span></button><ul id="${menuId}">${items}</ul>${foot ? `<div class="ds-pm-foot">${foot}</div>` : ""}</nav>`;
+    // Opens as a drop-down panel: the list drops under the row.
+    if (phoneOpensOf(w, ctx) === "panel") { ctx.use?.("screenPanel"); cls.push("ds-pm-d"); }
+    const call = rowBtn ? rowBtn : tel ? `<a class="ds-pm-call" href="tel:${esc(tel)}" aria-label="Call ${esc(hf.phone)}">${svgIcon("phone", 20)}</a>` : "";
+    // At the bottom: the header's buttons (Call, then the header's button; one row if they fit), then the hours.
+    const btns = buttonsOn ? (tel ? `<a class="ds-pm-tel" href="tel:${esc(tel)}">Call ${esc(hf.phone)}</a>` : "") + (hf.cta ? `<a class="ds-pm-cta"${linkAttrs(hf.cta.link)}>${esc(hf.cta.label)}</a>` : "") : "";
+    const foot = (btns ? `<div class="ds-pm-fb">${btns}</div>` : "") + (hf.hours ? `<p class="ds-pm-hrs">${esc(hf.hours)}</p>` : "");
+    return `<nav${ctx.root(cls.join(" "))} aria-label="${label}">${brand}${call}<button class="ds-nav-tg" type="button" aria-expanded="${drawnOpen}" aria-controls="${menuId}" aria-label="Menu">${svgIcon("menu", 26)}<span class="ds-pm-x">${svgIcon("x", 22)}</span></button><ul id="${menuId}">${items}</ul>${foot ? `<div class="ds-pm-foot">${foot}</div>` : ""}</nav>`;
   },
 };
 

@@ -9363,7 +9363,7 @@
     "Brand & Layout"
    ],
    "route": "/app/services/arion_website_design",
-   "answer": "A mega menu is a big panel that opens under one link of your header's Menu. You build it in your header: open it from Digital Presence → Website → Brand & Layout, in its Headers & footers tab, press Edit, click the Menu, open the link under Content, Links, and set Opens to Mega menu: two panels or Mega menu: columns. On a phone it folds into the phone menu by itself.",
+   "answer": "A mega menu is a big panel that opens under one link of your header's Menu. You build it in your header: open it from Digital Presence → Website → Brand & Layout, in its Headers & footers tab, press Edit, click the Menu, open the link under Content, Links, and set Opens to Mega menu: two panels or Mega menu: columns. On a phone it opens one level at a time; the Menu's Phone menu settings pick Simple, Accordion or Drill-down.",
    "asks": [
     "how do I make a mega menu",
     "build a mega menu",
@@ -9372,7 +9372,12 @@
     "menu with groups on the left",
     "big dropdown menu",
     "dropdown menu with pictures",
-    "mega menu on a phone"
+    "mega menu on a phone",
+    "phone menu style",
+    "change how my menu looks on a phone",
+    "drill-down menu",
+    "accordion menu on mobile",
+    "space between menu links"
    ],
    "synonyms": [
     "Build a mega menu"

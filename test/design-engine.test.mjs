@@ -112,7 +112,8 @@ describe("the compiler", () => {
     assert.ok(p.jsFile && /^assets\/p-[0-9a-f]{8}\.js$/.test(p.jsFile));
     assert.equal((p.js.match(/\.ds-nav"\)\.forEach/g) || []).length, 1);
     assert.equal((p.js.match(/form\.ds-form/g) || []).length, 1);
-    assert.ok(p.js.length < 2500, `script ${p.js.length} bytes`);
+    // (the phone menu's styles add their own small script, 15 Nov 2026: about 1.1 KB)
+    assert.ok(p.js.length < 3800, `script ${p.js.length} bytes`);
     assert.match(p.html, /<script src="assets\/p-[0-9a-f]{8}\.js" defer><\/script><\/body>/);
   });
 

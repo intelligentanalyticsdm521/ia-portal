@@ -6,7 +6,8 @@
 // Words read from src/arion/sites/HeadersFooters.tsx (Headers & footers, Edit),
 // src/design/ui/DesignBuilder.tsx and src/design/ui/SlotEditors.tsx (the
 // Content panel, the Links list, Opens as cards) and src/design/widgets/megaMenu.ts
-// (every field's words, the phone fold).
+// (every field's words, the phone fold), src/design/widgets/site.ts (the Phone
+// menu options, 15 Nov 2026, approved mockup MOCKUP_PHONE_MENUS_2026-11-15).
 import type { JourneyStep } from "../types";
 
 const DESIGN = "/app/services/arion_website_design";
@@ -49,7 +50,16 @@ export const MEGA_MENU_STEPS: JourneyStep[] = [
     keywords: ["mega menu on a phone", "mega menu on mobile"],
     explain: {
       title: "On a phone",
-      body: "On a phone a mega menu folds into the phone menu by itself: each group (or section) becomes a small heading with its links under it. Nothing to set up. On a computer it opens when the pointer is over its link, or from its arrow button with Enter or Space; Escape closes it.",
+      body: "On a phone a mega menu opens in the phone menu one level at a time: its groups first, each with its icon and one line, then a group's links, with Back at the top. On a computer it opens when the pointer is over its link, or from its arrow button with Enter or Space; Escape closes it.",
+      placement: "center",
+    },
+  },
+  {
+    id: "arion.megamenu_phone_menu", label: "Phone menu", sectionLabel: SECTION, route: DESIGN,
+    keywords: ["phone menu", "phone menu style", "menu on mobile", "drill-down menu", "accordion menu", "simple menu"],
+    explain: {
+      title: "Phone menu",
+      body: "Select the Menu; under Content, Phone menu sets how it works on a phone. Style: Automatic (Drill-down with a mega menu, Accordion with drop-downs, Simple for plain links), Simple (big plain links), Accordion (opens in place, one at a time) or Drill-down (one level at a time, with Back). Opens as: Full screen or Drop-down panel. Header buttons at the bottom puts your header's button and Call at the bottom of the open menu. Its look is in the Style tab, under Phone menu.",
       placement: "center",
     },
   },

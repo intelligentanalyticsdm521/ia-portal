@@ -19,6 +19,13 @@
  * keyboard focus and every group's links show. On a folded menu (the phone
  * menu, or the dropdown a Menu folds into on smaller screens) it folds by
  * itself: each group or section is a small heading with its links under it.
+ *
+ * Phone menu styles (approved mockup MOCKUP_PHONE_MENUS_2026-11-15, Brandon,
+ * 15 Nov 2026): with Accordion or Drill-down (site.ts phoneStyleOf) the item
+ * also carries the phone's own pieces, hidden everywhere else: the row that
+ * opens it (.ds-px-go), each group's row (.ds-px-gr: icon, name, its line),
+ * Back (a real button) and "All of <group>". The menu's phone script shows
+ * them only while the menu is folded; without it the fold above is what shows.
  */
 import { esc, safeHref } from "../html";
 import { asImage, pictureHtml } from "../images";
@@ -104,13 +111,36 @@ export const MEGA_ITEM_SLOTS: Record<string, SlotSpec> = {
   barLink: { type: "link", label: "Goes to", when: { key: "opens", is: MEGA } },
   barButton: {
     type: "bool", label: "Show the header's button in the bar", when: { key: "opens", is: MEGA },
-    help: "On a phone it folds into the phone menu by itself: each group (or section) becomes a small heading with its links under it. Nothing to set up.",
+    help: "On a phone it opens in the phone menu one level at a time (the Menu's Phone menu > Style), each group with its icon and line. Nothing to set up.",
   },
 };
 
 type Row = Record<string, SlotValue | undefined>;
 
-const CHEVRON = '<svg class="ds-ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+/** The phone menu's row arrow (pointing right; turned down when an Accordion row is open). */
+export const PX_CHEV = '<svg class="ds-px-ch" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const PX_BACK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+
+/** Drill-down's Back: a real button, named after the level it goes back to. */
+export function pxBack(to: string): string {
+  return `<button class="ds-px-bk" type="button" aria-label="${esc(`Back to ${to}`)}">${PX_BACK}${esc(to)}</button>`;
+}
+
+/** A group's (or section's) phone row: its icon, name and line, and the arrow; it opens its links. */
+function pxRow(icon: string, name: string, line: string, controls: string): string {
+  return `<button class="ds-px-gr" type="button" aria-expanded="false" aria-controls="${controls}">${icon ? `<span class="ds-mg-ic">${icon}</span>` : ""}<span class="ds-px-gw"><span class="ds-px-gn">${esc(name)}</span>${line ? `<span class="ds-px-gl">${esc(line)}</span>` : ""}</span>${PX_CHEV}</button>`;
+}
+
+/** "All of <name>" at the end of a group's links on the phone (only when the group goes somewhere). */
+function pxAll(name: string, link: ReturnType<typeof linkOf>): string {
+  return link ? `<a class="ds-px-all"${linkAttrs(link)}>All of ${esc(name)}</a>` : "";
+}
+
+/** The phone pieces an item carries: none, or Accordion / Drill-down's (`parent`: the item's words, for Back). */
+type Px = { parent: string } | null;
+
+/** The mega item's down arrow (its button); a plain drop-down beside it wears the same with Arrow marks. */
+export const MEGA_CHEVRON = '<svg class="ds-ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
 /** Preview only: the path the canvas writes typed words back to (never in published bytes). */
 function edit(ctx: RenderCtx, path: string): string {
@@ -137,7 +167,7 @@ function barHtml(r: Row, base: string, ctx: RenderCtx): string {
   return `<div class="ds-mega-bar"><span${edit(ctx, `${base}.bar`)}>${esc(text)}</span>${own || btn ? `<span class="ds-mega-bls">${own}${btn}</span>` : ""}</div>`;
 }
 
-function twoPanels(r: Row, pid: string, base: string, ctx: RenderCtx): string {
+function twoPanels(r: Row, pid: string, base: string, ctx: RenderCtx, px: Px): string {
   const groups = list(r.groups ?? null);
   const click = r.openOn === "click";
   const left = groups.map((g, gi) => {
@@ -161,12 +191,14 @@ function twoPanels(r: Row, pid: string, base: string, ctx: RenderCtx): string {
       const ic = hasIcon(l.icon) ? `<span class="ds-mg-ic">${svgIcon(l.icon, 20)}</span>` : "";
       return `<a class="ds-mg-a"${linkAttrs(linkOf(l.link) ?? { href: "#" })}>${ic}<span class="ds-mg-w"><span class="ds-mg-n"${edit(ctx, `${gp}.links.${li}.label`)}>${esc(str(l.label))}</span>${ln ? `<span class="ds-mg-s"${edit(ctx, `${gp}.links.${li}.line`)}>${esc(ln)}</span>` : ""}</span></a>`;
     }).join("");
-    return `<div class="ds-mg-p${gi === 0 ? " ds-on" : ""}" id="${pid}-g${gi}"><p class="ds-mg-fh">${esc(name)}</p>${title}${line ? `<p class="ds-mg-d">${esc(line)}</p>` : ""}<div class="ds-mg-ls">${links}</div></div>`;
+    const gid = `${pid}-g${gi}`;
+    const row = px ? pxRow(hasIcon(g.icon) ? svgIcon(g.icon, 22) : "", name, line, `${gid}-l`) + `<div class="ds-px-hd">${pxBack(px.parent)}</div>` : "";
+    return `<div class="ds-mg-p${gi === 0 ? " ds-on" : ""}" id="${gid}">${row}<p class="ds-mg-fh">${esc(name)}</p>${title}${line ? `<p class="ds-mg-d">${esc(line)}</p>` : ""}<div class="ds-mg-ls"${px ? ` id="${gid}-l"` : ""}>${links}</div>${px ? pxAll(name, linkOf(g.link)) : ""}</div>`;
   }).join("");
   return `<div class="ds-mg"${click ? ' data-open="click"' : ""}><div class="ds-mg-l">${left}</div><div class="ds-mg-r">${right}</div></div>`;
 }
 
-function columns(r: Row, base: string, ctx: RenderCtx): string {
+function columns(r: Row, pid: string, base: string, ctx: RenderCtx, px: Px): string {
   const n = Math.max(2, Math.min(5, Number(r.perRow) || 4));
   const cols = list(r.sections ?? null).map((s, si) => {
     const sp = `${base}.sections.${si}`;
@@ -176,7 +208,9 @@ function columns(r: Row, base: string, ctx: RenderCtx): string {
       : media === "icon" && hasIcon(s.icon) ? svgIcon(s.icon, 40) : "";
     const heading = str(s.heading).trim();
     const links = list(s.links ?? null).map((l, li) => `<a${linkAttrs(linkOf(l.link) ?? { href: "#" })}${edit(ctx, `${sp}.links.${li}.label`)}>${esc(str(l.label))}</a>`).join("");
-    return `<div class="ds-mc-c">${m ? `<span class="ds-mc-m${img ? "" : " ds-mc-i"}">${m}</span>` : ""}${heading ? `<p class="ds-mc-h">${maybeLink(esc(heading), linkOf(s.link), "ds-mc-hl", edit(ctx, `${sp}.heading`))}</p>` : ""}<div class="ds-mc-ls">${links}</div></div>`;
+    const cid = `${pid}-c${si}`;
+    const row = px ? pxRow(media === "icon" && hasIcon(s.icon) ? svgIcon(s.icon, 22) : "", heading, "", `${cid}-l`) + `<div class="ds-px-hd">${pxBack(px.parent)}</div>` : "";
+    return `<div class="ds-mc-c">${row}${m ? `<span class="ds-mc-m${img ? "" : " ds-mc-i"}">${m}</span>` : ""}${heading ? `<p class="ds-mc-h">${maybeLink(esc(heading), linkOf(s.link), "ds-mc-hl", edit(ctx, `${sp}.heading`))}</p>` : ""}<div class="ds-mc-ls"${px ? ` id="${cid}-l"` : ""}>${links}</div>${px ? pxAll(heading, linkOf(s.link)) : ""}</div>`;
   }).join("");
   return `<div class="ds-mc ds-mc-${n}">${cols}</div>`;
 }
@@ -185,18 +219,26 @@ function columns(r: Row, base: string, ctx: RenderCtx): string {
  * One top-level link that opens a mega menu, as its <li>: the link, the
  * button that opens the panel (aria-expanded, aria-controls) and the panel.
  * `open` (the Studio's preview only): drawn open, and kept open.
+ * `px`: the phone menu's pieces too (Accordion or Drill-down); `pxIn` (the
+ * Studio's preview only): drawn open one level in on a phone.
  */
-export function megaItemHtml(r: Row, i: number, menuId: string, ctx: RenderCtx, o: { current: string; open: boolean }): string {
+export function megaItemHtml(r: Row, i: number, menuId: string, ctx: RenderCtx, o: { current: string; open: boolean; px?: boolean; pxIn?: boolean }): string {
   const kind = megaKind(r);
   const link = linkOf(r.link) ?? { href: "#" };
   const pid = `${menuId}-p${i}`;
   const base = `items.${i}`;
   const words = str(r.label);
-  const inner = kind === "two" ? twoPanels(r, pid, base, ctx) : columns(r, base, ctx);
+  const px: Px = o.px ? { parent: words } : null;
+  const inner = kind === "two" ? twoPanels(r, pid, base, ctx, px) : columns(r, pid, base, ctx, px);
   const wide = r.width === "content" ? "ds-mega-c" : "ds-mega-w";
-  return `<li class="ds-mm-li${o.open ? " ds-mm-open" : ""}"${o.open ? " data-ds-keep" : ""}><a${linkAttrs(link)}${o.current}>${esc(words)}</a>`
-    + `<button class="ds-mm-tg" type="button" aria-expanded="${o.open}" aria-controls="${pid}" aria-label="${esc(words ? `Show the ${words} menu` : "Show the menu")}">${CHEVRON}</button>`
-    + `<div class="ds-mega ds-mega-${kind} ${wide}" id="${pid}"><div class="ds-mega-in">${inner}${barHtml(r, base, ctx)}</div></div></li>`;
+  const pin = !!(px && o.pxIn);
+  // The phone's row that opens it, and Drill-down's Back and title at the top of its panel.
+  const go = px ? `<button class="ds-px-go" type="button" aria-expanded="${pin}" aria-controls="${pid}">${esc(words)}${PX_CHEV}</button>` : "";
+  const hd = px ? `<div class="ds-px-hd">${pxBack("Menu")}<p class="ds-px-t">${esc(words)}</p></div>` : "";
+  const cls = `ds-mm-li${o.open ? " ds-mm-open" : ""}${pin ? " ds-px-in" : ""}`;
+  return `<li class="${cls}"${o.open ? " data-ds-keep" : ""}><a${linkAttrs(link)}${o.current}>${esc(words)}</a>`
+    + `<button class="ds-mm-tg" type="button" aria-expanded="${o.open}" aria-controls="${pid}" aria-label="${esc(words ? `Show the ${words} menu` : "Show the menu")}">${MEGA_CHEVRON}</button>${go}`
+    + `<div class="ds-mega ds-mega-${kind} ${wide}" id="${pid}"><div class="ds-mega-in">${hd}${inner}${barHtml(r, base, ctx)}</div></div></li>`;
 }
 
 /* ── CSS ──────────────────────────────────────────────────────────────────

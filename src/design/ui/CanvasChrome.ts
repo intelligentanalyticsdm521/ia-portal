@@ -98,6 +98,8 @@ export const CHROME_CSS = `
 [data-ds-hidden]{display:none!important}
 .ds-col:empty,.ds-box:empty{min-height:56px;outline:1px dashed #94A3B8;outline-offset:-4px;display:flex;align-items:center;justify-content:center}
 .ds-col:empty::before,.ds-box:empty::before{content:"Drop widgets here";font:12px/1.3 Inter,system-ui,sans-serif;color:#64748B;pointer-events:none}
+/* A section holding an open menu sits over the sections after it (each section's inner box is z-index 1, so a later one, its empty "Drop widgets here" column too, painted over an open mega panel). */
+.ds-s:has(.ds-mm-open),.ds-s:has(.ds-nav.ds-open){z-index:25}
 #ds-chrome{position:absolute;left:0;top:0;width:0;height:0;z-index:2147483000;pointer-events:none;font:12px/1 Inter,system-ui,sans-serif}
 #ds-chrome .b{position:absolute;box-sizing:border-box;pointer-events:none}
 #ds-chrome .hov{border:1px dashed ${BLUE}}
@@ -145,6 +147,14 @@ export function installChrome(win: Window, d: Document, api: ChromeApi): { repai
     st.textContent = CHROME_CSS;
     d.head.appendChild(st);
   }
+  // The phone menu's style (phoneMenuStyles.ts) shows while a Menu is folded and its script has marked it;
+  // the canvas runs no scripts, so the layer marks it the same way: its Menu button is showing.
+  const markFolded = () => d.querySelectorAll(".ds-nav.ds-ps-s,.ds-nav.ds-ps-a,.ds-nav.ds-ps-d").forEach((n) => {
+    const b = n.querySelector(".ds-nav-tg");
+    n.classList.toggle("ds-pxj", !!b && win.getComputedStyle(b).display !== "none");
+  });
+  markFolded();
+  win.addEventListener("resize", markFolded);
   const layer = d.createElement("div");
   layer.id = "ds-chrome";
   d.body.appendChild(layer);

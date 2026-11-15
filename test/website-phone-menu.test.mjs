@@ -59,22 +59,23 @@ describe("the AI build's Main header on a phone", () => {
   test("the AI build's Main header (made before the option existed) draws the phone menu: name, Call, Menu, and the open menu's button, Call and hours", () => {
     const p = home(site());
     const nav = navOf(p.html);
-    assert.match(nav, /^<nav class="ds-nav ds-pm" aria-label="Main">/);
+    // (ds-ps-a: the phone menu's style, Accordion for the Services list; MOCKUP_PHONE_MENUS_2026-11-15)
+    assert.match(nav, /^<nav class="ds-nav ds-ps-a ds-pm" aria-label="Main">/);
     // Closed: the name (no logo in the Brand kit) in a link home, not the underlined Site logo link.
     assert.match(nav, /<a class="ds-pm-brand" href="\/"><span>Cedar Ridge<\/span><\/a>/);
     assert.match(nav, /<a class="ds-pm-call" href="tel:3195550142" aria-label="Call \(319\) 555-0142"><svg/);
     assert.match(nav, /<button class="ds-nav-tg" type="button" aria-expanded="false" aria-controls="hdr-menu-4-m" aria-label="Menu"><svg[^>]*>.*?<\/svg><span class="ds-pm-x"><svg/);
     assert.match(nav, /<ul id="hdr-menu-4-m">/, "Menu controls the list");
     // The site's real menu, its service pages under Services.
-    assert.match(nav, /<li><a href="\/services\/">Services<\/a><ul><li><a href="\/services\/deep-plant-cleaning\/">Deep Plant Cleaning<\/a>/);
-    // Open: the header's own button, phone and hours at the bottom.
-    assert.match(nav, /<div class="ds-pm-foot"><a class="ds-pm-cta" href="\/contact\/">Get a free quote<\/a><a class="ds-pm-tel" href="tel:3195550142">Call \(319\) 555-0142<\/a><p class="ds-pm-hrs">Mon to Fri, 8am to 5pm<\/p><\/div><\/nav>$/);
+    assert.match(nav, /<li class="ds-px"><a href="\/services\/">Services<\/a><button class="ds-px-go"[\s\S]*?<\/button><ul id="hdr-menu-4-m-x1"><li class="ds-px-hd">[\s\S]*?<\/li><li><a href="\/services\/deep-plant-cleaning\/">Deep Plant Cleaning<\/a>/);
+    // Open: Call and the header's own button (Phone menu > Header buttons at the bottom: one row if they fit), then the hours.
+    assert.match(nav, /<div class="ds-pm-foot"><div class="ds-pm-fb"><a class="ds-pm-tel" href="tel:3195550142">Call \(319\) 555-0142<\/a><a class="ds-pm-cta" href="\/contact\/">Get a free quote<\/a><\/div><p class="ds-pm-hrs">Mon to Fri, 8am to 5pm<\/p><\/div><\/nav>$/);
     // Its CSS once, and its script after the Menu's own.
     assert.equal(css(p).split(minCss(PHONE_MENU_CSS)).length - 1, 1);
     assert.match(p.js, /\.ds-nav\.ds-pm/);
     assert.ok(p.js.indexOf('n.classList.add("ds-js")') < p.js.indexOf(".ds-nav.ds-pm"), "the Menu's script runs first");
     // Every page of the site has it.
-    for (const pg of compileSite(site(), { kit: KIT }).pages) assert.match(pg.html, /class="ds-nav ds-pm"/, pg.path);
+    for (const pg of compileSite(site(), { kit: KIT }).pages) assert.match(pg.html, /class="ds-nav ds-ps-a ds-pm"/, pg.path);
   });
 
   test("a logo in the Brand kit shows instead of the name; the header's own Site logo picture wins", () => {
@@ -91,7 +92,7 @@ describe("the AI build's Main header on a phone", () => {
     assert.match(noPhone, /<p class="ds-pm-hrs">Mon to Fri, 8am to 5pm<\/p>/);
     const bare = navOf(home(site((w) => (w.type === "phone-hours" || w.type === "button" ? { __drop: true } : null))).html);
     assert.doesNotMatch(bare, /ds-pm-call|ds-pm-cta|ds-pm-foot/);
-    assert.match(bare, /class="ds-nav ds-pm"/, "still the one-row header with the menu");
+    assert.match(bare, /class="ds-nav ds-ps-a ds-pm"/, "still the one-row header with the menu");
   });
 
   test("headerFactsOf reads the first phone / hours, the first button and the Site logo, inside boxes too", () => {
@@ -113,7 +114,9 @@ describe("computers and tablets keep today's header", () => {
     const before = home(site(dropdown));
     const strip = (h) => h.replace(/<style>.*?<\/style>/s, "").replace(/<link rel="stylesheet"[^>]*>|<script src="[^"]*" defer><\/script>/g, "")
       .replace(/<a class="ds-pm-brand".*?<\/a>/, "").replace(/<a class="ds-pm-call".*?<\/a>/, "").replace(/<span class="ds-pm-x">.*?<\/span>/, "")
-      .replace(/<div class="ds-pm-foot">.*?<\/div><\/nav>/, "</nav>").replace(' class="ds-nav ds-pm"', ' class="ds-nav"');
+      .replace(/<div class="ds-pm-foot">.*?<\/div><\/nav>/, "</nav>").replace(' class="ds-nav ds-ps-a ds-pm"', ' class="ds-nav ds-ps-a"')
+      // The drop-down Menu's own bottom row of the header's buttons (phone menu styles).
+      .replace(/<li class="ds-px-ft">.*?<\/li><\/ul>/, "</ul>");
     assert.equal(strip(now.html), strip(before.html));
     assert.equal(now.criticalCss.replace(minCss(PHONE_MENU_CSS), ""), before.criticalCss);
     assert.equal(now.css, before.css);
@@ -134,7 +137,7 @@ describe("computers and tablets keep today's header", () => {
 
   test("a site without it compiles byte for byte as before: a drop-down Menu draws exactly the old markup", () => {
     const p = home(site(dropdown));
-    assert.match(navOf(p.html), /^<nav class="ds-nav" aria-label="Main"><button class="ds-nav-tg" type="button" aria-expanded="false" aria-controls="hdr-menu-4-m" aria-label="Menu"><svg[^>]*><path[^>]*><\/svg><\/button><ul id="hdr-menu-4-m">/);
+    assert.match(navOf(p.html), /^<nav class="ds-nav ds-ps-a" aria-label="Main"><button class="ds-nav-tg" type="button" aria-expanded="false" aria-controls="hdr-menu-4-m" aria-label="Menu"><svg[^>]*><path[^>]*><\/svg><\/button><ul id="hdr-menu-4-m">/);
     assert.doesNotMatch(p.html + css(p) + p.js, /ds-pm/);
   });
 });
@@ -158,12 +161,12 @@ describe("where it applies", () => {
     assert.equal(phoneMenuOf({ id: "w5", type: "nav-menu", content: {} }, facts), "dropdown");
     assert.equal(phoneMenuOf({ id: "w5", type: "nav-menu", content: {}, options: { phoneMenu: "screen" } }, facts), "screen");
     assert.doesNotMatch(home(site((w) => (w.type === "nav-menu" ? { ...w, id: "w5" } : null))).html, /ds-pm/);
-    assert.match(home(site((w) => (w.type === "nav-menu" ? { ...w, id: "w5", options: { phoneMenu: "screen" } } : null))).html, /class="ds-nav ds-pm"/);
+    assert.match(home(site((w) => (w.type === "nav-menu" ? { ...w, id: "w5", options: { phoneMenu: "screen" } } : null))).html, /class="ds-nav ds-ps-a ds-pm"/);
   });
 
   test("with the full-screen menu, Fold into a button: Never folds on phones (tablets and computers keep the row)", () => {
     const nav = navOf(home(site((w) => (w.type === "nav-menu" ? { ...w, options: { ...(w.options ?? {}), breakpoint: "never", phoneMenu: "screen" } } : null))).html);
-    assert.match(nav, /class="ds-nav ds-bp-phone ds-pm"/);
+    assert.match(nav, /class="ds-nav ds-bp-phone ds-ps-a ds-pm"/);
   });
 
   test("Website Studio on the header (its working copy) draws the phone menu too, so the phone preview shows it", () => {
@@ -171,7 +174,7 @@ describe("where it applies", () => {
     const main = siteParts(s).find((p) => p.kind === "header");
     const copy = workingCopy(s, main);
     const p = compilePage({ ...copy.pages[0], theme: s.theme }, { site: copy, kit: KIT, annotate: true, around: { before: [], after: s.pages[0].sections } });
-    assert.match(p.html, /class="ds-nav ds-pm"/);
+    assert.match(p.html, /class="ds-nav ds-ps-a ds-pm"/);
     assert.match(p.html, /aria-label="Call \(319\) 555-0142"/);
     // Its CSS hides the header's other sections inside the Studio's page too.
     assert.ok(css(p).includes("main:has(>.ds-s .ds-pm)>.ds-s:not(:has(.ds-pm)){display:none}"));

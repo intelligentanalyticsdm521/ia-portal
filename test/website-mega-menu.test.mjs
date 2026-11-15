@@ -11,8 +11,10 @@
 //      leaving, pointer over, touch), aria-expanded and aria-controls.
 //   5. The Studio: the open link drawn open in the preview, words typed in place,
 //      and the panel's fields shown only for the kind picked.
-//   6. Plain menus unchanged: every plain menu compiles byte for byte as on
-//      review/1111 (test/fixtures/plain-menus-review1111.json).
+//   6. Plain menus unchanged: every plain menu compiles as on review/1111
+//      (test/fixtures/plain-menus-review1111.json) but for the phone menu
+//      styles' pieces (test/website-phone-menu-styles.test.mjs holds the rest
+//      of every page byte for byte).
 //
 // Mutations that turn these red (run by hand, 15 Nov 2026; see the report).
 import { test, describe } from "node:test";
@@ -33,6 +35,7 @@ import { itemFieldShown } from "../src/design/ui/SlotEditors.tsx";
 import { kitFromBrand } from "../src/arion/build/buildForm.ts";
 import { rules, specificity, cmp } from "./helpers/cssSpecificity.mjs";
 import { plainMenuCases } from "./helpers/plainMenuCases.mjs";
+import { withoutPhonePieces } from "./helpers/phoneMenuCases.mjs";
 import { SERVICES, DENTAL } from "./helpers/megaMenuSamples.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -125,7 +128,7 @@ describe("the schema: a link's Opens and each kind's fields", () => {
     assert.deepEqual(["bar", "barLabel", "barLink", "barButton"].map((k) => [item[k].type, item[k].label]), [
       ["text", "Bar along the bottom"], ["text", "Its link words"], ["link", "Goes to"], ["bool", "Show the header's button in the bar"],
     ]);
-    assert.match(item.barButton.help, /^On a phone it folds into the phone menu by itself: each group \(or section\) becomes a small heading with its links under it\./);
+    assert.match(item.barButton.help, /^On a phone it opens in the phone menu one level at a time \(the Menu's Phone menu > Style\), each group with its icon and line\./);
     assert.equal(NAV_MENU.options.megaGap.default, 0);
   });
 
@@ -161,9 +164,10 @@ describe("compile: two panels", () => {
   const li = /<li class="ds-mm-li">[\s\S]*?<\/li>(?=<li)/.exec(nav)?.[0] ?? "";
 
   test("the link, its button (aria-expanded, aria-controls) and the panel it controls; the Menu is marked as holding mega menus", () => {
-    assert.match(nav, /^<nav class="ds-nav ds-mm ds-pm" aria-label="Main">/);
+    // (ds-ps-d: the phone menu's style, Drill-down with a mega menu; MOCKUP_PHONE_MENUS_2026-11-15)
+    assert.match(nav, /^<nav class="ds-nav ds-ps-d ds-mm ds-pm" aria-label="Main">/);
     assert.match(li, /^<li class="ds-mm-li"><a href="\/services\/">Services<\/a><button class="ds-mm-tg" type="button" aria-expanded="false" aria-controls="hdr-menu-4-m-p0" aria-label="Show the Services menu"><svg[^>]*aria-hidden="true">/);
-    assert.match(li, /<div class="ds-mega ds-mega-two ds-mega-w" id="hdr-menu-4-m-p0"><div class="ds-mega-in"><div class="ds-mg">/);
+    assert.match(li, /<div class="ds-mega ds-mega-two ds-mega-w" id="hdr-menu-4-m-p0"><div class="ds-mega-in"><div class="ds-px-hd">[\s\S]*?<\/div><div class="ds-mg">/);
   });
 
   test("groups on the left: icon tile, name, one line; the first selected; each a button that controls its links; a group's link rides along", () => {
@@ -172,8 +176,11 @@ describe("compile: two panels", () => {
   });
 
   test("its links on the right, one under another: icon (or none), words, the line under it; the title is the group's name (a link), your own words, or none", () => {
-    assert.match(li, /<div class="ds-mg-p ds-on" id="hdr-menu-4-m-p0-g0"><p class="ds-mg-fh">Digital Presence<\/p><p class="ds-mg-t"><a class="ds-mg-tl" href="\/services\/#digital-presence">Digital Presence<\/a><\/p><p class="ds-mg-d">How people find you, and what they see when they do\.<\/p><div class="ds-mg-ls"><a class="ds-mg-a" href="\/services\/web-design\/"><span class="ds-mg-ic"><svg[^>]*>[\s\S]*?<\/svg><\/span><span class="ds-mg-w"><span class="ds-mg-n">Web Design<\/span><span class="ds-mg-s">Fast, clear sites built to bring in calls\.<\/span><\/span><\/a>/);
-    assert.match(li, /<div class="ds-mg-p" id="hdr-menu-4-m-p0-g1"><p class="ds-mg-fh">Digital Marketing<\/p><p class="ds-mg-t"><span class="ds-mg-tl">Marketing that follows up<\/span><\/p>/);
+    // (each group also carries the phone menu's row and Back first: PX)
+    const PX = '<button class="ds-px-gr"[\\s\\S]*?<\\/button><div class="ds-px-hd">[\\s\\S]*?<\\/div>';
+    assert.match(li, new RegExp('<div class="ds-mg-p ds-on" id="hdr-menu-4-m-p0-g0">' + PX + '<p class="ds-mg-fh">Digital Presence<\\/p>'));
+    assert.match(li, /<p class="ds-mg-fh">Digital Presence<\/p><p class="ds-mg-t"><a class="ds-mg-tl" href="\/services\/#digital-presence">Digital Presence<\/a><\/p><p class="ds-mg-d">How people find you, and what they see when they do\.<\/p><div class="ds-mg-ls" id="hdr-menu-4-m-p0-g0-l"><a class="ds-mg-a" href="\/services\/web-design\/"><span class="ds-mg-ic"><svg[^>]*>[\s\S]*?<\/svg><\/span><span class="ds-mg-w"><span class="ds-mg-n">Web Design<\/span><span class="ds-mg-s">Fast, clear sites built to bring in calls\.<\/span><\/span><\/a>/);
+    assert.match(li, new RegExp('<div class="ds-mg-p" id="hdr-menu-4-m-p0-g1">' + PX + '<p class="ds-mg-fh">Digital Marketing<\\/p><p class="ds-mg-t"><span class="ds-mg-tl">Marketing that follows up<\\/span><\\/p>'));
     assert.match(li, /<a class="ds-mg-a" href="\/services\/crm\/"><span class="ds-mg-w"><span class="ds-mg-n">CRM Setup<\/span><\/span><\/a>/, "no icon, no line: neither is drawn");
     const none = navOf(home(site((items) => [{ ...SERVICES, groups: [{ ...SERVICES.groups[0], title: "none" }] }, ...items.slice(1)])).html);
     assert.doesNotMatch(none, /ds-mg-t"/);
@@ -200,7 +207,7 @@ describe("compile: two panels", () => {
     assert.ok(p.js.indexOf('n.classList.add("ds-js")') < p.js.indexOf(".ds-nav.ds-mm"));
     assert.ok(p.js.indexOf(".ds-nav.ds-mm") < p.js.indexOf('document.querySelectorAll(".ds-nav.ds-pm")'));
     const plain = home(site());
-    assert.ok(!css(plain).includes(".ds-mega"));
+    assert.ok(!css(plain).includes(minCss(MEGA_CSS)));
     assert.ok(!plain.js.includes(".ds-nav.ds-mm"));
   });
 
@@ -217,7 +224,7 @@ describe("compile: columns", () => {
   const li = /<li class="ds-mm-li"><a href="\/services\/">Services<\/a><button[^>]*aria-controls="hdr-menu-4-m-p1"[\s\S]*?<\/li>/.exec(nav)?.[0] ?? "";
 
   test("sections side by side (3 in a row here), the content width", () => {
-    assert.match(li, /<div class="ds-mega ds-mega-cols ds-mega-c" id="hdr-menu-4-m-p1"><div class="ds-mega-in"><div class="ds-mc ds-mc-3">/);
+    assert.match(li, /<div class="ds-mega ds-mega-cols ds-mega-c" id="hdr-menu-4-m-p1"><div class="ds-mega-in"><div class="ds-px-hd">[\s\S]*?<\/div><div class="ds-mc ds-mc-3">/);
     assert.match(MEGA_CSS, /\.ds-mega\.ds-mega-c\{max-width:var\(--ds-content,1200px\);margin:0 auto\}/);
     for (const n of [2, 3, 5]) assert.ok(MEGA_CSS.includes(`.ds-mc.ds-mc-${n}{grid-template-columns:repeat(${n},minmax(0,1fr))}`));
     assert.match(navOf(home(site((items) => [{ ...DENTAL, perRow: undefined }, ...items.slice(1)])).html), /class="ds-mc ds-mc-4"/, "4 to start");
@@ -225,9 +232,9 @@ describe("compile: columns", () => {
   });
 
   test("each section: the picture (lazy, never the page's main picture) or the icon, the heading under it (a link when it has one), then its links", () => {
-    assert.match(li, /<div class="ds-mc-c"><span class="ds-mc-m"><img src="https:\/\/example\.com\/general\.png" alt="General dentistry" width="150" height="150" loading="lazy" decoding="async"><\/span><p class="ds-mc-h"><a class="ds-mc-hl" href="\/general-dentistry\/">General Services<\/a><\/p><div class="ds-mc-ls"><a href="\/crowns-bridges-veneers\/">Crowns, Bridges, Veneers<\/a><a href="\/composite-restorations\/">Composite Restorations<\/a><\/div><\/div>/);
-    assert.match(li, /<div class="ds-mc-c"><span class="ds-mc-m ds-mc-i"><svg class="ds-ic" width="40" height="40"[^>]*>[\s\S]*?<\/svg><\/span><p class="ds-mc-h"><span class="ds-mc-hl">Enhanced Services<\/span><\/p>/);
-    assert.match(li, /<div class="ds-mc-c"><p class="ds-mc-h"><span class="ds-mc-hl">Emergency<\/span><\/p>/, "None: no picture or icon");
+    assert.match(li, /<div class="ds-mc-c"><button class="ds-px-gr"[\s\S]*?<\/button><div class="ds-px-hd">[\s\S]*?<\/div><span class="ds-mc-m"><img src="https:\/\/example\.com\/general\.png" alt="General dentistry" width="150" height="150" loading="lazy" decoding="async"><\/span><p class="ds-mc-h"><a class="ds-mc-hl" href="\/general-dentistry\/">General Services<\/a><\/p><div class="ds-mc-ls" id="hdr-menu-4-m-p1-c0-l"><a href="\/crowns-bridges-veneers\/">Crowns, Bridges, Veneers<\/a><a href="\/composite-restorations\/">Composite Restorations<\/a><\/div><a class="ds-px-all" href="\/general-dentistry\/">All of General Services<\/a><\/div>/);
+    assert.match(li, /<div class="ds-px-hd">(?:(?!<div class="ds-mc-c">)[\s\S])*?<\/div><span class="ds-mc-m ds-mc-i"><svg class="ds-ic" width="40" height="40"[^>]*>[\s\S]*?<\/svg><\/span><p class="ds-mc-h"><span class="ds-mc-hl">Enhanced Services<\/span><\/p>/);
+    assert.match(li, /<div class="ds-mc-c"><button class="ds-px-gr" type="button" aria-expanded="false" aria-controls="hdr-menu-4-m-p1-c2-l"><span class="ds-px-gw">(?:(?!<div class="ds-mc-c">)[\s\S])*?<\/div><p class="ds-mc-h"><span class="ds-mc-hl">Emergency<\/span><\/p>/, "None: no picture or icon");
     assert.ok(!li.includes("fetchpriority"));
   });
 });
@@ -439,7 +446,8 @@ describe("the Studio: the open link drawn open, words typed in place", () => {
 
   test("the link open in the panel is drawn open (and kept open) on the canvas, its words marked for typing in place", () => {
     const html = draw({ megaOpen: { widgetId: "hdr-menu-4", index: 0 } });
-    assert.match(html, /<li class="ds-mm-li ds-mm-open" data-ds-keep><a href="\/services\/">Services<\/a><button class="ds-mm-tg" type="button" aria-expanded="true"/);
+    // (ds-px-in: drawn one level in on a phone too, phone menu styles)
+    assert.match(html, /<li class="ds-mm-li ds-mm-open ds-px-in" data-ds-keep><a href="\/services\/">Services<\/a><button class="ds-mm-tg" type="button" aria-expanded="true"/);
     assert.match(html, /<span class="ds-mg-gn" data-ds-edit="items\.0\.groups\.0\.name">Digital Presence<\/span>/);
     assert.match(html, /<span class="ds-mg-n" data-ds-edit="items\.0\.groups\.0\.links\.1\.label">SEO<\/span>/);
     assert.match(html, /<span class="ds-mg-tl" data-ds-edit="items\.0\.groups\.1\.titleText">Marketing that follows up<\/span>/);
@@ -478,12 +486,12 @@ describe("the Studio: the open link drawn open, words typed in place", () => {
 /* -- 6. plain menus unchanged ---------------------------------------------- */
 
 describe("plain menus unchanged", () => {
-  test("every plain menu (the AI build's header with each Menu option, the IA sample site, every header template) compiles byte for byte as on review/1111", async () => {
+  test("every plain menu (the AI build's header with each Menu option, the IA sample site, every header template) compiles as on review/1111 but for the phone menu styles' pieces", async () => {
     const before = JSON.parse(fs.readFileSync(path.join(ROOT, "test/fixtures/plain-menus-review1111.json"), "utf8"));
     const now = await plainMenuCases(ROOT);
     assert.deepEqual(Object.keys(now.pages), Object.keys(before.pages));
     assert.ok(Object.keys(before.pages).length >= 100);
-    for (const k of Object.keys(before.navs)) assert.deepEqual(now.navs[k], before.navs[k], `the menus on ${k}`);
-    for (const k of Object.keys(before.pages)) assert.deepEqual(now.pages[k], before.pages[k], `the HTML, CSS and script of ${k}`);
+    // The rest of every page (outside the Menu) is held byte for byte by test/website-phone-menu-styles.test.mjs.
+    for (const k of Object.keys(before.navs)) assert.deepEqual(now.navs[k].map(withoutPhonePieces), before.navs[k].map(withoutPhonePieces), `the menus on ${k}`);
   });
 });

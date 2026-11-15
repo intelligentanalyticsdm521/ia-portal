@@ -111,14 +111,16 @@ describe("item 20: Style parts and options for Gallery, Carousel, Accordion, Tab
   test("Menu: pointer, a mark on links that open a list, fold into a button on phones only or never", () => {
     const items = [{ label: "Home", link: { href: "/" } }, { label: "Services", link: { href: "/s/" }, children: [{ label: "A", link: { href: "/a/" } }] }];
     const p = page(W("nav-menu", "m1", { options: { pointer: "underline", indicator: "chevron", breakpoint: "phone" }, content: { items } }));
-    assert.match(p.html, /class="ds-nav ds-pt-line ds-pt-underline ds-bp-phone"/);
-    assert.match(p.html, />Services<span class="ds-sub-i" aria-hidden="true">&#9662;<\/span><\/a><ul>/);
+    // (and the phone menu's style after them: Accordion, a link with a list under it; MOCKUP_PHONE_MENUS_2026-11-15)
+    assert.match(p.html, /class="ds-nav ds-pt-line ds-pt-underline ds-bp-phone ds-ps-a"/);
+    assert.match(p.html, />Services<span class="ds-sub-i" aria-hidden="true">&#9662;<\/span><\/a><button class="ds-px-go"[^>]*>Services<svg[\s\S]*?<\/button><ul id="m1-m-x1">/);
     assert.doesNotMatch(p.html, />Home<span/, "only a link with a list under it is marked");
     assert.match(css(p), /@media \(min-width:768px\) and \(max-width:1024px\)\{\.ds-nav:where\(\.ds-bp-phone\)\.ds-js \.ds-nav-tg\{display:none\}/);
     const never = page(W("nav-menu", "m1", { options: { breakpoint: "never" }, content: { items } }));
     assert.match(css(never), /@media \(max-width:1024px\)\{\.ds-nav:where\(\.ds-bp-never\)/);
     const plain = page(W("nav-menu", "m1", { content: { items } }));
-    assert.match(plain.html, /<nav class="ds-nav" aria-label="Main">/);
+    assert.match(plain.html, /<nav class="ds-nav ds-ps-a" aria-label="Main">/);
+    assert.doesNotMatch(never.html, /<nav class="ds-nav[^"]*ds-ps-/, "a Menu that never folds has no phone menu style");
   });
 
   test("Form: labels off (the words move into the box, a screen reader still hears them), full-width or placed button, row gap, field and button looks", () => {
