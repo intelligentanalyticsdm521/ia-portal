@@ -387,6 +387,21 @@ export interface SignInWhiteLabel {
     /** The sign-in button under the pointer. */
     primaryHover: string;
   }>;
+  /**
+   * The page around the logo (Brandon 15 Nov 2026: the IDA sign-in "needs work. It's not branded to actual
+   * IDA AI and doesn't use the HD logo"). "light" = white page (IA's, unchanged); "midnight" = IDA AI's
+   * approved Midnight look (getida.ai v4 mockup, page 6: app.getida.ai "in the same Midnight look").
+   */
+  look: Readonly<{
+    theme: "light" | "midnight";
+    /** The line under "Welcome to ...". */
+    tagline: string;
+    /** Page background (a CSS background value), words, quieter words, links. */
+    background: string;
+    text: string;
+    muted: string;
+    link: string;
+  }>;
 }
 
 export const SIGN_IN_WHITE_LABELS: Readonly<Record<string, SignInWhiteLabel>> = Object.freeze({
@@ -396,13 +411,17 @@ export const SIGN_IN_WHITE_LABELS: Readonly<Record<string, SignInWhiteLabel>> = 
     logo: IA_BRAND.logoLockup,
     logoSmall: IA_BRAND.logoHorizontalOnDark,
     colors: Object.freeze({ primary: "#EF6C33", primaryHover: "#D95D27" }),
+    look: Object.freeze({ theme: "light" as const, tagline: "Smarter software that grows with you", background: "#FFFFFF", text: "#111827", muted: "#6B7280", link: "#111827" }),
   }),
   // The platform itself: no white label.
+  // Brand name "IDA AI" (decided 10 Nov 2026) and the HD hologram logo (the primary logo for large uses,
+  // sign-in included; the flat mark is only for 16-64 px). Exported from IDA_logo_HD_900_clear.webp.
   ida: Object.freeze({
-    name: "",
-    logo: "",
-    logoSmall: "",
+    name: "IDA AI",
+    logo: "/ida-logo-hd-400.webp",
+    logoSmall: "/ida-logo-hd-400.webp",
     colors: Object.freeze({ primary: IDA_COLORS.ultraviolet, primaryHover: IDA_COLORS.ultravioletHover }),
+    look: Object.freeze({ theme: "midnight" as const, tagline: "Your business, run with AI. All in one place.", background: "radial-gradient(ellipse at 50% 30%, #1B1F5A 0%, #0F1630 55%, #0B1020 100%)", text: "#FFFFFF", muted: "#B4BDD8", link: "#C9A4FF" }),
   }),
 });
 
@@ -414,6 +433,7 @@ export interface SignInLook {
   logoSmall: string;
   primary: string;
   primaryHover: string;
+  look: SignInWhiteLabel["look"];
 }
 
 export function signInLookFor(whiteLabelKey: string, appBrand: Brand): SignInLook {
@@ -426,6 +446,7 @@ export function signInLookFor(whiteLabelKey: string, appBrand: Brand): SignInLoo
     logoSmall: wl.logoSmall || appBrand.logoHorizontalOnDark,
     primary: wl.colors.primary,
     primaryHover: wl.colors.primaryHover,
+    look: wl.look,
   });
 }
 

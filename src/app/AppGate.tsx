@@ -570,17 +570,19 @@ export function AppGate({ children }: { children: React.ReactNode }) {
       // The sign-in white label (T18, 11 Nov 2026): this prompt's logo and button
       // color come from the address's white label (SIGN_IN), as inline CSS
       // variables the stylesheet recolor never touches.
+      // The page wears the white label's look too (IDA AI: Midnight, the HD logo; Brandon 15 Nov 2026).
+      <div className="min-h-screen" style={{ background: SIGN_IN.look.background, color: SIGN_IN.look.text }} data-signin-look={SIGN_IN.look.theme}>
       <div
         className="mx-auto flex max-w-xl flex-col gap-6 px-6 py-16"
         style={{ '--signin-primary': SIGN_IN.primary, '--signin-primary-hover': SIGN_IN.primaryHover } as CSSProperties}
         data-signin-white-label={SIGN_IN.whiteLabelKey}
       >
-        <img src={SIGN_IN.logoSmall} alt={SIGN_IN.name} className="h-12 w-auto self-start" />
+        <img src={SIGN_IN.logoSmall} alt={SIGN_IN.name} className={SIGN_IN.look.theme === 'midnight' ? 'h-20 w-auto self-start' : 'h-12 w-auto self-start'} />
         <div>
           <h1 className="text-2xl font-semibold">
             {isWelcome ? "Let's finish setting up your account" : 'Sign in'}
           </h1>
-          <p className="mt-2 text-gray-600">
+          <p className="mt-2" style={{ color: SIGN_IN.look.muted }}>
             {isWelcome
               ? 'Create your password and we’ll take you straight to your dashboard.'
               : 'Access your dashboard, modules, and account settings.'}
@@ -593,6 +595,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         >
           {isWelcome ? 'Create your account' : 'Sign in'}
         </button>
+      </div>
       </div>
     );
   }

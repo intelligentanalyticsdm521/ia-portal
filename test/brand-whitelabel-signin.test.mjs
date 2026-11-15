@@ -46,14 +46,18 @@ const IA_SIGN_IN = {
   logoSmall: "/ia-lockup-horiz-white.svg",
   primary: "#EF6C33",
   primaryHover: "#D95D27",
+  look: SIGN_IN_WHITE_LABELS.ia.look,
 };
+// Brandon 15 Nov 2026: "It's not branded to actual IDA AI and doesn't use the HD logo": the name is IDA AI,
+// the logo the HD hologram, the page IDA AI's Midnight look.
 const IDA_SIGN_IN = {
   whiteLabelKey: "ida",
-  name: "IDA",
-  logo: "/ida-lockup-horiz-on-light.svg",
-  logoSmall: "/ida-lockup-horiz-on-light.svg",
+  name: "IDA AI",
+  logo: "/ida-logo-hd-400.webp",
+  logoSmall: "/ida-logo-hd-400.webp",
   primary: "#8B3DFF",
   primaryHover: "#7A36E0",
+  look: SIGN_IN_WHITE_LABELS.ida.look,
 };
 
 /** Everything one page load decides, for a host and a settings bag. */
@@ -155,7 +159,7 @@ test("product colors stay product colors under both switch states on both addres
 test("the white label is data: every listed host names a record; every record has the sign-in shape", () => {
   for (const [host, key] of Object.entries(BRAND_HOSTS)) assert.ok(SIGN_IN_WHITE_LABELS[key], `${host} -> ${key} has a record`);
   for (const [key, wl] of Object.entries(SIGN_IN_WHITE_LABELS)) {
-    assert.deepEqual(Object.keys(wl).sort(), ["colors", "logo", "logoSmall", "name"], key);
+    assert.deepEqual(Object.keys(wl).sort(), ["colors", "logo", "logoSmall", "look", "name"], key);
     assert.match(wl.colors.primary, /^#[0-9A-F]{6}$/, `${key} primary`);
     assert.match(wl.colors.primaryHover, /^#[0-9A-F]{6}$/, `${key} hover`);
     for (const f of ["logo", "logoSmall"]) {
@@ -163,7 +167,10 @@ test("the white label is data: every listed host names a record; every record ha
     }
   }
   assert.equal(SIGN_IN_WHITE_LABELS.ia.name, IA_BRAND.platformName);
-  assert.equal(SIGN_IN_WHITE_LABELS.ida.name, "", "IDA is the platform's own sign-in, not a white label");
+  assert.equal(SIGN_IN_WHITE_LABELS.ida.name, "IDA AI", "the platform's own sign-in says IDA AI (brand decided 10 Nov 2026)");
+  assert.equal(SIGN_IN_WHITE_LABELS.ida.look.theme, "midnight", "IDA AI signs in on Midnight");
+  assert.doesNotMatch(SIGN_IN_WHITE_LABELS.ida.logo, /lockup|ida-favicon|ida-icon/, "never the old flat lockup on the IDA AI sign-in (Brandon 15 Nov)");
+  assert.equal(SIGN_IN_WHITE_LABELS.ia.look.theme, "light", "IA's sign-in page is unchanged");
   assert.equal(signInLookFor("nobody", IDA_BRAND).whiteLabelKey, "ida", "an unknown key gets the platform's sign-in");
 });
 
@@ -215,7 +222,8 @@ test("the welcome page takes its name, logo and colors from the address's white 
   assert.equal((landing.match(/style=\{SIGN_IN_COLORS\}/g) || []).length, 2, "the splash and the page both carry the colors");
   assert.equal((landing.match(/<img src=\{SIGN_IN\.logo\} alt=\{SIGN_IN\.name\}/g) || []).length, 2, "both logos are the white label's");
   assert.match(landing, /Welcome to \{SIGN_IN\.name\}/);
-  assert.match(landing, /className="[^"]*\bbg-\[var\(--signin-primary\)\][^"]*\bhover:bg-\[var\(--signin-primary-hover\)\]/, "the Sign In button");
+  assert.match(landing, /className=\{`[^`]*\bbg-\[var\(--signin-primary\)\][^`]*\bhover:bg-\[var\(--signin-primary-hover\)\]/, "the Sign In button");
+  assert.match(landing, /\{SIGN_IN\.look\.tagline\}/, "the tagline is the white label's");
   assert.match(landing, /border-t-\[var\(--signin-primary\)\]/, "the spinner");
   assert.doesNotMatch(landing, /#EF6C33|#d95d27|ia-lockup|Intelligent Analytics|BRAND\.(logo\w*|platformName)/i, "no brand literal and no app-brand logo or name");
 });
