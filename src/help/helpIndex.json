@@ -4,9 +4,9 @@
   "pages": 330,
   "pages_answerable": 235,
   "controls": 61,
-  "features": 190,
+  "features": 191,
   "pages_with_tour": 235,
-  "topics": 44
+  "topics": 45
  },
  "excluded": {
   "router_keys": {
@@ -9524,6 +9524,49 @@
    "inMenu": false,
    "parent": "arion_seo_overview",
    "topic": "seo-basics"
+  },
+  {
+   "id": "topic:headers-footers",
+   "kind": "topic",
+   "name": "Headers and footers",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Website",
+   "path": [
+    "Digital Presence",
+    "Website",
+    "Brand & Layout"
+   ],
+   "route": "/app/services/arion_website_design?tab=header-footer",
+   "answer": "Your header and footer show on every page they fit. They live in Digital Presence → Website → Brand & Layout, in its Headers & footers tab: the list of every header and footer, where each one shows, + New to make another, and Edit to change one in Website Studio. Change a header once and every page that uses it changes.",
+   "asks": [
+    "build my header and footer",
+    "make a new footer",
+    "change my website footer",
+    "change the header on every page",
+    "a different header on one page",
+    "footer with a contact form",
+    "footer with service areas",
+    "designed and powered by line",
+    "make my header stick to the top",
+    "how does my menu look on a phone"
+   ],
+   "synonyms": [
+    "Headers and footers"
+   ],
+   "feature": {
+    "key": "arion_website_design",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "arion.arion_website_design",
+   "inMenu": false,
+   "parent": "arion_website_design",
+   "topic": "headers-footers"
   },
   {
    "id": "topic:argus-basics",
@@ -22205,6 +22248,35 @@
     "addon": null,
     "availability": "live",
     "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_extra_website",
+   "kind": "feature",
+   "name": "Extra website",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Extra website.",
+   "asks": [
+    "can I use extra website",
+    "where is extra website",
+    "do I have extra website"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_extra_website",
+    "product": "arion",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "ARION Standard"
    },
    "related": [],
    "tourStep": null,

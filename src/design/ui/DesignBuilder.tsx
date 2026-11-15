@@ -1389,7 +1389,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
           </select>
         )}
         {!isPage && !isCanvas && !isEmail && <div role="group" aria-label="Preview width" style={{ display: "flex", gap: 4 }}>
-          {DEVICES.map((d) => <button key={d.key} type="button" title={d.label} aria-pressed={device === d.key} style={{ ...ghost, background: device === d.key ? "rgba(255,255,255,.18)" : "transparent" }} onClick={() => setDevice(d.key)}>{d.key === "desktop" ? "Desktop" : d.key === "tablet" ? "Tablet" : "Phone"}</button>)}
+          {DEVICES.map((d) => <button key={d.key} type="button" title={d.label} data-tour={`ds-device-${d.key}`} aria-pressed={device === d.key} style={{ ...ghost, background: device === d.key ? "rgba(255,255,255,.18)" : "transparent" }} onClick={() => setDevice(d.key)}>{d.key === "desktop" ? "Desktop" : d.key === "tablet" ? "Tablet" : "Phone"}</button>)}
         </div>}
         <button type="button" style={ghost} onClick={undo} disabled={!past.length} data-tour="ds-undo">Undo</button>
         <button type="button" style={ghost} onClick={redo} disabled={!future.length}>Redo</button>
@@ -1561,6 +1561,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             ? (drawer === "settings" ? { ...pane, ...drawerStyle, color: "#0F1F2A" } : { display: "none" })
             : { ...pane, borderLeftWidth: 1, padding: "8px 14px 30px", color: "#0F1F2A" }}
           aria-label="Settings"
+          data-tour="ds-settings"
           data-ds-drawer={narrow ? "settings" : undefined}
         >
           {narrow && <DrawerHead title="Settings" onClose={() => setDrawer(null)} />}
