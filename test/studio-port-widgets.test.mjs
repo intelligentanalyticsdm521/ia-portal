@@ -88,9 +88,9 @@ describe("the tool registry: each tool built once, switched on per studio", () =
 
   test("a tool's controls stay out of a new widget's stored options (its bytes stay as they were)", () => {
     const h = blankWidget(WIDGETS.heading, "h1");
-    // Level and Size, plus the Heading's own Highlight options (G5, 12 Nov 2026; Highlight: line, 15 Nov 2026; not a tool's):
+    // Level and Size, plus the Heading's own Highlight options (G5, 12 Nov 2026; Highlight: line and Underline draws in, 15 Nov 2026; not a tool's):
     // no Text effects or Curve.
-    assert.deepEqual(Object.keys(h.options).sort(), ["hlAngle", "hlFrom", "hlLine", "hlLook", "hlTo", "hlVia", "level", "size"]);
+    assert.deepEqual(Object.keys(h.options).sort(), ["hlAngle", "hlDraw", "hlFrom", "hlLine", "hlLook", "hlTo", "hlVia", "level", "size"]);
     const img = blankWidget(WIDGETS.image, "i1");
     assert.ok(!("cropShape" in img.options) && !("brightness" in img.options));
     assert.equal(web(W("heading", "h1")).html, web({ id: "h1", type: "heading", content: { text: "Your heading" }, options: { level: "h2", size: "auto" } }).html);

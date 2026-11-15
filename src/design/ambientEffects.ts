@@ -18,9 +18,13 @@ import type { AmbientName, StyleSet } from "./schema";
 export const AMBIENT_EFFECTS: ReadonlyArray<readonly [AmbientName | "", string, string]> = [
   ["", "None", ""],
   ["shimmer", "Shimmer", "A light sweeps across it. Words with a Text gradient shimmer themselves."],
+  // Sheen, Ring and Moving light (15 Nov 2026): Intelligent Analytics' approved quiet effects, as settings anyone can use.
+  ["sheen", "Sheen", "Now and then a light sweeps across it, over the words. Made for buttons."],
   ["glow", "Glow pulse", "The glow around it slowly breathes, in its shadow color or the brand color."],
+  ["ring", "Ring", "A soft ring spreads out from it and fades. Start after makes rings take turns."],
   ["float", "Float", "It drifts gently up and down."],
   ["drift", "Gradient drift", "Its background gradient and glows slowly move. Needs a gradient or glows."],
+  ["light", "Moving light", "Its glows, softened, drift slowly behind what it holds. Needs glows."],
   ["shine", "Border shine", "A light runs along its border. Needs a solid border and a background."],
 ];
 
@@ -34,13 +38,21 @@ export function ambientHelp(name: string | undefined): string {
   return AMBIENT_EFFECTS.find(([v]) => v === (name ?? ""))?.[2] ?? "";
 }
 
-/** What the panel shows below "Ambient effect": Strength only once an effect is chosen. */
-export function ambientFields(ambient: StyleSet["ambient"] | undefined): { strength: boolean } {
-  return { strength: !!ambient && AMBIENT_EFFECTS.some(([v]) => v !== "" && v === ambient.name) };
+/**
+ * What the panel shows below "Ambient effect": Strength and Start after (s) once an effect is chosen;
+ * Ring color for a Ring only.
+ */
+export function ambientFields(ambient: StyleSet["ambient"] | undefined): { strength: boolean; delay: boolean; color: boolean } {
+  const on = !!ambient && AMBIENT_EFFECTS.some(([v]) => v !== "" && v === ambient.name);
+  return { strength: on, delay: on, color: on && ambient!.name === "ring" };
 }
 
-/** The stored value for a pick in the panel: None clears it; a new effect starts Subtle unless one was already Bold. */
+/** The stored value for a pick in the panel: None clears it; a new effect starts Subtle unless one was already Bold, and keeps its Start after and color. */
 export function ambientPick(name: string, current: StyleSet["ambient"] | undefined): StyleSet["ambient"] | undefined {
   if (!name || !AMBIENT_EFFECTS.some(([v]) => v === name)) return undefined;
-  return { name: name as AmbientName, strength: current?.strength === "bold" ? "bold" : "subtle" };
+  return {
+    name: name as AmbientName, strength: current?.strength === "bold" ? "bold" : "subtle",
+    ...(typeof current?.delay === "number" && current.delay > 0 ? { delay: current.delay } : {}),
+    ...(current?.color ? { color: current.color } : {}),
+  };
 }

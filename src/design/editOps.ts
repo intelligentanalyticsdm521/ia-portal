@@ -220,7 +220,14 @@ export function setAnimation(site: DesignSite, page: number, id: string, anim: S
 export function setAmbient(site: DesignSite, page: number, id: string, ambient: StyleSet["ambient"] | undefined): DesignSite {
   const apply = <T extends { style?: StyleSet }>(o: T): T => {
     const next: StyleSet = { ...(o.style ?? {}) };
-    if (ambient) next.ambient = { name: ambient.name, strength: ambient.strength === "bold" ? "bold" : "subtle" }; else delete next.ambient;
+    if (ambient) {
+      next.ambient = {
+        name: ambient.name, strength: ambient.strength === "bold" ? "bold" : "subtle",
+        // Start after (s) and the Ring's color (15 Nov 2026): written only when set, so an effect without them keeps its bytes.
+        ...(typeof ambient.delay === "number" && Number.isFinite(ambient.delay) && ambient.delay > 0 ? { delay: Math.min(30, Math.round(ambient.delay * 100) / 100) } : {}),
+        ...(typeof ambient.color === "string" && ambient.color ? { color: ambient.color } : {}),
+      };
+    } else delete next.ambient;
     return withStyle(o, Object.keys(next).length ? next : undefined);
   };
   const hit = findInSite(site, page, id);

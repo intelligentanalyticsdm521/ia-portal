@@ -257,13 +257,21 @@ export interface AnimationSpec {
  *   float:   a gentle up and down;
  *   drift:   the Background gradient and Glows slowly move;
  *   shine:   a light runs along the Border (needs a Border and a Background color or gradient).
+ * Added 15 Nov 2026 (Intelligent Analytics' quiet effects; Subtle is the approved mockup's look):
+ *   light:   Moving light: the Glows, softened, drift behind what it holds on a layer of their own (needs Glows);
+ *   ring:    a soft ring spreads out from it and fades (its color, else its Border color, else the action color);
+ *   sheen:   now and then a light sweeps across it (made for buttons).
  */
-export type AmbientName = "shimmer" | "glow" | "float" | "drift" | "shine";
+export type AmbientName = "shimmer" | "glow" | "float" | "drift" | "shine" | "light" | "ring" | "sheen";
 
 export interface AmbientSpec {
   name: AmbientName;
   /** "subtle" (the default: slower, softer, smaller) or "bold" (getida.ai's mockup). */
   strength?: "subtle" | "bold";
+  /** Start after, in seconds (0-30): things that take turns (Ring on steps 1 to 4). Absent = at once (the bytes as before). */
+  delay?: number;
+  /** Ring: the ring's color. Absent = its Border color, else the action color. */
+  color?: ColorValue;
 }
 
 export interface StyleSet {

@@ -426,9 +426,18 @@ export const AMBIENT_KEYFRAMES: Readonly<Record<string, string>> = {
   "am-float-bold": "@keyframes ds-am-float-bold{0%,100%{translate:0 0}50%{translate:0 -10px}}",
   "am-float-subtle": "@keyframes ds-am-float-subtle{0%,100%{translate:0 0}50%{translate:0 -4px}}",
   "am-drift": "@keyframes ds-am-drift{from{background-position:0% 50%}to{background-position:100% 50%}}",
+  // Added 15 Nov 2026 (IA's approved quiet effects, MOCKUP_IA_SUBTLE_EFFECTS_2026-11-15 v4): each plays on a
+  // layer of its own (::before or ::after), moved with transform and opacity only, so the element never repaints.
+  "am-light": "@keyframes ds-am-light{0%{transform:translate(-12%,-6%) scale(1)}50%{transform:translate(8%,4%) scale(1.08)}100%{transform:translate(16%,-8%) scale(1)}}",
+  "am-ring": "@keyframes ds-am-ring{0%{opacity:.9;transform:scale(.85)}35%{opacity:0;transform:scale(1.35)}100%{opacity:0}}",
+  "am-sheen": "@keyframes ds-am-sheen{0%,70%{transform:translateX(-150%)}100%{transform:translateX(325%)}}",
 };
 
-export const AMBIENT_NAMES = ["shimmer", "glow", "float", "drift", "shine"] as const;
+/** The order the panel lists them (design/ambientEffects.ts AMBIENT_EFFECTS). */
+export const AMBIENT_NAMES = ["shimmer", "sheen", "glow", "ring", "float", "drift", "light", "shine"] as const;
+
+/** The effects that play on a layer of their own (a pseudo-element), so the element's own animation stays the entrance effect's. */
+export const AMBIENT_LAYERED: ReadonlySet<string> = new Set(["light", "ring", "sheen"]);
 
 /** The background layers an element's own look paints (Glows over the gradient), as lookDeclarations writes them. */
 function ownLayers(p: StyleProps | undefined): string[] {
@@ -444,9 +453,35 @@ const lighter = (c: string) => `color-mix(in srgb,${c} 40%,#fff)`;
  * not set, unknown, or has nothing to play on (Gradient drift with no
  * gradient, Border shine with no border or fill).
  */
-export function ambientParts(style: StyleSet | undefined): { decls: string[]; anim: string; keyframe: string } | null {
+export interface AmbientParts {
+  decls: string[];
+  anim: string;
+  keyframe: string;
+  /** A layered effect (Moving light, Ring, Sheen): the pseudo-element it plays on and that layer's own declarations; `anim` is the layer's. */
+  layer?: { pseudo: "::before" | "::after"; decls: string[] };
+}
+
+/** Start after (s), 0-30, as an animation delay ("" when none: the bytes as before). */
+function ambientDelay(v: unknown): string {
+  if (!num(v) || v <= 0) return "";
+  return ` ${Math.round(Math.min(30, v) * 100) / 100}s`;
+}
+
+/** A layered effect needs a box to place its layer in: the element's own position, else relative (which does not move it). */
+const placed = (p: StyleProps | undefined) => (p?.position === "relative" || p?.position === "absolute" || p?.position === "sticky" ? [] : ["position:relative"]);
+
+export function ambientParts(style: StyleSet | undefined): AmbientParts | null {
   const am = style?.ambient;
   if (!am || !(AMBIENT_NAMES as readonly string[]).includes(am.name)) return null;
+  const r = ambientBase(style, am);
+  if (!r) return null;
+  const delay = ambientDelay(am.delay);
+  if (!delay) return r;
+  // "name 7s ease-in-out infinite" -> "name 7s ease-in-out 1.5s infinite": the delay is the second time in the list.
+  return { ...r, anim: r.anim.replace(/^(\S+ \S+s \S+(?:\([^)]*\))?)/, `$1${delay}`) };
+}
+
+function ambientBase(style: StyleSet | undefined, am: NonNullable<StyleSet["ambient"]>): AmbientParts | null {
   const bold = am.strength === "bold";
   const p = style?.base;
   const layers = ownLayers(p);
@@ -495,6 +530,35 @@ export function ambientParts(style: StyleSet | undefined): { decls: string[]; an
         anim: `ds-am-sweep ${bold ? 4 : 8}s linear infinite`, keyframe: "am-sweep",
       };
     }
+    case "light": {
+      // Moving light (IA's approved hero, 15 Nov 2026): the Glows leave the element's own background and are drawn,
+      // softened (blur 8px), on a layer behind what it holds, larger than the box (inset -15%), moved with transform.
+      const glows = Array.isArray(p?.glows) ? p!.glows.slice(0, 4).map(glowLayer).filter(Boolean) : [];
+      if (!glows.length) return null;
+      const g = gradientLayer(p?.gradient);
+      return {
+        decls: [...placed(p), "isolation:isolate", "overflow:hidden", "overflow:clip", `background-image:${g || "none"}`],
+        anim: `ds-am-light ${bold ? 6 : 10}s ease-in-out infinite alternate`, keyframe: "am-light",
+        layer: { pseudo: "::before", decls: ['content:""', "position:absolute", "inset:-15%", "z-index:-1", "pointer-events:none", "filter:blur(8px)", `background:${glows.join(",")}`] },
+      };
+    }
+    case "ring": {
+      // Steps glow in turn (IA's first-call card): a ring 4px outside it, in its shape, spreads out and fades.
+      const c = cssColor(am.color) || (p?.border && num(p.border.width) && p.border.width > 0 ? cssColor(p.border.color) : "") || "var(--ds-action)";
+      return {
+        decls: placed(p),
+        anim: `ds-am-ring 6s ease-out infinite`, keyframe: "am-ring",
+        layer: { pseudo: "::after", decls: ['content:""', "position:absolute", "inset:-4px", "border-radius:inherit", `border:${bold ? 3 : 2}px solid color-mix(in srgb,${c} ${bold ? 70 : 45}%,transparent)`, "opacity:0", "pointer-events:none"] },
+      };
+    }
+    case "sheen": {
+      // Button sheen (IA's Book a call): it holds for 70% of the time, then a light sweeps across, over the words.
+      return {
+        decls: [...placed(p), "overflow:hidden"],
+        anim: `ds-am-sheen ${bold ? 5 : 7}s ease-in-out infinite`, keyframe: "am-sheen",
+        layer: { pseudo: "::after", decls: ['content:""', "position:absolute", "top:0", "bottom:0", "left:0", "width:40%", `background:linear-gradient(100deg,transparent,rgba(255,255,255,${bold ? ".65" : ".45"}),transparent)`, "transform:translateX(-150%)", "pointer-events:none"] },
+      };
+    }
   }
   return null;
 }
@@ -510,8 +574,14 @@ export function ambientParts(style: StyleSet | undefined): { decls: string[]; an
 export function ambientCss(selector: string, style: StyleSet | undefined): { css: string; keyframe: string } | null {
   const am = ambientParts(style);
   if (!am) return null;
-  const decls = am.decls.length ? `${am.decls.join(";")};` : "";
   const a = style?.animation && KEYFRAMES[style.animation.name] ? style.animation : undefined;
+  if (am.layer) {
+    // A layered effect plays on its own layer: the element keeps its own animation for the entrance effect, written as always.
+    const own = am.decls.length ? `${selector}{${am.decls.join(";")}}` : "";
+    const layer = `${selector}${am.layer.pseudo}{${am.layer.decls.join(";")};animation:${am.anim}}`;
+    return { css: `@media (prefers-reduced-motion:no-preference){${own}${layer}}${a ? animationCss(selector, a) : ""}`, keyframe: am.keyframe };
+  }
+  const decls = am.decls.length ? `${am.decls.join(";")};` : "";
   // Shimmer on a heading's gradient Highlight (getida.ai's "AI on every one", 15 Nov 2026): a glint of light
   // sweeps through the highlighted words; the box band plays only where there is no highlight.
   const p = style?.base;

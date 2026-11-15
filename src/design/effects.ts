@@ -63,14 +63,16 @@ function animCost(id: string, style: StyleSet | undefined, firstScreen: boolean)
   };
 }
 
-const AMBIENT_WHAT: Record<string, string> = { shimmer: "Shimmer", glow: "Glow pulse", float: "Float", drift: "Gradient drift", shine: "Border shine" };
+const AMBIENT_WHAT: Record<string, string> = { shimmer: "Shimmer", sheen: "Sheen", glow: "Glow pulse", ring: "Ring", float: "Float", drift: "Gradient drift", light: "Moving light", shine: "Border shine" };
+/** Moved with transform and opacity only (Float on the element, the others on a layer of their own): the browser moves them without repainting. */
+const NO_REPAINT = new Set(["float", "light", "ring", "sheen"]);
 
-/** An ambient effect: CSS only, so nothing to download and no wait for the first paint; Float moves on the compositor. */
+/** An ambient effect: CSS only, so nothing to download and no wait for the first paint; Float, Moving light, Ring and Sheen move on the compositor. */
 function ambientCost(id: string, style: StyleSet | undefined): EffectCost | null {
   const a = style?.ambient;
   const css = ambientCss(`.d-${id}`, style);
   if (!a || !css) return null;
-  const repaints = a.name !== "float";
+  const repaints = !NO_REPAINT.has(a.name);
   return {
     id, what: `${AMBIENT_WHAT[a.name] ?? a.name} (${a.strength === "bold" ? "bold" : "subtle"}), all the time`,
     bytes: css.css.length + (AMBIENT_KEYFRAMES[css.keyframe]?.length ?? 0), lcpMs: 0, shift: false, ambient: true, repaints,

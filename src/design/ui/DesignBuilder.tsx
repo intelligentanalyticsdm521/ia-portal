@@ -2224,6 +2224,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                             </select>
                           </label>
                         )}
+                        {/* Start after (s) and the Ring's color (15 Nov 2026): rings over steps 1 to 4 take turns at 0, 1.5, 3 and 4.5 s. */}
+                        {ambientFields(ambient).delay && <div data-testid="ds-ambient-delay"><NumberIn label="Start after (s)" value={ambient!.delay} min={0} max={30} step={0.5} placeholder="0" onChange={(v) => commit(setAmbient(site, page, selected!, { ...ambient!, delay: v }))} /></div>}
+                        {ambientFields(ambient).color && <div data-testid="ds-ambient-color"><ColorPick label="Ring color (empty: its border color, else your action color)" value={ambient!.color} onChange={(v) => commit(setAmbient(site, page, selected!, { ...ambient!, color: v }))} /></div>}
                         {ambient && costs.filter((c) => c.id === selected && c.ambient).map((c, i) => <p key={i} style={{ fontSize: 12, margin: 0, color: "#166534" }} data-testid="ds-ambient-cost">{c.advice}</p>)}
                         {ambient && !costs.some((c) => c.id === selected && c.ambient) && <p style={{ fontSize: 12, margin: 0, color: "#B45309" }} data-testid="ds-ambient-idle">Not playing yet: add what the line above asks for.</p>}
                       </Group>

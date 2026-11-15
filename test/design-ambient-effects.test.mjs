@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 
 import { normalizeDoc } from "../src/design/schema.ts";
 import { compilePage } from "../src/design/compile.ts";
-import { ambientCss, ambientParts, AMBIENT_KEYFRAMES, AMBIENT_NAMES } from "../src/design/tokens.ts";
+import { ambientCss, ambientParts, AMBIENT_KEYFRAMES, AMBIENT_LAYERED, AMBIENT_NAMES } from "../src/design/tokens.ts";
 import { effectCosts } from "../src/design/effects.ts";
 import { AMBIENT_EFFECTS, AMBIENT_STRENGTHS, ambientFields, ambientHelp, ambientPick } from "../src/design/ambientEffects.ts";
 import * as ops from "../src/design/editOps.ts";
@@ -124,7 +124,7 @@ describe("the CSS each effect writes", () => {
 
 describe("motion rules", () => {
   const ALL = AMBIENT_NAMES.flatMap((name) => ["subtle", "bold"].map((strength) => ({ name, strength })));
-  const looks = { shimmer: HEADLINE, glow: CARD, float: CARD, drift: BAND, shine: CARD };
+  const looks = { shimmer: HEADLINE, glow: CARD, float: CARD, drift: BAND, shine: CARD, light: BAND, ring: CARD, sheen: CARD };
 
   test("every effect, both strengths, plays only without reduced motion", () => {
     const widgets = ALL.map((a, i) => w(`a${i}`, looks[a.name], a));
@@ -140,11 +140,20 @@ describe("motion rules", () => {
     for (const a of ALL) {
       const r = ambientCss(".d-x", { base: looks[a.name], ambient: a });
       assert.ok(r, `${a.name} ${a.strength} writes CSS on its look`);
+      if (AMBIENT_LAYERED.has(a.name)) {
+        // Moving light, Ring, Sheen (15 Nov 2026): the element only gets a place for its layer (position:relative, no
+        // offsets, so it does not move) and a clip; the layer is out of the flow (position:absolute), so nothing moves.
+        const p = ambientParts({ base: looks[a.name], ambient: a });
+        for (const d of p.decls) assert.ok(/^(position:relative|isolation:isolate|overflow:(hidden|clip)|background-image:.*)$/.test(d), `${a.name}: the element gets ${d}`);
+        assert.ok(p.layer.decls.includes("position:absolute") && p.layer.decls.includes("pointer-events:none"), `${a.name}: the layer is out of the flow and never takes a click`);
+        continue;
+      }
       assert.equal(LAYOUT.test(r.css), false, `${a.name} ${a.strength}: ${r.css}`);
     }
     for (const [k, kf] of Object.entries(AMBIENT_KEYFRAMES)) {
-      const props = [...kf.matchAll(/\{([a-z-]+):/g)].map((m) => m[1]);
-      for (const p of props) assert.ok(["translate", "box-shadow", "background-position"].includes(p), `${k} animates ${p}`);
+      const props = [...kf.matchAll(/[{;]([a-z-]+):/g)].map((m) => m[1]);
+      const layered = ["am-light", "am-ring", "am-sheen"].includes(k);
+      for (const p of props) assert.ok((layered ? ["transform", "opacity"] : ["translate", "box-shadow", "background-position"]).includes(p), `${k} animates ${p}`);
     }
   });
 
@@ -201,8 +210,8 @@ describe("the stored value and the panel", () => {
     assert.equal(s.pages[0].sections[0].columns[0].widgets[0].style, undefined, "None leaves no empty style behind");
   });
 
-  test("None plus the five, each with one short plain help line", () => {
-    assert.deepEqual(AMBIENT_EFFECTS.map(([v, t]) => [v, t]), [["", "None"], ["shimmer", "Shimmer"], ["glow", "Glow pulse"], ["float", "Float"], ["drift", "Gradient drift"], ["shine", "Border shine"]]);
+  test("None plus the eight, each with one short plain help line", () => {
+    assert.deepEqual(AMBIENT_EFFECTS.map(([v, t]) => [v, t]), [["", "None"], ["shimmer", "Shimmer"], ["sheen", "Sheen"], ["glow", "Glow pulse"], ["ring", "Ring"], ["float", "Float"], ["drift", "Gradient drift"], ["light", "Moving light"], ["shine", "Border shine"]]);
     assert.deepEqual(AMBIENT_EFFECTS.slice(1).map(([v]) => v), [...AMBIENT_NAMES]);
     assert.deepEqual(AMBIENT_STRENGTHS.map(([v]) => v), ["subtle", "bold"]);
     for (const [v, t, help] of AMBIENT_EFFECTS) {
@@ -216,9 +225,9 @@ describe("the stored value and the panel", () => {
   });
 
   test("Strength shows only once an effect is chosen", () => {
-    assert.deepEqual(ambientFields(undefined), { strength: false });
-    assert.deepEqual(ambientFields({ name: "sparkle" }), { strength: false });
-    for (const n of AMBIENT_NAMES) assert.deepEqual(ambientFields({ name: n }), { strength: true }, n);
+    assert.deepEqual(ambientFields(undefined), { strength: false, delay: false, color: false });
+    assert.deepEqual(ambientFields({ name: "sparkle" }), { strength: false, delay: false, color: false });
+    for (const n of AMBIENT_NAMES) assert.deepEqual(ambientFields({ name: n }), { strength: true, delay: true, color: n === "ring" }, n);
     assert.equal(ambientPick("", { name: "glow", strength: "bold" }), undefined, "None clears it");
     assert.deepEqual(ambientPick("float", undefined), { name: "float", strength: "subtle" }, "a first pick starts Subtle");
     assert.deepEqual(ambientPick("float", { name: "glow", strength: "bold" }), { name: "float", strength: "bold" }, "a change keeps Bold");

@@ -72,6 +72,9 @@ export const HEADING: WidgetDef = {
     // Brandon 15 Nov 2026: the highlighted line ("The tools to grow it.", "Intelligent Analytics.") on a line of
     // its own that stays on one line on a computer: sleeker. Phones and tablets may still wrap it.
     hlLine: { label: "Highlight: line", type: "select", default: "inline", choices: [{ value: "inline", label: "In the sentence" }, { value: "own", label: "On its own line (one line on a computer)" }], section: "Highlight" },
+    // Brandon 15 Nov 2026 (IA's "Analytics."): a 3 px line draws in under the last word once, when the page opens,
+    // in the last color (Two colors) or the highlight's own color or gradient. Not for visitors who ask for less motion.
+    hlDraw: { label: "Underline draws in (once, when the page opens)", type: "bool", default: false, section: "Highlight", modes: NO_EMAIL },
   },
   // Style > Highlighted words: their own color, weight, italics (wins over the look above).
   parts: { highlight: { label: "Highlighted words", selector: ".ds-hl", kind: "text" } },
@@ -85,6 +88,7 @@ export const HEADING: WidgetDef = {
     curve: ".ds-curve{display:block;width:100%;height:auto;overflow:visible}",
     hlOwn: ".ds-h .ds-hl-own{display:block}@media (min-width:1025px){.ds-h .ds-hl-own{white-space:nowrap}}",
     hlSplit: ".ds-h .ds-hl-s .ds-hl-l{color:var(--ds-hl2)}",
+    hlDraw: "@media (prefers-reduced-motion:no-preference){.ds-h .ds-hl-d .ds-hl-l{position:relative}.ds-h .ds-hl-d .ds-hl-l::after{content:\"\";position:absolute;left:0;right:6%;bottom:-2px;height:3px;border-radius:2px;background:var(--ds-hl);transform:scaleX(0);transform-origin:left;pointer-events:none;animation:ds-hl-draw 1.1s .5s cubic-bezier(.2,.7,.2,1) forwards}.ds-h .ds-hl-d.ds-hl-s .ds-hl-l::after{background:var(--ds-hl2)}@keyframes ds-hl-draw{to{transform:scaleX(1)}}}",
     hl: ".ds-h .ds-hl-g{background-image:var(--ds-hl);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}.ds-h .ds-hl-c{color:var(--ds-hl)}",
   },
   render(w, ctx) {
@@ -102,8 +106,11 @@ export const HEADING: WidgetDef = {
     if (own) ctx.use?.("hlOwn");
     const hw = hl ? words.slice(hl.at, hl.at + hl.len) : "";
     const cut = hl?.look2 ? hw.lastIndexOf(" ") : -1;
-    const hlInner = cut > 0 ? `${esc(hw.slice(0, cut + 1))}<span class="ds-hl-l">${esc(hw.slice(cut + 1))}</span>` : hl?.look2 ? `<span class="ds-hl-l">${esc(hw)}</span>` : esc(hw);
-    const text = curved ?? (hl ? `${esc(words.slice(0, hl.at))}<span class="ds-hl ${hl.cls}${own ? " ds-hl-own" : ""}">${hlInner}</span>${esc(words.slice(hl.at + hl.len))}` : esc(words));
+    // Underline draws in: under the last word (Two colors) or under all the highlighted words (their own span, only when it is on).
+    const draw = !!hl && ctx.mode !== "email" && opt(w, HEADING, "hlDraw") === true;
+    if (draw) ctx.use?.("hlDraw");
+    const hlInner = cut > 0 ? `${esc(hw.slice(0, cut + 1))}<span class="ds-hl-l">${esc(hw.slice(cut + 1))}</span>` : hl?.look2 || draw ? `<span class="ds-hl-l">${esc(hw)}</span>` : esc(hw);
+    const text = curved ?? (hl ? `${esc(words.slice(0, hl.at))}<span class="ds-hl ${hl.cls}${own ? " ds-hl-own" : ""}${draw ? " ds-hl-d" : ""}">${hlInner}</span>${esc(words.slice(hl.at + hl.len))}` : esc(words));
     const link = linkOf(w.content.link);
     const inner = link ? `<a${linkAttrs(link)}>${text}</a>` : text;
     if (curved) ctx.use?.("curve");
