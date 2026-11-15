@@ -1,5 +1,5 @@
 /**
- * design/widgets/megaMenu.ts — mega menus inside the Menu widget (approved
+ * design/widgets/megaMenu.ts: mega menus inside the Menu widget (approved
  * mockups MOCKUP_STUDIO_MEGA_MENU_2026-11-15 and MOCKUP_IA_SITE_MENUS_2026-11-15,
  * Brandon, 15 Nov 2026).
  *
