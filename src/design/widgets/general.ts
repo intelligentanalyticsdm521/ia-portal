@@ -8,7 +8,7 @@
  * hover/focus transform. Tabs ship a 0.4 KB script and read as stacked
  * panels without it.
  */
-import { esc, sanitizeRich } from "../html";
+import { esc, safeHref, sanitizeRich } from "../html";
 import { asImage, pictureHtml } from "../images";
 import { svgIcon } from "../icons";
 import { linkAttrs, linkOf } from "./basic";
@@ -293,6 +293,11 @@ export const PRICE_TABLE: WidgetDef = {
     link: { type: "link", label: "Button link", default: { href: "#" } },
     note: { type: "text", label: "Line under the button", default: "" },
     ribbon: { type: "text", label: "Ribbon", default: "" },
+    // Monthly or yearly (15 Nov 2026, getida.ai Pricing): a Plan calculator's switch on the page shows these in place
+    // of Price and Per, and the button follows Button link, yearly. Empty = the card has one price (as before).
+    yearPrice: { type: "text", label: "Price on Yearly (a month)", default: "", heading: "Monthly or yearly", help: "Shown when a Plan calculator's Monthly/Yearly switch on this page is on Yearly. Leave empty for one price." },
+    yearPeriod: { type: "text", label: "Per, on Yearly", default: "" },
+    yearLink: { type: "link", label: "Button link, on Yearly" },
   },
   // Elementor's Price Table Style tab: Header, Pricing, Features, Footer, Ribbon.
   parts: {
@@ -313,6 +318,8 @@ export const PRICE_TABLE: WidgetDef = {
     sub: ".ds-price .ds-sub{margin:-.6em 0 0;color:var(--ds-muted)}",
     was: ".ds-price .ds-was{font-size:.5em;font-weight:500;color:var(--ds-muted);margin-right:.35em;vertical-align:.35em}",
     note: ".ds-price .ds-note{margin:-.4em 0 0;font-size:.85rem;color:var(--ds-muted);text-align:center}",
+    // Both prices hold the same spot (no layout shift when the switch flips); the hidden one is out of the reading order.
+    year: ".ds-price .ds-amt:where(.ds-cy){display:grid}.ds-price .ds-cy>span{grid-area:1/1}.ds-price .ds-cy .ds-py{visibility:hidden}html[data-ds-cycle=year] .ds-price .ds-cy .ds-pm{visibility:hidden}html[data-ds-cycle=year] .ds-price .ds-cy .ds-py{visibility:visible}",
   },
   render(w, ctx) {
     const link = linkOf(slot(w, PRICE_TABLE, "link")) ?? { href: "#" };
@@ -325,7 +332,18 @@ export const PRICE_TABLE: WidgetDef = {
     if (note) ctx.use?.("note");
     const feats = list(slot(w, PRICE_TABLE, "features")).map((f) => `<li>${esc(str(f.text))}</li>`).join("");
     const btn = str(slot(w, PRICE_TABLE, "button"));
-    return `<div${ctx.root("ds-price")}>${ribbon ? `<span class="ds-ribbon">${esc(ribbon)}</span>` : ""}<h3>${esc(str(slot(w, PRICE_TABLE, "name")))}</h3>${sub ? `<p class="ds-sub">${esc(sub)}</p>` : ""}<div class="ds-amt">${was ? `<s class="ds-was">${esc(was)}</s>` : ""}${esc(str(slot(w, PRICE_TABLE, "price")))}<small>${esc(str(slot(w, PRICE_TABLE, "period")))}</small></div><ul>${feats}</ul>${btn ? `<a class="ds-btn"${linkAttrs(link)}>${esc(btn)}</a>` : ""}${note ? `<p class="ds-note">${esc(note)}</p>` : ""}</div>`;
+    const yp = str(w.content.yearPrice);
+    const one = `${was ? `<s class="ds-was">${esc(was)}</s>` : ""}${esc(str(slot(w, PRICE_TABLE, "price")))}<small>${esc(str(slot(w, PRICE_TABLE, "period")))}</small>`;
+    let amt = `<div class="ds-amt">${one}</div>`;
+    let yAttr = "";
+    if (yp) {
+      // Monthly or yearly: both prices drawn, the switch shows one (a Plan calculator's script).
+      ctx.use?.("year");
+      amt = `<div class="ds-amt ds-cy"><span class="ds-pm">${one}</span><span class="ds-py">${esc(yp)}<small>${esc(str(w.content.yearPeriod))}</small></span></div>`;
+      const yl = linkOf(w.content.yearLink);
+      if (yl) yAttr = ` data-ds-yhref="${esc(safeHref(yl.href))}"`;
+    }
+    return `<div${ctx.root("ds-price")}>${ribbon ? `<span class="ds-ribbon">${esc(ribbon)}</span>` : ""}<h3>${esc(str(slot(w, PRICE_TABLE, "name")))}</h3>${sub ? `<p class="ds-sub">${esc(sub)}</p>` : ""}${amt}<ul>${feats}</ul>${btn ? `<a class="ds-btn"${linkAttrs(link)}${yAttr}>${esc(btn)}</a>` : ""}${note ? `<p class="ds-note">${esc(note)}</p>` : ""}</div>`;
   },
 };
 

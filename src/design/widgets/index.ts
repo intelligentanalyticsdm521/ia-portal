@@ -13,6 +13,7 @@ import { DESIGN_WIDGETS } from "./design";
 import { EMAIL_WIDGETS } from "../email/widgets";
 import { SHOP_WIDGETS } from "./shop";
 import { WORDPRESS_WIDGETS } from "../wordpress/widgets";
+import { PLAN_CALCULATOR } from "./planCalculator";
 
 const GROUPS: [string, WidgetDef[]][] = [
   ["basic", BASIC_WIDGETS],
@@ -26,6 +27,8 @@ const GROUPS: [string, WidgetDef[]][] = [
   ["shop", SHOP_WIDGETS],
   // Website Studio on a WordPress page: its parts, sections and blocks (one Design Studio, 11 Nov 2026).
   ["wordpress", WORDPRESS_WIDGETS],
+  // Prices that add up as the visitor picks, and the Monthly/Yearly switch (getida.ai Pricing, 15 Nov 2026).
+  ["planCalculator", [PLAN_CALCULATOR]],
 ];
 
 export const WIDGETS: Record<string, WidgetDef> = {};

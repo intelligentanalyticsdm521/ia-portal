@@ -32,7 +32,7 @@ export type PanelGroup = (typeof PANEL_GROUP_ORDER)[number];
  */
 const ORDER: Record<string, string[]> = {
   Basic: ["group", "heading", "image", "text", "button", "buttons", "divider", "spacer", "icon", "anchor", "html", "code", "video", "audio", "map"],
-  General: ["icon-box", "image-box", "icon-list", "testimonial", "counter", "rating", "progress-bar", "alert", "tabs", "accordion", "toggle", "social-icons", "gallery", "carousel", "price-table", "flip-box", "cta", "countdown"],
+  General: ["icon-box", "image-box", "icon-list", "testimonial", "counter", "rating", "progress-bar", "alert", "tabs", "accordion", "toggle", "social-icons", "gallery", "carousel", "price-table", "plan-calculator", "flip-box", "cta", "countdown"],
   Site: ["site-logo", "site-title", "nav-menu", "phone-hours", "site-search", "breadcrumbs", "form", "posts"],
   Shop: ["shop-grid", "shop-product", "shop-cart", "donate"],
 };
@@ -62,7 +62,7 @@ export function panelGroupOf(def: Pick<WidgetDef, "type" | "group">): PanelGroup
  * (BUILDER_FEATURE) answers allowed:false for this business.
  */
 export const DESIGN_WIDGET_TIERS: Readonly<Record<string, WidgetTier>> = {
-  form: "pro", posts: "pro", "nav-menu": "pro", "price-table": "pro", "flip-box": "pro", cta: "pro", countdown: "pro", carousel: "pro", code: "pro",
+  form: "pro", posts: "pro", "nav-menu": "pro", "price-table": "pro", "plan-calculator": "pro", "flip-box": "pro", cta: "pro", countdown: "pro", carousel: "pro", code: "pro",
   "shop-grid": "pro", "shop-product": "pro", "shop-cart": "pro", donate: "pro",
 };
 

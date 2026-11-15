@@ -18,6 +18,7 @@ import type { HelpTopic } from "./types";
 // Copy link), words read from src/arion/pages/website/WebsiteStaging.tsx, src/arion/sites/stagingSetup.ts,
 // src/arion/sites/StagingSetupView.tsx and src/arion/sites/StagingControls.tsx.
 // 15 Nov 2026: Site icon (Site settings > Site icon), words read from src/design/ui/SiteSettingsPanel.tsx.
+// 15 Nov 2026: Plan calculator and the Price table's yearly price, words read from src/design/widgets/planCalculator.ts and general.ts.
 export const TOPIC: HelpTopic = {
   id: "design-studio-web-page",
   group: "arion",
@@ -154,6 +155,27 @@ export const TOPIC: HelpTopic = {
         "Check how it looks at 16 px and 32 px, on a light and a dark tab, right under the words. A simple mark reads best that small, not your full logo with its words.",
         "Change site icon picks another; Use the Brand kit icon (or Remove site icon) takes yours off.",
         "Press Publish now. The new icon shows in the browser tab (a browser can keep the old one for a while: reload the page).",
+      ],
+    },
+    {
+      heading: "Plan calculator and Monthly or Yearly prices",
+      text: [
+        "The Plan calculator (General, next to Price table) shows a price that adds up as the visitor picks: how much they use on a slider (emails, contacts and texts, for example), a plan on top of it, an optional extra, and Monthly or Yearly. The total and the Start button change as they pick, and the button's link carries what they picked.",
+        "Every price in it is a number you type (a month and a year), never words, so a price list kept somewhere else can fill them in. Yearly is shown as its price a month (the yearly price divided by 12) with the yearly amount under it (for example: a month, billed once a year).",
+        "The visitor picks with the keyboard too: Tab to a card and press the arrow keys or Space, and the arrow keys move the slider. Screen readers hear each plan, what it includes, and the new total. The page opens on the choice you set, drawn before any script runs, so nothing jumps as it loads, and nothing moves for people whose computer asks for less motion.",
+        "Price tables get Monthly or Yearly too: in a Price table's Content tab, the Monthly or yearly group has Price on Yearly (a month), Per, on Yearly and Button link, on Yearly. Put a Plan calculator with Layout set to Switch only on the same page: its switch turns every Price table that has a yearly price, and every other Plan calculator, to the same period. A Price table without a yearly price shows its one price as before.",
+      ],
+      steps: [
+        "Drag Plan calculator from General onto the page.",
+        "In its Content tab, type the Product name. Monthly or yearly: Show the Monthly/Yearly switch, and its words (Monthly; Yearly, save 10%).",
+        "Free card: tick Show a free card first, then its name, price, what it includes and leaves out (one per line), and how it reads in the total. Untick it for no free card.",
+        "The slider: its title, the words for up to three amounts (and how each reads in the total), then + Add a step for each stop: its key (it goes into the link), the words under the slider, the three amounts, Price a month and Price a year. Third amount on a plan without it is what shows when the picked plan does not include it (texts on Standard); leave it empty when every plan has it.",
+        "Plans on top: + Add a plan for each: its key, name, Added a month (0 means included) and Added a year, what it includes and leaves out (one per line), an AI line, Includes the third amount, and a Ribbon. Plan picked at the start is the key of the plan picked when the page opens.",
+        "Extras (pick one or none): + Add an extra for each: its key, the small word above its name, the name, Price a month, Price a year, what it includes in one line, and its details (one per line; start a line with # for a small heading). None is picked when the page opens; picking it again takes it off.",
+        "Start button: its words ({product} and {plan} are filled in) and Button link. In the link, {plan}, {step} and {extra} are the keys picked, and {billing} is monthly or annual; a part left empty is dropped. The Free card has its own words and link.",
+        "On the Style tab, each part has its own look: the switch (and the picked side), the cards (and the picked card), plan names, prices, the slider box, the amounts, the ribbon, the add line on an extra (and picked), the total box and the button. In the Content tab's Plan calculator group, Highlight color sets the picked card, the slider and the checks at once.",
+        "For a row of Price tables: give each its Price on Yearly, Per, on Yearly and Button link, on Yearly, then add a Plan calculator with Layout set to Switch only where the switch should show.",
+        "Press Publish now. The calculator's sums run in the visitor's browser, from the prices on the page: nothing is asked of any other server.",
       ],
     },
     {
