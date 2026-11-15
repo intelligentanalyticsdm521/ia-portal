@@ -14,7 +14,8 @@
 // product and promise NO keyword tracking, SE Ranking or AI search; every
 // SE Ranking-powered surface (incl. Market Monitor, Authority only) lives in
 // the four-tier SEO add-on ladder. Base (10 Nov 2026): Free / Standard $49.99 /
-// Pro $99.99 / Business $199.99 (3 websites, +$29.99 each extra). SEO:
+// Pro $99.99 / Business $199.99 (3 websites; another website $29.99 / $24.99 / $19.99 a month by plan,
+// Add a website, 15 Nov 2026). SEO:
 // Starter $24.99 / Essentials $49.99 / Growth $99.99 / Authority $199.99.
 // Form → SPARK / OLIVER is a platform rule (own both products), not a tier
 // feature, so it is not listed on any tier. Stripe is the price authority —
@@ -49,7 +50,7 @@ const BASE_TIERS: BaseTier[] = [
   { key: "pro", name: "Pro", monthly: 99.99, badge: "Most Popular", highlight: true, sites: "1 website + staging",
     bullets: ["Everything in Standard", "Change your site by asking IDA (AI usage)", "Audience, content and conversion analytics, Insights Intelligence", "Bing Places and Apple listings", "X and LinkedIn, 90 days ahead (TikTok, YouTube, comments and messages coming soon)", "Image Studio and background remover", "IDA Shop included", "3 business mailboxes (coming soon)", "50 GB storage", "ARION agent add-on ($10 a month), Free AI usage plan"] },
   { key: "business", name: "Business", monthly: 199.99, sites: "3 websites included",
-    bullets: ["Everything in Pro", "3 websites included, $29.99 a month each extra", "Analytics reports", "Multiple locations", "Several accounts per network, unlimited scheduling, approvals, CSV export", "ARION agent included, Lite AI usage plan", "10 business mailboxes (coming soon)", "200 GB storage"] },
+    bullets: ["Everything in Pro", "3 websites included, $19.99 a month each extra", "Analytics reports", "Multiple locations", "Several accounts per network, unlimited scheduling, approvals, CSV export", "ARION agent included, Lite AI usage plan", "10 business mailboxes (coming soon)", "200 GB storage"] },
 ];
 
 // SEO add-on ladder — mirrors arion-api/lib/seoOnboarding.js TIER_CONFIG
@@ -93,7 +94,7 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
     { label: "Staging", lite: false, std: false, pro: true, biz: true, status: "built" },
     { label: "Change your site by asking IDA (AI usage)", lite: false, std: false, pro: true, biz: true, status: "built" },
     { label: "IDA Shop: shop and donations (Free and Standard: add-on, coming soon)", lite: false, std: false, pro: true, biz: true, status: "built" },
-    { label: "Websites: 1 / 1 / 1 / 3 ($29.99 a month each extra)", lite: true, std: true, pro: true, biz: true, status: "built" } ] },
+    { label: "Websites: 1 / 1 / 1 / 3 (another: $29.99 / $24.99 / $19.99 a month)", lite: true, std: true, pro: true, biz: true, status: "built" } ] },
   { section: "Hosting & Security", rows: [
     { label: "Hosting, SSL and backups (basic on Free, full from Standard)", lite: true, std: true, pro: true, biz: true, status: "built" },
     { label: "Firewall, vulnerability scans and speed", lite: false, std: true, pro: true, biz: true, status: "built" },

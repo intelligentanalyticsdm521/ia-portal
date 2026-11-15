@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 190,
   "pages_with_tour": 235,
-  "topics": 43
+  "topics": 44
  },
  "excluded": {
   "router_keys": {
@@ -7802,13 +7802,14 @@
     "Add a website"
    ],
    "route": "/app/sites/new",
-   "answer": "Adds another website to your account and shows its setup progress.",
+   "answer": "Adds another website: a new location, another brand or service, or a different business. Pick its brand and domain (a new one, or one you own), check the details from your first website, see the price for your plan, and pay: it is built for you with AI in Website Studio. IDA Free has one website.",
    "asks": [
     "add another website",
     "connect a second site",
-    "where is add a website",
-    "how do I use add a website",
-    "open add a website"
+    "second website",
+    "website for my other location",
+    "website for another brand",
+    "add a website for my sister company"
    ],
    "synonyms": [],
    "feature": null,
@@ -7823,6 +7824,7 @@
    "parent": null,
    "routes": [
     "/app/sites/new",
+    "/app/sites/new/classic",
     "/app/sites/:siteId/provisioning"
    ]
   },
@@ -9220,6 +9222,43 @@
    "inMenu": false,
    "parent": "arion_website_overview",
    "topic": "ai-website-build"
+  },
+  {
+   "id": "topic:add-a-website",
+   "kind": "topic",
+   "name": "Add a website",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Website",
+   "path": [
+    "Digital Presence",
+    "Website",
+    "Overview"
+   ],
+   "route": "/app/sites/new",
+   "answer": "Add a website adds another website to your business: for a new location, another brand or service, or a different business. It opens from + Add a website beside the website name at the top of every page in Digital Presence → Website → Overview. Six steps: who it is for, its brand, its domain (a new one, or one you already own), a few details filled in from your first website, the checkout with the price for your plan, and Done. The new website is built for you with AI in Website Studio. IDA Free has one website; Standard and up can add more.",
+   "asks": [
+    "add another website",
+    "add a second website",
+    "website for my second location",
+    "website for another brand",
+    "website for my sister company",
+    "use a domain i already own",
+    "connect my own domain to a new website",
+    "point my domain to you",
+    "how much is another website",
+    "is another website included in my plan",
+    "keep the new website's contacts separate"
+   ],
+   "synonyms": [
+    "Add another website"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": "settings.sites_new",
+   "inMenu": false,
+   "parent": "sites_new",
+   "topic": "add-a-website"
   },
   {
    "id": "topic:site-migration",

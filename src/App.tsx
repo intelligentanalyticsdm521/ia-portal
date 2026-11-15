@@ -96,6 +96,7 @@ import { WelcomePage } from './pages/signup/WelcomePage';
 
 // In-app add-site flow
 import { AddSiteFlow } from './pages/sites/AddSiteFlow';
+import { AddWebsiteFlow } from './pages/sites/AddWebsiteFlow';
 import { SiteProvisioningStatus } from './pages/sites/SiteProvisioningStatus';
 
 // Task #257 — Tenant Workspace page. Founder lands here after Save & Finish.
@@ -505,8 +506,11 @@ export function App() {
             {/* Platform admin: team access */}
             <Route path="team-access" element={<PlatformTeamAccess />} />
 
-            {/* Add-site flow + in-app provisioning status (existing tenants) */}
-            <Route path="sites/new" element={<AddSiteFlow />} />
+            {/* Add a website (MOCKUP_ADD_A_WEBSITE_2026-11-11, approved 15 Nov 2026): Website Studio sites.
+                The old four-step WordPress wizard stays at sites/new/classic, unlinked, until Brandon walks
+                both (Gate D, test/add-website-flow.test.ts lists its features); then it is retired. */}
+            <Route path="sites/new" element={<AddWebsiteFlow />} />
+            <Route path="sites/new/classic" element={<AddSiteFlow />} />
             <Route path="sites/:siteId/provisioning" element={<SiteProvisioningStatus />} />
 
             {/* Task #257 — Tenant Workspace (founder lands here after Save &

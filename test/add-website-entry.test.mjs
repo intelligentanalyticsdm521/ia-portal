@@ -14,7 +14,8 @@ const read = (p) => readFileSync(path.join(ROOT, p), "utf8");
 test("the link goes to the Add a website flow, which is a real route", () => {
   assert.equal(ADD_WEBSITE_PATH, "/app/sites/new");
   assert.equal(ADD_WEBSITE_LABEL, "Add a website");
-  assert.match(read("src/App.tsx"), /<Route path="sites\/new" element=\{<AddSiteFlow \/>\} \/>/);
+  // Add a website (MOCKUP_ADD_A_WEBSITE_2026-11-11, approved 15 Nov 2026): the new flow; the old wizard at /classic (Gate D).
+  assert.match(read("src/App.tsx"), /<Route path="sites\/new" element=\{<AddWebsiteFlow \/>\} \/>/);
 });
 
 test("every ARION page header carries it beside the site picker; Website, Overview offers it with no website", () => {
