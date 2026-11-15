@@ -80,11 +80,14 @@ export type WidgetGroup = "Layout" | "Basic" | "General" | "Site" | "Media" | "F
 export interface HeaderFacts {
   phone: string;
   hours: string;
-  cta: { label: string; link: LinkValue } | null;
+  /** The header's first Button; its id, Look, Size and "hidden on a phone" let the phone row draw it in its own look. */
+  cta: { label: string; link: LinkValue; id?: string; variant?: string; size?: string; phoneHidden?: boolean } | null;
   /** The header's Site logo picture when it has its own; else the Brand kit logo is used. */
   logo: ImageValue | null;
   /** Where the logo goes (the Site logo's link, else "/"). */
   home: LinkValue;
+  /** The header Site logo's id (absent when it is hidden on a phone): the phone row with the header's button lends its class to the row's logo. */
+  logoId?: string;
   /** The header's Buttons with "Also show it in the phone menu" on (G15): rows in the folded menu. Absent when none. */
   menuLinks?: { label: string; link: LinkValue }[];
 }

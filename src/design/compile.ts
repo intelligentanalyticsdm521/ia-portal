@@ -328,6 +328,19 @@ export class PageCompiler {
       // "&" joins the widget's own selector ("&:hover>.ds-ic": the icon while the pointer is over the box).
       if (part && d.length) partRules += part.selector.split(",").map((x) => { const t = x.trim(); return t.startsWith("&") ? `${sel}${t.slice(1)}` : t.startsWith(">") ? `${sel}${t}` : `${sel} ${t}`; }).join(",") + `{${d.join(";")}}`;
     }
+    // Style > Decoration set on the widget or on a part of it reaches the links inside it (a link draws
+    // its own underline otherwise): "None" on a breadcrumb line or a card's words takes the underline off
+    // its links (IA site 14 Nov 2026, S6). Not set: no rule, so a design keeps its bytes.
+    if (w.style?.base?.textDecoration) partRules += `${sel} a{text-decoration:inherit}`;
+    for (const [key, props] of Object.entries(w.style?.parts ?? {})) {
+      const part = def.parts?.[key];
+      if (part && (part.kind === "text" || part.kind === "box") && props?.textDecoration && !part.selector.includes(":")) partRules += part.selector.split(",").map((x) => { const t = x.trim(); return `${t.startsWith(">") ? `${sel}${t}` : `${sel} ${t}`} a`; }).join(",") + "{text-decoration:inherit}";
+    }
+    // Advanced > Width: Inline or Custom keeps that width in a side-by-side Container, which otherwise
+    // shares the row equally (IA site 14 Nov 2026: a 32 px number dot and a 110 px label were stretched).
+    // Not set: no rule, so a design keeps its bytes.
+    const wm = w.style?.base?.widthMode;
+    if (wm === "inline" || wm === "custom") partRules += `.ds-box.ds-row>${sel}{flex:0 0 auto;min-width:0}`;
     const baseExtra = (ownRule ? `${sel}{${ownRule}}` : "") + partRules;
     const extra: Partial<Collected> = {};
     if (baseExtra) extra.base = baseExtra;

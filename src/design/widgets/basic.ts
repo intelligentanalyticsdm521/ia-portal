@@ -153,7 +153,8 @@ export const BUTTON: WidgetDef = {
     // G15 (12 Nov 2026): a header button hidden on a phone (Advanced > Hide on phone) is still reachable there.
     phoneMenu: { label: "Also show it in the phone menu (a button in the header)", type: "bool", default: false, modes: ["website"], section: "Phone menu" },
   },
-  css: ".ds-btn{display:inline-flex;align-items:center;gap:.5em;padding:.8em 1.4em;border-radius:var(--ds-radius);background:var(--ds-action);color:var(--ds-on-action);font-weight:600;text-decoration:none;text-transform:var(--ds-button-case);letter-spacing:var(--ds-button-spacing);border:2px solid var(--ds-action);line-height:1.2;transition:filter .15s}"
+  // Words centered in a button wider than them (Width: Full, Custom), as Elementor draws it (IA site 14 Nov 2026: they sat on the left).
+  css: ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;padding:.8em 1.4em;border-radius:var(--ds-radius);background:var(--ds-action);color:var(--ds-on-action);font-weight:600;text-decoration:none;text-transform:var(--ds-button-case);letter-spacing:var(--ds-button-spacing);border:2px solid var(--ds-action);line-height:1.2;transition:filter .15s}"
     + ".ds-btn:hover{filter:brightness(1.08)}.ds-btn:focus-visible{outline:3px solid var(--ds-accent);outline-offset:2px}"
     // Look and Size weigh one class (:where), so the Style tab's color, background, padding and size always win (item 7).
     + BUTTON_LOOK_CSS
@@ -439,7 +440,9 @@ export const GROUP: WidgetDef = {
     reverse: { label: "Reverse the order (right to left, bottom to top)", type: "bool", default: false },
     wrap: { label: "Wrap onto the next line when full", type: "bool", default: true },
   },
-  css: ".ds-box{display:flex;flex-direction:column;gap:var(--ds-box-gap,16px);min-width:0}.ds-box:where(.ds-row){flex-direction:row;flex-wrap:wrap}.ds-box.ds-row>*{flex:1 1 0;min-width:min(100%,12rem)}.ds-box.ds-row>.ds-empty{flex:0 1 0;min-width:0}.ds-box:where(.ds-grid){display:grid;grid-template-columns:repeat(var(--ds-box-cols,2),minmax(0,1fr))}@media (max-width:767px){.ds-box:where(.ds-grid){grid-template-columns:1fr}}.ds-note{flex-basis:100%;grid-column:1/-1;margin:0;font-size:.8rem;color:var(--ds-muted)}",
+  // Side by side, every widget shares the row equally, except a Button: it stays as wide as its words
+  // (IA site 14 Nov 2026, S5: two buttons were stretched to equal halves; Width > Full still stretches one).
+  css: ".ds-box{display:flex;flex-direction:column;gap:var(--ds-box-gap,16px);min-width:0}.ds-box:where(.ds-row){flex-direction:row;flex-wrap:wrap}.ds-box.ds-row>*{flex:1 1 0;min-width:min(100%,12rem)}.ds-box.ds-row>.ds-btn{flex:0 1 auto;min-width:0}.ds-box.ds-row>.ds-empty{flex:0 1 0;min-width:0}.ds-box:where(.ds-grid){display:grid;grid-template-columns:repeat(var(--ds-box-cols,2),minmax(0,1fr))}@media (max-width:767px){.ds-box:where(.ds-grid){grid-template-columns:1fr}}.ds-note{flex-basis:100%;grid-column:1/-1;margin:0;font-size:.8rem;color:var(--ds-muted)}",
   render(w, ctx) {
     const dir = String(opt(w, GROUP, "direction"));
     const cols = Math.max(1, Math.min(6, Number(opt(w, GROUP, "columns")) || 2));
