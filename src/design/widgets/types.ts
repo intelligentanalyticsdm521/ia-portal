@@ -21,8 +21,22 @@ export interface SlotSpec {
   placeholder?: string;
   /** Long text gets a text area. */
   multiline?: boolean;
-  /** "choice": the values a person picks from (never typed). */
-  choices?: { value: string; label: string }[];
+  /**
+   * "choice": the values a person picks from (never typed). `help` is the line
+   * under a choice drawn as a card; `chip` is the short name a list row's
+   * header shows while that choice is picked ("two panels").
+   */
+  choices?: { value: string; label: string; help?: string; chip?: string }[];
+  /** "choice": "cards" draws each choice as a card with its line under it (the Menu's Opens). */
+  look?: "cards";
+  /** A list item's field shows only while another field of the same item has one of these values (its default when unset). */
+  when?: { key: string; is: string[] };
+  /** A list's add button words ("+ Add a group"); "+ Add" when absent. */
+  addLabel?: string;
+  /** A small heading drawn above the field ("Both kinds"). */
+  heading?: string;
+  /** One line under the field. */
+  help?: string;
 }
 
 export interface OptionSpec {

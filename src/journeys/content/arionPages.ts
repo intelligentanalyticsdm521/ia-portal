@@ -964,7 +964,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 6000,
         title: "Edit it in Website Studio",
-        body: "Edit opens that header or footer in Website Studio with a page under it to preview (Preview under picks another). The header widgets are Site logo, Menu, Button, Phone / hours, Search and Social icons; with nothing selected, Header settings has Stick to the top when scrolling, Background when stuck, Hide on phones and Hide on desktops. Press Next.",
+        body: "Edit opens that header or footer in Website Studio with a page under it to preview (Preview under picks another). The header widgets are Site logo, Menu, Button, Phone / hours, Search and Social icons (a Menu's link can open a mega menu: open the link under Content, Links and pick it under Opens); with nothing selected, Header settings has Stick to the top when scrolling, Background when stuck, Hide on phones and Hide on desktops. Press Next.",
         placement: "left",
       },
       {

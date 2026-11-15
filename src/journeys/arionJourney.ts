@@ -17,6 +17,8 @@ import { WEBSITE_BUILD_STEPS, WEBSITE_TOUR_STEPS } from "./content/websiteBuild"
 import { SITE_MIGRATION_STEPS } from "./content/siteMigration";
 // Headers and footers (15 Nov 2026, MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15): its Tour stop and the Self Guided "Build your header and footer".
 import { HEADERS_FOOTERS_STEPS } from "./content/headersFooters";
+// Mega menus in the Menu widget (15 Nov 2026).
+import { MEGA_MENU_STEPS } from "./content/megaMenu";
 
 export const ARION_JOURNEY: Journey = {
   product: "arion",
@@ -27,5 +29,5 @@ export const ARION_JOURNEY: Journey = {
   tourTitle: "Digital Presence: Tour",
   interactiveTitle: "Digital Presence: Self Guided",
   oneLiner: "Every page of your digital presence, top to bottom",
-  steps: [...buildPageSteps("arion", ARION_PAGES), ...SITE_MIGRATION_STEPS, ...HEADERS_FOOTERS_STEPS, ...WEBSITE_BUILD_STEPS, ...WEBSITE_TOUR_STEPS],
+  steps: [...buildPageSteps("arion", ARION_PAGES), ...SITE_MIGRATION_STEPS, ...HEADERS_FOOTERS_STEPS, ...MEGA_MENU_STEPS, ...WEBSITE_BUILD_STEPS, ...WEBSITE_TOUR_STEPS],
 };

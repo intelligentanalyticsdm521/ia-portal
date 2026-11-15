@@ -11,6 +11,7 @@ import { esc, safeHref } from "../html";
 import { asImage, pictureHtml } from "../images";
 import { svgIcon } from "../icons";
 import { linkAttrs, linkOf } from "./basic";
+import { MEGA_CSS, MEGA_ITEM_SLOTS, MEGA_JS, megaItemHtml, megaKind } from "./megaMenu";
 import { list, opt, slot, str, type HeaderFacts, type RenderCtx, type WidgetDef } from "./types";
 import type { Section, WidgetNode } from "../schema";
 import { BRAND } from "../../config/brand";
@@ -211,7 +212,10 @@ export const NAV_MENU: WidgetDef = {
       type: "list", label: "Links",
       item: {
         label: { type: "text", label: "Words" }, link: { type: "link", label: "Goes to" },
-        children: { type: "list", label: "Under it", item: { label: { type: "text", label: "Words" }, link: { type: "link", label: "Goes to" } } },
+        // Mega menus (approved 15 Nov 2026): what a top-level link opens; "Under it" is the plain list's.
+        opens: MEGA_ITEM_SLOTS.opens,
+        children: { type: "list", label: "Under it", when: { key: "opens", is: ["list"] }, item: { label: { type: "text", label: "Words" }, link: { type: "link", label: "Goes to" } } },
+        ...Object.fromEntries(Object.entries(MEGA_ITEM_SLOTS).filter(([k]) => k !== "opens")),
       },
       default: [{ label: "Home", link: { href: "/" } }, { label: "About", link: { href: "/about/" } }, { label: "Contact", link: { href: "/contact/" } }],
     },
@@ -225,6 +229,8 @@ export const NAV_MENU: WidgetDef = {
     breakpoint: { label: "Fold into a button on", type: "select", default: "tablet", choices: [{ value: "tablet", label: "Tablets and phones" }, { value: "phone", label: "Phones only" }, { value: "never", label: "Never" }] },
     // The approved phone menu (6 Nov 2026). Only in a header; computers and tablets do not change.
     phoneMenu: { label: "On a phone (in a header)", type: "select", default: "dropdown", choices: [{ value: "dropdown", label: "The list drops down" }, { value: "screen", label: "One row with Call and Menu; the menu fills the screen" }, { value: "button", label: "One row with the header's button and Menu; the menu fills the screen" }] },
+    // Mega menus: how far below the menu the panel opens (mockup Style tab, "The panel").
+    megaGap: { label: "Mega menu: space between the menu and its panel (px)", type: "number", default: 0, min: 0, max: 80, section: "Mega menu" },
   },
   parts: {
     links: { label: "Links", selector: ">ul>li>a", kind: "text" },
@@ -234,6 +240,23 @@ export const NAV_MENU: WidgetDef = {
     dropdown: { label: "Dropdown", selector: "li ul", kind: "box" },
     dropLinks: { label: "Dropdown links", selector: "li ul a", kind: "text" },
     toggle: { label: "Phone menu button", selector: ".ds-nav-tg", kind: "box" },
+    // Mega menus (mockup Style tab): the panel; the left side (two panels); the right side and links.
+    megaPanel: { label: "Mega menu: the panel", selector: ".ds-mega-in", kind: "box" },
+    megaLeft: { label: "Mega menu: left side", selector: ".ds-mg-l", kind: "box" },
+    megaGroupName: { label: "Mega menu: each group's name", selector: ".ds-mg-gn", kind: "text" },
+    megaGroupLine: { label: "Mega menu: each group's line", selector: ".ds-mg-gd", kind: "text" },
+    megaGroupOn: { label: "Mega menu: the selected group", selector: ".ds-mg-g.ds-on", kind: "box" },
+    megaGroupIcon: { label: "Mega menu: group icons", selector: ".ds-mg-g .ds-ic", kind: "icon" },
+    megaGroupTile: { label: "Mega menu: the tile behind a group's icon", selector: ".ds-mg-g .ds-mg-ic", kind: "box" },
+    megaTitle: { label: "Mega menu: title over the links", selector: ".ds-mg-t", kind: "text" },
+    megaDesc: { label: "Mega menu: description", selector: ".ds-mg-d", kind: "text" },
+    megaLinks: { label: "Mega menu: link words", selector: ".ds-mg-n,.ds-mc-ls a", kind: "text" },
+    megaLinkLine: { label: "Mega menu: the line under each link", selector: ".ds-mg-s", kind: "text" },
+    megaLinkIcon: { label: "Mega menu: link icons", selector: ".ds-mg-a .ds-ic", kind: "icon" },
+    megaLinkHover: { label: "Mega menu: a link (pointer over it)", selector: ".ds-mg-a:hover .ds-mg-n,.ds-mc-ls a:hover", kind: "text" },
+    megaPicture: { label: "Mega menu columns: pictures", selector: ".ds-mc-m img", kind: "picture" },
+    megaHeading: { label: "Mega menu columns: headings", selector: ".ds-mc-h", kind: "text" },
+    megaBar: { label: "Mega menu: the bar along the bottom", selector: ".ds-mega-bar", kind: "box" },
   },
   extraCss: {
     line: ".ds-nav:where(.ds-pt-line)>ul>li>a{position:relative}.ds-nav:where(.ds-pt-line)>ul>li>a::after{content:'';position:absolute;left:0;right:0;height:2px;background:var(--ds-action);transform:scaleX(0);transition:transform .2s}.ds-nav:where(.ds-pt-line)>ul>li>a:is(:hover,[aria-current])::after{transform:none}"
@@ -246,9 +269,10 @@ export const NAV_MENU: WidgetDef = {
     screen: PHONE_MENU_CSS,
     screenButton: PHONE_ROW_BUTTON_CSS,
     // G15: header buttons in the folded menu; hidden wherever the menu is a row of links.
+    mega: MEGA_CSS,
     buttons: ".ds-nav>ul>.ds-nav-x{display:none}@media (max-width:1024px){.ds-nav.ds-js:not(.ds-bp-phone,.ds-bp-never)>ul>.ds-nav-x{display:list-item}}@media (max-width:767px){.ds-nav.ds-js.ds-bp-phone>ul>.ds-nav-x,.ds-nav.ds-pm>ul>.ds-nav-x{display:list-item}}",
   },
-  extraJs: { screen: { id: "menu-screen", code: PHONE_MENU_JS } },
+  extraJs: { screen: { id: "menu-screen", code: PHONE_MENU_JS }, mega: { id: "menu-mega", code: MEGA_JS } },
   css: ".ds-nav{position:relative}.ds-nav>ul{display:flex;flex-wrap:wrap;gap:.25em 1.4em;list-style:none;margin:0;padding:0;justify-content:var(--ds-nav-j,flex-end)}"
     + ".ds-nav a:where(:not(.ds-btn)){color:inherit;text-decoration:none;font-weight:500;padding:.4em 0;display:inline-block}.ds-nav a:where(:not(.ds-btn)):hover,.ds-nav a[aria-current]{color:var(--ds-action)}"
     + ".ds-nav li{position:relative}.ds-nav li ul{list-style:none;margin:0;padding:.5em 0;position:absolute;top:100%;left:-1em;min-width:14em;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-radius);box-shadow:0 10px 30px rgba(0,0,0,.12);display:none;z-index:20}"
@@ -281,6 +305,17 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&n.classList
     const markChar = mark === "chevron" ? "&#9662;" : mark === "plus" ? "+" : "";
     if (markChar) ctx.use?.("indicator");
     const here = ctx.pagePath;
+    const menuId = `${w.id}-m`;
+    // The Studio's preview draws the mega menu of the link open in the panel (its words are typed in place).
+    const shown = ctx.preview ? (ctx.extras?.megaOpen ?? null) as { widgetId?: string; index?: number } | null : null;
+    let mega = false;
+    const top = (r: Record<string, unknown>, i: number): string => {
+      if (megaKind(r) === "list") return item(r);
+      mega = true;
+      const link = linkOf(r.link) ?? { href: "#" };
+      const current = safeHref(link.href) === here ? ' aria-current="page"' : "";
+      return megaItemHtml(r as Record<string, never>, i, menuId, ctx, { current, open: shown?.widgetId === w.id && shown.index === i });
+    };
     const item = (r: Record<string, unknown>): string => {
       const link = linkOf(r.link) ?? { href: "#" };
       const current = safeHref(link.href) === here ? ' aria-current="page"' : "";
@@ -290,8 +325,13 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&n.classList
     // The header's buttons marked "Also show it in the phone menu" (G15): rows at the end of the folded list.
     const extraRows = (ctx.header?.menuLinks ?? []).map((m) => `<li class="ds-nav-x"><a${linkAttrs(m.link)}>${esc(m.label)}</a></li>`).join("");
     if (extraRows) ctx.use?.("buttons");
-    const items = list(slot(w, NAV_MENU, "items")).map((r) => item(r as Record<string, unknown>)).join("") + extraRows;
-    const menuId = `${w.id}-m`;
+    const items = list(slot(w, NAV_MENU, "items")).map((r, i) => top(r as Record<string, unknown>, i)).join("") + extraRows;
+    if (mega) {
+      ctx.use?.("mega");
+      cls.push("ds-mm");
+      const gap = Math.max(0, Math.min(80, Number(opt(w, NAV_MENU, "megaGap")) || 0));
+      if (gap) ctx.rule(`--ds-mega-gap:${gap}px`);
+    }
     const label = esc(str(slot(w, NAV_MENU, "label")));
     if (!screen || !ctx.header) {
       return `<nav${ctx.root(cls.join(" "))} aria-label="${label}"><button class="ds-nav-tg" type="button" aria-expanded="false" aria-controls="${menuId}" aria-label="Menu">${svgIcon("menu", 26)}</button><ul id="${menuId}">${items}</ul></nav>`;

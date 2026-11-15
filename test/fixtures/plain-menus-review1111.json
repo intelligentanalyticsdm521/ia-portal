@@ -1,0 +1,748 @@
+{
+ "pages": {
+  "ai-build#0": {
+   "html": "443d6fe81f1a96a98783dcbde6a66c3a0763ef00d36fdab326c0fc9b2b9fc459",
+   "css": "74e0f4c8232f673d309494d6f8feca0da798b33e75226fbe2093987e3d968b86",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build#1": {
+   "html": "d8a04f48218ea71997bde438fa1a0ae76a00318e21ae1cebee635d985059969b",
+   "css": "dadb6bac5903512732519cfae99d1518d72a6587251d11d2226b2754df922ac5",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build#2": {
+   "html": "9f65e5aad63908eee419d6a41966f5f5fa34d89a612c75c30360e69348165fa5",
+   "css": "4e0c7806fda2551208d428c02ba10b684ef9543b3c44b47710255e630c715fd8",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build#3": {
+   "html": "0aa024e3838425967de9b6fd69e70c7939be3ffa65feaa94d618581b626cf44b",
+   "css": "e312d841c7fa8e7920d59cec3957f053db481d6fc4961fe5bf331156d86311ff",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build#4": {
+   "html": "40e5a84684402beb6a5c7d025330f3615c16ea8c7244bfd17431a619177de91a",
+   "css": "ddca5aa7c815e997e68532dff403375b5cc267a3fb2a494783a29961cae0e983",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build#5": {
+   "html": "666f42e020fe3da20eedd6c25597dfef8434a330bf57224efbb64973a39e7f9c",
+   "css": "a4afcfc2a38f8d3204c3d4a51bd58f31777fac1d2c25ddf09e0d00ac9ea845c2",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build#6": {
+   "html": "fb62b41915bf5671e6c143ca968c96e34c5e4cbf3ed028f03eac1ed1ad07b292",
+   "css": "c97adf81eeada7bf532371ce8ff0312139bd57e077921e48b5f596d9522b60a3",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build#7": {
+   "html": "6ac9bdb47ec27f9e82b70256d0a48bf2ed8677e25c26ad989acf3888be5115d6",
+   "css": "e110cf5e1c38d034fa23245fe81cf2d364bd965ea903885479b1d02c9dd0c4a0",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build#8": {
+   "html": "7ec9a760a36cdfad1f37b1932b6af1e74a789a1c9fdcdc0385953851d17c3236",
+   "css": "5a9e0a968470d1d093f327140c1074e52c1be40aa383822fe51c4ed3d81d57e0",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build#9": {
+   "html": "09915b34ffa4a7273b835980add0d3aa4b858b57aa4c2f331be572678fe93ea5",
+   "css": "0e8462a348b61bc39129a0caf9917fd9260c0a39af8a24c313263f68e7afb68c",
+   "js": "21a4943f384e7d3a8bb8441a22b26bbcbdeebdcd2bca9aaf144d5ec8fd7d3476"
+  },
+  "ai-build-underline#0": {
+   "html": "0a95e1d128d3fecc1503684907d6c0168991244778888745dc3214d2b5645d04",
+   "css": "f304e18e6f59721d3c12df42c508e348febe1dec0f0555547ad0db65c4445d07",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-underline#1": {
+   "html": "c1a17ef9debc1b4b5c2ee36ea4a02426f5386ac7a3f41bbf0514592397490985",
+   "css": "ace95d94e3c35e03863759cea23fb1bd0054568c32c572ec81ae1cfa9f525974",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-underline#2": {
+   "html": "78c21e08c76132ec2d1563c38d632b6db2adbd79b98bcdf9ab5a34ed2170349c",
+   "css": "dd6d0d70c9923520ddf8d535092bbdfe405ed19681c4302ba12a2da5dfe4db51",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-underline#3": {
+   "html": "4787c201def11e524fbffbfa8d616d1a138ae1e59bad0ae28ee5cd20f2ddd61b",
+   "css": "bab4dfd45dd9a8e219e6a1417c831666ea1d2ab3342a0ccd5ca79c49bb5f972f",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-underline#4": {
+   "html": "f9a2da71669ad33c8195e8ce42391816c9ba882e6b40e733581e4f4eac8079b0",
+   "css": "8d40dfe972433893199fc72758ee5da07f57889ddfe7f75319edf57242f073bb",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-underline#5": {
+   "html": "d50980cfec9ede06670b4fbb6433bb4915c317d0349643020b945f597887176c",
+   "css": "34de6703a6781f9a6efb68b43782cf963e5916ab79550c9acead78d0368c9829",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-underline#6": {
+   "html": "4d5669001e42b7ac3ecfc98d4b633faa8af2f7878a9593f0b52932e0071d553d",
+   "css": "c756be8b74d8714abbbc44bc177b19d6d75ff837fd063c5cce7bd992ea7ded53",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-underline#7": {
+   "html": "94aa3c23dc580db9927cf1424175dca2e1d97074f4b2fdb92a9c3f050bce4e7c",
+   "css": "82175675d23d159e7d3a88c0654c3007e566e5bb80b98fb9c6ffd508a0eb2592",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-underline#8": {
+   "html": "3ce73b7e25c6a0b13ba6a5afb83ee903b6f5bbfa400c6f8255f9ec610c695fde",
+   "css": "4a4893d3d676db0dc416d4446f813892439fe83a8eed4e707d3650c53f83a5f9",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-underline#9": {
+   "html": "9a246e471dbce49937ceeba42f10b699196a8b6e44656eb95699ff5ff530ed52",
+   "css": "e103ec9d034fe8a55ace70801995a24d98b3a7a75e1f2c2167c57d084c9bbf74",
+   "js": "21a4943f384e7d3a8bb8441a22b26bbcbdeebdcd2bca9aaf144d5ec8fd7d3476"
+  },
+  "ai-build-framed#0": {
+   "html": "f733e7561cd7ec3b8dc26be9682585c8ad1d9326666fa8573b915a1e2cbe0e5e",
+   "css": "86861661f19559f270c7ca69da1ab967f0dc6027ce53df04c6ae33284ed4cc03",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-framed#1": {
+   "html": "5bd9cd714cd4d079e2a6732a74110e51afc3da51c04b6662bb427dfa0c4fa9bd",
+   "css": "043e2e75564a55bbbda2dc002910f8dbc5f5cd1c9319c4754a15313f30e03296",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-framed#2": {
+   "html": "598217787ce5c1efac6953dada59009550227cb6e80bf5c4b8b4c63922754088",
+   "css": "d76172dbea2efd4a8e81ebf5f71524f2c6ba5adbd8fb65cb837d97b22bcea47a",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-framed#3": {
+   "html": "a9d18008c93feeb576ff61c0b2fc8f619d7d42bff610b0518e6c44d5101f50a7",
+   "css": "3a321a4a9d84ad558ac228fa9d01ac8995b591090c1aae1eaa3f33cdbc433fb3",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-framed#4": {
+   "html": "b8a2c9914412528b3d48bbcfbf808e8eda99b54d55b53370c02b1f7943c4c88b",
+   "css": "047a7789eff0b413ccfdef9b0f51d8fc54ff1929c8d934af2c2bbf53beb59f99",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-framed#5": {
+   "html": "100df717f86f58c1a9b8c4a523026edb4b959b076f79dd2d2ac0d4171cae07f6",
+   "css": "be3805a860a3b71c934051205c281c7ae87d6805cf49eedb52cbcad923589299",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-framed#6": {
+   "html": "f210ee4cbdaa954ca065653085b0dbebc0c6ec37236ac7ba0cc843bd83f2fd26",
+   "css": "62da07a23b847068fd2ed00462ce2bd70cbcd54c43b9dc27fa4d267d554949b0",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-framed#7": {
+   "html": "3540c0c6f9ae9bbe0bb71f81fbc9dc9ba1405a6fb11c9a7bc1a4b3e175a023cd",
+   "css": "d15f17fb56b37dac12568a0f870f9573c6379a7acdd28a09082019d1f99d0e39",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-framed#8": {
+   "html": "4b80ed9c3189bdb564731d08fd9c8c42ec94705363583e215a14b5450bd28ff5",
+   "css": "e9faffd2b0fc16a482d2140ea2d7cb706f49bc07ffbdd86a5f47f02ca2da9545",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-framed#9": {
+   "html": "6074c98a002a3e4b37bbadc02ba33531c95b63eb0b755beef44272af2f5a6ca6",
+   "css": "e589784d6a65aee92cc0dccac1a3f78138c8f700b2efa8b51f893932c5ff2223",
+   "js": "21a4943f384e7d3a8bb8441a22b26bbcbdeebdcd2bca9aaf144d5ec8fd7d3476"
+  },
+  "ai-build-background#0": {
+   "html": "4d37de9b6921da98fd2394be30fb49cad99905263bbe0bf88406f82c262e9606",
+   "css": "f97a35ce6ba2c7520bcf503590bdc944fb70477acae89ddc6d50d1b33cedd1e1",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-background#1": {
+   "html": "619dbeca67bc06794a3158f8787ce0f1448f8ca59721409c24822d96d38e0b71",
+   "css": "2254424c38aed31967d76d8719dc312bbb5ae32bc9b688966dfbb28a13999c78",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-background#2": {
+   "html": "5f6e0e9d2c25a74251e9c2ee20a77b9cb52527fd8d3109d7dd6e53de527ab517",
+   "css": "1193f39b669f67ab60d065a765d6b5baf8c6f2507b1e31957717eb3b4f63cc15",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-background#3": {
+   "html": "19bcbca2f1a760513ef8e78244e7f1b5af2780c18b9a0427fb9ff4a6ee9008c0",
+   "css": "4d5407ac5db54f74c36f36dc4ed019d7eccb9552246ca965b7ecda1d5b1f3f30",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-background#4": {
+   "html": "83c31ac01487672a2fd06d304ef8494ea6b0afcb1ade5661d8cc6c4022bc849d",
+   "css": "1717cfc60e5e89701eedbd2dbf9dff723aad232087154e6f94a2645f5ad60267",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-background#5": {
+   "html": "f29c9cb740ecafec6bb8995782a6803d3b195cdeb9fbb5a1489e5cf8682a0984",
+   "css": "45cd8a1d43f0f52f8b609e1074532b000be2d766dfb5a3a634ec9c01177d8fbc",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-background#6": {
+   "html": "0f951a69ec69f5f1c70c50bd2e3ad9aba880cc69eb22668b90a554322dc043ab",
+   "css": "ec870615fff106a9d53651421a3d574f469e750907d2be37e514f89555dbb1ae",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-background#7": {
+   "html": "2b5280aaf8c978f1f655f4dbde5006ab264c8ea87f4ab457a2f9f985c5ff5244",
+   "css": "30273c777c8f55d15f4230b24692647994bef4e425d32d1a322b8e13f98938ad",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-background#8": {
+   "html": "e4806289fdf45f4c6141e062cf7569ed5bdba45f630ab6d39c0a27852c8d6aff",
+   "css": "1fb255804623327e6865da9cabfad39f41719114032c58590654f50abdd730ae",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-background#9": {
+   "html": "9fe67ce2ac95a225056ac268e1980bc5b399268c386b36207bb7ffd3f7b6520e",
+   "css": "60a77a7f528bfad657f88be74afa1c98f4050514eae90313ea6126b52829940c",
+   "js": "21a4943f384e7d3a8bb8441a22b26bbcbdeebdcd2bca9aaf144d5ec8fd7d3476"
+  },
+  "ai-build-chevron#0": {
+   "html": "b3d576daa55e95e5e6e0473093861e074265f71b2b7510de9fbfc032aad4db61",
+   "css": "6c6579ba5acba29640bd480656c7f9f51fd0c8e8408cb6a8e7fa9492720a15b6",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-chevron#1": {
+   "html": "5b99ee325010f3c16f2ccca41c3347bef5168b009fdc497a1f7b7bde0ba023fb",
+   "css": "72c2e1b3a487b88f740825d9f6963bb7f34aa15f3137c5b2f2757263e475bd21",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-chevron#2": {
+   "html": "fb9b870ce2324993fdf8939fd271add3602b7fef7bbe785f6c17f0b4169f0038",
+   "css": "081dc832db70d0d4e34872c7c249fa45b264301686b92153da951ce89beceb7c",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-chevron#3": {
+   "html": "f2d19c537f6ef2b1c0016d1337ca5ea2145f4b3a74bd32a9a9918413d3dea5fa",
+   "css": "366d7e8a013495acfa762183375290ac3c07dd0835380b2de7f83e782bbeaf29",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-chevron#4": {
+   "html": "fb729578b1fc4229e61dde3bbb18f0f253bba16140a54c746e80cdec322aed22",
+   "css": "9b00fba45547a5c92cdbd1e01706863dfa70d9aeda5c82d3aca041d7fdff01cc",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-chevron#5": {
+   "html": "baf18791b13818be2f93e779b01514e1c2732ee7858ac69727e28158d9c50ff7",
+   "css": "5e67c81da4e9ee6c33f0a03f773ea2b0866fbcc2684c7ca24e00cb92924ad6b4",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-chevron#6": {
+   "html": "187dc830ed74dd832032f39c8ddbab4f741d048dd0940f521d2e571d3d694515",
+   "css": "04f574d04ca89d8af71fb0473bc825184940d60db9990393de72a87bd1bd38e3",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-chevron#7": {
+   "html": "c452c55e94856263c14b022ffc9658b3632c1c385eed731c47fecb5910a676b2",
+   "css": "811f69e4e790f3b8d5aa88de96be90933570c69f758a1b922ea85362bb9dc1af",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-chevron#8": {
+   "html": "fe5ab34354fd01d0cc4201dfb14152dd9ebb8ce9fe0ddf143aa32cf32d27776d",
+   "css": "df35521fc509f74ca39d1f471388738c03f7633f6da4b69e9cff211eb21a31b7",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-chevron#9": {
+   "html": "a1488ed806c0ba9a8ceb62baab127ea0eae4c201fb1f5449553cb1701ed0ca8f",
+   "css": "40b284c8dfe266fe610ed87170eb9e1c1ced1796b7dc928c9477d0e83f70e89d",
+   "js": "21a4943f384e7d3a8bb8441a22b26bbcbdeebdcd2bca9aaf144d5ec8fd7d3476"
+  },
+  "ai-build-plus#0": {
+   "html": "a0b716bc70e71ded43bacfd987022a15b6d050399263d10ce24f3c2012b5f1e2",
+   "css": "6c6579ba5acba29640bd480656c7f9f51fd0c8e8408cb6a8e7fa9492720a15b6",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-plus#1": {
+   "html": "9b607b8feebca51aeabc2cdfcfc85e4881d19a14779ae0d77fcbc8f9951d2abe",
+   "css": "72c2e1b3a487b88f740825d9f6963bb7f34aa15f3137c5b2f2757263e475bd21",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-plus#2": {
+   "html": "86e34547c23f18936e17015313e60da84bcd7c89cc91b95d7adbc10b9cff8c7f",
+   "css": "081dc832db70d0d4e34872c7c249fa45b264301686b92153da951ce89beceb7c",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-plus#3": {
+   "html": "5175e8ffb65a0dd3318b8318805822ae1cef5f1a08a0c4f011cdccc13a318c13",
+   "css": "366d7e8a013495acfa762183375290ac3c07dd0835380b2de7f83e782bbeaf29",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-plus#4": {
+   "html": "26c57e1c98524d1836f44363837610a6067ac0805186de5bd769f9e0673d7065",
+   "css": "9b00fba45547a5c92cdbd1e01706863dfa70d9aeda5c82d3aca041d7fdff01cc",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-plus#5": {
+   "html": "1d7e8d5df78132cf961b48dcd963279e5f8df6b9a5408ea7077dd46b783ac9ad",
+   "css": "5e67c81da4e9ee6c33f0a03f773ea2b0866fbcc2684c7ca24e00cb92924ad6b4",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-plus#6": {
+   "html": "36611800a935b70bc3c1cb5fd53f74aa714a22f3d610a1ee5451ef60d92f258e",
+   "css": "04f574d04ca89d8af71fb0473bc825184940d60db9990393de72a87bd1bd38e3",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-plus#7": {
+   "html": "d29c1f10eb3b5502314fd4223f8804556ba8e40818632c39dd3990fbf9def6f0",
+   "css": "811f69e4e790f3b8d5aa88de96be90933570c69f758a1b922ea85362bb9dc1af",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-plus#8": {
+   "html": "790df7d32fe3245db079e33548d126c6d787a11e8e84fd2a05e2bab1135ec3ec",
+   "css": "df35521fc509f74ca39d1f471388738c03f7633f6da4b69e9cff211eb21a31b7",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-plus#9": {
+   "html": "380c7eabc17231c24dc58f96d79b801c80b5c59285bd9392b5bc0725f4bb1551",
+   "css": "40b284c8dfe266fe610ed87170eb9e1c1ced1796b7dc928c9477d0e83f70e89d",
+   "js": "21a4943f384e7d3a8bb8441a22b26bbcbdeebdcd2bca9aaf144d5ec8fd7d3476"
+  },
+  "ai-build-bpPhone#0": {
+   "html": "2498279c87d7f3013f68c4eedf779092105a186f94d5297691b5fc18f5a4be46",
+   "css": "07a17ec8f1522927c6334008333f7cd14e2fbcf69f0652083c6a5be8ffc8a0a4",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpPhone#1": {
+   "html": "f097095b13616cae14aaa308772e68e197c6a00a75d948a58c0dc2a98dc35034",
+   "css": "87b116bba22c0dc8c4bd0ace9812602fccd5123456865c38b8bb40c2cec9f895",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpPhone#2": {
+   "html": "a38b70dbdbefe36b4118a63f312bf4f384be74a0ce51d578adaf66650b071d4e",
+   "css": "97cabfed4e020d457f39d59d66265a6bf134d0ea1177a37791210e759ed91066",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpPhone#3": {
+   "html": "14da23756f732fe4ede445b7910a82b1cf1d7cc1bddb6383d49c05ad30f55c4b",
+   "css": "9fc1dfa7b227d37b92cf888cabc330fbacda8f40ab674f0ef3ac822b8dadb078",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpPhone#4": {
+   "html": "07b0022f78532209e50db672cad9411186a72c2196e2141bf28cbb7ff767388c",
+   "css": "87b402764971ea18b76fcde4fa944d8e4ef01df752d6c054e30f06d76a1f7326",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpPhone#5": {
+   "html": "3d7e6d30d7204bf4486ec213005e1c9cab7d4690073f4b66fe861312815bfdb3",
+   "css": "155fe2e4d9b56012f592bfed7d6d48533a1578637d1f8f0a82595cf66c5bc800",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpPhone#6": {
+   "html": "9d803f7672d15d600f55bbfd2a439c50dfa3d962749d171f5679600798a680e5",
+   "css": "426d4c5b4e17699afe03806b6cf0c8665a422df1f9b7d7cba22b273be8557add",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpPhone#7": {
+   "html": "d05aa7e9f7eefb4e8cdf652ad37dcc52309c7b567ed404cda1899076646bae97",
+   "css": "cc2165b6dc2be3b21063e251753b7020789f15842f28eff6f17bea304e17e85e",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpPhone#8": {
+   "html": "9ba8619938d35cbcc2ab41f132dae08322e5bfab180ca4b290ab6dd7d14ec9bf",
+   "css": "3ddfaa1752c1cf6e224dbfd40fdeac3324681b5608076271bf994babf3ee56a5",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpPhone#9": {
+   "html": "4bf7d3bd5e86da1d1d590454cbb9e9a01146c63b3d347ab66b748402df3f7db6",
+   "css": "4d0a2a4804d0a22b091fea34002929594a07b80f0c86129bb6b372515419ba41",
+   "js": "21a4943f384e7d3a8bb8441a22b26bbcbdeebdcd2bca9aaf144d5ec8fd7d3476"
+  },
+  "ai-build-bpNever#0": {
+   "html": "476a36cac2314dd5eeb7994098a898de335f197d7a527ea32d28d0f2361a6341",
+   "css": "94ecec680d5d2d372ce03f731a7ab71b4541ca421dc9b19c0f1b9e57bde05ca5",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpNever#1": {
+   "html": "d6daef45cef66f932f6c26c72b60c3da634828f210830bc97adb63e8ac29facd",
+   "css": "05507abcb84df695d3e3e6abd92d2efb613afdef3765807adc04c1596de1760d",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpNever#2": {
+   "html": "75af2d04c63e447c116519a9223d56adcb566ca5af1e5479f8b4bab20dd93882",
+   "css": "1f519dd445a94d296c6853d2e23d580ebd5a9d9dd1d23ba6f7eda48051694351",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpNever#3": {
+   "html": "7094c367eb7150a6b6c78eeddea375a8756252ee75adf6dad5b3bb8f4dfcfad2",
+   "css": "9693eaa921ae61934934a9cb5248e0528f33ed4e74ce5f1d3a417e6f294a48be",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpNever#4": {
+   "html": "c10d19550880abde28e2df33d2f220dec5a4f0c57e8a179e0a133b2346ec5476",
+   "css": "10b74447e23cd43b96adcd0385fbd8c4956e4ac6b00e6c5ff3cbd0fa5659ce4f",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpNever#5": {
+   "html": "b229251b7d71352129bc68c63802d4a4e85ef1cac4adeab3d836511b6103b869",
+   "css": "f66b8a1f7f84bf282fcd303992506007b0c3644466edbf4b12c94fc962648c4c",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpNever#6": {
+   "html": "339f21ffb515ea3adc88f5a0b51ffc1f5e681a6aefd66f7f94e2c3bf9c248e23",
+   "css": "053162cf7b04bc0fac8d2b2e67e69ae52a0d27b4331e35056967d1f914ea86aa",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpNever#7": {
+   "html": "0f001fa063710f14cd1ff867d77816f6620f98afe233e8b7aad40c722f8a5aa3",
+   "css": "dbb8134a298f52cf2afaa01d3a476cd0e256ed9be10dc551e9c63a69851506b5",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpNever#8": {
+   "html": "52216c10c31a28811c6e147aa3209f31841358309e74fd097d266804dca25382",
+   "css": "851e6927ad2476b1ac97c168542b5640c2fc04d97fb6b2dda1866bfc694f31fb",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-bpNever#9": {
+   "html": "afcec191057af565b80eb15c1d3d17d83a69c3c91b4e62cf96a6fb89246db426",
+   "css": "16b0d731ace4edd616abbaba49f5d862a6ae2fde4f6249e19d0d9336dc789531",
+   "js": "21a4943f384e7d3a8bb8441a22b26bbcbdeebdcd2bca9aaf144d5ec8fd7d3476"
+  },
+  "ai-build-dropdown#0": {
+   "html": "b2defbde11b174ddcd4abc87e60d1cde8478219b124a144f2182ae66083917b0",
+   "css": "50f45ba228391399580661bf671ec841b46f3647c584b7c6ecbcc122d8cc9e9a",
+   "js": "193ba1af5d5070b8417ad8d29d34a5972b979e1de9ccfc674a9ca3be98409512"
+  },
+  "ai-build-dropdown#1": {
+   "html": "cc5b92294b7ce93f61cb0e79e8e795285ebdb9c6caa531866de1f98d9db333c4",
+   "css": "04f9cff8059d696ec7d16127ebe241ddf8d85fefa08acef181c21e37998b8132",
+   "js": "193ba1af5d5070b8417ad8d29d34a5972b979e1de9ccfc674a9ca3be98409512"
+  },
+  "ai-build-dropdown#2": {
+   "html": "f8fa40e53d645aac36c74a4f5614381cb16473233a5c7ee216a22559faf2e851",
+   "css": "04b93cbf24d1e0696d0ebba1d9af4eadc745a73e1a540935044e49fcdd555caf",
+   "js": "193ba1af5d5070b8417ad8d29d34a5972b979e1de9ccfc674a9ca3be98409512"
+  },
+  "ai-build-dropdown#3": {
+   "html": "6bfe12b8faeba6157593ebc07f633390880bf7bfa82bf4910d7cd8dfe370738b",
+   "css": "8c4e7526c01e3e090b405c228f592812e2500e71e33d964cee4725083486424f",
+   "js": "193ba1af5d5070b8417ad8d29d34a5972b979e1de9ccfc674a9ca3be98409512"
+  },
+  "ai-build-dropdown#4": {
+   "html": "8c9016e44edad4c5c17f48dbff73c14962ddc294f49c25dc4d77c9fb5949dbef",
+   "css": "f5cd950bb4c86c5d6dc916b479fdcb271187650225842e9cb90db7e6a676cf3f",
+   "js": "193ba1af5d5070b8417ad8d29d34a5972b979e1de9ccfc674a9ca3be98409512"
+  },
+  "ai-build-dropdown#5": {
+   "html": "6dc899b1a861e07f0575de398c61824a2f01172a526a25ce4a029762c9a4e11b",
+   "css": "992b4654fb49f9666c35632244af7297c6f00512548cbabc71c29d6e537af722",
+   "js": "193ba1af5d5070b8417ad8d29d34a5972b979e1de9ccfc674a9ca3be98409512"
+  },
+  "ai-build-dropdown#6": {
+   "html": "263bd120fcdf098dc76430534fb758a77386ec0e83a887d8a31689a1225aaf4d",
+   "css": "45dee8c7518344ef8328d5cd24c11e7c5aede232fb5a05e6dc028e83eca02d89",
+   "js": "193ba1af5d5070b8417ad8d29d34a5972b979e1de9ccfc674a9ca3be98409512"
+  },
+  "ai-build-dropdown#7": {
+   "html": "4a2e8d1c394c51318c031cd3e26194c1b34341360c6db8c337722bb48e9df1a4",
+   "css": "816c70e11228cd57ddf16b73e7c74e47151e142dadaed9f09efa59fe69c1368d",
+   "js": "193ba1af5d5070b8417ad8d29d34a5972b979e1de9ccfc674a9ca3be98409512"
+  },
+  "ai-build-dropdown#8": {
+   "html": "52cf90eea0ed8314f8b25308059e60704dab699353a70058828aa797a50ec02f",
+   "css": "0571216b2de1a0e8fca656454bae4edd619813d09557a2957961e53870f34c86",
+   "js": "193ba1af5d5070b8417ad8d29d34a5972b979e1de9ccfc674a9ca3be98409512"
+  },
+  "ai-build-dropdown#9": {
+   "html": "509849a67efa31bd917c56631019b7c99eccc388f991c872223456cfba2b7726",
+   "css": "418c2f26cd0f96e9a09cee684e3fde552616da82e209642f51c04b0943f8fe62",
+   "js": "5c854f49a6752fef90d411b5765d7b88e2cec60a0388bfe0d0c9b7327e2ace8b"
+  },
+  "ai-build-screen#0": {
+   "html": "443d6fe81f1a96a98783dcbde6a66c3a0763ef00d36fdab326c0fc9b2b9fc459",
+   "css": "74e0f4c8232f673d309494d6f8feca0da798b33e75226fbe2093987e3d968b86",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-screen#1": {
+   "html": "d8a04f48218ea71997bde438fa1a0ae76a00318e21ae1cebee635d985059969b",
+   "css": "dadb6bac5903512732519cfae99d1518d72a6587251d11d2226b2754df922ac5",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-screen#2": {
+   "html": "9f65e5aad63908eee419d6a41966f5f5fa34d89a612c75c30360e69348165fa5",
+   "css": "4e0c7806fda2551208d428c02ba10b684ef9543b3c44b47710255e630c715fd8",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-screen#3": {
+   "html": "0aa024e3838425967de9b6fd69e70c7939be3ffa65feaa94d618581b626cf44b",
+   "css": "e312d841c7fa8e7920d59cec3957f053db481d6fc4961fe5bf331156d86311ff",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-screen#4": {
+   "html": "40e5a84684402beb6a5c7d025330f3615c16ea8c7244bfd17431a619177de91a",
+   "css": "ddca5aa7c815e997e68532dff403375b5cc267a3fb2a494783a29961cae0e983",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-screen#5": {
+   "html": "666f42e020fe3da20eedd6c25597dfef8434a330bf57224efbb64973a39e7f9c",
+   "css": "a4afcfc2a38f8d3204c3d4a51bd58f31777fac1d2c25ddf09e0d00ac9ea845c2",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-screen#6": {
+   "html": "fb62b41915bf5671e6c143ca968c96e34c5e4cbf3ed028f03eac1ed1ad07b292",
+   "css": "c97adf81eeada7bf532371ce8ff0312139bd57e077921e48b5f596d9522b60a3",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-screen#7": {
+   "html": "6ac9bdb47ec27f9e82b70256d0a48bf2ed8677e25c26ad989acf3888be5115d6",
+   "css": "e110cf5e1c38d034fa23245fe81cf2d364bd965ea903885479b1d02c9dd0c4a0",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-screen#8": {
+   "html": "7ec9a760a36cdfad1f37b1932b6af1e74a789a1c9fdcdc0385953851d17c3236",
+   "css": "5a9e0a968470d1d093f327140c1074e52c1be40aa383822fe51c4ed3d81d57e0",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-screen#9": {
+   "html": "09915b34ffa4a7273b835980add0d3aa4b858b57aa4c2f331be572678fe93ea5",
+   "css": "0e8462a348b61bc39129a0caf9917fd9260c0a39af8a24c313263f68e7afb68c",
+   "js": "21a4943f384e7d3a8bb8441a22b26bbcbdeebdcd2bca9aaf144d5ec8fd7d3476"
+  },
+  "ai-build-button#0": {
+   "html": "4da66acd5b4204d201f7c473e05e48a6707aacc72de6b6fa2ef7c90138f3f302",
+   "css": "9efb38641a07464fc7145ae79bce24ad645bf8dfa1b9dea144d47adc9c74c94f",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-button#1": {
+   "html": "96b0436d368f84290b7453f1593428433d22b6800dcbadbe57d9e916e2b0ee65",
+   "css": "a9b3547cf0a1bc0f8e343a186067407c34ec6331f275f9d06ac584f411cdaf17",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-button#2": {
+   "html": "9e47d39255465782ea091139c532d26198be5136a50de54bbaea4591103608c6",
+   "css": "269d82bf5aa1b14ba531c7acee21c64a25c91b54263af3afa2fef1a66c6b18b0",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-button#3": {
+   "html": "92e86c4823a68259e1c6030fc9425f538f313cc90b53032ce99fa5d46d0cb6ff",
+   "css": "4c5637786756be8c6ad7a12dd13a6e69b2c9a9a8bda46255f579e167f00d609f",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-button#4": {
+   "html": "c8504f5b2db9f32412021be563ea765ab0951673772ab6fc04794ce94e472294",
+   "css": "af53fe89f60adb58526750a374e7ee8ddf7e4829064e9c79bfe340727cfeb03e",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-button#5": {
+   "html": "fd33359251183b6b8e34a591a6fc3ae5824540c64b1e135665e6110ed69d2058",
+   "css": "7033c35821a08a9a63d679dedc0b032004d6251ea84ad4ee5def602704995068",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-button#6": {
+   "html": "c322f0e18269d3477f4f1cdb59e9c71eefe9eaae2179dd30d768cbb6e2b0f53e",
+   "css": "c725ef6eb373d8930cb1e95964e0f5260c261448251c87c516c9f25c7ba204cc",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-button#7": {
+   "html": "4f21724c3175ff7206e8fcf121a13e976e975f0ed0bb6759a5e21744f365a808",
+   "css": "f83a4a7bbf6f3b4d6a2eadfd267f32ad8ec40348fba861d63739d26fede62c03",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-button#8": {
+   "html": "a7ed001f79bdcc6e26b604249965bf4d22cb69f980f625f31c042b918eae9e39",
+   "css": "5ed5377fd5aac6f7f0e041091d69edef19b4b88434e66cf3d515dbabb1f173cd",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-button#9": {
+   "html": "d5761c066e8f320bc87a294224a819a107c8660278b74a7a5dd916326699542d",
+   "css": "6c97c55268ef4382e9c234e2a8e3c3da75827a23628a5c3dd6d5bf0f43efd2d6",
+   "js": "21a4943f384e7d3a8bb8441a22b26bbcbdeebdcd2bca9aaf144d5ec8fd7d3476"
+  },
+  "ai-build-center#0": {
+   "html": "352501b3882e9e5a255179cbad416a62c283da79f7f85fef5c1ed2d4f821a630",
+   "css": "43bd0095beb37b396e6716a5102eb87123a11aad0a88a6d11d2b86bc0d4113e4",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-center#1": {
+   "html": "d43490fb541884cc275448d4b5372bc92d706b5b8d18f60f3cfa6f9a36e855b4",
+   "css": "5f54147080ef34c9a256530c63645cc9ca9c85436b4f6a7bdec65ffdf91d45e7",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-center#2": {
+   "html": "fa2d8f1bbb779d88dbe6a4c089a542ac20ea76064d1ce0721f8438a6d16c9155",
+   "css": "0b74acf597113cfed9df4340e4a26085c87963b6fc61faf0ae6fcb829578c8c8",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-center#3": {
+   "html": "6ca6ef1f1fda2e4c5a6cf2fcb0f2960e5d0e396484b6b1675ba722c60045db03",
+   "css": "b1f3bf74d441a7f4855cc8163240f9c8a66ef0a54e1549199520e73a184bdf10",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-center#4": {
+   "html": "8002d1ea3fa35abfaa9d52bf76caaa442e6ff5d67ce40155f51aae9908ab2e85",
+   "css": "3467a1b90ba604b76f4209be5becc71d2671df5d178ebdf50aa999ea2d7d8b62",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-center#5": {
+   "html": "95fce80754d54a761fd733f5480d99a4fd3c8e723e409640f36cb6ccf85ebaa6",
+   "css": "1be8a699ef21b7c38a214c1aaa498cd2204a09e1c2f77fe1e6906eb0f492b457",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-center#6": {
+   "html": "c1fd4472b4bdb433f5bb80333514f748d9af691d2dcc920961624f4f39957685",
+   "css": "4bf8d7afde46ee242d7abd857c9ffc5ce201794a46731696cb993b4a591c5789",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-center#7": {
+   "html": "77e33a21619e3f15fb43dc111b25b55083d3b0ad8ee10231b01dd62bcc6851d7",
+   "css": "c06a686c261573f69f65c5bf7e221d32f162a7fc77f06eb79b073dfe34e7996d",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-center#8": {
+   "html": "1b2fce33da0e9e45bc5e56b35fdb4723d6402fcb5f90d93b687d0c5185a140d1",
+   "css": "ac1227d5499bfd07c32e264b7e3ab5f5da129907a5fe0027dbbd0c33b29319d3",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-center#9": {
+   "html": "7bca478b3b84098b08252a6a0aab8a5bfac67af01c0e0887e7ef10dbf4726196",
+   "css": "4ef2101fe39d5b28271278d3df95afb950de6a38af0a1592857b5cb158f306e7",
+   "js": "21a4943f384e7d3a8bb8441a22b26bbcbdeebdcd2bca9aaf144d5ec8fd7d3476"
+  },
+  "ai-build-opens-list#0": {
+   "html": "443d6fe81f1a96a98783dcbde6a66c3a0763ef00d36fdab326c0fc9b2b9fc459",
+   "css": "74e0f4c8232f673d309494d6f8feca0da798b33e75226fbe2093987e3d968b86",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-opens-list#1": {
+   "html": "d8a04f48218ea71997bde438fa1a0ae76a00318e21ae1cebee635d985059969b",
+   "css": "dadb6bac5903512732519cfae99d1518d72a6587251d11d2226b2754df922ac5",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-opens-list#2": {
+   "html": "9f65e5aad63908eee419d6a41966f5f5fa34d89a612c75c30360e69348165fa5",
+   "css": "4e0c7806fda2551208d428c02ba10b684ef9543b3c44b47710255e630c715fd8",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-opens-list#3": {
+   "html": "0aa024e3838425967de9b6fd69e70c7939be3ffa65feaa94d618581b626cf44b",
+   "css": "e312d841c7fa8e7920d59cec3957f053db481d6fc4961fe5bf331156d86311ff",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-opens-list#4": {
+   "html": "40e5a84684402beb6a5c7d025330f3615c16ea8c7244bfd17431a619177de91a",
+   "css": "ddca5aa7c815e997e68532dff403375b5cc267a3fb2a494783a29961cae0e983",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-opens-list#5": {
+   "html": "666f42e020fe3da20eedd6c25597dfef8434a330bf57224efbb64973a39e7f9c",
+   "css": "a4afcfc2a38f8d3204c3d4a51bd58f31777fac1d2c25ddf09e0d00ac9ea845c2",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-opens-list#6": {
+   "html": "fb62b41915bf5671e6c143ca968c96e34c5e4cbf3ed028f03eac1ed1ad07b292",
+   "css": "c97adf81eeada7bf532371ce8ff0312139bd57e077921e48b5f596d9522b60a3",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-opens-list#7": {
+   "html": "6ac9bdb47ec27f9e82b70256d0a48bf2ed8677e25c26ad989acf3888be5115d6",
+   "css": "e110cf5e1c38d034fa23245fe81cf2d364bd965ea903885479b1d02c9dd0c4a0",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-opens-list#8": {
+   "html": "7ec9a760a36cdfad1f37b1932b6af1e74a789a1c9fdcdc0385953851d17c3236",
+   "css": "5a9e0a968470d1d093f327140c1074e52c1be40aa383822fe51c4ed3d81d57e0",
+   "js": "8e8f38a919914a82f08f8e52ede3c04670cf87202d0090e5e7cb20eaa7576b7a"
+  },
+  "ai-build-opens-list#9": {
+   "html": "09915b34ffa4a7273b835980add0d3aa4b858b57aa4c2f331be572678fe93ea5",
+   "css": "0e8462a348b61bc39129a0caf9917fd9260c0a39af8a24c313263f68e7afb68c",
+   "js": "21a4943f384e7d3a8bb8441a22b26bbcbdeebdcd2bca9aaf144d5ec8fd7d3476"
+  },
+  "ia-sample#0": {
+   "html": "bf1b08aa404d4a2ee7d32e4ad633b440dd64e6896bae682825add8e9cb16dd83",
+   "css": "8fd21384c47693d78216fcd5620848089aa0a23e865d21eb0d2373faa8aa687f",
+   "js": "5c854f49a6752fef90d411b5765d7b88e2cec60a0388bfe0d0c9b7327e2ace8b"
+  },
+  "header-header-classic#0": {
+   "html": "70af97b4cb31495ea7971bb01877d26db1ad7b97e398fc2ff5fcbcbd524bd06b",
+   "css": "936fbd88bb1a23c08ae12e65d4be65f42f60352c080bdacb3c4e5707788e6fc4",
+   "js": "193ba1af5d5070b8417ad8d29d34a5972b979e1de9ccfc674a9ca3be98409512"
+  },
+  "header-header-simple#0": {
+   "html": "c8d868641e91997ec1691eb10c1ab452a1ee447829ba333c07554fe9cb305b1d",
+   "css": "0a4bce300bad223ba070d8ead18b58402cabdc8e10299c42df6c12bb8c783001",
+   "js": "193ba1af5d5070b8417ad8d29d34a5972b979e1de9ccfc674a9ca3be98409512"
+  },
+  "header-header-topbar#0": {
+   "html": "dfd3275e5ea7f7a82c48df1fd7c21184a021eb9029a49c7faa410dd6a9bab540",
+   "css": "9f898a08ac5877073577cc1732d9365e4186582bf43cf13981db2a722f65a80a",
+   "js": "193ba1af5d5070b8417ad8d29d34a5972b979e1de9ccfc674a9ca3be98409512"
+  },
+  "header-header-centered#0": {
+   "html": "b9c9bc4a7d9416f1df6ce10e65fc8a155521537f41a37a3221c086482d4e0131",
+   "css": "3599fc1bc5950606c02bffd50b366e56c188cb3809f1875ac0c5f5b9c35f6b34",
+   "js": "193ba1af5d5070b8417ad8d29d34a5972b979e1de9ccfc674a9ca3be98409512"
+  }
+ },
+ "navs": {
+  "ai-build": [
+   "<nav class=\"ds-nav ds-pm\" aria-label=\"Main\"><a class=\"ds-pm-brand\" href=\"/\"><span>Cedar Ridge</span></a><a class=\"ds-pm-call\" href=\"tel:3195550142\" aria-label=\"Call (319) 555-0142\"><svg class=\"ds-ic\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z\"/></svg></a><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hdr-menu-4-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg><span class=\"ds-pm-x\"><svg class=\"ds-ic\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></span></button><ul id=\"hdr-menu-4-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul><div class=\"ds-pm-foot\"><a class=\"ds-pm-cta\" href=\"/contact/\">Get a free quote</a><a class=\"ds-pm-tel\" href=\"tel:3195550142\">Call (319) 555-0142</a><p class=\"ds-pm-hrs\">Mon to Fri, 8am to 5pm</p></div></nav>",
+   "<nav class=\"ds-nav ds-bp-never d-ftr-menu-8\" aria-label=\"Footer\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"ftr-menu-8-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"ftr-menu-8-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "ai-build-underline": [
+   "<nav class=\"ds-nav ds-pt-line ds-pt-underline ds-pm\" aria-label=\"Main\"><a class=\"ds-pm-brand\" href=\"/\"><span>Cedar Ridge</span></a><a class=\"ds-pm-call\" href=\"tel:3195550142\" aria-label=\"Call (319) 555-0142\"><svg class=\"ds-ic\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z\"/></svg></a><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hdr-menu-4-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg><span class=\"ds-pm-x\"><svg class=\"ds-ic\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></span></button><ul id=\"hdr-menu-4-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul><div class=\"ds-pm-foot\"><a class=\"ds-pm-cta\" href=\"/contact/\">Get a free quote</a><a class=\"ds-pm-tel\" href=\"tel:3195550142\">Call (319) 555-0142</a><p class=\"ds-pm-hrs\">Mon to Fri, 8am to 5pm</p></div></nav>",
+   "<nav class=\"ds-nav ds-pt-line ds-pt-underline ds-bp-never d-ftr-menu-8\" aria-label=\"Footer\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"ftr-menu-8-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"ftr-menu-8-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "ai-build-framed": [
+   "<nav class=\"ds-nav ds-pt-framed ds-pm\" aria-label=\"Main\"><a class=\"ds-pm-brand\" href=\"/\"><span>Cedar Ridge</span></a><a class=\"ds-pm-call\" href=\"tel:3195550142\" aria-label=\"Call (319) 555-0142\"><svg class=\"ds-ic\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z\"/></svg></a><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hdr-menu-4-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg><span class=\"ds-pm-x\"><svg class=\"ds-ic\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></span></button><ul id=\"hdr-menu-4-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul><div class=\"ds-pm-foot\"><a class=\"ds-pm-cta\" href=\"/contact/\">Get a free quote</a><a class=\"ds-pm-tel\" href=\"tel:3195550142\">Call (319) 555-0142</a><p class=\"ds-pm-hrs\">Mon to Fri, 8am to 5pm</p></div></nav>",
+   "<nav class=\"ds-nav ds-pt-framed ds-bp-never d-ftr-menu-8\" aria-label=\"Footer\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"ftr-menu-8-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"ftr-menu-8-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "ai-build-background": [
+   "<nav class=\"ds-nav ds-pt-bg ds-pm\" aria-label=\"Main\"><a class=\"ds-pm-brand\" href=\"/\"><span>Cedar Ridge</span></a><a class=\"ds-pm-call\" href=\"tel:3195550142\" aria-label=\"Call (319) 555-0142\"><svg class=\"ds-ic\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z\"/></svg></a><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hdr-menu-4-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg><span class=\"ds-pm-x\"><svg class=\"ds-ic\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></span></button><ul id=\"hdr-menu-4-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul><div class=\"ds-pm-foot\"><a class=\"ds-pm-cta\" href=\"/contact/\">Get a free quote</a><a class=\"ds-pm-tel\" href=\"tel:3195550142\">Call (319) 555-0142</a><p class=\"ds-pm-hrs\">Mon to Fri, 8am to 5pm</p></div></nav>",
+   "<nav class=\"ds-nav ds-pt-bg ds-bp-never d-ftr-menu-8\" aria-label=\"Footer\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"ftr-menu-8-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"ftr-menu-8-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "ai-build-chevron": [
+   "<nav class=\"ds-nav ds-pm\" aria-label=\"Main\"><a class=\"ds-pm-brand\" href=\"/\"><span>Cedar Ridge</span></a><a class=\"ds-pm-call\" href=\"tel:3195550142\" aria-label=\"Call (319) 555-0142\"><svg class=\"ds-ic\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z\"/></svg></a><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hdr-menu-4-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg><span class=\"ds-pm-x\"><svg class=\"ds-ic\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></span></button><ul id=\"hdr-menu-4-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services<span class=\"ds-sub-i\" aria-hidden=\"true\">&#9662;</span></a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul><div class=\"ds-pm-foot\"><a class=\"ds-pm-cta\" href=\"/contact/\">Get a free quote</a><a class=\"ds-pm-tel\" href=\"tel:3195550142\">Call (319) 555-0142</a><p class=\"ds-pm-hrs\">Mon to Fri, 8am to 5pm</p></div></nav>",
+   "<nav class=\"ds-nav ds-bp-never d-ftr-menu-8\" aria-label=\"Footer\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"ftr-menu-8-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"ftr-menu-8-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services<span class=\"ds-sub-i\" aria-hidden=\"true\">&#9662;</span></a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "ai-build-plus": [
+   "<nav class=\"ds-nav ds-pm\" aria-label=\"Main\"><a class=\"ds-pm-brand\" href=\"/\"><span>Cedar Ridge</span></a><a class=\"ds-pm-call\" href=\"tel:3195550142\" aria-label=\"Call (319) 555-0142\"><svg class=\"ds-ic\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z\"/></svg></a><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hdr-menu-4-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg><span class=\"ds-pm-x\"><svg class=\"ds-ic\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></span></button><ul id=\"hdr-menu-4-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services<span class=\"ds-sub-i\" aria-hidden=\"true\">+</span></a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul><div class=\"ds-pm-foot\"><a class=\"ds-pm-cta\" href=\"/contact/\">Get a free quote</a><a class=\"ds-pm-tel\" href=\"tel:3195550142\">Call (319) 555-0142</a><p class=\"ds-pm-hrs\">Mon to Fri, 8am to 5pm</p></div></nav>",
+   "<nav class=\"ds-nav ds-bp-never d-ftr-menu-8\" aria-label=\"Footer\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"ftr-menu-8-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"ftr-menu-8-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services<span class=\"ds-sub-i\" aria-hidden=\"true\">+</span></a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "ai-build-bpPhone": [
+   "<nav class=\"ds-nav ds-bp-phone ds-pm\" aria-label=\"Main\"><a class=\"ds-pm-brand\" href=\"/\"><span>Cedar Ridge</span></a><a class=\"ds-pm-call\" href=\"tel:3195550142\" aria-label=\"Call (319) 555-0142\"><svg class=\"ds-ic\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z\"/></svg></a><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hdr-menu-4-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg><span class=\"ds-pm-x\"><svg class=\"ds-ic\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></span></button><ul id=\"hdr-menu-4-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul><div class=\"ds-pm-foot\"><a class=\"ds-pm-cta\" href=\"/contact/\">Get a free quote</a><a class=\"ds-pm-tel\" href=\"tel:3195550142\">Call (319) 555-0142</a><p class=\"ds-pm-hrs\">Mon to Fri, 8am to 5pm</p></div></nav>",
+   "<nav class=\"ds-nav ds-bp-phone d-ftr-menu-8\" aria-label=\"Footer\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"ftr-menu-8-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"ftr-menu-8-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "ai-build-bpNever": [
+   "<nav class=\"ds-nav ds-bp-phone ds-pm\" aria-label=\"Main\"><a class=\"ds-pm-brand\" href=\"/\"><span>Cedar Ridge</span></a><a class=\"ds-pm-call\" href=\"tel:3195550142\" aria-label=\"Call (319) 555-0142\"><svg class=\"ds-ic\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z\"/></svg></a><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hdr-menu-4-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg><span class=\"ds-pm-x\"><svg class=\"ds-ic\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></span></button><ul id=\"hdr-menu-4-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul><div class=\"ds-pm-foot\"><a class=\"ds-pm-cta\" href=\"/contact/\">Get a free quote</a><a class=\"ds-pm-tel\" href=\"tel:3195550142\">Call (319) 555-0142</a><p class=\"ds-pm-hrs\">Mon to Fri, 8am to 5pm</p></div></nav>",
+   "<nav class=\"ds-nav ds-bp-never d-ftr-menu-8\" aria-label=\"Footer\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"ftr-menu-8-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"ftr-menu-8-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "ai-build-dropdown": [
+   "<nav class=\"ds-nav\" aria-label=\"Main\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hdr-menu-4-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"hdr-menu-4-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>",
+   "<nav class=\"ds-nav ds-bp-never d-ftr-menu-8\" aria-label=\"Footer\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"ftr-menu-8-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"ftr-menu-8-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "ai-build-screen": [
+   "<nav class=\"ds-nav ds-pm\" aria-label=\"Main\"><a class=\"ds-pm-brand\" href=\"/\"><span>Cedar Ridge</span></a><a class=\"ds-pm-call\" href=\"tel:3195550142\" aria-label=\"Call (319) 555-0142\"><svg class=\"ds-ic\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z\"/></svg></a><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hdr-menu-4-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg><span class=\"ds-pm-x\"><svg class=\"ds-ic\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></span></button><ul id=\"hdr-menu-4-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul><div class=\"ds-pm-foot\"><a class=\"ds-pm-cta\" href=\"/contact/\">Get a free quote</a><a class=\"ds-pm-tel\" href=\"tel:3195550142\">Call (319) 555-0142</a><p class=\"ds-pm-hrs\">Mon to Fri, 8am to 5pm</p></div></nav>",
+   "<nav class=\"ds-nav ds-bp-never d-ftr-menu-8\" aria-label=\"Footer\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"ftr-menu-8-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"ftr-menu-8-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "ai-build-button": [
+   "<nav class=\"ds-nav ds-pm ds-pm-b\" aria-label=\"Main\"><a class=\"ds-pm-brand\" href=\"/\"><span>Cedar Ridge</span></a><a class=\"ds-btn d-hdr-b-5 ds-pm-btn\" href=\"/contact/\">Get a free quote</a><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hdr-menu-4-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg><span class=\"ds-pm-x\"><svg class=\"ds-ic\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></span></button><ul id=\"hdr-menu-4-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul><div class=\"ds-pm-foot\"><a class=\"ds-pm-tel\" href=\"tel:3195550142\">Call (319) 555-0142</a><p class=\"ds-pm-hrs\">Mon to Fri, 8am to 5pm</p></div></nav>",
+   "<nav class=\"ds-nav ds-bp-never d-ftr-menu-8\" aria-label=\"Footer\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"ftr-menu-8-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"ftr-menu-8-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "ai-build-center": [
+   "<nav class=\"ds-nav ds-pm d-hdr-menu-4\" aria-label=\"Main\"><a class=\"ds-pm-brand\" href=\"/\"><span>Cedar Ridge</span></a><a class=\"ds-pm-call\" href=\"tel:3195550142\" aria-label=\"Call (319) 555-0142\"><svg class=\"ds-ic\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z\"/></svg></a><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hdr-menu-4-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg><span class=\"ds-pm-x\"><svg class=\"ds-ic\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></span></button><ul id=\"hdr-menu-4-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul><div class=\"ds-pm-foot\"><a class=\"ds-pm-cta\" href=\"/contact/\">Get a free quote</a><a class=\"ds-pm-tel\" href=\"tel:3195550142\">Call (319) 555-0142</a><p class=\"ds-pm-hrs\">Mon to Fri, 8am to 5pm</p></div></nav>",
+   "<nav class=\"ds-nav ds-bp-never d-ftr-menu-8\" aria-label=\"Footer\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"ftr-menu-8-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"ftr-menu-8-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "ai-build-opens-list": [
+   "<nav class=\"ds-nav ds-pm\" aria-label=\"Main\"><a class=\"ds-pm-brand\" href=\"/\"><span>Cedar Ridge</span></a><a class=\"ds-pm-call\" href=\"tel:3195550142\" aria-label=\"Call (319) 555-0142\"><svg class=\"ds-ic\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z\"/></svg></a><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hdr-menu-4-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg><span class=\"ds-pm-x\"><svg class=\"ds-ic\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></span></button><ul id=\"hdr-menu-4-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul><div class=\"ds-pm-foot\"><a class=\"ds-pm-cta\" href=\"/contact/\">Get a free quote</a><a class=\"ds-pm-tel\" href=\"tel:3195550142\">Call (319) 555-0142</a><p class=\"ds-pm-hrs\">Mon to Fri, 8am to 5pm</p></div></nav>",
+   "<nav class=\"ds-nav ds-bp-never d-ftr-menu-8\" aria-label=\"Footer\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"ftr-menu-8-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"ftr-menu-8-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/deep-plant-cleaning/\">Deep Plant Cleaning</a></li><li><a href=\"/services/warehouse-floor-care/\">Warehouse Floor Care</a></li><li><a href=\"/services/office-janitorial/\">Office Janitorial</a></li></ul></li><li><a href=\"/about/\">About</a></li><li><a href=\"/reviews/\">Reviews</a></li><li><a href=\"/service-area/\">Service area</a></li><li><a href=\"/blog/\">Blog</a></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "ia-sample": [
+   "<nav class=\"ds-nav\" aria-label=\"Main\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"navmenu-3-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"navmenu-3-m\"><li><a href=\"/platforms/\">Platforms</a><ul><li><a href=\"/platforms/arion/\">ARION: Web &amp; Digital Presence</a></li><li><a href=\"/platforms/spark/\">SPARK: Marketing &amp; Growth</a></li><li><a href=\"/platforms/oliver/\">OLIVER: Operations &amp; Execution</a></li><li><a href=\"/platforms/stella/\">STELLA: Data &amp; Business Intelligence</a></li><li><a href=\"/platforms/forge/\">FORGE: Custom Business Software</a></li><li><a href=\"/platforms/argus/\">ARGUS: Orchestration &amp; Automation</a></li></ul></li><li><a href=\"/about/\">About</a><ul><li><a href=\"/about/\">About Us</a></li><li><a href=\"/non-profit-commitment/\">Our Commitment to Non-Profits</a></li></ul></li><li><a href=\"/ia-consulting/\">Consulting</a><ul><li><a href=\"/ia-consulting/build-your-brand/\">Build Your Brand</a></li><li><a href=\"/ia-consulting/build-your-foundation/\">Build Your Foundation</a></li><li><a href=\"/ia-consulting/build-your-clarity/\">Build Your Clarity</a></li><li><a href=\"/ia-consulting/build-your-engine/\">Build Your Engine</a></li></ul></li><li><a href=\"/articles/\">Insights</a><ul><li><a href=\"/articles/\">Articles</a></li><li><a href=\"/intelligence-brief/\">The Intelligence Brief</a></li><li><a href=\"/how-to/\">How-To &amp; Resources</a></li></ul></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "header-header-classic": [
+   "<nav class=\"ds-nav\" aria-label=\"Main\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hclassic-menu-3-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"hclassic-menu-3-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/cleaning/\">Cleaning</a></li></ul></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "header-header-simple": [
+   "<nav class=\"ds-nav\" aria-label=\"Main\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hsimple-menu-3-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"hsimple-menu-3-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/cleaning/\">Cleaning</a></li></ul></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "header-header-topbar": [
+   "<nav class=\"ds-nav\" aria-label=\"Main\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"htop-menu-5-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"htop-menu-5-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/cleaning/\">Cleaning</a></li></ul></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ],
+  "header-header-centered": [
+   "<nav class=\"ds-nav d-hcenter-menu-3\" aria-label=\"Main\"><button class=\"ds-nav-tg\" type=\"button\" aria-expanded=\"false\" aria-controls=\"hcenter-menu-3-m\" aria-label=\"Menu\"><svg class=\"ds-ic\" width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M3 12h18M3 18h18\"/></svg></button><ul id=\"hcenter-menu-3-m\"><li><a href=\"/\" aria-current=\"page\">Home</a></li><li><a href=\"/services/\">Services</a><ul><li><a href=\"/services/cleaning/\">Cleaning</a></li></ul></li><li><a href=\"/contact/\">Contact</a></li></ul></nav>"
+  ]
+ }
+}
