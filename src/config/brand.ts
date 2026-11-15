@@ -316,8 +316,8 @@ export const IDA_COLORS = Object.freeze({
 });
 
 export const IDA_THEME: BrandTheme = Object.freeze({
-  documentTitle: "IDA Portal",
-  appTitle: "IDA Portal",
+  documentTitle: "IDA AI",
+  appTitle: "IDA AI",
   themeColor: IDA_COLORS.midnight,
   links: Object.freeze({
     // The approved IDA icon set (knowledge-base sales-and-marketing/IDA_brand/icons, 11 Nov 2026):
@@ -406,10 +406,11 @@ export interface SignInWhiteLabel {
 
 export const SIGN_IN_WHITE_LABELS: Readonly<Record<string, SignInWhiteLabel>> = Object.freeze({
   // Intelligent Analytics, the agency: today's sign-in page exactly.
+  // The locked I6 logo (Brandon 13 Nov 2026, "Go with 6. Lock it in"), vector, on the white sign-in page.
   ia: Object.freeze({
     name: IA_BRAND.platformName,
-    logo: IA_BRAND.logoLockup,
-    logoSmall: IA_BRAND.logoHorizontalOnDark,
+    logo: "/ia-logo-i6-horizontal.svg",
+    logoSmall: "/ia-logo-i6-horizontal.svg",
     colors: Object.freeze({ primary: "#EF6C33", primaryHover: "#D95D27" }),
     look: Object.freeze({ theme: "light" as const, tagline: "Smarter software that grows with you", background: "#FFFFFF", text: "#111827", muted: "#6B7280", link: "#111827" }),
   }),

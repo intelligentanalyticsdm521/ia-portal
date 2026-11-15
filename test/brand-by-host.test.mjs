@@ -171,7 +171,7 @@ test("the IA theme is exactly what index.html already is (so IA changes nothing)
 
 test("the IDA theme: title, icons and manifest swap to files that exist", () => {
   const html = read("index.html");
-  assert.equal(IDA_THEME.documentTitle, "IDA Portal");
+  assert.equal(IDA_THEME.documentTitle, "IDA AI");
   assert.equal(IDA_THEME.themeColor, "#0F1630");
   for (const [from, to] of Object.entries(IDA_THEME.links)) {
     assert.ok(html.includes(`href="${from}"`), `index.html links ${from}`);

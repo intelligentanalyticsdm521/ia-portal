@@ -31,6 +31,7 @@
   "public/brandon-card.webmanifest": { "count": 1, "group": "b", "why": "Brandon's own business card" },
   "public/brandon.vcf": { "count": 3, "group": "b", "why": "Brandon's own contact card" },
   "public/icon-ia.svg": { "count": 1, "group": "d", "why": "static file (aria-label): platform brand, but a static asset cannot read a setting; needs a build-time step" },
+  "public/ia-logo-i6-horizontal.svg": { "count": 2, "group": "d", "why": "the locked I6 IA logo file (title + aria-label): the IA sign-in white label's logo, a static asset" },
   "public/manifest.webmanifest": { "count": 1, "group": "d", "why": "static PWA manifest name 'Intelligent Analytics Portal': platform brand, static file" },
   "public/sw.js": { "count": 1, "group": "d", "why": "static service worker push fallback title: platform brand, static file" }
 }

@@ -53,7 +53,7 @@ test("IA: nothing in the document changes", () => {
 test("IDA: title, tab icons, manifest, theme color and home-screen title", () => {
   const { doc } = page();
   applyBrandChrome(doc, "ida", IDA_THEME);
-  assert.equal(doc.title, "IDA Portal");
+  assert.equal(doc.title, "IDA AI");
   assert.equal(doc.documentElement.getAttribute("data-brand"), "ida");
   const hrefs = [...doc.querySelectorAll("link[href]")].map((l) => l.getAttribute("href"));
   assert.ok(hrefs.includes("/ida-favicon.svg"));
@@ -64,7 +64,7 @@ test("IDA: title, tab icons, manifest, theme color and home-screen title", () =>
   }
   assert.equal(doc.querySelectorAll('link[rel="apple-touch-startup-image"]').length, 0, "IA launch images dropped");
   assert.equal(doc.querySelector('meta[name="theme-color"]').getAttribute("content"), "#0F1630");
-  assert.equal(doc.querySelector('meta[name="apple-mobile-web-app-title"]').getAttribute("content"), "IDA Portal");
+  assert.equal(doc.querySelector('meta[name="apple-mobile-web-app-title"]').getAttribute("content"), "IDA AI");
 });
 
 test("IDA: color variables on <html>", () => {

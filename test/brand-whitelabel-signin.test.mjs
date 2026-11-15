@@ -42,8 +42,8 @@ const ON = { VITE_BRAND_DEFAULT: "ida" };
 const IA_SIGN_IN = {
   whiteLabelKey: "ia",
   name: "Intelligent Analytics",
-  logo: "/ia-lockup.png",
-  logoSmall: "/ia-lockup-horiz-white.svg",
+  logo: "/ia-logo-i6-horizontal.svg",
+  logoSmall: "/ia-logo-i6-horizontal.svg",
   primary: "#EF6C33",
   primaryHover: "#D95D27",
   look: SIGN_IN_WHITE_LABELS.ia.look,
@@ -251,7 +251,7 @@ test("in the browser: the IDA recolor leaves the sign-in page's white label colo
   page.style.setProperty("--signin-primary-hover", look.primaryHover);
   doc.body.appendChild(page);
   applyBrandChrome(doc, brandKeyForHost(IA_HOST, ON, "VITE_"), themeForKey(brandKeyForHost(IA_HOST, ON, "VITE_")));
-  assert.equal(doc.title, "IDA Portal", "the chrome is IDA's");
+  assert.equal(doc.title, "IDA AI", "the chrome is IDA's");
   assert.equal(page.style.getPropertyValue("--signin-primary"), "#EF6C33", "the sign-in button stays IA orange");
   assert.equal(page.style.getPropertyValue("--signin-primary-hover"), "#D95D27");
   assert.equal(css.sheet.cssRules[0].style.getPropertyValue("background-color"), "var(--signin-primary)", "the button rule reads the variable");
