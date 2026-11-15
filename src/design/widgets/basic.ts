@@ -69,6 +69,9 @@ export const HEADING: WidgetDef = {
     hlVia: { label: "Highlight: color between (optional)", type: "color", default: "", section: "Highlight", modes: NO_EMAIL },
     hlTo: { label: "Highlight: last color", type: "color", default: "@accent", section: "Highlight", modes: NO_EMAIL },
     hlAngle: { label: "Highlight: angle (degrees)", type: "number", default: 90, min: 0, max: 360, section: "Highlight", modes: NO_EMAIL },
+    // Brandon 15 Nov 2026: the highlighted line ("The tools to grow it.", "Intelligent Analytics.") on a line of
+    // its own that stays on one line on a computer: sleeker. Phones and tablets may still wrap it.
+    hlLine: { label: "Highlight: line", type: "select", default: "inline", choices: [{ value: "inline", label: "In the sentence" }, { value: "own", label: "On its own line (one line on a computer)" }], section: "Highlight" },
   },
   // Style > Highlighted words: their own color, weight, italics (wins over the look above).
   parts: { highlight: { label: "Highlighted words", selector: ".ds-hl", kind: "text" } },
@@ -80,6 +83,7 @@ export const HEADING: WidgetDef = {
     + ".ds-h a{color:inherit;text-decoration:none}",
   extraCss: {
     curve: ".ds-curve{display:block;width:100%;height:auto;overflow:visible}",
+    hlOwn: ".ds-h .ds-hl-own{display:block}@media (min-width:1025px){.ds-h .ds-hl-own{white-space:nowrap}}",
     hl: ".ds-h .ds-hl-g{background-image:var(--ds-hl);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}.ds-h .ds-hl-c{color:var(--ds-hl)}",
   },
   render(w, ctx) {
@@ -92,7 +96,9 @@ export const HEADING: WidgetDef = {
     const hl = curved ? null : highlightOf(w, words);
     if (hl) ctx.use?.("hl");
     if (hl) ctx.rule(`--ds-hl:${hl.look}`);
-    const text = curved ?? (hl ? `${esc(words.slice(0, hl.at))}<span class="ds-hl ${hl.cls}">${esc(words.slice(hl.at, hl.at + hl.len))}</span>${esc(words.slice(hl.at + hl.len))}` : esc(words));
+    const own = !!hl && String(opt(w, HEADING, "hlLine")) === "own";
+    if (own) ctx.use?.("hlOwn");
+    const text = curved ?? (hl ? `${esc(words.slice(0, hl.at))}<span class="ds-hl ${hl.cls}${own ? " ds-hl-own" : ""}">${esc(words.slice(hl.at, hl.at + hl.len))}</span>${esc(words.slice(hl.at + hl.len))}` : esc(words));
     const link = linkOf(w.content.link);
     const inner = link ? `<a${linkAttrs(link)}>${text}</a>` : text;
     if (curved) ctx.use?.("curve");
