@@ -237,7 +237,9 @@ export interface FlexSpec {
 
 export type AnimationName = "fade" | "rise" | "zoom" | "slide-left" | "slide-right"
   /* Added 1 Nov 2026 (parity spec item 27). */
-  | "fall" | "zoom-out" | "bounce" | "flip" | "turn";
+  | "fall" | "zoom-out" | "bounce" | "flip" | "turn"
+  /* Word by word (15 Nov 2026, getida.ai's hero, approved): a Heading's words rise into place one at a time, once, when the page opens. */
+  | "words";
 
 export interface AnimationSpec {
   name: AnimationName;
@@ -261,8 +263,10 @@ export interface AnimationSpec {
  *   light:   Moving light: the Glows, softened, drift behind what it holds on a layer of their own (needs Glows);
  *   ring:    a soft ring spreads out from it and fades (its color, else its Border color, else the action color);
  *   sheen:   now and then a light sweeps across it (made for buttons).
+ * Added 15 Nov 2026 (getida.ai's bold effects, approved):
+ *   aurora:  a big, slow field of two or three colors flows behind what a section or column holds, dim under the words.
  */
-export type AmbientName = "shimmer" | "glow" | "float" | "drift" | "shine" | "light" | "ring" | "sheen";
+export type AmbientName = "shimmer" | "glow" | "float" | "drift" | "shine" | "light" | "ring" | "sheen" | "aurora";
 
 export interface AmbientSpec {
   name: AmbientName;
@@ -270,8 +274,15 @@ export interface AmbientSpec {
   strength?: "subtle" | "bold";
   /** Start after, in seconds (0-30): things that take turns (Ring on steps 1 to 4). Absent = at once (the bytes as before). */
   delay?: number;
-  /** Ring: the ring's color. Absent = its Border color, else the action color. */
+  /**
+   * Ring: the ring's color. Absent = its Border color, else the action color.
+   * Glow pulse (15 Nov 2026): a ring of this color pulses around the glow (getida.ai's Start free). Absent = the glow alone, as before.
+   */
   color?: ColorValue;
+  /** Aurora: its two or three colors. Absent = the Brand kit's primary, accent and action colors. */
+  colors?: ColorValue[];
+  /** Aurora: where the light is kept dim so the words stay easy to read. Absent = "left" (the words on the left, the mockup). */
+  dim?: "left" | "right" | "even";
 }
 
 export interface StyleSet {
@@ -306,6 +317,13 @@ export interface StyleSet {
   /** ms, 0-3000; 300 when a hover is set and this is absent. */
   transition?: number;
   hoverAnimation?: HoverAnimation;
+  /**
+   * Style > Hover > Spinning gradient border (15 Nov 2026, getida.ai's product cards): while the pointer is over it,
+   * a border of its own color and up to three more runs around it, and its shadow takes its color.
+   * `color`: its own color (absent: its Box shadow color, else its Border color, else the action color);
+   * `colors`: the others (absent: the Brand kit's primary and accent). Absent = no CSS (older designs keep their bytes).
+   */
+  hoverSpin?: { color?: ColorValue; colors?: ColorValue[] };
 }
 
 export type HoverAnimation = "grow" | "shrink" | "pulse" | "push" | "bob" | "hang" | "skew" | "rotate" | "float";

@@ -36,7 +36,7 @@ import {
   moveWidgetTo, patchColumn, setFlex, setPartStyle, setStructure, setStyleMeta, type DropTarget,
   copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, setEditorHidden, type Clip,
 } from "../editOps";
-import { AMBIENT_EFFECTS, AMBIENT_STRENGTHS, ambientFields, ambientHelp, ambientPick } from "../ambientEffects";
+import { AMBIENT_EFFECTS, AMBIENT_STRENGTHS, AURORA_DIM, ambientColorLabel, ambientFields, ambientHelp, ambientPick, auroraColorPick } from "../ambientEffects";
 import { keyAction } from "./keys";
 import { missingAlt, renamePage } from "../pagesOps";
 import { setAddress } from "../newPage";
@@ -65,7 +65,7 @@ import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
 import { StructurePanel } from "./StructurePanel";
 import { installChrome, type ChromeApi, type DragPayload, type Structure } from "./CanvasChrome";
 import { GlobalSwatches } from "./StyleControls";
-import { Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TextGradientFields, TransformFields, Typography, h4 } from "./StyleControls";
+import { Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, HoverSpinFields, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TextGradientFields, TransformFields, Typography, h4 } from "./StyleControls";
 import { toolOn } from "../tools";
 import { optionShown, slotShown } from "../widgets/types";
 import { REMOVE_BACKGROUND } from "../imageTools";
@@ -328,6 +328,8 @@ const TEXT_GRADIENT_TYPES = new Set(["heading", "text", "text-mark"]);
 /** Widgets with pictures: the Style tab offers CSS filters (blur, brightness...). */
 const FILTER_TYPES = new Set(["image", "video", "map", "gallery", "carousel", "image-box", "site-logo", "cta"]);
 /** Entrance effects (parity spec item 27): every one is CSS only, and none plays for people who ask for less motion. */
+/** Entrance effect > Word by word (15 Nov 2026): offered on a Heading only (its words are split for it). */
+export const WORD_BY_WORD: [string, string] = ["words", "Word by word (a heading)"];
 export const ENTRANCE_EFFECTS: [string, string][] = [["", "None"], ["fade", "Fade in"], ["rise", "Rise"], ["fall", "Drop in"], ["zoom", "Zoom in"], ["zoom-out", "Zoom out"], ["slide-left", "Slide from the right"], ["slide-right", "Slide from the left"], ["bounce", "Bounce in"], ["flip", "Flip in"], ["turn", "Turn in"]];
 
 const DEVICES: { key: "desktop" | "tablet" | "phone"; label: string; width: number | null }[] = [
@@ -2092,6 +2094,12 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     <Group title="Animation" testId="ds-hover-animation">
                       <HoverExtras style={nodeStyle} onChange={(p) => commit(setStyleMeta(site, page, nodeId, p))} />
                     </Group>
+                    {/* Spinning gradient border (15 Nov 2026, getida.ai's product cards): websites only. */}
+                    {web && (
+                      <Group title="Spinning gradient border" testId="ds-hover-spin">
+                        <HoverSpinFields style={nodeStyle} onChange={(v) => commit(setStyleMeta(site, page, nodeId, { hoverSpin: v }))} />
+                      </Group>
+                    )}
                   </>
                 )}
                 {tab === "style" && !hovering && (
@@ -2188,10 +2196,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     {web && (
                       <Group title="Motion effects" open={false}>
                         <label style={label}>Entrance effect
-                          <select style={field} value={anim?.name ?? ""} onChange={(e) => commit(setAnimation(site, page, selected!, e.target.value ? { name: e.target.value as NonNullable<typeof anim>["name"], trigger: anim?.trigger ?? "scroll", duration: anim?.duration ?? 600 } : undefined))}>
-                            {ENTRANCE_EFFECTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                          <select style={field} data-testid="ds-entrance" value={anim?.name ?? ""} onChange={(e) => commit(setAnimation(site, page, selected!, e.target.value ? { name: e.target.value as NonNullable<typeof anim>["name"], trigger: e.target.value === "words" ? "load" : anim?.trigger ?? "scroll", duration: anim?.duration ?? 600 } : undefined))}>
+                            {[...ENTRANCE_EFFECTS, ...(w?.type === "heading" || anim?.name === "words" ? [WORD_BY_WORD] : [])].map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                           </select>
                         </label>
+                        {anim?.name === "words" && <p style={{ fontSize: 12, margin: 0, color: "#475569" }} data-testid="ds-entrance-words">The words rise into place one at a time, once, when the page opens. Highlighted words that draw in come after them.</p>}
                         {anim && (
                           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }} data-testid="ds-motion-speed">
                             <label style={label}>Speed
@@ -2202,7 +2211,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                             {(anim.trigger ?? "load") === "load" && <NumberIn label="Delay (ms)" value={anim.delay} min={0} max={3000} step={100} onChange={(v) => commit(setAnimation(site, page, selected!, { ...anim, delay: v }))} />}
                           </div>
                         )}
-                        {anim && (
+                        {anim && anim.name !== "words" && (
                           <label style={label}>When
                             <select style={field} value={anim.trigger ?? "load"} onChange={(e) => commit(setAnimation(site, page, selected!, { ...anim, trigger: e.target.value as "load" | "scroll" }))}>
                               <option value="scroll">As it scrolls into view (no load cost)</option><option value="load">When the page loads</option>
@@ -2219,14 +2228,27 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                         {ambient && ambientHelp(ambient.name) && <p style={{ fontSize: 12, margin: 0, color: "#475569" }} data-testid="ds-ambient-help">{ambientHelp(ambient.name)}</p>}
                         {ambientFields(ambient).strength && (
                           <label style={label}>Strength
-                            <select style={field} data-testid="ds-ambient-strength" value={ambient!.strength === "bold" ? "bold" : "subtle"} onChange={(e) => commit(setAmbient(site, page, selected!, { name: ambient!.name, strength: e.target.value === "bold" ? "bold" : "subtle" }))}>
+                            <select style={field} data-testid="ds-ambient-strength" value={ambient!.strength === "bold" ? "bold" : "subtle"} onChange={(e) => commit(setAmbient(site, page, selected!, { ...ambient!, strength: e.target.value === "bold" ? "bold" : "subtle" }))}>
                               {AMBIENT_STRENGTHS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                             </select>
                           </label>
                         )}
                         {/* Start after (s) and the Ring's color (15 Nov 2026): rings over steps 1 to 4 take turns at 0, 1.5, 3 and 4.5 s. */}
                         {ambientFields(ambient).delay && <div data-testid="ds-ambient-delay"><NumberIn label="Start after (s)" value={ambient!.delay} min={0} max={30} step={0.5} placeholder="0" onChange={(v) => commit(setAmbient(site, page, selected!, { ...ambient!, delay: v }))} /></div>}
-                        {ambientFields(ambient).color && <div data-testid="ds-ambient-color"><ColorPick label="Ring color (empty: its border color, else your action color)" value={ambient!.color} onChange={(v) => commit(setAmbient(site, page, selected!, { ...ambient!, color: v }))} /></div>}
+                        {ambientFields(ambient).color && <div data-testid="ds-ambient-color"><ColorPick label={ambientColorLabel(ambient!.name)} value={ambient!.color} onChange={(v) => commit(setAmbient(site, page, selected!, { ...ambient!, color: v }))} /></div>}
+                        {/* Aurora (15 Nov 2026): two or three colors and where its light stays dim behind the words. */}
+                        {ambientFields(ambient).colors && (
+                          <div data-testid="ds-ambient-colors" style={{ display: "grid", gap: 6 }}>
+                            {[0, 1, 2].map((i) => <ColorPick key={i} label={`Color ${i + 1}${i === 2 ? " (optional)" : ""}${i === 0 ? " (empty: your brand colors)" : ""}`} value={ambient!.colors?.[i] || undefined} onChange={(v) => commit(setAmbient(site, page, selected!, auroraColorPick(ambient!, i, v)))} />)}
+                          </div>
+                        )}
+                        {ambientFields(ambient).dim && (
+                          <label style={label}>Dim behind the words
+                            <select style={field} data-testid="ds-ambient-dim" value={ambient!.dim ?? "left"} onChange={(e) => commit(setAmbient(site, page, selected!, { ...ambient!, dim: e.target.value as "left" | "right" | "even" }))}>
+                              {AURORA_DIM.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                            </select>
+                          </label>
+                        )}
                         {ambient && costs.filter((c) => c.id === selected && c.ambient).map((c, i) => <p key={i} style={{ fontSize: 12, margin: 0, color: "#166534" }} data-testid="ds-ambient-cost">{c.advice}</p>)}
                         {ambient && !costs.some((c) => c.id === selected && c.ambient) && <p style={{ fontSize: 12, margin: 0, color: "#B45309" }} data-testid="ds-ambient-idle">Not playing yet: add what the line above asks for.</p>}
                       </Group>

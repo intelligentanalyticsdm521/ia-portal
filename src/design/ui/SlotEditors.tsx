@@ -332,7 +332,7 @@ export function SlotEditor({ name, spec, value, onChange, pickImage, assist, tag
     case "number":
       return (
         <label style={label} htmlFor={id}>{spec.label}
-          <input id={id} type="number" style={field} value={value === null || value === undefined ? "" : Number(value)} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />
+          <input id={id} type="number" step="any" style={field} value={value === null || value === undefined ? "" : Number(value)} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />
         </label>
       );
     case "bool":

@@ -138,7 +138,8 @@ describe("the three layered effects on a page", () => {
     const motion = src.slice(src.indexOf('<Group title="Motion effects"'), src.indexOf('<Group title="Attributes"'));
     assert.ok(motion.indexOf("Strength") < motion.indexOf("Start after (s)"));
     assert.match(motion, /\{ambientFields\(ambient\)\.delay && <div data-testid="ds-ambient-delay"><NumberIn label="Start after \(s\)"/);
-    assert.match(motion, /\{ambientFields\(ambient\)\.color && <div data-testid="ds-ambient-color"><ColorPick label="Ring color/);
+    // The label is a Ring's color or a Glow pulse's ring (15 Nov 2026): design/ambientEffects.ts ambientColorLabel.
+    assert.match(motion, /\{ambientFields\(ambient\)\.color && <div data-testid="ds-ambient-color"><ColorPick label=\{ambientColorLabel\(ambient!\.name\)\}/);
   });
 });
 

@@ -18,7 +18,7 @@
  */
 import { regionsFor } from "./siteParts";
 import type { CompiledPage } from "./compile";
-import { ambientCss, AMBIENT_KEYFRAMES } from "./tokens";
+import { ambientCss, AMBIENT_KEYFRAMES, type AmbientHost } from "./tokens";
 import type { DesignDoc, DesignSite, Section, StyleSet } from "./schema";
 
 export interface EffectCost {
@@ -63,14 +63,14 @@ function animCost(id: string, style: StyleSet | undefined, firstScreen: boolean)
   };
 }
 
-const AMBIENT_WHAT: Record<string, string> = { shimmer: "Shimmer", sheen: "Sheen", glow: "Glow pulse", ring: "Ring", float: "Float", drift: "Gradient drift", light: "Moving light", shine: "Border shine" };
+const AMBIENT_WHAT: Record<string, string> = { shimmer: "Shimmer", sheen: "Sheen", glow: "Glow pulse", ring: "Ring", float: "Float", drift: "Gradient drift", light: "Moving light", shine: "Border shine", aurora: "Aurora" };
 /** Moved with transform and opacity only (Float on the element, the others on a layer of their own): the browser moves them without repainting. */
-const NO_REPAINT = new Set(["float", "light", "ring", "sheen"]);
+const NO_REPAINT = new Set(["float", "light", "ring", "sheen", "aurora"]);
 
 /** An ambient effect: CSS only, so nothing to download and no wait for the first paint; Float, Moving light, Ring and Sheen move on the compositor. */
-function ambientCost(id: string, style: StyleSet | undefined): EffectCost | null {
+function ambientCost(id: string, style: StyleSet | undefined, host: AmbientHost = "widget"): EffectCost | null {
   const a = style?.ambient;
-  const css = ambientCss(`.d-${id}`, style);
+  const css = ambientCss(`.d-${id}`, style, host);
   if (!a || !css) return null;
   const repaints = !NO_REPAINT.has(a.name);
   return {
@@ -89,12 +89,12 @@ export function effectCosts(doc: DesignDoc, page: CompiledPage, site?: DesignSit
       const f = fold(i);
       const sc = animCost(s.id, s.style, f);
       if (sc) out.push(sc);
-      const sa = ambientCost(s.id, s.style);
+      const sa = ambientCost(s.id, s.style, "section");
       if (sa) out.push(sa);
       s.columns.forEach((c) => {
         const cc = animCost(c.id, c.style, f);
         if (cc) out.push(cc);
-        const ca = ambientCost(c.id, c.style);
+        const ca = ambientCost(c.id, c.style, "column");
         if (ca) out.push(ca);
         c.widgets.forEach((w) => {
           const wc = animCost(w.id, w.style, f);

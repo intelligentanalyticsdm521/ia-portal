@@ -226,6 +226,9 @@ export function setAmbient(site: DesignSite, page: number, id: string, ambient: 
         // Start after (s) and the Ring's color (15 Nov 2026): written only when set, so an effect without them keeps its bytes.
         ...(typeof ambient.delay === "number" && Number.isFinite(ambient.delay) && ambient.delay > 0 ? { delay: Math.min(30, Math.round(ambient.delay * 100) / 100) } : {}),
         ...(typeof ambient.color === "string" && ambient.color ? { color: ambient.color } : {}),
+        // Aurora's colors and Dim behind the words (15 Nov 2026): written only when set.
+        ...(Array.isArray(ambient.colors) && ambient.colors.some((c) => typeof c === "string" && c) ? { colors: ambient.colors.slice(0, 3).map((c) => (typeof c === "string" ? c : "")) } : {}),
+        ...(ambient.dim === "right" || ambient.dim === "even" ? { dim: ambient.dim } : {}),
       };
     } else delete next.ambient;
     return withStyle(o, Object.keys(next).length ? next : undefined);
@@ -300,9 +303,18 @@ export function setPartStyle(site: DesignSite, page: number, widgetId: string, p
 }
 
 /** Advanced: hide on desktop / tablet / phone, the CSS id and the CSS classes, on a section, column or widget. */
-export function setStyleMeta(site: DesignSite, page: number, id: string, patch: { hideOn?: StyleSet["hideOn"] | null; cssId?: string; className?: string; transition?: number; hoverAnimation?: StyleSet["hoverAnimation"] }): DesignSite {
+export function setStyleMeta(site: DesignSite, page: number, id: string, patch: { hideOn?: StyleSet["hideOn"] | null; cssId?: string; className?: string; transition?: number; hoverAnimation?: StyleSet["hoverAnimation"]; hoverSpin?: StyleSet["hoverSpin"] | null }): DesignSite {
   const apply = <T extends { style?: StyleSet }>(o: T): T => {
     const s: StyleSet = { ...(o.style ?? {}) };
+    // Style > Hover > Spinning gradient border (15 Nov 2026): its own color and the others, only what is set.
+    if ("hoverSpin" in patch) {
+      const hs = patch.hoverSpin;
+      if (hs) {
+        const colors = (Array.isArray(hs.colors) ? hs.colors : []).slice(0, 3).map((c) => (typeof c === "string" ? c : ""));
+        while (colors.length && !colors[colors.length - 1]) colors.pop();
+        s.hoverSpin = { ...(typeof hs.color === "string" && hs.color ? { color: hs.color } : {}), ...(colors.length ? { colors } : {}) };
+      } else delete s.hoverSpin;
+    }
     if ("transition" in patch) { if (typeof patch.transition === "number") s.transition = patch.transition; else delete s.transition; }
     if ("hoverAnimation" in patch) { if (patch.hoverAnimation) s.hoverAnimation = patch.hoverAnimation; else delete s.hoverAnimation; }
     if ("hideOn" in patch) {

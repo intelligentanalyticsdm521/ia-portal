@@ -14,6 +14,7 @@ import { EMAIL_WIDGETS } from "../email/widgets";
 import { SHOP_WIDGETS } from "./shop";
 import { WORDPRESS_WIDGETS } from "../wordpress/widgets";
 import { PLAN_CALCULATOR } from "./planCalculator";
+import { ASK_EXAMPLE } from "./askExample";
 
 const GROUPS: [string, WidgetDef[]][] = [
   ["basic", BASIC_WIDGETS],
@@ -29,6 +30,8 @@ const GROUPS: [string, WidgetDef[]][] = [
   ["wordpress", WORDPRESS_WIDGETS],
   // Prices that add up as the visitor picks, and the Monthly/Yearly switch (getida.ai Pricing, 15 Nov 2026).
   ["planCalculator", [PLAN_CALCULATOR]],
+  // A question and IDA's answer typed in turn, marked as a sample (getida.ai's hero, approved 15 Nov 2026).
+  ["askExample", [ASK_EXAMPLE]],
 ];
 
 export const WIDGETS: Record<string, WidgetDef> = {};

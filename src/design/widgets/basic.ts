@@ -4,7 +4,7 @@
  * Video and Map. Elementor equivalents named on each.
  */
 import { attrs, esc, safeHref, sanitizeRich, textOf } from "../html";
-import { cssColor } from "../tokens";
+import { cssColor, wordsTiming } from "../tokens";
 import { asImage, pictureHtml } from "../images";
 import { svgIcon, hasIcon, ICON_NAMES } from "../icons";
 import type { LinkValue } from "../schema";
@@ -75,6 +75,10 @@ export const HEADING: WidgetDef = {
     // Brandon 15 Nov 2026 (IA's "Analytics."): a 3 px line draws in under the last word once, when the page opens,
     // in the last color (Two colors) or the highlight's own color or gradient. Not for visitors who ask for less motion.
     hlDraw: { label: "Underline draws in (once, when the page opens)", type: "bool", default: false, section: "Highlight", modes: NO_EMAIL },
+    // Brandon 15 Nov 2026 (getida.ai's "The tools to grow it.", approved): the highlighted words are drawn in from the
+    // left by a bright edge of light in their first color, once, when the page opens (after the words when the heading
+    // comes in Word by word). Same once-only rule and timing (1.1 s) as Underline draws in.
+    hlWipe: { label: "Words draw in (once, when the page opens)", type: "bool", default: false, section: "Highlight", modes: NO_EMAIL },
   },
   // Style > Highlighted words: their own color, weight, italics (wins over the look above).
   parts: { highlight: { label: "Highlighted words", selector: ".ds-hl", kind: "text" } },
@@ -88,6 +92,8 @@ export const HEADING: WidgetDef = {
     curve: ".ds-curve{display:block;width:100%;height:auto;overflow:visible}",
     hlOwn: ".ds-h .ds-hl-own{display:block}@media (min-width:1025px){.ds-h .ds-hl-own{white-space:nowrap}}",
     hlSplit: ".ds-h .ds-hl-s .ds-hl-l{color:var(--ds-hl2)}",
+    // On a line of its own the span is only as wide as its words, so the edge stops where they end.
+    hlWipe: "@media (prefers-reduced-motion:no-preference){.ds-h .ds-hl-own.ds-hl-wi{width:fit-content;max-width:100%}.ds-h .ds-hl-wi{position:relative;animation:ds-hl-wipe 1.1s cubic-bezier(.6,0,.2,1) var(--ds-hl-wd,.5s) both}.ds-h .ds-hl-wi::after{content:\"\";position:absolute;top:4%;bottom:4%;width:4px;border-radius:4px;background:var(--ds-hl-e);box-shadow:0 0 18px 6px color-mix(in srgb,var(--ds-hl-e) 80%,transparent);pointer-events:none;animation:ds-hl-edge 1.1s cubic-bezier(.6,0,.2,1) var(--ds-hl-wd,.5s) both}@keyframes ds-hl-wipe{from{clip-path:inset(-10% 100% -10% 0)}to{clip-path:inset(-10% 0 -10% 0)}}@keyframes ds-hl-edge{from{left:0;opacity:1}90%{opacity:1}to{left:calc(100% - 4px);opacity:0}}}",
     hlDraw: "@media (prefers-reduced-motion:no-preference){.ds-h .ds-hl-d .ds-hl-l{position:relative}.ds-h .ds-hl-d .ds-hl-l::after{content:\"\";position:absolute;left:0;right:6%;bottom:-2px;height:3px;border-radius:2px;background:var(--ds-hl);transform:scaleX(0);transform-origin:left;pointer-events:none;animation:ds-hl-draw 1.1s .5s cubic-bezier(.2,.7,.2,1) forwards}.ds-h .ds-hl-d.ds-hl-s .ds-hl-l::after{background:var(--ds-hl2)}.ds-h .ds-hl-d.ds-hl-g .ds-hl-l{background-image:var(--ds-hl);-webkit-background-clip:text;background-clip:text;-webkit-box-decoration-break:clone;box-decoration-break:clone}@keyframes ds-hl-draw{to{transform:scaleX(1)}}}",
     hl: ".ds-h .ds-hl-g{background-image:var(--ds-hl);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}.ds-h .ds-hl-c{color:var(--ds-hl)}",
   },
@@ -110,8 +116,26 @@ export const HEADING: WidgetDef = {
     // a Gradient look paints its words on that span too: a placed span is left out of its parent's text clip, clicked 15 Nov 2026).
     const draw = !!hl && ctx.mode !== "email" && opt(w, HEADING, "hlDraw") === true;
     if (draw) ctx.use?.("hlDraw");
+    // Word by word (Motion effects > Entrance effect, 15 Nov 2026): each word outside the highlight is its own span,
+    // numbered in turn (--i) for tokens.ts wordsCss. Words draw in: the highlight on a span of its own that is drawn in.
+    const byWord = !curved && ctx.mode !== "email" && w.style?.animation?.name === "words";
+    const wipe = !!hl && ctx.mode !== "email" && opt(w, HEADING, "hlWipe") === true;
+    let n = 0;
+    const said = (t: string) => (byWord ? t.split(/(\s+)/).map((x) => (!x || /^\s+$/.test(x) ? x : `<span class="ds-w" style="--i:${n++}">${esc(x)}</span>`)).join("") : esc(t));
+    const before = hl ? said(words.slice(0, hl.at)) : "";
+    const ahead = n;
+    if (wipe) {
+      ctx.use?.("hlWipe");
+      // The edge of light is the highlight's first color; after the words when they come in Word by word (the mockup's 0.75 s for six words).
+      const t = byWord && w.style?.animation ? wordsTiming(w.style.animation) : null;
+      ctx.rule(`--ds-hl-e:${hl!.edge}${t ? `;--ds-hl-wd:${t.delay + Math.max(0, ahead - 1) * t.step + 200}ms` : ""}`);
+    }
     const hlInner = cut > 0 ? `${esc(hw.slice(0, cut + 1))}<span class="ds-hl-l">${esc(hw.slice(cut + 1))}</span>` : hl?.look2 || draw ? `<span class="ds-hl-l">${esc(hw)}</span>` : esc(hw);
-    const text = curved ?? (hl ? `${esc(words.slice(0, hl.at))}<span class="ds-hl ${hl.cls}${own ? " ds-hl-own" : ""}${draw ? " ds-hl-d" : ""}">${hlInner}</span>${esc(words.slice(hl.at + hl.len))}` : esc(words));
+    // The highlight on a span of its own when it draws in or comes in as one word (the shimmer and the gradient stay on .ds-hl).
+    const wrap = !!hl && (wipe || byWord);
+    const hlSpan = hl ? `<span class="ds-hl ${hl.cls}${own && !wrap ? " ds-hl-own" : ""}${draw ? " ds-hl-d" : ""}">${hlInner}</span>` : "";
+    const hlHtml = wrap ? `<span class="ds-hl-wp${own ? " ds-hl-own" : ""}${wipe ? " ds-hl-wi" : " ds-wh"}"${wipe ? "" : ` style="--i:${n++}"`}>${hlSpan}</span>` : hlSpan;
+    const text = curved ?? (hl ? `${before}${hlHtml}${said(words.slice(hl.at + hl.len))}` : said(words));
     const link = linkOf(w.content.link);
     const inner = link ? `<a${linkAttrs(link)}>${text}</a>` : text;
     if (curved) ctx.use?.("curve");
@@ -123,7 +147,7 @@ export const HEADING: WidgetDef = {
  * The heading's highlighted words (G5): where they are in the words, and their look as one CSS
  * value (a gradient or a color). Null when unset, not in the heading, or its colors are not safe.
  */
-export function highlightOf(w: { content: Record<string, unknown>; options?: Record<string, string | number | boolean> }, raw: string): { at: number; len: number; look: string; cls: string; look2?: string } | null {
+export function highlightOf(w: { content: Record<string, unknown>; options?: Record<string, string | number | boolean> }, raw: string): { at: number; len: number; look: string; cls: string; look2?: string; edge: string } | null {
   const words = typeof w.content.highlight === "string" ? w.content.highlight.trim() : "";
   if (!words) return null;
   const at = raw.indexOf(words);
@@ -131,15 +155,15 @@ export function highlightOf(w: { content: Record<string, unknown>; options?: Rec
   const o = w.options ?? {};
   const pick = (k: string, d: string) => cssColor(typeof o[k] === "string" && o[k] ? String(o[k]) : d);
   const from = pick("hlFrom", "@action");
-  if (o.hlLook === "color") return from ? { at, len: words.length, look: from, cls: "ds-hl-c" } : null;
+  if (o.hlLook === "color") return from ? { at, len: words.length, look: from, cls: "ds-hl-c", edge: from } : null;
   const to = pick("hlTo", "@accent");
   // Two colors (Brandon 15 Nov 2026): a two-color wordmark in a heading, "Intelligent" in Core Blue (white on dark)
   // and "Analytics." in Action Orange: the words in the first color, the LAST word in the last color.
-  if (o.hlLook === "split") return from && to ? { at, len: words.length, look: from, cls: "ds-hl-c ds-hl-s", look2: to } : null;
+  if (o.hlLook === "split") return from && to ? { at, len: words.length, look: from, cls: "ds-hl-c ds-hl-s", look2: to, edge: from } : null;
   const via = typeof o.hlVia === "string" && o.hlVia ? cssColor(o.hlVia) : "";
   if (!from || !to) return null;
   const angle = numOpt(o.hlAngle, 0, 360, 90);
-  return { at, len: words.length, look: `linear-gradient(${angle}deg,${[from, via, to].filter(Boolean).join(",")})`, cls: "ds-hl-g" };
+  return { at, len: words.length, look: `linear-gradient(${angle}deg,${[from, via, to].filter(Boolean).join(",")})`, cls: "ds-hl-g", edge: from };
 }
 
 export const TEXT: WidgetDef = {
@@ -234,11 +258,77 @@ export const BUTTONS: WidgetDef = {
   },
 };
 
+/**
+ * Signal paths (Image, 15 Nov 2026): the approved mockup's "data flows into the core". Each light is a soft dot
+ * (its color, blurred, with a white heart) that fades in at its line's start, travels to its end, then into the
+ * center point and out; as they arrive the center flares and a ring spreads out. Drawn over the picture in an SVG
+ * the picture's shape (900 units across). It moves only for visitors who have not asked for less motion; for
+ * them nothing is drawn over the picture.
+ */
+export const SIGNAL_CSS = ".ds-sig{position:relative;display:block}.ds-sig>svg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;opacity:0}"
+  + "@media (prefers-reduced-motion:no-preference){.ds-sig>svg{opacity:1}"
+  + ".ds-sig .ds-pl{animation:ds-pl var(--ds-sig-t,3.2s) cubic-bezier(.45,0,.75,1) infinite}"
+  + "@keyframes ds-pl{0%{transform:translate(var(--x0),var(--y0)) scale(.6);opacity:0}10%{opacity:1;transform:translate(var(--x0),var(--y0)) scale(1)}46%{transform:translate(var(--x1),var(--y1)) scale(1);opacity:1}56%{transform:translate(var(--cx),var(--cy)) scale(.4);opacity:0}100%{transform:translate(var(--cx),var(--cy)) scale(.4);opacity:0}}"
+  + ".ds-sig .ds-core{transform-origin:var(--cx) var(--cy);animation:ds-core var(--ds-sig-t,3.2s) ease-out infinite}"
+  + "@keyframes ds-core{0%,44%{opacity:0;transform:scale(.7)}54%{opacity:1;transform:scale(1.12)}80%,100%{opacity:0;transform:scale(1)}}"
+  + ".ds-sig .ds-wave{transform-origin:var(--cx) var(--cy);animation:ds-wave var(--ds-sig-t,3.2s) ease-out infinite}"
+  + "@keyframes ds-wave{0%,52%{opacity:0;transform:scale(1)}56%{opacity:.95}100%{opacity:0;transform:scale(3.4)}}}";
+
+/** A number from a list item or an option, kept inside a range, or null. */
+const pctOf = (v: unknown): number | null => { const n = Number(v); return v === "" || v === null || v === undefined || !Number.isFinite(n) ? null : Math.max(0, Math.min(100, n)); };
+const r1 = (n: number) => String(Math.round(n * 10) / 10);
+
+/** The Signal paths SVG over the picture, or "" when no line is set. */
+export function signalsSvg(w: WidgetNode, img: { width?: number; height?: number }, ctx: RenderCtx): string {
+  if (ctx.mode === "email") return "";
+  const lines = (Array.isArray(w.content.signals) ? (w.content.signals as Record<string, unknown>[]) : []).slice(0, 12)
+    .map((l) => ({ x0: pctOf(l?.x0), y0: pctOf(l?.y0), x1: pctOf(l?.x1), y1: pctOf(l?.y1), color: cssColor(String(l?.color || "@accent")), delay: Number(l?.delay) }))
+    .filter((l) => l.x0 !== null && l.y0 !== null && l.x1 !== null && l.y1 !== null && l.color);
+  if (!lines.length) return "";
+  const W = 900;
+  const H = img.width && img.height ? Math.round((W * img.height) / img.width) : W;
+  const X = (p: number) => r1((p * W) / 100), Y = (p: number) => r1((p * H) / 100);
+  const cx = X(numOpt(opt(w, IMAGE, "sigX"), 0, 100, 50)), cy = Y(numOpt(opt(w, IMAGE, "sigY"), 0, 100, 50));
+  const every = numOpt(opt(w, IMAGE, "sigEvery"), 1.5, 12, 3.2);
+  const flare = cssColor(String(opt(w, IMAGE, "sigFlare"))) || "#fff";
+  const glow = cssColor(String(opt(w, IMAGE, "sigGlow"))) || "currentColor";
+  const g = `s${w.id.replace(/[^A-Za-z0-9_-]/g, "")}`;
+  const dots = lines.map((l) => {
+    const early = Number.isFinite(l.delay) && l.delay > 0 ? `;animation-delay:-${r1(Math.min(1, l.delay))}s` : "";
+    return `<g class="ds-pl" style="--x0:${X(l.x0!)}px;--y0:${Y(l.y0!)}px;--x1:${X(l.x1!)}px;--y1:${Y(l.y1!)}px${early}"><circle r="30" fill="${esc(l.color)}" filter="url(#${g}b)"/><circle r="12" fill="#fff"/></g>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false" style="--cx:${cx}px;--cy:${cy}px${every !== 3.2 ? `;--ds-sig-t:${r1(every)}s` : ""}">`
+    + `<defs><filter id="${g}b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>`
+    + `<radialGradient id="${g}c"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="${esc(flare)}" stop-opacity=".9"/><stop offset=".7" stop-color="${esc(glow)}" stop-opacity=".45"/><stop offset="1" stop-color="${esc(glow)}" stop-opacity="0"/></radialGradient></defs>`
+    + `<circle class="ds-core" cx="${cx}" cy="${cy}" r="118" fill="url(#${g}c)" opacity="0"/>`
+    + `<circle class="ds-wave" cx="${cx}" cy="${cy}" r="100" fill="none" stroke="${esc(flare)}" stroke-width="5" opacity="0"/>`
+    + `${dots}</svg>`;
+}
+
 export const IMAGE: WidgetDef = {
   type: "image", label: "Image", group: "Basic", modes: [...ALL_PAGES, "logo"], elementor: ["image", "theme-post-featured-image", "theme-site-logo"],
-  slots: { image: { type: "image", label: "Picture" }, caption: { type: "text", label: "Caption" }, link: { type: "link", label: "Link" } },
+  slots: {
+    image: { type: "image", label: "Picture" }, caption: { type: "text", label: "Caption" }, link: { type: "link", label: "Link" },
+    // Signal paths (15 Nov 2026, getida.ai's hero logo, approved): lines on the picture, drawn once as start and end points
+    // in % of the picture (0 0 is the top left); lights travel each line into the center point, which flares and sends a ring.
+    signals: {
+      type: "list", label: "Signal paths (lights travel these lines into the center point)", addLabel: "+ Add a line", heading: "Signal paths",
+      help: "Each line in % of the picture: across from the left, down from the top. Set the center point under Signal paths in the options.",
+      item: {
+        x0: { type: "number", label: "Start: across (%)" }, y0: { type: "number", label: "Start: down (%)" },
+        x1: { type: "number", label: "End: across (%)" }, y1: { type: "number", label: "End: down (%)" },
+        color: { type: "color", label: "Light color", default: "@accent" },
+        delay: { type: "number", label: "Starts early by (s, 0 to 1)" },
+      },
+    },
+  },
   // Fit, Shape (aspect ratio), Height and the picture-on-click view (parity spec item 15).
   options: {
+    sigX: { label: "Center point: across (%)", type: "number", default: 50, min: 0, max: 100, section: "Signal paths" },
+    sigY: { label: "Center point: down (%)", type: "number", default: 50, min: 0, max: 100, section: "Signal paths" },
+    sigEvery: { label: "A round every (s)", type: "number", default: 3.2, min: 1.5, max: 12, section: "Signal paths" },
+    sigFlare: { label: "Center flare color", type: "color", default: "@accent", section: "Signal paths" },
+    sigGlow: { label: "Center glow color", type: "color", default: "@primary", section: "Signal paths" },
     fit: { label: "Fit", type: "select", default: "natural", choices: [{ value: "natural", label: "As it is" }, { value: "cover", label: "Fill the box (crop)" }, { value: "contain", label: "Fit inside the box" }, { value: "fill", label: "Stretch to the box" }] },
     ratio: { label: "Shape", type: "select", default: "", choices: [{ value: "", label: "As the picture is" }, { value: "1/1", label: "Square (1:1)" }, { value: "4/3", label: "4:3" }, { value: "3/2", label: "3:2" }, { value: "16/9", label: "Wide (16:9)" }, { value: "2/3", label: "Tall (2:3)" }, { value: "9/16", label: "Story (9:16)" }] },
     height: { label: "Height (px, 0 = automatic)", type: "number", default: 0, min: 0, max: 2000, responsive: true },
@@ -246,7 +336,7 @@ export const IMAGE: WidgetDef = {
     // Crop, Flip and Adjust (11 Nov 2026 port), shown where the tools are on.
     ...IMAGE_TOOL_OPTIONS,
   },
-  extraCss: { look: IMAGE_LOOK_CSS },
+  extraCss: { look: IMAGE_LOOK_CSS, signals: SIGNAL_CSS },
   css: ".ds-img{margin:0}.ds-img img{display:block;max-width:100%;height:auto;border-radius:var(--ds-radius)}.ds-img.ds-cover img{width:100%;aspect-ratio:16/10;object-fit:cover}.ds-img figcaption{font-size:.875rem;color:var(--ds-muted);margin-top:.5em}"
     + ".ds-img:where(.ds-shape) img{width:100%;aspect-ratio:var(--ds-ratio,auto);height:var(--ds-imgh,auto);object-fit:var(--ds-fit,cover)}"
     + ".ds-img .ds-lb{display:none;position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.86);place-items:center;padding:2rem}.ds-img .ds-lb:target{display:grid}.ds-img .ds-lb img{width:auto;height:auto;max-width:100%;max-height:88vh;aspect-ratio:auto;object-fit:contain;border-radius:0}.ds-img .ds-lbx{position:absolute;top:.75rem;right:1rem;color:#fff;font-size:2rem;line-height:1;text-decoration:none}",
@@ -277,6 +367,8 @@ export const IMAGE: WidgetDef = {
       if (look.vars.length) ctx.rule(look.vars.join(";"));
       shown = `<span class="ds-fx">${pic}</span>${look.defs}`;
     }
+    const sig = signalsSvg(w, img, ctx);
+    if (sig) { ctx.use?.("signals"); shown = `<span class="ds-sig">${shown}${sig}</span>`; }
     const inner = link ? `<a${linkAttrs(link)}>${shown}</a>` : lb ? `<a href="#${lbId}" aria-label="See the picture large">${shown}</a>` : shown;
     const big = lb ? `<div class="ds-lb" id="${lbId}" role="dialog" aria-label="${esc(img.alt || "Picture")}"><a class="ds-lbx" href="#_" aria-label="Close">&times;</a><img src="${esc(img.sizes?.length ? img.sizes[img.sizes.length - 1].src : img.src)}" alt="${esc(img.alt ?? "")}" loading="lazy"></div>` : "";
     const cap = str(w.content.caption);

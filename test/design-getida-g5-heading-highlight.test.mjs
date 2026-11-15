@@ -74,7 +74,7 @@ describe("G5: highlighted words in a heading", () => {
   });
 
   test("highlightOf finds the first place the words are", () => {
-    assert.deepEqual(highlightOf({ content: { highlight: "a" }, options: { hlLook: "color", hlFrom: "#000" } }, "banana"), { at: 1, len: 1, look: "#000", cls: "ds-hl-c" });
+    assert.deepEqual(highlightOf({ content: { highlight: "a" }, options: { hlLook: "color", hlFrom: "#000" } }, "banana"), { at: 1, len: 1, look: "#000", cls: "ds-hl-c", edge: "#000" });
   });
 
   test("the published site carries it", () => {

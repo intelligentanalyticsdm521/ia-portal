@@ -21,7 +21,7 @@ import { NEUTRAL_BRAND_KIT, type BrandKit } from "../lib/brandKit";
 import { attrs, byteLength, esc, hash8, minCss, minJs } from "./html";
 import { pictureHtml } from "./images";
 import { MAX_BOX_DEPTH, type Column, type DesignDoc, type DesignSite, type Section, type StyleSet, type ThemeRef, type WidgetNode } from "./schema";
-import { ambientCss, AMBIENT_KEYFRAMES, animationCss, declarations, flexDeclarations, hideOnCss, hoverCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
+import { ambientCss, AMBIENT_KEYFRAMES, AURORA_HTML, SPIN_CLASS, type AmbientHost, animationCss, declarations, flexDeclarations, hideOnCss, hoverCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
 import { WIDGETS } from "./widgets";
 import { webFontLink, webFontsUsed } from "./fonts";
 import { settingsOf, siteBrandKit, siteRootCss, siteTailCss } from "./siteSettings";
@@ -171,6 +171,8 @@ interface Collected {
   keyframe: string;
   /** The ambient effect's keyframes (tokens.ts AMBIENT_KEYFRAMES), or "". */
   ambientKeyframe?: string;
+  /** A hover look's shared CSS (tokens.ts AMBIENT_KEYFRAMES "hv-spin": the Spinning gradient border), or "". */
+  hoverKeyframe?: string;
   /** Hide on desktop / tablet / phone bands (their own media queries). */
   raw: string;
 }
@@ -184,7 +186,7 @@ function hasLook(s: StyleSet | undefined): boolean {
   if (!s) return false;
   return !!(s.base && Object.keys(s.base).length) || !!(s.tablet && Object.keys(s.tablet).length)
     || !!(s.phone && Object.keys(s.phone).length) || !!s.animation || !!s.ambient
-    || !!(s.hover && Object.keys(s.hover).length) || !!s.hoverAnimation
+    || !!(s.hover && Object.keys(s.hover).length) || !!s.hoverAnimation || !!s.hoverSpin
     || !!(s.hideOn && (s.hideOn.desktop || s.hideOn.tablet || s.hideOn.phone))
     || !!(s.parts && Object.values(s.parts).some((p) => p && Object.keys(p).length));
 }
@@ -260,10 +262,10 @@ export class PageCompiler {
     this.notes.push({ kind, detail });
   };
 
-  private collect(selector: string, style: StyleSet | undefined, fold: boolean, extra?: Partial<Collected>) {
+  private collect(selector: string, style: StyleSet | undefined, fold: boolean, extra?: Partial<Collected>, host: AmbientHost = "widget") {
     const r = rulesFor(selector, style);
     const anim = style?.animation;
-    const amb = ambientCss(selector, style);
+    const amb = ambientCss(selector, style, host);
     const hov = hoverCss(selector, style);
     const c: Collected = {
       fold,
@@ -274,6 +276,7 @@ export class PageCompiler {
       anim: amb ? amb.css : anim ? animationCss(selector, anim) : "",
       keyframe: anim && KEYFRAMES[anim.name] ? anim.name : "",
       ambientKeyframe: amb?.keyframe ?? "",
+      ...(hov.keyframe ? { hoverKeyframe: hov.keyframe } : {}),
       raw: hideOnCss(selector, style?.hideOn) + hov.raw,
     };
     if (c.base || c.tablet || c.phone || c.anim || c.raw) this.collected.push(c);
@@ -325,7 +328,7 @@ export class PageCompiler {
       root: (base: string, extra?: string) => {
         rootCalled = true;
         const needId = hasLook(w.style) || !!ownRule || !!ownAt.tablet || !!ownAt.phone;
-        const cls = [base, needId ? `d-${w.id}` : "", cleanClasses(w.style?.className)].filter(Boolean).join(" ");
+        const cls = [base, needId ? `d-${w.id}` : "", w.style?.hoverSpin ? SPIN_CLASS : "", cleanClasses(w.style?.className)].filter(Boolean).join(" ");
         return `${attrs([["class", cls], ["id", cleanCssId(w.style?.cssId)]])}${extra ?? ""}${annotateAttr(this.o.annotate, w.id, w.editorHidden)}`;
       },
     };
@@ -381,10 +384,11 @@ export class PageCompiler {
     const phoneAlign = c.style?.phone?.align;
     if (phoneAlign) extra.phone = `${sel}{${c.layout === "row" ? "justify-content" : "align-items"}:${ALIGN_X[phoneAlign]}}`;
     const needId = hasLook(c.style) || own.length > 0 || flexOwn.length > 0 || !!phoneAlign;
-    if (needId) this.collect(sel, c.style, fold, extra);
+    if (needId) this.collect(sel, c.style, fold, extra, "column");
     const rowish = c.flex ? (c.flex.direction ?? (c.layout === "row" ? "row" : "column")) === "row" : c.layout === "row";
-    const cls = ["ds-col", rowish ? "ds-row" : "", needId ? `d-${c.id}` : "", cleanClasses(c.style?.className)].filter(Boolean).join(" ");
-    const inner = c.widgets.map((w) => this.widget(w, fold, share)).join("");
+    const cls = ["ds-col", rowish ? "ds-row" : "", needId ? `d-${c.id}` : "", c.style?.hoverSpin ? SPIN_CLASS : "", cleanClasses(c.style?.className)].filter(Boolean).join(" ");
+    // Aurora (Ambient effect, 15 Nov 2026): its layer of light first, behind what the column holds.
+    const inner = (c.style?.ambient?.name === "aurora" && this.doc.mode !== "email" ? AURORA_HTML : "") + c.widgets.map((w) => this.widget(w, fold, share)).join("");
     void s;
     return `<div${attrs([["class", cls], ["id", cleanCssId(c.style?.cssId)]])}${annotateAttr(this.o.annotate, c.id, c.editorHidden)}>${inner}</div>`;
   }
@@ -446,9 +450,9 @@ export class PageCompiler {
     if (flexPhone) extra.phone = flexPhone;
     const styleNoGap: StyleSet | undefined = s.style ? { ...s.style, base: s.style.base ? { ...s.style.base, gap: undefined, alignItems: undefined } : undefined } : undefined;
     const needId = hasLook(s.style) || !!(extra.base || extra.tablet || extra.phone);
-    if (needId) this.collect(sel, styleNoGap, fold, extra);
+    if (needId) this.collect(sel, styleNoGap, fold, extra, "section");
     const width = s.width === "full" ? "ds-full" : s.width === "narrow" ? "ds-narrow" : "";
-    const cls = ["ds-s", width, s.invert ? "ds-invert" : "", s.audience === "internal" ? "ds-internal" : "", s.pageBreakBefore ? "ds-pbb" : "", needId ? `d-${s.id}` : "", cleanClasses(s.style?.className)].filter(Boolean).join(" ");
+    const cls = ["ds-s", width, s.invert ? "ds-invert" : "", s.audience === "internal" ? "ds-internal" : "", s.pageBreakBefore ? "ds-pbb" : "", needId ? `d-${s.id}` : "", s.style?.hoverSpin ? SPIN_CLASS : "", cleanClasses(s.style?.className)].filter(Boolean).join(" ");
     // Background picture: an <img>, so it is sized, lazy below the fold and has srcset.
     let bg = "";
     const bgImg = s.style?.base?.backgroundImage;
@@ -464,7 +468,9 @@ export class PageCompiler {
     const totalSpan = s.columns.reduce((a, c) => a + (typeof c.span === "number" && c.span > 0 ? c.span : 1), 0);
     const stacked = !!s.flex && s.flex.direction === "column";
     const cols = s.columns.map((c) => this.column(c, s, fold, stacked ? 1 : s.perRow ? share : ((typeof c.span === "number" && c.span > 0 ? c.span : 1) / totalSpan))).join("");
-    return `<${tag}${attrs([["class", cls], ["id", s.anchor ? s.anchor.toLowerCase().replace(/[^a-z0-9-]+/g, "-") : cleanCssId(s.style?.cssId) || undefined]])}${annotateAttr(this.o.annotate, s.id, s.editorHidden)}>${bg}<div class="ds-in">${eyebrow}${cols}</div></${tag}>`;
+    // Aurora (Ambient effect, 15 Nov 2026): its layer of light over the background, under what the section holds.
+    const aurora = s.style?.ambient?.name === "aurora" && this.doc.mode !== "email" ? AURORA_HTML : "";
+    return `<${tag}${attrs([["class", cls], ["id", s.anchor ? s.anchor.toLowerCase().replace(/[^a-z0-9-]+/g, "-") : cleanCssId(s.style?.cssId) || undefined]])}${annotateAttr(this.o.annotate, s.id, s.editorHidden)}>${bg}${aurora}<div class="ds-in">${eyebrow}${cols}</div></${tag}>`;
   }
 
   private overlay(s: Section): string {
@@ -522,7 +528,7 @@ export class PageCompiler {
       const items = this.collected.filter((c) => c.fold === fold);
       const kf = [...new Set(items.map((c) => c.keyframe).filter(Boolean))].sort().map((k) => KEYFRAMES[k]).join("")
         // Ambient effects' keyframes, only those used (none: "", the bytes as before).
-        + [...new Set(items.map((c) => c.ambientKeyframe ?? "").filter(Boolean))].sort().map((k) => AMBIENT_KEYFRAMES[k]).join("");
+        + [...new Set(items.flatMap((c) => [c.ambientKeyframe ?? "", c.hoverKeyframe ?? ""]).filter(Boolean))].sort().map((k) => AMBIENT_KEYFRAMES[k]).join("");
       const base = items.map((c) => c.base).join("");
       const tab = items.map((c) => c.tablet).join("");
       const ph = items.map((c) => c.phone).join("");

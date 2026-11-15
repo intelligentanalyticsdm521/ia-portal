@@ -474,6 +474,28 @@ export function HoverExtras({ style, onChange }: { style: StyleSet | undefined; 
   );
 }
 
+/**
+ * Style > Hover > Spinning gradient border (15 Nov 2026, getida.ai's product cards): on or off, its own color
+ * (empty: its shadow or border color) and up to three more (empty: your brand colors).
+ */
+export function HoverSpinFields({ style, onChange }: { style: StyleSet | undefined; onChange: (v: StyleSet["hoverSpin"] | null) => void }) {
+  const hs = style?.hoverSpin;
+  const colors = hs?.colors ?? [];
+  const put = (i: number, v: string | undefined) => { const next = [0, 1, 2].map((n) => (n === i ? v ?? "" : colors[n] ?? "")); onChange({ ...hs, colors: next }); };
+  return (
+    <>
+      <Check label="A border of its color and your brand colors runs around it while the pointer is over it" checked={!!hs} testId="ds-hover-spin-on" onChange={(v) => onChange(v ? {} : null)} />
+      {hs && (
+        <>
+          <ColorPick label="Its own color (empty: its shadow color, else its border color)" value={hs.color} onChange={(v) => onChange({ ...hs, color: v })} />
+          {[0, 1, 2].map((i) => <ColorPick key={i} label={`Color ${i + 2}${i === 0 ? " (empty: your brand colors)" : " (optional)"}`} value={colors[i] || undefined} onChange={(v) => put(i, v)} />)}
+          <span style={{ fontSize: 11, color: "#64748B" }}>Its shadow takes its color too. Shows only with a mouse; people who turned off motion see the border still.</span>
+        </>
+      )}
+    </>
+  );
+}
+
 const PROP_NAMES: Partial<Record<keyof StyleProps, string>> = {
   color: "Text color", background: "Background", fontFamily: "Font", fontSize: "Size", fontWeight: "Weight", lineHeight: "Line height",
   letterSpacing: "Letter spacing", textTransform: "Capitals", align: "Alignment", padding: "Padding", margin: "Margin", radius: "Rounded corners",

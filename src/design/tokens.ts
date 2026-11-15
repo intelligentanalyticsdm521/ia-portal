@@ -360,17 +360,48 @@ const HOVER_KEYFRAMES: Record<string, string> = {
  * phone never keeps a stuck hover; the animation only without reduced
  * motion; the transition on the element itself. "" when nothing is set.
  */
-export function hoverCss(selector: string, style: StyleSet | undefined): { base: string; raw: string } {
+export function hoverCss(selector: string, style: StyleSet | undefined): { base: string; raw: string; keyframe?: string } {
   if (!style) return { base: "", raw: "" };
+  const spin = hoverSpinCss(selector, style);
   const look = declarations(style.hover);
   const anim = style.hoverAnimation;
-  if (!look.length && !anim && !num(style.transition)) return { base: "", raw: "" };
+  if (!look.length && !anim && !num(style.transition)) return spin ? { base: spin.base, raw: spin.raw, keyframe: "hv-spin" } : { base: "", raw: "" };
   const ms = num(style.transition) ? Math.max(0, Math.min(3000, Math.round(style.transition))) : 300;
   const base = `${selector}{transition:all ${ms}ms ease}`;
   let raw = look.length ? `@media (hover:hover){${selector}:hover{${look.join(";")}}}` : "";
   if (anim && HOVER_MOVE[anim]) raw += `@media (hover:hover) and (prefers-reduced-motion:no-preference){${selector}:hover{${HOVER_MOVE[anim]}}}`;
   else if (anim && HOVER_KEYFRAMES[anim]) raw += `@media (hover:hover) and (prefers-reduced-motion:no-preference){${HOVER_KEYFRAMES[anim]}${selector}:hover{animation:ds-h-${anim} 1s ease-in-out infinite}}`;
-  return { base, raw };
+  return spin ? { base: base + spin.base, raw: raw + spin.raw, keyframe: "hv-spin" } : { base, raw };
+}
+
+/** The class an element with a Spinning gradient border carries (its shared look is AMBIENT_KEYFRAMES["hv-spin"]). */
+export const SPIN_CLASS = "ds-spin";
+
+/** Its own color, then the others (up to three; none: the Brand kit's primary and accent), as the conic gradient's stops. */
+export function hoverSpinColors(style: StyleSet | undefined): { own: string; stops: string } | null {
+  const hs = style?.hoverSpin;
+  if (!hs) return null;
+  const p = style?.base;
+  const own = cssColor(hs.color) || cssColor(p?.boxShadow?.color) || (p?.border && num(p.border.width) && p.border.width > 0 ? cssColor(p.border.color) : "") || "var(--ds-action)";
+  const more = (Array.isArray(hs.colors) ? hs.colors : []).map((c) => cssColor(c)).filter(Boolean).slice(0, 3);
+  return { own, stops: [own, ...(more.length ? more : ["var(--ds-primary)", "var(--ds-accent)"]), own].join(",") };
+}
+
+/**
+ * Style > Hover > Spinning gradient border (15 Nov 2026, getida.ai's product cards, the approved mockup's
+ * .fx-spin): the element's colors on its own variable and its hover shadow, which keeps its own Box shadow (a
+ * card's colored top line) under the glow. The border itself is the shared .ds-spin look. null when unset.
+ */
+function hoverSpinCss(selector: string, style: StyleSet): { base: string; raw: string } | null {
+  const c = hoverSpinColors(style);
+  if (!c) return null;
+  const p = style.base;
+  const ownShadow = declarations(p?.boxShadow ? { boxShadow: p.boxShadow } : undefined).map((d) => d.replace(/^box-shadow:/, ""))[0];
+  const glow = `0 16px 40px color-mix(in srgb,${c.own} 35%,transparent)`;
+  return {
+    base: `${selector}{--ds-spin:${c.stops}${placed(p).length ? ";position:relative" : ""}}`,
+    raw: `@media (hover:hover) and (pointer:fine){${selector}:hover{box-shadow:${ownShadow ? `${ownShadow},` : ""}${glow}}}`,
+  };
 }
 
 /* ── Effects ─────────────────────────────────────────────────────────────── */
@@ -387,6 +418,8 @@ export const KEYFRAMES: Readonly<Record<string, string>> = {
   bounce: "@keyframes ds-bounce{0%{opacity:0;transform:translateY(32px)}60%{opacity:1;transform:translateY(-8px)}80%{transform:translateY(3px)}to{opacity:1;transform:none}}",
   flip: "@keyframes ds-flip{from{opacity:0;transform:perspective(600px) rotateX(70deg)}to{opacity:1;transform:none}}",
   turn: "@keyframes ds-turn{from{opacity:0;transform:rotate(-8deg) scale(.96)}to{opacity:1;transform:none}}",
+  // Word by word (15 Nov 2026, getida.ai's approved hero): each word rises out of a soft blur.
+  words: "@keyframes ds-words{from{opacity:0;transform:translateY(.45em);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}",
 };
 
 /**
@@ -396,11 +429,33 @@ export const KEYFRAMES: Readonly<Record<string, string>> = {
  */
 export function animationCss(selector: string, a: StyleSet["animation"]): string {
   if (!a || !KEYFRAMES[a.name]) return "";
+  if (a.name === "words") return wordsCss(selector, a);
   const t = entranceTiming(a);
   if (a.trigger === "scroll") {
     return `@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){${selector}{animation:ds-${a.name} linear both;animation-timeline:view();animation-range:entry 0% cover ${t.range}%}}}`;
   }
   return `@media (prefers-reduced-motion:no-preference){${selector}{animation:ds-${a.name} ${t.dur}ms ease-out ${t.delay}ms both}}`;
+}
+
+/**
+ * Word by word: how long each word takes and the step between words. Normal is the approved mockup's
+ * 0.7 s a word, 110 ms apart; Fast and Slow keep the same proportions. Plays once, when the page opens.
+ */
+export function wordsTiming(a: NonNullable<StyleSet["animation"]>): { dur: number; step: number; delay: number } {
+  const d = num(a.duration) ? Math.max(100, Math.min(3000, a.duration)) : 600;
+  const dur = Math.round((d * 7) / 6);
+  return { dur, step: Math.round((dur * 11) / 70), delay: num(a.delay) ? Math.max(0, Math.min(3000, a.delay)) : 0 };
+}
+
+/**
+ * Word by word on a Heading: its words (each a .ds-w with its place in --i, design/widgets/basic.ts) rise into
+ * place in turn; highlighted words that do not draw in (.ds-wh) come last, as one. Visitors who ask for less
+ * motion read plain words.
+ */
+function wordsCss(selector: string, a: NonNullable<StyleSet["animation"]>): string {
+  const t = wordsTiming(a);
+  const play = `animation:ds-words ${t.dur}ms cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i) * ${t.step}ms${t.delay ? ` + ${t.delay}ms` : ""})`;
+  return `@media (prefers-reduced-motion:no-preference){${selector} .ds-w{display:inline-block;${play}}${selector} .ds-wh{${play}}}`;
 }
 
 function entranceTiming(a: NonNullable<StyleSet["animation"]>): { dur: number; delay: number; range: number } {
@@ -431,10 +486,22 @@ export const AMBIENT_KEYFRAMES: Readonly<Record<string, string>> = {
   "am-light": "@keyframes ds-am-light{0%{transform:translate(-12%,-6%) scale(1)}50%{transform:translate(8%,4%) scale(1.08)}100%{transform:translate(16%,-8%) scale(1)}}",
   "am-ring": "@keyframes ds-am-ring{0%{opacity:.9;transform:scale(.85)}35%{opacity:0;transform:scale(1.35)}100%{opacity:0}}",
   "am-sheen": "@keyframes ds-am-sheen{0%,70%{transform:translateX(-150%)}100%{transform:translateX(325%)}}",
+  // Added 15 Nov 2026 (getida.ai's approved bold effects, MOCKUP_GETIDA_BOLD_EFFECTS_2026-11-15): the mockup's own keyframes.
+  "am-glow-ring-bold": "@keyframes ds-am-glow-ring-bold{50%{box-shadow:0 0 34px 8px var(--ds-am-glow),0 0 0 5px var(--ds-am-ring)}}",
+  "am-glow-ring-subtle": "@keyframes ds-am-glow-ring-subtle{50%{box-shadow:0 0 22px 3px var(--ds-am-glow),0 0 0 3px var(--ds-am-ring)}}",
+  "am-aurora": "@keyframes ds-am-au1{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-34%,22%) scale(1.15)}100%{transform:translate(-10%,40%) scale(.92)}}"
+    + "@keyframes ds-am-au2{0%{transform:translate(0,0) scale(1)}50%{transform:translate(55%,-30%) scale(1.2)}100%{transform:translate(90%,-6%) scale(1)}}"
+    + "@keyframes ds-am-au3{0%{transform:translate(0,0)}50%{transform:translate(-60%,-40%) scale(1.25)}100%{transform:translate(-20%,-70%)}}",
+  // Spinning gradient border (Style > Hover): the shared look of every .ds-spin, written once a page. The border is a
+  // conic gradient masked to a 2.5 px ring that turns (a registered angle); it shows while the pointer is over it.
+  "hv-spin": '@property --ds-a{syntax:"<angle>";inherits:false;initial-value:0deg}'
+    + '.ds-spin::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;background:conic-gradient(from var(--ds-a),var(--ds-spin));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:0;transition:opacity .3s;pointer-events:none}'
+    + "@media (prefers-reduced-motion:no-preference){.ds-spin::after{animation:ds-hv-spin 2.6s linear infinite}@keyframes ds-hv-spin{to{--ds-a:360deg}}}"
+    + "@media (hover:hover) and (pointer:fine){.ds-spin:hover::after{opacity:1}}",
 };
 
 /** The order the panel lists them (design/ambientEffects.ts AMBIENT_EFFECTS). */
-export const AMBIENT_NAMES = ["shimmer", "sheen", "glow", "ring", "float", "drift", "light", "shine"] as const;
+export const AMBIENT_NAMES = ["shimmer", "sheen", "glow", "ring", "float", "drift", "light", "shine", "aurora"] as const;
 
 /** The effects that play on a layer of their own (a pseudo-element), so the element's own animation stays the entrance effect's. */
 export const AMBIENT_LAYERED: ReadonlySet<string> = new Set(["light", "ring", "sheen"]);
@@ -446,6 +513,15 @@ function ownLayers(p: StyleProps | undefined): string[] {
 }
 
 const lighter = (c: string) => `color-mix(in srgb,${c} 40%,#fff)`;
+
+/** A color without its own see-through part (rgba(139,61,255,.45) -> rgb(139,61,255); #RRGGBBAA -> #RRGGBB), so a strength can be set on it. */
+export function solid(c: string): string {
+  const m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*[\d.]+%?\s*)?\)$/i.exec(c);
+  if (m) return `rgb(${m[1]},${m[2]},${m[3]})`;
+  if (/^#[0-9a-f]{8}$/i.test(c)) return c.slice(0, 7);
+  if (/^#[0-9a-f]{4}$/i.test(c)) return c.slice(0, 4);
+  return c;
+}
 
 /**
  * What one ambient effect adds: declarations (only while motion is allowed),
@@ -503,6 +579,16 @@ function ambientBase(style: StyleSet | undefined, am: NonNullable<StyleSet["ambi
     }
     case "glow": {
       const c = cssColor(p?.boxShadow?.color) || (Array.isArray(p?.glows) ? cssColor(p!.glows[0]?.color) : "") || "var(--ds-primary)";
+      const ring = cssColor(am.color);
+      if (ring) {
+        // Glow pulse with a ring (getida.ai's Start free, the approved mockup's glowp): the glow in its color at full
+        // strength (75%, its own see-through part set aside) and a ring of the ring color, every 2.6 s (Subtle: softer, 4.2 s).
+        const k = `am-glow-ring-${bold ? "bold" : "subtle"}`;
+        return {
+          decls: [`--ds-am-glow:color-mix(in srgb,${solid(c)} ${bold ? 75 : 50}%,transparent)`, `--ds-am-ring:color-mix(in srgb,${solid(ring)} ${bold ? 35 : 22}%,transparent)`],
+          anim: `ds-${k} ${bold ? "2.6" : "4.2"}s ease-in-out infinite`, keyframe: k,
+        };
+      }
       return { decls: [`--ds-am-glow:color-mix(in srgb,${c} ${bold ? 60 : 35}%,transparent)`], anim: `ds-am-glow-${bold ? "bold" : "subtle"} ${bold ? "5.5" : 8}s ease-in-out infinite`, keyframe: `am-glow-${bold ? "bold" : "subtle"}` };
     }
     case "float":
@@ -571,15 +657,19 @@ function ambientBase(style: StyleSet | undefined, am: NonNullable<StyleSet["ambi
  * the other). null when there is no ambient effect to play: the caller then
  * writes the entrance effect alone, the bytes it always wrote.
  */
-export function ambientCss(selector: string, style: StyleSet | undefined): { css: string; keyframe: string } | null {
+export function ambientCss(selector: string, style: StyleSet | undefined, host: AmbientHost = "widget"): { css: string; keyframe: string } | null {
+  if (style?.ambient?.name === "aurora") return host === "widget" ? null : auroraCss(selector, style, host);
   const am = ambientParts(style);
   if (!am) return null;
-  const a = style?.animation && KEYFRAMES[style.animation.name] ? style.animation : undefined;
+  const words = style?.animation?.name === "words" ? style.animation : undefined;
+  const a = style?.animation && KEYFRAMES[style.animation.name] && !words ? style.animation : undefined;
+  // Word by word plays on the heading's words, never on the element itself: written on its own after the ambient effect.
+  const tail = words ? animationCss(selector, words) : "";
   if (am.layer) {
     // A layered effect plays on its own layer: the element keeps its own animation for the entrance effect, written as always.
     const own = am.decls.length ? `${selector}{${am.decls.join(";")}}` : "";
     const layer = `${selector}${am.layer.pseudo}{${am.layer.decls.join(";")};animation:${am.anim}}`;
-    return { css: `@media (prefers-reduced-motion:no-preference){${own}${layer}}${a ? animationCss(selector, a) : ""}`, keyframe: am.keyframe };
+    return { css: `@media (prefers-reduced-motion:no-preference){${own}${layer}}${a ? animationCss(selector, a) : ""}${tail}`, keyframe: am.keyframe };
   }
   const decls = am.decls.length ? `${am.decls.join(";")};` : "";
   // Shimmer on a heading's gradient Highlight (getida.ai's "AI on every one", 15 Nov 2026): a glint of light
@@ -600,5 +690,50 @@ export function ambientCss(selector: string, style: StyleSet | undefined): { css
       ? `${selector}{${decls}animation:${am.anim}}@supports (animation-timeline:view()){${selector}{animation:ds-${a.name} linear both,${am.anim};animation-timeline:view(),auto;animation-range:entry 0% cover ${t.range}%,normal}}`
       : `${selector}{${decls}animation:ds-${a.name} ${t.dur}ms ease-out ${t.delay}ms both,${am.anim}}`;
   }
-  return { css: `@media (prefers-reduced-motion:no-preference){${hl}${inner}}`, keyframe: am.keyframe };
+  return { css: `@media (prefers-reduced-motion:no-preference){${hl}${inner}}${tail}`, keyframe: am.keyframe };
+}
+
+/** What an ambient effect sits on: Aurora needs a section or a column (the compiler draws its layer of light in them). */
+export type AmbientHost = "section" | "column" | "widget";
+
+/** The class of Aurora's layer of light (three soft shapes), drawn first inside the section or column (design/compile.ts). */
+export const AURORA_CLASS = "ds-au";
+export const AURORA_HTML = '<div class="ds-au" aria-hidden="true"><i></i><i></i><i></i></div>';
+
+/** The approved mockup's three shapes (.aurora .a1-.a3): where each sits, its strength (Bold, Subtle) and its time (s). */
+const AURORA_SHAPES = [
+  { box: "width:62%;height:70%;left:32%;top:4%", strength: [62, 40], time: [9, 14] },
+  { box: "width:52%;height:58%;left:4%;top:42%", strength: [34, 22], time: [11, 17] },
+  { box: "width:46%;height:52%;left:50%;top:44%", strength: [30, 20], time: [8, 12] },
+];
+
+/** Aurora's three colors: the ones set (two or three), else the Brand kit's primary, accent and action. Two colors: the third shape takes the first. */
+export function auroraColors(am: StyleSet["ambient"] | undefined): [string, string, string] {
+  const set = (Array.isArray(am?.colors) ? am!.colors : []).map((c) => cssColor(c)).filter(Boolean).slice(0, 3);
+  const c = set.length ? set : ["var(--ds-primary)", "var(--ds-accent)", "var(--ds-action)"];
+  return [c[0], c[1] ?? c[0], c[2] ?? c[0]];
+}
+
+/**
+ * Aurora (15 Nov 2026, getida.ai's approved hero, the mockup's .aurora): a big, slow field of two or three colors
+ * flows behind what it holds. Three blurred shapes on a layer larger than the box (inset -30% -20%), behind the
+ * words; the layer is kept dim on the words' side (Dim behind the words: left, right or evenly) so they stay easy to
+ * read. Still for visitors who ask for less motion (the light shows, it does not move). Bold is the mockup; Subtle
+ * is dimmer and slower.
+ */
+function auroraCss(selector: string, style: StyleSet, host: "section" | "column"): { css: string; keyframe: string } {
+  const am = style.ambient!;
+  const i = am.strength === "bold" ? 0 : 1;
+  const colors = auroraColors(am);
+  const dim = am.dim === "right" || am.dim === "even" ? am.dim : "left";
+  const fade = (deg: number) => { const g = `linear-gradient(${deg}deg,rgba(0,0,0,.3) 0,rgba(0,0,0,.3) 52%,#000 68%)`; return `-webkit-mask-image:${g};mask-image:${g}`; };
+  const look = dim === "even" ? "opacity:.45" : fade(dim === "right" ? 270 : 90);
+  const layer = `${selector}>.${AURORA_CLASS}`;
+  const still = `${selector}{${placed(style.base).length ? "position:relative;" : ""}isolation:isolate;overflow:hidden;overflow:clip}`
+    + `${layer}{position:absolute;inset:-30% -20%;z-index:${host === "section" ? 0 : -1};pointer-events:none;${look}}`
+    + `${layer} i{position:absolute;border-radius:50%;filter:blur(46px)}`
+    + AURORA_SHAPES.map((sh, n) => `${layer} i:nth-child(${n + 1}){${sh.box};background:radial-gradient(closest-side,color-mix(in srgb,${colors[n]} ${sh.strength[i]}%,transparent),transparent)}`).join("");
+  const moving = AURORA_SHAPES.map((sh, n) => `${layer} i:nth-child(${n + 1}){animation:ds-am-au${n + 1} ${sh.time[i]}s ease-in-out infinite alternate}`).join("");
+  const a = style.animation && KEYFRAMES[style.animation.name] ? style.animation : undefined;
+  return { css: `${still}@media (prefers-reduced-motion:no-preference){${moving}}${a ? animationCss(selector, a) : ""}`, keyframe: "am-aurora" };
 }

@@ -123,7 +123,8 @@ describe("the CSS each effect writes", () => {
 });
 
 describe("motion rules", () => {
-  const ALL = AMBIENT_NAMES.flatMap((name) => ["subtle", "bold"].map((strength) => ({ name, strength })));
+  // Aurora (15 Nov 2026) plays on a section or a column, never a widget: test/design-getida-bold-effects.test.mjs.
+  const ALL = AMBIENT_NAMES.filter((n) => n !== "aurora").flatMap((name) => ["subtle", "bold"].map((strength) => ({ name, strength })));
   const looks = { shimmer: HEADLINE, glow: CARD, float: CARD, drift: BAND, shine: CARD, light: BAND, ring: CARD, sheen: CARD };
 
   test("every effect, both strengths, plays only without reduced motion", () => {
@@ -151,8 +152,10 @@ describe("motion rules", () => {
       assert.equal(LAYOUT.test(r.css), false, `${a.name} ${a.strength}: ${r.css}`);
     }
     for (const [k, kf] of Object.entries(AMBIENT_KEYFRAMES)) {
+      // The Spinning gradient border's shared look (15 Nov 2026) is more than keyframes: its own test checks it.
+      if (k === "hv-spin") continue;
       const props = [...kf.matchAll(/[{;]([a-z-]+):/g)].map((m) => m[1]);
-      const layered = ["am-light", "am-ring", "am-sheen"].includes(k);
+      const layered = ["am-light", "am-ring", "am-sheen", "am-aurora"].includes(k);
       for (const p of props) assert.ok((layered ? ["transform", "opacity"] : ["translate", "box-shadow", "background-position"]).includes(p), `${k} animates ${p}`);
     }
   });
@@ -211,7 +214,7 @@ describe("the stored value and the panel", () => {
   });
 
   test("None plus the eight, each with one short plain help line", () => {
-    assert.deepEqual(AMBIENT_EFFECTS.map(([v, t]) => [v, t]), [["", "None"], ["shimmer", "Shimmer"], ["sheen", "Sheen"], ["glow", "Glow pulse"], ["ring", "Ring"], ["float", "Float"], ["drift", "Gradient drift"], ["light", "Moving light"], ["shine", "Border shine"]]);
+    assert.deepEqual(AMBIENT_EFFECTS.map(([v, t]) => [v, t]), [["", "None"], ["shimmer", "Shimmer"], ["sheen", "Sheen"], ["glow", "Glow pulse"], ["ring", "Ring"], ["float", "Float"], ["drift", "Gradient drift"], ["light", "Moving light"], ["shine", "Border shine"], ["aurora", "Aurora"]]);
     assert.deepEqual(AMBIENT_EFFECTS.slice(1).map(([v]) => v), [...AMBIENT_NAMES]);
     assert.deepEqual(AMBIENT_STRENGTHS.map(([v]) => v), ["subtle", "bold"]);
     for (const [v, t, help] of AMBIENT_EFFECTS) {
@@ -225,9 +228,11 @@ describe("the stored value and the panel", () => {
   });
 
   test("Strength shows only once an effect is chosen", () => {
-    assert.deepEqual(ambientFields(undefined), { strength: false, delay: false, color: false });
-    assert.deepEqual(ambientFields({ name: "sparkle" }), { strength: false, delay: false, color: false });
-    for (const n of AMBIENT_NAMES) assert.deepEqual(ambientFields({ name: n }), { strength: true, delay: true, color: n === "ring" }, n);
+    const off = { strength: false, delay: false, color: false, colors: false, dim: false };
+    assert.deepEqual(ambientFields(undefined), off);
+    assert.deepEqual(ambientFields({ name: "sparkle" }), off);
+    // Glow pulse takes a ring color and Aurora its colors and dim (15 Nov 2026).
+    for (const n of AMBIENT_NAMES) assert.deepEqual(ambientFields({ name: n }), { strength: true, delay: n !== "aurora", color: n === "ring" || n === "glow", colors: n === "aurora", dim: n === "aurora" }, n);
     assert.equal(ambientPick("", { name: "glow", strength: "bold" }), undefined, "None clears it");
     assert.deepEqual(ambientPick("float", undefined), { name: "float", strength: "subtle" }, "a first pick starts Subtle");
     assert.deepEqual(ambientPick("float", { name: "glow", strength: "bold" }), { name: "float", strength: "bold" }, "a change keeps Bold");
