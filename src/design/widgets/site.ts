@@ -431,7 +431,10 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&n.classList
       const pin = shownAt === at;
       if (pin) drawnOpen = true;
       const own = linkOf(r.link);
-      const all = own ? `<li class="ds-px-all"><a${linkAttrs(own)}>All of ${words}</a></li>` : "";
+      // No "All of" row when one of the links under it already goes to the same page (IA's About > About us, 15 Nov).
+      const ownHref = own ? safeHref(own.href) : "";
+      const twin = list((r.children ?? null) as never).some((c) => { const l = linkOf((c as Record<string, unknown>).link); return !!l && safeHref(l.href) === ownHref; });
+      const all = own && !twin ? `<li class="ds-px-all"><a${linkAttrs(own)}>All of ${words}</a></li>` : "";
       return `<li class="ds-px${pin ? " ds-px-in" : ""}"><a${linkAttrs(link)}${current}>${words}${sub}</a>`
         + `<button class="ds-px-go" type="button" aria-expanded="${pin}" aria-controls="${sid}">${words}${PX_CHEV}</button>`
         + `<ul id="${sid}"><li class="ds-px-hd">${pxBack("Menu")}<p class="ds-px-t">${words}</p></li>${kids}${all}</ul></li>`;

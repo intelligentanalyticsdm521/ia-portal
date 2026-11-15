@@ -197,6 +197,15 @@ describe("what each style compiles to", () => {
     assert.match(nav, /<li><a href="\/about\/">About<\/a><\/li>/, "a plain link is as before");
   });
 
+  test("no All of row when a link under it already goes to the same page; one arrow on All of (IA About > About us, 15 Nov)", () => {
+    const about = { label: "About", link: { href: "/about/" }, children: [{ label: "How we work", link: { href: "/how-we-work/" } }, { label: "About us", link: { href: "/about/" } }] };
+    const nav = navOf(home(site((items) => [...items, about], { phoneStyle: "drill" })).html);
+    assert.match(nav, /<p class="ds-px-t">About<\/p><\/li><li><a href="\/how-we-work\/">How we work<\/a><\/li><li><a href="\/about\/">About us<\/a><\/li><\/ul>/);
+    assert.doesNotMatch(nav, /All of About/);
+    assert.match(nav, /All of Services/, "a drop-down without a twin keeps its All of");
+    assert.doesNotMatch(TOUCH_DRILL_CSS + TOUCH_LEVELS_CSS + TOUCH_ACCORDION_CSS, /[ ,]\.ds-px-all::after/, "the arrow is on the link only, never the row and the link both");
+  });
+
   test("Simple adds no markup: the links as they are", () => {
     const nav = navOf(home(site(undefined, { phoneStyle: "simple" })).html);
     assert.doesNotMatch(nav, /ds-px-(go|hd|all|gr)/);

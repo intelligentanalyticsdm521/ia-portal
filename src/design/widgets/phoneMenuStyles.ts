@@ -85,7 +85,7 @@ export const TOUCH_LEVELS_CSS =
   + `${Q} .ds-mg-a,${Q} .ds-mc-ls a{display:block;margin:0;padding:10px 18px 10px 64px;border-radius:0;background:none;font-size:14.5px;font-weight:600}`
   + `${Q} .ds-mg-n{font-size:inherit;font-weight:inherit}`
   + `${Q} .ds-px-all,${Q} .ds-px-all>a,${Q} .ds-mega-bl{color:var(--ds-action);font-weight:800}`
-  + `${Q} a.ds-px-all{padding:10px 18px 12px 64px}${Q} .ds-px-all::after,${Q} .ds-px-all>a::after{content:" \\2192"}`;
+  + `${Q} a.ds-px-all{padding:10px 18px 12px 64px}${Q} a.ds-px-all::after,${Q} li.ds-px-all>a::after{content:" \\2192"}`;
 
 /** Accordion: open in place (a light fill behind what opened), the arrow turns down; the mega item ends with its bar link. */
 export const TOUCH_ACCORDION_CSS =
