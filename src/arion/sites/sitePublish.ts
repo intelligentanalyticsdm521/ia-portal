@@ -17,6 +17,7 @@ import { withPostPages } from './postPages';
 import type { SiteOps } from './siteOpsApi';
 import { normalizeSite, type DesignSite } from '../../design/schema';
 import type { BrandKit } from '../../lib/brandKit';
+import type { SiteFile, SiteIcon } from '../../design/siteIcon';
 
 /** The builder's autosave key (written by src/design/ui/DesignBuilderDoor.tsx). */
 export function builderStorageKey(businessId: string, siteId: string): string {
@@ -42,6 +43,8 @@ export interface CompileForPublishOptions {
   formAction?: string;
   /** Pages added before compiling (piece 5: posts and landing pages). */
   extraPages?: (site: DesignSite) => DesignSite;
+  /** The business's Brand kit icon, for a site with no Site icon of its own (design/ui/useBrandIcon). */
+  brandIcon?: SiteIcon | null;
 }
 
 /**
@@ -69,12 +72,12 @@ export function withNotFoundDefault(site: DesignSite): DesignSite {
 }
 
 /** Compile a whole site to the files a publish sends. Same compiler as the builder's preview. */
-export function compileForPublish(siteRaw: DesignSite, o: CompileForPublishOptions = {}): Record<string, string> {
+export function compileForPublish(siteRaw: DesignSite, o: CompileForPublishOptions = {}): Record<string, SiteFile> {
   let site = normalizeSite(siteRaw);
   if (o.origin) site = { ...site, origin: o.origin.replace(/\/+$/, '') };
   site = withNotFoundDefault(site);
   if (o.extraPages) site = o.extraPages(site);
-  const out = compileSite(site, { kit: o.kit, formAction: o.formAction });
+  const out = compileSite(site, { kit: o.kit, formAction: o.formAction, ...(o.brandIcon ? { brandIcon: o.brandIcon } : {}) });
   return out.files;
 }
 
@@ -86,11 +89,11 @@ const LOCAL_FILE_RE = /(?:src|href|srcset)="(\/[^"#?\s]+\.(?:svg|png|jpe?g|webp|
  * website does not point back at the Portal. Media from the media library
  * are full addresses and are left alone.
  */
-export async function withLocalMedia(files: Record<string, string>, fetchImpl: typeof fetch = fetch): Promise<Record<string, string | { base64: string }>> {
-  const out: Record<string, string | { base64: string }> = { ...files };
+export async function withLocalMedia(files: Record<string, SiteFile>, fetchImpl: typeof fetch = fetch): Promise<Record<string, SiteFile>> {
+  const out: Record<string, SiteFile> = { ...files };
   const wanted = new Set<string>();
   for (const [path, body] of Object.entries(files)) {
-    if (!path.endsWith('.html')) continue;
+    if (!path.endsWith('.html') || typeof body !== 'string') continue;
     for (const m of body.matchAll(LOCAL_FILE_RE)) wanted.add(m[1]);
   }
   for (const p of wanted) {

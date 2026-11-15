@@ -17,6 +17,7 @@ import type { HelpTopic } from "./types";
 // 12 Nov 2026: Staging (one click: the copy, staging.<domain>, HTTPS, the first publish, Preview and
 // Copy link), words read from src/arion/pages/website/WebsiteStaging.tsx, src/arion/sites/stagingSetup.ts,
 // src/arion/sites/StagingSetupView.tsx and src/arion/sites/StagingControls.tsx.
+// 15 Nov 2026: Site icon (Site settings > Site icon), words read from src/design/ui/SiteSettingsPanel.tsx.
 export const TOPIC: HelpTopic = {
   id: "design-studio-web-page",
   group: "arion",
@@ -40,7 +41,7 @@ export const TOPIC: HelpTopic = {
     "how do I edit a page on my website",
     "add a page to my website",
     "change my homepage",
-    "where is the page builder",
+    "add a favicon or site icon",
     "how do I publish my website",
     "update the words on my website",
     "where is website studio",
@@ -103,7 +104,7 @@ export const TOPIC: HelpTopic = {
         "Press Desktop, Tablet or Phone at the top to see the page at each size.",
         "Editing a page by hand is for a tablet or computer. On a phone, Website Studio says Open this on a tablet or computer: Email me the link sends you the link, and Or ask IDA to change it opens Ask IDA so you can ask for the change.",
         "Brand kit for this site (the first group of Site settings): your website uses your business's Brand kit, shown as its five colors. Tick This website has its own brand kit for a website that is a different brand (a sister company, a product with its own look): it starts from your business's colors, and you change Primary (buttons, links), Secondary, Accent, Text and Background, the Heading font and Body font, and the Logo (Choose logo, Change logo, or Use the business's logo). Every brand color in every color box, Buttons in my brand color in Theme, the Site logo and the brand checks then follow this website's kit, on this website only. Untick it to go back to your business's Brand kit.",
-        "Site settings (with nothing selected, at the top of This page) sets the whole website at once: Colors (your own named colors, offered in every color box; change one and every place that uses it follows), Typography (heading and body fonts, body text size, heading weight), Buttons (corners, padding, weight, capitals, background, text color, and the background with the pointer over it; small, large and outline buttons keep their own), Layout (content width, space between columns) and Form fields (corners, border color, background). A widget's own Style tab still wins. Back to this page returns to the page's own settings.",
+        "Site settings (with nothing selected, at the top of This page) sets the whole website at once: Site icon (see Site icon below), Colors (your own named colors, offered in every color box; change one and every place that uses it follows), Typography (heading and body fonts, body text size, heading weight), Buttons (corners, padding, weight, capitals, background, text color, and the background with the pointer over it; small, large and outline buttons keep their own), Layout (content width, space between columns) and Form fields (corners, border color, background). A widget's own Style tab still wins. Back to this page returns to the page's own settings.",
         "Press Theme to change the look of every page at once (Light or Dark, Simple, Classic or Bold, and Buttons in my brand color), then Done. Your words and pictures stay as they are.",
         "To have IDA write or make something, press Ask IDA in the top bar and say what you want in plain words. Write words gives a few options: pick one and it replaces the words in the selected heading or text, or, with nothing like that selected, it lands as a new Heading (a Text block for longer words) after what is selected. Make a picture makes one picture: it goes into the selected Image, or a new Image after what is selected, and it is kept in your library. Both use your AI and agent usage, and they wait until your plan is checked; Undo takes either back out.",
         "Made a mistake? Press Undo (and Redo to bring it back).",
@@ -131,6 +132,22 @@ export const TOPIC: HelpTopic = {
         "Pick a Strength: Subtle or Bold. Strength shows only once an effect is picked.",
         "If it says Not playing yet, add what the line above asks for (for example a Border and a Background color for Border shine).",
         "An Entrance effect on the same thing plays first, and the ambient effect carries on after it. Pick None to take it off.",
+      ],
+    },
+    {
+      heading: "Site icon",
+      text: [
+        "The Site icon is the small picture in the browser tab, in bookmarks and on a phone's home screen. Every page of your website shows it.",
+        "Left empty, your website uses your Brand kit icon: the Icon version of the logo you made in Media Studio. With neither, browsers show their own blank icon. A website with its own brand kit and its own logo never takes your business's icon.",
+        "When you publish, your website gets every size browsers and phones ask for (16, 32 and 48 px in favicon.ico, 180 px for iPhones, 192 and 512 px for Android), drawn from your picture. A tab icon in Tracking & scripts head code is left out on pages that have a Site icon, so a page never has two.",
+      ],
+      steps: [
+        "In Website Studio, click an empty part of the page. The right side shows This page.",
+        "Press Site settings (at the top of This page), then open Site icon.",
+        "Press Choose site icon, then pick a picture from your Media Library or upload one. Use a square picture, at least 512 px.",
+        "Check how it looks at 16 px and 32 px, on a light and a dark tab, right under the words. A simple mark reads best that small, not your full logo with its words.",
+        "Change site icon picks another; Use the Brand kit icon (or Remove site icon) takes yours off.",
+        "Press Publish now. The new icon shows in the browser tab (a browser can keep the old one for a while: reload the page).",
       ],
     },
     {

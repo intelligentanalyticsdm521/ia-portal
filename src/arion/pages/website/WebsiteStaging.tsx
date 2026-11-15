@@ -36,6 +36,8 @@ import { StagingControls, stagingChanged, useStaging } from '../../sites/Staging
 import { SitePublishBar, useBuilderBusinessId } from '../../sites/SitePublishBar';
 import { accountDesign, useSiteEnv } from '../../sites/siteEnv';
 import { useBrandKit } from '../../../brand/BrandKitProvider';
+import { loadBrandIcon } from '../../../design/ui/useBrandIcon';
+import { useLumenApi } from '../../../hooks/useLumenApi';
 import { compileForPublish, originFor, postsStep, withLocalMedia } from '../../sites/sitePublish';
 import { publishStep, runStagingSetup, type SetupOutcome, type SetupStep } from '../../sites/stagingSetup';
 import { StagingAddress, StagingSteps } from '../../sites/StagingSetupView';
@@ -116,6 +118,7 @@ export function WebsiteStaging() {
   const [historyKey, setHistoryKey] = useState(0);
   const [confirmSync, setConfirmSync] = useState(false);
   const { kit } = useBrandKit();
+  const lumen = useLumenApi();
   const [setupSteps, setSetupSteps] = useState<SetupStep[] | null>(null);
   const [outcome, setOutcome] = useState<SetupOutcome | null>(null);
 
@@ -141,7 +144,7 @@ export function WebsiteStaging() {
     const site = await accountDesign(ops, business, activeSiteId, 'staging');
     if (!site || !site.pages?.length) throw new Error('Staging has no pages to publish yet. Build your pages in Website Studio first (Website, Pages).');
     const addPosts = await postsStep(ops, activeSiteId);
-    const files = compileForPublish(site, { kit, extraPages: addPosts, origin: await originFor(ops, activeSiteId, 'staging') });
+    const files = compileForPublish(site, { kit, brandIcon: await loadBrandIcon(lumen.get, kit), extraPages: addPosts, origin: await originFor(ops, activeSiteId, 'staging') });
     return ops.publish(activeSiteId, 'staging', await withLocalMedia(files), 'First staging version');
   };
 

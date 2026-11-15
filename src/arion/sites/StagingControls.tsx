@@ -16,6 +16,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBrandKit } from '../../brand/BrandKitProvider';
+import { loadBrandIcon } from '../../design/ui/useBrandIcon';
+import { useLumenApi } from '../../hooks/useLumenApi';
 import { useFeatureGate } from '../../hooks/useFeatureGate';
 import { IadmModal } from '../../components/IadmModal';
 import { useSiteOps, type StagingStatus, type PublishResult } from './siteOpsApi';
@@ -58,6 +60,7 @@ export function StagingControls({ siteId, compact = false, onChanged }: { siteId
   const ops = useSiteOps();
   const navigate = useNavigate();
   const { kit } = useBrandKit();
+  const lumen = useLumenApi();
   const business = useBuilderBusinessId();
   const [env, setEnv] = useSiteEnv(siteId);
   const { status, error: statusError, refresh, planHasStaging } = useStaging(siteId);
@@ -100,7 +103,7 @@ export function StagingControls({ siteId, compact = false, onChanged }: { siteId
     const addPosts = await postsStep(ops, siteId);
     const pushed = await ops.stagingPush(siteId);
     if (!pushed.design) throw new Error('Staging had nothing to push.');
-    const files = compileForPublish(normalizeSite(pushed.design), { kit, extraPages: addPosts, origin: await originFor(ops, siteId, 'production') });
+    const files = compileForPublish(normalizeSite(pushed.design), { kit, brandIcon: await loadBrandIcon(lumen.get, kit), extraPages: addPosts, origin: await originFor(ops, siteId, 'production') });
     const r = await ops.publish(siteId, 'production', await withLocalMedia(files), 'Pushed from staging');
     setModal(null);
     stagingChanged();

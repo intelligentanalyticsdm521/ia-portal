@@ -72,6 +72,7 @@ import { REMOVE_BACKGROUND } from "../imageTools";
 import { RemoveBackgroundField } from "./ImageTools";
 import { colorResolver } from "../canvas";
 import { useLumenApi } from "../../hooks/useLumenApi";
+import { useBrandIcon } from "./useBrandIcon";
 import { MODES, widgetsForMode } from "../modes";
 import { BUILDER_FEATURE } from "../panel";
 import { WidgetPanel } from "./WidgetPanel";
@@ -760,6 +761,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   // offered (color boxes, fonts, logo) with it; every other website and studio uses the business's.
   const siteBrand = site?.settings?.brand;
   const kit = useMemo(() => (mode === "website" ? siteBrandKit(props.kit, { settings: siteBrand ? { brand: siteBrand } : undefined }) : props.kit), [props.kit, mode, siteBrand]);
+  // The Brand kit icon (the logo's icon version): a website with no Site icon of its own carries it.
+  const brandIcon = useBrandIcon(mode === "website" ? props.kit : null);
   const doc = site?.pages[page] ?? null;
   const pagePath = doc && site ? pagePathOf(doc, page) : "/";
 
@@ -776,7 +779,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     site: isPage ? undefined : site, kit: kit, annotate: true, pagePath, data: props.data, extras: previewExtras,
     ...(studioWeb && !props.part ? { lockRegions: true } : {}),
     ...(props.part ? { around: { before: partPreview?.before ?? [], after: partPreview?.after ?? [] } } : {}),
-  }) : null), [doc, site, kit, pagePath, isPage, isCanvas, isEmail, props.data, previewExtras, studioWeb, props.part, partPreview]);
+    ...(brandIcon ? { brandIcon } : {}),
+  }) : null), [doc, site, kit, pagePath, isPage, isCanvas, isEmail, props.data, previewExtras, studioWeb, props.part, partPreview, brandIcon]);
   // The header and footer this page gets, named on the canvas with Edit header / Edit footer.
   const regions = useMemo(() => (doc && site && studioWeb && !props.part ? regionsFor(site, doc) : null), [doc, site, studioWeb, props.part]);
   const partDoc = props.part && doc ? ((doc.ext as { part?: { id?: string; settings?: PartSettings } } | undefined)?.part ?? null) : null;
@@ -1181,7 +1185,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     if (!props.publishUrl) return;
     setMessage("Publishing to the dev folder…");
     try {
-      const r = await fetch(`${props.publishUrl}/__publish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site, kit: kit, shop: getShopContext() }) });
+      const r = await fetch(`${props.publishUrl}/__publish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site, kit: kit, shop: getShopContext(), ...(brandIcon ? { brandIcon } : {}) }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || r.statusText);
       setMessage(`Published ${j.files.length} files to ${j.dir}.|${j.url}`);
@@ -1667,7 +1671,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             </>
           )}
           {!hit && multi.length < 2 && mode === "website" && siteSettingsOpen && (
-            <SiteSettingsPanel settings={site.settings} onClose={() => setSiteSettingsOpen(false)} kit={props.kit} pickImage={pickImage}
+            <SiteSettingsPanel settings={site.settings} onClose={() => setSiteSettingsOpen(false)} kit={props.kit} pickImage={pickImage} brandIcon={brandIcon}
               onChange={(next) => { const { settings: _old, ...rest } = site; void _old; commit(next ? { ...rest, settings: next } : rest); }} />
           )}
           {!hit && props.part && doc && !siteSettingsOpen && (() => {
@@ -1736,7 +1740,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <h4 style={{ ...h4, flex: 1 }} data-testid="ds-page-settings">{isPage ? "This document" : "This page"}</h4>
-                  {mode === "website" && !studio.onePage && <button type="button" style={smallBtn} data-testid="ds-site-settings-open" title="Colors, fonts, buttons, layout and form fields for the whole website" onClick={() => setSiteSettingsOpen(true)}>Site settings</button>}
+                  {mode === "website" && !studio.onePage && <button type="button" style={smallBtn} data-testid="ds-site-settings-open" title="Site icon, colors, fonts, buttons, layout and form fields for the whole website" onClick={() => setSiteSettingsOpen(true)}>Site settings</button>}
                 </div>
                 <PanelTabs tab={tab} setTab={setTab} first={isPage ? "Document" : "Page"} />
                 {tab === "content" && (

@@ -8,6 +8,7 @@ import type { BuildBrand, BuildBusiness, PageChoice, Registrant, StartInputs } f
 import type { BrandKit } from '../../lib/brandKit';
 import { normalizeSite } from '../../design/schema';
 import { compileForPublish } from '../sites/sitePublish';
+import type { SiteFile } from '../../design/siteIcon';
 import { type InterviewState, type ProductRow, productProblems, readInterviewDraft, readProductsDraft, SHOP_PAGE } from './buildInterview';
 
 export type StepId = 'business' | 'brand' | 'look' | 'pages' | 'address';
@@ -167,7 +168,7 @@ export function kitFromBrand(brand: BuildBrand): BrandKit {
 }
 
 /** The saved design as the files of a publish (the same compiler as Website Studio's Publish). */
-export function compilePreview(design: unknown, brand: BuildBrand, origin: string | null): Record<string, string> {
+export function compilePreview(design: unknown, brand: BuildBrand, origin: string | null): Record<string, SiteFile> {
   return compileForPublish(normalizeSite(design), { kit: kitFromBrand(brand), origin: origin || undefined });
 }
 
@@ -283,7 +284,7 @@ export const LIVE_WAIT_NOTE_MS = 20 * 60 * 1000;
  * stylesheets and scripts are put inside it; its links open the real address
  * in a new tab.
  */
-export function previewDoc(files: Record<string, string>, siteUrl: string | null, page = 'index.html'): string | null {
+export function previewDoc(files: Record<string, SiteFile>, siteUrl: string | null, page = 'index.html'): string | null {
   const html = files[page];
   if (typeof html !== 'string') return null;
   const file = (ref: string): string | null => {

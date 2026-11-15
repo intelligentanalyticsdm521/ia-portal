@@ -3,7 +3,10 @@
  * place for the website's own colors, fonts, buttons, layout and form fields.
  * Every page follows; a widget's own Style tab still wins.
  */
+import { useState } from "react";
 import { FONT_CHOICES, fontChoice } from "../fonts";
+import type { SiteIcon } from "../siteIcon";
+import { drawSiteIcon } from "./siteIconDraw";
 import { GLOBAL_COLOR_TOKENS, SITE_BRAND_COLORS, type SiteBrand, type SiteSettings } from "../siteSettings";
 import type { BrandKit } from "../../lib/brandKit";
 import { ColorPick, Group, NumberIn, h4 } from "./StyleControls";
@@ -78,7 +81,64 @@ export function SiteBrandFields({ brand, kit, onChange, pickImage }: { brand: Si
   );
 }
 
-export function SiteSettingsPanel({ settings, onChange, onClose, kit, pickImage }: { settings: SiteSettings | undefined; onChange: (s: SiteSettings | undefined) => void; onClose: () => void; kit?: BrandKit; pickImage?: PickImage }) {
+/** The icon at 16 and 32 px, as a browser tab shows it, on a light and a dark tab. */
+function IconSizes({ icon, label: what }: { icon: SiteIcon; label: string }) {
+  const at = (size: 16 | 32) => icon.png?.[String(size) as "16" | "32"];
+  return (
+    <div aria-label={`${what} at 16 and 32 pixels`} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+      {(["#F1F5F9", "#1E293B"] as const).map((bg) => (
+        <span key={bg} style={{ display: "inline-flex", gap: 8, alignItems: "center", background: bg, borderRadius: 6, padding: "6px 10px" }}>
+          {([16, 32] as const).map((size) => at(size)
+            ? <img key={size} src={at(size)} width={size} height={size} alt={`${what}, ${size} px`} title={`${size} px`} style={{ width: size, height: size }} />
+            : null)}
+        </span>
+      ))}
+      <span style={{ fontSize: 11, color: "#64748B" }}>16 px and 32 px, as browser tabs show it</span>
+    </div>
+  );
+}
+
+/**
+ * Site settings > Site icon (WordPress parity: Site Identity > Site Icon, 15 Nov 2026): the picture
+ * in the browser tab and on a phone's home screen, on every page. Empty = the Brand kit icon.
+ */
+export function SiteIconFields({ icon, brandIcon, onChange, pickImage }: { icon: SiteIcon | undefined; brandIcon?: SiteIcon | null; onChange: (i: SiteIcon | undefined) => void; pickImage?: PickImage }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const choose = async () => {
+    if (!pickImage) return;
+    const img = await pickImage(icon ? { src: icon.src, alt: icon.alt ?? "" } : null);
+    if (!img?.src) return;
+    setBusy(true);
+    setNote(null);
+    try {
+      const drawn = await drawSiteIcon(img.src);
+      onChange({ src: img.src, ...(img.alt ? { alt: img.alt } : {}), ...(img.assetId ? { assetId: img.assetId } : {}), png: drawn.png });
+      const vector = /^data:image\/svg\+xml/i.test(img.src);
+      if (!vector && drawn.width !== drawn.height) setNote(`This picture is ${drawn.width} by ${drawn.height} px, not square: it is centered on a clear square. A square picture fills the icon.`);
+      else if (!vector && drawn.width < 512) setNote(`This picture is ${drawn.width} px. At least 512 px is recommended, so a phone's home screen icon stays sharp.`);
+    } catch (e) {
+      setNote(`${(e as Error).message || "The picture could not be drawn."} Choose another picture, or upload it to your Media Library first.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Group title="Site icon" testId="ds-site-icon">
+      <span style={{ fontSize: 12, color: "#475569" }}>The small picture in the browser tab, in bookmarks and on a phone's home screen, on every page. Square, at least 512 px recommended.</span>
+      {icon ? <IconSizes icon={icon} label="Site icon" />
+        : brandIcon ? (<><span style={{ fontSize: 12, color: "#475569" }}>None chosen: your Brand kit icon (from your logo) is used.</span><IconSizes icon={brandIcon} label="Brand kit icon" /></>)
+        : <span style={{ fontSize: 12, color: "#475569" }}>None chosen, and there is no Brand kit icon for this website: browsers show their own blank icon.</span>}
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        {pickImage && <button type="button" style={smallBtn} data-testid="ds-site-icon-choose" disabled={busy} onClick={choose}>{busy ? "Drawing the sizes..." : icon ? "Change site icon" : "Choose site icon"}</button>}
+        {icon && <button type="button" style={smallBtn} data-testid="ds-site-icon-remove" onClick={() => { setNote(null); onChange(undefined); }}>{brandIcon ? "Use the Brand kit icon" : "Remove site icon"}</button>}
+      </div>
+      {note && <span role="status" style={{ fontSize: 12, color: "#92400E" }}>{note}</span>}
+    </Group>
+  );
+}
+
+export function SiteSettingsPanel({ settings, onChange, onClose, kit, pickImage, brandIcon }: { settings: SiteSettings | undefined; onChange: (s: SiteSettings | undefined) => void; onClose: () => void; kit?: BrandKit; pickImage?: PickImage; brandIcon?: SiteIcon | null }) {
   const s = settings ?? {};
   const colors = s.colors ?? [];
   const t = s.typography ?? {};
@@ -106,6 +166,11 @@ export function SiteSettingsPanel({ settings, onChange, onClose, kit, pickImage 
       <SiteBrandFields brand={s.brand} kit={kit} pickImage={pickImage} onChange={(b) => {
         const next: Record<string, unknown> = { ...(settings ?? {}) };
         if (b) next.brand = b; else delete next.brand;
+        onChange(Object.keys(next).length ? (next as SiteSettings) : undefined);
+      }} />
+      <SiteIconFields icon={s.icon} brandIcon={s.brand?.logo ? null : brandIcon} pickImage={pickImage} onChange={(i) => {
+        const next: Record<string, unknown> = { ...(settings ?? {}) };
+        if (i) next.icon = i; else delete next.icon;
         onChange(Object.keys(next).length ? (next as SiteSettings) : undefined);
       }} />
       <Group title="Colors" testId="ds-site-colors">

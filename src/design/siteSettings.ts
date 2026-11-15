@@ -14,6 +14,7 @@ import type { DesignSite, ImageValue } from "./schema";
 import { cssColor, cssFont, isLiteralColor } from "./tokens";
 import { safeSrc } from "./html";
 import { BUTTON_LOOK_CSS } from "./widgets/basic";
+import type { SiteIcon } from "./siteIcon";
 
 export interface GlobalColor {
   /** "@g1" .. "@g8": the token a style stores. */
@@ -82,6 +83,11 @@ export function siteBrandKit(kit: BrandKit, site: { settings?: SiteSettings } | 
 export interface SiteSettings {
   /** This website's own Brand kit (G2). Absent = the business's. */
   brand?: SiteBrand;
+  /**
+   * Site icon (the browser tab's icon, the phone's home-screen icon; design/siteIcon.ts). Absent = the
+   * business's Brand kit icon when there is one, else none.
+   */
+  icon?: SiteIcon;
   /** Global colors: named, picked from every color box; change one and every use follows. */
   colors?: GlobalColor[];
   typography?: { heading?: string; body?: string; baseSize?: number; headingWeight?: number };

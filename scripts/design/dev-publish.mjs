@@ -8,7 +8,7 @@
 // folder over http so the result opens in a browser. No Hostinger, no SFTP:
 // that is phase 5.
 //
-//   POST /__publish  {site, kit}  compile + write + serve; answers the files and weights
+//   POST /__publish  {site, kit, brandIcon?}  compile + write + serve; answers the files and weights
 //   GET  /__sites                 what has been published here
 //   GET  /__site/<id>             make <id> the site served at /
 //   POST /__forms                 the forms' dev endpoint: spam checks, then logged to forms.jsonl
@@ -45,19 +45,22 @@ const TYPES = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
   ".avif": "image/avif", ".xml": "application/xml", ".txt": "text/plain; charset=utf-8", ".json": "application/json",
+  ".ico": "image/x-icon", ".webmanifest": "application/manifest+json",
 };
 
 /** Write one compiled site; the folder is replaced so no stale file survives. */
-export function publish(siteRaw, kit) {
+export function publish(siteRaw, kit, brandIcon) {
   const site = normalizeSite(siteRaw);
-  const out = compileSite(site, { kit, formAction: "/__forms" });
+  // brandIcon: the business's Brand kit icon, for a site with no Site icon of its own (src/design/siteIcon.ts).
+  const out = compileSite(site, { kit, formAction: "/__forms", ...(brandIcon && typeof brandIcon === "object" ? { brandIcon } : {}) });
   const dir = path.join(OUT, site.id);
   if (!dir.startsWith(OUT + path.sep)) throw new Error("bad site id");
   rmSync(dir, { recursive: true, force: true });
   for (const [rel, body] of Object.entries(out.files)) {
     const file = path.join(dir, rel);
     mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, body);
+    // The Site icon's pictures come as { base64 } (as arion-api's publish takes them).
+    writeFileSync(file, typeof body === "string" ? body : Buffer.from(body.base64, "base64"));
   }
   // The sample's pictures (a real site's come from its media library in phase 5).
   const media = path.join(HERE, "..", "..", "public", "design-sample");
@@ -122,7 +125,7 @@ const server = http.createServer(async (req, res) => {
       const body = JSON.parse(await readBody(req));
       // The Shop widgets sell from the shop the builder knows (SCOPE_ARION_REDESIGN step 6).
       if (body.shop && typeof body.shop === "object") setShopContext(body.shop);
-      return send(res, 200, publish(body.site, body.kit || IA_SAMPLE_KIT), "application/json", h);
+      return send(res, 200, publish(body.site, body.kit || IA_SAMPLE_KIT, body.brandIcon), "application/json", h);
     }
     if (req.method === "GET" && url.pathname === "/__sites") {
       const sites = readdirSync(OUT).filter((d) => statSync(path.join(OUT, d)).isDirectory());

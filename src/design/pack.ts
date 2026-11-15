@@ -115,11 +115,11 @@ export const ICON_PACK_SIZES: { size: number; name: string }[] = [
   { size: 512, name: "android-chrome-512x512.png" },
 ];
 
-/** The web app manifest naming the pack's icons. */
-export function webManifest(name: string, color: string): string {
+/** The web app manifest naming the pack's icons (the 192 and 512 px ones, or those of `sizes` a site has). */
+export function webManifest(name: string, color: string, sizes: number[] = [192, 512]): string {
   return JSON.stringify({
     name, short_name: name.slice(0, 12),
-    icons: [{ src: "/android-chrome-192x192.png", sizes: "192x192", type: "image/png" }, { src: "/android-chrome-512x512.png", sizes: "512x512", type: "image/png" }],
+    icons: sizes.map((s) => ({ src: `/android-chrome-${s}x${s}.png`, sizes: `${s}x${s}`, type: "image/png" })),
     theme_color: color, background_color: "#ffffff", display: "standalone",
   }, null, 2);
 }

@@ -25,6 +25,7 @@ import { ambientCss, AMBIENT_KEYFRAMES, animationCss, declarations, flexDeclarat
 import { WIDGETS } from "./widgets";
 import { webFontLink, webFontsUsed } from "./fonts";
 import { settingsOf, siteBrandKit, siteRootCss, siteTailCss } from "./siteSettings";
+import { siteIconFiles, siteIconHead, siteIconOf, siteIconPreviewHead, type SiteFile, type SiteIcon } from "./siteIcon";
 import { fill } from "../builder/merge";
 import type { HeaderFacts, RenderCtx } from "./widgets/types";
 import { headerFactsOf } from "./widgets/site";
@@ -55,6 +56,11 @@ export interface CompileOptions {
    * greyed and not pickable (a header sits above `after`; a footer below `before`).
    */
   around?: { before?: Section[]; after?: Section[] };
+  /**
+   * The business's Brand kit icon (the "icon" version of its logo, drawn at the Site icon sizes):
+   * a website's pages carry it when the site has no Site icon of its own (design/siteIcon.ts).
+   */
+  brandIcon?: SiteIcon | null;
 }
 
 export interface CompileNote {
@@ -86,6 +92,9 @@ export interface CompiledPage {
   unknown: string[];
   notes: CompileNote[];
   weight: PageWeight;
+  /** The Site icon's <head> links, and the same with the pictures inline (previewHtml). Only when the page has an icon. */
+  iconHead?: string;
+  iconPreviewHead?: string;
 }
 
 /**
@@ -551,6 +560,8 @@ export class PageCompiler {
     const title = meta.title?.trim() || (site && this.doc.title !== site.name ? `${this.doc.title} | ${site.name}` : this.doc.title);
     const origin = site?.origin?.replace(/\/+$/, "");
     const canonical = meta.canonical ?? (origin ? origin + path : "");
+    const icon = site ? siteIconOf(site, this.o.brandIcon) : null;
+    const iconHead = siteIconHead(icon, up);
     const head = [
       `<meta charset="utf-8">`,
       `<meta name="viewport" content="width=device-width,initial-scale=1">`,
@@ -562,6 +573,8 @@ export class PageCompiler {
       meta.description ? `<meta property="og:description" content="${esc(meta.description)}">` : "",
       meta.image ? `<meta property="og:image" content="${esc(meta.image)}">` : "",
       `<meta name="theme-color" content="${esc(this.kit.colours.primary)}">`,
+      // Site settings > Site icon (or the Brand kit icon): none, nothing added.
+      iconHead,
       // Only the web fonts this page's Typography chose (parity spec item 11); none chosen, nothing added.
       webFontLink(webFontsUsed([...familiesOf([...headerSecs, ...this.doc.sections, ...footerSecs]), ...[settingsOf(site)?.typography?.heading, settingsOf(site)?.typography?.body, settingsOf(site)?.brand?.heading, settingsOf(site)?.brand?.body].filter((f): f is string => !!f)])),
       `<style>${criticalCss}</style>`,
@@ -585,6 +598,7 @@ export class PageCompiler {
       unknown: [...this.unknown].sort(),
       notes: this.notes,
       weight,
+      ...(iconHead ? { iconHead, iconPreviewHead: siteIconPreviewHead(icon) } : {}),
     };
   }
 }
@@ -634,6 +648,8 @@ export function mergeDoc(doc: DesignDoc, data: Record<string, unknown>): DesignD
  */
 export function previewHtml(p: CompiledPage): string {
   let html = p.html;
+  // The Site icon's files are not next to a preview: its pictures go inline instead.
+  if (p.iconHead && p.iconPreviewHead) html = html.replace(p.iconHead, () => p.iconPreviewHead!);
   // Swap THIS page's own CSS file link (at the end of the body) for its CSS, in the same place. Matching
   // the first stylesheet link instead caught a page's Google Fonts link in the head (IA site, 15 Nov 2026):
   // the page's own widget rules then came before the base CSS, which won, so the canvas drew the call
@@ -652,8 +668,8 @@ export function stripAnnotations(html: string): string {
 /* ── A whole site ────────────────────────────────────────────────────────── */
 
 export interface CompiledSite {
-  /** Relative path → file contents. */
-  files: Record<string, string>;
+  /** Relative path → file contents (text, or a picture's bytes as base64: the Site icon's). */
+  files: Record<string, SiteFile>;
   pages: CompiledPage[];
 }
 
@@ -663,7 +679,7 @@ export function pagePathOf(doc: DesignDoc, index: number): string {
 }
 
 export function compileSite(site: DesignSite, o: Omit<CompileOptions, "site" | "pagePath"> = {}): CompiledSite {
-  const files: Record<string, string> = {};
+  const files: Record<string, SiteFile> = {};
   const pages: CompiledPage[] = [];
   site.pages.forEach((doc, i) => {
     const path = pagePathOf(doc, i);
@@ -681,8 +697,11 @@ export function compileSite(site: DesignSite, o: Omit<CompileOptions, "site" | "
   } else {
     files["robots.txt"] = "User-agent: *\nAllow: /\n";
   }
+  // The Site icon's files (favicon.ico, the PNG sizes, the manifest): none, nothing added.
+  const icon = siteIconOf(site, o.brandIcon);
+  if (icon) Object.assign(files, siteIconFiles(icon, site.name, siteBrandKit(o.kit ?? NEUTRAL_BRAND_KIT, site).colours.primary));
   // Sorted keys: the file list is part of the deterministic output.
-  const sorted: Record<string, string> = {};
+  const sorted: Record<string, SiteFile> = {};
   for (const k of Object.keys(files).sort()) sorted[k] = files[k];
   return { files: sorted, pages };
 }
