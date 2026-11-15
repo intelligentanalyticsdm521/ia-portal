@@ -54,6 +54,7 @@ import DocumentationPage from "../../pages/help/DocumentationPage";
 import SettingsTutorialsPage from "../../pages/settings/SettingsTutorialsPage";
 import { PlatformTeamAccess } from "../../pages/settings/PlatformTeamAccess";
 import { AddSiteFlow } from "../../pages/sites/AddSiteFlow";
+import { AddWebsiteFlow } from "../../pages/sites/AddWebsiteFlow";
 import { SiteProvisioningStatus } from "../../pages/sites/SiteProvisioningStatus";
 import { ConsultingIntakeFormPage } from "../../pages/consulting/ConsultingIntakeFormPage";
 import { FeatureUnavailable } from "../FeatureUnavailable";
@@ -208,7 +209,8 @@ export function ClientTenantModal({ open, tenantId, tenantName, onClose }: Props
                   <Route path="spark/lifecycle" element={<SparkCustomerLifecyclePage />} />
                   <Route path="spark/sync-issues" element={<SparkSyncIssuesPage />} />
                   <Route path="team-access" element={<PlatformTeamAccess />} />
-                  <Route path="sites/new" element={<AddSiteFlow />} />
+                  <Route path="sites/new" element={<AddWebsiteFlow />} />
+                  <Route path="sites/new/classic" element={<AddSiteFlow />} />
                   <Route path="sites/:siteId/provisioning" element={<SiteProvisioningStatus />} />
                   <Route
                     path="consulting/intake/:submissionId"

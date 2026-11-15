@@ -29,7 +29,7 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g
 const INDEX = JSON.parse(read("src/help/helpIndex.json"));
 const TREE = menuTree();
 
-/** The scope's topics, by id (1 Nov 2026: cold-email-setup, lead-journey and call-list became set-up-lead-gen; 2 Nov 2026: sales-addon joined; 6 Nov 2026: ai-website-build joined (ai-website-in-minutes folded into it 7 Nov), ask-argus-do-it and argus-permissions joined, the website interview scope; 9 Nov 2026: what-reaches-your-phone joined, Runs itself; 11 Nov 2026: install-the-app joined, IDA apps; 12 Nov 2026: site-migration joined, Bring your current site over). */
+/** The scope's topics, by id (1 Nov 2026: cold-email-setup, lead-journey and call-list became set-up-lead-gen; 2 Nov 2026: sales-addon joined; 6 Nov 2026: ai-website-build joined (ai-website-in-minutes folded into it 7 Nov), ask-argus-do-it and argus-permissions joined, the website interview scope; 9 Nov 2026: what-reaches-your-phone joined, Runs itself; 11 Nov 2026: install-the-app joined, IDA apps; 12 Nov 2026: site-migration joined, Bring your current site over; 15 Nov 2026: add-a-website joined, Add another website). */
 const SCOPE_TOPICS = [
   "find-your-way-around", "business-profile-brand-kit", "team-roles-agency", "what-reaches-your-phone", "install-the-app",
   // 11 Nov 2026: business groups, phase 1 (the business picker and the group bill).
@@ -40,7 +40,7 @@ const SCOPE_TOPICS = [
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal",
   "stella-basics", "bank-inbox", "import-statement", "reports-close-month",
   // 11 Nov 2026: website-comments, Allow comments (off by default) in Settings > ARION > Publishing.
-  "arion-basics", "ai-website-build", "site-migration", "design-studio-web-page", "website-comments", "creative-studio-posts", "blog-page", "seo-basics",
+  "arion-basics", "ai-website-build", "add-a-website", "site-migration", "design-studio-web-page", "website-comments", "creative-studio-posts", "blog-page", "seo-basics",
   "argus-basics", "argus-permissions", "how-ida-learns", "agents-playbook-needs-you",
   "insights-basics", "reading-insights",
 ];

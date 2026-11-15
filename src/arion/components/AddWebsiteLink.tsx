@@ -13,10 +13,11 @@ export const ADD_WEBSITE_LABEL = 'Add a website';
 /**
  * Business groups (approved mockup MOCKUP_BUSINESS_GROUP_2026-11-11, tab 5: "The same step opens
  * from ARION > Add a website > 'A different business'"): the TARGET of that choice, Add a business to
- * your group, with the way back to Add a website. The choice itself belongs to the Add a website
- * mockup that is not approved yet, so nothing in Add a website links here until it is.
+ * your group, with the way back to Add a website. Add a website (MOCKUP_ADD_A_WEBSITE_2026-11-11,
+ * approved 15 Nov 2026) links here from step 1, "A different business" > "Its own business, linked as a
+ * sister" (pages/sites/AddWebsiteFlow.tsx); the constant lives in arion/addWebsite/addWebsiteFlow.ts.
  */
-export const ADD_BUSINESS_FROM_ADD_WEBSITE = '/app/businesses/add?from=add-website';
+export { ADD_BUSINESS_FROM_ADD_WEBSITE } from '../addWebsite/addWebsiteFlow';
 export const NO_WEBSITE_SENTENCE = "You don't have a website with us yet. Add one and we'll build it and keep it running.";
 
 export function AddWebsiteLink({ compact = false }: { compact?: boolean }) {

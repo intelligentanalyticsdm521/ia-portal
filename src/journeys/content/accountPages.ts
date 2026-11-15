@@ -186,6 +186,38 @@ export const ADD_BUSINESS_STEP: JourneyStep = {
   ],
 };
 
+// Add a website (MOCKUP_ADD_A_WEBSITE_2026-11-11, approved 15 Nov 2026; pages/sites/AddWebsiteFlow.tsx).
+// The Tour points at the steps; Self Guided walks steps 1 to 5 with you and STOPS before "Pay and build my
+// website", which charges the card on file and buys the domain: the practice never pays and never buys.
+export const ADD_WEBSITE_STEP: JourneyStep = {
+  ...step(
+    "sites_new",
+    "Add a website",
+    "/app/sites/new",
+    "Add another website",
+    "For a new location, another brand or service, or a different business. Answer who it is for, its brand, its domain and a few details (filled in from your first website), then check the price for your plan and pay: the new website is built for you with AI, in Website Studio. IDA Free has one website; Standard and up can add more.",
+    "Digital Presence",
+    [
+      { targetSelector: '[data-tour="add-website-who"]', advance: "click", waitForMs: 6000, title: "Who is it for?", body: "Pick one: a new location of this business, another brand or service of it, or a different business.", placement: "bottom", whenMissing: "On IDA Free the card says another website is on paid plans: See plans shows them." },
+      { targetSelector: '[data-tour="add-website-next"]', advance: "click", waitForMs: 4000, title: "Continue", body: "Press Continue. (Its own business, linked as a sister, opens Add a business first.)", placement: "top" },
+      { targetSelector: '[data-tour="add-website-brand"]', advance: "click", waitForMs: 6000, title: "Its brand", body: "Use your current brand, keep the colors with a new name, or start a new brand. A new name goes in Business name.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-website-next"]', advance: "click", waitForMs: 4000, title: "Continue", body: "Press Continue.", placement: "top" },
+      { targetSelector: '[data-tour="add-website-domain-kind"]', advance: "next", waitForMs: 6000, title: "Its domain", body: "I want a new domain searches for one we buy for you; I already own one checks a domain you have. For practice, pick I already own one. Then press Next.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-website-domain-input"]', advance: "input", waitForMs: 4000, title: "Type the domain", body: "Type a domain you own, like yourbusiness.com. Then press Next.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-website-domain-check"]', advance: "click", waitForMs: 4000, title: "Check it", body: "Press Check. In your account with us: we set it up, nothing to do. Elsewhere: the steps to point it to us show here.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-website-next"]', advance: "click", waitForMs: 4000, title: "Continue", body: "Press Continue.", placement: "top" },
+      { targetSelector: '[data-tour="add-website-about"]', advance: "next", waitForMs: 6000, title: "About it", body: "Filled in from your first website: the industry, the address or service area, the services (each gets its own page) and who you serve. Change anything. Then press Next.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-website-next"]', advance: "click", waitForMs: 4000, title: "Continue to checkout", body: "Press Continue. Nothing is charged yet.", placement: "top" },
+      { targetSelector: '[data-tour="add-website-checkout"]', advance: "next", waitForMs: 8000, title: "Review and checkout", body: "Another website: the price for your plan, or Included. The domain's first year. Today: what is charged now, prorated to your billing day, on the card on file.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-website-pay"]', advance: "next", waitForMs: 4000, title: "Pay and build is your step", body: "Pay and build my website charges the card on file and buys the domain, so press it only for a real website. This practice stops here: nothing is charged or bought.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "Six steps", body: "Who is it for, Brand, Domain, About, Checkout, Done. The step you are on is orange.", targetSelector: '[data-tour="add-website-steps"]', placement: "bottom", whenMissing: "On IDA Free the steps are not shown: another website is on paid plans." },
+    { title: "Who is it for?", body: "A new location, another brand or service, or a different business. A different business can be its own business, linked as a sister, or kept inside this one.", targetSelector: '[data-tour="add-website-who"]', placement: "bottom" },
+  ],
+};
+
 export const GROUP_BILL_STEP: JourneyStep = {
   ...step(
     "settings_group_bill",
@@ -289,7 +321,7 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   GROUP_SPARK_LIST_STEP,
   GROUP_CONTACT_OVERLAP_STEP,
   step("team_access", "Team access", "/app/team-access", "Team access: who sees which product", "Which products each person on your team can open."),
-  step("sites_new", "Add a website", "/app/sites/new", "Add a website", "Adds another website to your account and shows its setup as it goes.", "Digital Presence"),
+  ADD_WEBSITE_STEP,
   step("consulting_client_projects", "Your projects", "/app/consulting/projects", "Your projects: the work we are doing for you", "Each project with its milestones and what is next.", "Consulting"),
   step("consulting_client_deliverables", "Your deliverables", "/app/consulting/deliverables", "Your deliverables", "Everything we delivered: logos, copy, designs and documents, to review and download.", "Consulting"),
   step("consulting_client_requests", "Your requests", "/app/consulting/requests", "Your requests", "Ask us for work and follow each request.", "Consulting"),

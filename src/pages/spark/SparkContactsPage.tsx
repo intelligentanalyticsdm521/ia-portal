@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { AddWebsiteFollowupCard } from "../../components/spark/AddWebsiteFollowupCard";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 // Banners everywhere (LOCKED 2026-09-04): the same 60/75/90 component the Lead
@@ -724,6 +725,8 @@ export function SparkContactsPage() {
       error={error}
     >
       <SparkUsageCapacityBanner metric="contacts" className="mb-3" />
+      {/* IDA Basic after Add a website (MOCKUP_ADD_A_WEBSITE_2026-11-11): keep the new website's contacts apart. */}
+      <AddWebsiteFollowupCard />
       <ReportBar product="spark" detail={insightsPayload?.detail} reports={[
         { id: 'spark_list_health', label: 'List health' },
         { id: 'spark_contact_sources', label: 'By source' },

@@ -16,7 +16,9 @@
  * the products and plans picked; the discount line comes from the same rule as the bill
  * (POST /business-group/add/preview). ARION's Add a website reaches this page as
  * /app/businesses/add?from=add-website (arion/components/AddWebsiteLink.tsx
- * ADD_BUSINESS_FROM_ADD_WEBSITE); the rest of that flow is a separate mockup, not built here.
+ * ADD_BUSINESS_FROM_ADD_WEBSITE). Add a website (MOCKUP_ADD_A_WEBSITE_2026-11-11, approved 15 Nov 2026)
+ * continues from here: once the sister business is made with ARION, "Continue with <name>'s website"
+ * switches to it and opens its own Add a website at step 2 (?sister_of=<this business>).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -26,6 +28,7 @@ import {
   ACTION_COLOR, GROUP_HOME_ROUTE, GROUP_PRODUCTS, PLAN_CHOICES, PRODUCT_NAME, announceGroupChanged, errorWords, switchToBusiness,
   type AddPreview, type AddResult, type GroupProduct, type PickerAnswer,
 } from '../../lib/businessGroup';
+import { sisterAddWebsitePath } from '../../arion/addWebsite/addWebsiteFlow';
 
 type Plans = Partial<Record<GroupProduct, string>>;
 
@@ -118,7 +121,16 @@ export function AddBusinessPage() {
               {done.products.some((p) => p.error) ? '. Some products did not switch on; open Plan & Pricing in the new business to add them.' : ''}
             </p>
           )}
+          {fromAddWebsite && done.next !== 'checkout' && !done.products.some((p) => p.product === 'arion' && p.enabled) && (
+            <p className="text-sm text-slate-600" data-tour="add-business-website-needs-arion">Its website needs ARION: open {done.name}, then Plan &amp; Pricing, and add ARION. Then add its website.</p>
+          )}
           <div className="flex flex-wrap gap-2">
+            {/* Add a website (approved 15 Nov 2026): the sister business's own website, from its step 2 (Brand). */}
+            {fromAddWebsite && done.next !== 'checkout' && done.products.some((p) => p.product === 'arion' && p.enabled) && activeTenantId && (
+              <button type="button" data-tour="add-business-continue-website" onClick={() => switchToBusiness(done.tenant_id, sisterAddWebsitePath(activeTenantId))} style={{ background: ACTION_COLOR }} className="rounded-lg px-3.5 py-2 text-sm font-bold text-white hover:opacity-90">
+                Continue with {done.name}'s website
+              </button>
+            )}
             <button type="button" onClick={() => switchToBusiness(done.tenant_id, done.next === 'checkout' ? '/app/settings/plan-pricing' : '/app/overview')} style={{ background: ACTION_COLOR }} className="rounded-lg px-3.5 py-2 text-sm font-bold text-white hover:opacity-90">
               Open {done.name}
             </button>
