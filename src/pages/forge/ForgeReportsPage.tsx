@@ -389,7 +389,7 @@ function ReportView({ reportKey, catalogue, catalogueLoading, catalogueError, sl
     return sortRows(found, sort?.key ?? null, sort?.dir ?? 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result, tq, sort, cellWords]);
-  const mini = useMemo(() => (result && active ? miniChart(active, result.data as Array<Record<string, unknown>>, cellWords, kindOf) : null), [result, active, cellWords, kindOf]);
+  const mini = useMemo(() => (result && active ? miniChart(active, result.data as Array<Record<string, unknown>>, cellWords, kindOf, result.chartCounts) : null), [result, active, cellWords, kindOf]);
   const inShort = result ? (program ? result.summary ?? [] : result.notes ?? []) : [];
   const sortBy = (key: string) => setSort((s) => (s && s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: -1 }));
   const arrow = (key: string) => (sort?.key === key ? (sort.dir === 1 ? ' ▲' : ' ▼') : '');
