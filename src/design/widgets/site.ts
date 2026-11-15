@@ -144,7 +144,9 @@ export const PHONE_ROW_BUTTON_CSS = ".ds-nav .ds-pm-btn{display:none}@media (max
   + ".ds-nav.ds-pm.ds-pm-b .ds-pm-brand img{width:auto;height:auto;max-height:36px;object-fit:contain;object-position:left center}"
   // Open, the list drops under the row (the mockup's phone menu), in the page's flow: the row stays,
   // the header stops sticking so a long list scrolls with the page, and the page behind is not locked.
-  + ".ds-nav.ds-pm.ds-pm-b.ds-open{position:static;inset:auto;z-index:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:55px;background:none}"
+  // Layout at full weight (it must beat the full-screen layer); the looks a Style tab sets weigh one class (item 7 guard).
+  + ".ds-nav.ds-pm.ds-pm-b.ds-open{position:static;inset:auto;display:flex;flex-wrap:wrap;align-items:center}"
+  + ".ds-nav:where(.ds-pm.ds-pm-b.ds-open){z-index:auto;gap:6px;min-height:55px;background:none}"
   + ".ds-nav.ds-pm.ds-pm-b.ds-open .ds-pm-brand{margin:0 auto 0 0}.ds-nav.ds-pm.ds-pm-b.ds-open .ds-pm-btn,.ds-nav.ds-pm.ds-pm-b.ds-open .ds-nav-tg{margin:0}"
   + ".ds-nav.ds-pm.ds-pm-b.ds-open>ul,.ds-nav.ds-pm.ds-pm-b.ds-open .ds-pm-foot{flex:0 0 calc(100% + 24px);margin:0 -12px;overflow:visible}"
   + ".ds-s:has(.ds-pm-b.ds-open){position:relative}html.ds-pm-on:has(.ds-pm-b){overflow:visible}}";

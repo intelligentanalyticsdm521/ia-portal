@@ -124,8 +124,10 @@ describe("4. the phone header row: the header's button in place of Call (mockup 
     assert.ok(css.includes(".d-book{"), "the header button's own look applies to it");
     assert.ok(css.includes(".ds-nav.ds-pm.ds-pm-b .ds-pm-btn{display:inline-flex"), "shown in the phone row");
     // Open, the list drops under the row in the page's flow (the mockup), not a full-screen layer.
-    assert.ok(css.includes(".ds-nav.ds-pm.ds-pm-b.ds-open{position:static;inset:auto;z-index:auto;display:flex;flex-wrap:wrap"), "open: in the flow");
+    assert.ok(css.includes(".ds-nav.ds-pm.ds-pm-b.ds-open{position:static;inset:auto;display:flex;flex-wrap:wrap"), "open: in the flow");
     assert.ok(css.includes(".ds-s:has(.ds-pm-b.ds-open){position:relative}"), "the header stops sticking while the list is open");
+    const full = css.indexOf(".ds-nav:where(.ds-pm.ds-open){"), drop = css.indexOf(".ds-nav:where(.ds-pm.ds-pm-b.ds-open){");
+    assert.ok(full >= 0 && drop > full, "its looks (one class, as the full-screen layer's) come after the layer's, so they win");
     assert.ok(css.includes("html.ds-pm-on:has(.ds-pm-b){overflow:visible}"), "the page behind is not locked");
     // The row's logo carries the header Site logo's class, so its Style (a phone width) applies.
     assert.match(nav, /<a class="ds-pm-brand d-logo" href="\/">/);
