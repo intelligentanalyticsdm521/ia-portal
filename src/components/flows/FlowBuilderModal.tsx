@@ -87,7 +87,7 @@ import { isClockTrigger } from "../../lib/flowDefinition";
 import { approvalPersonWords, runDecisionWords } from "../../lib/flowsApi";
 import { CHAT_AS_FLOW, hasOwnOutcomes, isAddable, localCheck, normalizeChatFlow, setNodeOutcomes, sparkErrorBody } from "../../lib/chatFlow";
 import { CHAT_WF, type ChatPlaybookRow } from "../../lib/chatWorkflows";
-import { nodeSummary } from "../../lib/flowDefinition";
+import { nodeSummary, templateNameFor } from "../../lib/flowDefinition";
 import { WEEKDAY_BOXES, weekdayList, HOLIDAYS, holidayList } from "../../lib/flowDefinition";
 import {
   CONDITION_STEP, SWITCH_STEP, conditionPresets, presetConfig, producesWords, exitWords, dynamicGroups, outputLines, legacyAsCondition, legacyNodeAsCondition,
@@ -128,6 +128,8 @@ interface Lookups {
   connections: InboundConnection[];
   /** STELLA saved reports, for "Run a report and email it". */
   reports: Array<{ saved_report_id: string; name: string }>;
+  /** SPARK's email templates (the business's own first, then the system ones), so a "Send an email" card names its template, never its key. */
+  templates: Array<{ template_key: string; name: string }>;
   /** The business's own tools a website chat step can run. */
   tools: Array<{ action_id: string; name: string; status?: string }>;
   /** The business's flows (GET /me/flows), for "start another workflow"; the picker lists only switched-on ones, never this one. */
@@ -260,7 +262,7 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
   const [check, setCheck] = useState<ReturnType<typeof checkLines> | null>(null);
   const [timeZone, setTimeZone] = useState<string | null>(null);
   const [addressZone, setAddressZone] = useState<AddressTimeZone | null>(null);
-  const [lookups, setLookups] = useState<Lookups>({ campaigns: [], abTests: [], lists: [], tags: [], webhooks: [], connections: [], reports: [], tools: [], flows: [], playbooks: [], selfFlowId: null });
+  const [lookups, setLookups] = useState<Lookups>({ campaigns: [], abTests: [], lists: [], tags: [], webhooks: [], connections: [], reports: [], templates: [], tools: [], flows: [], playbooks: [], selfFlowId: null });
   const isChat = !!chat;
   const chatId = chat?.playbookId ?? null;
   const [tagOffer, setTagOffer] = useState<string | null>(null);
@@ -332,6 +334,8 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
     // Which campaigns are the B half of an A/B test, so the picker lists only A. Not fatal: without it the "(B)" names still drop.
     spark.get<{ data: Lookups["abTests"] }>("/api/v1/ab-tests").then((r) => setLookups((l) => ({ ...l, abTests: r?.data || [] }))).catch(() => null);
     spark.get<{ data: Lookups["webhooks"] }>("/api/v1/webhook-subscriptions").then((r) => setLookups((l) => ({ ...l, webhooks: r?.data || [] }))).catch(failed("Your webhooks"));
+    // Names for the "Send an email" cards (14 Nov 2026). Not fatal: without them a card reads "Sends a saved email template".
+    spark.get<{ items?: Lookups["templates"] }>("/api/v1/email-templates?include_inactive=true").then((r) => setLookups((l) => ({ ...l, templates: r?.items || [] }))).catch(() => null);
   }, [open, spark, isChat]);
 
   // The pickers only some steps need, loaded when the step list has such a field.
@@ -388,7 +392,8 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
     list: (id: unknown) => lookups.lists.find((r) => String(r.id) === String(id))?.name ?? null,
     flow: (id: unknown) => lookups.flows.find((f) => String(f.flow_id).toLowerCase() === String(id).toLowerCase())?.name ?? null,
     playbook: (id: unknown) => lookups.playbooks.find((p) => String(p.playbook_id) === String(id))?.name ?? null,
-  }), [campaignName, lookups.lists, lookups.flows, lookups.playbooks]);
+    template: (key: unknown) => templateNameFor(lookups.templates, key),
+  }), [campaignName, lookups.lists, lookups.flows, lookups.playbooks, lookups.templates]);
 
   async function run(what: string, fn: () => Promise<void>): Promise<boolean> {
     setBusy(true); setBanner(null);

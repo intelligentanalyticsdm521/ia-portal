@@ -42,7 +42,7 @@ test("no person key of any shape reaches the screen raw", () => {
     assert.ok(words === null || !words.includes(key), `${key} -> ${words}`);
     assert.ok(words === null || !/[0-9a-f]{8}-/i.test(words), `${key} -> ${words}`);
   }
-  assert.equal(runSubjectWords({ person_key: "contact:12", person_name: null }), "Contact 12");
+  assert.equal(runSubjectWords({ person_key: "contact:12", person_name: null }), "A contact");
   assert.equal(runSubjectWords({ person_key: "record:quote:abc", person_name: "Dana Ruiz" }), "Dana Ruiz", "a name still wins");
 });
 
