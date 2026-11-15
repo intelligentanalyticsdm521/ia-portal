@@ -627,8 +627,13 @@ export function mergeDoc(doc: DesignDoc, data: Record<string, unknown>): DesignD
  */
 export function previewHtml(p: CompiledPage): string {
   let html = p.html;
-  if (p.cssFile) html = html.replace(/<link rel="stylesheet" href="[^"]*">/, `<style data-ds-file>${p.css}</style>`);
-  if (p.jsFile) html = html.replace(/<script src="[^"]*" defer><\/script>/, "");
+  // Swap THIS page's own CSS file link (at the end of the body) for its CSS, in the same place. Matching
+  // the first stylesheet link instead caught a page's Google Fonts link in the head (IA site, 15 Nov 2026):
+  // the page's own widget rules then came before the base CSS, which won, so the canvas drew the call
+  // block's orange button Core Blue, and the fonts never loaded in the canvas.
+  const reEsc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (p.cssFile) html = html.replace(new RegExp(`<link rel="stylesheet" href="[^"]*${reEsc(p.cssFile)}">`), () => `<style data-ds-file>${p.css}</style>`);
+  if (p.jsFile) html = html.replace(new RegExp(`<script src="[^"]*${reEsc(p.jsFile)}" defer></script>`), "");
   return html;
 }
 
