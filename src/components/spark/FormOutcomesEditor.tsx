@@ -81,7 +81,7 @@ export function FormOutcomesEditor({ value, onChange, get, ready, showHeading = 
           // so the config can be written before the tag is.
           creatable
           placeholder="Newsletter, Website lead…"
-          emptyHint="No tags yet — type one and it will be created."
+          emptyHint="No tags yet: type one and it will be created."
         />
         <p className="mt-1 text-[11px] text-slate-500">
           This is how a subscription list is built: tag them here, then send to that tag.
@@ -104,7 +104,7 @@ export function FormOutcomesEditor({ value, onChange, get, ready, showHeading = 
         </select>
         {!lists.length && (
           <p className="mt-1 text-[11px] italic text-slate-400">
-            No lists yet — create one on the Lists page first.
+            No lists yet: create one on the Lists page first.
           </p>
         )}
       </div>
@@ -120,7 +120,7 @@ export function FormOutcomesEditor({ value, onChange, get, ready, showHeading = 
           <span className="flex items-center gap-1 font-medium text-slate-800">
             <ShieldCheck className="h-3 w-3" /> Treat this as marketing consent
           </span>
-          Tick this only where the form actually says so — a newsletter sign-up, not a
+          Tick this only where the form actually says so: a newsletter sign-up, not a
           "request a quote" form. Consent is the thing you have to be able to evidence
           later, so it should record what the person was told.
         </span>

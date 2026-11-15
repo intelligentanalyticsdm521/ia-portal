@@ -14,6 +14,7 @@ import { BrandActivityCallout } from '../../components/myBrand/BrandActivityCall
 import { EngagementAlertCallout } from '../../components/insights/EngagementAlertCallout';
 import { ProductWorkflowsLink } from '../../components/flows/ProductWorkflowsLink';
 import { Globe, Search as SearchIcon, MapPin, Layout, Apple as AppleIcon } from 'lucide-react';
+import { BRAND } from "../../config/brand";
 // Task #173 — dashboard onboarding banner that replaced the removed
 // "Get Started" nav entry. Self-gating (checks checklist + localStorage dismiss).
 // ArionDashboardSetupBanner removed 2026-06-17 — single onboarding nag
@@ -179,7 +180,7 @@ export function ArionOverviewPage({ service, status }: Props) {
               id: "arion_apple_not_claimed",
               icon: AppleIcon,
               title: "Claim your Apple Maps listing",
-              body: "About 1 in 6 Americans uses Apple Maps as their primary maps app — and Siri, Spotlight, and Mac Maps all read from the same listing. Apple has no API, so we record the claim manually once you finish their signup.",
+              body: "About 1 in 6 Americans uses Apple Maps as their primary maps app, and Siri, Spotlight, and Mac Maps all read from the same listing. Apple has no API, so we record the claim manually once you finish their signup.",
               cta: { label: "Set up Apple Business", to: "/app/services/arion_business_listings?tab=apple" },
               show: data ? !data.integrations.appleBusinessConnect : false,
               accent: "#0B1C24",
@@ -188,7 +189,7 @@ export function ArionOverviewPage({ service, status }: Props) {
               id: "arion_no_seo",
               icon: Layout,
               title: "Add the SEO package",
-              body: "Without SEO you still get analytics — but rankings, audits, and AI Search visibility live behind the SEO add-on.",
+              body: "Without SEO you still get analytics, but rankings, audits, and AI Search visibility live behind the SEO add-on.",
               cta: { label: "Choose SEO tier", to: "/app/services/arion_usage" },
               show: !data?.seo.seoPackageCode || data?.seo.seoPackageCode === "Not enabled",
               accent: "#7C3AED",
@@ -307,7 +308,7 @@ function ArionIAInsightsGlance({
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-[#1A7DB5]" />
-          <span className="font-semibold text-slate-900 text-sm">ARION IA Insights at a glance</span>
+          <span className="font-semibold text-slate-900 text-sm">ARION {BRAND.platformShortName} Insights at a glance</span>
         </div>
         <div className="flex items-center gap-3">
           <Link to="/app/services/arion_ia_insights_health" className="text-xs text-[#1A7DB5] hover:underline flex items-center gap-0.5">
@@ -335,7 +336,7 @@ function ArionIAInsightsGlance({
               : (
                 <span className="flex items-center gap-1">
                   <AlertCircle className="h-3 w-3 text-amber-600" />
-                  No data yet — connect GA4, GSC, GBP
+                  No data yet: connect GA4, GSC, GBP
                 </span>
               )}
           </div>

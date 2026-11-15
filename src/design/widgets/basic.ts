@@ -3,14 +3,20 @@
  * Heading, Text, Button, Image, Raw HTML, Spacer, Divider, Icon, Menu anchor,
  * Video and Map. Elementor equivalents named on each.
  */
-import { attrs, esc, safeHref, sanitizeRich } from "../html";
+import { attrs, esc, safeHref, sanitizeRich, textOf } from "../html";
 import { cssColor } from "../tokens";
 import { asImage, pictureHtml } from "../images";
 import { svgIcon, hasIcon, ICON_NAMES } from "../icons";
 import type { LinkValue } from "../schema";
-import { opt, optAt, slot, str, type WidgetDef } from "./types";
+import { opt, optAt, slot, str, type WidgetDef, type RenderCtx } from "./types";
+import type { WidgetNode } from "../schema";
+import { asCurve, asEffect, curveSvgHtml, effectCss } from "../textEffects";
+import { IMAGE_LOOK_CSS, imageLook, imageLookWeb } from "../imageTools";
+import { IMAGE_TOOL_OPTIONS, TEXT_TOOL_OPTIONS } from "./toolOptions";
 
 const ALL_PAGES: WidgetDef["modes"] = ["website", "document", "designhub", "social", "email"];
+/** An inbox cannot paint words with a gradient: the Highlight look is not offered in Email Studio (its words take the first color). */
+const NO_EMAIL: WidgetDef["modes"] = ["website", "document", "designhub", "social", "logo"];
 
 export function linkOf(v: unknown): LinkValue | null {
   if (typeof v === "string" && v) return { href: v };
@@ -29,38 +35,103 @@ export function numOpt(v: unknown, min: number, max: number, fallback: number): 
   return v !== "" && v !== null && v !== undefined && Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
 }
 
+/**
+ * Text effects and Curve on a web page (11 Nov 2026 port): the effect as CSS
+ * on the widget's own rule, and, when curved, the words on an arc (inline
+ * SVG) in place of the straight line. Absent options = nothing written.
+ */
+export function webTextTools(w: WidgetNode, ctx: RenderCtx, words: string): string | null {
+  const effect = asEffect(w.options?.effect);
+  if (effect !== "none") ctx.rule(effectCss(effect, cssColor(String(w.options?.effectColor ?? ""))).join(";"));
+  const curve = asCurve(w.options?.curve);
+  if (curve === "none" || !words.trim()) return null;
+  const amount = Number(w.options?.curveAmount ?? 50);
+  return curveSvgHtml(w.id, words, curve, Number.isFinite(amount) ? amount : 50, esc);
+}
+
 const ICON_CHOICES = ICON_NAMES.map((n) => ({ value: n, label: n.replace(/-/g, " ") }));
 
 export const HEADING: WidgetDef = {
   type: "heading", label: "Heading", group: "Basic", modes: [...ALL_PAGES, "logo"], elementor: ["heading", "theme-page-title", "theme-post-title", "theme-archive-title", "animated-headline"],
-  slots: { text: { type: "text", label: "Words", default: "Your heading" }, link: { type: "link", label: "Link" } },
+  slots: {
+    text: { type: "text", label: "Words", default: "Your heading" },
+    link: { type: "link", label: "Link" },
+    // G5 (12 Nov 2026): part of the words in a gradient or a color, as Elementor's Animated Headline's highlighted text.
+    highlight: { type: "text", label: "Highlight these words (type them as they are in the heading)", placeholder: "run with AI." },
+  },
   options: {
     level: { label: "Level", type: "select", default: "h2", choices: ["h1", "h2", "h3", "h4", "h5", "h6", "p"].map((v) => ({ value: v, label: v.toUpperCase() })) },
     size: { label: "Size", type: "select", default: "auto", choices: [{ value: "auto", label: "Automatic" }, { value: "xl", label: "Extra large" }, { value: "l", label: "Large" }, { value: "m", label: "Medium" }, { value: "s", label: "Small" }] },
+    // Text effects and Curve (11 Nov 2026 port), shown where the tools are on.
+    ...TEXT_TOOL_OPTIONS,
+    hlLook: { label: "Highlight look", type: "select", default: "gradient", choices: [{ value: "gradient", label: "Gradient" }, { value: "color", label: "One color" }], section: "Highlight", modes: NO_EMAIL },
+    hlFrom: { label: "Highlight: first color (or the one color)", type: "color", default: "@action", section: "Highlight" },
+    hlVia: { label: "Highlight: color between (optional)", type: "color", default: "", section: "Highlight", modes: NO_EMAIL },
+    hlTo: { label: "Highlight: last color", type: "color", default: "@accent", section: "Highlight", modes: NO_EMAIL },
+    hlAngle: { label: "Highlight: angle (degrees)", type: "number", default: 90, min: 0, max: 360, section: "Highlight", modes: NO_EMAIL },
   },
+  // Style > Highlighted words: their own color, weight, italics (wins over the look above).
+  parts: { highlight: { label: "Highlighted words", selector: ".ds-hl", kind: "text" } },
   // Level and Size weigh what one class weighs (:where), so the widget's own Style rule (.d-ID) always wins
   // (parity spec item 7). Sizes come after levels: a Small H1 is small.
   css: ".ds-h{font-family:var(--ds-font-heading);font-weight:var(--ds-heading-weight);line-height:1.15;margin:0 0 .5em;text-wrap:balance}"
     + ".ds-h:where(h1){font-size:clamp(2.1rem,4.5vw,3.4rem)}.ds-h:where(h2){font-size:clamp(1.7rem,3vw,2.4rem)}.ds-h:where(h3){font-size:1.4rem}.ds-h:where(h4,h5,h6){font-size:1.1rem}"
     + ".ds-h:where(.ds-xl){font-size:clamp(2.1rem,4.5vw,3.4rem)}.ds-h:where(.ds-l){font-size:clamp(1.7rem,3vw,2.4rem)}.ds-h:where(.ds-m){font-size:1.4rem}.ds-h:where(.ds-s){font-size:1.1rem}"
     + ".ds-h a{color:inherit;text-decoration:none}",
+  extraCss: {
+    curve: ".ds-curve{display:block;width:100%;height:auto;overflow:visible}",
+    hl: ".ds-h .ds-hl-g{background-image:var(--ds-hl);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}.ds-h .ds-hl-c{color:var(--ds-hl)}",
+  },
   render(w, ctx) {
     const level = String(opt(w, HEADING, "level"));
     const tag = /^(h[1-6]|p)$/.test(level) ? level : "h2";
     const size = String(opt(w, HEADING, "size"));
-    const text = esc(str(slot(w, HEADING, "text")));
+    const words = str(slot(w, HEADING, "text"));
+    const curved = webTextTools(w, ctx, words);
+    // A curved heading is one run of words on an arc: its highlight (G5) is drawn only on straight words.
+    const hl = curved ? null : highlightOf(w, words);
+    if (hl) ctx.use?.("hl");
+    if (hl) ctx.rule(`--ds-hl:${hl.look}`);
+    const text = curved ?? (hl ? `${esc(words.slice(0, hl.at))}<span class="ds-hl ${hl.cls}">${esc(words.slice(hl.at, hl.at + hl.len))}</span>${esc(words.slice(hl.at + hl.len))}` : esc(words));
     const link = linkOf(w.content.link);
     const inner = link ? `<a${linkAttrs(link)}>${text}</a>` : text;
+    if (curved) ctx.use?.("curve");
     return `<${tag}${ctx.root(`ds-h${size !== "auto" ? ` ds-${size}` : ""}`)}>${inner}</${tag}>`;
   },
 };
 
+/**
+ * The heading's highlighted words (G5): where they are in the words, and their look as one CSS
+ * value (a gradient or a color). Null when unset, not in the heading, or its colors are not safe.
+ */
+export function highlightOf(w: { content: Record<string, unknown>; options?: Record<string, string | number | boolean> }, raw: string): { at: number; len: number; look: string; cls: string } | null {
+  const words = typeof w.content.highlight === "string" ? w.content.highlight.trim() : "";
+  if (!words) return null;
+  const at = raw.indexOf(words);
+  if (at < 0) return null;
+  const o = w.options ?? {};
+  const pick = (k: string, d: string) => cssColor(typeof o[k] === "string" && o[k] ? String(o[k]) : d);
+  const from = pick("hlFrom", "@action");
+  if (o.hlLook === "color") return from ? { at, len: words.length, look: from, cls: "ds-hl-c" } : null;
+  const to = pick("hlTo", "@accent");
+  const via = typeof o.hlVia === "string" && o.hlVia ? cssColor(o.hlVia) : "";
+  if (!from || !to) return null;
+  const angle = numOpt(o.hlAngle, 0, 360, 90);
+  return { at, len: words.length, look: `linear-gradient(${angle}deg,${[from, via, to].filter(Boolean).join(",")})`, cls: "ds-hl-g" };
+}
+
 export const TEXT: WidgetDef = {
   type: "text", label: "Text", group: "Basic", modes: ALL_PAGES, elementor: ["text-editor", "theme-post-content", "theme-post-excerpt", "post-excerpt"],
   slots: { body: { type: "richtext", label: "Text", default: "<p>Write something your customers want to read.</p>", multiline: true } },
+  // Text effects and Curve (11 Nov 2026 port), shown where the tools are on.
+  options: { ...TEXT_TOOL_OPTIONS },
   css: ".ds-t{line-height:1.65}.ds-t>:first-child{margin-top:0}.ds-t>:last-child{margin-bottom:0}.ds-t a{color:var(--ds-action)}",
+  extraCss: { curve: ".ds-curve{display:block;width:100%;height:auto;overflow:visible}" },
   render(w, ctx) {
-    return `<div${ctx.root("ds-t")}>${sanitizeRich(str(slot(w, TEXT, "body")))}</div>`;
+    const body = str(slot(w, TEXT, "body"));
+    const curved = webTextTools(w, ctx, textOf(body));
+    if (curved) ctx.use?.("curve");
+    return `<div${ctx.root("ds-t")}>${curved ?? sanitizeRich(body)}</div>`;
   },
 };
 
@@ -79,8 +150,11 @@ export const BUTTON: WidgetDef = {
     iconPosition: { label: "Icon position", type: "select", default: "after", choices: [{ value: "before", label: "Before the words" }, { value: "after", label: "After the words" }], section: "Icon" },
     iconGap: { label: "Icon spacing (px)", type: "number", default: 8, min: 0, max: 60, section: "Icon" },
     iconSize: { label: "Icon size (px)", type: "number", default: 18, min: 8, max: 96, section: "Icon" },
+    // G15 (12 Nov 2026): a header button hidden on a phone (Advanced > Hide on phone) is still reachable there.
+    phoneMenu: { label: "Also show it in the phone menu (a button in the header)", type: "bool", default: false, modes: ["website"], section: "Phone menu" },
   },
-  css: ".ds-btn{display:inline-flex;align-items:center;gap:.5em;padding:.8em 1.4em;border-radius:var(--ds-radius);background:var(--ds-action);color:var(--ds-on-action);font-weight:600;text-decoration:none;text-transform:var(--ds-button-case);letter-spacing:var(--ds-button-spacing);border:2px solid var(--ds-action);line-height:1.2;transition:filter .15s}"
+  // Words centered in a button wider than them (Width: Full, Custom), as Elementor draws it (IA site 14 Nov 2026: they sat on the left).
+  css: ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;padding:.8em 1.4em;border-radius:var(--ds-radius);background:var(--ds-action);color:var(--ds-on-action);font-weight:600;text-decoration:none;text-transform:var(--ds-button-case);letter-spacing:var(--ds-button-spacing);border:2px solid var(--ds-action);line-height:1.2;transition:filter .15s}"
     + ".ds-btn:hover{filter:brightness(1.08)}.ds-btn:focus-visible{outline:3px solid var(--ds-accent);outline-offset:2px}"
     // Look and Size weigh one class (:where), so the Style tab's color, background, padding and size always win (item 7).
     + BUTTON_LOOK_CSS
@@ -147,7 +221,10 @@ export const IMAGE: WidgetDef = {
     ratio: { label: "Shape", type: "select", default: "", choices: [{ value: "", label: "As the picture is" }, { value: "1/1", label: "Square (1:1)" }, { value: "4/3", label: "4:3" }, { value: "3/2", label: "3:2" }, { value: "16/9", label: "Wide (16:9)" }, { value: "2/3", label: "Tall (2:3)" }, { value: "9/16", label: "Story (9:16)" }] },
     height: { label: "Height (px, 0 = automatic)", type: "number", default: 0, min: 0, max: 2000, responsive: true },
     lightbox: { label: "Click to see it large", type: "bool", default: false },
+    // Crop, Flip and Adjust (11 Nov 2026 port), shown where the tools are on.
+    ...IMAGE_TOOL_OPTIONS,
   },
+  extraCss: { look: IMAGE_LOOK_CSS },
   css: ".ds-img{margin:0}.ds-img img{display:block;max-width:100%;height:auto;border-radius:var(--ds-radius)}.ds-img.ds-cover img{width:100%;aspect-ratio:16/10;object-fit:cover}.ds-img figcaption{font-size:.875rem;color:var(--ds-muted);margin-top:.5em}"
     + ".ds-img:where(.ds-shape) img{width:100%;aspect-ratio:var(--ds-ratio,auto);height:var(--ds-imgh,auto);object-fit:var(--ds-fit,cover)}"
     + ".ds-img .ds-lb{display:none;position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.86);place-items:center;padding:2rem}.ds-img .ds-lb:target{display:grid}.ds-img .ds-lb img{width:auto;height:auto;max-width:100%;max-height:88vh;aspect-ratio:auto;object-fit:contain;border-radius:0}.ds-img .ds-lbx{position:absolute;top:.75rem;right:1rem;color:#fff;font-size:2rem;line-height:1;text-decoration:none}",
@@ -170,7 +247,15 @@ export const IMAGE: WidgetDef = {
     // Click to see it large: a CSS-only view (#lb-<id>), no script; Esc or the X closes it.
     const lb = !link && opt(w, IMAGE, "lightbox") === true;
     const lbId = `lb-${w.id}`;
-    const inner = link ? `<a${linkAttrs(link)}>${pic}</a>` : lb ? `<a href="#${lbId}" aria-label="See the picture large">${pic}</a>` : pic;
+    // Crop, straighten, flip and adjust: the same clip and filter the canvas draws, referenced from CSS.
+    const look = imageLookWeb(w.id, imageLook(w.options), img.width && img.height ? img.width / img.height : 1.5, (c) => cssColor(c));
+    let shown = pic;
+    if (look) {
+      ctx.use?.("look");
+      if (look.vars.length) ctx.rule(look.vars.join(";"));
+      shown = `<span class="ds-fx">${pic}</span>${look.defs}`;
+    }
+    const inner = link ? `<a${linkAttrs(link)}>${shown}</a>` : lb ? `<a href="#${lbId}" aria-label="See the picture large">${shown}</a>` : shown;
     const big = lb ? `<div class="ds-lb" id="${lbId}" role="dialog" aria-label="${esc(img.alt || "Picture")}"><a class="ds-lbx" href="#_" aria-label="Close">&times;</a><img src="${esc(img.sizes?.length ? img.sizes[img.sizes.length - 1].src : img.src)}" alt="${esc(img.alt ?? "")}" loading="lazy"></div>` : "";
     const cap = str(w.content.caption);
     return `<figure${ctx.root(`ds-img${fit === "cover" && !shaped ? " ds-cover" : ""}${shaped ? " ds-shape" : ""}`)}>${inner}${cap ? `<figcaption>${esc(cap)}</figcaption>` : ""}${big}</figure>`;
@@ -305,13 +390,65 @@ export function youTubeId(url: string): string {
   return m ? m[1] : "";
 }
 
+/**
+ * Self hosted (Elementor's Video > Source > Self Hosted, 15 Nov 2026): the
+ * site's own .mp4 in a plain <video>, a poster picture and an optional
+ * captions file. Nothing loads until it plays (preload=none). "Play on its
+ * own" waits for a tiny script that never starts it for a visitor who asks
+ * for less motion (they get the poster and the controls instead).
+ */
+const VIDEO_SELF_CSS = ".ds-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}";
+const VIDEO_AUTOPLAY_JS = `(function(){var r=matchMedia("(prefers-reduced-motion:reduce)").matches;document.querySelectorAll("video[data-ds-autoplay]").forEach(function(v){if(r){v.controls=true;return;}v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){v.controls=true;});});})();`;
+
+/** Is the Video widget set to play the site's own file (Source: Self hosted)? */
+export function videoSelfHosted(w: WidgetNode): boolean {
+  return str(w.content?.source) === "self";
+}
+
+const SELF = { key: "source", is: ["self"] };
+const EMBED = { key: "source", is: ["embed"] };
+
 export const VIDEO: WidgetDef = {
   type: "video", label: "Video", group: "Media", modes: ["website", "email"], elementor: ["video", "video-playlist"],
-  slots: { url: { type: "text", label: "YouTube or Vimeo address", default: "", placeholder: "https://www.youtube.com/watch?v=..." }, title: { type: "text", label: "Title (for screen readers)", default: "Video" } },
+  slots: {
+    source: { type: "choice", label: "Source", default: "embed", choices: [{ value: "embed", label: "YouTube or Vimeo" }, { value: "self", label: "Self hosted (your own .mp4 file)" }] },
+    url: { type: "text", label: "YouTube or Vimeo address", default: "", placeholder: "https://www.youtube.com/watch?v=...", when: EMBED },
+    file: { type: "text", label: "Video file (.mp4)", default: "", placeholder: "/videos/tour.mp4", when: SELF, help: "The address of the .mp4 file: a link, or the address of a file in your Media." },
+    poster: { type: "image", label: "Poster picture (shown before it plays)", when: SELF },
+    captions: { type: "text", label: "Captions file (.vtt, optional)", default: "", placeholder: "/videos/tour.vtt", when: SELF },
+    controls: { type: "bool", label: "Show the play controls", default: true, when: SELF },
+    autoplay: { type: "bool", label: "Play on its own, muted (not for visitors who ask for less motion)", default: false, when: SELF },
+    loop: { type: "bool", label: "Play again when it ends", default: false, when: SELF },
+    title: { type: "text", label: "Title (for screen readers)", default: "Video" },
+  },
   css: ".ds-video{position:relative;aspect-ratio:16/9;border-radius:var(--ds-radius);overflow:hidden;background:#000}.ds-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}",
+  extraCss: { self: VIDEO_SELF_CSS },
+  extraJs: { autoplay: { id: "video-autoplay", code: VIDEO_AUTOPLAY_JS } },
   render(w, ctx) {
-    const url = str(w.content.url);
     const title = str(slot(w, VIDEO, "title"));
+    if (videoSelfHosted(w)) {
+      const file = str(w.content.file).trim();
+      if (!file) return `<div${ctx.root("ds-video ds-empty")}></div>`;
+      const poster = asImage(w.content.poster)?.src ?? (typeof w.content.poster === "string" ? w.content.poster : "");
+      const captions = str(w.content.captions).trim();
+      const on = (k: string) => slot(w, VIDEO, k) === true;
+      ctx.use?.("self");
+      if (on("autoplay")) ctx.use?.("autoplay");
+      ctx.note("embed", `${w.id}: video file loads only when played`);
+      const a = attrs([
+        ["controls", on("controls") ? true : undefined],
+        ["preload", "none"],
+        ["poster", poster ? safeHref(poster) : undefined],
+        ["playsinline", true],
+        ["loop", on("loop") ? true : undefined],
+        ["muted", on("autoplay") ? true : undefined],
+        ["data-ds-autoplay", on("autoplay") ? true : undefined],
+        ["aria-label", title],
+      ]);
+      const track = captions ? `<track kind="captions" src="${esc(safeHref(captions))}" srclang="en" label="English" default>` : "";
+      return `<div${ctx.root("ds-video")}><video${a}><source src="${esc(safeHref(file))}" type="video/mp4">${track}</video></div>`;
+    }
+    const url = str(w.content.url);
     const yt = youTubeId(url);
     const vimeo = /vimeo\.com\/(\d+)/.exec(url)?.[1] ?? "";
     if (!yt && !vimeo) return `<div${ctx.root("ds-video ds-empty")}></div>`;
@@ -355,7 +492,9 @@ export const GROUP: WidgetDef = {
     reverse: { label: "Reverse the order (right to left, bottom to top)", type: "bool", default: false },
     wrap: { label: "Wrap onto the next line when full", type: "bool", default: true },
   },
-  css: ".ds-box{display:flex;flex-direction:column;gap:var(--ds-box-gap,16px);min-width:0}.ds-box:where(.ds-row){flex-direction:row;flex-wrap:wrap}.ds-box.ds-row>*{flex:1 1 0;min-width:min(100%,12rem)}.ds-box.ds-row>.ds-empty{flex:0 1 0;min-width:0}.ds-box:where(.ds-grid){display:grid;grid-template-columns:repeat(var(--ds-box-cols,2),minmax(0,1fr))}@media (max-width:767px){.ds-box:where(.ds-grid){grid-template-columns:1fr}}.ds-note{flex-basis:100%;grid-column:1/-1;margin:0;font-size:.8rem;color:var(--ds-muted)}",
+  // Side by side, every widget shares the row equally, except a Button: it stays as wide as its words
+  // (IA site 14 Nov 2026, S5: two buttons were stretched to equal halves; Width > Full still stretches one).
+  css: ".ds-box{display:flex;flex-direction:column;gap:var(--ds-box-gap,16px);min-width:0}.ds-box:where(.ds-row){flex-direction:row;flex-wrap:wrap}.ds-box.ds-row>*{flex:1 1 0;min-width:min(100%,12rem)}.ds-box.ds-row>.ds-btn{flex:0 1 auto;min-width:0}.ds-box.ds-row>.ds-empty{flex:0 1 0;min-width:0}.ds-box:where(.ds-grid){display:grid;grid-template-columns:repeat(var(--ds-box-cols,2),minmax(0,1fr))}@media (max-width:767px){.ds-box:where(.ds-grid){grid-template-columns:1fr}}.ds-note{flex-basis:100%;grid-column:1/-1;margin:0;font-size:.8rem;color:var(--ds-muted)}",
   render(w, ctx) {
     const dir = String(opt(w, GROUP, "direction"));
     const cols = Math.max(1, Math.min(6, Number(opt(w, GROUP, "columns")) || 2));
@@ -391,7 +530,7 @@ export const GROUP: WidgetDef = {
     // The money rule, said on the page (builder/totals.ts rule 1): a set of
     // options in a document is a choice, never a sum.
     const offers = (w.children ?? []).filter((c) => c.type === "price-table" || (c.type === "proposal-block" && ["card", "catalog_card"].includes(String(c.content.kind)))).length;
-    const note = ctx.mode === "document" && offers >= 2 ? `<p class="ds-note">Comparison only — the plan you choose becomes the priced line. These figures are not added to any total.</p>` : "";
+    const note = ctx.mode === "document" && offers >= 2 ? `<p class="ds-note">Comparison only: the plan you choose becomes the priced line. These figures are not added to any total.</p>` : "";
     return `<div${root}>${ctx.renderChildren(w.children, share)}${note}</div>`;
   },
 };

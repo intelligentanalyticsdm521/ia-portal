@@ -125,7 +125,7 @@ export function OliverPortalDomainsPage() {
 
   async function bindDefault(kind: PortalKind) {
     if (!tenantSlug) {
-      alert("Your business address is not loaded yet — refresh and try again.");
+      alert("Your business address is not loaded yet: refresh and try again.");
       return;
     }
     setBusyPortal(kind);
@@ -257,7 +257,7 @@ export function OliverPortalDomainsPage() {
           </div>
           <div className="card-sub" style={{ marginBottom: 10 }}>
             Store the hostname you want your customer + crew portals to answer on.
-            You still need to add a <code style={{ fontFamily: "monospace", background: "#F1F5F9", padding: "1px 4px", borderRadius: 3 }}>CNAME</code> at your DNS provider pointing at the value shown on the portal-specific card below — this field just persists your choice. Needs <strong>{f58.needs || domainNeeds}</strong>.
+            You still need to add a <code style={{ fontFamily: "monospace", background: "#F1F5F9", padding: "1px 4px", borderRadius: 3 }}>CNAME</code> at your DNS provider pointing at the value shown on the portal-specific card below: this field just persists your choice. Needs <strong>{f58.needs || domainNeeds}</strong>.
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>

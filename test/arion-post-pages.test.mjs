@@ -109,3 +109,58 @@ test("every published site has its own 404 page (the owner's when there is one),
   assert.match(mine["404/index.html"], /Our own lost page/);
   assert.doesNotMatch(mine["404/index.html"], /We could not find that page/);
 });
+
+/* ── The blog page keeps its look (approved flow 11 Nov 2026; arion-api migration 140) ── */
+
+const LOOK = { options: { post_skin: "archive", post_theme: "dark", post_preset: "bold", posts_per_page: 2, show_subscribe: true, pagination_type: "numbers" } };
+const looked = (posts, look = LOOK) => ({ ...content(posts), landings: [{ ...L, look }] });
+const NOW = new Date("2026-11-12T12:00:00Z");
+
+test("a blog page with a look: its own page and page 2 on are drawn in that look, paged the way the widget pages", () => {
+  const ps = [post(1), post(2), post(3), post(4), post(5)];
+  const files = compileForPublish(siteWithPostsWidget(), { origin: "https://example.org", extraPages: (s) => withPostPages(s, looked(ps), NOW) });
+  const p1 = files["tips/index.html"];
+  assert.match(p1, /class="ia-posts ia-skin-archive ia-theme-dark ia-preset-bold/);
+  assert.match(p1, /class="ia-issue-item"/, "Archive's newsletter list");
+  assert.match(p1, /class="ia-subscribe"/, "the subscribe bar the look turned on");
+  assert.match(p1, /href="\/tips\/page\/2\/"/, "page numbers to page 2");
+  assert.ok(files["tips/page/2/index.html"] && files["tips/page/3/index.html"], "5 posts, 2 a page (Archive has no featured spot)");
+  assert.ok(!files["tips/page/4/index.html"]);
+  assert.match(files["tips/page/2/index.html"], /href="\/tips\/post-3\/"/);
+  assert.match(files["tips/page/2/index.html"], /<span class="current" aria-current="page">2<\/span>/);
+});
+
+test("the blog's Studio page wins: its Posts widget's look is the one page 2 and the post pages wear", () => {
+  const s = siteWithPostsWidget();
+  s.pages.push({ ...s.pages[0], id: "blog", title: "Tips", meta: { slug: "tips" }, sections: [{ id: "b", columns: [{ id: "b-c1", widgets: [{ id: "bw", type: "posts", content: { source: "landing:tips" }, options: { post_skin: "dispatch", posts_per_page: 1 } }] }] }] });
+  const files = compileForPublish(s, { extraPages: (x) => withPostPages(x, looked([post(1), post(2), post(3)]), NOW) });
+  assert.match(files["tips/index.html"], /ia-skin-dispatch/, "the owner's page, not a made one");
+  assert.match(files["tips/page/2/index.html"], /ia-skin-dispatch/, "the Studio widget's look, not the saved one");
+  assert.match(files["tips/post-1/index.html"], /ia-skin-dispatch/);
+});
+
+test("a post's page wears its blog's skin: breadcrumb, category links, read time, tag pills, share, author box, side column, related posts", () => {
+  const files = compileForPublish(siteWithPostsWidget(), { origin: "https://example.org", extraPages: (s) => withPostPages({ ...s, origin: "https://example.org" }, looked([post(1), post(2), post(3)]), NOW) });
+  const p = files["tips/post-1/index.html"];
+  assert.match(p, /aria-label="Breadcrumb"/);
+  assert.match(p, /href="\/tips\/"[^>]*>Lawn Tips</);
+  assert.match(p, /href="\/category\/lawn\/"/);
+  assert.match(p, /\d+ min read/);
+  assert.match(p, /href="\/tag\/spring\/"[^>]*>[^<]*#Spring/, "tag pill");
+  assert.match(p, /facebook\.com\/sharer\/sharer\.php\?u=https%3A%2F%2Fexample\.org%2Ftips%2Fpost-1%2F/);
+  assert.match(p, /Written by Avery/);
+  assert.match(p, /More from Lawn Tips/);
+  assert.match(p, /You might also like/);
+  assert.match(p, /ia-skin-archive|ia-skin-dispatch/, "related posts in the look");
+  const plain = compileForPublish(siteWithPostsWidget(), { extraPages: (s) => withPostPages(s, content([post(1), post(2)]), NOW) });
+  assert.doesNotMatch(plain["tips/post-1/index.html"], /ia-posts/, "no look: the post page is as before");
+});
+
+test("the Stats strip counts from the live posts and never makes a number up", () => {
+  const s = siteWithPostsWidget();
+  s.pages[0].sections.push({ id: "st", columns: [{ id: "st-c1", widgets: [{ id: "sw", type: "posts", content: {}, options: { post_skin: "signal", show_stats: true, stats_count: 3, stat_1_source: "post_count", stat_1_label: "Posts", stat_2_source: "subscriber_count", stat_2_label: "Subscribers", stat_3_source: "days_publishing", stat_3_label: "Days" } }] }] });
+  const home = compileForPublish(s, { extraPages: (x) => withPostPages(x, content([post(1), post(2), post(3)]), NOW) })["index.html"];
+  assert.match(home, /<div class="ia-stat-n">3<\/div><div class="ia-stat-l">Posts<\/div>/);
+  assert.doesNotMatch(home, /Subscribers<\/div>/, "subscribers are not counted on the platform yet: left out, never made up");
+  assert.match(home, /<div class="ia-stat-n">\d+<\/div><div class="ia-stat-l">Days<\/div>/);
+});

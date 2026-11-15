@@ -45,6 +45,8 @@ import {
 import { BUSINESS_KINDS } from '../../lib/businessProfileForm';
 import { LogoStep } from './LogoStep';
 import type { LogoAnswers } from './logoRules';
+import { BRAND } from "../../config/brand";
+import { OPT_OUT_WORDS } from '../../lib/modelLearning';
 
 export interface WebsiteBuildWizardProps {
   api: BuildApi;
@@ -61,6 +63,13 @@ export interface WebsiteBuildWizardProps {
   uploadPicture?: (file: File) => Promise<{ url: string; assetId?: string }>;
   /** G: the words on the way out ("Open my portal"; Update: "Back to Overview"). */
   openLabel?: string;
+  /** Where "Bring your current site over" goes (12 Nov 2026): Website > Pages, the import. */
+  moveSiteHref?: string;
+  /**
+   * Right after buying ARION (the signup session, pages/signup/OnboardingFlow.tsx): step A carries the
+   * unchecked "Opt out: don't use my data to make IDA smarter." box (Brandon, 13 Nov 2026), sent with Build.
+   */
+  askLearning?: boolean;
 }
 
 const input = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
@@ -79,7 +88,7 @@ function Problems({ list }: { list: string[] }) {
   return <ul role="alert" className="list-disc rounded-md bg-amber-50 px-6 py-2 text-sm text-amber-900">{list.map((p) => <li key={p}>{p}</li>)}</ul>;
 }
 
-export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mode = 'new', seeProHref = '/app/settings/plan-pricing', uploadPicture, openLabel = 'Open my portal' }: WebsiteBuildWizardProps) {
+export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mode = 'new', seeProHref = '/app/settings/plan-pricing', uploadPicture, openLabel = 'Open my portal', moveSiteHref = '/app/services/arion_website_pages?move=site', askLearning = false }: WebsiteBuildWizardProps) {
   const [pre, setPre] = useState<Prefill | null>(null);
   /** Step B's plan answer, asked again when the owner comes back from changing the plan. */
   const [logoAnswers, setLogoAnswers] = useState<LogoAnswers | null>(null);
@@ -114,6 +123,9 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
   // ARGUS on the side (the interview) and the shop's products.
   const [interview, setInterview] = useState<InterviewState>(emptyInterview());
   const [argusOpen, setArgusOpen] = useState(false);
+  // Everyone is in; the box stays unchecked unless they tick it (Brandon, 13 Nov 2026).
+  const [learningOptOut, setLearningOptOut] = useState(false);
+  const showLearning = askLearning && path === 'self_serve' && mode !== 'update';
   // The setup has its own ARGUS on the side: the portal's floating Ask ARGUS bubble steps aside while it is
   // on screen, as it does for a builder (dev click 6 Nov 2026: the bubble covered the answer box and Next).
   useEffect(() => openBuilder(), []);
@@ -161,6 +173,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
           // The ARGUS conversation and the shop's products come back too (interview scope).
           if (d.interview) setInterview(d.interview);
           if (d.products) setProducts(d.products);
+          if (d.learningOptOut) setLearningOptOut(true);
           setDomainQuery(d.domainQuery);
           setBought(d.bought);
           setStep(d.step);
@@ -175,11 +188,11 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
   useEffect(() => {
     if (!draftReady || !pre || build) return;
     const t = setTimeout(() => {
-      const d: BuildDraft = { v: 1, siteId: pre.site.siteId, savedAt: Date.now(), step, business, servicesText, areaInput, brand, look, accentMode, ownAccents, pages, siteType, address, domainQuery, bought, interview, products };
+      const d: BuildDraft = { v: 1, siteId: pre.site.siteId, savedAt: Date.now(), step, business, servicesText, areaInput, brand, look, accentMode, ownAccents, pages, siteType, address, domainQuery, bought, interview, products, learningOptOut };
       try { window.localStorage.setItem(draftKey(pre.site.siteId, mode), JSON.stringify(d)); } catch { /* storage full or blocked: the answers just are not kept */ }
     }, 400);
     return () => clearTimeout(t);
-  }, [draftReady, pre, build, step, business, servicesText, areaInput, brand, look, accentMode, ownAccents, pages, siteType, address, domainQuery, bought, interview, products, mode]);
+  }, [draftReady, pre, build, step, business, servicesText, areaInput, brand, look, accentMode, ownAccents, pages, siteType, address, domainQuery, bought, interview, products, learningOptOut, mode]);
 
   // The looks follow the brand colors.
   const colorsKey = brand ? `${brand.colors.primary}|${brand.colors.secondary}|${brand.colors.accent}` : '';
@@ -272,6 +285,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
       if (told) inputs.interview = told;
       if (pages.includes(SHOP_PAGE)) inputs.shop = { products: productsForStart(products) };
       if (mode === 'update') inputs.mode = 'update';
+      if (showLearning) inputs.modelLearningOptOut = learningOptOut;
       const r = await api.start(inputs);
       setBuild(r.build);
       if (pre) { try { window.localStorage.removeItem(draftKey(pre.site.siteId, mode)); } catch { /* nothing kept */ } }
@@ -465,7 +479,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
             <textarea className={`${input} min-h-[96px]`} value={servicesText} onChange={(e) => setServicesText(e.target.value)} data-testid="build-services" />
           </Field>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field title="Where you work" sub="Towns or cities, separated by commas."><input className={input} value={areaInput} onChange={(e) => setAreaInput(e.target.value)} placeholder="Des Moines, Ankeny, Urbandale" /></Field>
+            <Field title="Where you work" sub="Towns or cities, separated by commas."><input className={input} value={areaInput} onChange={(e) => setAreaInput(e.target.value)} placeholder="For example: Springfield, Riverside, Fairview" /></Field>
             <Field title="Your current website (optional)" sub="We read it for words and pictures to keep."><input className={input} value={business.websiteUrl} onChange={(e) => setB({ websiteUrl: e.target.value })} placeholder="summitlawn.com" /></Field>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -528,6 +542,12 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
             ))}
             <button type="button" className={`${btn} justify-self-start`} onClick={() => setB({ team: [...business.team, { name: '', role: '' }] })}>+ Add a person</button>
           </fieldset>
+          {showLearning && (
+            <label className="flex items-start gap-2 text-xs text-slate-600" data-testid="build-learning-opt-out">
+              <input type="checkbox" className="mt-0.5" checked={learningOptOut} onChange={(e) => setLearningOptOut(e.target.checked)} />
+              <span>{OPT_OUT_WORDS}</span>
+            </label>
+          )}
           <Problems list={problems} />
           {/* Next opens ARGUS on the side; Looks right (or Continue without questions) goes on to Brand. */}
           <div className="flex justify-end"><button type="button" className={primary} data-testid="build-next" onClick={openArgus}>Next</button></div>
@@ -618,7 +638,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
                       setPages(e.target.checked ? [...pages, p.id] : pages.filter((x) => x !== p.id));
                       if (p.id === SHOP_PAGE && e.target.checked && !products.length) setProducts([emptyProduct()]);
                     }} data-testid={`build-page-${p.id}`} />
-                    {p.id === 'services' ? `Services, plus one page for each service (${serviceCount})` : p.id === 'contact' ? 'Contact (with a form connected to your Intelligent Analytics CRM)' : p.id === SHOP_PAGE ? 'Shop (your products, prices, photos and checkout)' : p.title}
+                    {p.id === 'services' ? `Services, plus one page for each service (${serviceCount})` : p.id === 'contact' ? `Contact (with a form connected to your ${BRAND.platformName} CRM)` : p.id === SHOP_PAGE ? 'Shop (your products, prices, photos and checkout)' : p.title}
                   </label>
                   {locked && (
                     <p className="ml-6 flex flex-wrap items-center gap-x-2 text-xs text-slate-500" data-testid="build-shop-locked">
@@ -729,7 +749,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
               </div>
             )}
           </fieldset>
-          <p className="text-xs text-slate-500">Moving an existing website? Coming next: bring an HTML site or a WordPress site over and turn it into Website Studio pages.</p>
+          <p className="text-xs text-slate-500" data-testid="build-move-site">Moving an existing website? <a className="font-semibold text-blue-700 underline" href={moveSiteHref} data-tour="build-move-site">Bring your current site over</a> instead: we read your WordPress or HTML website and turn every page into Website Studio pages, in Staging, for you to check first.</p>
           </>)}
           {/* Check before we build (mockup tab 5): only what the owner gave; anything not known is left out. */}
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-4" data-testid="build-readback">

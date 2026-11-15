@@ -225,7 +225,7 @@ export function AnalyticsContent() {
       </div>
 
       <ConsultingUpsell
-        headline={`Your top page gets ${formatNumber(topPageViews)} views but has ${bounceDisplay}% bounce rate. IA optimizes landing pages for better engagement.`}
+        headline={`Your top page gets ${formatNumber(topPageViews)} views but has ${bounceDisplay}% bounce rate. {agency} optimizes landing pages for better engagement.`}
         subtext="Content performance optimization backed by data."
         serviceType="Content Optimization"
         triggerPage="analytics-content"

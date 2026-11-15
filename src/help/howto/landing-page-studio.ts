@@ -1,0 +1,64 @@
+import type { HelpTopic } from "./types";
+
+// One Creative Studio (11 Nov 2026): a SPARK landing page is built in Landing
+// Page Studio, the one Design Studio in its Landing config. Words checked
+// against src/pages/spark/SparkLandingPagesPage.tsx (the list, New landing
+// page, LandingStudio), src/design/ui/StudioTemplatePicker.tsx (the start
+// screen every studio shares), src/design/ui/DesignBuilder.tsx (the bar and the
+// panels) and src/design/studios.ts (its widgets and its final action), 11 Nov 2026.
+export const TOPIC: HelpTopic = {
+  id: "landing-page-studio",
+  group: "spark",
+  title: "Build and publish a landing page",
+  short: "Landing Page Studio",
+  answer:
+    "A landing page is one page with one job: get the visitor to ask, book or buy. It lives in {path}. You build it in Landing Page Studio (the same Design Studio as Website, Email and Document Studio, with the widgets a page on its own needs); every form sent on it becomes a contact.",
+  learn: "To learn how to build and publish one:",
+  path: ["CRM & Marketing", "Capture", "Landing Pages"],
+  open: { label: "Open Landing Pages", route: "/app/services/spark_landing_pages" },
+  tour: ["spark.spark_landing_pages"],
+  selfGuided: ["spark.spark_landing_pages"],
+  asks: [
+    "how do I make a landing page",
+    "how do I publish a landing page",
+    "where is landing page studio",
+    "how do I edit my landing page",
+    "how do I put a landing page on another website",
+    "where do landing page form answers go",
+  ],
+  minutes: 5,
+  updated: "2026-11-11",
+  sections: [
+    {
+      heading: "What it is",
+      text: [
+        "A page on its own, at an address we host, with no menu to wander off into. Pair one with a campaign or a postcard when you want one action, not a browse.",
+        "Every form sent on it becomes a contact in your CRM, with where they came from (the campaign, the postcard).",
+      ],
+    },
+    {
+      heading: "Make one",
+      steps: [
+        "Open CRM & Marketing → Capture → Landing Pages and click + New page.",
+        "Type the page's address (Slug), an Internal name only you see and the Page title the browser tab shows. Click Create it and start building.",
+        "Landing Page Studio opens on the start screen every studio has: click a template (Contact and hours, Seasonal offer, Services overview and more) and press Load, or press Start from an empty page.",
+        "Build the page in the Design Studio: widgets on the left (click one to add it, or drag it onto the page), the page in the middle, and the selected part's Content, Style and Advanced on the right. Desktop, Tablet and Phone show it at each width.",
+        "Click Save draft to keep it. It is not live until you publish it.",
+      ],
+    },
+    {
+      heading: "Publish it",
+      steps: [
+        "Click Publish (top right). It asks first, because the page goes on the internet at once; click Yes, publish it.",
+        "The list shows it as Published with a View link. A page already live shows Publish changes instead, and Save draft on a live page updates what visitors see.",
+        "With nothing selected, the right panel shows This landing page: its live address and Copy embed code, to show the page inside a website we do not run.",
+      ],
+    },
+    {
+      heading: "Pages made before",
+      steps: [
+        "A page made in the older landing builder opens converted in Landing Page Studio and says so. Visitors keep seeing it as it was until you save or publish it from the studio.",
+      ],
+    },
+  ],
+};

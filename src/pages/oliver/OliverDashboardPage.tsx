@@ -28,7 +28,7 @@ import { CustomerModal } from "../../components/oliver/customer/CustomerModal";
 // wizard step: clients pick their own path inside their own portal.
 import { SetupPaymentsCard } from "../../oliver/components/SetupPaymentsCard";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
-import { brandColor } from "../../config/brand";
+import { brandColor, BRAND } from "../../config/brand";
 
 // ─── Inline error boundary ───────────────────────────────────────────────────
 // Containment-only. A runtime exception in any new dashboard section should
@@ -211,7 +211,7 @@ export function OliverDashboardPage() {
     if (connected === "1") {
       setStripeToast({
         tone: "success",
-        message: "Stripe connected — you can now invoice customers.",
+        message: "Stripe connected: you can now invoice customers.",
       });
     } else if (errCode) {
       const friendly: Record<string, string> = {
@@ -339,7 +339,7 @@ export function OliverDashboardPage() {
       id: "oliver_signup_form",
       icon: MessageSquare,
       title: "Customize your signup form",
-      body: "Tell customers exactly what you need at signup — preferred contact, service address, key questions — instead of the defaults.",
+      body: "Tell customers exactly what you need at signup, preferred contact, service address, key questions, instead of the defaults.",
       cta: { label: "Edit signup form", to: "/app/services/oliver_workflow_settings#signup-form" },
       // FIX B4 (2026-06-22) — was hardcoded `show: true`. Safe default
       // is `false`: nagging every tenant about a form they may have
@@ -370,7 +370,7 @@ export function OliverDashboardPage() {
             <div style={{ fontSize: 12, color: "#78350F", lineHeight: 1.5 }}>
               {stripeStatus.connected
                 ? "Your Stripe account exists but isn't ready to accept charges yet. Finish onboarding (bank account, ID verification) to start sending invoices and accepting payments."
-                : "OLIVER routes every invoice and payment through Stripe Connect — money flows directly to your bank, not to us. Setup takes about 5 minutes."}
+                : "OLIVER routes every invoice and payment through Stripe Connect: money flows directly to your bank, not to us. Setup takes about 5 minutes."}
             </div>
           </div>
           <Link to="/app/services/oliver_settings" style={{ flexShrink: 0 }}>
@@ -445,7 +445,7 @@ export function OliverDashboardPage() {
       )}
 
       {/* 1. IA Insights — compact header strip with Open Trends + Open ARGUS */}
-      <DashSectionBoundary label="IA Insights">
+      <DashSectionBoundary label={`${BRAND.platformShortName} Insights`}>
         <OliverIAInsightsGlance trendScore={iaTrendScore} trendHistory={iaTrendHistory} />
       </DashSectionBoundary>
 
@@ -505,7 +505,7 @@ export function OliverDashboardPage() {
           <div className="card-hdr">
             <div>
               <div className="card-ttl">Upcoming jobs</div>
-              <div className="card-sub">Scheduled, assigned, or dispatched — next 14 days</div>
+              <div className="card-sub">Scheduled, assigned, or dispatched: next 14 days</div>
             </div>
             <button
               onClick={() => setCalendarOpen(true)}
@@ -579,7 +579,7 @@ export function OliverDashboardPage() {
           </div>
           {!arrears.length ? (
             <div style={{ padding: "16px 0", color: "#5A7A8A", fontSize: 12, fontStyle: "italic" }}>
-              All customers are paid up — nothing outstanding.
+              All customers are paid up: nothing outstanding.
             </div>
           ) : (
             arrears.slice(0, 5).map((a) => (
@@ -881,7 +881,7 @@ function OliverIAInsightsGlance({
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
         <Sparkles className="h-4 w-4" style={{ color: "#FEC82C", flexShrink: 0 }} />
-        <span style={{ fontWeight: 600, fontSize: 13, color: "#0F172A" }}>IA Insights</span>
+        <span style={{ fontWeight: 600, fontSize: 13, color: "#0F172A" }}>{BRAND.platformShortName} Insights</span>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 0.4, color: "#64748B", fontWeight: 600 }}>

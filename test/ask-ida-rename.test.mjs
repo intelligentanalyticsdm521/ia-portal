@@ -90,25 +90,30 @@ describe("the words, one by one", () => {
     assert.equal(SUMMARY_TITLE, "IDA, this morning");
     assert.match(SUMMARY_EMPTY, /^Nothing yet\. Ask IDA to do something with the Ask IDA button/);
   });
-  test("What IDA may do: the page, its menu row, its table and its How To", () => {
+  // 11 Nov 2026 (approved Settings > IDA): What IDA may do is the first tab of Settings > IDA; the old address redirects there.
+  // 12 Nov 2026 (approved simple menu): it is the first row of Settings > IDA, no tabs.
+  test("What IDA may do: Settings > IDA's first row, its table and its How To", () => {
     assert.equal(PERMISSIONS_TITLE, "What IDA may do");
     assert.match(PERMISSIONS_INTRO, /by answering IDA/);
     assert.match(FIXED_NOTE, /^IDA always looks at your data/);
-    assert.match(read("src/components/SubNav.tsx"), /id: "argus_permissions", label: "What IDA may do", route: "\/app\/services\/argus_settings\?view=permissions"/, "the same row, the same address");
-    const page = read("src/pages/argus/ArgusPermissionsPage.tsx");
-    assert.match(page, />IDA may<\/th>/);
-    assert.match(page, /aria-label=\{`What IDA may do: \$\{rule\.label\}`\}/);
+    assert.match(read("src/components/SubNav.tsx"), /id: "ida_settings", label: "What IDA may do", route: "\/app\/services\/argus_settings\?view=ida&tab=do"/);
+    assert.match(read("src/lib/idaSettings.ts"), /\{ key: "do", label: "What IDA may do", id: "ida_settings" \}/);
+    const page = read("src/pages/ida/IdaPermissionsView.tsx");
+    assert.match(page, />What IDA can do<\/th>/);
+    assert.match(page, /aria-label=\{`What IDA may do: \$\{line\.label\}`\}/);
     const t = topicById("argus-permissions");
     assert.equal(t.title, "What IDA may do");
-    assert.deepEqual(t.path, ["Settings (the gear)", "ARGUS", "What IDA may do"], "the Settings section keeps its name");
+    assert.deepEqual(t.path, ["Settings (the gear)", "IDA", "What IDA may do"]);
     assert.ok(t.asks.includes("what ida may do") && t.asks.includes("what argus may do"), "found by either name");
-    assert.equal(ARGUS_PAGES.argus_permissions.title, "What IDA may do");
+    assert.match(ARGUS_PAGES.ida_settings.body, /What IDA may do/);
   });
   test("the builders' door is Ask IDA", () => {
-    for (const f of ["src/builder/adapters/mybrand/StudioBuilder.tsx", "src/builder/adapters/website/WebsiteBuilder.tsx", "src/builder/Navigator.tsx", "src/builder/proposal/ProposalBuilder.tsx", "src/design/ui/DesignBuilder.tsx"]) {
+    // 11 Nov 2026: the WordPress page editor, its Navigator and its add area (BuilderShell) are deleted; a WordPress
+    // page opens in the Design Studio, whose bar carries Ask IDA, and its own page door says "Ask IDA to change this page".
+    for (const f of ["src/builder/adapters/mybrand/StudioBuilder.tsx", "src/design/ui/DesignBuilder.tsx"]) {
       assert.match(read(f), /(title|aria-label)="Ask IDA"/, f);
     }
-    assert.match(read("src/builder/AddSection.tsx"), /title="Build with IDA" aria-label="Build with IDA"/);
+    assert.match(read("src/arion/sites/WebsitePageStudio.tsx"), /<AskIdaButton variant="label" data-wp-ask label="Ask IDA to change this page"/);
     assert.match(read("src/arion/components/AskArgus.tsx"), /Powered by IDA/);
     assert.match(read("src/arion/build/ArgusInterviewPanel.tsx"), /aria-label="Ask IDA"/);
   });

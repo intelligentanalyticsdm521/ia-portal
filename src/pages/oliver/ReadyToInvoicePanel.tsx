@@ -221,7 +221,7 @@ export function ReadyToInvoicePanel({ api, onBack, onCreated }: Props) {
                 disabled={busy || n === 0}
                 title={n === 0
                   ? "Tick at least one customer with priced work"
-                  : `Create ${n} invoice${n === 1 ? "" : "s"} — one for each customer ticked`}
+                  : `Create ${n} invoice${n === 1 ? "" : "s"}: one for each customer ticked`}
               >
                 {busy ? "Creating…" : `Create ${n} invoice${n === 1 ? "" : "s"}`}
               </Button>

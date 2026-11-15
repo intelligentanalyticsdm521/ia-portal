@@ -62,7 +62,7 @@ export function SeoMarketMonitor({ view = 'competitors' }: { view?: MarketMonito
   if (!hasSeoAddon) {
     return (
       <AddonUpsell
-        title="SEO Tools — Add-on not active"
+        title="SEO Tools: Add-on not active"
         description={links
           ? 'Links are included with the SEO Growth tier and up: the websites that link to yours, new and lost.'
           : 'Competitor moves are included with the SEO Authority tier: competitor page changes and big ranking swings.'}
@@ -128,7 +128,7 @@ export function SeoMarketMonitor({ view = 'competitors' }: { view?: MarketMonito
 
   return (
     <div>
-      <InfoCard title={links ? featureName : `${featureName} — Authority`}>
+      <InfoCard title={links ? featureName : `${featureName}: Authority`}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <p style={{ margin: 0, fontSize: 12, flex: 1, minWidth: 280 }}>
             {links
@@ -231,7 +231,7 @@ export function SeoMarketMonitor({ view = 'competitors' }: { view?: MarketMonito
       />
 
       <ConsultingUpsell
-        headline="Market moves mean opportunity. IA turns signals into strategy."
+        headline="Market moves mean opportunity. {agency} turns signals into strategy."
         subtext="We watch these signals alongside you and surface the ones worth acting on, plus a quarterly competitive review."
         serviceType="SEO Strategy"
         triggerPage="seo-market-monitor"
@@ -326,9 +326,9 @@ function MarketSubsectionModal({
   onClose: () => void;
 }) {
   const titles: Record<SubSection, string> = {
-    backlinks: 'Backlink Watch — Full Details',
-    page_changes: 'Page Changes — Full Details',
-    competitor_moves: 'Competitor Moves — Full Details',
+    backlinks: 'Backlink Watch: Full Details',
+    page_changes: 'Page Changes: Full Details',
+    competitor_moves: 'Competitor Moves: Full Details',
   };
 
   const tabs: Record<SubSection, Array<{ id: string; label: string }>> = {
@@ -402,7 +402,7 @@ function MarketSubsectionModal({
 
 function BacklinksList({ rows, kind }: { rows: SeoMarketMonitorBacklink[]; kind: 'new' | 'lost' }) {
   if (rows.length === 0) {
-    return <EmptyState title={kind === 'new' ? 'No new backlinks in this window' : 'No lost backlinks in this window'} body={kind === 'new' ? 'Backlink Watch runs weekly. New acquisitions appear here within 7 days.' : 'Nothing lost — good sign.'} />;
+    return <EmptyState title={kind === 'new' ? 'No new backlinks in this window' : 'No lost backlinks in this window'} body={kind === 'new' ? 'Backlink Watch runs weekly. New acquisitions appear here within 7 days.' : 'Nothing lost: good sign.'} />;
   }
   return (
     <table className="data-table" style={{ fontSize: 12, width: '100%' }}>
@@ -861,7 +861,7 @@ function BacklinksTable({ newBacklinks, lostBacklinks }: { newBacklinks: SeoMark
           </tbody>
         </table>
       ) : (
-        <div style={{ fontSize: 12, color: '#5A7A8A', padding: '8px 0' }}>No lost backlinks in this window — healthy sign.</div>
+        <div style={{ fontSize: 12, color: '#5A7A8A', padding: '8px 0' }}>No lost backlinks in this window: healthy sign.</div>
       )}
     </>
   );

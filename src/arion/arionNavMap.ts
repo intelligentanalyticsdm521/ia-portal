@@ -17,7 +17,7 @@
 //   3. isWordPressSite — the tabs that only mean something on a WordPress site
 //      (Plugins, Vulnerabilities). Every ARION site today is WordPress (it has a
 //      wpUrl); a static site will not have one.
-import { isEntitled, planWallLocks, type VisibilityContext } from "../components/navVisibility";
+import { isEntitled, planWallLocks, productOffFor, type VisibilityContext } from "../components/navVisibility";
 import { gateExemptServiceKey } from "../lib/productAccess";
 
 export interface ArionPageTab {
@@ -99,11 +99,11 @@ export const MOVED_ARION_KEYS: Readonly<Record<string, string>> = Object.freeze(
   arion_website_updates: "arion_website_security_overview?tab=plugins",
   // Website > Settings is split: identity and what visitors see -> Brand & Layout.
   arion_website_settings: "arion_website_design",
-  // Business Profile: Bing Places + Apple Maps -> Listings; posts -> Social Studio.
+  // Business Profile: Bing Places + Apple Maps -> Listings; posts -> Social Hub.
   arion_business_bing_overview: "arion_business_listings?tab=bing",
   arion_business_apple_overview: "arion_business_listings?tab=apple",
   arion_business_posts: "my_brand_calendar?posts=google",
-  // Creative Studio: the brand hub is the Brand kit; Social Content is on Social Studio.
+  // Creative Studio: the brand hub is the Brand kit; Social Content is on Social Hub.
   arion_brand: "my_brand_voice",
   my_brand_social_content: "my_brand_calendar",
   // 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): the Workflows section
@@ -142,6 +142,25 @@ export function pageEntitled(key: string, ctx: VisibilityContext): boolean {
   const tabs = ARION_TABBED_PAGES[key];
   if (!tabs) return isEntitled(key, ctx);
   return tabs.some((t) => t.gate === null || isEntitled(t.gate, ctx));
+}
+
+/**
+ * Does the menu show this row with a lock? The same answer the page's own
+ * gates give (ProductGate, PlanWall: gateExemptServiceKey), so a row never
+ * wears a lock over a page that opens and works.
+ *
+ * 13 Nov 2026 (video series batch 2): Settings > ARGUS > What IDA may do (and
+ * ARGUS settings) showed a lock for a business without ARGUS while the page
+ * opened: the page is one of ARGUS_PAGES_OPEN_WHEN_OFF (the off switch for
+ * work running under other products), which the walls exempt and the menu
+ * did not. A page exempt when its product is off is locked only by a plan
+ * below it, never by the product being off. PURE.
+ */
+export function menuRowLocked(key: string, ctx: VisibilityContext, productLocked: boolean): boolean {
+  const exemptWhenOff = gateExemptServiceKey(key);
+  if (productLocked && !exemptWhenOff) return true;
+  if (pageEntitled(key, ctx)) return false;
+  return !(exemptWhenOff && productOffFor(key, ctx));
 }
 
 /**

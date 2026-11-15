@@ -85,7 +85,7 @@ export const STELLA_ANSWERS: Record<string, string> = {
   stella_expenses_by_account: "Where is the money going?",
   stella_net_profit: "Am I making money?",
   stella_cash_flow: "Where did the cash go?",
-  stella_balance_sheet: "What do I own and owe — and do the books balance?",
+  stella_balance_sheet: "What do I own and owe, and do the books balance?",
   stella_ar_aging: "Who owes me?",
   stella_ap_aging: "Who do I owe?",
   stella_sales_tax: "How much sales tax do I file?",

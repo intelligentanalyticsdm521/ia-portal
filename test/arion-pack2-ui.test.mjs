@@ -259,9 +259,9 @@ test('Add New Page opens the library first, and the page is named in the builder
   assert.doesNotMatch(src, /new-page-title/, 'no title form before the builder');
   assert.match(src, /title: words\.untitled,/, 'the draft is born untitled');
   assert.match(src, /onPick=\{\(id\) => \{ void createFrom\(id\); \}\}/, 'a pick creates the draft and opens it');
-  const builder = read('../builder/adapters/website/WebsiteBuilder.tsx');
+  const builder = read('sites/WebsitePageStudio.tsx');
   assert.match(builder, /data-page-name/, 'the name box is in the builder bar');
-  assert.match(builder, /setDetail\(\(d: any\) => \(\{ \.\.\.\(d \|\| \{\}\), title \}\)\)/, 'typing the name changes what is saved and published');
+  assert.match(builder, /setDetail\(\(d: any\) => \(\{ \.\.\.\(d \|\| \{\}\), title: t \}\)\)/, 'typing the name changes what is saved and published');
 });
 
 test('the status links still keep drafts and the bin apart, posts included', () => {
@@ -302,16 +302,10 @@ test('both new screens are in the catalogue, the nav and the router', () => {
 
 /* ═══════════════ 8. the finish line (D-ARION-G) ════════════════════════ */
 
-test('the WP Admin button is IA staff only, and gated on isFounder', () => {
-  const src = read('components/ArionPageHeader.tsx');
-  const body = stripComments(src);
-  assert.match(body, /useIsFounder/, 'the button must be gated on the founder flag');
-  assert.equal(/useIsSuperAdmin|isSuperUser/.test(body), false,
-    'isSuperUser is the WRONG flag for this (reference_role_access_model)');
-  assert.match(src, /\{isFounder && \(/, 'the button is inside the founder gate');
-  // And the gate wraps the BUTTON, not merely its label.
-  const gated = src.slice(src.indexOf('{isFounder && ('));
-  assert.match(gated.slice(0, 600), /WP Admin/);
+test('there is no WP Admin button for anyone (Brandon, 15 Nov 2026: Website Studio does it all)', () => {
+  const body = stripComments(read('components/ArionPageHeader.tsx'));
+  assert.equal(/WP Admin/.test(body), false, 'the WP Admin button is back');
+  assert.equal(/getAdminLink|wp-admin/.test(body), false, 'a way into WordPress admin is back');
 });
 
 /**

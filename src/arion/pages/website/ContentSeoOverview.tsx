@@ -163,7 +163,7 @@ export function ContentSeoOverview() {
               : (
                 <>
                   The search-engine tool your website needs for this page is not switched on. It is
-                  part of what we look after, so there is nothing for you to install — tell us and
+                  part of what we look after, so there is nothing for you to install: tell us and
                   we will put it on, usually the same day.
                   <div style={{ marginTop: 12, fontSize: 11, color: '#94A3B8' }}>
                     If you have had it turned on already and still see this, tell us anyway: it
@@ -381,7 +381,7 @@ export function ContentSeoOverview() {
               <div style={{ fontSize: 11, color: '#0B1C24', marginTop: 12, textAlign: 'center', lineHeight: 1.5 }}>
                 {healthScore >= 80 && 'Content SEO is in great shape.'}
                 {healthScore >= 50 && healthScore < 80 && 'Good foundation, with room to improve.'}
-                {healthScore < 50 && 'Needs attention — start with the missing meta + focus keywords.'}
+                {healthScore < 50 && 'Needs attention: start with the missing meta + focus keywords.'}
               </div>
               <div style={{ fontSize: 9, color: '#94A3B8', marginTop: 8, textAlign: 'center' }}>
                 Coverage 30% · Avg score 40% · Completeness 20% · Low-score 10%
@@ -428,7 +428,7 @@ export function ContentSeoOverview() {
           {hardToReadCount > 0 ? (
             <div style={{ padding: '12px 14px', background: '#FEF3C7', borderLeft: '3px solid #D97706', borderRadius: 4, fontSize: 12, color: '#0B1C24', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <strong style={{ color: '#78350F' }}>{hardToReadCount} post{hardToReadCount === 1 ? '' : 's'} hard to read</strong> — a reading-ease score below 40. Hard-to-read content loses engagement + rankings faster than thin content.
+                <strong style={{ color: '#78350F' }}>{hardToReadCount} post{hardToReadCount === 1 ? '' : 's'} hard to read</strong>: a reading-ease score below 40. Hard-to-read content loses engagement + rankings faster than thin content.
               </div>
               <button
                 onClick={() => { setDrillDownType('readability'); setModalOpen(true); }}
@@ -456,8 +456,8 @@ export function ContentSeoOverview() {
       </div>
 
       <ConsultingUpsell
-        headline="Struggling to lift SEO scores? IA's content team specializes in on-page optimization."
-        subtext="We rewrite underperforming pages with your site's own search recommendations baked in — typical lift: 40-60 points per page."
+        headline="Struggling to lift SEO scores? {agency}'s content team specializes in on-page optimization."
+        subtext="We rewrite underperforming pages with your site's own search recommendations baked in, typical lift: 40-60 points per page."
         serviceType="Content Writing"
         triggerPage="content-seo-overview"
       />

@@ -124,7 +124,7 @@ export function StellaReportsPage() {
         dashboards={STELLA_DASHBOARDS}
         featureLabel={STELLA_FEATURE_LABEL}
         answers={STELLA_ANSWERS}
-        intro="Your financial statements, grouped by the question they answer. Each opens the full report — pick the month and the basis once, and every report follows. Export and Print are in each report's header."
+        intro="Your financial statements, grouped by the question they answer. Each opens the full report: pick the month and the basis once, and every report follows. Export and Print are in each report's header."
         controls={controls}
         reportActions={period ? (report: DetailReport) => <ReportActions report={report} period={period} /> : undefined}
         hrefFor={tabFor}

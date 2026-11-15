@@ -231,7 +231,7 @@ export function LeadResponderPanel({ leadId, onChanged }: Props) {
         <div className="rounded border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
           <div className="font-semibold text-slate-900">You don't have the Responder yet</div>
           <p className="mt-1">
-            It answers every inquiry the minute it lands, writes the reply in your own words, and — with OLIVER —
+            It answers every inquiry the minute it lands, writes the reply in your own words, and, with OLIVER, 
             attaches a quote from your price list so one click sends it. Ask us to switch it on.
           </p>
         </div>
@@ -283,7 +283,7 @@ export function LeadResponderPanel({ leadId, onChanged }: Props) {
           <div className="font-semibold text-slate-900">Want the reply written for you?</div>
           <p className="mt-1">
             On your current plan the Responder answers the customer and tells you. Move up and it also drafts the
-            reply in your voice and, with OLIVER, attaches a quote from your price list — you just read it and press send.
+            reply in your voice and, with OLIVER, attaches a quote from your price list: you just read it and press send.
           </p>
         </section>
       )}
@@ -299,7 +299,7 @@ export function LeadResponderPanel({ leadId, onChanged }: Props) {
                   : <Send className="h-3.5 w-3.5 text-violet-600" />}
               <span className="text-xs font-semibold text-slate-900">
                 {d.kind === "quote"
-                  ? `Draft quote — ${money(d.quote_total)}`
+                  ? `Draft quote: ${money(d.quote_total)}`
                   : d.kind === "chat_reply" ? "Draft chat reply" : "Draft reply"}
               </span>
             </div>
@@ -349,7 +349,7 @@ export function LeadResponderPanel({ leadId, onChanged }: Props) {
                   <div className="text-xs font-medium text-slate-800">
                     {d.subject}
                     {d.kind === "chat_reply" && (
-                      <span className="ml-1 font-normal text-slate-400">(your summary — not sent)</span>
+                      <span className="ml-1 font-normal text-slate-400">(your summary, not sent)</span>
                     )}
                   </div>
                 )}

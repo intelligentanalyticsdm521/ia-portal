@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
     "why is make one here locked",
   ],
   minutes: 5,
-  updated: "2026-11-11",
+  updated: "2026-11-12",
   sections: [
     {
       heading: "Which is which",
@@ -56,7 +56,7 @@ export const TOPIC: HelpTopic = {
         "Open Account menu (top right) → Business settings → Business Profile.",
         "Change Business name (your legal name, used on invoices and contracts) or Preferred business name (the shorter name on booking pages, the customer portal and emails).",
         "Fill Website, Contact email and Phone. Billing email and Support email are optional; empty, they use the contact email.",
-        "Type your Address: street, the second line, City, State and ZIP. It is printed on invoices, quotes and the 1099 payer block.",
+        "Type your Address: street, the second line, City, State and ZIP. It is printed on invoices, quotes and the 1099 payer block. When your business has no time zone yet, saving the address sets it from your state and ZIP; Account menu (top right) → Business settings → Your business → What time zone is your business in? shows it, and you can pick another there. Every date your screens, emails and PDFs show (a quote accepted, an invoice issued, IDA's today and yesterday) is a day on that time zone.",
         "Set your Business hours, or Closed for a day you don't work.",
         "Change the Logo, and Brand Colors if you want.",
         "Press Save business profile.",
@@ -94,6 +94,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "EIN on Business Profile is only needed for your 1099 filing file from Ledger & Reporting; it appears nowhere else.",
         "Your website's own look (its colors, text styles, header and footer) starts from your brand and is set in Digital Presence → Website → Brand & Layout.",
+        "A website for a second brand (a sister company or a product with its own look) can have its own brand kit: in Website Studio, with nothing selected, open Site settings and tick This website has its own brand kit under Brand kit for this site. Its colors, fonts and logo then show on that website only; this Brand kit and your other websites do not change.",
         "What your agents know about the business (what you do, where you work, how you talk) is a different page: Account menu (top right) → Business settings → Your business.",
       ],
     },

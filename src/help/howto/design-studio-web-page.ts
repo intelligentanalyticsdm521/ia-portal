@@ -2,7 +2,8 @@ import type { HelpTopic } from "./types";
 
 // Words read 31 Oct 2026 (saving to the account, Versions and Move it to your account: 2 Nov 2026) from src/arion/pages/website/WebsitePages.tsx, src/design/ui/DesignBuilderDoor.tsx,
 // src/design/ui/DesignBuilder.tsx, src/arion/sites/SitePublishBar.tsx, src/arion/sites/PlatformPages.tsx
-// and src/builder/adapters/website/WebsiteBuilder.tsx (the WordPress page editor).
+// and src/arion/sites/WebsitePageStudio.tsx (a page of a WordPress website not built in Website Studio yet:
+// the same Website Studio, its WordPress config, design/studios.ts; 11 Nov 2026).
 //
 // NAMES ON SCREEN (2 Nov 2026, D-STUDIO-NAMES-ON-SCREEN, decided 27 Oct): pages are
 // built in "Website Studio" (the builder's top left reads "Website Studio · <page
@@ -13,6 +14,9 @@ import type { HelpTopic } from "./types";
 // row's Edit open the Studio; headers and footers are made in Brand & Layout >
 // Headers & footers (src/arion/sites/HeadersFooters.tsx), words read from there,
 // src/design/ui/NewPageDialog.tsx and src/arion/sites/PlatformPages.tsx.
+// 12 Nov 2026: Staging (one click: the copy, staging.<domain>, HTTPS, the first publish, Preview and
+// Copy link), words read from src/arion/pages/website/WebsiteStaging.tsx, src/arion/sites/stagingSetup.ts,
+// src/arion/sites/StagingSetupView.tsx and src/arion/sites/StagingControls.tsx.
 export const TOPIC: HelpTopic = {
   id: "design-studio-web-page",
   group: "arion",
@@ -47,7 +51,7 @@ export const TOPIC: HelpTopic = {
     "add a header or a footer",
   ],
   minutes: 8,
-  updated: "2026-11-11",
+  updated: "2026-11-12",
   sections: [
     {
       heading: "What Website Studio is",
@@ -79,8 +83,13 @@ export const TOPIC: HelpTopic = {
         "A button is as wide as its words. To change that, select it, open the Advanced tab and its Layout group: Width is Default, Full width, Inline or Custom (a number in px, % or vw), and Align self puts it at the Start, Center or End of its column. Alignment on the Style tab does the same (Left, Center, Right, or Justified to fill the width). Max width takes px, % or vw too.",
         "Double-click a heading, text, button, number, list line or quote on the page to type straight onto it. Enter keeps the words (on text, Ctrl+Enter, or click away), Esc puts the old words back. Text shows a small bar with B, I, Link and List.",
         "Button: in its Content tab, pick the Size (Extra small to Extra large) and an Icon. The Icon group sets Icon position (before or after the words), Icon spacing and Icon size. Choose icon opens the Icon library: categories on the left, Search icons at the top, your Recent icons, and Upload SVG for your own drawing.",
+        "A button in your header can be hidden on a phone (Advanced, Responsive, Hide on phone) and still be reachable there: in its Content tab, the Phone menu group has Also show it in the phone menu. It becomes a row at the end of the menu once the menu folds into its button (on a phone, and on a tablet when the menu folds there too). Your Log in button is the usual one.",
+        "A section with two or more columns has On a phone in its Layout group: Stack the columns (one per row), 2, 3 or 4 columns per row, or Keep them in one row (first and last as wide as what they hold). Keep them in one row is the one for a header: your logo, the menu button and your main button stay side by side on a phone. A column whose Container: the widgets has Direction set to Side by side (row) and Wrap set to Keep on one line keeps its widgets on one line on every screen (your logo beside your name).",
         "Every color box opens your brand and theme colors (they follow your Brand kit), your recent colors, a hex code box, Transparency and, in Chrome and Edge, the Eyedropper.",
         "The Style tab starts with Normal and Hover. Hover sets the colors, border, shadow and effects while a mouse is over the widget, plus a Hover animation (Grow, Pulse, Float...) and how long the change takes.",
+        "Tabs: each tab holds widgets. On the Content tab, Each tab holds is Widgets (each tab is a Container, as in Elementor's nested tabs) or Words only. With Widgets, click a tab's title on the page to show that tab, then drag any widget into it (or select the tab's Container and click a widget on the left); the Container's own Lay out, Grid columns and Space between work there too. Add, rename, move up or down and remove tabs in the Tabs list: a tab's widgets go with it. On the page, the Container's Duplicate copies the whole tab and Delete removes the tab (the last tab stays). Words only turns each tab back into words: Text widgets become the words, and the panel says how many other widgets were taken out (Undo brings them back). A Tabs added before this change holds words until you pick Widgets; its words then move into a Text widget in each tab. To link straight to a tab (for example /pricing/#arion from another page), give that tab's Container a CSS ID in its Advanced tab: the link opens that tab and goes to it.",
+        "Heading: to put some of its words in a gradient or a color (Your business, run with AI.), type those words, exactly as they are in the heading, in Highlight these words on the Content tab. The Highlight group sets Highlight look (Gradient or One color), Highlight: first color (or the one color), Highlight: color between (optional), Highlight: last color and Highlight: angle (degrees). On the Style tab, Highlighted words gives them their own color, weight or italics. In an email the words take the first color (inboxes cannot paint a gradient on words).",
+        "Backgrounds (a section, a column or a widget, Style tab, Colors group): Background type is Color or Gradient. A gradient has Gradient type Linear (an Angle) or Radial (from Center across and Center down, in %, out to the edge), two colors and an optional Gradient: color between. Under it, Glows lays soft round light over the color or the gradient: + Add a glow, then its color, Center across and Center down (%), Width and Height (px), Fades out by (%) and Strength (%). Up to four glows, the first one on top; Remove glow takes one away. A dark band with a purple glow at the top right and an aqua one at the bottom left is two glows over a dark color.",
         "Typography lists your brand's two fonts, fonts every computer has and web fonts (a web font loads only on pages that use it), the size in px, em, rem or vw, weights 100 to 900, lowercase, word spacing and a text shadow.",
         "Margin and Padding have Link (one number sets all four sides), a unit (px, %, em, rem, vw), negative numbers, and auto on a margin.",
         "The All screens, Tablet and Phone buttons at the top of the Style and Advanced tabs stay in sight as you scroll. A change made on Tablet or Phone is listed under Changed for smaller screens, each with Reset. A Container's Lay out, Grid columns and Space between, a Spacer's height and a picture's height can each have their own tablet and phone value (the dot shows one is set).",
@@ -93,6 +102,7 @@ export const TOPIC: HelpTopic = {
         "With nothing selected, the right side is the page's own settings: Page (title, search description, page address, social share picture, hide from search engines, and Picture words, which lists each widget whose picture has no words for search engines and screen readers), Style (page background, content width) and Advanced (canonical address, language).",
         "Press Desktop, Tablet or Phone at the top to see the page at each size.",
         "Editing a page by hand is for a tablet or computer. On a phone, Website Studio says Open this on a tablet or computer: Email me the link sends you the link, and Or ask IDA to change it opens Ask IDA so you can ask for the change.",
+        "Brand kit for this site (the first group of Site settings): your website uses your business's Brand kit, shown as its five colors. Tick This website has its own brand kit for a website that is a different brand (a sister company, a product with its own look): it starts from your business's colors, and you change Primary (buttons, links), Secondary, Accent, Text and Background, the Heading font and Body font, and the Logo (Choose logo, Change logo, or Use the business's logo). Every brand color in every color box, Buttons in my brand color in Theme, the Site logo and the brand checks then follow this website's kit, on this website only. Untick it to go back to your business's Brand kit.",
         "Site settings (with nothing selected, at the top of This page) sets the whole website at once: Colors (your own named colors, offered in every color box; change one and every place that uses it follows), Typography (heading and body fonts, body text size, heading weight), Buttons (corners, padding, weight, capitals, background, text color, and the background with the pointer over it; small, large and outline buttons keep their own), Layout (content width, space between columns) and Form fields (corners, border color, background). A widget's own Style tab still wins. Back to this page returns to the page's own settings.",
         "Press Theme to change the look of every page at once (Light or Dark, Simple, Classic or Bold, and Buttons in my brand color), then Done. Your words and pictures stay as they are.",
         "To have IDA write or make something, press Ask IDA in the top bar and say what you want in plain words. Write words gives a few options: pick one and it replaces the words in the selected heading or text, or, with nothing like that selected, it lands as a new Heading (a Text block for longer words) after what is selected. Make a picture makes one picture: it goes into the selected Image, or a new Image after what is selected, and it is kept in your library. Both use your AI and agent usage, and they wait until your plan is checked; Undo takes either back out.",
@@ -140,11 +150,30 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Press Add New Page and pick a start in Start your page. Each opens as a draft filled in from your own business details, or start from an empty page.",
-        "Type straight onto the page. Name the page in the builder.",
-        "Press Save draft. Visitors do not see it yet.",
-        "Press Publish, then Yes, publish it. It goes live straight away.",
-        "Undo last change puts back the version from before your last save. Take it off the internet takes a page off your website until you publish it again.",
-        "Page settings holds the page's address, its layout and what search engines show.",
+        "Click a page's name in the list to open it in Website Studio, the same studio as every other page: the widgets on the left, the page in the middle, the settings on the right. The top left reads Website Studio and the page's name.",
+        "Sections, at the top of the widgets, are the parts your website builds from your own details: Hero banner, What you do, About the business, What it costs, What customers say, Contact and form and the rest. Click one to add it after the section you have selected. Some ask first (How many services?). A section with a plan badge and a padlock is not on your plan: click it to see which plan has it.",
+        "Click a section on the page to change it. Its words, pictures and links are on the right, with Change the look when there is another layout, and your price list on What you do and What it costs. Headings, text, pictures, buttons and the other widgets are changed in the panel too, and the Style tab's size, colors and spacing go to your website when you publish.",
+        "Click an empty part of the page for This page on the right: Page name, Preview on your website (your own website draws it, nothing is published), Page settings (the page's address, its layout, what search engines show, and the bin), Undo last change, Take it off the internet on a live page, and Ask IDA to change this page.",
+        "Press Save draft. Visitors do not see it yet. On a page that is already live, your website keeps showing the published page, and This page says Live · draft saved, not published, with Publish these changes and Discard them.",
+        "Press Publish (top right), then Yes, publish it. It goes live straight away, and This page shows its address with See it.",
+        "Back with changes you have not saved asks: Save as draft, Exit without saving or Keep editing.",
+      ],
+    },
+    {
+      heading: "Staging: try changes on a copy and share it",
+      text: [
+        "Staging is a copy of your website with its own address: staging. in front of your domain (for example staging.yourbusiness.com). You change the copy in Website Studio, send the link to your client, and push it live when you are happy. Your live website is not touched until you push.",
+        "Staging is for websites built in Website Studio, whether your live website is a Fast website or a WordPress website. Staging itself is always a fast preview; Push to production still sends your pages to your live website the way it always does. A website built inside WordPress itself (not in Website Studio) has no staging: the page says so.",
+        "Staging needs a plan that has it (Pro or Business). Anyone with the staging link can see it; search engines are told not to list it.",
+      ],
+      steps: [
+        "Open Digital Presence → Website → Staging.",
+        "Press Create staging. One click does every step, and each shows its progress on the page: Copy your website into staging, Make the staging address, Connect staging to your hosting, Turn on HTTPS, Publish the first staging version, Preview it and share the link.",
+        "If a step says Did not work, read its words: they say what happened and what was made. Press Retry. It carries on from there and never makes anything twice. If only HTTPS did not turn on yet, staging still works and Retry asks for HTTPS again.",
+        "When it is done, the Staging address shows with Preview and Copy link. Preview opens staging in a new tab. Copy link copies the address to send to your client.",
+        "To change staging, press Switch to staging (the banner at the top turns orange, Building in Staging), then edit your pages in Website Studio. Press Publish to staging to send the changes to the staging address.",
+        "When staging is right, press Push to production. Staging's pages go on your live website.",
+        "A staging made before 12 Nov 2026 may show Staging has no address yet. Press Set up staging address: it runs the same steps.",
       ],
     },
     {
@@ -154,6 +183,7 @@ export const TOPIC: HelpTopic = {
         "A new page needs a way in: Add it to the menu on the New page screen does that; on a WordPress website not built in Website Studio, use Digital Presence → Website → Menus.",
         "On a WordPress website not built in Website Studio yet, Brand & Layout's Headers & footers tab keeps the settings of your WordPress design (business name, logo, menu, the Book now button and the footer words), as before.",
         "The brand check at the top of the builder reads On brand when everything uses your Brand kit.",
+        "The tools from Canvas Studio work on a web page too: Shape (the full set, with a Linear or Radial gradient fill), Frame (a photo inside a shape), Grid (a photo collage) and Chart are on the left. A Heading or Text has Text on the right with an Effect (Shadow, Lift, Hollow, Splice, Outline, Echo, Glitch, Neon, Background) and a Curve (Arc up, Arc down, Full circle); on the Style tab, Colors has Text fill (Gradient or Radial gradient). A picture has Crop, Flip, Adjust and Remove background on the right. A section's Background type has Color, Gradient and Radial gradient.",
         "If the website on your account changed while you were working (another tab, someone else in your business, or Staging), the builder does not save over it: it asks which copy you want, and keeps the other in Versions.",
       ],
     },

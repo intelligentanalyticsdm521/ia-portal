@@ -51,7 +51,7 @@ const BASIS_CASES = JSON.parse(
 
 /** The two screens that must obey the rule as well as the paper does. */
 const BUILDER = readFileSync(
-  new URL("../src/builder/proposal/ProposalBuilder.tsx", import.meta.url), "utf8");
+  new URL("../src/builder/proposal/ProposalStudio.tsx", import.meta.url), "utf8");
 const LIST = readFileSync(
   new URL("../src/pages/oliver/OliverProposalsPage.tsx", import.meta.url), "utf8");
 const UNIFIED = readFileSync(
@@ -532,7 +532,7 @@ describe("the pricing schedule", () => {
     const lines2 = pricing.columns[0].widgets.filter((w) => w.kind === "paragraph");
     const haul = lines2.find((w) => /hauling/i.test(String(w.props.text)));
     assert.ok(haul, "the draft's snow-hauling row is not on the schedule");
-    assert.match(String(haul.props.text), /\*\*Snow hauling — if required\*\* Quoted separately$/);
+    assert.match(String(haul.props.text), /\*\*Snow hauling: if required\*\* Quoted separately$/);
     // …and it is NOT a priced line, so it adds no basis and no $0.00.
     assert.ok(!lines().some((w) => /hauling/i.test(String(w.props.name))),
       "hauling is a priced line showing $0.00, which reads as free");
@@ -693,7 +693,7 @@ describe("priced on one basis, or not at all", () => {
   });
 
   test("the sentence the builder's pane prints instead of a figure", () => {
-    assert.equal(PER_EVENT_SENTENCE, "Priced per event — no single total");
+    assert.equal(PER_EVENT_SENTENCE, "Priced per event: no single total");
     assert.equal(PER_EVENT_AMOUNT, "Per event");
     // …and the pane reads the rule rather than a second copy of it.
     assert.ok(BUILDER.includes("pricingBasisOf(doc)"),

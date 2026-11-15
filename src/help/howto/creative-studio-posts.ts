@@ -1,20 +1,26 @@
 import type { HelpTopic } from "./types";
+import { BRAND } from "../../config/brand";
 
 // Words read 31 Oct 2026 from src/arion/sites/PostsHub.tsx (Posts on a Design Builder website),
 // src/arion/pages/website/WebsitePages.tsx (Posts on a WordPress website),
 // src/pages/myBrand/SocialCalendarPage.tsx and src/components/myBrand/SocialComposerModal.tsx
-// (Social Studio and its composer), src/pages/myBrand/TemplateStudioPage.tsx (Canvas Studio), AssetLibraryPage.tsx (Media Studio)
-// and src/pages/myBrand/BrandKitPage.tsx (Brand kit).
+// (Social Hub and its post builder), src/pages/myBrand/TemplateStudioPage.tsx (Canvas Studio), AssetLibraryPage.tsx (Media Studio)
+// and, 11 Nov 2026, src/design/ui/PostPictureStudio.tsx with src/design/postPicture.ts (Create this with Canvas Studio,
+// Edit in Media Studio and Use in this post, from inside the post builder)
+// and src/pages/myBrand/BrandKitPage.tsx (Brand kit). 11 Nov 2026 (the port of the older Creative Studio's
+// tools): src/design/tools.ts, src/design/widgets/toolOptions.ts and design.ts (Shape, Frame, Grid, Chart),
+// src/design/ui/StyleControls.tsx (Text gradient, Background), src/design/ui/ImageTools.tsx (Remove background)
+// and src/design/ui/CanvasParts.tsx (the page strip).
 export const TOPIC: HelpTopic = {
   id: "creative-studio-posts",
   group: "arion",
-  title: "Blog and social posts in Creative Studio",
+  title: "Blog and social posts: Social Hub and Creative Studio",
   short: "Blog and social posts",
   answer:
-    "Social posts are written and scheduled in {path}, part of Creative Studio with Canvas Studio and Media Studio. That page is the calendar of what is scheduled and what went out, then every post and how it did, with New post to write one. Blog posts are under Digital Presence → Website → Posts.",
+    "Social posts are written and scheduled in {path}. That page is the calendar of what is scheduled and what went out, then every post and how it did, with New post to write one. The post's picture is made from inside the post: Create this with Canvas Studio, or Edit in Media Studio on a photo it already has. Blog posts are under Digital Presence → Website → Posts.",
   learn: "To learn how to write and schedule a post:",
-  path: ["Digital Presence", "Creative Studio", "Social Studio"],
-  open: { label: "Open Social Studio", route: "/app/services/my_brand_calendar" },
+  path: ["Digital Presence", "Creative Studio", "Social Hub"],
+  open: { label: "Open Social Hub", route: "/app/services/my_brand_calendar" },
   tour: [
     "settings.my_brand_voice",
     "arion.my_brand_templates",
@@ -25,9 +31,10 @@ export const TOPIC: HelpTopic = {
   asks: [
     "how do I write a blog post",
     "how do I make a social post",
+    "where is social hub",
+    "make a picture for my post",
     "how do I schedule social posts",
     "what is canvas studio",
-    "where is creative studio",
     "post to facebook",
     "social media calendar",
     "where are my blog posts",
@@ -36,28 +43,30 @@ export const TOPIC: HelpTopic = {
     "how did my posts do",
     "where are my designs saved",
     "save a design to my media library",
-    "open my old canvas studio designs",
   ],
   minutes: 6,
-  updated: "2026-11-11",
+  updated: "2026-11-12",
   sections: [
     {
-      heading: "What Creative Studio is",
+      heading: "What Social Hub and Creative Studio are",
       text: [
-        "Creative Studio is the part of Digital Presence where you make things in your brand. It has three pages: Social Studio (the calendar of your social posts, and writing them), Canvas Studio (social posts, flyers and infographics on a free canvas, from templates in your brand) and Media Studio (your logo, icons and banners, made with + New Media or Make or edit your logo, and every picture and video you keep: Upload takes JPG, PNG, WEBP or SVG pictures and MP4, MOV or WEBM videos, and every file counts toward your plan's storage: 10 GB on Standard, 50 GB on Pro, 200 GB on Business). Your brand itself (logo, colors, text styles and voice) is a setting: Settings (the gear) → ARION → Brand kit.",
+        "Social Hub, the first page of Creative Studio in the Digital Presence menu, is where your social posts live: the calendar of what is scheduled and what went out, every post with how it did, your Google Business posts, and New post, which opens the post builder. Its pictures are made in Creative Studio without leaving the post.",
+        "Creative Studio is the part of Digital Presence where you make things in your brand. It has two pages: Canvas Studio (social posts, flyers and infographics on a free canvas, from templates in your brand) and Media Studio (your logo, icons and banners, made with + New Media or Make or edit your logo, and every picture and video you keep: Upload takes JPG, PNG, WEBP or SVG pictures and MP4, MOV or WEBM videos, and every file counts toward your plan's storage: 10 GB on Standard, 50 GB on Pro, 200 GB on Business). Your brand itself (logo, colors, text styles and voice) is a setting: Settings (the gear) → ARION → Brand kit.",
         "Blog posts belong to your website, so they live under Digital Presence → Website → Posts.",
-        "Which plan has what (10 Nov 2026): Canvas Studio (Design Studio) is on every ARION plan, Free included. Media Studio (your Media Library) and your brand voice come with ARION Standard and up. Social Studio is on every plan: Free posts to 1 network, 10 posts a month; Standard has Facebook and Instagram scheduled up to 30 days ahead; Pro adds X and LinkedIn and 90 days ahead; Business adds several accounts per network and approvals. Image Studio and the background remover come with Pro. A page or a choice your plan does not have says which plan has it, with the way to change your plan in Account menu (top right) → Business settings → Plan & Pricing.",
+        "Which plan has what (10 Nov 2026): Canvas Studio (Design Studio) is on every ARION plan, Free included. Media Studio (your Media Library) and your brand voice come with ARION Standard and up. Social Hub is on every plan: Free posts to 1 network, 10 posts a month; Standard has Facebook and Instagram scheduled up to 30 days ahead; Pro adds X and LinkedIn and 90 days ahead; Business adds several accounts per network and approvals. Image Studio and the background remover come with Pro. A page or a choice your plan does not have says which plan has it, with the way to change your plan in Account menu (top right) → Business settings → Plan & Pricing.",
       ],
     },
     {
       heading: "Steps: write and schedule a social post",
       steps: [
-        "Open Digital Presence → Creative Studio → Social Studio.",
-        "Press + New post. The composer opens.",
+        "Open Digital Presence → Creative Studio → Social Hub.",
+        "Press + New post. The post builder opens.",
         "Under Content type, pick Post, Story or Reel. Stories and Reels go to Facebook and Instagram only.",
         "Under Destinations, pick the channels it goes to. A channel that is not connected says Not connected; its Connect a channel link connects it.",
         "Under Body, type your post in What do you want to share today?. Customize per platform lets you write a different version for each channel. The preview shows how it looks on each.",
         "Add a picture with Upload or Add from Asset Library. A Reel needs a video: Upload takes an MP4, MOV or WEBM video (up to 250 MB on Standard and 500 MB on Pro and Business), or pick one you keep in your Media Library.",
+        "To make the picture for this post, press Create this with Canvas Studio. Canvas Studio opens at the post's size, said under the buttons: Square post (1080 x 1080) for a feed post, Story (1080 x 1920) for a Story or a Reel, LinkedIn (1200 x 627) or X post (1600 x 900) when the post goes only there. Make the picture, then press Use in this post: it is kept in your Media Library and attached to this post, and your words, channels and schedule are as you left them. Back to the post leaves without adding it.",
+        "To change a photo already on the post, press Edit in Media Studio on it. Media Studio opens with the photo on the canvas at its own size. Press Use in this post and the edited photo takes its place on the post (the first one stays in your Media Library).",
         "Under Schedule, pick Publish now, or Schedule for later and choose the day and time.",
         "Press Publish (or Schedule). Cancel closes the composer and nothing is posted.",
       ],
@@ -65,7 +74,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "After it is scheduled",
       text: [
-        "Social Studio shows the calendar first (Month or Week, Today, Prev and Next), or List. Filter by All, Scheduled, Published or Drafts, or by platform, or search your posts.",
+        "Social Hub shows the calendar first (Month or Week, Today, Prev and Next), or List. Filter by All, Scheduled, Published or Drafts, or by platform, or search your posts.",
         "Click a post on the calendar to see it, reschedule it (Reschedule to:) or cancel it. Below the calendar, Every post shows how each one did, and Google Business posts holds the posts on your Google profile.",
       ],
     },
@@ -73,8 +82,8 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: write a blog post",
       steps: [
         "Open Digital Presence → Website → Posts.",
-        "If you have no landing page yet, press New landing page: give it a Name and pick Blog, Newsletter or Portfolio. This is where your posts live on your website.",
-        "Press + New post. Set up the post: its Landing page (when you have more than one), Title (the Address fills in from it), Category, Tags (type one, then Enter), Summary (excerpt), a Share picture from your Media Library, Search title (counts to 60) and Search description (counts to 160), and Header and Footer (Whatever fits this post, or one for this post only).",
+        "If you have no blog page yet, + New post says Create your blog page first: Create your blog page opens Website Studio on it with IDA's guide (the How To Set up your blog page with IDA walks through it). This is where your posts live on your website.",
+        "Press + New post. Set up the post: its Landing page (when you have more than one), Title (the Address fills in from it), Category and Tags (type one, then Enter, or click one your blog page offers under From your blog page), Summary (excerpt), a Share picture from your Media Library, Search title (counts to 60) and Search description (counts to 160), and Header and Footer (Whatever fits this post, or one for this post only).",
         "Press Next: choose a template. Start your post shows only post templates (Article, Article with pictures, How-to steps, Before and after, and Your templates). Pick one, or Start from an empty post.",
         "The post is made as a draft and Website Studio opens on its body: what goes under the post's title, date and picture. Its header and footer show greyed, with Edit header and Edit footer. It saves to your account as you work; Back returns to Posts.",
         "Edit on a post's row opens its body in Website Studio again. Details opens the title, the address, the picture, the summary, categories, tags and Search engines (the SEO check says what is done and what is still to do, out of 100). A post written before had its words in Details; Edit opens those words in Website Studio, and once its body is built there, Details says so.",
@@ -84,18 +93,34 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "Steps: shapes, gradients, text effects, photo tools and pages",
+      steps: [
+        "Open Digital Presence → Creative Studio → Canvas Studio and open a design (or + New Canvas). In Media Studio it is Digital Presence → Creative Studio → Media Studio → + New Media.",
+        "Shapes: on the left, click Shape. On the right, under Shape, pick from the full set: rectangle, circle, triangle, star, line, diamond, pentagon, hexagon, octagon, right triangle, slanted and tapered boxes, half and quarter circles, arch, ring, speech bubble, the four arrows, chevron, banner, flag, tag, badge (seal), burst, sparkle, shield, heart, plus, cross, waves, a scalloped edge and three blobs.",
+        "Gradients: on a Shape, set Fill type to Linear gradient or Radial gradient, then Fill, Gradient: second color and (linear) Gradient angle. For words, select a Heading, Text or Text mark, open Style, and under Colors set Text fill to Gradient or Radial gradient. For the page, click an empty part of the design; under This design, set Background type to Gradient or Radial gradient.",
+        "Text effects: select a Heading, Text or Text mark. Under Text, pick an Effect: Shadow, Lift, Hollow, Splice, Outline, Echo, Glitch, Neon or Background. Splice, Outline, Echo, Glitch, Neon and Background also have an Effect color.",
+        "Curve: under Text, set Curve to Arc up, Arc down or Full circle. Arc up and Arc down have How much it bends (%). The words run along the curve, centered; in Media Studio this is badge lettering on a Text mark.",
+        "Photo tools: select a picture (Image). Under Crop: Crop to a shape (a circle, rounded corners or any shape of the set), Zoom (%), Move across and Move up or down (a free crop), Straighten (degrees); the picture's Shape under Image crops it to a ratio (1:1, 4:3, 16:9 and the rest). Under Flip: Flip left to right, Flip top to bottom. Under Adjust: Brightness, Contrast, Saturation, Warmth, Tint color and Tint strength, Blur, Clarity and Vignette.",
+        "Remove background: select a picture from your Media Library, then under Remove background press Remove background. A copy without its background is kept in your Media Library and takes the picture's place; Undo puts the first one back. It comes with the plan that has the background remover, and a picture not from your Media Library says to pick it from there first.",
+        "Frame: on the left, click Frame, then pick its Picture and its Shape (circle, arch, blob, heart, any shape of the set), a Border color and Border width, and the Empty frame color it shows until a picture is in it.",
+        "Grid: on the left, click Grid (a photo collage). Pick a Layout (two or three side by side, two by two, one big and two small, two small and one wide, three by two, three by three), the Spacing (px) and Corner radius, and a picture for each cell under Pictures.",
+        "Chart: on the left, click Chart. Pick the Chart type (Bars, Line, Pie, Ring or Progress) and type the labels and numbers in its Data table. Write the numbers on it shows each value, with Before each number and After each number for a $ or a %.",
+        "Pages (Canvas Studio): the strip under the design lists its pages. + Add page adds an empty page after the open one, at the same size and background; Duplicate copies the open page; Move left and Move right reorder it; Delete page removes it (Undo puts it back). A design holds up to 20 pages. The top bar keeps the design's name on every page; the strip says which page is open (Page 2 of 2). PDF prints every page; PNG, JPG and SVG are the page that is open.",
+      ],
+    },
+    {
       heading: "Good to know",
       text: [
         "On a WordPress website, Posts looks like WordPress's own list, and Add New Post makes a draft and opens it.",
-        "Your website agent can write blog and social posts for you. They wait in Agents & Automations → Agents → ARION - Social (or ARION - Blog), in Needs you, until you approve them.",
-        "Every post uses your logo and colors from Settings (the gear) → ARION → Brand kit. To make the picture for a post, press + New Canvas on Digital Presence → Creative Studio → Canvas Studio.",
+        "Your website agent can write blog and social posts for you. They wait in Settings (the gear) → IDA → Agents, on the ARION card: Social Media (or Blog Posts), in Needs you, until you approve them.",
+        "Every post uses your logo and colors from Settings (the gear) → ARION → Brand kit. To make the picture for a post, press Create this with Canvas Studio in the post builder; for a design you keep for later, press + New Canvas on Digital Presence → Creative Studio → Canvas Studio.",
         "Canvas Studio lists Your designs, each with a picture of it. + New Canvas starts a NEW design: Blank Canvas (pick a size: Square post, Portrait post, Story, Facebook link, LinkedIn, X post, Google Business, Flyer, Postcard, Business card, Poster, Presentation or Custom; print sizes keep their bleed; and a Name, Untitled canvas to start) then Create canvas, or Start from a Template.",
-        "Templates, beside + New Canvas, shows IA templates and Your templates, each drawn as it really looks in your brand. Search, or pick Posts, Stories, Flyers, Holidays, Promotions or Print; hover a card for what it is for and who it suits. Click one to choose it, then press Load and its name at the bottom: it opens as a new design, and the template itself never changes. The Blank canvas card is first. Your templates have Rename and Delete when you hover them.",
+        "Templates, beside + New Canvas, shows " + BRAND.platformShortName + " templates and Your templates, each drawn as it really looks in your brand. Search, or pick Posts, Stories, Flyers, Holidays, Promotions or Print; hover a card for what it is for and who it suits. Click one to choose it, then press Load and its name at the bottom: it opens as a new design, and the template itself never changes. The Blank canvas card is first. Your templates have Rename and Delete when you hover them.",
         "Every design saves to your business's account as you go, so it opens on any computer and everyone in your business finds it in Your designs. The top of the canvas says Not saved yet, Saving… and then Saved to your account; Save saves at once. If your account does not answer, it says Saved in this browser only: the design is kept in this browser and goes to your account on the next save that works. On a card in Your designs, the pencil renames it, the copy button duplicates it and the bin deletes it.",
-        "A design made in the old editor carries an Old editor tag in Your designs. It opens on the new canvas and saves back to the same design; your account also keeps the old drawing with it. If it uses something the new canvas does not draw yet (charts, curved text, picture masks...), a note names what will not carry over and offers Keep a copy of the original (the old design stays in Your designs, unchanged), Open without a copy, or Cancel. What the new editor does not do yet is listed on Canvas Studio under What the new editor does not do yet.",
-        "Ask IDA, in the top bar of Canvas Studio's canvas (and of Design a post on Social Studio), writes words or makes a picture for the design: say what you want, then Write words (pick one of the options; it replaces the words in the selected heading or text, or adds a new Heading in the middle of the design) or Make a picture (it goes into the selected Image, or a new Image, and is kept in your library). Both use your AI and agent usage, and they wait until your plan is checked; Undo takes either back out.",
+        "A design made in the old editor carries an Old editor tag in Your designs. It opens on the new canvas and saves back to the same design; your account also keeps the old drawing with it. Its pages, charts, curved text and effects, picture shapes, adjustments and flips and its gradients come across. If it uses something the new canvas does not draw yet (pattern fills, italic or underlined words, flipped words or shapes), a note names what will not carry over and offers Keep a copy of the original (the old design stays in Your designs, unchanged), Open without a copy, or Cancel. What the new editor does not do yet is listed on Canvas Studio under What the new editor does not do yet.",
+        "Ask IDA, in the top bar of Canvas Studio's canvas (and of the post builder's Create this with Canvas Studio and Edit in Media Studio), writes words or makes a picture for the design: say what you want, then Write words (pick one of the options; it replaces the words in the selected heading or text, or adds a new Heading in the middle of the design) or Make a picture (it goes into the selected Image, or a new Image, and is kept in your library). Both use your AI and agent usage, and they wait until your plan is checked; Undo takes either back out.",
         "Save as template, at the top of the canvas, keeps the design as a template on your account: it shows under Your templates for everyone in your business. Save to Media Library, beside PNG, JPG, PDF and SVG, keeps a PNG, JPG, PDF or SVG of the design in Media Studio.",
-        "On the canvas: click a piece to select it, drag it to move it (it snaps to the middle and edges of the page and to the other pieces, with a line to show it; hold Alt to place it freely), drag a corner or side square to resize it (Shift, or Lock ratio, keeps its shape) and the round handle above it to turn it (Shift: 15 degree steps). Position and size has Align to page and Arrange (Bring to front, Send to back). Double-click words to type them in place; the lines break where your font really breaks them, on the canvas and in the downloads. Delete, Ctrl+D, Ctrl+C, Ctrl+V, the arrow keys (Shift: 10 px) and right-click work here too. With nothing selected, This design sets the Name, the background and the Size: pick any of the New Canvas sizes or Custom at any time, then Keep things where they are (you move things yourself) or Fit things to the new size (scaled and centered); Undo puts it back.",
+        "On the canvas: a piece added from the left starts in the middle of the page, and each next one steps a little down and to the right of the one before, so nothing lands on top of another. Click a piece to select it, drag it to move it (it snaps to the middle and edges of the page and to the other pieces, with a line to show it; hold Alt to place it freely), drag a corner or side square to resize it (Shift, or Lock ratio, keeps its shape) and the round handle above it to turn it (Shift: 15 degree steps). Position and size has Align to page and Arrange (Bring to front, Send to back). Double-click words to type them in place; the lines break where your font really breaks them, on the canvas and in the downloads. Delete, Ctrl+D, Ctrl+C, Ctrl+V, the arrow keys (Shift: 10 px) and right-click work here too. With nothing selected, This design sets the Name, the background and the Size: pick any of the New Canvas sizes or Custom at any time, then Keep things where they are (you move things yourself) or Fit things to the new size (scaled and centered); Undo puts it back.",
         "To pick more than one piece: Shift-click each, or drag a box on an empty part of the design. Drag any of them to move them all (the arrow keys move them too). The panel shows how many are selected, with Align to each other (Left, Center, Right, Top, Middle, Bottom), Spread out evenly (Across or Down, three or more), Group (a click on one then picks the whole group; Ungroup undoes it), Lock all, Unlock all, Duplicate and Delete. Position and size has Lock (it cannot be moved, resized or turned) and Hide (kept in the design, left out of the downloads). With nothing selected, Layers lists every piece, front first, with Hide, Lock and the arrows to bring it forward or send it backward. The zoom bar at the bottom right has minus, plus, Fit and 100%; Ctrl and the mouse wheel zoom too.",
       ],
     },

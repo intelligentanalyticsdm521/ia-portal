@@ -119,7 +119,7 @@ function toNum(v: number | string | null | undefined): number {
 }
 
 function coaLabel(a: CoaAccount): string {
-  return a.code ? `${a.code} — ${a.name}` : a.name;
+  return a.code ? `${a.code}: ${a.name}` : a.name;
 }
 
 function sentenceOf(e: unknown, fallback: string): string {
@@ -127,7 +127,7 @@ function sentenceOf(e: unknown, fallback: string): string {
 }
 
 function leftLine(n: number): string {
-  return n <= 0 ? "Inbox zero — all caught up." : `${n} left to review.`;
+  return n <= 0 ? "Inbox zero: all caught up." : `${n} left to review.`;
 }
 
 /**
@@ -500,7 +500,7 @@ export function StellaLedgerInboxPage() {
       dropRow(r.transaction_id);
       setNotice({
         tone: "ok",
-        text: `Marked "${r.description || "transaction"}" personal — it's out of your books. ${leftLine(total - 1)}`,
+        text: `Marked "${r.description || "transaction"}" personal: it's out of your books. ${leftLine(total - 1)}`,
         undo: r,
       });
     } catch (e) {
@@ -697,7 +697,7 @@ export function StellaLedgerInboxPage() {
                 type="button"
                 onClick={() => personalOk && markPersonal(r)}
                 disabled={!personalOk || busy === r.transaction_id}
-                title={personalOk ? "This is personal — take it out of your business books" : undefined}
+                title={personalOk ? "This is personal: take it out of your business books" : undefined}
                 style={{
                   padding: isPhone ? "0 16px" : "5px 10px", minHeight: isPhone ? 44 : undefined,
                   fontSize: isPhone ? 14 : 11, fontWeight: 600, borderRadius: 6,
@@ -776,7 +776,7 @@ export function StellaLedgerInboxPage() {
   return (
     <StellaShell
       title="Inbox"
-      subtitle="Review new transactions — pick a category for each line, or use Bulk assign to clear many at once."
+      subtitle="Review new transactions: pick a category for each line, or use Bulk assign to clear many at once."
       showRecord
       onRecorded={() => {
         load(Math.max(INBOX_PAGE_SIZE, rows.length + 1));

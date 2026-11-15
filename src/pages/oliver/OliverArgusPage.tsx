@@ -59,7 +59,7 @@ export function OliverArgusPage() {
   const marginPct = b && b.revenue > 0 ? ((margin / b.revenue) * 100) : 0;
 
   return (
-    <OliverPageWrapper title="ARGUS Insights" subtitle="AI-generated business intelligence — refreshed daily" error={error} loading={loading}>
+    <OliverPageWrapper title="ARGUS Insights" subtitle="AI-generated business intelligence: refreshed daily" error={error} loading={loading}>
       {/* Header */}
       <div className="card">
         <div className="card-hdr">
@@ -91,7 +91,7 @@ export function OliverArgusPage() {
       <div className="mt-3 space-y-3">
         {!data?.insights?.length && !loading && (
           <div className="card">
-            <div className="p-6 text-center text-sm text-slate-500">No insights yet — ARGUS needs at least a few weeks of activity to learn your patterns.</div>
+            <div className="p-6 text-center text-sm text-slate-500">No insights yet: ARGUS needs at least a few weeks of activity to learn your patterns.</div>
           </div>
         )}
         {data?.insights?.map((insight, i) => {

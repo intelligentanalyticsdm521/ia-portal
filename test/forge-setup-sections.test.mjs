@@ -218,7 +218,7 @@ test("Gate D: everything the page did before is still in it", () => {
   // What your forms ask
   has(src, '<Card title="What your forms ask">');
   has(src, "Only an administrator can change these. If one needs changing, ask an administrator in your organization.");
-  has(src, "{sw.label}{busy === sw.key ? ' — saving…' : ''}");
+  has(src, "{sw.label}{busy === sw.key ? ': saving…' : ''}");
   has(src, "publishOrgFeatures(tenantId, r.data as unknown as Record<string, unknown>)");
   has(src, "describeError(err, 'this setting')");
   // Yearly assistance limit

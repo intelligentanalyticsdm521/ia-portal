@@ -190,7 +190,7 @@ export const PRICE_LINE_DEF: WidgetDef = {
     {
       key: "unit_label", label: "What one of them is", type: "text",
       tab: "content", section: "Line item",
-      help: "The unit the price is charged on — e.g. Per 1,000 sq ft, or Per push",
+      help: "The unit the price is charged on: e.g. Per 1,000 sq ft, or Per push",
     },
     // THE SAME Binding section a product card has (F.2). A client who learnt
     // it on one finds it on the other, which is the whole point of the section.

@@ -51,28 +51,51 @@ function isMenuStep(step: JourneyStep): boolean {
   return !!step.route && step.explain.targetSelector === `a[href='${step.route}']`;
 }
 
-/** The journey step whose route matches this path, if one is authored. */
-export function findStepForPath(pathname: string): JourneyStep | null {
+/**
+ * Does a step's route match where the person is? A route with a query
+ * (Settings > IDA "?view=ida&tab=about", an agent role "?role=arion.social",
+ * Account "?tab=notifications") matches only its own path with every one of
+ * its query values present; a plain route matches its path and the pages under it.
+ * Returns the match's strength (longer, and query-specific, beats shorter), or -1.
+ *
+ * 14 Nov 2026: the path alone was matched, so those 25 steps never matched and
+ * Explain this page on How IDA works for you opened the ARGUS settings stop
+ * ("This one isn't visible on your screen right now").
+ */
+export function routeMatch(route: string, pathname: string, search = ""): number {
+  const q = route.indexOf("?");
+  if (q < 0) return pathname === route || pathname.startsWith(route + "/") ? route.length : -1;
+  if (pathname !== route.slice(0, q)) return -1;
+  const want = new URLSearchParams(route.slice(q + 1));
+  const have = new URLSearchParams(search);
+  for (const [k, v] of want) if (have.get(k) !== v) return -1;
+  return 10000 + route.length;
+}
+
+/** The journey step whose route matches this page (path and query), if one is authored. */
+export function findStepForPath(pathname: string, search = ""): JourneyStep | null {
   let best: JourneyStep | null = null;
+  let bestScore = -1;
   for (const journey of ALL_JOURNEYS) {
     for (const step of journey.steps) {
       if (!step.route) continue;
-      // Longest matching route wins, so /a/b/c prefers its own step over /a/b.
-      const isMatch = pathname === step.route || pathname.startsWith(step.route + "/");
-      if (!isMatch) continue;
-      if (!best || (step.route.length > (best.route?.length ?? 0))) { best = step; continue; }
+      // Longest matching route wins, so /a/b/c prefers its own step over /a/b,
+      // and a route that names this page's query beats the bare path.
+      const score = routeMatch(step.route, pathname, search);
+      if (score < 0) continue;
+      if (!best || score > bestScore) { best = step; bestScore = score; continue; }
       // A tie goes to the page's own menu step (its stop lights the menu row), so the
       // Lead Gen sections that also open on Senders (CRM & Marketing walkthrough, 1 Nov
       // 2026) never take over the Senders page's Explain this page.
-      if (step.route.length === (best.route?.length ?? 0) && !isMenuStep(best) && isMenuStep(step)) best = step;
+      if (score === bestScore && !isMenuStep(best) && isMenuStep(step)) best = step;
     }
   }
   return best;
 }
 
 export function PageHelpButton({ compact = false }: { compact?: boolean }) {
-  const { pathname } = useLocation();
-  const step = useMemo(() => findStepForPath(pathname), [pathname]);
+  const { pathname, search } = useLocation();
+  const step = useMemo(() => findStepForPath(pathname, search), [pathname, search]);
   if (!step) return null;
 
   const hasDoIt = Array.isArray(step.doIt) && step.doIt.length > 0;

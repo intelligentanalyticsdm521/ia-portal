@@ -502,7 +502,7 @@ function SuggestionCard({
         <div className="border-t border-slate-200 p-3 space-y-2">
           <div className="text-[10px] text-slate-500">
             Drag nodes up/down to reorder. Click a node to edit its config below.
-            Linear top-to-bottom only — branch targets aren't editable in this view.
+            Linear top-to-bottom only: branch targets aren't editable in this view.
           </div>
           {selectedStep ? (
             <StepConfigEditor

@@ -291,7 +291,7 @@ export function TaskModal({ row, releases, workers, meta, projects, onClose, onS
                 </button>
               </div>
               <p className="mt-1 text-[10px] text-slate-400">
-                Uploads land as <strong>pending</strong> — send it for client review to share it.
+                Uploads land as <strong>pending</strong>: send it for client review to share it.
               </p>
             </div>
           </div>
@@ -310,7 +310,7 @@ export function TaskModal({ row, releases, workers, meta, projects, onClose, onS
                   </select>
                 )}
                 <p className="mt-1 text-[11px] text-slate-500">
-                  Blank means <strong>not sized</strong> — never counted as zero.
+                  Blank means <strong>not sized</strong>: never counted as zero.
                 </p>
               </div>
               <div>
@@ -385,7 +385,7 @@ export function TaskModal({ row, releases, workers, meta, projects, onClose, onS
               <label className={l}>
                 Notes{" "}
                 <span className="font-normal text-slate-400">
-                  (one thread — each note is flagged internal or external)
+                  (one thread: each note is flagged internal or external)
                 </span>
               </label>
               <textarea value={newComment} onChange={(e) => setNewComment(e.target.value)}

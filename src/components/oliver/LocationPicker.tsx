@@ -23,7 +23,7 @@ export function LocationPicker() {
   return (
     <label
       className="hidden md:inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/5 px-2 py-1 text-xs text-white/80 hover:bg-white/10"
-      title="Location — scopes every OLIVER list and report on this page"
+      title="Location: scopes every OLIVER list and report on this page"
     >
       <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
       <span className="sr-only">Location</span>

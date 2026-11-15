@@ -152,7 +152,7 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
     try {
       await post("/jobs", {
         contact_id: customerId,
-        title: `Job — ${new Date(slot.startUtc).toLocaleDateString()}`,
+        title: `Job: ${new Date(slot.startUtc).toLocaleDateString()}`,
         scheduled_start: slot.startUtc,
         scheduled_end: slot.endUtc,
       });
@@ -196,7 +196,7 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
 
       {resp?.using_default_hours && !loading && (
         <p className="mb-2 text-[11px] text-slate-500">
-          Using Mon–Fri 8am–5pm — your business hours aren't set yet.
+          Using Mon–Fri 8am–5pm: your business hours aren't set yet.
         </p>
       )}
       {error && (
@@ -230,7 +230,7 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
                   key={i}
                   onClick={() => slot && setSelected(slot)}
                   onDoubleClick={() => slot && setBooking(slot)}
-                  title={slot ? `Free — click to select, double-click to book` : undefined}
+                  title={slot ? `Free: click to select, double-click to book` : undefined}
                   className={`absolute inset-x-0 ${isHour ? "border-t border-slate-200" : "border-t border-dashed border-slate-100"} ${
                     slot ? "cursor-pointer hover:bg-sky-50" : ""
                   } ${isSelected ? "bg-sky-100" : ""}`}

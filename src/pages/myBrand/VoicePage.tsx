@@ -430,7 +430,7 @@ function ProfileSummary({ profile, envelope, recentChecks, onEdit, onInspect, on
 
           <Section title="Tone Attributes" hint="How your brand should sound.">
             {tones.length === 0 ? (
-              <p className="text-xs text-slate-500">No tone attributes yet — use Edit voice profile to pick up to {MAX_TONE}.</p>
+              <p className="text-xs text-slate-500">No tone attributes yet: use Edit voice profile to pick up to {MAX_TONE}.</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {tones.map((tone) => (
@@ -445,7 +445,7 @@ function ProfileSummary({ profile, envelope, recentChecks, onEdit, onInspect, on
             hint={`${savedExamples.length} of ${MAX_EXAMPLES} sample passages saved. The Intelligence Layer embeds these and compares new copy against them.`}
           >
             {savedExamples.length === 0 ? (
-              <p className="text-xs text-slate-500">No examples saved yet — use Edit voice profile to add some.</p>
+              <p className="text-xs text-slate-500">No examples saved yet: use Edit voice profile to add some.</p>
             ) : (
               <ul className="space-y-1.5">
                 {savedExamples.map((ex, i) => (
@@ -459,7 +459,7 @@ function ProfileSummary({ profile, envelope, recentChecks, onEdit, onInspect, on
 
           <Section
             title="Brand Keywords"
-            hint="Words and phrases that SHOULD appear in your copy — brand name variants, taglines, product names."
+            hint="Words and phrases that SHOULD appear in your copy: brand name variants, taglines, product names."
           >
             <ReadOnlyChips
               chips={keywords}
@@ -471,7 +471,7 @@ function ProfileSummary({ profile, envelope, recentChecks, onEdit, onInspect, on
 
           <Section
             title="Avoid List"
-            hint="Words and phrases to NEVER use — competitor names, off-tone phrases, banned jargon."
+            hint="Words and phrases to NEVER use: competitor names, off-tone phrases, banned jargon."
           >
             <ReadOnlyChips
               chips={avoidList}
@@ -528,7 +528,7 @@ function DriftTab({
       {/* Per-surface bar chart */}
       <ChartCard
         title="Average score by surface"
-        hint="ARION pages, SPARK campaigns, social posts, ARGUS chatbot replies — score is 0-100, computed from the embedding + Haiku judge."
+        hint="ARION pages, SPARK campaigns, social posts, ARGUS chatbot replies: score is 0-100, computed from the embedding + Haiku judge."
       >
         {surfaceBars.length === 0 ? (
           <EmptyChart label="No surface scores yet in the last 30 days." />

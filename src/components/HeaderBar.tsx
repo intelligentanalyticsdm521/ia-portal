@@ -6,18 +6,30 @@ import { useAppState } from '../app/AppState';
 import { useAccessToken } from '../auth/useAccessToken';
 import { AccountMenu } from './AccountMenu';
 import { ArgusBalanceBadge } from './ArgusBalanceBadge';
+import { BusinessPicker } from './BusinessPicker';
 import { DevBusinessPicker } from './DevBusinessPicker';
 import { FounderTenantPicker } from './FounderTenantPicker';
 import { GlobalSearch } from './GlobalSearch';
 import { GuidedTourLauncher } from './GuidedTourLauncher';
 import { LocationPicker } from './oliver/LocationPicker';
 import { DEV_AUTH } from '../lib/devAuth';
+import { getEmergencyActAsState } from '../lib/emergencyActAs';
 import { BRAND } from "../config/brand";
+
+/** A per-tab flag AppGate writes ('true'), read without throwing. */
+function readSessionFlag(key: string): boolean {
+  try { return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(key) === 'true'; } catch { return false; }
+}
 
 export function HeaderBar() {
   const { active, bootstrap } = useAppState();
   const { activeAccount, logout } = useAccessToken();
   const isSuperUser = !!bootstrap?.user?.isSuperUser;
+  // Business groups (11 Nov 2026): the client business picker. Never for IA staff: a super user
+  // (the founder picker is theirs), a founder or agency team member, a consultant workspace tab,
+  // or an emergency session. The API refuses anyone acting inside a client's business as well.
+  const isStaff = isSuperUser || !!bootstrap?.user?.isFounder || !!bootstrap?.user?.agencyGrant
+    || readSessionFlag('iadm.portal.consultantWorkspace.v1') || !!getEmergencyActAsState();
   const [searchOpen, setSearchOpen] = useState(false);
   // In-app Back (phone-width audit, 23 Oct 2026): an installed app has no
   // browser Back button. Phone and tablet, and only when there is somewhere to
@@ -115,11 +127,24 @@ export function HeaderBar() {
             <div className="hidden min-w-0 overflow-hidden md:block max-desk:max-w-[170px]">
               <FounderTenantPicker />
             </div>
-          ) : (
+          ) : isStaff ? (
             // The greeting needs a desktop's width; on a tablet it wrapped to
             // four lines and pushed the account menu off the screen.
             <div className="hidden desk:block iadm-header-tenant" aria-label="Business greeting">
               <span className="text-white/70">Welcome,</span> <span className="font-medium text-white">{tenantLabel}</span>
+            </div>
+          ) : (
+            // Business groups (mockup MOCKUP_BUSINESS_GROUP_2026-11-11, approved 11 Nov 2026): the
+            // business picker sits where the greeting was, beside the account menu. It shows the
+            // greeting itself when there is nothing to pick (one business, no right to add one).
+            <div className="min-w-0 max-md:max-w-[150px] max-desk:max-w-[220px]">
+              <BusinessPicker
+                fallback={
+                  <div className="hidden desk:block iadm-header-tenant" aria-label="Business greeting">
+                    <span className="text-white/70">Welcome,</span> <span className="font-medium text-white">{tenantLabel}</span>
+                  </div>
+                }
+              />
             </div>
           )}
 

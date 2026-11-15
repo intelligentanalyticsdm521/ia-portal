@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
       heading: "Connect Stripe (once)",
       steps: [
         "Open Settings (the gear) → OLIVER → Business Setup.",
-        "Under Payments — Stripe Connect, click Connect Stripe. (The OLIVER Dashboard's Set up payments to start invoicing card does the same: Set one up for me, or I already have a Stripe account.)",
+        "Under Payments: Stripe Connect, click Connect Stripe. (The OLIVER Dashboard's Set up payments to start invoicing card does the same: Set one up for me, or I already have a Stripe account.)",
         "Stripe's own pages ask for your business name, EIN, bank account and an ID photo. That part is between you and Stripe.",
         "Back on Business Setup, Refresh status shows Charges and Payouts enabled. If it says Continue setup, Stripe needs something more.",
       ],

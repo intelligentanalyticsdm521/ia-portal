@@ -347,7 +347,7 @@ export function ProposalTemplateEditorModal({
         scope: "founder",
       });
       if (r?.template?.template_id) {
-        setInfo("Cloned to a new founder-scope template — close this modal to see it in the library.");
+        setInfo("Cloned to a new founder-scope template: close this modal to see it in the library.");
       } else {
         setInfo("Clone request sent.");
       }
@@ -377,7 +377,7 @@ export function ProposalTemplateEditorModal({
       subtitle={
         <span className="text-xs">
           {readOnly
-            ? "System template — read-only. Clone to founder scope to edit."
+            ? "System template: read-only. Clone to founder scope to edit."
             : "Type {{ to autocomplete merge tags. Use the Tag button for the full catalog."}
         </span>
       }

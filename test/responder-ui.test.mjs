@@ -107,7 +107,7 @@ test("the settings page has the switch, the sequence picker and the threshold", 
 });
 
 test("the threshold copy says a complaint always waits, whatever the amount", () => {
-  assert.match(settings, /reads like a complaint, a refund or a legal\s*\n?\s*matter — whatever the amount/);
+  assert.match(settings, /reads like a complaint, a refund or a legal\s*\n?\s*matter: whatever the amount/);
 });
 
 test("the settings page is routed and reachable from the Settings hub", () => {

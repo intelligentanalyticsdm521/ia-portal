@@ -5,7 +5,7 @@
 // main's Help page, How To page, help index and Ask IDA read them.
 //
 // Help group "forge". Their menu paths start at HESTIA, the software picked at
-// the top of the Integrations & Software menu ("HESTIA → Contacts → People");
+// the top of the Custom Software menu ("HESTIA → Contacts → People");
 // scripts/gen-help-index.mjs menuTree() reads that menu from forgeSoftware.ts,
 // and test/help-topics.test.mjs plus test/forge-hestia-tutorials.test.mjs check
 // every path and every Tour / Self Guided id.
@@ -45,7 +45,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
       {
         heading: "Steps",
         steps: [
-          "Open Integrations & Software from the left rail. The box at the top of the menu reads HESTIA, Non-Profit. If your organization has more than one piece of software, click the box and pick the one you want.",
+          "Open Custom Software from the left rail. The box at the top of the menu reads HESTIA, Non-Profit. If your organization has more than one piece of software, click the box and pick the one you want.",
           "Below the box the menu has six sections: Home (Overview, Reports), Programs (Intake, Clients, Assistance, Services, Board review), Fundraising (Donations, Campaigns, Pledges, Recurring Gifts, Funds, Acknowledgements), Grants (Funders, Funding Applications), Contacts (People, Volunteers, Providers) and Settings (Organization Setup, Customize, Roles). Integrations sits under the line at the bottom.",
           "Open HESTIA → Home → Overview. Each tile counts something (clients, active assistance, gifts) and opens the records behind it.",
           "On any list, Open shows a record as a window over the page; a linked name (a client, a donor) opens that record on top too. Close it and you are back where you were.",

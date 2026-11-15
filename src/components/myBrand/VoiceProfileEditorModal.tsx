@@ -340,7 +340,7 @@ export function VoiceProfileEditorModal({ open, onClose, onChanged }: Props) {
                         value={text}
                         onChange={(e) => updateExample(idx, e.target.value)}
                         rows={4}
-                        placeholder={`At least ${MIN_EXAMPLE_CHARS} characters — write the way your brand actually writes.`}
+                        placeholder={`At least ${MIN_EXAMPLE_CHARS} characters: write the way your brand actually writes.`}
                         className={`w-full rounded border px-3 py-2 text-sm font-mono leading-snug ${
                           tooShort ? "border-rose-300 bg-rose-50" : "border-slate-300 bg-white"
                         }`}
@@ -363,7 +363,7 @@ export function VoiceProfileEditorModal({ open, onClose, onChanged }: Props) {
             {/* Brand keywords */}
             <Section
               title="Brand Keywords"
-              hint="Words and phrases that SHOULD appear in your copy — brand name variants, taglines, product names. Stored inside tone_attributes JSON for now (backend pending first-class columns)."
+              hint="Words and phrases that SHOULD appear in your copy: brand name variants, taglines, product names. Stored inside tone_attributes JSON for now (backend pending first-class columns)."
             >
               <ChipInput
                 icon={<Tag className="h-3.5 w-3.5 text-emerald-600" />}
@@ -380,7 +380,7 @@ export function VoiceProfileEditorModal({ open, onClose, onChanged }: Props) {
             {/* Avoid list */}
             <Section
               title="Avoid List"
-              hint="Words and phrases to NEVER use — competitor names, off-tone phrases, banned jargon."
+              hint="Words and phrases to NEVER use: competitor names, off-tone phrases, banned jargon."
             >
               <ChipInput
                 icon={<Ban className="h-3.5 w-3.5 text-rose-600" />}
@@ -480,7 +480,7 @@ function ChipInput({
           ))}
         </div>
       ) : (
-        <div className="mt-2 text-[11px] text-slate-500">No entries yet — press Enter or comma to add.</div>
+        <div className="mt-2 text-[11px] text-slate-500">No entries yet: press Enter or comma to add.</div>
       )}
     </div>
   );

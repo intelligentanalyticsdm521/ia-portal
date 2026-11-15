@@ -720,7 +720,7 @@ function ApplyConfirm({ plan, busy, error, onCancel, onApply }: {
     >
       <div className="space-y-4 px-6 py-5 text-sm text-slate-700">
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
-          {planHeadline(plan)} Nothing has changed yet — this happens only when you press Apply, all at once, and it
+          {planHeadline(plan)} Nothing has changed yet: this happens only when you press Apply, all at once, and it
           can be done only once.
         </p>
         {changing.length > 0 && (

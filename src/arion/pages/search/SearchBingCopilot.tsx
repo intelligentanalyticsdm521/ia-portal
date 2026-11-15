@@ -107,7 +107,7 @@ export function SearchBingCopilot() {
 
       <ConsultingUpsell
         headline="Copilot AI visibility grows with complete business profiles"
-        subtext="IA optimizes your listings for AI-powered search."
+        subtext="{agency} optimizes your listings for AI-powered search."
         serviceType="Local SEO"
         triggerPage="search-bing-copilot"
       />

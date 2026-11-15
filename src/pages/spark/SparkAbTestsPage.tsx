@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { loadAllCampaigns } from "../../lib/campaignListRow";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { Plus, Trophy, Beaker, Sparkles } from "lucide-react";
 
@@ -62,10 +63,11 @@ export function SparkAbTestsPage() {
     try {
       const [t, c] = await Promise.all([
         get<{ data: ABTest[] }>("/api/v1/ab-tests"),
-        get<{ data: Campaign[] }>("/api/v1/campaigns"),
+        // Every page, not LUMEN's first 25 (13 Nov 2026).
+        loadAllCampaigns<Campaign>(get),
       ]);
       setTests(t?.data || []);
-      setCampaigns(c?.data || []);
+      setCampaigns(c || []);
     } catch (err) {
       setError(err);
     } finally {

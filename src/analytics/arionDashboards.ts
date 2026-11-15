@@ -71,7 +71,7 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
         m("comp_avg_gap", "Average Position Gap", "position", "line", false, 0.4, "How far behind (or ahead of) your closest competitor you sit on average."),
       ]},
       { key: "domain_authority", label: "Link Strength", weight: 0.10, metrics: [
-        m("referring_domains", "Referring Domains", "count", "line", true, 0.6, "Distinct sites linking to you — the strongest ranking signal.", undefined, 5),
+        m("referring_domains", "Referring Domains", "count", "line", true, 0.6, "Distinct sites linking to you: the strongest ranking signal.", undefined, 5),
         m("backlinks", "Total Backlinks", "number", "line", true, 0.4, "Total inbound links."),
       ]},
     ],
@@ -82,7 +82,7 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
     sections: [
       { key: "discovery", label: "Discovery", weight: 0.25, metrics: [
         m("gbp_impressions", "Profile Views", "number", "line", true, 0.6, "How often your Google Business Profile was shown."),
-        m("gbp_impr_maps", "Maps Views", "number", "line", true, 0.2, "Views from Google Maps — high local intent."),
+        m("gbp_impr_maps", "Maps Views", "number", "line", true, 0.2, "Views from Google Maps: high local intent."),
         m("gbp_impr_search", "Search Views", "number", "line", true, 0.2, "Views from Google Search."),
       ]},
       { key: "customer_actions", label: "Customer Actions", weight: 0.35, metrics: [
@@ -92,9 +92,9 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
         m("gbp_website_clicks", "Website Clicks", "count", "line", true, 0.15, "Clicks from your listing to your site.", undefined, 5),
       ]},
       { key: "reputation", label: "Reputation", weight: 0.30, metrics: [
-        m("gbp_rating", "Average Rating", "rating", "gauge", true, 0.4, "Your star rating — the first thing a local customer sees.", { value: 4.5, kind: "absolute" }),
+        m("gbp_rating", "Average Rating", "rating", "gauge", true, 0.4, "Your star rating: the first thing a local customer sees.", { value: 4.5, kind: "absolute" }),
         m("gbp_review_velocity", "Review Velocity", "count", "bar", true, 0.3, "New reviews per month; a steady flow signals an active business.", { value: 4, kind: "cohort" }, 1),
-        m("gbp_response_rate", "Response Rate", "percent", "gauge", true, 0.3, "How many reviews you reply to — a published Google quality signal.", { value: 75, kind: "absolute" }),
+        m("gbp_response_rate", "Response Rate", "percent", "gauge", true, 0.3, "How many reviews you reply to: a published Google quality signal.", { value: 75, kind: "absolute" }),
       ]},
       { key: "profile_activity", label: "Profile Activity", weight: 0.10, metrics: [
         m("gbp_posts", "Posts Published", "count", "bar", true, 1.0, "GBP posts this month; posts decay after a week, so cadence matters.", { value: 4, kind: "cohort" }, 1),
@@ -108,7 +108,7 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
       { key: "traffic_volume", label: "Traffic Volume", weight: 0.20, metrics: [
         m("ga_sessions", "Sessions", "number", "line", true, 0.5, "Total visits to your site."),
         m("ga_users", "Users", "number", "line", true, 0.3, "Distinct people who visited."),
-        m("ga_new_users", "New Users", "number", "line", true, 0.2, "First-time visitors — new demand."),
+        m("ga_new_users", "New Users", "number", "line", true, 0.2, "First-time visitors: new demand."),
       ]},
       { key: "engagement_quality", label: "Engagement Quality", weight: 0.30, metrics: [
         m("ga_engagement_rate", "Engagement Rate", "percent", "gauge", true, 0.4, "Visitors who actually did something instead of leaving.", { value: 55, kind: "cohort" }),
@@ -117,11 +117,11 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
         m("ga_pages_per_session", "Pages / Session", "number", "line", true, 0.15, "How much of the site people explore."),
       ]},
       { key: "audience_mix", label: "Audience Mix", weight: 0.15, metrics: [
-        m("ga_mobile_share", "Mobile Share", "percent", "donut", true, 0.5, "Share of visitors on a phone — it changes what to optimize."),
+        m("ga_mobile_share", "Mobile Share", "percent", "donut", true, 0.5, "Share of visitors on a phone: it changes what to optimize."),
         m("ga_returning_share", "Returning Share", "percent", "donut", true, 0.5, "Share of visitors coming back."),
       ]},
       { key: "conversions", label: "Conversions", weight: 0.35, metrics: [
-        m("ga_conversion_rate", "Conversion Rate", "percent", "gauge", true, 0.45, "Share of visits that became an inquiry — the number that becomes revenue.", { value: 2.5, kind: "cohort" }),
+        m("ga_conversion_rate", "Conversion Rate", "percent", "gauge", true, 0.45, "Share of visits that became an inquiry: the number that becomes revenue.", { value: 2.5, kind: "cohort" }),
         m("form_submissions", "Form Submissions", "count", "line", true, 0.35, "Inquiries submitted through your forms.", undefined, 3),
         m("ga_conversions", "Total Conversions", "count", "line", true, 0.2, "All tracked conversion events.", undefined, 3),
       ]},
@@ -134,14 +134,14 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
       { key: "page_performance", label: "Page Performance", weight: 0.40, metrics: [
         m("content_pageviews", "Page Views", "number", "line", true, 0.5, "Total content views."),
         m("content_engaged_pages", "Engaged Pages", "count", "line", true, 0.3, "Pages actually earning engagement.", undefined, 2),
-        m("content_top_page_share", "Top-Page Concentration", "percent", "donut", false, 0.2, "Share of traffic on your single top page — high concentration is fragile."),
+        m("content_top_page_share", "Top-Page Concentration", "percent", "donut", false, 0.2, "Share of traffic on your single top page: high concentration is fragile."),
       ]},
       { key: "content_freshness", label: "Content Freshness", weight: 0.20, metrics: [
         m("content_fresh_ratio", "Fresh Content Ratio", "percent", "gauge", true, 0.6, "Share of pages updated in the last 90 days.", { value: 40, kind: "cohort" }),
         m("content_avg_age_days", "Average Content Age", "number", "line", false, 0.4, "Average days since a page was updated."),
       ]},
       { key: "content_quality", label: "Content Quality", weight: 0.25, metrics: [
-        m("media_alt_coverage", "Image Alt Text Coverage", "percent", "gauge", true, 0.15, "Share of images carrying alt text — what a screen reader announces and what Google reads.", { value: 90, kind: "absolute" }),
+        m("media_alt_coverage", "Image Alt Text Coverage", "percent", "gauge", true, 0.15, "Share of images carrying alt text: what a screen reader announces and what Google reads.", { value: 90, kind: "absolute" }),
         m("content_rankmath_avg", "Avg SEO Score", "score", "gauge", true, 0.5, "Average RankMath on-page SEO score.", { value: 80, kind: "absolute" }),
         m("content_avg_words", "Average Depth", "number", "line", true, 0.3, "Average words per page.", { value: 800, kind: "cohort" }),
         m("content_thin_ratio", "Thin Content", "percent", "gauge", false, 0.2, "Share of pages too short to rank or convince.", { value: 15, kind: "cohort" }),
@@ -256,7 +256,7 @@ export function buildArionDashboards(payload: MetricsPayload): DashboardScore[] 
           const series = M[mm.key];
           const unmeasured = !series || series.every((v) => v == null)
             ? (sectionHasData
-                ? { reason: "No history for this data point yet — it fills in as monthly snapshots accumulate.", kind: "connect" as const }
+                ? { reason: "No history for this data point yet: it fills in as monthly snapshots accumulate.", kind: "connect" as const }
                 : unmeasuredFor(dash.key))
             : undefined;
           return {

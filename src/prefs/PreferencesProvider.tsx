@@ -26,9 +26,15 @@ import { useAppState } from "../app/AppState";
 import { PreferencesContext, type PreferencesContextValue } from "./preferencesContext";
 import {
   getPreferences,
+  putBusinessPreference,
   putPreference,
+  readBusinessPreferenceCache,
   readPreferenceCache,
+  writeBusinessPreferenceCache,
   writePreferenceCache,
+  type BUSINESS_PREFERENCE_DEFAULTS,
+  type BusinessPreferenceKey,
+  type BusinessPreferenceMap,
   type PreferenceKey,
   type PreferenceMap,
   type PreferenceValue,
@@ -47,6 +53,15 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(false);
   const [available, setAvailable] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Per-business switches (13 Nov 2026). The server's answer is tagged with the
+  // business it was for, so switching business never shows the last one's.
+  const [businessServer, setBusinessServer] = useState<{ tenantId: string; prefs: BusinessPreferenceMap } | null>(null);
+  const [businessCacheTick, setBusinessCacheTick] = useState(0);
+  const businessCache = useMemo<BusinessPreferenceMap>(
+    () => readBusinessPreferenceCache(tenantId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tenantId, businessCacheTick],
+  );
 
   const callParams = useCallback(async () => {
     if (!activeAccount || !tenantId) return null;
@@ -64,6 +79,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     try {
       const r = await getPreferences(params);
       setServer(r.preferences);
+      setBusinessServer({ tenantId: params.tenantId, prefs: r.business });
+      writeBusinessPreferenceCache(params.tenantId, r.business);
+      setBusinessCacheTick((t) => t + 1);
       setAvailable(r.available);
       setError(null);
       // The cache is only ever written from a server answer, so it can never
@@ -80,7 +98,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   const set = useCallback(async (key: PreferenceKey, value: PreferenceValue) => {
     const params = await callParams();
-    if (!params) throw new Error("Not signed in — cannot save that setting.");
+    if (!params) throw new Error("Not signed in: cannot save that setting.");
     // Throws on a refusal, and the caller shows it. A save that swallows its
     // own failure is how a switch springs back with no explanation.
     const saved = await putPreference({ ...params, key, value });
@@ -95,9 +113,33 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setError(null);
   }, [callParams]);
 
+  const setBusiness = useCallback(async <K extends BusinessPreferenceKey>(key: K, value: (typeof BUSINESS_PREFERENCE_DEFAULTS)[K]) => {
+    const params = await callParams();
+    if (!params) throw new Error("Not signed in: cannot save that setting.");
+    // Throws on a refusal; the caller shows it.
+    const saved = await putBusinessPreference({ ...params, key, value });
+    setBusinessServer((prev) => {
+      const base = prev && prev.tenantId === params.tenantId ? prev.prefs : readBusinessPreferenceCache(params.tenantId);
+      const next = { ...base, [key]: saved };
+      writeBusinessPreferenceCache(params.tenantId, next);
+      return { tenantId: params.tenantId, prefs: next };
+    });
+    setBusinessCacheTick((t) => t + 1);
+    setError(null);
+  }, [callParams]);
+
+  const businessForThis = businessServer && tenantId && businessServer.tenantId === tenantId ? businessServer.prefs : null;
+
   const value = useMemo<PreferencesContextValue>(
-    () => ({ server, cache, loaded, available, error, set, reload }),
-    [server, cache, loaded, available, error, set, reload],
+    () => ({
+      server, cache, loaded, available, error, set, reload,
+      businessId: tenantId,
+      business: businessForThis ?? {},
+      businessCache,
+      businessLoaded: !!businessForThis,
+      setBusiness,
+    }),
+    [server, cache, loaded, available, error, set, reload, tenantId, businessForThis, businessCache, setBusiness],
   );
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;

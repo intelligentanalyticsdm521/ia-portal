@@ -229,7 +229,7 @@ export function OliverCouponsPage() {
       {coupons.length === 0 && !loading ? (
         <EmptyState
           title="No coupons yet"
-          description="Create your first discount code to use on invoices and quotes — automatically synced with Stripe so customers can also enter it at hosted checkout."
+          description="Create your first discount code to use on invoices and quotes: automatically synced with Stripe so customers can also enter it at hosted checkout."
           action={<Button variant="primary" onClick={() => setShowCreate(true)}>+ New coupon</Button>}
         />
       ) : (

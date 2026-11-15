@@ -12,7 +12,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Mail, MessageSquare, ArrowRight, ArrowLeft, Sparkles, Trash2, AlertTriangle, Palette, Lock } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
-import { useOliverApi } from "../../hooks/useOliverApi";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { IadmModal, IadmButton } from "../IadmModal";
 import { MergeTagPicker, useMergeTagAutoComplete } from "./MergeTagPicker";
@@ -24,12 +23,10 @@ import { CTAEditorBlock, ctaToBlock, autoContrastColor, type CTAValue } from "./
 // button, Design this in the builder, which opens the same email canvas as the
 // newsletter and hands the result back as the campaign body. NO SECOND
 // BUILDER." This is that one button and nothing else.
-import { EmailBuilder } from "../../builder/adapters/email/EmailBuilder";
-import type { EmailWire } from "../../builder/adapters/email/emailDoc";
-import { LayoutTemplate } from "lucide-react";
 // Email Studio (22 Oct 2026): the designed email, from the one Design Builder.
 import { EmailStudio } from "../../design/ui/EmailStudio";
 import { readStudioDesign } from "../../design/email/finish";
+import { isOldBuilderEmail } from "../../design/email/fromBuilderEmail";
 // The designed body previewed light, with sample values in its merge tags (as the builder shows it).
 import { inboxPreview } from "../../design/email/inboxPreview";
 // THE brand kit — one fetch for the whole shell, shared with every other
@@ -176,12 +173,6 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     del: <T>(p: string) => Promise<T>;
     ready: boolean;
   };
-  // Products & Services, for the builder's product card. OLIVER owns the
-  // catalogue; a business without it loses the picker, not the builder.
-  const oliverApi = useOliverApi() as {
-    get: <T>(p: string) => Promise<T>;
-    post: <T>(p: string, body?: unknown) => Promise<T>;
-  };
 
   // F-CS.2 — the IL Suggestions tab is the catalog row spark_campaign_suggest
   // (2026-10-11: the one feature list). It used to compare the SPARK tier from
@@ -244,7 +235,6 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
    * whatever is already typed here, and hands back the rendered HTML and the
    * model. There is one email builder on the platform.
    */
-  const [builderOpen, setBuilderOpen] = useState(false);
   /** The model, so re-opening the builder carries on rather than starting again. */
   const [documentJson, setDocumentJson] = useState<unknown>(null);
   const [ctaOpen, setCtaOpen] = useState(false);
@@ -421,8 +411,11 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           // designed version rather than dropping it into a rich-text box that
           // would flatten it on the first keystroke.
           setDocumentJson((c as { document_json?: unknown }).document_json || null);
-          // A campaign designed in Email Studio opens in Email Studio's compose view.
-          if (t === "email" && readStudioDesign((c as { document_json?: unknown }).document_json)) setEmailMode("studio");
+          // A campaign designed in Email Studio, or in the older email builder
+          // (retired 11 Nov 2026), opens in Email Studio's compose view; the
+          // older one is converted when Email Studio opens it (openStoredEmail).
+          const dj = (c as { document_json?: unknown }).document_json;
+          if (t === "email" && (readStudioDesign(dj) || isOldBuilderEmail(dj))) setEmailMode("studio");
           setListId(c.recipient_list_id ?? "");
           setSenderId(c.sender_address_id ?? "");
           setSignatureId(c.signature_id ?? "");
@@ -730,7 +723,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
         }
       }
       setEditStatus("draft");
-      setScheduleMsg("Unscheduled — this is a draft again, so you can edit or re-time it.");
+      setScheduleMsg("Unscheduled: this is a draft again, so you can edit or re-time it.");
       onCreated?.(effectiveCampaignId);
     } catch (e) {
       setError((e as Error).message || "Could not unschedule this campaign.");
@@ -801,7 +794,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
       const parts = [`${succeeded} delivered`];
       if (failed) parts.push(`${failed} failed`);
       if (suppressed) parts.push(`${suppressed} skipped (unsubscribed or bounced)`);
-      alert(`Campaign sent — ${parts.join(", ")}.`);
+      alert(`Campaign sent: ${parts.join(", ")}.`);
     } catch (err) {
       setError(String((err as Error)?.message || err));
     } finally {
@@ -830,9 +823,9 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
       }
       subtitle={
         step === "channel"
-          ? "Email Basic, Email Studio or SMS — saved as a draft you can refine"
+          ? "Email Basic, Email Studio or SMS: saved as a draft you can refine"
           : isEditMode && editStatus && editStatus !== "draft"
-            ? `Read-only — campaigns can only be edited while in draft. Current status: ${editStatus}.`
+            ? `Read-only: campaigns can only be edited while in draft. Current status: ${editStatus}.`
             : undefined
       }
       // F-107 — dynamic size: nav-sized picker on step 1, info-sized form on
@@ -929,7 +922,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
               <span>
                 <strong className="font-semibold">Draft saved.</strong> Keep editing, pick a time
                 with <strong className="font-semibold">Schedule</strong>, or use{" "}
-                <strong className="font-semibold">Send now</strong> — it is safe to close this too.
+                <strong className="font-semibold">Send now</strong>: it is safe to close this too.
               </span>
             </div>
           )}
@@ -978,7 +971,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                   </div>
                 </div>
                 <div className="px-4 py-3 text-xs text-slate-600 leading-relaxed">
-                  This draft is deleted permanently — there's no trash to
+                  This draft is deleted permanently: there's no trash to
                   restore it from. It was never sent, so no reporting or
                   campaign history changes.
                 </div>
@@ -1014,7 +1007,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
               {([
                 // Brandon's words, 22 Oct 2026.
                 { key: "email",  channel: "email", mode: "basic",  label: "Email Basic",  icon: Mail,          blurb: "Write quick text-based emails to reach your contacts." },
-                { key: "studio", channel: "email", mode: "studio", label: "Email Studio", icon: Palette,       blurb: "Design custom, branded emails — beautifully and simply — with Email Studio." },
+                { key: "studio", channel: "email", mode: "studio", label: "Email Studio", icon: Palette,       blurb: "Design custom, branded emails, beautifully and simply, with Email Studio." },
                 { key: "sms",    channel: "sms",   mode: "basic",  label: "SMS",          icon: MessageSquare, blurb: "Short, fast, ~160 char per part." },
               ] as Array<{ key: string; channel: Channel; mode: EmailMode; label: string; icon: typeof Mail; blurb: string }>).map((c) => {
                 const Icon = c.icon;
@@ -1051,7 +1044,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           {step === "channel" && studioUpsell && (
             <div className="rounded-lg border-2 border-slate-200 bg-white p-5" data-testid="email-studio-upsell">
               <div className="flex items-center gap-2 font-semibold text-slate-900"><Lock className="h-4 w-4 text-[#EF6C33]" /> Email Studio is in {studioNeeds}</div>
-              <p className="mt-2 text-sm text-slate-600">Design custom, branded emails — beautifully and simply — with Email Studio: a layout every inbox can show, your brand on it, a newsletter that goes to your website, and checks that keep it out of spam.</p>
+              <p className="mt-2 text-sm text-slate-600">Design custom, branded emails, beautifully and simply, with Email Studio: a layout every inbox can show, your brand on it, a newsletter that goes to your website, and checks that keep it out of spam.</p>
               <p className="mt-1 text-sm text-slate-600">Your plan has Email Basic: quick text-based emails to your contacts.</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <a href="/app/settings/plan-pricing" className="rounded bg-[#EF6C33] px-3 py-1.5 text-sm font-semibold text-white">See plans</a>
@@ -1129,7 +1122,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                   onChange={(e) => setListId(e.target.value === "" ? "" : Number(e.target.value))}
                   className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm bg-white focus:border-[#EF6C33] focus:outline-none focus:ring-1 focus:ring-[#EF6C33]"
                 >
-                  <option value="">— Pick a list (or leave blank for now) —</option>
+                  <option value="">Pick a list (or leave blank for now)</option>
                   {lists.map((l) => (
                     <option key={l.id} value={l.id}>{l.name}{l.contact_count != null ? ` (${l.contact_count})` : ""}</option>
                   ))}
@@ -1263,12 +1256,12 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                         }}
                         className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm bg-white focus:border-[#EF6C33] focus:outline-none focus:ring-1 focus:ring-[#EF6C33]"
                       >
-                        <option value="">— Pick a sender —</option>
+                        <option value="">Pick a sender</option>
                         {senders.map((s) => {
                           const dn = s.effective_display_name || s.display_name || s.email_address;
                           // Tag the IA shared defaults so users know
                           // they're sending from the platform's domain.
-                          const tag = s.is_system ? " (IA shared)" : s.is_default ? " (default)" : "";
+                          const tag = s.is_system ? ` (${BRAND.platformShortName} shared)` : s.is_default ? " (default)" : "";
                           return (
                             <option key={s.id} value={s.id}>
                               {dn} &lt;{s.email_address}&gt;{tag}
@@ -1289,7 +1282,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                               address under "Senders". That was the plumbing showing
                               through, and it is now one page where adding a sender does
                               both. */}
-                          No senders yet — set one up under{" "}
+                          No senders yet: set one up under{" "}
                           <a href="/app/services/spark_senders" className="text-[#EF6C33] hover:underline">Senders</a>.
                           It walks you through the whole thing, domain included.
                           Until then campaigns send from the {BRAND.platformName} address.
@@ -1308,7 +1301,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                         onChange={(e) => setSignatureId(e.target.value === "" ? "" : Number(e.target.value))}
                         className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm bg-white focus:border-[#EF6C33] focus:outline-none focus:ring-1 focus:ring-[#EF6C33]"
                       >
-                        <option value="">— None —</option>
+                        <option value="">None</option>
                         {signatures.map((s) => (
                           <option key={s.id} value={s.id}>
                             {s.name}{s.is_default ? " (default)" : ""}
@@ -1346,18 +1339,6 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                           <Palette className="h-3 w-3" />
                           {contentHtml ? "Edit in Email Studio" : "Open Email Studio"}
                         </button>
-                      ) : documentJson ? (
-                        /* A body built in the older email builder (before Email Studio)
-                           keeps its way back in, so nothing already made is stranded. */
-                        <button
-                          type="button"
-                          onClick={() => setBuilderOpen(true)}
-                          data-tour="campaign-design-in-builder"
-                          className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#EF6C33] hover:text-[#EF6C33]"
-                        >
-                          <LayoutTemplate className="h-3 w-3" />
-                          Edit in the builder
-                        </button>
                       ) : (
                         // Email Basic: write the whole email from a brief, or rewrite the body.
                         <AiWriteAssist kind="email" value={contentText} tour="campaign-ai-body"
@@ -1381,7 +1362,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                       <div className="rounded border border-slate-300 bg-white" data-testid="campaign-studio-body">
                         <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-2.5 py-1.5">
                           <span className="text-[11px] font-semibold text-slate-600">
-                            {contentHtml ? "Designed in Email Studio — this is what will be sent" : "Nothing designed yet"}
+                            {contentHtml ? "Designed in Email Studio: this is what will be sent" : "Nothing designed yet"}
                             {studioNote ? ` · ${studioNote}` : ""}
                           </span>
                           <button
@@ -1416,38 +1397,6 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                             <button type="button" onClick={() => setStudioOpen(true)} className="rounded bg-[#EF6C33] px-3 py-1.5 text-sm font-semibold text-white">Open Email Studio</button>
                           </div>
                         )}
-                      </div>
-                    ) : documentJson ? (
-                      <div className="rounded border border-slate-300 bg-white">
-                        <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-2.5 py-1.5">
-                          <span className="text-[11px] font-semibold text-slate-600">
-                            Built in the builder — this is what will be sent
-                          </span>
-                          <button
-                            type="button"
-                            title="Throw away the designed version and go back to typing the body here. The design is not kept."
-                            className="text-[11px] font-semibold text-slate-500 underline hover:text-rose-600"
-                            onClick={() => setAskDrop("plain")}
-                          >
-                            Start over as plain text
-                          </button>
-                        </div>
-                        {askDrop === "plain" && (
-                          <div className="border-b border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-slate-700" data-testid="campaign-plain-confirm">
-                            Go back to a plain typed body? The design you built is not kept.
-                            <span className="ml-2 inline-flex gap-2">
-                              <button type="button" className="rounded bg-[#0F1F2A] px-2 py-0.5 font-semibold text-white"
-                                onClick={() => { setAskDrop(null); setDocumentJson(null); setContentHtml(""); setContentText(""); }}>Yes, start over</button>
-                              <button type="button" className="rounded border border-slate-300 px-2 py-0.5 font-semibold" onClick={() => setAskDrop(null)}>Keep the design</button>
-                            </span>
-                          </div>
-                        )}
-                        <iframe
-                          title="What this campaign will look like"
-                          srcDoc={contentHtml}
-                          sandbox=""
-                          className="h-[320px] w-full rounded-b bg-white"
-                        />
                       </div>
                     ) : (
                       <>
@@ -1515,11 +1464,20 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
       {studioOpen && (
         <EmailStudio
           kind="email"
-          initial={readStudioDesign(documentJson)}
+          initial={null}
+          stored={documentJson ? { design: documentJson, html: contentHtml, subject } : null}
           subject={subject}
           draftKey={`campaign-${editCampaignId ?? createdId ?? "new"}`}
           applyLabel="Use this email"
           onClose={() => setStudioOpen(false)}
+          // Save keeps the design in this campaign (the campaign's own Save draft keeps it on the account).
+          onSaveDraft={async (f) => {
+            setDocumentJson(f.document_json);
+            setContentHtml(f.html);
+            setContentText(f.text);
+            if (f.subject.trim()) setSubject(f.subject.trim());
+            return "Kept in this campaign. Use this email, then Save draft on the campaign, to keep it on your account.";
+          }}
           onUse={(f) => {
             setDocumentJson(f.document_json);
             setContentHtml(f.html);
@@ -1532,38 +1490,6 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           }}
         />
       )}
-      {/* THE older email builder, kept for campaigns designed in it before
-          Email Studio. Same canvas, same widget set, same renderer as the
-          Newsletter Studio used — opened ON this campaign. What it hands back is the
-          campaign's body, so the preview and the send are the same string. */}
-      <EmailBuilder
-        open={builderOpen}
-        onClose={() => setBuilderOpen(false)}
-        api={{ get, post }}
-        catalogApi={oliverApi}
-        eyebrow="SPARK · Campaign"
-        row={{
-          document_json: documentJson,
-          // Nothing built yet? The prose already typed here is read back into
-          // widgets, so "Design this in the builder" carries the writing over
-          // instead of asking for it again.
-          content_html: documentJson ? null : (contentHtml || null),
-        }}
-        title={name}
-        titlePlaceholder="Name this campaign — only you see this"
-        initialSubject={subject}
-        initialPreheader=""
-        saveLabel="Use this as the campaign"
-        onSave={async (wire: EmailWire, meta) => {
-          setDocumentJson(wire.document_json);
-          setContentHtml(wire.content_html);
-          setContentText(wire.content_text);
-          if (meta.subject.trim()) setSubject(meta.subject.trim());
-          if (meta.title.trim()) setName(meta.title.trim());
-          setBuilderOpen(false);
-        }}
-      />
-
       {/* CTA Editor sub-modal — opened from the SparkBodyEditor CTA toolbar
           button. Save appends the rendered HTML to contentHtml; the editor's
           setContent useEffect picks up the new value and re-renders. */}

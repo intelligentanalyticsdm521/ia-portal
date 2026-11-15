@@ -25,7 +25,7 @@ export const HANDLED_ELSEWHERE: Readonly<Record<string, string>> = {
   template: "a saved section from the Library, inlined at publish (phase 2 of sites: Library)",
   global: "a saved widget from the Library, inlined at publish",
   popup: "Pages → Popups & bars (phase 5)",
-  "post-comments": "not offered on static sites (comments off); WordPress target keeps WordPress comments",
+  "post-comments": "not offered on static sites (comments off); a WordPress target follows Settings > ARION > Publishing > Allow comments (off unless the business turns it on, 11 Nov 2026)",
   "author-box": "post template (posts on the platform, phase 5)",
   "theme-post-custom-field": "post template field (posts on the platform, phase 5)",
   "post-title": "post card template (posts on the platform, phase 5)",

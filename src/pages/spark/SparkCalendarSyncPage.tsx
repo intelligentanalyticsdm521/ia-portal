@@ -162,7 +162,7 @@ export function SparkCalendarSyncPage() {
               </button>
             </div>
             <div className="text-[10px] text-slate-500 mt-2">
-              Each share has a unique random token in its URL. Anyone with the URL can subscribe — treat the link like a password.
+              Each share has a unique random token in its URL. Anyone with the URL can subscribe: treat the link like a password.
             </div>
           </div>
 

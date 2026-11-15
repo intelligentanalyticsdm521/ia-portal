@@ -121,7 +121,7 @@ export function StellaDashboardPage() {
   return (
     <StellaShell
       title="Dashboard"
-      subtitle="Across STELLA — what's left to set up, what needs you, and a way into each part."
+      subtitle="Across STELLA: what's left to set up, what needs you, and a way into each part."
       showRecord
       onRecorded={() => { reload(); }}
       loading={loading && !needs}
@@ -137,7 +137,7 @@ export function StellaDashboardPage() {
         <div style={{ background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 12, padding: "36px 28px", textAlign: "center" }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: "#0B1C24" }}>We couldn't reach your books just now</div>
           <div style={{ fontSize: 12, color: "#5A7A8A", maxWidth: 480, margin: "6px auto 0", lineHeight: 1.55 }}>
-            Nothing is lost — this page fills in as soon as STELLA answers.
+            Nothing is lost: this page fills in as soon as STELLA answers.
           </div>
           <button
             onClick={() => reload()}

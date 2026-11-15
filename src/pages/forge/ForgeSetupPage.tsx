@@ -56,7 +56,7 @@ const IMPORT_COLUMNS = [
 ];
 
 const fyLabel = (m: number) => {
-  if (m === 1) return 'Calendar year — January 1 to December 31.';
+  if (m === 1) return 'Calendar year: January 1 to December 31.';
   const end = MONTHS[(m + 10) % 12];
   return `${MONTHS[m - 1]} 1 to the last day of ${end}, labeled by the year it ends in.`;
 };
@@ -240,7 +240,7 @@ export function ForgeSetupPage() {
       {(!configured || (!settings.legal_name && !settings.ein)) && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           This organization has not been set up yet. Until the legal name and EIN are entered,
-          acknowledgements cannot be issued — a receipt without them is not a valid one.
+          acknowledgements cannot be issued: a receipt without them is not a valid one.
         </div>
       )}
 
@@ -483,8 +483,8 @@ export function ForgeSetupPage() {
         )}
       >
         <p className="text-sm text-slate-600">
-          Contribution income comes from this system. The expense side comes from your ledger —
-          STELLA if you have it, otherwise an import — so the Statement of Activities and the
+          Contribution income comes from this system. The expense side comes from your ledger: 
+          STELLA if you have it, otherwise an import, so the Statement of Activities and the
           functional expense split can still be produced.
         </p>
         {imports.length === 0 ? (
@@ -578,7 +578,7 @@ function FormSwitches({ settings, onSaved }: {
                 />
                 <span>
                   <span className="block text-sm font-medium text-slate-900">
-                    {sw.label}{busy === sw.key ? ' — saving…' : ''}
+                    {sw.label}{busy === sw.key ? ': saving…' : ''}
                   </span>
                   <span className="mt-0.5 block text-sm text-slate-600">{sw.help}</span>
                 </span>

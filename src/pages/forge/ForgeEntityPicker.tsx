@@ -211,7 +211,7 @@ export function ForgeEntityPicker({
             {matches.length > 20 && (
               <li className="border-b border-slate-100 px-3 py-1.5 text-xs text-slate-500">
                 {truncated
-                  ? `Showing ${matches.length} — narrow your search to see the rest`
+                  ? `Showing ${matches.length}: narrow your search to see the rest`
                   : `${matches.length} ${matches.length === 1 ? cfg.singular.toLowerCase() : cfg.title.toLowerCase()}`}
               </li>
             )}

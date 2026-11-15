@@ -202,7 +202,7 @@ export const PRICE_TABLE_DEF: FamilyWidgetDef = {
   /** ELEMENTOR'S OWN TITLE. The offer test matches the panel on this. */
   label: "Price Table",
   description: {
-    proposal: "One option priced up — what it is, what it costs, what is included.",
+    proposal: "One option priced up: what it is, what it costs, what is included.",
     website: "One plan as a card: a title, a price, what is included and a button.",
     landing: "One plan as a card: a title, a price, what is included and a button.",
     email: "One plan as a card, drawn as a table so every mailbox shows it.",
@@ -245,7 +245,7 @@ export const PRICE_TABLE_DEF: FamilyWidgetDef = {
       help: "Drawn just before the price. Leave the first one if you type the symbol yourself.",
     },
     { key: "currency_symbol_custom", label: "Custom Symbol", type: "text", tab: "content", section: "Pricing", help: "Only used when Currency Symbol is “Something else”." },
-    { key: "price", label: "Price", type: "text", tab: "content", section: "Pricing", help: "Type it as the customer should read it — 525, or “from 525”." },
+    { key: "price", label: "Price", type: "text", tab: "content", section: "Pricing", help: "Type it as the customer should read it: 525, or “from 525”." },
     {
       key: "currency_format", label: "Currency Format", type: "select", tab: "content", section: "Pricing",
       options: [{ value: "", label: "1.234,56" }, { value: ",", label: "1,234.56" }],
@@ -253,7 +253,7 @@ export const PRICE_TABLE_DEF: FamilyWidgetDef = {
     },
     { key: "sale", label: "Sale", type: "toggle", tab: "content", section: "Pricing", help: "Strike the old price out beside the new one." },
     { key: "original_price", label: "Original Price", type: "number", tab: "content", section: "Pricing", help: "Only shown while Sale is on." },
-    { key: "period", label: "Period", type: "text", tab: "content", section: "Pricing", help: "Monthly, per visit, per push — whatever it is billed on." },
+    { key: "period", label: "Period", type: "text", tab: "content", section: "Pricing", help: "Monthly, per visit, per push: whatever it is billed on." },
     /* ── Content ▸ Features ───────────────────────────────────────────── */
     { key: "features_list", label: "Features", type: "list", tab: "content", section: "Features", help: "Typed on the page. The empty line at the bottom adds another." },
     /* ── Content ▸ Footer ─────────────────────────────────────────────── */

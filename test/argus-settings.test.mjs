@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 import { SERVICE_CATALOG, resolveServiceStatus } from "../src/config/serviceCatalog.ts";
 import {
   ARGUS_SETTINGS_KEY, ARGUS_SETTINGS_OLD_KEY, ARGUS_SETTINGS_ROUTE,
-  ARGUS_SETTINGS_LINKS, ARGUS_SETTINGS_TITLE, ARGUS_SETTINGS_INTRO,
+  ARGUS_SETTINGS_LINKS, ARGUS_SETTINGS_TITLE, ARGUS_SETTINGS_INTRO, ARGUS_SETTINGS_IDA_NOTE, ARGUS_SETTINGS_IDA_ROUTE, ARGUS_SETTINGS_IDA_LINK,
 } from "../src/lib/argusSettings.ts";
 import { USAGE_PLAN_ROUTE } from "../src/lib/usagePlan.ts";
 import { ARGUS_PAGES } from "../src/journeys/content/argusPages.ts";
@@ -74,29 +74,30 @@ test("the old argus_coming route still works: it redirects to Settings → ARGUS
   assert.equal(ARGUS_SETTINGS_ROUTE, "/app/services/argus_settings");
 });
 
-test("the page links to Agents, Workflows and the usage plan, one plain sentence each", () => {
-  assert.deepEqual(ARGUS_SETTINGS_LINKS.map((l) => l.label), ["Agents", "Workflows", "AI and agent usage"]);
+// 11 Nov 2026 (Brandon, approved Settings > IDA): What IDA may do, the agents and the usage moved to
+// Settings > IDA; Settings > ARGUS keeps Workflows, Automations, Connections and Insights.
+test("the page links to Workflows, Automations, Connections and Insights, one plain sentence each, and says where IDA went", () => {
+  assert.deepEqual(ARGUS_SETTINGS_LINKS.map((l) => l.label), ["Workflows", "Automations", "Connections", "Insights"]);
   const byLabel = Object.fromEntries(ARGUS_SETTINGS_LINKS.map((l) => [l.label, l]));
-  assert.equal(byLabel["Agents"].to, "/app/services/argus_agents");
-  // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): Settings > ARGUS sends each role to its page's Settings tab.
-  assert.equal(byLabel["Agents"].more.length, 12);
-  assert.equal(byLabel["Agents"].more[0].label, "ARION - Social");
-  assert.equal(byLabel["Agents"].more[0].to, "/app/services/argus_agent_arion?role=arion.social&tab=settings");
-  assert.equal(byLabel["Agents"].more[11].to, "/app/services/argus_agent_argus?role=argus.research&tab=settings");
-  assert.ok(byLabel["Agents"].more.every((m) => /\?role=[a-z]+\.[a-z_]+&tab=settings$/.test(m.to)));
+  // 12 Nov 2026 (Brandon): SPARK's Webhooks moved to ARGUS > Connections > Webhooks.
+  assert.deepEqual(byLabel["Connections"].more.map((m) => m.to), ["/app/services/forge_integrations", "/app/services/flow_custom_steps", "/app/services/argus/webhooks"]);
+  assert.equal(byLabel["Insights"].to, "/app/services/argus_health");
+  assert.equal(ARGUS_SETTINGS_IDA_ROUTE, "/app/services/argus_settings?view=ida");
+  assert.match(page, /\{ARGUS_SETTINGS_IDA_NOTE\} <Link to=\{ARGUS_SETTINGS_IDA_ROUTE\}/);
   assert.equal(byLabel["Workflows"].to, "/app/services/argus_workflows");
   assert.deepEqual(byLabel["Workflows"].more.map((m) => m.label), ["All", "Needs you", "History"]);
   assert.deepEqual(byLabel["Workflows"].more.map((m) => m.to),
     ["/app/services/argus_workflows", "/app/services/argus_workflows?tab=needs-you", "/app/services/argus_workflows?tab=history"]);
-  assert.equal(byLabel["AI and agent usage"].to, USAGE_PLAN_ROUTE);
   assert.equal(USAGE_PLAN_ROUTE, "/app/settings/usage-plan");
   // Every destination is a route that exists today.
   const catalogRoutes = new Set(SERVICE_CATALOG.map((s) => s.route));
   for (const l of ARGUS_SETTINGS_LINKS) {
     for (const to of [l.to, ...(l.more || []).map((m) => m.to)]) {
       const bare = to.split("?")[0];
-      if (bare.startsWith("/app/services/")) assert.ok(catalogRoutes.has(bare), `${to} is a catalog route`);
-      else assert.ok(app.includes(`path="${bare.replace(/^\/app\//, "")}"`), `${to} is an App route`);
+      // An App route of its own counts too (ARGUS > Connections > Webhooks, services/argus/webhooks, 12 Nov 2026).
+      const appRoute = app.includes(`path="${bare.replace(/^\/app\//, "")}"`);
+      if (bare.startsWith("/app/services/")) assert.ok(catalogRoutes.has(bare) || appRoute, `${to} is a catalog route`);
+      else assert.ok(appRoute, `${to} is an App route`);
     }
     const sentences = l.sentence.split(/(?<=[.!?])\s+/).filter(Boolean);
     assert.equal(sentences.length, 1, `${l.label}: one sentence`);
@@ -114,12 +115,12 @@ test("the page links to Agents, Workflows and the usage plan, one plain sentence
 test("the words checklist: no coming soon, no AI, no tenant, no vendor, no old employee name", () => {
   const row = SERVICE_CATALOG.find((s) => s.key === ARGUS_SETTINGS_KEY);
   const words = [
-    ARGUS_SETTINGS_TITLE, ARGUS_SETTINGS_INTRO,
+    ARGUS_SETTINGS_TITLE, ARGUS_SETTINGS_INTRO, ARGUS_SETTINGS_IDA_NOTE, ARGUS_SETTINGS_IDA_LINK,
     ...ARGUS_SETTINGS_LINKS.flatMap((l) => [l.label, l.sentence, ...(l.more || []).map((m) => m.label)]),
     ARGUS_PAGES.argus_settings.title, ARGUS_PAGES.argus_settings.body,
     row.displayName, row.description,
   ];
-  assert.ok(words.includes("Agents"), "the checklist sees the page's words");
+  assert.ok(words.includes("Connections"), "the checklist sees the page's words");
   const BANNED = /coming soon|planned|not available yet|\bAI\b|tenant|guardrails?|anthropic|claude|openai|gpt-|sonnet|haiku|opus|web person|marketer|office administrator|data plan/i;
   // "AI and agent usage" is the usage page's own name (SCOPE_USAGE_POOL_AGENTS_SALES_ADDON_2026-10-21 section 4).
   assert.deepEqual(words.filter((w) => BANNED.test(String(w).replace(/AI and agent usage/g, "usage"))), []);

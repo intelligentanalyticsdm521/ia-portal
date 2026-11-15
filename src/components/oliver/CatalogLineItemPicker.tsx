@@ -329,7 +329,7 @@ export function CatalogLineItemPicker({
                   autoFocus
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder={loaded && offerings.length === 0 ? "No catalog items yet — add some on Products & Services" : "Search services in your catalog…"}
+                  placeholder={loaded && offerings.length === 0 ? "No catalog items yet: add some on Products & Services" : "Search services in your catalog…"}
                   disabled={loaded && offerings.length === 0}
                   style={{ flex: 1, padding: "6px 10px", border: "1px solid #cbd5e1", borderRadius: 4, fontSize: 13 }}
                 />
@@ -372,7 +372,7 @@ export function CatalogLineItemPicker({
                                 borderRadius: 4, cursor: "pointer",
                               }}
                             >
-                              + Add (no preset price — set inline)
+                              + Add (no preset price: set inline)
                             </button>
                           ) : prices.map((p, idx) => {
                             const isRecurring = p.pricing_model === "recurring" || !!p.recurring_interval;

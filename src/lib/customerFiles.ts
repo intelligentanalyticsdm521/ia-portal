@@ -26,7 +26,7 @@ export const KIND_LABEL: Record<FileKind, string> = {
 /** What each kind is FOR, in the words a dispatcher would use. */
 export const KIND_HELP: Record<FileKind, string> = {
   site_map: "The plan of the property the crew reads before they drive there.",
-  plan: "Snow relocation, landscape beds, irrigation zones — where things go.",
+  plan: "Snow relocation, landscape beds, irrigation zones: where things go.",
   measurement: "Square footage, linear feet, the sheet the estimate was built from.",
   photo: "What the site looks like. Damage, access, before and after.",
   document: "Contracts, insurance certificates, anything signed.",
@@ -83,7 +83,7 @@ export function fileProblem(file: { type?: string; name?: string; size?: number 
   const size = Number(file.size ?? 0);
   if (!Number.isFinite(size) || size <= 0) return "That file is empty.";
   if (size > MAX_FILE_BYTES) {
-    return `That file is ${formatBytes(size)}. The limit is 20 MB — the same as a job photo.`;
+    return `That file is ${formatBytes(size)}. The limit is 20 MB: the same as a job photo.`;
   }
   return null;
 }

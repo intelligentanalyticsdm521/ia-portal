@@ -247,7 +247,7 @@ function ClockInModal({ jobs, workers, onClose, onStarted, api }: {
         <div style={{ padding: 18, display: "grid", gap: 12 }}>
           <label><span style={pLabel}>Worker</span>
             <select style={pInput} value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
-              <option value="">— Pick a worker —</option>
+              <option value="">Pick a worker</option>
               {workers.map((w) => {
                 const name = w.display_name || `${w.first_name ?? ""} ${w.last_name ?? ""}`.trim() || w.email || w.worker_id.slice(0, 8);
                 return <option key={w.worker_id} value={w.worker_id}>{name}</option>;
@@ -256,7 +256,7 @@ function ClockInModal({ jobs, workers, onClose, onStarted, api }: {
           </label>
           <label><span style={pLabel}>Job (optional)</span>
             <select style={pInput} value={jobId} onChange={(e) => setJobId(e.target.value)}>
-              <option value="">— No specific job —</option>
+              <option value="">No specific job</option>
               {jobs.map((j) => <option key={j.job_id} value={j.job_id}>{j.title || j.job_id.slice(0, 8)}</option>)}
             </select>
           </label>

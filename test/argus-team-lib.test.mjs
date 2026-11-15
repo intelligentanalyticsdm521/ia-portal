@@ -422,7 +422,7 @@ test("the card's words: from which job, why it waited, the Skip question", () =>
   assert.equal(heldWordsOf({ held_words: "Reviews of 3 stars or fewer always wait for you.", hold_note: "x" }), "Reviews of 3 stars or fewer always wait for you.");
   assert.equal(heldWordsOf({ held_words: null, hold_note: "Held: a price." }), "Held: a price.");
   assert.equal(heldWordsOf({}), "It's waiting for you to look.");
-  assert.equal(skipPrompt("optional"), "Why? (optional — it helps your agents learn)");
+  assert.equal(skipPrompt("optional"), "Why? (optional: it helps your agents learn)");
   assert.equal(skipPrompt("required"), "Why? (needed)");
 });
 

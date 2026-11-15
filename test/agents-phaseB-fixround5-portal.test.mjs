@@ -34,9 +34,9 @@ test("MUTATION guard: a business-level run never shows its raw key; it names the
   assert.equal(runSubjectWords({ person_key: "BUSINESS:abc", person_name: null }), null);
 });
 
-test("a person keeps their name, a contact reads Contact 12, and the name wins over the key", () => {
+test("a person keeps their name, an unnamed contact reads A contact (never its id), and the name wins over the key", () => {
   assert.equal(runSubjectWords({ person_key: "contact:12", person_name: "Dana Ruiz" }), "Dana Ruiz");
-  assert.equal(runSubjectWords({ person_key: "contact:12", person_name: null }), "Contact 12");
+  assert.equal(runSubjectWords({ person_key: "contact:12", person_name: null }), "A contact");
   assert.equal(runSubjectWords({ person_key: "", person_name: null }), null);
 });
 

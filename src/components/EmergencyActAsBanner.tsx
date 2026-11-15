@@ -96,7 +96,7 @@ export function EmergencyActAsBanner() {
           <AlertTriangle className="h-5 w-5 flex-shrink-0 text-yellow-200" aria-hidden="true" />
           <div className="min-w-0 text-sm leading-tight">
             <div className="font-semibold">
-              EMERGENCY MODE — read-only
+              EMERGENCY MODE: read-only
             </div>
             <div className="truncate text-xs text-red-100">
               Acting on{" "}

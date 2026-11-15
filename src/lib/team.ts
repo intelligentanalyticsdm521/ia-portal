@@ -1024,7 +1024,7 @@ export function heldWordsOf(row: Pick<AgentActivityRow, "held_words" | "hold_not
 }
 
 export function skipPrompt(reason: "optional" | "required" | undefined): string {
-  return reason === "required" ? "Why? (needed)" : "Why? (optional — it helps your agents learn)";
+  return reason === "required" ? "Why? (needed)" : "Why? (optional: it helps your agents learn)";
 }
 
 /** Approve is pressable: an "edits required" item only once a word has changed. */

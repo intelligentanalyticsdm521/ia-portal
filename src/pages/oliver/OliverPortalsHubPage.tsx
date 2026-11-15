@@ -597,7 +597,7 @@ function DomainTabStub({ portalKind, status, accent, onSaved }: { portalKind: Po
       const rows = (list as { data?: Array<{ domain_id: string; hostname: string; portal_kind: string }> }).data || [];
       const match = rows.find((r) => r.hostname === status.custom_domain && r.portal_kind === portalKind);
       if (!match) {
-        window.alert("Couldn't find that domain in the list — it may have already been removed. Refreshing.");
+        window.alert("Couldn't find that domain in the list: it may have already been removed. Refreshing.");
         onSaved();
         return;
       }
@@ -664,7 +664,7 @@ function DomainTabStub({ portalKind, status, accent, onSaved }: { portalKind: Po
       return;
     }
     if (normalized.endsWith(`.${BRAND.appDomain}`)) {
-      setMsg("That's an IA hostname — use the default subdomain card above instead.");
+      setMsg(`That's an ${BRAND.platformShortName} hostname. Use the default subdomain card above instead.`);
       return;
     }
     setBinding(true); setMsg(null); setBindResult(null);
@@ -675,9 +675,9 @@ function DomainTabStub({ portalKind, status, accent, onSaved }: { portalKind: Po
       if (data?.error) {
         setMsg(`Error: ${data.error}`);
       } else if (data?.requires_manual_dns) {
-        setMsg("Add the DNS records below at your provider, then refresh — Azure will validate within 1–5 min.");
+        setMsg("Add the DNS records below at your provider, then refresh: Azure will validate within 1–5 min.");
       } else {
-        setMsg("Binding submitted — Azure is validating (1–5 min).");
+        setMsg("Binding submitted: Azure is validating (1–5 min).");
       }
       onSaved();
     } catch (e) {
@@ -729,7 +729,7 @@ function DomainTabStub({ portalKind, status, accent, onSaved }: { portalKind: Po
             )}
           </div>
           <div className="font-mono text-slate-900 text-sm">{status.custom_domain || "—"}</div>
-          <div className="text-[10px] text-slate-500 mt-1">{status.custom_domain_status === "ready" ? "✓ Live" : status.custom_domain_status === "pending" ? "Validating…" : status.custom_domain_status === "failed" ? "Failed — check CNAME" : "Not configured"}</div>
+          <div className="text-[10px] text-slate-500 mt-1">{status.custom_domain_status === "ready" ? "✓ Live" : status.custom_domain_status === "pending" ? "Validating…" : status.custom_domain_status === "failed" ? "Failed: check CNAME" : "Not configured"}</div>
           {status.custom_domain && status.custom_domain_status === "ready" && (
             <a
               href={`https://${status.custom_domain}`}
@@ -747,7 +747,7 @@ function DomainTabStub({ portalKind, status, accent, onSaved }: { portalKind: Po
         <div className="text-[10px] uppercase font-semibold text-slate-500 mb-2">Bind a custom domain</div>
         <div className="text-[11px] text-slate-600 mb-2">
           Enter the hostname you want to use (e.g. <code className="font-mono bg-slate-100 px-1">portal.acme.com</code>).
-          After you click Bind, the exact CNAME + TXT records you need to add at your DNS provider will appear below — with Copy buttons.
+          After you click Bind, the exact CNAME + TXT records you need to add at your DNS provider will appear below: with Copy buttons.
         </div>
         <div className="flex items-center gap-2">
           <input
@@ -921,9 +921,9 @@ function WorkflowTabStub({ portalKind: _portalKind, accent, onSaved }: { portalK
         <label className="flex items-center gap-2 text-xs">
           <span className="w-32">Allow reschedules</span>
           <select value={wf.reschedule_mode} onChange={(e) => setWf({ ...wf, reschedule_mode: e.target.value })} className="flex-1 text-xs px-2 py-1 rounded border border-slate-300 bg-white">
-            <option value="disabled">Disabled — admin manages all changes</option>
-            <option value="auto_confirm">Auto-confirm — customer picks new time, instantly confirmed</option>
-            <option value="admin_approval">Require admin approval — customer requests, you approve</option>
+            <option value="disabled">Disabled: admin manages all changes</option>
+            <option value="auto_confirm">Auto-confirm: customer picks new time, instantly confirmed</option>
+            <option value="admin_approval">Require admin approval: customer requests, you approve</option>
           </select>
         </label>
         <div className="grid grid-cols-3 gap-2">
@@ -947,7 +947,7 @@ function WorkflowTabStub({ portalKind: _portalKind, accent, onSaved }: { portalK
         <label className="flex items-center gap-2 text-xs">
           <span className="w-32">Auto-create invoice</span>
           <select value={wf.booking_auto_create_invoice} onChange={(e) => setWf({ ...wf, booking_auto_create_invoice: e.target.value })} className="flex-1 text-xs px-2 py-1 rounded border border-slate-300 bg-white">
-            <option value="never">Never — manual invoicing only</option>
+            <option value="never">Never: manual invoicing only</option>
             <option value="on_confirm">When booking confirms</option>
             <option value="on_completion">When job marked complete</option>
           </select>
@@ -959,7 +959,7 @@ function WorkflowTabStub({ portalKind: _portalKind, accent, onSaved }: { portalK
         <label className="flex items-center gap-2 text-xs">
           <span className="w-32">Auto-assign worker</span>
           <select value={wf.booking_auto_assign_worker} onChange={(e) => setWf({ ...wf, booking_auto_assign_worker: e.target.value })} className="flex-1 text-xs px-2 py-1 rounded border border-slate-300 bg-white">
-            <option value="none">Don't auto-assign — admin assigns</option>
+            <option value="none">Don't auto-assign: admin assigns</option>
             <option value="preferred">Customer's preferred worker if available</option>
             <option value="round_robin">Round-robin across active workers</option>
             <option value="skill_match">Match worker by service category</option>

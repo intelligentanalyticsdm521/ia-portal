@@ -40,7 +40,7 @@ export function BusinessPosts() {
 
   }
   if (!d || d.error || d.connected === false) {
-    return <InfoCard title="Google Business Profile — Not Connected"><p style={{ margin: 0 }}>Connect Google in Settings → Connected Accounts to create and view posts.</p></InfoCard>;
+    return <InfoCard title="Google Business Profile: Not Connected"><p style={{ margin: 0 }}>Connect Google in Settings → Connected Accounts to create and view posts.</p></InfoCard>;
   }
 
   const posts: any[] = d.posts || [];
@@ -170,7 +170,7 @@ export function BusinessPosts() {
 
       <ConsultingUpsell
         headline="Posting weekly to GBP drives significantly more profile views."
-        subtext="IA handles your posting cadence so you never miss a week."
+        subtext="{agency} handles your posting cadence so you never miss a week."
         serviceType="Local SEO"
         triggerPage="business-posts"
       />

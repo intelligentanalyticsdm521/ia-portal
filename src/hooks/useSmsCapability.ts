@@ -66,7 +66,7 @@ export function useSmsCapability(): SmsCapability {
         if (!cancelled) setState(resolved);
       } catch (err) {
         // Not swallowed into a made-up reason.
-        console.error('[useSmsCapability] could not read the texting switch — no notice shown.', err);
+        console.error('[useSmsCapability] could not read the texting switch: no notice shown.', err);
       }
     })();
     return () => { cancelled = true; };

@@ -7,6 +7,7 @@ import { Download, FileSpreadsheet, FileText, Table2 } from "lucide-react";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { stellaExportDownload } from "./exportDownload";
+import { runStatusPill } from "./scheduledDelivery";
 import { useMsal } from "@azure/msal-react";
 import { useActiveAccount } from "../../../auth/useAccessToken";
 import { useClientTenantIdOverride } from "../../../lib/clientTenantContext";
@@ -58,14 +59,14 @@ export function StellaExportsPage() {
   return (
     <StellaShell
       title="Exports"
-      subtitle="Take any saved report out as a spreadsheet or a PDF — and see everything that has run."
+      subtitle="Take any saved report out as a spreadsheet or a PDF, and see everything that has run."
     >
       <DbNotice text={notice} />
       <DbError error={error} />
 
       <DbCard title="Export a report">
         <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 12 }}>
-          Charts are exported as pictures from the report itself — open a report in the library and use its
+          Charts are exported as pictures from the report itself: open a report in the library and use its
           Export menu for that. Here you get the data behind it.
         </div>
         {!reports ? <DbLoading /> : reports.length === 0 ? (
@@ -116,9 +117,7 @@ export function StellaExportsPage() {
               report_name: r.report_name || <span style={{ color: "#C7D0DB" }}>(deleted report)</span>,
               kind: r.scheduled_report_id ? <Pill tone="brand">scheduled</Pill> : <Pill>manual</Pill>,
               format: r.format ? <Pill>{r.format.toUpperCase()}</Pill> : null,
-              state: r.status === "ok"
-                ? <Pill tone="good">ok</Pill>
-                : <span title={r.error_message || undefined}><Pill tone="bad">failed</Pill></span>,
+              state: <span title={r.error_message || undefined}><Pill tone={runStatusPill(r.status).tone}>{runStatusPill(r.status).label}</Pill></span>,
             })) as never}
             empty={<DbEmpty title="Nothing has run yet" reason="Export a report above, or set one on a schedule." />}
           />

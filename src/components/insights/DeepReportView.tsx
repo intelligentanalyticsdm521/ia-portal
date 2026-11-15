@@ -64,7 +64,7 @@ function StackedChart({ dist, months }: { dist: DeepDistribution; months: string
           <div
             key={m}
             className="flex h-full flex-1 flex-col justify-end"
-            title={`${months[m]} — ${totals[m].toLocaleString()}`}
+            title={`${months[m]}: ${totals[m].toLocaleString()}`}
           >
             {stack.map((b, bi) => {
               const v = b.values[m] || 0;
@@ -331,7 +331,7 @@ export function DeepReportView({ deep }: { deep: DeepReportData }) {
       {/* 6 — the full item table */}
       <div className="rounded-lg border border-slate-200 bg-white">
         <div className="px-4 py-2.5 border-b border-slate-100 text-[10px] uppercase font-semibold tracking-wide text-slate-500">
-          Every {pluralize(report.itemLabel, 1)} — click a row for its full year
+          Every {pluralize(report.itemLabel, 1)}: click a row for its full year
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-[11px]">

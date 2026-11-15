@@ -69,7 +69,7 @@ export function inviteReasonText(r: InviteResult): string {
     case "contact_not_found": return "we could not find this customer";
     case "worker_not_active": return "this crew member is not active";
     case "no_business_slug": return "this business has no web address yet";
-    case "enqueue_failed": return "the message could not be queued — try again";
+    case "enqueue_failed": return "the message could not be queued: try again";
     default:
       if (r.status === "suppressed") return "they have asked not to receive updates";
       return r.reason || "not sent";
@@ -252,7 +252,7 @@ export function InviteResultPanel({ results, portalUrl, onClose }: { results: In
           </strong>
           {portalUrl && (
             <div style={{ marginTop: 6, fontSize: 12, color: "#334155" }}>
-              They are being sent to <code>{portalUrl}</code> — the same address every time, and it does not expire.
+              They are being sent to <code>{portalUrl}</code>: the same address every time, and it does not expire.
             </div>
           )}
           {not.length > 0 && (
@@ -405,7 +405,7 @@ export function DuplicatesModal({ api, onClose, onMerged }: { api: Api; onClose:
       setNote(
         `Merged. ${moved} record${moved === 1 ? "" : "s"} of history moved onto ${nameOf(keep)}.` +
         (held.length ? ` One thing needs you: ${held.join("; ")}.` : "") +
-        (r.complete ? "" : " Some history could not be moved — see the details in the response."),
+        (r.complete ? "" : " Some history could not be moved: see the details in the response."),
       );
       onMerged();
       const g = await api.get<DupGroup[]>(`/contacts/duplicates?kind=${kind}`);
@@ -424,7 +424,7 @@ export function DuplicatesModal({ api, onClose, onMerged }: { api: Api; onClose:
         <Button variant={kind === "phone" ? "primary" : "secondary"} onClick={() => setKind("phone")}>Same phone</Button>
       </div>
       <p style={{ fontSize: 12, color: "#64748B", marginTop: 0 }}>
-        Matched on the email address or the phone number, never on the name — two people
+        Matched on the email address or the phone number, never on the name: two people
         called Dave Smith are two people.
       </p>
 

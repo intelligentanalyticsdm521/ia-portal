@@ -59,7 +59,7 @@ export const TOPIC: HelpTopic = {
         "Click Create & send to email it, or Save as draft to send it later.",
         "When the customer says yes, open the quote and click Mark accepted (if they accept online, it marks itself).",
         "Do the work: open Invoicing & Administration → Jobs → Job Board and click + New job.",
-        "Pick the customer, click Next: what and when, keep New job picked, and click Continue — open new job form.",
+        "Pick the customer, click Next: what and when, keep New job picked, and click Continue, open new job form.",
         "Type a Job title, set the Scheduled start and end, and click Create job.",
         "Open the job. On the Workers & Time tab, + Add worker assigns someone. Under Quick actions, Schedule job shows the week so you can see what is free.",
         "When the work is done, click the status pill at the top of the job and pick Completed.",

@@ -80,11 +80,11 @@ export function BusinessAppleOverview() {
         <div style={{ fontWeight: 700, color: '#0B1C24', marginBottom: 4 }}>
           {isClaimed
             ? (claimedDateLabel ? `Your Apple Maps listing is claimed (recorded ${claimedDateLabel}).` : 'Your Apple Maps listing is claimed.')
-            : 'Apple Maps listing not claimed yet — roughly 1 in 6 Americans uses Apple Maps as their primary maps app.'}
+            : 'Apple Maps listing not claimed yet: roughly 1 in 6 Americans uses Apple Maps as their primary maps app.'}
         </div>
         <div style={{ color: '#5A7A8A', lineHeight: 1.5 }}>
           {isClaimed
-            ? 'Apple doesn\'t expose API-level metrics for individual businesses — so you\'ll monitor Apple Maps by searching your business periodically and confirming details look correct.'
+            ? 'Apple doesn\'t expose API-level metrics for individual businesses, so you\'ll monitor Apple Maps by searching your business periodically and confirming details look correct.'
             : 'Claiming takes ~10 minutes and is free. Apple Maps also feeds Siri, Spotlight search, and the Mac Maps app.'}
         </div>
       </div>
@@ -146,7 +146,7 @@ export function BusinessAppleOverview() {
           )}
 
           <div style={{ marginTop: 14, padding: 12, background: '#F8FAFC', borderRadius: 6, fontSize: 12, color: '#5A7A8A' }}>
-            <strong>Why this matters:</strong> ~15-20% of US mobile searches for local businesses happen on Apple platforms (iPhone users using Siri, Spotlight, or default Maps). Unclaimed listings show generic data — potentially wrong hours, no photos, wrong categories — and you have no control over the experience.
+            <strong>Why this matters:</strong> ~15-20% of US mobile searches for local businesses happen on Apple platforms (iPhone users using Siri, Spotlight, or default Maps). Unclaimed listings show generic data, potentially wrong hours, no photos, wrong categories, and you have no control over the experience.
           </div>
         </Card>
       )}
@@ -223,7 +223,7 @@ export function BusinessAppleOverview() {
       </div>
 
       <ConsultingUpsell
-        headline="IA can claim and optimize your Apple Maps listings as part of your managed plan."
+        headline="{agency} can claim and optimize your Apple Maps listings as part of your managed plan."
         subtext="We handle the claim, verification, photo optimization, and ongoing monitoring. Pairs with GBP + Bing Places for full local coverage."
         serviceType="Local SEO"
         triggerPage="business-apple-overview"

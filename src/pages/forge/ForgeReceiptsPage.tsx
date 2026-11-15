@@ -302,7 +302,7 @@ export function ForgeReceiptsPage() {
           </Button>
         </div>
         <p className="mt-3 text-xs text-slate-500">
-          Acknowledgements must reach the donor before they file — in practice by January 31.
+          Acknowledgements must reach the donor before they file: in practice by January 31.
           Preview renders the exact wording without issuing anything or using a receipt number.
         </p>
         {notice && <div className="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">{notice}</div>}
@@ -313,7 +313,7 @@ export function ForgeReceiptsPage() {
       <ForgeOutboundQueue refreshKey={refresh + queueKey} onChanged={issuedChanged} />
 
       {preview && preview.receipts.length > 0 && (
-        <Card title={`Preview — ${preview.receipts.length} acknowledgement${preview.receipts.length === 1 ? '' : 's'} would be issued`}>
+        <Card title={`Preview: ${preview.receipts.length} acknowledgement${preview.receipts.length === 1 ? '' : 's'} would be issued`}>
           <div className="space-y-3">
             {preview.receipts.slice(0, 3).map((r, i) => (
               <details key={i} className="rounded-lg border border-slate-200" open={i === 0}>

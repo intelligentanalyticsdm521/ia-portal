@@ -122,7 +122,7 @@ export default function AgentsAcrossBusinessesPage() {
           <div>
             <h1 className="text-xl font-semibold text-slate-900">Agents across businesses</h1>
             <p className="mt-1 text-sm text-slate-500">
-              Every ARGUS agent, every business, with what it cost us. Internal — the client-facing
+              Every ARGUS agent, every business, with what it cost us. Internal: the client-facing
               agent pages never show a cost figure.
             </p>
           </div>

@@ -64,6 +64,7 @@ import type {
   EmailRenderContext, FamilyEmailRenderer, FamilyRenderer, FamilyWidgetDef,
 } from "../types";
 import { str } from "./shared";
+import { BRAND } from "../../../../config/brand";
 
 /* ══════════════════════════════════════════════════════════════════════════
    THE PLUGIN'S OWN OPTION LISTS — copied, never remembered
@@ -364,7 +365,7 @@ const PICTURE = pictureFrom(solid(6, 6, 24, 12) + bar(6, 21, 24) + bar(6, 28, 15
 
 export const IA_POSTS_DEF: FamilyWidgetDef = {
   kind: "ia_posts",
-  label: "IA Posts",
+  label: `${BRAND.platformShortName} Posts`,
   description: "Your stories, each with a picture, a few lines and a link to read the rest.",
   icon: "Newspaper",
   picture: PICTURE,
@@ -395,7 +396,7 @@ export const IA_POSTS_DEF: FamilyWidgetDef = {
 
 export const ARTICLE_CARD_DEF: FamilyWidgetDef = {
   kind: "article_card",
-  label: "IA Posts",
+  label: `${BRAND.platformShortName} Posts`,
   description: "Your stories, each with a picture, a few lines and a link to read the rest.",
   icon: "Newspaper",
   picture: PICTURE,
@@ -480,7 +481,7 @@ function querySentence(s: IaPostsSettings): string {
   const kind = s.postType === "any" ? "posts" : `${s.postType} posts`;
   const by = { date: "by the day they went up", modified: "by when they were last changed", title: "by title", comment_count: "by how many comments they have", rand: "in a random order" }[s.orderBy] || "";
   const dir = s.orderBy === "rand" ? "" : s.order === "DESC" ? ", newest first" : ", oldest first";
-  return `Your real ${kind} fill these cards in — ${s.perPage} of them, ${by}${dir}.`;
+  return `Your real ${kind} fill these cards in: ${s.perPage} of them, ${by}${dir}.`;
 }
 
 export const renderIaPosts: FamilyRenderer = (w: Widget, ctx: RenderContext) => {

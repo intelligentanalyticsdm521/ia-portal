@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { Briefcase, Save, Check } from "lucide-react";
+import { BRAND } from "../../config/brand";
 
 // The values here MUST be ones the benchmark ladder can resolve. That ladder
 // lives in LUMEN-API routes/iaInsightsInputs.js (the PARENT map) and reads
@@ -82,8 +83,8 @@ export function SparkServiceCategoryPage() {
   return (
     <SparkPageShell
       title="Service Category"
-      subtitle="Industry classification for IA Insights benchmarks"
-      help="Drives which industry benchmarks SPARK and OLIVER IA Insights compare your performance against (e.g. typical email open rate, lead win rate, on-time job completion). Setting this correctly makes the scoring meaningful for your business type."
+      subtitle={`Industry classification for ${BRAND.platformShortName} Insights benchmarks`}
+      help={`Drives which industry benchmarks SPARK and OLIVER ${BRAND.platformShortName} Insights compare your performance against (e.g. typical email open rate, lead win rate, on-time job completion). Setting this correctly makes the scoring meaningful for your business type.`}
       loading={loading}
       error={error}
     >
@@ -146,13 +147,13 @@ export function SparkServiceCategoryPage() {
         </div>
         {savedAt && (
           <div className="mt-2 text-xs text-emerald-700 flex items-center gap-1">
-            <Check className="h-3.5 w-3.5" /> Saved at {savedAt.toLocaleTimeString()}. The next IA Insights load picks up the change.
+            <Check className="h-3.5 w-3.5" /> Saved at {savedAt.toLocaleTimeString()}. The next {BRAND.platformShortName} Insights load picks up the change.
           </div>
         )}
       </div>
 
       <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
-        <strong>How this is used:</strong> Both SPARK and OLIVER IA Insights Trend pages fetch this setting on load, then look up the matching benchmark set from <code className="font-mono">arion.ia_insights_benchmark</code>. Each trend engine compares your actual numbers against the category-appropriate baseline (e.g. legal services tolerate longer session durations and higher conversion rates than home services).
+        <strong>How this is used:</strong> Both SPARK and OLIVER {BRAND.platformShortName} Insights Trend pages fetch this setting on load, then look up the matching benchmark set from <code className="font-mono">arion.ia_insights_benchmark</code>. Each trend engine compares your actual numbers against the category-appropriate baseline (e.g. legal services tolerate longer session durations and higher conversion rates than home services).
       </div>
     </SparkPageShell>
   );

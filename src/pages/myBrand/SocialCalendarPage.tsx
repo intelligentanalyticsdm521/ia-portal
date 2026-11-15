@@ -51,7 +51,6 @@ import {
   type ComposerPrefillPost,
   type Platform,
 } from "../../components/myBrand/SocialComposerModal";
-import { SocialPostDoor } from "../../design/ui/SocialPostDoor";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 
 // ── Types ─────────────────────────────────────────────────────────────────
@@ -370,11 +369,14 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
 
   // ── Render ──────────────────────────────────────────────────────────────
   const today = ymd(new Date());
-  // ARION navigation (22 Oct 2026): this page is Creative Studio > Social Studio.
+  // ARION navigation: this page is Social Hub (11 Nov 2026, Brandon: "Social Studio"
+  // is renamed Social Hub and sits in ARION's menu, not in Creative Studio). Its
+  // + New post opens the post builder, where Create this with Canvas Studio makes
+  // the picture (the old "Design a post" door is gone).
   // The calendar is on top; below it, every post across your channels (the old
   // Social Content page) and the Google Business posts (the old Business
   // Profile > Posts page, gated on its own key as before).
-  const pageTitle = "Social Studio";
+  const pageTitle = "Social Hub";
   const pageSubtitle = "This week's calendar, then every post across your channels";
 
   // Tier gate — rendered through the shell so the sticky header survives,
@@ -411,7 +413,6 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
           >
             <Plus className="h-3.5 w-3.5" /> New post
           </button>
-          <SocialPostDoor onPost={(assetId) => setComposer({ assetIds: [assetId] })} />
         </>
       }
       filters={
@@ -527,7 +528,7 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
 }
 
 /**
- * Under the Social Studio calendar: every post (Social Content, embedded) and the
+ * Under the Social Hub calendar: every post (Social Content, embedded) and the
  * Google Business posts. ?posts=google opens the second, which is where the old
  * Business Profile > Posts address lands.
  */
@@ -626,7 +627,7 @@ function EmptyState({ onNew }: { onNew: () => void }) {
       </div>
       <h3 className="text-lg font-semibold text-slate-900">No posts yet</h3>
       <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-        Connect a channel and schedule your first post — it will appear here as soon as it's queued.
+        Connect a channel and schedule your first post: it will appear here as soon as it's queued.
       </p>
       <div className="mt-4 flex items-center justify-center gap-2">
         <Link

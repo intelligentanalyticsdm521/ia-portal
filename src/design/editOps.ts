@@ -9,10 +9,21 @@
  * operation finds a node by id at any depth. The list a widget sits in is
  * its OWNER's list: the column's `widgets` or the Box's `children`.
  */
-import type { Column, DesignDoc, DesignSite, FlexSpec, Frame, PageSize, Section, SlotValue, StyleProps, StyleSet, ThemeRef, WidgetNode } from "./schema";
+import type { Column, DesignDoc, DesignSite, FlexSpec, Frame, PageSize, Section, SlotRecord, SlotValue, StyleProps, StyleSet, ThemeRef, WidgetNode } from "./schema";
 import { MAX_BOX_DEPTH } from "./schema";
 import { WIDGETS } from "./widgets";
 import { blankWidget } from "./widgets/types";
+import { holdsWidgets, newTabsWidget, remapPanels, syncTabPanels, tabsToWidgets, tabsToWords, type NewId } from "./tabPanels";
+
+/** Fresh ids for several new nodes in one change (none taken twice). */
+function idMaker(site: DesignSite, taken: Set<string> = new Set()): NewId {
+  return (prefix) => { const id = freshId(site, prefix, taken); taken.add(id); return id; };
+}
+
+/** Is this widget a panel of a Tabs widget that holds widgets (G10)? Its tab row owns it. */
+function tabPanelHit(hit: Hit | null): hit is Hit & { box: WidgetNode } {
+  return !!hit && hit.kind === "widget" && hit.widget!.type === "group" && !!hit.box && holdsWidgets(hit.box);
+}
 import { arrangeOrder, type Arrange } from "./canvasTools";
 
 export type Region = "header" | "page" | "footer";
@@ -118,7 +129,25 @@ function mapOwner(site: DesignSite, page: number, sectionId: string, ownerId: st
 /* ── Content ─────────────────────────────────────────────────────────────── */
 
 export function setSlot(site: DesignSite, page: number, widgetId: string, slot: string, value: SlotValue): DesignSite {
-  return mapWidget(site, page, widgetId, (w) => ({ ...w, content: { ...w.content, [slot]: value } }));
+  // Tabs that hold widgets (G10): a tab added, removed or moved in the list takes its panel with it.
+  return mapWidget(site, page, widgetId, (w) => {
+    const next = { ...w, content: { ...w.content, [slot]: value } };
+    return slot === "items" && holdsWidgets(next) ? syncTabPanels(next, idMaker(site)) : next;
+  });
+}
+
+/** Tabs (G10): the tab panels hold widgets (each its own Container) or words (rich text). Nothing is lost going to widgets. */
+export function setTabsHold(site: DesignSite, page: number, widgetId: string, hold: "widgets" | "words"): { site: DesignSite; lost: number } {
+  const hit = findInSite(site, page, widgetId);
+  if (!hit || hit.kind !== "widget" || hit.widget!.type !== "tabs") return { site, lost: 0 };
+  let lost = 0;
+  const next = mapWidget(site, page, widgetId, (w) => {
+    if (hold === "widgets") return tabsToWidgets(w, idMaker(site));
+    const r = tabsToWords(w);
+    lost = r.lost;
+    return r.widget;
+  });
+  return { site: next, lost };
 }
 
 export function setOption(site: DesignSite, page: number, widgetId: string, key: string, value: string | number | boolean): DesignSite {
@@ -281,8 +310,9 @@ export function addWidget(site: DesignSite, page: number, type: string, at: stri
   const def = WIDGETS[type];
   if (!def) return { site, id: "" };
   const id = freshId(site, type);
-  const w = blankWidget(def, id);
+  let w = blankWidget(def, id);
   if (type === "group") w.children = [];
+  if (type === "tabs") w = newTabsWidget(w, idMaker(site, new Set([id])));
   if (frame) w.frame = frame;
   const hit = at ? findInSite(site, page, at) : null;
   if (!hit) {
@@ -299,6 +329,48 @@ export function addWidget(site: DesignSite, page: number, type: string, at: stri
   }
   const colId = hit.column?.id ?? hit.section.columns[hit.section.columns.length - 1].id;
   return { id, site: mapOwner(site, page, hit.section.id, colId, (l) => [...l, w]) };
+}
+
+/**
+ * A studio host's own controls change a widget whole (Document Studio: a
+ * proposal part's settings, drawn from the proposal widget's definition).
+ */
+export function replaceWidget(site: DesignSite, page: number, id: string, next: WidgetNode): DesignSite {
+  return mapWidget(site, page, id, () => ({ ...next, id }));
+}
+
+/**
+ * Widgets a studio host made (Document Studio: catalogue picks, clauses, a
+ * property map's lines), put after `at` (the selection), inside it when it is
+ * a Box, or at the end of the page in a section of their own. Ids already on
+ * the page get a fresh one.
+ */
+export function insertWidgets(site: DesignSite, page: number, nodes: WidgetNode[], at: string | null): { site: DesignSite; ids: string[] } {
+  if (!nodes.length) return { site, ids: [] };
+  const taken = new Set<string>();
+  const fresh = (list: WidgetNode[]): WidgetNode[] => list.map((w) => {
+    const clash = !!findInSite(site, page, w.id) || taken.has(w.id);
+    const id = clash ? freshId(site, w.type, taken) : w.id;
+    taken.add(id);
+    return { ...w, id, ...(w.children ? { children: fresh(w.children) } : {}) };
+  });
+  const list = fresh(nodes);
+  const ids = list.map((w) => w.id);
+  const hit = at ? findInSite(site, page, at) : null;
+  if (!hit) {
+    const sid = freshId(site, "section", taken);
+    const s: Section = { id: sid, columns: [{ id: `${sid}-c1`, widgets: list }] };
+    return { site: mapRegion(site, page, "page", (l) => [...l, s]), ids };
+  }
+  if (hit.kind === "widget" && hit.widget!.type === "group" && (hit.depth ?? 0) < MAX_BOX_DEPTH - 1) {
+    return { ids, site: mapOwner(site, page, hit.section.id, hit.widget!.id, (l) => [...l, ...list]) };
+  }
+  if (hit.kind === "widget") {
+    const idx = hit.widgetIndex! + 1;
+    return { ids, site: mapOwner(site, page, hit.section.id, hit.ownerId!, (l) => [...l.slice(0, idx), ...list, ...l.slice(idx)]) };
+  }
+  const colId = hit.column?.id ?? hit.section.columns[hit.section.columns.length - 1].id;
+  return { ids, site: mapOwner(site, page, hit.section.id, colId, (l) => [...l, ...list]) };
 }
 
 /** A new section with `cols` empty columns, after the given section (or at the end). */
@@ -332,6 +404,14 @@ export function removeNode(site: DesignSite, page: number, id: string): DesignSi
     if (hit.section.columns.length <= 1) return site;
     return mapSection(site, page, hit.section.id, (s) => ({ ...s, columns: s.columns.filter((c) => c.id !== id) }));
   }
+  // A tab's panel goes with its tab (G10): the row and the panel together; the last tab stays.
+  if (tabPanelHit(hit)) {
+    const items = Array.isArray(hit.box.content.items) ? (hit.box.content.items as SlotRecord[]) : [];
+    if (items.length <= 1) return site;
+    const at = items.findIndex((r) => r.panel === id);
+    const keep = items.filter((_, i) => i !== (at >= 0 ? at : hit.widgetIndex!));
+    return setSlot(site, page, hit.box.id, "items", keep);
+  }
   return mapOwner(site, page, hit.section.id, hit.ownerId!, (l) => l.filter((w) => w.id !== id));
 }
 
@@ -348,6 +428,12 @@ export function moveNode(site: DesignSite, page: number, id: string, delta: -1 |
   if (!hit) return site;
   if (hit.kind === "section") return mapRegion(site, page, hit.region, (list) => swap(list, hit.sectionIndex, delta));
   if (hit.kind === "column") return mapSection(site, page, hit.section.id, (s) => ({ ...s, columns: swap(s.columns, hit.columnIndex!, delta) }));
+  // Moving a tab's panel up or down moves its tab (G10).
+  if (tabPanelHit(hit)) {
+    const items = Array.isArray(hit.box.content.items) ? (hit.box.content.items as SlotRecord[]) : [];
+    const at = items.findIndex((r) => r.panel === id);
+    return at < 0 ? site : setSlot(site, page, hit.box.id, "items", swap(items, at, delta));
+  }
   return mapOwner(site, page, hit.section.id, hit.ownerId!, (l) => swap(l, hit.widgetIndex!, delta));
 }
 
@@ -387,6 +473,8 @@ export function canDrop(site: DesignSite, page: number, id: string | null, owner
   if (!id) return o.depth <= MAX_BOX_DEPTH - 1;
   const hit = findInSite(site, page, id);
   if (!hit || hit.kind !== "widget") return false;
+  // A tab's panel stays in its tab (it is the tab's content, G10).
+  if (tabPanelHit(hit)) return false;
   const w = hit.widget!;
   if (w.id === ownerId || containsId(w, ownerId)) return false;
   return o.depth + heightOf(w) <= MAX_BOX_DEPTH - 1;
@@ -397,8 +485,9 @@ export function insertWidgetAt(site: DesignSite, page: number, type: string, to:
   const def = WIDGETS[type];
   if (!def || !canDrop(site, page, null, to.ownerId)) return { site, id: "" };
   const id = freshId(site, type);
-  const w = blankWidget(def, id);
+  let w = blankWidget(def, id);
   if (type === "group") w.children = [];
+  if (type === "tabs") w = newTabsWidget(w, idMaker(site, new Set([id])));
   const o = ownerDepth(site, page, to.ownerId)!;
   return { id, site: mapOwner(site, page, o.sectionId, to.ownerId, (l) => { const i = Math.max(0, Math.min(l.length, to.index)); return [...l.slice(0, i), w, ...l.slice(i)]; }) };
 }
@@ -502,6 +591,8 @@ function copyWithIds(site: DesignSite, w: WidgetNode, taken: Set<string>): Widge
   const copy: WidgetNode = { ...JSON.parse(JSON.stringify(w)), id };
   delete copy.ext;
   if (w.children) copy.children = w.children.map((c) => copyWithIds(site, c, taken));
+  // A copied Tabs' rows name their copied panels (G10).
+  if (holdsWidgets(w) && copy.children) return remapPanels(copy, new Map(w.children!.map((c, i) => [c.id, copy.children![i].id])));
   return copy;
 }
 
@@ -509,6 +600,15 @@ function copyWithIds(site: DesignSite, w: WidgetNode, taken: Set<string>): Widge
 export function duplicateNode(site: DesignSite, page: number, id: string): { site: DesignSite; id: string } {
   const hit = findInSite(site, page, id);
   if (!hit || hit.kind === "column") return { site, id };
+  // Duplicating a tab's panel duplicates the tab: its row and its widgets, right after it (G10).
+  if (tabPanelHit(hit)) {
+    const copy = copyWithIds(site, hit.widget!, new Set());
+    const items = Array.isArray(hit.box.content.items) ? (hit.box.content.items as SlotRecord[]) : [];
+    const at = Math.max(0, items.findIndex((r) => r.panel === id));
+    const row: SlotRecord = { ...(items[at] ?? { title: "Tab" }), panel: copy.id };
+    const next = mapWidget(site, page, hit.box.id, (t) => syncTabPanels({ ...t, content: { ...t.content, items: [...items.slice(0, at + 1), row, ...items.slice(at + 1)] }, children: [...(t.children ?? []), copy] }, idMaker(site)));
+    return { site: next, id: copy.id };
+  }
   if (hit.kind === "widget") {
     const copy = copyWithIds(site, hit.widget!, new Set());
     const idx = hit.widgetIndex! + 1;

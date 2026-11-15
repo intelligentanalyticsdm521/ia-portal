@@ -1,0 +1,197 @@
+{
+  "src/analytics/arionDashboards.ts": {
+    "count": 2,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/arion/pages/analytics/IAInsightsReports.tsx": {
+    "count": 2,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/arion/pages/search/SearchIndexing.tsx": {
+    "count": 2,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/arion/pages/website/ContentSeoOverview.tsx": {
+    "count": 3,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/arion/pages/website/PerformanceImages.tsx": {
+    "count": 1,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/arion/pages/website/SecurityVulnerabilities.tsx": {
+    "count": 1,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/arion/pages/website/WebsiteOverview.tsx": {
+    "count": 1,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/arion/pages/website/WebsiteUpdates.tsx": {
+    "count": 1,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/builder/widgets/families/index.ts": {
+    "count": 2,
+    "group": "c",
+    "why": "an identifier (import alias / family key)"
+  },
+  "src/components/argus/argusIntents.ts": {
+    "count": 1,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/components/consulting/OnboardingWizardModal.tsx": {
+    "count": 6,
+    "group": "b+c+d",
+    "why": "Iowa, the US state abbreviation; the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release; Intelligent Analytics' own account or books (its master Google/Hostinger/Stripe/Ads accounts, staff), where IA itself is the subject"
+  },
+  "src/components/iainsights/arionContentRules.ts": {
+    "count": 2,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/components/iainsights/arionConversionRules.ts": {
+    "count": 1,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/components/iainsights/arionPresenceRules.ts": {
+    "count": 1,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/components/iainsights/arionTechnicalRules.ts": {
+    "count": 2,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/components/onboardingWizard.tsx": {
+    "count": 1,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/components/propertyMeasure/MeasureWorkspace.tsx": {
+    "count": 1,
+    "group": "c",
+    "why": "Iowa, the US state abbreviation"
+  },
+  "src/design/samples/iaHome.ts": {
+    "count": 1,
+    "group": "b",
+    "why": "Intelligent Analytics' own website, rebuilt as a design sample (IA is the subject)"
+  },
+  "src/design/schema.ts": {
+    "count": 1,
+    "group": "c",
+    "why": "the JSON schema's title (a document format name), never shown"
+  },
+  "src/help/brandHelpWords.ts": {
+    "count": 3,
+    "group": "c",
+    "why": "the code that renames the help index words: it names IA to replace it"
+  },
+  "src/help/helpIndex.json": {
+    "count": 22,
+    "group": "c",
+    "why": "the GENERATED help index (gen-help-index.mjs runs under the IA white label); the app renames these words for the page's brand at load (help/brandHelpWords.ts)"
+  },
+  "src/help/howto/property-maps.ts": {
+    "count": 1,
+    "group": "c",
+    "why": "Iowa, the US state abbreviation"
+  },
+  "src/journeys/content/arionPages.ts": {
+    "count": 1,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/journeys/content/sparkPages.ts": {
+    "count": 1,
+    "group": "c",
+    "why": "Iowa, the US state abbreviation"
+  },
+  "src/lib/devBusinesses.ts": {
+    "count": 1,
+    "group": "c",
+    "why": "a dev-only fixture note"
+  },
+  "src/lib/onboardingRunner/arionSteps.ts": {
+    "count": 1,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/pages/admin/ArionOnboardExistingPage.tsx": {
+    "count": 2,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/pages/arion/ArionOverviewPage.tsx": {
+    "count": 1,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/pages/arion/ArionPluginProvisioningPage.tsx": {
+    "count": 1,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/pages/consulting/ConsultingOnboardClientPageV2.tsx": {
+    "count": 1,
+    "group": "c",
+    "why": "Iowa, the US state abbreviation"
+  },
+  "src/pages/settings/TenantSettings.tsx": {
+    "count": 1,
+    "group": "b",
+    "why": "Intelligent Analytics' own account or books (its master Google/Hostinger/Stripe/Ads accounts, staff), where IA itself is the subject"
+  },
+  "src/pages/settings/YourBusinessPage.tsx": {
+    "count": 1,
+    "group": "c",
+    "why": "Iowa, the US state abbreviation"
+  },
+  "src/pages/signup/ProvisioningStatus.tsx": {
+    "count": 1,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/pages/signup/SignupPage.tsx": {
+    "count": 1,
+    "group": "d",
+    "why": "the house agency's consulting card on the public sign-up page: there is no business yet to read the agency's name from (needs the house agency's public name; Brandon)"
+  },
+  "src/pages/sites/SiteProvisioningStatus.tsx": {
+    "count": 1,
+    "group": "d",
+    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
+  },
+  "src/pages/spark/SparkQrCodesPage.tsx": {
+    "count": 1,
+    "group": "c",
+    "why": "Iowa, the US state abbreviation"
+  },
+  "public/manifest.webmanifest": {
+    "count": 1,
+    "group": "c",
+    "why": "the IA white label's static app files (manifest short_name, offline page title, index.html app title); the IDA address swaps its own (ida-manifest.webmanifest, lib/brandChrome.ts sets the app title)"
+  },
+  "public/offline.html": {
+    "count": 1,
+    "group": "d",
+    "why": "the offline page is one static file the service worker serves on both addresses, so it says IA Portal on the IDA address too (needs a per-brand offline page; listed)"
+  },
+  "index.html": {
+    "count": 1,
+    "group": "c",
+    "why": "the IA white label's static app files (manifest short_name, offline page title, index.html app title); the IDA address swaps its own (ida-manifest.webmanifest, lib/brandChrome.ts sets the app title)"
+  }
+}

@@ -142,7 +142,7 @@ function OwnerAlertsCard() {
           cfg.owner_email ? `To ${cfg.owner_email}` : "No business email set",
           cfg.owner_email ? undefined : "Set your business email on the Business Setup page first.")}
         {channel("sms", "Text message",
-          cfg.owner_phone ? `To ${cfg.owner_phone} — up to ${cfg.sms_daily_cap} a day` : "No business phone set",
+          cfg.owner_phone ? `To ${cfg.owner_phone}: up to ${cfg.sms_daily_cap} a day` : "No business phone set",
           cfg.owner_phone ? undefined : "Set your business phone on the Business Setup page first.")}
       </div>
 
@@ -189,7 +189,7 @@ function OwnerAlertsCard() {
           </div>
         )}
         <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 6 }}>
-          Texts raised during quiet hours are held and sent at the end time — nothing is lost. Push and email are not held.
+          Texts raised during quiet hours are held and sent at the end time: nothing is lost. Push and email are not held.
         </div>
       </div>
 
@@ -328,7 +328,7 @@ export function OliverNotificationsPage() {
     <OliverPageWrapper title="Notifications" subtitle="Email + SMS notification history" error={error} loading={loading}>
       <PageHeader
         title="Notifications"
-        subtitle="Every email and SMS sent from OLIVER — delivery status, recipients, and templates"
+        subtitle="Every email and SMS sent from OLIVER: delivery status, recipients, and templates"
         actions={<TimeRangeSelector value={range} onChange={setRange} />}
       />
 

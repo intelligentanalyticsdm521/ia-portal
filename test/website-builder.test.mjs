@@ -103,7 +103,7 @@ const PAGE = () => ([
   },
   {
     index: 1, handle: null, kind: null, editable: false, reason: "custom",
-    label: "Custom section — built on the site", fields: null, node: handBuiltNode(),
+    label: "Custom section: built on the site", fields: null, node: handBuiltNode(),
     adoptable: true, adoptKindLabel: "Numbers that matter", adoptConfidenceLabel: "fair",
     adoptPreview: "County Build Awards 2025", fingerprint: "fp-1",
   },
@@ -315,7 +315,7 @@ describe("a section built on the website itself", () => {
     const doc = toDocument(PAGE());
     const w = sectionWidget(doc.sections[1]);
     assert.equal(w.kind, "site_custom");
-    assert.equal(w.props[LOCK_PROP].label, "Custom section — built on the site");
+    assert.equal(w.props[LOCK_PROP].label, "Custom section: built on the site");
     assert.equal(arionKindOfSection(doc.sections[1]), null);
   });
 

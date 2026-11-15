@@ -119,7 +119,7 @@ const sec = (widgets: Widget[], extra: Partial<Section> = {}) =>
 const PREMADE_RAW: PremadeSection[] = [
   {
     key: "title_dark",
-    name: "Title page — dark band",
+    name: "Title page: dark band",
     description: "Your logo on a dark strip, with the customer and the property already filled in.",
     tags: ["Title pages"],
     /* REBUILT on the standard set (D-165). Was one `doc_header` and one
@@ -150,7 +150,7 @@ const PREMADE_RAW: PremadeSection[] = [
   },
   {
     key: "title_light",
-    name: "Title page — light with accent rule",
+    name: "Title page: light with accent rule",
     description: "A slim header, a big title and one accent line under it.",
     tags: ["Title pages"],
     build: () => sec([
@@ -168,7 +168,7 @@ const PREMADE_RAW: PremadeSection[] = [
   {
     key: "at_a_glance",
     name: "Agreement at a glance",
-    description: "The short answers up front — trigger, billing, site contact — beside one paragraph of context.",
+    description: "The short answers up front, trigger, billing, site contact, beside one paragraph of context.",
     tags: ["Terms"],
     // D-37 — this section used to arrive as ONE EMPTY PARAGRAPH and FOUR BLANK
     // ROWS, on a template sold as "the shape of the agreement, already
@@ -271,7 +271,7 @@ const PREMADE_RAW: PremadeSection[] = [
   {
     key: "totals",
     name: "Totals",
-    description: "Every priced line added up once — per property where there is more than one.",
+    description: "Every priced line added up once: per property where there is more than one.",
     tags: ["Pricing"],
     build: () => sec([makeWidget("totals", { heading: "Your total" })], { label: "Total" }),
   },
@@ -287,7 +287,7 @@ const PREMADE_RAW: PremadeSection[] = [
   {
     key: "footer_notes",
     name: "Small print",
-    description: "Small print at the bottom — a legal note, a validity date, your contact line.",
+    description: "Small print at the bottom: a legal note, a validity date, your contact line.",
     tags: ["Terms"],
     /* WAS `footer_note`. §11.13.3: "footer note (-> Text Editor)". */
     build: () => sec([makeWidget("paragraph", { text: "" })], { padding: 12 }),
@@ -450,7 +450,7 @@ PREMADE_RAW.push(
   {
     key: "at_a_glance_facts",
     name: "Agreement at a glance",
-    description: "Four short answers across the top — who, where, how long, who prepared it.",
+    description: "Four short answers across the top: who, where, how long, who prepared it.",
     tags: ["Terms"],
     build: () => atAGlanceSections()[0],
   },
@@ -601,8 +601,8 @@ const SHIPPED_RAW: ShippedTemplate[] = [
     tags: ["snow", "ice", "commercial", "seasonal", "contract", "plowing",
       "salting", "deicing", "per push", "rate card", "signature",
       "snow & ice", "lawn & landscape", "cleaning", "property manager"],
-    useCase: "The agreement a commercial property signs before winter. Ten numbered sections say what brings you out, what a push is, what happens in a bad storm and who looks after what — with a per-event pricing schedule the customer can check a storm invoice against, and an electronic signature.",
-    bestFor: "Snow and ice contractors quoting a car park, a retail site, a dock or an office park — anywhere the work is charged per visit rather than in a lump.",
+    useCase: "The agreement a commercial property signs before winter. Ten numbered sections say what brings you out, what a push is, what happens in a bad storm and who looks after what: with a per-event pricing schedule the customer can check a storm invoice against, and an electronic signature.",
+    bestFor: "Snow and ice contractors quoting a car park, a retail site, a dock or an office park: anywhere the work is charged per visit rather than in a lump.",
     featured: true,
     build: snowAgreementDocument,
   },
@@ -620,7 +620,7 @@ const SHIPPED_RAW: ShippedTemplate[] = [
       const path = sec([
         makeWidget("heading", { text: "Your recommended path", level: 2 }),
         makeWidget("paragraph", {
-          text: "Here is what we would start with, and what we would leave until later. Every plan below can be moved up or down at any time — nothing here locks you in for a year.",
+          text: "Here is what we would start with, and what we would leave until later. Every plan below can be moved up or down at any time: nothing here locks you in for a year.",
         }),
       ], { numbered: true, label: "Your recommended path" });
       doc.sections.push(path);
@@ -699,7 +699,7 @@ const SHIPPED_RAW: ShippedTemplate[] = [
       doc.sections.push(sec([
         makeWidget("heading", { text: "What we will build", level: 2 }),
         makeWidget("paragraph", {
-          text: "Everything below is included in the price. If something is found once we open the ground up — a buried line, a failed base, water where it should not be — we stop, photograph it and price the extra work before we carry on. Nothing is added to your bill without a yes from you first.",
+          text: "Everything below is included in the price. If something is found once we open the ground up, a buried line, a failed base, water where it should not be, we stop, photograph it and price the extra work before we carry on. Nothing is added to your bill without a yes from you first.",
         }),
         makeWidget("list", {
           items: [
@@ -765,7 +765,7 @@ const SHIPPED_RAW: ShippedTemplate[] = [
       doc.sections.push(sec([
         makeWidget("heading", { text: "What you are trying to achieve", level: 2 }),
         makeWidget("paragraph", {
-          text: "This is what we heard when we spoke. If any of it is wrong, tell us before you sign — the plan below is built on it and it is much cheaper to change here than halfway through.",
+          text: "This is what we heard when we spoke. If any of it is wrong, tell us before you sign: the plan below is built on it and it is much cheaper to change here than halfway through.",
         }),
         makeWidget("list", {
           items: [
@@ -820,7 +820,7 @@ const SHIPPED_RAW: ShippedTemplate[] = [
     tags: ["maintenance", "subscription", "monthly", "visits", "priority",
       "hvac & plumbing", "cleaning", "lawn & landscape", "snow & ice", "home services"],
     useCase: "For the plan a customer pays for every month whether they call you or not. It says what is included, when you will visit, what it costs a month and what still gets charged separately.",
-    bestFor: "Heating and plumbing cover, cleaning contracts, grounds maintenance, gutter and roof rounds — any agreement billed monthly.",
+    bestFor: "Heating and plumbing cover, cleaning contracts, grounds maintenance, gutter and roof rounds: any agreement billed monthly.",
     build: () => {
       const doc = fromKeys(["title_light"]);
       writeHeader(doc, { title: "Maintenance Plan", subtitle: "Prepared for {{customer.name}} · {{property.name}}", note: "Starts {{contract.start_date}}" });
@@ -840,7 +840,7 @@ const SHIPPED_RAW: ShippedTemplate[] = [
           items: [
             "Two full service visits a year, booked in with you a fortnight ahead",
             "A written check of everything we look at, sent the same day",
-            "Priority booking — plan customers go to the front of the queue",
+            "Priority booking: plan customers go to the front of the queue",
             "No call-out charge during working hours",
             "Ten percent off any parts or extra work we quote",
           ],
@@ -870,7 +870,7 @@ const SHIPPED_RAW: ShippedTemplate[] = [
       doc.sections.push(sec([
         makeContainer({ direction: "row", gap: 16 }, [
           makeWidget("alert", { alert_type: "warning", alert_title: "Not included", alert_description: "Parts, and any repair we quote separately. Work outside working hours is charged at the out-of-hours rate, less your plan discount." }),
-          makeWidget("alert", { alert_type: "info", alert_title: "If you move", alert_description: "Tell us and the plan moves with you, or stops at the end of the month you move — whichever you prefer." }),
+          makeWidget("alert", { alert_type: "info", alert_title: "If you move", alert_description: "Tell us and the plan moves with you, or stops at the end of the month you move: whichever you prefer." }),
         ]),
       ], { label: "The small print" }));
       doc.sections.push(rawPremade("acceptance")!.build());
@@ -899,7 +899,7 @@ const SHIPPED_RAW: ShippedTemplate[] = [
             "A named supervisor for the account, reachable directly",
             "Photographs of every completed visit, filed by site and date",
             "One monthly invoice with a per-site breakdown",
-            "Cover arranged by us when someone is off — never a missed visit",
+            "Cover arranged by us when someone is off: never a missed visit",
           ],
         }),
       ], { numbered: true, label: "Scope of work" }));
@@ -908,11 +908,11 @@ const SHIPPED_RAW: ShippedTemplate[] = [
       // or delete. It was one `property_block` composite with all four locked
       // inside it, and `totals.ts` reads the property off the box the address
       // is in, so the per-site subtotals are the same numbers they were.
-      doc.sections.push(sec([propertyBox("Site 1 — Main building", [
+      doc.sections.push(sec([propertyBox("Site 1: Main building", [
         { description: "Scheduled service visit", quantity: 24, unit_price: 185 },
         { description: "Entrances, walkways and steps", quantity: 24, unit_price: 65 },
       ])], { label: "Site 1" }));
-      doc.sections.push(sec([propertyBox("Site 2 — Car park and service yard", [
+      doc.sections.push(sec([propertyBox("Site 2: Car park and service yard", [
         { description: "Scheduled service visit", quantity: 24, unit_price: 240 },
         { description: "Materials applied as needed", quantity: 12, unit_price: 110 },
       ])], { label: "Site 2" }));
@@ -1058,7 +1058,7 @@ export function pricedOnOneBasis(doc: BuilderDocument): boolean {
 export const PER_EVENT_BASIS = "per_event";
 
 /** What the builder's pane says in place of a figure it must not print. */
-export const PER_EVENT_SENTENCE = "Priced per event — no single total";
+export const PER_EVENT_SENTENCE = "Priced per event: no single total";
 
 /** What the Quotes & Proposals row says in the amount column. */
 export const PER_EVENT_AMOUNT = "Per event";
@@ -1278,7 +1278,7 @@ export function savedTemplateEntries(
           : "One of your own saved templates. It opens exactly as you saved it, and anything on it can still be changed.",
       bestFor: block
         ? "The part you write the same way every time."
-        : "Whatever you saved it for — your own wording, your own order, already agreed.",
+        : "Whatever you saved it for: your own wording, your own order, already agreed.",
       preview: () => proposalPreview(open(r), o),
     };
   });

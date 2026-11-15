@@ -68,18 +68,14 @@ export const ARGUS_PAGES: PageContentMap = {
   },
 
   argus_workflows: {
-    title: "Workflows — what runs for you, and what needs you",
+    title: "Workflows: what runs for you, and what needs you",
     body:
-      "Each workflow starts with something that happens — a visitor writes in the chat on your website — and runs its steps. Choose Automatic, or Ask me first to check anything before it goes to a customer. Needs you is where those wait, along with chat messages ARGUS couldn't place. Automations lists every setting on your products that makes something happen on its own, with a link to each.",
+      "Each workflow starts with something that happens, a visitor writes in the chat on your website, and runs its steps. Choose Automatic, or Ask me first to check anything before it goes to a customer. Needs you is where those wait, along with chat messages ARGUS couldn't place. Automations lists every setting on your products that makes something happen on its own, with a link to each.",
   },
 
   // 11 Nov 2026: AI Projects and Chat left the ARGUS menu; the chats and projects are Ask IDA's full
   // page (approved Ask IDA mockup), taught by journeys/askIdaJourney.ts (askida.page, askida.projects).
-  argus_agents: {
-    title: "Agents — who works for you, and what they did",
-    body:
-      "Each product has an agent, and each agent has roles: one job each. Here is every agent, switched on or not, which of its roles are on, what it did this week and how much of your usage it used. Each role has its own row under Agents, like ARION - Social: open it to choose Off, Ask me first or Automatic.",
-  },
+  // argus_agents (the Agents Overview) is Settings > IDA > Agents since 11 Nov 2026: ida_agents below.
 
   argus_agent_arion: {
     body:
@@ -212,7 +208,7 @@ export const ARGUS_PAGES: PageContentMap = {
   },
 
   argus_agent_stella: {
-    title: "STELLA — coming soon",
+    title: "STELLA: coming soon",
     body:
       "STELLA's roles, Accounting and Database Management, are listed so you can see what it will do. Nothing runs yet.",
   },
@@ -222,75 +218,267 @@ export const ARGUS_PAGES: PageContentMap = {
       "Research answers questions from your own data and the web, with where each answer came from, and drafts work the other agents can take. It works inside Ask IDA: the banner's Open Ask IDA goes there. It never acts on its own. How it learns your business has Add your process document and Answer a few questions: your words become its Playbook, and you read them before you press Save.",
   },
 
-  // Settings → ARGUS (2026-10-08) — replaced the argus_coming placeholder.
+  // Settings → ARGUS (2026-10-08) — replaced the argus_coming placeholder. 11 Nov 2026: What IDA may
+  // do and the agents moved to Settings > IDA; ARGUS keeps its workflows, automations, connections and Insights.
+  // 13 Nov 2026 (Brandon): the opt-out row sat under the cards; 14 Nov 2026 it moved to Settings > IDA >
+  // How IDA works for you (ida_about below), where he asked for it.
   argus_settings: {
-    title: "ARGUS settings — your agents, your workflows, your usage",
+    title: "ARGUS settings: workflows, automations, connections and Insights",
     body:
-      "Three places to set ARGUS up. Agents has one page for each agent and its roles; Workflows lists everything that runs for your business; AI and agent usage says how much of this month you have used, what each agent used, and how to add a boost or a bigger plan.",
-  },
-  // Settings → ARGUS → What ARGUS may do (6 Nov 2026, SCOPE_ARGUS_DOES_IT_2026-11-06, approved
-  // mockup tab 6). Words read from src/pages/argus/ArgusPermissionsPage.tsx and src/lib/argusDo.ts.
-  // Only a business ARGUS can do work for has the row; the Self Guided never presses Save.
-  argus_permissions: {
-    title: "What IDA may do",
-    body:
-      "The rules IDA follows before it does anything for you: for each kind of work, Always, Ask first or Never. You build the list by answering IDA (Always allow ...), and you can change any line here. The defaults are marked; refunds are Never unless you change them yourself. Only an admin can change these.",
+      "Four places to set ARGUS up. Workflows lists everything that runs for your business; Automations every setting that makes something happen on its own; Connections your outside apps and webhook connections; Insights the health of the whole business. What IDA may do, the agents and the learning opt-out are in Settings > IDA.",
     onPage: [
       {
-        title: "Kind of work, IDA may, Limit",
-        body: "Each line is one kind of work: looking at your data to answer, writing drafts, sorting bank lines, sending campaigns, sending invoices and payment reminders, answering inquiries, publishing the website, refunds, and turning on a helper. IDA may shows Always, Ask first or Never. Default means nobody has changed it; otherwise it says when it was set and by whom. Looking at your data to answer is always on and can't change.",
-        targetSelector: '[data-tour="argus-permissions-table"]',
+        title: "Four places",
+        body: "Workflows, Automations, Connections and Insights each open their own page. What IDA may do, the agents and the box Opt out: don't use my data to make IDA smarter are in Settings > IDA.",
+        targetSelector: '[data-argus-settings-ida]',
         placement: "top",
-        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
+      },
+    ],
+  },
+
+  // Settings > IDA (Brandon, 11 Nov 2026, approved walks/MOCKUP_IDA_SETTINGS_2026-11-11.html). Words
+  // read from src/pages/ida/IdaSettingsPage.tsx and src/lib/idaSettings.ts. The Self Guided opens and
+  // reads; it never presses Always, Ask first, Never or Save.
+  // 12 Nov 2026 (approved walks/MOCKUP_IDA_SETTINGS_NAV_SIMPLE_2026-11-11.html): five rows, one per page,
+  // no tabs. Each row is its own stop (ida_settings is What IDA may do, the id the IDA settings row had);
+  // each job's stop starts on the Agents page, at its card (SubNav openFrom).
+  ida_settings: {
+    title: "What IDA may do: every agent's actions, Always, Ask first or Never",
+    body:
+      "IDA is the AI you talk to; each product is an agent she calls. Settings > IDA has five rows: What IDA may do, Agents, How IDA works for you, Usage and limits, and What IDA did. This one lists what each agent may do for IDA, each line Always, Ask first or Never.",
+    onPage: [
+      {
+        title: "Five rows",
+        body: "What IDA may do, Agents, How IDA works for you, Usage and limits, and What IDA did. Each row is its own page; the agents' jobs are on the Agents page.",
+        targetSelector: '[data-subnav-group="settings_ida"]',
+        placement: "right",
+        whenMissing: "The five rows are in the Settings menu on the left, under IDA. Press Next.",
       },
       {
-        title: "Always needs a limit for anything that goes out",
-        body: "Anything that goes out to your customers or moves money can be Always only with its limit in the Limit column: Up to a number of people for a campaign, Up to an amount each for an invoice or a refund, Up to a number a day for payment reminders and inquiry replies. Anything bigger still asks you. Save stays off until the limit is set. Refunds say Only you can change this.",
-        targetSelector: '[data-rule="send.campaign"], [data-tour="argus-permissions-table"]',
+        title: "One list per agent",
+        body: "Every product first (answers, drafts, switching on an agent's job), then ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS. Each heading says how many things IDA can do there, how many are on Always, and how many are coming. Press a heading to open it.",
+        targetSelector: '[data-tour="ida-permissions"]',
         placement: "top",
-        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
       },
       {
-        title: "Save",
-        body: "Change a line and press Save on it. Saved. means IDA follows it from now on. If it can't be saved, the line says why and keeps what you had.",
-        targetSelector: '[data-tour="argus-permissions-table"]',
+        title: "Always, Ask first, Never",
+        body: "Pick one on any line and it saves. Always goes ahead within the limit; Ask first shows you a card and waits; Never says no. Default means nobody has changed it; otherwise it says when it was set and by whom.",
+        targetSelector: '[data-rule-seg]',
+        placement: "bottom",
+        whenMissing: "The switches show once IDA can do work for your business. Press Next.",
+      },
+      {
+        title: "A limit for anything that can't be undone",
+        body: "Sending invoices, proposals, payment reminders, inquiry replies and campaigns can be Always only with a limit in the Limit column: the most per invoice or proposal (in dollars), the most per day, or the most people per send. Anything bigger still asks you. Type it and press Save.",
+        targetSelector: '[data-tour="ida-permissions"]',
         placement: "top",
-        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
+      },
+      {
+        title: "Coming lines have no switch",
+        body: "A line marked Coming is listed so you can see what is next. It has no switch until IDA can do it.",
+        targetSelector: '[data-rule-coming]',
+        placement: "left",
+        whenMissing: "Open ARION to see its Coming lines. Press Next.",
+      },
+      {
+        title: "Always asks the owner",
+        body: "Whatever is set, IDA never does these on her own: users and sign-in, deleting data, paying out of the bank, plans and billing.",
+        targetSelector: '[data-owner-always]',
+        placement: "top",
       },
     ],
     doIt: [
       {
-        targetSelector: '[data-rule="send.campaign"] [data-rule-select], [data-tour="argus-permissions-table"]',
-        advance: "next",
+        targetSelector: '[data-ida-product-toggle="arion"]',
+        advance: "click",
         waitForMs: 8000,
-        title: "Pick what IDA may do",
-        body: "On Send campaigns, open IDA may and look at Always, Ask first and Never. Leave it as it is for this practice, or pick one. Press Next on this tip.",
+        title: "Open ARION",
+        body: "Press ARION. Its lines are grouped by area: Website, Social, Reviews and Google profile, SEO and ads.",
         placement: "bottom",
-        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
       },
       {
-        targetSelector: '[data-rule="send.campaign"] [data-rule-max], [data-tour="argus-permissions-table"]',
+        targetSelector: '[data-rule="website.edit"]',
         advance: "next",
         waitForMs: 4000,
-        title: "Set the most people",
-        body: "With Always, Up to sets the most people a campaign may go to without asking you. Invoices, refunds, payment reminders and inquiry replies have their own Up to. Save stays off until it is set. Press Next on this tip.",
+        title: "Edit pages",
+        body: "IDA can propose changes to your pages; nothing changes on your website until you press Approve. It is Always by default. Leave it as it is for this practice. Press Next on this tip.",
         placement: "bottom",
-        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
       },
       {
-        targetSelector: '[data-rule="money.refund"], [data-tour="argus-permissions-table"]',
+        targetSelector: '[data-rule="arion.social_post"]',
         advance: "next",
         waitForMs: 4000,
-        title: "Refunds",
-        body: "Never, and Only you can change this. IDA never refunds anything unless you change this line yourself. This practice saves nothing: press Save on a line only if you want to keep a change. Press Next to finish.",
-        placement: "top",
-        whenMissing: "This page shows once IDA can do work for your business. Press Next.",
+        title: "Coming",
+        body: "Write and schedule posts is Coming: listed, with no switch yet. Press Next on this tip.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "a[href='/app/services/argus_settings?view=ida&tab=log']",
+        advance: "click",
+        waitForMs: 6000,
+        title: "What IDA did",
+        body: "Press What IDA did in the menu on the left: everything IDA finished, newest first, with what allowed it. This practice saves nothing: pick Always, Ask first or Never on a line only when you want to keep a change.",
+        placement: "right",
       },
     ],
   },
+
+  // Settings > IDA > Agents (11 Nov 2026): the old Agents Overview (argus_agents redirects here).
+  // 12 Nov 2026: a card per agent with its jobs inside; the job rows left the menu.
+  ida_agents: {
+    title: "Agents: each product's agent and its jobs",
+    body:
+      "A card for each agent IDA calls: ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS. Each says what it does and whether it is switched on, and holds its jobs, like Social Media on the ARION card, each On, Off, Coming or In Ask IDA, with how many need you. The number on the Agents row in the menu adds them all up. Open a job to switch it on and to choose Ask me first or Automatic.",
+    onPage: [
+      {
+        title: "Tell your agents about the business",
+        body: "Services, prices, service area and how you talk: the four answers your agents can't work without, each Done or Not yet. Press Open the brief to fill one in.",
+        targetSelector: '[data-brief-card]',
+        placement: "bottom",
+      },
+      {
+        title: "One card per agent",
+        body: "Each card has the agent's name and color, what it does, whether it is switched on, how many jobs it has and how many are on, then its jobs: each with its status and, when something waits for you, its Needs you count. FORGE works in the custom software built for your business; ARGUS runs your automations and connections.",
+        targetSelector: '[data-tour="ida-agents"]',
+        placement: "top",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-ida-job="arion.social"] a',
+        advance: "click",
+        waitForMs: 8000,
+        title: "Open a job",
+        body: "Press Social Media on the ARION card. ARION - Social opens: How it works (Off, Ask me first or Automatic), When it writes, and the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Back to Agents, top left, comes back here. This practice changes nothing.",
+        placement: "bottom",
+      },
+    ],
+  },
+
+  // Settings > IDA > How IDA works for you (12 Nov 2026: its own row; was a tab).
+  ida_about: {
+    title: "How IDA works for you: your plan, how she talks, what she sees",
+    body:
+      "Your IDA plan: IDA Basic on every plan (answers, guides and drafts, free) and IDA Advanced (IDA does the work and uses your AI usage). How IDA talks: in your business's voice, from your Brand kit. What IDA can see: every product you have, never bank details or passwords. Under it is the box Opt out: don't use my data to make IDA smarter.",
+    onPage: [
+      {
+        title: "Your plan and your voice",
+        body: "Open AI and agent usage shows your plan and this month's meter. Open Brand kit is where IDA's voice comes from. Talk to IDA (voice) is coming soon.",
+        targetSelector: '[data-ida-about]',
+        placement: "top",
+      },
+      {
+        title: "How IDA learns",
+        body: "IDA learns from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. Everyone is in the learning across businesses unless they tick Opt out: don't use my data to make IDA smarter. IDA still learns your own business, only for you. The line under it says who changed it last and when.",
+        targetSelector: '[data-tour="ida-learning-row"]',
+        placement: "top",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="ida-learning-row"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "The opt-out box",
+        body: "Ticking the box saves at once and keeps your data out of what IDA learns across businesses (it still learns your own business, only for you); unticking it puts you back in. This practice changes nothing: leave the box as it is and press Next to finish.",
+        placement: "top",
+      },
+    ],
+  },
+
+  // Settings > IDA > Usage and limits (12 Nov 2026: its own row; was a tab).
+  ida_usage: {
+    title: "Usage and limits: this month's AI usage",
+    body:
+      "This month's AI usage, as a meter. IDA Basic answers are free and do not count. When this month's usage is used up, IDA stops and asks: work waits until the month starts again or you add a boost. Nothing is charged automatically.",
+    onPage: [
+      {
+        title: "The meter and the rule",
+        body: "How much of this month's usage is used. Open AI and agent usage for your plan, boosts and every agent's share.",
+        targetSelector: '[data-ida-usage]',
+        placement: "top",
+      },
+    ],
+  },
+
+  // Settings > IDA > What IDA did (12 Nov 2026: its own row; was a tab).
+  ida_log: {
+    title: "What IDA did: the work she finished",
+    body:
+      "Everything IDA finished for you, newest first: when, what she did (and in which product), and what allowed it, like Always, you set it, or your yes on Ask first.",
+    onPage: [
+      {
+        title: "When, what, and what allowed it",
+        body: "Each row is one piece of work. Allowed by says why IDA could do it: a line you set to Always, the default, or your yes.",
+        targetSelector: '[data-ida-history]',
+        placement: "top",
+        whenMissing: "Nothing yet: when IDA does work for you, it shows here with what allowed it. Press Next.",
+      },
+    ],
+  },
+  // ARGUS > Connections (11 Nov 2026: moved from FORGE's Integrations & Software; the keys are unchanged).
+  forge_integrations: {
+    title: "Integrations: your outside apps",
+    body:
+      "What connects to your business today: Connected Accounts (Google, Bing, Stripe and your lead sources) and the webhook connections your workflows use. Connecting QuickBooks, an outside website and more is coming, through ARGUS.",
+  },
+  // Process-flow phase 3 (2026-10-15).
+  flow_custom_steps: {
+    title: "Webhook connections: a web address in or out",
+    body:
+      "Make a connection once and use it in any workflow. Incoming: another system calls the address you get here, and a workflow that starts on it runs for each call. Outgoing: a workflow calls their address with the Call a webhook step, signed so they know it is you. The secret is shown once, when the connection is made.",
+  },
+  // 12 Nov 2026 (Brandon): SPARK's Webhooks page moved here, beside Webhook connections, with its
+  // delivery log as a second tab (pages/argus/ArgusWebhooksPage). SPARK's plan still gates it. Inbound webhooks (other systems sending leads in) joined as a third group the same day.
+  spark_webhooks: {
+    title: "Webhooks: tell another system when something happens",
+    body:
+      "One page for your web addresses. Workflow webhook connections opens the connections your workflows use. SPARK events tells another system the moment something happens in SPARK, like a new contact, a new lead or a booked call: Event subscriptions is where you add one, and Deliveries is the log of every message sent, with Retry. Inbound webhooks is the other direction: other systems, like Stripe, Typeform or Zapier, send leads in.",
+    onPage: [
+      {
+        title: "Workflow webhook connections",
+        body: "The web addresses your workflows use, in or out. Open Webhook connections to make or change one.",
+        targetSelector: '[data-webhooks-group="connections"]',
+        placement: "bottom",
+        whenMissing: "This page has not finished opening. Workflow webhook connections is the first box.",
+      },
+      {
+        title: "Event subscriptions",
+        body: "Press New webhook, give it a name and the web address, and pick what to tell it about. Each one has Use in a flow, Send test, Edit, Turn off and What we sent it. The signing secret shows once, when you make it.",
+        targetSelector: '[data-webhooks-tab="subscriptions"]',
+        placement: "bottom",
+        whenMissing: "SPARK events is not on this page: your SPARK plan does not include webhooks.",
+      },
+      {
+        title: "Deliveries",
+        body: "Every message sent, for the last 1, 7 or 30 days: filter by status or event, open a row for what was sent and what came back, and press Retry on one that failed.",
+        targetSelector: '[data-webhooks-tab="deliveries"]',
+        placement: "bottom",
+        whenMissing: "SPARK events is not on this page: your SPARK plan does not include webhooks.",
+      },
+      {
+        title: "Inbound webhooks",
+        body: "Other systems send leads and events in. Press New receiver, name it and pick what it does: make or update a contact, start an automation, or only log what arrives. Copy the web address and the signing secret then; the secret shows once. Pause or Activate a receiver, and open one to see its recent events.",
+        targetSelector: '[data-webhooks-group="inbound"]',
+        placement: "top",
+        whenMissing: "Inbound webhooks is not on this page: your SPARK plan does not include it.",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-webhooks-tab="deliveries"]',
+        advance: "click",
+        waitForMs: 8000,
+        title: "Open the delivery log",
+        body: "Press Deliveries. Pick 30 in Days to see a month; a row that failed has Retry. This practice changes nothing.",
+        placement: "bottom",
+      },
+    ],
+  },
+
   // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
   argus_automations: {
-    title: "Automations — everything that happens by itself",
+    title: "Automations: everything that happens by itself",
     body:
       "Every setting that makes something happen on its own, one per feature and grouped by product: review requests after a job, invoice reminders, lifecycle rules. Each row says whether it is on and links to the page where it is set.",
   },

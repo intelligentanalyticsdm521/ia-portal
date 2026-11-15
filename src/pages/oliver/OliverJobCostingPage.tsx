@@ -131,7 +131,7 @@ export function OliverJobCostingPage() {
     <OliverPageWrapper title="Job Costing" subtitle="Cost rollup and margin analysis per job" error={error} loading={loading && !costs.length && !margin}>
       <PageHeader
         title="Job Costing"
-        subtitle={jobId ? `Job ${jobId.slice(0, 8)} — track every dollar spent to deliver the work.` : "Missing jobId."}
+        subtitle={jobId ? `Job ${jobId.slice(0, 8)}: track every dollar spent to deliver the work.` : "Missing jobId."}
         actions={
           <div style={{ display: "flex", gap: 6 }}>
             <Button variant="secondary" onClick={sync} disabled={syncing || !jobId}><RefreshCw size={12} /> {syncing ? "Syncing…" : "Sync from time & expenses"}</Button>

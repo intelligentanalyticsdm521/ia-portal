@@ -32,8 +32,16 @@ import { sceneToSite } from "./fromScene";
 import { IA_CANVAS_TEMPLATES, iaMediaTemplates, type IaTemplate } from "./samples/canvasTemplates";
 import type { CanvasDoc } from "../builder/adapters/mybrand/scene";
 import { chipsFor, startSite, startsFor, type StartContext } from "./samples/siteStarts";
+import { compileEmail } from "./email/compileEmail";
+import { STUDIOS, type StudioId } from "./studios";
+import { BRAND } from "../config/brand";
 
-export type StudioKind = "canvas" | "media" | "page" | "post" | "header" | "footer";
+/**
+ * Which studio's start screen this is. Every studio opens on the same picker
+ * (one Creative Studio, Brandon 11 Nov 2026): Canvas, Media, Website's page,
+ * post, header and footer, and Document, Email, Newsletter and Landing page.
+ */
+export type StudioKind = "canvas" | "media" | "page" | "post" | "header" | "footer" | "document" | "email" | "newsletter" | "landing";
 
 /** The chips, exactly as approved (screen 3). */
 export const CANVAS_CATEGORIES = ["Posts", "Stories", "Flyers", "Holidays", "Promotions", "Print"];
@@ -42,13 +50,27 @@ export const PAGE_CATEGORIES: string[] = [];
 
 /** The two tabs: ours (the same for every business) and the business's own (Save as template). */
 export const TEMPLATE_SOURCES = [
-  { id: "ia", label: "IA templates" },
+  { id: "ia", label: `${BRAND.platformShortName} templates` },
   { id: "yours", label: "Your templates" },
 ];
 
 export function categoriesFor(kind: StudioKind): string[] {
   if (isWebKind(kind)) return chipsFor(kind as "page" | "post" | "header" | "footer");
   return kind === "canvas" ? CANVAS_CATEGORIES : kind === "media" ? MEDIA_CATEGORIES : PAGE_CATEGORIES;
+}
+
+/** The studios whose start screen is one of the one-Creative-Studio studios (design/studios.ts). */
+export function studioOfKind(k: StudioKind): StudioId | null {
+  return k === "document" || k === "email" || k === "newsletter" || k === "landing" ? k : null;
+}
+
+/** The engine mode a kind's templates are drawn in. */
+export function modeOfKind(k: StudioKind): ModeId {
+  if (k === "media") return "logo";
+  if (k === "canvas") return "designhub";
+  if (k === "document") return "document";
+  if (k === "email" || k === "newsletter") return "email";
+  return "website";
 }
 
 /** The website kinds (Website Studio's own starts): drawn as a page, never as a canvas. */
@@ -78,7 +100,7 @@ export function categoriesOfSite(site: DesignSite, kind: StudioKind): string[] {
     const m = matchSize("logo", doc?.size);
     return [m?.id === "icon" ? "Icons" : m?.id === "banner" ? "Banners" : "Logos"];
   }
-  if (isWebKind(kind)) return [];
+  if (isWebKind(kind) || studioOfKind(kind)) return [];
   const m = matchSize("designhub", doc?.size);
   const id = m?.id ?? "";
   if (id === "story") return ["Stories"];
@@ -163,6 +185,34 @@ export function pagePreview(site: DesignSite, kit?: BrandKit, kind: StudioKind =
   return { width: 1280, html: previewHtml(compilePage({ ...doc, theme: site.theme ?? doc.theme }, { kit, site: { ...site, header: [], footer: [], parts: [] }, ...(around ? { around } : {}) })) };
 }
 
+/**
+ * An email or newsletter template's picture: the email exactly as inboxes get
+ * it (design/email/compileEmail.ts), in the business's Brand kit.
+ */
+export function emailPreview(site: DesignSite, kit?: BrandKit): TemplatePreview {
+  const doc = site.pages[0];
+  if (!doc) return { width: 680, html: "" };
+  const c = compileEmail({ ...doc, theme: site.theme ?? doc.theme }, { kit, businessName: site.name });
+  // The card shows the email as it is designed: an inbox's dark mode never repaints a template's picture.
+  return { width: 680, html: c.html.replace(/@media\s*\(prefers-color-scheme:\s*dark\)/gi, "@media not all") };
+}
+
+/** A document template's picture: the printed page (Documents mode), merge fields blank. */
+export function documentPreview(site: DesignSite, kit?: BrandKit): TemplatePreview {
+  const doc = site.pages[0];
+  if (!doc) return { width: 900, html: "" };
+  return { width: 900, html: previewHtml(compilePage({ ...doc, theme: site.theme ?? doc.theme }, { kit })) };
+}
+
+/** A template's picture, whichever studio it belongs to. */
+export function templatePreview(site: DesignSite, kind: StudioKind, kit?: BrandKit): TemplatePreview {
+  if (kind === "email" || kind === "newsletter") return emailPreview(site, kit);
+  if (kind === "document") return documentPreview(site, kit);
+  if (kind === "landing") return pagePreview(site, kit, "page");
+  if (isWebKind(kind)) return pagePreview(site, kit, kind);
+  return canvasPreview(site, kit);
+}
+
 /** The empty card, first and top left (D-153), in the studio's words. */
 export function studioBlankEntry(kind: StudioKind): TemplateEntry {
   const what = kind === "canvas" ? "canvas" : kind === "media" ? "media" : kind;
@@ -172,7 +222,8 @@ export function studioBlankEntry(kind: StudioKind): TemplateEntry {
     header: ["Start from an empty header", "An empty header band. You add your logo, menu and buttons yourself."],
     footer: ["Start from an empty footer", "An empty footer band. You add your details and links yourself."],
   };
-  const own = web[kind];
+  const studio = studioOfKind(kind);
+  const own = web[kind] ?? (studio ? [STUDIOS[studio].start.blankTitle, STUDIOS[studio].start.blankUse] as [string, string] : undefined);
   return blankEntry({
     title: own ? own[0] : kind === "canvas" ? "Blank canvas" : "Blank media",
     purpose: own ? "Empty" : "Blank",
@@ -185,23 +236,24 @@ export function studioBlankEntry(kind: StudioKind): TemplateEntry {
 
 /** The picker's cards: the blank card, then every template with its real picture. */
 export function studioEntries(list: StudioTemplate[], kind: StudioKind, kit?: BrandKit, o: { blank?: boolean } = {}): TemplateEntry[] {
-  const mode: ModeId = kind === "media" ? "logo" : isWebKind(kind) ? "website" : "designhub";
+  const mode: ModeId = modeOfKind(kind);
+  const sized = mode === "designhub" || mode === "logo";
   const out: TemplateEntry[] = o.blank === false ? [] : [studioBlankEntry(kind)];
   for (const t of list) {
     const cats = unique(t.categories);
     let size = "";
-    try { size = isWebKind(kind) ? "" : sizeLabel(t.site(), mode); } catch { size = ""; }
+    try { size = sized ? sizeLabel(t.site(), mode) : ""; } catch { size = ""; }
     out.push({
       id: t.id,
       title: t.name,
-      purpose: t.source === "yours" ? "Your template" : (cats[0] ?? (isWebKind(kind) ? kind[0].toUpperCase() + kind.slice(1) : "Template")),
+      purpose: t.source === "yours" ? "Your template" : (cats[0] ?? (sized ? "Template" : kind[0].toUpperCase() + kind.slice(1))),
       categories: cats,
       source: t.source,
       businessTypes: [ANY_BUSINESS],
       tags: [t.name, ...cats, size],
       useCase: size ? `${t.useCase} ${size}.` : t.useCase,
       bestFor: t.bestFor,
-      preview: () => (isWebKind(kind) ? pagePreview(t.site(), kit, kind) : canvasPreview(t.site(), kit)),
+      preview: () => templatePreview(t.site(), kind, kit),
     });
   }
   return out;

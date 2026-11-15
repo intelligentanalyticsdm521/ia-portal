@@ -386,7 +386,7 @@ export function SparkListDetailModal({ open, onClose, listId, onChanged }: Props
 
               {members && members.length === 0 && !pickerOpen && (
                 <div className="text-sm italic text-slate-500">
-                  No contacts in this list yet — use <strong>Add contacts</strong> above.
+                  No contacts in this list yet: use <strong>Add contacts</strong> above.
                 </div>
               )}
               {members && members.length > 0 && (

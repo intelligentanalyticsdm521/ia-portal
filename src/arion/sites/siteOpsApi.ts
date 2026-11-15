@@ -77,6 +77,26 @@ export interface PublishingState {
   live: Record<PublishEnv, { releaseId: string; version: number; at: string; files: number } | null>;
 }
 
+/**
+ * Allow comments (11 Nov 2026, arion-api routes/arion/comments.js). Off by
+ * default; the platform keeps it off on the website every day.
+ */
+export interface CommentsLogRow { source: 'setting' | 'daily_check' | 'provision' | string; outcome: string; allowComments: boolean; closed: number; settingsFixed: string[]; detail: string | null; by: string | null; at: string | null }
+export interface CommentsState {
+  siteId: string;
+  allowComments: boolean;
+  switchedAt: string | null;
+  switchedBy: string | null;
+  staticSite: boolean;
+  /** What the website holds now; null on a static website. */
+  website: { reached: boolean; allowComments?: boolean; openItems?: number; pluginVersion?: string; lastEnforced?: { at: string | null; source: string; closed: number; settingsFixed: string[] } | null; problem: string | null } | null;
+  history: CommentsLogRow[];
+  /** Only on a save. */
+  changed?: boolean;
+  applied?: boolean;
+  message?: string;
+}
+
 export interface PublishResult {
   releaseId: string; version: number; env: PublishEnv; kind: string; status: string;
   files: number; bytes: number; uploaded: number; removed: number; unchanged: number; url: string | null;
@@ -104,7 +124,18 @@ export interface StagingStatus {
   outOfSync: boolean;
   same: boolean;
   design?: unknown;
+  /** Staging's own address (arion-api lib/sitePublish/stagingHost.js, 12 Nov 2026). */
+  host?: StagingHost;
 }
+
+/** Where staging is seen: a static website's staging.<domain>, made by Create staging. */
+export interface StagingHost { kind: 'static' | 'wordpress'; ready: boolean; address: string | null; url: string | null; note: string | null }
+
+/** One step of Create staging, as arion-api reports it (copy, address, host, https). */
+export interface StagingServerStep { key: string; label: string; status: 'done' | 'failed' | 'not_started'; text: string }
+
+/** What Create staging answers: the status plus each step, and the note for a WordPress website. */
+export interface StagingCreateResult extends StagingStatus { steps?: StagingServerStep[]; retry?: boolean; note?: string; https?: string }
 
 
 /* ── Is the robot check enough? (piece 4) ──────────────────────────────── */
@@ -120,7 +151,13 @@ export interface SpamMonitorReport { overall: { week: SpamCounts; month: SpamCou
 /* ── Posts on the platform (piece 5) ───────────────────────────────────── */
 
 export type LandingKind = 'blog' | 'newsletter' | 'portfolio';
-export interface PostLanding { landingId: string; name: string; slug: string; kind: LandingKind; intro: string | null; posts?: number }
+/**
+ * A blog page's look (arion-api look_json, migration 140): the Website Studio
+ * Posts widget's own settings, so the blog's page 2, its category pages and
+ * each post's page wear the same skin. Null: none chosen yet.
+ */
+export interface PostLook { options: Record<string, string | number | boolean>; content?: Record<string, unknown> }
+export interface PostLanding { landingId: string; name: string; slug: string; kind: LandingKind; intro: string | null; look?: PostLook | null; posts?: number }
 export interface PostImage { src: string; alt: string; width?: number; height?: number; assetId?: string }
 export interface SitePost {
   postId: string; landingId: string; title: string; slug: string; excerpt: string | null; bodyHtml: string; image: PostImage | null;
@@ -223,10 +260,17 @@ export function useSiteOps() {
       publishing: async (siteId: string) => (await request<{ data: PublishingState }>(`${site(siteId)}/publishing`)).data,
       setPublishMode: async (siteId: string, mode: 'static' | 'wordpress') => (await request<{ data: { mode: string } }>(`${site(siteId)}/publishing/mode`, { method: 'PUT', body: { mode } })).data,
       setTracking: async (siteId: string, tracking: Tracking) => (await request<{ data: { tracking: Tracking; note: string } }>(`${site(siteId)}/publishing/tracking`, { method: 'PUT', body: tracking })).data,
+      comments: async (siteId: string) => (await request<{ data: CommentsState }>(`${site(siteId)}/comments`, { timeoutMs: 45_000 })).data,
+      setComments: async (siteId: string, allowComments: boolean) => (await request<{ data: CommentsState }>(`${site(siteId)}/comments`, { method: 'PUT', body: { allowComments }, timeoutMs: 90_000 })).data,
       publish: async (siteId: string, env: PublishEnv, files: Record<string, string | { base64: string }>, note?: string) =>
         (await request<{ data: PublishResult }>(`${site(siteId)}/publish`, { method: 'POST', body: { env, files, note }, timeoutMs: 180_000 })).data,
       history: async (siteId: string, env: PublishEnv) => (await request<{ data: ReleaseRow[] }>(`${site(siteId)}/publish/history?env=${env}`)).data,
       getDesign: async (siteId: string, env: PublishEnv) => (await request<{ data: SiteDesignRow | null }>(`${site(siteId)}/design?env=${env}`)).data,
+      /** Bring your current site over (12 Nov 2026): the latest import and the site's own address. */
+      migration: async (siteId: string) => (await request<{ data: { run: import('./siteMigrationView').MigrationRun | null; address: string | null } }>(`${site(siteId)}/migration`)).data,
+      /** Start an import into Staging. `overwrite`: page ids (and the header and footer) the owner said may be replaced. */
+      startMigration: async (siteId: string, body: { address?: string; overwrite?: string[] }) =>
+        (await request<{ data: import('./siteMigrationView').MigrationRun }>(`${site(siteId)}/migration`, { method: 'POST', body })).data,
       /** Save the design. `o.baseHash` makes it conditional (the builder's autosave): 409 DESIGN_CHANGED when the account's copy is another one. */
       putDesign: async (siteId: string, env: PublishEnv, design: unknown, o: { kind?: 'autosave' | 'save'; baseHash?: string | null } = {}) =>
         (await request<{ data: SiteDesignRow }>(`${site(siteId)}/design?env=${env}`, { method: 'PUT', body: { design, ...(o.kind ? { kind: o.kind } : {}), ...('baseHash' in o ? { baseHash: o.baseHash ?? null } : {}) } })).data,
@@ -235,7 +279,7 @@ export function useSiteOps() {
       restoreDesignVersion: async (siteId: string, env: PublishEnv, versionId: string) => (await request<{ data: SiteDesignRow }>(`${site(siteId)}/design/versions/${encodeURIComponent(versionId)}/restore?env=${env}`, { method: 'POST' })).data,
       keepDesignVersion: async (siteId: string, env: PublishEnv, design: unknown) => (await request<{ data: { id: string | null } }>(`${site(siteId)}/design/versions?env=${env}`, { method: 'POST', body: { design } })).data,
       staging: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging`)).data,
-      stagingCreate: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/create`, { method: 'POST' })).data,
+      stagingCreate: async (siteId: string) => (await request<{ data: StagingCreateResult }>(`${site(siteId)}/staging/create`, { method: 'POST', timeoutMs: 120_000 })).data,
       stagingSync: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/sync`, { method: 'POST' })).data,
       stagingPush: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/push`, { method: 'POST' })).data,
       spamSummary: async (siteId: string) => (await request<{ data: SpamSummary }>(`${site(siteId)}/spam-summary`)).data,

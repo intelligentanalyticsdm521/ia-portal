@@ -109,7 +109,7 @@ export function ForgePersonMerge({
           <>
             <p>
               Use this when two records are the same {person.singular.toLowerCase()}. Everything attached to the
-              record you do not keep — gifts, pledges, roles, client and volunteer records, notes — moves to the
+              record you do not keep (gifts, pledges, roles, client and volunteer records, notes) moves to the
               one you keep, and the other is archived. You will see exactly what moves before anything changes.
             </p>
             <label className="block">
@@ -126,7 +126,7 @@ export function ForgePersonMerge({
               <legend className="text-xs font-semibold uppercase tracking-wide text-slate-500">Which record do you keep?</legend>
               <label className="mt-2 flex items-center gap-2">
                 <input type="radio" name="keep" checked={keepThis} onChange={() => setKeepThis(true)} />
-                Keep {personName} (#{personId}) — the record you are looking at
+                Keep {personName} (#{personId}, the record you are looking at
               </label>
               <label className="mt-1 flex items-center gap-2">
                 <input type="radio" name="keep" checked={!keepThis} onChange={() => setKeepThis(false)} />
@@ -137,11 +137,11 @@ export function ForgePersonMerge({
         ) : (
           <>
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
-              {summary?.headline} Nothing has changed yet — this happens only when you press Merge.
+              {summary?.headline} Nothing has changed yet: this happens only when you press Merge.
             </p>
             {plan.groups.filter((g) => g.moving > 0).map((g) => (
               <section key={`m-${g.key}`}>
-                <h3 className="font-semibold text-slate-900">{g.label} — {g.moving} will move to {plan.keep.name}</h3>
+                <h3 className="font-semibold text-slate-900">{g.label}: {g.moving} will move to {plan.keep.name}</h3>
                 {/* Every row, not a sample: this list IS the dry run. It scrolls
                     rather than truncating; only a group larger than the API
                     lists in one answer says how many it left out. */}
@@ -153,7 +153,7 @@ export function ForgePersonMerge({
             ))}
             {plan.groups.filter((g) => g.staying > 0).map((g) => (
               <section key={`s-${g.key}`}>
-                <h3 className="font-semibold text-slate-900">{g.label} — {g.staying} will stay with the archived record</h3>
+                <h3 className="font-semibold text-slate-900">{g.label}: {g.staying} will stay with the archived record</h3>
                 <p className="text-slate-600">{g.staying_reason}</p>
                 <ul className="mt-1 max-h-48 list-disc overflow-y-auto pl-5 text-slate-600">
                   {g.staying_rows.map((r, i) => <li key={`${r.id ?? i}`}>{r.label || `#${r.id}`}</li>)}

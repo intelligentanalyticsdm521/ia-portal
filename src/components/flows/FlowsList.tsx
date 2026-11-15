@@ -1,6 +1,6 @@
 // FlowsList - the list of flows on the process-flow engine, each opening in
 // FlowBuilderModal. One component for every place a flow list shows:
-//   SPARK -> Journeys & Automations -> Journeys   tag "spark", New journey
+//   SPARK -> Journeys -> Journeys   tag "spark", New journey
 //   ARGUS -> Workflows -> All                      no tag (every flow), or
 //                                                  ?tag=<product> (one product's: the
 //                                                  STELLA, ARION and OLIVER Dashboards

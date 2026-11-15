@@ -17,7 +17,7 @@ const OLIVER_API_BASE =
 export interface BillingChangeBody {
   product: "arion" | "oliver" | "spark" | "stella" | "forge_hestia";
   billing_cycle: "monthly" | "annual";
-  plan?: string;            // oliver tier · arion base tier
+  plan?: string;            // oliver tier · arion base tier · spark "lite" (SPARK Free, 12 Nov 2026)
   seo?: string | null;      // arion SEO add-on
   volume?: string;          // spark
   featureAddon?: string | null; // spark
@@ -25,7 +25,7 @@ export interface BillingChangeBody {
   leadsSelected?: number;   // spark
 }
 export interface BillingChangeResult {
-  mode: "checkout" | "updated" | "owner";
+  mode: "checkout" | "updated" | "owner" | "free" | "scheduled" | "comped";
   url?: string;
   message?: string;
 }
@@ -69,6 +69,8 @@ export interface ProductSubscription {
   items: Array<{ name: string; price_id: string; quantity: number; monthly_usd: number; interval: string | null }>;
   subscription_id?: string;
   cancel_at_period_end?: boolean;
+  /** SPARK's volume stop ("25k"), read from its "SPARK - Standard <size>" line (12 Nov 2026). */
+  volume?: string | null;
 }
 export interface SubscriptionsResponse {
   subscriptions: ProductSubscription[];

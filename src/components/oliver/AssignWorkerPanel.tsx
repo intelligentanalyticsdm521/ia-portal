@@ -151,7 +151,7 @@ export function AssignWorkerPanel({ jobId, dateYmd, jobTitle, onClose, onAssigne
         )}
         {!loading && workers.some((w) => w.assigned_count > 0) && !assigned && (
           <div className="mt-2 text-[11px] text-amber-800">
-            Amber means they already have work that day — the number is how much. You can still assign them.
+            Amber means they already have work that day: the number is how much. You can still assign them.
           </div>
         )}
       </div>

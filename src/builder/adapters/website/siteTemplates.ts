@@ -87,7 +87,7 @@ export const SITE_PAGE_TEMPLATES: SitePageTemplate[] = [
     businessTypes: ["Service industry"],
     tags: ["lawn", "garden", "landscaping", "grounds", "mowing", "home", "lawn & landscape"],
     useCase: "A home page that sells on the work you can see: the banner, what you do, then a gallery of finished jobs before the prices and the reviews. Photographs win landscaping work, so they come early.",
-    bestFor: "Lawn care rounds, landscaping and grounds maintenance — anyone whose best argument is a picture of a finished garden.",
+    bestFor: "Lawn care rounds, landscaping and grounds maintenance: anyone whose best argument is a picture of a finished garden.",
     kinds: ["hero", "services", "gallery", "testimonials", "pricing", "cta", "contact"],
     preview: {
       hero: {
@@ -134,7 +134,7 @@ export const SITE_PAGE_TEMPLATES: SitePageTemplate[] = [
     purpose: "Home page",
     businessTypes: ["Service industry"],
     tags: ["cleaning", "janitorial", "housekeeping", "office", "home"],
-    useCase: "A home page that answers the two questions a cleaning customer has — what does it include and what does it cost — before anything else. Prices sit high up, with the questions people ask underneath.",
+    useCase: "A home page that answers the two questions a cleaning customer has, what does it include and what does it cost, before anything else. Prices sit high up, with the questions people ask underneath.",
     bestFor: "Domestic and commercial cleaning rounds, end-of-tenancy work, office contracts.",
     kinds: ["hero", "services", "pricing", "testimonials", "faq", "cta", "contact"],
     preview: {
@@ -194,7 +194,7 @@ export const SITE_PAGE_TEMPLATES: SitePageTemplate[] = [
     businessTypes: ["Any business"],
     tags: ["about", "story", "team", "history", "values"],
     useCase: "Your story, the people who do the work, the numbers that prove it and what customers say. It is the page people read just before they call, and the one most small sites never get round to writing.",
-    bestFor: "Any business where who you are is part of why they choose you — which is most of them.",
+    bestFor: "Any business where who you are is part of why they choose you, which is most of them.",
     kinds: ["hero", "about", "team", "stats", "testimonials", "cta"],
   },
   {
@@ -215,12 +215,12 @@ export const SITE_PAGE_TEMPLATES: SitePageTemplate[] = [
     businessTypes: ["Any business"],
     tags: ["offer", "campaign", "advert", "seasonal", "promotion", "landing"],
     useCase: "One offer and one form, with nothing else to click. Point an advert, an email or a postcard at it and you can tell exactly what it brought in.",
-    bestFor: "A seasonal push — winter contracts, spring tidy-ups, a launch — that should not live on your home page.",
+    bestFor: "A seasonal push, winter contracts, spring tidy-ups, a launch, that should not live on your home page.",
     kinds: ["hero", "content", "testimonials", "contact"],
     preview: {
       hero: {
         headline: "Book your autumn tidy-up",
-        subheadline: "Beds cleared, hedges cut and everything taken away — booked in before the leaves are down.",
+        subheadline: "Beds cleared, hedges cut and everything taken away: booked in before the leaves are down.",
         cta_text: "Get my price",
       },
     },
@@ -234,7 +234,7 @@ export const SITE_PAGE_TEMPLATES: SitePageTemplate[] = [
     businessTypes: ["Any business"],
     tags: ["blank", "empty", "nothing", "from scratch"],
     useCase: "A banner and nothing else. You add every other section yourself from the panel, which is the long way round unless you already know exactly what this page is.",
-    bestFor: "A page that is nothing like the others — a policy page, a one-off notice, something you are rebuilding by hand.",
+    bestFor: "A page that is nothing like the others: a policy page, a one-off notice, something you are rebuilding by hand.",
     blank: true,
     kinds: [],
   },

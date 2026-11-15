@@ -192,7 +192,7 @@ export function mergeSummary(plan: MergePlan): { moves: string[]; stays: string[
   const moves = plan.groups.filter((g) => g.moving > 0)
     .map((g) => `${g.label}: ${g.moving} will move to ${plan.keep.name}.`);
   const stays = plan.groups.filter((g) => g.staying > 0)
-    .map((g) => `${g.label}: ${g.staying} — ${g.staying_reason ?? 'stays with the archived record.'}`);
+    .map((g) => `${g.label}: ${g.staying}, ${g.staying_reason ?? 'stays with the archived record.'}`);
   const fills = plan.fills.map((f) => `${f.label} will be filled in: ${f.value}.`);
   const headline = plan.total_moving === 0 && !plan.fills.length
     ? `Nothing on ${plan.merge.name} (#${plan.merge.id}) needs to move. Merging will archive it.`
@@ -255,7 +255,7 @@ export function usedOnWords(
       const cfg = configs[u.entity];
       const field = cfg.fields.find((f) => f.key === u.column);
       const what = field?.label ?? u.column.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
-      return `${namesFor(configs, overrides, u.entity).plural} — ${what}`;
+      return `${namesFor(configs, overrides, u.entity).plural}: ${what}`;
     })
     .join(', ');
 }

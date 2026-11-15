@@ -123,7 +123,7 @@ export const PROGRESS_BAR_DEF: FamilyWidgetDef = {
   kind: "progress_bar",
   /* ELEMENTOR'S OWN TITLE — the slug is `progress`, the tile says Progress Bar. */
   label: "Progress Bar",
-  description: "A bar filled to a percentage — how far along something is.",
+  description: "A bar filled to a percentage: how far along something is.",
   icon: "BarChart3",
   picture: pictureFrom(`<rect x="6" y="16" width="52" height="10" rx="5" fill="#E2E8F0" stroke="none"/>`
     + `<rect x="6" y="16" width="34" height="10" rx="5" fill="#94A3B8" stroke="none"/>`),

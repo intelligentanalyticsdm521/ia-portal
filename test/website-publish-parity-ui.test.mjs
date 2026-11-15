@@ -114,36 +114,23 @@ describe("W-4 · the section's own box leaves the browser", () => {
    ══════════════════════════════════════════════════════════════════════════ */
 
 describe("W-3 · the structure the author picked reaches the server", () => {
-  const shell = SRC("BuilderShell.tsx");
-  const site = SRC("adapters/website/WebsiteBuilder.tsx");
-
-  test("the shell hands the adapter the layout and the preset, not just the index", () => {
-    assert.match(shell,
-      /onAddBlank\?: \(atIndex: number, layout: SectionLayout, preset: StructurePreset\) => boolean;/);
-    assert.match(shell, /p\.onAddBlank\(at, layout, preset\)/);
-    // A DROP on the add area is one column — the author dropped a thing, they
-    // did not pick a structure — and the adapter is told so rather than left
-    // to guess.
-    assert.match(shell, /p\.onAddBlank\(at, "flex", STRUCTURE_PRESETS\[0\]\)/);
+  /* 11 Nov 2026: the old shell's add area (BuilderShell onAddBlank) is deleted. In
+     Website Studio the author picks a structure on the page ("+ Add section"); the
+     bridge sends one to three columns as the free section's layout and four as one
+     column holding a row Box (the shape arion-api publishes), and the host has the
+     server build the section's node before anything is sent. Pinned with real
+     sections in test/one-studio-loose-ends.test.mjs. */
+  const bridge = SRC("../design/wordpress/bridge.ts");
+  const site = SRC("../arion/sites/WebsitePageStudio.tsx");
+  test("the columns become the free section's layout, or a row Box past three", () => {
+    assert.match(bridge, /function fitColumns\(s: BSection\): BSection/);
+    assert.match(bridge, /columnWidths: s\.columns\.map\(\(\) => 1 \/ n\)/);
   });
-
-  test("the website adapter takes both and builds the cells", () => {
-    assert.match(site, /onAddBlank=\{\(at: number, layout: SectionLayout, preset: StructurePreset\)/);
-    assert.match(site, /addFromServer\("content", at, undefined, undefined, \{ layout, preset \}\)/);
-    assert.match(site, /const structureFor = useCallback/);
-    // The same shape `BuilderShell.addStructure` builds for every other
-    // builder: a row container holding one container per cell, with the cells'
-    // widths on the row's desktop layer.
-    assert.match(site, /columnWidths: preset\.cells\.map\(\(n\) => n \/ 100\)/);
-    assert.match(site, /cells = many \? preset\.cells\.map\(\(\) => makeContainer\(\)\) : \[\]/);
-  });
-
-  test("it is put onto the section the SERVER built, so the node survives", () => {
-    // A website section has to carry the Elementor node arion-api built for
-    // it; `toPayload` drops a section with none rather than inventing one.
-    assert.match(site, /columns: section\.columns\.map\(\(c, i\) => \(i === 0 \? \{ \.\.\.c, widgets: \[box\] \} : c\)\)/);
+  test("the SERVER builds the section's node, so it survives the save", () => {
+    assert.match(site, /const built: any = await api\.buildSection\("content"\);/);
   });
 });
+
 
 /* ══════════════════════════════════════════════════════════════════════════
    THE MISSING LIST — a control with nothing to press

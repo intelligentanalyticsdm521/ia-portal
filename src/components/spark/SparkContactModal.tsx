@@ -48,6 +48,10 @@ import {
 // SPARK Sales Growth (23 Oct 2026): Call and Follow up on the contact (Follow up replaced Sequence, 2 Nov 2026).
 import { DealOutreachDrawer } from "./salesGrowth/DealOutreachDrawer";
 import { GROWTH_WORDS } from "../../lib/salesGrowth";
+// Business groups phase 2 (mockup walks/MOCKUP_BUSINESS_GROUP_2026-11-11.html, tab 3): "Also a
+// <business> customer" when the same person is a contact of another business the person runs.
+import { useContactOverlap, AlsoCustomerChips, GroupOverlapCards } from "../businesses/GroupContactOverlap";
+import { useBusinessGroupSummary } from "../../hooks/useBusinessGroupSummary";
 
 export interface ContactLite {
   id: number;
@@ -91,6 +95,9 @@ interface ContactFull extends ContactLite {
   tags?: Array<{ id: number; name: string; color?: string | null }>;
   /** lumen.contact.marketing_optin — NULL = never asked (sends allowed). */
   marketing_optin?: boolean | null;
+  /** Texts: NULL = not asked yet (business groups phase 2's "In <business>" card reads these). */
+  sms_consent?: boolean | null;
+  sms_opt_out?: boolean | null;
   account_id?: number | null;
   /** The company this person is at (from their company role), or null. */
   company_card?: ContactCompanyCard | null;
@@ -158,6 +165,8 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
   };
 
   const [tab, setTab] = useState<Tab>("overview");
+  const groupAlso = useContactOverlap(open ? contactId : null);
+  const { hereName } = useBusinessGroupSummary();
   const [outreachTab, setOutreachTab] = useState<"call" | "followup" | null>(null);
   const [contact, setContact] = useState<ContactFull | null>(null);
   const [activity, setActivity] = useState<ActivityEvent[] | null>(null);
@@ -330,10 +339,11 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
   }
 
   useEffect(() => {
+    if (open && tab === "overview" && groupAlso.length > 0 && lists === null) loadLists();
     if (open && tab === "activity" && activity === null) loadActivity();
     if (open && tab === "activity" && x360 === null) loadX360();
     if (open && tab === "lists" && lists === null) loadLists();
-  }, [open, tab, activity, x360, lists, loadActivity, loadX360, loadLists]);
+  }, [open, tab, activity, x360, lists, loadActivity, loadX360, loadLists, groupAlso.length]);
 
   async function addToList() {
     if (!contactId || pickerListId === "") return;
@@ -586,6 +596,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
         <>
           {contact?.email || contact?.phone || "—"}
           {contact?.account_name ? ` · ${contact.account_name}` : ""}
+          <AlsoCustomerChips also={groupAlso} />
         </>
       }
       headerActions={
@@ -653,14 +664,15 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
 
           {tab === "overview" && contact && (
             <div className="space-y-4">
+              <GroupOverlapCards also={groupAlso} hereName={hereName} contact={contact} listNames={lists ? lists.map((l) => l.name) : null} />
               {/* B18 — read before the locked Email row below it. */}
               {isMailOnly(contact.contact_policy) && <MailOnlyBadge />}
 
               {/* Status flags */}
               {(contact.email_unsubscribed || contact.email_invalid || contact.sms_unsubscribed) && (
                 <div className="space-y-1">
-                  {contact.email_unsubscribed && <Flag color="rose">Email unsubscribed — campaigns will be suppressed</Flag>}
-                  {contact.email_invalid && <Flag color="amber">Email marked invalid — past delivery failures</Flag>}
+                  {contact.email_unsubscribed && <Flag color="rose">Email unsubscribed: campaigns will be suppressed</Flag>}
+                  {contact.email_invalid && <Flag color="amber">Email marked invalid: past delivery failures</Flag>}
                   {contact.sms_unsubscribed && <Flag color="rose">SMS unsubscribed</Flag>}
                 </div>
               )}
@@ -1130,7 +1142,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                     onChange={(e) => setPickerListId(e.target.value === "" ? "" : Number(e.target.value))}
                     className="flex-1 rounded border border-slate-300 px-2 py-1.5 text-sm bg-white focus:border-[#EF6C33] focus:outline-none focus:ring-1 focus:ring-[#EF6C33]"
                   >
-                    <option value="">— Pick a list —</option>
+                    <option value="">Pick a list</option>
                     {availableLists
                       .filter((al) => !lists?.some((l) => l.id === al.id))
                       .map((l) => (
@@ -1148,7 +1160,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                   </IadmButton>
                 </div>
                 <p className="text-[11px] text-slate-500 mt-1">
-                  Lists are static, manually-curated groups. Segments are dynamic (auto-updated by filter rules) — manage those on the Segments page.
+                  Lists are static, manually-curated groups. Segments are dynamic (auto-updated by filter rules): manage those on the Segments page.
                 </p>
               </div>
             </div>

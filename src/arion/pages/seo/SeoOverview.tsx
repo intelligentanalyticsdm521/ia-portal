@@ -50,6 +50,7 @@ import type {
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
 import { SeoNextSteps } from './SeoNextSteps';
 import { brandColor, WARNING_COLORS } from "../../../config/brand";
+import { useAgencyName, fillAgency } from "../../../lib/agencyName";
 
 type EngineFilter = 'all' | string;
 
@@ -95,7 +96,7 @@ export function SeoOverview() {
   if (!connected && !hasSeoAddon) {
     return (
       <AddonUpsell
-        title="SEO Tools — Add-on not active"
+        title="SEO Tools: Add-on not active"
         description="Full SEO intelligence across Google, Bing, and AI search engines."
         price="$24.99"
         planName="Starter"
@@ -512,7 +513,7 @@ export function SeoOverview() {
       </WidgetContainer>
 
       <ConsultingUpsell
-        headline="Want IA to run your SEO strategy end-to-end?"
+        headline="Want {agency} to run your SEO strategy end-to-end?"
         subtext="Our SEO strategists read these signals weekly, execute content + outreach plans, and report monthly."
         serviceType="SEO Strategy"
         triggerPage="seo-overview"
@@ -841,6 +842,7 @@ function ProjectSettingsCard({
   aiPromptsAvailable: boolean;
   onNavigate: (path: string) => void;
 }) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const tierLabel = tier ? tier[0].toUpperCase() + tier.slice(1) : 'Not set';
 
   const getRegion = (engineId: string): string => {
@@ -933,8 +935,8 @@ function ProjectSettingsCard({
             ))}
           </div>
           <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 10, lineHeight: 1.5 }}>
-            Engine selection is fixed by IA so historical tracking stays consistent.
-            To change your service area, contact your IA strategist.
+            {fillAgency("Engine selection is fixed by {agency} so historical tracking stays consistent.", agencyName)}
+            {fillAgency("To change your service area, contact your strategist at {agency}.", agencyName)}
           </div>
         </div>
 

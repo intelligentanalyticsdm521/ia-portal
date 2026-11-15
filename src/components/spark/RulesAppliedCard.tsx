@@ -121,15 +121,15 @@ export function RulesAppliedCard() {
           <div>
             <div className="font-semibold">We could not turn all of that into a rule</div>
             <p className="mt-0.5">{data?.rejected_reason}</p>
-            <p className="mt-0.5">Try saying it the way you would to a new employee — a place, a job length, a kind of customer.</p>
+            <p className="mt-0.5">Try saying it the way you would to a new employee: a place, a job length, a kind of customer.</p>
           </div>
         </div>
       )}
 
       {!data?.has_rules && !rejected && (
         <p className="mt-2 text-xs text-gray-600">
-          Nothing yet. Write your rules above the way you would say them — “no jobs over two days
-          this month, Ankeny only, commercial first” — and we will apply them to every inquiry.
+          Nothing yet. Write your rules above the way you would say them, like “no jobs over two days
+          this month, within 25 miles only, commercial first”, and we will apply them to every inquiry.
         </p>
       )}
 

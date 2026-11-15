@@ -69,7 +69,7 @@ export function LeadCorrectionButtons({ leadId, onChanged }: Props) {
         Did we read this right?
       </div>
       <p className="mt-1 text-xs text-slate-600">
-        Tell us and we fix this lead now — and score the next one like it better. Nothing is deleted either way.
+        Tell us and we fix this lead now, and score the next one like it better. Nothing is deleted either way.
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button

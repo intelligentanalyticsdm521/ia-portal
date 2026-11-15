@@ -82,7 +82,7 @@ export function SeoVsCompetitors() {
               ))}
             </tbody>
           </table>
-          <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 6 }}>Places from our latest rank check; — means not in the results read.</div>
+          <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 6 }}>Places from our latest rank check;: means not in the results read.</div>
         </div>
       )}
     </section>

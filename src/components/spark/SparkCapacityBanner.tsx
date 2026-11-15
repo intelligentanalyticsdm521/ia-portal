@@ -82,13 +82,13 @@ export function SparkCapacityBanner({
               {full ? (
                 <>
                   <strong className={s.strong}>{label} is full</strong>
-                  {" — "}
+                  {": "}
                   {used.toLocaleString()} of {cap.toLocaleString()}.
                 </>
               ) : (
                 <>
                   <strong className={s.strong}>{label} is {pct}% full</strong>
-                  {" — "}
+                  {": "}
                   {used.toLocaleString()} of {cap.toLocaleString()}, {remaining.toLocaleString()} left.
                 </>
               )}

@@ -73,7 +73,7 @@ export const FAMILY_OF_KIND: Readonly<Record<string, string>> = (() => {
       if (out[d.kind]) {
         throw new Error(
           `Two families declare the widget "${d.kind}": ${out[d.kind]} and ${name}. `
-          + `One kind, one family — see families/index.ts.`);
+          + `One kind, one family: see families/index.ts.`);
       }
       out[d.kind] = name;
     }

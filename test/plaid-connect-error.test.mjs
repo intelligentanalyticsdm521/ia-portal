@@ -61,7 +61,7 @@ describe("plaidErrorSentence — the words for a failed connect", () => {
     ]) {
       const s = plaidErrorSentence(e, "connect");
       assert.equal(s, PLAID_SENTENCES.connect);
-      assert.match(s, /couldn't start — please try again\.$/);
+      assert.match(s, /couldn't start: please try again\.$/);
     }
   });
 

@@ -162,7 +162,7 @@ test("a stored value reads like the rest of the record", () => {
 test("where a list is used is said in the screens' words, renamed ones included", () => {
   const o = overridesFromServer(server({ services: ["Support", "Supports"] }));
   assert.equal(usedOnWords([{ entity: "services", column: "service_type" }, { entity: "donations", column: "payment_method" }], CONFIGS, o),
-    "Supports — Type, Donations — Method");
+    "Supports: Type, Donations: Method");
 });
 
 test("reordering moves one step and never off the end", () => {
@@ -192,7 +192,7 @@ test("the merge preview reads as sentences, ids beside names that are the same",
   const s = mergeSummary(PLAN);
   assert.equal(s.headline, "3 items move from Jane Doe (#42) to Jane Doe (#41), and Jane Doe (#42) is archived.");
   assert.deepEqual(s.moves, ["Donations: 2 will move to Jane Doe.", "Roles: 1 will move to Jane Doe."]);
-  assert.deepEqual(s.stays, ["Roles: 1 — Jane Doe's record already has the same, so this stays with the archived record."]);
+  assert.deepEqual(s.stays, ["Roles: 1, Jane Doe's record already has the same, so this stays with the archived record."]);
   assert.deepEqual(s.fills, ["Email will be filled in: jane@example.test."]);
   const none = mergeSummary({ ...PLAN, groups: [], fills: [], total_moving: 0 });
   assert.match(none.headline, /^Nothing on Jane Doe \(#42\) needs to move\. Merging will archive it\.$/);

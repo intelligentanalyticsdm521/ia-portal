@@ -124,8 +124,8 @@ export function UnifiedSetupCard() {
                 <h3 className="text-sm font-semibold text-slate-900">Finish setup</h3>
                 <p className="text-[11px] text-slate-500 mt-0.5">
                   {hasResumeState
-                    ? "Pick up where you left off — your saved progress and existing settings are already loaded."
-                    : "One guided walkthrough — business profile, brand, payments, and per-product setup. Skip anything you don't need."}
+                    ? "Pick up where you left off: your saved progress and existing settings are already loaded."
+                    : "One guided walkthrough: business profile, brand, payments, and per-product setup. Skip anything you don't need."}
                 </p>
               </div>
             </div>
@@ -139,7 +139,7 @@ export function UnifiedSetupCard() {
             </button>
           </div>
           {reachable === false && (
-            <div className="mt-2 text-[10px] text-amber-700">Could not read setup progress — opening starts a fresh walkthrough.</div>
+            <div className="mt-2 text-[10px] text-amber-700">Could not read setup progress: opening starts a fresh walkthrough.</div>
           )}
         </div>
       </div>

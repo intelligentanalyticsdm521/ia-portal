@@ -10,6 +10,7 @@ import { useAccessToken } from "../../../auth/useAccessToken";
 import { useAppState } from "../../../app/AppState";
 import { MapPin, Save, Check, Trash2, Briefcase } from "lucide-react";
 import { getIaInsightsServiceArea, putIaInsightsServiceArea } from "../../../lib/arionApi";
+import { BRAND } from "../../../config/brand";
 
 interface ServiceArea {
   city?: string;
@@ -130,18 +131,18 @@ export function ArionServiceAreaPage() {
           <MapPin className="h-6 w-6 text-[#1A7DB5]" /> Service Area
         </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Where your business actually serves customers. The Visibility &amp; Reach trend engine uses this to flag traffic from outside your service area — that traffic doesn't convert for a local service business, so its presence inflates impression counts without contributing real opportunity.
+          Where your business actually serves customers. The Visibility &amp; Reach trend engine uses this to flag traffic from outside your service area: that traffic doesn't convert for a local service business, so its presence inflates impression counts without contributing real opportunity.
         </p>
       </div>
 
       {noSite && (
         <div className="mb-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-          No website is selected, so there's nothing to save this against yet. Add or pick a site in ARION first — this page can't store a service area without one.
+          No website is selected, so there's nothing to save this against yet. Add or pick a site in ARION first: this page can't store a service area without one.
         </div>
       )}
       {loadError && (
         <div className="mb-3 rounded border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-          Couldn't load your saved service area: {loadError} The form below is empty — saving now would overwrite whatever is stored. Reload the page first.
+          Couldn't load your saved service area: {loadError} The form below is empty: saving now would overwrite whatever is stored. Reload the page first.
         </div>
       )}
 
@@ -150,7 +151,7 @@ export function ArionServiceAreaPage() {
           <Briefcase className="h-4 w-4 text-[#1A7DB5]" />
           <h2 className="text-sm font-bold text-slate-900">Service Category</h2>
         </div>
-        <p className="text-xs text-slate-500 mb-2">Drives which industry benchmarks the IA Insights engines compare your performance against (e.g. typical impression-to-visit %, mobile share, form-conversion rate).</p>
+        <p className="text-xs text-slate-500 mb-2">Drives which industry benchmarks the {BRAND.platformShortName} Insights engines compare your performance against (e.g. typical impression-to-visit %, mobile share, form-conversion rate).</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
           {SERVICE_CATEGORIES.map((c) => (
             <label key={c.value} className={`flex items-start gap-2 cursor-pointer rounded border p-2 text-xs ${serviceCategory === c.value ? "border-[#1A7DB5] bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
@@ -171,7 +172,7 @@ export function ArionServiceAreaPage() {
             <input
               value={form.city || ""}
               onChange={(e) => setForm({ ...form, city: e.target.value })}
-              placeholder="e.g. Des Moines"
+              placeholder="For example: Springfield"
               className="w-full text-sm border border-slate-300 rounded px-2 py-1.5"
             />
           </label>
@@ -190,7 +191,7 @@ export function ArionServiceAreaPage() {
           <input
             value={regionsInput}
             onChange={(e) => setRegionsInput(e.target.value)}
-            placeholder="e.g. Polk County, Dallas County, Ankeny"
+            placeholder="For example: Riverside County, Springfield"
             className="w-full text-sm border border-slate-300 rounded px-2 py-1.5"
           />
           <div className="text-[10px] text-slate-500 mt-1">Used for fuzzy matching against GA4 city/region/country breakdowns.</div>
@@ -220,7 +221,7 @@ export function ArionServiceAreaPage() {
         </div>
         {savedAt && (
           <div className="text-xs text-emerald-700 flex items-center gap-1">
-            <Check className="h-3.5 w-3.5" /> Saved at {savedAt.toLocaleTimeString()}. The next IA Insights load picks up the change.
+            <Check className="h-3.5 w-3.5" /> Saved at {savedAt.toLocaleTimeString()}. The next {BRAND.platformShortName} Insights load picks up the change.
           </div>
         )}
       </div>

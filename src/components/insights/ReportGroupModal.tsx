@@ -82,7 +82,7 @@ export function ReportGroupModal({
       <div className="px-4 py-4 sm:px-5" data-report-print-root={hasActions ? "" : undefined}>
         {hasActions && (
           <div className="mb-3 hidden print:block">
-            <div className="text-base font-bold text-slate-900">{multi ? `${group.label} — ${active.label}` : active.label}</div>
+            <div className="text-base font-bold text-slate-900">{multi ? `${group.label}: ${active.label}` : active.label}</div>
             <div className="text-[11px] text-slate-500">{subtitle}</div>
           </div>
         )}

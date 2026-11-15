@@ -83,7 +83,7 @@ const newBatchId = () =>
 
 const CONVENTION_TEXT: Record<string, string> = {
   amount_signed_inflow_positive: "one Amount column, negative means money out",
-  amount_signed_outflow_positive: "a card export — a positive number is a charge, so it is stored as money out",
+  amount_signed_outflow_positive: "a card export: a positive number is a charge, so it is stored as money out",
   debit_credit: "separate Debit and Credit columns",
   amount_plus_type: "an Amount column plus a Deposit/Withdrawal type",
 };
@@ -200,7 +200,7 @@ export function BankStatementImport({ reconciliationId, coaAccountId, accounts, 
       <DbCard title="Import a bank statement (CSV)">
         <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 12, lineHeight: 1.5 }}>
           For the accounts a live bank feed cannot reach. Download the statement as CSV from your bank, upload it
-          here, and check the preview — <strong>nothing is written until you press Import</strong>. Importing the
+          here, and check the preview: <strong>nothing is written until you press Import</strong>. Importing the
           same file twice adds nothing.
         </div>
 
@@ -248,7 +248,7 @@ export function BankStatementImport({ reconciliationId, coaAccountId, accounts, 
               Read as <strong>{CONVENTION_TEXT[preview.format.convention] || preview.format.convention}</strong>
               {preview.format.day_first ? ", dates as DD/MM" : ", dates as MM/DD"}
               {preview.format.day_first_source === "proven" && " (proven by the file itself)"}
-              {preview.format.day_first_source === "preset" && " (from the layout — check a date below)"}
+              {preview.format.day_first_source === "preset" && " (from the layout: check a date below)"}
               . <strong>Check the signs.</strong> If money in and money out are the wrong way round, pick a
               different layout above and upload again.
             </div>
@@ -299,7 +299,7 @@ export function BankStatementImport({ reconciliationId, coaAccountId, accounts, 
       <div style={{ height: 16 }} />
 
       <DbCard
-        title={`What the bank says${unmatched.length ? ` — ${unmatched.length} unexplained` : ""}`}
+        title={`What the bank says${unmatched.length ? `: ${unmatched.length} unexplained` : ""}`}
         actions={
           <span style={{ display: "inline-flex", gap: 6 }}>
             <DbButton variant="ghost" onClick={() => setShowAll((v) => !v)}>
@@ -353,7 +353,7 @@ export function BankStatementImport({ reconciliationId, coaAccountId, accounts, 
         <div style={{ marginTop: 10, fontSize: 10, color: "#94A3B8", display: "flex", gap: 5, alignItems: "center" }}>
           <Link2 size={11} />
           Matching pairs a statement line with a transaction of the same amount within three days. A line that
-          could pair with more than one is left for you — guessing is how a reconciliation balances against the
+          could pair with more than one is left for you: guessing is how a reconciliation balances against the
           wrong entry.
         </div>
       </DbCard>
@@ -434,7 +434,7 @@ function BookLineModal({ line, accounts, reconciliationId, onClose, onDone }: {
         </DbField>
         <DbField label="Category" hint={isIncome ? "a revenue account" : "an expense or liability account"}>
           <DbSelect value={coaId} onChange={(e) => setCoaId(e.target.value)}>
-            <option value="">— pick an account —</option>
+            <option value="">pick an account</option>
             {choices.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} · {a.name}</option>)}
           </DbSelect>
         </DbField>

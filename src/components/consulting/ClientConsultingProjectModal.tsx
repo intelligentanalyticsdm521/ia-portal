@@ -21,6 +21,7 @@ import { DeliverableActionPanel } from "./DeliverableActionPanel";
 // dialog, reachable from a milestone without leaving the project.
 import { ClientTaskDetailModal, type ClientTaskLike } from "./ClientTaskDetailModal";
 import { Folder, CheckCircle2, Circle, Loader2 } from "lucide-react";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 interface Phase {
   phase_id: number;
@@ -206,6 +207,7 @@ function phaseLabel(status: string): string {
 }
 
 export function ClientConsultingProjectModal({ open, projectId, onClose, onChanged }: Props) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { get, patch, download, uploadClient, ready } = useOliverApi();
   const [payload, setPayload] = useState<ProjectPayload | null>(null);
   const [loading, setLoading] = useState(false);
@@ -543,7 +545,7 @@ export function ClientConsultingProjectModal({ open, projectId, onClose, onChang
                         )}
                         {mDocs.length > 0 && (
                           <div className="pt-1 text-[11px] text-slate-500">
-                            {mDocs.length} document{mDocs.length === 1 ? "" : "s"} — see the
+                            {mDocs.length} document{mDocs.length === 1 ? "" : "s"}: see the
                             Deliverables tab.
                           </div>
                         )}
@@ -602,7 +604,7 @@ export function ClientConsultingProjectModal({ open, projectId, onClose, onChang
                   <Folder className="mx-auto h-7 w-7 text-slate-400 mb-2" />
                   <div className="text-sm font-semibold text-slate-700">No deliverables yet.</div>
                   <p className="text-xs text-slate-500 mt-1">
-                    Files and artifacts will appear here as Intelligent Analytics ships work for you.
+                    {fillAgency("Files and artifacts will appear here as {agency} ships work for you.", agencyName)}
                   </p>
                 </div>
               ) : (

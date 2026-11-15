@@ -100,7 +100,7 @@ export function WebsiteSupport() {
       refetch();
       setTimeout(() => setSubmitted(false), 3000);
     } catch {
-      setRefusal('We could not send that request just now. Nothing was lost — press Submit Request again.');
+      setRefusal('We could not send that request just now. Nothing was lost: press Submit Request again.');
     } finally {
       setSubmitting(false);
     }
@@ -115,7 +115,7 @@ export function WebsiteSupport() {
         </div>
         <textarea
           className="textarea-input"
-          placeholder='Describe the change you need — e.g. "Update the phone number on the Contact page to (555) 123-4567."'
+          placeholder='Describe the change you need: e.g. "Update the phone number on the Contact page to (555) 123-4567."'
           value={notes}
           onChange={e => { setNotes(e.target.value); if (refusal) setRefusal(''); }}
           rows={3}
@@ -149,7 +149,7 @@ export function WebsiteSupport() {
       </Card>
 
       <ConsultingUpsell
-        headline="Need more than content updates? IA offers full-service website management."
+        headline="Need more than content updates? {agency} offers full-service website management."
         subtext="Comprehensive website management and support."
         serviceType="Website Strategy"
         triggerPage="website-support"

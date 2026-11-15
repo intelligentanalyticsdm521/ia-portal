@@ -214,7 +214,7 @@ export function SparkSmsTemplatesPage() {
                   <div className="flex items-center justify-between mb-0.5">
                     <label className="text-[10px] uppercase font-semibold text-slate-500">Message body</label>
                     <span className={`text-[10px] ${overlimit ? "text-rose-700 font-semibold" : "text-slate-500"}`}>
-                      {bodyLen}/160 chars{overlimit ? " — splits into multi-part SMS" : ""}
+                      {bodyLen}/160 chars{overlimit ? ": splits into multi-part SMS" : ""}
                     </span>
                   </div>
                   <textarea disabled={selected.is_system} value={draft.body || ""} onChange={(e) => setDraft(d => ({ ...d, body: e.target.value }))} rows={5}

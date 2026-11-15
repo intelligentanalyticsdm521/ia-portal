@@ -20,7 +20,8 @@ test("ARION tiers: Free 0 / Standard 49.99 / Pro 99.99 / Business 199.99", () =>
 test("ARION numbers on the page: 5 pages on Free, storage 1/10/50/200 GB, 3 websites, Google profile view on Free", () => {
   assert.match(tiers, /Up to 5 pages/);
   for (const gb of ["1 GB storage", "10 GB storage", "50 GB storage", "200 GB storage"]) assert.ok(tiers.includes(gb), gb);
-  assert.match(tiers, /3 websites included, \$29\.99 a month each extra/);
+  // Add a website (15 Nov 2026): Business's extra website is $19.99 (Standard $29.99, Pro $24.99).
+  assert.match(tiers, /3 websites included, \$19\.99 a month each extra/);
   assert.match(tiers, /Google Business Profile: connect and view/);
   assert.match(tiers, /1 social network, 10 posts a month/);
   assert.doesNotMatch(tiers, /—|tenant|credits/i);
@@ -37,14 +38,19 @@ test("the page's prices are arion-api's ARION_PLANS (when arion-api is beside th
 });
 
 test("help: ARION and SPARK basics say what each plan includes, with no dollar figures", () => {
-  for (const f of ["arion-basics.ts", "spark-basics.ts"]) {
+  // SPARK's section was renamed 12 Nov 2026 (SCOPE_SPARK_PLANS_SIGNUP_2026-11-12): Free, or the volume
+  // slider plus a feature tier; the tiers no longer carry their own contacts and emails.
+  for (const [f, heading] of [["arion-basics.ts", "Your plan: what each one includes"], ["spark-basics.ts", "Your plan: Free, or how much you send plus the features you want"]]) {
     const s = fs.readFileSync(path.join(ROOT, "src", "help", "howto", f), "utf8");
-    const sec = s.slice(s.indexOf('heading: "Your plan: what each one includes"'));
-    assert.ok(sec.length > 100, f);
+    const sec = s.slice(s.indexOf(`heading: "${heading}"`));
+    assert.ok(s.includes(`heading: "${heading}"`) && sec.length > 100, f);
     assert.doesNotMatch(sec.slice(0, sec.indexOf("],")), /\$\d/, `${f}: no dollar figures`);
   }
   const spark = fs.readFileSync(path.join(ROOT, "src", "help", "howto", "spark-basics.ts"), "utf8");
-  assert.match(spark, /Free 500 contacts and 1,000 emails; Standard 2,500 contacts and 10,000 emails; Pro 10,000 contacts, 50,000 emails and 500 texts; Business 25,000 contacts, 150,000 emails and 1,500 texts/);
+  assert.match(spark, /Free costs nothing and needs no card: 500 contacts and 1,000 emails a month, no texts and no inbox\./);
+  assert.match(spark, /Pro and Business are each a flat monthly amount on top, for features only; they never change your contacts or emails\./);
+  assert.match(spark, /A Leads package \(Essentials, Growth or Authority\) also opens the Lead Inbox on Free/, "12 Nov 2026: Free + Leads gets the Lead Inbox");
+  assert.doesNotMatch(spark, /Standard 2,500 contacts and 10,000 emails/, "the 10 Nov per-plan amounts are gone");
   const arion = fs.readFileSync(path.join(ROOT, "src", "help", "howto", "arion-basics.ts"), "utf8");
   assert.match(arion, /up to 5 pages/);
 });

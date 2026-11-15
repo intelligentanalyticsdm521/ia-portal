@@ -32,6 +32,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { CheckCircle2, AlertCircle, FileDown, ArrowRight } from "lucide-react";
 import type { IntakeQuestion } from "../../components/consulting/IntakeTemplateEditorModal";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 // ─── Types ──────────────────────────────────────────────────────────────
 
@@ -79,6 +80,7 @@ function asBool(v: boolean | number | undefined): boolean {
 // ─── Page ───────────────────────────────────────────────────────────────
 
 export function ConsultingIntakeFormPage() {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { submissionId } = useParams<{ submissionId: string }>();
   const { get, patch, post, ready } = useOliverApi();
 
@@ -225,14 +227,14 @@ export function ConsultingIntakeFormPage() {
 
   if (loading) {
     return (
-      <OliverPageWrapper title="Intake Form" subtitle="IA Consulting" error={null} loading={true}>
+      <OliverPageWrapper title="Intake Form" subtitle={fillAgency("{agency} Consulting", agencyName)} error={null} loading={true}>
         <div />
       </OliverPageWrapper>
     );
   }
   if (error) {
     return (
-      <OliverPageWrapper title="Intake Form" subtitle="IA Consulting" error={null} loading={false}>
+      <OliverPageWrapper title="Intake Form" subtitle={fillAgency("{agency} Consulting", agencyName)} error={null} loading={false}>
         <div className="max-w-2xl mx-auto">
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-6 text-sm text-rose-700 inline-flex items-start gap-2">
             <AlertCircle className="h-4 w-4 mt-0.5" />
@@ -248,7 +250,7 @@ export function ConsultingIntakeFormPage() {
     return (
       <OliverPageWrapper
         title={submission?.template_name || "Intake Submitted"}
-        subtitle={submission?.project_name ? `IA Consulting · ${submission.project_name}` : "IA Consulting"}
+        subtitle={submission?.project_name ? `${fillAgency("{agency} Consulting", agencyName)} · ${submission.project_name}` : fillAgency("{agency} Consulting", agencyName)}
         error={null}
         loading={false}
       >
@@ -257,7 +259,7 @@ export function ConsultingIntakeFormPage() {
             <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 mb-3">
               <CheckCircle2 className="h-7 w-7" />
             </div>
-            <div className="text-lg font-bold text-emerald-900">Thanks — intake submitted.</div>
+            <div className="text-lg font-bold text-emerald-900">Thanks: intake submitted.</div>
             <p className="text-sm text-emerald-800 mt-1">
               Your project owner has been notified. You can download the snapshot below or jump back to your project.
             </p>
@@ -306,7 +308,7 @@ export function ConsultingIntakeFormPage() {
   return (
     <OliverPageWrapper
       title={submission?.template_name || "Intake Form"}
-      subtitle={submission?.project_name ? `IA Consulting · ${submission.project_name}` : "IA Consulting"}
+      subtitle={submission?.project_name ? `${fillAgency("{agency} Consulting", agencyName)} · ${submission.project_name}` : fillAgency("{agency} Consulting", agencyName)}
       error={null}
       loading={false}
     >

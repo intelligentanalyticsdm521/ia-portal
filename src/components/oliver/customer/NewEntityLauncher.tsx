@@ -87,11 +87,11 @@ export function NewEntityLauncher({ defaultKind = "job", api, onCancel, onResolv
       open
       onClose={onCancel}
       size="fixed"
-      title={step === "customer" ? "New job — pick a customer" : "New job — what kind?"}
+      title={step === "customer" ? "New job: pick a customer" : "New job: what kind?"}
       subtitle={
         step === "customer"
-          ? "Step 1 of 2 — search an existing customer or create a new one"
-          : "Step 2 of 2 — confirm what you're creating"
+          ? "Step 1 of 2: search an existing customer or create a new one"
+          : "Step 2 of 2: confirm what you're creating"
       }
     >
       {step === "customer" && (creatingCustomer ? (
@@ -210,7 +210,7 @@ function InlineCreateCustomer({
       <div className="card">
         <div className="card-ttl">New customer</div>
         <div className="card-sub" style={{ marginBottom: 12 }}>
-          Just the basics — you can add an address, payment method, and more from the customer's modal after creating.
+          Just the basics: you can add an address, payment method, and more from the customer's modal after creating.
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <div>
@@ -272,7 +272,7 @@ function KindPickerStep({
           selected={kind === "job"}
           onClick={() => onKindChange("job")}
           title="New job"
-          tagline="Schedule work directly — skip the quote step"
+          tagline="Schedule work directly: skip the quote step"
           body="Use when the customer has already said yes (or there's no quote step in your flow). You can add line items at create time or after."
         />
         <KindCard
@@ -287,7 +287,7 @@ function KindPickerStep({
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", paddingTop: 14 }}>
         <Button variant="ghost" onClick={onBack}>Back</Button>
         <Button variant="primary" data-tour="oliver-new-job-continue" onClick={onConfirm}>
-          Continue — open {kind === "job" ? "new job" : "new quote"} form
+          Continue: open {kind === "job" ? "new job" : "new quote"} form
         </Button>
       </div>
     </div>

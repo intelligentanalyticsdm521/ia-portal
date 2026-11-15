@@ -201,7 +201,7 @@ export function OliverDispatchPage() {
     <OliverPageWrapper title="Dispatch" subtitle="Assign and offer jobs to your team" error={error} loading={loading}>
       <PageHeader
         title="Dispatch"
-        subtitle="Pick a worker and offer the job — the worker accepts or declines on their device"
+        subtitle="Pick a worker and offer the job: the worker accepts or declines on their device"
       />
 
       <div className="stat-row">

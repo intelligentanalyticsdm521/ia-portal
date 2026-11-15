@@ -20,6 +20,7 @@ import { useStellaApi } from "../../hooks/useStellaApi";
 import { EmptyState } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
+import { StellaBasisSwitch, budgetPlanLabel } from "./StellaBasisSwitch";
 
 interface Budget { budget_id: string; name: string; fiscal_year: number; line_count: number; total_budgeted: number }
 interface BudgetLine { budget_line_id: string; coa_account_id: string; period_month: number; amount: number; coa_code: string | null; account_name: string | null; account_type: string | null }
@@ -113,21 +114,15 @@ export function StellaBudgetsPage() {
       {!budgets.length && !loading ? (
         <EmptyState
           title="No budget yet"
-          description="A budget is a number per account per month. Put one in and this page shows how the year is going against it — from your books, on the same basis as your Profit & Loss."
+          description="A budget is a number per account per month. Put one in and this page shows how the year is going against it: from your books, on the same basis as your Profit & Loss."
         />
       ) : (
         <>
           <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 14, flexWrap: "wrap" }}>
             <select value={selected} onChange={(e) => setSelected(e.target.value)} style={{ ...input, width: 260 }}>
-              {budgets.map((b) => <option key={b.budget_id} value={b.budget_id}>{b.name} — {b.fiscal_year}</option>)}
+              {budgets.map((b) => <option key={b.budget_id} value={b.budget_id}>{budgetPlanLabel(b)}</option>)}
             </select>
-            <div className="ptabs">
-              {(["cash", "accrual"] as const).map((b) => (
-                <button key={b} className={`ptab${basis === b ? " active" : ""}`} onClick={() => setBasis(b)}>
-                  {b === "cash" ? "Cash" : "Accrual"}
-                </button>
-              ))}
-            </div>
+            <StellaBasisSwitch basis={basis} onChange={setBasis} />
             <button onClick={() => setEditing(true)}
               style={{ padding: "6px 12px", fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY, background: "#fff", border: `1px solid ${STELLA_RASPBERRY}`, borderRadius: 6, cursor: "pointer" }}>
               Edit the numbers
@@ -187,7 +182,7 @@ export function StellaBudgetsPage() {
                 </table>
               </div>
               <div style={{ fontSize: 11, color: "#94A3B8", marginTop: 8 }}>
-                A green difference means better than plan — under budget on a cost, over budget on
+                A green difference means better than plan: under budget on a cost, over budget on
                 income. An account you spent on but never planned for still appears: "we did not
                 plan for this" is exactly the row worth seeing.
               </div>
@@ -248,7 +243,7 @@ function NewBudgetForm({ post, onSaved }: { post: <T>(p: string, b?: unknown) =>
         setSaving(true); setErr(null);
         try {
           const r = await post<{ budget_id: string }>("/ledger/budgets", { name, fiscal_year: Number(year) });
-          onSaved(r.budget_id, `${name} created — put your numbers in with "Edit the numbers".`);
+          onSaved(r.budget_id, `${name} created: put your numbers in with "Edit the numbers".`);
         } catch (e) { setErr(e instanceof Error ? e.message : "Could not create that budget."); }
         finally { setSaving(false); }
       }}>{saving ? "Creating…" : "Create it"}</IadmButton>

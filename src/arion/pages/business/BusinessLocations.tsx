@@ -86,7 +86,7 @@ export function BusinessLocations() {
       const r = await arionApi.syncBusinessLocations(activeSiteId);
       const stats = r?.data;
       if (stats) {
-        setToast(`Sync complete — ${stats.added} added, ${stats.updated} updated, ${stats.removed} removed. Total: ${stats.total}.`);
+        setToast(`Sync complete: ${stats.added} added, ${stats.updated} updated, ${stats.removed} removed. Total: ${stats.total}.`);
       } else {
         setToast('Sync complete.');
       }
@@ -289,7 +289,7 @@ export function BusinessLocations() {
       </TierGate>
 
       <ConsultingUpsell
-        headline="Multi-location SEO is its own discipline. IA manages it end-to-end."
+        headline="Multi-location SEO is its own discipline. {agency} manages it end-to-end."
         subtext="Per-location optimization, review monitoring, posting cadence, and consolidated reporting."
         serviceType="Local SEO"
         triggerPage="business-locations"

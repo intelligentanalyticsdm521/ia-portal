@@ -88,7 +88,7 @@ const PLATFORMS: Array<PlatformDef & {
   { key: "instagram", name: "Instagram", brand: "#E4405F", initials: "IG", featureKey: "my_brand_social_connect_instagram" },
   { key: "x",         name: "X",         brand: "#0F1419", initials: "X",  featureKey: "my_brand_social_connect_x", hidden: true },
   { key: "linkedin",  name: "LinkedIn",  brand: "#0A66C2", initials: "in", featureKey: "my_brand_social_connect_linkedin",
-    comingSoon: "Coming soon — we're completing LinkedIn's partner approval." },
+    comingSoon: "Coming soon: we're completing LinkedIn's partner approval." },
 ];
 
 function PlatformGlyph({ def, size = 20 }: { def: PlatformDef; size?: number }) {
@@ -306,7 +306,7 @@ export function SocialChannelsPage() {
         <h1 className="text-2xl font-semibold text-slate-900">Social Channels</h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-600">
           Connect your social channels to schedule posts, run brand-voice checks, and see cross-platform engagement.
-          You stay signed in to the provider — we only store the access token needed to publish on your behalf.
+          You stay signed in to the provider: we only store the access token needed to publish on your behalf.
         </p>
       </header>
 
@@ -352,7 +352,7 @@ export function SocialChannelsPage() {
 
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
         <strong className="block text-slate-700">Where do tokens live?</strong>
-        Access tokens are stored in IADM's Key Vault — never in our SQL database. SQL only records that a connection
+        Access tokens are stored in IADM's Key Vault: never in our SQL database. SQL only records that a connection
         exists. Disconnecting revokes the token at the provider (best-effort), deletes the Key Vault secrets, and marks
         the row revoked.
       </div>
@@ -471,7 +471,7 @@ function ApprovalWorkflowToggle() {
           {state.locked && (
             <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
               <Lock className="h-3 w-3" />
-              Locked on — this business is agency-managed
+              Locked on: this business is agency-managed
             </div>
           )}
           {error && (
@@ -519,7 +519,7 @@ function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisco
               </span>
             )}
             {state === "expired" && (
-              <span className="font-medium text-amber-700">Expired — reconnect</span>
+              <span className="font-medium text-amber-700">Expired: reconnect</span>
             )}
           </div>
         </div>

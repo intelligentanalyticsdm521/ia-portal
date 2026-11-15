@@ -943,7 +943,7 @@ export function textFit(layer: TextLayer): TextFit | null {
 export function textFitWarning(layer: TextLayer): string | null {
   const fit = textFit(layer);
   if (!fit) return null;
-  if (fit.wordTooWide) return "A word is wider than this box — widen it or use a smaller size.";
+  if (fit.wordTooWide) return "A word is wider than this box: widen it or use a smaller size.";
   if (fit.overflows) return `These words need ${fit.neededH} px of height and the box is ${Math.round(fit.boxH)} px.`;
   return null;
 }

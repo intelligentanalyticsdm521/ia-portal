@@ -65,6 +65,9 @@ const visible = (g) => g.items.filter((i) => !i.merged && !i.argusDo);
 // first row and the Insights dropdown as the last, so ARION's, SPARK's and
 // OLIVER's unlabeled top section holds Dashboard alone again, as it did
 // before 23 Oct 2026. Approved by Brandon ("approved, build it").
+// ARION's top section was not lone for part of 11 Nov 2026 (Social Hub sat under Dashboard);
+// Brandon moved Social Hub back into Creative Studio the same day ("nothing is on its own
+// under dashboard"), so ARION's Dashboard stands alone again like SPARK's and OLIVER's.
 const WAITING = new Set([
   "settings:ARGUS",
   "argus:Insights",
@@ -142,11 +145,14 @@ describe("3. the groups say what they hold", () => {
     assert.match(plan, /\{ownedProducts\.has\('oliver'\) && \(\s*<div className="mt-6 border-t pt-5">\s*<OliverAddonsPanel \/>/);
     assert.equal(existsSync(path.join(ROOT, "src/pages/oliver/OliverAddonsPage.tsx")), false);
   });
-  test("ARGUS (11 Nov 2026): Agents is the first section and its Overview the first row; the chat is Ask IDA's own rail entry", () => {
+  test("ARGUS (11 Nov 2026, approved Settings > IDA): Workflows first, then Connections and Insights; the agents are Settings > IDA's; the chat is Ask IDA's own rail entry", () => {
     const groups = MENUS.argus.groups;
     assert.equal(groups.some((g) => g.label === "ARGUS AI" || g.label === "AI Projects and Chat"), false);
-    assert.equal(groups[0].label, "Agents");
-    assert.equal(groups[0].items[0].route, "/app/services/argus_agents");
+    assert.deepEqual(groups.map((g) => g.label), ["Workflows", "Connections", "Insights"]);
+    assert.equal(groups[0].items[0].route, "/app/services/argus_workflows");
+    const ida = MENUS.settings.groups[0];
+    assert.equal(ida.label, "IDA", "Settings > IDA is the first Settings group");
+    assert.equal(ida.items[1].route, "/app/services/argus_settings?view=ida&tab=agents");
     assert.equal(groups.flatMap((g) => g.items).some((i) => i.key === "argus_chat"), false, "one home: the chat is Ask IDA's full page");
   });
   test("Settings: no FORGE group (it held one Coming Soon row)", () => {
@@ -186,7 +192,7 @@ describe("4. Write with AI is where the words are written", () => {
   test("gated on the AI Writer's catalog key, shown locked with the plan it needs", () => {
     assert.equal(AI_WRITER_KEY, "spark_ai_writer");
     const a = strip(read("src/components/spark/AiWriteAssist.tsx"));
-    // SPARK's writing on the AI Writer's key; a social post on Social Studio's (23 Oct 2026).
+    // SPARK's writing on the AI Writer's key; a social post on Social Hub's (Social Studio's, 23 Oct 2026).
     assert.match(a, /const featureKey = kind === "social" \? SOCIAL_AI_KEY : AI_WRITER_KEY;/);
     assert.match(a, /planWallLocks\(gateKey, ctx, false\)/, "gated");
     assert.match(a, /Write with AI · \{requirementLabel\(gateKey, ctx\)\}/);

@@ -47,7 +47,7 @@ export const SITEMAP_DEF: FamilyWidgetDef = {
   controls: [
     {
       key: "sitemap_items", label: "Sitemap", type: "list", tab: "content", section: "Sitemap",
-      help: "One block per list — a heading and what goes under it.",
+      help: "One block per list: a heading and what goes under it.",
     },
     { key: "sitemap_columns", label: "Columns", type: "select", tab: "content", section: "Sitemap", responsive: true, options: COLUMN_OPTIONS },
     { key: "sitemap_title_tag", label: "Title HTML Tag", type: "select", tab: "content", section: "Sitemap", options: HTML_TAG_OPTIONS },

@@ -56,7 +56,7 @@ export function ArgusMarginPage() {
   return (
     <div className="max-w-6xl mx-auto p-6 space-y-6" data-argus-margin>
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">ARGUS AI — Margin</h1>
+        <h1 className="text-2xl font-bold text-slate-900">ARGUS AI: Margin</h1>
         <p className="text-sm text-slate-600 mt-1">
           Credits follow real cost: 1 credit = {money(report?.peg_usd_per_credit ?? 0.004, 3)} of model cost, rounded up.
           The margin is set by the plan a credit is sold in. Floor {pct(floor)}, aim {pct(aim)} or more.

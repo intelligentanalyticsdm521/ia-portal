@@ -45,7 +45,7 @@ export function MergeTagHint({ buttonLabel = "Insert", mentionCta = false, texts
           </code>{" "}
           to personalize
         </strong>{" "}
-        — drops in each person's own details, like their first name or company,
+        : drops in each person's own details, like their first name or company,
         filled in automatically for every recipient when this sends. Or click{" "}
         <span className="font-semibold text-slate-700">{buttonLabel}</span>.
         {mentionCta && (

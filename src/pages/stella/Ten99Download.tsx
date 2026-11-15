@@ -60,7 +60,7 @@ export function Ten99Download({
         // A vendor with no taxpayer id cannot be filed for. Saying that on the
         // button is more useful than producing a form with a blank in the one
         // box that matters.
-        title={disabled ? "No taxpayer id on file — ask this vendor for a W-9 first" : "Their 1099-NEC, with the full taxpayer id. This download is recorded."}
+        title={disabled ? "No taxpayer id on file: ask this vendor for a W-9 first" : "Their 1099-NEC, with the full taxpayer id. This download is recorded."}
         disabled={disabled || dl.busy || !dl.ready}
         onClick={() => dl.run(`/ledger/ten99/${counterpartyId}/pdf?year=${year}`, `1099-NEC-${year}-${safe}.pdf`)}
         style={btn(!!disabled || dl.busy || !dl.ready)}

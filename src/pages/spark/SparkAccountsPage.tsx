@@ -650,7 +650,7 @@ export function SparkAccountsPage() {
   return (
     <Frame
       title="Companies"
-      subtitle="Group contacts by company — auto-matched by email domain"
+      subtitle="Group contacts by company: auto-matched by email domain"
       leading={<BackBar onBack={goBack} />}
       actions={
         <button onClick={() => setDrawerOpen(true)} className="spark-btn spark-btn-accent">

@@ -126,7 +126,7 @@ export function StellaOverviewView({
       {/* Charts — cash flow + expenses by account */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 12, marginBottom: 16 }}>
         <div style={card}>
-          <div style={cardTitle}>Cash flow — last 8 weeks</div>
+          <div style={cardTitle}>Cash flow: last 8 weeks</div>
           <div style={cardSub}>Weekly money in vs money out, across all time</div>
           {ov.cashflow.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
@@ -154,7 +154,7 @@ export function StellaOverviewView({
         </div>
 
         <div style={card}>
-          <div style={cardTitle}>Expenses by account — this month</div>
+          <div style={cardTitle}>Expenses by account: this month</div>
           <div style={cardSub}>{monthLabel(ov.month || month)} · approved basis</div>
           {ov.expensesByAccount.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
@@ -243,7 +243,7 @@ export function StellaOverviewView({
             <div style={{ padding: "18px 0 6px", textAlign: "center" }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>Recurring obligations appear here</div>
               <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 4, lineHeight: 1.5, maxWidth: 320, margin: "4px auto 0" }}>
-                Rent, software, insurance — detected from your history and your own templates once ingestion lands.
+                Rent, software, insurance: detected from your history and your own templates once ingestion lands.
               </div>
             </div>
           ) : (
@@ -297,11 +297,11 @@ function HeroCard({ ov, isCurrentMonth }: { ov: LedgerOverview; isCurrentMonth: 
     action = { label: "Review reimbursements", to: "/app/services/stella_ledger_transactions?reimbursable=open" };
   } else if (noActivity) {
     tone = "info";
-    message = `Nothing recorded for ${monthLabel(ov.month)} yet — use + Record to enter your first income or expense`;
+    message = `Nothing recorded for ${monthLabel(ov.month)} yet: use + Record to enter your first income or expense`;
     action = { label: "Open transactions", to: "/app/services/stella_ledger_transactions" };
   } else if (ov.net >= 0) {
     tone = "ok";
-    message = isCurrentMonth ? "Profitable month so far" : `Profitable month — ${monthLabel(ov.month)}`;
+    message = isCurrentMonth ? "Profitable month so far" : `Profitable month: ${monthLabel(ov.month)}`;
     action = { label: "Open reports", to: "/app/services/stella_ledger_reports" };
   } else {
     tone = "warn";

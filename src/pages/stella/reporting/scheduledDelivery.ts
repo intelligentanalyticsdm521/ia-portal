@@ -52,7 +52,7 @@ const n = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 export function deliverySummary(result: RunNowResult | null | undefined): string {
   const delivery = String(result?.delivery || "portal");
   if (delivery !== "email") {
-    return "It was saved to Report history — this schedule emails nobody.";
+    return "It was saved to Report history: this schedule emails nobody.";
   }
   const s = result?.sent || {};
   const recipients = n(result?.recipients);
@@ -75,7 +75,7 @@ export function runNowSummary(result: RunNowResult | null | undefined): string {
   const rows = n(result?.row_count);
   const file = String(result?.file_name || "").trim();
   const into = file ? ` into ${file}` : "";
-  return `Ran now — ${rows} ${rows === 1 ? "row" : "rows"}${into}. ${deliverySummary(result)}`;
+  return `Ran now: ${rows} ${rows === 1 ? "row" : "rows"}${into}. ${deliverySummary(result)}`;
 }
 
 /**
@@ -102,4 +102,18 @@ export function unusableRecipients(raw: string): string[] {
     .split(/[,;\s]+/)
     .map((s) => s.trim())
     .filter((s) => s && !/^[^@\s]+@[^@\s.]+\.[^@\s]+$/.test(s));
+}
+
+/**
+ * A report run's Status pill (14 Nov 2026, demo videos: every run in Report history read
+ * "failed"). oliver-api writes 'ok' or 'failed'; the column's default is 'pending'. Only a
+ * run that failed says failed: a run still going reads "running", and any other value is
+ * shown as itself, never as a failure it is not.
+ */
+export function runStatusPill(status: string | null | undefined): { tone: "good" | "bad" | "neutral"; label: string } {
+  const s = String(status ?? "").trim().toLowerCase();
+  if (s === "ok") return { tone: "good", label: "ok" };
+  if (s === "failed") return { tone: "bad", label: "failed" };
+  if (s === "pending" || s === "running" || s === "queued") return { tone: "neutral", label: "running" };
+  return { tone: "neutral", label: s || "unknown" };
 }

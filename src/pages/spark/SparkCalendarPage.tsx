@@ -103,7 +103,7 @@ export function SparkCalendarPage() {
         <div className="spark-mini-card py-8 text-center">
           <CalendarIcon className="h-8 w-8 text-slate-300 mx-auto mb-2" />
           <div className="text-sm text-slate-600">No events in the current window.</div>
-          <div className="text-xs text-slate-500 mt-1">Schedule campaigns, newsletters, or social posts — they all appear here.</div>
+          <div className="text-xs text-slate-500 mt-1">Schedule campaigns, newsletters, or social posts: they all appear here.</div>
         </div>
       ) : (
         <div className="space-y-4">

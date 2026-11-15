@@ -438,7 +438,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
               // Better to say so than to leave the user hunting for a
               // highlight that never appears.
               <div className="mt-2 rounded bg-amber-50 border border-amber-200 px-2 py-1 text-[10px] text-amber-800">
-                This one isn't visible on your screen right now — the description above still applies.
+                This one isn't visible on your screen right now: the description above still applies.
               </div>
             )}
           </div>

@@ -86,7 +86,7 @@ export function LeadRuleChip({ leadId, onChanged }: Props) {
               </div>
               <p className="mt-0.5 text-xs text-amber-900">{data.held_reason}</p>
               <p className="mt-0.5 text-[11px] text-amber-800">
-                Nothing has happened to it — it is here waiting for you either way.
+                Nothing has happened to it: it is here waiting for you either way.
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button

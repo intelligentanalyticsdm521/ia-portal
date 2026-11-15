@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IadmModal } from "../IadmModal";
 import { useOliverApi } from "../../hooks/useOliverApi";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 /** A client-visible message on a request (is_internal = 0 only). */
 interface ClientMessage {
@@ -44,12 +45,12 @@ export interface ClientTaskDoc {
 
 // Client-facing stage wording + colors. Kept here so both hosts agree.
 export const CLIENT_STAGE_LABEL: Record<string, string> = {
-  new: "Submitted — awaiting review",
+  new: "Submitted: awaiting review",
   in_progress: "In progress",
   client_review: "Awaiting your review",
   revision: "In revision",
   client_revision_review: "Awaiting your review",
-  approved: "Approved — deploying soon",
+  approved: "Approved: deploying soon",
   completed: "Completed",
   cancelled: "Canceled",
 };
@@ -85,6 +86,7 @@ export function ClientTaskDetailModal({
   onAttach?: (task: ClientTaskLike, file: File) => Promise<void>;
   onClose: () => void;
 }) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   // Revision mode: the note is REQUIRED — a revision with no explanation
   // leaves the founder guessing, which is the whole point of this loop.
   const [mode, setMode] = useState<"idle" | "revision">("idle");
@@ -241,7 +243,7 @@ export function ClientTaskDetailModal({
                     onChange={(e) => setNote(e.target.value)}
                     rows={4}
                     autoFocus
-                    placeholder="Tell us exactly what to revise — sections, wording, numbers, anything."
+                    placeholder="Tell us exactly what to revise: sections, wording, numbers, anything."
                     className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm"
                   />
                 </div>
@@ -253,7 +255,7 @@ export function ClientTaskDetailModal({
                     </div>
                     <div className="mt-0.5 text-[10px] text-slate-500">
                       Attach your version and we&apos;ll work from it. It&apos;s added alongside
-                      ours — your original copy is never replaced.
+                      ours: your original copy is never replaced.
                     </div>
                     <div className="mt-2 flex items-center gap-2">
                       <input
@@ -300,7 +302,7 @@ export function ClientTaskDetailModal({
           </div>
         ) : (
           <div className="border-t border-slate-200 pt-3 text-[11px] text-slate-500">
-            No action needed from you right now — we&apos;ll notify you when something is ready for
+            No action needed from you right now: we&apos;ll notify you when something is ready for
             review.
           </div>
         )}
@@ -329,7 +331,7 @@ export function ClientTaskDetailModal({
                     }`}>
                     <div className="whitespace-pre-wrap">{m.body}</div>
                     <div className="mt-0.5 text-[10px] text-slate-400">
-                      {mine ? "You" : (m.author_name || "Intelligent Analytics")} ·{" "}
+                      {mine ? "You" : (m.author_name || fillAgency("{agency}", agencyName))} ·{" "}
                       {new Date(m.created_at).toLocaleString()}
                     </div>
                   </li>
@@ -341,7 +343,7 @@ export function ClientTaskDetailModal({
             value={msgDraft}
             onChange={(e) => setMsgDraft(e.target.value)}
             rows={2}
-            placeholder="Reply to us — tell us if this still isn't resolved."
+            placeholder="Reply to us: tell us if this still isn't resolved."
             className="w-full rounded border border-slate-300 px-2 py-1.5 text-xs"
           />
           <div className="mt-1.5 flex justify-end">

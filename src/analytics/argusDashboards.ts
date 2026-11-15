@@ -22,7 +22,7 @@ import { clamp } from "./scoring";
 export const ARGUS_DASHBOARDS: DashboardDef[] = [
   {
     key: "customer_journey", label: "Customer Journey",
-    question: "Is the whole funnel — from found to paid — healthy?",
+    question: "Is the whole funnel, from found to paid, healthy?",
     sections: [
       { key: "top_funnel", label: "Getting Found", weight: 0.3, metrics: [
         met("journey_impressions", "Total Impressions", "number", "line", true, 0.5, "Times you appeared in Google and Bing search and on your Google Business Profile."),

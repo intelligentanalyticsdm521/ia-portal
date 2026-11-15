@@ -14,7 +14,8 @@
 // product and promise NO keyword tracking, SE Ranking or AI search; every
 // SE Ranking-powered surface (incl. Market Monitor, Authority only) lives in
 // the four-tier SEO add-on ladder. Base (10 Nov 2026): Free / Standard $49.99 /
-// Pro $99.99 / Business $199.99 (3 websites, +$29.99 each extra). SEO:
+// Pro $99.99 / Business $199.99 (3 websites; another website $29.99 / $24.99 / $19.99 a month by plan,
+// Add a website, 15 Nov 2026). SEO:
 // Starter $24.99 / Essentials $49.99 / Growth $99.99 / Authority $199.99.
 // Form → SPARK / OLIVER is a platform rule (own both products), not a tier
 // feature, so it is not listed on any tier. Stripe is the price authority —
@@ -30,6 +31,7 @@ import { changePlan } from "../../lib/billingApi";
 import { PendingChangeBanner } from "../../components/PendingChangeBanner";
 import { CheckoutResultFlash } from "../../components/CheckoutResultFlash";
 import { productColor } from "../../config/productTheme";
+import { BRAND } from "../../config/brand";
 
 interface Props { service?: PortalService; status?: ServiceStatus; }
 
@@ -48,7 +50,7 @@ const BASE_TIERS: BaseTier[] = [
   { key: "pro", name: "Pro", monthly: 99.99, badge: "Most Popular", highlight: true, sites: "1 website + staging",
     bullets: ["Everything in Standard", "Change your site by asking IDA (AI usage)", "Audience, content and conversion analytics, Insights Intelligence", "Bing Places and Apple listings", "X and LinkedIn, 90 days ahead (TikTok, YouTube, comments and messages coming soon)", "Image Studio and background remover", "IDA Shop included", "3 business mailboxes (coming soon)", "50 GB storage", "ARION agent add-on ($10 a month), Free AI usage plan"] },
   { key: "business", name: "Business", monthly: 199.99, sites: "3 websites included",
-    bullets: ["Everything in Pro", "3 websites included, $29.99 a month each extra", "Analytics reports", "Multiple locations", "Several accounts per network, unlimited scheduling, approvals, CSV export", "ARION agent included, Lite AI usage plan", "10 business mailboxes (coming soon)", "200 GB storage"] },
+    bullets: ["Everything in Pro", "3 websites included, $19.99 a month each extra", "Analytics reports", "Multiple locations", "Several accounts per network, unlimited scheduling, approvals, CSV export", "ARION agent included, Lite AI usage plan", "10 business mailboxes (coming soon)", "200 GB storage"] },
 ];
 
 // SEO add-on ladder — mirrors arion-api/lib/seoOnboarding.js TIER_CONFIG
@@ -64,9 +66,9 @@ const SEO_TIERS: SeoTier[] = [
   { key: "essentials", name: "SEO Essentials", monthly: 49.99, keywords: 25,
     bullets: ["25 tracked keywords · 3 competitors", "Monthly rank checks (Google desktop + mobile, Bing)", "Site audit every 30 days", "1 keyword group"] },
   { key: "growth", name: "SEO Growth", monthly: 99.99, keywords: 60, badge: "Most Popular", highlight: true,
-    bullets: ["60 tracked keywords · 5 competitors", "Weekly rank checks (Google desktop + mobile, Bing)", "Site audit every 14 days", "Link checks every quarter, with our link strength", "Weekly AI search checks — Google AI Overviews + AI Mode (5 prompts)", "5 keyword groups"] },
+    bullets: ["60 tracked keywords · 5 competitors", "Weekly rank checks (Google desktop + mobile, Bing)", "Site audit every 14 days", "Link checks every quarter, with our link strength", "Weekly AI search checks: Google AI Overviews + AI Mode (5 prompts)", "5 keyword groups"] },
   { key: "authority", name: "SEO Authority", monthly: 199.99, keywords: 150,
-    bullets: ["150 tracked keywords · 10 competitors", "Weekly rank checks (Google desktop + mobile, Bing)", "Site audit every 7 days", "Link checks every month, with our link strength", "Weekly AI search checks — AI Overviews + AI Mode + ChatGPT + Gemini + Claude (5 prompts)", "Market Monitor (competitor page changes, backlinks, ranking swings)", "15 keyword groups"] },
+    bullets: ["150 tracked keywords · 10 competitors", "Weekly rank checks (Google desktop + mobile, Bing)", "Site audit every 7 days", "Link checks every month, with our link strength", "Weekly AI search checks: AI Overviews + AI Mode + ChatGPT + Gemini + Claude (5 prompts)", "Market Monitor (competitor page changes, backlinks, ranking swings)", "15 keyword groups"] },
 ];
 
 const annualPrice = (m: number) => +(m * 0.9).toFixed(2);
@@ -92,7 +94,7 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
     { label: "Staging", lite: false, std: false, pro: true, biz: true, status: "built" },
     { label: "Change your site by asking IDA (AI usage)", lite: false, std: false, pro: true, biz: true, status: "built" },
     { label: "IDA Shop: shop and donations (Free and Standard: add-on, coming soon)", lite: false, std: false, pro: true, biz: true, status: "built" },
-    { label: "Websites: 1 / 1 / 1 / 3 ($29.99 a month each extra)", lite: true, std: true, pro: true, biz: true, status: "built" } ] },
+    { label: "Websites: 1 / 1 / 1 / 3 (another: $29.99 / $24.99 / $19.99 a month)", lite: true, std: true, pro: true, biz: true, status: "built" } ] },
   { section: "Hosting & Security", rows: [
     { label: "Hosting, SSL and backups (basic on Free, full from Standard)", lite: true, std: true, pro: true, biz: true, status: "built" },
     { label: "Firewall, vulnerability scans and speed", lite: false, std: true, pro: true, biz: true, status: "built" },
@@ -217,9 +219,9 @@ export function ArionUsagePage(_: Props) {
         </div>
         <div className="px-1 pb-2 text-xs text-slate-600">
           <strong className="text-slate-800">How pricing works:</strong>{" "}
-          Your <strong>base tier</strong> covers the AI-built website, managed hosting, security, Google/Bing analytics and Business Profile — never keyword tracking.{" "}
-          The <strong>SEO add-on</strong> is optional and stacks on any tier — four tiers unlock keyword + rank tracking, site audits, competitor monitoring, AI-search tracking and (Authority) Market Monitor.{" "}
-          Annual billing saves 10% on both. Self-serve — no setup fee (need hands-on onboarding? add a one-time consultation).
+          Your <strong>base tier</strong> covers the AI-built website, managed hosting, security, Google/Bing analytics and Business Profile: never keyword tracking.{" "}
+          The <strong>SEO add-on</strong> is optional and stacks on any tier: four tiers unlock keyword + rank tracking, site audits, competitor monitoring, AI-search tracking and (Authority) Market Monitor.{" "}
+          Annual billing saves 10% on both. Self-serve: no setup fee (need hands-on onboarding? add a one-time consultation).
         </div>
       </div>
 
@@ -252,7 +254,7 @@ export function ArionUsagePage(_: Props) {
           <div className="card">
             <div className="card-hdr">
               <div>
-                <div className="card-ttl">{baseDef.name} — included{curBase === base && <span className="ml-2 text-[10px] uppercase font-bold text-emerald-600">Current</span>}</div>
+                <div className="card-ttl">{baseDef.name}: included{curBase === base && <span className="ml-2 text-[10px] uppercase font-bold text-emerald-600">Current</span>}</div>
                 <div className="card-sub">{baseDef.sites}</div>
               </div>
               <button onClick={() => setShowFullFeatures(s => !s)} className="text-xs text-[#1A7DB5] font-medium flex items-center gap-1 hover:underline">
@@ -425,7 +427,7 @@ function FullFeatureTable() {
       {/* F-106 — cross-link to the unified Plan & Pricing hub. */}
       <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3">
         <div className="text-xs text-slate-600">
-          <strong className="text-slate-900">Manage every IA platform in one place.</strong>
+          <strong className="text-slate-900">Manage every {BRAND.platformShortName} platform in one place.</strong>
           {" "}See all your subscriptions, add SPARK or OLIVER, or update billing / cancel via Stripe.
         </div>
         <a href="/app/settings/plan-pricing" className="text-xs font-semibold hover:underline whitespace-nowrap" style={{ color: productColor("arion") }}>

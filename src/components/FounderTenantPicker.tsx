@@ -493,7 +493,7 @@ function EmergencyActAsModal({
           </div>
           <div>
             <label htmlFor="emergency-reason" className="text-xs uppercase tracking-wide text-gray-500">
-              Reason (required — min {REASON_MIN_LENGTH} chars)
+              Reason (required: min {REASON_MIN_LENGTH} chars)
             </label>
             <textarea
               id="emergency-reason"

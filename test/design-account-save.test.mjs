@@ -244,8 +244,9 @@ describe("the builder's wiring", () => {
     assert.match(b, /data-testid="ds-account-state"/);
   });
   test("a copy left in this browser opens first and goes to the account", () => {
-    // The rule is design/studioOpen.ts builderStart (D-STUDIO-REOPENS-LAST-CACHED): only a builder that keeps its own copy opens it.
-    assert.match(b, /const \[start\] = useState\(\(\) => builderStart\(\{ account: !!props\.account, browserCopy: props\.browserCopy, saved: ownCopy \? readSaved\(props\.storageKey\) : null,/);
+    // The rule is design/studioOpen.ts builderStart (D-STUDIO-REOPENS-LAST-CACHED): only a builder that keeps its own copy opens it,
+    // and (one Creative Studio, 11 Nov 2026) only the copy of the account row being opened, named by its id.
+    assert.match(b, /const \[start\] = useState\(\(\) => builderStart\(\{ account: !!props\.account, accountId: props\.account\?\.id \?\? null, browserCopy: props\.browserCopy, saved: ownCopy \? readSaved\(props\.storageKey\) : null,/);
     assert.match(b, /const \[fromBrowser\] = useState<DesignSite \| null>\(\(\) => \(start\.fromBrowser \? start\.site : null\)\);/);
     assert.match(b, /useState\(fromBrowser \? 1 : 0\)/);
   });

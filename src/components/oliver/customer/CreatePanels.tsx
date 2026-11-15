@@ -106,7 +106,7 @@ function backLink(onCancel: () => void, label: string) {
       onClick={onCancel}
       style={{ background: "none", border: "none", color: "#1A7DB5", cursor: "pointer", fontSize: 12, fontWeight: 500, marginBottom: 10 }}
     >
-      ← Cancel — back to {label}
+      ← Cancel: back to {label}
     </button>
   );
 }
@@ -394,8 +394,8 @@ export function JobCreatePanel({
             <div className="card-ttl">New job</div>
             <div className="card-sub" style={{ marginBottom: 10 }}>
               {recurring
-                ? "Recurring — picks a catalog product, sets up the subscription, and auto-creates the first job on the start date."
-                : "Skip the quote and go straight to a scheduled job. Line items optional — add later from the job detail view."}
+                ? "Recurring: picks a catalog product, sets up the subscription, and auto-creates the first job on the start date."
+                : "Skip the quote and go straight to a scheduled job. Line items optional: add later from the job detail view."}
             </div>
           </div>
           {/* One-time / Recurring segmented toggle */}
@@ -437,8 +437,8 @@ export function JobCreatePanel({
                 disabled={recurringOfferingsLoaded && recurringPriceOptions.length === 0}>
                 <option value="">
                   {!recurringOfferingsLoaded ? "Loading catalog…"
-                    : recurringPriceOptions.length === 0 ? "No recurring prices in catalog — add a monthly/weekly price first"
-                    : "— Pick a recurring price —"}
+                    : recurringPriceOptions.length === 0 ? "No recurring prices in catalog: add a monthly/weekly price first"
+                    : "Pick a recurring price"}
                 </option>
                 {recurringPriceOptions.map((p) => (
                   <option key={p.price_id} value={p.price_id}>{p.label}</option>
@@ -471,13 +471,13 @@ export function JobCreatePanel({
                 <input value={title} onChange={(e) => setTitle(e.target.value)}
                   placeholder={items.length > 0
                     ? `Defaults to "${items[0].description}" if left blank`
-                    : "Optional — auto-fills from the first line item if left blank"}
+                    : "Optional: auto-fills from the first line item if left blank"}
                   style={inputS} />
               </div>
               <div>
                 <label style={labelS}>Job type (optional)</label>
                 <input value={jobType} onChange={(e) => setJobType(e.target.value)}
-                  placeholder="Each line has its own category — this is for extra detail"
+                  placeholder="Each line has its own category: this is for extra detail"
                   style={inputS} />
               </div>
             </div>
@@ -517,7 +517,7 @@ export function JobCreatePanel({
                 <label style={labelS}>Internal team notes</label>
                 <textarea rows={2} value={teamNotes}
                   onChange={(e) => { setTeamNotes(e.target.value); setTeamNotesDirty(true); }}
-                  placeholder="Crew-only — never shown to the customer. Prefilled from the customer's Internal Notes."
+                  placeholder="Crew-only: never shown to the customer. Prefilled from the customer's Internal Notes."
                   style={{ ...inputS, fontFamily: "inherit", resize: "vertical" }} />
               </div>
             </div>
@@ -689,7 +689,7 @@ export function InvoiceCreatePanel({ customerId, subject, api, onCancel, onCreat
 
       <div className="card">
         <div className="card-ttl">New invoice</div>
-        <div className="card-sub" style={{ marginBottom: 10 }}>Bills the customer directly via Stripe. No job linkage required — useful for one-off charges.</div>
+        <div className="card-sub" style={{ marginBottom: 10 }}>Bills the customer directly via Stripe. No job linkage required: useful for one-off charges.</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 12 }}>
           <div>
             <label style={labelS}>Due date</label>
@@ -892,7 +892,7 @@ export function SubscriptionCreatePanel({
             style={inputS}
             disabled={loaded && allRecurringPrices.length === 0}
           >
-            <option value="">{loaded && allRecurringPrices.length === 0 ? "No recurring prices in catalog — add a monthly/annual price first" : "— Pick a recurring price —"}</option>
+            <option value="">{loaded && allRecurringPrices.length === 0 ? "No recurring prices in catalog: add a monthly/annual price first" : "Pick a recurring price"}</option>
             {allRecurringPrices.map((p) => <option key={p.price_id} value={p.price_id}>{p.label}</option>)}
           </select>
         </div>
@@ -996,7 +996,7 @@ function BillingMethodPicker({
           color: "#92400E", borderRadius: 6, padding: "8px 12px", fontSize: 12,
         }}>
           ⚠ No payment method on file. Add a card on the customer's <strong>Overview tab</strong> first
-          — or switch to <strong>Send invoice</strong> above.
+, or switch to <strong>Send invoice</strong> above.
         </div>
       )}
 

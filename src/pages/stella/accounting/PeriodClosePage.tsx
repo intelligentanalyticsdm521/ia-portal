@@ -50,7 +50,7 @@ export function StellaPeriodClosePage() {
       const r = await api.post<{ entries_locked: number; transactions_locked: number }>("/ledger/periods/close", {
         period_start: form.period_start, period_end: form.period_end, notes: form.notes.trim() || null,
       });
-      showNotice(`Closed — ${r.entries_locked} entries and ${r.transactions_locked} transactions locked.`);
+      showNotice(`Closed: ${r.entries_locked} entries and ${r.transactions_locked} transactions locked.`);
       setClosing(false); load();
     } catch (e) {
       const d = (e as { details?: string })?.details;
@@ -74,7 +74,7 @@ export function StellaPeriodClosePage() {
   return (
     <StellaShell
       title="Period Close"
-      subtitle="Close a month so the books stop moving — and keep a record of when, by whom, and why."
+      subtitle="Close a month so the books stop moving, and keep a record of when, by whom, and why."
       actions={<DbButton onClick={() => setClosing(true)}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Lock size={13} /> Close a period</span>
       </DbButton>}
@@ -93,9 +93,9 @@ export function StellaPeriodClosePage() {
             : <AlertTriangle size={15} color="#B42318" style={{ flexShrink: 0, marginTop: 1 }} />}
           <div style={{ fontSize: 11, color: tb.balanced ? "#027A48" : "#B42318", lineHeight: 1.5 }}>
             {tb.balanced
-              ? <>Your ledger balances — debits {fmtMoney(tb.debit)} equal credits {fmtMoney(tb.credit)}. Safe to close.</>
+              ? <>Your ledger balances: debits {fmtMoney(tb.debit)} equal credits {fmtMoney(tb.credit)}. Safe to close.</>
               : <>Your ledger is out by {fmtMoney(Math.abs(tb.difference))}. STELLA will refuse to close a period over an
-                 unbalanced ledger — closing would freeze the mistake in place. Check the Trial Balance first.</>}
+                 unbalanced ledger: closing would freeze the mistake in place. Check the Trial Balance first.</>}
           </div>
         </div>
       )}
@@ -132,14 +132,14 @@ export function StellaPeriodClosePage() {
         <DbModal title="Close a period" onClose={() => setClosing(false)} width={460}>
           <div style={{ display: "grid", gap: 12 }}>
             <div style={{ fontSize: 11, color: "#5A7A8A", lineHeight: 1.55 }}>
-              Everything dated inside this range is locked. To correct something afterwards, post an adjusting entry —
+              Everything dated inside this range is locked. To correct something afterwards, post an adjusting entry: 
               that is how the change stays visible instead of quietly rewriting history.
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <DbField label="From"><DbInput type="date" value={form.period_start} onChange={(e) => setForm({ ...form, period_start: e.target.value })} /></DbField>
               <DbField label="To"><DbInput type="date" value={form.period_end} onChange={(e) => setForm({ ...form, period_end: e.target.value })} /></DbField>
             </div>
-            <DbField label="Notes" hint="Optional — what was reviewed before closing?">
+            <DbField label="Notes" hint="Optional: what was reviewed before closing?">
               <DbInput value={form.notes} maxLength={1000} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </DbField>
             <div style={{ display: "flex", gap: 8, marginTop: 4 }}>

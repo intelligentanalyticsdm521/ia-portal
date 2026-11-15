@@ -20,7 +20,8 @@ import { useMemo, useState } from "react";
 import { TemplateLibrary } from "../../builder/TemplateLibrary";
 import type { IadmModalProduct } from "../../components/IadmModal";
 import type { BrandKit } from "../../lib/brandKit";
-import { TEMPLATE_SOURCES, categoriesFor, isBlankPick, studioEntries, type StudioKind, type StudioTemplate } from "../studioTemplates";
+import { TEMPLATE_SOURCES, categoriesFor, isBlankPick, studioEntries, studioOfKind, type StudioKind, type StudioTemplate } from "../studioTemplates";
+import { STUDIOS } from "../studios";
 import { brandColor } from "../../config/brand";
 
 const STUDIO: Record<StudioKind, { eyebrow: string; product: IadmModalProduct; search: string; empty: string }> = {
@@ -30,6 +31,11 @@ const STUDIO: Record<StudioKind, { eyebrow: string; product: IadmModalProduct; s
   post: { eyebrow: "WEBSITE STUDIO", product: "arion", search: "Search post templates", empty: "No post templates of your own yet. In Website Studio, Save as template keeps one here." },
   header: { eyebrow: "WEBSITE STUDIO", product: "arion", search: "Search header templates", empty: "No header templates of your own yet. In Website Studio, Save as template keeps one here." },
   footer: { eyebrow: "WEBSITE STUDIO", product: "arion", search: "Search footer templates", empty: "No footer templates of your own yet. In Website Studio, Save as template keeps one here." },
+  // The one-Creative-Studio studios (design/studios.ts): their words live with their config.
+  document: { eyebrow: STUDIOS.document.start.eyebrow, product: "oliver", search: STUDIOS.document.start.search, empty: STUDIOS.document.start.empty },
+  email: { eyebrow: STUDIOS.email.start.eyebrow, product: "spark", search: STUDIOS.email.start.search, empty: STUDIOS.email.start.empty },
+  newsletter: { eyebrow: STUDIOS.newsletter.start.eyebrow, product: "spark", search: STUDIOS.newsletter.start.search, empty: STUDIOS.newsletter.start.empty },
+  landing: { eyebrow: STUDIOS.landing.start.eyebrow, product: "spark", search: STUDIOS.landing.start.search, empty: STUDIOS.landing.start.empty },
 };
 
 /** The picker's heading and line for Website Studio's starts (mockup screens 3 and 8). */
@@ -57,10 +63,14 @@ export interface StudioTemplatePickerProps {
   notice?: string | null;
   /** Inside a builder (Website Studio): above its full screen. */
   z?: number;
+  /** The product color, when the studio wears the page it was opened from (a proposal from SPARK Deals). */
+  product?: IadmModalProduct;
 }
 
 export function StudioTemplatePicker(p: StudioTemplatePickerProps) {
   const s = STUDIO[p.kind];
+  const one = studioOfKind(p.kind);
+  const words = WEB_WORDS[p.kind] ?? (one ? { title: STUDIOS[one].start.title, subtitle: STUDIOS[one].start.subtitle } : undefined);
   const entries = useMemo(() => studioEntries(p.templates, p.kind, p.kit, { blank: !!p.onBlank }), [p.templates, p.kind, p.kit, p.onBlank]);
   const [asking, setAsking] = useState<{ t: StudioTemplate; what: "rename" | "delete"; name: string; busy: boolean; error: string | null } | null>(null);
 
@@ -113,10 +123,10 @@ export function StudioTemplatePicker(p: StudioTemplatePickerProps) {
       open
       z={p.z}
       onClose={p.onClose}
-      product={s.product}
+      product={p.product ?? s.product}
       eyebrow={s.eyebrow}
-      title={WEB_WORDS[p.kind]?.title ?? "Templates"}
-      subtitle={WEB_WORDS[p.kind]?.subtitle ?? "Our templates or yours, already in your colors, fonts and logo. Load one and it opens as a new design; the template itself never changes."}
+      title={words?.title ?? "Templates"}
+      subtitle={words?.subtitle ?? "Our templates or yours, already in your colors, fonts and logo. Load one and it opens as a new design; the template itself never changes."}
       entries={entries}
       onPick={pick}
       categories={categoriesFor(p.kind).length ? categoriesFor(p.kind) : undefined}

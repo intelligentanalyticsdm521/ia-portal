@@ -146,7 +146,7 @@ export function readChangeOrder(raw: unknown): ChangeOrderRow | null {
  */
 export function changeOrderDeclinedLine(row: Pick<ChangeOrderRow, "status" | "declineReason">): string | null {
   if (row.status !== "declined") return null;
-  return row.declineReason ? `Declined — ${row.declineReason}` : "Declined";
+  return row.declineReason ? `Declined: ${row.declineReason}` : "Declined";
 }
 
 // ── what the job window offers, by where the job is ───────────────────────
@@ -329,7 +329,7 @@ export function changeOrderDelta(adds: readonly EditorLine[], removed: readonly 
 /** Everything Save checks, as one sentence, or null when it can go. */
 export function changeOrderProblem(reason: string, adds: readonly EditorLine[], removeIds: readonly string[]): string | null {
   const r = String(reason ?? "").trim();
-  if (r.length < 3) return "Say why the job is changing, in a few words — the customer reads this.";
+  if (r.length < 3) return "Say why the job is changing, in a few words: the customer reads this.";
   if (r.length > 500) return "Keep the reason under 500 characters.";
   if (!adds.length && !removeIds.length) return "Add a line or tick a line to take off the job.";
   if (adds.length + removeIds.length > 12) return "A change order can carry at most 12 lines.";

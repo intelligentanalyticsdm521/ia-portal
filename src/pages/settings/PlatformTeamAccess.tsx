@@ -178,9 +178,9 @@ export function PlatformTeamAccess() {
                   onChange={e => setInviteRole(e.target.value as PlatformRole)}
                   className="mt-1 rounded-md border border-gray-300 px-2 py-1.5 text-sm"
                 >
-                  <option value="admin">Admin — full access, can manage the team</option>
-                  <option value="user">User — day-to-day work, no settings/billing</option>
-                  <option value="read_only">Read only — view, no changes</option>
+                  <option value="admin">Admin: full access, can manage the team</option>
+                  <option value="user">User: day-to-day work, no settings/billing</option>
+                  <option value="read_only">Read only: view, no changes</option>
                 </select>
               </label>
               <button

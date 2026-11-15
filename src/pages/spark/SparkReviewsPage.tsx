@@ -257,7 +257,7 @@ export function SparkReviewsPage() {
                     ? "This goes straight onto your Google listing. If Google will not take it, we tell you here rather than pretending it went."
                     : (capability?.message
                       || "Your reply is saved. Connect your Google Business Profile and we will post it for you."))
-                  : `${responding.source} does not let us post replies for you, so this is saved for you to copy across — use the link on the row.`}
+                  : `${responding.source} does not let us post replies for you, so this is saved for you to copy across: use the link on the row.`}
               </p>
             </div>
           </div>

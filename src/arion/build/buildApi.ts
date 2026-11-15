@@ -184,6 +184,8 @@ export interface StartInputs {
    * there now is kept as a version, and the website stays at its address.
    */
   mode?: 'new' | 'update';
+  /** Right after buying ARION: the unchecked learning opt-out box on step A (arion-api lib/modelLearning.js). */
+  modelLearningOptOut?: boolean;
 }
 
 export class BuildApiError extends Error {
@@ -201,7 +203,8 @@ export type BuildTransport = <T>(path: string, init?: { method?: string; body?: 
 
 const ARION_BASE = () => String(import.meta.env?.VITE_ARION_API_BASE_URL || '').replace(/\/+$/, '');
 
-async function send<T>(url: string, init: { method?: string; body?: unknown; timeoutMs?: number }, headers: Record<string, string>, fetchImpl: typeof fetch): Promise<T> {
+/** One JSON call with the builder's plain-words errors (also used by Add a website, arion/addWebsite/addWebsiteApi.ts). */
+export async function send<T>(url: string, init: { method?: string; body?: unknown; timeoutMs?: number }, headers: Record<string, string>, fetchImpl: typeof fetch): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), init.timeoutMs ?? 30_000);
   let res: Response;

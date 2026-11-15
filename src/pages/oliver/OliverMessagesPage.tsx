@@ -105,7 +105,7 @@ export function OliverMessagesPage() {
     <OliverPageWrapper title="Messages" subtitle="2-way messaging with customers and team" error={error} loading={loading}>
       <PageHeader
         title="Messages"
-        subtitle="Conversations with your customers and team — replies sync via email"
+        subtitle="Conversations with your customers and team: replies sync via email"
         actions={<Button variant="primary" onClick={() => setShowCompose(true)}>New thread</Button>}
       />
 

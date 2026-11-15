@@ -222,8 +222,13 @@ describe("4. the rules the screens keep", () => {
     assert.equal(DEFAULT_MODES["money.refund"], "never");
     assert.equal(DEFAULT_MODES.read, "always");
     assert.equal(DEFAULT_MODES.draft, "always");
-    for (const k of ["internal.bank_lines", "send.invoice", "send.proposal", "send.invoice_reminder", "send.inquiry_reply", "send.campaign", "helpers.turn_on", "website.publish"]) assert.equal(DEFAULT_MODES[k], "ask", k);
-    assert.equal(KIND_ORDER.length, 11);
+    for (const k of ["send.invoice", "send.proposal", "send.inquiry_reply", "send.campaign", "helpers.turn_on", "website.publish"]) assert.equal(DEFAULT_MODES[k], "ask", k);
+    // 11 Nov 2026 (approved IDA settings mockup, its defaults): bank lines and payment reminders Always.
+    assert.equal(DEFAULT_MODES["internal.bank_lines"], "always");
+    assert.equal(DEFAULT_MODES["send.invoice_reminder"], "always");
+    // 11 Nov 2026 (Settings > IDA): the website proposals' own kind, Always as when they were drafts.
+    assert.equal(DEFAULT_MODES["website.edit"], "always");
+    assert.equal(KIND_ORDER.length, 12);
   });
   test("the words: limits, who set it, the buttons, the answered line, Undo until", () => {
     assert.equal(limitWords({ kind: "send.campaign", limit: { maxRecipients: 200 } }), "Up to 200 people");
@@ -244,7 +249,8 @@ describe("4. the rules the screens keep", () => {
     assert.match(undoLabel("2026-11-10T15:00:00Z"), /^Undo \(until (Mon|Tue), Nov (9|10|11), \d{1,2}:00 (am|pm)\)$/);
     assert.match(showMeFirstAsk("Email the 142"), /^Show me first.*Email the 142$/);
     assert.equal(yesterdayIso(new Date(2026, 10, 1, 8)), "2026-10-31");
-    assert.equal(PERMISSIONS_ROUTE, "/app/services/argus_settings?view=permissions");
+    // 11 Nov 2026: What IDA may do is the first tab of Settings > IDA (the old ?view=permissions redirects there).
+    assert.equal(PERMISSIONS_ROUTE, "/app/services/argus_settings?view=ida&tab=do");
   });
 });
 
@@ -389,4 +395,17 @@ test("the Undo button uses the server's words for the deadline (the business's z
   assert.equal(p.undo.untilText, "Tuesday, Nov 10 at 2:00 pm");
   assert.equal(undoLabel(p.undo.until, p.undo.untilText), "Undo (until Tuesday, Nov 10 at 2:00 pm)");
   assert.match(undoLabel("2026-11-10T22:00:00.000Z"), /^Undo \(until /, "older answers still read");
+});
+
+// Series video 13 Nov 2026: a waiting card took the next message as its answer. Only a whole plain yes or no
+// answers it now. Mutation check: typedCardAnswer returning "no" for anything unknown turns this red.
+describe("typedCardAnswer: only a plain yes or no answers a waiting card", async () => {
+  const { typedCardAnswer } = await import("../src/lib/argusDo.ts");
+  test("yes words allow it once; no words say no", () => {
+    for (const t of ["yes", "Yes.", "YES!", "ok", "Okay", "go ahead", "Yes, go ahead.", "do it", "Allow once", "approve", "send them", "yes please", "Sure thanks"]) assert.equal(typedCardAnswer(t), "allow_once", t);
+    for (const t of ["no", "No.", "nope", "no thanks", "Don't", "don’t send it", "cancel", "not now", "never mind"]) assert.equal(typedCardAnswer(t), "no", t);
+  });
+  test("anything else is a new question (null), including a yes with more to it", () => {
+    for (const t of ["", "Put STELLA's suggested categories on the bank lines", "yes, but only the ones in Plano", "Only the ones in Plano", "Send it Wednesday instead", "no, send it Wednesday", "What did I invoice last month?", "okay so what about the bank lines"]) assert.equal(typedCardAnswer(t), null, t);
+  });
 });

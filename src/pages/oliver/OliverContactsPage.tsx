@@ -455,7 +455,7 @@ export function OliverContactsPage() {
       ]} />
       <PageHeader
         title="Customers"
-        subtitle="Companies and people. Search a name, an email — or a street, and it finds the customer whose building it is."
+        subtitle="Companies and people. Search a name, an email, or a street, and it finds the customer whose building it is."
         actions={
           <>
             <Button variant="secondary" onClick={syncFromStripe} disabled={syncing}>

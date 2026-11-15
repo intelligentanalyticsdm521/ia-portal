@@ -62,6 +62,7 @@ export function PageSettingsSheet({
   onSaveSettings: (params: {
     slug?: string; template?: string; parentId?: number; makeHomePage?: boolean;
     excerpt?: string; categories?: string[]; tags?: string[]; featuredImageId?: number;
+    allowComments?: boolean;
   }) => Promise<void>;
   /** Only supplied on a blog post: choosing the picture that goes with it. */
   onPickFeaturedImage?: () => void;
@@ -122,7 +123,7 @@ export function PageSettingsSheet({
     <div
       role="dialog" aria-modal="true" aria-label="Page settings"
       style={{
-        position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(15,23,42,0.45)',
+        position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(15,23,42,0.45)',
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
@@ -153,7 +154,7 @@ export function PageSettingsSheet({
           {settings && (
             <>
               {settings.isHomePage && (
-                <Note tone="good">This is your home page — it is what people see first.</Note>
+                <Note tone="good">This is your home page: it is what people see first.</Note>
               )}
               {settings.slugAdjusted && (
                 <Note tone="warn">
@@ -195,7 +196,7 @@ export function PageSettingsSheet({
                 ))}
               </select>
               <div style={helpStyle}>
-                A blank canvas has no header or footer — useful for a landing page, wrong for most pages.
+                A blank canvas has no header or footer: useful for a landing page, wrong for most pages.
               </div>
 
               <label style={labelStyle} htmlFor="page-parent">Sits inside</label>
@@ -203,7 +204,7 @@ export function PageSettingsSheet({
                 id="page-parent" style={inputStyle} value={String(parentId)}
                 onChange={(e) => setParentId(Number(e.target.value))}
               >
-                <option value="0">Nothing — it is a top-level page</option>
+                <option value="0">Nothing: it is a top-level page</option>
                 {settings.parents.map((p) => (
                   <option key={p.pageId ?? 0} value={String(p.pageId ?? 0)}>
                     {p.title}{p.status !== 'publish' ? ' (draft)' : ''}
@@ -224,7 +225,7 @@ export function PageSettingsSheet({
                     type="button" style={{ ...smallButton, minHeight: 44 }}
                     disabled={busy !== null || isDraft}
                     title={isDraft
-                      ? 'Publish this page first — a draft home page would leave your website blank.'
+                      ? 'Publish this page first: a draft home page would leave your website blank.'
                       : undefined}
                     onClick={() => {
                       if (window.confirm('Make this the first page people see on your website?')) {
@@ -306,6 +307,26 @@ export function PageSettingsSheet({
                       {busy === 'settings' ? 'Saving…' : 'Save these details'}
                     </button>
                   </div>
+
+                  {/* Comments (11 Nov 2026): off on every post unless the website
+                      allows them (Settings > ARION > Publishing), and then only
+                      on a post whose own switch is on. Saved as it is flipped. */}
+                  {settings.comments?.siteAllows && (
+                    <div style={{ marginTop: 18 }} data-testid="post-comments">
+                      <label style={{ display: 'flex', gap: 10, alignItems: 'center', minHeight: 44, cursor: 'pointer' }}>
+                        <input
+                          type="checkbox" data-testid="post-allow-comments"
+                          checked={!!settings.comments.allowed} disabled={busy !== null}
+                          onChange={(e) => void onSaveSettings({ allowComments: e.target.checked })}
+                          style={{ width: 18, height: 18 }}
+                        />
+                        <span style={{ fontSize: 13, fontWeight: 600 }}>Allow comments on this post</span>
+                      </label>
+                      <div style={helpStyle}>
+                        Off unless you turn it on. Visitors can leave a comment under this post only while it is on.
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -328,7 +349,7 @@ export function PageSettingsSheet({
                   placeholder={settings.title}
                 />
                 <div style={helpStyle}>
-                  {seoTitle.length} characters — about {seo?.recommended?.title ?? 60} works best.
+                  {seoTitle.length} characters: about {seo?.recommended?.title ?? 60} works best.
                 </div>
 
                 <label style={labelStyle} htmlFor="seo-desc">The line underneath</label>
@@ -340,7 +361,7 @@ export function PageSettingsSheet({
                   placeholder="Weekly lawn care in Ashby, from £18 a visit."
                 />
                 <div style={helpStyle}>
-                  {seoDesc.length} characters — about {seo?.recommended?.description ?? 160} works best.
+                  {seoDesc.length} characters: about {seo?.recommended?.description ?? 160} works best.
                 </div>
 
                 <label style={labelStyle} htmlFor="seo-keyword">What this page is about, in a few words</label>

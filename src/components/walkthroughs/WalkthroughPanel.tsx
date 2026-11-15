@@ -12,14 +12,20 @@
 //   - Each task has a "Do it" button (routes to cta_route) and a "Skip"
 //     link. Completion happens automatically when the user finishes the
 //     real action in the matching product (event hook in LUMEN-API).
-//   - The header-level mount auto-dismisses for the rest of the browser
-//     session via sessionStorage — that's the "first-time user nudge"
-//     vs the dashboard-level mount which is permanent.
+//   - The header-level mount is the slim "next step" strip. Its X hides it
+//     for this business, for good, on every computer: a per-person
+//     per-business switch on the server (home.nextStepStrip.hidden through
+//     useBusinessPreference). 13 Nov 2026 — it used to be a sessionStorage
+//     note ("Dismiss for this session"), so it came back in every new tab and
+//     after every sign-in: Brandon, "even when I've dismissed them or
+//     completed them they seem to always come back". Settings > Tutorials
+//     turns it back on.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Circle, ChevronDown, ChevronUp, ArrowRight, X } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { useBusinessPreference } from "../../prefs/preferencesContext";
 
 export interface WalkthroughTask {
   task_id: string;
@@ -75,8 +81,6 @@ const PRODUCT_ACCENTS: Record<WalkthroughTask["product"], string> = {
   platform: "#1A3A4A",
 };
 
-const HEADER_DISMISS_KEY = "walkthrough_panel:header_dismissed";
-
 export function WalkthroughPanel({ variant = "dashboard", product }: WalkthroughPanelProps) {
   const { get, post, ready } = useSparkApi();
   const [tasks, setTasks] = useState<WalkthroughTask[] | null>(null);
@@ -84,10 +88,7 @@ export function WalkthroughPanel({ variant = "dashboard", product }: Walkthrough
   const [collapsed, setCollapsed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState<Record<string, boolean>>({});
-  const [headerDismissed, setHeaderDismissed] = useState<boolean>(() => {
-    try { return typeof window !== "undefined" && sessionStorage.getItem(HEADER_DISMISS_KEY) === "1"; }
-    catch { return false; }
-  });
+  const stripPref = useBusinessPreference("home.nextStepStrip.hidden");
 
   const load = useCallback(async () => {
     if (!ready) return;
@@ -130,7 +131,9 @@ export function WalkthroughPanel({ variant = "dashboard", product }: Walkthrough
   }, [tasks, product]);
 
   // Hide entirely when there's nothing to show + no error to surface.
-  if (variant === "header" && headerDismissed) return null;
+  // The strip waits for this person's answer for this business, so a hidden
+  // strip never flashes back while it loads.
+  if (variant === "header" && (!stripPref.known || stripPref.value)) return null;
   if (!tasks) return null; // initial loading — render nothing rather than a skeleton bar
   // 2026-09-01 — NOTHING PENDING MEANS NOTHING TO SHOW.
   //
@@ -147,8 +150,11 @@ export function WalkthroughPanel({ variant = "dashboard", product }: Walkthrough
   const percent = totalForProgress > 0 ? Math.round((completedForProgress / totalForProgress) * 100) : 0;
 
   const dismissHeader = () => {
-    try { sessionStorage.setItem(HEADER_DISMISS_KEY, "1"); } catch { /* ignore */ }
-    setHeaderDismissed(true);
+    stripPref.set(true).catch((e) => {
+      // Said, not swallowed: the strip stays and the reason is in the console.
+      console.warn("[WalkthroughPanel] could not hide the next-step strip", e);
+      alert((e as Error).message || "That did not save.");
+    });
   };
 
   const completeTask = async (task: WalkthroughTask) => {
@@ -212,8 +218,8 @@ export function WalkthroughPanel({ variant = "dashboard", product }: Walkthrough
           type="button"
           onClick={dismissHeader}
           className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-          aria-label="Dismiss for this session"
-          title="Dismiss for this session"
+          aria-label="Hide next step"
+          title="Hide this for this business. Settings > Tutorials brings it back."
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -240,7 +246,7 @@ export function WalkthroughPanel({ variant = "dashboard", product }: Walkthrough
             <div className="text-xs text-slate-600">
               {visibleTasks.length > 0
                 ? `${visibleTasks.length} ${visibleTasks.length === 1 ? "task" : "tasks"} to go`
-                : "All caught up — great job!"}
+                : "All caught up: great job!"}
             </div>
           </div>
         </div>

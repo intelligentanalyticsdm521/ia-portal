@@ -136,7 +136,7 @@ export const ICON_LIST_DEF: FamilyWidgetDef = {
   description: {
     proposal: "A list of short points, one per line, each with its own symbol.",
     website: "A list of short points a visitor can skim, each with its own symbol.",
-    email: "A list of short points, one per line — the part people actually read.",
+    email: "A list of short points, one per line: the part people actually read.",
     landing: "A list of short points a visitor can skim, each with its own symbol.",
   },
   icon: "List",

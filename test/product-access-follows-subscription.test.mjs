@@ -154,10 +154,10 @@ describe("G: only a decided 'not owned' closes a product", () => {
     assert.deepEqual(railLockWords("spark", "SPARK", "Marketing", { kind: "ended", at: "2026-11-01T00:00:00Z" }),
       { badge: "ENDED", title: "Your SPARK subscription ended. Open SPARK to re-subscribe." });
     assert.deepEqual(railLockWords("spark", "SPARK", "Marketing", { kind: "never" }),
-      { badge: "ADD", title: "SPARK is not part of your plan — add SPARK to enable Marketing" });
+      { badge: "ADD", title: "SPARK is not part of your plan: add SPARK to enable Marketing" });
     // Nothing known at all reads as never bought, never as a held product.
     assert.deepEqual(railLockWords("spark", "SPARK", "Marketing", null),
-      { badge: "ADD", title: "SPARK is not part of your plan — add SPARK to enable Marketing" });
+      { badge: "ADD", title: "SPARK is not part of your plan: add SPARK to enable Marketing" });
     assert.deepEqual([...offReasons([{ product: "spark", status: "ended", ended: { at: "2026-11-01T00:00:00Z" } },
       { product: "oliver", status: "active" }])], [["spark", { kind: "ended", at: "2026-11-01T00:00:00Z" }]]);
     const rail = read("src/components/IconRail.tsx");

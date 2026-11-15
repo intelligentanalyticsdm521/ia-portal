@@ -13,6 +13,7 @@ import { asImage, pictureHtml } from "../images";
 import { svgIcon } from "../icons";
 import { linkAttrs, linkOf } from "./basic";
 import { list, opt, slot, str, type WidgetDef } from "./types";
+import { holdsWidgets, panelFor } from "../tabPanels";
 
 const WEB: WidgetDef["modes"] = ["website"];
 const PAGES: WidgetDef["modes"] = ["website", "document", "designhub", "social", "email"];
@@ -30,7 +31,9 @@ export const ICON_LIST: WidgetDef = {
   },
   options: { inline: { label: "In a row", type: "bool", default: false }, iconSize: { label: "Icon size (px)", type: "number", default: 18, min: 8, max: 64 }, gap: { label: "Space between items (px)", type: "number", default: 8, min: 0, max: 60 } },
   parts: { icon: { label: "Icons", selector: ".ds-ic", kind: "picture" }, text: { label: "Words", selector: "li>span", kind: "text" } },
-  css: ".ds-il{list-style:none;margin:0;padding:0;display:grid;gap:.5em}.ds-il:where(.ds-row){display:flex;flex-wrap:wrap;gap:.5em 1.5em}.ds-il li{display:flex;align-items:flex-start;gap:.6em}.ds-il .ds-ic{flex:none;color:var(--ds-action);margin-top:.15em}.ds-il a{color:inherit}",
+  // A line's link takes the list's words: color and decoration (Elementor's Icon list: no underline; its Words
+  // style can set one). IA site 14 Nov 2026, S6: every footer link was underlined.
+  css: ".ds-il{list-style:none;margin:0;padding:0;display:grid;gap:.5em}.ds-il:where(.ds-row){display:flex;flex-wrap:wrap;gap:.5em 1.5em}.ds-il li{display:flex;align-items:flex-start;gap:.6em}.ds-il .ds-ic{flex:none;color:var(--ds-action);margin-top:.15em}.ds-il a{color:inherit;text-decoration:inherit}",
   render(w, ctx) {
     const iconPx = Math.max(8, Math.min(64, Number(opt(w, ICON_LIST, "iconSize")) || 18));
     const gap = Number(opt(w, ICON_LIST, "gap"));
@@ -68,15 +71,20 @@ export const ICON_BOX: WidgetDef = {
   extraCss: {
     right: ".ds-ib:where(.ds-right){grid-template-columns:1fr auto;column-gap:1em}.ds-ib:where(.ds-right)>.ds-ic{grid-column:2;grid-row:1/span 2}.ds-ib:where(.ds-right)>h3{grid-column:1;grid-row:1}.ds-ib:where(.ds-right)>.ds-t{grid-column:1;grid-row:2}",
     middle: ".ds-ib:where(.ds-mid)>.ds-ic{align-self:center}",
+    // An Icon box with a Link is clickable all over: the title's link covers the box (a card, as the
+    // mockup's service tiles; IA site 14 Nov 2026, S7). A link in its text stays on top and works on its own.
+    // As a card it fills its column, as the Image box's card does, so cards in a stretched row are one height.
+    link: ".ds-ib-link{position:relative}.ds-ib-link h3>a::after{content:\"\";position:absolute;inset:0;z-index:1;border-radius:inherit}.ds-ib-link .ds-t a{position:relative;z-index:2}:where(.ds-col,.ds-box)>.ds-ib-link{flex-grow:1}",
   },
   render(w, ctx) {
     const link = linkOf(w.content.link);
+    if (link) ctx.use?.("link");
     const title = esc(str(slot(w, ICON_BOX, "title")));
     const layout = String(opt(w, ICON_BOX, "layout"));
     const mid = layout !== "top" && opt(w, ICON_BOX, "vAlign") === "middle";
     if (layout === "right") ctx.use?.("right");
     if (mid) ctx.use?.("middle");
-    const cls = `ds-ib${layout === "left" ? " ds-left" : layout === "right" ? " ds-right" : ""}${mid ? " ds-mid" : ""}`;
+    const cls = `ds-ib${link ? " ds-ib-link" : ""}${layout === "left" ? " ds-left" : layout === "right" ? " ds-right" : ""}${mid ? " ds-mid" : ""}`;
     return `<div${ctx.root(cls)}>${svgIcon(slot(w, ICON_BOX, "icon"), Math.max(12, Math.min(160, Number(opt(w, ICON_BOX, "iconSize")) || 36)))}<h3>${link ? `<a${linkAttrs(link)}>${title}</a>` : title}</h3><div class="ds-t">${sanitizeRich(str(slot(w, ICON_BOX, "body")))}</div></div>`;
   },
 };
@@ -402,6 +410,7 @@ export const TOGGLE: WidgetDef = {
 
 export const TABS: WidgetDef = {
   type: "tabs", label: "Tabs", group: "General", modes: WEB, elementor: ["tabs", "nested-tabs"],
+  hint: "Tabs whose panels hold widgets: each tab is a Container. Click a tab title on the page to show it, then drop widgets into it.",
   slots: {
     items: {
       type: "list", label: "Tabs",
@@ -433,10 +442,13 @@ export const TABS: WidgetDef = {
     id: "tabs",
     code: `document.querySelectorAll(".ds-tabs").forEach(function(t){
 t.classList.add("ds-js");
-var tabs=t.querySelectorAll("[role=tab]"),panels=t.querySelectorAll("[role=tabpanel]");
+var own=function(s){return [].filter.call(t.querySelectorAll(s),function(x){return x.closest(".ds-tabs")===t;});};
+var tabs=own("[role=tab]"),panels=own("[role=tabpanel]");
 tabs.forEach(function(b,i){b.addEventListener("click",function(){
 tabs.forEach(function(x,j){x.setAttribute("aria-selected",j===i?"true":"false");x.tabIndex=j===i?0:-1;panels[j].hidden=j!==i;});
 });});
+var go=function(){var id=location.hash.slice(1),h=id&&document.getElementById(decodeURIComponent(id));if(!h)return;panels.forEach(function(p,j){if(p.hidden&&p.contains(h)&&tabs[j]){tabs[j].click();h.scrollIntoView();}});};
+go();window.addEventListener("hashchange",go);
 });`,
   },
   render(w, ctx) {
@@ -447,7 +459,12 @@ tabs.forEach(function(x,j){x.setAttribute("aria-selected",j===i?"true":"false");
     if (align === "center" || align === "end" || align === "stretch") { ctx.use?.(align); cls.push(`ds-tj-${align}`); }
     if (side) { ctx.use?.("side"); cls.push("ds-side"); }
     const tabs = rows.map((r, i) => `<button role="tab" id="${w.id}-t${i}" aria-controls="${w.id}-p${i}" aria-selected="${i === 0}"${i ? ' tabindex="-1"' : ""}>${esc(str(r.title))}</button>`).join("");
-    const panels = rows.map((r, i) => `<div role="tabpanel" id="${w.id}-p${i}" aria-labelledby="${w.id}-t${i}" class="ds-t"${i ? " hidden" : ""}>${sanitizeRich(str(r.body))}</div>`).join("");
+    // Tabs that hold widgets (G10): each panel is its Container, drawn by the compiler like any other.
+    const widgets = holdsWidgets(w);
+    const panels = rows.map((r, i) => {
+      const inner = widgets ? (() => { const p = panelFor(w, i); return p ? ctx.renderChildren([p]) : ""; })() : sanitizeRich(str(r.body));
+      return `<div role="tabpanel" id="${w.id}-p${i}" aria-labelledby="${w.id}-t${i}" class="ds-t"${i ? " hidden" : ""}>${inner}</div>`;
+    }).join("");
     return `<div${ctx.root(cls.join(" "))}${side ? ' aria-orientation="vertical"' : ""}><div role="tablist">${tabs}</div>${panels}</div>`;
   },
 };

@@ -60,5 +60,7 @@ test("the menu shows only the picked software's sections, with a picker of owned
   assert.match(nav, /forgeSoftware: sw\.slug,/);
   assert.match(nav, /&& \(!g\.forgeSoftware \|\| g\.forgeSoftware === pickedSoftware\?\.slug\)/);
   assert.match(nav, /const ownedSoftware = productKey === "forge" \? FORGE_SOFTWARE\.filter\(\(sw\) => ownedProducts\.has\(sw\.serviceKey\)\)/);
-  assert.match(nav, /sectionId: "forge_line_integrations",\s*dividerAbove: true,/);
+  // 11 Nov 2026: Integrations and Webhook connections moved from FORGE to ARGUS > Connections.
+  assert.doesNotMatch(nav, /sectionId: "forge_line_integrations"/);
+  assert.match(nav, /\{ key: "forge_integrations", label: "Integrations", route: "\/app\/services\/forge_integrations" \}/);
 });

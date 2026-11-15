@@ -252,7 +252,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
        nobody notices until they act on it, so it is stated in rows. */
     setNotice(
       r.truncated
-        ? `This file holds ${r.data.length.toLocaleString()} rows — the export limit.${
+        ? `This file holds ${r.data.length.toLocaleString()} rows: the export limit.${
           r.total > r.data.length ? ` ${r.total.toLocaleString()} rows match in total.` : ''
         } Narrow the list with the search box or a filter to get the rest.`
         : null
@@ -588,7 +588,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
                           type="button"
                           onClick={() => toggleSort(f.key)}
                           className={`inline-flex items-center gap-1 whitespace-nowrap uppercase tracking-wide ${active ? "text-slate-900" : "hover:text-slate-700"}`}
-                          title={`Sort by ${f.label} — empty values always last`}
+                          title={`Sort by ${f.label}: empty values always last`}
                         >
                           {f.label}
                           <span className="text-[10px] leading-none">

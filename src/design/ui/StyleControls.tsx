@@ -5,7 +5,7 @@
  */
 import { createContext, useContext, useEffect, useState } from "react";
 import { FONT_CHOICES, fontChoice } from "../fonts";
-import type { FlexSpec, Sides, StyleProps, StyleSet } from "../schema";
+import type { FlexSpec, Glow, Sides, StyleProps, StyleSet } from "../schema";
 import { field, label, smallBtn } from "./SlotEditors";
 import type { PartKind } from "../widgets/types";
 
@@ -315,21 +315,91 @@ export function ShadowFields({ st, set }: { st: StyleProps; set: (p: Partial<Sty
   );
 }
 
-/** Background type: one color or a two-color gradient. */
-export function BackgroundFields({ st, set, label: l = "Background" }: { st: StyleProps; set: (p: Partial<StyleProps>) => void; label?: string }) {
+/**
+ * Background type: one color or a gradient (linear or radial, with an optional middle color), and
+ * Glows laid over it (G7, 12 Nov 2026: Elementor's Gradient type Linear / Radial and its position,
+ * plus layered radial glows as on the approved getida.ai mockup's dark bands). Radial since the
+ * 11 Nov 2026 port too: Background type's "Radial gradient" and Gradient type's "Radial" are the
+ * same switch (both write kind and type), so either one shows the other set.
+ */
+export function BackgroundFields({ st, set, label: l = "Background", glows = true }: { st: StyleProps; set: (p: Partial<StyleProps>) => void; label?: string; glows?: boolean }) {
   const g = st.gradient;
+  const radial = !!g && (g.kind === "radial" || g.type === "radial");
+  const kind = !g ? undefined : radial ? "radial" : "gradient";
+  const setG = (p: Partial<NonNullable<StyleProps["gradient"]>>) => {
+    const next = { ...g!, ...p } as NonNullable<StyleProps["gradient"]> & Record<string, unknown>;
+    for (const k of Object.keys(p)) if (next[k] === undefined) delete next[k];
+    set({ gradient: next });
+  };
+  /** Radial on or off, from either control: kind (11 Nov port) and type (G7) move together. */
+  const setRadial = (on: boolean) => setG(on ? { kind: "radial", type: "radial" } : { kind: undefined, type: undefined, at: undefined });
+  const list = st.glows ?? [];
+  const setGlow = (i: number, p: Partial<Glow> | null) => {
+    const next = p === null ? list.filter((_, j) => j !== i) : list.map((x, j) => (j === i ? { ...x, ...p } : x));
+    set({ glows: next.length ? next : undefined });
+  };
   return (
     <>
-      <Segments label={`${l} type`} value={g ? "gradient" : undefined} onChange={(v) => set({ gradient: v === "gradient" ? { from: st.background ?? "@action", to: "@brand-accent", angle: 135 } : undefined })} choices={[["", "Color"], ["gradient", "Gradient"]]} />
+      <Segments label={`${l} type`} value={kind} onChange={(v) => {
+        if (!v) return set({ gradient: undefined });
+        if (g) return setRadial(v === "radial");
+        set({ gradient: { from: st.background ?? "@action", to: "@brand-accent", angle: 135, ...(v === "radial" ? { kind: "radial" as const, type: "radial" as const } : {}) } });
+      }} choices={[["", "Color"], ["gradient", "Gradient"], ["radial", "Radial gradient"]]} />
       {!g && <ColorPick label={l} value={st.background} onChange={(v) => set({ background: v })} />}
       {g && (
         <>
-          <ColorPick label="Gradient: first color" value={g.from} onChange={(v) => set({ gradient: { ...g, from: v ?? "@action" } })} />
-          <ColorPick label="Gradient: second color" value={g.to} onChange={(v) => set({ gradient: { ...g, to: v ?? "@brand-accent" } })} />
-          <NumberIn label="Angle (degrees)" value={g.angle} min={0} max={360} onChange={(v) => set({ gradient: { ...g, angle: v } })} />
+          <Segments label="Gradient type" testId="ds-gradient-type" value={radial ? "radial" : undefined} onChange={(v) => setRadial(v === "radial")} choices={[["", "Linear"], ["radial", "Radial"]]} />
+          <ColorPick label={radial ? "Gradient: color in the middle" : "Gradient: first color"} value={g.from} onChange={(v) => setG({ from: v ?? "@action" })} />
+          <ColorPick label="Gradient: color between (optional)" value={g.via} onChange={(v) => setG({ via: v })} />
+          <ColorPick label={radial ? "Gradient: color at the edge" : "Gradient: second color"} value={g.to} onChange={(v) => setG({ to: v ?? "@brand-accent" })} />
+          {!radial && <NumberIn label="Angle (degrees)" value={g.angle} min={0} max={360} onChange={(v) => setG({ angle: v })} />}
+          {radial && (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+              <NumberIn label="Center across (%)" value={g.at?.x} min={0} max={100} placeholder="50" onChange={(v) => setG({ type: "radial", at: { x: v ?? 50, y: g.at?.y ?? 50 } })} />
+              <NumberIn label="Center down (%)" value={g.at?.y} min={0} max={100} placeholder="50" onChange={(v) => setG({ type: "radial", at: { x: g.at?.x ?? 50, y: v ?? 50 } })} />
+            </div>
+          )}
         </>
       )}
+      {glows && (
+        <div data-testid="ds-glows" style={{ display: "grid", gap: 6 }}>
+          <span style={{ fontSize: 12, color: "#475569" }}>Glows: soft round light laid over the {g ? "gradient" : "color"}, the first one on top.</span>
+          {list.map((x, i) => (
+            <div key={i} data-testid="ds-glow" style={{ display: "grid", gap: 4, padding: 6, border: "1px solid #E2E8F0", borderRadius: 6 }}>
+              <ColorPick label={`Glow ${i + 1}: color`} value={x.color} onChange={(v) => setGlow(i, { color: v ?? "@action" })} />
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+                <NumberIn label="Center across (%)" value={x.x} min={0} max={100} onChange={(v) => setGlow(i, { x: v ?? 50 })} />
+                <NumberIn label="Center down (%)" value={x.y} min={0} max={100} onChange={(v) => setGlow(i, { y: v ?? 50 })} />
+                <NumberIn label="Width (px)" value={x.width} min={20} max={4000} onChange={(v) => setGlow(i, { width: v ?? 600 })} />
+                <NumberIn label="Height (px)" value={x.height} min={20} max={4000} placeholder={String(x.width)} onChange={(v) => setGlow(i, { height: v })} />
+                <NumberIn label="Fades out by (%)" value={x.fade} min={0} max={100} placeholder="60" onChange={(v) => setGlow(i, { fade: v })} />
+                <NumberIn label="Strength (%)" value={x.strength} min={0} max={100} placeholder="100" onChange={(v) => setGlow(i, { strength: v })} />
+              </div>
+              <button type="button" style={{ ...smallBtn, justifySelf: "start" }} onClick={() => setGlow(i, null)}>Remove glow</button>
+            </div>
+          ))}
+          {list.length < 4 && <button type="button" data-testid="ds-glow-add" style={{ ...smallBtn, justifySelf: "start" }} onClick={() => set({ glows: [...list, { color: "@action", x: 80, y: 20, width: 900, height: 460, fade: 62, strength: 35 }] })}>+ Add a glow</button>}
+        </div>
+      )}
     </>
+  );
+}
+
+/** Style > Colors > Text gradient (11 Nov 2026 port): the words painted with two colors, linear or radial. */
+export function TextGradientFields({ st, set }: { st: StyleProps; set: (p: Partial<StyleProps>) => void }) {
+  const g = st.textGradient;
+  const kind = !g ? undefined : g.kind === "radial" ? "radial" : "linear";
+  return (
+    <div style={{ display: "grid", gap: 6 }} data-testid="ds-text-gradient">
+      <Segments label="Text fill" value={kind} onChange={(v) => set({ textGradient: v ? { from: g?.from ?? st.color ?? "@action", to: g?.to ?? "@brand-accent", angle: g?.angle ?? 90, ...(v === "radial" ? { kind: "radial" as const } : {}) } : undefined })} choices={[["", "Color"], ["linear", "Gradient"], ["radial", "Radial gradient"]]} />
+      {g && (
+        <>
+          <ColorPick label="Text gradient: first color" value={g.from} onChange={(v) => set({ textGradient: { ...g, from: v ?? "@action" } })} />
+          <ColorPick label="Text gradient: second color" value={g.to} onChange={(v) => set({ textGradient: { ...g, to: v ?? "@brand-accent" } })} />
+          {g.kind !== "radial" && <NumberIn label="Angle (degrees)" value={g.angle} min={0} max={360} onChange={(v) => set({ textGradient: { ...g, angle: v } })} />}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -408,7 +478,7 @@ const PROP_NAMES: Partial<Record<keyof StyleProps, string>> = {
   color: "Text color", background: "Background", fontFamily: "Font", fontSize: "Size", fontWeight: "Weight", lineHeight: "Line height",
   letterSpacing: "Letter spacing", textTransform: "Capitals", align: "Alignment", padding: "Padding", margin: "Margin", radius: "Rounded corners",
   border: "Border", shadow: "Shadow", maxWidth: "Max width", minHeight: "Min height", gap: "Gap", hidden: "Hidden", width: "Width",
-  widthMode: "Width", alignSelf: "Align self", opacity: "Opacity", filter: "Filters", gradient: "Gradient", boxShadow: "Shadow",
+  widthMode: "Width", alignSelf: "Align self", opacity: "Opacity", filter: "Filters", gradient: "Gradient", textGradient: "Text gradient", glows: "Glows", boxShadow: "Shadow",
   wordSpacing: "Word spacing", textShadow: "Text shadow", fontStyle: "Style", textDecoration: "Line", transform: "Transform",
 };
 

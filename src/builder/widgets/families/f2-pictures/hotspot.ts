@@ -61,7 +61,7 @@ export function renderHotspot(w: Widget, ctx: RenderContext): string {
     if (!label && !tip) return "";
     const name = esc(label || `Point ${i + 1}`);
     const head = link ? `<a href="${esc(link)}" style="color:inherit">${name}</a>` : name;
-    return `<li style="margin:0 0 4px 0"><strong>${head}</strong>${tip ? ` — ${esc(tip)}` : ""}</li>`;
+    return `<li style="margin:0 0 4px 0"><strong>${head}</strong>${tip ? `: ${esc(tip)}` : ""}</li>`;
   }).join("");
 
   return `<div class="bx-hotspot">

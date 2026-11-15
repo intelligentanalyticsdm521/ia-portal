@@ -161,8 +161,8 @@ export function ImageField({ spec, value, siblings, onPatch, ctx }: {
       {value && (
         <div style={helpStyle}>
           {attachmentId
-            ? 'On your website — it loads at the right size for each screen.'
-            : 'Kept somewhere else — it loads at one size on every screen.'}
+            ? 'On your website: it loads at the right size for each screen.'
+            : 'Kept somewhere else: it loads at one size on every screen.'}
         </div>
       )}
       {spec.help && <div style={helpStyle}>{spec.help}</div>}

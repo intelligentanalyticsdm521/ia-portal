@@ -3,9 +3,17 @@
 // Extracted from the old full-page SocialComposerPage (wave 2) per the
 // platform rule that all create/edit flows live in centered IadmModals
 // (F-107 "info" 1200×80vh is THE STANDARD for anything view-or-edit).
-// Launched from SocialCalendarPage ("+ New post", empty-state CTA, and the
-// post-detail "Edit in composer" path); the /my_brand_compose route renders
-// the calendar with this modal pre-opened so deep links keep working.
+// Launched from SocialCalendarPage (Social Hub: "+ New post", empty-state CTA,
+// and the post-detail "Edit in composer" path); the /my_brand_compose route
+// renders the calendar with this modal pre-opened so deep links keep working.
+//
+// The post builder's pictures (Brandon, 11 Nov 2026): "Create this with Canvas
+// Studio" opens the one Design Studio in Canvas Studio's configuration at the
+// size of the post's network(s) and format (design/postPicture.ts
+// postCanvasSize); a photo already on the post has "Edit in Media Studio".
+// The studio's "Use in this post" draws the PNG, keeps it in the asset library
+// and attaches it to THIS post (attachPicture / replacePicture), with the
+// words, channels and schedule as they were (design/ui/PostPictureStudio.tsx).
 //
 // Feature set is unchanged from the page version:
 //   - Destination picker: checkboxes per connected platform; greyed out +
@@ -28,7 +36,7 @@
 // Needs you opens an agent's social draft here with `draft`: the one body,
 // each channel's own caption ("Customize per platform"), the picture and the
 // channels it goes on. Save hands the words back to the caller (ARION's PATCH
-// of the draft); nothing is posted and no Social Studio post is made. The
+// of the draft); nothing is posted and no Social Hub post is made. The
 // channels, the picture and the time stay the plan's (Approve on the card
 // sets the time), so those are shown, not edited.
 //
@@ -50,7 +58,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link } from "react-router-dom";
 import {
   Image as ImageIcon, Upload, X as XIcon,
-  Clock, CheckCircle2, AlertTriangle, Sparkles, ExternalLink, Loader2,
+  Clock, CheckCircle2, AlertTriangle, Sparkles, ExternalLink, Loader2, Palette, Wand2,
 } from "lucide-react";
 import { useAccessToken, useActiveAccount } from "../../auth/useAccessToken";
 import { useAppState } from "../../app/AppState";
@@ -66,6 +74,9 @@ import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
 import { IadmModal, IadmButton } from "../IadmModal";
 import { SocialMockup, CLOSE_PREVIEW_WORDS, type MockupBrand } from "../argus/team/DraftPreview";
 import { captionFor, type DraftView } from "../../lib/draftPreview";
+import { PostPictureStudio, USE_IN_POST, naturalSize, type PostPictureOpen, type StoredPicture } from "../../design/ui/PostPictureStudio";
+import { attachPicture, postCanvasSize, replacePicture } from "../../design/postPicture";
+import { sizeText } from "../../design/canvasSizes";
 
 export type Platform = "facebook" | "instagram" | "x" | "linkedin";
 
@@ -507,6 +518,41 @@ export function SocialComposerModal({
     setAttachedAssets((prev) => prev.filter((a) => a.asset_id !== id));
   }
 
+  // ── The one Design Studio, from inside the post (11 Nov 2026) ──────────
+  // Create this with Canvas Studio: the size follows the post's format and
+  // networks (square feed post, tall story or reel). Edit in Media Studio: the
+  // photo on the canvas at its own size. Use in this post brings the stored
+  // picture back to THIS post; nothing else on the post changes.
+  const [studio, setStudio] = useState<PostPictureOpen | null>(null);
+  const canvasSize = useMemo(() => postCanvasSize(contentType, destinations), [contentType, destinations]);
+  function openCanvasStudio() {
+    setError(null);
+    setStudio({ kind: "canvas", size: canvasSize });
+  }
+  async function openMediaStudio(a: BrandAsset) {
+    if (!a.url) return;
+    setError(null);
+    const known = a.width_px && a.height_px ? { width: a.width_px, height: a.height_px } : await naturalSize(a.url);
+    setStudio({ kind: "media", photo: { assetId: a.asset_id, url: a.url, width: known.width, height: known.height } });
+  }
+  function takeStudioPicture(p: StoredPicture) {
+    const picture: BrandAsset = {
+      asset_id: p.assetId,
+      kind: "image",
+      url: p.url,
+      mime_type: "image/png",
+      width_px: p.width,
+      height_px: p.height,
+      created_at: new Date().toISOString(),
+    };
+    const from = studio;
+    setStudio(null);
+    if (from?.kind === "media") setAttachedAssets((prev) => replacePicture(prev, from.photo.assetId, picture));
+    else setAttachedAssets((prev) => attachPicture(prev, picture, maxAttachments));
+    // The library has a new picture: the picker reads it again next time.
+    setPickerAssets([]);
+  }
+
   async function openPicker() {
     setPickerOpen(true);
     if (pickerAssets.length === 0) {
@@ -747,7 +793,7 @@ export function SocialComposerModal({
         const msg = (err as Error)?.message || "Submit failed";
         // Friendly hint for the known wave-2 backend gap.
         const friendly = /404|Not Found/i.test(msg)
-          ? "Composer backend isn't live yet — POST /api/v1/my-brand/social/posts returned 404. Wave-3 will land it."
+          ? "Composer backend isn't live yet: POST /api/v1/my-brand/social/posts returned 404. Wave-3 will land it."
           : msg;
         setError(friendly);
       }
@@ -763,16 +809,18 @@ export function SocialComposerModal({
       : scheduledIso ? "Schedule" : "Publish";
 
   return (
+    <>
     <IadmModal
       open={open}
-      onClose={onClose}
-      product="spark"
-      eyebrow={draft ? "SOCIAL MEDIA · DRAFT" : "MY BRAND · SOCIAL POST"}
+      // While a studio is open over the post, Escape belongs to the studio: the post stays as it is.
+      onClose={studio ? () => {} : onClose}
+      product="arion"
+      eyebrow={draft ? "SOCIAL MEDIA · DRAFT" : "SOCIAL HUB · POST"}
       title={draft ? "Edit the draft" : initialPost ? "Edit post" : "New post"}
       subtitle={draft
         ? "Saves the draft in Needs you. Approve it there when it's ready."
         : initialPost
-          ? "Saves as a new post — the original stays on the calendar until you cancel it."
+          ? "Saves as a new post: the original stays on the calendar until you cancel it."
           : "Compose once and publish to every connected channel."}
       size="info"
       footer={
@@ -780,7 +828,7 @@ export function SocialComposerModal({
           <IadmButton variant="ghost" onClick={onClose} data-tour="social-cancel">Cancel</IadmButton>
           <IadmButton
             variant="accent"
-            product="spark"
+            product="arion"
             onClick={submit}
             disabled={!canSubmit || submitting || !!draft?.locked}
             icon={submitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
@@ -822,7 +870,7 @@ export function SocialComposerModal({
               </div>
               {contentType !== "post" && (
                 <div className="mt-1.5 text-[11px] text-slate-500">
-                  {contentType === "story" ? "Stories" : "Reels"} publish to Facebook and Instagram only — LinkedIn and X are feed-post platforms.
+                  {contentType === "story" ? "Stories" : "Reels"} publish to Facebook and Instagram only: LinkedIn and X are feed-post platforms.
                 </div>
               )}
             </section>}
@@ -846,7 +894,7 @@ export function SocialComposerModal({
                 <div className="mb-3 flex items-start gap-2 rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                   <div className="flex-1">
-                    Channel connections are unavailable right now — connection status may be out of date. Reload the page to retry.
+                    Channel connections are unavailable right now: connection status may be out of date. Reload the page to retry.
                   </div>
                 </div>
               )}
@@ -854,7 +902,7 @@ export function SocialComposerModal({
                 <div className="mb-3 flex items-start gap-2 rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                   <div className="flex-1">
-                    <strong>Mixed orientations.</strong> Your attached assets include both portrait and landscape images. Pick the destinations you want manually — Instagram favors portrait, Facebook + LinkedIn favor landscape.
+                    <strong>Mixed orientations.</strong> Your attached assets include both portrait and landscape images. Pick the destinations you want manually: Instagram favors portrait, Facebook + LinkedIn favor landscape.
                     <button
                       type="button"
                       onClick={() => setOrientationPrompt(null)}
@@ -1001,9 +1049,21 @@ export function SocialComposerModal({
             {!draft && <section>
               <div className="mb-2 flex items-center justify-between">
                 <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                  Attachments ({attachedAssets.length} / {maxAttachments}{destinations.has("x") ? " — X limit" : ""})
+                  Attachments ({attachedAssets.length} / {maxAttachments}{destinations.has("x") ? ": X limit" : ""})
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={openCanvasStudio}
+                    disabled={attachedAssets.length >= maxAttachments}
+                    data-tour="social-canvas-create"
+                    data-testid="social-canvas-create"
+                    title={`Opens Canvas Studio at ${canvasSize.label} (${sizeText(canvasSize.size)}). ${USE_IN_POST} brings the picture back to this post.`}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+                  >
+                    <Palette className="h-3.5 w-3.5" />
+                    Create this with Canvas Studio
+                  </button>
                   <button
                     type="button"
                     onClick={openPicker}
@@ -1026,6 +1086,9 @@ export function SocialComposerModal({
                 </div>
               </div>
 
+              <div className="mb-2 text-[11px] text-slate-500" data-testid="social-canvas-size">
+                Create this with Canvas Studio opens a {canvasSize.label} canvas ({sizeText(canvasSize.size)}) for this {contentType}; {USE_IN_POST} brings the picture back here.
+              </div>
               {attachedAssets.length === 0 ? (
                 <div className="rounded-md border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-xs text-slate-500">
                   No attachments. Add an image, logo, video, or generated design from your Asset Library.
@@ -1033,16 +1096,32 @@ export function SocialComposerModal({
               ) : (
                 <div className="grid grid-cols-3 gap-2 md:grid-cols-5">
                   {attachedAssets.map((a) => (
-                    <div key={a.asset_id} className="group relative aspect-square overflow-hidden rounded-md border border-slate-200 bg-slate-100">
-                      <AttachmentPicture a={a} />
-                      <button
-                        type="button"
-                        onClick={() => detachAsset(a.asset_id)}
-                        className="absolute right-1 top-1 rounded-full bg-white/90 p-0.5 text-slate-700 opacity-0 transition-opacity group-hover:opacity-100"
-                        title="Remove"
-                      >
-                        <XIcon className="h-3 w-3" />
-                      </button>
+                    <div key={a.asset_id} className="flex flex-col gap-1">
+                      <div className="group relative aspect-square overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+                        <AttachmentPicture a={a} />
+                        <button
+                          type="button"
+                          onClick={() => detachAsset(a.asset_id)}
+                          className="absolute right-1 top-1 rounded-full bg-white/90 p-0.5 text-slate-700 opacity-0 transition-opacity group-hover:opacity-100"
+                          title="Remove"
+                        >
+                          <XIcon className="h-3 w-3" />
+                        </button>
+                      </div>
+                      {/* Under the photo, not over it: nothing covers the picture (one row if it fits, else one column). */}
+                      {a.kind !== "video" && a.url && (
+                        <button
+                          type="button"
+                          onClick={() => { void openMediaStudio(a); }}
+                          data-tour="social-media-edit"
+                          data-testid="social-media-edit"
+                          title={`Opens this photo in Media Studio at its size. ${USE_IN_POST} puts the edited photo in its place.`}
+                          className="inline-flex items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-1 py-0.5 text-[10px] font-semibold leading-tight text-slate-700 hover:bg-slate-100"
+                        >
+                          <Wand2 className="h-3 w-3 flex-shrink-0" />
+                          Edit in Media Studio
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -1106,7 +1185,7 @@ export function SocialComposerModal({
               {/* Submit context line — the action itself lives in the modal footer. */}
               <div className="mt-3 text-xs text-slate-500">
                 {anyOverflow && <span className="font-semibold text-rose-700">One or more destinations exceed the character limit.</span>}
-                {!anyOverflow && approvalRequired && <span>Approval mode is on for this business — posts route through the founder approval inbox.</span>}
+                {!anyOverflow && approvalRequired && <span>Approval mode is on for this business: posts route through the founder approval inbox.</span>}
                 {!anyOverflow && !approvalRequired && scheduledIso && <span>Will publish at {new Date(scheduledIso).toLocaleString()} ({tenantTimezone}).</span>}
                 {!anyOverflow && !approvalRequired && !scheduledIso && <span>Publishing immediately to {destinations.size} channel{destinations.size === 1 ? "" : "s"}.</span>}
               </div>
@@ -1158,8 +1237,8 @@ export function SocialComposerModal({
       <IadmModal
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        product="spark"
-        eyebrow="MY BRAND · ASSET LIBRARY"
+        product="arion"
+        eyebrow="SOCIAL HUB · MEDIA LIBRARY"
         title="Add from Asset Library"
         subtitle="Pick images, logos, or generated designs to attach to this post."
         size="info"
@@ -1204,6 +1283,9 @@ export function SocialComposerModal({
         </div>
       </IadmModal>
     </IadmModal>
+    {/* The studio is drawn over the post (a portal on <body>), outside the modal, so its clicks never reach the post's backdrop. */}
+    {open && studio && <PostPictureStudio open={studio} onUse={takeStudioPicture} onClose={() => setStudio(null)} />}
+    </>
   );
 }
 
@@ -1267,7 +1349,7 @@ function VoiceCheckChip({ scoring, score, driftReasons, surfaceLabel }: VoiceChe
   return (
     <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
       <span className="inline-block h-2 w-2 rounded-full" style={{ background: dot }} />
-      <span className="font-semibold text-slate-700">Brand Voice — {surfaceLabel}:</span>
+      <span className="font-semibold text-slate-700">Brand Voice: {surfaceLabel}:</span>
       <span className="text-slate-700">{label}{score != null ? ` (${score.toFixed(2)})` : ""}</span>
       {scoring && <Loader2 className="h-3 w-3 animate-spin text-slate-400" />}
       {driftReasons.length > 0 && (

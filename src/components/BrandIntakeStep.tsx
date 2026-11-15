@@ -48,7 +48,7 @@ export interface BrandIntakeStepProps {
 export function BrandIntakeStep({
   value,
   onChange,
-  intro = "These 12 quick answers shape every piece of AI-generated copy and design across your sites, campaigns, and customer messages. Skip anything you're not sure about — we'll guess sensibly from your other answers.",
+  intro = "These 12 quick answers shape every piece of AI-generated copy and design across your sites, campaigns, and customer messages. Skip anything you're not sure about: we'll guess sensibly from your other answers.",
   accentColor = brandColor("#EF6C33"),
 }: BrandIntakeStepProps) {
   // Defensive — if a parent forgot to seed full defaults, coerce here too.
@@ -182,7 +182,7 @@ export function BrandIntakeStep({
       {/* ── Differentiators ──────────────────────────────────────── */}
       <Section
         title="Top 3 differentiators"
-        sub="Short bullets — what would you tell a customer choosing between you and a competitor?"
+        sub="Short bullets: what would you tell a customer choosing between you and a competitor?"
       >
         {[0, 1, 2].map((i) => (
           <input
@@ -191,7 +191,7 @@ export function BrandIntakeStep({
             onChange={(e) => setDifferentiator(i, e.target.value)}
             placeholder={
               i === 0
-                ? "e.g. Owner-operated — no subcontractors"
+                ? "e.g. Owner-operated: no subcontractors"
                 : i === 1
                   ? "e.g. We show up when we say we will"
                   : "e.g. Year-round service, not seasonal"
@@ -202,7 +202,7 @@ export function BrandIntakeStep({
       </Section>
 
       {/* ── Visual direction ─────────────────────────────────────── */}
-      <Section title="Visual direction" sub="Pick one — what feel should the site/designs have?">
+      <Section title="Visual direction" sub="Pick one: what feel should the site/designs have?">
         <ChipGrid>
           {VISUAL_DIRECTION_OPTIONS.map((o) => (
             <Chip
@@ -256,7 +256,7 @@ export function BrandIntakeStep({
       {/* ── Positioning territory ────────────────────────────────── */}
       <Section
         title="Positioning territory"
-        sub="Pick all that apply — where do you want to be known in your category?"
+        sub="Pick all that apply: where do you want to be known in your category?"
       >
         <ChipGrid>
           {POSITIONING_TERRITORIES.map((t) => (

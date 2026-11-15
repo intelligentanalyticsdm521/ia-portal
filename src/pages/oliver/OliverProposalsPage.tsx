@@ -4,7 +4,7 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 // (BUILDER_PLATFORM_SCOPE_2026-09-15 §5 step 2). The catalogue picker and the
 // branded document frame moved with it: the builder renders the real branded
 // document itself, so there is nothing left here to frame.
-import { ProposalBuilder } from "../../builder/proposal/ProposalBuilder";
+import { ProposalStudio } from "../../builder/proposal/ProposalStudio";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { useSearchParams } from "react-router-dom";
 import { useOliverApi } from "../../hooks/useOliverApi";
@@ -19,6 +19,8 @@ import {
   type MilestoneShape,
 } from "../../components/oliver/ApproveMilestoneModal";
 import { brandColor } from "../../config/brand";
+import { formatBusinessDate, formatDeadlineDay, formatBusinessDateTime } from "../../lib/businessDates";
+import { useBusinessTimeZone } from "../../hooks/useBusinessTimeZone";
 
 export interface Proposal {
   proposal_id: string;
@@ -130,14 +132,20 @@ function fmtMoney(n?: number | null) {
 // The data was never wrong; only the reading of it. Forcing timeZone: "UTC"
 // reads the date back the way it was written. Do NOT "fix" this by shifting the
 // stored value — that breaks it for everyone east of Greenwich instead.
+// 13 Nov 2026: this one formatter read EVERY date in UTC, instants included,
+// so a date in a Central evening read as tomorrow ("Accepted Nov 14" on a
+// quote accepted at 8 PM on the 13th). Two readers now (lib/businessDates.ts):
+// fmtDate for an instant (the business's clock), fmtDay for a day picked on
+// the calendar (valid_until: that day, the fix above kept).
 function fmtDate(d?: string | null) {
-  if (!d) return "—";
-  return new Date(d).toLocaleDateString(undefined, {
-    year: "numeric", month: "short", day: "numeric", timeZone: "UTC",
-  });
+  return formatBusinessDate(d);
+}
+function fmtDay(d?: string | null) {
+  return formatDeadlineDay(d);
 }
 
 export function OliverProposalsPage({ embedded = false, createSignal = 0, createCards }: { embedded?: boolean; createSignal?: number; createCards?: React.ReactNode } = {}) {
+  useBusinessTimeZone(); // dates on the business's clock; re-renders when the zone arrives (13 Nov 2026)
   const insightsPayload = useProductInsightsPayload('oliver').payload;
   const { get, post, patch, ready } = useOliverApi();
   const [proposals, setProposals] = useState<Proposal[]>([]);
@@ -229,7 +237,7 @@ export function OliverProposalsPage({ embedded = false, createSignal = 0, create
          column prints the word instead of inventing a number. */
       render: (p) => (p.pricing_basis === "per_event" ? (
         <span data-per-event="1" style={{ fontSize: 11, color: "#5A7A8A" }}
-          title="The lines on this document are charged on different bases — per push, per application, per month — so there is no one total">
+          title="The lines on this document are charged on different bases, per push, per application, per month, so there is no one total">
           Per event
         </span>
       ) : (
@@ -265,7 +273,7 @@ export function OliverProposalsPage({ embedded = false, createSignal = 0, create
         return (
           <div>
             <div style={{ fontSize: 12, color: expired ? "#B91C1C" : expiring ? "#D97706" : "#5A7A8A", fontWeight: expired || expiring ? 600 : 400 }}>
-              {fmtDate(p.valid_until)}
+              {fmtDay(p.valid_until)}
             </div>
             {(expired || expiring) && (
               <div style={{ fontSize: 10, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.4, marginTop: 2, color: expired ? "#B91C1C" : "#D97706" }}>
@@ -344,7 +352,7 @@ export function OliverProposalsPage({ embedded = false, createSignal = 0, create
       {!proposals.length && !loading ? (
         <EmptyState
           title="No proposals yet"
-          description="Send your first branded proposal. The customer gets a tracked link they click to accept — OLIVER auto-creates the quote on acceptance."
+          description="Send your first branded proposal. The customer gets a tracked link they click to accept: OLIVER auto-creates the quote on acceptance."
           action={!embedded ? <Button variant="primary" onClick={() => setShowCreate(true)}>+ Create your first proposal</Button> : undefined}
         />
       ) : (
@@ -435,7 +443,7 @@ export function CreateProposalDrawer({
   };
 }) {
   return (
-    <ProposalBuilder
+    <ProposalStudio
       api={{
         get: api.get,
         post: api.post,
@@ -754,12 +762,12 @@ export function ProposalDetailDrawer({
           {proposalSummary?.status === "draft" ? "Edit in the builder" : "Open in the builder"}
         </button>
         <span style={{ fontSize: 11, color: "#5A7A8A" }}>
-          No revision is created — this is the document itself.
+          No revision is created: this is the document itself.
         </span>
       </div>
 
       {editingDocument && (
-        <ProposalBuilder
+        <ProposalStudio
           api={{ get: api.get, post: api.post, patch: api.patch }}
           proposalId={proposalId}
           onClose={leaveBuilder}
@@ -778,7 +786,7 @@ export function ProposalDetailDrawer({
           </span>
           {publicToken && (
             <a href={`${OLIVER_PDF_BASE}/p/proposals/${publicToken}/pdf`} target="_blank" rel="noreferrer"
-              title="Open this document as a PDF, with any signatures on it — the same file the customer gets"
+              title="Open this document as a PDF, with any signatures on it: the same file the customer gets"
               style={{ fontSize: 11, fontWeight: 600, color: "#1A7DB5" }}>Open the PDF</a>
           )}
         </div>
@@ -798,7 +806,7 @@ export function ProposalDetailDrawer({
             </span>
             <span style={{ textAlign: "right" }}>
               <strong>{sg.signer_name}</strong>
-              <span style={{ color: "#5A7A8A" }}> · {new Date(sg.signed_at).toLocaleString()} · v{sg.document_version}{sg.ip_address ? ` · ${sg.ip_address}` : ""}</span>
+              <span style={{ color: "#5A7A8A" }}> · {formatBusinessDateTime(sg.signed_at)} · v{sg.document_version}{sg.ip_address ? ` · ${sg.ip_address}` : ""}</span>
             </span>
           </div>
         ))}
@@ -856,7 +864,7 @@ export function ProposalDetailDrawer({
           background: "#FEF3C7", border: "1px solid #FCD34D", borderRadius: 8,
           fontSize: 12, color: "#92400E", fontWeight: 600,
         }}>
-          Paused — awaiting payment{pausingRevision ? ` for revision v${pausingRevision.revision_number}` : ""}.
+          Paused: awaiting payment{pausingRevision ? ` for revision v${pausingRevision.revision_number}` : ""}.
         </div>
       )}
 
@@ -910,7 +918,7 @@ export function ProposalDetailDrawer({
         {splitKind === "custom" && milestones.length === 0 && (
           <div style={{ marginBottom: 12, padding: 10, background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 6 }}>
             <div style={{ fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 6 }}>
-              Custom milestones — must sum to 100%
+              Custom milestones: must sum to 100%
             </div>
             {customRows.map((r, i) => (
               <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 90px 32px", gap: 6, marginBottom: 6, alignItems: "center" }}>
@@ -1092,7 +1100,7 @@ export function ProposalDetailDrawer({
                           variant={rev.status === "draft" ? "primary" : "secondary"}
                           onClick={() => setBuilderRevision({ proposalId, revisionId: rev.revision_id })}
                           title={rev.status === "draft"
-                            ? "Open this revision in the builder — the same builder the original was written in"
+                            ? "Open this revision in the builder: the same builder the original was written in"
                             : "Open the version that was sent"}
                         >
                           {rev.status === "draft" ? "Open in builder" : "Open"}
@@ -1136,7 +1144,7 @@ export function ProposalDetailDrawer({
               a Requires-payment tick, and no document anywhere) is DELETED, not
               left beside it. Replace means delete. */}
           {builderRevision && (
-            <ProposalBuilder
+            <ProposalStudio
               api={{ get: api.get, post: api.post, patch: api.patch }}
               revision={builderRevision}
               onClose={() => setBuilderRevision(null)}

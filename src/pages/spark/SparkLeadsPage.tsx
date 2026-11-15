@@ -307,7 +307,7 @@ export function SparkLeadsPage() {
   }, [leads]);
 
   return (
-    <SparkPageShell title="Lead Inbox" subtitle="B2B leads — discovery, review, and CRM hand-off" error={error} loading={loading}>
+    <SparkPageShell title="Lead Inbox" subtitle="B2B leads: discovery, review, and CRM hand-off" error={error} loading={loading}>
       <ReportBar product="spark" detail={insightsPayload?.detail} reports={[
         { id: 'spark_lead_sources', label: 'Leads by source' },
         { id: 'spark_stage_flow', label: 'Pipeline flow' },
@@ -346,7 +346,7 @@ export function SparkLeadsPage() {
                 <CheckCircle2 className="h-5 w-5 text-emerald-600 flex-shrink-0 mt-0.5" />
                 <div>
                   <div className="font-semibold text-emerald-900 text-sm">
-                    {runLabelOr(recentRun.tenant_run_no, "Your lead search")} complete — {recentRun.summary?.delivered ?? recentRun.leads_found ?? 0} of {recentRun.summary?.target_count ?? recentRun.target_count ?? 0} delivered
+                    {runLabelOr(recentRun.tenant_run_no, "Your lead search")} complete: {recentRun.summary?.delivered ?? recentRun.leads_found ?? 0} of {recentRun.summary?.target_count ?? recentRun.target_count ?? 0} delivered
                     {(recentRun.summary?.from_cache ?? 0) > 0 && (
                       <span className="ml-2 inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700">{recentRun.summary?.from_cache} cached</span>
                     )}
@@ -373,7 +373,7 @@ export function SparkLeadsPage() {
                     <div className="mt-1 text-xs text-emerald-800" data-testid="run-diminishing-returns">{recentRun.summary.diminishing_returns_message}</div>
                   ) : (recentRun.summary?.delivered ?? 0) < (recentRun.summary?.target_count ?? 0) && (
                     <div className="mt-1 text-xs text-emerald-800">
-                      Under-delivered — try expanding your search (broader radius, more terms, or Search Mode = Broad).
+                      Under-delivered: try expanding your search (broader radius, more terms, or Search Mode = Broad).
                     </div>
                   )}
                 </div>
@@ -420,7 +420,7 @@ export function SparkLeadsPage() {
                   onClick={() => { setVerifiedFilter(v.value); setPage(1); }}
                   title={
                     v.value === "true"  ? "Passed SMTP probe + domain freshness check (F-LG.15 adversarial verify)" :
-                    v.value === "false" ? "Refuted by at least one verifier — check the Verified column for the reason" :
+                    v.value === "false" ? "Refuted by at least one verifier: check the Verified column for the reason" :
                     "All leads regardless of verification outcome"
                   }
                 >
@@ -506,13 +506,13 @@ export function SparkLeadsPage() {
                           <div className="text-[10px] text-slate-500">{l.domain}</div>
                         </div>
                         {l.review_flag === "same_contact_diff_business" && (
-                          <span title="Same email matched at another business — review and decide: legit new business, update existing, or merge."
+                          <span title="Same email matched at another business, review and decide: legit new business, update existing, or merge."
                                 className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-100 text-amber-800">
                             Review
                           </span>
                         )}
                         {l.is_from_cache && (
-                          <span title={`From cache (${l.cache_age_days ?? "?"}d old) — reused from another business's earlier discovery, saving Hunter cost.`}
+                          <span title={`From cache (${l.cache_age_days ?? "?"}d old): reused from another business's earlier discovery, saving Hunter cost.`}
                                 className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-slate-100 text-slate-600">
                             Cached
                           </span>
@@ -545,7 +545,7 @@ export function SparkLeadsPage() {
                     <td className="px-4 py-3">
                       {l.verification_status === "promoted" && (
                         <span
-                          title="Verified — passed SMTP probe and domain freshness check."
+                          title="Verified: passed SMTP probe and domain freshness check."
                           className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200"
                         >
                           <ShieldCheck className="h-3 w-3" />
@@ -554,7 +554,7 @@ export function SparkLeadsPage() {
                       )}
                       {l.verification_status === "suppressed" && (
                         <span
-                          title={`Failed verification — ${firstRefusalReason(l.verification_reasons_json) || "refuted by adversarial verify gate"}`}
+                          title={`Failed verification: ${firstRefusalReason(l.verification_reasons_json) || "refuted by adversarial verify gate"}`}
                           className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-rose-100 text-rose-700 ring-1 ring-rose-200"
                         >
                           <ShieldX className="h-3 w-3" />
@@ -572,7 +572,7 @@ export function SparkLeadsPage() {
                       )}
                       {l.verification_status == null && (
                         <span
-                          title="Not yet verified — predates adversarial verify gate, or verifier didn't run."
+                          title="Not yet verified: predates adversarial verify gate, or verifier didn't run."
                           className="inline-flex items-center gap-1 text-slate-400 text-xs"
                         >
                           —

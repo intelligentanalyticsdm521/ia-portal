@@ -74,7 +74,7 @@ const FRAME_LABELS: Record<string, string> = {
 
 /** The repeating fills, and what each one is for. */
 const PATTERN_KINDS: Array<{ value: PatternSpec["kind"]; label: string; hint: string }> = [
-  { value: "stripe", label: "Stripes", hint: "Diagonal bands — the classic panel texture" },
+  { value: "stripe", label: "Stripes", hint: "Diagonal bands: the classic panel texture" },
   { value: "dot", label: "Dots", hint: "A regular dot field, like halftone" },
   { value: "grid", label: "Grid", hint: "Fine graph-paper lines" },
   { value: "check", label: "Check", hint: "A checkerboard" },
@@ -162,8 +162,8 @@ export function LayerInspector(p: LayerInspectorProps) {
 
 function TabStrip({ tab, onTab }: { tab: InspectorTab; onTab: (t: InspectorTab) => void }) {
   const tabs: Array<[InspectorTab, string, string]> = [
-    ["content", "Content", "What this is — the words, the picture, the numbers"],
-    ["style", "Style", "How it looks — type, color, effects, borders"],
+    ["content", "Content", "What this is: the words, the picture, the numbers"],
+    ["style", "Style", "How it looks: type, color, effects, borders"],
     ["advanced", "Advanced", "Where it sits, what it sits in front of, and how it lines up"],
   ];
   return (
@@ -232,7 +232,7 @@ function NothingSelected(p: LayerInspectorProps & { tab: InspectorTab }) {
           onClick={p.brandSyncAvailable ? p.onBrandSync : undefined}
           disabled={!p.brandSyncAvailable}
           title={p.brandSyncAvailable
-            ? "Brand Sync — pull every color in this design to the nearest color in your brand. Undo puts it back."
+            ? "Brand Sync: pull every color in this design to the nearest color in your brand. Undo puts it back."
             : `Brand Sync needs ${p.brandSyncNeeds || "a higher plan"}`}
           className="inline-flex w-full items-center justify-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
         >
@@ -256,7 +256,7 @@ function NothingSelected(p: LayerInspectorProps & { tab: InspectorTab }) {
         <button
           type="button"
           onClick={() => p.onSetBackground(transparent ? p.brand.colours.background : "transparent")}
-          title="A see-through background — PNG and SVG exports keep the transparency, which is what a logo needs"
+          title="A see-through background: PNG and SVG exports keep the transparency, which is what a logo needs"
           className={"w-full rounded border px-2 py-1 text-[11px] font-semibold " +
             (transparent ? "border-slate-800 bg-slate-800 text-white" : "border-slate-200 text-slate-700 hover:bg-slate-50")}
         >
@@ -318,7 +318,7 @@ function ManySelected(p: LayerInspectorProps & { tab: InspectorTab }) {
                 onClick={() => p.onFillSlot!(im.id)}
                 title={im.src
                   ? "Swap the picture in this slot, keeping its size and shape"
-                  : "Choose a picture for this slot — it keeps its size, shape and corners"}
+                  : "Choose a picture for this slot: it keeps its size, shape and corners"}
                 className={"inline-flex w-full items-center justify-center gap-1 rounded border px-2 py-1 text-[11px] font-semibold " +
                   (im.src
                     ? "border-slate-200 text-slate-700 hover:bg-slate-50"
@@ -407,7 +407,7 @@ function ManyStyle(p: LayerInspectorProps & { tab: InspectorTab }) {
               onChange={(e) => e.target.value && setAll(words, { font: e.target.value } as Partial<Layer>)}
               className="mt-0.5 w-full rounded border border-slate-200 px-1.5 py-1 text-[11px] font-normal normal-case"
             >
-              <option value="">Mixed — choose one</option>
+              <option value="">Mixed: choose one</option>
               {fonts.map((f) => (
                 <option key={f.stack} value={f.stack}>
                   {f.label}{f.brand ? ` (your ${f.brand})` : ""}
@@ -426,7 +426,7 @@ function ManyStyle(p: LayerInspectorProps & { tab: InspectorTab }) {
               <select
                 data-many-weight
                 aria-label="Weight for every set of words in the selection"
-                title="Light, regular or bold — on every set of words in the selection"
+                title="Light, regular or bold: on every set of words in the selection"
                 value={shared(words, (l: TextLayer) => l.weight || "400") ?? ""}
                 onChange={(e) => e.target.value && setAll(words, { weight: e.target.value } as Partial<Layer>)}
                 className="mt-0.5 w-full rounded border border-slate-200 px-1.5 py-1 text-[11px] font-normal normal-case"
@@ -485,13 +485,13 @@ function ManyStyle(p: LayerInspectorProps & { tab: InspectorTab }) {
           onClick={() => p.onPasteStyle(ids)}
           title={p.copiedStyleKind
             ? `Paste the ${p.copiedStyleKind} look you copied onto every ${p.copiedStyleKind} in the selection`
-            : "Copy a look from one thing first — select it, then Style › Copy this look"}
+            : "Copy a look from one thing first: select it, then Style › Copy this look"}
           className="inline-flex w-full items-center justify-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
         >
           <Brush className="h-3 w-3" /> Paste the look
         </button>
         <div className="text-[10px] text-slate-400">
-          Only the things of the same kind take it — a words look is not a smaller version of a picture look.
+          Only the things of the same kind take it: a words look is not a smaller version of a picture look.
         </div>
       </Section>
     </>
@@ -522,8 +522,8 @@ function GroupBox(p: LayerInspectorProps & { ids: string[] }) {
       <div className="grid grid-cols-2 gap-1.5">
         <NumField label="X" title="How far the whole selection is from the left edge" value={box.x} onChange={(v) => set({ x: Math.round(v) })} />
         <NumField label="Y" title="How far the whole selection is from the top edge" value={box.y} onChange={(v) => set({ y: Math.round(v) })} />
-        <NumField label="W" title="How wide the whole selection is — everything in it scales to match" value={box.w} min={1} onChange={(v) => set({ w: Math.max(1, Math.round(v)) })} />
-        <NumField label="H" title="How tall the whole selection is — everything in it scales to match" value={box.h} min={1} onChange={(v) => set({ h: Math.max(1, Math.round(v)) })} />
+        <NumField label="W" title="How wide the whole selection is: everything in it scales to match" value={box.w} min={1} onChange={(v) => set({ w: Math.max(1, Math.round(v)) })} />
+        <NumField label="H" title="How tall the whole selection is: everything in it scales to match" value={box.h} min={1} onChange={(v) => set({ h: Math.max(1, Math.round(v)) })} />
       </div>
       <div className="flex items-center gap-1.5">
         <NumField
@@ -533,7 +533,7 @@ function GroupBox(p: LayerInspectorProps & { ids: string[] }) {
           onChange={(v) => p.onTurnSelection(p.ids, ((Math.round(v) % 360) + 360) % 360, shared ?? 0)}
         />
         <div className="text-[10px] text-slate-400">
-          {shared === null ? "They face different ways — this turns them all by what you type." : "They all move as one."}
+          {shared === null ? "They face different ways: this turns them all by what you type." : "They all move as one."}
         </div>
       </div>
     </Section>
@@ -645,7 +645,7 @@ function OneLayer(p: LayerInspectorProps & { tab: InspectorTab; layer: Layer }) 
             <button
               type="button"
               onClick={() => p.onCopyStyle(layer.id)}
-              title="Copy this look — the font, colors, effects and borders, never the words or where it sits"
+              title="Copy this look: the font, colors, effects and borders, never the words or where it sits"
               className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
             >
               <Copy className="h-3 w-3" /> Copy this look
@@ -689,7 +689,7 @@ function OneLayer(p: LayerInspectorProps & { tab: InspectorTab; layer: Layer }) 
           </div>
           <input
             type="range" min={0} max={100}
-            title="How solid this is — 100% is fully solid"
+            title="How solid this is: 100% is fully solid"
             aria-label="How solid this is"
             value={Math.round((layer.opacity ?? 1) * 100)}
             onChange={(e) => update({ opacity: Number(e.target.value) / 100 })}
@@ -713,14 +713,14 @@ function ArrangeSections(p: LayerInspectorProps & { ids: string[]; grouped: bool
         <div className="flex gap-1">
           {one && (
             <>
-              <IconButton title="Bring forward — move it in front of what it overlaps" onClick={() => p.onReorder(one, "up")}><ChevronUp className="h-3.5 w-3.5" /></IconButton>
-              <IconButton title="Send back — move it behind what it overlaps" onClick={() => p.onReorder(one, "down")}><ChevronDown className="h-3.5 w-3.5" /></IconButton>
+              <IconButton title="Bring forward: move it in front of what it overlaps" onClick={() => p.onReorder(one, "up")}><ChevronUp className="h-3.5 w-3.5" /></IconButton>
+              <IconButton title="Send back: move it behind what it overlaps" onClick={() => p.onReorder(one, "down")}><ChevronDown className="h-3.5 w-3.5" /></IconButton>
             </>
           )}
           <IconButton title="Bring to the very front, in one move" onClick={() => p.onToEdge(p.ids, "front")}><ChevronsUp className="h-3.5 w-3.5" /></IconButton>
           <IconButton title="Send to the very back, in one move" onClick={() => p.onToEdge(p.ids, "back")}><ChevronsDown className="h-3.5 w-3.5" /></IconButton>
         </div>
-        <div className="text-[10px] text-slate-400">The whole stack is in the Structure window — drag a row there to restack.</div>
+        <div className="text-[10px] text-slate-400">The whole stack is in the Structure window: drag a row there to restack.</div>
       </Section>
 
       <Section title={p.many ? "Line them up with each other" : "Line it up with the design"}>
@@ -750,7 +750,7 @@ function ArrangeSections(p: LayerInspectorProps & { ids: string[]; grouped: bool
           <div className="flex gap-1.5">
             <button type="button" onClick={() => p.onDistribute(p.ids, "h")}
               disabled={p.ids.length < 3}
-              title="Even gaps left to right. Needs three or more — with two there is nothing in between to space."
+              title="Even gaps left to right. Needs three or more: with two there is nothing in between to space."
               className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-slate-200 px-1.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300">
               <AlignHorizontalSpaceAround className="h-3 w-3" /> Even across
             </button>
@@ -761,7 +761,7 @@ function ArrangeSections(p: LayerInspectorProps & { ids: string[]; grouped: bool
               <AlignVerticalSpaceAround className="h-3 w-3" /> Even down
             </button>
             <button type="button" onClick={() => p.onTidy(p.ids)}
-              title="Tidy up — one even gap along the way they already run, and lined up on the other way"
+              title="Tidy up: one even gap along the way they already run, and lined up on the other way"
               className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-slate-200 px-1.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-50">
               <WandSparkles className="h-3 w-3" /> Tidy up
             </button>
@@ -777,7 +777,7 @@ function ArrangeSections(p: LayerInspectorProps & { ids: string[]; grouped: bool
             onClick={() => p.onGroup(p.ids)}
             title={p.ids.length < 2
               ? "Select two or more things to group them"
-              : "Group them (⌘/Ctrl+G) — from now on clicking one picks them all, and they move and turn together"}
+              : "Group them (⌘/Ctrl+G): from now on clicking one picks them all, and they move and turn together"}
             className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
           >
             <Group className="h-3 w-3" /> Group
@@ -786,7 +786,7 @@ function ArrangeSections(p: LayerInspectorProps & { ids: string[]; grouped: bool
             type="button"
             disabled={!p.grouped}
             onClick={() => p.onUngroup(p.ids)}
-            title={p.grouped ? "Ungroup (⌘/Ctrl+⇧+G) — let them be picked one at a time again" : "Nothing selected is in a group"}
+            title={p.grouped ? "Ungroup (⌘/Ctrl+⇧+G): let them be picked one at a time again" : "Nothing selected is in a group"}
             className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
           >
             <Ungroup className="h-3 w-3" /> Ungroup
@@ -798,7 +798,7 @@ function ArrangeSections(p: LayerInspectorProps & { ids: string[]; grouped: bool
               <button
                 type="button"
                 onClick={() => p.onUpdate(one, { locked: layer.locked !== true })}
-                title={layer.locked ? "Unlock — let it be moved again" : "Lock — stop it being moved by accident"}
+                title={layer.locked ? "Unlock: let it be moved again" : "Lock: stop it being moved by accident"}
                 className={"inline-flex flex-1 items-center justify-center gap-1 rounded border px-2 py-1 text-[11px] font-semibold " +
                   (layer.locked ? "border-amber-300 bg-amber-50 text-amber-700" : "border-slate-200 text-slate-700 hover:bg-slate-50")}
               >
@@ -858,14 +858,14 @@ function TextStyle({ layer, brand, update }: {
           <select
             value={current}
             data-studio-font
-            title="Your brand fonts are at the top. Every other font we carry is under them — pick any of them."
+            title="Your brand fonts are at the top. Every other font we carry is under them: pick any of them."
             aria-label="Font"
             onChange={(e) => update({ font: e.target.value } as Partial<Layer>)}
             className="min-w-0 flex-1 rounded border border-slate-200 px-1.5 py-1 text-[11px]"
           >
             <optgroup label="Your brand fonts">
               {fonts.filter((f) => f.brand).map((f) => (
-                <option key={f.stack} value={f.stack}>{f.label} — your {f.brand}</option>
+                <option key={f.stack} value={f.stack}>{f.label}: your {f.brand}</option>
               ))}
             </optgroup>
             <optgroup label="Every other font we carry">
@@ -885,7 +885,7 @@ function TextStyle({ layer, brand, update }: {
         </div>
         {chosen && !chosen.export_safe && (
           <div className="text-[10px] text-amber-700">
-            We do not carry this face for downloads — an exported picture will use the closest one we have.
+            We do not carry this face for downloads: an exported picture will use the closest one we have.
           </div>
         )}
 
@@ -1031,7 +1031,7 @@ function ImageContent({ layer, onRemoveBackground, onFillSlot, onUploadToSlot, b
       <div className="rounded border border-slate-200 bg-slate-50 p-2 text-[11px] text-slate-600">
         {layer.src
           ? "A picture is in this slot. Its look is under Style."
-          : "An empty slot. Put a picture in it below — the slot keeps its own size, shape and corners."}
+          : "An empty slot. Put a picture in it below: the slot keeps its own size, shape and corners."}
       </div>
       {/*
         R2-C: THE SLOT CAN BE FILLED.
@@ -1054,7 +1054,7 @@ function ImageContent({ layer, onRemoveBackground, onFillSlot, onUploadToSlot, b
             onClick={onFillSlot}
             title={layer.src
               ? "Swap the picture in this slot for another one, keeping the slot's size and shape"
-              : "Choose a picture for this slot from your Media Library — it keeps the slot's size, shape and corners"}
+              : "Choose a picture for this slot from your Media Library: it keeps the slot's size, shape and corners"}
             className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-slate-800 bg-slate-800 px-2 py-1 text-[11px] font-semibold text-white hover:bg-slate-700"
           >
             <Plus className="h-3 w-3" /> {layer.src ? "Replace the picture" : "Put a picture in this slot"}
@@ -1149,7 +1149,7 @@ function SlantControl({ shape, layer, update }: {
   return (
     <>
       <Slider
-        label="Lean" title="How far the slanted edge leans, in degrees — measured on the page, not in the shape"
+        label="Lean" title="How far the slanted edge leans, in degrees: measured on the page, not in the shape"
         min={-45} max={45} value={value} unit="°"
         onChange={(v) => update({ slantDeg: v } as Partial<Layer>)}
       />
@@ -1181,7 +1181,7 @@ function ImageStyle({ layer, brand, update }: {
           Crop it to
           <select
             value={layer.mask || "none"}
-            title="Crop the picture to a circle, an arch or a soft blob — a plain rectangle is the amateur tell"
+            title="Crop the picture to a circle, an arch or a soft blob: a plain rectangle is the amateur tell"
             aria-label="Crop the picture to"
             onChange={(e) => update({ mask: e.target.value === "none" ? undefined : (e.target.value as ImageMask) } as Partial<Layer>)}
             className="mt-0.5 w-full rounded border border-slate-200 px-1.5 py-1 text-[11px] font-normal normal-case"
@@ -1317,7 +1317,7 @@ function ShapeStyle({ layer, brand, update }: {
                   type="button"
                   title={m === "solid" ? "One flat color"
                     : m === "gradient" ? "Fade between two colors"
-                      : "A repeating texture — stripes, dots, a grid or a check"}
+                      : "A repeating texture: stripes, dots, a grid or a check"}
                   onClick={() => update(
                     m === "gradient"
                       ? { pattern: undefined, gradient: layer.gradient || { from: brand.colours.primary, to: brand.colours.secondary, dir: "d1" } } as Partial<Layer>
@@ -1425,7 +1425,7 @@ function ShapeStyle({ layer, brand, update }: {
             <select
               value={layer.dash || "solid"}
               data-stroke-style
-              title="A solid line, a dashed one or a dotted one — a dashed ring and a dotted fill-in rule are both a stroke style, not a different shape"
+              title="A solid line, a dashed one or a dotted one: a dashed ring and a dotted fill-in rule are both a stroke style, not a different shape"
               aria-label="Outline style"
               onChange={(e) => update({ dash: e.target.value as StrokeStyle } as Partial<Layer>)}
               className="mt-0.5 w-full rounded border border-slate-200 px-1.5 py-1 text-[11px] font-normal normal-case"
@@ -1606,7 +1606,7 @@ function ChartDataPanel({ layer, brand, onUpdate }: {
           <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
             Before
             <input type="text" value={layer.valuePrefix ?? ""} placeholder="$" maxLength={4}
-              title="Written in front of every number — a currency sign, usually"
+              title="Written in front of every number: a currency sign, usually"
               aria-label="Written before the number"
               onChange={(e) => onUpdate({ valuePrefix: e.target.value })}
               className="mt-0.5 w-full rounded border border-slate-200 px-1.5 py-1 text-[11px] font-normal normal-case" />
@@ -1614,7 +1614,7 @@ function ChartDataPanel({ layer, brand, onUpdate }: {
           <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
             After
             <input type="text" value={layer.valueSuffix ?? ""} placeholder="%" maxLength={4}
-              title="Written after every number — a percent sign or a k, usually"
+              title="Written after every number: a percent sign or a k, usually"
               aria-label="Written after the number"
               onChange={(e) => onUpdate({ valueSuffix: e.target.value })}
               className="mt-0.5 w-full rounded border border-slate-200 px-1.5 py-1 text-[11px] font-normal normal-case" />
@@ -1651,7 +1651,7 @@ export function ColourField({ label, value, brand, onChange }: {
             key={`${s.colour}-${i}`}
             type="button"
             onClick={() => onChange(s.colour)}
-            title={`${s.label} — ${s.colour}`}
+            title={`${s.label}: ${s.colour}`}
             aria-label={s.label}
             data-brand-swatch={s.colour}
             className={"h-5 w-5 rounded border hover:scale-110 " +
@@ -1663,7 +1663,7 @@ export function ColourField({ label, value, brand, onChange }: {
           type="text"
           value={current}
           placeholder="#RRGGBB"
-          title="Any color you like — type its hex code"
+          title="Any color you like: type its hex code"
           aria-label={`${label} hex code`}
           data-colour-hex
           onChange={(e) => {

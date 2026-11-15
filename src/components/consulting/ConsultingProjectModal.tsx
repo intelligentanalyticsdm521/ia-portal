@@ -48,9 +48,10 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { DeliverableActionPanel, type DeliverableShape } from "./DeliverableActionPanel";
 import { ProjectPeopleSection } from "./ProjectPeopleSection";
 import { RecipientPickerDialog } from "./RecipientPickerDialog";
-import { ProposalBuilder } from "../../builder/proposal/ProposalBuilder";
+import { ProposalStudio } from "../../builder/proposal/ProposalStudio";
 import { deliverableVisibility, documentDate, type DeliverableVisibilityInput } from "../../lib/projectPeople";
 import { CheckCircle2, ChevronDown, ChevronRight, Lock, User, Send, AlertCircle, Plus } from "lucide-react";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 // ─── Color tokens ────────────────────────────────────────────────────────
 // Locked per F1 brief 2026-06-25.
@@ -383,6 +384,7 @@ export function ConsultingProjectModal({
   onChanged,
   viewerRole = "founder",
 }: ConsultingProjectModalProps) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { get, post, patch, del } = useOliverApi();
 
   const [tab, setTab] = useState<"overview" | "milestones" | "tasks" | "deliverables" | "details" | "activity" | "invoices" | "proposals">("overview");
@@ -646,7 +648,7 @@ export function ConsultingProjectModal({
     setMilestoneNotice(null);
     try {
       await post(`/proposals`, {
-        title: `${project.name} — Proposal`,
+        title: `${project.name}: Proposal`,
         project_id: project.project_id,
         milestone_id: milestoneId,
       });
@@ -713,7 +715,7 @@ export function ConsultingProjectModal({
       open={open}
       onClose={onClose}
       product="oliver"
-      eyebrow="IA CONSULTING · PROJECT"
+      eyebrow={fillAgency("{agency} Consulting · Project", agencyName).toUpperCase()}
       title={project?.name || (loading ? "Loading…" : "Project")}
       subtitle={headerSubtitle}
       size="info"
@@ -1135,7 +1137,7 @@ function ProposalsTab({ projectId, milestones, viewerRole }: {
       </section>
 
       {builder && (
-        <ProposalBuilder
+        <ProposalStudio
           api={builderApi}
           proposalId={builder === "new" ? null : builder}
           projectId={projectId}
@@ -1311,7 +1313,7 @@ function SendIntakeModal({
             <div className="text-xs text-slate-500 italic">Loading intake templates…</div>
           ) : templates.length === 0 ? (
             <div className="text-xs text-slate-500 italic">
-              No intake templates yet — build one in <strong>Consulting · Document Library</strong>.
+              No intake templates yet: build one in <strong>Consulting · Document Library</strong>.
             </div>
           ) : (
             <select
@@ -1576,7 +1578,7 @@ function AddDocumentModal({
             </div>
             {!milestoneId && (
               <p className="text-[11px] text-amber-700">
-                Open <strong>+ Add document</strong> from a milestone to upload a file — every file is
+                Open <strong>+ Add document</strong> from a milestone to upload a file: every file is
                 filed against a step.
               </p>
             )}
@@ -1607,7 +1609,7 @@ function AddDocumentModal({
                     className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm"
                   />
                   {!recipient && (
-                    <p className="text-[11px] text-amber-700 mt-0.5">No contact email on file — add one to the client, or type it here.</p>
+                    <p className="text-[11px] text-amber-700 mt-0.5">No contact email on file: add one to the client, or type it here.</p>
                   )}
                 </div>
                 <div>
@@ -2068,7 +2070,7 @@ export function TaskDetailModal({
             className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-sm"
           >
             <option value={`${task.stage}|${task.status}`}>
-              {busy === "status" ? "Saving…" : `${TASK_STAGE_LABELS[task.stage] || task.stage} — ${TASK_STATUS_LABELS[task.status] || task.status}`}
+              {busy === "status" ? "Saving…" : `${TASK_STAGE_LABELS[task.stage] || task.stage}: ${TASK_STATUS_LABELS[task.status] || task.status}`}
             </option>
             {allTaskMoves().map((g) => (
               <optgroup key={g.stage} label={g.label}>
@@ -2258,7 +2260,7 @@ function MilestoneTasksSection({
                     className="flex-shrink-0 rounded border border-slate-300 bg-white px-1 py-0.5 text-[10px] text-slate-700"
                   >
                     <option value={`${t.stage}|${t.status}`}>
-                      {busyId === t.id ? "Saving…" : `${TASK_STAGE_LABELS[t.stage] || t.stage} — ${TASK_STATUS_LABELS[t.status] || t.status}`}
+                      {busyId === t.id ? "Saving…" : `${TASK_STAGE_LABELS[t.stage] || t.stage}: ${TASK_STATUS_LABELS[t.status] || t.status}`}
                     </option>
                     {allTaskMoves().map((g) => (
                       <optgroup key={g.stage} label={g.label}>
@@ -2674,7 +2676,7 @@ function MilestoneRow({
             <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2">
               <div className="text-xs font-semibold text-sky-900">Platform onboarding</div>
               <div className="mt-0.5 text-[11px] text-sky-800">
-                Launch the guided setup — selection, then business and user profile, then platform onboarding.
+                Launch the guided setup: selection, then business and user profile, then platform onboarding.
               </div>
               <button
                 type="button"
@@ -2787,7 +2789,7 @@ function ChecklistPreview({ milestone }: { milestone: ConsultingProjectMilestone
   if (items.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-slate-200 px-3 py-2 text-[11px] text-slate-500">
-        Internal review checklist — empty for now. Interactive checklists arrive in a later phase.
+        Internal review checklist: empty for now. Interactive checklists arrive in a later phase.
       </div>
     );
   }
@@ -3096,11 +3098,11 @@ function DeliverablesTab({
       <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-4">
         <div className="text-sm font-semibold text-slate-900">Upload a deliverable</div>
         <div className="mt-0.5 text-xs text-slate-500">
-          Attach an authored file — a growth plan, audit, or deck. Max 50&nbsp;MB.
+          Attach an authored file: a growth plan, audit, or deck. Max 50&nbsp;MB.
         </div>
         {milestones.length === 0 ? (
           <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            This project has no milestones yet. Add a milestone first — every deliverable is
+            This project has no milestones yet. Add a milestone first: every deliverable is
             filed against one.
           </div>
         ) : (
@@ -3287,6 +3289,7 @@ function ProjectNotesTab({
   projectId: string;
   viewerRole: "founder" | "client";
 }) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { get, post } = useOliverApi();
   const [notes, setNotes] = useState<ProjectNote[]>([]);
   const [loading, setLoading] = useState(true);
@@ -3369,7 +3372,7 @@ function ProjectNotesTab({
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder={viewerRole === "founder" ? "Add a note for your team or your client…" : "Add a note for the IA team…"}
+          placeholder={viewerRole === "founder" ? "Add a note for your team or your client…" : fillAgency("Add a note for the {agency} team…", agencyName)}
           rows={2}
           disabled={busy}
           className="w-full resize-y rounded border border-slate-300 px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-sky-500"
@@ -3437,14 +3440,14 @@ function ProjectActivityTab({
     push(project.started_at, "Project started", "sky");
     push(project.closed_at, "Project closed", "slate");
     for (const m of milestones) {
-      push(m.completed_at, `Milestone completed — ${m.name}`, "emerald");
+      push(m.completed_at, `Milestone completed: ${m.name}`, "emerald");
     }
     for (const d of deliverables) {
       const t = d.title || d.file_name || "deliverable";
-      push(d.created_at, `Deliverable filed — ${t}`, "slate");
-      push(d.sent_at, `Sent to client — ${t}`, "sky");
-      push(d.revision_requested_at, `Revisions requested — ${t}`, "amber");
-      push(d.approved_at, `Approved — ${t}`, "emerald");
+      push(d.created_at, `Deliverable filed: ${t}`, "slate");
+      push(d.sent_at, `Sent to client: ${t}`, "sky");
+      push(d.revision_requested_at, `Revisions requested: ${t}`, "amber");
+      push(d.approved_at, `Approved: ${t}`, "emerald");
     }
     return out.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
   }, [project, milestones, deliverables]);
@@ -3605,7 +3608,7 @@ function PaymentScheduleTab({
           <div className="rounded-xl border border-slate-200 bg-white p-4">
             <div className="text-sm font-semibold text-slate-900">Set a payment schedule</div>
             <p className="mt-0.5 text-xs text-slate-500">
-              Choose how this project&apos;s fee is split into milestones. This just sets up the schedule — no card is charged here.
+              Choose how this project&apos;s fee is split into milestones. This just sets up the schedule: no card is charged here.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button

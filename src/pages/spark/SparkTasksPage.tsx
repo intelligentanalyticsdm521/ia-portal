@@ -97,7 +97,7 @@ export function SparkTasksPage() {
     <SparkPageShell
       title="Tasks"
       subtitle={`${activeCount} active${inactiveCount ? ` · ${inactiveCount} inactive` : ""}`}
-      help="Reusable named sub-automations. Any IL automation step of kind `task_call` invokes a row from this list by id. Define a task once, then have many automations call it — useful for shared retry/escalation patterns."
+      help="Reusable named sub-automations. Any IL automation step of kind `task_call` invokes a row from this list by id. Define a task once, then have many automations call it: useful for shared retry/escalation patterns."
       loading={loading}
       error={error}
       actions={

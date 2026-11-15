@@ -46,6 +46,8 @@ export const MODES: Record<ModeId, ModeConfig> = {
       "form", "posts",
       // The Shop (step 6): shop and category page, product page, cart, donate. Sold through OLIVER.
       "shop-grid", "shop-product", "shop-cart", "donate",
+      // Ported from the older Creative Studio (11 Nov 2026): shapes, a photo in a shape, a photo collage, charts.
+      "shape", "frame", "photo-grid", "chart",
     ],
     exports: ["html", "folder"],
   },
@@ -57,7 +59,8 @@ export const MODES: Record<ModeId, ModeConfig> = {
   },
   designhub: {
     id: "designhub", label: "Canvas Studio", studio: "Canvas Studio", page: "canvas", status: "built", phase: 3,
-    widgets: ["heading", "text", "image", "shape", "icon", "qr-code", "button", "icon-list", "divider", "site-logo"],
+    // Frame, Grid and Chart: ported from the older Creative Studio (11 Nov 2026).
+    widgets: ["heading", "text", "image", "shape", "icon", "qr-code", "button", "icon-list", "divider", "site-logo", "frame", "photo-grid", "chart"],
     exports: ["png", "jpg", "pdf"],
     sizes: [PX(1080, 1080, "square"), PX(1920, 1080, "presentation"), IN(8.5, 11, "flyer-letter", 0.125), IN(3.5, 2, "business-card", 0.125), IN(4, 6, "postcard", 0.125), IN(24, 36, "poster", 0.125)],
   },
@@ -68,7 +71,10 @@ export const MODES: Record<ModeId, ModeConfig> = {
     sizes: [PX(512, 512, "icon"), PX(1200, 400, "horizontal"), PX(800, 800, "primary")],
   },
   social: {
-    id: "social", label: "Social", studio: "Social Studio", page: "canvas", status: "built", phase: 4,
+    // 11 Nov 2026 (Brandon): Social Studio is Social Hub, and a post's picture is made in
+    // Canvas Studio (the post builder's Create this with Canvas Studio, mode designhub).
+    // No door opens this mode now; a design saved in it opens under Canvas Studio's name.
+    id: "social", label: "Social", studio: "Canvas Studio", page: "canvas", status: "built", phase: 4,
     widgets: ["heading", "text", "image", "shape", "site-logo", "button"],
     exports: ["png", "jpg"],
     sizes: [PX(1080, 1080, "instagram-square"), PX(1080, 1350, "instagram-portrait"), PX(1080, 1920, "story"), PX(1200, 630, "facebook-link"), PX(1200, 627, "linkedin"), PX(1600, 900, "x"), PX(1200, 900, "google-business")],

@@ -191,7 +191,7 @@ const RECORD_COPY: Record<RecordKey, { label: string; plain: string; optional?: 
   },
   dmarc: {
     label: "What to do with fakes",
-    plain: "Tells inboxes what to do with mail that pretends to be you. Optional — add it later once everything else is green. (DMARC)",
+    plain: "Tells inboxes what to do with mail that pretends to be you. Optional: add it later once everything else is green. (DMARC)",
     optional: true,
   },
 };
@@ -576,7 +576,7 @@ export function SparkSenderDomainsPage() {
       setAutoLog(d?.log || []);
       setAutoNote(
         d?.note
-        || (d?.sendable ? "Checks passed — this domain can send now."
+        || (d?.sendable ? "Checks passed: this domain can send now."
         : d?.changed ? `${d.written} record(s) written. Checks can take a few minutes to catch up.`
         : "No changes were needed.")
       );
@@ -585,7 +585,7 @@ export function SparkSenderDomainsPage() {
       const msg = (err as Error).message || "";
       setAutoNote(
         /409|manual/i.test(msg)
-          ? "We don't hold the DNS for this domain, so the records have to be added by hand — they're listed below."
+          ? "We don't hold the DNS for this domain, so the records have to be added by hand: they're listed below."
           : `Could not set this up automatically: ${msg}`
       );
     } finally { setAutoRunning(false); }
@@ -651,7 +651,7 @@ export function SparkSenderDomainsPage() {
           const r = recs.records[k];
           if (!r) return [];
           return [
-            `--- ${RECORD_COPY[k].label} (${r.type})${RECORD_COPY[k].optional ? " — optional" : ""} ---`,
+            `--- ${RECORD_COPY[k].label} (${r.type})${RECORD_COPY[k].optional ? ": optional" : ""} ---`,
             `Host : ${r.host}`,
             `Value: ${r.value}`,
             r.note ? `Note : ${r.note}` : "",
@@ -676,23 +676,23 @@ export function SparkSenderDomainsPage() {
 
   const titleFor: Record<WizardStep, string> = {
     pick: "How should your emails arrive?",
-    ia_address: "Step 1 of 3 — choose your address",
-    ia_confirm: "Step 2 of 3 — check this is right",
-    ia_done: "Step 3 of 3 — you're set up",
-    wl_from: "Step 1 of 7 — the address emails come from",
-    wl_reply: "Step 2 of 7 — where replies should go",
-    wl_name: "Step 3 of 7 — the name people see",
-    wl_mx: "Step 4 of 7 — can that address receive mail?",
-    wl_dns: "Step 5 of 7 — four records on your domain",
-    wl_verify: "Step 6 of 7 — check the records are live",
-    wl_finish: "Step 7 of 7 — switch sending on",
+    ia_address: "Step 1 of 3: choose your address",
+    ia_confirm: "Step 2 of 3: check this is right",
+    ia_done: "Step 3 of 3: you're set up",
+    wl_from: "Step 1 of 7: the address emails come from",
+    wl_reply: "Step 2 of 7: where replies should go",
+    wl_name: "Step 3 of 7: the name people see",
+    wl_mx: "Step 4 of 7: can that address receive mail?",
+    wl_dns: "Step 5 of 7: four records on your domain",
+    wl_verify: "Step 6 of 7: check the records are live",
+    wl_finish: "Step 7 of 7: switch sending on",
   };
   const subtitleFor: Record<WizardStep, string> = {
     pick: "Two ways to do this. Both work; one takes a minute, one looks more professional.",
     ia_address: "Your own address on our email domain. Nothing to set up on your side.",
     ia_confirm: "This is exactly what a recipient will see in their inbox.",
     ia_done: "",
-    wl_from: "For example hello@yourbusiness.com — the address in the From line.",
+    wl_from: "For example hello@yourbusiness.com: the address in the From line.",
     wl_reply: "Where a reply lands when somebody hits Reply.",
     wl_name: "The name shown above the address in an inbox.",
     wl_mx: "We'll look up whether that domain accepts incoming mail.",
@@ -705,7 +705,7 @@ export function SparkSenderDomainsPage() {
     <SparkPageShell
       title="Sender setup"
       subtitle={subtitle}
-      help="Decide what address your emails come from. Option 1 gives your business its own address on our email domain — nothing to set up. Option 2 sends from your own domain, which looks more professional but needs four records added to that domain once."
+      help="Decide what address your emails come from. Option 1 gives your business its own address on our email domain: nothing to set up. Option 2 sends from your own domain, which looks more professional but needs four records added to that domain once."
       actions={
         <button data-tour="sender-add" onClick={openWizard} className="text-sm px-3 py-1.5 rounded bg-[#EF6C33] text-white flex items-center gap-1">
           <Plus className="h-4 w-4" /> Add sender
@@ -756,7 +756,7 @@ export function SparkSenderDomainsPage() {
             </div>
             {senders.length === 0 ? (
               <div className="p-6 text-center text-sm text-slate-500">
-                No sending addresses yet. Click <span className="font-medium">Add sender</span> — it walks you through
+                No sending addresses yet. Click <span className="font-medium">Add sender</span>: it walks you through
                 the whole thing, including the domain.
               </div>
             ) : senders.map((sa) => (
@@ -824,7 +824,7 @@ export function SparkSenderDomainsPage() {
                 <div className="flex items-center gap-1">
                   {selected.domain !== platformDomain && (
                     <button disabled={autoRunning || verifying} onClick={() => autoConfigure(selectedId)}
-                      title="Add the records for you — only possible for domains whose DNS we hold"
+                      title="Add the records for you: only possible for domains whose DNS we hold"
                       className="text-xs px-2.5 py-1 rounded border border-[#EF6C33] text-[#EF6C33] flex items-center gap-1 disabled:opacity-50">
                       {autoRunning ? "Working…" : "Add records for me"}
                     </button>
@@ -869,7 +869,7 @@ export function SparkSenderDomainsPage() {
                 <div className="rounded border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 flex items-start gap-2">
                   <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0" />
                   <div>
-                    This is the {BRAND.platformName} email domain. It's already set up and checked — there's nothing for you
+                    This is the {BRAND.platformName} email domain. It's already set up and checked: there's nothing for you
                     to add anywhere, and no waiting.
                   </div>
                 </div>
@@ -879,7 +879,7 @@ export function SparkSenderDomainsPage() {
                     <div className="rounded-lg border p-3 text-xs" style={{ borderColor: `${productColor("arion")}55`, background: `${productColor("arion")}0D` }}>
                       <div className="font-semibold text-slate-800">Don&apos;t want to touch DNS?</div>
                       <div className="mt-1 text-slate-600">
-                        Add <span className="font-semibold">Digital Presence</span> and we add these records for you — setup finishes
+                        Add <span className="font-semibold">Digital Presence</span> and we add these records for you: setup finishes
                         on its own, and stays correct if anything changes later.
                       </div>
                       <a href="/app/settings/plan-pricing" className="mt-2 inline-block font-semibold" style={{ color: productColor("arion") }}>
@@ -890,7 +890,7 @@ export function SparkSenderDomainsPage() {
                   {records && hasArion && (
                     <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-slate-700">
                       <span className="font-semibold">This domain isn&apos;t on the DNS we hold.</span>{" "}
-                      You have Digital Presence, so we add these automatically for any domain in your account — this one is
+                      You have Digital Presence, so we add these automatically for any domain in your account: this one is
                       hosted elsewhere. Move its DNS to us, or add the records below by hand.
                     </div>
                   )}
@@ -921,7 +921,7 @@ export function SparkSenderDomainsPage() {
                       <div className="text-sm font-semibold">
                         {verifyResult.status === "verified"
                           ? "Every record checked out. This domain can send."
-                          : "Not everything is live yet. Records usually take a few minutes to spread — check again shortly."}
+                          : "Not everything is live yet. Records usually take a few minutes to spread: check again shortly."}
                       </div>
                     </div>
                   )}
@@ -980,7 +980,7 @@ export function SparkSenderDomainsPage() {
             <div className="text-base font-semibold text-slate-900">Use an {BRAND.platformName} address</div>
           </div>
           <p className="text-sm text-slate-600">
-            You get your own address on our email domain — something like{" "}
+            You get your own address on our email domain: something like{" "}
             <code className="text-[12px] bg-slate-100 px-1 rounded">{suggestLocalPart(businessName)}@{platformDomain}</code>.
             We already own and have checked that domain, so there is nothing for you to set up and nothing to wait for.
           </p>
@@ -1005,7 +1005,7 @@ export function SparkSenderDomainsPage() {
           </div>
           <p className="text-sm text-slate-600">
             Emails arrive from <code className="text-[12px] bg-white border border-slate-200 px-1 rounded">hello@yourbusiness.com</code>,
-            so people see your name, not ours. Someone has to add four records to your domain once — we walk you through
+            so people see your name, not ours. Someone has to add four records to your domain once: we walk you through
             it and you can hand the records to whoever looks after your website.
           </p>
           <div className="mt-3 text-[11px] uppercase tracking-wider font-semibold text-[#EF6C33]">
@@ -1045,7 +1045,7 @@ export function SparkSenderDomainsPage() {
         <div className="text-sm min-h-[20px]">
           {iaAvail.checking && <span className="text-slate-500 inline-flex items-center gap-1"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Checking…</span>}
           {!iaAvail.checking && ok && (
-            <span className="text-emerald-700 inline-flex items-center gap-1"><Check className="h-4 w-4" /> {iaAddress} is free — it's yours.</span>
+            <span className="text-emerald-700 inline-flex items-center gap-1"><Check className="h-4 w-4" /> {iaAddress} is free: it's yours.</span>
           )}
           {!iaAvail.checking && iaAvail.available === false && (
             <span className="text-rose-700 inline-flex items-start gap-1"><X className="h-4 w-4 mt-0.5 shrink-0" /> {iaAvail.reason}</span>
@@ -1073,7 +1073,7 @@ export function SparkSenderDomainsPage() {
         <InboxPreview name={iaDisplayName.trim() || businessName || "Your Business"} address={iaAddress} />
         <ul className="text-sm text-slate-600 space-y-1.5 list-disc pl-5">
           <li>This address is on <span className="font-mono">{platformDomain}</span>, a domain we own and have already checked. Nothing to add to your own domain.</li>
-          <li>Replies come back to whatever you set as your reply address on a campaign — this address does not have a mailbox of its own.</li>
+          <li>Replies come back to whatever you set as your reply address on a campaign: this address does not have a mailbox of its own.</li>
           <li>You can move to your own business address later without losing your contacts, campaigns or history.</li>
         </ul>
         <div className="rounded border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
@@ -1114,12 +1114,12 @@ export function SparkSenderDomainsPage() {
     return (
       <div className="p-6 space-y-4 max-w-2xl">
         <p className="text-sm text-slate-600">
-          This is the address printed on every email you send. It has to be on a domain you control — usually the same
+          This is the address printed on every email you send. It has to be on a domain you control: usually the same
           domain as your website.
         </p>
         <Labeled
           label="Send emails from"
-          hint="Example: hello@yourbusiness.com. Use your own domain, not a Gmail or Outlook address — those providers won't let us send as them."
+          hint="Example: hello@yourbusiness.com. Use your own domain, not a Gmail or Outlook address: those providers won't let us send as them."
         >
           <input
             data-tour="sender-email"
@@ -1131,7 +1131,7 @@ export function SparkSenderDomainsPage() {
           />
         </Labeled>
         {wlFrom.trim() && !emailLooksValid(wlFrom) && (
-          <div className="text-sm text-amber-700">That doesn't look like an email address yet — it needs an @ and a domain.</div>
+          <div className="text-sm text-amber-700">That doesn't look like an email address yet: it needs an @ and a domain.</div>
         )}
         {emailLooksValid(wlFrom) && (
           <div className="rounded border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
@@ -1147,7 +1147,7 @@ export function SparkSenderDomainsPage() {
     return (
       <div className="p-6 space-y-4 max-w-2xl">
         <div className="rounded border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-          The address you send from doesn't have to be a real mailbox — but replies have to go somewhere a person actually
+          The address you send from doesn't have to be a real mailbox, but replies have to go somewhere a person actually
           reads, or you'll lose them.
         </div>
         <label className="flex items-center gap-2 text-sm text-slate-800">
@@ -1157,7 +1157,7 @@ export function SparkSenderDomainsPage() {
             onChange={(e) => setWlReplySame(e.target.checked)}
             className="h-4 w-4 accent-[#EF6C33]"
           />
-          Replies go to <span className="font-mono">{wlFrom.trim().toLowerCase() || "the same address"}</span> — the address I just entered
+          Replies go to <span className="font-mono">{wlFrom.trim().toLowerCase() || "the same address"}</span>: the address I just entered
         </label>
         {!wlReplySame && (
           <Labeled
@@ -1192,7 +1192,7 @@ export function SparkSenderDomainsPage() {
         <p className="text-sm text-slate-600">
           In an inbox people see a name first and the address second. Use the name your customers know you by.
         </p>
-        <Labeled label="Show this name" hint='Example: "Cold Start Test Co" or "Sarah at Cold Start". Keep it short — inboxes cut off long names.'>
+        <Labeled label="Show this name" hint='Example: "Cold Start Test Co" or "Sarah at Cold Start". Keep it short: inboxes cut off long names.'>
           <input
             data-tour="sender-display-name"
             value={wlName}
@@ -1272,7 +1272,7 @@ export function SparkSenderDomainsPage() {
       <div className="p-6 space-y-4">
         {dnsManaged ? (
           <div className="rounded-lg border-2 border-emerald-200 bg-emerald-50 p-4">
-            <div className="text-sm font-semibold text-slate-900">We look after DNS for {dom} — we can add these for you.</div>
+            <div className="text-sm font-semibold text-slate-900">We look after DNS for {dom}: we can add these for you.</div>
             <div className="text-sm text-slate-700 mt-1">
               Press the button below and we'll write all four records ourselves. Nothing for you to copy anywhere.
             </div>
@@ -1287,7 +1287,7 @@ export function SparkSenderDomainsPage() {
         ) : (
           <div className="rounded border border-slate-200 bg-slate-50 p-3">
             <div className="text-sm text-slate-700">
-              These four go on <span className="font-mono font-semibold">{dom}</span>, wherever that domain is managed —
+              These four go on <span className="font-mono font-semibold">{dom}</span>, wherever that domain is managed: 
               your website host, your registrar, or whoever built your site.
               {wlSetup?.dns_reason ? <span className="text-slate-500"> ({wlSetup.dns_reason})</span> : null}
             </div>
@@ -1316,7 +1316,7 @@ export function SparkSenderDomainsPage() {
 
         <div className="rounded border border-slate-200 bg-white p-3 text-sm text-slate-600">
           <span className="font-semibold text-slate-800">One thing to watch:</span> a domain may only have ONE record listing
-          who can send as it. If there's already one there — for Google Workspace, or your website host — add our part to
+          who can send as it. If there's already one there, for Google Workspace, or your website host, add our part to
           the existing record instead of replacing it. Replacing it is how businesses accidentally stop their own email.
         </div>
       </div>
@@ -1328,7 +1328,7 @@ export function SparkSenderDomainsPage() {
     return (
       <div className="p-6 space-y-4">
         <p className="text-sm text-slate-600">
-          This asks the internet whether each record is live yet. Records spread slowly — a few minutes is normal, and
+          This asks the internet whether each record is live yet. Records spread slowly: a few minutes is normal, and
           occasionally longer. <span className="font-semibold">Waiting is not a failure.</span>
         </p>
 
@@ -1345,12 +1345,12 @@ export function SparkSenderDomainsPage() {
             <div className="text-sm font-semibold text-slate-900">
               {wlVerified
                 ? "All the required records are live."
-                : "Not everything is live yet — that's normal this soon after adding them."}
+                : "Not everything is live yet: that's normal this soon after adding them."}
             </div>
             <div className="text-sm text-slate-700 mt-1">
               {wlVerified
                 ? "One step left: switching sending on."
-                : "Leave it a few minutes and check again. If a record is still missing after an hour, it usually means it was pasted into the wrong field — the Host and the Value are easy to swap."}
+                : "Leave it a few minutes and check again. If a record is still missing after an hour, it usually means it was pasted into the wrong field: the Host and the Value are easy to swap."}
             </div>
             {!wlVerified && acs && (
               <ul className="mt-2 text-[11px] text-slate-600 space-y-0.5">
@@ -1381,7 +1381,7 @@ export function SparkSenderDomainsPage() {
         {!busy && !a && (
           <div className="space-y-3">
             <div className="text-sm text-slate-600">
-              We couldn't finish switching sending on. Nothing is lost — your records and your address are saved.
+              We couldn't finish switching sending on. Nothing is lost: your records and your address are saved.
             </div>
             <button onClick={runActivate} className="text-sm px-3 py-1.5 rounded bg-[#EF6C33] text-white">
               Try again
@@ -1418,12 +1418,12 @@ export function SparkSenderDomainsPage() {
               <div>
                 <div className="text-base font-semibold text-slate-900">
                   {a.link_blocked
-                    ? "Your side is done. Ours isn't — yet."
+                    ? "Your side is done. Ours isn't, yet."
                     : "We saved your address, but it can't send yet."}
                 </div>
                 <div className="text-sm text-slate-700 mt-1">
                   {a.link_blocked
-                    ? `Your records are correct and ${a.address} is saved. The last step happens on our side — connecting ${wlDomainRow?.domain || domainOf(wlFrom)} to the sending service — and it needs an ${BRAND.platformName} administrator to grant one permission. We can see it's pending; nothing more is needed from you. Until then your emails keep going out from the ${BRAND.platformName} address.`
+                    ? `Your records are correct and ${a.address} is saved. The last step happens on our side: connecting ${wlDomainRow?.domain || domainOf(wlFrom)} to the sending service, and it needs an ${BRAND.platformName} administrator to grant one permission. We can see it's pending; nothing more is needed from you. Until then your emails keep going out from the ${BRAND.platformName} address.`
                     : a.reason || "We couldn't switch sending on."}
                 </div>
                 {!a.link_blocked && a.reason && (
@@ -1534,7 +1534,7 @@ export function SparkSenderDomainsPage() {
           <>
             {back("wl_mx")}
             <IadmButton data-tour="sender-verify" variant="accent" product="spark" onClick={() => { setStepError(null); setStep("wl_verify"); }}>
-              I've added them — check
+              I've added them: check
             </IadmButton>
           </>
         );

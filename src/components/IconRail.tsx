@@ -1,4 +1,5 @@
 import { useNavigate, useLocation } from "react-router-dom";
+import { ARGUS_RAIL_LABEL, FORGE_RAIL_LABEL } from "../config/railLabels";
 import { Shield, Settings } from "lucide-react";
 import { useAppState } from "../app/AppState";
 import { useIsSuperAdmin } from "../hooks/useIsSuperAdmin";
@@ -91,8 +92,9 @@ export const PRODUCTS: Omit<ProductDef, "enabled">[] = [
   // 23 Oct 2026 (Brandon): "Ledger & Reporting", was "Ledger & Data Management"
   // (the Database Manager is retired; the old name still finds it in Ask ARGUS).
   { key: "stella", label: "Ledger & Reporting", tagline: "STELLA", icon: PRODUCT_ICONS.stella },
-  { key: "forge", label: "Integrations & Software", tagline: "FORGE", icon: PRODUCT_ICONS.forge },
-  { key: "argus", label: "Agents & Automations", tagline: "ARGUS", icon: PRODUCT_ICONS.argus },
+  // 11 Nov 2026 (Settings > IDA): the labels live in config/railLabels.ts.
+  { key: "forge", label: FORGE_RAIL_LABEL, tagline: "FORGE", icon: PRODUCT_ICONS.forge },
+  { key: "argus", label: ARGUS_RAIL_LABEL, tagline: "ARGUS", icon: PRODUCT_ICONS.argus },
   { key: "consulting", label: "Consulting", tagline: "Projects", icon: PRODUCT_ICONS.consulting },
 ];
 

@@ -15,6 +15,11 @@ interface ImportMetaEnv {
   /** Extra host=brand pairs, CSV (UAT, previews). */
   readonly VITE_BRAND_HOSTS?: string;
   readonly VITE_AUTH_SCOPES: string;
+  /** IDA's own sign-in app on an IDA address (app.getida.ai); each falls back to the shared one. See src/auth/brandAuth.ts. */
+  readonly VITE_AUTH_IDA_CLIENT_ID?: string;
+  readonly VITE_AUTH_IDA_AUTHORITY?: string;
+  readonly VITE_AUTH_IDA_KNOWN_AUTHORITIES?: string;
+  readonly VITE_AUTH_IDA_SCOPES?: string;
   readonly VITE_DEFAULT_TENANT_ID?: string;
   readonly VITE_DEFAULT_PORTAL_CONTEXT?: string;
 }

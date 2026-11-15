@@ -483,6 +483,7 @@ export function presetFor(kind: string): LayoutPreset | null {
    The IA family is reached through the ONE family index, like every
    other family. */
 import { CATALOGUE_TILE_DEFS } from "./proposal/catalogueTiles";
+import { BRAND } from "../config/brand";
 
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -603,7 +604,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
   {
     kind: GRID_PRESET_KIND,
     label: "Grid",
-    description: "A box laid out in even columns — three cards across, six pictures in a grid.",
+    description: "A box laid out in even columns: three cards across, six pictures in a grid.",
     icon: "Grid3x3",
     picture: pictureFrom(box(6, 6, 24, 12) + box(34, 6, 24, 12) + box(6, 22, 24, 12) + box(34, 22, 24, 12)),
     category: "Layout",
@@ -626,7 +627,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
   {
     kind: INNER_SECTION_PRESET_KIND,
     label: "Inner Section",
-    description: "Two boxes side by side inside this one — a picture beside some words, or two columns of text.",
+    description: "Two boxes side by side inside this one: a picture beside some words, or two columns of text.",
     icon: "Columns2",
     picture: pictureFrom(box(6, 8, 24, 24) + box(34, 8, 24, 24)),
     category: "Basic",
@@ -657,10 +658,10 @@ const LEGACY_WIDGETS: WidgetDef[] = [
     label: "Heading",
     description: {
       proposal: "A title for the section, optionally numbered like “1. Scope of work”.",
-      website: "A title for this band of the page — the line somebody skims before they read.",
-      email: "A title inside the email — the line that carries the eye down to the next part.",
-      landing: "A title for this band of the page — the line a visitor reads first.",
-      brand: "A line of big type on the design — the words people read from across the room.",
+      website: "A title for this band of the page: the line somebody skims before they read.",
+      email: "A title inside the email: the line that carries the eye down to the next part.",
+      landing: "A title for this band of the page: the line a visitor reads first.",
+      brand: "A line of big type on the design: the words people read from across the room.",
     },
     icon: "Heading",
     picture: pictureFrom(bar(10, 14, 44, 6) + bar(10, 24, 28)),
@@ -677,10 +678,10 @@ const LEGACY_WIDGETS: WidgetDef[] = [
     kind: "paragraph",
     label: "Text Editor",
     description: {
-      proposal: "Ordinary writing — a sentence or a few, with bold and links.",
-      website: "Ordinary writing on the page — a sentence or a few, with bold and links.",
-      email: "Ordinary writing in the email — a sentence or a few, with bold and links.",
-      landing: "Ordinary writing on the page — a sentence or a few, with bold and links.",
+      proposal: "Ordinary writing: a sentence or a few, with bold and links.",
+      website: "Ordinary writing on the page: a sentence or a few, with bold and links.",
+      email: "Ordinary writing in the email: a sentence or a few, with bold and links.",
+      landing: "Ordinary writing on the page: a sentence or a few, with bold and links.",
       brand: "A block of smaller type under the headline.",
     },
     icon: "AlignLeft",
@@ -696,7 +697,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
     description: {
       proposal: "A list of short points, one per line.",
       website: "A list of short points a visitor can skim, one per line.",
-      email: "A list of short points, one per line — the part people actually read.",
+      email: "A list of short points, one per line: the part people actually read.",
       landing: "A list of short points a visitor can skim, one per line.",
       brand: "A short list on the design, one point per line.",
     },
@@ -723,7 +724,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
       website: "One photo or graphic on the page, with an optional caption.",
       email: "One photo or graphic in the email, with an optional caption.",
       landing: "One photo or graphic on the page, with an optional caption.",
-      brand: "A photo or graphic placed on the design — drag its corners to size it.",
+      brand: "A photo or graphic placed on the design: drag its corners to size it.",
     },
     icon: "Image",
     picture: pictureFrom(box(8, 8, 48, 24) + `<circle cx="20" cy="17" r="3" fill="#CBD5E1" stroke="none"/><path d="M12 30l12-10 10 8 8-6 10 8" stroke="#94A3B8"/>`),
@@ -740,7 +741,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
     kind: "gallery",
     label: "Photo gallery",
     description: {
-      landing: "Several photos in a grid — a portfolio, before-and-afters, a product range.",
+      landing: "Several photos in a grid: a portfolio, before-and-afters, a product range.",
       brand: "Several photos laid out in a grid on the design.",
     },
     icon: "Images",
@@ -761,8 +762,8 @@ const LEGACY_WIDGETS: WidgetDef[] = [
     kind: "logo_strip",
     label: "Logo row",
     description: {
-      email: "A row of logos — brands you carry, or clients you have worked with.",
-      landing: "A row of logos — brands you carry, or clients you have worked with.",
+      email: "A row of logos: brands you carry, or clients you have worked with.",
+      landing: "A row of logos: brands you carry, or clients you have worked with.",
     },
     icon: "Building2",
     picture: pictureFrom(solid(6, 16, 12, 8) + solid(22, 16, 12, 8) + solid(38, 16, 12, 8) + solid(54, 16, 4, 8)),
@@ -818,10 +819,10 @@ const LEGACY_WIDGETS: WidgetDef[] = [
     kind: "button",
     label: "Button",
     description: {
-      proposal: "The thing you want them to press — Accept, Book a call, Ask a question.",
-      website: "The thing you want a visitor to click — Book a call, Get a quote.",
-      email: "The thing you want the reader to click — Book a call, See the offer.",
-      landing: "The thing you want a visitor to click — Get a quote, Claim the offer.",
+      proposal: "The thing you want them to press: Accept, Book a call, Ask a question.",
+      website: "The thing you want a visitor to click: Book a call, Get a quote.",
+      email: "The thing you want the reader to click: Book a call, See the offer.",
+      landing: "The thing you want a visitor to click: Get a quote, Claim the offer.",
       brand: "A rounded block with a few words on it, for a call to action.",
     },
     icon: "MousePointerClick",
@@ -839,7 +840,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
   {
     kind: "data_table",
     label: "Table",
-    description: "A plain table with a header row. Nothing is added up — it is a table, not a bill.",
+    description: "A plain table with a header row. Nothing is added up: it is a table, not a bill.",
     icon: "Table2",
     picture: pictureFrom(`<rect x="6" y="8" width="52" height="8" rx="2" fill="#CBD5E1" stroke="none"/>` + box(6, 8, 52, 26) + `<path d="M6 24h52M24 16v18M41 16v18" stroke="#CBD5E1"/>`),
     /* AN IA WIDGET, AND THE OFFER FILE SAYS SO (b168/demo). Elementor has no
@@ -869,7 +870,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
   {
     kind: "countdown",
     label: "Countdown",
-    description: "A timer counting down to a deadline — an offer ending, an event starting.",
+    description: "A timer counting down to a deadline: an offer ending, an event starting.",
     icon: "Timer",
     picture: pictureFrom(box(8, 12, 12, 16) + box(26, 12, 12, 16) + box(44, 12, 12, 16) + `<path d="M23 20h0M41 20h0" stroke="#94A3B8" stroke-width="3"/>`),
     category: "General",
@@ -888,7 +889,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
   {
     kind: "form",
     label: "Contact form",
-    description: "Fields a visitor fills in — every submission lands in your inbox and your contacts.",
+    description: "Fields a visitor fills in: every submission lands in your inbox and your contacts.",
     icon: "ClipboardList",
     picture: pictureFrom(box(10, 6, 44, 10) + box(10, 19, 44, 10) + `<rect x="10" y="32" width="20" height="6" rx="3" fill="#94A3B8" stroke="none"/>`),
     category: "Intelligent Analytics",
@@ -986,14 +987,14 @@ const LEGACY_WIDGETS: WidgetDef[] = [
     adapters: CANVAS,
     defaults: { source: "brand", url: "" },
     controls: [
-      { key: "source", label: "Which logo", type: "select", options: ["Your brand logo", "A different picture"], help: "Your brand logo comes from Brand Identity — change it there and every design catches up." },
+      { key: "source", label: "Which logo", type: "select", options: ["Your brand logo", "A different picture"], help: "Your brand logo comes from Brand Identity: change it there and every design catches up." },
       { key: "url", label: "Picture", type: "image" },
     ],
   },
   {
     kind: "shape",
     label: "Shape",
-    description: "A rectangle, circle or line — the block a headline sits on.",
+    description: "A rectangle, circle or line: the block a headline sits on.",
     icon: "Shapes",
     picture: pictureFrom(`<rect x="8" y="10" width="20" height="20" rx="3" fill="#94A3B8" stroke="none"/>` + `<circle cx="45" cy="20" r="10" fill="#CBD5E1" stroke="none"/>`),
     category: "Basic",
@@ -1013,7 +1014,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
        blank a page a customer has. See test/builder-offers.test.mjs. */
     hidden: true,
     label: "Brand color block",
-    description: "A band of one of your brand colors — the fastest way to look designed.",
+    description: "A band of one of your brand colors: the fastest way to look designed.",
     icon: "PaintBucket",
     picture: pictureFrom(solid(6, 8, 24, 24) + `<rect x="34" y="8" width="11" height="24" rx="2" fill="#CBD5E1" stroke="none"/>` + `<rect x="48" y="8" width="10" height="24" rx="2" fill="#E2E8F0" stroke="none"/>`),
     category: "General",
@@ -1032,7 +1033,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
        blank a page a customer has. See test/builder-offers.test.mjs. */
     hidden: true,
     label: "Background",
-    description: "Fills the whole square behind everything — a color, a fade or a photo.",
+    description: "Fills the whole square behind everything: a color, a fade or a photo.",
     icon: "Frame",
     picture: pictureFrom(`<rect x="4" y="4" width="56" height="32" rx="3" fill="#CBD5E1" stroke="none"/>` + bar(16, 16, 32, 8)),
     category: "General",
@@ -1069,7 +1070,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
        `canvas_pieces`, so it is a tile, and Shape's question is down to two. */
     kind: "line",
     label: "Line",
-    description: { brand: "A straight rule — under a title, or between two things." },
+    description: { brand: "A straight rule: under a title, or between two things." },
     icon: "Minus",
     picture: pictureFrom(`<rect x="6" y="19" width="52" height="3" rx="1.5" fill="#94A3B8" stroke="none"/>`),
     category: "Basic",
@@ -1089,7 +1090,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
        put the photograph in later. */
     kind: "frame",
     label: "Frame",
-    description: { brand: "A shaped hole for a photo — lay it out now, fill it later." },
+    description: { brand: "A shaped hole for a photo: lay it out now, fill it later." },
     icon: "Circle",
     picture: pictureFrom(`<circle cx="32" cy="20" r="13" fill="#CBD5E1" stroke="#64748B"/>`
       + `<circle cx="32" cy="20" r="7" fill="#94A3B8" stroke="none"/>`),
@@ -1111,7 +1112,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
        the same reason `shape` and `qr_code` are here: it exists on ONE
        adapter's canvas and nowhere else. */
     kind: "ia_review",
-    label: "IA Review",
+    label: `${BRAND.platformShortName} Review`,
     description: { brand: "One of your real reviews, with its stars and who left it." },
     icon: "Stars",
     picture: pictureFrom(`<path d="M12 12l1.6 4 4 .4-3.2 2.8 1.2 4-3.6-2.4-3.6 2.4 1.2-4L6.4 16.4l4-.4z" fill="#94A3B8" stroke="none"/>`
@@ -1136,7 +1137,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
     adapters: CANVAS,
     defaults: { url: "" },
     controls: [
-      { key: "url", label: "Where it goes", type: "link", help: "Paste any link — your website, a booking page, a review page." },
+      { key: "url", label: "Where it goes", type: "link", help: "Paste any link: your website, a booking page, a review page." },
     ],
   },
   {
@@ -1381,7 +1382,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
   },
   {
     kind: "article_card",
-    label: "IA Posts",
+    label: `${BRAND.platformShortName} Posts`,
     description: "Your stories, each with a picture, a few lines and a link to read the rest.",
     icon: "Newspaper",
     picture: pictureFrom(solid(8, 8, 18, 24) + bar(30, 10, 26, 5) + bar(30, 20, 26) + bar(30, 28, 16)),
@@ -1449,7 +1450,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
   {
     kind: "hero",
     label: "Headline & picture",
-    description: "The top of the page — the one line that says what you do, over a picture.",
+    description: "The top of the page: the one line that says what you do, over a picture.",
     icon: "Sparkle",
     picture: pictureFrom(solid(6, 5, 52, 14) + bar(14, 23, 36, 6) + bar(20, 33, 24)),
     category: "Layout",
@@ -1723,5 +1724,5 @@ export function siteWidgetKindFor(arionKind: string): string {
 /** The tooltip text for a widget's button. Label plus the sentence, always,
  *  and both in THIS builder's words (N-4). */
 export function widgetTooltip(w: WidgetDef, adapter?: BuilderAdapter): string {
-  return `${widgetLabel(w, adapter)} — ${widgetDescription(w, adapter)}`;
+  return `${widgetLabel(w, adapter)}: ${widgetDescription(w, adapter)}`;
 }

@@ -539,7 +539,7 @@ function SidesPad({
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 4 }}>
         {SIDE_KEYS.map((side) => (
           <label key={side} style={{ display: "flex", flexDirection: "column", gap: 2 }}
-            title={`${SIDE_LABEL[side]} — ${hint}`}>
+            title={`${SIDE_LABEL[side]}: ${hint}`}>
             <span style={{ fontSize: 9, color: "#94A3B8", textAlign: "center" }}>{SIDE_LABEL[side]}</span>
             <input
               type="number"
@@ -892,7 +892,7 @@ export function TypographyGroup({
         <div style={FIELD}>
           <span style={L}>Weight</span>
           <select style={INPUT} data-style-type="weight" value={t.weight ?? ""}
-            title="How heavy the letters look — light, normal, bold."
+            title="How heavy the letters look: light, normal, bold."
             onChange={(e) => set({ weight: e.target.value === "" ? undefined : Number(e.target.value) }, "type:weight")}>
             <option value="">As set</option>
             {WEIGHTS.map((w) => <option key={w.v} value={w.v}>{w.label}</option>)}
@@ -1166,7 +1166,7 @@ export function ContainerStyleGroups({
               onChange={(v) => setBg({ images: v.split(",").map((s) => s.trim()).filter(Boolean) }, "images")}
             />
             <div style={{ fontSize: 10, color: "#B45309", lineHeight: 1.45 }}>
-              The pictures change on your website. Everywhere else — an email, a printed copy — the first one is what a
+              The pictures change on your website. Everywhere else, an email, a printed copy, the first one is what a
               reader gets.
             </div>
           </>
@@ -1483,7 +1483,7 @@ export function RatioPicker({
           border: "1px dashed #CBD5E1", background: "#fff", color: current ? brandColor("#0C4A60") : "#CBD5E1",
           cursor: current ? "pointer" : "default",
         }}
-      >{custom ? "Custom — clear" : "Equal"}</button>
+      >{custom ? "Custom: clear" : "Equal"}</button>
     </div>
   );
 }

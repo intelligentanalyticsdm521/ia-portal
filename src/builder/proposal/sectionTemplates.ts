@@ -78,7 +78,7 @@ export const PROPOSAL_SECTION_TEMPLATES: ProposalSectionTemplate[] = [
   {
     key: "title_page",
     name: "Title page",
-    description: "Your mark, the document's title, and who it is for — filled from their record.",
+    description: "Your mark, the document's title, and who it is for: filled from their record.",
     tags: ["Title pages"],
     build: () => sec([
       makeContainer({ direction: "column", gap: 14 }, [
@@ -114,7 +114,7 @@ export const PROPOSAL_SECTION_TEMPLATES: ProposalSectionTemplate[] = [
   {
     key: "service_address",
     name: "Service address",
-    description: "Where the work happens — the site, its address, who to ask for and how to get in.",
+    description: "Where the work happens: the site, its address, who to ask for and how to get in.",
     tags: ["Details"],
     build: () => sec([
       h("Where the work happens"),
@@ -133,7 +133,7 @@ export const PROPOSAL_SECTION_TEMPLATES: ProposalSectionTemplate[] = [
     tags: ["Words"],
     build: () => sec([
       h("About us"),
-      p("Write a short paragraph about your business here — how long you have been going, what you are known for, and why this customer is in good hands."),
+      p("Write a short paragraph about your business here: how long you have been going, what you are known for, and why this customer is in good hands."),
       row([
         column([field("business_info.name"), field("business_info.phone")]),
         column([field("business_info.email"), field("business_info.licence")]),

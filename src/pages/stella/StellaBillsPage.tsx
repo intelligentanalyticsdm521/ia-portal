@@ -210,7 +210,7 @@ export function StellaBillsPage() {
   return (
     <StellaShell
       title="Bills"
-      subtitle="What you owe your suppliers — recorded when the bill arrives, cleared when you pay it."
+      subtitle="What you owe your suppliers: recorded when the bill arrives, cleared when you pay it."
       actions={addButton}
       error={error}
       loading={loading && !bills.length}
@@ -237,7 +237,7 @@ export function StellaBillsPage() {
         <div style={{ flex: "2 1 320px", background: "#fff", border: `1px solid ${STELLA_PETAL}`, borderRadius: 10, padding: "12px 16px" }}>
           <div style={{ fontSize: 11, color: "#5A7A8A" }}>Where this shows up</div>
           <div style={{ fontSize: 12, color: "#334155", marginTop: 4, lineHeight: 1.5 }}>
-            A bill goes into your books the day it is dated, as money you owe — so your accrual
+            A bill goes into your books the day it is dated, as money you owe, so your accrual
             Profit &amp; Loss counts the cost in the right month. Paying it moves the money and
             clears the debt. <strong>Reports → AP Aging</strong> shows the same bills by how late they are.
           </div>
@@ -247,7 +247,7 @@ export function StellaBillsPage() {
       {!bills.length && !loading ? (
         <EmptyState
           title="No bills yet"
-          description="Record a bill when one arrives — the supplier, what it is for, and when it is due. It goes straight into your books as money you owe, and paying it later clears it."
+          description="Record a bill when one arrives: the supplier, what it is for, and when it is due. It goes straight into your books as money you owe, and paying it later clears it."
         />
       ) : (
         <>
@@ -334,7 +334,7 @@ function BillForm({
           .map((l) => ({ coa_account_id: l.coa_account_id, description: l.description || null, amount: Number(l.amount) })),
       };
       const r = await post<{ bill_id: string; total: number; journal_entries: number }>("/ledger/bills", body);
-      onSaved(`Bill recorded for ${fmtMoney(r.total)} — it is in your books as money you owe.`);
+      onSaved(`Bill recorded for ${fmtMoney(r.total)}: it is in your books as money you owe.`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not record that bill.");
     } finally {
@@ -349,7 +349,7 @@ function BillForm({
       product="stella"
       eyebrow="Accounts payable"
       title="Record a bill"
-      subtitle="A bill from a supplier. It goes into your books dated the day the bill is dated — not the day you pay it."
+      subtitle="A bill from a supplier. It goes into your books dated the day the bill is dated, not the day you pay it."
       size="info"
       footer={
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
@@ -375,7 +375,7 @@ function BillForm({
           </select>
           {!vendors.length && (
             <div style={{ fontSize: 10, color: "#B4531F", marginTop: 4 }}>
-              You have no suppliers yet — add one under Vendors &amp; Customers first.
+              You have no suppliers yet: add one under Vendors &amp; Customers first.
             </div>
           )}
         </div>
@@ -444,7 +444,7 @@ function BillForm({
         <div style={{ fontSize: 11, fontWeight: 700, color: "#0B1C24" }}>Enter each line with the tax included</div>
         <p style={{ margin: "4px 0 0", fontSize: 11, lineHeight: 1.5, color: "#475569" }}>
           There is no separate tax box, on purpose. Sales tax you pay a supplier is part of what the
-          thing cost you — in the US there is nothing to claim back — so the tax belongs in the line
+          thing cost you, in the US there is nothing to claim back, so the tax belongs in the line
           it was charged on. (Sales tax you <em>collect</em> from your own customers is different:
           that one is money you owe the state, and STELLA keeps it out of your income.)
         </p>
@@ -495,7 +495,7 @@ function BillDetailModal({
     setBusy(true); setErr(null);
     try {
       await post(`/ledger/bills/${bill.bill_id}/void`, {});
-      onChanged("Bill voided — the money you owed is off your books.");
+      onChanged("Bill voided: the money you owed is off your books.");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not void that bill.");
     } finally { setBusy(false); }
@@ -505,7 +505,7 @@ function BillDetailModal({
     setBusy(true); setErr(null);
     try {
       await del(`/ledger/bill-payments/${id}`);
-      onChanged("Payment removed — the bill is owed again.");
+      onChanged("Payment removed: the bill is owed again.");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not remove that payment.");
     } finally { setBusy(false); }
@@ -609,7 +609,7 @@ function BillDetailModal({
             </IadmButton>
           </div>
           <div style={{ fontSize: 10, color: "#94A3B8", marginTop: 8 }}>
-            Paying part of a bill is fine — the rest stays owed, and your cash-basis Profit &amp; Loss
+            Paying part of a bill is fine: the rest stays owed, and your cash-basis Profit &amp; Loss
             counts only the part you have actually paid.
           </div>
         </div>
@@ -617,7 +617,7 @@ function BillDetailModal({
         <div style={{ fontSize: 12, color: "#047857", fontWeight: 600 }}>This bill is settled.</div>
       ) : bill.status === "void" ? (
         <div style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12, color: "#991B1B" }}>
-          <AlertTriangle size={14} /> This bill was voided — it is not in your books.
+          <AlertTriangle size={14} /> This bill was voided: it is not in your books.
         </div>
       ) : null}
     </IadmModal>

@@ -37,7 +37,7 @@ export function SwapLookSheet({
     <div
       role="dialog" aria-modal="true" aria-label={`Change the look of ${sectionLabel}`}
       style={{
-        position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(15,23,42,0.45)',
+        position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(15,23,42,0.45)',
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
@@ -102,9 +102,9 @@ export function SwapLookSheet({
               >
                 <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>
                   {v.label}
-                  {isCurrent && <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}> — the one you have</span>}
+                  {isCurrent && <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>: the one you have</span>}
                   {busyBlueprint === v.blueprintId && (
-                    <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}> — changing…</span>
+                    <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>: changing…</span>
                   )}
                 </span>
                 {!v.available && (

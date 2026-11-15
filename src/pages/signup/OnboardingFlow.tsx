@@ -52,6 +52,7 @@ import {
 import { DEFAULT_BRAND_INTAKE, type BrandIntake } from '../../types/brandIntake';
 import { BrandIntakeStep } from '../../components/BrandIntakeStep';
 import { BRAND } from "../../config/brand";
+import { OPT_OUT_WORDS } from "../../lib/modelLearning";
 
 const API_BASE = (import.meta.env.VITE_ARION_API_BASE_URL as string)
   || 'https://app-arion-api-prod-e6fuc9gzd8f3hqfe.centralus-01.azurewebsites.net';
@@ -91,7 +92,7 @@ function ArionWebsiteBuildFlow() {
       </header>
       <main className="mx-auto max-w-4xl px-6 py-8">
         <SignInFirst sessionId={sessionId} check={check} info={info} onVerified={() => setSignedUp(true)}>
-          <WebsiteBuildWizard api={api} path="self_serve" seeProHref="/pricing" onOpenPortal={() => { window.location.href = '/app/overview'; }} />
+          <WebsiteBuildWizard api={api} path="self_serve" askLearning seeProHref="/pricing" onOpenPortal={() => { window.location.href = '/app/overview'; }} />
         </SignInFirst>
       </main>
     </div>
@@ -331,8 +332,8 @@ type WebsiteStatus = '' | 'existing_ia' | 'migrate' | 'new';
 const PRODUCT_LABELS: Record<string, string> = { oliver: 'OLIVER', spark: 'SPARK', stella: 'STELLA' };
 
 function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId: string; email: string; product: string; plan?: string }) {
-  // OLIVER Payments (plan key lite) is free (21 Oct 2026): nothing was paid.
-  const freePlan = product === 'oliver' && String(plan).toLowerCase() === 'lite' && sessionId.startsWith('free_');
+  // OLIVER Payments (21 Oct 2026) and SPARK Free (12 Nov 2026), plan key lite, are free: nothing was paid.
+  const freePlan = (product === 'oliver' || product === 'spark') && String(plan).toLowerCase() === 'lite' && sessionId.startsWith('free_');
   const [businessName, setBusinessName] = useState('');
   const [phone, setPhone] = useState('');
   const [websiteStatus, setWebsiteStatus] = useState<WebsiteStatus>('');
@@ -341,6 +342,8 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
   const [stateProv, setStateProv] = useState('');
   const [brandIntake, setBrandIntake] = useState<BrandIntake>({ ...DEFAULT_BRAND_INTAKE });
   const [showBrandIntake, setShowBrandIntake] = useState(false);
+  // Brandon, 13 Nov 2026: everyone is in; the box stays unchecked unless they tick it.
+  const [learningOptOut, setLearningOptOut] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -371,6 +374,7 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
           // Backend persists this on core.tenants.website_status (migration 088).
           ...(websiteStatus ? { websiteStatus } : {}),
           ...(intakeTouched ? { brandIntake: brandIntake as unknown as Record<string, unknown> } : {}),
+          modelLearningOptOut: learningOptOut,
         } as Parameters<typeof createSignupComplete>[1]);
         setDone(true);
         // After tenant is provisioned, drive MSAL straight into CIAM with
@@ -452,7 +456,7 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
       </header>
       <main className="mx-auto max-w-xl px-6 py-12">
         <div className="text-center mb-8">
-          <div className="text-xs uppercase tracking-wide text-[#EF6C33] font-bold">{freePlan ? 'OLIVER Payments · free' : `Payment received · ${productLabel}`}</div>
+          <div className="text-xs uppercase tracking-wide text-[#EF6C33] font-bold">{freePlan && product === 'spark' ? 'SPARK Free · no card needed' : freePlan ? 'OLIVER Payments · free' : `Payment received · ${productLabel}`}</div>
           <h1 className="mt-2 text-3xl font-bold text-gray-900">Tell us about your business</h1>
           <p className="mt-2 text-gray-600">This sets up your account. You enter it once and it's shared across every product.</p>
         </div>
@@ -469,7 +473,7 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
           <div>
             <span className="block text-xs font-semibold text-gray-600 mb-2">Your website</span>
             <div className="grid grid-cols-3 gap-2">
-              {wsBtn('existing_ia', 'Existing IA site', `Hosted by ${BRAND.platformName}`)}
+              {wsBtn('existing_ia', `Existing ${BRAND.platformShortName} site`, `Hosted by ${BRAND.platformName}`)}
               {wsBtn('migrate', 'Migrate a site', "You have one elsewhere; we'll move it")}
               {wsBtn('new', 'I need a new site', 'Start fresh with ARION')}
             </div>
@@ -506,6 +510,11 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
               </div>
             )}
           </div>
+
+          <label className="flex items-start gap-2 text-xs text-gray-600" data-testid="signup-learning-opt-out">
+            <input type="checkbox" className="mt-0.5" checked={learningOptOut} onChange={(e) => setLearningOptOut(e.target.checked)} />
+            <span>{OPT_OUT_WORDS}</span>
+          </label>
 
           {err && <div className="text-sm text-red-600">{err}</div>}
           <button disabled={busy} onClick={submit}

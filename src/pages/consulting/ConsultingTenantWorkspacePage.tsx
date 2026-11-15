@@ -134,7 +134,7 @@ export function ConsultingTenantWorkspacePage() {
         { tenant_id: tenantId }
       );
       const sent = !!(r as { welcome?: { sent?: boolean } })?.welcome?.sent;
-      alert(sent ? "Welcome email resent." : "Resend returned without confirmation — check ACS logs.");
+      alert(sent ? "Welcome email resent." : "Resend returned without confirmation: check ACS logs.");
       // Reload to pick up new welcome_sent_at / welcome_expires_at.
       const fresh = await getFounder<TenantWorkspaceResp>(`/admin/tenant-workspace/${encodeURIComponent(tenantId)}`);
       setData(fresh);
@@ -164,10 +164,10 @@ export function ConsultingTenantWorkspacePage() {
           { tenant_id: tenantId }
         );
         const sent = !!(rr as { welcome?: { sent?: boolean } })?.welcome?.sent;
-        alert(sent ? "Already finished — welcome email resent." : "Already finished. Resend returned without confirmation.");
+        alert(sent ? "Already finished: welcome email resent." : "Already finished. Resend returned without confirmation.");
       } else {
         const sent = !!(r as { welcome?: { sent?: boolean } })?.welcome?.sent;
-        alert(sent ? "Setup finished. Welcome email sent." : "Setup finished. Welcome status uncertain — check ACS logs.");
+        alert(sent ? "Setup finished. Welcome email sent." : "Setup finished. Welcome status uncertain: check ACS logs.");
       }
       const fresh = await getFounder<TenantWorkspaceResp>(`/admin/tenant-workspace/${encodeURIComponent(tenantId)}`);
       setData(fresh);
@@ -340,7 +340,7 @@ export function ConsultingTenantWorkspacePage() {
       {/* ── Footer CTA ─────────────────────────────────────────────── */}
       <div className="mt-8 border-t pt-5 flex items-center justify-between gap-3 flex-wrap">
         <div className="text-xs text-slate-500">
-          Finishing sends the business-branded welcome email to the client. Idempotent — safe to click after re-opening the modal.
+          Finishing sends the business-branded welcome email to the client. Idempotent: safe to click after re-opening the modal.
         </div>
         <button
           onClick={handleFinishAndSendWelcome}

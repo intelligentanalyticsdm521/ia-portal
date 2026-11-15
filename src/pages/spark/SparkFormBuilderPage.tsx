@@ -300,7 +300,7 @@ export function FormBuilderEditor({ formId, onSaved }: EditorProps) {
             </div>
             <div className="text-xs text-slate-700 min-w-0 flex-1">
               <div className="font-semibold text-slate-900 mb-1">QR code</div>
-              <div className="text-[11px] text-slate-600 mb-2">Scans to the hosted form URL above. Use it on print collateral, vehicle wraps, table tents, or SMS — anywhere a customer might want to fill out the form on their phone.</div>
+              <div className="text-[11px] text-slate-600 mb-2">Scans to the hosted form URL above. Use it on print collateral, vehicle wraps, table tents, or SMS: anywhere a customer might want to fill out the form on their phone.</div>
               <a href={qrSvgUrl} target="_blank" rel="noreferrer" className="text-[11px] text-[#EF6C33] underline hover:no-underline">
                 Open full-size SVG ↗
               </a>
@@ -421,7 +421,7 @@ export function SparkFormBuilderPage() {
   return (
     <SparkPageShell
       title={`Form Builder`}
-      subtitle="Tip: the same editor opens as a modal from the Forms page — that's the recommended surface."
+      subtitle="Tip: the same editor opens as a modal from the Forms page, that's the recommended surface."
       help="Visually design the fields, labels, and validation rules of your SPARK form. The hosted submit URL is below; embed it in your site or share directly."
     >
       <FormBuilderEditor formId={formId} />

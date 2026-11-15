@@ -86,7 +86,7 @@ export function OliverPayoutsPage() {
   }
 
   return (
-    <OliverPageWrapper title="Payouts" subtitle="Stripe Connect — payout schedule, balance, recent transfers" loading={loading} error={error}>
+    <OliverPageWrapper title="Payouts" subtitle="Stripe Connect: payout schedule, balance, recent transfers" loading={loading} error={error}>
       {note && (
         <div className="card">
           <div className="px-4 py-6 text-center text-sm text-slate-600">

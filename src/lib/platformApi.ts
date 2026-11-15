@@ -36,6 +36,9 @@ export interface SessionVerifyResponse {
      *  Log, Tenant Workspace). Decouples those surfaces from
      *  SUPER_ADMIN, which is now reserved as an emergency-only role. */
     isFounder?: boolean;
+    /** Which agency this person belongs to (platform-api session/verify, founderFacts.agencyGrant),
+     *  null for a client. The business picker (business groups, 11 Nov 2026) is never shown to it. */
+    agencyGrant?: unknown;
   };
   /** 2026-06-20 — the tenant we should land on by default if the user
    *  isn't a super-user. For IA team always the founder tenant; for client
@@ -637,6 +640,13 @@ export function getConsultingManaged(params: {
   return consultingGet({ ...params, path: '/consulting/managed' });
 }
 
+/** The agency serving this business, by name (platform-api GET /consulting/agency; see lib/agencyName.ts). */
+export function getServingAgency(params: {
+  baseUrl: string; bearerToken: string; tenantId: string;
+}): Promise<{ agencyTenantId: string | null; name: string | null }> {
+  return consultingGet({ ...params, path: '/consulting/agency' });
+}
+
 export function getConsultingAccessLog(params: {
   baseUrl: string; bearerToken: string; tenantId: string;
 }): Promise<{ entries: ConsultingAccessEntry[] }> {
@@ -895,7 +905,7 @@ export interface BusinessProfileFields {
   responsePromiseText: string | null;
   escalation: { name?: string; phone?: string; email?: string; when?: string } | null;
   languages: string[] | null;
-  /** The business's IANA time zone ("America/Chicago"). NULL = not set; the journey engine then uses the platform default. */
+  /** The business's IANA time zone ("America/Chicago"). NULL = not set; the journey engine then uses its address's zone, else the last-resort default. */
   timeZone?: string | null;
   // ── What your team knows (contract ARGUS employees phase 1 §E.2). NULL = not
   // set. The jobs read only what is SAVED here; a starter or a prefill is a
@@ -922,6 +932,9 @@ export interface BusinessProfilePriceItem {
   startsAt: number | null;
   currency: string;
 }
+
+/** The zone a business's address tells (platform-api lib/timeZoneFromAddress.js). */
+export interface AddressTimeZone { zone: string; words: string; state: string }
 
 export interface BusinessProfileResponse {
   profile: BusinessProfileFields;
@@ -951,6 +964,11 @@ export interface BusinessProfileResponse {
   updatedAt: string | null;
   updatedByUserId: string | null;
   sources: Array<{ source: string; ok: boolean; error?: string }>;
+  /**
+   * The zone the business's own address tells (13 Nov 2026), read-only: "Mountain (America/Denver)".
+   * The server saves it as the business's zone when the address is saved and none is set; null when the address does not say.
+   */
+  timeZoneFromAddress?: AddressTimeZone | null;
   /** Only on a PUT response. */
   changed?: boolean;
   changes?: Array<{ field: string; from: unknown; to: unknown }>;

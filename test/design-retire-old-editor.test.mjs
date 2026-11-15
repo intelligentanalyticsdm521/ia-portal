@@ -55,7 +55,40 @@ describe("retire the old editor: the converter", () => {
       { id: "t", kind: "text", content: "x", x: 0, y: 0, w: 10, h: 10, curve: 40, effect: "neon" },
       { id: "i", kind: "image", x: 0, y: 0, w: 10, h: 10, mask: "circle" },
     ] }, { id: "d", title: "D", business: "B" });
-    for (const w of ["charts", "curved text", "text effects", "masks", "pages after the first", "gradient background", "empty picture frames"]) assert.ok(r.leftOut.some((x) => x.includes(w)), w);
+    // 11 Nov 2026 (the port of the older studio's tools): charts, curved text, text effects, masks and a gradient background come across now.
+    for (const w of ["empty picture frames"]) assert.ok(r.leftOut.some((x) => x.includes(w)), w);
+    for (const w of ["charts", "curved text", "text effects", "masks", "gradient background", "pages after the first"]) assert.ok(!r.leftOut.some((x) => x.includes(w)), `${w} is no longer left out`);
+    // Every page comes across (pages two onward were scene.pages): here, an empty second page.
+    assert.equal(r.site.pages.length, 2);
+    assert.equal(r.site.pages[1].title, "Page 2");
+    const ws = r.site.pages[0].sections[0].columns[0].widgets;
+    assert.equal(ws[0].type, "chart");
+    assert.equal(ws[1].options.curve, "up");
+    assert.equal(ws[1].options.effect, "neon");
+    assert.equal(ws[2].options.cropShape, "circle");
+    assert.deepEqual(r.site.pages[0].sections[0].style.base.gradient, { from: "#000", to: "#fff", angle: 90 });
+    const svg = compileCanvas(r.site.pages[0]).svg;
+    assert.match(svg, /<linearGradient id="page-bg"/);
+    assert.match(svg, /<textPath /);
+  });
+
+  test("the ported tools come across from the old editor: a shape's gradient, a picture's adjustments and flips, an outline", () => {
+    const r = sceneToSite({ version: 1, width: 500, height: 500, layers: [
+      { id: "s", kind: "shape", shape: "rect", fill: "#111111", gradient: { from: "#ff0000", to: "#0000ff", dir: "v" }, x: 0, y: 0, w: 10, h: 10 },
+      { id: "i", kind: "image", src: "a.jpg", x: 0, y: 0, w: 10, h: 10, flipH: true, filters: { brightness: 1.2, grayscale: true, tint: "#123456" } },
+      { id: "t", kind: "text", content: "Hi", x: 0, y: 0, w: 10, h: 10, outline: "#00ff00" },
+      { id: "p", kind: "shape", shape: "rect", fill: "#111111", pattern: { kind: "dot", colour: "#000" }, x: 0, y: 0, w: 10, h: 10 },
+    ] }, { id: "d", title: "D", business: "B" });
+    const ws = r.site.pages[0].sections[0].columns[0].widgets;
+    assert.deepEqual([ws[0].options.fillType, ws[0].options.fill, ws[0].options.fill2, ws[0].options.fillAngle], ["linear", "#ff0000", "#0000ff", 180]);
+    assert.equal(ws[1].options.flipH, true);
+    assert.equal(ws[1].options.brightness, 40);
+    assert.equal(ws[1].options.saturation, -100);
+    assert.equal(ws[1].options.tint, "#123456");
+    assert.equal(ws[2].options.effect, "outline");
+    assert.equal(ws[2].options.effectColor, "#00ff00");
+    assert.ok(r.leftOut.some((x) => x.includes("pattern fills")));
+    assert.ok(!r.leftOut.some((x) => x.includes("flipped")), "a picture flips now");
   });
 
   test("every starter template the old editor ships converts and draws", () => {
@@ -90,9 +123,12 @@ describe("retire the old editor: Canvas Studio's doors", () => {
   test("the list of what the old editor did that the new one does not is kept with the converter", () => {
     // 2 Nov 2026: designs and templates save to the account and Save to Media
     // Library works from the new canvas, so neither is on the list any more.
-    assert.equal(OLD_EDITOR_ONLY.length, 7);
+    // 11 Nov 2026: the ported tools (charts, curved text and effects, masks and frames, adjustments, Remove
+    // background, gradients, flipping a picture) are off the list; what is still missing stays on it.
+    assert.equal(OLD_EDITOR_ONLY.length, 4);
     assert.ok(!OLD_EDITOR_ONLY.some((x) => /account|Media Library/.test(x)));
-    for (const w of [/More than one page/, /Charts/, /Curved text/, /masks/, /Gradient and pattern/, /Flip/, /Smart Resize/]) assert.ok(OLD_EDITOR_ONLY.some((x) => w.test(x)), String(w));
+    for (const w of [/Italic, underline and strike/, /Pattern fills/, /Flipping words and shapes/, /Smart Resize/]) assert.ok(OLD_EDITOR_ONLY.some((x) => w.test(x)), String(w));
+    for (const gone of [/Chart/i, /Curved text/i, /text effects/i, /mask/i, /frames/i, /adjustment/i, /Remove background/i, /Gradient/i, /More than one page/i]) assert.ok(!OLD_EDITOR_ONLY.some((x) => gone.test(x)), `ported: ${gone}`);
   });
 });
 

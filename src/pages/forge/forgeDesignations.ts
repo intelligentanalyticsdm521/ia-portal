@@ -38,11 +38,11 @@ export function summarizeSplit(rows: DesignationRow[], giftAmount: number | stri
   const total = `Designated ${MONEY.format(designated / 100)} of ${MONEY.format(gift / 100)}`;
   let message: string;
   if (!rows.length) message = 'This gift is not in any fund yet. Add a fund to place it.';
-  else if (!distinct) message = `${total} — the same fund is listed twice. Combine them into one line.`;
-  else if (!everyPositive) message = `${total} — every line needs an amount above zero.`;
-  else if (difference > 0) message = `${total} — ${MONEY.format(difference / 100)} still to place.`;
-  else if (difference < 0) message = `${total} — over by ${MONEY.format(-difference / 100)}.`;
-  else message = `${total} — balanced.`;
+  else if (!distinct) message = `${total}: the same fund is listed twice. Combine them into one line.`;
+  else if (!everyPositive) message = `${total}: every line needs an amount above zero.`;
+  else if (difference > 0) message = `${total}: ${MONEY.format(difference / 100)} still to place.`;
+  else if (difference < 0) message = `${total}: over by ${MONEY.format(-difference / 100)}.`;
+  else message = `${total}: balanced.`;
   return { designated: designated / 100, difference: difference / 100, reconciles, message };
 }
 

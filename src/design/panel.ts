@@ -17,11 +17,12 @@
  * Pure: no React, so the tests read the same tables the panel draws.
  */
 import { defLock, type WidgetLock, type WidgetTier } from "../builder/tier";
+import { WIDGETS_BY_KIND } from "../builder/registry";
 import type { ModeId } from "./schema";
 import type { WidgetDef } from "./widgets/types";
 
 /** The groups, in the order the panel shows them. */
-export const PANEL_GROUP_ORDER = ["Basic", "General", "Site", "Shop", "Document", "Design", "Logo"] as const;
+export const PANEL_GROUP_ORDER = ["Sections", "Basic", "General", "Site", "Shop", "Document", "Design", "Logo"] as const;
 export type PanelGroup = (typeof PANEL_GROUP_ORDER)[number];
 
 /**
@@ -47,6 +48,8 @@ export function panelGroupOf(def: Pick<WidgetDef, "type" | "group">): PanelGroup
     case "Shop": return "Shop";
     case "Document": return "Document";
     case "Logo": return "Logo";
+    // Website Studio on a WordPress page: the sections arion-api builds (design/wordpress/widgets.ts).
+    case "Sections": return "Sections";
     default: return "Design";
   }
 }
@@ -79,6 +82,8 @@ export const BUILDER_FEATURE: Readonly<Record<ModeId, { key: string; plan: strin
 };
 
 export function tierOf(type: string): WidgetTier {
+  // Document Studio's proposal parts keep the proposal widget's own tier (a Price Table is Pro wherever it lands).
+  if (type.startsWith("proposal:")) return WIDGETS_BY_KIND[type.slice(9)]?.tier === "pro" ? "pro" : "free";
   return DESIGN_WIDGET_TIERS[type] ?? "free";
 }
 

@@ -68,8 +68,8 @@ export const FACEBOOK_PAGE_DEF: FamilyWidgetDef = {
   kind: "facebook_page",
   label: "Facebook Page",
   description: {
-    website: "Your Facebook page on the page — posts, events, or a message button.",
-    landing: "Your Facebook page on the page — posts, events, or a message button.",
+    website: "Your Facebook page on the page: posts, events, or a message button.",
+    landing: "Your Facebook page on the page: posts, events, or a message button.",
   },
   icon: "Facebook",
   picture: pictureFrom(box(8, 6, 48, 28) + solid(8, 6, 48, 9) + bar(14, 20, 34) + bar(14, 27, 24)),

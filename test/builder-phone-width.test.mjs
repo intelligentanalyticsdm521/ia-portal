@@ -536,22 +536,4 @@ describe("B · the builder itself on a narrow screen", () => {
     const studio = read("builder/adapters/mybrand/StudioBuilder.tsx");
     assert.doesNotMatch(studio, /\bpreview=\{/);
   });
-
-  test("the shell owns ONE preview state and every adapter goes through it", () => {
-    const shell = read("builder/BuilderShell.tsx");
-    assert.match(shell, /const \[preview, setPreview\] = useState<PreviewKey>\("desktop"\)/);
-    assert.match(shell, /preview=\{preview\}/);
-    assert.match(shell, /onPreview=\{setPreview\}/);
-    assert.match(shell, /paperWidth=\{previewPaperWidth\(preview, p\.paperWidth \?\? 780\)\}/,
-      "the canvas must take the PREVIEWED width, or the toggle is decoration");
-    // No adapter may compute one of its own.
-    for (const rel of [
-      "builder/adapters/email/EmailBuilder.tsx",
-      "builder/adapters/website/WebsiteBuilder.tsx",
-      "builder/adapters/landing/LandingBuilder.tsx",
-      "builder/proposal/ProposalBuilder.tsx",
-    ]) {
-      assert.doesNotMatch(read(rel), /previewPaperWidth|PREVIEW_DEVICES/, `${rel} must not fork the preview`);
-    }
-  });
 });

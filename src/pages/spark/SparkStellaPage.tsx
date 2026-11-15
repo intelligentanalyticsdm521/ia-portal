@@ -120,7 +120,7 @@ export function SparkStellaPage() {
                       ? "rgb(248, 250, 252)"  // slate-50
                       : brandColor(`rgba(239, 108, 51, ${0.15 + intensity * 0.75})`);
                     return (
-                      <td key={h} title={cell ? `${DOW_LABELS[d]} ${h}:00 — ${cell.sends} sends, ${cell.opens} opens, ${cell.rate}% rate` : ""}
+                      <td key={h} title={cell ? `${DOW_LABELS[d]} ${h}:00, ${cell.sends} sends, ${cell.opens} opens, ${cell.rate}% rate` : ""}
                         className="w-7 h-6 border border-white"
                         style={{ background: bg }}>
                         {!lowSample && cell.rate >= maxRate * 0.85 ? <div className="text-[8px] text-center font-bold text-slate-700">{Math.round(cell.rate)}</div> : null}
@@ -150,7 +150,7 @@ export function SparkStellaPage() {
           </div>
           {perContact && (
             <div className="border border-slate-200 rounded p-2 text-sm">
-              <span className="font-semibold">{perContact.label}</span> — best hour for this contact ({perContact.opens_at_this_hour} opens at this hour)
+              <span className="font-semibold">{perContact.label}</span>: best hour for this contact ({perContact.opens_at_this_hour} opens at this hour)
             </div>
           )}
           {perContact === null && contactId && !loading && (

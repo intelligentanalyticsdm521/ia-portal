@@ -81,13 +81,13 @@ test("the drafted reply is not duplicated onto this tab", () => {
 test("a chat draft is editable words, and its subject is never sent", () => {
   assert.match(responder, /function isWords\(d: ResponderDraft\)/);
   assert.match(responder, /d\.kind === "reply" \|\| d\.kind === "chat_reply"/);
-  assert.match(visibleText(responder), /your summary — not sent/);
+  assert.match(visibleText(responder), /your summary, not sent/);
 });
 
 test("Lead sources separates Inbound from Intake, in the locked words", () => {
   const text = visibleText(sources);
-  assert.match(text, /Inbound — your own website/);
-  assert.match(text, /Intake — platforms you connect/);
+  assert.match(text, /Inbound: your own website/);
+  assert.match(text, /Intake: platforms you connect/);
   // SPARK pack 2 (2026-09-09): "No key, nothing to paste" was TRUE only for a
   // website we host, and web chat existed only for those — a business whose
   // site we do not host had no site row, so no key, so nothing to switch on.

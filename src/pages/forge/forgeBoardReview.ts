@@ -80,7 +80,7 @@ export function planHeadline(plan: BoardPlanLine[]): string {
   const parts = DECISION_ORDER.filter((d) => n(d) > 0).map((d) => `${n(d)} ${d}`);
   const list = parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
   const changing = plan.filter((p) => p.changes).length;
-  return `${list} — ${changing} ${changing === 1 ? 'award changes' : 'awards change'} when you apply.`;
+  return `${list}: ${changing} ${changing === 1 ? 'award changes' : 'awards change'} when you apply.`;
 }
 
 /**

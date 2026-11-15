@@ -17,6 +17,11 @@ import { TOPIC as teamRolesAgency } from "./howto/team-roles-agency";
 import { TOPIC as whatReachesYourPhone } from "./howto/what-reaches-your-phone";
 // 11 Nov 2026: IDA apps, install on a phone or computer (SCOPE_IDA_APPS_DESKTOP_MOBILE_2026-11-10).
 import { TOPIC as installTheApp } from "./howto/install-the-app";
+// 11 Nov 2026: business groups, phase 1 (MOCKUP_BUSINESS_GROUP_2026-11-11): the business picker and the group bill.
+import { TOPIC as businessGroup } from "./howto/business-group";
+import { TOPIC as groupBill } from "./howto/group-bill";
+// 11 Nov 2026: business groups, phase 2 (mockup tab 3): shared customers, lists from the other business, the logged copy.
+import { TOPIC as groupContacts } from "./howto/group-contacts";
 import { TOPIC as sparkBasics } from "./howto/spark-basics";
 import { TOPIC as contactsCompanies } from "./howto/contacts-companies";
 import { TOPIC as firstLeadRun } from "./howto/first-lead-run";
@@ -26,6 +31,8 @@ import { TOPIC as firstLeadRun } from "./howto/first-lead-run";
 import { TOPIC as setUpLeadGen } from "./howto/set-up-lead-gen";
 import { TOPIC as emailCampaign } from "./howto/email-campaign";
 import { TOPIC as newsletterStudio } from "./howto/newsletter-studio";
+// 11 Nov 2026: one Creative Studio: landing pages are built in Landing Page Studio.
+import { TOPIC as landingPageStudio } from "./howto/landing-page-studio";
 import { TOPIC as pipelineDeals } from "./howto/pipeline-deals";
 // 2 Nov 2026: Sales, plan by plan (its Tour and Self Guided are the Sales in SPARK
 // Pro and Business section of the CRM & Marketing walkthrough; the add-on was retired 3 Nov 2026).
@@ -44,10 +51,20 @@ import { TOPIC as importStatement } from "./howto/import-statement";
 import { TOPIC as reportsCloseMonth } from "./howto/reports-close-month";
 import { TOPIC as arionBasics } from "./howto/arion-basics";
 import { TOPIC as designStudioWebPage } from "./howto/design-studio-web-page";
+// 15 Nov 2026: headers and footers, the four new footer starts and "Build your header and footer" (MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15).
+import { TOPIC as headersFooters } from "./howto/headers-footers";
+// 11 Nov 2026: comments off unless the business turns them on (Settings > ARION > Publishing).
+import { TOPIC as websiteComments } from "./howto/website-comments";
 // 6 Nov 2026: the website interview and Update my whole site with AI (scope SCOPE_AI_WEBSITE_INTERVIEW_2026-11-06);
 // 7 Nov 2026: "Build your website in minutes with AI" folded into it (MERGED_TOPICS).
 import { TOPIC as aiWebsiteBuild } from "./howto/ai-website-build";
+import { TOPIC as addAWebsite } from "./howto/add-a-website";
+import { TOPIC as siteMigration } from "./howto/site-migration";
 import { TOPIC as creativeStudioPosts } from "./howto/creative-studio-posts";
+// 12 Nov 2026: the blog page and IDA's guide in Website Studio (approved mockups 11 and 12 Nov).
+import { TOPIC as blogPage } from "./howto/blog-page";
+// 15 Nov 2026: mega menus in Website Studio's Menu widget (approved mockup MOCKUP_STUDIO_MEGA_MENU_2026-11-15).
+import { TOPIC as websiteMegaMenu } from "./howto/website-mega-menu";
 import { TOPIC as seoBasics } from "./howto/seo-basics";
 import { TOPIC as argusBasics } from "./howto/argus-basics";
 // 11 Nov 2026: Ask IDA (approved mockup) takes in Ask ARGUS and Projects (MERGED_TOPICS below).
@@ -56,6 +73,8 @@ import { TOPIC as agentsPlaybookNeedsYou } from "./howto/agents-playbook-needs-y
 // 6 Nov 2026: ARGUS does it (scope SCOPE_ARGUS_DOES_IT_2026-11-06): asking ARGUS to do the work, and its rules.
 import { TOPIC as askArgusDoIt } from "./howto/ask-argus-do-it";
 import { TOPIC as argusPermissions } from "./howto/argus-permissions";
+// 13 Nov 2026 (Brandon): how IDA's models use a business's data, and the opt-out row (Settings > IDA > How IDA works for you since 14 Nov).
+import { TOPIC as howIdaLearns } from "./howto/how-ida-learns";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
 import { TOPIC as readingInsights } from "./howto/reading-insights";
 
@@ -65,14 +84,15 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
-  findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone, installTheApp,
+  findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone, installTheApp, businessGroup, groupBill,
   askIda, askArgusDoIt,
-  sparkBasics, contactsCompanies, setUpLeadGen, firstLeadRun, emailCampaign, newsletterStudio, pipelineDeals, salesAddon, propertyMaps,
+  sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
-  arionBasics, aiWebsiteBuild, designStudioWebPage, creativeStudioPosts, seoBasics,
+  arionBasics, aiWebsiteBuild, addAWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, blogPage, seoBasics,
+  headersFooters,
   ...HESTIA_HOWTO,
-  argusBasics, argusPermissions, agentsPlaybookNeedsYou,
+  argusBasics, argusPermissions, howIdaLearns, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);
 
@@ -84,8 +104,8 @@ export const HELP_GROUPS: ReadonlyArray<{ key: HelpGroup; label: string; product
   { key: "oliver", label: "OLIVER", product: "Invoicing & Administration", journey: "oliver" },
   { key: "stella", label: "STELLA", product: "Ledger & Reporting", journey: "stella" },
   { key: "arion", label: "ARION", product: "Digital Presence", journey: "arion" },
-  { key: "forge", label: "HESTIA", product: "Integrations & Software", journey: "forge" },
-  { key: "argus", label: "ARGUS", product: "Agents & Automations", journey: "argus" },
+  { key: "forge", label: "HESTIA", product: "Custom Software", journey: "forge" },
+  { key: "argus", label: "ARGUS", product: "Automations", journey: "argus" },
   { key: "insights", label: "Insights", product: "Every product", journey: null },
 ]);
 

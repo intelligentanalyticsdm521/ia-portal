@@ -564,7 +564,7 @@ function DayTimeline({
       }}>
         <div style={{ fontSize: 12, color: "#5A7A8A" }}>
           {events.length === 0
-            ? "No jobs scheduled — click any open slot to schedule a new one."
+            ? "No jobs scheduled: click any open slot to schedule a new one."
             : `${events.length} item${events.length === 1 ? "" : "s"} on the schedule. Click an open slot to add a new job.`}
         </div>
         {isToday && (

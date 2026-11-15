@@ -298,9 +298,9 @@ function AssetForm({ onClose, onSaved, post }: {
         <div style={{ gridColumn: "span 3" }}>
           <label style={label}>How did you pay for it?</label>
           <select value={funding} onChange={(e) => setFunding(e.target.value as "bank" | "loan" | "already")} style={input} aria-label="How did you pay for it?">
-            <option value="bank">From the bank account — the cost comes out of Cash</option>
-            <option value="loan">With a loan — the cost sits against Loans Payable</option>
-            <option value="already">It is already in my books — post nothing</option>
+            <option value="bank">From the bank account: the cost comes out of Cash</option>
+            <option value="loan">With a loan: the cost sits against Loans Payable</option>
+            <option value="already">It is already in my books: post nothing</option>
           </select>
           <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 4 }}>
             Bank or loan puts the cost on the balance sheet under Equipment &amp; Vehicles the day you bought it.
@@ -309,7 +309,7 @@ function AssetForm({ onClose, onSaved, post }: {
         </div>
       </div>
       <div style={{ marginTop: 14, fontSize: 11, color: "#5A7A8A", lineHeight: 1.6 }}>
-        STELLA spreads the cost evenly across those months — straight line. If your accountant
+        STELLA spreads the cost evenly across those months: straight line. If your accountant
         depreciates this on a tax schedule instead, record it here for the register and keep filing
         from their figures; the monthly posting is a bookkeeping estimate, not a tax return.
       </div>

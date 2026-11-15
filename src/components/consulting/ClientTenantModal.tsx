@@ -54,10 +54,12 @@ import DocumentationPage from "../../pages/help/DocumentationPage";
 import SettingsTutorialsPage from "../../pages/settings/SettingsTutorialsPage";
 import { PlatformTeamAccess } from "../../pages/settings/PlatformTeamAccess";
 import { AddSiteFlow } from "../../pages/sites/AddSiteFlow";
+import { AddWebsiteFlow } from "../../pages/sites/AddWebsiteFlow";
 import { SiteProvisioningStatus } from "../../pages/sites/SiteProvisioningStatus";
 import { ConsultingIntakeFormPage } from "../../pages/consulting/ConsultingIntakeFormPage";
 import { FeatureUnavailable } from "../FeatureUnavailable";
 import { PlanWall } from "../PlanWall";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 const PLATFORM_API_BASE = (import.meta.env.VITE_PLATFORM_API_BASE_URL as string) || "";
 
@@ -69,6 +71,7 @@ interface Props {
 }
 
 export function ClientTenantModal({ open, tenantId, tenantName, onClose }: Props) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const founderState = useAppState();
   const { getToken } = useAccessToken();
   const [clientActive, setClientActive] = useState<SelectTenantResponse | null>(null);
@@ -148,7 +151,7 @@ export function ClientTenantModal({ open, tenantId, tenantName, onClose }: Props
       product="oliver"
       eyebrow="CONSULTANT WORKSPACE"
       title={`Working in: ${tenantName || "Client"}`}
-      subtitle="Intelligent Analytics — Consultant Mode"
+      subtitle={fillAgency("{agency} · Consultant Mode", agencyName)}
       size="xl"
     >
       <div style={{ width: "100%", height: "100%", overflow: "hidden", background: "#f8fafc" }}>
@@ -206,7 +209,8 @@ export function ClientTenantModal({ open, tenantId, tenantName, onClose }: Props
                   <Route path="spark/lifecycle" element={<SparkCustomerLifecyclePage />} />
                   <Route path="spark/sync-issues" element={<SparkSyncIssuesPage />} />
                   <Route path="team-access" element={<PlatformTeamAccess />} />
-                  <Route path="sites/new" element={<AddSiteFlow />} />
+                  <Route path="sites/new" element={<AddWebsiteFlow />} />
+                  <Route path="sites/new/classic" element={<AddSiteFlow />} />
                   <Route path="sites/:siteId/provisioning" element={<SiteProvisioningStatus />} />
                   <Route
                     path="consulting/intake/:submissionId"

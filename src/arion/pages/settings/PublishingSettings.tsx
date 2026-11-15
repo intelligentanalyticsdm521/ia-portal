@@ -10,11 +10,13 @@
  *   Tracking & scripts: Google Analytics, the Meta pixel, and the owner's own
  *   code for the head and the end of the page. Saved here, put on every page
  *   at the next publish.
+ *   Comments (11 Nov 2026): Allow comments, off by default and kept off.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Card, EmptyPanel, Loading } from '../../components/Ui';
 import { useArionContext } from '../../useArionContext';
-import { longDate, useSiteOps, type PublishingState, type Tracking } from '../../sites/siteOpsApi';
+import { longDate, useSiteOps, type CommentsState, type PublishingState, type Tracking } from '../../sites/siteOpsApi';
+import { useAgencyName, fillAgency } from "../../../lib/agencyName";
 
 const field: React.CSSProperties = { width: '100%', padding: '8px 10px', border: '1px solid var(--border-color, #CBD5E1)', borderRadius: 6, fontSize: 13, boxSizing: 'border-box' };
 const lbl: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-primary, #0B1C24)', margin: '10px 0 4px' };
@@ -32,7 +34,96 @@ function ModeChoice({ value, on, title, text, onPick, disabled }: { value: strin
   );
 }
 
+/** "Turned off by Pat Lee, November 11, 2026" style lines and the log's labels. */
+const COMMENT_SOURCE_WORDS: Record<string, string> = { setting: 'Switched', daily_check: 'Daily check', provision: 'Set up' };
+
+/**
+ * Comments (11 Nov 2026). Brandon: "They shouldn't even have comments on at all
+ * ... make sure posts are defaulted to off unless they turn them on."
+ * Off by default; while off the platform closes comments on the website every
+ * day. On, each post still starts off and is switched on in its Page settings.
+ * Loads on its own, so a slow website never holds up the rest of this page.
+ */
+export function CommentsCard({ siteId }: { siteId: string | null | undefined }) {
+  const ops = useSiteOps();
+  const [state, setState] = useState<CommentsState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [note, setNote] = useState<{ tone: 'good' | 'warn'; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    if (!siteId) return;
+    setError(null);
+    try { setState(await ops.comments(siteId)); } catch (e) { setError((e as Error).message); }
+  }, [siteId, ops]);
+  useEffect(() => { setState(null); setNote(null); void load(); }, [load]);
+
+  const flip = async (on: boolean) => {
+    if (!siteId) return;
+    setSaving(true); setError(null); setNote(null);
+    try {
+      const s = await ops.setComments(siteId, on);
+      setState(s);
+      setNote({ tone: s.applied ? 'good' : 'warn', text: s.message || (on ? 'Comments are on.' : 'Comments are off.') });
+    } catch (e) { setError((e as Error).message); } finally { setSaving(false); }
+  };
+
+  const w = state?.website;
+  return (
+    <Card title="Comments" subtitle="Whether visitors can leave comments under your posts">
+      <div data-testid="comments-card" data-tour="publishing-comments">
+        {error && <div className="warn-notice" role="alert" style={{ marginBottom: 10 }}>{error}</div>}
+        {!state && !error && <div style={help}>Reading your website…</div>}
+        {state && (
+          <>
+            <label style={{ display: 'flex', gap: 10, alignItems: 'center', minHeight: 44, cursor: saving ? 'wait' : 'pointer' }}>
+              <input
+                type="checkbox" data-testid="comments-allow" checked={state.allowComments} disabled={saving}
+                onChange={(e) => void flip(e.target.checked)} style={{ width: 18, height: 18 }}
+              />
+              <span style={{ fontSize: 14, fontWeight: 600 }}>{saving ? 'Saving…' : 'Allow comments'}</span>
+            </label>
+            <div style={help}>
+              {state.allowComments
+                ? 'On: visitors can comment on a post once you switch comments on for that post (each post starts off). Open the post, then Page settings, then Allow comments on this post.'
+                : 'Off: nobody can leave a comment anywhere on your website. We check every day and turn comments back off if anything on your website turns them on.'}
+            </div>
+            {note && (
+              <div role="status" data-testid="comments-note" style={{ marginTop: 10, fontSize: 13, borderRadius: 8, padding: '8px 12px', ...(note.tone === 'good' ? { background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46' } : { background: '#FFFBEB', border: '1px solid #FDE68A', color: '#92400E' }) }}>{note.text}</div>
+            )}
+            <div data-testid="comments-website" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.6 }}>
+              {state.staticSite
+                ? 'Your website publishes static pages, which never take comments.'
+                : !w
+                  ? null
+                  : !w.reached
+                    ? <span style={{ color: '#92400E' }}>{w.problem}</span>
+                    : <>Your website right now: comments {w.allowComments ? 'on' : 'off'}{!w.allowComments ? ((w.openItems ?? 0) === 0 ? ', nothing open to comments.' : `, ${w.openItems} still open (closed at the next check).`) : '.'}</>}
+            </div>
+            {state.switchedAt && (
+              <div style={help}>
+                Turned {state.allowComments ? 'on' : 'off'}{state.switchedBy ? ` by ${state.switchedBy}` : ''}, {longDate(state.switchedAt)}.
+              </div>
+            )}
+            {state.history.length > 0 && (
+              <div style={{ marginTop: 12 }}>
+                <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>What the platform did</div>
+                {state.history.map((h, i) => (
+                  <div key={i} data-testid="comments-history-row" style={{ fontSize: 12.5, lineHeight: 1.6, borderTop: '1px solid var(--border-color, #EEF2F6)', padding: '4px 0' }}>
+                    <strong>{COMMENT_SOURCE_WORDS[h.source] || h.source}</strong>, {longDate(h.at)}: {h.detail}
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 export function PublishingSettings() {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { selectedSite, activeSiteId, loading: sitesLoading } = useArionContext();
   const ops = useSiteOps();
   const [state, setState] = useState<PublishingState | null>(null);
@@ -106,7 +197,7 @@ export function PublishingSettings() {
         <div style={{ marginTop: 14 }}>
           <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>Where it publishes</div>
           {state.targets.length === 0 && state.mode === 'wordpress' && <div style={{ fontSize: 13 }}>Production: this WordPress website itself.</div>}
-          {state.targets.length === 0 && state.mode === 'static' && <div style={{ fontSize: 13 }}>No host is set up yet. IA sets it up with you before the first publish.</div>}
+          {state.targets.length === 0 && state.mode === 'static' && <div style={{ fontSize: 13 }}>{fillAgency("No host is set up yet. {agency} sets it up with you before the first publish.", agencyName)}</div>}
           {state.targets.map((t) => (
             <div key={t.env} data-testid={`publish-target-${t.env}`} style={{ fontSize: 13, lineHeight: 1.7, borderTop: '1px solid var(--border-color, #EEF2F6)', padding: '6px 0' }}>
               <strong>{envName(t.env)}</strong>: {kindName(t.kind)}{t.host ? ` (${t.host})` : ''}{t.publicUrl ? <> · <a href={t.publicUrl} target="_blank" rel="noreferrer">{t.publicUrl}</a></> : null}
@@ -131,6 +222,8 @@ export function PublishingSettings() {
           <button type="button" className="abtn abtn-sky" data-testid="tracking-save" disabled={busy === 'tracking'} onClick={saveTracking}>{busy === 'tracking' ? 'Saving…' : 'Save tracking & scripts'}</button>
         </div>
       </Card>
+
+      <CommentsCard siteId={activeSiteId} />
 
       {/* Piece 7 (scope: leaving clients get "Download your site" and "Export to WordPress"). */}
       <Card title="Take your website with you" subtitle="Your website is yours: a copy of every file, and your posts in WordPress's own format">

@@ -77,7 +77,7 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
     name: 'HESTIA',
     tagline: 'Non-Profit',
     description:
-      'Case management and fundraising for non-profits — who you serve, what they receive, and where the money comes from.',
+      'Case management and fundraising for non-profits: who you serve, what they receive, and where the money comes from.',
     /* Approved 13 Nov 2026 (mockup walks/HESTIA_NAV_MOCKUP_2026-11-13.html,
        option A): the software is picked at the top of the menu, and below it
        these sections read like every other platform's. */

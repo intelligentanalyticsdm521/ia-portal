@@ -382,7 +382,7 @@ export function CustomerLocationPicker({
           <p style={{ fontSize: 11, color: "#5A7A8A", margin: 0 }}>
             {locations.length === 1
               ? `One location: ${locations[0].name}.`
-              : "No locations on this customer yet — add one from their record to put the work at an address."}
+              : "No locations on this customer yet: add one from their record to put the work at an address."}
           </p>
         )}
       </div>

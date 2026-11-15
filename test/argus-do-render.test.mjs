@@ -77,7 +77,7 @@ before(async () => {
         import { createRoot } from "react-dom/client";
         import { MemoryRouter, useLocation } from "react-router-dom";
         import { AskArgusPanel } from "./src/components/argus/AskArgusPanel.tsx";
-        import { ArgusPermissionsView } from "./src/pages/argus/ArgusPermissionsPage.tsx";
+        import { IdaPermissionsView } from "./src/pages/ida/IdaPermissionsView.tsx";
         import { ArgusDailySummary } from "./src/components/argus/do/ArgusDailySummary.tsx";
         import { useArgusDoApi, forgetArgusDoEnabled } from "./src/hooks/useArgusDo.ts";
         import { forgetDoStores } from "./src/lib/argusDoStore.ts";
@@ -89,7 +89,7 @@ before(async () => {
         export { act, forgetArgusDoEnabled, forgetDoStores, forgetChatSessions, forgetImports };
         function Where() { const l = useLocation(); return createElement("output", { "data-where": l.pathname + l.search }); }
         const free = { localDeps: { matchIntent, searchSteps: searchJourneySteps, help: { index: HELP_INDEX, features: null, flowNames: [] } }, sources: () => ({ lumenGet: () => Promise.reject(new Error("no")), flows: null, needsYou: async () => 0, usage: null, features: null, products: null, usagePlan: null }) };
-        function Rules({ enabled }) { const api = useArgusDoApi(); return createElement(ArgusPermissionsView, { api, enabled }); }
+        function Rules({ enabled }) { const api = useArgusDoApi(); return createElement(IdaPermissionsView, { api, enabled }); }
         function Summary() { const api = useArgusDoApi(); return createElement(ArgusDailySummary, { api, now: new Date(2026, 10, 12, 7) }); }
         const VIEWS = {
           // Ask IDA (11 Nov 2026): the small chat (state A) by default; size "panel" is the docked side panel (state B).
@@ -340,15 +340,37 @@ describe("C. the buttons send the right calls", () => {
     assert.equal(text(m.host.querySelector('[data-do-permission="req-1"] [data-do-answered]')), "You asked for a change: Send it Wednesday instead");
     assert.ok(m.host.querySelector('[data-do-permission="req-2"]'), "the revised plan asks again");
   });
-  test("C5 with a card waiting, the box says 'Or tell me what to change...' and Enter sends the change", async () => {
+  // Series video 13 Nov 2026: with 15 reminders waiting, "Put STELLA's suggested categories on the bank lines" was
+  // sent as a change to the reminders (declined) and the bank lines were never done. Mutation check: the old
+  // `if (pending && raw === undefined) { choose(pending, "no", text); return; }` turns C5 red.
+  test("C5 with a card waiting, a new question is asked as new (the card keeps waiting); only a plain yes or no answers the card", async () => {
     const card = await withCard();
     const input = m.host.querySelector("[data-do-input]");
-    assert.equal(input.placeholder, "Or tell me what to change...");
-    assert.equal(input.getAttribute("aria-label"), "Tell IDA what to change");
-    await type(input, "Only the ones in Plano");
+    assert.equal(input.placeholder, "Say yes or no, or ask something else...");
+    assert.equal(input.getAttribute("aria-label"), "Answer yes or no, or message IDA");
+    const before = doCalls().length;
+    await type(input, "Put STELLA's suggested categories on the bank lines");
     await key(input, "Enter");
-    assert.deepEqual(doCalls().at(-1).body, { choice: "no", change: "Only the ones in Plano" });
+    const asked = doCalls().slice(before);
+    assert.ok(!asked.some((c) => c.path.includes("/permissions/")), "the card was not answered");
+    assert.equal(asked.at(-1).path, "/api/v1/argus/do");
+    assert.equal(asked.at(-1).body.message, "Put STELLA's suggested categories on the bank lines");
+    assert.equal(card.querySelector("[data-do-answered]"), null, "the card still waits");
     void card;
+  });
+  test("C5b with a card waiting, a typed plain yes allows it once", async () => {
+    await withCard();
+    const input = m.host.querySelector("[data-do-input]");
+    await type(input, "Yes, go ahead.");
+    await key(input, "Enter");
+    assert.deepEqual(doCalls().at(-1), { method: "POST", path: "/api/v1/argus/do/permissions/req-1", body: { choice: "allow_once" } });
+  });
+  test("C5c with a card waiting, a typed plain no says no", async () => {
+    await withCard({ "POST /api/v1/argus/do/permissions/req-1": turn([{ type: "text", text: "OK, I won't send it." }]) });
+    const box = m.host.querySelector("[data-do-input]");
+    await type(box, "no thanks");
+    await key(box, "Enter");
+    assert.deepEqual(doCalls().at(-1), { method: "POST", path: "/api/v1/argus/do/permissions/req-1", body: { choice: "no" } });
   });
   test("C6 Do it, Show me first and Turn it on send the suggestion's ask to /argus/do", async () => {
     await withCard();
@@ -436,99 +458,117 @@ describe("D. busy, errors, keyboard, screen reader, free help", () => {
   });
 });
 
-const RULES = { data: { rules: [
-  { kind: "read", label: "Look at your business's data and answer", mode: "always", limit: null, setBy: null, setAt: null, default: true },
-  { kind: "draft", label: "Draft anything (emails, posts, pages, invoices)", mode: "always", limit: null, setBy: null, setAt: null, default: true },
-  { kind: "send.campaign", label: "Send campaigns", mode: "ask", limit: null, setBy: null, setAt: null, default: true },
-  { kind: "send.invoice", label: "Send invoices", mode: "ask", limit: null, setBy: null, setAt: null, default: true },
-  { kind: "send.inquiry_reply", label: "Answer inquiries", mode: "ask", limit: null, setBy: null, setAt: null, default: true },
-  { kind: "money.refund", label: "Refunds", mode: "never", limit: null, setBy: null, setAt: null, default: true },
-  { kind: "helpers.turn_on", label: "Turn helpers on or off (follow-ups, reminders)", mode: "ask", limit: null, setBy: null, setAt: null, default: true },
+// Settings > IDA > What IDA may do (11 Nov 2026, approved walks/MOCKUP_IDA_SETTINGS_2026-11-11.html):
+// one block per agent, Area | What IDA can do | Allowed | Limit, a choice saves at once, Always that
+// needs a limit waits for it, a Coming line has no switch. The server's rules carry product and area.
+const R = (kind, label, product, area, extra = {}) => ({ kind, label, mode: "ask", limit: null, setBy: null, setAt: null, default: true, product, area, live: true, guard: null, ...extra });
+const IDA_RULES = { data: { rules: [
+  R("read", "Look at your business's data and answer", "ida", "Answers and drafts", { mode: "always", fixed: true, note: "Free" }),
+  R("draft", "Write drafts in any product (nothing is sent)", "ida", "Answers and drafts", { mode: "always", note: "Drafts wait for you" }),
+  R("helpers.turn_on", "Switch on an agent's job", "ida", "Agents"),
+  R("website.edit", "Edit pages (you approve each change)", "arion", "Website", { mode: "always" }),
+  R("arion.social_post", "Write and schedule posts", "arion", "Social", { live: false }),
+  R("send.campaign", "Schedule email campaigns", "spark", "Campaigns", { limitField: "maxRecipients", limitLabel: "Most people per send" }),
+  R("send.inquiry_reply", "Answer new inquiries", "spark", "Sales", { limitField: "maxPerDay", limitLabel: "Most per day" }),
+  R("send.invoice", "Send invoices", "oliver", "Invoices and payments", { limitField: "maxAmountCents", limitLabel: "Most per invoice" }),
+  R("money.refund", "Refunds", "oliver", "Invoices and payments", { mode: "never", live: false }),
+  R("internal.bank_lines", "Sort bank lines into categories", "stella", "Books"),
+  R("stella.bills_pay", "Pay bills", "stella", "Bills", { live: false, guard: "bank" }),
+  // A line the Portal's copy of the registry does not have: shown in its product and area, no new screen.
+  R("spark.new_thing", "Tag new contacts", "spark", "Contacts"),
 ] } };
 const row = (h, kind) => h.querySelector(`[data-rule="${kind}"]`);
+const seg = (r, mode) => r.querySelector(`[data-rule-mode-button="${mode}"]`);
+const picked = (r) => r.querySelector('[data-rule-mode-button][aria-checked="true"]')?.getAttribute("data-rule-mode-button") || null;
+const openBlock = (h, p) => click(h.querySelector(`[data-ida-product-toggle="${p}"]`));
+const saved = (kind) => (b) => ({ data: { rule: { kind, label: kind, mode: b.mode, limit: b.limit || null, setBy: "owner@example.com", setAt: "2026-11-11T15:00:00Z", default: false } } });
 
-describe("F. Settings > ARGUS > What IDA may do", () => {
-  test("F1 the rules, defaults marked, refunds Never with 'Only you can change this.'", async () => {
-    server({ "GET /api/v1/argus/do/permissions": RULES });
+describe("F. Settings > IDA > What IDA may do", () => {
+  test("F1 one block per agent, the first open; Area, What IDA can do, Allowed, Limit; answering is fixed; the owner note", async () => {
+    server({ "GET /api/v1/argus/do/permissions": IDA_RULES });
     m = ui.mount("rules");
     await settle();
-    assert.deepEqual([...m.host.querySelectorAll("thead th")].map(text), ["Kind of work", "IDA may", "Limit", "Save"]);
-    assert.deepEqual([...m.host.querySelectorAll("[data-rule]")].map((r) => r.getAttribute("data-rule")), ["read", "draft", "send.campaign", "send.invoice", "send.inquiry_reply", "money.refund", "helpers.turn_on"]);
-    for (const r of m.host.querySelectorAll("[data-rule]")) assert.equal(text(r.querySelector("[data-rule-set]")), "Default");
-    const refund = row(m.host, "money.refund");
-    assert.equal(text(refund.querySelector("[data-rule-mode]")), "Never");
-    assert.equal(text(refund.querySelector("[data-refund-note]")), "Only you can change this.");
-    assert.equal(text(row(m.host, "read").querySelector("[data-rule-limit]")), "Free");
-    assert.equal(row(m.host, "read").querySelector("[data-rule-select]").disabled, true, "answering is always on and can't change");
+    assert.deepEqual([...m.host.querySelectorAll("[data-ida-product]")].map((b) => b.getAttribute("data-ida-product")), ["ida", "arion", "spark", "oliver", "stella", "forge", "argus"]);
+    assert.equal(text(m.host.querySelector('[data-ida-product="ida"] [data-ida-product-words]')), "3 things IDA can do, 2 on Always");
+    assert.deepEqual([...m.host.querySelectorAll('[data-ida-product="ida"] thead th')].map(text), ["Area", "What IDA can do", "Allowed", "Limit"]);
+    assert.deepEqual([...m.host.querySelectorAll("[data-rule]")].map((r) => r.getAttribute("data-rule")), ["read", "draft", "helpers.turn_on"], "only Every product is open");
+    assert.ok(row(m.host, "read").querySelector("[data-rule-fixed]"), "answering is always on: no switch");
+    assert.equal(seg(row(m.host, "read"), "never"), null);
     assert.match(text(row(m.host, "read").querySelector("[data-fixed-note]")), /can't change/);
-    // Each kind that sends, charges or refunds has its limit's box (LUMEN's kinds.js).
-    const box = (kind) => { const r = row(m.host, kind); const i = r.querySelector("[data-rule-max]"); return i ? `${text(i.parentElement).replace(/ The most.*$/, "")}|${i.getAttribute("aria-label")}` : null; };
-    assert.equal(box("send.campaign"), "Up to people|Most people per campaign: Send campaigns");
-    assert.match(box("send.invoice"), /^Up to \$ each\|Most money each time: /);
-    assert.match(box("send.inquiry_reply"), /^Up to a day\|Most each day: /);
-    assert.match(box("money.refund"), /^Up to \$ each\|Most money each time: /);
-    assert.equal(box("draft"), null);
-    assert.ok(row(m.host, "send.campaign").querySelector("select").id && m.host.querySelector(`label[for="${row(m.host, "send.campaign").querySelector("select").id}"]`), "each select has its label");
-    // Each dropdown and limit box is named by its kind of work (dev click 6 Nov 2026: read out as "Ask first").
-    for (const r of m.host.querySelectorAll("tr")) { const sel = r.querySelector("[data-rule-select]"); if (sel) assert.match(sel.getAttribute("aria-label") || "", /^What IDA may do: \S/); }
+    assert.equal(text(row(m.host, "read").querySelector("[data-rule-limit]")), "Free");
+    assert.equal(picked(row(m.host, "draft")), "always");
+    assert.equal(text(row(m.host, "draft").querySelector("[data-rule-set]")), "Default");
+    assert.equal(row(m.host, "draft").querySelector("[data-rule-seg]").getAttribute("aria-label"), "What IDA may do: Write drafts in any product (nothing is sent)");
+    assert.equal(text(m.host.querySelector("[data-owner-always]")), "Always asks the owner, whatever is set: users and sign-in, deleting data, paying out of the bank, plans and billing.");
+    // The agents' counts say what is coming.
+    assert.match(text(m.host.querySelector('[data-ida-product="arion"] [data-ida-product-words]')), /^1 thing IDA can do, 1 on Always, \d+ coming$/);
+    assert.equal(text(m.host.querySelector('[data-ida-product="forge"] [data-ida-product-words]')), "0 things IDA can do, 0 on Always, 1 coming");
   });
-  test("F2 campaigns on Always need the most people; Save sends PUT { mode, limit } and says Saved.", async () => {
-    server({ "GET /api/v1/argus/do/permissions": RULES, "PUT /api/v1/argus/do/permissions/send.campaign": (b) => ({ data: { rule: { kind: "send.campaign", label: "Send campaigns", mode: b.mode, limit: b.limit, setBy: "owner@example.com", setAt: "2026-11-06T15:00:00Z", default: false } } }) });
+  test("F2 Coming lines have no switch; a guarded line says it always asks; a new server line shows in its area", async () => {
+    server({ "GET /api/v1/argus/do/permissions": IDA_RULES });
     m = ui.mount("rules");
     await settle();
+    await openBlock(m.host, "arion");
+    const social = row(m.host, "arion.social_post");
+    assert.equal(text(social.querySelector("[data-rule-coming]")), "Coming");
+    assert.equal(social.querySelectorAll("button").length, 0, "never a switch that does nothing");
+    assert.equal(row(m.host, "website.edit").getAttribute("data-rule-live"), "yes");
+    await openBlock(m.host, "oliver");
+    assert.equal(text(row(m.host, "money.refund").querySelector("[data-rule-coming]")), "Coming", "the server says refunds are Coming");
+    assert.equal(row(m.host, "money.refund").querySelector("[data-rule-max]"), null);
+    await openBlock(m.host, "stella");
+    assert.equal(text(row(m.host, "stella.bills_pay").querySelector("[data-rule-coming]")), "Always asks you");
+    await openBlock(m.host, "spark");
+    assert.ok(row(m.host, "spark.new_thing"), "a line the server added shows without a new screen");
+    assert.equal(calls.filter((c) => c.method === "PUT").length, 0);
+  });
+  test("F3 campaigns: Always waits for the most people (nothing sent); Save sends PUT { mode, limit } and says Saved.", async () => {
+    server({ "GET /api/v1/argus/do/permissions": IDA_RULES, "PUT /api/v1/argus/do/permissions/send.campaign": saved("send.campaign") });
+    m = ui.mount("rules");
+    await settle();
+    await openBlock(m.host, "spark");
     const r = row(m.host, "send.campaign");
-    await type(r.querySelector("[data-rule-select]"), "always");
-    assert.match(text(r.querySelector("[data-rule-problem]")), /most people/);
-    assert.equal(r.querySelector("[data-rule-save]").disabled, true);
-    await type(r.querySelector("[data-rule-max]"), "200");
-    assert.equal(r.querySelector("[data-rule-problem]"), null);
-    await click(r.querySelector("[data-rule-save]"));
+    assert.equal(r.querySelector("[data-rule-max]").getAttribute("aria-label"), "Most people per send: Schedule email campaigns");
+    await click(seg(r, "always"));
+    assert.match(text(row(m.host, "send.campaign").querySelector("[data-rule-problem]")), /most people/);
+    assert.equal(calls.filter((c) => c.method === "PUT").length, 0, "Always without its limit is never sent");
+    await type(row(m.host, "send.campaign").querySelector("[data-rule-max]"), "200");
+    await click(row(m.host, "send.campaign").querySelector("[data-rule-save]"));
     assert.deepEqual(calls.at(-1), { method: "PUT", path: "/api/v1/argus/do/permissions/send.campaign", body: { mode: "always", limit: { maxRecipients: 200 } } });
     const after = row(m.host, "send.campaign");
-    assert.equal(text(after.querySelector("[data-rule-mode]")), "Always");
+    assert.equal(picked(after), "always");
     assert.match(text(after.querySelector("[data-rule-set]")), /^Set Nov \d+ by owner@example\.com$/);
     assert.equal(text(after.querySelector('[data-rule-said="ok"]')), "Saved.");
+    assert.match(text(m.host.querySelector('[data-ida-product="spark"] [data-ida-product-words]')), /1 on Always/);
   });
-  test("F2b an invoice on Always needs the most money: typed in dollars, sent in cents { maxAmountCents }", async () => {
-    server({ "GET /api/v1/argus/do/permissions": RULES, "PUT /api/v1/argus/do/permissions/send.invoice": (b) => ({ data: { rule: { kind: "send.invoice", label: "Send invoices", mode: b.mode, limit: b.limit, setBy: "owner@example.com", setAt: "2026-11-06T15:00:00Z", default: false } } }) });
+  test("F4 an invoice on Always needs the most money: typed in dollars, sent in cents { maxAmountCents }", async () => {
+    server({ "GET /api/v1/argus/do/permissions": IDA_RULES, "PUT /api/v1/argus/do/permissions/send.invoice": saved("send.invoice") });
     m = ui.mount("rules");
     await settle();
-    const r = row(m.host, "send.invoice");
-    await type(r.querySelector("[data-rule-select]"), "always");
-    assert.match(text(r.querySelector("[data-rule-problem]")), /most money/);
-    assert.equal(r.querySelector("[data-rule-save]").disabled, true);
-    await type(r.querySelector("[data-rule-max]"), "1,000");
-    await click(r.querySelector("[data-rule-save]"));
+    await openBlock(m.host, "oliver");
+    await click(seg(row(m.host, "send.invoice"), "always"));
+    assert.match(text(row(m.host, "send.invoice").querySelector("[data-rule-problem]")), /most money/);
+    await type(row(m.host, "send.invoice").querySelector("[data-rule-max]"), "1,000");
+    await click(row(m.host, "send.invoice").querySelector("[data-rule-save]"));
     assert.deepEqual(calls.at(-1), { method: "PUT", path: "/api/v1/argus/do/permissions/send.invoice", body: { mode: "always", limit: { maxAmountCents: 100000 } } });
     assert.equal(row(m.host, "send.invoice").querySelector("[data-rule-max]").value, "1000");
   });
-  test("F2c the server's refusal (not an admin, limit_required) is said in its own words", async () => {
-    server({ "GET /api/v1/argus/do/permissions": RULES, "PUT /api/v1/argus/do/permissions/helpers.turn_on": new Error('SPARK API 403: {"error":{"code":"admin_only","message":"Only an admin can change what ARGUS may do.","status":403}}') });
+  test("F5 a line with no limit saves on the choice; the server's refusal is said in its own words and the switch goes back", async () => {
+    server({ "GET /api/v1/argus/do/permissions": IDA_RULES, "PUT /api/v1/argus/do/permissions/helpers.turn_on": new Error('SPARK API 403: {"error":{"code":"admin_only","message":"Only an admin can change what IDA may do.","status":403}}') });
     m = ui.mount("rules");
     await settle();
-    const r = row(m.host, "helpers.turn_on");
-    await type(r.querySelector("[data-rule-select]"), "always");
-    await click(r.querySelector("[data-rule-save]"));
-    assert.deepEqual(calls.at(-1).body, { mode: "always" }, "a kind with Undo and no limit goes Always on its own");
-    assert.equal(text(row(m.host, "helpers.turn_on").querySelector('[data-rule-said="bad"]')), "Only an admin can change what ARGUS may do.");
+    await click(seg(row(m.host, "helpers.turn_on"), "always"));
+    assert.deepEqual(calls.at(-1), { method: "PUT", path: "/api/v1/argus/do/permissions/helpers.turn_on", body: { mode: "always" } });
+    assert.equal(text(row(m.host, "helpers.turn_on").querySelector('[data-rule-said="bad"]')), "Only an admin can change what IDA may do.");
+    assert.equal(picked(row(m.host, "helpers.turn_on")), "ask", "the saved rule is unchanged");
   });
-  test("F3 another kind: PUT { mode } with no limit; a refused save says why and the rule stays", async () => {
-    server({ "GET /api/v1/argus/do/permissions": RULES, "PUT /api/v1/argus/do/permissions/money.refund": new Error('SPARK API 403: {"error":{"message":"Only the owner can change refunds."}}') });
-    m = ui.mount("rules");
-    await settle();
-    const r = row(m.host, "money.refund");
-    await type(r.querySelector("[data-rule-select]"), "ask");
-    await click(r.querySelector("[data-rule-save]"));
-    assert.deepEqual(calls.at(-1).body, { mode: "ask" });
-    assert.equal(text(row(m.host, "money.refund").querySelector('[data-rule-said="bad"]')), "Only the owner can change refunds.");
-    assert.equal(text(row(m.host, "money.refund").querySelector("[data-rule-mode]")), "Never", "the saved rule is unchanged");
-  });
-  test("F4 not on for the business: it says so and reads nothing", async () => {
+  test("F6 not on for the business: it says so, reads nothing, and every switch is off", async () => {
     server({});
     m = ui.mount("rules", { enabled: false });
     await settle();
     assert.ok(m.host.querySelector("[data-permissions-off]"));
     assert.deepEqual(calls, []);
+    assert.ok([...m.host.querySelectorAll("[data-rule-mode-button]")].every((b) => b.disabled));
   });
 });
 
@@ -577,14 +617,18 @@ describe("H. where the screens are wired", () => {
     assert.match(page, /const doOn = useArgusDoEnabled\(businessId\) === true;[\s\S]*const doChat = doOn && \(!chat \|\| isDoChat\(chat\)\);/);
     assert.match(page, /\) : doChat \? \(\s*<>\s*\{chatHead\(chat\)\}\s*<ArgusDoChat\s+variant="page"/);
   });
-  test("H2 the menu row shows only when it is on, as a view of ARGUS settings", () => {
+  // 12 Nov 2026 (approved simple Settings > IDA menu): What IDA may do is the first row of Settings > IDA (no tabs).
+  test("H2 Settings > IDA is a view of the settings page (every business sees it); the old What IDA may do address lands on its first row", () => {
     const nav = read("src/components/SubNav.tsx");
-    assert.match(nav, /\{ key: "argus_settings", id: "argus_permissions", label: "What IDA may do", route: "\/app\/services\/argus_settings\?view=permissions", argusDo: true \}/);
-    assert.match(nav, /\.filter\(\(it\) => !it\.argusDo \|\| argusDoOn\)/);
-    assert.match(read("src/pages/argus/ArgusSettingsPage.tsx"), /if \(params\.get\("view"\) === PERMISSIONS_VIEW\) \{ return <ArgusPermissionsPage \/>; \}/);
+    assert.match(nav, /\{ key: "argus_settings", id: "ida_settings", label: "What IDA may do", route: "\/app\/services\/argus_settings\?view=ida&tab=do" \}/);
+    assert.doesNotMatch(nav, /id: "argus_permissions"/, "the old row is gone");
+    const page = read("src/pages/argus/ArgusSettingsPage.tsx");
+    assert.match(page, /if \(params\.get\("view"\) === IDA_SETTINGS_VIEW\) \{ return <IdaSettingsPage \/>; \}/);
+    assert.match(page, /if \(params\.get\("view"\) === PERMISSIONS_VIEW\) \{ return <Navigate to=\{IDA_PERMISSIONS_ROUTE\} replace \/>; \}/);
+    assert.match(read("src/pages/ida/IdaSettingsPage.tsx"), /\{tab === "do" && <IdaPermissionsView api=\{api\} enabled=\{enabled\} \/>\}/);
   });
   test("H3 no em dash and never 'tenant' in the words on these screens", () => {
-    for (const f of ["src/lib/argusDo.ts", "src/components/argus/do/ArgusDoParts.tsx", "src/components/argus/do/ArgusDoChat.tsx", "src/components/argus/AskArgusPanel.tsx", "src/components/argus/do/ArgusDailySummary.tsx", "src/pages/argus/ArgusPermissionsPage.tsx", "src/lib/askIda.ts", "src/lib/idaRouting.ts", "src/components/ida/IdaParts.tsx", "src/pages/argus/AskArgusPage.tsx", "src/components/argus/ArgusChatbot.tsx"]) {
+    for (const f of ["src/lib/argusDo.ts", "src/components/argus/do/ArgusDoParts.tsx", "src/components/argus/do/ArgusDoChat.tsx", "src/components/argus/AskArgusPanel.tsx", "src/components/argus/do/ArgusDailySummary.tsx", "src/pages/ida/IdaPermissionsView.tsx", "src/pages/ida/IdaSettingsPage.tsx", "src/lib/idaSettings.ts", "src/lib/askIda.ts", "src/lib/idaRouting.ts", "src/components/ida/IdaParts.tsx", "src/pages/argus/AskArgusPage.tsx", "src/components/argus/ArgusChatbot.tsx"]) {
       const code = read(f).replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^import [\s\S]*?;$/gm, "");
       const strings = [...code.matchAll(/"([^"\n]*)"|`([^`]*)`|>([^<>{}]*[A-Za-z][^<>{}]*)</g)].map((x) => x[1] ?? x[2] ?? x[3]);
       for (const s of strings) {

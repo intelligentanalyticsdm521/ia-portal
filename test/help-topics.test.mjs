@@ -29,16 +29,21 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g
 const INDEX = JSON.parse(read("src/help/helpIndex.json"));
 const TREE = menuTree();
 
-/** The scope's topics, by id (1 Nov 2026: cold-email-setup, lead-journey and call-list became set-up-lead-gen; 2 Nov 2026: sales-addon joined; 6 Nov 2026: ai-website-build joined (ai-website-in-minutes folded into it 7 Nov), ask-argus-do-it and argus-permissions joined, the website interview scope; 9 Nov 2026: what-reaches-your-phone joined, Runs itself; 11 Nov 2026: install-the-app joined, IDA apps). */
+/** The scope's topics, by id (1 Nov 2026: cold-email-setup, lead-journey and call-list became set-up-lead-gen; 2 Nov 2026: sales-addon joined; 6 Nov 2026: ai-website-build joined (ai-website-in-minutes folded into it 7 Nov), ask-argus-do-it and argus-permissions joined, the website interview scope; 9 Nov 2026: what-reaches-your-phone joined, Runs itself; 11 Nov 2026: install-the-app joined, IDA apps; 12 Nov 2026: site-migration joined, Bring your current site over; 15 Nov 2026: add-a-website joined, Add another website; website-mega-menu joined, Build a mega menu). */
 const SCOPE_TOPICS = [
   "find-your-way-around", "business-profile-brand-kit", "team-roles-agency", "what-reaches-your-phone", "install-the-app",
+  // 11 Nov 2026: business groups, phase 1 (the business picker and the group bill).
+  "business-group", "group-bill",
   // 11 Nov 2026: Ask IDA's group (the approved Ask IDA chat): ask-ida took in ask-argus-projects; ask-argus-do-it moved in.
   "ask-ida", "ask-argus-do-it",
-  "spark-basics", "contacts-companies", "set-up-lead-gen", "first-lead-run", "email-campaign", "newsletter-studio", "pipeline-deals", "sales-addon", "property-maps",
+  "spark-basics", "contacts-companies", "group-contacts" /* 11 Nov 2026: business groups phase 2 */, "set-up-lead-gen", "first-lead-run", "email-campaign", "newsletter-studio", "landing-page-studio", "pipeline-deals", "sales-addon", "property-maps",
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal",
   "stella-basics", "bank-inbox", "import-statement", "reports-close-month",
-  "arion-basics", "ai-website-build", "design-studio-web-page", "creative-studio-posts", "seo-basics",
-  "argus-basics", "argus-permissions", "agents-playbook-needs-you",
+  // 11 Nov 2026: website-comments, Allow comments (off by default) in Settings > ARION > Publishing.
+  "arion-basics", "ai-website-build", "add-a-website", "site-migration", "design-studio-web-page", "website-mega-menu" /* 15 Nov 2026: Build a mega menu */, "website-comments", "creative-studio-posts", "blog-page", "seo-basics",
+  // 15 Nov 2026: headers-footers joined (MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15).
+  "headers-footers",
+  "argus-basics", "argus-permissions", "how-ida-learns", "agents-playbook-needs-you",
   "insights-basics", "reading-insights",
 ];
 // 13 Nov 2026 (rel/hestia-1119, Gate B): HESTIA's seven, group "forge", between ARION and ARGUS as on the rail.
@@ -133,7 +138,7 @@ describe("1. the topics of the scope, three ways in each", () => {
 
 describe("2. GUARD 2: every menu path in a How To exists in the live menu", () => {
   test("the menu tree is read from the code (the rail, the gear, the account menu)", () => {
-    for (const root of ["CRM & Marketing", "Invoicing & Administration", "Ledger & Reporting", "Digital Presence", "Agents & Automations", "Settings (the gear)", "Account menu (top right)", "Home"]) assert.ok(root in TREE, root);
+    for (const root of ["CRM & Marketing", "Invoicing & Administration", "Ledger & Reporting", "Digital Presence", "Automations", "Settings (the gear)", "Account menu (top right)", "Home"]) assert.ok(root in TREE, root);
     assert.ok(TREE["CRM & Marketing"].find((k) => k.label === "Outreach").items.includes("Campaigns"));
     // 1 Nov 2026: the account menu says Tutorials again (the switches); Help is the header's ?.
     assert.ok(TREE["Account menu (top right)"].some((k) => k.label === "Tutorials"), "the account menu's Tutorials");
@@ -331,7 +336,8 @@ describe("7. the ARGUS navigation (SCOPE_ARGUS_NAVIGATION_2026-10-31): the help 
     const routes = (t) => [...new Set(topicTour(t).steps.map((s) => s.route))];
     // 11 Nov 2026: Ask ARGUS and Projects is Ask IDA's How To; its Tour opens anywhere (the bubble), then the full page and Projects.
     assert.deepEqual(routes(topicById("ask-argus-projects")), [undefined, "/app/services/argus_chat?view=chats", "/app/services/argus_chat?view=projects"]);
-    assert.deepEqual(routes(topicById("agents-playbook-needs-you")), ["/app/services/argus_agents", "/app/services/argus_agent_arion?role=arion.social"]);
+    assert.deepEqual(routes(topicById("agents-playbook-needs-you")), // 11 Nov 2026: Settings > IDA > Agents, then the role page.
+    ["/app/services/argus_settings?view=ida&tab=agents", "/app/services/argus_agent_arion?role=arion.social"]);
     assert.ok(topicSelfGuided(topicById("ask-argus-projects")).steps.some((s) => s.route === "/app/services/argus_chat?view=projects"), "its Self Guided ends on Projects");
     assert.equal(topicSelfGuided(topicById("agents-playbook-needs-you")).steps[0].route, "/app/services/argus_agent_arion?role=arion.social");
     const sel = topicTour(topicById("agents-playbook-needs-you")).steps.map((s) => s.targetSelector);
@@ -349,19 +355,22 @@ describe("7. the ARGUS navigation (SCOPE_ARGUS_NAVIGATION_2026-10-31): the help 
     for (const old of ["What I know", "Agents → ARGUS AI", "Agents → ARION.", "Set up ARION at the top"]) assert.equal(words.includes(old), false, old);
   });
   test("a row that shares its key has its own copy when it has one (journeys/pageGuide.ts)", () => {
-    const steps = ALL_JOURNEYS.find((j) => j.product === "argus").steps;
+    // 11 Nov 2026 (approved Settings > IDA): the role rows are Settings > IDA's.
+    const steps = ALL_JOURNEYS.find((j) => j.product === "settings").steps;
     const by = (id) => steps.find((s) => s.id === id);
     // 11 Nov 2026: the chat rows (argus_chat_*) left the ARGUS menu; their copy is Ask IDA's walkthrough.
-    assert.equal(by("argus.argus_chat_new"), undefined);
-    assert.ok(by("argus.role_arion.social").onPage.length > 0);
-    assert.equal(by("argus.role_arion.blog").onPage, undefined, "the page's stops are shown once, on ARION - Social");
-    assert.equal(by("argus.role_arion.blog").explain.title, "ARION - Blog");
+    assert.equal(by("settings.argus_chat_new"), undefined);
+    assert.ok(by("settings.role_arion.social").onPage.length > 0);
+    assert.equal(by("settings.role_arion.blog").onPage, undefined, "the page's stops are shown once, on ARION - Social");
+    assert.equal(by("settings.role_arion.blog").explain.title, "ARION - Blog");
+    assert.ok(by("settings.ida_agents").onPage.length > 0, "Settings > IDA > Agents has its own copy");
   });
   test("mutation: a topic still naming an old ARGUS step is caught", () => {
     const t = topicById("ask-argus-projects");
     assert.deepEqual(topicProblems(t), []);
     assert.ok(topicProblems({ ...t, tour: ["argus.argus_chat"] }).some((p) => /not a journey step/.test(p)));
     assert.ok(topicProblems({ ...topicById("agents-playbook-needs-you"), selfGuided: ["argus.argus_agent_arion"] }).some((p) => /not a journey step/.test(p)));
-    assert.ok(topicProblems({ ...topicById("agents-playbook-needs-you"), selfGuided: ["argus.role_arion.blog"] }).some((p) => /no practice steps/.test(p)), "the Blog row has no practice of its own");
+    assert.ok(topicProblems({ ...topicById("agents-playbook-needs-you"), selfGuided: ["settings.role_arion.blog"] }).some((p) => /no practice steps/.test(p)), "the Blog row has no practice of its own");
+    assert.ok(topicProblems({ ...topicById("agents-playbook-needs-you"), selfGuided: ["argus.role_arion.social"] }).some((p) => /not a journey step/.test(p)), "the old ARGUS role step is gone");
   });
 });

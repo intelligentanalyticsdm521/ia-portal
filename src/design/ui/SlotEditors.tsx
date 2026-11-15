@@ -239,8 +239,38 @@ export function SlotEditor({ name, spec, value, onChange, pickImage, assist, tag
 }) {
   const id = `slot-${name}`;
   const docFields = useContext(DocumentFields);
+  // A small heading over the field ("Both kinds") and one line under it.
+  if (spec.heading || spec.help) {
+    const { heading, help, ...bare } = spec;
+    return (
+      <div style={{ display: "grid", gap: 4 }} data-slot={name}>
+        {heading && <strong style={{ fontSize: 11, letterSpacing: ".06em", textTransform: "uppercase", color: "#64748B", marginTop: 4 }}>{heading}</strong>}
+        <SlotEditor name={name} spec={bare} value={value} onChange={onChange} pickImage={pickImage} assist={assist} tags={tags} />
+        {help && <span style={{ fontSize: 11, color: "#475569", background: "#FFF6D6", border: "1px dashed #E8C65A", borderRadius: 6, padding: "6px 8px" }}>{help}</span>}
+      </div>
+    );
+  }
   switch (spec.type) {
     case "choice":
+      if (spec.look === "cards") {
+        // Each choice a card with its line under it (the Menu's Opens, approved 15 Nov 2026).
+        const cur = String(value ?? spec.default ?? spec.choices?.[0]?.value ?? "");
+        return (
+          <div role="radiogroup" aria-label={spec.label} style={{ display: "grid", gap: 6 }} data-tour={/^Opens$/.test(spec.label) ? "ds-menu-opens" : undefined}>
+            <span style={label}>{spec.label}</span>
+            {(spec.choices ?? []).map((c) => {
+              const on = c.value === cur;
+              return (
+                <button key={c.value} type="button" role="radio" aria-checked={on} onClick={() => onChange(c.value)}
+                  style={{ display: "grid", gridTemplateColumns: "14px 1fr", gap: 8, alignItems: "start", textAlign: "left", padding: "8px 10px", borderRadius: 8, cursor: "pointer", border: `1px solid ${on ? "#2563EB" : "#CBD5E1"}`, background: on ? "#EAF1FF" : "#fff", color: "#0F1F2A", font: "inherit" }}>
+                  <span aria-hidden="true" style={{ width: 14, height: 14, marginTop: 2, borderRadius: "50%", boxSizing: "border-box", border: `2px solid ${on ? "#2563EB" : "#94A3B8"}`, background: on ? "radial-gradient(#2563EB 0 3px, transparent 4px)" : "none" }} />
+                  <span style={{ display: "grid", gap: 1 }}><b style={{ fontSize: 13 }}>{c.label}</b>{c.help && <small style={{ color: "#64748B", fontSize: 11.5 }}>{c.help}</small>}</span>
+                </button>
+              );
+            })}
+          </div>
+        );
+      }
       return (
         <label style={label} htmlFor={id}>{spec.label}
           <select id={id} style={field} value={String(value ?? spec.choices?.[0]?.value ?? "")} onChange={(e) => onChange(e.target.value)}>
@@ -308,7 +338,7 @@ export function SlotEditor({ name, spec, value, onChange, pickImage, assist, tag
     case "bool":
       return (
         <label style={{ ...label, display: "flex", alignItems: "center", gap: 8 }}>
-          <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />{spec.label}
+          <input type="checkbox" checked={(value ?? spec.default) === true} onChange={(e) => onChange(e.target.checked)} />{spec.label}
         </label>
       );
     case "icon":
@@ -400,9 +430,39 @@ function ImageEditor({ spec, value, onChange, pickImage }: { spec: SlotSpec; val
   );
 }
 
+/**
+ * Which row of a list is open in the panel, told to whoever asks (the Menu's
+ * links: the canvas draws the open link's mega menu open, 15 Nov 2026).
+ * `name` is the list's own name (`<widget id>-items` for a widget's slot).
+ */
+export const ListRowOpen = createContext<((name: string, index: number | null) => void) | null>(null);
+
+/** Is a list item's field shown, given the item's other values (its `when`)? */
+export function itemFieldShown(spec: SlotSpec, row: SlotRecord, item: Record<string, SlotSpec>): boolean {
+  if (!spec.when) return true;
+  const other = item[spec.when.key];
+  const v = row[spec.when.key];
+  const cur = v === undefined || v === null || v === "" ? String(other?.default ?? other?.choices?.[0]?.value ?? "") : String(v);
+  return spec.when.is.includes(cur);
+}
+
+/** The short names a row's header shows for its picked choices ("two panels"). */
+function rowChips(row: SlotRecord, item: Record<string, SlotSpec>): string[] {
+  const out: string[] = [];
+  for (const [k, s] of Object.entries(item)) {
+    if (s.type !== "choice" || !itemFieldShown(s, row, item)) continue;
+    const chip = s.choices?.find((c) => c.value === row[k])?.chip;
+    if (chip) out.push(chip);
+  }
+  return out;
+}
+
 function ListEditor({ name, spec, value, onChange, pickImage, tags }: { name: string; spec: SlotSpec; value: SlotValue | undefined; onChange: (v: SlotValue) => void; pickImage?: PickImage; tags?: boolean }) {
   const rows: SlotRecord[] = Array.isArray(value) ? (value as SlotRecord[]) : [];
   const [open, setOpen] = useState<number | null>(rows.length ? 0 : null);
+  const tell = useContext(ListRowOpen);
+  useEffect(() => { tell?.(name, open); }, [tell, name, open]);
+  useEffect(() => () => { tell?.(name, null); }, [tell, name]);
   const item = spec.item ?? {};
   const first = Object.keys(item)[0];
   const set = (next: SlotRecord[]) => onChange(next as SlotValue);
@@ -410,13 +470,14 @@ function ListEditor({ name, spec, value, onChange, pickImage, tags }: { name: st
     <div style={{ display: "grid", gap: 6 }}>
       <div style={{ ...label, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <span>{spec.label}</span>
-        <button type="button" style={smallBtn} onClick={() => { set([...rows, {}]); setOpen(rows.length); }}>+ Add</button>
+        <button type="button" style={smallBtn} onClick={() => { set([...rows, {}]); setOpen(rows.length); }}>{spec.addLabel ?? "+ Add"}</button>
       </div>
       {rows.map((r, i) => (
         <div key={i} style={{ border: "1px solid #E2E8F0", borderRadius: 6, background: "#F8FAFC" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "5px 8px" }}>
             <button type="button" onClick={() => setOpen(open === i ? null : i)} style={{ flex: 1, textAlign: "left", background: "none", border: 0, cursor: "pointer", fontSize: 12, fontWeight: 600, color: "#0F1F2A" }}>
               {open === i ? "▾" : "▸"} {String((first && typeof r[first] === "string" ? r[first] : "") || `Item ${i + 1}`).slice(0, 40)}
+              {rowChips(r, item).map((c) => <span key={c} style={{ marginLeft: 6, fontSize: 10.5, fontWeight: 700, borderRadius: 999, padding: "1px 7px", background: "#EAF1FF", color: "#2563EB" }}>{c}</span>)}
             </button>
             <button type="button" style={smallBtn} aria-label="Move up" disabled={i === 0} onClick={() => { const n = [...rows]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; set(n); }}>↑</button>
             <button type="button" style={smallBtn} aria-label="Move down" disabled={i === rows.length - 1} onClick={() => { const n = [...rows]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; set(n); }}>↓</button>
@@ -424,7 +485,7 @@ function ListEditor({ name, spec, value, onChange, pickImage, tags }: { name: st
           </div>
           {open === i && (
             <div style={{ display: "grid", gap: 8, padding: "4px 8px 10px" }}>
-              {Object.entries(item).map(([k, s]) => (
+              {Object.entries(item).filter(([, s]) => itemFieldShown(s, r, item)).map(([k, s]) => (
                 <SlotEditor key={k} name={`${name}-${i}-${k}`} spec={s} value={r[k] ?? null} pickImage={pickImage} tags={tags}
                   onChange={(v) => set(rows.map((x, j) => (j === i ? { ...x, [k]: v } : x)))} />
               ))}

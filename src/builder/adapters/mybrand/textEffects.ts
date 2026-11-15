@@ -67,10 +67,10 @@ export type TextEffect = "lift" | "hollow" | "echo" | "splice" | "neon";
 
 export const TEXT_EFFECTS: Array<{ value: TextEffect | "none" | "shadow" | "outline"; label: string; hint: string }> = [
   { value: "none",    label: "No effect", hint: "Plain words" },
-  { value: "shadow",  label: "Shadow",    hint: "A hard shadow just behind the words — Canva calls this Drop" },
+  { value: "shadow",  label: "Shadow",    hint: "A hard shadow just behind the words: Canva calls this Drop" },
   { value: "lift",    label: "Lift",      hint: "A soft blurred shadow, so the words float off a photo" },
   { value: "outline", label: "Outline",   hint: "A band of color around every letter" },
-  { value: "hollow",  label: "Hollow",    hint: "The outline only — see-through letters" },
+  { value: "hollow",  label: "Hollow",    hint: "The outline only: see-through letters" },
   { value: "echo",    label: "Echo",      hint: "Two fading copies offset behind, like a print that slipped" },
   { value: "splice",  label: "Splice",    hint: "See-through letters with a solid copy shifted behind them" },
   { value: "neon",    label: "Neon",      hint: "A glow around the words, like a bar sign" },

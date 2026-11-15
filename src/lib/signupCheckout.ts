@@ -4,7 +4,7 @@
 // `/signup/catalog` serves OLIVER + SPARK + STELLA plans (Stripe-price-driven);
 // ARION's plan catalog comes from arion-api (lib/onboardingApi.ts). Every
 // purchase, ARION included, goes through `/signup/checkout-cart` below.
-import { BRAND_KEY } from "../config/brand";
+import { ADDRESS_BRAND_KEY } from "../config/brand";
 import { clearDemoVisit, withDemoVisit } from "./demoVisit";
 const OLIVER_API_BASE =
   (import.meta.env.VITE_OLIVER_API_BASE as string) ||
@@ -33,6 +33,8 @@ export interface OliverPlan {
 export interface SparkVolume {
   key: string; volume: string; name: string;
   monthly_usd: number;
+  /** What this volume stop includes a month (12 Nov 2026; oliver-api SPARK_VOLUME_AMOUNTS). */
+  emails?: number; contacts?: number; texts?: number;
   pricing?: PriceEnvelope;
   description?: string | null;
   features?: string[] | null;
@@ -55,6 +57,13 @@ export interface SparkFeatureAddon {
   description?: string | null;
   features?: string[] | null;
 }
+/** SPARK Free (plan key `lite`, 12 Nov 2026): no Stripe price, never Checkout. */
+export interface SparkFree {
+  key: "lite"; name: string; free: true;
+  contacts: number; emails: number; texts: number;
+  monthly_usd: 0;
+  pricing?: PriceEnvelope;
+}
 export interface ArionSeoAddon {
   key: string;
   name: string;
@@ -64,6 +73,7 @@ export interface SignupCatalog {
   product: string;
   plans?: OliverPlan[];                                   // oliver / stella / arion
   volumes?: SparkVolume[];                                 // spark
+  free?: SparkFree;                                        // spark (12 Nov 2026)
   featureAddons?: Record<string, SparkFeatureAddon>;       // spark
   leads?: Record<string, SparkLeads>;                      // spark
   seoAddons?: Record<string, ArionSeoAddon>;               // arion
@@ -102,9 +112,12 @@ export interface SignupCheckoutInput {
 // the address this page is on (portal.getida.ai = "ida"), so the new business
 // keeps it (core.tenants.signup_brand) and its later email says IDA. oliver-api
 // checks it against the request's address and refuses anything else.
+// 11 Nov 2026 (T18): it is the ADDRESS's brand (ADDRESS_BRAND_KEY), not the app's:
+// with the IDA brand switch ON the app is IDA everywhere, but a sign-up on the IA
+// address is still stamped ia (oliver-api reads the address and would win anyway).
 // Talk to IDA demo attribution (11 Nov 2026, lib/demoVisit.ts): the demo visit this sign-up came
 // from (the Start free link's ?demo=, kept for this tab only) rides along as demo_visit_id.
-const withSignupBrand = <T extends object>(body: T) => withDemoVisit({ ...body, signup_brand: BRAND_KEY });
+const withSignupBrand = <T extends object>(body: T) => withDemoVisit({ ...body, signup_brand: ADDRESS_BRAND_KEY });
 
 export function createSignupCheckout(input: SignupCheckoutInput) {
   return j<{ checkout_url: string; session_id: string }>("/signup/checkout", {
@@ -146,6 +159,7 @@ export interface SignupCartCheckoutInput {
   items: Array<
     | { product: "oliver"; plan: string }
     | { product: "spark"; volume: string; featureAddon?: string | null; leads?: string | null; leadsSelected?: number }
+    | { product: "spark"; plan: "lite"; leads?: string | null; leadsSelected?: number }   // SPARK Free
     | { product: "arion"; plan: string; seo?: string | null }
     | { product: "stella"; plan: string }
   >;
@@ -195,6 +209,8 @@ export interface SignupProfileInput {
   postalCode?: string; countryRegion?: string; websiteUrl?: string;
   /** Post-checkout site picker — drives ARION provisioning gating later. */
   websiteStatus?: 'existing_ia' | 'migrate' | 'new';
+  /** The unchecked "Opt out: don't use my data to make IDA smarter." box (Brandon, 13 Nov 2026; oliver-api lib/modelLearning.js). */
+  modelLearningOptOut?: boolean;
   /**
    * 2026-06-25 — Simplified brand intake (sliders, voice traits, tones to
    * avoid, differentiators, visual direction, photography, admired brands,

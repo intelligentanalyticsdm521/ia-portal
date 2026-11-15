@@ -85,7 +85,7 @@ export function BusinessBingOverview() {
       </div>
 
       <ConsultingUpsell
-        headline="IA can claim and optimize your Bing Places listings as part of your managed plan."
+        headline="{agency} can claim and optimize your Bing Places listings as part of your managed plan."
         subtext="Contact us to get started."
         serviceType="Local SEO"
         triggerPage="business-bing-overview"

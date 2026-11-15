@@ -31,6 +31,8 @@ import { ConsultantModeBanner } from "./consulting/ConsultantModeBanner";
 // pending tasks. Co-exists with all existing setup banners.
 import { WalkthroughPanel } from "./walkthroughs/WalkthroughPanel";
 import { PageHelpButton } from "./PageHelpButton";
+import { agencyOrNeutral, useAgencyName } from "../lib/agencyName";
+import { useLoadBusinessTimeZone } from "../hooks/useBusinessTimeZone";
 
 // The accountant's nav filter (applyRoleNavFilter) and the rail target
 // (railRouteFor) live in navRoleFilter.ts — pure, so a node test runs the real
@@ -89,7 +91,9 @@ const LAST_PRODUCT_KEY = "iadm.portal.lastProduct.v1";
 const TAB_PRODUCTS = new Set<ProductKey>(["arion", "oliver", "spark", "stella", "forge", "argus"]);
 
 /** Platform pages whose key names no product, and the rail product whose menu lists them. */
-const PLATFORM_PAGE_PRODUCT: Record<string, ProductKey> = { flow_custom_steps: "forge" };
+// 11 Nov 2026 (approved Settings > IDA): Integrations and Webhook connections moved from FORGE to
+// ARGUS > Connections; their keys (forge_integrations, flow_custom_steps) are unchanged.
+const PLATFORM_PAGE_PRODUCT: Record<string, ProductKey> = { flow_custom_steps: "argus", forge_integrations: "argus" };
 
 /** Derive the active product from the current URL path */
 function deriveProduct(pathname: string): ProductKey {
@@ -130,9 +134,9 @@ function deriveProduct(pathname: string): ProductKey {
   // the moment you entered Image Studio (Brandon's "nav bar doesn't work").
   if (keyMatch && keyMatch[1].startsWith("my_brand_")) return "arion";
 
-  // A platform page whose key names no product (process-flow phase 3:
-  // flow_custom_steps is Integrations -> Webhook connections) keeps the rail
-  // on the product whose menu lists it.
+  // A platform page whose key names no product, or names the product it moved from (process-flow
+  // phase 3: flow_custom_steps; 11 Nov 2026: forge_integrations, both ARGUS > Connections now),
+  // keeps the rail on the product whose menu lists it.
   if (keyMatch && PLATFORM_PAGE_PRODUCT[keyMatch[1]]) return PLATFORM_PAGE_PRODUCT[keyMatch[1]];
 
   // Ask IDA's full chat page (11 Nov 2026): its own entry at the top of the rail, not ARGUS's.
@@ -241,6 +245,8 @@ export function AppShell() {
   // doesn't briefly flash a restricted view for real admins.
   const { roleInfo } = useOliverRole();
   const appState = useAppState();
+  // Every date on every page on the business's own clock (13 Nov 2026: lib/businessDates.ts).
+  useLoadBusinessTimeZone();
   // isFounder drives day-to-day founder UX (Consulting > Onboard Client,
   // Access Log, Tenant Workspace). 2026-06-24 — decoupled from
   // isSuperUser, which is now reserved as an emergency-only role. The
@@ -316,9 +322,11 @@ export function AppShell() {
   const onClientConsultingSurface = /^\/app\/consulting(\/|$)/.test(location.pathname);
   const rawSubNavConfig =
     activeProduct !== "overview" ? SUB_NAV_CONFIGS[activeProduct] : null;
+  // The agency serving this business, named from data (lib/agencyName.ts).
+  const agencyName = useAgencyName();
   const clientConsultingSubNav = useMemo<SubNavConfig>(() => ({
     productName: "Consulting",
-    tagline: "Your work with Intelligent Analytics",
+    tagline: `Your work with ${agencyOrNeutral(agencyName)}`,
     groups: [
       {
         label: "Consulting",
@@ -329,7 +337,7 @@ export function AppShell() {
         ],
       },
     ],
-  }), []);
+  }), [agencyName]);
   const subNavConfig = useMemo(() => {
     if (onClientConsultingSurface) return clientConsultingSubNav;
     if (!rawSubNavConfig) return null;

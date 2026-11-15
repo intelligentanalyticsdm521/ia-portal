@@ -316,7 +316,7 @@ export function snapshotToCardProps(s: Partial<CatalogSnapshot>): Record<string,
 export const CATALOG_CARD_DEF: WidgetDef = {
   kind: "catalog_card",
   label: "Product Card",
-  description: "A card that loads one of your products or services — its price, what it includes and how it is billed.",
+  description: "A card that loads one of your products or services: its price, what it includes and how it is billed.",
   icon: "PackageCheck",
   picture: pictureFrom(box(18, 4, 28, 32) + bar(23, 10, 18, 5) + bar(23, 19, 12)
     + `<path d="M23 28l3 3 6-6" stroke="#64748B"/>`),

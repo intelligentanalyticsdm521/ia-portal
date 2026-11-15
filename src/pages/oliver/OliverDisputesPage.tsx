@@ -219,7 +219,7 @@ export function OliverDisputesPage() {
     <OliverPageWrapper title="Disputes" subtitle="Stripe chargebacks" error={error} loading={loading && !disputes.length}>
       <PageHeader
         title="Disputes"
-        subtitle="Customer chargebacks pulled from Stripe. Evidence upload happens on the Stripe dashboard — OLIVER tracks them for you."
+        subtitle="Customer chargebacks pulled from Stripe. Evidence upload happens on the Stripe dashboard: OLIVER tracks them for you."
         actions={
           <Button variant="secondary" onClick={syncFromStripe} disabled={syncing}>
             {syncing ? "Syncing…" : "Sync from Stripe"}
@@ -247,7 +247,7 @@ export function OliverDisputesPage() {
           }}>!</div>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 700, color: "#991B1B", fontSize: 14 }}>
-              {summary.needs_response_count} dispute{summary.needs_response_count === 1 ? "" : "s"} need a response — {fmtMoney(summary.needs_response_amount)} at risk
+              {summary.needs_response_count} dispute{summary.needs_response_count === 1 ? "" : "s"} need a response: {fmtMoney(summary.needs_response_amount)} at risk
             </div>
             <div style={{ fontSize: 12, color: "#7F1D1D", marginTop: 2 }}>
               Submit evidence on Stripe before the deadline or the dispute auto-loses.

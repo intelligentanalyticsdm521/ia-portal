@@ -11,6 +11,7 @@ import {
   Wrench, Briefcase, UserCheck, Layers, Sun,
   ChevronDown, ChevronRight,
 } from "lucide-react";
+import { BRAND } from "../../config/brand";
 
 interface ScoreInput {
   key: string;
@@ -88,7 +89,7 @@ const ARION_ENGINES: EngineDoc[] = [
       { key: "plugins_updates", weight: 0.20, source: "Outdated plugin count" },
     ] },
   { key: "presence", label: "Business Presence Score", question: "Synthesis: complete online presence?", icon: Award, weight: 0, product: "ARION",
-    description: "The ARION Trend Score shown in the 4-gauge header. Weighted composite of the other 7 reports. NOT a separate card — its content becomes the drill-down from the Trend gauge.",
+    description: "The ARION Trend Score shown in the 4-gauge header. Weighted composite of the other 7 reports. NOT a separate card: its content becomes the drill-down from the Trend gauge.",
     scoreInputs: [
       { key: "visibility", weight: 0.20, source: "Visibility & Reach score" },
       { key: "conversion", weight: 0.20, source: "Conversion Intelligence score" },
@@ -234,7 +235,7 @@ export function SparkEngineDocsPage() {
 
   return (
     <SparkPageShell
-      title="IA Insights Engine Documentation"
+      title={`${BRAND.platformShortName} Insights Engine Documentation`}
       subtitle="How each trend report's score is computed"
       help="Per-report reference for the analytical engines behind every Trend Score. Each engine reads specific data sources, weights its inputs, and produces a 0-100 score. Bands: green ≥70, amber 50-69, red <50."
     >

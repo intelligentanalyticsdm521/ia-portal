@@ -89,8 +89,8 @@ test("the confirm step says exactly what will change on each award", () => {
     "A-13 for Lee Park: deferred, so it stays as it is (Pending Approval, $3,000.00).",
     "A-14 for Ana Ruiz: status Pending Approval → Approved.",
   ]);
-  assert.equal(planHeadline(plan), "2 approved, 1 declined and 1 deferred — 3 awards change when you apply.");
-  assert.equal(planHeadline([plan[2]]), "1 deferred — 0 awards change when you apply.");
+  assert.equal(planHeadline(plan), "2 approved, 1 declined and 1 deferred: 3 awards change when you apply.");
+  assert.equal(planHeadline([plan[2]]), "1 deferred: 0 awards change when you apply.");
 });
 
 test("the amount approved is a number of dollars, or blank", () => {

@@ -137,7 +137,7 @@ export function LeadAttributionCard({ leadId, className = "" }: { leadId: number
         {!data.has_journey ? (
           <p className="text-[12px] text-slate-500">
             {data.source_kind === "search"
-              ? "This business came from a B2B lead search, so there is no website journey to show — nobody browsed your site before they landed here."
+              ? "This business came from a B2B lead search, so there is no website journey to show: nobody browsed your site before they landed here."
               : "No website visits are linked to this lead yet. They appear once the visitor tracking pixel has seen this person on your site."}
           </p>
         ) : (

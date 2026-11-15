@@ -218,7 +218,7 @@ export function LeadgenTermReviewModal({ open, entry, token, apiBase, onClose, o
               />
               <p className="mt-1 text-[11px] text-slate-500">
                 {/* TODO(backend): add /leadgen/industries/autocomplete so this is a search, not a numeric ID. */}
-                No industry autocomplete endpoint yet — paste the numeric <code>keyword_industry.id</code>.
+                No industry autocomplete endpoint yet: paste the numeric <code>keyword_industry.id</code>.
               </p>
             </div>
           )}

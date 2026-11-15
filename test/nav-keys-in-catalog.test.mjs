@@ -261,8 +261,11 @@ describe("4. the menu, the page and the label read the one answer", () => {
     assert.match(nav, /\.filter\(\(it\) => !it\.merged && !isHiddenFeature\(it\.key, visCtx\)\)/);
     // 22 Oct 2026 (ARION navigation): a page that holds several old pages is
     // entitled when any tab's old key is; every other key is its own answer.
-    assert.match(nav, /\(it\.key\.startsWith\("my_brand_"\) \? myBrandLocked : productLocked\) \|\| !pageEntitled\(it\.key, visCtx\)/);
+    // 13 Nov 2026: through menuRowLocked, which also leaves a page open when its
+    // own gate does (gateExemptServiceKey: What IDA may do with ARGUS off).
+    assert.match(nav, /menuRowLocked\(it\.key, visCtx, it\.key\.startsWith\("my_brand_"\) \? myBrandLocked : productLocked\)/);
     const map = read("src/arion/arionNavMap.ts");
+    assert.match(map, /if \(productLocked && !exemptWhenOff\) return true;\n  if \(pageEntitled\(key, ctx\)\) return false;/);
     assert.match(map, /if \(!tabs\) return isEntitled\(key, ctx\);/);
     assert.match(nav, /title=\{`Requires \$\{requirementLabel\(item\.key, visCtx\)\}`\}/);
     assert.match(nav, /myBrandLockedOnRail\(lockKnown\("arion"\), lockKnown\("spark"\)\)/);

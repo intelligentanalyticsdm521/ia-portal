@@ -325,7 +325,7 @@ export function ChatWorkflowCard({ playbook, businessName, sites, onChanged, onZ
           checked={on}
           disabled={busy.has(`path:${p.key}`)}
           onChange={(v) => setPath(p, v)}
-          label={`${p.label} — shown to visitors`}
+          label={`${p.label}: shown to visitors`}
         />
       </li>
     );
@@ -505,13 +505,13 @@ export function ChatWorkflowCard({ playbook, businessName, sites, onChanged, onZ
         <ul className="mt-3 space-y-1">
           {tree.drafts.map((d) => (
             <li key={d.key} className="rounded bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-600 ring-1 ring-slate-200">
-              Draft — not shown to visitors: &lsquo;{d.label}&rsquo;
+              Draft, not shown to visitors: &lsquo;{d.label}&rsquo;
             </li>
           ))}
         </ul>
       )}
       {playbook.draft_version != null && tree.drafts.length === 0 && (
-        <p className="mt-3 text-[11px] text-slate-600">There is a draft waiting — it isn&rsquo;t shown to visitors.</p>
+        <p className="mt-3 text-[11px] text-slate-600">There is a draft waiting: it isn&rsquo;t shown to visitors.</p>
       )}
     </div>
   );
@@ -733,7 +733,7 @@ export function ChatOwnTools({ actions, playbooks, businessName, onActions }: To
         <h4 className="text-sm font-semibold text-slate-900">Your own tools</h4>
       </div>
       <p className="mt-0.5 text-[11px] text-slate-600">
-        Software of your own that a chat step can run — a report, a quote calculator, anything with a web
+        Software of your own that a chat step can run: a report, a quote calculator, anything with a web
         address. ARGUS sends it what the visitor told us and passes the result back to them.
       </p>
       <Said words={said} />

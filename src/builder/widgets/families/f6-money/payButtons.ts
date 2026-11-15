@@ -66,7 +66,7 @@ export function payNote(p: Record<string, unknown>): string {
   const price = str((p as any).product_price || (p as any).stripe_product_price).trim();
   const donation = str((p as any).donation_type) === "any";
   if (donation) return "The person paying types the amount.";
-  if (!price || Number(price) === 0) return "No amount set yet — this button will not take a payment.";
+  if (!price || Number(price) === 0) return "No amount set yet: this button will not take a payment.";
   const qty = Number(str((p as any).quantity || (p as any).stripe_quantity) || 1) || 1;
   return qty > 1 ? `${price} × ${qty}` : `${price}`;
 }

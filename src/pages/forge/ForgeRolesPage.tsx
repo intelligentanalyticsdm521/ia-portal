@@ -204,7 +204,7 @@ export function ForgeRolesPage() {
                         </select>
                         {u.locked && (
                           <p className="mt-1 max-w-[260px] text-xs text-slate-500">
-                            Read only everywhere — the account owner set this in Team access.
+                            Read only everywhere: the account owner set this in Team access.
                           </p>
                         )}
                         {st.saving && <p className="mt-1 text-xs text-slate-500">Saving…</p>}

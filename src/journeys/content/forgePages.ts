@@ -7,27 +7,21 @@ import type { PageContentMap } from "../pageGuide";
 
 export const FORGE_PAGES: PageContentMap = {
   forge_catalog: {
-    title: "Custom software — when the product doesn't fit the business",
+    title: "Custom software: when the product doesn't fit the business",
     body:
-      "FORGE is where we build software specific to one business, rather than bending a standard product until it almost fits. It lives alongside your other products and shares the same login, data and permissions — so a bespoke tool doesn't become an island your team has to remember separately.",
+      "FORGE is where we build software specific to one business, rather than bending a standard product until it almost fits. It lives alongside your other products and shares the same login, data and permissions, so a bespoke tool doesn't become an island your team has to remember separately.",
   },
 
-  forge_integrations: {
-    title: "Integrations — placeholder",
-    body:
-      "Intended for integration health and sync status. It is a placeholder today: there is nothing to read here yet, and it is listed so the shape of what's coming is visible rather than hidden.",
-  },
+  // forge_integrations and flow_custom_steps moved to ARGUS > Connections (11 Nov 2026): argusPages.ts.
+
+  // 11 Nov 2026 (approved Settings > IDA): FORGE is the custom software built for a business (the rail's
+  // Custom Software). Its first build is HESTIA; a business sees only the software built for it.
+  // HESTIA's own stops (its Overview included) are journeys/content/hestiaPages.ts (13 Nov 2026).
 
   forge_coming: {
-    title: "The integration hub — not built yet",
+    title: "The integration hub, not built yet",
     body:
       "The planned home for cross-product integrations and the data plumbing between them. Nothing runs from this page today.",
   },
 
-  // Process-flow phase 3 (2026-10-15).
-  flow_custom_steps: {
-    title: "Webhook connections — a web address in or out",
-    body:
-      "Make a connection once and use it in any workflow. Incoming: another system calls the address you get here, and a workflow that starts on it runs for each call. Outgoing: a workflow calls their address with the Call a webhook step, signed so they know it is you. The secret is shown once, when the connection is made.",
-  },
 };

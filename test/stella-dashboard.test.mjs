@@ -408,13 +408,13 @@ describe("StellaDashboardView — the order on the page", () => {
     const mixed = stellaNeedsYou({ overview: null, apAging: { bills: [] }, periods: null, lastMonthCount: null, today: TODAY });
     assert.deepEqual(mixed.map((t) => t.state), ["unknown", "clear", "unknown", "unknown"]);
     const line = needsSummary(mixed);
-    assert.equal(line, "Nothing waiting that we could check — 3 couldn't be checked right now.");
+    assert.equal(line, "Nothing waiting that we could check: 3 couldn't be checked right now.");
     const html = render(null, mixed);
     assert.doesNotMatch(html, /Nothing is waiting on you right now/);
     assert.match(html, /3 couldn(&#x27;|')t be checked right now/);
     // All four unreadable, and needs-you plus unknown.
     const blind = stellaNeedsYou({ overview: null, apAging: null, periods: null, lastMonthCount: null, today: TODAY });
-    assert.equal(needsSummary(blind), "None of these could be checked right now — open each one to see it.");
+    assert.equal(needsSummary(blind), "None of these could be checked right now: open each one to see it.");
     assert.equal(needsSummary(NEEDS), "2 of 4 need a look, and 1 couldn't be checked right now.");
     const one = stellaNeedsYou({ overview: { inboxCount: 1, owedToYou: 0 }, apAging: { bills: [] }, periods: [], lastMonthCount: 0, today: TODAY });
     assert.equal(needsSummary(one), "1 of 4 needs a look.");

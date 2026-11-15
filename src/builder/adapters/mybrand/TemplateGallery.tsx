@@ -90,7 +90,7 @@ export function TemplateGallery(p: TemplateGalleryProps) {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search — try “story” or “card”"
+              placeholder="Search: try “story” or “card”"
               aria-label="Search templates"
               title="Search by name, by what it is for, or by size"
               className="w-56 rounded border border-slate-200 py-1.5 pl-7 pr-2 text-xs focus:border-slate-400 focus:outline-none"
@@ -118,7 +118,7 @@ export function TemplateGallery(p: TemplateGalleryProps) {
                     key={t.template_id}
                     type="button"
                     onClick={() => p.onPickSaved(t)}
-                    title={`${t.name} — opens as a new design, already in your brand`}
+                    title={`${t.name}: opens as a new design, already in your brand`}
                     data-saved-template={t.template_id}
                     className="group rounded-lg border border-slate-200 bg-white p-2 text-left transition-colors hover:border-[#EF6C33] hover:bg-[#EF6C33]/5"
                   >
@@ -145,7 +145,7 @@ export function TemplateGallery(p: TemplateGalleryProps) {
                   <button
                     type="button"
                     onClick={() => (d.count ? setAsking({ key: d.key, value: d.count.default }) : p.onPickPremade(d.key))}
-                    title={`${d.label} — ${d.blurb} (${d.w}×${d.h})`}
+                    title={`${d.label}: ${d.blurb} (${d.w}×${d.h})`}
                     data-premade={d.key}
                     className="group w-full rounded-lg border border-slate-200 bg-white p-2 text-left transition-colors hover:border-[#EF6C33] hover:bg-[#EF6C33]/5"
                   >

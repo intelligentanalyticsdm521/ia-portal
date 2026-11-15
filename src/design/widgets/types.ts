@@ -21,8 +21,25 @@ export interface SlotSpec {
   placeholder?: string;
   /** Long text gets a text area. */
   multiline?: boolean;
-  /** "choice": the values a person picks from (never typed). */
-  choices?: { value: string; label: string }[];
+  /**
+   * "choice": the values a person picks from (never typed). `help` is the line
+   * under a choice drawn as a card; `chip` is the short name a list row's
+   * header shows while that choice is picked ("two panels").
+   */
+  choices?: { value: string; label: string; help?: string; chip?: string }[];
+  /** "choice": "cards" draws each choice as a card with its line under it (the Menu's Opens). */
+  look?: "cards";
+  /**
+   * The field shows only while another field beside it has one of these values (its default when unset):
+   * a list item's field reads the same item; a widget's own field reads the widget's content (slotShown).
+   */
+  when?: { key: string; is: string[] };
+  /** A list's add button words ("+ Add a group"); "+ Add" when absent. */
+  addLabel?: string;
+  /** A small heading drawn above the field ("Both kinds"). */
+  heading?: string;
+  /** One line under the field. */
+  help?: string;
 }
 
 export interface OptionSpec {
@@ -44,6 +61,23 @@ export interface OptionSpec {
    * Accordion opens one at a time; an older one keeps opening independently.
    */
   initial?: string | number | boolean;
+  /**
+   * The studio tool this control belongs to (design/tools.ts): the right panel
+   * shows it only in a studio where that tool is on (11 Nov 2026 port).
+   */
+  tool?: string;
+  /** Shown only while another option of the same widget has (or has not) one of these values. */
+  when?: { key: string; is?: (string | number | boolean)[]; not?: (string | number | boolean)[] };
+  /**
+   * Shown only while this holds for the widget's other values (the plugin's
+   * own "condition": Excerpt length only while Excerpt is on). `get` reads an
+   * option's value as the panel shows it (its own, or its default).
+   */
+  showIf?: (get: (key: string) => string | number | boolean) => boolean;
+  /** A small heading drawn above this field (the plugin's "Stat 1" heading over the first stat's fields). */
+  heading?: string;
+  /** One line under the field. */
+  help?: string;
 }
 
 export interface ScriptPart {
@@ -52,7 +86,7 @@ export interface ScriptPart {
   code: string;
 }
 
-export type WidgetGroup = "Layout" | "Basic" | "General" | "Site" | "Media" | "Forms" | "Posts" | "Document" | "Design" | "Logo" | "Social" | "Shop";
+export type WidgetGroup = "Layout" | "Basic" | "General" | "Site" | "Media" | "Forms" | "Posts" | "Document" | "Design" | "Logo" | "Social" | "Shop" | "Sections";
 
 /**
  * What a website's header says about the business, read from its own widgets
@@ -63,11 +97,16 @@ export type WidgetGroup = "Layout" | "Basic" | "General" | "Site" | "Media" | "F
 export interface HeaderFacts {
   phone: string;
   hours: string;
-  cta: { label: string; link: LinkValue } | null;
+  /** The header's first Button; its id, Look, Size and "hidden on a phone" let the phone row draw it in its own look. */
+  cta: { label: string; link: LinkValue; id?: string; variant?: string; size?: string; phoneHidden?: boolean } | null;
   /** The header's Site logo picture when it has its own; else the Brand kit logo is used. */
   logo: ImageValue | null;
   /** Where the logo goes (the Site logo's link, else "/"). */
   home: LinkValue;
+  /** The header Site logo's id (absent when it is hidden on a phone): the phone row with the header's button lends its class to the row's logo. */
+  logoId?: string;
+  /** The header's Buttons with "Also show it in the phone menu" on (G15): rows in the folded menu. Absent when none. */
+  menuLinks?: { label: string; link: LinkValue }[];
 }
 
 export interface RenderCtx {
@@ -107,6 +146,12 @@ export interface RenderCtx {
   use?: (key: string) => void;
   /** Set only while drawing a website's header (or a header in Website Studio): what that header says. */
   header?: HeaderFacts;
+  /**
+   * True only in the Studio's preview (the compile's `annotate`): a widget may
+   * draw a stand-in there (the Posts widget's Sample cards) that a published
+   * page never carries.
+   */
+  preview?: boolean;
 }
 
 /**
@@ -150,6 +195,16 @@ export interface WidgetDef {
    * widget's root; the email compiler reads the same keys.
    */
   parts?: Record<string, { label: string; selector: string; kind?: PartKind; modes?: ModeId[] }>;
+  /**
+   * What adding this widget puts on the page, when it is not a blank widget
+   * of its own type (Document Studio's proposal parts: a proposal widget kept
+   * whole, drawn by the proposal renderer). Absent = blankWidget.
+   */
+  make?: (id: string) => WidgetNode;
+  /** The name on the settings panel for one placed widget (a proposal part says which part). */
+  titleOf?: (w: WidgetNode) => string;
+  /** The studio tool that offers this widget (design/tools.ts): a studio lists it only where the tool is on. */
+  tool?: string;
 }
 
 /* ── Slot readers: tolerant, so a half-filled widget still draws ─────────── */
@@ -168,6 +223,24 @@ export function optAt(w: WidgetNode, key: string, device: "tablet" | "phone"): s
   return v === "" ? undefined : v;
 }
 
+/** Should the panel show this option now (its `when`, read against the widget's own values)? */
+export function optionShown(w: WidgetNode, def: WidgetDef, spec: OptionSpec): boolean {
+  if (!spec.when) return true;
+  const v = opt(w, def, spec.when.key);
+  if (spec.when.is && !spec.when.is.includes(v)) return false;
+  if (spec.when.not && spec.when.not.includes(v)) return false;
+  return true;
+}
+
+/** Should the panel show this content field now (its `when`, read against the widget's own content)? The Video's Source. */
+export function slotShown(w: WidgetNode, def: WidgetDef, spec: SlotSpec): boolean {
+  if (!spec.when) return true;
+  const other = def.slots[spec.when.key];
+  const v = w.content?.[spec.when.key];
+  const cur = v === undefined || v === null || v === "" ? String(other?.default ?? other?.choices?.[0]?.value ?? "") : String(v);
+  return spec.when.is.includes(cur);
+}
+
 export function opt(w: WidgetNode, def: WidgetDef, key: string): string | number | boolean {
   const v = w.options?.[key];
   if (v !== undefined) return v;
@@ -180,10 +253,12 @@ export function list(v: SlotValue): Record<string, SlotValue | undefined>[] {
 
 /** A fresh widget of a type with its slot defaults filled. */
 export function blankWidget(def: WidgetDef, id: string): WidgetNode {
+  if (def.make) return def.make(id);
   const content: Record<string, SlotValue> = {};
   for (const [k, s] of Object.entries(def.slots)) if (s.default !== undefined) content[k] = s.default;
   const options: Record<string, string | number | boolean> = {};
-  for (const [k, o] of Object.entries(def.options ?? {})) options[k] = o.initial ?? o.default;
+  // A tool's controls (design/tools.ts) stay absent until set: they read their default, and a new widget's bytes stay as they were.
+  for (const [k, o] of Object.entries(def.options ?? {})) if (!o.tool) options[k] = o.initial ?? o.default;
   const w: WidgetNode = { id, type: def.type, content };
   if (Object.keys(options).length) w.options = options;
   return w;

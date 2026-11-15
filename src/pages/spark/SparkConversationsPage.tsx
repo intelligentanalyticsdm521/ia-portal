@@ -218,7 +218,7 @@ export function SparkConversationsPage() {
     <SparkPageShell
       title="Conversations"
       subtitle={counts ? `${counts.total} unread` : undefined}
-      help="Every text, call, voicemail and website chat this business has had — including the ones that have not become a lead yet. Open one to read it and reply."
+      help="Every text, call, voicemail and website chat this business has had, including the ones that have not become a lead yet. Open one to read it and reply."
       loading={loading}
       error={error}
       filters={
@@ -266,7 +266,7 @@ export function SparkConversationsPage() {
           <div className="mt-1 text-xs text-slate-500">
             {search || unreadOnly || kinds.length
               ? "Clear the filters to see everything."
-              : "Texts, calls, voicemails and website chats all land here — including the ones that have not become a lead."}
+              : "Texts, calls, voicemails and website chats all land here, including the ones that have not become a lead."}
           </div>
         </div>
       ) : (
@@ -296,7 +296,7 @@ export function SparkConversationsPage() {
                           </div>
                           <div className="truncate text-[11px] text-slate-500">
                             {CHANNEL_LABEL[row.channel] || row.channel}
-                            {row.preview ? ` — ${row.preview}` : ""}
+                            {row.preview ? `: ${row.preview}` : ""}
                           </div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                             {row.unread && (
@@ -366,7 +366,7 @@ export function SparkConversationsPage() {
                         onClick={() => assign(detail, false)}
                         className="flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
                       >
-                        <Check className="h-3 w-3" /> {detail.assigned_to} — put it back
+                        <Check className="h-3 w-3" /> {detail.assigned_to}: put it back
                       </button>
                     ) : (
                       <button

@@ -63,6 +63,8 @@ import { LeadRuleChip } from "./LeadRuleChip";
 // email field would otherwise look like a bug.
 import { MailOnlyBadge, isMailOnly } from "./MailOnlyBadge";
 import { runLabel } from "../../lib/leadgenRunLabel";
+// 13 Nov 2026: a person lead by their name, never their email address.
+import { leadTitle, isPersonLead, personName, leadCompany } from "../../lib/leadDisplay";
 
 export interface LeadContactRow {
   id: number;
@@ -91,6 +93,9 @@ export interface LeadDetail {
   id: number;
   domain: string;
   business_name: string | null;
+  /** A person lead's own name (lumen.lead first_name / last_name). */
+  first_name?: string | null;
+  last_name?: string | null;
   phone: string | null;
   email: string | null;
   full_address: string | null;
@@ -203,7 +208,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
     if (!open) { setLead(null); setNewNote(""); setFollowUpDays(""); }
   }, [open, leadId, load, initialTab]);
 
-  const name = lead?.business_name || lead?.domain || "Lead";
+  const name = lead ? leadTitle(lead, "Lead") : "Lead";
   const locked = !!lead?.locked;
 
   // 21 Oct 2026 — score v2's four parts (lib/leadScoreParts.ts), each with its hover help.
@@ -398,7 +403,11 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
           {tab === "overview" && lead && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Field icon={Building2} label="Business">{lead.business_name || "—"}</Field>
+                {isPersonLead(lead)
+                  ? <Field icon={Building2} label="Person">{personName(lead) || lead.business_name || "—"}</Field>
+                  : <Field icon={Building2} label="Business">{lead.business_name || "—"}</Field>}
+                {/* A person's company, only when there is one (13 Nov 2026). */}
+                {isPersonLead(lead) && leadCompany(lead) && <Field icon={Building2} label="Business">{leadCompany(lead)}</Field>}
                 <Field icon={Mail} label="Domain">{lead.domain}</Field>
                 <Field icon={Phone} label="Phone">{lead.phone || "—"}</Field>
                 <Field icon={MapPin} label="Address">
@@ -476,7 +485,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
               ) : (
                 // T1: Standard gets the inbox and the capture facts, not the scoring.
                 <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
-                  Lead scoring — points, the reasons behind them, and Hot / Warm / Cold — comes with{" "}
+                  Lead scoring, points, the reasons behind them, and Hot / Warm / Cold, comes with{" "}
                   <strong className="text-slate-800">SPARK Pro</strong>.
                 </div>
               )}
@@ -561,7 +570,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
           {tab === "contacts" && lead && (
             <div className="space-y-3">
               <p className="text-xs text-slate-600">
-                Everyone we found at this business. Promoting a person is what adds them to your Contacts —
+                Everyone we found at this business. Promoting a person is what adds them to your Contacts: 
                 the rest sit here and cost you nothing.
               </p>
               {(lead.contacts || []).length === 0 && (
@@ -577,7 +586,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                             {[c.first_name, c.last_name].filter(Boolean).join(" ") || c.email || "Unnamed"}
                           </span>
                           {!!c.is_primary && (
-                            <span title="Primary contact — promoted by default" className="inline-flex items-center gap-1 rounded-full bg-[#EF6C33]/10 px-2 py-0.5 text-[9px] font-bold uppercase text-[#B84817]">
+                            <span title="Primary contact: promoted by default" className="inline-flex items-center gap-1 rounded-full bg-[#EF6C33]/10 px-2 py-0.5 text-[9px] font-bold uppercase text-[#B84817]">
                               <Star className="h-2.5 w-2.5" /> Primary
                             </span>
                           )}
@@ -627,7 +636,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
               {(lead.contacts || []).length > 0 && (
                 <div className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2">
                   <span className="text-xs text-slate-600">
-                    {selected.size} selected — {selected.size === 1 ? "1 contact" : `${selected.size} contacts`} of your quota.
+                    {selected.size} selected: {selected.size === 1 ? "1 contact" : `${selected.size} contacts`} of your quota.
                   </span>
                   <button
                     type="button"
@@ -861,7 +870,7 @@ function ActionRow({ title, body, children }: { title: string; body: string; chi
 function VerifyBadge({ status }: { status: string | null }) {
   if (status === "promoted" || status === "valid") {
     return (
-      <span title="Verified — passed the SMTP probe and domain freshness check." className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-bold uppercase text-emerald-700">
+      <span title="Verified: passed the SMTP probe and domain freshness check." className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-bold uppercase text-emerald-700">
         <ShieldCheck className="h-2.5 w-2.5" /> Verified
       </span>
     );
@@ -885,7 +894,7 @@ function VerifyBadge({ status }: { status: string | null }) {
  *  people read as themselves. */
 function actorLabel(organization: string | null | undefined, who: string | null | undefined): string {
   const person = who || "—";
-  return organization ? `${organization} — ${person}` : person;
+  return organization ? `${organization}: ${person}` : person;
 }
 
 const ACTIVITY_LABELS: Record<string, string> = {

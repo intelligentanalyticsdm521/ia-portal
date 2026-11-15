@@ -30,8 +30,8 @@ describe("the words", () => {
       "1 payment · $104.98 gross · $3.34 in fees · 2 not booked yet");
   });
   test("a waiting payout says its amount, its day and why", () => {
-    assert.equal(waitingWords({ amount: 101.64, arrival_date: "2026-09-19", note: null }), "$101.64 due 2026-09-19 — waiting for the bank line");
-    assert.equal(waitingWords({ amount: 101.64, arrival_date: "2026-09-19", note: "2 bank lines of 101.64 on 2026-09-19; match it by hand" }), "$101.64 due 2026-09-19 — 2 bank lines of 101.64 on 2026-09-19; match it by hand");
+    assert.equal(waitingWords({ amount: 101.64, arrival_date: "2026-09-19", note: null }), "$101.64 due 2026-09-19: waiting for the bank line");
+    assert.equal(waitingWords({ amount: 101.64, arrival_date: "2026-09-19", note: "2 bank lines of 101.64 on 2026-09-19; match it by hand" }), "$101.64 due 2026-09-19: 2 bank lines of 101.64 on 2026-09-19; match it by hand");
     assert.equal(lastPullWords(null), "");
     assert.match(lastPullWords("2026-10-19T17:05:00Z"), /^Last read Oct 19 /);
   });

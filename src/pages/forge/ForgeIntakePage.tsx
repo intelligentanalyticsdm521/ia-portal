@@ -135,7 +135,7 @@ export function ForgeIntakePage() {
       toCsvText(cfg.fields, r.data, (row, f) => csvBlankIfDash(cellValue(row, f))),
     );
     setNotice(r.truncated
-      ? `This file holds ${r.data.length.toLocaleString()} rows — the export limit. Narrow the list with the search box to get the rest.`
+      ? `This file holds ${r.data.length.toLocaleString()} rows: the export limit. Narrow the list with the search box to get the rest.`
       : null);
   }, [withParams, chip, q, includeArchived, cfg]);
 
@@ -246,7 +246,7 @@ export function ForgeIntakePage() {
       )}
 
       <Card
-        title={`${STATUS_LABEL[chip]}${result ? ` — ${result.total.toLocaleString()} ${result.total === 1 ? cfg.singular.toLowerCase() : cfg.title.toLowerCase()}` : ''}`}
+        title={`${STATUS_LABEL[chip]}${result ? `: ${result.total.toLocaleString()} ${result.total === 1 ? cfg.singular.toLowerCase() : cfg.title.toLowerCase()}` : ''}`}
         action={totalPages > 1 ? (
           <div className="flex items-center gap-2 text-sm text-slate-600">
             <Button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>Prev</Button>

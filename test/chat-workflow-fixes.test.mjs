@@ -122,7 +122,7 @@ describe("words an owner reads, built from LUMEN's own wording", () => {
       "Website audit — didn't finish: the tool did not answer",
     ]);
     // and if LUMEN ever sends the bare words, the name is added once
-    assert.equal(historyLine({ action_label: "Website audit", status_words: "finished, score 62" }), "Website audit — finished, score 62");
+    assert.equal(historyLine({ action_label: "Website audit", status_words: "finished, score 62" }), "Website audit: finished, score 62");
     assert.match(page, /\{historyLine\(h\)\}/);
     assert.equal(/\{h\.action_label\} — \{h\.status_words\}/.test(page), false);
   });

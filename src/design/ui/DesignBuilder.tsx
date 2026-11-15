@@ -31,36 +31,50 @@ import { socialChecks, type PlanItem } from "../social";
 import { effectCosts, weightReadout } from "../effects";
 import {
   addColumn, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
-  removeNode, setAnimation, setOption, setSlot, setStyle, setTheme, setFrame, setSize,
+  removeNode, setAnimation, setOption, setSlot, setTabsHold, setStyle, setTheme, setFrame, setSize,
   refreshAssetUrls, assetIdsOf, addSectionAt, canDrop, insertSections, insertWidgetAt, moveSectionTo,
   moveWidgetTo, patchColumn, setFlex, setPartStyle, setStructure, setStyleMeta, type DropTarget,
   copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, setEditorHidden, type Clip,
 } from "../editOps";
 import { keyAction } from "./keys";
-import { missingAlt } from "../pagesOps";
+import { missingAlt, renamePage } from "../pagesOps";
+import { setAddress } from "../newPage";
+import { PostsGuide } from "./PostsGuide";
+import { addBlogToMenu } from "../blogPage";
+import type { PostsGuideHost } from "../postsGuide";
 import { PagesDialog } from "./PagesDialog";
 import { CanvasSizeField } from "./CanvasSizeField";
 import { NewPageDialog } from "./NewPageDialog";
 import { partStudioTitle, regionsFor, siteMenuItems, siteParts, type PartKind, type PartSettings } from "../siteParts";
 import { builderStart } from "../studioOpen";
-import { webStudioTemplates } from "../studioTemplates";
+import { replaceWidget } from "../editOps";
+import { webStudioTemplates, newFromTemplate, type StudioKind, type StudioTemplate } from "../studioTemplates";
+import { STUDIOS, studioOfMode, widgetsForStudio, type StudioId } from "../studios";
+import { StudioTemplatePicker } from "./StudioTemplatePicker";
 import { PageSearchFields } from "./PageSearchFields";
 import { logoStartingPoints } from "../samples/canvas";
 import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
-import { browserCopyId, keepInLibrary, listTemplates as listAccountTemplates, removeTemplate as removeAccountTemplate, saveDesign, saveStateLabel, saveTemplate as saveAccountTemplate, saveWithFallbackUsing, sectionTemplateSite, TEMPLATE_KIND, type AccountTemplate, type BrowserStore, type LibraryFormat } from "../accountStore";
+import { barName, browserCopyId, keepInLibrary, listTemplates as listAccountTemplates, removeTemplate as removeAccountTemplate, saveDesign, saveStateLabel, saveTemplate as saveAccountTemplate, saveWithFallbackUsing, sectionTemplateSite, TEMPLATE_KIND, type AccountTemplate, type BrowserStore, type LibraryFormat } from "../accountStore";
 import { SiteSettingsPanel } from "./SiteSettingsPanel";
+import { siteBrandKit } from "../siteSettings";
+import { holdsWidgets, panelFor } from "../tabPanels";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
-import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
+import { editTargetFor, editedValue, editedPathValue, startEditing } from "./inlineEdit";
 import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
 import { StructurePanel } from "./StructurePanel";
 import { installChrome, type ChromeApi, type DragPayload, type Structure } from "./CanvasChrome";
 import { GlobalSwatches } from "./StyleControls";
-import { Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TransformFields, Typography, h4 } from "./StyleControls";
+import { Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TextGradientFields, TransformFields, Typography, h4 } from "./StyleControls";
+import { toolOn } from "../tools";
+import { optionShown, slotShown } from "../widgets/types";
+import { REMOVE_BACKGROUND } from "../imageTools";
+import { RemoveBackgroundField } from "./ImageTools";
 import { colorResolver } from "../canvas";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { MODES, widgetsForMode } from "../modes";
 import { BUILDER_FEATURE } from "../panel";
 import { WidgetPanel } from "./WidgetPanel";
+import type { WidgetLock } from "../../builder/tier";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
 import type { FeatureMap } from "../../lib/entitlements";
 import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type ModeId, type Section, type SlotValue, type StyleProps, type StyleSet, type WidgetNode } from "../schema";
@@ -71,12 +85,14 @@ import { NARROW_MEDIA_QUERY } from "../../builder/responsive";
 import { PhoneGate } from "../../components/mobile/PhoneStop";
 import type { StopNoun } from "../../lib/phoneStop";
 import { openBuilder } from "../../builder/builderOpen";
-import { DocumentFields, field, label, PagesForLinks, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
+import { DocumentFields, field, label, ListRowOpen, PagesForLinks, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
 import { BUILTIN_TAGS } from "../../builder/merge";
-import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports, framesOf, CanvasLayers, MultiPanel } from "./CanvasParts";
+import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports, framesOf, CanvasLayers, MultiPanel, CanvasPageStrip } from "./CanvasParts";
+import { addCanvasPage, deleteCanvasPage, duplicateCanvasPage, MAX_CANVAS_PAGES, moveCanvasPage } from "../canvasPages";
 import { DesignMediaPicker } from "./DesignMediaPicker";
 import { getShopContext } from "../shopContext";
-import { CANVAS_TYPES, canvasBox as canvasBoxOf } from "../canvas";
+import { CANVAS_TYPES, canvasBox as canvasBoxOf, canvasWidgets } from "../canvas";
+import { newCanvasFrame } from "../canvasTools";
 import { compileEmail } from "../email/compileEmail";
 import { blockingGuards, emailGuards, sizeMeter, type Guard } from "../email/guards";
 import { INBOX_VIEWS, inboxPreview, type InboxView } from "../email/inboxPreview";
@@ -89,6 +105,12 @@ export interface DesignMediaApi {
   list: (params: { page: number; perPage: number; search: string }) => Promise<any>;
   upload: (file: File) => Promise<{ url: string; attachmentId: number | null }>;
   describe: (attachmentId: number, alt: string) => Promise<void>;
+}
+
+/** One change a studio host makes to the work (DesignBuilderProps.hostEdit). */
+export interface HostEdit {
+  nonce: number;
+  apply: (site: DesignSite, page: number, selected: string | null) => { site: DesignSite; select?: string | null };
 }
 
 export interface DesignBuilderProps {
@@ -105,8 +127,12 @@ export interface DesignBuilderProps {
   publishUrl?: string | null;
   /** Open THIS work (a proposal converted for Documents mode) instead of anything saved. */
   initial?: DesignSite | null;
-  /** Documents: hand the work back to the screen that opened it ("Use in the proposal"). */
-  onApply?: (site: DesignSite) => void;
+  /**
+   * Documents: hand the work back to the screen that opened it ("Use in the
+   * proposal"). A promise that answers true says the work is saved (Website
+   * Studio on a WordPress page: Publish wrote it to the website).
+   */
+  onApply?: (site: DesignSite) => void | Promise<boolean | void>;
   /** Logo mode: upload the SVG and make it the Brand kit's logo. */
   onSetBusinessLogo?: (svg: string, version: string) => Promise<void>;
   /** Logo/icon mode: keep the icon in the business's library. */
@@ -155,12 +181,52 @@ export interface DesignBuilderProps {
    */
   askFeatures?: FeatureMap | null;
   /**
-   * Open a design kept in this browser when no `initial` is given (default
-   * true). Newsletter Studio passes false: its start screen offers the draft
-   * as "Continue your draft" instead of it opening by itself
-   * (D-NEWSLETTER-START-SCREEN, 27 Oct 2026).
+   * Which studio this is (design/studios.ts): its widget subset, its start
+   * screen's words and its final action. Absent = the mode's own studio.
+   * Every studio is this one builder; only the config differs.
    */
-  restoreSaved?: boolean;
+  studio?: StudioId;
+  /**
+   * The start screen's templates ("Pick a template" or "Start blank"), shown
+   * when nothing is given to open. Absent = the studio's own sample (starter).
+   * The builder never opens what was on the screen last (builderStart).
+   */
+  startTemplates?: StudioTemplate[] | null;
+  /** A line over the start screen's cards (templates that did not load). */
+  startNotice?: string | null;
+  /**
+   * The studio host's own settings for the item, at the top of the right
+   * panel when nothing on the page is selected (an email template's category
+   * and sender; a proposal's customer, dates and send). The page's own
+   * settings follow. Same panel, same place, in every studio.
+   */
+  pagePanel?: React.ReactNode;
+  /**
+   * A studio host's own door widgets (Document Studio: Products & Services,
+   * Property Maps, Terms): adding one from the panel, by click or by drag,
+   * asks the host first; true = the host opens its own picker and hands the
+   * result back through `inject`.
+   */
+  onPickWidget?: (type: string) => boolean;
+  /**
+   * The host's own plan locks on its tiles (Document Studio: Property Maps
+   * without SPARK Pro), drawn greyed with the padlock badge naming `plan`.
+   */
+  widgetLocks?: Record<string, WidgetLock & { plan?: string }> | null;
+  /**
+   * A change the host makes to the work (Document Studio: catalogue picks,
+   * clauses and a property map's lines put after the selection; the
+   * business's tax rate stamped on a Totals block), applied as ONE undoable
+   * change to the work as it is now. A new `nonce` is a new change. `select`
+   * is what is selected after it.
+   */
+  hostEdit?: HostEdit | null;
+  /** The host's own controls for a selected widget, at the top of its Content tab (a proposal part's settings). */
+  widgetContent?: (w: WidgetNode, update: (next: WidgetNode) => void) => React.ReactNode;
+  /** A line from the host about what just happened (a refusal beside Send, "Saved PROP-00071"); each new `n` is said again. */
+  say?: { text: string; n: number } | null;
+  /** Hears every change, so the host always has the work as it is now (a proposal's totals and Send). */
+  onSiteChange?: (site: DesignSite) => void;
   /**
    * Keep the work on the ACCOUNT as a draft; answers what to say. When given,
    * Save keeps a draft there, and leaving with unsaved changes asks: Save as
@@ -236,6 +302,14 @@ export interface DesignBuilderProps {
   post?: { title: string } | null;
   /** The business's booking page, for the templates' Book now buttons. */
   booking?: { label: string; href: string } | null;
+  /**
+   * "Set up with IDA" on a selected Posts widget (approved mockup
+   * MOCKUP_BLOG_PAGE_GUIDED_2026-11-12, in Website Studio): the blog page's
+   * save, its categories and tags, SPARK's lists and the business's facts.
+   * Without it the guide still sets the widget up; it just cannot make the
+   * blog page. `openOn`: a widget to open the guide on as the Studio opens.
+   */
+  postsGuide?: PostsGuideHost | null;
 }
 
 /** Elementor's "Select your structure": shares of the row. Email keeps to three columns (a 600px inbox). */
@@ -246,7 +320,9 @@ const STRUCTURES: Structure[] = [
 ];
 const EMAIL_STRUCTURES = STRUCTURES.filter((s) => s.spans.length <= 3);
 /** Widgets whose words have a typeface (the Style tab's Typography group). */
-const NO_TYPE = new Set(["spacer", "divider", "image", "group", "video", "map", "html", "anchor", "gallery", "carousel", "shape", "qr-code", "audio"]);
+const NO_TYPE = new Set(["spacer", "divider", "image", "group", "video", "map", "html", "anchor", "gallery", "carousel", "shape", "qr-code", "audio", "frame", "photo-grid", "chart"]);
+/** Widgets whose words take a text gradient on every output (11 Nov 2026 port). */
+const TEXT_GRADIENT_TYPES = new Set(["heading", "text", "text-mark"]);
 /** Widgets with pictures: the Style tab offers CSS filters (blur, brightness...). */
 const FILTER_TYPES = new Set(["image", "video", "map", "gallery", "carousel", "image-box", "site-logo", "cta"]);
 /** Entrance effects (parity spec item 27): every one is CSS only, and none plays for people who ask for less motion. */
@@ -276,6 +352,12 @@ const barBtn: React.CSSProperties = {
   flex: 1, minHeight: 44, borderRadius: 8, border: "1px solid rgba(255,255,255,.3)", background: "rgba(255,255,255,.08)",
   color: "#fff", fontSize: 15, fontWeight: 600, cursor: "pointer",
 };
+
+/** Show tab `i` of a Tabs widget on the canvas (its title selected, its panel shown), as the published script does. */
+function showCanvasTab(t: Element, i: number) {
+  t.querySelectorAll(":scope>[role=tablist]>[role=tab]").forEach((b, j) => b.setAttribute("aria-selected", j === i ? "true" : "false"));
+  t.querySelectorAll(":scope>[role=tabpanel]").forEach((p, j) => { (p as HTMLElement).hidden = j !== i; });
+}
 
 function DrawerHead({ title, onClose }: { title: string; onClose: () => void }) {
   return (
@@ -345,7 +427,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
      Document Studio OLIVER yellow, SPARK's studios coral, Creative Studio the
      product it was opened from. Every verb here was OLIVER gold. */
   const { pathname } = useLocation();
-  const product = builderProduct({ kind: mode, pathname, explicit: props.product });
+  const studioId: StudioId = props.studio ?? studioOfMode(mode);
+  const studio = STUDIOS[studioId];
+  const product = builderProduct({ kind: mode, pathname, explicit: props.product ?? studio.product });
   const gold = productBtn(product);
   // A design kept on the account that also has a copy in this browser: the
   // account did not answer when it was last saved, so the browser copy is the
@@ -353,7 +437,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   // Website Studio (browserCopy false): the screen that opened it chose the copy; this browser's is never opened in its place.
   const ownCopy = props.browserCopy !== false;
   // What opens, decided in one place (design/studioOpen.ts, D-STUDIO-REOPENS-LAST-CACHED).
-  const [start] = useState(() => builderStart({ account: !!props.account, browserCopy: props.browserCopy, saved: ownCopy ? readSaved(props.storageKey) : null, initial: props.initial ?? null, initialPage: props.initialPage, restoreSaved: props.restoreSaved }));
+  const [start] = useState(() => builderStart({ account: !!props.account, accountId: props.account?.id ?? null, browserCopy: props.browserCopy, saved: ownCopy ? readSaved(props.storageKey) : null, initial: props.initial ?? null, initialPage: props.initialPage }));
   const [fromBrowser] = useState<DesignSite | null>(() => (start.fromBrowser ? start.site : null));
   const [site, setSiteRaw] = useState<DesignSite | null>(() => start.site);
   // Unsaved changes: every edit, undo and redo counts; a draft save catches up.
@@ -384,7 +468,18 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   // Website Studio on a header or footer: the page drawn around it (mockup screen 9: "pick another page to preview").
   // It opens on the first page the header lands on (6 Nov 2026, found clicking: it opened on the home page).
   const [previewAt, setPreviewAt] = useState(() => props.part?.start ?? 0);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(() => props.postsGuide?.openOn ?? null);
+  // The Posts widget whose right panel shows "Set up with IDA" (else All settings), and what it outlines on the page.
+  const [guideFor, setGuideFor] = useState<string | null>(() => props.postsGuide?.openOn ?? null);
+  const [guidePreview, setGuidePreview] = useState<{ focus: string | null; categories: string[] }>({ focus: null, categories: [] });
+  // A Menu's link open in the panel: the canvas draws its mega menu open (approved 15 Nov 2026).
+  const [menuRow, setMenuRow] = useState<{ widgetId: string; index: number } | null>(null);
+  const onListRow = useCallback((name: string, index: number | null) => {
+    const m = /^(.+)-items$/.exec(name);
+    if (!m) return;
+    setMenuRow((cur) => (index === null ? (cur?.widgetId === m[1] ? null : cur) : cur?.widgetId === m[1] && cur.index === index ? cur : { widgetId: m[1], index }));
+  }, []);
+  const guideScrolled = useRef<string | null>(null);
   // More than one selected (Shift-click, a drag box on a canvas, a group): the whole selection, `selected` first.
   // Empty when one or none is selected; it is let go when the selection moves to something outside it.
   const [multi, setMulti] = useState<string[]>([]);
@@ -454,6 +549,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const addAtRef = useRef<number | null>(null);
   const pickingRef = useRef<number | null>(null);
   const chromeRef = useRef<{ repaint: () => void } | null>(null);
+  // Tabs on the canvas (G10): which tab each Tabs widget shows while you work (editor only, never saved).
+  const tabShown = useRef<Record<string, number>>({});
   // Copy keeps the element here (session state): it pastes on any page of this work.
   const clipRef = useRef<Clip | null>(null);
   const [clipKind, setClipKind] = useState<Clip["kind"] | null>(null);
@@ -496,6 +593,21 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     });
     setEdits((e) => e + 1);
   }, []);
+  // The host's changes (Document Studio's pickers, the business's tax rate): one undoable change each.
+  const hostDone = useRef<number | null>(null);
+  useEffect(() => {
+    const he = props.hostEdit;
+    if (!he || he.nonce === hostDone.current || !siteRef.current) return;
+    hostDone.current = he.nonce;
+    const r = he.apply(siteRef.current, pageRef.current, selectedRef.current);
+    if (r.site !== siteRef.current) commit(r.site);
+    if (r.select) { setSelected(r.select); setTab("content"); }
+  }, [props.hostEdit, commit, site]);
+  const hearChange = useRef(props.onSiteChange);
+  hearChange.current = props.onSiteChange;
+  useEffect(() => { if (site) hearChange.current?.(site); }, [site]);
+  const pickRef = useRef(props.onPickWidget);
+  pickRef.current = props.onPickWidget;
   const undo = () => { if (!past.length || !site) return; setToast((t) => (t?.undo ? null : t)); setEdits((e) => e + 1); setFuture((f) => [site, ...f]); setSiteRaw(past[past.length - 1]); setPast((p) => p.slice(0, -1)); };
   const redo = () => { if (!future.length || !site) return; setEdits((e) => e + 1); setPast((p) => [...p, site]); setSiteRaw(future[0]); setFuture((f) => f.slice(1)); };
 
@@ -643,35 +755,48 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     return () => clearTimeout(t);
   }, [site, props.storageKey, keepInBrowser]);
 
+  // Site settings > Brand kit for this site (G2): a website with its own brand is drawn, checked and
+  // offered (color boxes, fonts, logo) with it; every other website and studio uses the business's.
+  const siteBrand = site?.settings?.brand;
+  const kit = useMemo(() => (mode === "website" ? siteBrandKit(props.kit, { settings: siteBrand ? { brand: siteBrand } : undefined }) : props.kit), [props.kit, mode, siteBrand]);
   const doc = site?.pages[page] ?? null;
   const pagePath = doc && site ? pagePathOf(doc, page) : "/";
 
   // Website Studio: a page's header and footer are shared, drawn greyed (lockRegions); a header or footer is drawn with a page around it.
   const partPreview = props.part ? props.part.previews[Math.min(previewAt, props.part.previews.length - 1)] ?? null : null;
   const studioWeb = mode === "website" && !!(props.onEditPart || props.part);
+  // The guide's outline and the sample cards' categories reach the preview only (never a saved or published page).
+  const megaOpen = menuRow && menuRow.widgetId === selected ? menuRow : null;
+  const previewExtras = useMemo(() => {
+    const base = guideFor ? { ...(props.extras ?? {}), postsGuide: { widgetId: guideFor, focus: guidePreview.focus, categories: guidePreview.categories } } : props.extras;
+    return megaOpen ? { ...(base ?? {}), megaOpen } : base;
+  }, [guideFor, guidePreview, props.extras, megaOpen]);
   const compiled = useMemo(() => (doc && site && !isCanvas && !isEmail ? compilePage({ ...doc, theme: site.theme }, {
-    site: isPage ? undefined : site, kit: props.kit, annotate: true, pagePath, data: props.data, extras: props.extras,
+    site: isPage ? undefined : site, kit: kit, annotate: true, pagePath, data: props.data, extras: previewExtras,
     ...(studioWeb && !props.part ? { lockRegions: true } : {}),
     ...(props.part ? { around: { before: partPreview?.before ?? [], after: partPreview?.after ?? [] } } : {}),
-  }) : null), [doc, site, props.kit, pagePath, isPage, isCanvas, isEmail, props.data, props.extras, studioWeb, props.part, partPreview]);
+  }) : null), [doc, site, kit, pagePath, isPage, isCanvas, isEmail, props.data, previewExtras, studioWeb, props.part, partPreview]);
   // The header and footer this page gets, named on the canvas with Edit header / Edit footer.
   const regions = useMemo(() => (doc && site && studioWeb && !props.part ? regionsFor(site, doc) : null), [doc, site, studioWeb, props.part]);
   const partDoc = props.part && doc ? ((doc.ext as { part?: { id?: string; settings?: PartSettings } } | undefined)?.part ?? null) : null;
-  const email = useMemo(() => (doc && site && isEmail ? compileEmail({ ...doc, theme: site.theme }, { kit: props.kit, annotate: true, businessName: site.name }) : null), [doc, site, isEmail, props.kit]);
+  const email = useMemo(() => (doc && site && isEmail ? compileEmail({ ...doc, theme: site.theme }, { kit: kit, annotate: true, businessName: site.name }) : null), [doc, site, isEmail, kit]);
   const guards = useMemo<Guard[]>(() => (email ? emailGuards(email, { marketing: props.emailMarketing !== false }) : []), [email, props.emailMarketing]);
   const meter = email ? sizeMeter(email) : null;
-  const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, props.kit, setMessage);
+  // The PDF prints every page of a canvas design (pages, 11 Nov 2026 port).
+  const allCanvasPages = useMemo(() => (isCanvas && site ? site.pages.map((p) => ({ ...p, theme: site.theme })) : undefined), [isCanvas, site]);
+  const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, kit, setMessage, allCanvasPages);
   const costs = useMemo(() => (compiled && doc ? effectCosts(doc, compiled, site ?? undefined) : []), [compiled, doc, site]);
   const weight = useMemo(() => (compiled ? weightReadout(compiled, costs) : null), [compiled, costs]);
   const findings = useMemo(() => {
     if (!doc || !site) return [];
-    const brand = brandChecks(doc, props.kit, site);
+    const brand = brandChecks(doc, kit, site);
     if (mode !== "social") return brand;
     const d = new Date();
     const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     return [...brand, ...socialChecks(doc, { plan: props.plan, today })];
-  }, [doc, site, props.kit, mode, props.plan]);
+  }, [doc, site, kit, mode, props.plan]);
   useEffect(() => { if (props.notice) setMessage(props.notice); }, [props.notice]);
+  useEffect(() => { if (props.say?.text) setMessage(props.say.text); }, [props.say?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const srcDoc = useMemo(() => {
     if (email) {
       if (plainView) return `<!doctype html><meta charset="utf-8"><pre style="margin:0;padding:24px;font:14px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap">${(sampleNames ? fillPreview(email.text, props.previewSample) : email.text).split(UNSUBSCRIBE_TOKEN).join("(your unsubscribe link)").replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
@@ -754,6 +879,18 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         if (!w || !d) return false;
         const root = d.querySelector(`[data-ds-id="${id.replace(/["\\]/g, "\\$&")}"]`) as HTMLElement | null;
         if (!root) return false;
+        // A Menu's mega menu: the words carry the path they are kept at (preview only).
+        const pathEl = target.closest("[data-ds-edit]") as HTMLElement | null;
+        if (pathEl && root.contains(pathEl)) {
+          const at = pathEl.getAttribute("data-ds-edit") ?? "";
+          startEditing(d, pathEl, false, (keep) => {
+            if (!keep) return;
+            const latest = findInSite(cur(), pg(), id)?.widget;
+            const r = latest ? editedPathValue(latest, at, pathEl.textContent ?? "") : null;
+            if (latest && r && JSON.stringify(r.value) !== JSON.stringify(latest.content[r.slot])) commit(setSlot(cur(), pg(), id, r.slot, r.value));
+          });
+          return true;
+        }
         const chain: { tag: string }[] = [];
         for (let el: Element | null = target; el && el !== root.parentElement; el = el.parentElement) chain.push({ tag: el.tagName.toLowerCase() });
         const t = editTargetFor(w.type, chain);
@@ -785,6 +922,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         setMenu({ id, x: (r?.left ?? 0) + x * sc, y: (r?.top ?? 0) + y * sc });
       },
       onDropNew: (type, to) => {
+        if (pickRef.current?.(type)) return;
         const r = place(to, (s, t) => insertWidgetAt(s, pg(), type, t));
         if (r.id) { commit(r.site); setSelected(r.id); setTab("content"); }
       },
@@ -806,43 +944,64 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     // The canvas runs no scripts (sandbox); show the menu and tabs the way
     // their script leaves them on the published page.
     d.querySelectorAll(".ds-nav,.ds-tabs,.ds-carw").forEach((el) => el.classList.add("ds-js"));
+    // Tabs (G10): a click on a tab's title shows that tab, as on the published page, so its widgets
+    // can be changed and widgets dropped into it; the shown tab is kept while the page redraws.
+    d.querySelectorAll(".ds-tabs[data-ds-id]").forEach((t) => {
+      const id = t.getAttribute("data-ds-id") ?? "";
+      const at = tabShown.current[id];
+      if (typeof at === "number") showCanvasTab(t, at);
+      t.querySelectorAll(":scope>[role=tablist]>[role=tab]").forEach((b, i) => b.addEventListener("click", () => { tabShown.current[id] = i; showCanvasTab(t, i); chromeRef.current?.repaint(); }));
+    });
+    // The guide's piece: scrolled into view once each time IDA moves to another one.
+    const focusEl = d.querySelector("[data-ida-focus]") as HTMLElement | null;
+    const focusKey = focusEl?.getAttribute("data-ida-focus") ?? null;
+    if (focusEl && focusKey !== guideScrolled.current) { focusEl.scrollIntoView({ block: "center" }); scrollY.current = win.scrollY; }
+    guideScrolled.current = focusKey;
     // The plain-text view has nothing to select.
     chromeRef.current = d.querySelector("[data-ds-id]") || d.querySelector("main") || d.querySelector("table.ec") ? installChrome(win, d, chromeApi) : null;
   }, [chromeApi]);
-  useEffect(() => { chromeRef.current?.repaint(); }, [selected, multi]);
+  useEffect(() => {
+    // Something picked inside a tab that is not shown (from Structure, say): show that tab (G10).
+    const d = frame.current?.contentDocument;
+    // Ids are class-safe (schema cleanId), so they sit in the selector as they are.
+    const el = selected && d ? d.querySelector(`[data-ds-id="${selected}"]`) : null;
+    for (let p = el?.closest("[role=tabpanel][hidden]"); p; p = p.parentElement?.closest("[role=tabpanel][hidden]") ?? null) {
+      const t = p.parentElement;
+      const i = t ? [...t.querySelectorAll(":scope>[role=tabpanel]")].indexOf(p) : -1;
+      if (t && i >= 0) { tabShown.current[t.getAttribute("data-ds-id") ?? ""] = i; showCanvasTab(t, i); }
+    }
+    chromeRef.current?.repaint();
+  }, [selected, multi]);
 
   // THE one media picker, in every mode: choose existing (from anywhere the
   // business has pictures), upload, or generate with AI.
   const pickImage: PickImage = (current) => new Promise((resolve) => setPicking({ current, resolve }));
 
   if (!site) {
+    /* THE SHARED START SCREEN (one Creative Studio, Brandon 11 Nov 2026: "Click
+       a studio it opens to those templates or a start blank, then it loads the
+       Design Studio"). The same picker every studio opens on
+       (StudioTemplatePicker); the studio's own sample is a template like any
+       other; the blank card is first. Nothing reopens from this browser. */
+    const kind: StudioKind = studioId === "website" || studioId === "wordpress" ? "page" : studioId;
+    const sample: StudioTemplate = {
+      id: "studio-sample", name: studioId === "newsletter" ? "Monthly newsletter" : studioId === "email" ? "Announcement" : studioId === "document" ? "Sample quote" : "Sample",
+      source: "ia", categories: [], useCase: "Our sample, already in your colors, fonts and logo.", bestFor: "Anyone who wants a head start.", site: props.starter,
+    };
+    const list = props.startTemplates ?? [sample];
     return (
-      <Shell onClose={props.onClose} backLabel={props.backLabel} product={product} title={props.studioName ?? MODES[mode].studio}>
-        <div style={{ margin: "60px auto", maxWidth: 560, background: "#fff", borderRadius: 12, padding: 28, color: "#0F1F2A" }}>
-          <h2 style={{ marginTop: 0 }} data-testid="ds-start-title">{isEmail ? (props.studioName === "Newsletter Studio" ? "Start an issue" : "Start an email") : isPage ? "Start a document" : isCanvas ? "Start a design" : "Start your website"}</h2>
-          <p>{isEmail ? "Design custom, branded emails, beautifully and simply: a layout every inbox can show, in your brand, with the checks that keep it out of spam." : isCanvas ? "Flyers, posts and logos on a canvas, in your brand: drag things where you want them." : isPage ? "Proposals, quotes and reports from widgets, sized for the page, in your brand." : "Build pages from widgets. What you see here is exactly what publishes: clean pages that load fast, in your brand."}</p>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {mode === "website" ? (
-              <>
-                {/* A website with no design yet (D-DESIGN-NEW-OPENS-LAST): Blank | A template, never a leftover sample. */}
-                <button type="button" data-testid="ds-start-blank" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.blank())}>Blank</button>
-                <button type="button" data-testid="ds-start-template" style={{ ...smallBtn, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>A template</button>
-              </>
-            ) : (
-              <>
-                <button type="button" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>{isEmail ? "Start from a sample" : isPage ? "Start from a sample quote" : "Start from a sample"}</button>
-                <button type="button" style={{ ...smallBtn, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.blank())}>Start blank</button>
-              </>
-            )}
-          </div>
-        </div>
+      <Shell onClose={props.onClose} backLabel={props.backLabel} product={product} title={props.studioName ?? studio.name}>
+        <StudioTemplatePicker kind={kind} templates={list} kit={props.kit} product={product} z={1300} notice={props.startNotice ?? null}
+          onClose={props.onClose}
+          onBlank={() => setSiteRaw(props.blank())}
+          onUse={(t) => setSiteRaw(t.id === "studio-sample" ? props.starter() : isEmail || isPage || studio.onePage ? (JSON.parse(JSON.stringify(t.site())) as DesignSite) : newFromTemplate(t))} />
       </Shell>
     );
   }
 
   const hit = selected ? findInSite(site, page, selected) : null;
   // Swatches show each token as it looks on THIS design (the brand kit and the theme).
-  const resolveColor = colorResolver(site.theme, props.kit);
+  const resolveColor = colorResolver(site.theme, kit);
   // Site settings > Colors (item 24): the website's own named colors, in every color box (website only).
   const globalColors = mode === "website" ? site.settings?.colors ?? [] : [];
   const globalSwatches = globalColors.map((c) => ({ value: c.token, label: c.name }));
@@ -853,7 +1012,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     ...BUILTIN_TAGS.map((t) => ({ key: t.token, label: `${t.group}: ${t.label}` })),
     ...Object.keys(props.data ?? {}).filter((k) => !BUILTIN_TAGS.some((t) => t.token === k)).sort().map((k) => ({ key: k, label: k.replace(/[._]/g, " ") })),
   ] : null;
-  const panel = widgetsForMode(mode).filter((d) => !isCanvas || CANVAS_TYPES.has(d.type));
+  // The studio's subset of the ONE widget registry (design/studios.ts).
+  const panel = (props.studio ? widgetsForStudio(props.studio) : widgetsForMode(mode)).filter((d) => !isCanvas || CANVAS_TYPES.has(d.type));
   const pageWidthPx = doc?.size ? Math.round(doc.size.unit === "in" ? doc.size.width * 96 : doc.size.unit === "mm" ? (doc.size.width * 96) / 25.4 : doc.size.width) : 816;
   const deviceWidth = isEmail ? (INBOX_VIEWS.find((v) => v.key === inbox)?.width ?? 760) : isPage ? pageWidthPx + 120 : DEVICES.find((d) => d.key === device)?.width ?? null;
   const stops = blockingGuards(guards);
@@ -861,7 +1021,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const addHere = (s: DesignSite, type: string) => {
     const d = s.pages[page] ?? null;
     const f = isCanvas ? newFrame(d, type) : undefined;
-    const r = addWidget(s, page, type, isCanvas ? null : selected ?? (isEmail ? aboveFooter(d) : null), f);
+    // A Tabs that holds widgets selected (G10): the new widget goes into the tab shown on the page.
+    const sel = selected ? findInSite(s, page, selected)?.widget : null;
+    const into = sel && holdsWidgets(sel) ? panelFor(sel, tabShown.current[sel.id] ?? 0)?.id ?? selected : selected;
+    const r = addWidget(s, page, type, isCanvas ? null : into ?? (isEmail ? aboveFooter(d) : null), f);
     return { site: isCanvas && r.id ? moveIntoCanvas(r.site, page, r.id) : r.site, id: r.id };
   };
 
@@ -911,7 +1074,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const apply = () => {
     if (!props.onApply) return;
     if (isEmail && stops.length) { setMessage(`Fix this first: ${stops.map((g) => g.title).join("; ")}.`); return; }
-    props.onApply(site);
+    const at = edits;
+    const r = props.onApply(site);
+    // A final action that answers true has saved the work (a WordPress page published): nothing is left to ask about on Back.
+    if (r && typeof (r as Promise<unknown>).then === "function") void (r as Promise<unknown>).then((ok) => { if (ok === true) setSavedEdits(at); }, () => undefined);
   };
   const sendTest = async () => {
     if (!props.onSendTest) return;
@@ -925,7 +1091,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   /* Documents: HTML → PDF through the browser's own print, from the published bytes. */
   const printPdf = () => {
     if (!doc) return;
-    const out = compilePage({ ...doc, theme: site.theme }, { kit: props.kit, data: props.data, extras: props.extras });
+    const out = compilePage({ ...doc, theme: site.theme }, { kit: kit, data: props.data, extras: props.extras });
     const f = document.createElement("iframe");
     f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
     document.body.appendChild(f);
@@ -1014,7 +1180,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     if (!props.publishUrl) return;
     setMessage("Publishing to the dev folder…");
     try {
-      const r = await fetch(`${props.publishUrl}/__publish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site, kit: props.kit, shop: getShopContext() }) });
+      const r = await fetch(`${props.publishUrl}/__publish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site, kit: kit, shop: getShopContext() }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || r.statusText);
       setMessage(`Published ${j.files.length} files to ${j.dir}.|${j.url}`);
@@ -1175,10 +1341,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     }
   };
 
-  /* Newsletter Studio's bar, as Brandon approved it (28 Oct 2026, scope
-     SCOPE_NEWSLETTER_SCHEDULER_2026-10-28): Back · Theme · Undo · Redo …
-     Send me a test · Save as template · Save draft · Publish (accent). */
-  const newsletterBar = props.studioName === "Newsletter Studio";
+  /* ONE BAR FOR EVERY STUDIO (one Creative Studio, Brandon 11 Nov 2026: "all
+     the different studios look and function the exact same"): Back · the
+     studio's view controls · Undo · Redo · Theme · Structure … Ask IDA · Save ·
+     Save as template · Send me a test · the final action (product color).
+     Newsletter Studio's own order (28 Oct 2026) is folded into it. */
   const themeButton = <button type="button" style={ghost} aria-expanded={themeOpen} onClick={() => setThemeOpen((o) => !o)}>Theme: {SKIN_LABELS[site.theme.skin] ?? site.theme.skin} · {site.theme.scheme} · {site.theme.preset}</button>;
   const saveButton = <button type="button" style={ghost} onClick={save} disabled={savingDraft} data-testid="ds-save">{props.onSaveDraft ? "Save draft" : "Save"}</button>;
   // Versions (the website): beside where it is kept.
@@ -1198,7 +1365,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const sendTestButton = isEmail && props.onSendTest ? <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button> : null;
 
   return (
-    <Shell onClose={back} backLabel={props.backLabel} product={product} title={props.part ? partStudioTitle(props.part.kind, doc?.title ?? "") : studioTitle({ mode, studioName: props.studioName, name: doc?.title })} toolbar={
+    <Shell onClose={back} backLabel={props.backLabel} product={product} title={props.part ? partStudioTitle(props.part.kind, doc?.title ?? "") : studioTitle({ mode, studioName: props.studioName, studio: props.studio ? studio.name : undefined, name: barName(site, page, isCanvas) })} toolbar={
       <>
         {props.part && (
           <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>Preview under
@@ -1207,11 +1374,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             </select>
           </label>
         )}
-        {!isEmail && !props.part && !props.post && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { setNewPageOpen(true); } else { setPage(Number(v)); setSelected(null); } }}>
+        {!isEmail && !isCanvas && !props.part && !props.post && !studio.onePage && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { setNewPageOpen(true); } else { setPage(Number(v)); setSelected(null); } }}>
           {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
           <option value="new">+ New page…</option>
         </select>}
-        {!isEmail && !isCanvas && mode === "website" && !props.part && !props.post && <button type="button" style={smallBtn} data-testid="ds-pages-open" title="Rename, duplicate, delete, reorder and set the home page" onClick={() => setPagesOpen(true)}>Pages</button>}
+        {!isEmail && !isCanvas && mode === "website" && !props.part && !props.post && !studio.onePage && <button type="button" style={smallBtn} data-testid="ds-pages-open" title="Rename, duplicate, delete, reorder and set the home page" onClick={() => setPagesOpen(true)}>Pages</button>}
         {isEmail && (
           <>
             <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>View as
@@ -1245,13 +1412,12 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
           </select>
         )}
         {!isPage && !isCanvas && !isEmail && <div role="group" aria-label="Preview width" style={{ display: "flex", gap: 4 }}>
-          {DEVICES.map((d) => <button key={d.key} type="button" title={d.label} aria-pressed={device === d.key} style={{ ...ghost, background: device === d.key ? "rgba(255,255,255,.18)" : "transparent" }} onClick={() => setDevice(d.key)}>{d.key === "desktop" ? "Desktop" : d.key === "tablet" ? "Tablet" : "Phone"}</button>)}
+          {DEVICES.map((d) => <button key={d.key} type="button" title={d.label} data-tour={`ds-device-${d.key}`} aria-pressed={device === d.key} style={{ ...ghost, background: device === d.key ? "rgba(255,255,255,.18)" : "transparent" }} onClick={() => setDevice(d.key)}>{d.key === "desktop" ? "Desktop" : d.key === "tablet" ? "Tablet" : "Phone"}</button>)}
         </div>}
-        {newsletterBar && themeButton}
         <button type="button" style={ghost} onClick={undo} disabled={!past.length} data-tour="ds-undo">Undo</button>
         <button type="button" style={ghost} onClick={redo} disabled={!future.length}>Redo</button>
-        {!newsletterBar && themeButton}
-        {!isCanvas && !newsletterBar && <button type="button" style={ghost} aria-pressed={structureOpen} title="Structure: everything on the page (Ctrl+Shift+I)" data-testid="ds-structure-open" onClick={() => setStructureOpen((o) => !o)}>Structure</button>}
+        {themeButton}
+        {!isCanvas && <button type="button" style={ghost} aria-pressed={structureOpen} title="Structure: everything on the page (Ctrl+Shift+I)" data-testid="ds-structure-open" onClick={() => setStructureOpen((o) => !o)}>Structure</button>}
         {weight && (
           <span data-testid="ds-weight" title="What this page weighs as published, before pictures" style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: weight.verdict === "light" ? "#14532D" : weight.verdict === "medium" ? "#713F12" : "#7F1D1D" }}>
             {weight.totalKb} KB · CSS {weight.cssKb} KB · JS {weight.jsKb} KB{weight.lcpMs ? ` · effects +${weight.lcpMs} ms` : ""}
@@ -1266,22 +1432,12 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         <AskIdaButton variant="label" data-testid="ds-ask-argus" data-tour="ds-ask-argus" aria-haspopup="dialog" aria-expanded={askOpen}
           title="Ask IDA: write words or make a picture for this design"
           onClick={() => { setAskOpen(true); setAskError(null); setAskOptions([]); }} />
-        {newsletterBar ? (
-          <>
-            {sendTestButton}
-            {saveTemplateButton}
-            {saveButton}
-          </>
-        ) : (
-          <>
-            {accountChip}
-            {saveButton}
-            {saveTemplateButton}
-            {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
-            {sendTestButton}
-          </>
-        )}
-        {props.onApply && <button type="button" style={gold} onClick={apply} data-testid="ds-apply">{props.applyLabel ?? "Use these changes"}</button>}
+        {accountChip}
+        {saveButton}
+        {saveTemplateButton}
+        {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
+        {sendTestButton}
+        {props.onApply && <button type="button" style={gold} onClick={apply} data-testid="ds-apply" data-tour="ds-apply">{props.applyLabel ?? "Use these changes"}</button>}
         {props.publishUrl && !isPage && !isCanvas && <button type="button" style={gold} onClick={publish}>Publish to dev folder</button>}
         {isCanvas && exportsFor && (
           <>
@@ -1328,7 +1484,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
           <button type="button" style={smallBtn} onClick={() => setThemeOpen(false)}>Done</button>
         </div>
       )}
-      <GlobalSwatches.Provider value={globalSwatches}><ColorResolve.Provider value={swatchColor}><PagesForLinks.Provider value={linkPages}><DocumentFields.Provider value={docFields}><div style={{ display: "flex", flex: 1, minHeight: 0 }}>
+      <GlobalSwatches.Provider value={globalSwatches}><ColorResolve.Provider value={swatchColor}><PagesForLinks.Provider value={linkPages}><DocumentFields.Provider value={docFields}><ListRowOpen.Provider value={onListRow}><div style={{ display: "flex", flex: 1, minHeight: 0 }}>
         {/* ── Widgets ── */}
         <aside
           style={narrow
@@ -1340,7 +1496,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         >
           {narrow && <DrawerHead title="Widgets" onClose={() => setDrawer(null)} />}
           {/* Widgets only (parity spec item 2): sections are made on the page itself. */}
-          <WidgetPanel defs={panel} mode={mode} answer={planAnswer} draggable={!isCanvas} narrow={narrow} upgradeHref="/app/settings/plan-pricing"
+          <WidgetPanel defs={panel} mode={mode} answer={planAnswer} hostLocks={props.widgetLocks ?? null} draggable={!isCanvas} narrow={narrow} upgradeHref="/app/settings/plan-pricing"
             onDragStart={(type, e) => {
               // D-BUILDER-DRAG-FROM-PANEL: the canvas layer reads what is being dragged from here.
               payloadRef.current = { kind: "new", type };
@@ -1348,6 +1504,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             }}
             onDragEnd={() => { payloadRef.current = null; chromeRef.current?.repaint(); }}
             onAdd={(type) => {
+              if (props.onPickWidget?.(type)) return;
               // Email: with nothing selected, a new widget goes in the last section above the footer, never under the unsubscribe line.
               const r = addHere(site, type);
               commit(r.site); if (r.id) setSelected(r.id);
@@ -1357,15 +1514,32 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
 
         {/* ── Canvas ── */}
         <main ref={canvas} style={{ flex: 1, minWidth: 0, background: "#E2E8F0", overflow: "hidden", position: "relative" }}>
-          {isCanvas && doc && (
-            <CanvasStage doc={{ ...doc, theme: site.theme }} kit={props.kit} selected={selected} onSelect={setSelected} box={canvasBox}
+          {isCanvas && doc && (() => {
+            // Pages (11 Nov 2026 port): the strip sits below the stage, never over it. Not for a picture handed back to
+            // the screen that opened it (a post's picture is one picture).
+            const strip = toolOn(studioId, "pages") && !props.onApply;
+            return (
+            <>
+            <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: strip ? 48 : 0 }}>
+            <CanvasStage doc={{ ...doc, theme: site.theme }} kit={kit} selected={selected} onSelect={setSelected} box={canvasBox}
               others={multi.filter((x) => x !== selected)} onSelectMore={toggleMore} onSelectMany={selectMany}
               onMoveMany={(patches) => commit(setFrames(site, page, patches))}
               onKey={(e) => actionsRef.current?.key(e)} onContext={(id, x, y) => setMenu({ id, x, y })}
               onFrame={(id, patch) => commit(setFrame(site, page, id, patch))}
               onText={(id, words) => { const w = findInSite(site, page, id)?.widget; if (!w) return; const r = canvasSlotValue(w.type, words); if (r.value !== w.content[r.slot]) commit(setSlot(site, page, id, r.slot, r.value)); }}
               onMove={(id, dx, dy) => { const w = findInSite(site, page, id)?.widget; if (w?.frame) commit(setFrame(site, page, id, { x: w.frame.x + dx, y: w.frame.y + dy })); }} />
-          )}
+            </div>
+            {strip && (
+              <CanvasPageStrip titles={site.pages.map((p) => p.title)} current={page} max={MAX_CANVAS_PAGES}
+                onOpen={(i) => { setPage(i); setSelected(null); setMulti([]); }}
+                onAdd={() => { const r = addCanvasPage(site, page); commit(r.site); setPage(r.index); setSelected(null); setMulti([]); }}
+                onDuplicate={() => { const r = duplicateCanvasPage(site, page); commit(r.site); setPage(r.index); setSelected(null); setMulti([]); }}
+                onMove={(delta) => { const next = moveCanvasPage(site, page, delta); if (next !== site) { commit(next); setPage(page + delta); } }}
+                onDelete={() => { const next = deleteCanvasPage(site, page); if (next !== site) { commit(next); setPage(Math.max(0, page - 1)); setSelected(null); setMulti([]); setToast({ text: "Page deleted.", undo: true }); } }} />
+            )}
+            </>
+            );
+          })()}
           {!isCanvas && (() => {
             // The page is drawn at the device's real width and scaled to fit,
             // so the desktop layout is the desktop layout even on a small screen.
@@ -1410,6 +1584,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             ? (drawer === "settings" ? { ...pane, ...drawerStyle, color: "#0F1F2A" } : { display: "none" })
             : { ...pane, borderLeftWidth: 1, padding: "8px 14px 30px", color: "#0F1F2A" }}
           aria-label="Settings"
+          data-tour="ds-settings"
           data-ds-drawer={narrow ? "settings" : undefined}
         >
           {narrow && <DrawerHead title="Settings" onClose={() => setDrawer(null)} />}
@@ -1417,9 +1592,13 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             <>
               <h4 style={h4}>This design</h4>
               <label style={label}>Name
-                <input style={field} value={doc!.title} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, title: e.target.value } : p)) })} />
+                {/* The design's name is its first page's (accountStore); with more than one page, every page edits that one name. */}
+                <input style={field} value={site.pages[0]?.title ?? doc!.title} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === 0 ? { ...p, title: e.target.value } : p)) })} />
               </label>
-              <ColorPick label="Background" value={doc!.sections[0]?.style?.base?.background} onChange={(v) => commit(setStyle(site, page, doc!.sections[0].id, "base", { background: v }))} />
+              {/* Background: one color, or a linear or radial gradient where the studio has gradients (11 Nov 2026 port). No Glows (G7): a canvas does not draw them. */}
+              {toolOn(studioId, "gradient")
+                ? <BackgroundFields st={doc!.sections[0]?.style?.base ?? {}} set={(p) => commit(setStyle(site, page, doc!.sections[0].id, "base", p))} glows={false} />
+                : <ColorPick label="Background" value={doc!.sections[0]?.style?.base?.background} onChange={(v) => commit(setStyle(site, page, doc!.sections[0].id, "base", { background: v }))} />}
               {/* This design > Size (approved mockup screen 4): the New Canvas / New Media sizes and Custom, Keep or Fit; Undo puts it back. */}
               {(mode === "designhub" || mode === "logo") && <CanvasSizeField mode={mode} site={site} page={page} onChange={commit} />}
               {/* Custom size (canvas basics K24): any width and height, in the size's own unit. */}
@@ -1433,9 +1612,6 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                   ))}
                 </div>
               )}
-              {mode === "social" && (
-                <p style={{ fontSize: 12, color: "#475569" }}>Sized for {doc!.size?.name?.replace(/-/g, " ") ?? "social"}. "Use in a new post" opens the composer with this picture attached.</p>
-              )}
               {mode === "logo" && (
                 <>
                   {/* Logo starting points (item 23, M2): built from the business name; Undo puts the design back. */}
@@ -1446,7 +1622,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     ))}
                   </div>
                   <h4 style={h4}>Versions</h4>
-                  <LogoVersionsPanel accent={productColor(product)} doc={{ ...doc!, theme: site.theme }} kit={props.kit} onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon} />
+                  <LogoVersionsPanel accent={productColor(product)} doc={{ ...doc!, theme: site.theme }} kit={kit} onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon} />
                 </>
               )}
               <h4 style={h4}>Layers</h4>
@@ -1457,6 +1633,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the design to change it; drag it to move it. Shift-click, or drag a box on an empty part, to pick more than one.</p>
             </>
           )}
+          {/* The studio's own item settings (a template's category and sender, a proposal's customer), above the page's. */}
+          {!hit && multi.length < 2 && props.pagePanel && <div data-testid="ds-studio-panel">{props.pagePanel}</div>}
           {!hit && isEmail && doc && (
             <>
               <h4 style={h4}>{doc.email?.kind === "newsletter" ? "This issue" : "This email"}</h4>
@@ -1487,7 +1665,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             </>
           )}
           {!hit && multi.length < 2 && mode === "website" && siteSettingsOpen && (
-            <SiteSettingsPanel settings={site.settings} onClose={() => setSiteSettingsOpen(false)}
+            <SiteSettingsPanel settings={site.settings} onClose={() => setSiteSettingsOpen(false)} kit={props.kit} pickImage={pickImage}
               onChange={(next) => { const { settings: _old, ...rest } = site; void _old; commit(next ? { ...rest, settings: next } : rest); }} />
           )}
           {!hit && props.part && doc && !siteSettingsOpen && (() => {
@@ -1544,7 +1722,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               ))}
             </div>
           )}
-          {!hit && !props.part && !props.post && !isCanvas && !isEmail && doc && !(mode === "website" && siteSettingsOpen) && (() => {
+          {!hit && !props.part && !props.post && !isCanvas && !isEmail && doc && !studio.hostPage && !(mode === "website" && siteSettingsOpen) && (() => {
             // Page settings (parity spec item 4, E17): Page | Style | Advanced, like every element.
             const setDoc = (patch: Partial<DesignDoc>) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, ...patch } : p)) });
             const setMeta = (patch: Partial<NonNullable<DesignDoc["meta"]>>) => {
@@ -1556,7 +1734,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <h4 style={{ ...h4, flex: 1 }} data-testid="ds-page-settings">{isPage ? "This document" : "This page"}</h4>
-                  {mode === "website" && <button type="button" style={smallBtn} data-testid="ds-site-settings-open" title="Colors, fonts, buttons, layout and form fields for the whole website" onClick={() => setSiteSettingsOpen(true)}>Site settings</button>}
+                  {mode === "website" && !studio.onePage && <button type="button" style={smallBtn} data-testid="ds-site-settings-open" title="Colors, fonts, buttons, layout and form fields for the whole website" onClick={() => setSiteSettingsOpen(true)}>Site settings</button>}
                 </div>
                 <PanelTabs tab={tab} setTab={setTab} first={isPage ? "Document" : "Page"} />
                 {tab === "content" && (
@@ -1659,7 +1837,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             const slotKey = hovering ? "hover" : styleDevice;
             const st = (nodeStyle?.[slotKey] ?? {}) as StyleProps;
             const set = (patch: Partial<StyleProps>) => commit(setStyle(site, page, nodeId, slotKey, patch));
-            const fonts = { heading: props.kit.fonts.heading, body: props.kit.fonts.body };
+            const fonts = { heading: kit.fonts.heading, body: kit.fonts.body };
             const web = !isEmail && !isCanvas;
             const structures = isEmail ? EMAIL_STRUCTURES : STRUCTURES;
             // The device switch is pinned at the top of the panel (item 13): it does not scroll away. Choosing a
@@ -1677,7 +1855,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             return (
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 6 }}>
-                  <strong style={{ flex: 1 }} data-testid="ds-panel-title">{w ? (w.type === "group" ? "Container" : def?.label ?? w.type) : hit.kind === "column" ? "Column" : `Section${hit.region !== "page" ? ` (site ${hit.region})` : ""}`}</strong>
+                  <strong style={{ flex: 1 }} data-testid="ds-panel-title">{w ? (w.type === "group" ? "Container" : def?.titleOf?.(w) ?? def?.label ?? w.type) : hit.kind === "column" ? "Column" : `Section${hit.region !== "page" ? ` (site ${hit.region})` : ""}`}</strong>
                   {/* Always in sight, as on the handle: Duplicate and Delete (trash). */}
                   {hit.kind !== "column" && <button type="button" style={iconBtn} title="Duplicate (Ctrl+D)" aria-label="Duplicate" data-testid="ds-panel-duplicate" onClick={() => doDuplicate(nodeId)}><IconDup /></button>}
                   <button type="button" style={{ ...iconBtn, color: "#B91C1C" }} title="Delete (Del)" aria-label="Delete" data-testid="ds-panel-delete" data-tour="ds-panel-delete" onClick={() => doDelete(nodeId)}><IconTrash /></button>
@@ -1691,6 +1869,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                 <PanelTabs tab={tab} setTab={setTab} />
 
                 {/* ── Content ── */}
+                {tab === "content" && w && props.widgetContent && (() => {
+                  const own = props.widgetContent(w, (next) => commit(replaceWidget(site, page, w.id, next)));
+                  return own ? <div data-testid="ds-host-content">{own}</div> : null;
+                })()}
                 {tab === "content" && w && (
                   !def ? <p>This widget type is not known to the builder.</p> : (
                     <>
@@ -1699,19 +1881,71 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                           <FrameFields w={w} onFrame={(patch) => commit(setFrame(site, page, w.id, patch))} page={doc ? { width: canvasBoxOf(doc).width, height: canvasBoxOf(doc).height } : undefined} onArrange={(how) => commit(arrangeWidget(site, page, w.id, how))} />
                         </Group>
                       )}
-                      {Object.keys(def.slots).length > 0 && (
+                      {w.type === "posts" && mode === "website" && (
+                        // A Posts widget: IDA's guided setup, or every setting (the 14 panels). Approved 12 Nov 2026.
+                        <div role="group" aria-label="How to set up these posts" data-testid="posts-guide-switch" style={{ display: "flex", gap: 4, margin: "4px 0 8px" }}>
+                          <button type="button" data-testid="posts-guide-open" aria-pressed={guideFor === w.id} style={{ ...smallBtn, flex: 1, fontWeight: 700, background: guideFor === w.id ? "#EDE4FF" : "#fff" }} onClick={() => { setGuideFor(w.id); setTab("content"); }}>Set up with IDA</button>
+                          <button type="button" data-testid="posts-guide-all" aria-pressed={guideFor !== w.id} style={{ ...smallBtn, flex: 1, background: guideFor !== w.id ? "#E0F2FE" : "#fff" }} onClick={() => { setGuideFor(null); setGuidePreview({ focus: null, categories: [] }); }}>All settings</button>
+                        </div>
+                      )}
+                      {w.type === "posts" && mode === "website" && guideFor === w.id && doc && (
+                        <PostsGuide key={w.id}
+                          options={Object.fromEntries(Object.entries(def.options ?? {}).map(([k, o]) => [k, w.options?.[k] !== undefined ? w.options[k] : o.default]))}
+                          setOptions={(patch) => commit(Object.entries(patch).reduce((s2, [k, v]) => setOption(s2, page, w.id, k, v), site))}
+                          host={props.postsGuide ?? null}
+                          page={{ title: doc.title, slug: String(doc.meta?.slug ?? "") }}
+                          onPage={(name, slug) => {
+                            // The page is the blog page: its name, its address (links follow), and the widget filled from the blog's posts.
+                            let s2 = renamePage(site, page, name, false);
+                            s2 = setAddress(s2, page, slug);
+                            s2 = setSlot(s2, page, w.id, "source", `landing:${slug}`);
+                            commit(addBlogToMenu(s2, page, w.id));
+                          }}
+                          onPreview={setGuidePreview}
+                          writeHeading={async (prompt) => {
+                            try {
+                              const r = await runAsk(askGates.write, () => askSource.write(prompt, null));
+                              return r.ok ? { ok: true as const, value: r.value } : { ok: false as const, why: r.why };
+                            } catch (e) { return { ok: false as const, why: aiWriterMessage(e) }; }
+                          }}
+                          onAllSettings={() => { setGuideFor(null); setGuidePreview({ focus: null, categories: [] }); }} />
+                      )}
+                      {!(w.type === "posts" && guideFor === w.id) && Object.keys(def.slots).length > 0 && (
                         <Group title="Content" testId="ds-content-slots">
-                          {Object.entries(def.slots).map(([k, spec]) => (
+                          {/* Tabs (G10): what each tab holds. Widgets: each tab is a Container (Elementor's Nested Tabs); words: rich text. */}
+                          {w.type === "tabs" && (
+                            <div data-testid="ds-tabs-hold" style={{ display: "grid", gap: 4 }}>
+                              <span style={label}>Each tab holds</span>
+                              <div role="group" aria-label="Each tab holds" style={{ display: "flex", gap: 4 }}>
+                                {([["widgets", "Widgets"], ["words", "Words only"]] as const).map(([v, l]) => {
+                                  const on = (v === "widgets") === holdsWidgets(w);
+                                  return <button key={v} type="button" aria-pressed={on} data-testid={`ds-tabs-hold-${v}`} style={{ ...smallBtn, flex: 1, ...(on ? { background: "#1E293B", color: "#fff", borderColor: "#1E293B" } : {}) }}
+                                    onClick={() => { if (on) return; const r = setTabsHold(site, page, w.id, v); commit(r.site); if (r.lost) setMessage(`${r.lost} widget${r.lost === 1 ? "" : "s"} in the tabs could not become words and ${r.lost === 1 ? "was" : "were"} taken out. Undo brings ${r.lost === 1 ? "it" : "them"} back.`); }}>{l}</button>;
+                                })}
+                              </div>
+                              <span style={{ fontSize: 11, color: "#64748B" }}>{holdsWidgets(w)
+                                ? "Each tab is a Container: click a tab's title on the page to show it, then drag widgets into it (or select it and click a widget on the left). Add, rename, move and remove tabs in the list below; a tab's widgets go with it."
+                                : "Each tab's panel is words. Widgets puts each tab's words in a Text widget inside its own Container, so you can add any widget to a tab."}</span>
+                            </div>
+                          )}
+                          {Object.entries(def.slots).filter(([, sp]) => slotShown(w, def, sp)).map(([k, raw]) => {
+                            // A tab that holds widgets has no words box of its own (its Container holds them).
+                            const spec = w.type === "tabs" && k === "items" && holdsWidgets(w) && raw.item ? { ...raw, item: Object.fromEntries(Object.entries(raw.item).filter(([f]) => f !== "body")) } : raw;
+                            return (
                             <SlotEditor key={`${w.id}-${k}`} name={`${w.id}-${k}`} spec={spec} value={w.content[k] ?? null} pickImage={pickImage} tags={isEmail}
                               onChange={(v: SlotValue) => commit(setSlot(site, page, w.id, k, v))}
                               assist={isEmail && props.textAssist ? (value, onChange, rich) => props.textAssist!({ kind: "text", value, rich, onChange }) : undefined} />
-                          ))}
+                            );
+                          })}
                         </Group>
                       )}
-                      {def.options && (() => {
+                      {def.options && !(w.type === "posts" && guideFor === w.id) && (() => {
                         // The widget's own options, grouped as the definition says (Button: Button, Icon), each
                         // responsive one with its own tablet and phone value (item 13).
-                        const entries = Object.entries(def.options).filter(([, o]) => !o.modes || o.modes.includes(mode));
+                        // A tool's controls show only where the studio has that tool (design/tools.ts), and only while they apply (`when`);
+                        // a control with a condition shows only while it holds (the plugin's own: Excerpt length only with Excerpt on).
+                        const shownVal = (k: string) => { const v = w.options?.[k]; return v !== undefined ? v : def.options?.[k]?.default ?? ""; };
+                        const entries = Object.entries(def.options).filter(([, o]) => (!o.modes || o.modes.includes(mode)) && toolOn(studioId, o.tool) && optionShown(w, def, o)).filter(([, o]) => !o.showIf || o.showIf(shownVal));
                         const sections = [...new Set(entries.map(([, o]) => o.section ?? ""))];
                         const responsive = web && entries.some(([, o]) => o.responsive);
                         const dev = styleDevice;
@@ -1724,14 +1958,26 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                             ? <span title="Has its own value on a smaller screen" aria-label="changed for smaller screens" style={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: "#F59E0B", marginLeft: 4 }} /> : null;
                           const reset = key !== k && own !== undefined && own !== "" ? <button type="button" style={{ ...smallBtn, padding: "0 5px", fontSize: 10, marginLeft: 6 }} onClick={() => put("")}>Reset</button> : null;
                           const lbl = <span>{o.label}{key !== k ? ` (${dev === "tablet" ? "tablet" : "phone"})` : ""}{dot}{reset}</span>;
-                          if (o.type === "color") return <ColorPick key={k} label={o.label} value={typeof v === "string" && v ? v : undefined} onChange={(c) => put(c ?? "")} />;
-                          if (o.type === "select") return <label key={k} style={label}>{lbl}<select style={field} value={String(v)} onChange={(e) => put(e.target.value)}>{o.choices!.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>;
-                          if (o.type === "bool") return <label key={k} style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={v === true} onChange={(e) => put(e.target.checked)} />{lbl}</label>;
-                          if (o.type === "number") return <label key={k} style={label}>{lbl}<input type="number" style={field} min={o.min} max={o.max} value={Number(v)} onChange={(e) => put(Number(e.target.value))} /></label>;
-                          return <label key={k} style={label}>{lbl}<input style={field} value={String(v)} onChange={(e) => put(e.target.value)} /></label>;
+                          const one = (() => {
+                            if (o.type === "color") return <ColorPick key={k} label={o.label} value={typeof v === "string" && v ? v : undefined} onChange={(c) => put(c ?? "")} />;
+                            if (o.type === "select") return <label key={k} style={label}>{lbl}<select style={field} value={String(v)} onChange={(e) => put(e.target.value)}>{o.choices!.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>;
+                            if (o.type === "bool") return <label key={k} style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={v === true || v === "yes"} onChange={(e) => put(e.target.checked)} />{lbl}</label>;
+                            if (o.type === "number") return <label key={k} style={label}>{lbl}<input type="number" style={field} min={o.min} max={o.max} value={Number(v)} onChange={(e) => put(Number(e.target.value))} /></label>;
+                            return <label key={k} style={label}>{lbl}<input style={field} value={String(v)} onChange={(e) => put(e.target.value)} /></label>;
+                          })();
+                          if (!o.heading && !o.help) return one;
+                          // The plugin's small headings ("Stat 1") and a one-line help under a field.
+                          return (
+                            <div key={k} style={{ display: "grid", gap: 4 }} data-option={k}>
+                              {o.heading && <strong style={{ fontSize: 12, color: "#0F1F2A", marginTop: 4 }}>{o.heading}</strong>}
+                              {one}
+                              {o.help && <span style={{ fontSize: 11, color: "#64748B" }}>{o.help}</span>}
+                            </div>
+                          );
                         };
-                        return sections.map((sec) => (
-                          <Group key={sec || "own"} title={sec || (w.type === "group" ? "Container layout" : def.label)} testId={sec ? `ds-options-${sec.toLowerCase()}` : "ds-options"}>
+                        // Many panels (the Posts widget's 14): the first open, the rest one click away.
+                        return sections.map((sec, si) => (
+                          <Group key={sec || "own"} open={sections.length <= 4 || si === 0} title={sec || (w.type === "group" ? "Container layout" : def.label)} testId={sec ? `ds-options-${sec.toLowerCase()}` : "ds-options"}>
                             {!sec && responsive && (
                               <div role="group" aria-label="Screen for these settings" data-testid="ds-options-device" style={{ display: "flex", gap: 4 }}>
                                 {(["base", "tablet", "phone"] as const).map((d) => <button key={d} type="button" aria-pressed={dev === d} style={{ ...smallBtn, flex: 1, background: dev === d ? "#E0F2FE" : "#fff" }} onClick={() => { setStyleDevice(d); setDevice(d === "base" ? "desktop" : d); }}>{d === "base" ? "All screens" : d === "tablet" ? "Tablet" : "Phone"}</button>)}
@@ -1742,6 +1988,14 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                           </Group>
                         ));
                       })()}
+                      {/* Remove background (11 Nov 2026 port): a picture from the Media Library, made again without its background. */}
+                      {(w.type === "image" || w.type === "frame") && toolOn(studioId, "remove-background") && (
+                        <Group title="Remove background" testId="ds-options-remove-background">
+                          <RemoveBackgroundField image={(w.content.image && typeof w.content.image === "object" && !Array.isArray(w.content.image) ? w.content.image : null) as ImageValue | null}
+                            allowed={gate.allows(REMOVE_BACKGROUND.feature, "spend")} lockedNeeds={gate.locked(REMOVE_BACKGROUND.feature) ? gate.needs(REMOVE_BACKGROUND.feature) : null}
+                            post={lumen.post} onDone={(img) => commit(setSlot(site, page, w.id, "image", img as unknown as SlotValue))} />
+                        </Group>
+                      )}
                     </>
                   )
                 )}
@@ -1770,6 +2024,19 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                       <Group title="Layout">
                         <label style={label}>Content width<select style={field} value={s.width ?? "contained"} onChange={(e) => commit(patchSection(site, page, s.id, { width: e.target.value === "contained" ? undefined : e.target.value as "full" | "narrow" }))}><option value="contained">Boxed (contained)</option><option value="narrow">Narrow (reading)</option><option value="full">Full width (edge to edge)</option></select></label>
                         {!isEmail && !s.flex && <label style={label}>Columns in a row (0 = all in one row)<input type="number" min={0} max={6} style={field} value={s.perRow ?? 0} onChange={(e) => commit(patchSection(site, page, s.id, { perRow: Number(e.target.value) || undefined }))} /></label>}
+                        {/* G15 (12 Nov 2026): a header's logo, menu and button stay in one row on a phone. */}
+                        {!isEmail && !isPage && !isCanvas && s.columns.length > 1 && (
+                          <label style={label}>On a phone
+                            <select style={field} data-testid="ds-section-phone" value={s.phoneLayout === "fit" ? "fit" : String(Math.max(1, Math.min(4, s.perRowPhone ?? 1)))}
+                              onChange={(e) => commit(patchSection(site, page, s.id, e.target.value === "fit" ? { phoneLayout: "fit" } : { phoneLayout: undefined, perRowPhone: Number(e.target.value) > 1 ? Number(e.target.value) : undefined }))}>
+                              <option value="1">Stack the columns (one per row)</option>
+                              <option value="2">2 columns per row</option>
+                              <option value="3">3 columns per row</option>
+                              <option value="4">4 columns per row</option>
+                              <option value="fit">Keep them in one row (first and last as wide as what they hold)</option>
+                            </select>
+                          </label>
+                        )}
                       </Group>
                       {s.columns.length > 1 && (
                         <Group title="Container: the columns" testId="ds-section-flex">
@@ -1831,6 +2098,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     )}
                     <Group title="Colors">
                       <ColorPick label="Text color" value={st.color} onChange={(v) => set({ color: v })} />
+                      {/* Text gradient (11 Nov 2026 port): where the studio has gradients, on words (an email client drops it). */}
+                      {w && !isEmail && TEXT_GRADIENT_TYPES.has(w.type) && toolOn(studioId, "gradient") && <TextGradientFields st={st} set={set} />}
                       {/* On a canvas only a button has a background of its own (the page's is under This design). */}
                       {web ? <BackgroundFields st={st} set={set} /> : (!isCanvas || w?.type === "button") && <ColorPick label="Background" value={st.background} onChange={(v) => set({ background: v })} />}
                       {hit.kind === "section" && web && styleDevice === "base" && (
@@ -1949,7 +2218,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             );
           })()}
         </aside>
-      </div></DocumentFields.Provider></PagesForLinks.Provider></ColorResolve.Provider></GlobalSwatches.Provider>
+      </div></ListRowOpen.Provider></DocumentFields.Provider></PagesForLinks.Provider></ColorResolve.Provider></GlobalSwatches.Provider>
       {narrow && (
         <div data-ds-bottom-bar role="toolbar" aria-label="Builder" style={bottomBar}>
           {!isCanvas && <button type="button" style={barBtn} onClick={() => setDrawer("widgets")}>+ Add</button>}
@@ -2042,7 +2311,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         <div role="dialog" aria-modal="true" aria-label="Save as template" data-testid="ds-template-name" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <form onSubmit={(e) => { e.preventDefault(); if (naming.trim()) void saveTemplate(naming.trim()); }} style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 420, maxWidth: "92%", boxShadow: "0 12px 40px rgba(0,0,0,.3)" }}>
             <strong style={{ fontSize: 16 }}>Save as template</strong>
-            <p style={{ fontSize: 13, color: "#475569", margin: "8px 0 10px" }}>{isCanvas ? "It is kept on your account: Your templates in Canvas Studio lists it for everyone in your business, and it opens as a new design." : 'Next month, New issue offers it under "From a saved template": this layout and these words, with the next issue number.'}</p>
+            <p style={{ fontSize: 13, color: "#475569", margin: "8px 0 10px" }}>{isCanvas ? "It is kept on your account: Your templates in Canvas Studio lists it for everyone in your business, and it opens as a new design." : studioId === "newsletter" ? "Next time, New issue offers it under Your templates: this layout and these words, with the next issue number." : `It is kept on your account: ${studio.name}'s start screen offers it under Your templates, and it opens as a new copy.`}</p>
             <label style={label}>Template name
               <input autoFocus style={field} value={naming} onChange={(e) => setNaming(e.target.value)} />
             </label>
@@ -2069,7 +2338,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         </div>
       )}
       {newPageOpen && (
-        <NewPageDialog site={site} kit={props.kit} pickImage={pickImage}
+        <NewPageDialog site={site} kit={kit} pickImage={pickImage}
           templates={webStudioTemplates("page", { name: site.name, menu: siteMenuItems(site, pagePathOf), booking: props.booking ?? null }, site, accountSections)}
           onClose={() => setNewPageOpen(false)}
           onCreate={(r) => { setNewPageOpen(false); commit(r.site); setPage(r.index); setSelected(null); }} />
@@ -2091,7 +2360,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
           removable={new Set([...savedSections.map((t) => t.id), ...accountSections.map((t) => `acct-${t.id}`)])}
           preview={(tsite, sec) => {
             const one = { ...(tsite.pages[0] ?? doc!), theme: site.theme, sections: [sec] };
-            try { return isEmail ? compileEmail(one, { kit: props.kit, businessName: site.name }).html : previewHtml(compilePage(one, { kit: props.kit, data: props.data, extras: props.extras })); } catch { return ""; }
+            try { return isEmail ? compileEmail(one, { kit: kit, businessName: site.name }).html : previewHtml(compilePage(one, { kit: kit, data: props.data, extras: props.extras })); } catch { return ""; }
           }}
           onClose={() => setTemplatesAt(null)}
           onInsert={(sections) => {
@@ -2158,7 +2427,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         );
       })()}
       {picking && (
-        <DesignMediaPicker accent={productColor(product)} current={picking.current} logoUrl={props.kit.logo_url} site={props.media ?? null}
+        <DesignMediaPicker accent={productColor(product)} current={picking.current} logoUrl={kit.logo_url} site={props.media ?? null}
           onDesign={doc ? imagesOf(doc) : []}
           onPick={(img) => { picking.resolve(img); setPicking(null); }}
           onClose={() => { picking.resolve(null); setPicking(null); }} />
@@ -2333,9 +2602,9 @@ function Readouts({ weight, costs, findings, unknown, onPick }: {
  * Studio, Document Studio. Email Studio and Newsletter Studio keep their own
  * name. Never "Design Builder".
  */
-export function studioTitle(o: { mode: ModeId; studioName?: string; name?: string | null }): string {
+export function studioTitle(o: { mode: ModeId; studioName?: string; studio?: string; name?: string | null }): string {
   if (o.studioName) return o.studioName;
-  const studio = MODES[o.mode].studio;
+  const studio = o.studio ?? MODES[o.mode].studio;
   if (MODES[o.mode].page === "email") return studio;
   const n = String(o.name ?? "").trim();
   return `${studio} · ${n || "Untitled"}`;
@@ -2365,13 +2634,10 @@ function Shell({ title, toolbar, onClose, backLabel, product, children }: { titl
   );
 }
 
-/** A new widget's place on a canvas: centered, sized for its kind. */
+/** A new widget's place on a canvas: sized for its kind, the first in the middle, each next one stepped from the one before (design/canvasTools.ts). */
 function newFrame(doc: DesignDoc | null, type: string): { x: number; y: number; w: number; h: number } {
   const box = doc ? canvasBoxOf(doc) : { width: 1080, height: 1080 };
-  const square = type === "qr-code" || type === "icon";
-  const w = Math.round(box.width * (square ? 0.25 : 0.6));
-  const h = square ? w : Math.round(box.height * (type === "text" ? 0.15 : type === "shape" ? 0.2 : 0.12));
-  return { x: Math.round((box.width - w) / 2), y: Math.round((box.height - h) / 2), w, h };
+  return newCanvasFrame(box, type, doc ? canvasWidgets(doc).flatMap((w) => (w.frame ? [w.frame] : [])) : []);
 }
 
 /** A duplicate on a canvas sits a little down and to the right, so it is seen (not hidden under the original). */

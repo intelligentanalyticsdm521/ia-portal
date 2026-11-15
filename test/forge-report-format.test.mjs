@@ -103,12 +103,12 @@ test("a downloaded file is named by the API, never a path", () => {
 });
 
 test("one notice per download, in its own words", () => {
-  assert.equal(downloadNotice("grant-pipeline-2026-10-10.xlsx", 8, false), "Downloaded grant-pipeline-2026-10-10.xlsx — 8 rows.");
-  assert.equal(downloadNotice("a.pdf", 1, false), "Downloaded a.pdf — 1 row.");
-  assert.equal(downloadNotice("a.csv", 0, false), "Downloaded a.csv — no rows.");
+  assert.equal(downloadNotice("grant-pipeline-2026-10-10.xlsx", 8, false), "Downloaded grant-pipeline-2026-10-10.xlsx, 8 rows.");
+  assert.equal(downloadNotice("a.pdf", 1, false), "Downloaded a.pdf, 1 row.");
+  assert.equal(downloadNotice("a.csv", 0, false), "Downloaded a.csv, no rows.");
   assert.equal(downloadNotice("a.csv", null, false), "Downloaded a.csv.");
   assert.equal(downloadNotice("a.csv", 5000, true),
-    "Downloaded a.csv — 5,000 rows. This is the row limit: the report has more. Narrow it with a filter and download it again.");
+    "Downloaded a.csv, 5,000 rows. This is the row limit: the report has more. Narrow it with a filter and download it again.");
 });
 
 test("a receipt's PDF notice is said once, beside the button pressed, never while the file is on its way", async () => {

@@ -34,7 +34,7 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const ses = Number(c.ga4?.summary?.totalSessions || 0);
       const ratio = Math.round(imp / Math.max(1, ses));
       const dom = c.domain || "your site";
-      return `${dom} received ${fmt(imp)} search impressions this period but only ${fmt(ses)} website visits — a ${ratio}:1 impression-to-visit ratio. For every ${ratio} people who saw the business in search, only 1 visited the website.`;
+      return `${dom} received ${fmt(imp)} search impressions this period but only ${fmt(ses)} website visits: a ${ratio}:1 impression-to-visit ratio. For every ${ratio} people who saw the business in search, only 1 visited the website.`;
     },
   },
   {
@@ -49,10 +49,10 @@ export const VISIBILITY_RULES: InsightRule[] = [
     },
     observation: (c) => {
       const pos = Number(c.gsc?.summary?.avgPosition || 0);
-      if (pos <= 10) return `Average search position is ${pos.toFixed(1)} — you're on page 1 of Google, which puts you in the consideration set for most queries.`;
-      if (pos <= 20) return `Average search position is ${pos.toFixed(1)} — you're on page 2. Page-2 results capture only ~6% of clicks compared to page 1; moving the top 5 queries onto page 1 is the single biggest visibility lever you have.`;
-      if (pos <= 30) return `Average search position is ${pos.toFixed(1)} — that's deep page 2 / early page 3. Realistically you're not in the consideration set for most queries; SEO content + internal-linking work over 60-90 days is the path to recovery.`;
-      return `Average search position is ${pos.toFixed(1)} — practically invisible in search. Until you publish targeted content + accumulate backlinks, organic search will not be a meaningful acquisition channel.`;
+      if (pos <= 10) return `Average search position is ${pos.toFixed(1)}: you're on page 1 of Google, which puts you in the consideration set for most queries.`;
+      if (pos <= 20) return `Average search position is ${pos.toFixed(1)}: you're on page 2. Page-2 results capture only ~6% of clicks compared to page 1; moving the top 5 queries onto page 1 is the single biggest visibility lever you have.`;
+      if (pos <= 30) return `Average search position is ${pos.toFixed(1)}: that's deep page 2 / early page 3. Realistically you're not in the consideration set for most queries; SEO content + internal-linking work over 60-90 days is the path to recovery.`;
+      return `Average search position is ${pos.toFixed(1)}: practically invisible in search. Until you publish targeted content + accumulate backlinks, organic search will not be a meaningful acquisition channel.`;
     },
   },
   {
@@ -75,10 +75,10 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const gap = Number((expCtr - ctr).toFixed(2));
       if (gap > 0.5) {
         const missed = Math.round((gap / 100) * imp);
-        return `At an average position of ${pos.toFixed(1)}, industry benchmark CTR is ~${expCtr}%. Your actual CTR is ${ctr.toFixed(2)}% — a ${gap.toFixed(2)}-point gap representing approximately ${fmt(missed)} additional monthly clicks you could recover by rewriting the title tags and meta descriptions on your top-impression pages.`;
+        return `At an average position of ${pos.toFixed(1)}, industry benchmark CTR is ~${expCtr}%. Your actual CTR is ${ctr.toFixed(2)}%: a ${gap.toFixed(2)}-point gap representing approximately ${fmt(missed)} additional monthly clicks you could recover by rewriting the title tags and meta descriptions on your top-impression pages.`;
       }
       if (gap < -0.5) {
-        return `Your CTR (${ctr.toFixed(2)}%) is OUTPERFORMING the industry benchmark (${expCtr}%) at position ${pos.toFixed(1)}. Your snippets are working — focus optimization on moving positions up rather than on snippet tweaks.`;
+        return `Your CTR (${ctr.toFixed(2)}%) is OUTPERFORMING the industry benchmark (${expCtr}%) at position ${pos.toFixed(1)}. Your snippets are working: focus optimization on moving positions up rather than on snippet tweaks.`;
       }
       return `Your CTR (${ctr.toFixed(2)}%) matches the industry benchmark (${expCtr}%) at position ${pos.toFixed(1)}. Snippet quality is on-par; focus on raising position, not on rewriting titles.`;
     },
@@ -92,10 +92,10 @@ export const VISIBILITY_RULES: InsightRule[] = [
     appliesWhen: (c) => Number(c.gsc?.summary?.clicks || 0) >= 0,
     observation: (c) => {
       const clicks = Number(c.gsc?.summary?.clicks || 0);
-      if (clicks === 0) return `Google Search Console reports 0 clicks this period — either the property is brand-new, the analytics window is short, or your site isn't ranking on any indexed queries.`;
-      if (clicks < 25) return `Only ${clicks} clicks from organic search this period — search is currently a secondary acquisition channel. To make organic a primary channel you need either more content (broader query coverage) or higher rankings (better positions on the queries you already cover).`;
-      if (clicks < 100) return `${clicks} clicks from organic search this period — search is starting to deliver but is not yet at scale. Compound this with consistent content + backlinks and traffic should approximately double every 6 months.`;
-      return `${fmt(clicks)} clicks from organic search this period — organic is a meaningful acquisition channel. Protect this surface area with content refreshes + technical SEO maintenance.`;
+      if (clicks === 0) return `Google Search Console reports 0 clicks this period: either the property is brand-new, the analytics window is short, or your site isn't ranking on any indexed queries.`;
+      if (clicks < 25) return `Only ${clicks} clicks from organic search this period: search is currently a secondary acquisition channel. To make organic a primary channel you need either more content (broader query coverage) or higher rankings (better positions on the queries you already cover).`;
+      if (clicks < 100) return `${clicks} clicks from organic search this period: search is starting to deliver but is not yet at scale. Compound this with consistent content + backlinks and traffic should approximately double every 6 months.`;
+      return `${fmt(clicks)} clicks from organic search this period: organic is a meaningful acquisition channel. Protect this surface area with content refreshes + technical SEO maintenance.`;
     },
   },
   {
@@ -105,7 +105,7 @@ export const VISIBILITY_RULES: InsightRule[] = [
     dataSources: ["gsc"],
     priority: 10,
     appliesWhen: (c) => !c.gsc || c.gsc?.summary?.impressions == null,
-    observation: () => `Google Search Console is not connected (or hasn't returned data yet). Without GSC there's no visibility into search impressions, CTR, average position, or top queries — those are the inputs to most other Visibility & Reach observations.`,
+    observation: () => `Google Search Console is not connected (or hasn't returned data yet). Without GSC there's no visibility into search impressions, CTR, average position, or top queries: those are the inputs to most other Visibility & Reach observations.`,
     action: () => `Connect Google Search Console in Settings → Connected Accounts. GSC takes 28-90 days to accumulate enough data for meaningful trend analysis, so connecting earlier compounds the value.`,
   },
 
@@ -126,9 +126,9 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const mobile = dev.find((d: any) => /mobile/i.test(d.device));
       if (!mobile || total === 0) return "";
       const mShare = Math.round((Number(mobile.impressions || 0) / total) * 100);
-      if (mShare > 60) return `${mShare}% of your search impressions come from mobile devices. Mobile UX, page speed, and tap-target size directly drive conversion at this share — desktop-only QA is no longer sufficient.`;
+      if (mShare > 60) return `${mShare}% of your search impressions come from mobile devices. Mobile UX, page speed, and tap-target size directly drive conversion at this share: desktop-only QA is no longer sufficient.`;
       if (mShare < 30) return `Only ${mShare}% of your search impressions come from mobile, well below the ~60% global average. Either your audience skews professional/B2B (which is expected at low mobile share), or your site has technical issues preventing Google from serving you in mobile results.`;
-      return `${mShare}% of search impressions come from mobile, ${100 - mShare}% from desktop — a balanced mix that suggests your audience uses both contexts. Keep both responsive QA and desktop-conversion-path optimization on the roadmap.`;
+      return `${mShare}% of search impressions come from mobile, ${100 - mShare}% from desktop: a balanced mix that suggests your audience uses both contexts. Keep both responsive QA and desktop-conversion-path optimization on the roadmap.`;
     },
   },
   {
@@ -150,9 +150,9 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const mCtr = Number(m.ctr || 0);
       const dCtr = Number(dk.ctr || 0);
       const gap = Number((dCtr - mCtr).toFixed(2));
-      if (gap > 0.3) return `Your mobile CTR (${mCtr.toFixed(2)}%) is ${gap.toFixed(2)} points lower than desktop (${dCtr.toFixed(2)}%). Mobile SERPs truncate titles earlier — shorter, benefit-forward titles (under 55 chars) tend to close this gap.`;
-      if (gap < -0.3) return `Your mobile CTR (${mCtr.toFixed(2)}%) is OUTPERFORMING desktop (${dCtr.toFixed(2)}%). Your title tags are working harder on mobile than desktop — this is unusual and worth preserving.`;
-      return `Mobile and desktop CTR are within 0.3 points of each other — snippets are performing uniformly. Optimize for position improvement, not device-specific snippet tests.`;
+      if (gap > 0.3) return `Your mobile CTR (${mCtr.toFixed(2)}%) is ${gap.toFixed(2)} points lower than desktop (${dCtr.toFixed(2)}%). Mobile SERPs truncate titles earlier: shorter, benefit-forward titles (under 55 chars) tend to close this gap.`;
+      if (gap < -0.3) return `Your mobile CTR (${mCtr.toFixed(2)}%) is OUTPERFORMING desktop (${dCtr.toFixed(2)}%). Your title tags are working harder on mobile than desktop: this is unusual and worth preserving.`;
+      return `Mobile and desktop CTR are within 0.3 points of each other: snippets are performing uniformly. Optimize for position improvement, not device-specific snippet tests.`;
     },
   },
 
@@ -173,9 +173,9 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const direct = sources.find((s: any) => /^direct|\(direct\)/i.test(s.source));
       const directSes = Number(direct?.sessions || 0);
       const pct = ses > 0 ? Math.round((directSes / ses) * 100) : 0;
-      if (pct > 50) return `Direct traffic is ${pct}% of all sessions (${directSes} of ${ses}). High direct share suggests strong brand awareness — people are typing your URL or returning from a bookmark. This is healthy but it also means search is doing less of the acquisition work than it could.`;
+      if (pct > 50) return `Direct traffic is ${pct}% of all sessions (${directSes} of ${ses}). High direct share suggests strong brand awareness: people are typing your URL or returning from a bookmark. This is healthy but it also means search is doing less of the acquisition work than it could.`;
       if (pct > 25) return `Direct traffic is ${pct}% of sessions, which is typical for a brand with some name recognition. Search and direct together should be your top two channels.`;
-      if (pct > 0) return `Direct traffic is only ${pct}% of sessions — your brand awareness is low. Building direct traffic requires repeated exposures (content, email, paid retargeting); without that, you're 100% dependent on search and referrals.`;
+      if (pct > 0) return `Direct traffic is only ${pct}% of sessions: your brand awareness is low. Building direct traffic requires repeated exposures (content, email, paid retargeting); without that, you're 100% dependent on search and referrals.`;
       return "";
     },
   },
@@ -193,8 +193,8 @@ export const VISIBILITY_RULES: InsightRule[] = [
         .filter((s: any) => s.medium && /referral/i.test(s.medium))
         .reduce((sum: number, s: any) => sum + Number(s.sessions || 0), 0);
       const pct = ses > 0 ? Math.round((refSes / ses) * 100) : 0;
-      if (pct > 15) return `Referral traffic is ${pct}% of sessions (${refSes} from third-party sites). This is unusually high and suggests at least one strong inbound link is sending consistent traffic — worth identifying the top referrer and asking for similar placements elsewhere.`;
-      if (pct > 0) return `Referral traffic accounts for ${pct}% of sessions — other websites are linking and sending visitors. Maintain those relationships; each one is also a backlink helping your search rankings.`;
+      if (pct > 15) return `Referral traffic is ${pct}% of sessions (${refSes} from third-party sites). This is unusually high and suggests at least one strong inbound link is sending consistent traffic: worth identifying the top referrer and asking for similar placements elsewhere.`;
+      if (pct > 0) return `Referral traffic accounts for ${pct}% of sessions: other websites are linking and sending visitors. Maintain those relationships; each one is also a backlink helping your search rankings.`;
       return "";
     },
   },
@@ -207,10 +207,10 @@ export const VISIBILITY_RULES: InsightRule[] = [
     appliesWhen: (c) => Number(c.ga4?.summary?.totalSessions) >= 0,
     observation: (c) => {
       const ses = Number(c.ga4?.summary?.totalSessions || 0);
-      if (ses === 0) return `Google Analytics 4 reports 0 sessions this period. Either GA4 is misconfigured (the tracking tag is missing or filtering everything) or the site genuinely has no traffic — check the GA4 Realtime view to verify.`;
-      if (ses < 100) return `${ses} total website sessions this period — at this scale every change you make is statistically noisy. Focus on getting to 500+ sessions/month before A/B testing or sweating conversion-rate optimization.`;
-      if (ses < 1000) return `${ses} total sessions this period — you're past the noise floor for trend analysis but still small enough that one viral mention or one campaign can double traffic. Capture every visit (forms, capture pages) because the absolute count of opportunities is low.`;
-      return `${fmt(ses)} total sessions this period — meaningful scale. Conversion-rate optimization, A/B testing, and channel attribution analysis all become statistically reliable at this volume.`;
+      if (ses === 0) return `Google Analytics 4 reports 0 sessions this period. Either GA4 is misconfigured (the tracking tag is missing or filtering everything) or the site genuinely has no traffic: check the GA4 Realtime view to verify.`;
+      if (ses < 100) return `${ses} total website sessions this period: at this scale every change you make is statistically noisy. Focus on getting to 500+ sessions/month before A/B testing or sweating conversion-rate optimization.`;
+      if (ses < 1000) return `${ses} total sessions this period: you're past the noise floor for trend analysis but still small enough that one viral mention or one campaign can double traffic. Capture every visit (forms, capture pages) because the absolute count of opportunities is low.`;
+      return `${fmt(ses)} total sessions this period: meaningful scale. Conversion-rate optimization, A/B testing, and channel attribution analysis all become statistically reliable at this volume.`;
     },
   },
 
@@ -231,7 +231,7 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const top = cities[0];
       const ses = Number(c.ga4?.summary?.totalSessions || 0);
       const share = Math.round((Number(top.sessions || 0) / Math.max(1, ses)) * 100);
-      if (share > 40) return `${share}% of your traffic comes from ${top.city} (${top.sessions} sessions). Is this your target market — or are you missing audiences in other cities? If your service area is broader, consider city-specific landing pages.`;
+      if (share > 40) return `${share}% of your traffic comes from ${top.city} (${top.sessions} sessions). Is this your target market, or are you missing audiences in other cities? If your service area is broader, consider city-specific landing pages.`;
       if (share > 20) return `Your top city (${top.city}) accounts for ${share}% of traffic. Healthy concentration without over-dependence on a single market.`;
       return "";
     },
@@ -256,7 +256,7 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const us = countries.find((co: any) => /united states|^us$/i.test(co.country));
       const usPct = Math.round((Number(us?.sessions || 0) / Math.max(1, ses)) * 100);
       const foreign = 100 - usPct;
-      return `${foreign}% of your traffic comes from outside the US (${usPct}% US, ${foreign}% international). If you serve a US-only market, this is bot/scraper traffic inflating your numbers — filter it out of conversion and engagement metrics so they reflect real prospects.`;
+      return `${foreign}% of your traffic comes from outside the US (${usPct}% US, ${foreign}% international). If you serve a US-only market, this is bot/scraper traffic inflating your numbers: filter it out of conversion and engagement metrics so they reflect real prospects.`;
     },
     action: () => `Add a GA4 filter to exclude non-target countries from your reports, or build a US-only audience and use that as the default lens for trend reports.`,
   },
@@ -270,7 +270,7 @@ export const VISIBILITY_RULES: InsightRule[] = [
     observation: (c) => {
       const countries = c.ga4?.countries || [];
       const count = countries.length;
-      return `Visitors come from ${count} different countries this period. ${count > 20 ? "Wide international reach — useful if you do digital products, problematic if you're a local service business since most of that traffic doesn't convert." : "Moderate international reach — natural for SaaS or content-driven businesses."}`;
+      return `Visitors come from ${count} different countries this period. ${count > 20 ? "Wide international reach: useful if you do digital products, problematic if you're a local service business since most of that traffic doesn't convert." : "Moderate international reach: natural for SaaS or content-driven businesses."}`;
     },
   },
 
@@ -287,8 +287,8 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const gscImp = Number(c.gsc?.summary?.impressions || 0);
       const total = gbpImp + gscImp;
       const gbpShare = total > 0 ? Math.round((gbpImp / total) * 100) : 0;
-      if (gbpImp > gscImp) return `Your Google Business Profile delivered ${fmt(gbpImp)} impressions vs ${fmt(gscImp)} from organic search — your local listing is more visible than your search presence. This is typical for service-area businesses. Spend optimization effort on GBP categories, photos, and posting cadence before sweating organic.`;
-      return `Your Google Business Profile contributed ${fmt(gbpImp)} impressions (${gbpShare}% of total Google surface area). Your search presence outweighs your local listing — there's headroom to optimize GBP categories, photos, and posting cadence.`;
+      if (gbpImp > gscImp) return `Your Google Business Profile delivered ${fmt(gbpImp)} impressions vs ${fmt(gscImp)} from organic search: your local listing is more visible than your search presence. This is typical for service-area businesses. Spend optimization effort on GBP categories, photos, and posting cadence before sweating organic.`;
+      return `Your Google Business Profile contributed ${fmt(gbpImp)} impressions (${gbpShare}% of total Google surface area). Your search presence outweighs your local listing: there's headroom to optimize GBP categories, photos, and posting cadence.`;
     },
   },
   {
@@ -303,9 +303,9 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const imp = Number(m.impressions || 0);
       const maps = Number(m.impressionsDesktopMaps || 0) + Number(m.impressionsMobileMaps || 0);
       const mapsPct = imp > 0 ? Math.round((maps / imp) * 100) : 0;
-      if (mapsPct > 50) return `${mapsPct}% of your GBP impressions come from Maps navigation, not Search. People are looking for businesses in your area — citation consistency (NAP across the web), categories, and address accuracy matter more than blog content for ranking in Maps.`;
-      if (mapsPct > 25) return `${mapsPct}% of GBP impressions come from Maps, ${100 - mapsPct}% from Search. Balanced — invest in both: keyword-rich descriptions for Search, and accurate citations + photos for Maps.`;
-      return `Only ${mapsPct}% of GBP impressions come from Maps. Most of your local visibility is in Search, not Maps — keyword-rich GBP descriptions and posts matter more than Maps-specific citations.`;
+      if (mapsPct > 50) return `${mapsPct}% of your GBP impressions come from Maps navigation, not Search. People are looking for businesses in your area: citation consistency (NAP across the web), categories, and address accuracy matter more than blog content for ranking in Maps.`;
+      if (mapsPct > 25) return `${mapsPct}% of GBP impressions come from Maps, ${100 - mapsPct}% from Search. Balanced, invest in both: keyword-rich descriptions for Search, and accurate citations + photos for Maps.`;
+      return `Only ${mapsPct}% of GBP impressions come from Maps. Most of your local visibility is in Search, not Maps: keyword-rich GBP descriptions and posts matter more than Maps-specific citations.`;
     },
   },
   {
@@ -321,9 +321,9 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const clicks = Number(m.websiteClicks || 0);
       const calls = Number(m.calls || 0);
       const clickPct = imp > 0 ? ((clicks / imp) * 100).toFixed(2) : "0";
-      if (calls > clicks * 2) return `${calls} GBP phone calls vs ${clicks} website clicks (${clickPct}% click-through). Phone is your dominant local conversion path — track calls as a primary conversion in GA4 + SPARK, and keep click-to-call prominent above the fold on mobile.`;
-      if (clicks > calls * 2) return `${clicks} GBP website clicks vs ${calls} phone calls. The website is doing most of the local conversion work — ensure landing pages have a clear contact path within 1 scroll.`;
-      return `GBP delivered ${clicks} website clicks and ${calls} phone calls this period — both channels are active. Track both in your conversion model so neither one is undervalued.`;
+      if (calls > clicks * 2) return `${calls} GBP phone calls vs ${clicks} website clicks (${clickPct}% click-through). Phone is your dominant local conversion path: track calls as a primary conversion in GA4 + SPARK, and keep click-to-call prominent above the fold on mobile.`;
+      if (clicks > calls * 2) return `${clicks} GBP website clicks vs ${calls} phone calls. The website is doing most of the local conversion work: ensure landing pages have a clear contact path within 1 scroll.`;
+      return `GBP delivered ${clicks} website clicks and ${calls} phone calls this period: both channels are active. Track both in your conversion model so neither one is undervalued.`;
     },
   },
   {
@@ -333,7 +333,7 @@ export const VISIBILITY_RULES: InsightRule[] = [
     dataSources: ["gbp"],
     priority: 9,
     appliesWhen: (c) => GBP_ENABLED && c.gbp?.connected !== true,
-    observation: () => `Google Business Profile is not connected. For a local-service business this is the single biggest visibility blind spot — GBP often delivers more impressions than organic search, and you're flying blind on Maps discoverability without it.`,
+    observation: () => `Google Business Profile is not connected. For a local-service business this is the single biggest visibility blind spot: GBP often delivers more impressions than organic search, and you're flying blind on Maps discoverability without it.`,
     action: () => `Connect Google Business Profile in Settings → Connected Accounts. Once connected, ARION pulls impressions, calls, website clicks, photos viewed, direction requests, and review velocity into the Local Presence + Visibility & Reach trend engines.`,
   },
 
@@ -348,8 +348,8 @@ export const VISIBILITY_RULES: InsightRule[] = [
     observation: (c) => {
       const bCtr = Number(c.bing?.summary?.ctr || 0);
       const gCtr = Number(c.gsc?.summary?.ctr || 0);
-      if (bCtr > gCtr * 1.3) return `Your Bing CTR (${bCtr.toFixed(2)}%) outperforms your Google CTR (${gCtr.toFixed(2)}%) by ${Math.round((bCtr / gCtr - 1) * 100)}%. Bing searchers are finding your results more relevant — this often indicates an underserved audience on a less competitive platform.`;
-      if (bCtr < gCtr * 0.7) return `Your Bing CTR (${bCtr.toFixed(2)}%) is below your Google CTR (${gCtr.toFixed(2)}%). Bing pulls title tags differently — review how your snippets render in Bing SERPs and adjust if needed.`;
+      if (bCtr > gCtr * 1.3) return `Your Bing CTR (${bCtr.toFixed(2)}%) outperforms your Google CTR (${gCtr.toFixed(2)}%) by ${Math.round((bCtr / gCtr - 1) * 100)}%. Bing searchers are finding your results more relevant: this often indicates an underserved audience on a less competitive platform.`;
+      if (bCtr < gCtr * 0.7) return `Your Bing CTR (${bCtr.toFixed(2)}%) is below your Google CTR (${gCtr.toFixed(2)}%). Bing pulls title tags differently: review how your snippets render in Bing SERPs and adjust if needed.`;
       return "";
     },
   },
@@ -363,7 +363,7 @@ export const VISIBILITY_RULES: InsightRule[] = [
     observation: (c) => {
       const bPos = Number(c.bing?.summary?.avgPosition || 0);
       const gPos = Number(c.gsc?.summary?.avgPosition || 0);
-      if (bPos < gPos - 3) return `You rank significantly better on Bing (avg position ${bPos.toFixed(1)}) than Google (${gPos.toFixed(1)}). Bing represents a lower-competition opportunity — maintaining your Bing presence is high-leverage, low-effort.`;
+      if (bPos < gPos - 3) return `You rank significantly better on Bing (avg position ${bPos.toFixed(1)}) than Google (${gPos.toFixed(1)}). Bing represents a lower-competition opportunity: maintaining your Bing presence is high-leverage, low-effort.`;
       return "";
     },
   },
@@ -374,8 +374,8 @@ export const VISIBILITY_RULES: InsightRule[] = [
     dataSources: ["bing"],
     priority: 4,
     appliesWhen: (c) => c.bing?.connected !== true,
-    observation: () => `Bing Webmaster Tools is not connected. Bing accounts for ~6-8% of US search traffic — connecting takes 5 minutes and adds a second visibility channel you can monitor and optimize.`,
-    action: () => `Submit your sitemap to Bing Webmaster Tools — with 0 Bing visibility currently, even basic indexing could add 10-15% additional search traffic.`,
+    observation: () => `Bing Webmaster Tools is not connected. Bing accounts for ~6-8% of US search traffic: connecting takes 5 minutes and adds a second visibility channel you can monitor and optimize.`,
+    action: () => `Submit your sitemap to Bing Webmaster Tools: with 0 Bing visibility currently, even basic indexing could add 10-15% additional search traffic.`,
   },
 
   // ─── Brand vs Non-Brand ────────────────────────────────────────────
@@ -400,9 +400,9 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const brandClicks = branded.reduce((s: number, q: any) => s + Number(q.clicks || 0), 0);
       const pct = totalClicks > 0 ? Math.round((brandClicks / totalClicks) * 100) : 0;
       if (totalClicks === 0) return "";
-      if (pct < 20) return `Only ${pct}% of your search clicks come from branded queries (queries containing your brand name). Most of your search visibility is from non-brand searches — your SEO is doing the work of building awareness, which is the harder path. Increasing brand awareness through other channels (PR, content, paid) compounds your organic visibility.`;
+      if (pct < 20) return `Only ${pct}% of your search clicks come from branded queries (queries containing your brand name). Most of your search visibility is from non-brand searches: your SEO is doing the work of building awareness, which is the harder path. Increasing brand awareness through other channels (PR, content, paid) compounds your organic visibility.`;
       if (pct > 70) return `${pct}% of your search clicks are branded (people searching for you by name). Brand recognition is strong, but you're capturing very little non-brand demand. Targeted content on top non-branded service queries would expand your top-of-funnel.`;
-      return `Branded queries account for ${pct}% of your search clicks — a healthy mix between brand and non-brand. Branded search is your "free retention" channel; non-brand is your acquisition channel.`;
+      return `Branded queries account for ${pct}% of your search clicks: a healthy mix between brand and non-brand. Branded search is your "free retention" channel; non-brand is your acquisition channel.`;
     },
   },
   {
@@ -426,7 +426,7 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const top = scored[0];
       if (!top || top.opp <= 0) return "";
       const missed = Math.round(((top.eCtr - top.ctr) / 100) * top.imp);
-      return `Your highest-opportunity query is "${top.q}" with ${fmt(top.imp)} impressions and only ${top.clicks} clicks (${top.ctr.toFixed(2)}% CTR) at position ${Math.round(top.pos)}. Expected CTR at that position is ~${top.eCtr}% — a sharper title tag could generate an estimated ${missed} additional monthly clicks.`;
+      return `Your highest-opportunity query is "${top.q}" with ${fmt(top.imp)} impressions and only ${top.clicks} clicks (${top.ctr.toFixed(2)}% CTR) at position ${Math.round(top.pos)}. Expected CTR at that position is ~${top.eCtr}%: a sharper title tag could generate an estimated ${missed} additional monthly clicks.`;
     },
     action: (c) => {
       const queries = c.gsc?.breakdowns?.queries || [];
@@ -451,7 +451,7 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const queries = c.gsc?.breakdowns?.queries || [];
       const zeros = queries.filter((q: any) => Number(q.impressions) > 100 && Number(q.clicks) === 0);
       const top = zeros.sort((a: any, b: any) => Number(b.impressions) - Number(a.impressions))[0];
-      return `${zeros.length} quer${zeros.length === 1 ? "y has" : "ies have"} 100+ impressions but 0 clicks. The biggest one — "${top.query}" at ${fmt(Number(top.impressions))} impressions — is appearing in search results but its snippet is not compelling enough for anyone to click. This is recoverable through title + meta description rewrites alone.`;
+      return `${zeros.length} quer${zeros.length === 1 ? "y has" : "ies have"} 100+ impressions but 0 clicks. The biggest one: "${top.query}" at ${fmt(Number(top.impressions))} impressions: is appearing in search results but its snippet is not compelling enough for anyone to click. This is recoverable through title + meta description rewrites alone.`;
     },
   },
 
@@ -470,7 +470,7 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const gbp = Number(c.gbp?.metrics?.impressions || 0);
       const ga4 = Number(c.ga4?.summary?.totalSessions || 0);
       const total = gsc + gbp;
-      return `Total Google surface area this period: ${fmt(total)} impressions (${fmt(gsc)} search + ${fmt(gbp)} GBP) leading to ${fmt(ga4)} website visits. Conversion from Google touch to website visit is ${total > 0 ? ((ga4 / total) * 100).toFixed(2) : "0"}% — every percentage point gained here is pure compounding return.`;
+      return `Total Google surface area this period: ${fmt(total)} impressions (${fmt(gsc)} search + ${fmt(gbp)} GBP) leading to ${fmt(ga4)} website visits. Conversion from Google touch to website visit is ${total > 0 ? ((ga4 / total) * 100).toFixed(2) : "0"}%: every percentage point gained here is pure compounding return.`;
     },
   },
   {
@@ -480,7 +480,7 @@ export const VISIBILITY_RULES: InsightRule[] = [
     dataSources: ["bing"],
     priority: 3,
     appliesWhen: (c) => c.bing?.connected !== true,
-    observation: () => `Bing and Apple Maps are not connected, representing blind spots in your presence assessment. Combined they account for ~10-12% of US search traffic — a meaningful slice that's currently unmeasured.`,
+    observation: () => `Bing and Apple Maps are not connected, representing blind spots in your presence assessment. Combined they account for ~10-12% of US search traffic: a meaningful slice that's currently unmeasured.`,
   },
 
   // ─── GBP Asset Optimisation ────────────────────────────────────────
@@ -500,9 +500,9 @@ export const VISIBILITY_RULES: InsightRule[] = [
         const days = (Date.now() - new Date(r.createTime).getTime()) / (1000 * 60 * 60 * 24);
         return days <= 30;
       }).length;
-      if (total === 0) return `No reviews on your GBP listing yet. The first 5 reviews carry the most ranking weight — request them from your best customers this week.`;
-      if (recent === 0) return `Your ${avg.toFixed(1)}★ rating across ${total} reviews is solid, but you received 0 new reviews this month. Review recency is a local ranking signal — businesses with consistent monthly reviews outrank those with stale review profiles.`;
-      return `You received ${recent} new review${recent === 1 ? "" : "s"} this period (${total} total at ${avg.toFixed(1)}★). Maintain monthly velocity — local pack ranking rewards consistent fresh reviews more than absolute count.`;
+      if (total === 0) return `No reviews on your GBP listing yet. The first 5 reviews carry the most ranking weight: request them from your best customers this week.`;
+      if (recent === 0) return `Your ${avg.toFixed(1)}★ rating across ${total} reviews is solid, but you received 0 new reviews this month. Review recency is a local ranking signal: businesses with consistent monthly reviews outrank those with stale review profiles.`;
+      return `You received ${recent} new review${recent === 1 ? "" : "s"} this period (${total} total at ${avg.toFixed(1)}★). Maintain monthly velocity: local pack ranking rewards consistent fresh reviews more than absolute count.`;
     },
   },
 ];

@@ -18,7 +18,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useSalesFeature } from "../../components/propertyMeasure/useSalesFeature";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
-import { ProposalBuilder } from "../../builder/proposal/ProposalBuilder";
+import { ProposalStudio } from "../../builder/proposal/ProposalStudio";
 import { getProposalsList, type ProposalsAnswer } from "../../lib/salesApi";
 import { money } from "../../lib/salesBoard";
 import { AUTHORITY_KEYS } from "../../lib/salesAuthority";
@@ -110,7 +110,7 @@ export function SparkProposalsPage() {
       <p className="mt-2 text-[11px] text-slate-500">{W.quotesNote}</p>
 
       {open !== null && (
-        <ProposalBuilder
+        <ProposalStudio
           api={{ get: oliver.get, post: oliver.post, patch: oliver.patch }}
           proposalId={open || null}
           onClose={() => { setOpen(null); void load(); }}

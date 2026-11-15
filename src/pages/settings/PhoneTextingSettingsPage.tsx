@@ -225,7 +225,7 @@ export function PhoneTextingSettingsPage() {
     const price = included
       ? "It is included on your plan."
       : (p ? p.confirm
-        : "We could not read the price just now, so nothing has been agreed — ask us and we will confirm it.");
+        : "We could not read the price just now, so nothing has been agreed: ask us and we will confirm it.");
     if (!confirm(
       `Ask us to set up a ${PURPOSE_LABEL[purpose].title.toLowerCase()} number?\n\n`
       + `${price}\n\n`
@@ -237,7 +237,7 @@ export function PhoneTextingSettingsPage() {
     setNotice(null);
     try {
       const r = await post<{ message?: string }>("/api/v1/conversations/phone-line/request", { purpose });
-      setNotice(r.message || "We have got it — we will set it up.");
+      setNotice(r.message || "We have got it: we will set it up.");
       await load();
     } catch (err) {
       setError(friendlyApiError(err).message);
@@ -337,7 +337,7 @@ export function PhoneTextingSettingsPage() {
                     {allowance.overage_units === 1 ? "" : "s"} past what your plan includes.{" "}
                     {meta?.pricing?.overage_billed
                       ? <>They are {money(meta.pricing.overage_cents_per_segment)} each.</>
-                      : <>We are counting them, not charging for them — nothing extra is being billed.</>}
+                      : <>We are counting them, not charging for them: nothing extra is being billed.</>}
                   </p>
                 )}
                 {/* SMS-12 — what the plan costs and includes, on the page that
@@ -404,7 +404,7 @@ export function PhoneTextingSettingsPage() {
               </h2>
               <p className="mt-1 text-xs text-slate-600">
                 These arrived on our shared number before you had your own, and they came
-                through without a sender number — so there is nobody to reply to and no
+                through without a sender number, so there is nobody to reply to and no
                 lead we could attach them to. They are kept here so nothing anybody sent
                 you was thrown away.
               </p>
@@ -489,7 +489,7 @@ function LineCard({ line, purpose, meta, busy, onAsk, secondary }: {
       {line?.pending && (
         <div className="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2.5 text-xs text-amber-900 ring-1 ring-amber-200">
           <Clock className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
-          <div>{line.pending_reason || `Being set up — ${line.setup_estimate || "a few weeks"}.`}</div>
+          <div>{line.pending_reason || `Being set up: ${line.setup_estimate || "a few weeks"}.`}</div>
         </div>
       )}
 
@@ -500,7 +500,7 @@ function LineCard({ line, purpose, meta, busy, onAsk, secondary }: {
             <div className="font-semibold">Calls are working. Texting is still with the carrier.</div>
             <div className="mt-0.5">
               {line.registration_promise
-                || "Your number is reserved; texts flow when the carrier approves — we file it for you."}
+                || "Your number is reserved; texts flow when the carrier approves: we file it for you."}
             </div>
           </div>
         </div>
@@ -553,7 +553,7 @@ function LineCard({ line, purpose, meta, busy, onAsk, secondary }: {
               <>
                 Today your texts go out from our shared number
                 {meta?.shared_number ? ` (${meta.shared_number})` : ""}, which works for reminders and
-                replies but cannot receive messages for you — when two of our clients know the same
+                replies but cannot receive messages for you: when two of our clients know the same
                 person, there is no way to tell whose customer texted.
               </>
             ) : (
@@ -574,7 +574,7 @@ function LineCard({ line, purpose, meta, busy, onAsk, secondary }: {
               : (meta?.pricing ? meta.pricing.lines.price : "We could not read the price just now.")}{" "}
             <span className="font-normal text-slate-600">
               {meta?.registration_promise
-                || "Your number is reserved today; texts flow when the carrier approves — we file it for you."}{" "}
+                || "Your number is reserved today; texts flow when the carrier approves: we file it for you."}{" "}
               Calls work as soon as we switch it on; texting takes {meta?.setup_estimate || "a few weeks"}.
             </span>
           </div>
@@ -596,7 +596,7 @@ function LineCard({ line, purpose, meta, busy, onAsk, secondary }: {
             >
               <Plus className="h-3 w-3" />
               {secondary && meta?.pricing
-                ? `Add a second line — ${money(meta.pricing.monthly_cents)}/month`
+                ? `Add a second line: ${money(meta.pricing.monthly_cents)}/month`
                 : "Ask for a number"}
             </button>
           ) : (

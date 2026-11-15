@@ -177,7 +177,7 @@ export function SparkTerritoriesPage() {
     <SparkPageShell
       title="Territories"
       subtitle={`${rows.length} territor${rows.length === 1 ? "y" : "ies"}`}
-      help="Geographic and industry-based groupings that drive lead ownership. Routing rules with the 'territory' strategy assign new leads to the territory owner. Order doesn't matter — the first matching territory wins."
+      help="Geographic and industry-based groupings that drive lead ownership. Routing rules with the 'territory' strategy assign new leads to the territory owner. Order doesn't matter: the first matching territory wins."
       actions={actions}
       loading={loading}
       error={error}

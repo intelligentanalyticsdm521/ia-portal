@@ -85,8 +85,8 @@ export function SparkAccountProfilePage() {
   return (
     <SparkPageShell
       title="Business profile"
-      subtitle="Shared across every IADM product — entered once"
-      help="This is your one shared business profile. OLIVER invoices, ARION reports, and SPARK emails all read it. Edit it here and the change flows everywhere — you never re-enter it per product."
+      subtitle="Shared across every IADM product: entered once"
+      help="This is your one shared business profile. OLIVER invoices, ARION reports, and SPARK emails all read it. Edit it here and the change flows everywhere: you never re-enter it per product."
       loading={loading}
       error={error}
     >
@@ -96,7 +96,7 @@ export function SparkAccountProfilePage() {
             <Check className="h-4 w-4 mt-0.5 flex-shrink-0" />
             <span>
               We prefilled this from your shared organization profile. Review it,
-              make any changes, and save — it stays the single source of truth
+              make any changes, and save: it stays the single source of truth
               for every product.
             </span>
           </div>

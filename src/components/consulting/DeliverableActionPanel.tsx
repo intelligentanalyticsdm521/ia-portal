@@ -225,7 +225,7 @@ export function DeliverableActionPanel({
         await patch(`/consulting/deliverables/${deliverable.deliverable_id}/approve`, {});
       }
       if (showPayCta || (isPaymentTrigger && (deliverable.payment_amount_cents || 0) > 0)) {
-        setInfo("Invoice sent — pay through your portal.");
+        setInfo("Invoice sent: pay through your portal.");
       }
       onChanged?.();
     } catch (e) {

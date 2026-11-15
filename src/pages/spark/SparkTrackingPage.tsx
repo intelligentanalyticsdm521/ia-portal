@@ -55,7 +55,7 @@ export function SparkTrackingPage() {
     ? `<!-- IADM SPARK visitor tracking -->\n<script async src="${pixelUrl}"></script>`
     // No active business selected — say so rather than sitting on "Loading…"
     // forever, which is what this showed whenever the tenant never resolved.
-    : "<!-- No business selected — pick one from the header, then reload this page. -->";
+    : "<!-- No business selected: pick one from the header, then reload this page. -->";
 
   async function copyText(text: string, kind: "snippet" | "url") {
     try {
@@ -111,7 +111,7 @@ export function SparkTrackingPage() {
             which stopped being true when repeat views on one channel started
             collapsing into a single touch — otherwise a visitor reading ten
             pages would swamp the attribution models. */}
-        <Card title="3. Touchpoint + scoring" body="A visit records an attribution touchpoint — repeat views on the same channel within 30 minutes count once, so a browsing session is a single touch. Each pageview still fires any page.visited scoring rule whose url_contains condition matches." />
+        <Card title="3. Touchpoint + scoring" body="A visit records an attribution touchpoint: repeat views on the same channel within 30 minutes count once, so a browsing session is a single touch. Each pageview still fires any page.visited scoring rule whose url_contains condition matches." />
       </div>
 
       {/* Recent activity */}

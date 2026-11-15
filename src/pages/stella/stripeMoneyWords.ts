@@ -36,7 +36,7 @@ export function stripeStatusWords(s: StripeMoneyStatus | null): string {
 /** A payout still waiting for its bank line. */
 export function waitingWords(w: { amount: number; arrival_date: string; note: string | null }): string {
   const base = `${usd(w.amount)} due ${w.arrival_date}`;
-  return w.note ? `${base} — ${w.note}` : `${base} — waiting for the bank line`;
+  return w.note ? `${base}: ${w.note}` : `${base}: waiting for the bank line`;
 }
 
 export function lastPullWords(iso: string | null): string {

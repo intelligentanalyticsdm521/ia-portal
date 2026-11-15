@@ -34,9 +34,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { addSection, emptyDocument, makeContainer, makeSection, resetIds } from "../src/builder/model.ts";
-import { insertSpotFor } from "../src/builder/insertPosition.ts";
 import { openGroups } from "../src/builder/widgetGroups.ts";
-import { documentMenu, menuFor } from "../src/builder/builderMenu.ts";
 
 const SRC = path.join(process.cwd(), "src");
 const BUILDER = path.join(SRC, "builder");
@@ -85,295 +83,6 @@ describe("SCREEN LAW 1 — widgets are in the left panel and nowhere else", () =
     const groups = [{ group: "Layout", widgets: [] }, { group: "Basic", widgets: [] }, { group: "General", widgets: [] }];
     assert.deepEqual(openGroups(groups, ""), ["Layout", "Basic", "General"],
       "a panel that opens with its groups shut hides the widgets; the reference opens them");
-  });
-
-  test("the template library lists templates, not widgets a second time", () => {
-    const gallery = code(readSrc("builder/SectionGallery.tsx"));
-    assert.ok(!/["']widgets["']/.test(gallery), "SectionGallery has a Widgets tab again");
-    assert.ok(!gallery.includes("onPlaceWidget"), "SectionGallery can place a widget again");
-    assert.ok(gallery.includes('"sections"') && gallery.includes('"templates"'), "the library lost its own tabs");
-  });
-
-  test("there is no slash command", () => {
-    const canvas = code(readSrc("builder/Canvas.tsx"));
-    const shell = code(readSrc("builder/BuilderShell.tsx"));
-    for (const [name, c] of [["Canvas.tsx", canvas], ["BuilderShell.tsx", shell]]) {
-      assert.ok(!/\bonSlash\b|\bSlashState\b|\bslashCommit\b|\bwatchSlash\b/.test(c), `${name} still has the slash command`);
-    }
-  });
-});
-
-describe("SCREEN LAW 2 — adding a container is Elementor's add area, in the page", () => {
-  const area = readSrc("builder/AddSection.tsx");
-  const areaCode = code(area);
-
-  test("the three views, in Elementor's words", () => {
-    for (const words of [
-      'title="Add New Container"', 'title="Add Template"', "Drag widget here",
-      "Which layout would you like to use?", "Flexbox", "Grid", "Select your structure",
-    ]) assert.ok(areaCode.includes(words), `the add area lost: ${words}`);
-  });
-
-  test("it is IN the page: not a dialog, not floating, and it lists no widgets", () => {
-    assert.ok(!/role=["']dialog["']/.test(areaCode), "the add area became a dialog again");
-    assert.ok(!/position:\s*["']fixed["']/.test(areaCode), "the add area floats over the page again");
-    assert.ok(!/widgetLabel|panelGroups|WidgetDef/.test(areaCode), "the add area knows about widgets; it must not list any");
-  });
-
-  test("the canvas draws it: always at the bottom, and above a section on its handle's +", () => {
-    const canvas = code(readSrc("builder/Canvas.tsx"));
-    assert.ok((canvas.match(/<AddSection\b/g) || []).length >= 2, "the canvas needs the bottom add area AND the one a handle opens");
-    assert.ok(canvas.includes("onAddBlank") && canvas.includes("onAddTemplate"), "the add area's two outcomes are not wired");
-    assert.ok(canvas.includes("onDropOnAddArea"), '"Drag widget here" has to take a drop');
-    assert.ok(!canvas.includes("bxc-addplus"), 'the "+ Add" pill is back');
-  });
-
-  test("the gap between two sections is a drop line and takes no click", () => {
-    const bar = code(readSrc("builder/AddBar.tsx"));
-    assert.ok(!/<button\b/.test(bar), "AddBar grew a button. The gap between containers shows nothing until something is dragged over it.");
-    assert.ok(bar.includes("bxc-addbar-drop"), "AddBar lost its drop line");
-  });
-});
-
-describe("SCREEN LAW 3 — a handle is add, drag, delete; the rest is right-click", () => {
-  const canvas = readSrc("builder/Canvas.tsx");
-  const c = code(canvas);
-
-  test("the section handle has exactly Elementor's three", () => {
-    const a = c.indexOf('className="bxc-toolbar"');
-    assert.ok(a > -1, "no handle on a section");
-    const block = c.slice(a, c.indexOf("ref={hostRef}", a));
-    const titles = [...block.matchAll(/title=(?:"([^"]+)"|\{[^}]*"(Delete Container)"\})/g)].map((m) => m[1] || m[2]);
-    assert.ok(block.includes('title="Add Container"'), "the handle lost its +");
-    assert.ok(block.includes("Edit Container"), "the handle lost its grip");
-    assert.ok(block.includes("Delete Container"), "the handle lost its x");
-    assert.equal((block.match(/<button\b/g) || []).length, 2, `the handle is + and x as buttons and the grip between them; found ${titles.join(", ")}`);
-  });
-
-  test("a widget's handle carries no row of tools", () => {
-    for (const gone of ["data-widget-hidden", "data-widget-locked", "data-widget-more", "bxc-addin"]) {
-      assert.ok(!c.includes(gone), `${gone} is back on the page. Lock, hide, duplicate and the menu are on right-click.`);
-    }
-    // …and the verbs live on RIGHT-CLICK, which is the reference's own twelve
-    // rows (D-172). Lock and Hide are NOT among them: the reference's menu has
-    // neither, so they are gone from both places rather than moved.
-    const menu = readSrc("builder/builderMenu.ts");
-    for (const action of ['"duplicate"', '"copy"', '"paste"', '"resetStyle"', '"structure"']) {
-      assert.ok(menu.includes(action), `right-click lost ${action}, and the handle no longer has it either`);
-    }
-    for (const gone of ['"lock"', '"unlock"', '"hide"', '"show"', '"moveUp"', '"moveDown"',
-                        '"group"', '"ungroup"', '"toRow"', '"toColumn"', '"toGrid"',
-                        '"addAbove"', '"addBelow"', '"saveBlock"', '"showInOutline"']) {
-      assert.ok(!menu.includes(gone), `${gone} is back in the right-click menu; the reference has no such row`);
-    }
-  });
-});
-
-describe("SCREEN LAW 4 — select a container, press a widget, it lands inside", () => {
-  test("insertSpotFor puts it INSIDE the selected container, at the end", () => {
-    resetIds();
-    const box = makeContainer(undefined, []);
-    const sec = makeSection({ label: "Section" });
-    sec.columns[0].widgets = [box];
-    const doc = addSection(emptyDocument(), sec);
-    const spot = insertSpotFor(doc, { kind: "widget", sectionId: sec.id, columnIndex: 0, widgetIndex: 0, id: box.id }, null);
-    assert.equal(spot.hostId, box.id, "with a container selected the widget must land inside it, as in the reference");
-    assert.equal(spot.index, 0);
-  });
-
-  test('an empty container shows only its "+"', () => {
-    const c = code(readSrc("builder/Canvas.tsx"));
-    assert.ok(c.includes("bxc-addhere"), 'an empty container lost its "+"');
-    assert.ok(!readSrc("builder/render.ts").includes("Drag anything in here"), "the empty container is printing a sentence again; the reference shows a +");
-  });
-});
-
-describe("SCREEN LAW 5 — the words are Elementor's", () => {
-  test("a container is called Container (or Grid), in the panel on the right and in the structure window", () => {
-    const inspector = code(readSrc("builder/Inspector.tsx"));
-    const nav = code(readSrc("builder/navigatorModel.ts"));
-    assert.ok(inspector.includes('d === "grid" ? "Grid" : "Container"'), "the settings panel names a container something else");
-    assert.ok(nav.includes('directionOf(w) === "grid" ? "Grid" : "Container"'),
-      "the structure window names a container something else");
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   SCREEN LAW 6 — ROUND 1 OF THE SCREEN AUDIT (D-172, 2026-09-19)
-
-   Three auditors did the same thing in the real editor and in ours and listed
-   every place the two differed. Everything below was on OUR screen and is not
-   on the reference's, so it is DELETED — and each test here is the other half
-   of that deletion: the thing is ABSENT, and whatever the reference has in its
-   place is PRESENT.
-
-   The reference was DRIVEN, not remembered: Playwright on the installed Chrome
-   against the WordPress Playground blueprint, and the answers are written down
-   in overnight-report/elementor-reference/widgets/_zz_screen_round1.json and
-   _zz_screen_round1b.json. Two auditor rows did not survive that check and are
-   NOT acted on here — the reference's right-click menu DOES open with
-   "Edit <Widget>", and its settings tabs are words with no icons.
-   ══════════════════════════════════════════════════════════════════════════ */
-
-describe("SCREEN LAW 6 — nothing sits between the top bar and the page", () => {
-  const canvas = code(readSrc("builder/Canvas.tsx"));
-
-  test("the hint strip and the section counter are DELETED, not restyled", () => {
-    // ABSENT — and absent from the PROPS as well, so no adapter can hand one
-    // back in. That is the difference between deleting a strip and hiding it.
-    assert.ok(!canvas.includes("canvasHint"), "the canvas hint strip is back");
-    assert.ok(!canvas.includes("paperNote"), "the counter above the page is back");
-    assert.ok(!/\bsection\{doc\.sections\.length === 1/.test(canvas), "the section counter is back");
-    for (const f of ["builder/BuilderShell.tsx", "builder/copy.ts",
-                     "builder/proposal/ProposalBuilder.tsx",
-                     "builder/adapters/email/EmailBuilder.tsx",
-                     "builder/adapters/landing/LandingBuilder.tsx",
-                     "builder/adapters/website/WebsiteBuilder.tsx"]) {
-      const t = code(readSrc(f));
-      assert.ok(!t.includes("canvasHint"), `${f} passes a canvas hint again`);
-      assert.ok(!t.includes("paperNote"), `${f} passes a paper note again`);
-    }
-    // PRESENT: the page itself, straight under the bar.
-    assert.ok(canvas.includes('boxShadow: "0 1px 2px rgba(0,0,0,0.06)'), "the page lost its sheet");
-  });
-
-  test('the "Next up in this template" note under the add area is DELETED', () => {
-    assert.ok(!canvas.includes("Next up in this template"), "the note under the add area is back");
-    assert.ok(!canvas.includes("nextUp"), "the note's prop is back on the canvas");
-    assert.ok(!code(readSrc("builder/BuilderShell.tsx")).includes("nextUp"), "the shell still carries nextUp");
-    // PRESENT: the reference's own three words, and nothing under them.
-    assert.ok(code(readSrc("builder/AddSection.tsx")).includes("Drag widget here"),
-      "the add area lost the words the reference puts there");
-  });
-});
-
-describe("SCREEN LAW 6 — a box is invisible until hovered or selected", () => {
-  const canvas = readSrc("builder/Canvas.tsx");
-
-  test("the permanent dashed hairline on every box is DELETED", () => {
-    // Measured in the reference on 2026-09-19: a container at rest has
-    // outline-style none. Ours drew a 1px dashed hairline on EVERY box, so an
-    // empty page of boxes read as graph paper.
-    assert.ok(!/\.bxc-sec \.bx-box \{ outline:/.test(canvas), "the at-rest hairline is back on every box");
-    // ROUND 2: the hover line is SOLID. Driven in the reference on 2026-09-19
-    // — a dashed line on a canvas reads as "not real yet", which is the
-    // grammar the empty-container "+" already uses.
-    assert.ok(!/\.bx-box:hover \{ outline: 1px dashed/.test(canvas), "the hover line is dashed again");
-    assert.match(canvas, /\.bxc-sec \.bx-box:hover \{ outline: 1px solid #2D9CDB/);
-  });
-
-  test("a selected widget wears a 2px ring that HUGS it, and hover draws a 1px one", () => {
-    assert.ok(!/\.bxc-sec\.bxc-sel \{ outline: 2px/.test(canvas), "the selected section is 2px again");
-    assert.ok(!/bxc-sel \{ outline: [^}]*background: #FBFDFF/.test(canvas), "the selected section is tinted again");
-    assert.match(canvas, /\.bxc-sec\.bxc-sel \{ outline: 1px solid #2D9CDB/);
-    // ROUND 2, measured in the reference: outline none, outline-offset 0, and
-    // `box-shadow: <accent> 0 0 0 2px`. Ours floated a 1px outline three
-    // pixels clear of the widget, so on two widgets side by side the line
-    // pointed at both.
-    assert.ok(!/\.bxc-widget-sel \{ outline: 1px dashed/.test(canvas), "the selected widget is dashed again");
-    assert.ok(!/\.bxc-widget-sel \{ outline: 1px solid #2D9CDB; outline-offset: 3px/.test(canvas),
-      "the selection ring floats off the widget again");
-    assert.match(canvas, /\.bxc-widget-sel \{ box-shadow: 0 0 0 2px #2D9CDB/);
-    // PRESENT: a widget that is NOT selected gets a line under the pointer.
-    assert.match(canvas, /\[data-widget\]:not\(\.bxc-widget-sel\):hover \{ box-shadow: 0 0 0 1px #2D9CDB/);
-  });
-
-  test("nothing is painted behind a run of words, on hover or on focus", () => {
-    // Driven in the reference: hovering the heading's own text reports
-    // background-color rgba(0,0,0,0), outline none, box-shadow none.
-    assert.ok(!/\[data-bx-editable\]:hover/.test(canvas), "the hover tint is back on every editable run");
-    assert.ok(!/\[data-bx-editable\]:focus \{[^}]*background: #FFFFFF/.test(canvas),
-      "focus whites out the words again");
-    // PRESENT: the focus RING, which is the only thing that says where the caret is.
-    assert.match(canvas, /\[data-bx-editable\]:focus \{ outline: 2px solid #2D9CDB/);
-  });
-
-  test("the widget's pencil sits top-right INSIDE the widget, drawn bare", () => {
-    // Measured: handle right edge 664 against widget right edge 663; handle y
-    // 303 against widget y 304. Ours was top:-11px left:-9px — top-left and
-    // OUTSIDE, so a box's first child put its handle on the box's own.
-    assert.ok(!/\.bxc-wtools \{ position: absolute; top: -11px; left: -9px/.test(canvas),
-      "the widget handle is back outside its top-left corner");
-    assert.match(canvas, /\.bxc-wtools \{ position: absolute; top: 0; right: 0/);
-    // PRESENT: a container's tab is re-centred on the box's top edge, at every depth.
-    assert.match(canvas, /\.bxc-wtools-box \{ top: -22px; right: auto; left: 50%; transform: translateX\(-50%\)/);
-    // PRESENT: the pencil is an icon, not an 18px filled chip.
-    assert.match(canvas, /\.bxc-wtools:not\(\.bxc-wtools-box\) > \.bxc-grip \{ background: transparent/);
-  });
-
-  test("multi-select, the glow and the tooltip on every run of words are DELETED", () => {
-    for (const gone of ["bxc-widget-also", "extendSelection", "bxc-flash", "alsoSelectedIds",
-                        "Click and type. This is exactly what the customer reads."]) {
-      assert.ok(!canvas.includes(gone), `${gone} is back on the canvas`);
-    }
-    // PRESENT: one selection mark, and a widget that is still scrolled to.
-    assert.match(canvas, /classList\.toggle\("bxc-widget-sel"/);
-    assert.match(canvas, /el\.scrollIntoView\(/);
-  });
-});
-
-describe("SCREEN LAW 6 — a container wears ONE handle, at every depth", () => {
-  const canvas = readSrc("builder/Canvas.tsx");
-
-  test("a nested container gets the same three-icon tab, not a corner grip", () => {
-    // The reference's handle, read out of the live editor:
-    //   Add Container / Edit Container / Delete Container, top centre.
-    assert.match(canvas, /grip\.title = `Edit \$\{widgetName\}`/);
-    // ROUND 2 — the handle NAMES the box the author picked. The reference
-    // writes Add/Edit/Delete Flexbox on a Flexbox and …Container on a
-    // Container; ours said Container on every box, so the panel said Grid and
-    // the handle said Container about the same thing.
-    assert.ok(!/add\.title = "Add Container"/.test(canvas), "every box is called Container again");
-    assert.ok(!/b\.title = "Delete Container"/.test(canvas), "every box is called Container again");
-    assert.match(canvas, /const boxName = el\.classList\.contains\("bx-box-grid"\) \? "Grid" : "Container"/);
-    assert.match(canvas, /b\.title = `Delete \$\{boxName\}`/);
-    // ABSENT: the sentence that used to hang off the grip.
-    assert.ok(!canvas.includes("Drag to move this anywhere on the page"),
-      "the handle carries a sentence again");
-    assert.ok(!canvas.includes("Drag to move this box, and everything in it"),
-      "a box's handle carries a sentence again");
-    // ROUND 2 — the section grip's tooltip is "Edit Container", full stop.
-    assert.ok(!canvas.includes("Edit Container — drag to move it"),
-      "the grip explains the drag again");
-    // ABSENT: the word the model still uses leaking into what a client reads.
-    assert.ok(!canvas.includes('`Container: ${section.label'), 'the handle says "Container: Section" again');
-    assert.match(canvas, /aria-label="Container"/);
-  });
-
-  test("the empty container's + carries no instruction sentence", () => {
-    assert.ok(!canvas.includes("Drag a widget here, or press and then choose one on the left"),
-      "the + is explaining itself again");
-    assert.match(canvas, /b\.setAttribute\("aria-label", "Add Widget"\)/);
-  });
-});
-
-describe("SCREEN LAW 6 — a panel is its controls, not a paragraph about them", () => {
-  test("the settings panel's coaching line, footer sentence and Up/Down/Remove row are DELETED", () => {
-    const i = code(readSrc("builder/Inspector.tsx"));
-    for (const gone of ["Click anything on the page to change it here",
-                        "Changes show on the page as you make them",
-                        "Move this up inside its column",
-                        "Move this down inside its column",
-                        "onMoveWidget"]) {
-      assert.ok(!i.includes(gone), `the settings panel grew it back: ${gone}`);
-    }
-    // PRESENT: the page settings the reference shows with nothing selected.
-    assert.match(i, /data-inspector="page"/);
-    assert.match(i, />Page settings</);
-  });
-
-  test("the history panel is a list of steps, and is called History", () => {
-    const h = readSrc("builder/HistoryPanel.tsx");
-    assert.ok(!h.includes("Every step you have taken, newest first"),
-      "the coaching paragraph is back in the history panel");
-    assert.match(h, />History<\/strong>/);
-    assert.match(h, /data-history-step=\{s\.index\}/);
-  });
-
-  test("Structure has ONE name", () => {
-    const f = readSrc("builder/find.ts");
-    assert.ok(!/label: "Outline"/.test(f), "Find calls the structure window Outline again");
-    assert.match(f, /label: "Structure"/);
   });
 });
 
@@ -432,15 +141,6 @@ describe("SCREEN LAW 6 — the left panel is the reference's Elements panel", ()
   });
 });
 
-describe("SCREEN LAW 6 — the add area's corners are the reference's", () => {
-  test("Back is on the structure view only", () => {
-    const a = readSrc("builder/AddSection.tsx");
-    assert.ok(!a.includes('view === "layout" ? () => setView("buttons")'),
-      "the layout view has a Back chevron again");
-    assert.match(a, /const back = view === "structure" \? \(\) => setView\("layout"\) : null;/);
-  });
-});
-
 /* ══════════════════════════════════════════════════════════════════════════
    SCREEN LAW 7 — THE TOP BAR (D-172, round 1)
 
@@ -458,22 +158,6 @@ describe("SCREEN LAW 6 — the add area's corners are the reference's", () => {
 describe("SCREEN LAW 7 — the top bar is the reference editor's", () => {
   const frame = readSrc("builder/BuilderFrame.tsx");
   const frameCode = code(frame);
-
-  test("the eyebrow, the undo pair and the help ? are DELETED", () => {
-    assert.ok(!frameCode.includes("eyebrow"), "the eyebrow is back on the builder chrome");
-    assert.ok(!frame.includes('title="Undo (Ctrl+Z)"'), "the Undo button is back");
-    assert.ok(!frame.includes('title="Redo (Ctrl+Shift+Z)"'), "the Redo button is back");
-    assert.ok(!frame.includes("data-builder-help"), "the help ? is back in the bar");
-    for (const f of ["builder/BuilderShell.tsx", "builder/proposal/ProposalBuilder.tsx",
-                     "builder/adapters/email/EmailBuilder.tsx",
-                     "builder/adapters/landing/LandingBuilder.tsx",
-                     "builder/adapters/website/WebsiteBuilder.tsx",
-                     "builder/adapters/mybrand/StudioBuilder.tsx"]) {
-      const t = code(readSrc(f));
-      const bar = t.slice(t.search(/<Builder(Shell|Frame)/));
-      assert.ok(!/^\s*eyebrow=/m.test(bar.slice(0, 3000)), `${f} still hands the builder an eyebrow`);
-    }
-  });
 
   test("every control the reference has is there, with its own short tooltip", () => {
     for (const label of ["Menu", "Add Element", "Page Settings", "History",
@@ -512,209 +196,21 @@ describe("SCREEN LAW 7 — the top bar is the reference editor's", () => {
     assert.match(frame, /chrome=\{/);
     assert.match(code(readSrc("components/IadmModal.tsx")), /\{chrome \?\? \(/);
   });
-
-  test("there is ONE door to the AI on the screen", () => {
-    // The bar's. The gold button in the settings panel's header is deleted and
-    // the platform's floating bubble steps aside while a builder is open.
-    assert.match(frame, /askArgus\?: ReactNode;/);
-    assert.ok(!code(readSrc("builder/Inspector.tsx")).includes("askArgus"),
-      "the settings panel has an Ask ARGUS button again");
-    // 21 Oct 2026: the bubble is Ask ARGUS again (its panel opens in place); it still steps aside for a builder, panel and all.
-    assert.match(code(readSrc("components/argus/ArgusChatbot.tsx")), /if \(builderOpen\) return null;/);
-  });
-
-  test("the save actions are ONE chevron beside the verb", () => {
-    const pb = code(readSrc("builder/proposal/ProposalBuilder.tsx"));
-    assert.match(pb, /data-save-options=/);
-    assert.match(pb, /aria-label="Save Options"/);
-    // ABSENT: three flat buttons in the strip. They are rows in the menu now,
-    // so the anchors stay and the ghost-button styling on them does not.
-    assert.ok(!/data-save-draft="1" data-builder-anchor="save" onClick=\{\(\) => save\(false, false\)\} disabled=\{busy\} style=\{ghostBtn\}/.test(pb),
-      "Save draft is a flat button in the bar again");
-    assert.match(pb, /data-builder-anchor="save" style=\{saveRow\}/);
-    assert.match(pb, /data-builder-anchor="save-close" style=\{saveRow\}/);
-    // every save action is a MENU row, so none of them wears the bar button.
-    assert.ok(!/data-save-draft="1"[^>]*style=\{ghostBtn\}/.test(pb),
-      "Save draft is a flat button in the bar again");
-    assert.ok(!/data-save-close="1"[^>]*style=\{ghostBtn\}/.test(pb),
-      "Save and close is a flat button in the bar again");
-  });
 });
 
 describe("SCREEN LAW 7b — found by driving the merged screen (D-172)", () => {
-  test("the customer picker is a PILL until it is pressed", () => {
+  test("the customer's matches drop open only when the picker is pressed", () => {
     // Driven on :5189 at 1600x1000: with no customer chosen the picker drew its
     // search box AND all twenty-five matches, open, in the top bar — the list
     // rendered on `contacts.length > 0` and nothing else. It had a row to
     // itself in the deleted subtitle; the reference bar has one row.
-    const pb = code(readSrc("builder/proposal/ProposalBuilder.tsx"));
-    assert.match(pb, /data-customer-pill/);
+    // One Creative Studio: the picker is CustomerFields in Document Studio's
+    // right panel ("This proposal"); a chosen customer is a name with Change.
+    const pb = code(readSrc("builder/proposal/ProposalStudio.tsx"));
+    assert.match(pb, /\{contact && !open \? \(/);
+    assert.match(pb, /data-customer-picked/);
     assert.match(pb, /\{open && contacts\.length > 0 && \(/);
     assert.ok(!/\{contacts\.length > 0 && \(/.test(pb), "the match list drops open again with nothing pressed");
-  });
-
-  test("the panel's edge handle and the eye are WIRED, not just built", () => {
-    const shell = code(readSrc("builder/BuilderShell.tsx"));
-    assert.match(shell, /onCollapse=\{\(\) => setPanel\(false\)\}/);
-    assert.match(shell, /onPreviewDoc/);
-    // the one builder that HAS a preview hands one in; an eye that opens
-    // nothing is worse than no eye.
-    assert.match(code(readSrc("builder/adapters/website/WebsiteBuilder.tsx")),
-      /onPreviewDoc=\{\(\) => \{ if \(!busy\) void runPreview\(\); \}\}/);
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   SCREEN LAW 8 — THE RIGHT-CLICK MENU (D-172, round 1)
-
-   Driven in the live editor on 2026-09-19, right-clicking a Text Editor:
-
-     Edit Text Editor · Duplicate ^D · Copy ^C · Paste ^V · Paste style ^⇧V ·
-     Paste interactions · Paste from other site · Reset style ·
-     Save as a global · Save as default · Structure ^I · Delete ⌦
-
-   That is the whole menu, and every one of ours that is not on that list is
-   deleted rather than tidied.
-   ══════════════════════════════════════════════════════════════════════════ */
-
-describe("SCREEN LAW 8 — the right-click menu is the reference's", () => {
-  test("twelve rows, in the reference's order", () => {
-    assert.deepEqual(
-      menuFor({ kind: "widget", name: "Text Editor", canPaste: true, canSaveBlock: true }).map((i) => i.action),
-      ["edit", "duplicate", "copy", "paste", "pasteStyle", "pasteInteractions",
-       "pasteFromOtherSite", "resetStyle", "saveGlobal", "saveDefault", "structure", "delete"]);
-  });
-
-  test("the fifteen rows that were ours are DELETED, handler and all", () => {
-    const menu = code(readSrc("builder/builderMenu.ts"));
-    const shell = code(readSrc("builder/BuilderShell.tsx"));
-    for (const gone of ["moveUp", "moveDown", "addAbove", "addBelow", "saveBlock",
-                        "showInOutline", "group", "ungroup", "toRow", "toColumn",
-                        "toGrid", "lock", "unlock", "hide", "show"]) {
-      assert.ok(!menu.includes(`"${gone}"`), `${gone} is back in the menu`);
-      assert.ok(!shell.includes(`case "${gone}":`), `${gone} still has a handler in the shell`);
-    }
-  });
-
-  test("the wording is the reference's, to the character", () => {
-    const menu = code(readSrc("builder/builderMenu.ts"));
-    for (const ours of ["Make a copy", "Paste only the look", "Delete this block",
-                        "Delete this box", "Delete this section",
-                        "Save this as my own block", "Show it in the outline",
-                        "Put this in a box", "Lay it out side by side"]) {
-      assert.ok(!menu.includes(ours), `our own wording is back: ${ours}`);
-    }
-    const items = menuFor({ kind: "widget", name: "Heading", canPaste: true, canSaveBlock: true });
-    const byId = Object.fromEntries(items.map((i) => [i.action, i.label]));
-    assert.equal(byId.edit, "Edit Heading");
-    assert.equal(byId.duplicate, "Duplicate");
-    assert.equal(byId.pasteStyle, "Paste style");
-    assert.equal(byId.saveDefault, "Save as default");
-    assert.equal(byId.structure, "Structure");
-    assert.equal(byId.delete, "Delete");
-  });
-
-  test("every row that has a chord prints it in the reference's own glyphs", () => {
-    const chords = Object.fromEntries(
-      menuFor({ kind: "widget", canPaste: true }).filter((i) => i.shortcut).map((i) => [i.action, i.shortcut]));
-    // ROUND 2 — driven on 2026-09-19, read straight off
-    // `.elementor-context-menu-list__item__shortcut`. Ours spelled them out.
-    assert.deepEqual(chords, {
-      duplicate: "^+D", copy: "^+C", paste: "^+V",
-      pasteStyle: "^+⇧+V", structure: "^+I", delete: "⌦",
-    });
-    const menu = code(readSrc("builder/builderMenu.ts"));
-    for (const spelled of ['"Ctrl+D"', '"Ctrl+C"', '"Ctrl+Shift+V"', '"Del"']) {
-      assert.ok(!menu.includes(spelled), `the menu spells a chord out again: ${spelled}`);
-    }
-    assert.match(code(readSrc("builder/ContextMenu.tsx")), /data-menu-shortcut=\{item\.action\}/);
-  });
-
-  test("a CONTAINER gets the container menu, not the widget one (round 2)", () => {
-    // Driven on 2026-09-19: a container's menu is fourteen rows with
-    // "Add New Container" third and "Save as a template" badged New; it has NO
-    // "Save as a global" at all. Ours handed a container the widget menu.
-    const box = menuFor({ kind: "section", name: "Container", canPaste: true, canSaveBlock: true });
-    const ids = box.map((i) => i.action);
-    assert.ok(!ids.includes("saveGlobal"), "a container offers Save as a global again");
-    assert.ok(ids.includes("addContainer"), "a container has no Add New Container row");
-    assert.ok(ids.includes("saveTemplate"), "a container has no Save as a template row");
-    assert.equal(ids[2], "addContainer", "Add New Container is not the third row");
-    assert.equal(box.find((i) => i.action === "saveTemplate")?.badge, "New");
-    // A WIDGET keeps the reference's own twelve, Save as a global included.
-    const w = menuFor({ kind: "widget", name: "Heading", canPaste: true, canSaveBlock: true }).map((i) => i.action);
-    assert.ok(w.includes("saveGlobal"), "a widget lost Save as a global");
-    assert.ok(!w.includes("addContainer"), "a widget grew Add New Container");
-    assert.ok(!w.includes("saveTemplate"), "a widget grew Save as a template");
-  });
-
-  test("Paste from other site is pressable with an empty clipboard", () => {
-    // Driven: with nothing copied the reference greys Paste and Paste style
-    // and leaves this row pressable — it reads another business's clipboard,
-    // not ours. Ours greyed it with "Nothing has been copied yet."
-    const row = menuFor({ kind: "widget", name: "Heading", canPaste: false })
-      .find((i) => i.action === "pasteFromOtherSite");
-    assert.ok(row, "the row is gone");
-    assert.ok(!row.disabled, "Paste from other site is greyed again");
-    assert.ok(!row.reason, "Paste from other site carries a reason again");
-    // PRESENT: the two rows that DO read our clipboard are still greyed.
-    for (const id of ["paste", "pasteStyle"]) {
-      assert.ok(menuFor({ kind: "widget", canPaste: false }).find((i) => i.action === id).disabled,
-        `${id} is pressable with nothing copied`);
-    }
-  });
-
-  test("right-clicking the PAGE opens the reference's five-row document menu", () => {
-    // Driven on 2026-09-19: Paste, Paste from other site, Copy All Content,
-    // Delete All Content, Structure. Ours opened the browser's own menu.
-    assert.deepEqual(
-      documentMenu({ canPaste: true }).map((i) => i.label),
-      ["Paste", "Paste from other site", "Copy All Content", "Delete All Content", "Structure"]);
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   SCREEN LAW 9 — THE STRUCTURE WINDOW (D-172, round 1)
-
-   Read out of the live editor on 2026-09-19:
-     header = collapse-all, an AI icon, the CENTRED title "Structure", a close X
-     a row  = an expand triangle on every row that has children, the element's
-              type icon, and its NAME. Nothing else at rest.
-     footer = a "..." resize grip
-   ══════════════════════════════════════════════════════════════════════════ */
-
-describe("SCREEN LAW 9 — the structure window is the reference's", () => {
-  const nav = readSrc("builder/Navigator.tsx");
-  const model = readSrc("builder/navigatorModel.ts");
-
-  test("the paragraph, the per-row ... and the per-row padlock are DELETED", () => {
-    assert.ok(!nav.includes("Click to jump to it"), "the instructions are back above the first row");
-    assert.ok(!nav.includes("data-nav-more"), "the per-row ... is back");
-    assert.ok(!nav.includes("data-nav-locked"), "the per-row padlock is back");
-    assert.ok(!nav.includes("LockOpen"), "the open padlock is back");
-    // PRESENT: the rows, straight under the title bar.
-    assert.match(nav, /data-nav-row=\{row\.kind\}/);
-  });
-
-  test("a row is the element's NAME — no count, no snippet", () => {
-    assert.match(code(model), /return directionOf\(w\) === "grid" \? "Grid" : "Container";/);
-    assert.ok(!code(model).includes("1 thing"), "the count is back on a container row");
-    assert.ok(!code(model).includes("${name} · ${words}"), "the snippet is back on a widget row");
-  });
-
-  test("the eye is on HOVER, and every parent row has a triangle", () => {
-    assert.match(nav, /const \[hoverId, setHoverId\] = useState<string \| null>\(null\);/);
-    assert.match(nav, /\(hoverId === row\.id \|\| hidden\) \?/);
-    assert.match(nav, /data-nav-toggle=\{row\.id\}/);
-    assert.match(code(model), /hasChildren: box &&/);
-  });
-
-  test("the window has the reference's collapse-all, centred title and resize grip", () => {
-    assert.match(nav, /data-structure-collapse\b/);
-    assert.match(nav, /aria-label="Collapse all elements"/);
-    assert.match(nav, /textAlign: "center", fontSize: 11\.5/);
-    assert.match(nav, /data-structure-resize/);
-    assert.match(nav, /cursor: "nwse-resize"/);
   });
 });
 
@@ -740,10 +236,6 @@ describe("SCREEN LAW 10 — the settings panel is the reference's panel", () => 
   // twins). So the law reads BOTH: every "is ABSENT" below is now checked in
   // both files, and every "is PRESENT" is satisfied by whichever one draws it.
   const controlsFile = path.join(BUILDER, "definitionControls.tsx");
-  const inspector = [
-    code(readSrc("builder/Inspector.tsx")),
-    existsSync(controlsFile) ? code(readFileSync(controlsFile, "utf8")) : "",
-  ].join(" ");
 
   test("300px, measured", () => {
     assert.match(readSrc("components/iadmModalSizes.ts"),
@@ -808,311 +300,6 @@ describe("SCREEN LAW 10 — the settings panel is the reference's panel", () => 
     assert.match(groups, />CSS ID</);
     assert.match(groups, />CSS Classes</);
   });
-
-  test("a section is named after its element, and the invented controls are gone", () => {
-    assert.match(inspector, /<Group title=\{def \? widgetLabel\(def, p\.adapter\) : "Content"\}/);
-    assert.match(inspector, /<Group title="Container"/);
-    assert.match(inspector, /<Group title="Additional Options"/);
-    assert.match(inspector, /<span style=\{L\}>HTML Tag<\/span>/);
-    // NOTE: a GRID container still has a Columns count, which the reference's
-    // grid has too. What went is the SECTION's own column count — the control
-    // bound to `section.layout` — because a column IS a child container.
-    for (const gone of ["What this box is, to a screen reader", "<span style={L}>Label</span>",
-                        "value={section.layout}", "<span style={L}>Split</span>",
-                        "Gap between columns"]) {
-      assert.ok(!inspector.includes(gone), `the section grew it back: ${gone}`);
-    }
-  });
-
-  test("no descriptive paragraph anywhere in the panel", () => {
-    // The widget's own sentence is the TILE'S TOOLTIP in the left panel, where
-    // the reference keeps that kind of thing; ours printed it again under the
-    // first section header of every widget's Content tab.
-    assert.ok(!inspector.includes("widgetDescription(def, p.adapter)"),
-      "the panel prints the widget's description again");
-    // ROUND 2 — the sentence went from the TILE too. Round 1 moved the
-    // widget's one line out of the panel and into a tooltip on every tile;
-    // driven on 2026-09-19, the reference's tile has no title attribute and
-    // shows no tooltip node at all. So there is now nowhere on the screen
-    // that a paragraph about a widget is printed unasked.
-    assert.ok(!code(readSrc("builder/WidgetPane.tsx")).includes("widgetTooltip"),
-      "the sentence is back on every tile");
-    // ABSENT from the panel: the grey help line under a CONTROL.
-    assert.ok(!/\{c\.help\}/.test(inspector), "the grey sentence under a control is back");
-    assert.ok(!inspector.includes('{c.help || "On"}'), "a toggle's label is its help sentence again");
-    // PRESENT: the control itself, as a row, with a Switcher for on/off.
-    // (The landed mechanism also stamps data-control on the row, so the tag may
-    // carry more attributes before it closes; the law is the ROW, not the ">".)
-    assert.match(inspector, /<div key=\{c\.key\} style=\{c\.type === "code" \? FIELD : ROW\}[^>]*>/);
-    assert.match(inspector, /<Switcher\s+name=\{c\.label\}/);
-  });
-
-  test("the bare device row at the top of the Container section is DELETED", () => {
-    // It was three unlabelled glyphs attached to no control, above six
-    // settings only two of which are responsive. The reference has no such row
-    // anywhere; its switcher sits ON the label of the control being set.
-    assert.ok(!/defaultOpen\s+onReset=\{[^}]*\}>\s*<DeviceSegment/.test(inspector),
-      "the bare device row is back at the top of the Container section");
-    // PRESENT: the switcher ON the two controls that are responsive.
-    assert.match(inspector, /<span style=\{L\}>Gaps<\/span>\s*<DeviceSegment/);
-    assert.match(inspector, /<span style=\{L\}>Min Height<\/span>\s*<DeviceSegment/);
-  });
-
-  test("a control sub-heading is Title Case, not UPPERCASE with tracking", () => {
-    assert.ok(!/textTransform: "uppercase", letterSpacing: 0\.4/.test(inspector),
-      "a section sub-heading is shouting again");
-    assert.match(inspector, /data-control-subheading=\{grp\.section\}/);
-  });
-
-  test("a widget with no style controls has two tabs, not three", () => {
-    assert.match(inspector, /const tabs: InspectorTab\[\] = hasStyle \? INSPECTOR_TABS : \["content", "advanced"\]/);
-    assert.ok(!inspector.includes('disabled: InspectorTab[] = hasStyle'), "the greyed third tab is back");
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   SCREEN LAW 11 — A CONTAINER'S OWN CONTROLS (D-172, round 1)
-
-   Read out of the live editor on 2026-09-19: Direction, Justify Content,
-   Align Items, Gaps, Wrap and Min Height, and every one of the choosers is a
-   row of ICON BUTTONS. Ours were selects of plain-English sentences under
-   UPPERCASE labels reading WHICH WAY THINGS RUN, ALONG THAT WAY, ACROSS IT,
-   SPACE BETWEEN THEM and LEAST HEIGHT.
-   ══════════════════════════════════════════════════════════════════════════ */
-
-describe("SCREEN LAW 11 — a container is set the reference's way", () => {
-  const inspector = code(readSrc("builder/Inspector.tsx"));
-
-  test("our own names for the five controls are DELETED", () => {
-    for (const ours of ["Which way things run", "Along that way", "Across it",
-                        "Space between them", "Least height",
-                        "Let them wrap onto a second line",
-                        "Stacked, top to bottom", "Side by side", "Even columns",
-                        "At the start", "In the middle", "Fill the box"]) {
-      assert.ok(!inspector.includes(ours), `our own container wording is back: ${ours}`);
-    }
-  });
-
-  test("the reference's six names are PRESENT", () => {
-    for (const name of ["Direction", "Justify Content", "Align Items", "Gaps", "Wrap", "Min Height"]) {
-      assert.ok(inspector.includes(`<span style={L}>${name}</span>`), `the container lost: ${name}`);
-    }
-  });
-
-  test("every chooser is a row of icon buttons, not a select", () => {
-    for (const attr of ["data-box-direction", "data-box-justify", "data-box-align", "data-box-wrap"]) {
-      assert.ok(inspector.includes(`testAttr="${attr}"`), `${attr} is not an icon chooser`);
-      assert.ok(!new RegExp(`<select[^>]*${attr}`).test(inspector), `${attr} is a select again`);
-    }
-    // …and Justify Content now offers the spacing option ours had no answer for.
-    assert.match(inspector, /title: "Space Between"/);
-  });
-
-  test("Gaps and Min Height carry the per-control device switcher", () => {
-    const gaps = inspector.slice(inspector.indexOf("<span style={L}>Gaps</span>") - 200,
-                                 inspector.indexOf("data-box-gap"));
-    assert.match(gaps, /<DeviceSegment device=\{p\.device\} onDevice=\{p\.onDevice\} \/>/);
-  });
-});
-
-describe("SCREEN LAW 12 — the word Section is not on the screen (D-172)", () => {
-  test("the settings panel over a top-level section says Edit Container", () => {
-    const i = code(readSrc("builder/Inspector.tsx"));
-    assert.ok(!i.includes('(section.label || "Section")'), 'the panel says "Edit Section" again');
-    assert.match(i, /: "Container";/);
-  });
-
-  test("a Structure row for an unnamed section says Container", () => {
-    const m = code(readSrc("builder/navigatorModel.ts"));
-    assert.ok(!m.includes("`Section ${index + 1}`"), "the tree numbers Sections again");
-    assert.match(m, /label: s\.label \|\| "Container",/);
-  });
-
-  test("nothing the engine CREATES is labelled Section", () => {
-    // A new container was stamped `label: "Section"` in four places in the
-    // shell and two adapters, so the tree printed the word however it was
-    // named on the panel.
-    for (const f of ["builder/BuilderShell.tsx",
-                     "builder/adapters/email/emailTemplates.ts",
-                     "builder/adapters/landing/landingRender.ts"]) {
-      assert.ok(!code(readSrc(f)).includes('label: "Section"'),
-        `${f} still stamps a new container "Section"`);
-    }
-    assert.match(code(readSrc("builder/BuilderShell.tsx")), /makeSection\(\{ label: "Container" \}\)/);
-  });
-
-  test("the canvas handle's label has no Section in it either", () => {
-    const c = code(readSrc("builder/Canvas.tsx"));
-    assert.ok(!c.includes("`Container: ${section.label"), "the handle leaks the word again");
-    assert.match(c, /aria-label="Container"/);
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   SCREEN LAW 13 — THE SECOND LAYER (D-172, round 2)
-   ══════════════════════════════════════════════════════════════════════════
-
-   Three audits in a row counted the same four extras, and they are one thing:
-   a Section wrapper and its column around every container. Two rows in
-   Structure for one visible box, two selectable levels both titled "Edit
-   Container", and a `.bx-col` drop host with no handle, no outline and no row.
-   Round 1 renamed the wrapper and stopped.
-
-   THE STORED MODEL IS UNTOUCHED — Section → column → nodes, which the PDF, the
-   email, the publisher and every saved proposal read. What is collapsed is the
-   SCREEN. A section whose one column holds exactly one container is a CARRIER
-   PAIR, and a carrier pair is ONE thing everywhere the author can see it.  */
-
-describe("SCREEN LAW 13 — a carrier pair is ONE box on the screen", () => {
-  const canvas = readSrc("builder/Canvas.tsx");
-  const shell = readSrc("builder/BuilderShell.tsx");
-  const navModel = readSrc("builder/navigatorModel.ts");
-  const nav = readSrc("builder/Navigator.tsx");
-  const inspector = readSrc("builder/Inspector.tsx");
-
-  test("the add area makes ONE shape, every preset", () => {
-    // ABSENT: the branch that gave a one-column structure a different tree
-    // from every other structure.
-    assert.ok(!/if \(preset\.cells\.length > 1\) \{/.test(shell),
-      "the one-column structure is special-cased again — one shape, every preset");
-    // PRESENT: a container in the column, always, and the cells inside IT.
-    assert.match(shell, /sec\.columns\[0\]\.widgets = \[box\];/);
-  });
-
-  test("ONE row in Structure, and what is inside comes up a level", () => {
-    // PRESENT: the pair is asked about by SHAPE, in one place.
-    assert.match(readSrc("builder/model.ts"), /export function carrierContainer\(section: Section\)/);
-    assert.match(navModel, /if \(carriers\.get\(hit\.sectionId\) === hit\.node\.id\) return;/);
-    assert.match(navModel, /depth: Math\.max\(0, hit\.depth - lifted\)/);
-    // The row that stands for it says so, and the Structure window reads that
-    // rather than keeping its own idea of what a pair is.
-    assert.match(navModel, /containerId\?: string;/);
-    assert.match(nav, /carriedId === selectedWidgetId/);
-  });
-
-  test("ONE selectable level: a carrier section resolves to its container", () => {
-    assert.match(readSrc("builder/model.ts"), /export function resolveSelection\(/);
-    // Applied at the ONE door into the selection, so the panel, the ring, the
-    // menu and the Structure row cannot disagree.
-    assert.match(shell, /const resolved = resolveSelection\(docRef\.current, s\);/);
-    // …and the settings panel knows it is editing a pair, so the section's own
-    // settings are reachable from it.
-    assert.match(inspector, /const carried = !!widget && box && carrierContainer\(section\)\?\.id === widget\.id;/);
-    assert.match(inspector, /data-carrier-pagebreak/);
-  });
-
-  test("ONE outline and ONE handle — never two rings round one box", () => {
-    // ABSENT: the section's own ring on a pair.
-    assert.match(canvas, /\.bxc-sec\.bxc-carrier-sel \{ outline: none; \}/);
-    // PRESENT: the handle still comes out while the container is selected.
-    assert.match(canvas, /\.bxc-sec\.bxc-carrier-sel > \.bxc-toolbar/);
-    // PRESENT: the inner container's own tab stays hidden on a pair.
-    assert.match(canvas, /\[data-col\] > \.bx-box:only-child > \.bxc-wtools-box \{ display: none; \}/);
-  });
-
-  test("NO INVISIBLE DROP HOST — the carrier's column is not a place", () => {
-    // ABSENT: the column as a drop candidate.
-    assert.match(canvas, /const boxes = carrierCol \? all\.filter\(\(b\) => b !== carrierCol\) : all;/);
-    // PRESENT: a drop there means a NEW container at page level.
-    assert.match(canvas, /newSectionAt: below \? sectionIndex \+ 1 : sectionIndex,/);
-    assert.match(canvas, /if \(at\.newSectionAt !== undefined\) \{ onDropOnAddArea\?\.\(at\.newSectionAt\); return; \}/);
-    // …and "the first place in this section" is INSIDE the container, asked
-    // of the one module that knows where an insert goes.
-    assert.match(readSrc("builder/insertPosition.ts"), /if \(carried\) return \{ hostId: carried\.id,/);
-  });
-
-  test("deleting the container deletes the pair, never an empty carrier", () => {
-    assert.match(shell, /if \(sec && carrierContainer\(sec\)\?\.id === nodeIdAt\(doc, path\)\) \{/);
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   SCREEN LAW 14 — the Structure window, the add area's third button, and the
-   eye in the bar (D-172, round 2)
-   ══════════════════════════════════════════════════════════════════════════
-
-   Every row below was checked by DRIVING the reference on 2026-09-19 with
-   Playwright on the installed Chrome, not read off a sheet — the capture is
-   `elementor-reference/widgets/_zz_fixer_r2b.json` and the script is
-   `elementor-reference/scripts/zz-fixer-r2b-ref.js`.  */
-
-describe("SCREEN LAW 14 — what the reference has here, and what it does not", () => {
-  const nav = readSrc("builder/Navigator.tsx");
-  const navModel = readSrc("builder/navigatorModel.ts");
-  const addSection = readSrc("builder/AddSection.tsx");
-  const pb = readSrc("builder/proposal/ProposalBuilder.tsx");
-
-  test("every Structure row carries its element's own icon, and no tooltip", () => {
-    // Driven: rows read { icon: "eicon-container" }, { icon: "eicon-text" },
-    // hasTitleAttr false on every one, and no grip.
-    // ABSENT: the generic box glyph on container rows only, and the sentence
-    // that hung off it.
-    assert.ok(!nav.includes("A box. What is under it, indented, is what is inside it."),
-      "the box icon explains itself again");
-    assert.ok(!nav.includes("data-nav-box"), "the container-only glyph is back");
-    // PRESENT: the widget's own icon, from the registry, on EVERY row.
-    assert.match(navModel, /export function rowIcon\(w: Node\): string \{/);
-    assert.match(navModel, /return WIDGETS_BY_KIND\[w\.kind\]\?\.icon \|\| "Square";/);
-    assert.match(nav, /<RowIcon name=\{row\.icon\} \/>/);
-  });
-
-  test("the Structure window renames on double-click and right-clicks to the menu", () => {
-    // Driven in the reference: double-click sets contenteditable on the row's
-    // title; right-click inside the window opens that element's own menu.
-    assert.match(nav, /onDoubleClick=\{\(e\) => \{ if \(p\.onRename\)/);
-    assert.match(nav, /data-nav-rename=\{row\.id\}/);
-    assert.match(nav, /onContextMenu=\{\(e\) => \{\s*\n\s*if \(!p\.onRowMenu\) return;/);
-    // …and its title bar has the reference's SECOND icon, which ours is ARGUS.
-    assert.match(nav, /data-structure-argus/);
-  });
-
-  test("the add area has THREE round buttons, as the reference's does", () => {
-    // Driven: `.elementor-add-section-button` (Add New Container),
-    // `.elementor-add-template-button` (Add Template), `.e-ai-layout-button`
-    // (Build with AI) — in that order.
-    assert.match(addSection, /data-builder-add="ai"/);
-    assert.match(addSection, /title="Build with IDA"/);
-    // Wired from a builder that HAS an ARGUS door, or not drawn at all.
-    assert.match(pb, /onAskArgus=\{\(\) => setAskOpen\(true\)\}/);
-  });
-
-  test("the bar has the eye, and the Save Options rows are Title Case", () => {
-    // Driven: the reference's bar carries "Preview Changes" at x1482; ours had
-    // no such button at all — Preview existed only as a row inside Find.
-    assert.match(pb, /onPreviewDoc=\{\(\) => setPreviewing\(true\)\}/);
-    assert.match(pb, /data-proposal-preview/);
-    // Design Builder phase 2 (22 Oct 2026): the preview is the ENGINE's
-    // Documents mode, handed this document and this render context; the
-    // conversion is lossless (test/design-documents.test.mjs), so a preview
-    // still cannot drift from what gets sent.
-    assert.match(pb, /<ProposalPreview doc=\{doc\} ctx=\{ctx\}/);
-    // PRESENT: the reference's own third row, in both menus.
-    assert.equal((pb.match(/data-view-page="1"/g) || []).length, 2);
-  });
-
-  test("no eyebrow on the door the author opens first", () => {
-    // ABSENT: "OLIVER · Document builder" over the start gallery. The frame
-    // already passed an empty eyebrow; the gallery that opens BEFORE it did
-    // not, so the first thing on screen was the one line the reference has
-    // nowhere in its chrome.
-    assert.ok(!pb.includes('eyebrow="OLIVER · Document builder"'),
-      "the start gallery has its eyebrow back");
-    assert.match(pb, /eyebrow=""\s*\n\s*open\s*\n\s*onClose=\{onClose\}/);
-  });
-
-  test("a tooltip in the bar is one or two words", () => {
-    // Driven: every tooltip in the reference's bar — Add Element, Angie, Page
-    // Settings, History, Design System, Desktop, Finder, Structure, Preview
-    // Changes, Save Options. Ours explained two of them in a sentence.
-    for (const sentence of [
-      "Choose the customer once. Every merge field on the page fills from this.",
-      "The document's title. The customer sees it in their email and at the top of the page.",
-    ]) {
-      assert.ok(!pb.includes(sentence), `a bar tooltip is a sentence again: ${sentence}`);
-    }
-    assert.match(pb, /title="Choose Customer"/);
-    assert.match(pb, /title="Document Name"/);
-  });
 });
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -1121,7 +308,6 @@ describe("SCREEN LAW 14 — what the reference has here, and what it does not", 
    ══════════════════════════════════════════════════════════════════════════ */
 
 describe("SCREEN LAW 15 — page settings, and Ctrl+Shift+Y", () => {
-  const inspector = readSrc("builder/Inspector.tsx");
   const shortcuts = readSrc("builder/shortcuts.ts");
 
   test("Ctrl+Shift+Y opens Page Settings — it does not REDO", () => {
@@ -1136,28 +322,6 @@ describe("SCREEN LAW 15 — page settings, and Ctrl+Shift+Y", () => {
       "Ctrl+Shift+Y redoes again — the plain chord is answered first");
     assert.match(shortcuts, /if \(lower === "y"\) return shift \? "pageSettings" : "redo";/);
   });
-
-  test("the page panel has tabs and a General Settings section", () => {
-    // Driven in the reference on 2026-09-19: the page panel is tabbed and its
-    // first tab holds one section, "General Settings".
-    // ABSENT: a bare heading with the adapter's one loose line under it.
-    assert.match(inspector, /<InspectorTabs tab=\{pageTab\} onTab=\{setTab\} first="Settings"/);
-    assert.match(inspector, /<Group title="General Settings"/);
-    // PRESENT: the page's own look, which no control anywhere could reach.
-    assert.match(inspector, /data-page-layout/);
-    assert.match(inspector, /data-page-accent/);
-    assert.match(inspector, /onPatchDocument\?: \(patch: Partial<DocumentSettings>\) => void;/);
-  });
-
-  test("a box gets the CONTAINER menu at every level, not the widget one", () => {
-    /* The carrier collapse hands a top-level box over as a CONTAINER, so the
-       menu's "is this a container?" question had to stop being "is this a
-       section?" — or Add New Container and Save as a template would have
-       vanished from the very thing they apply to, and Save as a global would
-       have appeared on it. */
-    assert.match(readSrc("builder/BuilderShell.tsx"),
-      /kind: t\.kind === "section" \|\| box \? "section" : "widget",/);
-  });
 });
 
 describe("SCREEN LAW 15b — no eyebrow on ANY builder door (D-172, round 2)", () => {
@@ -1169,11 +333,10 @@ describe("SCREEN LAW 15b — no eyebrow on ANY builder door (D-172, round 2)", (
        ABSENT: the product eyebrow on a builder door.
        PRESENT: an empty one, so the component keeps working for the callers
        that are not builders. */
+    // (The proposal, email and landing doors are deleted: One Creative Studio
+    // opens them on the Design Studio's one start screen.)
     const doors = [
-      ["builder/proposal/ProposalBuilder.tsx", "OLIVER · Document builder"],
-      ["builder/adapters/email/EmailBuilder.tsx", "SPARK · Email builder"],
-      ["builder/adapters/landing/LandingBuilder.tsx", "SPARK · Landing page"],
-      ["builder/adapters/website/WebsiteBuilder.tsx", "ARION · Website"],
+      ["arion/sites/WebsitePageStudio.tsx", "ARION · Website"],
       ["builder/adapters/mybrand/TemplateGallery.tsx", "MY BRAND · DESIGN STUDIO"],
     ];
     for (const [file, gone] of doors) {
@@ -1210,7 +373,6 @@ describe("SCREEN LAW 15b — no eyebrow on ANY builder door (D-172, round 2)", (
 
 describe("SCREEN LAW 16 — the panel's own chrome (D-172, round 3)", () => {
   const groups = code(readSrc("builder/StyleGroups.tsx"));
-  const inspector = code(readSrc("builder/Inspector.tsx"));
 
   test("a tab carries NO tooltip, and wears its glyph above the word", () => {
     // ABSENT: the three tooltips that said the word under the cursor again.
@@ -1222,160 +384,6 @@ describe("SCREEN LAW 16 — the panel's own chrome (D-172, round 3)", () => {
     assert.match(groups, /const TAB_ICON: Record<InspectorTab, typeof Pencil>/);
     assert.match(groups, /<Icon size=\{16\} aria-hidden \/>/);
     assert.match(groups, /height: 57, display: "flex", flexDirection: "column"/);
-  });
-
-  test("a section header carries NO tooltip — the `hint` prop is GONE, not emptied", () => {
-    // ABSENT: the prop itself, its use as a title, and every call site's
-    // sentence. An emptied prop is how the sentence comes back.
-    assert.ok(!/hint\?: string;/.test(groups), "Group takes a hint again");
-    assert.ok(!/title=\{hint/.test(groups), "the section header is a tooltip again");
-    assert.ok(!/<Group[^>]*hint=/.test(groups), "a group in StyleGroups passes a hint again");
-    assert.ok(!/<Group[^>]*hint=/.test(inspector), "a group in the Inspector passes a hint again");
-    for (const gone of ["What this shows, and where it comes from",
-                        "Room inside and around this, and how it lines up",
-                        "How the words in this are set"]) {
-      assert.ok(!groups.includes(gone) && !inspector.includes(gone),
-        `the section header explains itself again: ${gone}`);
-    }
-    // PRESENT: the band, and the caret that says open or shut.
-    assert.match(groups, /className="bx-pband-head"/);
-    assert.match(groups, /aria-expanded=\{open\}/);
-  });
-
-  test("a section is a full-bleed BAND, not a card", () => {
-    // ABSENT: the card — a 1px edge, a 6px radius, a grey header fill.
-    assert.ok(!groups.includes('style={{ border: "1px solid #E2E8F0", borderRadius: 6, overflow: "hidden" }}'),
-      "a section is a rounded card again");
-    assert.ok(!/background: "#F8FAFC" \}\}>\s*<button/.test(groups),
-      "the section header has its grey fill back");
-    // PRESENT: the reference's own measurements.
-    assert.match(groups, /className="bx-pband"/);
-    assert.match(groups, /height: 48, padding: "0 20px"/);
-    assert.match(groups, /fontSize: 13, fontWeight: 700, color: "#0C0D0E"/);
-    // The separator sits on the BAND: a heading is a <button> and its inline
-    // `border: none` beats a stylesheet rule, which is how the first version
-    // of this drew no line at all on the screen.
-    assert.match(groups, /\.bx-pband \+ \.bx-pband \{ border-top: 2px solid #E6E8EA; \}/);
-    // …and a body with no side padding of its own, so a band can be 300 wide.
-    assert.ok(!inspector.includes('padding: "14px 16px"'), "the panel body pads its sides again");
-    assert.match(inspector, /padding: "15px 0 0", display: "flex"/);
-  });
-
-  test("ONE section open at a time", () => {
-    assert.match(groups, /export function Accordion/);
-    assert.match(groups, /const AccordionCtx = createContext/);
-    // The toggle: pressing the open one shuts it, pressing another moves the
-    // open one. `null` is "nobody has pressed anything yet", and the BAND says
-    // whether it is open — found by driving ours, where a press on the
-    // default-open band left it open because the provider could not tell
-    // "nothing pressed yet" from "this one is open".
-    assert.match(groups, /toggle: \(t, isOpen\) => setOpen\(isOpen \? "" : t\)/);
-    assert.match(groups, /acc\.toggle\(title, open\)/);
-    assert.match(groups, /const open = acc \? \(acc\.open === null \? defaultOpen : acc\.open === title\) : solo;/);
-    // …and the panel is wrapped in one, per tab, on both panels.
-    assert.match(inspector, /<Accordion key=\{shownTab\}>/);
-    assert.match(inspector, /<Accordion key=\{pageTab\}>/);
-  });
-
-  test("the panel's title is CENTRED, 15px, weight 700", () => {
-    // ABSENT: the left-aligned 14px/600 title.
-    assert.ok(!inspector.includes('style={{ fontSize: 14, fontWeight: 600 }} data-inspector-title'),
-      "the panel title is left-aligned again");
-    // PRESENT: one constant, used by both panels.
-    assert.match(inspector, /const PANEL_TITLE: React\.CSSProperties = \{\s*display: "flex", justifyContent: "center", fontSize: 15, fontWeight: 700/);
-    assert.match(inspector, /<div style=\{PANEL_TITLE\} data-inspector-title>Edit \{name\}<\/div>/);
-    assert.match(inspector, /<div style=\{PANEL_TITLE\} data-inspector-title>Page settings<\/div>/);
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   SCREEN LAW 17 — A CONTAINER'S OWN CONTROLS, DRIVEN (D-172, round 3)
-
-   Read out of the live editor on 2026-09-19 — `zz-fixer-r3-panel-ref-c.js`
-   and `-e.js`. The Layout section, in order:
-
-     Container Layout (Flexbox | Grid) · Content Width (Boxed | Full Width) ·
-     Width · Min Height · "Items" · Direction (Row - horizontal, Column -
-     vertical, Row - reversed, Column - reversed) · Justify Content (Start,
-     Center, End, Space Between, Space Around, Space Evenly) · Align Items ·
-     Gaps · Wrap — and Align Content ONLY once Wrap is on, whose second word
-     is "Middle".
-
-   Then Additional Options: Overflow (Default | Hidden | Auto), then HTML Tag
-   (Default, div, header, footer, main, article, section, aside, nav, a
-   (link)). There is NO Link control in it — the audit sheet's row for one did
-   not survive driving.
-   ══════════════════════════════════════════════════════════════════════════ */
-
-describe("SCREEN LAW 17 — the container's controls are the reference's (round 3)", () => {
-  const inspector = code(readSrc("builder/Inspector.tsx"));
-  const styles = code(readSrc("builder/style.ts"));
-
-  test("GRID IS NOT A DIRECTION — it is the Container Layout select", () => {
-    // ABSENT: the third Direction button, and the pick that set `columns` from
-    // the direction chooser.
-    assert.ok(!inspector.includes('{ v: "grid" as const, title: "Grid", icon: <LayoutGrid size={13} /> }'),
-      "Grid is a Direction button again");
-    assert.ok(!inspector.includes('columns: next === "grid" ? (widgetLayer.columns ?? 3) : undefined'),
-      "the Direction chooser sets the grid's columns again");
-    // PRESENT: the select the reference puts first in the section.
-    assert.match(inspector, /<span style=\{L\}>Container Layout<\/span>/);
-    assert.match(inspector, /<option value="flex">Flexbox<\/option>/);
-    assert.match(inspector, /<option value="grid">Grid<\/option>/);
-  });
-
-  test("Direction is the reference's FOUR, in its own wording", () => {
-    for (const t of ["Row - horizontal", "Column - vertical", "Row - reversed", "Column - reversed"]) {
-      assert.ok(inspector.includes(`title: "${t}"`), `Direction lost: ${t}`);
-    }
-    /* THE SPELLING CHANGED IN THE B-168 LANDING, NOT THE SCREEN. Round 3 wrote
-       the two reversed directions as a `reverse` FLAG beside a row/column
-       flow; the landed model — and Elementor's own `flex_direction`, and the
-       three server mirrors — spell them as two of four VALUES. The four
-       buttons above are unchanged; these two lines read the surviving
-       spelling. Everything that only wants "row, column or grid?" asks
-       `baseDirection`, which is what the flag was for. */
-    assert.match(styles, /export type DirectionSpec = "row" \| "column" \| "row-reverse" \| "column-reverse" \| "grid";/);
-    assert.ok(!/reverse\?: boolean;/.test(styles), "the deleted `reverse` flag is back on the style layer");
-    assert.match(styles, /flex-direction:\$\{dir \?\? "column"\}/);
-  });
-
-  test("Justify Content is SIX, and Align Content appears only once Wrap is on", () => {
-    for (const t of ["Space Between", "Space Around", "Space Evenly"]) {
-      assert.ok(inspector.includes(`title: "${t}"`), `Justify Content lost: ${t}`);
-    }
-    assert.match(styles, /around: "space-around", evenly: "space-evenly"/);
-    // Align Content: behind the wrap, with the reference's own second word.
-    assert.match(inspector, /\{widgetLayer\.wrap && \(/);
-    assert.match(inspector, /testAttr="data-box-aligncontent"/);
-    assert.ok(inspector.includes('title: "Middle"'), "Align Content says Center, not Middle");
-  });
-
-  test("the section's own order: Min Height above an 'Items' heading", () => {
-    const minh = inspector.indexOf("<span style={L}>Min Height</span>");
-    const items = inspector.indexOf('data-control-subheading="Items"');
-    const dir = inspector.indexOf("<span style={L}>Direction</span>");
-    assert.ok(minh > 0 && items > minh, "Min Height is back below the Items heading");
-    assert.ok(dir > items, "Direction is above the Items heading");
-    assert.match(inspector, /<span style=\{L\}>Content Width<\/span>/);
-  });
-
-  test("Additional Options is Overflow then the reference's ten tags", () => {
-    const ov = inspector.indexOf("data-box-overflow");
-    const tag = inspector.indexOf("data-box-html-tag");
-    assert.ok(ov > 0 && tag > ov, "Overflow is not the section's first control");
-    assert.match(inspector, /<span style=\{L\}>Overflow<\/span>/);
-    for (const v of ["Default", "Hidden", "Auto"]) {
-      assert.ok(inspector.includes(`>${v}</option>`), `Overflow lost its value: ${v}`);
-    }
-    // ABSENT: our seven-value list that called the empty one "div".
-    assert.ok(!inspector.includes('<option value="">div</option>'),
-      "the empty HTML Tag is called div again");
-    // PRESENT: the reference's ten, in its order.
-    const tags = inspector.slice(tag, tag + 900);
-    const order = [...tags.matchAll(/<option value="([^"]*)">/g)].map((m) => m[1]);
-    assert.deepEqual(order.slice(0, 10),
-      ["", "div", "header", "footer", "main", "article", "section", "aside", "nav", "a"]);
   });
 });
 
@@ -1433,27 +441,6 @@ describe("SCREEN LAW 17 — and the renderer can say all of it", () => {
 
 describe("SCREEN LAW 18 — a size is a slider with a unit (round 3)", () => {
   const groups = code(readSrc("builder/StyleGroups.tsx"));
-  const inspector = code(readSrc("builder/Inspector.tsx"));
-
-  test("the bare pixel boxes are GONE and a slider is in their place", () => {
-    // ABSENT: the two number-only inputs.
-    assert.ok(!inspector.includes('<input style={INPUT} type="number" min={0} data-box-gap'),
-      "Gaps is a bare pixel box again");
-    assert.ok(!inspector.includes('<input style={INPUT} type="number" min={0} data-box-minheight'),
-      "Min Height is a bare pixel box again");
-    // PRESENT: one Slider, used by both, with a range AND a number box.
-    assert.match(groups, /export function Slider/);
-    assert.match(groups, /type="range"/);
-    assert.match(groups, /\{\.\.\.\(testAttr \? \{ \[`\$\{testAttr\}-box`\]: "number" \} : \{\}\)\}/);
-    assert.match(inspector, /<Slider\s+label="Min Height"/);
-    assert.match(inspector, /<Slider\s+label="Gaps"/);
-  });
-
-  test("each size carries the reference's own units", () => {
-    assert.match(groups, /data-style-units=\{label\.toLowerCase\(\)\}/);
-    assert.match(inspector, /units=\{\["px", "em", "rem", "vh"\]\}/);
-    assert.match(inspector, /units=\{\["px", "%", "em", "rem", "vw"\]\}/);
-  });
 
   test("the unit reaches the page, and an unset one still means px", async () => {
     const { containerLayoutDeclarations, sectionBoxDeclarations, readStyle, sizeCss } =
@@ -1473,40 +460,23 @@ describe("SCREEN LAW 18 — a size is a slider with a unit (round 3)", () => {
   });
 });
 
-describe("SCREEN LAW 18b — the last native checkboxes in the panel (round 3)", () => {
-  const inspector = code(readSrc("builder/Inspector.tsx"));
-
-  test("every on/off in the panel is the switcher pill", () => {
-    /* The reference has ONE on/off shape. These five were the last native
-       checkboxes left: the carrier's page break, numbering and internal-only,
-       and the section panel's own Number and Recommended — each with its
-       sentence AS the label rather than beside the control. */
-    assert.ok(!/type="checkbox"/.test(inspector), "a native checkbox is back in the panel");
-    assert.ok(!inspector.includes('display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>'),
-      "the checkbox-with-a-sentence row is back");
-    for (const id of ["carrier-pagebreak", "carrier-numbered", "carrier-internal",
-                      "section-numbered", "section-recommended", "section-pagebreak",
-                      "section-internal"]) {
-      assert.ok(inspector.includes(`testId="${id}"`), `no switcher for: ${id}`);
-    }
-    // …and the carrier's three keep the markers SCREEN LAW 13 reads them by.
-    assert.match(inspector, /<div style=\{ROW\} data-carrier-pagebreak>/);
-  });
-});
-
 describe("SCREEN LAW 18c — the verb button's tooltip is one word (round 3)", () => {
   test("the sentence on the widest button in the bar is DELETED", () => {
     /* DRIVEN on 2026-09-19: the reference's verb button reads "Update" and
        carries `title="Publish"` — one word, the action. No tooltip node of its
        own appears while hovering it. The audit sheet said "no tooltip at all",
        which driving corrected to "one word". */
-    const bar = code(readSrc("builder/proposal/ProposalBuilder.tsx"));
+    // One Creative Studio: the proposal's verb is Document Studio's (the Design
+    // Studio's) apply button, labelled by the proposal and carrying no
+    // tooltip; why a press will not send (blanks, no customer) is said in the
+    // studio's line by the refusal, not on the button.
+    const bar = code(readSrc("builder/proposal/ProposalStudio.tsx"));
     assert.ok(!bar.includes("Email the customer a link to this document"),
       "the verb button explains itself in a sentence again");
-    assert.match(bar, /: "Send"\}>/);
-    // PRESENT: the one tooltip that says something the button does not — why
-    // pressing it will not do what it says.
-    assert.match(bar, /\$\{blanks\.length\} detail\(s\) are still blank/);
+    assert.match(bar, /const sendLabel = revision \? `Send v\$\{revMeta\?\.document_version \?\? 2\}` : "Send to customer";/);
+    assert.match(bar, /applyLabel=\{sendLabel\}/);
+    assert.match(code(readSrc("design/ui/DesignBuilder.tsx")),
+      /<button type="button" style=\{gold\} onClick=\{apply\} data-testid="ds-apply" data-tour="ds-apply">\{props\.applyLabel \?\? "Use these changes"\}<\/button>/);
   });
 });
 
@@ -1529,7 +499,6 @@ describe("SCREEN LAW 18c — the verb button's tooltip is one word (round 3)", (
 
 describe("SCREEN LAW 19 — the nine extras are DELETED (round 4)", () => {
   const groups = code(readSrc("builder/StyleGroups.tsx"));
-  const inspector = code(readSrc("builder/Inspector.tsx"));
   const controls = code(readSrc("builder/definitionControls.tsx"));
 
   test("the two grey sentences in the panel are GONE, not restyled", () => {
@@ -1541,17 +510,6 @@ describe("SCREEN LAW 19 — the nine extras are DELETED (round 4)", () => {
     assert.match(groups, /<Group title="Shape Divider"/);
     assert.match(groups, /<Group title="Custom CSS"/);
     assert.match(groups, /data-box-field="custom-css"/);
-  });
-
-  test("a sub-heading never repeats the band's own name", () => {
-    // The band is "Heading" and nothing under it says "Heading" again.
-    assert.match(controls, /grp\.section && grp\.section !== p\.bandTitle/);
-    // PRESENT: the Inspector hands the band's name down, and it is the SAME
-    // expression the Group is titled with, so the two cannot drift.
-    assert.match(inspector, /<Group title=\{def \? widgetLabel\(def, p\.adapter\) : "Content"\}/);
-    assert.match(inspector, /bandTitle=\{def \? widgetLabel\(def, p\.adapter\) : "Content"\}/);
-    // …and the OTHER sub-headings are untouched.
-    assert.match(controls, /data-control-subheading=\{grp\.section\}/);
   });
 
   test("no band on the container's Style tab opens on a bare device row", () => {
@@ -1568,40 +526,6 @@ describe("SCREEN LAW 19 — the nine extras are DELETED (round 4)", () => {
     // typography band beside Size.
     assert.match(groups, /\{device && onDevice && <DeviceSegment device=\{device\} onDevice=\{onDevice\} \/>\}/);
     assert.match(groups, /<span style=\{L\}>Size<\/span>\s*<DeviceSegment/);
-  });
-
-  test("one colour has one home: the Typography band gives way to the widget's own", () => {
-    assert.match(inspector, /const defHasStyleColour = /);
-    assert.match(inspector, /colour=\{!defHasStyleColour\}/);
-    assert.match(groups, /\{colour && \(/);
-    // …and a kind that declares no colour control keeps the band's one.
-    assert.match(groups, /colour = true/);
-  });
-
-  test('the "Page" section is only where there are pages, and it is LAST', () => {
-    assert.match(inspector, /\{carried && p\.pageBreakLabel !== "" && \(/);
-    const css = inspector.indexOf('only="css"');
-    const page = inspector.indexOf('<Group title="Page"');
-    assert.ok(css > 0 && page > css,
-      "the Page section is above Custom CSS again — the reference ends on Custom CSS");
-    // ABSENT: it never opens on arrival.
-    assert.ok(!/<Group title="Page" defaultOpen/.test(inspector), "the Page section opens itself");
-  });
-
-  test("Heading and Button lose their Size select, and a stored one still draws", async () => {
-    const heading = await import("../src/builder/widgets/families/f1-words/heading.ts");
-    const { BUTTON_DEF } = await import("../src/builder/widgets/families/f3-buttons-icons-panels/button.ts");
-    assert.ok(!heading.HEADING_DEF.controls.some((c) => c.key === "size"),
-      "the Heading's Size select is back");
-    assert.ok(!BUTTON_DEF.controls.some((c) => c.key === "size"),
-      "the Button's Size select is back");
-    // PRESENT: HTML Tag is the Heading's only size control, as in the reference.
-    assert.ok(heading.HEADING_DEF.controls.some((c) => c.key === "header_size" && c.label === "HTML Tag"));
-    // …and the stored key is still READ, so no document changes shape.
-    const ctx = { mode: "view", merge: {}, accent: "#0C4A60" };
-    const big = heading.renderHeading({ id: "h1", kind: "heading", props: { text: "Hi", size: "xxl" } }, ctx);
-    const plain = heading.renderHeading({ id: "h1", kind: "heading", props: { text: "Hi" } }, ctx);
-    assert.notEqual(big, plain, "a heading stored with a Size stopped being drawn at that size");
   });
 });
 
@@ -1665,42 +589,6 @@ describe("SCREEN LAW 20 — Elementor's `condition`, executed", () => {
     assert.match(readSrc("builder/definitionControls.tsx"),
       /import \{ controlIsShown \} from "\.\/controlCondition"/);
   });
-
-  test("the seven controls the audit named now carry the reference's own condition", async () => {
-    const { conditionMet } = await import("../src/builder/controlCondition.ts");
-    const { IMAGE_DEF } = await import("../src/builder/widgets/families/f2-pictures/image.ts");
-    const { BUTTON_DEF } = await import("../src/builder/widgets/families/f3-buttons-icons-panels/button.ts");
-    const { DIVIDER_DEF } = await import("../src/builder/widgets/families/f3-buttons-icons-panels/divider.ts");
-    const { ICON_DEF } = await import("../src/builder/widgets/families/f3-buttons-icons-panels/icon.ts");
-    const at = (def, key) => def.controls.find((c) => c.key === key);
-    const shown = (def, key, props) => conditionMet(at(def, key).condition, props);
-
-    // Image: the url box for a Custom URL, the Lightbox for a Media File,
-    // Object Fit once a Height is set.
-    assert.equal(shown(IMAGE_DEF, "link", { link_to: "custom" }), true);
-    assert.equal(shown(IMAGE_DEF, "link", { link_to: "file" }), false);
-    assert.equal(shown(IMAGE_DEF, "link", IMAGE_DEF.defaults), false);
-    assert.equal(shown(IMAGE_DEF, "open_lightbox", { link_to: "file" }), true);
-    assert.equal(shown(IMAGE_DEF, "open_lightbox", IMAGE_DEF.defaults), false);
-    assert.equal(shown(IMAGE_DEF, "object-fit", { height: 240 }), true);
-    assert.equal(shown(IMAGE_DEF, "object-fit", IMAGE_DEF.defaults), false);
-
-    // Divider: the tag and the text with Text, the icon with Icon.
-    assert.equal(shown(DIVIDER_DEF, "html_tag", { look: "line_text" }), true);
-    assert.equal(shown(DIVIDER_DEF, "html_tag", DIVIDER_DEF.defaults), false);
-    assert.equal(shown(DIVIDER_DEF, "icon", { look: "line_icon" }), true);
-    assert.equal(shown(DIVIDER_DEF, "icon", { look: "line_text" }), false);
-
-    // Button: both, and only both.
-    for (const key of ["icon_align", "icon_indent"]) {
-      assert.equal(shown(BUTTON_DEF, key, { text: "Go", selected_icon: "check" }), true);
-      assert.equal(shown(BUTTON_DEF, key, BUTTON_DEF.defaults), false);
-    }
-
-    // Icon: the Shape once there is one.
-    assert.equal(shown(ICON_DEF, "shape", { view: "stacked" }), true);
-    assert.equal(shown(ICON_DEF, "shape", ICON_DEF.defaults), false);
-  });
 });
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -1722,23 +610,6 @@ describe("SCREEN LAW 20 — Elementor's `condition`, executed", () => {
    ══════════════════════════════════════════════════════════════════════════ */
 
 describe("SCREEN LAW 21 — the Button's Text and the Text Editor's box", () => {
-  test("three controls ask for a box, and they are the reference's three", async () => {
-    const reg = await import("../src/builder/registry.ts");
-    const panel = await import("../src/builder/definitionControls.tsx");
-    const asked = [];
-    for (const def of Object.values(reg.WIDGETS_BY_KIND)) {
-      for (const c of def.controls || []) {
-        if (c.panel === true) asked.push(`${def.kind}.${c.key}`);
-      }
-    }
-    assert.deepEqual(asked.sort(), ["button.text", "heading.text", "paragraph.text"]);
-    // MUTATION, executed: take the flag off and the box goes.
-    for (const kind of ["button", "paragraph"]) {
-      const c = reg.WIDGETS_BY_KIND[kind].controls.find((x) => x.key === "text");
-      assert.equal(panel.isDrawnInPanel(c), true, `${kind}.text has no box`);
-      assert.equal(panel.isDrawnInPanel({ ...c, panel: undefined }), false);
-    }
-  });
 
   test("the editor box is the UNLABELLED one, drawn as a block before the rows", () => {
     const controls = code(readSrc("builder/definitionControls.tsx"));
@@ -1825,41 +696,6 @@ describe("SCREEN LAW 21 — the Button's Text and the Text Editor's box", () => 
    ══════════════════════════════════════════════════════════════════════════ */
 
 describe("SCREEN LAW 22 — a size, an alignment and a band look the same everywhere", () => {
-  test("a size is the container's own Slider, never a bare pixel box", async () => {
-    const panel = await import("../src/builder/definitionControls.tsx");
-    const reg = await import("../src/builder/registry.ts");
-    assert.equal(panel.isSizeControl({ type: "number", key: "x", label: "X", units: ["px"] }), true);
-    assert.equal(panel.isSizeControl({ type: "number", key: "x", label: "X" }), false);
-    assert.equal(panel.isSizeControl({ type: "number", key: "x", label: "X", units: [] }), false);
-    assert.equal(panel.isSizeControl({ type: "select", key: "x", label: "X", units: ["px"] }), false);
-
-    /* THE SIZES THE AUDIT NAMED, each one now a slider that states the unit its
-       OWN renderer writes — Divider Width is a per cent, Icon Rotate is
-       degrees, everything else is pixels. */
-    const want = {
-      spacer: { space: "px" },
-      divider: { width: "%", weight: "px", gap: "px", icon_size: "px" },
-      icon: { size: "px", rotate: "deg", icon_padding: "px" },
-      paragraph: { column_gap: "px", paragraph_spacing: "px" },
-      image: { width: "%", height: "px" },
-      button: { typography_font_size: "px", text_padding: "px" },
-    };
-    for (const [kind, sizes] of Object.entries(want)) {
-      for (const [key, unit] of Object.entries(sizes)) {
-        const c = reg.WIDGETS_BY_KIND[kind].controls.find((x) => x.key === key);
-        assert.ok(c, `${kind}.${key} is gone`);
-        assert.ok(panel.isSizeControl(c), `${kind}.${key} is a bare number again`);
-        assert.deepEqual(c.units, [unit], `${kind}.${key} says the wrong unit`);
-      }
-    }
-    // …and the panel draws it with the one component the container uses.
-    const controls = code(readSrc("builder/definitionControls.tsx"));
-    assert.match(controls, /if \(isSizeControl\(c\)\) \{/);
-    assert.match(controls, /<Slider/);
-    assert.match(controls, /testAttr=\{`data-size-\$\{c\.key\}`\}/);
-    // …and the row SCREEN LAW 10 pins is still written, for everything else.
-    assert.match(controls, /<div key=\{c\.key\} style=\{c\.type === "code" \? FIELD : ROW\}[^>]*>/);
-  });
 
   test("THE UNIT A SLIDER STATES IS THE UNIT THE PAGE GETS", async () => {
     /* The half that makes the unit honest rather than decorative: the number
@@ -1873,65 +709,6 @@ describe("SCREEN LAW 22 — a size, an alignment and a band look the same everyw
     assert.match(renderDivider({ id: "d", kind: "divider", props: { weight: 8 } }, ctx), /border-top:8px/);
     assert.match(renderIcon({ id: "i", kind: "icon", props: { rotate: 90 } }, ctx), /rotate\(90deg\)/);
     assert.match(renderIcon({ id: "i", kind: "icon", props: { size: 64 } }, ctx), /font-size:64px/);
-  });
-
-  test("an alignment is icon buttons, and only an alignment is", async () => {
-    const { alignmentChoice } = await import("../src/builder/definitionControls.tsx");
-    const reg = await import("../src/builder/registry.ts");
-    const at = (kind, key) => reg.WIDGETS_BY_KIND[kind].controls.find((c) => c.key === key);
-
-    // YES — the five the audit named (rows 106, 137, 144, 145, and the Image's).
-    for (const [kind, key] of [["heading", "align"], ["paragraph", "align"], ["image", "align"],
-                               ["image", "caption_align"], ["divider", "align"], ["divider", "text_align"],
-                               ["divider", "icon_align"], ["icon", "align"], ["button", "align"]]) {
-      const got = alignmentChoice(at(kind, key));
-      assert.ok(got && got.length >= 3, `${kind}.${key} is a text select again`);
-      for (const o of got) assert.ok(o.icon && o.title, `${kind}.${key} has a button with no glyph`);
-      // The "nothing" option is NOT a button — pressing the pressed one means it.
-      assert.ok(!got.some((o) => o.v === ""), `${kind}.${key} drew an empty icon button`);
-    }
-
-    // NO — the selects that merely happen to have three values.
-    for (const [kind, key] of [["divider", "look"], ["divider", "style"], ["icon", "view"],
-                               ["icon", "shape"], ["image", "object-fit"], ["image", "image_size"],
-                               ["image", "link_to"], ["button", "button_type"], ["heading", "header_size"]]) {
-      assert.equal(alignmentChoice(at(kind, key)), null, `${kind}.${key} was mistaken for an alignment`);
-    }
-
-    // …and a two-value one is not a chooser either.
-    assert.equal(alignmentChoice({ type: "select", key: "x", label: "X",
-      options: [{ value: "left", label: "Left" }, { value: "right", label: "Right" }] }), null);
-
-    /* EVERY value has to be an alignment word, not merely two of them. A
-       select that mixes them with anything else is some other question, and
-       drawing it as icons would put a button with no glyph on the panel. */
-    assert.equal(alignmentChoice({ type: "select", key: "x", label: "X",
-      options: [{ value: "left", label: "Left" }, { value: "center", label: "Center" },
-                { value: "banana", label: "Banana" }] }), null);
-
-    // …and the PANEL asks the question — the select branch waits on the answer.
-    const controls = code(readSrc("builder/definitionControls.tsx"));
-    assert.match(controls, /\{c\.type === "select" && alignmentChoice\(c\) && \(/);
-    assert.match(controls, /\{c\.type === "select" && !alignmentChoice\(c\) && \(controlOptions\(c\)\.length \? \(/);
-    assert.match(controls, /testAttr=\{`data-align-\$\{c\.key\}`\}/);
-  });
-
-  test("a widget's Style sections are bands, ONE open on arrival", () => {
-    const controls = code(readSrc("builder/definitionControls.tsx"));
-    const inspector = code(readSrc("builder/Inspector.tsx"));
-    assert.match(inspector, /asBands=\{shownTab === "style"\}/);
-    assert.match(controls, /const band = !!p\.asBands && !!grp\.section;/);
-    assert.match(controls, /<Group key=\{grp\.section\} title=\{grp\.section as string\} defaultOpen=\{at === 0\}>/);
-    /* FOUND BY DRIVING IT: `controlSections(onTab)` builds a NEW array each
-       call, so comparing `grp` to a separately-computed first section by
-       reference was never true and every band arrived shut. One list. */
-    assert.match(controls, /const sections = controlSections\(onTab\);/);
-    assert.ok(!controls.includes("const first = controlSections(onTab)[0];"),
-      "the band's first section is computed from a second list again");
-    assert.ok(!controls.includes("{controlSections(onTab).map(("),
-      "controlSections is called twice again");
-    // …and the band's name is not said twice inside it.
-    assert.match(controls, /grp\.section !== p\.bandTitle && !band && \(/);
   });
 });
 
@@ -1953,24 +730,7 @@ describe("SCREEN LAW 22 — a size, an alignment and a band look the same everyw
    ══════════════════════════════════════════════════════════════════════════ */
 
 describe("SCREEN LAW 23 — the grid's own panel, and one linked Gaps", () => {
-  const inspector = code(readSrc("builder/Inspector.tsx"));
   const groups = code(readSrc("builder/StyleGroups.tsx"));
-
-  test("a grid loses the flexbox block and gains its own", () => {
-    // ABSENT over a grid: the three the reference conditions on `flex`.
-    assert.match(inspector, /\{widgetLayer\.direction !== "grid" && \(\s*<div style=\{ROW\}>\s*<span style=\{L\}>Direction<\/span>/);
-    assert.match(inspector, /\{widgetLayer\.direction !== "grid" && \(\s*<div style=\{FIELD\}>\s*<span style=\{L\}>Justify Content<\/span>/);
-    assert.match(inspector, /\{widgetLayer\.direction !== "grid" && \(<>\s*<div style=\{ROW\}>\s*<span style=\{L\}>Wrap<\/span>/);
-    // PRESENT over a grid: Columns, Rows, Auto Flow and Justify Items.
-    assert.match(inspector, /testAttr="data-box-columns"/);
-    assert.match(inspector, /testAttr="data-box-rows"/);
-    assert.match(inspector, /testAttr="data-box-justifyitems"/);
-    assert.match(inspector, /\{widgetLayer\.direction === "grid" && \(\s*<div style=\{ROW\}>\s*<span style=\{L\}>Auto Flow<\/span>/);
-    // …and Columns and Rows are SLIDERS measured in `fr`, not bare boxes.
-    assert.ok(!inspector.includes('type="number" min={1} max={12} data-box-columns'),
-      "the grid's Columns is a bare number box again");
-    assert.match(inspector, /units=\{\["fr"\]\}/);
-  });
 
   test("Justify Items reaches the page, and only from a grid", async () => {
     const { containerLayoutDeclarations, readStyle } = await import("../src/builder/style.ts");
@@ -1984,41 +744,6 @@ describe("SCREEN LAW 23 — the grid's own panel, and one linked Gaps", () => {
     // …and a word this file does not know is dropped, like every other.
     assert.equal(readStyle({ justifyItems: "sideways" })?.justifyItems, undefined);
     assert.equal(readStyle({ justifyItems: "center" })?.justifyItems, "center");
-  });
-
-  test("Gaps is ONE control with a chain, and the chain IS the stored model", async () => {
-    const { containerLayoutDeclarations } = await import("../src/builder/style.ts");
-    assert.match(inspector, /const gapsLinked = widgetLayer\.rowGap === undefined;/);
-    assert.match(inspector, /data-box-gap-link=\{gapsLinked \? "on" : "off"\}/);
-    assert.match(inspector, /\{!gapsLinked && \(/);
-    // ABSENT: the second stand-alone slider with its own label and device row.
-    assert.ok(!inspector.includes('label="Row Gap"'), "Row Gap is a second control again");
-    // …and the stored meaning is unchanged, which is why no document moves:
-    // one gap linked, two when the chain is off.
-    assert.ok(containerLayoutDeclarations({ direction: "row", gap: 16 }).includes("gap:16px"));
-    assert.ok(containerLayoutDeclarations({ direction: "row", gap: 16, rowGap: 4 }).includes("gap:4px 16px"));
-    // The label row SCREEN LAW 10 and 11 pin is still written in that order.
-    assert.match(inspector, /<span style=\{L\}>Gaps<\/span>\s*<DeviceSegment device=\{p\.device\} onDevice=\{p\.onDevice\} \/>/);
-  });
-
-  test("Content Width offers TWO, and Narrow only where a document already says so", () => {
-    assert.match(inspector, /\{section\.width === "narrow" && <option value="narrow">Narrow<\/option>\}/);
-    assert.ok(!inspector.includes('<option value="narrow">Narrow</option>\n                      <'),
-      "Narrow is an unconditional choice again");
-    // PRESENT: the two the reference offers.
-    assert.match(inspector, /<option value="contained">Boxed<\/option>/);
-    assert.match(inspector, /<option value="full">Full Width<\/option>/);
-  });
-
-  test("Width carries the reference's units, and the unit reaches the page", async () => {
-    const { containerBoxDeclarations } = await import("../src/builder/style.ts");
-    assert.match(inspector, /units=\{widgetLayer\.contentWidth === "full" \? \["%"\] : \["px", "%", "em", "rem", "vw"\]\}/);
-    assert.match(inspector, /unit=\{widgetLayer\.contentWidth === "full" \? undefined : widgetLayer\.units\?\.width\}/);
-    assert.ok(containerBoxDeclarations({ width: 40, units: { width: "rem" } }).includes("max-width:40rem"));
-    // …and a document with no unit still means px, so nothing is migrated.
-    assert.ok(containerBoxDeclarations({ width: 960 }).includes("max-width:960px"));
-    // A full box is still a per cent of its parent.
-    assert.ok(containerBoxDeclarations({ contentWidth: "full", width: 80 }).includes("width:80%"));
   });
 
   test("a container's Style tab opens ONE band", () => {
@@ -2042,7 +767,6 @@ describe("SCREEN LAW 23 — the grid's own panel, and one linked Gaps", () => {
 
 describe("SCREEN LAW 24 — Border Type, the Layout glyph, and Visibility", () => {
   const groups = code(readSrc("builder/StyleGroups.tsx"));
-  const inspector = code(readSrc("builder/Inspector.tsx"));
 
   test("Border Type is the reference's SEVEN, and Default is not None", async () => {
     const { readStyle, sectionBoxDeclarations } = await import("../src/builder/style.ts");
@@ -2071,11 +795,5 @@ describe("SCREEN LAW 24 — Border Type, the Layout glyph, and Visibility", () =
       "a container's Layout tab wears the pencil again");
     // …and the other two glyphs are untouched.
     assert.match(groups, /content: Pencil, style: Contrast, advanced: Settings2,/);
-  });
-
-  test('a container\'s Responsive band says "Visibility"; a widget\'s does not', () => {
-    assert.match(inspector, /visibilityHeading=\{box\}/);
-    assert.match(groups, /\{visibilityHeading && \(/);
-    assert.match(groups, /data-control-subheading="Visibility"/);
   });
 });

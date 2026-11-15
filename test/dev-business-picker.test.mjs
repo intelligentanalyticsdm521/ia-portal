@@ -368,3 +368,15 @@ test("both halves of the walk are offered, and labelled the way the walk asks fo
   assert.ok(DEV_BUSINESSES.some((b) => b.kind === "agency"), "at least one agency");
   assert.ok(DEV_BUSINESSES.some((b) => b.kind === "client"), "at least one client");
 });
+
+test("walk Part 6: the picker offers Maple Ridge Dental and Maple Ridge Sleep (the business group fixtures)", () => {
+  // 12 Nov 2026: the walk said "open the green Dev business button and pick
+  // Maple Ridge Dental", but the list did not have it, so the walk could not start.
+  const opts = devBusinessOptions("00000000-0000-0000-0000-000000000000");
+  const dental = opts.find((b) => b.tenantId === "b9000001-0000-4000-8000-0000000000b1");
+  const sleep = opts.find((b) => b.tenantId === "b9000002-0000-4000-8000-0000000000b2");
+  assert.ok(dental, "Maple Ridge Dental is offered");
+  assert.equal(dental.name, "Maple Ridge Dental");
+  assert.ok(sleep, "Maple Ridge Sleep is offered");
+  assert.equal(sleep.name, "Maple Ridge Sleep");
+});

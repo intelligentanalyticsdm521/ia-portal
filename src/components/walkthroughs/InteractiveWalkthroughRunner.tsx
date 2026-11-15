@@ -516,7 +516,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
             )}
             {notFound && !step.whenMissing && (
               <div className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] leading-relaxed text-amber-900">
-                I can't find that control on this screen — it may not be
+                I can't find that control on this screen: it may not be
                 available on your plan, or it may have moved. Click{" "}
                 <span className="font-semibold">Next</span> to carry on with the
                 walkthrough.

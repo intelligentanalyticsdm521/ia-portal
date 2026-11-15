@@ -288,7 +288,7 @@ export function ConsultingCategoryBuilderModal({
         {isSystemSeed && (
           <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">
             This is a system seed category. You can update the name, description, icon,
-            and milestone template — but archival and slug edits are blocked so the
+            and milestone template, but archival and slug edits are blocked so the
             seed script stays in sync.
           </div>
         )}

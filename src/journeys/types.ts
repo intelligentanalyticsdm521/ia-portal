@@ -51,6 +51,8 @@ export interface JourneyStep {
   explain: {
     title: string;
     body: string;
+    /** Where this stop lands when it is not the step's route (a page opened from another page's link, 12 Nov 2026). */
+    route?: string;
     targetSelector?: string;
     placement?: TourStep["placement"];
     waitMs?: number;
@@ -128,7 +130,7 @@ export function stepsToTourSteps(steps: JourneyStep[]): TourStep[] {
       sectionLabel: s.sectionLabel,
       targetSelector: s.explain.targetSelector,
       placement: s.explain.placement,
-      route: s.route,
+      route: s.explain.route ?? s.route,
       waitMs: s.explain.waitMs,
       whenMissing: s.explain.whenMissing,
     },

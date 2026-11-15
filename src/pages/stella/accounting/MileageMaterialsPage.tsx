@@ -27,7 +27,7 @@ export function StellaMileageMaterialsPage() {
   return (
     <StellaShell
       title="Mileage & Materials"
-      subtitle="Job-cost capture — business miles at the IRS rate, and materials that feed per-job margin."
+      subtitle="Job-cost capture: business miles at the IRS rate, and materials that feed per-job margin."
     >
       <StellaTabs
         tabs={[{ key: "mileage", label: "Mileage" }, { key: "materials", label: "Materials" }]}
@@ -61,7 +61,7 @@ function MileageTab() {
       const r = await api.post<{ deduction_amount: number; deduction_rate: number }>("/ledger/mileage", {
         trip_date: form.trip_date, miles: Number(form.miles), purpose: form.purpose.trim() || null,
       });
-      showNotice(`Logged — ${fmtMoney(r.deduction_amount)} deduction at ${r.deduction_rate}/mile.`);
+      showNotice(`Logged: ${fmtMoney(r.deduction_amount)} deduction at ${r.deduction_rate}/mile.`);
       setAdding(false); setForm({ trip_date: new Date().toISOString().slice(0, 10), miles: "", purpose: "" });
       load();
     } catch (e) { setError(e); } finally { setBusy(false); }
@@ -93,7 +93,7 @@ function MileageTab() {
       >
         <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 12 }}>
           STELLA applies the IRS standard rate for the year of the trip and books the deduction straight into your
-          P&amp;L — no cash leaves your bank, so it credits owner's equity.
+          P&amp;L: no cash leaves your bank, so it credits owner's equity.
         </div>
         {!rows ? <DbLoading /> : (
           <DbTable
@@ -110,7 +110,7 @@ function MileageTab() {
               deduction_rate: <span style={{ fontVariantNumeric: "tabular-nums" }}>{m.deduction_rate}</span>,
               action: <DbButton variant="danger" onClick={() => remove(m)} disabled={busy}><Trash2 size={12} /></DbButton>,
             })) as never}
-            empty={<DbEmpty title="No trips logged" reason="Every business mile is a deduction — log them as you go and STELLA does the maths." />}
+            empty={<DbEmpty title="No trips logged" reason="Every business mile is a deduction: log them as you go and STELLA does the maths." />}
           />
         )}
       </DbCard>
@@ -122,7 +122,7 @@ function MileageTab() {
             <DbField label="Miles" hint={meta ? `Deduction at ${meta.current_rate}/mile` : undefined}>
               <DbInput inputMode="decimal" autoFocus value={form.miles} onChange={(e) => setForm({ ...form, miles: e.target.value })} />
             </DbField>
-            <DbField label="Purpose" hint="What was the trip for? Keep it specific — this is your audit trail.">
+            <DbField label="Purpose" hint="What was the trip for? Keep it specific: this is your audit trail.">
               <DbInput value={form.purpose} maxLength={400} onChange={(e) => setForm({ ...form, purpose: e.target.value })} />
             </DbField>
             {Number(form.miles) > 0 && meta && (
@@ -166,7 +166,7 @@ function MaterialsTab() {
         log_date: form.log_date, description: form.description.trim() || null,
         quantity: Number(form.quantity), unit_cost: Number(form.unit_cost),
       });
-      showNotice(`Logged — ${fmtMoney(r.total_cost)} of job materials.`);
+      showNotice(`Logged: ${fmtMoney(r.total_cost)} of job materials.`);
       setAdding(false); setForm({ log_date: new Date().toISOString().slice(0, 10), description: "", quantity: "1", unit_cost: "" });
       load();
     } catch (e) { setError(e); } finally { setBusy(false); }

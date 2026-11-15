@@ -137,7 +137,7 @@ export const PRICE_LIST_DEF: FamilyWidgetDef = {
   /** ELEMENTOR'S OWN TITLE. */
   label: "Price List",
   description: {
-    proposal: "A row per item, with its price on the right — a menu, not a total.",
+    proposal: "A row per item, with its price on the right: a menu, not a total.",
     website: "A row per item, with its price on the right. Like a menu.",
     landing: "A row per item, with its price on the right. Like a menu.",
     email: "A row per item with its price on the right, drawn as a table for mailboxes.",

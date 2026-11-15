@@ -21,6 +21,7 @@
 // PURE: no React, no MSAL, no import.meta, so test/argus-navigation.test.mjs
 // imports it directly.
 import { AGENTS_OVERVIEW_ROUTE, AGENT_NAME, AGENT_SERVICE_KEY, roleKeyOf, type AgentKey } from "./team";
+import { idaTabFrom } from "./idaSettings";
 
 /** One role row of the Agents menu. */
 export interface RoleNav {
@@ -161,7 +162,12 @@ export function navRowActive(route: string, pathname: string, search: string): b
   const have = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   for (const [k, v] of want.entries()) {
     // An address with no ?view= is the chats view (chatViewFrom), so the Chats row is open there.
-    const got = have.get(k) ?? (k === "view" ? "chats" : null);
+    // Settings > IDA (12 Nov 2026, the approved simple menu): one row per page (What IDA may do, Agents,
+    // How IDA works for you, Usage and limits, What IDA did); no ?tab=, or one it does not have, is What
+    // IDA may do (lib/idaSettings.ts idaTabFrom).
+    const idaTab = k === "tab" && path.endsWith("/argus_settings");
+    const raw = have.get(k);
+    const got = idaTab ? idaTabFrom(raw) : raw ?? (k === "view" ? "chats" : null);
     if (got !== v) return false;
   }
   return true;

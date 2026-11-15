@@ -31,7 +31,7 @@ export const TOPIC: HelpTopic = {
     "how do I see who opened my campaign",
   ],
   minutes: 5,
-  updated: "2026-10-31",
+  updated: "2026-11-11",
   sections: [
     {
       heading: "What a campaign is",
@@ -49,7 +49,7 @@ export const TOPIC: HelpTopic = {
         "Under Recipients (list), pick who gets it. You can leave it blank for now and pick before sending.",
         "Type the Subject. Write with AI can suggest one; type {{ to add a merge word like their first name.",
         "Pick the From sender. No sender yet? Set one up under Settings (the gear) → SPARK → Senders.",
-        "Write the message under Body. For Email Studio, click Open Email Studio to design it: Send me a test mails it to you exactly as a real send would, and Use this email brings it back to the campaign.",
+        "Write the message under Body. For Email Studio, click Open Email Studio: it opens on the start screen every studio has (pick a ready-made email or one of your templates, or start blank). Design it in the Design Studio: Send me a test mails it to you exactly as a real send would, Save draft keeps it in the campaign, and Use this email brings it back to the campaign.",
         "Click Save draft to keep it without sending.",
         "When it is ready, click Schedule, pick the day and time, and click Confirm schedule; or click Send now. An email cannot be taken back once it goes.",
       ],

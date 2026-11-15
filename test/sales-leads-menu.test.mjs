@@ -242,7 +242,7 @@ describe("4. Proposals", () => {
     const p = read("src/pages/spark/SparkProposalsPage.tsx");
     assert.match(p, /onClick=\{\(\) => setOpen\(""\)\}[^>]*data-new-proposal/);
     assert.match(p, /onClick=\{\(\) => setOpen\(r\.id\)\} data-proposal-row/);
-    assert.match(p, /<ProposalBuilder\s+api=\{\{ get: oliver\.get, post: oliver\.post, patch: oliver\.patch \}\}\s+proposalId=\{open \|\| null\}/);
+    assert.match(p, /<ProposalStudio\s+api=\{\{ get: oliver\.get, post: oliver\.post, patch: oliver\.patch \}\}\s+proposalId=\{open \|\| null\}/);
     assert.doesNotMatch(p, /deal=\{/, "a new proposal starts with no deal, as the builder's own start");
     assert.doesNotMatch(p, /\/quotes/, "quotes stay in OLIVER");
   });

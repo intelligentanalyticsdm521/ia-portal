@@ -129,7 +129,7 @@ export function SplitEditor({
                 <option value="">Select an account…</option>
                 {active.map((a) => (
                   <option key={a.coa_account_id} value={a.coa_account_id}>
-                    {a.code ? `${a.code} — ${a.name}` : a.name}
+                    {a.code ? `${a.code}: ${a.name}` : a.name}
                   </option>
                 ))}
               </select>

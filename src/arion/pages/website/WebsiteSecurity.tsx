@@ -83,7 +83,7 @@ export function WebsiteSecurity() {
       </Card>
 
       <ConsultingUpsell
-        headline="IA monitors threats 24/7 and handles security remediation."
+        headline="{agency} monitors threats 24/7 and handles security remediation."
         subtext="Security management included with all managed plans."
         serviceType="Security Remediation"
         triggerPage="website-security"

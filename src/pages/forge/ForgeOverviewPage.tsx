@@ -115,7 +115,7 @@ export function ForgeOverviewPage() {
   return (
     <ForgeLayout
       title="Overview"
-      subtitle="Case management for your organization — the people you serve, what they receive, and where the money comes from."
+      subtitle="Case management for your organization: the people you serve, what they receive, and where the money comes from."
       error={error}
       loading={loading && !data}
       loadingLabel="Loading FORGE…"
@@ -212,13 +212,13 @@ export function ForgeOverviewPage() {
       {phase2Enabled && !fr && data?.fundraisingUnavailable && (
         <Card title="Fundraising">
           <p className="text-sm text-slate-600">
-            The fundraising figures could not be loaded just now. Everything else on this page is current —
-            reload the page in a minute to try again.
+            The fundraising figures could not be loaded just now. Everything else on this page is current.
+            Reload the page in a minute to try again.
           </p>
         </Card>
       )}
       {phase2Enabled && fr && fr.fiscal_year !== null && (
-        <Card title={`Fundraising — FY${fr.fiscal_year}`}>
+        <Card title={`Fundraising: FY${fr.fiscal_year}`}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile
               label="Raised this year"

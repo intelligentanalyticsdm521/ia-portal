@@ -1,4 +1,4 @@
-// SparkJourneyBuilderPage - SPARK -> Journeys & Automations -> Journeys.
+// SparkJourneyBuilderPage - SPARK -> Journeys -> Journeys.
 //
 // 2026-10-14 (process-flow phase 1): journeys run on the one process-flow
 // engine. The page lists the flows tagged "spark" (core.flow, via platform-api

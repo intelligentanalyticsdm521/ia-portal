@@ -166,7 +166,7 @@ export function SparkContactScoringPage() {
       await post("/api/v1/tenant/contact-score-weights", draft);
       setServerWeights(draft);
       setIsDefault(false);
-      setSaveMsg("Weights saved. New scores roll in as contacts are re-scored on the next nightly enrollment pass — or trigger an immediate re-score from the Contact Scoring rules page.");
+      setSaveMsg("Weights saved. New scores roll in as contacts are re-scored on the next nightly enrollment pass, or trigger an immediate re-score from the Contact Scoring rules page.");
     } catch (err) {
       setSaveMsg(`Save failed: ${(err as Error).message}`);
     } finally {

@@ -31,6 +31,6 @@ test("the second press calls the DELETE route for that one account, then reloads
 
 test("a failed disconnect says it is still connected, in words, never a code", () => {
   assert.match(PAGE, /setActionError\(plaidErrorSentence\(e, "disconnect"\)\);/);
-  assert.match(WORDS, /disconnect: "We couldn't reach the bank network to disconnect that account, so it is still connected — please try again in a few minutes\.",/);
+  assert.match(WORDS, /disconnect: "We couldn't reach the bank network to disconnect that account, so it is still connected: please try again in a few minutes\.",/);
   assert.match(WORDS, /export type PlaidAction = "connect" \| "finish" \| "sync" \| "disconnect";/);
 });

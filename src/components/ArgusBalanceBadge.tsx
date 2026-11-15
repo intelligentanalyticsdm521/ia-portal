@@ -62,7 +62,7 @@ export function ArgusBalanceBadge() {
     return (
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-400" title="AI usage unavailable">
         {icon}
-        <span>AI usage: —</span>
+        <span>AI usage:: </span>
       </span>
     );
   }

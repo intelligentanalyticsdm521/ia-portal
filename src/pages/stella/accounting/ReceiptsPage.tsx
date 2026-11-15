@@ -132,7 +132,7 @@ export function StellaReceiptsPage() {
       if (notes.trim()) fd.append("notes", notes.trim());
       const r = await stellaUpload<{ data: Receipt }>(instance, account, "/ledger/receipts", fd, tenantOverride);
       showNotice(r.data.ready_to_book
-        ? "Stored — it is ready to book."
+        ? "Stored: it is ready to book."
         : "Stored. Add the missing details and then book it.");
       resetForm();
       load();
@@ -165,7 +165,7 @@ export function StellaReceiptsPage() {
   return (
     <StellaShell
       title="Receipts"
-      subtitle="Keep the paper with the books — upload or photograph a receipt, type what is on it, and book it to the right category."
+      subtitle="Keep the paper with the books: upload or photograph a receipt, type what is on it, and book it to the right category."
     >
       <DbNotice text={notice} />
       <DbError error={error} />
@@ -207,7 +207,7 @@ export function StellaReceiptsPage() {
             </DbField>
             <DbField label="Category">
               <DbSelect value={coaId} onChange={(e) => setCoaId(e.target.value)}>
-                <option value="">— pick an expense account —</option>
+                <option value="">pick an expense account</option>
                 {accounts.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} · {a.name}</option>)}
               </DbSelect>
             </DbField>
@@ -249,7 +249,7 @@ export function StellaReceiptsPage() {
 
       <div style={{ height: 16 }} />
 
-      <DbCard title={unbooked ? `Receipts — ${unbooked} still to book` : "Receipts"}>
+      <DbCard title={unbooked ? `Receipts: ${unbooked} still to book` : "Receipts"}>
         {!rows ? <DbLoading /> : (
           <DbTable
             columns={[
@@ -281,7 +281,7 @@ export function StellaReceiptsPage() {
                 </span>
               ),
             })) as never}
-            empty={<DbEmpty title="No receipts yet" reason="Add one above — a photo from your phone works." />}
+            empty={<DbEmpty title="No receipts yet" reason="Add one above: a photo from your phone works." />}
           />
         )}
       </DbCard>
@@ -338,7 +338,7 @@ function ReceiptPreview({ receipt }: { receipt: Receipt }) {
       )}
       {receipt.ocr_confidence != null && (
         <div style={{ fontSize: 10, color: "#94A3B8", marginTop: 4 }}>
-          A reader pre-filled these at {receipt.ocr_confidence}% confidence — check every figure.
+          A reader pre-filled these at {receipt.ocr_confidence}% confidence: check every figure.
         </div>
       )}
     </div>
@@ -383,10 +383,10 @@ function EditModal({ receipt, accounts, onClose, onDone }: {
           <DbField label="Vendor"><DbInput value={vendor} maxLength={300} onChange={(e) => setVendor(e.target.value)} autoFocus /></DbField>
           <DbField label="Date"><DbInput type="date" value={date} onChange={(e) => setDate(e.target.value)} /></DbField>
           <DbField label="Total"><DbInput inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></DbField>
-          <DbField label="Sales tax" hint="optional — kept separate so it can be reported"><DbInput inputMode="decimal" value={tax} onChange={(e) => setTax(e.target.value)} /></DbField>
+          <DbField label="Sales tax" hint="optional: kept separate so it can be reported"><DbInput inputMode="decimal" value={tax} onChange={(e) => setTax(e.target.value)} /></DbField>
           <DbField label="Category">
             <DbSelect value={coaId} onChange={(e) => setCoaId(e.target.value)}>
-              <option value="">— pick an expense account —</option>
+              <option value="">pick an expense account</option>
               {accounts.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} · {a.name}</option>)}
             </DbSelect>
           </DbField>
@@ -445,13 +445,13 @@ function BookModal({ receipt, accounts, onClose, onDone }: {
           </DbField>
           <DbField label="Category">
             <DbSelect value={coaId} onChange={(e) => setCoaId(e.target.value)}>
-              <option value="">— pick an expense account —</option>
+              <option value="">pick an expense account</option>
               {accounts.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} · {a.name}</option>)}
             </DbSelect>
           </DbField>
           <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12, color: "#334155" }}>
             <input type="checkbox" checked={reimbursable} onChange={(e) => setReimbursable(e.target.checked)} />
-            I paid this personally — the business owes me
+            I paid this personally: the business owes me
           </label>
           <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
             <DbButton onClick={submit} disabled={busy || !Number(amount) || !coaId || taxTooBig}>

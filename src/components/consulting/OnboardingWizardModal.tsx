@@ -56,6 +56,7 @@ import { fetchArionSeoAddons, fetchHostingerExistingDomains, type ArionSeoAddonE
 import { SparkBodyEditor } from "../spark/SparkBodyEditor";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { BRAND } from "../../config/brand";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 const ARION_API_BASE_URL = (import.meta.env.VITE_ARION_API_BASE_URL as string)
   || "https://app-arion-api-prod-e6fuc9gzd8f3hqfe.centralus-01.azurewebsites.net";
@@ -824,7 +825,7 @@ function UnifiedOnboarding({ tenantId, tenantName, cart, cartTier, onClose, onFi
     // is still ticking. Save & Close + Save & Finish always work (Close
     // pauses the wizard, Finish kicks off the finish-onboarding fan-out).
     if (mode === "continue" && runnerBlocksAdvance) {
-      setErr("ARION setup is still running — please wait, or use Save & Close to come back later.");
+      setErr("ARION setup is still running: please wait, or use Save & Close to come back later.");
       return;
     }
     setSaving(true); setErr(null);
@@ -866,7 +867,7 @@ function UnifiedOnboarding({ tenantId, tenantName, cart, cartTier, onClose, onFi
         // into a trap with no way past it. They get the warning on the way out.
         setErr(
           `This step was not saved to your account: ${canonicalError}. ` +
-          `Your answers are kept — try Save again, and tell us if it keeps failing.`,
+          `Your answers are kept: try Save again, and tell us if it keeps failing.`,
         );
         setSaving(false);
         return;
@@ -891,7 +892,7 @@ function UnifiedOnboarding({ tenantId, tenantName, cart, cartTier, onClose, onFi
           setErr(
             `Onboarding finished, but ${finishFailures.length === 1 ? "one part" : `${finishFailures.length} parts`} did not save: ` +
             finishFailures.map((f) => `${f.step} (${f.error})`).join("; ") +
-            `. The account is created and the welcome has been sent — these pieces need setting up before this business is ready.`,
+            `. The account is created and the welcome has been sent: these pieces need setting up before this business is ready.`,
           );
           onFinished?.();   // the tenant IS finished; refresh the caller's view
           setSaving(false);
@@ -938,7 +939,7 @@ function UnifiedOnboarding({ tenantId, tenantName, cart, cartTier, onClose, onFi
       // an owner sees "Finish setup". Never the id.
       eyebrow={`${isFounder ? "Client Onboarding" : "Finish setup"} · ${tenantName || state.profile?.business_name || "your business"}`}
       title={current.title}
-      subtitle={`Step ${stepIdx + 1} of ${sections.length}${current.required ? " · required" : " · optional — skip anytime"}`}
+      subtitle={`Step ${stepIdx + 1} of ${sections.length}${current.required ? " · required" : " · optional: skip anytime"}`}
       size="report"
       footer={
         // 2026-06-20 — also disable on `loading`. Clicking Save before
@@ -957,14 +958,14 @@ function UnifiedOnboarding({ tenantId, tenantName, cart, cartTier, onClose, onFi
           <div className="flex gap-2">
             <button onClick={() => persist("close")} disabled={saving || loading}
               className="px-4 py-2 rounded-lg border border-gray-300 text-slate-700 font-semibold text-sm disabled:opacity-50"
-              title={loading ? "Loading existing data — please wait" : undefined}>
+              title={loading ? "Loading existing data: please wait" : undefined}>
               Save & Close
             </button>
             {isLast ? (
               <button onClick={() => persist("finish")} disabled={saving || loading}
                 className="px-4 py-2 rounded-lg text-white font-semibold text-sm disabled:opacity-50"
                 style={{ background: "#0F766E" }}
-                title={loading ? "Loading existing data — please wait" : undefined}>
+                title={loading ? "Loading existing data: please wait" : undefined}>
                 {loading ? "Loading…" : saving ? "Finishing…" : isFounder ? "Save & Finish (send welcome) →" : "Save & Finish →"}
               </button>
             ) : (
@@ -972,8 +973,8 @@ function UnifiedOnboarding({ tenantId, tenantName, cart, cartTier, onClose, onFi
                 className="px-4 py-2 rounded-lg text-white font-semibold text-sm disabled:opacity-50"
                 style={{ background: accent }}
                 title={
-                  loading ? "Loading existing data — please wait"
-                  : runnerBlocksAdvance ? "ARION setup is still running — please wait, or use Save & Close to come back later"
+                  loading ? "Loading existing data: please wait"
+                  : runnerBlocksAdvance ? "ARION setup is still running: please wait, or use Save & Close to come back later"
                   : undefined
                 }>
                 {loading ? "Loading…"
@@ -1197,7 +1198,7 @@ function LifecycleSection({ v, setV }: { v: OnboardingState["lifecycle"]; setV: 
 
       {/* Sub-block 2: auto transitions explainer */}
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
-        <div className="text-sm font-semibold text-slate-700">2. These happen automatically — no action needed</div>
+        <div className="text-sm font-semibold text-slate-700">2. These happen automatically: no action needed</div>
         <ul className="text-xs text-slate-700 space-y-1.5 list-none pl-0">
           <li>✓ Anyone you add yourself, or who comes from Lead Gen, starts as a <b>Lead</b>.</li>
           <li>✓ A website form, inquiry, chat or intake that comes in makes them a <b>Prospect</b>.</li>
@@ -1230,7 +1231,7 @@ function LifecycleSection({ v, setV }: { v: OnboardingState["lifecycle"]; setV: 
         <div className="text-sm font-semibold text-slate-700">3. When YOU decide a Lead is ready</div>
         <div className="space-y-1.5">
           {[
-            { id: "manual",                label: "I'll click \"Qualify\" myself", sub: "Recommended. You stay in control — review every lead before promoting them to a sales opportunity. Best for low-volume / high-touch businesses." },
+            { id: "manual",                label: "I'll click \"Qualify\" myself", sub: "Recommended. You stay in control: review every lead before promoting them to a sales opportunity. Best for low-volume / high-touch businesses." },
             { id: "on_quote_or_meeting",   label: "Auto-qualify when they request a quote or book a meeting", sub: "Action signals intent. Anyone who books a call or asks for pricing gets auto-promoted. Best for service businesses with quote/booking forms." },
             { id: "every_lead",            label: "Every Lead is automatically a Prospect", sub: "Treat every inbound contact as a sales opportunity. Best for high-volume B2C or e-commerce where you don't need to qualify." },
           ].map((opt) => (
@@ -1312,7 +1313,7 @@ function LifecycleSection({ v, setV }: { v: OnboardingState["lifecycle"]; setV: 
         </div>
         <label className="flex items-center gap-2 text-xs text-slate-600">
           <input type="checkbox" checked={v.confirmed} onChange={(e) => setV({ ...v, confirmed: e.target.checked })} />
-          Looks good — apply this flow
+          Looks good: apply this flow
         </label>
       </div>
     </div>
@@ -1368,7 +1369,7 @@ export const BRAND_VOICE_CATALOG: { key: string; description: string; example: s
   { key: "Professional", description: "Polished, credible, business-formal. Trust signals dominate.",
     example: "Our team delivers measured solutions backed by ten years of industry results. Every engagement begins with a thorough discovery to define success." },
   { key: "Friendly", description: "Warm and approachable. Reads like a neighbor.",
-    example: "Hey there! We're so glad you're here — let's figure out the right fit for what you need. No pressure, just real help." },
+    example: "Hey there! We're so glad you're here: let's figure out the right fit for what you need. No pressure, just real help." },
   { key: "Knowledgeable", description: "Expert-led and educational. Teaches as it sells.",
     example: "Three factors typically drive the cost difference here: material grade, install complexity, and warranty duration. We'll walk you through each before quoting." },
   { key: "Bold", description: "Confident and direct. Doesn't hedge.",
@@ -1376,15 +1377,15 @@ export const BRAND_VOICE_CATALOG: { key: string; description: string; example: s
   { key: "Premium", description: "Refined, exclusive, quality-forward. Luxury-adjacent.",
     example: "Discerning clients trust our atelier for bespoke results that endure. Every detail is considered; nothing is rushed." },
   { key: "Casual", description: "Conversational and informal. Reads like a text message.",
-    example: "We get it — life's busy. Tell us what's broken and we'll come fix it. Easy." },
+    example: "We get it: life's busy. Tell us what's broken and we'll come fix it. Easy." },
   { key: "Playful", description: "Witty and fun. Doesn't take itself too seriously.",
     example: "Plumbing emergencies always happen at 2 AM on a holiday weekend. Lucky for you, we drink a lot of coffee." },
   { key: "Authoritative", description: "Commanding and decisive. The expert in the room.",
     example: "This is what works, and here's why. Forty years of practice has taught us exactly which approaches save you money and which cost you in the long run." },
   { key: "Warm", description: "Caring and empathetic. Feelings first, then facts.",
-    example: "Going through a renovation can be overwhelming — we know. Our promise is that you'll never feel left in the dark, and we'll treat your home like our own." },
+    example: "Going through a renovation can be overwhelming: we know. Our promise is that you'll never feel left in the dark, and we'll treat your home like our own." },
   { key: "Witty", description: "Clever wordplay and humor. Smart without being snarky.",
-    example: "We've been called the 'WD-40 of accounting' — applies to anything that's squeaking. Numbers, tax forms, that quarterly meeting you've been dreading." },
+    example: "We've been called the 'WD-40 of accounting': applies to anything that's squeaking. Numbers, tax forms, that quarterly meeting you've been dreading." },
   { key: "Direct", description: "Plain-spoken and efficient. No fluff, no jargon.",
     example: "Quote in 24 hours. Work starts within a week. Done in three. Pay when satisfied." },
   { key: "Inspirational", description: "Aspirational and visionary. Frames product as part of a bigger story.",
@@ -1459,6 +1460,7 @@ async function notifyFounderStuck(bearer: string, tenant_id: string, rec: StepRe
 }
 
 function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg, brandIntake, setBrandIntake }: { v: OnboardingState["arion"]; setV: (v: OnboardingState["arion"]) => void; tenantId: string; profile: OnboardingState["profile"]; arionRunner: ArionRunnerController; integ: OnboardingState["arion_integrations"]; setInteg: (v: OnboardingState["arion_integrations"]) => void; brandIntake: BrandIntake; setBrandIntake: (b: BrandIntake) => void; }) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   // 2026-06-21 — skip-if-provisioned. Brandon hit this himself:
   // ARION onboarding shouldn't re-prompt for site setup if arion.site already
   // has a row for this tenant. Probe on mount; if found, render a compact
@@ -1559,7 +1561,7 @@ function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg
               <div className="text-sm font-semibold text-emerald-900">ARION site already provisioned</div>
               <div className="text-xs text-emerald-800 mt-1">
                 {existingSite.domain ? <>Site for <code className="font-mono">{existingSite.domain}</code> is set up.</> : "A site is set up for this business."}
-                {" "}Skip the questionnaire and head straight to integrations — Google Business Profile, Search Console, Bing and SEO tracking.
+                {" "}Skip the questionnaire and head straight to integrations: Google Business Profile, Search Console, Bing and SEO tracking.
               </div>
               <button
                 type="button"
@@ -1579,7 +1581,7 @@ function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg
     <div className="space-y-4">
       {existingSite && (
         <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-          <b>Heads up:</b> An ARION site is already provisioned for this business. Editing here won't re-provision —
+          <b>Heads up:</b> An ARION site is already provisioned for this business. Editing here won't re-provision: 
           it just updates the brand voice + content seeds used by future AI generation.
           <button type="button" onClick={() => setForceEdit(false)} className="ml-2 underline font-semibold">Back to provisioned view</button>
         </div>
@@ -1650,8 +1652,8 @@ function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg
             <label className="block text-xs font-semibold text-slate-700 mb-2">Where is your site hosted?</label>
             <div className="grid grid-cols-2 gap-2">
               {([
-                ["byo",                "Anywhere (we'll install the plugin via your admin login)", "Your site lives on any host — we connect through wp-admin."],
-                ["hostinger_existing", "On Hostinger (we auto-install via Hostinger API)",         "Your site is on your Hostinger account — we connect directly, no DNS hop."],
+                ["byo",                "Anywhere (we'll install the plugin via your admin login)", "Your site lives on any host: we connect through wp-admin."],
+                ["hostinger_existing", "On Hostinger (we auto-install via Hostinger API)",         "Your site is on your Hostinger account: we connect directly, no DNS hop."],
               ] as const).map(([id, label, desc]) => (
                 <button key={id} type="button"
                   onClick={() => setV({ ...v, domain_choice: id, has_existing_website: true })}
@@ -1686,7 +1688,7 @@ function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg
             <label className="block text-xs font-semibold text-slate-700 mb-2">How will you give us admin access?</label>
             <div className="grid grid-cols-2 gap-2">
               {([
-                ["create_admin_invite", "Send IA Plugin install link",        "We'll email you a one-click install URL — you stay logged in, no credentials shared."],
+                ["create_admin_invite", "Send IA Plugin install link",        "We'll email you a one-click install URL: you stay logged in, no credentials shared."],
                 ["share_credentials",   "Share a temporary admin user",       "Create a temp wp-admin user named 'ia-installer' and we'll handle the install."],
               ] as const).map(([id, label, desc]) => (
                 <button key={id} type="button"
@@ -1700,7 +1702,7 @@ function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg
           </div>
 
           <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
-            <b>Skipping the questionnaire.</b> Since you already have content, we won't ask about industry, brand voice, or pages —
+            <b>Skipping the questionnaire.</b> Since you already have content, we won't ask about industry, brand voice, or pages: 
             those only feed the AI Website Builder. You can edit your brand profile any time from Settings.
           </div>
         </div>
@@ -1764,7 +1766,7 @@ function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg
             </div>
             <div className="text-xs text-sky-800 mt-1">
               {v.domain_choice === "migrate" && (
-                <>Save &amp; Continue will flag your business for a guided migration — IA Consulting reaches out within 1 business day. No automated provisioning runs for migrations.</>
+                <>{fillAgency("Save & Continue will flag your business for a guided migration. {agency} reaches out within 1 business day. No automated provisioning runs for migrations.", agencyName)}</>
               )}
               {(v.domain_choice === "byo" || v.domain_choice === "hostinger_existing") && (
                 <>Save &amp; Continue will install the IA Plugin on your existing WordPress site, set up your account, and connect Google + Bing. You'll see the live progress on the next step.</>
@@ -1846,7 +1848,7 @@ function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg
             <Sparkles size={15} /> Plugin AI Features
           </div>
           <p className="mt-0.5 text-xs text-slate-500">
-            Included with your IA plugin — these light up on your site after launch. Nothing to set up now.
+            Included with your IA plugin: these light up on your site after launch. Nothing to set up now.
           </p>
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {[
@@ -1940,7 +1942,7 @@ function ArionSeoToolsSubsection({ hasSeoAddon, seoAddonTier, siteId, tenantId }
         <div className="text-sm font-semibold text-slate-900">SEO Tools (always on)</div>
       </div>
       <p className="text-xs text-slate-600 mt-1.5 leading-snug">
-        Every ARION site ships with always-on SEO tools that surface inside your dashboard wherever they're useful —
+        Every ARION site ships with always-on SEO tools that surface inside your dashboard wherever they're useful: 
         no separate tab, no setup required. You get <b>Brand Consistency</b>, <b>Featured Snippets</b>,
         <b> SEO Content Score</b>, <b>Internal Linking</b>, <b>Cannibalization Detection</b>, and the <b>Alt-Text Helper</b>
         baked into the pages where they apply.
@@ -1952,7 +1954,7 @@ function ArionSeoToolsSubsection({ hasSeoAddon, seoAddonTier, siteId, tenantId }
           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 mt-0.5 shrink-0" />
           <div className="text-[11px] leading-snug text-emerald-900">
             <span className="font-semibold">ARION SEO {activeTierName} active</span>
-            <span className="text-emerald-800"> — your tools include {activeBlurb}.</span>
+            <span className="text-emerald-800">: your tools include {activeBlurb}.</span>
           </div>
         </div>
       )}
@@ -1979,7 +1981,7 @@ function ArionSeoToolsSubsection({ hasSeoAddon, seoAddonTier, siteId, tenantId }
               <div className="text-sm font-bold text-slate-900">Get the most out of your website and SEO</div>
               <div className="text-xs text-slate-600 mt-1 leading-snug">
                 Add an ARION SEO add-on to unlock keyword tracking, competitor analysis, technical SEO audits,
-                and AI search visibility — all from our own checks, inside ARION.
+                and AI search visibility: all from our own checks, inside ARION.
               </div>
               {!showPicker && (
                 <button
@@ -2009,7 +2011,7 @@ function ArionSeoToolsSubsection({ hasSeoAddon, seoAddonTier, siteId, tenantId }
               )}
               {addons && Object.keys(addons).length === 0 && (
                 <div className="text-xs text-amber-700">
-                  SEO add-on catalog is empty — check arion-api <code>/onboarding/checkout/catalog?product=arion</code>.
+                  SEO add-on catalog is empty: check arion-api <code>/onboarding/checkout/catalog?product=arion</code>.
                 </div>
               )}
               {addons && Object.keys(addons).length > 0 && (
@@ -2288,7 +2290,7 @@ function ArionSeoKeywordPicker({ siteId, tenantId, seoAddonTier }: {
         </div>
       </div>
       <p className="mt-1 text-[11px] leading-snug text-slate-500">
-        These are the keywords your ARION SEO tools rank-track. The {tier || "current"} plan tracks up to {cap || "—"} — trim or add to fit before finishing.
+        These are the keywords your ARION SEO tools rank-track. The {tier || "current"} plan tracks up to {cap || "—"}: trim or add to fit before finishing.
       </p>
 
       {loadError && (
@@ -2310,7 +2312,7 @@ function ArionSeoKeywordPicker({ siteId, tenantId, seoAddonTier }: {
             <div className="mt-2.5 rounded-md bg-rose-50 border border-rose-200 px-3 py-2 flex items-start gap-2">
               <AlertTriangle className="h-4 w-4 text-rose-600 mt-0.5 shrink-0" />
               <div className="text-[11px] leading-snug text-rose-900">
-                <span className="font-semibold">{overBy} over the {tier} cap.</span> Select {overBy} below and remove {overBy === 1 ? "it" : "them"} to fit — or move the client to a higher tier.
+                <span className="font-semibold">{overBy} over the {tier} cap.</span> Select {overBy} below and remove {overBy === 1 ? "it" : "them"} to fit, or move the client to a higher tier.
               </div>
             </div>
           )}
@@ -2511,7 +2513,7 @@ function ArionIntegrationsPathPickerSubsection({ integ, setInteg }: {
   // Google. Standard onboarding-day surface for an early platform.
   const googleByoNote = (
     <div className="mt-2 rounded-md bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[10px] text-amber-900 leading-snug">
-      <b>Heads up:</b> You may see a Google warning that this app isn't verified — that's
+      <b>Heads up:</b> You may see a Google warning that this app isn't verified: that's
       normal for new platforms. Click <b>Advanced</b> → <b>Continue</b> to grant access.
     </div>
   );
@@ -2528,7 +2530,7 @@ function ArionIntegrationsPathPickerSubsection({ integ, setInteg }: {
   const bingManagedReady = (
     <div className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
       <CheckCircle2 className="h-3 w-3" />
-      Fully automated — your site is added to Bing under our master account, then ownership transfers to your Microsoft account email.
+      Fully automated: your site is added to Bing under our master account, then ownership transfers to your Microsoft account email.
     </div>
   );
 
@@ -2600,7 +2602,7 @@ function ArionIntegrationsPathPickerSubsection({ integ, setInteg }: {
     <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
       <div className="flex items-center gap-2">
         <Globe className="h-4 w-4 text-sky-600 shrink-0" />
-        <div className="text-sm font-semibold text-slate-900">Google &amp; Bing — pick your path for each</div>
+        <div className="text-sm font-semibold text-slate-900">Google &amp; Bing: pick your path for each</div>
       </div>
       <p className="text-xs text-slate-600 mt-1.5 leading-snug">
         ARION pulls insights from Google Analytics, Search Console, Business Profile, and Bing Webmaster Tools.
@@ -2613,8 +2615,8 @@ function ArionIntegrationsPathPickerSubsection({ integ, setInteg }: {
         <PathCard
           icon={<BarChart3 className="h-4 w-4 text-sky-700" />}
           title="Google Analytics (GA4)"
-          desc="GA4 tracks who visits your website and what they do — sessions, conversions, traffic sources, all the visitor behavior data."
-          byoCopy="I already have GA4 — link my account."
+          desc="GA4 tracks who visits your website and what they do: sessions, conversions, traffic sources, all the visitor behavior data."
+          byoCopy="I already have GA4: link my account."
           managedCopy="Create GA4 for me under our master account."
           selected={gp.ga4}
           onByo={() => setGoogle("ga4", "byo")}
@@ -2626,8 +2628,8 @@ function ArionIntegrationsPathPickerSubsection({ integ, setInteg }: {
         <PathCard
           icon={<Search className="h-4 w-4 text-sky-700" />}
           title="Google Search Console (GSC)"
-          desc="GSC shows what people search for to find your site — keywords, click-through rates, impressions, indexing health."
-          byoCopy="I already have GSC — link my account."
+          desc="GSC shows what people search for to find your site: keywords, click-through rates, impressions, indexing health."
+          byoCopy="I already have GSC: link my account."
           managedCopy="Create GSC for me under our master account."
           selected={gp.gsc}
           onByo={() => setGoogle("gsc", "byo")}
@@ -2639,8 +2641,8 @@ function ArionIntegrationsPathPickerSubsection({ integ, setInteg }: {
         <PathCard
           icon={<MapPin className="h-4 w-4 text-sky-700" />}
           title="Google Business Profile (GBP)"
-          desc="GBP is your Google Maps + local search listing — hours, photos, reviews, the panel that shows up when someone Googles your business name."
-          byoCopy="I already have GBP — link my account."
+          desc="GBP is your Google Maps + local search listing: hours, photos, reviews, the panel that shows up when someone Googles your business name."
+          byoCopy="I already have GBP: link my account."
           managedCopy="Create GBP for me under our master account."
           selected={gp.gbp}
           onByo={() => setGoogle("gbp", "byo")}
@@ -2652,15 +2654,15 @@ function ArionIntegrationsPathPickerSubsection({ integ, setInteg }: {
         <PathCard
           icon={<UserCheck className="h-4 w-4 text-sky-700" />}
           title="Bing Webmaster Tools (BWT)"
-          desc="BWT shows how your site performs on Bing — search queries, indexed pages, crawl health. Bing also powers ChatGPT search results."
-          byoCopy="I already have BWT — link my account."
+          desc="BWT shows how your site performs on Bing: search queries, indexed pages, crawl health. Bing also powers ChatGPT search results."
+          byoCopy="I already have BWT: link my account."
           managedCopy="Add my site to BWT under our master account."
           selected={bp.bwt}
           onByo={() => setBing("byo")}
           onManaged={() => setBing("ia_managed")}
           byoExtra={
             <div className="mt-2 rounded-md bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[10px] text-amber-900 leading-snug">
-              <b>Heads up:</b> You may see a Microsoft warning that this app isn't verified — that's
+              <b>Heads up:</b> You may see a Microsoft warning that this app isn't verified: that's
               normal for new platforms. Click <b>Advanced</b> → <b>Continue</b> to grant access.
             </div>
           }
@@ -2669,7 +2671,7 @@ function ArionIntegrationsPathPickerSubsection({ integ, setInteg }: {
       </div>
 
       <div className="mt-3 text-[10px] text-slate-500 leading-snug">
-        Tip: If you're not sure whether you have one of these, pick <b>Let us set it up</b> — we'll provision and
+        Tip: If you're not sure whether you have one of these, pick <b>Let us set it up</b>: we'll provision and
         transfer ownership to your primary email after onboarding. You can always switch later.
       </div>
     </div>
@@ -2695,6 +2697,7 @@ function ArionIntegrationsSection({ v, setV, tenantId, arion, arionRunner }: {
   arion: OnboardingState["arion"];
   arionRunner: ArionRunnerController;
 }) {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const [siteId, setSiteId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState<string | null>(null);
@@ -2841,10 +2844,10 @@ function ArionIntegrationsSection({ v, setV, tenantId, arion, arionRunner }: {
         <div className="rounded-lg border-2 border-indigo-200 bg-indigo-50 p-4">
           <div className="text-sm font-semibold text-indigo-900">Migration queued for our consulting team</div>
           <div className="text-xs text-indigo-800 mt-1">
-            Your business has been flagged for a guided WordPress migration. IA Consulting reaches out within 1 business day to schedule the cutover — no automated provisioning runs for migrations.
+            {fillAgency("Your business has been flagged for a guided WordPress migration. {agency} reaches out within 1 business day to schedule the cutover. No automated provisioning runs for migrations.", agencyName)}
           </div>
           <div className="text-xs text-indigo-800 mt-2">
-            You can keep moving through onboarding — integrations will connect after your site is migrated and live in our system.
+            You can keep moving through onboarding: integrations will connect after your site is migrated and live in our system.
           </div>
         </div>
       </div>
@@ -2864,7 +2867,7 @@ function ArionIntegrationsSection({ v, setV, tenantId, arion, arionRunner }: {
           <div className="text-xs text-sky-800 mt-1">
             {arionRunner.runnerComplete
               ? "All steps done. Click Save & Continue below to move to the next section."
-              : "We're provisioning your site live. You can keep this open, or click Save & Close — the build keeps running and you can resume later."}
+              : "We're provisioning your site live. You can keep this open, or click Save & Close: the build keeps running and you can resume later."}
           </div>
           {arionRunner.runnerError && (
             <div className="mt-2 text-xs text-rose-700">Runner error: {arionRunner.runnerError}</div>
@@ -2927,12 +2930,12 @@ function ArionIntegrationsSection({ v, setV, tenantId, arion, arionRunner }: {
         </div>
       )}
       <p className="text-xs text-slate-500">
-        Connect the data sources ARION pulls insights from. <b>Each row uses YOUR own Google/Bing/Apple account</b> — you authenticate, we just read.
+        Connect the data sources ARION pulls insights from. <b>Each row uses YOUR own Google/Bing/Apple account</b>: you authenticate, we just read.
         You can skip any of these and add them later from <code>ARION → Integrations</code>.
       </p>
       <div className="space-y-2">
         <Row
-          label="Google — your account (GBP + GSC + Ads)"
+          label="Google: your account (GBP + GSC + Ads)"
           desc="One OAuth on YOUR Google account covers Business Profile, Search Console, and Ads. Powers Local Presence + Search Performance + Conversion reports."
           connected={v.gbp_connected && v.gsc_connected}
           onClick={startGoogleOAuth}
@@ -2940,7 +2943,7 @@ function ArionIntegrationsSection({ v, setV, tenantId, arion, arionRunner }: {
           cta="Connect my Google"
         />
         <Row
-          label="Bing — your Bing Webmaster Tools"
+          label="Bing: your Bing Webmaster Tools"
           desc="Bing search performance + indexing from YOUR Bing Webmaster account. Optional but recommended."
           connected={v.bing_connected}
           onClick={() => window.open(`/app/arion/integrations?connect=bing&site_id=${siteId}`, "_blank")}
@@ -2948,7 +2951,7 @@ function ArionIntegrationsSection({ v, setV, tenantId, arion, arionRunner }: {
         />
         <Row
           label="Apple Business Connect"
-          desc="Apple Maps + Spotlight listing from YOUR Apple Business account. No API exists — we open register.apple.com/business and then record the claim here."
+          desc="Apple Maps + Spotlight listing from YOUR Apple Business account. No API exists: we open register.apple.com/business and then record the claim here."
           connected={v.apple_claimed}
           onClick={markAppleClaimedFromModal}
           busyKey="apple"
@@ -2956,7 +2959,7 @@ function ArionIntegrationsSection({ v, setV, tenantId, arion, arionRunner }: {
         />
         <Row
           label="SEO tracking (we manage this)"
-          desc="Keyword rank tracking and competitor analysis that we run for you — no login needed. We set it up for your domain."
+          desc="Keyword rank tracking and competitor analysis that we run for you: no login needed. We set it up for your domain."
           connected={v.se_ranking_project_created}
           onClick={createSeProject}
           busyKey="seranking"
@@ -3037,7 +3040,7 @@ Welcome to ${businessName}! I'm ${ownerFirst}, and I wanted to personally say th
 Here's what to expect next:
 • A short note from us each month with what we're working on
 • First access to anything new we ship
-• Zero spam — unsubscribe link in every email
+• Zero spam: unsubscribe link in every email
 
 If there's anything specific you'd like help with, just hit reply.
 
@@ -3244,14 +3247,14 @@ function SparkSection({ v, setV, profile, owner, sparkTier }: {
 
   return (
     <div className="space-y-5">
-      <p className="text-xs text-slate-500">SPARK email setup, broken into 7 quick decisions. Skip what doesn't apply — every step is optional.</p>
+      <p className="text-xs text-slate-500">SPARK email setup, broken into 7 quick decisions. Skip what doesn't apply: every step is optional.</p>
 
       {/* ─── Step 1 ─── Sender mode ───────────────────────────────────── */}
       <div>
         {sectionHeader(1, "Sender mode", "Where do SPARK emails come from?")}
         <div className="grid grid-cols-2 gap-2">
           {([
-            { id: "ia_default", label: "Use IA's shared domain", desc: "From: anything@send.ia-dm.com. Zero DNS setup. Fine for low-volume sends." },
+            { id: "ia_default", label: `Use ${BRAND.platformShortName}'s shared domain`, desc: "From: anything@send.ia-dm.com. Zero DNS setup. Fine for low-volume sends." },
             { id: "white_label", label: "Use my own domain (white-label)", desc: "From: hello@yourbusiness.com. Better deliverability. We help with DNS in step 2." },
           ] as const).map((opt) => (
             <button
@@ -3449,7 +3452,7 @@ function SparkSection({ v, setV, profile, owner, sparkTier }: {
           {([
             { id: "csv_now",          label: "I have a CSV ready",       desc: "We'll show you the importer after finish." },
             { id: "integrate_later",  label: "Integrate from OLIVER / a form later", desc: "Sync customers and form submissions over time." },
-            { id: "skip",             label: "Skip — I'll do it later",  desc: "Pick this up in SPARK ▸ Contacts whenever you're ready." },
+            { id: "skip",             label: "Skip: I'll do it later",  desc: "Pick this up in SPARK ▸ Contacts whenever you're ready." },
           ] as const).map((opt) => (
             <button
               key={opt.id}
@@ -3467,7 +3470,7 @@ function SparkSection({ v, setV, profile, owner, sparkTier }: {
       {/* ─── Step 7 ─── White-label IA footer toggle ───────────────────── */}
       {v.sender_mode === "white_label" && (
         <div>
-          {sectionHeader(7, "\"Powered by IA\" footer", "Show or hide the small attribution footer on outgoing SPARK emails.")}
+          {sectionHeader(7, `"Powered by ${BRAND.platformShortName}" footer`, "Show or hide the small attribution footer on outgoing SPARK emails.")}
           <label className={`flex items-start gap-2 rounded-lg border-2 p-3 ${isLiteTier ? "border-slate-200 bg-slate-50 opacity-70" : "border-slate-200 bg-white hover:border-slate-400"}`}>
             <input
               type="checkbox"
@@ -3480,7 +3483,7 @@ function SparkSection({ v, setV, profile, owner, sparkTier }: {
               <div className="text-sm font-semibold">Show "Powered by {BRAND.platformName}" footer</div>
               <div className="text-[11px] text-slate-600 mt-0.5">
                 {isLiteTier
-                  ? "Lite tier always shows the IA footer per your subscription. Upgrade to Standard or higher to remove it."
+                  ? `Lite tier always shows the ${BRAND.platformShortName} footer per your subscription. Upgrade to Standard or higher to remove it.`
                   : "Standard and higher can hide this; we recommend leaving it on for the first 90 days for deliverability signals."}
               </div>
             </div>
@@ -3614,7 +3617,7 @@ function OliverPaymentsSection(_props: {
               They will see a &ldquo;Set up payments to start invoicing&rdquo; card on their OLIVER dashboard. The client picks between linking an existing Stripe account or creating a new one, and enters their own business + bank info directly with Stripe.
             </p>
             <p className="mt-2 text-[11px] text-slate-500">
-              Save &amp; Continue to move on — nothing to configure here.
+              Save &amp; Continue to move on: nothing to configure here.
             </p>
           </div>
         </div>
@@ -3663,11 +3666,11 @@ function OliverPortalSection({ title, v, setV, fallback, variant = "customer" }:
         ? "What your CUSTOMERS see when they log in to view jobs, invoices, send messages."
         : "What your EMPLOYEES/CREW see when they log in for schedules, dispatch, time tracking."}</p>
       <Field label="Welcome message" value={v.welcome} onChange={(w) => setV({ ...v, welcome: w })}
-        placeholder={variant === "customer" ? "Welcome! Here's your portal." : "Hey team — your shift schedule + active jobs."}
+        placeholder={variant === "customer" ? "Welcome! Here's your portal." : "Hey team: your shift schedule + active jobs."}
         hint="Shown at the top of the portal home screen" />
       <div>
         <label className="block text-xs font-semibold text-slate-700 mb-1">{title} logo (override)</label>
-        <Field label="" value={v.logo_override} onChange={(u) => setV({ ...v, logo_override: u })} placeholder="optional — defaults to business profile logo" />
+        <Field label="" value={v.logo_override} onChange={(u) => setV({ ...v, logo_override: u })} placeholder="optional: defaults to business profile logo" />
         {v.logo_override && <img src={v.logo_override} alt="" className="mt-1 h-8 max-w-[120px] object-contain" />}
         {!v.logo_override && fallback.logo_url && <div className="mt-1 text-[10px] text-slate-500">Will use: <img src={fallback.logo_url} className="inline h-5 ml-1 align-middle" /></div>}
       </div>
@@ -3675,7 +3678,7 @@ function OliverPortalSection({ title, v, setV, fallback, variant = "customer" }:
         <label className="block text-xs font-semibold text-slate-700 mb-1">Header color (override)</label>
         <div className="flex items-center gap-2">
           <input type="color" value={v.header_color || fallback.primary_color} onChange={(e) => setV({ ...v, header_color: e.target.value })} className="h-9 w-12 cursor-pointer rounded border border-gray-300" />
-          <input type="text" value={v.header_color} onChange={(e) => setV({ ...v, header_color: e.target.value })} placeholder={`optional — defaults to ${fallback.primary_color}`} className="w-40 rounded-lg border border-gray-300 px-3 py-2 text-xs font-mono" />
+          <input type="text" value={v.header_color} onChange={(e) => setV({ ...v, header_color: e.target.value })} placeholder={`optional: defaults to ${fallback.primary_color}`} className="w-40 rounded-lg border border-gray-300 px-3 py-2 text-xs font-mono" />
         </div>
       </div>
       <div className="space-y-1 pt-1">
@@ -3701,7 +3704,7 @@ function OliverPortalSection({ title, v, setV, fallback, variant = "customer" }:
 function OliverCatalogSection({ items, setItems }: { items: Array<{ name: string; price: string }>; setItems: (it: Array<{ name: string; price: string }>) => void }) {
   return (
     <div className="space-y-3">
-      <p className="text-xs text-slate-500">Your first service offerings — what customers will see in your catalog. Add 3-5 to make the portal feel alive on day one. Optional — skip and add later in OLIVER · Service Catalog.</p>
+      <p className="text-xs text-slate-500">Your first service offerings: what customers will see in your catalog. Add 3-5 to make the portal feel alive on day one. Optional: skip and add later in OLIVER · Service Catalog.</p>
       {items.map((it, i) => (
         <div key={i} className="grid grid-cols-[1fr_120px_40px] gap-2 items-end">
           <Field label={i === 0 ? "Offering name" : ""} value={it.name} onChange={(v) => { const copy = [...items]; copy[i] = { ...copy[i], name: v }; setItems(copy); }} placeholder="e.g. Standard lawn cut" />
@@ -3722,13 +3725,13 @@ function OliverCatalogSection({ items, setItems }: { items: Array<{ name: string
 function ConsultingSection({ v, setV }: { v: OnboardingState["consulting"]; setV: (v: OnboardingState["consulting"]) => void }) {
   return (
     <div className="space-y-3">
-      <p className="text-xs text-slate-500">Kickoff details for your consulting engagement. Optional — skip if you'll set up the engagement separately.</p>
+      <p className="text-xs text-slate-500">Kickoff details for your consulting engagement. Optional: skip if you'll set up the engagement separately.</p>
       <Field label="Engagement type" value={v.engagement_type} onChange={(t) => setV({ ...v, engagement_type: t })}
         placeholder="Build Your Brand / Clarity / Engine / Foundation" />
       <div>
         <label className="block text-xs font-semibold text-slate-700 mb-1">Kickoff notes</label>
         <textarea value={v.first_meeting_notes} onChange={(e) => setV({ ...v, first_meeting_notes: e.target.value })}
-          rows={4} placeholder="Topics to cover, goals, pre-work — whatever sets the first session up for success."
+          rows={4} placeholder="Topics to cover, goals, pre-work: whatever sets the first session up for success."
           className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
       </div>
     </div>
@@ -3842,7 +3845,7 @@ function BrandVoicePicker({ selected, custom, onSelectedChange, onCustomChange, 
   return (
     <div>
       <label className="block text-xs font-semibold text-slate-700 mb-1">
-        Brand voice <span className="text-slate-400 font-normal">— pick up to 3 ({sel.length}/{MAX} selected)</span>
+        Brand voice <span className="text-slate-400 font-normal">: pick up to 3 ({sel.length}/{MAX} selected)</span>
       </label>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         {BRAND_VOICE_CATALOG.map((v) => {
@@ -3854,7 +3857,7 @@ function BrandVoicePicker({ selected, custom, onSelectedChange, onCustomChange, 
               type="button"
               onClick={() => toggle(v.key)}
               disabled={disabled}
-              title={disabled ? `You've picked the max of ${MAX} voices — deselect one to pick another.` : undefined}
+              title={disabled ? `You've picked the max of ${MAX} voices: deselect one to pick another.` : undefined}
               className={`text-left rounded-lg border-2 p-2.5 transition ${
                 active ? "border-sky-500 bg-sky-50" :
                 disabled ? "border-slate-200 bg-slate-50 opacity-40 cursor-not-allowed" :
@@ -4008,7 +4011,7 @@ function HostingerDomainPicker({ domains, loading, error, selected, onSelect }: 
     return (
       <div className="mt-2 space-y-2">
         <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
-          No domains on the Hostinger account yet — enter the FQDN and we'll wire it up.
+          No domains on the Hostinger account yet: enter the FQDN and we'll wire it up.
         </div>
         <Field label="Domain" value={selected} onChange={onSelect} placeholder="example.com" />
       </div>
@@ -4022,7 +4025,7 @@ function HostingerDomainPicker({ domains, loading, error, selected, onSelect }: 
         <option value="">Pick a domain…</option>
         {domains.map((d) => (
           <option key={d.domain} value={d.domain}>
-            {d.domain}{d.status ? ` — ${d.status}` : ""}{d.expires_at ? ` (expires ${d.expires_at.slice(0, 10)})` : ""}
+            {d.domain}{d.status ? `: ${d.status}` : ""}{d.expires_at ? ` (expires ${d.expires_at.slice(0, 10)})` : ""}
           </option>
         ))}
       </select>
@@ -4043,11 +4046,12 @@ function PhoneField({ label, value, onChange }: { label: string; value: string; 
 }
 
 function HelpFooter() {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   return (
     <div className="mt-6 pt-4 border-t border-slate-200 text-center text-[11px] text-slate-500">
       Need help? <a href="https://book.intelligentanalyticsdm.com" target="_blank" rel="noreferrer"
         className="font-semibold underline" style={{ color: CORE_BLUE }}>
-        Book an Intelligent Analytics consultation today →
+        {fillAgency("Book a consultation with {agency} today →", agencyName)}
       </a>
     </div>
   );

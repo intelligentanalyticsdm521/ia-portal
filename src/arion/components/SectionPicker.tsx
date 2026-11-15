@@ -128,7 +128,7 @@ export function SectionPicker({ catalog, busyKind, onAdd, onClose }: {
             <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>
               Just the plain one
               {busyKind === opened.kind && (
-                <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}> — adding…</span>
+                <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>: adding…</span>
               )}
             </span>
             <span style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
@@ -154,7 +154,7 @@ export function SectionPicker({ catalog, busyKind, onAdd, onClose }: {
               <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>
                 {v.label}
                 {busyKind === v.blueprintId && (
-                  <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}> — adding…</span>
+                  <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>: adding…</span>
                 )}
               </span>
               {!v.available && (
@@ -194,7 +194,7 @@ export function SectionPicker({ catalog, busyKind, onAdd, onClose }: {
               <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>
                 {entry.label}
                 {busyKind === entry.kind && (
-                  <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}> — adding…</span>
+                  <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>: adding…</span>
                 )}
               </span>
               <span style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>

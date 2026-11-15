@@ -108,7 +108,7 @@ export function SocialReportPage() {
         <div className="text-sm font-semibold text-slate-900 mb-3">Daily engagement</div>
         {series.length === 0 ? (
           <div className="py-10 text-center text-sm text-slate-500">
-            No metric history yet — daily numbers appear once your published posts start reporting.
+            No metric history yet: daily numbers appear once your published posts start reporting.
           </div>
         ) : (
           <div className="overflow-x-auto">

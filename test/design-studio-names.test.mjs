@@ -91,9 +91,11 @@ describe("each mode is its own studio", () => {
   test("the top left names the studio and the design or page", () => {
     const b = read("src/design/ui/DesignBuilder.tsx");
     // studioTitle is in the component file (React); its rule is pinned here and drawn on the dev copy.
-    assert.match(b, /export function studioTitle\(o: \{ mode: ModeId; studioName\?: string; name\?: string \| null \}\): string \{\n  if \(o\.studioName\) return o\.studioName;\n  const studio = MODES\[o\.mode\]\.studio;\n  if \(MODES\[o\.mode\]\.page === "email"\) return studio;\n  const n = String\(o\.name \?\? ""\)\.trim\(\);\n  return `\$\{studio\} · \$\{n \|\| "Untitled"\}`;/);
+    // One Creative Studio (11 Nov 2026): a studio config (studios.ts) names the studio over the mode's own name.
+    assert.match(b, /export function studioTitle\(o: \{ mode: ModeId; studioName\?: string; studio\?: string; name\?: string \| null \}\): string \{\n  if \(o\.studioName\) return o\.studioName;\n  const studio = o\.studio \?\? MODES\[o\.mode\]\.studio;\n  if \(MODES\[o\.mode\]\.page === "email"\) return studio;\n  const n = String\(o\.name \?\? ""\)\.trim\(\);\n  return `\$\{studio\} · \$\{n \|\| "Untitled"\}`;/);
     // 6 Nov 2026: a header's or footer's Studio says which ("Website Studio · Header: Landing header").
-    assert.match(b, /: studioTitle\(\{ mode, studioName: props\.studioName, name: doc\?\.title \}\)\}/);
+    // DEFECT 11 Nov 2026: a canvas keeps the design's name on every page (accountStore barName), never "Page 2".
+    assert.match(b, /: studioTitle\(\{ mode, studioName: props\.studioName, studio: props\.studio \? studio\.name : undefined, name: barName\(site, page, isCanvas\) \}\)\}/);
     assert.doesNotMatch(b, /`Design Builder · /);
   });
 

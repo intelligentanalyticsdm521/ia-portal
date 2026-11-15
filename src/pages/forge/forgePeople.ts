@@ -45,7 +45,7 @@ export const FORM_SWITCHES: Array<{ key: FormSwitchKey; label: string; help: str
   {
     key: 'record_service_units',
     label: 'Record units of service',
-    help: 'The service form asks how many were delivered, and of what — hours, visits, sessions. Optional.',
+    help: 'The service form asks how many were delivered, and of what: hours, visits, sessions. Optional.',
   },
   {
     key: 'track_funder_reports',

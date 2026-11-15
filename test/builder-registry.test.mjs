@@ -178,7 +178,7 @@ describe("the description is a sentence a business owner could read", () => {
 
   test("the tooltip carries both the name and the sentence, in this builder's words", () => {
     const w = WIDGETS_BY_KIND.heading;
-    assert.equal(widgetTooltip(w, "email"), `${widgetLabel(w, "email")} — ${widgetDescription(w, "email")}`);
+    assert.equal(widgetTooltip(w, "email"), `${widgetLabel(w, "email")}: ${widgetDescription(w, "email")}`);
     assert.notEqual(widgetDescription(w, "email"), widgetDescription(w, "proposal"));
   });
 });

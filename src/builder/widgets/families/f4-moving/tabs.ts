@@ -157,7 +157,7 @@ export const TABS_DEF: FamilyWidgetDef = {
   kind: "tabs",
   /* ELEMENTOR'S OWN TITLE for the tile a person is offered. */
   label: "Tabs",
-  description: "Several panels behind a row of titles — the visitor clicks one at a time.",
+  description: "Several panels behind a row of titles: the visitor clicks one at a time.",
   icon: "PanelTop",
   picture: pictureFrom(box(6, 12, 52, 22) + `<path d="M6 12h16v-6h-16z" fill="#94A3B8" stroke="none"/>`
     + bar(26, 7, 12, 4) + bar(42, 7, 12, 4) + bar(12, 20, 34)),

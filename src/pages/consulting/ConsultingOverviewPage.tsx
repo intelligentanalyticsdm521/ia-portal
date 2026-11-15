@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 interface OverviewResponse {
   viewer_side: "provider" | "client";
@@ -56,6 +57,7 @@ const NOTIF_LABEL: Record<string, (n: any) => string> = {
 };
 
 export function ConsultingOverviewPage() {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { get, ready } = useOliverApi();
   const [data, setData] = useState<OverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -80,7 +82,7 @@ export function ConsultingOverviewPage() {
   const cycleDays = stats?.avg_request_cycle_days_90d != null ? stats.avg_request_cycle_days_90d.toFixed(1) : "—";
 
   return (
-    <OliverPageWrapper title="Consulting Overview" subtitle="IA Consulting · Snapshot of activity, alerts, and recent stats" error={error} loading={loading}>
+    <OliverPageWrapper title="Consulting Overview" subtitle={fillAgency("{agency} Consulting · Snapshot of activity, alerts, and recent stats", agencyName)} error={error} loading={loading}>
       <div className="space-y-6 max-w-7xl">
         {/* Stats cards */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">

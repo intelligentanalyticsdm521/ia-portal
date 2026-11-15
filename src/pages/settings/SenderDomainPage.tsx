@@ -372,7 +372,7 @@ export function SenderDomainPage() {
                     ) : (
                       <>
                         Some records aren't published yet. DNS changes can take up to 24h to
-                        propagate — try Verify again in a bit.
+                        propagate: try Verify again in a bit.
                       </>
                     )}
                   </div>
@@ -483,7 +483,7 @@ export function SenderDomainPage() {
             <div className="mb-3">
               <h2 className="text-lg font-semibold">Add sender domain</h2>
               <p className="mt-1 text-xs text-gray-500">
-                Enter your business domain (or a sender email — we'll extract the domain).
+                Enter your business domain (or a sender email: we'll extract the domain).
               </p>
             </div>
             <div className="space-y-3">

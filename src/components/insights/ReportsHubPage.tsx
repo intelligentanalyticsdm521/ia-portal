@@ -16,19 +16,19 @@ interface ReportLink { label: string; description: string; route?: string; actio
 type Platform = "SPARK" | "OLIVER" | "STELLA";
 
 const DEFAULT_BARE_BLURB =
-  "The plain record behind the analysis above — activity as it happens, usage against your limits, and who changed what.";
+  "The plain record behind the analysis above: activity as it happens, usage against your limits, and who changed what.";
 
 const HUB: Record<Platform, { blurb: string; bareBlurb?: string; links: ReportLink[] }> = {
   SPARK: {
-    blurb: "Operational reports for your CRM and email — the plain record behind the scored Trends and Intelligence views.",
+    blurb: "Operational reports for your CRM and email: the plain record behind the scored Trends and Intelligence views.",
     links: [
       { label: "Real-Time Activity", description: "Sends, opens, clicks, and contact activity as they happen.", route: "/app/services/spark_realtime_metrics" },
-      { label: "Usage", description: "Plan usage — contacts, sends, and automation runs against your limits.", route: "/app/services/spark_usage_report" },
-      { label: "Audit Log", description: "Who did what, when — every change in your SPARK workspace.", route: "/app/services/spark_audit_log" },
+      { label: "Usage", description: "Plan usage: contacts, sends, and automation runs against your limits.", route: "/app/services/spark_usage_report" },
+      { label: "Audit Log", description: "Who did what, when: every change in your SPARK workspace.", route: "/app/services/spark_audit_log" },
     ],
   },
   OLIVER: {
-    blurb: "Operational reports for your field operations — the plain record behind the scored Trends and Intelligence views.",
+    blurb: "Operational reports for your field operations: the plain record behind the scored Trends and Intelligence views.",
     links: [
       { label: "Activity Log", description: "Every action across jobs, quotes, invoices, and customers.", route: "/app/services/oliver_activity_log" },
     ],
@@ -38,13 +38,13 @@ const HUB: Record<Platform, { blurb: string; bareBlurb?: string; links: ReportLi
   // used to be the tenth tab of the old Reports page.
   STELLA: {
     blurb: "Your own reports, the schedules that send them, your downloads, and the pack your accountant asks for.",
-    bareBlurb: "Your own reports and the files around your statements — build a report, schedule one, find a download, or put together the pack your accountant asks for.",
+    bareBlurb: "Your own reports and the files around your statements: build a report, schedule one, find a download, or put together the pack your accountant asks for.",
     links: [
       { label: "Report Library", description: "Every report you or your team saved, ready to run again.", route: "/app/services/stella_report_library" },
-      { label: "Report Builder", description: "Build your own report from your books — pick the columns, filters and totals.", route: "/app/services/stella_report_builder" },
+      { label: "Report Builder", description: "Build your own report from your books: pick the columns, filters and totals.", route: "/app/services/stella_report_builder" },
       { label: "Scheduled Reports", description: "Reports that email themselves to you or your accountant on a schedule.", route: "/app/services/stella_report_scheduled" },
       { label: "Exports", description: "Every file you have downloaded from your books, and when.", route: "/app/services/stella_report_exports" },
-      { label: "Accountant pack", description: "General ledger, trial balance and every transaction for a year — one workbook for your accountant.", action: "accountant_pack" },
+      { label: "Accountant pack", description: "General ledger, trial balance and every transaction for a year: one workbook for your accountant.", action: "accountant_pack" },
     ],
   },
 };
@@ -92,7 +92,7 @@ export function ReportsHubPage({ platform, bare = false, onAction }: {
   return (
     <div className="p-1">
       <div className="insights-shell mb-4">
-        <h1 className="text-lg font-bold text-slate-900">{platform} Insights — Reports</h1>
+        <h1 className="text-lg font-bold text-slate-900">{platform} Insights: Reports</h1>
         <p className="text-sm text-slate-500 mt-0.5">{hub.blurb}</p>
       </div>
       <div className="insights-shell">

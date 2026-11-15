@@ -61,7 +61,7 @@ export function FeatureGate({
           {isUpsell ? (
             <>
               <p className="text-sm text-gray-600 mb-4">
-                This is a preview of what you&apos;ll get with SPARK — Growth
+                This is a preview of what you&apos;ll get with SPARK: Growth
                 Platform. To unlock live data and full access, add SPARK to your
                 subscription.
               </p>

@@ -89,6 +89,9 @@ function literal(node) {
 export function readRail() {
   const out = {};
   for (const m of read("src/components/IconRail.tsx").matchAll(/\{ key: "([a-z]+)", label: "([^"]+)", tagline: "([^"]+)"/g)) out[m[1]] = { label: m[2], tagline: m[3] };
+  // 11 Nov 2026: the ARGUS and FORGE labels are constants (src/config/railLabels.ts), so they are easy to change.
+  const consts = Object.fromEntries([...read("src/config/railLabels.ts").matchAll(/export const ([A-Z_]+) = "([^"]+)";/g)].map((m) => [m[1], m[2]]));
+  for (const m of read("src/components/IconRail.tsx").matchAll(/\{ key: "([a-z]+)", label: ([A-Z_]+), tagline: "([^"]+)"/g)) if (consts[m[2]]) out[m[1]] = { label: consts[m[2]], tagline: m[3] };
   return out;
 }
 
@@ -431,7 +434,8 @@ export async function buildHelpIndex({ seedPath = SEED_PATH } = {}) {
       const section = g.label || null;
       for (const item of g.items) {
         if (cut(item.key) || terms.NOT_PAGES[item.key]) continue;
-        const c = CONTENT[product]?.[item.key];
+        // A row with its own name may have its own copy (journeys/pageGuide.ts: content[item.id] || content[item.key]).
+        const c = (item.id && CONTENT[product]?.[item.id]) || CONTENT[product]?.[item.key];
         const cat = catalog[item.key];
         const t = terms.PAGE_TERMS[item.key] || {};
         const titleHead = c?.title ? c.title.split(/\s+[—-]\s+/)[0] : null;
@@ -451,7 +455,8 @@ export async function buildHelpIndex({ seedPath = SEED_PATH } = {}) {
           feature: featureOf(item.key),
           related: [],
           // A row with its own name is its own journey step (journeys/pageGuide.ts), so the tour starts on it.
-          tourStep: !item.merged && c ? `${product}.${item.id || item.key}` : null,
+          // A merged row with openFrom (an agent's job, 12 Nov 2026) keeps its own step, started from its card.
+          tourStep: (!item.merged || item.openFrom) && c ? `${product}.${item.id || item.key}` : null,
           inMenu: !item.merged,
           parent: item.merged ? terms.MERGED_INTO[item.key] || null : null,
           via: t.via || null,

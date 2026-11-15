@@ -104,7 +104,7 @@ export function SecurityVulnerabilities() {
       return {
         tone: 'danger' as const,
         headline: `${critical + high} critical/high-severity vulnerabilities need patching now.`,
-        body: 'Known CVEs exist against plugins on your site. Every day unpatched expands the attack window — use the Patch buttons below to update now.',
+        body: 'Known CVEs exist against plugins on your site. Every day unpatched expands the attack window: use the Patch buttons below to update now.',
       };
     }
     if (vulnerabilities.length > 0) {
@@ -117,15 +117,15 @@ export function SecurityVulnerabilities() {
     if (outdatedActive > 0) {
       return {
         tone: 'warn' as const,
-        headline: `No known CVEs — but ${outdatedActive} active plugins are running outdated versions.`,
-        body: 'Your current plugin versions have no known vulnerabilities in the Shield Security database. However, outdated plugins are the #1 cause of future vulnerabilities — patches released now often fix CVEs that will be disclosed later. Update on your next maintenance pass.',
+        headline: `No known CVEs, but ${outdatedActive} active plugins are running outdated versions.`,
+        body: 'Your current plugin versions have no known vulnerabilities in the Shield Security database. However, outdated plugins are the #1 cause of future vulnerabilities: patches released now often fix CVEs that will be disclosed later. Update on your next maintenance pass.',
       };
     }
     if (pluginsChecked > 0) {
       return {
         tone: 'ok' as const,
         headline: 'Your site has no known vulnerabilities and every plugin is current.',
-        body: `We checked ${pluginsChecked} installed plugins. Shield Security ran ${scanFindingsTotal} scan finding${scanFindingsTotal === 1 ? '' : 's'} locally on the site and none matched known plugin CVEs. Nothing to address right now — keep an eye on this page after future updates.`,
+        body: `We checked ${pluginsChecked} installed plugins. Shield Security ran ${scanFindingsTotal} scan finding${scanFindingsTotal === 1 ? '' : 's'} locally on the site and none matched known plugin CVEs. Nothing to address right now: keep an eye on this page after future updates.`,
       };
     }
     return {
@@ -244,7 +244,7 @@ export function SecurityVulnerabilities() {
         <div style={{ marginTop: 16 }}>
           <Card title={`Outdated active plugins (${outdated.length})`}>
             <div style={{ fontSize: 12, color: '#5A7A8A', marginBottom: 10, lineHeight: 1.5 }}>
-              These plugins are active and have newer versions available. Keep plugins current — most vulnerabilities are patched in the version released AFTER discovery.
+              These plugins are active and have newer versions available. Keep plugins current: most vulnerabilities are patched in the version released AFTER discovery.
             </div>
             <table className="tbl" style={{ width: '100%', fontSize: 12 }}>
               <thead>
@@ -349,7 +349,7 @@ export function SecurityVulnerabilities() {
           <div style={{ marginTop: 16 }}>
             <Card title={`Shield Security scan findings (${issues.length})`}>
               <div style={{ fontSize: 11, color: '#5A7A8A', marginBottom: 10, lineHeight: 1.5 }}>
-                Findings from Shield Security's file-integrity + malware scanner. These are different from CVE matches — they catch actual file modifications, suspicious patterns, and known-bad signatures on your server.
+                Findings from Shield Security's file-integrity + malware scanner. These are different from CVE matches: they catch actual file modifications, suspicious patterns, and known-bad signatures on your server.
               </div>
               <table className="tbl" style={{ width: '100%', fontSize: 12 }}>
                 <thead>
@@ -474,7 +474,7 @@ export function SecurityVulnerabilities() {
 
       <ConsultingUpsell
         headline="Critical vulnerabilities need immediate patching"
-        subtext="IA's security team handles emergency updates during off-peak hours to minimize disruption, and can audit your stack for zero-days that haven't been disclosed yet."
+        subtext="{agency}'s security team handles emergency updates during off-peak hours to minimize disruption, and can audit your stack for zero-days that haven't been disclosed yet."
         serviceType="Security Remediation"
         triggerPage="security-vulnerabilities"
       />

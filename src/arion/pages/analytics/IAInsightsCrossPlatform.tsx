@@ -3,7 +3,7 @@ import { useAnalyticsData } from '../../analytics/useAnalyticsData';
 import { formatNumber } from '../../analytics/chartConfig';
 import { ConsultingUpsell } from '../../components/Ui';
 import { AnalyticsNotConnected } from '../../analytics/AnalyticsNotConnected';
-import { brandColor } from "../../../config/brand";
+import { brandColor, BRAND } from "../../../config/brand";
 
 export function IAInsightsCrossPlatform() {
   const { selectedSite, activeSiteId } = useArionContext();
@@ -34,7 +34,7 @@ export function IAInsightsCrossPlatform() {
   return (
     <div>
       {/* ── Header ── */}
-      <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 4, color: '#0B1C24' }}>IA Cross-Platform Funnel</h2>
+      <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 4, color: '#0B1C24' }}>{BRAND.platformShortName} Cross-Platform Funnel</h2>
       <p style={{ fontSize: 12, color: '#5A7A8A', marginBottom: 16 }}>
         Combined view of website traffic, form leads, and platform engagement.
       </p>
@@ -119,8 +119,8 @@ export function IAInsightsCrossPlatform() {
 
       {/* ── Consulting Upsell ── */}
       <ConsultingUpsell
-        headline="Add SPARK and OLIVER to see your full revenue funnel — from web visit to closed job."
-        subtext="Cross-platform insights powered by your IA platform data."
+        headline="Add SPARK and OLIVER to see your full revenue funnel: from web visit to closed job."
+        subtext={`Cross-platform insights powered by your ${BRAND.platformShortName} platform data.`}
         serviceType="Analytics Consulting"
         triggerPage="ia-insights-cross-platform"
       />

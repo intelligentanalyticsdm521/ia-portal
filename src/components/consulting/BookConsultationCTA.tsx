@@ -35,8 +35,8 @@ export function BookConsultationCTA({ variant = "compact", bookUrl }: Props) {
               Book a consultation to unlock consulting
             </h1>
             <p className="text-sm text-slate-600 mb-8 leading-relaxed">
-              Our consulting workspace — Service Requests, Projects, and
-              Deliverables — becomes available once you have an active Build
+              Our consulting workspace: Service Requests, Projects, and
+              Deliverables: becomes available once you have an active Build
               Your Brand subscription or an open project with our team. Book
               a free consultation to talk through what you need.
             </p>

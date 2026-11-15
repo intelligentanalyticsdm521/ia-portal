@@ -31,7 +31,7 @@ interface SparkPageShellProps {
   loading?: boolean;
   /** Shown inside another page (a tab, a section under a calendar): no sticky
    *  header and no lead banners, the title as a section heading. ARION
-   *  navigation, 22 Oct 2026 (Brand kit, Social Studio). */
+   *  navigation, 22 Oct 2026 (Brand kit, Social Studio, now Social Hub). */
   embedded?: boolean;
 }
 
@@ -52,12 +52,33 @@ export function SparkPageShell({
   title, subtitle, help, leading, actions, stats, filters, children, error, loading, embedded,
 }: SparkPageShellProps) {
   if (embedded) {
+    // 12 Nov 2026 (ARGUS > Connections > Webhooks holds SPARK's Webhooks pages as tabs): the
+    // embedded form keeps the (?) explanation and the plan card a refused call shows, so a page
+    // drawn inside another one loses neither.
+    if (isTierGateError(error)) {
+      return (
+        <section className="mt-4">
+          <h2 className="mb-3 text-base font-semibold text-slate-900">{title}</h2>
+          <OliverUpgradeGate
+            needs={(error as TierGateError).needs}
+            tierRequired={(error as TierGateError).tierRequired}
+            currentTier={(error as TierGateError).currentTier}
+            featureName={title}
+          />
+        </section>
+      );
+    }
     return (
       <section className="mt-4">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+            {(subtitle || help) && (
+              <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+                {subtitle}
+                {help && <SparkTooltip content={help} maxWidth={320} side="bottom" />}
+              </p>
+            )}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
@@ -183,7 +204,7 @@ function SparkPageHeader({ title, subtitle, help, leading, actions }: SparkPageH
       <div className="flex flex-wrap items-center gap-3 min-w-0 max-w-full">
         <UsageChip />
         {/* The buttons wrap too: two of them (Newsletter Studio's New issue and From a website post,
-            Social Studio's New post and Design a post) ran off the card at 1024px (22 Oct 2026). */}
+            Social Hub's New post and the old Design a post) ran off the card at 1024px (22 Oct 2026). */}
         {actions && <div className="flex flex-wrap items-center gap-2 min-w-0">{actions}</div>}
       </div>
     </div>

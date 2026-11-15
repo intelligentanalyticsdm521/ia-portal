@@ -105,7 +105,7 @@ export function PortalActivationWizard({
       title={initialPublished ? `Edit ${portalKind} portal` : `Set up your ${portalKind} portal`}
       subtitle={initialPublished
         ? "Walk through each section to update what your customers see."
-        : "5-step setup — name, design, signup form, workflow, then publish."}
+        : "5-step setup: name, design, signup form, workflow, then publish."}
       size="info"
       footer={
         <>
@@ -262,7 +262,7 @@ function NameStep({ portalKind, slug, setSlug, accent }: { portalKind: "customer
         <Sparkles className="h-6 w-6" />
       </div>
       <h3 className="mt-3 text-base font-bold text-slate-900 text-center">Pick a subdomain</h3>
-      <p className="mt-2 text-xs text-slate-600 text-center">This is the URL your {portalKind === 'customer' ? 'customers' : 'crew'} will visit. We prefilled it from your business name — edit if you'd like.</p>
+      <p className="mt-2 text-xs text-slate-600 text-center">This is the URL your {portalKind === 'customer' ? 'customers' : 'crew'} will visit. We prefilled it from your business name: edit if you'd like.</p>
 
       <div className="mt-4">
         <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Subdomain</label>

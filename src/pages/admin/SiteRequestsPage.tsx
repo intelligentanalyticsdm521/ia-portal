@@ -222,7 +222,7 @@ export default function SiteRequestsPage() {
                     <textarea
                       value={reply}
                       onChange={(e) => setDraft((p) => ({ ...p, [r.siteRequestId]: { status: nextStatus, reply: e.target.value } }))}
-                      placeholder="Optional — what should we tell them?"
+                      placeholder="Optional: what should we tell them?"
                       rows={2}
                       className="mt-1 w-full rounded-md border border-slate-200 px-2 py-1 text-xs"
                     />

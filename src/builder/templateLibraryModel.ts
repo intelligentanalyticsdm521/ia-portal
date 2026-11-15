@@ -537,7 +537,7 @@ export const SAMPLE_MERGE: Record<string, string> = {
   "customer.contact_name": "Dana Whitfield",
   "customer.email": "dana@harbourviewpark.example",
   "customer.phone": "(555) 0147",
-  "property.name": "Harbourview — North lot",
+  "property.name": "Harbourview: North lot",
   "property.address": "1400 Harbour Way, Riverton",
   "property.access_notes": "Gate on the north side, open from 6am",
   "property.gate_code": "4417",

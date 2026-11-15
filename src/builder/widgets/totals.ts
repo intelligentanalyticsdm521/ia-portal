@@ -100,7 +100,7 @@ export function renderTotals(w: Widget, ctx: RenderContext): string {
     ? row(`Discount ${trimPct(s.discountPercent)}%`, `−${money(t.discountFromPercent, ctx.currency)}`)
     : "";
   const couponRow = t.discountFromCoupon
-    ? row(`Discount — ${s.coupon?.code || "coupon"}`, `−${money(t.discountFromCoupon, ctx.currency)}`)
+    ? row(`Discount: ${s.coupon?.code || "coupon"}`, `−${money(t.discountFromCoupon, ctx.currency)}`)
     : "";
 
   return `<div class="bx-totals">
@@ -124,7 +124,7 @@ function trimPct(n: number): string {
 export const TOTALS_DEF: WidgetDef = {
   kind: "totals",
   label: "Totals",
-  description: "Adds up the priced lines above it — subtotal, tax, any discount, and the total.",
+  description: "Adds up the priced lines above it: subtotal, tax, any discount, and the total.",
   icon: "Calculator",
   picture: pictureFrom(bar(8, 10, 26) + bar(44, 10, 12) + bar(8, 18, 20) + bar(44, 18, 12)
     + `<path d="M8 26h48" stroke="#94A3B8"/>` + bar(8, 30, 16) + bar(42, 30, 14, 5)),
@@ -168,9 +168,9 @@ export const TOTALS_DEF: WidgetDef = {
     },
     {
       key: "tax_rate", label: "Rate for this document", type: "number", section: "Tax",
-      help: "A percent — 8.25 means 8.25%. Only used while Tax is “This document only”.",
+      help: "A percent: 8.25 means 8.25%. Only used while Tax is “This document only”.",
     },
-    { key: "tax_label", label: "What the rate is called", type: "text", section: "Tax", help: "Printed beside it — “Ohio state + Franklin”." },
+    { key: "tax_label", label: "What the rate is called", type: "text", section: "Tax", help: "Printed beside it: “Ohio state + Franklin”." },
     ...BINDING_CONTROLS,
   ],
 };

@@ -24,7 +24,7 @@ export function FeatureUnavailable({ name, detail }: Props) {
         </div>
         <h1 className="text-lg font-semibold text-slate-900">{name} is temporarily unavailable</h1>
         <p className="mt-2 text-sm text-slate-500">
-          {detail || `We've paused ${name} while we make it better. It'll be back soon — nothing you've saved is affected.`}
+          {detail || `We've paused ${name} while we make it better. It'll be back soon: nothing you've saved is affected.`}
         </p>
       </div>
     </div>

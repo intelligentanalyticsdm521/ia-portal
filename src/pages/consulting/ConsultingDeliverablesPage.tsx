@@ -10,12 +10,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 export function ConsultingDeliverablesPage() {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   return (
     <OliverPageWrapper
       title="Deliverables"
-      subtitle="IA Consulting · Every document sent to every client"
+      subtitle={fillAgency("{agency} Consulting · Every document sent to every client", agencyName)}
       error={null}
       loading={false}
     >

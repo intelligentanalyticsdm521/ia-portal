@@ -29,18 +29,18 @@ export const TECHNICAL_RULES: InsightRule[] = [
       const latest = psi[psi.length - 1];
       const score = Number(latest?.mobileScore ?? latest?.mobile?.performance ?? 0);
       const desktop = Number(latest?.desktopScore ?? latest?.desktop?.performance ?? 0);
-      if (score >= 90) return `Mobile PageSpeed score is ${score}${desktop > 0 ? ` (desktop ${desktop})` : ""} — excellent. Your site is faster than 90% of the web on mobile. Maintain with quarterly PSI reviews.`;
-      if (score >= 75) return `Mobile PageSpeed score is ${score}${desktop > 0 ? ` (desktop ${desktop})` : ""} — good, with meaningful headroom. The biggest gains usually come from image optimization + render-blocking resource elimination.`;
-      if (score >= 50) return `Mobile PageSpeed score is ${score}${desktop > 0 ? ` (desktop ${desktop})` : ""} — middle of the pack. Google uses mobile speed as a ranking signal, so this is dragging on every keyword you rank for.`;
-      return `Mobile PageSpeed score is ${score}${desktop > 0 ? ` (desktop ${desktop})` : ""} — critical. Most users abandon pages that take >3s; you're likely losing visitors before they see your content. This is also actively suppressing your search rankings.`;
+      if (score >= 90) return `Mobile PageSpeed score is ${score}${desktop > 0 ? ` (desktop ${desktop})` : ""}: excellent. Your site is faster than 90% of the web on mobile. Maintain with quarterly PSI reviews.`;
+      if (score >= 75) return `Mobile PageSpeed score is ${score}${desktop > 0 ? ` (desktop ${desktop})` : ""}: good, with meaningful headroom. The biggest gains usually come from image optimization + render-blocking resource elimination.`;
+      if (score >= 50) return `Mobile PageSpeed score is ${score}${desktop > 0 ? ` (desktop ${desktop})` : ""}: middle of the pack. Google uses mobile speed as a ranking signal, so this is dragging on every keyword you rank for.`;
+      return `Mobile PageSpeed score is ${score}${desktop > 0 ? ` (desktop ${desktop})` : ""}: critical. Most users abandon pages that take >3s; you're likely losing visitors before they see your content. This is also actively suppressing your search rankings.`;
     },
     action: (c) => {
       const psi = c.plugin?.psi || [];
       const latest = psi[psi.length - 1];
       const score = Number(latest?.mobileScore ?? latest?.mobile?.performance ?? 0);
       if (score >= 90) return "";
-      if (score >= 75) return `Review the Lighthouse Opportunities on Core Web Vitals page — top 3 suggestions usually account for 70-80% of remaining score lift.`;
-      return `Run a full Lighthouse mobile audit on the homepage. Address (1) render-blocking CSS/JS, (2) oversized images, and (3) Cumulative Layout Shift first — these are typically 80% of the score gap.`;
+      if (score >= 75) return `Review the Lighthouse Opportunities on Core Web Vitals page: top 3 suggestions usually account for 70-80% of remaining score lift.`;
+      return `Run a full Lighthouse mobile audit on the homepage. Address (1) render-blocking CSS/JS, (2) oversized images, and (3) Cumulative Layout Shift first: these are typically 80% of the score gap.`;
     },
   },
   {
@@ -61,9 +61,9 @@ export const TECHNICAL_RULES: InsightRule[] = [
       if (!lcp) return "";
       const sec = (lcp.percentile / 1000).toFixed(2);
       const cat = lcp.category;
-      if (cat === "FAST") return `Real-user LCP sits at ${sec}s at the 75th percentile (${cat}). This is field data from actual visitors — Google uses this to rank you. Strong performance maintained.`;
-      if (cat === "AVERAGE") return `Real-user LCP sits at ${sec}s at the 75th percentile (${cat}). Field data is what Google actually uses — this is in the "Needs Improvement" zone and a measurable ranking headwind.`;
-      return `Real-user LCP is ${sec}s at the 75th percentile (${cat}). Field data shows real visitors experience slow page loads — this is what Google uses to rank you, and it's actively hurting your positions.`;
+      if (cat === "FAST") return `Real-user LCP sits at ${sec}s at the 75th percentile (${cat}). This is field data from actual visitors: Google uses this to rank you. Strong performance maintained.`;
+      if (cat === "AVERAGE") return `Real-user LCP sits at ${sec}s at the 75th percentile (${cat}). Field data is what Google actually uses: this is in the "Needs Improvement" zone and a measurable ranking headwind.`;
+      return `Real-user LCP is ${sec}s at the 75th percentile (${cat}). Field data shows real visitors experience slow page loads: this is what Google uses to rank you, and it's actively hurting your positions.`;
     },
   },
   {
@@ -76,7 +76,7 @@ export const TECHNICAL_RULES: InsightRule[] = [
       const psi = c.plugin?.psi;
       return !Array.isArray(psi) || psi.length === 0;
     },
-    observation: () => `PageSpeed Insights data not yet captured. The monthly PSI timer fires on the 1st of each month — first snapshot may be a few weeks out depending on when the site was provisioned.`,
+    observation: () => `PageSpeed Insights data not yet captured. The monthly PSI timer fires on the 1st of each month: first snapshot may be a few weeks out depending on when the site was provisioned.`,
     action: () => `Trigger a manual PSI snapshot from the Core Web Vitals page now to get baseline performance data immediately, rather than waiting for the monthly timer.`,
   },
 
@@ -97,7 +97,7 @@ export const TECHNICAL_RULES: InsightRule[] = [
       const scan = Number(wf?.scan_score || 0);
       if (overall >= 90) return `Shield protection is at ${overall}%. Firewall coverage ${firewall}% and scan coverage ${scan}%. Strong security posture; maintain weekly scan review cadence.`;
       if (overall >= 70) return `Shield protection is at ${overall}%. Firewall ${firewall}%, scan ${scan}%. Healthy baseline; review the configuration gaps that aren't at 100% to close out the remaining hardening.`;
-      return `Shield protection is at ${overall}%. Firewall ${firewall}%, scan ${scan}%. Significant configuration gaps — Shield is installed but several protective features aren't enabled or are misconfigured. Review the Shield dashboard for specific gaps.`;
+      return `Shield protection is at ${overall}%. Firewall ${firewall}%, scan ${scan}%. Significant configuration gaps: Shield is installed but several protective features aren't enabled or are misconfigured. Review the Shield dashboard for specific gaps.`;
     },
   },
   {
@@ -121,7 +121,7 @@ export const TECHNICAL_RULES: InsightRule[] = [
       const wf = c.plugin?.wfFull;
       const blocked = Number(wf?.blocked_attacks_30d_total || 0);
       const top = wf?.top_countries?.[0];
-      if (blocked > 10000) return `Shield blocked ${blocked.toLocaleString()} attack attempts in the last 30 days${top ? `, most from ${top.country}` : ""}. High attack volume usually means your site is a generic target (login pages, common plugin vulns) — keep firewall + 2FA configurations current.`;
+      if (blocked > 10000) return `Shield blocked ${blocked.toLocaleString()} attack attempts in the last 30 days${top ? `, most from ${top.country}` : ""}. High attack volume usually means your site is a generic target (login pages, common plugin vulns): keep firewall + 2FA configurations current.`;
       return `Shield blocked ${blocked.toLocaleString()} attack attempts in the last 30 days${top ? `, most from ${top.country}` : ""}. Normal baseline traffic for a public WordPress site; no specific concern.`;
     },
   },
@@ -141,7 +141,7 @@ export const TECHNICAL_RULES: InsightRule[] = [
       const with2fa = Number(wf?.admin_2fa?.with_2fa || 0);
       const total = Number(wf?.admin_2fa?.total_admins || 0);
       const cov = Number(wf?.admin_2fa?.coverage_pct || 0);
-      return `${with2fa} of ${total} admin accounts have 2FA enabled (${cov}% coverage). Admin-account 2FA is the single highest-impact security upgrade — it blocks ~99% of account takeovers even if a password leaks.`;
+      return `${with2fa} of ${total} admin accounts have 2FA enabled (${cov}% coverage). Admin-account 2FA is the single highest-impact security upgrade: it blocks ~99% of account takeovers even if a password leaks.`;
     },
     action: () => `Ask us to turn on two-step sign-in for every administrator account on your website this week. We do it for you; each person then confirms sign-ins with an app on their phone.`,
   },
@@ -152,7 +152,7 @@ export const TECHNICAL_RULES: InsightRule[] = [
     dataSources: ["plugin"],
     priority: 4,
     appliesWhen: (c) => Number(c.plugin?.wfFull?.admin_2fa?.coverage_pct || 0) === 100,
-    observation: () => `All admin accounts have 2FA enabled — strong baseline. Rotate admin passwords quarterly and audit inactive admin accounts annually to maintain it.`,
+    observation: () => `All admin accounts have 2FA enabled: strong baseline. Rotate admin passwords quarterly and audit inactive admin accounts annually to maintain it.`,
   },
 
   // ─── Scan Findings ────────────────────────────────────────────────
@@ -169,9 +169,9 @@ export const TECHNICAL_RULES: InsightRule[] = [
     observation: (c) => {
       const issues = c.plugin?.scanIssues?.issues || [];
       const crit = issues.filter((i: any) => i.severity === "critical" || i.severity === "high").length;
-      return `Shield has detected ${crit} critical-or-high scan finding${crit === 1 ? "" : "s"} on your site. These are file-integrity, malware-signature, or suspicious-pattern matches — different from outdated-plugin CVE matches. Review immediately.`;
+      return `Shield has detected ${crit} critical-or-high scan finding${crit === 1 ? "" : "s"} on your site. These are file-integrity, malware-signature, or suspicious-pattern matches: different from outdated-plugin CVE matches. Review immediately.`;
     },
-    action: () => `Open the Security Overview page modal in the portal — scan findings are listed there with full context. Remediate critical findings today; high-severity within the week.`,
+    action: () => `Open the Security Overview page modal in the portal: scan findings are listed there with full context. Remediate critical findings today; high-severity within the week.`,
   },
   {
     id: "tech.scan.clean",
@@ -197,7 +197,7 @@ export const TECHNICAL_RULES: InsightRule[] = [
     observation: (c) => {
       const all = c.plugin?.risk?.plugins || [];
       const high = all.filter((p: any) => p.risk_band === "high");
-      return `${high.length} plugin${high.length === 1 ? " is" : "s are"} in the high-risk band (active, outdated, and/or unmaintained upstream). Outdated plugins are the #1 attack vector on WordPress sites — typically 60-80% of compromises are via plugin CVEs.`;
+      return `${high.length} plugin${high.length === 1 ? " is" : "s are"} in the high-risk band (active, outdated, and/or unmaintained upstream). Outdated plugins are the #1 attack vector on WordPress sites: typically 60-80% of compromises are via plugin CVEs.`;
     },
     action: (c) => {
       const all = c.plugin?.risk?.plugins || [];
@@ -236,7 +236,7 @@ export const TECHNICAL_RULES: InsightRule[] = [
     },
     observation: (c) => {
       const all = c.plugin?.risk?.plugins || [];
-      return `${all.length} plugins installed — all current upstream + low risk. Maintain monthly update cadence + apply security patches the week they drop.`;
+      return `${all.length} plugins installed: all current upstream + low risk. Maintain monthly update cadence + apply security patches the week they drop.`;
     },
   },
   {
@@ -251,7 +251,7 @@ export const TECHNICAL_RULES: InsightRule[] = [
     },
     observation: (c) => {
       const all = c.plugin?.risk?.plugins || [];
-      return `${all.length} plugins installed — high plugin count increases page-load time, attack surface, and maintenance overhead. Audit which plugins are actively needed; deactivate + delete anything that isn't doing measurable work.`;
+      return `${all.length} plugins installed: high plugin count increases page-load time, attack surface, and maintenance overhead. Audit which plugins are actively needed; deactivate + delete anything that isn't doing measurable work.`;
     },
   },
 
@@ -268,9 +268,9 @@ export const TECHNICAL_RULES: InsightRule[] = [
       const ver = String(wf?.wp_version || wf?.wordpress_version || "");
       const major = parseFloat(ver.split(".").slice(0, 2).join("."));
       if (!isFinite(major)) return "";
-      if (major < 6.2) return `WordPress core is ${ver} — significantly behind. Major versions drop ~3 per year and security backports stop after 1-2 versions. Schedule a core update this month; do it in staging first if the site is complex.`;
-      if (major < 6.4) return `WordPress core is ${ver} — one major version behind current. Generally safe to update; do staging first if running custom themes or plugin integrations.`;
-      return `WordPress core is ${ver} — current or near-current. Maintain monthly update cadence.`;
+      if (major < 6.2) return `WordPress core is ${ver}: significantly behind. Major versions drop ~3 per year and security backports stop after 1-2 versions. Schedule a core update this month; do it in staging first if the site is complex.`;
+      if (major < 6.4) return `WordPress core is ${ver}: one major version behind current. Generally safe to update; do staging first if running custom themes or plugin integrations.`;
+      return `WordPress core is ${ver}: current or near-current. Maintain monthly update cadence.`;
     },
   },
   {
@@ -283,9 +283,9 @@ export const TECHNICAL_RULES: InsightRule[] = [
     observation: (c) => {
       const ver = String(c.plugin?.wfFull?.php_version || "");
       const major = parseFloat(ver);
-      if (major < 8.0) return `PHP version is ${ver} — outdated. PHP 7.x reached end-of-life and no longer receives security patches. Upgrading to PHP 8.x improves performance by 15-30% and closes security gaps; coordinate with your host.`;
-      if (major < 8.2) return `PHP version is ${ver} — usable but a major version behind current. PHP 8.2+ offers meaningful performance gains; plan an upgrade in staging within the next quarter.`;
-      return `PHP version is ${ver} — current. Maintain.`;
+      if (major < 8.0) return `PHP version is ${ver}: outdated. PHP 7.x reached end-of-life and no longer receives security patches. Upgrading to PHP 8.x improves performance by 15-30% and closes security gaps; coordinate with your host.`;
+      if (major < 8.2) return `PHP version is ${ver}: usable but a major version behind current. PHP 8.2+ offers meaningful performance gains; plan an upgrade in staging within the next quarter.`;
+      return `PHP version is ${ver}: current. Maintain.`;
     },
     action: (c) => {
       const ver = String(c.plugin?.wfFull?.php_version || "");
@@ -305,7 +305,7 @@ export const TECHNICAL_RULES: InsightRule[] = [
     appliesWhen: (c) => c.plugin?.ssl?.expiresIn != null,
     observation: (c) => {
       const days = Number(c.plugin?.ssl?.expiresIn || 0);
-      if (days < 14) return `SSL certificate expires in ${days} day${days === 1 ? "" : "s"} — renew immediately. An expired certificate breaks browser trust and Google deindexes uncertified sites within hours.`;
+      if (days < 14) return `SSL certificate expires in ${days} day${days === 1 ? "" : "s"}: renew immediately. An expired certificate breaks browser trust and Google deindexes uncertified sites within hours.`;
       if (days < 30) return `SSL certificate expires in ${days} days. Renewal is automatic on most hosts but verify the renewal is configured; manual renewal needs to happen this week.`;
       return `SSL certificate valid for another ${days} days. Confirm auto-renewal is active so future expiries don't require manual attention.`;
     },
@@ -319,7 +319,7 @@ export const TECHNICAL_RULES: InsightRule[] = [
     dataSources: ["plugin"],
     priority: 10,
     appliesWhen: (c) => c.plugin == null || (!c.plugin.wfFull && !c.plugin.psi),
-    observation: () => `IA Plugin is not connected. Without it there's no visibility into PageSpeed scores, Shield security posture, plugin risk inventory, scan findings, SSL status, or WordPress/PHP version freshness — these are the inputs to every Technical & Site Health observation.`,
+    observation: () => `IA Plugin is not connected. Without it there's no visibility into PageSpeed scores, Shield security posture, plugin risk inventory, scan findings, SSL status, or WordPress/PHP version freshness: these are the inputs to every Technical & Site Health observation.`,
     action: () => `Install + activate the IA Plugin on the WordPress site. Once connected, ARION pulls the full technical telemetry bundle within 24 hours.`,
   },
 

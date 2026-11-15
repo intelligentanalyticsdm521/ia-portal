@@ -56,10 +56,11 @@ describe("the bar has Ask IDA in every studio", () => {
     assert.match(src.slice(src.lastIndexOf("<AskIdaButton", at), at + 400), /^<AskIdaButton variant="label"[\s\S]*?\} \/>/);
   });
 
-  test("the studios open the Design Builder in website, designhub, logo and social, and none of them takes the door away", () => {
+  // 11 Nov 2026: the post builder opens Canvas Studio (designhub) or Media Studio (logo); the Social mode door is gone.
+  test("the studios open the Design Builder in website, designhub and logo, and none of them takes the door away", () => {
     const callers = {
       "src/design/ui/MediaStudioNew.tsx": /mode="logo"/,
-      "src/design/ui/SocialPostDoor.tsx": /mode="social"/,
+      "src/design/ui/PostPictureStudio.tsx": /const mode = media \? "logo" : "designhub";[\s\S]*mode=\{mode\}/,
       "src/pages/myBrand/TemplateStudioPage.tsx": /mode=\{builder\.mode\}/,
       "src/arion/pages/website/WebsitePages.tsx": /<DesignBuilder/,
     };
@@ -76,7 +77,10 @@ describe("the bar has Ask IDA in every studio", () => {
   test("the builder runs every call through the gate, and the dialog holds the keys while it is open", () => {
     assert.match(src, /runAsk\(askGates\.write, \(\) => askSource\.write\(/);
     assert.match(src, /runAsk\(askGates\.picture, \(\) => askSource\.picture\(/);
-    assert.equal((src.match(/askSource\.(write|picture)\(/g) ?? []).length, 2, "no call outside runAsk");
+    // No call outside runAsk: every call is the gated shape (the bar's two, and IDA's blog page guide's Write my heading, 12 Nov 2026).
+    const calls = (src.match(/askSource\.(write|picture)\(/g) ?? []).length;
+    assert.ok(calls >= 2);
+    assert.equal((src.match(/runAsk\(askGates\.(write|picture), \(\) => askSource\.(write|picture)\(/g) ?? []).length, calls, "no call outside runAsk");
     assert.match(src, /const busyDialog = [^;]*askOpen/);
     // The signed-in business's answer, unless the screen brings its own (AI website setup, 6 Nov 2026).
     assert.match(src, /const askFeatures = props\.askFeatures !== undefined \? props\.askFeatures : gate\.features;/);
@@ -215,14 +219,16 @@ describe("Gate B: the tutorials say Ask IDA", () => {
       assert.ok(ARION_PAGES[key].doIt.some((s) => s.targetSelector === '[data-tour="ds-ask-argus"]'), key);
     }
     assert.match(read("src/design/ui/DesignBuilder.tsx"), /data-tour="ds-ask-argus"/);
-    assert.match(read("src/design/ui/SocialPostDoor.tsx"), /data-testid="social-design-door"/);
+    // 11 Nov 2026: the post's picture is made from inside the post builder (Create this with Canvas Studio).
+    assert.ok(ARION_PAGES.my_brand_calendar.doIt.some((s) => s.targetSelector === '[data-tour="social-canvas-create"]' && /Ask IDA/.test(s.body)));
+    assert.match(read("src/components/myBrand/SocialComposerModal.tsx"), /data-tour="social-canvas-create"/);
   });
 
   test("the How To topics and the help index say it", () => {
     for (const f of ["src/help/howto/design-studio-web-page.ts", "src/help/howto/creative-studio-posts.ts", "src/help/howto/business-profile-brand-kit.ts"]) {
       assert.match(read(f), /Ask IDA[^"]*(Write words|writes words)/, f);
     }
-    assert.match(read("src/help/howto/creative-studio-posts.ts"), /Design a post on Social Studio/);
+    assert.match(read("src/help/howto/creative-studio-posts.ts"), /Ask IDA, in the top bar of Canvas Studio's canvas \(and of the post builder's Create this with Canvas Studio and Edit in Media Studio\)/);
     // The help index carries each topic's title, path and asks (rebuilt; the topics' asks are at the cap of 14).
     const index = JSON.parse(read("src/help/helpIndex.json"));
     assert.ok(JSON.stringify(index).includes("Build a web page in Website Studio"));

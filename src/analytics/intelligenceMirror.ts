@@ -82,7 +82,7 @@ function buildDp(kind: ModelKind, k: string, label: string, series: Array<number
   const score = clamp(Math.round(60 + mom * 0.8));
   return {
     key: k, label, format: "number", visual: "line",
-    what: mom >= 0 ? "Gaining on real volume — momentum to protect." : "Slipping on high volume — the biggest lever to recover.",
+    what: mom >= 0 ? "Gaining on real volume: momentum to protect." : "Slipping on high volume: the biggest lever to recover.",
     series, current: cur, priorMonth: null,
     movementPct: mom, movementScore: score, levelScore: null, levelKind: null,
     score, weight: 1, higherIsBetter: true,
@@ -241,7 +241,7 @@ export const ARION_MIRROR: MirrorConfig = {
   ],
   detail: [
     { from: "keyword_movement", id: "keyword_forecast", section: "visibility_trajectory.search_forecast", label: "Keyword Position Trajectory", kind: "forecast" },
-    { from: "query_performance", id: "query_forecast", section: "visibility_trajectory.search_forecast", label: "Query Trajectory — 3-month projection", kind: "forecast" },
+    { from: "query_performance", id: "query_forecast", section: "visibility_trajectory.search_forecast", label: "Query Trajectory: 3-month projection", kind: "forecast" },
     { from: "query_performance", id: "query_anomaly", section: "visibility_trajectory.search_anomalies", label: "Query Anomalies", kind: "anomaly" },
     { from: "keyword_movement", id: "keyword_opp", section: "visibility_trajectory.ranking_opportunities", label: "Keywords by Modeled Impact", kind: "opportunity" },
     { from: "query_performance", id: "query_opp", section: "visibility_trajectory.ranking_opportunities", label: "Queries by Modeled Impact", kind: "opportunity" },
@@ -251,7 +251,7 @@ export const ARION_MIRROR: MirrorConfig = {
     { from: "gbp_action_breakdown", id: "local_forecast_detail", section: "local_momentum.local_forecast", label: "Customer Action Trajectory", kind: "forecast" },
     { from: "gbp_action_breakdown", id: "local_anomaly", section: "local_momentum.local_anomalies", label: "Customer Action Anomalies", kind: "anomaly" },
     { from: "gbp_action_breakdown", id: "local_opp", section: "local_momentum.local_opportunities", label: "Customer Actions by Modeled Impact", kind: "opportunity" },
-    { from: "top_pages", id: "page_forecast", section: "content_site_risk.content_trajectory", label: "Page Trajectory — 3-month projection", kind: "forecast" },
+    { from: "top_pages", id: "page_forecast", section: "content_site_risk.content_trajectory", label: "Page Trajectory: 3-month projection", kind: "forecast" },
     { from: "pagespeed_history", id: "speed_anomaly", section: "content_site_risk.technical_anomalies", label: "PageSpeed Anomalies", kind: "anomaly" },
     { from: "top_pages", id: "page_opp", section: "content_site_risk.content_opportunities", label: "Pages by Modeled Impact", kind: "opportunity" },
   ],
@@ -297,7 +297,7 @@ export const SPARK_MIRROR: MirrorConfig = {
     { from: "spark_sends_by_type", id: "spark_sends_fc", section: "campaign_roi.campaign_forecast", label: "Send Volume Trajectory by Type", kind: "forecast" },
     { from: "spark_bounce_domains", id: "spark_bounce_anom", section: "campaign_roi.deliverability_anomalies", label: "Bounce Anomalies by Provider", kind: "anomaly" },
     { from: "spark_automations", id: "spark_automations_opp", section: "campaign_roi.campaign_opportunities", label: "Automations by Modeled Impact", kind: "opportunity" },
-    { from: "spark_lead_sources", id: "spark_lead_sources_fc", section: "pipeline_value.pipeline_forecast", label: "Lead Source Trajectory — 3-month projection", kind: "forecast" },
+    { from: "spark_lead_sources", id: "spark_lead_sources_fc", section: "pipeline_value.pipeline_forecast", label: "Lead Source Trajectory: 3-month projection", kind: "forecast" },
     { from: "spark_lead_sources", id: "spark_lead_sources_anom", section: "pipeline_value.pipeline_anomalies", label: "Lead Source Anomalies", kind: "anomaly" },
     { from: "spark_lead_sources", id: "spark_lead_sources_opp", section: "pipeline_value.source_opportunities", label: "Lead Sources by Modeled Impact", kind: "opportunity" },
     { from: "spark_contact_sources", id: "spark_contact_sources_fc", section: "list_growth.growth_forecast", label: "Contact Source Trajectory", kind: "forecast" },
@@ -335,7 +335,7 @@ export const OLIVER_MIRROR: MirrorConfig = {
       { key: "customer_anomalies", label: "Customer Anomalies", kind: "anomaly", metrics: [{ k: "recurring_revenue" }] },
       { key: "retention_opportunities", label: "Retention Opportunities", kind: "opportunity", metrics: [{ k: "recurring_revenue" }, { k: "revenue_collected" }] },
     ]},
-    { key: "crew_utilisation", label: "Crew Utilization", question: "Is the team loaded right — not idle, not burning out?", sections: [
+    { key: "crew_utilisation", label: "Crew Utilization", question: "Is the team loaded right, not idle, not burning out?", sections: [
       { key: "utilization_forecast", label: "Utilization Forecast", kind: "forecast", metrics: [{ k: "crew_utilization" }, { k: "on_time_rate" }, { k: "idle_capacity", hib: false }] },
       { key: "crew_anomalies", label: "Crew Anomalies", kind: "anomaly", metrics: [{ k: "crew_utilization" }, { k: "reschedule_rate" }] },
     ]},
@@ -344,7 +344,7 @@ export const OLIVER_MIRROR: MirrorConfig = {
     { from: "oliver_jobs_by_service", id: "oliver_jobs_fc", section: "demand_forecast.job_forecast", label: "Jobs by Service Trajectory", kind: "forecast" },
     { from: "oliver_jobs_by_service", id: "oliver_jobs_anom", section: "demand_forecast.demand_anomalies", label: "Service Line Demand Anomalies", kind: "anomaly" },
     { from: "oliver_jobs_by_service", id: "oliver_jobs_opp", section: "demand_forecast.demand_opportunities", label: "Service Lines by Demand Impact", kind: "opportunity" },
-    { from: "oliver_revenue_by_service", id: "oliver_revenue_fc", section: "cash_pressure.cash_forecast", label: "Revenue by Service — 3-month projection", kind: "forecast" },
+    { from: "oliver_revenue_by_service", id: "oliver_revenue_fc", section: "cash_pressure.cash_forecast", label: "Revenue by Service: 3-month projection", kind: "forecast" },
     { from: "oliver_invoice_aging", id: "oliver_aging_anom", section: "cash_pressure.ar_anomalies", label: "Aging Bucket Anomalies", kind: "anomaly" },
     { from: "oliver_quotes_by_service", id: "oliver_quotes_fc", section: "pipeline_revenue.quote_forecast", label: "Quotes by Service Trajectory", kind: "forecast" },
     { from: "oliver_quotes_by_service", id: "oliver_quotes_opp", section: "pipeline_revenue.pipeline_opportunities", label: "Quote Lines by Modeled Impact", kind: "opportunity" },
@@ -363,7 +363,7 @@ export const ARGUS_MIRROR: MirrorConfig = {
     integrations_healthy: "Healthy Integrations", automation_runs: "Automation Runs", data_freshness: "Data Freshness",
   },
   dashboards: [
-    { key: "revenue_journey", label: "Revenue Journey", question: "Across every product — where are leads, customers, and revenue heading?", sections: [
+    { key: "revenue_journey", label: "Revenue Journey", question: "Across every product: where are leads, customers, and revenue heading?", sections: [
       { key: "funnel_forecast", label: "Funnel Forecast", kind: "forecast", metrics: [{ k: "journey_leads" }, { k: "journey_customers" }, { k: "journey_revenue" }] },
       { key: "reach_forecast", label: "Reach Forecast", kind: "forecast", metrics: [{ k: "journey_impressions" }, { k: "journey_visits" }] },
       { key: "funnel_anomalies", label: "Funnel Anomalies", kind: "anomaly", metrics: [{ k: "journey_impressions" }, { k: "journey_visits" }, { k: "journey_leads" }, { k: "journey_customers" }] },
@@ -375,7 +375,7 @@ export const ARGUS_MIRROR: MirrorConfig = {
     ]},
   ],
   detail: [
-    { from: "argus_leads_by_source", id: "argus_leads_fc", section: "revenue_journey.funnel_forecast", label: "Lead Sources — 3-month projection", kind: "forecast" },
+    { from: "argus_leads_by_source", id: "argus_leads_fc", section: "revenue_journey.funnel_forecast", label: "Lead Sources: 3-month projection", kind: "forecast" },
     { from: "argus_revenue_by_source", id: "argus_revenue_fc", section: "revenue_journey.funnel_forecast", label: "Revenue by Source Trajectory", kind: "forecast" },
     { from: "argus_impressions_by_channel", id: "argus_impr_fc", section: "revenue_journey.reach_forecast", label: "Impressions by Channel Trajectory", kind: "forecast" },
     { from: "argus_impressions_by_channel", id: "argus_impr_anom", section: "revenue_journey.funnel_anomalies", label: "Channel Anomalies", kind: "anomaly" },

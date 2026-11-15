@@ -136,9 +136,9 @@ export function ImportStatementModal({ onClose, onImported }: { onClose: () => v
 
         {kind === "bank" && (
           <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 11, fontWeight: 600, color: "#5A7A8A" }}>Which ledger account stands for it (your main checking is Cash — Operating)</span>
+            <span style={{ fontSize: 11, fontWeight: 600, color: "#5A7A8A" }}>Which ledger account stands for it (your main checking is Cash: Operating)</span>
             <select value={coaAccountId} onChange={(e) => setCoaAccountId(e.target.value)} style={{ padding: "7px 10px", fontSize: 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6 }}>
-              {accounts.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code ? `${a.code} — ` : ""}{a.name}</option>)}
+              {accounts.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code ? `${a.code}` : ""}{a.name}</option>)}
             </select>
           </label>
         )}

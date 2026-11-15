@@ -181,7 +181,7 @@ export default function SparkCustomerFlowPage() {
           <div>
             <div className="font-medium">
               Currently using: {current.name}
-              {current.is_custom && current.based_on ? ` — your own, based on ${current.based_on}` : ""}
+              {current.is_custom && current.based_on ? `: your own, based on ${current.based_on}` : ""}
             </div>
             <div className="text-sparkOrange/80 text-xs">{current.description}</div>
           </div>
@@ -294,7 +294,7 @@ export default function SparkCustomerFlowPage() {
               </label>
               <p className="mt-1 text-[11px] text-gray-500">
                 Renaming and reordering changes what YOU see. It does not change what any
-                automation, score or report does — those keep following the same lifecycle statuses.
+                automation, score or report does: those keep following the same lifecycle statuses.
               </p>
             </div>
           )}

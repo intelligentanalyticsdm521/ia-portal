@@ -106,7 +106,7 @@ export function SparkContact360Page() {
     <SparkPageShell
       title="Contact 360°"
       subtitle={profile ? fullName : "Cross-product unified view"}
-      help="Aggregated view of everything the platform knows about a contact across SPARK, OLIVER, and ARION. Read-only — go to source-of-truth pages to make changes."
+      help="Aggregated view of everything the platform knows about a contact across SPARK, OLIVER, and ARION. Read-only: go to source-of-truth pages to make changes."
       loading={loading}
       error={error}
     >

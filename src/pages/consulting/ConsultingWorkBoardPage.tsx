@@ -444,7 +444,7 @@ export function ConsultingWorkBoardPage() {
         <div>
           <h1 className="text-lg font-bold text-slate-900">Work</h1>
           <p className="mt-0.5 text-xs text-slate-500">
-            Every piece of work — internal and client.{" "}
+            Every piece of work: internal and client.{" "}
             <strong className="text-sm text-slate-800">{mode === "list" ? total : rows.length}</strong> items ·{" "}
             <strong className="text-sm text-slate-800">{totals.hours}h</strong> estimated
             {totals.unsized > 0 && <> · <strong className="text-amber-700">{totals.unsized} unsized</strong></>}
@@ -454,7 +454,7 @@ export function ConsultingWorkBoardPage() {
               <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
               <span>
                 <strong>{prioMix.pct}% of open work is high or urgent</strong>
-                {prioMix.urgentOver && <> ({prioMix.urgent} urgent)</>} — when everything
+                {prioMix.urgentOver && <> ({prioMix.urgent} urgent)</>}: when everything
                 is a priority, nothing is. Re-rank the ones that can wait.
               </span>
             </p>
@@ -871,7 +871,7 @@ function ReleaseSettingsModal({ releases, onClose, onSaved }: {
         <div>
           <label className={l}>Cadence</label>
           <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className={f}>
-            <option value="none">No schedule — create releases by hand</option>
+            <option value="none">No schedule: create releases by hand</option>
             <option value="nth_weekday">Nth weekday of the month (e.g. 1st &amp; 3rd Thursday)</option>
             <option value="days_of_month">Days of the month (e.g. 1st &amp; 15th)</option>
           </select>
@@ -904,7 +904,7 @@ function ReleaseSettingsModal({ releases, onClose, onSaved }: {
               + Add another
             </button>
             <p className="mt-1 text-[11px] text-slate-500">
-              Every rule carries its own weekday, so you can mix — 1st Monday and 3rd Thursday.
+              Every rule carries its own weekday, so you can mix: 1st Monday and 3rd Thursday.
               A 5th occurrence is skipped in months that do not have one; Last never is.
             </p>
           </div>
@@ -945,7 +945,7 @@ function ReleaseSettingsModal({ releases, onClose, onSaved }: {
         <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
           <div className="font-semibold text-slate-700">{releases.length} releases on the calendar</div>
           <p className="mt-0.5 text-[11px] text-slate-500">
-            Changing the cadence never deletes existing releases — work may already be filed against them.
+            Changing the cadence never deletes existing releases: work may already be filed against them.
           </p>
         </div>
 

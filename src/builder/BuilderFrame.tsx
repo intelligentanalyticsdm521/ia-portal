@@ -549,7 +549,7 @@ export function BuilderFrame(p: BuilderFrameProps) {
                 paddingBottom: ARGUS_BUBBLE_CLEARANCE,
               }}
             >
-              <button type="button" title="Widgets — the things you can add to this page"
+              <button type="button" title="Widgets: the things you can add to this page"
                 onClick={() => setDrawer(drawer === "pane" ? null : "pane")} style={barBtn(drawer === "pane")}>
                 <PanelLeft size={14} /> Widgets
               </button>
@@ -618,7 +618,7 @@ export function BuilderFrame(p: BuilderFrameProps) {
               You have changes on this page that have not been saved. Closing now throws them away.
             </p>
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 18 }}>
-              <button type="button" autoFocus title="Go back to the page — nothing is lost"
+              <button type="button" autoFocus title="Go back to the page: nothing is lost"
                 onClick={() => setConfirmClose(false)}
                 style={{ border: "1px solid #CBD5E1", background: "#fff", color: "#0B1C24", borderRadius: 5, padding: "8px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
                 Keep editing

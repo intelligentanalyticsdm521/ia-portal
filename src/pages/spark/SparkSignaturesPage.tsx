@@ -188,7 +188,7 @@ export function SparkSignaturesPage() {
                 <td className="p-2 font-medium text-slate-900">{s.name}</td>
                 <td className="p-2 text-slate-600 text-xs italic">
                   {previewSnippet(s.body_html || s.body_text) || (
-                    <span className="text-rose-600 not-italic">Empty — open Edit and add your closing text.</span>
+                    <span className="text-rose-600 not-italic">Empty: open Edit and add your closing text.</span>
                   )}
                 </td>
                 <td className="p-2 text-center">
@@ -230,7 +230,7 @@ export function SparkSignaturesPage() {
         product="spark"
         size="info"
         title={form.id ? "Edit signature" : "Add signature"}
-        subtitle="Reusable closing block — picked from the SPARK Composer Signature dropdown."
+        subtitle="Reusable closing block: picked from the SPARK Composer Signature dropdown."
         footer={
           <>
             <IadmButton variant="ghost" onClick={() => setModalOpen(false)}>Cancel</IadmButton>
@@ -288,7 +288,7 @@ export function SparkSignaturesPage() {
             </div>
             <div className="text-[11px] text-slate-500">
               Merge tags render with sample values in the composer. Use natural-language tag names like{" "}
-              <code>{`{{first name}}`}</code> — not schema names.
+              <code>{`{{first name}}`}</code>: not schema names.
             </div>
           </div>
         </div>

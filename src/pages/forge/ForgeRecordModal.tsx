@@ -54,6 +54,8 @@ import { featureOn, useForgeFeatures } from './forgeFeatures';
 import { configurationEnabled } from './forgeSoftware';
 import { alsoOnRecord, personTags, tagClass } from './forgePeopleTags';
 
+import { CardValue } from './CardValue';
+
 type Row = Record<string, unknown>;
 
 export function ForgeRecordModal({
@@ -502,16 +504,20 @@ export function ForgeRecordModal({
                     {cfg.fields.filter((f) => f.key !== 'needs_review' && f.type !== 'daterange' && f.inRecord !== false).map((f) => {
                       const href = linkFor(f, row[f.key]);
                       return (
-                        <div key={f.key} data-tour={`forge-value-${f.key}`}>
+                        /* min-w-0: a grid item is as wide as its longest word by default, so a
+                           long email ran over the Address beside it on the HESTIA client card
+                           (IDA videos, 13 Nov 2026). The value now ends in an ellipsis with the
+                           whole of it on hover (title) and on a tap (CardValue). */
+                        <div key={f.key} className="min-w-0" data-card-field={f.key} data-tour={`forge-value-${f.key}`}>
                           <dt className="text-xs font-medium text-slate-500">{f.label}</dt>
-                          <dd className="mt-0.5 text-sm text-slate-800">
+                          <dd className="mt-0.5 min-w-0 text-sm text-slate-800">
                             {href ? (
-                              <button type="button" onClick={() => setPeek(href)} data-tour="forge-record-link" className="font-medium text-slate-900 underline underline-offset-2 hover:text-slate-700">{cellValue(row, f)}</button>
+                              <button type="button" onClick={() => setPeek(href)} data-tour="forge-record-link" title={cellValue(row, f)} className="block truncate max-w-full text-left font-medium text-slate-900 underline underline-offset-2 hover:text-slate-700">{cellValue(row, f)}</button>
                             ) : f.type === 'derived' && !f.plain ? (
                               <Pill tone={String(cellValue(row, f)).startsWith('Receiving') ? 'green' : 'slate'}>{cellValue(row, f)}</Pill>
                             ) : f.type === 'lookup' && f.lookup?.includes('status') && row[f.key] ? (
                               <Pill tone={statusTone(row[f.key] as string)}>{humanizeValue(String(row[f.key]))}</Pill>
-                            ) : cellValue(row, f)}
+                            ) : <CardValue text={cellValue(row, f)} />}
                           </dd>
                         </div>
                       );
@@ -853,7 +859,7 @@ function NeedsReviewBanner({
                 flagged since: a client saved today beside a same-name person said it
                 too (2026-10-10). */}
             Check the details are right, correct anything that is not, then mark it
-            reviewed — that clears the flag and records the decision in Notes.
+            reviewed: that clears the flag and records the decision in Notes.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

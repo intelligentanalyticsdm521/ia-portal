@@ -84,7 +84,7 @@ function blueprintOf(widget: Widget): string | null {
 }
 
 export function SiteSectionFields({
-  widget, kind, sectionId, label, deps, ctx, onPatch,
+  widget, kind, sectionId, label, deps, ctx, onPatch, allOnPanel = false,
 }: {
   widget: Widget;
   kind: string;
@@ -94,9 +94,15 @@ export function SiteSectionFields({
   /** The render context, so the "typed on the page" set is the real one. */
   ctx: RenderContext;
   onPatch: (props: Record<string, unknown>) => void;
+  /**
+   * Every field in this panel, none typed on the page: Website Studio on a
+   * WordPress page draws a section with the website renderer, so its words
+   * are changed here (design/wordpress, 11 Nov 2026).
+   */
+  allOnPanel?: boolean;
 }) {
   const specs = deps.specsFor(kind);
-  const onPage = useMemo(() => editablePaths(widget, ctx), [widget, ctx]);
+  const onPage = useMemo(() => (allOnPanel ? new Set<string>() : editablePaths(widget, ctx)), [allOnPanel, widget, ctx]);
   const props: any = widget.props || {};
 
   const repeat = repeatFieldFor(kind);
@@ -194,7 +200,7 @@ export function SiteSectionFields({
           <div style={{ ...L, marginBottom: 6 }}>
             {listSpec.label}{" "}
             <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 400 }}>
-              {takesCatalogue(kind) ? "— from your price list, or typed on the page" : "— typed on the page"}
+              {allOnPanel ? (takesCatalogue(kind) ? "from your price list, or typed here" : "") : takesCatalogue(kind) ? "from your price list, or typed on the page" : "typed on the page"}
             </span>
           </div>
           <CountRow

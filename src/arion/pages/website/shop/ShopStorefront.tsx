@@ -15,7 +15,9 @@ import { shopApi, dollars, centsToField, fieldToCents, type DiscountCode, type S
  * Never OUR share here (Brandon, 22 Oct 2026): the server's fees_line is the
  * total per sale at each ARION plan ("Pro: 2.9% + 45¢ per sale · Business:
  * 2.9% + 30¢ per sale") with "See full fee terms", which opens /fees, the only
- * page that splits it.
+ * page that splits it. The Donations card shows the server's gift_fees_line
+ * ("Gifts, every plan: 2.9% + 35¢ per gift"): one fee on every plan since
+ * 13 Nov 2026 (Brandon).
  */
 const input: React.CSSProperties = { font: 'inherit', fontSize: 14, padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: 8, width: '100%', boxSizing: 'border-box', minHeight: 40 };
 const label: React.CSSProperties = { display: 'grid', gap: 4, fontSize: 13, fontWeight: 600 };
@@ -102,6 +104,11 @@ export function ShopStorefront({ status, onSaved }: { status: ShopStatus; onSave
               <label style={label}>Suggested gifts ($, separated by commas)<input style={input} value={f.donation_amounts} onChange={(e) => set({ donation_amounts: e.target.value })} placeholder="25, 50, 100, 250" /></label>
               <label style={row}><input type="checkbox" checked={f.donation_monthly} onChange={(e) => set({ donation_monthly: e.target.checked })} />Offer monthly giving</label>
               <label style={row}><input type="checkbox" checked={f.donation_cover_default} onChange={(e) => set({ donation_cover_default: e.target.checked })} />Tick "Add a little so 100% goes to {f.donation_org_name || 'you'}" for the donor (they can untick it)</label>
+              {status.gift_fees_line && (
+                <div data-gift-fees-line style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                  {status.gift_fees_line}. <Link to={status.fees_href} target="_blank" rel="noopener">{status.fees_link_label}</Link>
+                </div>
+              )}
               {status.hestia.has && <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Gifts land in HESTIA too, with the donor on file, as well as in OLIVER.</div>}
               {charityWarning && (
                 <WarnNotice>

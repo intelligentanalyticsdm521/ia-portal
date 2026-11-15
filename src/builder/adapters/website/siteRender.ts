@@ -245,7 +245,7 @@ function contact(p: any, ctx: RenderContext): string {
           ${(fields.length ? fields : ["Name", "Email", "Message"]).map((f, i) => `
             <label class="sw-field"><span data-edit="form_fields.${i}">${t(f)}</span><i class="sw-input"></i></label>`).join("")}
           <span class="sw-btn" style="background:${esc(ctx.accent)};color:#fff" data-edit="submit_text" data-placeholder="Send">${t(p.submit_text || "Send")}</span>
-          <div class="sw-formnote">Goes to ${t(p.email_to) || "<em>nobody yet — set your business email</em>"}</div>
+          <div class="sw-formnote">Goes to ${t(p.email_to) || "<em>nobody yet: set your business email</em>"}</div>
         </div>
       </div>
     </div>`);
@@ -295,7 +295,7 @@ function opaque(p: any, _ctx: RenderContext): string {
     </div>
     <div class="sw-locknote">${esc(
     "This part was built on the website itself and we cannot change it here. "
-    + "It stays exactly as it is — edit it in WordPress, or ask us to change it.",
+    + "It stays exactly as it is: edit it in WordPress, or ask us to change it.",
   )}</div>
   </div>`;
 }

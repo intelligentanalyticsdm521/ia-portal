@@ -9,7 +9,7 @@
  * page read the same rules.
  */
 import { fontStack, type BrandKit } from "../lib/brandKit";
-import type { ColorValue, FlexSpec, Sides, StyleProps, StyleSet, ThemeRef } from "./schema";
+import type { ColorValue, FlexSpec, Glow, Sides, StyleProps, StyleSet, ThemeRef } from "./schema";
 import { otherScheme, paletteFor, PRESET_SHAPE, type Palette } from "./themes";
 
 export const BP_TABLET = 1024;
@@ -239,9 +239,13 @@ export function lookDeclarations(p: StyleProps): string[] {
     if (num(f.grayscale) && f.grayscale) parts.push(`grayscale(${f.grayscale}%)`);
     if (parts.length) d.push(`filter:${parts.join(" ")}`);
   }
-  if (p.gradient) {
-    const a = cssColor(p.gradient.from), b = cssColor(p.gradient.to);
-    if (a && b) d.push(`background-image:linear-gradient(${num(p.gradient.angle) ? p.gradient.angle : 180}deg,${a},${b})`);
+  // Glows over the gradient over the color, one background-image (G7); a gradient alone keeps its bytes.
+  const layers = [...(Array.isArray(p.glows) ? p.glows.slice(0, 4).map(glowLayer) : []), gradientLayer(p.gradient)].filter(Boolean);
+  if (layers.length) d.push(`background-image:${layers.join(",")}`);
+  // Text gradient (11 Nov 2026 port): the words cut out of a gradient.
+  if (p.textGradient) {
+    const a = cssColor(p.textGradient.from), b = cssColor(p.textGradient.to);
+    if (a && b) d.push(`background-image:${p.textGradient.kind === "radial" ? `radial-gradient(circle,${a},${b})` : `linear-gradient(${num(p.textGradient.angle) ? p.textGradient.angle : 180}deg,${a},${b})`}`, "-webkit-background-clip:text", "background-clip:text", "-webkit-text-fill-color:transparent");
   }
   if (p.boxShadow && num(p.boxShadow.blur)) {
     const s = p.boxShadow;
@@ -306,6 +310,37 @@ export function rulesFor(selector: string, style: StyleSet | undefined): RuleSet
   const ph = declarations(style.phone);
   if (ph.length) out.phone = `${selector}{${ph.join(";")}}`;
   return out;
+}
+
+/* ── Gradients and glows (G7, 12 Nov 2026) ─────────────────────────────── */
+
+const pct = (v: unknown, fallback: number) => (num(v) ? Math.max(0, Math.min(100, Math.round(v))) : fallback);
+
+/** A glow's color at its strength (100 = the color as it is). */
+function glowColor(c: string, strength: number | undefined): string {
+  return num(strength) && strength < 100 ? `color-mix(in srgb,${c} ${Math.max(0, Math.round(strength))}%,transparent)` : c;
+}
+
+/** One glow as a CSS layer, or "" when its color is not a token or a safe literal. */
+export function glowLayer(g: Glow): string {
+  const c = cssColor(g.color);
+  if (!c) return "";
+  const w = num(g.width) ? Math.max(20, Math.min(4000, Math.round(g.width))) : 600;
+  const h = num(g.height) ? Math.max(20, Math.min(4000, Math.round(g.height))) : w;
+  return `radial-gradient(${w}px ${h}px at ${pct(g.x, 50)}% ${pct(g.y, 50)}%,${glowColor(c, g.strength)},transparent ${pct(g.fade, 60)}%)`;
+}
+
+/** The gradient as a CSS layer, or "" (a linear one with two colors and no type is the bytes it always was). */
+export function gradientLayer(g: StyleProps["gradient"]): string {
+  if (!g) return "";
+  const a = cssColor(g.from), b = cssColor(g.to);
+  if (!a || !b) return "";
+  const v = cssColor(g.via);
+  const stops = v ? `${a},${v},${b}` : `${a},${b}`;
+  if (g.type === "radial") return `radial-gradient(circle at ${pct(g.at?.x, 50)}% ${pct(g.at?.y, 50)}%,${stops})`;
+  // The 11 Nov 2026 port's radial (kind only): from the middle, the bytes it always wrote.
+  if (g.kind === "radial") return `radial-gradient(circle,${stops})`;
+  return `linear-gradient(${num(g.angle) ? g.angle : 180}deg,${stops})`;
 }
 
 /* ── Hover (parity spec item 9) ──────────────────────────────────────────── */

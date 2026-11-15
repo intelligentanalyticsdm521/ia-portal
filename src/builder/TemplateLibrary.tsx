@@ -145,7 +145,7 @@ export function TemplateLibrary(p: TemplateLibraryProps) {
               type="button"
               style={{ ...ghost, marginRight: "auto" }}
               data-tour="template-library-blank"
-              title={`Open the builder with nothing on the page — ${blankLabel.toLowerCase()}`}
+              title={`Open the builder with nothing on the page: ${blankLabel.toLowerCase()}`}
               onClick={() => p.onPick(blankId)}
             >{blankLabel}</button>
           )}
@@ -155,11 +155,12 @@ export function TemplateLibrary(p: TemplateLibraryProps) {
               they are about to open without looking back up at the grid. */}
           <IadmButton
             variant="primary"
+            data-tour="template-library-load"
             disabled={!chosen}
             onClick={() => chosen && p.onPick(chosen.id)}
             title={chosen
               ? `Open “${chosen.title}” in the builder. You can change anything on it afterwards.`
-              : "Choose a template above first — one click selects it, this button opens it."}
+              : "Choose a template above first: one click selects it, this button opens it."}
           >{loadLabel || "Load template"}</IadmButton>
         </>
       }
@@ -175,7 +176,7 @@ export function TemplateLibrary(p: TemplateLibraryProps) {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={p.searchPlaceholder ?? "Search — try “maintenance”, “seasonal” or “quote”"}
+              placeholder={p.searchPlaceholder ?? "Search: try “maintenance”, “seasonal” or “quote”"}
               aria-label="Search the template library"
               title="Search by name, by what the template is for, or by trade"
             />
@@ -426,8 +427,8 @@ function Card({ entry, selected, tabIndex, onGesture, show, cache }: {
       aria-selected={selected}
       tabIndex={tabIndex}
       title={selected
-        ? `${entry.title} — selected. Press “Load ${entry.title}” at the bottom, press Enter, or double-click to open it.`
-        : `${entry.title} — ${entry.useCase} Click to select it.`}
+        ? `${entry.title}: selected. Press “Load ${entry.title}” at the bottom, press Enter, or double-click to open it.`
+        : `${entry.title}: ${entry.useCase} Click to select it.`}
       onClick={() => onGesture("click", entry.id)}
       onDoubleClick={() => onGesture("doubleClick", entry.id)}
       onKeyDown={(e) => {
@@ -504,7 +505,7 @@ const CSS = brandColor(`
 .tl-card:hover { border-color: #0C4A60; box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
 .tl-card:focus-visible { outline: 3px solid #0C4A60; outline-offset: 2px; }
 /* D-153: a click SELECTS. The border has to be readable across the room, and
-   it must not move the card by a pixel — a 3px border where a 1px one was
+   it must not move the card by a pixel: a 3px border where a 1px one was
    would reflow the whole grid the moment anything is chosen. */
 .tl-card-on { border-color: #0C4A60; border-width: 3px; margin: -2px; box-shadow: 0 8px 24px rgba(12,74,96,0.18); }
 .tl-card-on .tl-badge { background: #0C4A60; color: #fff; }

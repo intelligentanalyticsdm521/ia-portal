@@ -33,15 +33,20 @@ import {
   readBuyer as cartReadBuyer, writeBuyer as cartWriteBuyer,
   bundleDiscountPercent, isFreeCartItem, PAYMENTS_PITCH, FEES_PATH, type CartItem, type CartProduct,
 } from '../../lib/signupCart';
+import { SparkPlanPicker } from '../../components/spark/SparkPlanPicker';
+import { SparkLeadsCards } from '../../components/spark/SparkLeadsCards';
+import { type SparkTierKey } from '../../lib/sparkPlans';
 import { WaitlistModal } from '../../components/signup/WaitlistModal';
 import { PRODUCT_COLORS as THEME } from '../../config/productTheme';
 import { BRAND } from "../../config/brand";
+import { LEGAL_LINKS } from "../../config/legalLinks";
 import { keepDemoVisitFromAddress } from "../../lib/demoVisit";
 
 const PRODUCT_COPY: Record<SignupProduct, { title: string; sub: string }> = {
   arion:  { title: 'Get your AI-built website live in minutes', sub: "Pick a plan. Pay. Answer a few questions and we handle the rest." },
   oliver: { title: 'Run your field service on OLIVER', sub: 'Pick a plan (OLIVER Payments is free), a quick setup, and you can send your first invoice.' },
-  spark:  { title: 'Grow with SPARK CRM & marketing', sub: 'Choose your volume, pay, and start importing contacts and sending.' },
+  // The approved SPARK step (SCOPE_SPARK_PLANS_SIGNUP_2026-11-12): Free, or volume + features.
+  spark:  { title: 'Grow with SPARK', sub: 'Your customer list, email and text campaigns, and journeys that follow up for you. Start free, or pick how much you send and the features you want. Change either any time.' },
   stella: { title: 'Keep your books next to your jobs with STELLA', sub: 'Pick a plan and pay. Your ledger, reports and unit economics are ready right after setup.' },
 };
 
@@ -334,7 +339,15 @@ export function SignupPage() {
   // STELLA — one base plan (standard | pro | business), no add-ons.
   const [stellaPlan, setStellaPlan] = useState<string>(() => params.plan || cartPlanOf('stella') || 'standard');
   const [volume, setVolume] = useState<string>('5k');
-  const [featureAddon, setFeatureAddon] = useState<'' | 'pro' | 'business'>('');
+  // The approved mockup opens the SPARK step on 5k with Pro picked (12 Nov 2026).
+  const [featureAddon, setFeatureAddon] = useState<'' | 'pro' | 'business'>('pro');
+  // SPARK Free (plan key lite, 12 Nov 2026): $0, no card, no volume, no tier.
+  // ?plan=free (or lite) on a SPARK link opens the step on Free.
+  const [sparkFree, setSparkFree] = useState<boolean>(() => {
+    const sp = cart.find((c) => c.product === 'spark') as { plan?: string } | undefined;
+    if (sp) return sp.plan === 'lite';
+    return product === 'spark' && (params.plan === 'free' || params.plan === 'lite');
+  });
   const [leadsPkg, setLeadsPkg] = useState<'' | 'essentials' | 'growth' | 'authority'>('');
   const [leadsCount, setLeadsCount] = useState<number>(0);
 
@@ -385,7 +398,8 @@ export function SignupPage() {
     } else if (existing.product === 'stella') {
       setStellaPlan(existing.plan);
     } else if (existing.product === 'spark') {
-      setVolume(existing.volume);
+      setSparkFree(existing.plan === 'lite');
+      if (existing.volume) setVolume(existing.volume);
       setFeatureAddon((existing.featureAddon || '') as '' | 'pro' | 'business');
       setLeadsPkg((existing.leads || '') as '' | 'essentials' | 'growth' | 'authority');
       if (existing.leadsSelected != null) setLeadsCount(existing.leadsSelected);
@@ -402,27 +416,21 @@ export function SignupPage() {
     else setLeadsCount(0);
   }, [leadsPkg]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sparkTotal = useMemo(() => {
-    // Returns the per-month total (so /mo label is always accurate). Annual
-    // mode uses each row's annual_per_month_usd; monthly mode uses
-    // monthly_usd. Caller multiplies by 12 to display "billed annually $Y/yr".
-    if (product !== 'spark' || !cat) return 0;
-    const vol = cat.volumes?.find((v) => v.volume === volume);
-    let t = perMonth(vol, cycle);
-    if (featureAddon) t += perMonth(cat.featureAddons?.[featureAddon] || null, cycle);
-    if (leadsPkg && leadsMeta) {
-      t += perMonth(leadsMeta, cycle);
-      const extra = Math.max(0, leadsCount - leadsMeta.included);
-      const qty = Math.ceil(extra / leadsMeta.increment);
-      if (qty > 0) {
-        const addonPerUnit = leadsMeta.addon_pricing
-          ? perMonth({ monthly_usd: leadsMeta.addon_unit_usd, pricing: leadsMeta.addon_pricing }, cycle)
-          : (leadsMeta.addon_unit_usd || 0);
-        t += qty * addonPerUnit;
-      }
-    }
-    return t;
-  }, [product, cat, volume, featureAddon, leadsPkg, leadsCount, leadsMeta, cycle]);
+  // The Leads card picked (if any) as one line of the SPARK total: the package
+  // plus any extra leads, monthly and yearly (yearly = the full yearly amount).
+  const sparkLeadsExtra = useMemo(() => {
+    if (product !== 'spark' || !leadsPkg || !leadsMeta) return null;
+    const m = (row: { monthly_usd?: number | null; pricing?: { monthly_usd: number | null; annual_usd: number | null } } | null | undefined, y: boolean) =>
+      (y ? row?.pricing?.annual_usd : (row?.pricing?.monthly_usd ?? row?.monthly_usd)) || 0;
+    const extra = Math.max(0, leadsCount - leadsMeta.included);
+    const qty = Math.ceil(extra / leadsMeta.increment);
+    const addon = { monthly_usd: leadsMeta.addon_unit_usd ?? 0, pricing: leadsMeta.addon_pricing };
+    return {
+      label: `${leadsMeta.name}${qty > 0 ? ` (${leadsCount} leads)` : ''}`,
+      monthly: m(leadsMeta, false) + qty * m(addon, false),
+      annual: m(leadsMeta, true) + qty * m(addon, true),
+    };
+  }, [product, leadsPkg, leadsMeta, leadsCount]);
 
   // F-108 — build the cart item for the currently-configured State 2 platform.
   function snapshotCurrentItem(): CartItem | null {
@@ -435,6 +443,13 @@ export function SignupPage() {
     }
     if (product === 'stella') {
       return { product: 'stella', plan: stellaPlan };
+    }
+    if (sparkFree) {
+      return {
+        product: 'spark', plan: 'lite', volume: '', featureAddon: '',
+        leads: leadsPkg || '',
+        ...(leadsPkg ? { leadsSelected: leadsCount } : {}),
+      };
     }
     return {
       product: 'spark',
@@ -514,6 +529,12 @@ export function SignupPage() {
           if (it.product === 'arion') return { product: 'arion', plan: it.plan, seo: it.seo || null };
           if (it.product === 'oliver') return { product: 'oliver', plan: it.plan };
           if (it.product === 'stella') return { product: 'stella', plan: it.plan };
+          // SPARK Free: no volume, no tier; a Leads card picked with it is paid at Checkout.
+          if (it.plan === 'lite') return {
+            product: 'spark' as const, plan: 'lite' as const,
+            leads: it.leads || null,
+            ...(it.leads ? { leadsSelected: it.leadsSelected } : {}),
+          };
           return {
             product: 'spark', volume: it.volume,
             featureAddon: it.featureAddon || null,
@@ -768,12 +789,14 @@ export function SignupPage() {
           {showCoupon && couponError && <p className="text-sm text-red-600" data-signup-coupon-error role="alert">{couponError}</p>}
         </div>
 
+        {product !== 'spark' && (
         <div className="flex justify-center mb-8">
           <div className="inline-flex rounded-full bg-gray-100 p-1">
             <button onClick={() => setCycle('monthly')} className={`px-5 py-2 rounded-full text-sm font-medium transition ${cycle === 'monthly' ? 'bg-white shadow text-gray-900' : 'text-gray-600'}`}>Monthly</button>
             <button onClick={() => setCycle('annual')} className={`px-5 py-2 rounded-full text-sm font-medium transition ${cycle === 'annual' ? 'bg-white shadow text-gray-900' : 'text-gray-600'}`}>Annual <span className="text-[#EF6C33] ml-1">save 10%</span></button>
           </div>
         </div>
+        )}
 
         {loading ? (
           <div className="text-center text-gray-500 py-12">Loading plans…</div>
@@ -923,163 +946,47 @@ export function SignupPage() {
             );
           })()
         ) : (
-          // SPARK — F-135: volume slider (auto-selects the matching Standard
-          // tier price) + Standard/Pro/Business upgrade cards + lead generation.
-          // Slider is index-based (volumes are non-uniform: 5/10/15/25/50/
-          // 100/150/250/500 thousand emails) — the position picks the volume
-          // and the price updates live.
-          (() => {
-            const volumes = cat?.volumes || [];
-            const volIndex = Math.max(0, volumes.findIndex((v) => v.volume === volume));
-            const currentVol = volumes[volIndex] || volumes[0];
-            const addonMeta = (k: 'pro' | 'business') => cat?.featureAddons?.[k] || null;
-            const proAddon = addonMeta('pro');
-            const bizAddon = addonMeta('business');
-            return (
-              <div className="mx-auto max-w-3xl space-y-6">
-                {/* Volume slider */}
-                <div className="rounded-xl bg-white border border-gray-200 p-6">
-                  <div className="flex items-baseline justify-between mb-1">
-                    <label className="text-sm font-semibold text-gray-700">Email volume per month</label>
-                    <span className="text-xs text-gray-500">{volumes.length > 0 ? `${volumes[0].volume} – ${volumes[volumes.length - 1].volume}` : ''}</span>
-                  </div>
-                  {volumes.length === 0 ? (
-                    <p className="text-sm text-amber-600">No SPARK volumes available: Stripe prices not configured.</p>
-                  ) : (
-                    <>
-                      <div className="flex items-baseline gap-3 mb-3">
-                        <span className="text-4xl font-bold text-gray-900">{currentVol?.volume}</span>
-                        <span className="text-base text-gray-500">emails/mo</span>
-                        <span className="ml-auto text-2xl font-bold text-[#EF6C33]">{money(perMonth(currentVol, cycle))}<span className="text-sm font-normal text-gray-500">/mo</span></span>
-                      </div>
-                      {cycle === 'annual' && currentVol && (
-                        <div className="-mt-2 mb-3 text-xs text-gray-500 text-right">billed annually {money(perYear(currentVol, cycle))}/yr</div>
-                      )}
-                      <input
-                        type="range"
-                        min={0}
-                        max={volumes.length - 1}
-                        step={1}
-                        value={volIndex}
-                        onChange={(e) => setVolume(volumes[Number(e.target.value)].volume)}
-                        className="w-full accent-[#EF6C33]"
-                      />
-                      <div className="flex justify-between text-[10px] text-gray-400 mt-1 px-1">
-                        {volumes.map((v) => (
-                          <span key={v.volume} className={v.volume === volume ? 'font-bold text-[#EF6C33]' : ''}>{v.volume}</span>
-                        ))}
-                      </div>
-                      <p className="mt-3 text-xs text-gray-500">
-                        Includes the full SPARK CRM (contacts, email campaigns, templates, forms + hosted pages, insights).
-                        SMS and automations unlock with Pro. Adjustable anytime in Settings post-signup.
-                      </p>
-                    </>
-                  )}
-                </div>
-
-                {/* Feature tier upgrade cards */}
-                <div>
-                  <div className="text-sm font-semibold text-gray-700 mb-2">Upgrade for more features (optional)</div>
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    {/* Standard (included) */}
-                    {/* Standard card — pull features from catalog 5k volume row.
-                        Falls back to the canonical bullet list if catalog omits
-                        them. Fallbacks mirror the SPARK nav gates (SubNav.tsx):
-                        SMS, segments, newsletter, landing pages, automations,
-                        pipelines are Pro; journeys, approvals, attribution,
-                        NPS/referrals are Business (pricing rework 2026-08-21). */}
-                    <button
-                      type="button"
-                      onClick={() => setFeatureAddon('')}
-                      className={`text-left rounded-xl p-4 border-2 transition ${featureAddon === '' ? 'border-[#EF6C33] bg-white shadow-md' : 'border-gray-200 bg-white hover:border-gray-300'}`}
-                    >
-                      <div className="text-xs font-bold uppercase tracking-wide text-gray-500">Standard</div>
-                      <div className="mt-1 text-base font-bold text-gray-900">Included</div>
-                      <ul className="mt-3 space-y-1.5 text-[11px] text-gray-700">
-                        {((cat?.volumes?.find((v) => v.volume === '5k')?.features) || ['Full CRM: contacts, companies, lists, tags', 'Email campaigns + templates + A/B tests', 'Forms with hosted page, embed + QR', 'Deliverability + IA Insights']).map((f) => (
-                          <li key={f} className="flex gap-1.5"><span className="text-[#EF6C33]">✓</span>{f}</li>
-                        ))}
-                      </ul>
-                    </button>
-                    {/* Pro — price + features both from catalog */}
-                    <button
-                      type="button"
-                      disabled={!proAddon}
-                      onClick={() => setFeatureAddon('pro')}
-                      className={`text-left rounded-xl p-4 border-2 transition ${featureAddon === 'pro' ? 'border-[#EF6C33] bg-white shadow-md' : 'border-gray-200 bg-white hover:border-gray-300'} ${!proAddon ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    >
-                      <div className="text-xs font-bold uppercase tracking-wide text-gray-500">Pro</div>
-                      <div className="mt-1 text-base font-bold text-gray-900">+{money(perMonth(proAddon, cycle))}<span className="text-xs font-normal text-gray-500">/mo</span></div>
-                      {cycle === 'annual' && proAddon && (
-                        <div className="text-[10px] text-gray-500">+{money(perYear(proAddon, cycle))}/yr</div>
-                      )}
-                      <ul className="mt-3 space-y-1.5 text-[11px] text-gray-700">
-                        {(proAddon?.features || ['Segments + Newsletter Studio', 'SMS campaigns + inbox', 'Landing pages + prebuilt automations', 'Pipelines, deals + tasks', 'IA Insights Intelligence']).map((f) => (
-                          <li key={f} className="flex gap-1.5"><span className="text-[#EF6C33]">✓</span>{f}</li>
-                        ))}
-                      </ul>
-                    </button>
-                    {/* Business — price + features both from catalog */}
-                    <button
-                      type="button"
-                      disabled={!bizAddon}
-                      onClick={() => setFeatureAddon('business')}
-                      className={`text-left rounded-xl p-4 border-2 transition ${featureAddon === 'business' ? 'border-[#EF6C33] bg-white shadow-md' : 'border-gray-200 bg-white hover:border-gray-300'} ${!bizAddon ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    >
-                      <div className="text-xs font-bold uppercase tracking-wide text-gray-500">Business</div>
-                      <div className="mt-1 text-base font-bold text-gray-900">+{money(perMonth(bizAddon, cycle))}<span className="text-xs font-normal text-gray-500">/mo</span></div>
-                      {cycle === 'annual' && bizAddon && (
-                        <div className="text-[10px] text-gray-500">+{money(perYear(bizAddon, cycle))}/yr</div>
-                      )}
-                      <ul className="mt-3 space-y-1.5 text-[11px] text-gray-700">
-                        {(bizAddon?.features || ['Everything in Pro', 'Journeys + approvals', 'Attribution + audience sync', 'NPS, referrals + contact scoring']).map((f) => (
-                          <li key={f} className="flex gap-1.5"><span className="text-[#EF6C33]">✓</span>{f}</li>
-                        ))}
-                      </ul>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Lead Generation — optional separate add-on */}
-                <div className="rounded-xl bg-white border border-gray-200 p-5">
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Lead Generation (optional)</label>
-                  <select value={leadsPkg} onChange={(e) => setLeadsPkg(e.target.value as '' | 'essentials' | 'growth' | 'authority')} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
-                    <option value="">No lead generation</option>
-                    {Object.entries(cat?.leads || {}).map(([k, v]) => <option key={k} value={k}>{v.name}: {money(perMonth(v, cycle))}/mo (incl. {v.included} leads)</option>)}
-                  </select>
-                  {leadsMeta && (() => {
+          // SPARK: the approved step (SCOPE_SPARK_PLANS_SIGNUP_2026-11-12, Brandon 12 Nov 2026).
+          // Free, or the volume slider (contacts, emails, texts and their price) plus a
+          // feature tier on top (Standard +$0, Pro, Business). Leads are cards, none picked
+          // (his one change to the mockup). One picker, shared with Plan & Pricing > SPARK.
+          <div className="mx-auto max-w-4xl" data-spark-step>
+            {(cat?.volumes || []).length === 0 && (
+              <p className="mb-3 text-center text-sm text-amber-600">Paid SPARK plans can't be bought right now. SPARK Free is still available.</p>
+            )}
+            <SparkPlanPicker
+              catalog={cat}
+              cycle={cycle}
+              onCycleChange={(c) => setCycle(c)}
+              choice={{ free: sparkFree, volume, tier: (featureAddon || 'standard') as SparkTierKey }}
+              onChoiceChange={(c) => {
+                setSparkFree(c.free);
+                setVolume(c.volume);
+                setFeatureAddon(c.tier === 'standard' ? '' : c.tier);
+              }}
+              extra={sparkLeadsExtra}
+              addOns={
+                <SparkLeadsCards
+                  leads={cat?.leads || null}
+                  selected={leadsPkg}
+                  onSelect={(k) => setLeadsPkg(k)}
+                  cycle={cycle}
+                  extraSlot={leadsMeta ? (() => {
                     const addonPerUnit = leadsMeta.addon_pricing
                       ? perMonth({ monthly_usd: leadsMeta.addon_unit_usd, pricing: leadsMeta.addon_pricing }, cycle)
                       : leadsMeta.addon_unit_usd;
                     return (
                       <div className="mt-3">
-                        <label className="block text-xs text-gray-600 mb-1">Leads per month: <strong>{leadsCount}</strong> (includes {leadsMeta.included}; extra billed per {leadsMeta.increment} at {addonPerUnit != null ? money(addonPerUnit) : '-'}/mo)</label>
+                        <label className="block text-xs text-gray-600 mb-1">Leads a month: <strong>{leadsCount}</strong> (includes {leadsMeta.included}; more in steps of {leadsMeta.increment} at {addonPerUnit != null ? money(addonPerUnit) : '-'} a month each)</label>
                         <input type="range" min={leadsMeta.included} max={leadsMeta.included + leadsMeta.increment * 40} step={leadsMeta.increment}
                           value={leadsCount} onChange={(e) => setLeadsCount(Number(e.target.value))} className="w-full accent-[#EF6C33]" />
                       </div>
                     );
-                  })()}
-                </div>
-
-                {/* Total — sparkTotal is the per-month equivalent; multiply by
-                    12 in annual mode to show the actual yearly invoice amount.
-                    Brandon's locked rule: /mo number is the comparison number;
-                    the secondary line shows what they actually pay annually. */}
-                <div className="rounded-xl bg-[#0B1C24] text-white p-5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-white/70">{cycle === 'annual' ? 'Estimated /mo (billed annually)' : 'Estimated monthly'}</span>
-                    <span className="text-2xl font-bold">{money(sparkTotal)}<span className="text-sm font-normal text-white/60">/mo</span></span>
-                  </div>
-                  {cycle === 'annual' && (
-                    <div className="flex items-center justify-between mt-1">
-                      <span className="text-xs text-white/50">Annual invoice</span>
-                      <span className="text-sm font-semibold text-white/80">{money(sparkTotal * 12)}<span className="text-xs font-normal text-white/50">/yr</span></span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })()
+                  })() : null}
+                />
+              }
+            />
+          </div>
         )}
 
         <div className="mt-10 flex flex-col items-center gap-3">
@@ -1093,12 +1000,14 @@ export function SignupPage() {
               onClick={saveAndPickAnother}
               className="rounded-lg border-2 border-[#EF6C33] bg-white px-6 py-3 text-sm font-semibold text-[#EF6C33] hover:bg-[#FFF7F2]"
             >
-              ＋ Add another platform
+              {product === 'spark' ? '+ Add another product' : '＋ Add another platform'}
             </button>
             <button disabled={submitting || !email} onClick={handleContinue}
               className="rounded-lg bg-[#EF6C33] px-8 py-3 text-base font-semibold text-white shadow disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#d75a25]">
               {submitting ? 'Working…' : (
-                pendingAllFree
+                product === 'spark' && pendingCart.length === 1
+                  ? (pendingAllFree ? 'Start SPARK Free' : 'Continue to payment')
+                  : pendingAllFree
                   ? 'Get started free →'
                   : pendingCart.length > 1
                     ? `Continue to checkout (${pendingCart.length} items) →`
@@ -1107,9 +1016,18 @@ export function SignupPage() {
             </button>
           </div>
           <p className="text-xs text-gray-500">
-            {pendingAllFree
-              ? "OLIVER Payments is free, so there's no checkout. You'll set up your account next."
-              : "Secure checkout via Stripe. You'll set up your account right after payment."}
+            {product === 'spark' && pendingCart.length === 1
+              ? (pendingAllFree ? 'No card needed. Move to a paid plan any time.' : "You'll see the full price on the payment page before anything is charged.")
+              : pendingAllFree
+              ? "Free plans need no checkout. You'll set up your account next."
+              : "Secure checkout. You'll set up your account right after payment."}
+          </p>
+          <p className="text-xs text-gray-500">
+            By continuing you agree to the{' '}
+            <a href={LEGAL_LINKS.terms} target="_blank" rel="noopener" className="font-medium text-gray-700 underline underline-offset-2">Terms</a>
+            {' '}and the{' '}
+            <a href={LEGAL_LINKS.privacy} target="_blank" rel="noopener" className="font-medium text-gray-700 underline underline-offset-2">Privacy Policy</a>.
+            {' '}Your business's data stays yours; we never sell it.
           </p>
         </div>
       </main>
@@ -1155,9 +1073,12 @@ function CartBanner({
     if (it.product === 'oliver') return `${planDisplayName('oliver', it.plan)}${isFreeCartItem(it) ? ' (free)' : ''}`;
     if (it.product === 'stella') return `STELLA ${it.plan.charAt(0).toUpperCase()}${it.plan.slice(1)}`;
     if (it.product === 'arion')  return `ARION ${it.plan.charAt(0).toUpperCase()}${it.plan.slice(1)}${it.seo ? ` + SEO ${it.seo}` : ''}`;
-    const fa = it.featureAddon ? ` + ${it.featureAddon}` : '';
-    const lg = it.leads ? ` + Leads ${it.leads}` : '';
-    return `SPARK ${it.volume}${fa}${lg}`;
+    // As on the invoice (Brandon, 12 Nov 2026): "SPARK 5k Pro", "SPARK 25k Standard", "+ Leads Growth".
+    const cap = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+    const tier = it.featureAddon ? cap(String(it.featureAddon)) : 'Standard';
+    const lg = it.leads ? ` + Leads ${cap(String(it.leads))}` : '';
+    if (it.plan === 'lite') return `SPARK Free${lg}`;
+    return `SPARK ${it.volume} ${tier}${lg}`;
   };
   const accentFor: Record<string, string> = { oliver: THEME.oliver, spark: THEME.spark, arion: THEME.arion, stella: THEME.stella };
   return (

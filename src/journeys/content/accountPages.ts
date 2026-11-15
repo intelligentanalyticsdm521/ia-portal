@@ -46,7 +46,7 @@ export const NOTIFICATIONS_STEP: JourneyStep = {
   onPage: [
     { title: "This phone", body: "The switch turns notifications on for this phone. Your browser asks for permission the first time.", targetSelector: '[data-tour="notify-this-phone"]', placement: "bottom" },
     { title: "Send a test notification", body: "Proves the phone is set up: a notification called Test notification arrives on your own devices only.", targetSelector: '[data-tour="notify-test"]', placement: "bottom" },
-    { title: "What reaches you", body: "Posts ready for my OK opens Agents & Automations, Agents, on the post's Needs you. Expenses that need a category opens Ledger & Reporting, Inbox. My weekly report opens your Insights Overview. Each switch saves at once.", targetSelector: '[data-tour="notify-topics"]', placement: "top" },
+    { title: "What reaches you", body: "Posts ready for my OK opens the post's job in Settings, IDA, on its Needs you. Expenses that need a category opens Ledger & Reporting, Inbox. My weekly report opens your Insights Overview. Each switch saves at once.", targetSelector: '[data-tour="notify-topics"]', placement: "top" },
   ],
 };
 
@@ -71,6 +71,174 @@ export const INSTALL_APP_STEP: JourneyStep = {
   ],
 };
 
+// Business groups, phase 1 (approved mockup MOCKUP_BUSINESS_GROUP_2026-11-11, built 11 Nov 2026,
+// Gate B): the Tours and Self Guided of the How Tos "Run several businesses from one sign-in"
+// (help/howto/business-group.ts) and "One bill for your business group" (help/howto/group-bill.ts).
+// Words read 11 Nov 2026 from components/BusinessPicker.tsx, pages/businesses/AllBusinessesPage.tsx,
+// pages/businesses/AddBusinessPage.tsx and components/billing/GroupBillCard.tsx. The practice never
+// presses Add (it makes a real business) and never changes a plan (the bill's picker is a preview).
+const GROUP_SECTION = "Your businesses";
+
+export const BUSINESS_PICKER_STEP: JourneyStep = {
+  ...step(
+    "settings_business_picker",
+    "Business picker",
+    "/app/overview",
+    "The business picker: each of your businesses, one sign-in",
+    "When you own or run more than one company, the business picker at the top of every page switches between them: plans, money, customers, everything follows the business you pick. All businesses shows them side by side with one bill. ARION's site picker is different: it only changes which website of this business you are editing.",
+    GROUP_SECTION,
+    [
+      { targetSelector: '[data-tour="business-picker"]', advance: "click", waitForMs: 6000, title: "Open the business picker", body: "Press the business name at the top of the page.", placement: "bottom", whenMissing: "The business picker shows when you run two or more businesses, or can add one." },
+      { targetSelector: '[data-tour="business-picker-menu"]', advance: "next", waitForMs: 4000, title: "Your businesses", body: "Each business you run, with its plan for each product. Press a business to work in it: the page reloads in that business. Add a business to your group is at the bottom.", placement: "left" },
+      { targetSelector: '[data-tour="business-picker-all"]', advance: "click", waitForMs: 4000, title: "All businesses", body: "Press All businesses to see every business side by side.", placement: "left", whenMissing: "All businesses shows once two of your businesses are in one group." },
+      { targetSelector: '[data-tour="all-businesses-tiles"]', route: "/app/businesses", advance: "next", waitForMs: 6000, title: "A tile per business", body: "Each business's key numbers this month, from the products it has. Open works in that business.", placement: "bottom" },
+      { targetSelector: '[data-tour="all-businesses-usage"]', route: "/app/businesses", advance: "next", waitForMs: 4000, title: "One AI usage allowance", body: "Your businesses share one AI usage allowance: each business's included allowance added together. The bar shows how much each business used this month.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "The business picker", body: "Switches between the businesses you run. All businesses shows them side by side.", targetSelector: '[data-tour="business-picker"]', placement: "bottom", whenMissing: "The business picker shows when you run two or more businesses, or can add one." },
+  ],
+};
+
+export const ALL_BUSINESSES_STEP: JourneyStep = {
+  ...step(
+    "settings_all_businesses",
+    "All businesses",
+    "/app/businesses",
+    "All businesses: your group at a glance",
+    "A tile per business with this month's key numbers, an Open button to work in it, the AI usage your businesses share, IDA's suggestion when the same people are customers of two of your businesses, and Money across your businesses (OLIVER and STELLA, read only, per business plus a total). Each business keeps its own customers, money, books and websites; this page only puts them side by side.",
+    GROUP_SECTION,
+    // Business groups phase 2 (11 Nov 2026): the Tour and Self Guided of All businesses. Show me
+    // only opens a list to look at; nothing is copied until Copy is pressed there.
+    [
+      { targetSelector: '[data-tour="all-businesses-tiles"]', advance: "next", waitForMs: 6000, title: "A tile per business", body: "Each business's key numbers this month. Also <business> customers: how many of this month's new contacts were already customers of your other business.", placement: "bottom" },
+      { targetSelector: '[data-tour="all-businesses-ida"]', advance: "next", waitForMs: 4000, title: "IDA's suggestion", body: "When people your other business already knows become customers here, IDA offers a list of the others who might be a fit. Show me opens that list in SPARK to look at; Not now hides it for this month.", placement: "top", whenMissing: "IDA's suggestion shows when this month's new contacts of one business were already customers of another, and there are more people to list." },
+      { targetSelector: '[data-tour="all-businesses-money"]', advance: "next", waitForMs: 4000, title: "Money across your businesses", body: "OLIVER's revenue and open invoices, and STELLA's profit and loss this month, per business and added up. Read only: each business keeps its own books. Open a business to change anything.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "A tile per business", body: "Up to three numbers from the products each business has: revenue and open invoices from OLIVER, new contacts from SPARK, website leads from ARION, and how many new contacts were already customers of your other business.", targetSelector: '[data-tour="all-businesses-tiles"]', placement: "bottom" },
+    { title: "One AI usage allowance for the group", body: "The allowance is each business's included allowance added together, and every business draws from it. The bar and the sentence show each business's share this month.", targetSelector: '[data-tour="all-businesses-usage"]', placement: "top" },
+    { title: "IDA's suggestion", body: "A list idea when the same people are customers of two of your businesses. Show me opens it in SPARK > Lists; nothing is copied until you press Copy there.", targetSelector: '[data-tour="all-businesses-ida"]', placement: "top", whenMissing: "IDA's suggestion shows when this month's new contacts of one business were already customers of another." },
+    { title: "Money across your businesses", body: "OLIVER and STELLA per business plus a total, read only. Each business keeps its own books, invoices and payment account.", targetSelector: '[data-tour="all-businesses-money"]', placement: "top" },
+  ],
+};
+
+// Business groups phase 2 (mockup tab 3 "SPARK: overlap and lists", built 11 Nov 2026, Gate B): the
+// Tours and Self Guided of the How To "Customers of more than one of your businesses"
+// (help/howto/group-contacts.ts). Words read 11 Nov 2026 from components/spark/CrossBusinessListModal.tsx,
+// pages/spark/SparkListsPage.tsx and components/businesses/GroupContactOverlap.tsx. The practice
+// never presses Copy: it copies real people into this business.
+export const GROUP_SPARK_LIST_STEP: JourneyStep = {
+  ...step(
+    "settings_group_spark_list",
+    "A list from your other business",
+    "/app/services/spark_lists",
+    "A list from your other business",
+    "In SPARK > Lists, From another business makes a list of people your other business knows who are not contacts here yet, for example everyone tagged Sleep consult. Copying them is a deliberate step: consent never copies (everyone starts with marketing emails off, and people who unsubscribed are not copied), and each copy is logged with who did it and when, in both businesses.",
+    GROUP_SECTION,
+    [
+      { targetSelector: '[data-tour="lists-from-another-business"]', advance: "click", waitForMs: 6000, title: "From another business", body: "Press From another business.", placement: "bottom", whenMissing: "From another business shows when this business has SPARK and is in a group with another of your businesses that has SPARK." },
+      { targetSelector: '[data-tour="cross-business-from"]', advance: "next", waitForMs: 6000, title: "Which business", body: "The business the people come from: only businesses in your group that you own or run.", placement: "bottom" },
+      { targetSelector: '[data-tour="cross-business-tag"]', advance: "next", waitForMs: 4000, title: "Which tag", body: "Narrow it to the people with one of that business's tags, or leave Any tag for everyone.", placement: "bottom" },
+      { targetSelector: '[data-tour="cross-business-rule"]', advance: "next", waitForMs: 4000, title: "Who is on the list", body: "The list in words, and how many people it has. Someone who is already a contact here (same email or phone) is left out, and so is anyone who unsubscribed there: the line under it says how many.", placement: "bottom" },
+      { targetSelector: '[data-tour="cross-business-note"]', advance: "next", waitForMs: 4000, title: "Read this first", body: "Copying people between two companies is a deliberate step. For healthcare practices it may need patient permission: check with your compliance contact. Consent never copies: they start with marketing emails off, and anyone who unsubscribed is not copied.", placement: "top" },
+      { targetSelector: '[data-tour="cross-business-copy"]', advance: "next", waitForMs: 4000, title: "Copy is your step", body: "Copy puts these people into this business as new contacts, in a new list, and logs it in both businesses. Press it only when you mean it. To stop here, press Cancel: nothing is copied.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "From another business", body: "A list of people your other business knows who are not contacts here yet, and the logged copy.", targetSelector: '[data-tour="lists-from-another-business"]', placement: "bottom", whenMissing: "From another business shows when this business is in a group with another of your businesses that has SPARK." },
+  ],
+};
+
+export const GROUP_CONTACT_OVERLAP_STEP: JourneyStep = {
+  ...step(
+    "settings_group_also_customer",
+    "Also a customer of your other business",
+    "/app/services/spark_contacts",
+    "Also a customer of your other business",
+    "When the same person (same email or phone) is a contact of two of your businesses, their window in SPARK shows Also a <business> customer, and a card Seen from <business> with the year they became a customer there. Only that fact shows: the other business's notes, money and consent stay in that business.",
+    GROUP_SECTION,
+  ),
+  onPage: [
+    { title: "Also a customer", body: "This person is also a customer of your other business. Only that fact shows here; that business's notes, money and consent stay there.", targetSelector: '[data-tour="contact-group-overlap"]', placement: "bottom", whenMissing: "Open a person who is also a customer of another of your businesses." },
+  ],
+};
+
+export const ADD_BUSINESS_STEP: JourneyStep = {
+  ...step(
+    "settings_add_business",
+    "Add a business",
+    "/app/businesses/add",
+    "Add a business to your group",
+    "For a different company (its own LLC, its own books). It is made under your sign-in with the products and plans you pick, and joins your group: one bill, the lower plan of each product half price, one AI usage allowance. A new location or brand of the same company stays in that business: add a website or a location there instead.",
+    GROUP_SECTION,
+    [
+      { targetSelector: '[data-tour="add-business-name"]', advance: "input", waitForMs: 6000, title: "The new company's name", body: "Type the name of the new company. Then press Next.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-business-products"]', advance: "next", waitForMs: 4000, title: "Its products and plans", body: "Pick a plan for each product the new business needs and leave the rest Off. Each business picks its own plans.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-business-discount"]', advance: "next", waitForMs: 4000, title: "What it costs in your group", body: "The green line says which plans are half price: in each product the business on the lower plan pays half.", placement: "top", whenMissing: "Pick a plan for at least one product and the line appears." },
+      { targetSelector: '[data-tour="add-business-submit"]', advance: "next", waitForMs: 4000, title: "Add is your step", body: "Add makes the new business and adds it to your bill, so press it only for a real company. To stop here, leave the page: nothing is made.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "Name and products", body: "The new company's name, and a plan for each product it needs.", targetSelector: '[data-tour="add-business-products"]', placement: "bottom" },
+    { title: "The discount line", body: "Which of the new plans are the lower plans in your group, and so half price.", targetSelector: '[data-tour="add-business-discount"]', placement: "top", whenMissing: "Pick a plan for at least one product and the line appears." },
+  ],
+};
+
+// Add a website (MOCKUP_ADD_A_WEBSITE_2026-11-11, approved 15 Nov 2026; pages/sites/AddWebsiteFlow.tsx).
+// The Tour points at the steps; Self Guided walks steps 1 to 5 with you and STOPS before "Pay and build my
+// website", which charges the card on file and buys the domain: the practice never pays and never buys.
+export const ADD_WEBSITE_STEP: JourneyStep = {
+  ...step(
+    "sites_new",
+    "Add a website",
+    "/app/sites/new",
+    "Add another website",
+    "For a new location, another brand or service, or a different business. Answer who it is for, its brand, its domain and a few details (filled in from your first website), then check the price for your plan and pay: the new website is built for you with AI, in Website Studio. IDA Free has one website; Standard and up can add more.",
+    "Digital Presence",
+    [
+      { targetSelector: '[data-tour="add-website-who"]', advance: "click", waitForMs: 6000, title: "Who is it for?", body: "Pick one: a new location of this business, another brand or service of it, or a different business.", placement: "bottom", whenMissing: "On IDA Free the card says another website is on paid plans: See plans shows them." },
+      { targetSelector: '[data-tour="add-website-next"]', advance: "click", waitForMs: 4000, title: "Continue", body: "Press Continue. (Its own business, linked as a sister, opens Add a business first.)", placement: "top" },
+      { targetSelector: '[data-tour="add-website-brand"]', advance: "click", waitForMs: 6000, title: "Its brand", body: "Use your current brand, keep the colors with a new name, or start a new brand. A new name goes in Business name.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-website-next"]', advance: "click", waitForMs: 4000, title: "Continue", body: "Press Continue.", placement: "top" },
+      { targetSelector: '[data-tour="add-website-domain-kind"]', advance: "next", waitForMs: 6000, title: "Its domain", body: "I want a new domain searches for one we buy for you; I already own one checks a domain you have. For practice, pick I already own one. Then press Next.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-website-domain-input"]', advance: "input", waitForMs: 4000, title: "Type the domain", body: "Type a domain you own, like yourbusiness.com. Then press Next.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-website-domain-check"]', advance: "click", waitForMs: 4000, title: "Check it", body: "Press Check. In your account with us: we set it up, nothing to do. Elsewhere: the steps to point it to us show here.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-website-next"]', advance: "click", waitForMs: 4000, title: "Continue", body: "Press Continue.", placement: "top" },
+      { targetSelector: '[data-tour="add-website-about"]', advance: "next", waitForMs: 6000, title: "About it", body: "Filled in from your first website: the industry, the address or service area, the services (each gets its own page) and who you serve. Change anything. Then press Next.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-website-next"]', advance: "click", waitForMs: 4000, title: "Continue to checkout", body: "Press Continue. Nothing is charged yet.", placement: "top" },
+      { targetSelector: '[data-tour="add-website-checkout"]', advance: "next", waitForMs: 8000, title: "Review and checkout", body: "Another website: the price for your plan, or Included. The domain's first year. Today: what is charged now, prorated to your billing day, on the card on file.", placement: "bottom" },
+      { targetSelector: '[data-tour="add-website-pay"]', advance: "next", waitForMs: 4000, title: "Pay and build is your step", body: "Pay and build my website charges the card on file and buys the domain, so press it only for a real website. This practice stops here: nothing is charged or bought.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "Six steps", body: "Who is it for, Brand, Domain, About, Checkout, Done. The step you are on is orange.", targetSelector: '[data-tour="add-website-steps"]', placement: "bottom", whenMissing: "On IDA Free the steps are not shown: another website is on paid plans." },
+    { title: "Who is it for?", body: "A new location, another brand or service, or a different business. A different business can be its own business, linked as a sister, or kept inside this one.", targetSelector: '[data-tour="add-website-who"]', placement: "bottom" },
+  ],
+};
+
+export const GROUP_BILL_STEP: JourneyStep = {
+  ...step(
+    "settings_group_bill",
+    "Your group's bill",
+    "/app/settings/plan-pricing",
+    "One bill for your group",
+    "At the top of Plan & Pricing: every business's plan for each product and what it costs a month. For each product two or more of your businesses use, the highest plan is full price and every other business pays half. A product only one business uses is full price.",
+    GROUP_SECTION,
+    [
+      { targetSelector: '[data-tour="group-bill"]', advance: "next", waitForMs: 6000, title: "One bill for your group", body: "One block per business, read like the invoice: each plan and its price, then the business's subtotal, its group discount and its total.", placement: "bottom", whenMissing: "The group's bill shows when this business is in a group and you run every business in it." },
+      { targetSelector: '[data-tour="group-bill-plan"]', advance: "input", waitForMs: 4000, title: "Try a different plan", body: "Use Change next to any plan. The bill shows what it would be, and the discount follows the lower plan.", placement: "bottom" },
+      { targetSelector: '[data-tour="group-bill-preview"]', advance: "next", waitForMs: 4000, title: "Nothing has changed yet", body: "This is a preview. A plan changes in that business's own Plan & Pricing: Open goes there. Undo puts the bill back.", placement: "top", whenMissing: "Pick a different plan in the table first." },
+      { targetSelector: '[data-tour="group-bill-savings"]', advance: "next", waitForMs: 4000, title: "Group discounts", body: "What the half-price plans take off your bill each month.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "One bill for your group", body: "Each business with its plans, its subtotal, its discount and its total.", targetSelector: '[data-tour="group-bill"]', placement: "bottom", whenMissing: "The group's bill shows when this business is in a group and you run every business in it." },
+    { title: "The total", body: "Everything your businesses pay together each month.", targetSelector: '[data-tour="group-bill-total"]', placement: "left" },
+  ],
+};
+
 // Plan & Pricing (Gate B for the 10 Nov 2026 catalogs, the caps and the add-ons bought in the app,
 // 12 Nov 2026): the Tour and Self Guided of "Your plan" in the OLIVER, SPARK and ARION basics How Tos.
 // The practice only points: Manage plan, Remove, Subscribe and Payment method & invoices change a
@@ -81,7 +249,7 @@ export const PLAN_PRICING_STEP: JourneyStep = {
     "Plan & Pricing",
     "/app/settings/plan-pricing",
     "Plan & Pricing: what you have and what it includes",
-    "Your products and plans, your invoices from us, and changing or adding a plan. Each product has four plans, and each plan has its own limits: users, storage, contacts, emails and how many price book items. A page your plan does not include says which plan has it.",
+    "Your products and plans, your invoices from us, and changing or adding a plan. Each product has its plans, and each plan has its own limits: users, storage, contacts, emails and how many price book items. SPARK is Free, or how much you send plus the features you want. A page your plan does not include says which plan has it.",
     "Your account",
     [
       { targetSelector: '[data-plan-card]', advance: "next", waitForMs: 8000, title: "One card for each product", body: "Each card shows the plan you are on, what it costs a month, and one line under it: when it renews, that it ends, or that it is not bought yet. Add a product from its card; Remove asks first, and the product stays on until the date its line shows.", placement: "right" },
@@ -93,32 +261,68 @@ export const PLAN_PRICING_STEP: JourneyStep = {
     { title: "Your products", body: "One card for each product: the plan you are on, what it costs a month, and a line under it saying when it renews, that it ends, or that it is not bought yet. A business that already pays for a product keeps the price it pays today.", targetSelector: '[data-plan-card]', placement: "right", whenMissing: "The product cards show once the page has loaded your plan." },
     { title: "Manage plan", body: "Opens that product's own plan page: Live usage at the top (what you have used this month, reset on the 1st), then the four plans side by side. The limits that differ by plan are users, storage, contacts, emails, price book items and document designs. At a limit, the next upload, import or send says so, and what you already have stays.", targetSelector: '[data-plan-card]', placement: "right" },
     { title: "Payment method and invoices", body: "On each product's card, Payment method & invoices opens our payment page in a new tab: your card, and every invoice we have sent you. Only a business admin sees the button.", targetSelector: '[data-plan-card]', placement: "right" },
+    { title: "The SPARK card", body: "SPARK shows Free, or your features and volume (for example Pro, 25k volume), what each part costs and the total a month, and this month's emails, contacts and texts. On Free it says where replies go and offers See paid plans. With no SPARK yet it offers Start SPARK Free (no card) and See plans.", targetSelector: '[data-plan-card="spark"]', placement: "right", whenMissing: "The SPARK card shows once the page has loaded your plan." },
     { title: "Add-ons", body: "OLIVER add-ons (such as texting for your jobs) are bought here, each its own monthly subscription on top of your plan. The IDA Shop (shop and donations) comes with ARION Pro; on Free and Standard it is an add-on that is coming soon. The Client Experience add-on is retired: the customer portal look and your own domain are on Invoicing & Administration, Customers, Customer & Crew Portals, Edit portal.", targetSelector: '[data-oliver-addons]', placement: "top", whenMissing: "OLIVER add-ons show here once your business has OLIVER." },
   ],
 };
 
+// SPARK plan page (approved 12 Nov 2026, SCOPE_SPARK_PLANS_SIGNUP_2026-11-12): Plan & Pricing >
+// SPARK > Manage plan, the same picker as the sign-up SPARK step. The Tour and Self Guided of the
+// "Look at your plan" part of the CRM & Marketing basics How To. The practice only points: Save
+// change, Upgrade and Move to Free change a real plan, so they are the person's own step, never Next.
+export const SPARK_PLAN_STEP: JourneyStep = {
+  ...step(
+    "spark_usage",
+    "SPARK plan",
+    "/app/services/spark_usage",
+    "Your SPARK plan: Free, or how much you send plus the features you want",
+    "This month's usage at the top, then the same picker as sign-up: Free, the slider that sets your emails, contacts and texts and their price, and Standard, Pro or Business on top for features. The total shows your new price against what you pay now. Lead Generation is below it.",
+    "Your account",
+    [
+      { targetSelector: '[data-spark-free]', advance: "next", waitForMs: 8000, title: "Free", body: "500 contacts and 1,000 emails a month, no card. No inbox and no texts: replies go to your own email. Your plan shows on this card when you are on Free.", placement: "bottom" },
+      { targetSelector: '#spark-volume-range', advance: "next", waitForMs: 4000, title: "1. How much you send", body: "The slider sets your emails, contacts and texts a month, and the price beside it. Texts send on Pro and Business.", placement: "bottom" },
+      { targetSelector: '[data-spark-tier="pro"]', advance: "next", waitForMs: 4000, title: "2. Which features", body: "Standard is included. Pro and Business are a flat monthly amount on top, for features only. Your plan is marked on the card you have.", placement: "top" },
+      { targetSelector: '[data-spark-total]', advance: "next", waitForMs: 4000, title: "Your new price", body: "Adds the volume, the features and any Lead Generation card, and says what you pay now. Monthly or Yearly at the top switches every price.", placement: "top" },
+      { targetSelector: '[data-spark-save]', advance: "next", waitForMs: 4000, title: "Save change is your step", body: "Save change (Upgrade on Free, Move to Free for Free) changes your real plan, so this practice does not press it. You see the exact amount before anything is charged.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "Free", body: "500 contacts and 1,000 emails a month, no card, no inbox and no texts. Replies go to your own email address.", targetSelector: '[data-spark-free]', placement: "bottom" },
+    { title: "1. How much you send", body: "The slider: each stop sets your emails, contacts and texts a month and its price.", targetSelector: '#spark-volume-range', placement: "bottom" },
+    { title: "2. Which features", body: "Standard is included; Pro and Business are a flat monthly amount on top, for features only.", targetSelector: '[data-spark-tier="standard"]', placement: "top" },
+    { title: "The total", body: "Your new price, and what you pay now. A change is prorated on your next bill; moving to Free waits for the end of the period you paid for, and your contacts stay.", targetSelector: '[data-spark-total]', placement: "top" },
+  ],
+};
+
 export const ACCOUNT_STEPS: JourneyStep[] = [
-  step("portal_overview", "Home", "/app/overview", "Home — where every day starts", "Every product you have, and what needs you today. Until your business is set up, Finish setup sits near the top: it walks you through your profile and each product, saves as you go, and goes away when you finish. The left rail opens each product; the account menu at the top right holds your settings. The name and logo follow the web address you opened the Portal from; your account and data are the same on either."),
-  step("settings_hub", "All settings", "/app/settings", "All settings — one page for your business's setup", "Every business setting in one place: your business, brand, plan, AI and agent usage, team, connected accounts, sender domain, phone and texting. Open any tile to change it."),
-  step("settings_your_business", "Your business", "/app/settings/your-business", "Your business — what every agent reads", "What a new hire would ask: what you do, what you sell, where you work, your hours, how you talk and your time zone. Fill it in once; every agent and every draft reads it."),
-  step("settings_responder", "The Responder", "/app/settings/responder", "The Responder — your receptionist", "Who it answers, what it drafts, and what it may send on its own when a message comes in."),
-  step("settings_business_profile", "Business Profile", "/app/settings/business-profile", "Business Profile — name, address, phone, logo", "The details that show on your emails, invoices and pages. Change them here once."),
-  step("settings_brand_identity", "Brand Identity", "/app/settings/brand-identity", "Brand Identity — your look everywhere", "Your logo, colors, fonts, voice and tagline. Designs, emails and images use them."),
+  step("portal_overview", "Home", "/app/overview", "Home: where every day starts", "Every product you have, and what needs you today. Until your business is set up, Finish setup sits near the top: it walks you through your profile and each product, saves as you go, and goes away when you finish. The left rail opens each product; the account menu at the top right holds your settings. The name and logo follow the web address you opened the Portal from; your account and data are the same on either."),
+  step("settings_hub", "All settings", "/app/settings", "All settings: one page for your business's setup", "Every business setting in one place: your business, brand, plan, AI and agent usage, team, connected accounts, sender domain, phone and texting. Open any tile to change it."),
+  step("settings_your_business", "Your business", "/app/settings/your-business", "Your business: what every agent reads", "What a new hire would ask: what you do, what you sell, where you work, your hours, how you talk and your time zone. Fill it in once; every agent and every draft reads it."),
+  step("settings_responder", "The Responder", "/app/settings/responder", "The Responder: your receptionist", "Who it answers, what it drafts, and what it may send on its own when a message comes in."),
+  step("settings_business_profile", "Business Profile", "/app/settings/business-profile", "Business Profile: name, address, phone, logo", "The details that show on your emails, invoices and pages. Change them here once."),
+  step("settings_brand_identity", "Brand Identity", "/app/settings/brand-identity", "Brand Identity: your look everywhere", "Your logo, colors, fonts, voice and tagline. Designs, emails and images use them."),
   PLAN_PRICING_STEP,
-  step("settings_usage_plan", "AI and agent usage", "/app/settings/usage-plan", "AI and agent usage — this month's meter", "How much of this month's AI and agent usage you have used, what each agent used, boosts and bigger plans, and switching agents on. At 100% work waits; nothing is charged automatically."),
-  step("settings_team_members", "Team Members", "/app/settings/team-members", "Team Members — invite your team", "Invite people to your business; each gets their own sign-in and a role (Admin, User or Read only). Your accountant can also get the Accountant role in Settings (the gear), OLIVER, Team Access.", "Your account", INVITE_PRACTICE),
-  step("settings_integrations", "Connected Accounts", "/app/settings/integrations", "Connected Accounts — Google, Bing, Stripe", "Connect the accounts the platform reads from: Google, Bing, your payments, and your lead sources."),
-  step("settings_sender_domain", "Email Sender Domain", "/app/settings/sender-domain", "Email Sender Domain — send as your business", "The records that prove your email domain is yours, and the check that they are right. Until it is verified, email can't go out from your own address."),
-  step("settings_phone_texting", "Phone & texting", "/app/settings/phone-texting", "Phone & texting — your numbers", "Your business numbers, texts used this month, the texting registration, and who asked you to stop texting them."),
+  SPARK_PLAN_STEP,
+  step("settings_usage_plan", "AI and agent usage", "/app/settings/usage-plan", "AI and agent usage: this month's meter", "How much of this month's AI and agent usage you have used, what each agent used, boosts and bigger plans, and switching agents on. At 100% work waits; nothing is charged automatically."),
+  step("settings_team_members", "Team Members", "/app/settings/team-members", "Team Members: invite your team", "Invite people to your business; each gets their own sign-in and a role (Admin, User or Read only). Your accountant can also get the Accountant role in Settings (the gear), OLIVER, Team Access.", "Your account", INVITE_PRACTICE),
+  step("settings_integrations", "Connected Accounts", "/app/settings/integrations", "Connected Accounts: Google, Bing, Stripe", "Connect the accounts the platform reads from: Google, Bing, your payments, and your lead sources."),
+  step("settings_sender_domain", "Email Sender Domain", "/app/settings/sender-domain", "Email Sender Domain: send as your business", "The records that prove your email domain is yours, and the check that they are right. Until it is verified, email can't go out from your own address."),
+  step("settings_phone_texting", "Phone & texting", "/app/settings/phone-texting", "Phone & texting: your numbers", "Your business numbers, texts used this month, the texting registration, and who asked you to stop texting them."),
   step("settings_data_privacy", "Data & Privacy", "/app/settings/data-privacy", "Data & Privacy", "Ask for a copy of your data, and how long we keep it."),
   step("help", "Help", "/app/help", "Help: the How To guides", "Every walkthrough written out as numbered steps, the same steps the Tour shows, listed by the left rail's groups and their sections. To take a Tour or do it Self Guided, press Help (the ? at the top of every page)."),
-  step("settings_tutorials", "Tutorials", "/app/settings/tutorials", "Tutorials: your switches for the built-in help", "Turn the welcome walk-through and builder tips on or off, run onboarding again, and see when you last took each walkthrough. These are yours: nobody else in your business is affected."),
+  step("settings_tutorials", "Tutorials", "/app/settings/tutorials", "Tutorials: your switches for the built-in help", "Turn the welcome walk-through and builder tips on or off, show or hide Get started and the next step strip on Home for this business, run onboarding again, and see when you last took each walkthrough. These are yours: nobody else in your business is affected."),
   step("settings_account", "Account Settings", "/app/account", "Account Settings", "Your name, the address you sign in with, what reaches your phone (the Notifications tab), and how to change your password."),
   NOTIFICATIONS_STEP,
   INSTALL_APP_STEP,
-  step("team_access", "Team access", "/app/team-access", "Team access — who sees which product", "Which products each person on your team can open."),
-  step("sites_new", "Add a website", "/app/sites/new", "Add a website", "Adds another website to your account and shows its setup as it goes.", "Digital Presence"),
-  step("consulting_client_projects", "Your projects", "/app/consulting/projects", "Your projects — the work we are doing for you", "Each project with its milestones and what is next.", "Consulting"),
+  BUSINESS_PICKER_STEP,
+  ALL_BUSINESSES_STEP,
+  ADD_BUSINESS_STEP,
+  GROUP_BILL_STEP,
+  GROUP_SPARK_LIST_STEP,
+  GROUP_CONTACT_OVERLAP_STEP,
+  step("team_access", "Team access", "/app/team-access", "Team access: who sees which product", "Which products each person on your team can open."),
+  ADD_WEBSITE_STEP,
+  step("consulting_client_projects", "Your projects", "/app/consulting/projects", "Your projects: the work we are doing for you", "Each project with its milestones and what is next.", "Consulting"),
   step("consulting_client_deliverables", "Your deliverables", "/app/consulting/deliverables", "Your deliverables", "Everything we delivered: logos, copy, designs and documents, to review and download.", "Consulting"),
   step("consulting_client_requests", "Your requests", "/app/consulting/requests", "Your requests", "Ask us for work and follow each request.", "Consulting"),
 ];

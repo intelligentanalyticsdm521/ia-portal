@@ -30,7 +30,7 @@
 // MUTATION CHECKS (each broken on purpose, seen red, restored, 2026-10-01):
 //   · defaultTicked — drop the `p.default &&` test          → "pre-ticks whoever the API marks default" RED
 //   · ProjectPeopleSection — remove the primary_missing line → "No primary person — pick one" RED
-//   · ProposalBuilder — send without `{ recipients }`        → "the builder's Send carries recipients" RED
+//   · ProposalStudio — send without `{ recipients }`         → "the builder's Send carries recipients" RED
 //   · deliverableVisibility — ignore client_visible          → "Not visible to the client yet" RED
 //   (fix pass, 2 Oct)
 //   · recipientsFrom — build the raw recipients from the search's current
@@ -304,7 +304,7 @@ describe("ProjectPeopleSection (rendered)", () => {
       projectId: "p", viewerRole: "founder",
       initial: { people: [{ ...OWNER, is_primary: 0 }], primary_missing: true },
     });
-    assert.match(none, /No primary person — pick one/);
+    assert.match(none, /No primary person: pick one/);
     const empty = ui.render(ui.ProjectPeopleSection, {
       projectId: "p", viewerRole: "founder", initial: { people: [], primary_missing: true },
     });
@@ -414,12 +414,12 @@ describe("RecipientPickerDialog (rendered)", () => {
 /* ── The builder and the modal, pinned on source ────────────────────────── */
 
 describe("the proposal builder sends to the people ticked", () => {
-  const src = read("builder/proposal/ProposalBuilder.tsx");
+  const src = read("builder/proposal/ProposalStudio.tsx");
 
   test("the builder's Send carries recipients when a project is attached", () => {
     assert.match(src, /projectId\?: string \| null;/);
     assert.match(src, /api\.post<[^>]*>\(\s*`\/proposals\/\$\{id\}\/send`,\s*recipients && recipients\.length \? \{ recipients \} : undefined,/);
-    assert.match(src, /if \(send && attachedProjectId && recipients === undefined\) \{ setPickingRecipients\(true\); return; \}/);
+    assert.match(src, /if \(send && attachedProjectId && recipients === undefined\) \{ setPickingRecipients\(true\); return null; \}/);
     assert.match(src, /<RecipientPickerDialog[\s\S]*?kind="contractual"/);
   });
 
@@ -469,8 +469,8 @@ describe("CPP-T2/T3: the builder header puts its buttons on a second row before 
     const modal = read("components/IadmModal.tsx");
     assert.match(modal, /data-header-wrap=\{wrapHeader && !chrome \? "1" : undefined\}/, "the wrap attribute is never set on a strip");
     assert.match(frame, /maxWidth: 420, overflow: "hidden"/, "the name box is up to 420px and shrinks first");
-    const builder = read("builder/proposal/ProposalBuilder.tsx");
-    assert.match(builder, /width: "100%", minWidth: 0, padding: "0 0 2px"/, "the name fills the box the strip keeps for it, never forcing its width");
+    // The proposal's own name input in this strip went with its shell (One
+    // Creative Studio, 11 Nov 2026): Document Studio's top bar names the document.
   });
 });
 
@@ -486,7 +486,7 @@ describe("the project modal", () => {
 
   test("Proposals tab: New proposal for this project opens the builder with the project; rows say Sent to …", () => {
     assert.match(src, /New proposal for this project/);
-    assert.match(src, /<ProposalBuilder[\s\S]*?projectId=\{projectId\}/);
+    assert.match(src, /<ProposalStudio[\s\S]*?projectId=\{projectId\}/);
     assert.match(src, /\{p\.last_sent_to && \([\s\S]*?Sent to \{p\.last_sent_to\}/);
   });
 

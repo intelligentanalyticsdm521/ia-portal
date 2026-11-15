@@ -75,7 +75,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "The phone is for the basics: finding out what to work on, looking at your reports, sending a quick quote, and asking IDA. The bar at the bottom has five buttons.",
         "Home: the Command Center, what needs you today. Reports: each product's Insights Overview, grouped All, Money, Customers and Online. The + button: Quick quote, Proposal from a template, and the other quick adds (a new invoice, job, customer, receipt, expense, contact or post). Ask IDA: the chat, full screen. Menu: every product and page.",
-        "Creative Studio (Social, Canvas and Media Studio) and the workflow builders are made for a bigger screen. On a phone they say Open this on a tablet or computer, with Email me the link to send yourself the link. A proposal's layout opens the same way; a quick quote is done on the phone.",
+        "Social Hub, Creative Studio (Canvas and Media Studio) and the workflow builders are made for a bigger screen. On a phone they say Open this on a tablet or computer, with Email me the link to send yourself the link. A proposal's layout opens the same way; a quick quote is done on the phone.",
       ],
     },
   ],

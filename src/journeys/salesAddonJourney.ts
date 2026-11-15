@@ -28,7 +28,7 @@
 //                   deals are won and lost, Summarize this deal / Draft my next email, round
 //                   robin, proposal approval
 //   SPARK Pro       Property Maps (CRM & Marketing > Sales > Property Maps, the deal card's
-//                   Measure and the Property Maps widget in the proposal builder's Elements
+//                   Measure and the Property Maps widget in Document Studio's widget
 //                   list; county facts). Any Pro plan until 6 Nov 2026 (migration 115).
 //   OLIVER Pro      smart pricing
 //
@@ -118,7 +118,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
     keywords: ["sales", "spark sales", "sales add-on", "where is the sales add-on", "what does spark pro include for sales", "what does spark business add for sales", "deals and pipelines", "sales menu"],
     explain: {
       title: "Sales: the Sales section of the menu",
-      body: "Sales is the Sales section of CRM & Marketing: Deals, Pipelines and Proposals. Leads, just above it, holds the Lead Inbox, Find leads and Lead sources, and Call list and Conversations are in Outreach. A Sales page your plan does not include keeps its place with a lock and says what its plan adds. It comes with your SPARK plan. SPARK Pro: the deals board with the forecast on top, Proposals, proposals from a card, proposal tracking, your own sales booking page, Call and Follow up. SPARK Business adds the forecast by rep, Renewals and upsells, why deals are won and lost, the AI deal assistant, round robin and proposal approval. Property Maps (CRM & Marketing > Sales > Property Maps, with the county's facts, and a widget in the proposal builder) comes with SPARK Pro, and smart pricing with OLIVER Pro. We start with your pipeline.",
+      body: "Sales is the Sales section of CRM & Marketing: Deals, Pipelines and Proposals. Leads, just above it, holds the Lead Inbox, Find leads and Lead sources, and Call list and Conversations are in Outreach. A Sales page your plan does not include keeps its place with a lock and says what its plan adds. It comes with your SPARK plan. SPARK Pro: the deals board with the forecast on top, Proposals, proposals from a card, proposal tracking, your own sales booking page, Call and Follow up. SPARK Business adds the forecast by rep, Renewals and upsells, why deals are won and lost, the AI deal assistant, round robin and proposal approval. Property Maps (CRM & Marketing > Sales > Property Maps, with the county's facts, and a widget in Document Studio) comes with SPARK Pro, and smart pricing with OLIVER Pro. We start with your pipeline.",
       targetSelector: `a[href='${PIPELINES}']`,
       placement: "right",
     },
@@ -384,7 +384,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
       },
       {
         title: "Follow up",
-        body: "SPARK Pro. Follow up opens the same drawer on its Follow up tab: pick one of the Sales templates (Follow up after a proposal, Wake a quiet deal, Before the booked visit). Start the follow-up runs it for this one person, emailing as the deal's owner, and it leaves by itself when they reply, book, sign the proposal, or the deal is won or lost. It shows in CRM & Marketing > Journeys & Automations > Journeys, where you can pause it. A template your plan does not include says what it needs.",
+        body: "SPARK Pro. Follow up opens the same drawer on its Follow up tab: pick one of the Sales templates (Follow up after a proposal, Wake a quiet deal, Before the booked visit). Start the follow-up runs it for this one person, emailing as the deal's owner, and it leaves by itself when they reply, book, sign the proposal, or the deal is won or lost. It shows in CRM & Marketing > Journeys > Journeys, where you can pause it. A template your plan does not include says what it needs.",
         targetSelector: onCard("[data-deal-follow-up]"),
         placement: "left",
         whenMissing: NO_DEAL,
@@ -398,7 +398,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
       },
       {
         title: "Make a proposal",
-        body: "SPARK Pro. Make a proposal opens the proposal builder with this person picked (Open the proposal, once there is one); signing it makes them a Customer and the deal Won. The builder lists Property Maps in its Elements list (SPARK Pro: drag it where the measured map and its priced lines go), smart pricing (with OLIVER Pro: what your past proposals say about these prices) and, with SPARK Business when your business asks for it, a manager's approval before it goes out: Needs approval, Waiting for approval, Approved or Sent back.",
+        body: "SPARK Pro. Make a proposal opens Document Studio with this person picked (Open the proposal, once there is one); signing it makes them a Customer and the deal Won. Its widgets include Property Maps (SPARK Pro: the measured map and its priced lines land where you are), smart pricing (with OLIVER Pro: what your past proposals say about these prices) and, with SPARK Business when your business asks for it, a manager's approval before it goes out: Needs approval, Waiting for approval, Approved or Sent back.",
         targetSelector: onCard("[data-make-proposal]"),
         placement: "left",
         whenMissing: NO_DEAL,
@@ -417,31 +417,30 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
         advance: "click",
         waitForMs: 3000,
         title: "Make a proposal",
-        body: "Click Make a proposal on the same card. The proposal builder opens with this person picked; nothing is saved or sent until you press a button in it. (Someone from your Lead Inbox moves to your contacts, so the proposal can go to them.)",
+        body: "Click Make a proposal on the same card. Document Studio opens with this person picked; nothing is saved or sent until you press a button in it. (Someone from your Lead Inbox moves to your contacts, so the proposal can go to them.)",
         placement: "left",
         whenMissing: "No card yet: make a deal first.",
       },
       {
-        // 2 Nov 2026 (clicked on production): Make a proposal opens the
-        // template library first, so the next step's builder never showed
-        // until the person picked how to start.
+        // One Creative Studio (11 Nov 2026): Document Studio opens on the start
+        // screen every studio shares (its blank card carries this anchor).
         targetSelector: "[data-tour='template-library-blank']",
         advance: "click",
         waitForMs: 5000,
         title: "Pick how to start",
-        body: "The template library opens first. Click a template, then Load it, or click Start from an empty page at the bottom left. Click Start from an empty page to carry on.",
+        body: "Document Studio opens on the start screen every studio has. Click a template, then Load it, or click Start from an empty page (this card). Click it to carry on.",
         placement: "top",
-        whenMissing: "The proposal opened straight in the builder: press Next.",
+        whenMissing: "The proposal opened straight in Document Studio: press Next.",
       },
       {
-        // 6 Nov 2026 (Brandon): Property Maps is a widget in the Elements list, not a top-bar button.
-        targetSelector: "[data-widget-kind='property_maps']",
+        // 6 Nov 2026 (Brandon): Property Maps is a widget, not a top-bar button. Document Studio's tile.
+        targetSelector: '[data-tour="ds-widgets"]',
         advance: "next",
         waitForMs: 8000,
         title: "Property Maps, in the proposal",
-        body: "SPARK Pro. Property Maps is in the Elements list on the left, in the last group. Drag it onto the proposal where the measured property should go: the same tool opens in a box, Use these brings back what you saved on the deal, and Add (the number of) lines to the proposal puts the picture with each shape's size labeled and one priced line per shape right there. Without SPARK Pro it is greyed with a padlock. Press Next.",
+        body: "SPARK Pro. Property Maps is in the widgets on the left, in the Document group. Click it: the same tool opens in a box, Use these brings back what you saved on the deal, and Add (the number of) lines to the proposal puts the picture with each shape's size labeled and one priced line per shape after the part you selected (or after your last priced line). Without SPARK Pro it says which plan it comes with. Press Next.",
         placement: "right",
-        whenMissing: "The proposal builder is still opening, or its Elements list is folded away. Press Next once it shows.",
+        whenMissing: "Document Studio is still opening. Press Next once its widgets show.",
       },
       {
         targetSelector: "[data-smart-price-panel], [data-smart-price-locked]",
@@ -460,10 +459,10 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
         whenMissing: "No chip: your business does not ask for approval. It is turned on in Sales settings > Authority settings > Proposal approval.",
       },
       {
-        targetSelector: '[data-builder-anchor="send"]',
+        targetSelector: '[data-tour="ds-apply"]',
         advance: "next",
         title: "Sending is your step",
-        body: "Send to customer emails the proposal to them, so this walkthrough never presses it. Press it only when the proposal is ready. Save Draft is in the menu beside it; closing the builder without saving keeps nothing. Press Next to finish.",
+        body: "Send to customer emails the proposal to them, so this walkthrough never presses it. Press it only when the proposal is ready. Save draft is in the same bar; Back with unsaved changes asks whether to save them first. Press Next to finish.",
         placement: "bottom",
       },
     ],

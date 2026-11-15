@@ -90,7 +90,7 @@ function fmtNum(n: number | null | undefined): string {
   return Number(n).toLocaleString();
 }
 
-/** embedded: the "Every post" list under the Social Studio calendar (22 Oct 2026). */
+/** embedded: the "Every post" list under the Social Hub calendar (22 Oct 2026). */
 export function SocialContentPage({ embedded = false }: { embedded?: boolean } = {}) {
   const sparkApi = useSparkApi();
   const navigate = useNavigate();
@@ -227,7 +227,7 @@ export function SocialContentPage({ embedded = false }: { embedded?: boolean } =
             type="button"
             className="text-sky-600 underline"
             onClick={() => navigate("/app/services/my_brand_calendar")}
-          >Social Studio</button>.
+          >Social Hub</button>.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -250,7 +250,7 @@ export function SocialContentPage({ embedded = false }: { embedded?: boolean } =
                   <div className="flex items-center gap-2 flex-wrap">
                     {failed ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700">
-                        <AlertCircle size={11} /> Didn't publish — retry from Social Studio
+                        <AlertCircle size={11} /> Didn't publish: retry from Social Hub
                       </span>
                     ) : (
                       <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${chip.cls}`}>{chip.label}</span>
@@ -258,7 +258,7 @@ export function SocialContentPage({ embedded = false }: { embedded?: boolean } =
                     {r.targets.map((t, i) => {
                       const b = PLATFORM_BRAND[t.platform] || { color: "#64748B", label: t.platform };
                       return (
-                        <span key={i} title={`${b.label}${t.error_class ? ` — ${t.error_class}` : ""}`}
+                        <span key={i} title={`${b.label}${t.error_class ? `: ${t.error_class}` : ""}`}
                           style={{ background: `${b.color}18`, color: b.color }}
                           className="rounded-full px-2 py-0.5 text-[11px] font-semibold">
                           {b.label}{t.error_class ? " !" : ""}

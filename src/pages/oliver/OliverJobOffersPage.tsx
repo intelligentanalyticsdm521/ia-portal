@@ -153,7 +153,7 @@ export function OliverJobOffersPage() {
     <OliverPageWrapper title="Job Offers" subtitle="Broadcast jobs to workers and track who claims them" error={error} loading={loading && !offers.length}>
       <PageHeader
         title="Job Offers"
-        subtitle="Send a job offer to multiple workers — first to accept gets it."
+        subtitle="Send a job offer to multiple workers: first to accept gets it."
         actions={<Button variant="primary" onClick={() => setShowBroadcast(true)}><Megaphone size={12} /> Broadcast new offer</Button>}
       />
 
@@ -175,7 +175,7 @@ export function OliverJobOffersPage() {
       {!offers.length && !loading && filter === "all" ? (
         <EmptyState
           title="No job offers yet"
-          description="Broadcast a job to several workers at once — first to accept claims it. Great for filling slots on short notice."
+          description="Broadcast a job to several workers at once: first to accept claims it. Great for filling slots on short notice."
           action={<Button variant="primary" onClick={() => setShowBroadcast(true)}>+ Broadcast your first offer</Button>}
         />
       ) : (
@@ -255,7 +255,7 @@ function BroadcastModal({ onClose, onCreated, api }: {
         <div style={{ padding: 20, display: "grid", gap: 14 }}>
           <label><span style={pLabel}>Job</span>
             <select style={pInput} value={jobId} onChange={(e) => setJobId(e.target.value)}>
-              <option value="">— Pick a job —</option>
+              <option value="">Pick a job</option>
               {jobs.map((j) => (<option key={j.job_id} value={j.job_id}>{j.title || j.job_id.slice(0, 8)}</option>))}
             </select>
           </label>

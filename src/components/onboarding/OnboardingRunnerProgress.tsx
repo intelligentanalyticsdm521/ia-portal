@@ -99,7 +99,7 @@ function statusSubtext(
       return `Retrying… attempt ${n} of ${m}`;
     }
     case "failed_server_busy":
-      return "We are trying — this is taking longer than usual. We have been notified and will reach out shortly. You can also try again.";
+      return "We are trying: this is taking longer than usual. We have been notified and will reach out shortly. You can also try again.";
     case "skipped":
       return "Skipped for now.";
     case "done":

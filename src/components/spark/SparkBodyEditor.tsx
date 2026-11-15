@@ -189,7 +189,7 @@ function ImagePopover({ editor, onClose, onUpload }: ImagePopoverProps) {
       />
 
       <label className="mb-1 block text-[11px] font-medium text-slate-600">
-        Describe it <span className="font-normal text-slate-400">— shown if the picture cannot load</span>
+        Describe it <span className="font-normal text-slate-400">: shown if the picture cannot load</span>
       </label>
       <input
         value={alt}
@@ -744,7 +744,7 @@ export function SparkBodyEditor({
               setTagOpen((v) => !v);
             }}
             active={tagOpen}
-            title="Insert merge tag — auto-fills with each recipient's info"
+            title="Insert merge tag: auto-fills with each recipient's info"
           >
             <TagIcon className="mr-1 h-3.5 w-3.5" />
             Merge tag
@@ -792,7 +792,7 @@ export function SparkBodyEditor({
           <div className="px-2 py-1 text-[10px] uppercase font-bold tracking-wide text-slate-500">
             Merge tag
             {autoTrigger.filter && (
-              <span className="text-slate-400 normal-case font-normal"> — filter: {autoTrigger.filter}</span>
+              <span className="text-slate-400 normal-case font-normal">: filter: {autoTrigger.filter}</span>
             )}
           </div>
           {autoFiltered.map((t, idx) => (

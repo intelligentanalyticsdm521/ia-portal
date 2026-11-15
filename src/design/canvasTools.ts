@@ -93,3 +93,40 @@ export function arrangeOrder(ids: string[], id: string, how: Arrange): string[] 
   const to = how === "front" ? rest.length : how === "back" ? 0 : how === "forward" ? Math.min(rest.length, i + 1) : Math.max(0, i - 1);
   return [...rest.slice(0, to), id, ...rest.slice(to)];
 }
+
+/** How far each new item steps down and to the right of the one before it: 3% of the page's short side. */
+export function cascadeStep(page: { width: number; height: number }): number {
+  return Math.max(10, Math.round(Math.min(page.width, page.height) * 0.03));
+}
+
+/**
+ * A new item's place on a canvas (DEFECT 11 Nov 2026: every new item landed on
+ * the same middle spot, exactly on the one before). Sized for its kind; the
+ * first sits in the middle of the page, as it always did. When an item already
+ * sits on that spot (its middle on the spot's middle), the new one steps down
+ * and to the right of it, the way design editors cascade new elements; when a
+ * step would leave the page, it wraps back to the page's left or top edge.
+ * Always inside the page.
+ */
+export function newCanvasFrame(page: { width: number; height: number }, type: string, taken: Frame[] = []): { x: number; y: number; w: number; h: number } {
+  const square = type === "qr-code" || type === "icon";
+  // A Frame is a square photo; a Grid and a Chart need room for their pictures and bars (11 Nov 2026 port).
+  const roomy = type === "frame" || type === "photo-grid" || type === "chart";
+  const w = Math.round(Math.min(page.width, roomy ? page.height : page.width) * (square ? 0.25 : roomy ? 0.5 : 0.6));
+  const h = square || type === "frame" || type === "photo-grid" ? w : type === "chart" ? Math.round(w * 0.6) : Math.round(page.height * (type === "text" ? 0.15 : type === "shape" ? 0.2 : 0.12));
+  const x0 = Math.round((page.width - w) / 2);
+  const y0 = Math.round((page.height - h) / 2);
+  const step = cascadeStep(page);
+  const roomX = Math.max(1, page.width - w + 1);
+  const roomY = Math.max(1, page.height - h + 1);
+  const busy = (x: number, y: number) => {
+    const cx = x + w / 2, cy = y + h / 2;
+    return taken.some((t) => Math.abs(t.x + t.w / 2 - cx) < step / 2 && Math.abs(t.y + t.h / 2 - cy) < step / 2);
+  };
+  for (let i = 0; i < 500; i++) {
+    const x = (x0 + i * step) % roomX;
+    const y = (y0 + i * step) % roomY;
+    if (!busy(x, y)) return { x, y, w, h };
+  }
+  return { x: x0, y: y0, w, h };
+}

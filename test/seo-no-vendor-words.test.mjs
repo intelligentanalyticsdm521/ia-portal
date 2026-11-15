@@ -110,7 +110,7 @@ test('(skeptic) no SEO screen promises a check faster than the plan runs it, or 
   const usage = read('pages/arion/ArionUsagePage.tsx');
   assert.match(usage, /"25 tracked keywords · 3 competitors", "Monthly rank checks/);
   assert.match(usage, /"60 tracked keywords · 5 competitors", "Weekly rank checks[^"]*", "Site audit every 14 days", "Link checks every quarter/);
-  assert.match(usage, /"Link checks every month, with our link strength", "Weekly AI search checks — AI Overviews \+ AI Mode \+ ChatGPT \+ Gemini \+ Claude/);
+  assert.match(usage, /"Link checks every month, with our link strength", "Weekly AI search checks: AI Overviews \+ AI Mode \+ ChatGPT \+ Gemini \+ Claude/);
   const signup = read('pages/signup/SignupPage.tsx');
   assert.match(signup, /growth: '60 keywords · weekly ranks · quarterly link checks/);
   assert.match(signup, /essentials: '25 keywords · 3 competitors · monthly ranks'/);
@@ -124,5 +124,5 @@ test('the words that replaced them are actually there (absence alone passes on a
   assert.match(read('components/iainsights/arionSearchRules.ts'), /SEO tracking is not set up\./);
   assert.match(read('arion/pages/seo/SeoMarketMonitor.tsx'), /once each watched page has been checked on at least 2 days/);
   assert.match(read('arion/pages/seo/SeoReports.tsx'), /Keep this report/);
-  assert.match(read('config/serviceCatalog.ts'), /SEO summary — What to do next \(3 to 5 actions from your own data\), our visibility score/);
+  assert.match(read('config/serviceCatalog.ts'), /SEO summary: What to do next \(3 to 5 actions from your own data\), our visibility score/);
 });

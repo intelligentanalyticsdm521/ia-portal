@@ -60,7 +60,7 @@ function describeSchedule(s: PayoutSchedule | null | undefined): string {
     case "daily":   return `Automatically every day,${delay || " once funds clear"}`;
     case "weekly":  return `Automatically every week${s.weekly_anchor ? ` on ${s.weekly_anchor}` : ""}${delay}`;
     case "monthly": return `Automatically every month${s.monthly_anchor ? ` on day ${s.monthly_anchor}` : ""}${delay}`;
-    case "manual":  return "Manual — money stays in Stripe until someone sends it";
+    case "manual":  return "Manual: money stays in Stripe until someone sends it";
     default:        return s.interval;
   }
 }
@@ -205,7 +205,7 @@ export function PaymentsPayoutsCard() {
               </div>
             </>
           ) : (
-            <div className="mt-1 text-sm text-gray-500">Couldn't load your fee — the full breakdown still works.</div>
+            <div className="mt-1 text-sm text-gray-500">Couldn't load your fee: the full breakdown still works.</div>
           )}
         </div>
 
@@ -257,7 +257,7 @@ export function PaymentsPayoutsCard() {
         <div className="px-4 py-3">
           <div className="text-xs font-medium uppercase tracking-wide text-gray-500">Bank account</div>
           <div className="mt-1 text-sm text-gray-600">
-            Your bank details live with Stripe, not with us — we never see your account number.
+            Your bank details live with Stripe, not with us: we never see your account number.
           </div>
 
           {/* An account the business connected themselves is theirs: they have a

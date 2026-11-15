@@ -340,11 +340,11 @@ const KNOWN_REFUSALS: Record<string, (n: number, months: { text: string; count: 
   period_closed: (n, m) => {
     const several = m.count > 1 || (m.count === 0 && n > 1);
     return `${plural(n, "is", "are")} in ${several ? "months" : "a month"} you've closed${m.text ? ` (${m.text})` : ""}`
-      + ` — reopen ${several ? "those months" : "that month"} under Period Close to change ${plural(n, "it", "them")}`;
+      + `: reopen ${several ? "those months" : "that month"} under Period Close to change ${plural(n, "it", "them")}`;
   },
   not_in_inbox: (n) => `${plural(n, "was", "were")} no longer waiting in your inbox`,
   already_void: (n) => `${plural(n, "was", "were")} voided, so ${plural(n, "it's", "they're")} already out of your books`,
-  not_found: () => "could not be found — refresh the page and try again",
+  not_found: () => "could not be found: refresh the page and try again",
   personal_not_allowed: (n) => `${plural(n, "is", "are")} money coming in, which ${MONEY_IN_PERSONAL_RULE.replace(/^money coming in /, "")}`,
 };
 
@@ -478,7 +478,7 @@ export function bulkPersonalQuestion(eligible: number, skipped: number): string 
 export function queueLine(total: number, loaded: number): string {
   if (total <= 0) return "";
   if (loaded >= total) return `${total} to review`;
-  return `${total} to review — showing ${loaded}`;
+  return `${total} to review: showing ${loaded}`;
 }
 
 /** How many the "Show more" control would add (0 = nothing left to load). */
@@ -528,7 +528,7 @@ export function showMoreOutcome<T extends { transaction_id: string }>(
 export function shownNote(s: { search: string; filterLabel: string | null; shown: number; loaded: number; more: number }): string {
   const searching = s.search.trim().length > 0;
   if (!searching && !s.filterLabel) return "";
-  const rest = s.more > 0 ? ` — Show more below to ${searching ? "search" : "see"} the rest` : "";
+  const rest = s.more > 0 ? `: Show more below to ${searching ? "search" : "see"} the rest` : "";
   if (searching) return `${s.shown} of the ${s.loaded} shown match${rest}`;
   return `${s.shown} of the ${s.loaded} shown ${plural(s.shown, "is", "are")} ${String(s.filterLabel).toLowerCase()}${rest}`;
 }

@@ -16,6 +16,9 @@
 // Persistence:
 //   - The two SWITCHES are per-person and server-side: core.user_preference via
 //     platform-api /me/preferences (usePreference).
+//   - The two HOME switches (13 Nov 2026: Get started, Next step) are per person
+//     PER BUSINESS, same store (useBusinessPreference). Hiding either on Home
+//     turns it off here; turning it on here brings it back.
 //   - Last-taken dates: oliver-api /onboarding/tour-state (help/tourState.ts), keyed
 //     <group>-guided and <group>-walkthrough, with this browser's mirror. A read that
 //     fails shows no date and says nothing on screen.
@@ -27,7 +30,7 @@ import { Link } from "react-router-dom";
 import { ChevronLeft, Clock, GraduationCap } from "lucide-react";
 import { OnboardingWizardModal } from "../../components/consulting/OnboardingWizardModal";
 import { useAppState } from "../../app/AppState";
-import { usePreference } from "../../prefs/preferencesContext";
+import { useBusinessPreference, usePreference } from "../../prefs/preferencesContext";
 import { useHelpTree } from "../../help/useHelpTree";
 import { formatTakenDate, tourKey, useTourState } from "../../help/tourState";
 import { railGroupColor } from "../../config/productTheme";
@@ -148,6 +151,18 @@ function TutorialSettings({
         help="The short welcome box that opens when you start building a page, an email or a proposal."
       />
 
+      <HomeSwitch
+        prefKey="home.getStarted.hidden"
+        label="Get started on Home"
+        help="The list of first steps across your products on Home. Hide it there with the X, or tick a step Done; both stick on every computer. For this business only."
+      />
+
+      <HomeSwitch
+        prefKey="home.nextStepStrip.hidden"
+        label="Next step under the header"
+        help="The slim strip under the top bar that names your next setup step. For this business only."
+      />
+
       <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
         <div>
           <div className="text-sm font-medium text-gray-900">Run onboarding again</div>
@@ -166,6 +181,72 @@ function TutorialSettings({
         </button>
       </div>
     </section>
+  );
+}
+
+/**
+ * One Home switch: ON means shown. The stored key is "hidden", so the switch
+ * writes the opposite of what it shows. Per person, for the business you are in.
+ */
+function HomeSwitch({
+  prefKey,
+  label,
+  help,
+}: {
+  prefKey: "home.getStarted.hidden" | "home.nextStepStrip.hidden";
+  label: string;
+  help: string;
+}) {
+  const { value: hidden, set, available, error } = useBusinessPreference(prefKey);
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const shown = !hidden;
+
+  const toggle = async () => {
+    setBusy(true);
+    setSaveError(null);
+    try {
+      await set(shown);
+    } catch (e) {
+      setSaveError((e as Error).message || "That did not save.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+      <div>
+        <div className="text-sm font-medium text-gray-900">{label}</div>
+        <div className="mt-1 text-xs text-gray-500">{help}</div>
+        {(saveError || error) && (
+          <div className="mt-1 text-xs text-red-600">{saveError || error}</div>
+        )}
+        {!available && !saveError && (
+          <div className="mt-1 text-xs text-amber-700">
+            This cannot be saved yet on this environment.
+          </div>
+        )}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={shown}
+        aria-label={label}
+        data-pref={prefKey}
+        disabled={busy}
+        onClick={() => void toggle()}
+        className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 after:absolute after:-top-2 after:-bottom-2 after:left-0 after:right-0 after:content-[''] ${
+          shown ? "bg-black" : "bg-gray-300"
+        }`}
+      >
+        <span
+          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+            shown ? "translate-x-5" : "translate-x-0.5"
+          }`}
+        />
+      </button>
+    </div>
   );
 }
 

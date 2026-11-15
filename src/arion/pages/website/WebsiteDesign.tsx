@@ -342,7 +342,7 @@ export function WebsiteDesign() {
               <button type="button" style={smallButton} onClick={() => setChromeValue(f.key, 0)}>Take it off</button>
             )}
             {f.key in chromeDraft && (
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Changed — press Save.</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Changed: press Save.</span>
             )}
           </div>
         ) : (

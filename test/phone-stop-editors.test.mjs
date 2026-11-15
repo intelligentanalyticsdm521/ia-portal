@@ -14,8 +14,8 @@
 //   B  at 390 each editor shows the stop with its title and its noun, Back closes
 //      it, the editor never mounts and never says it owns the screen (so the Ask
 //      ARGUS bubble stays): Website Studio, Email Studio, Newsletter Studio,
-//      Document Studio, a canvas studio, the old website/email/landing shell,
-//      Template Studio, the proposal builder, the Workflow Builder, FORGE's grid,
+//      Document Studio, a canvas studio, Website Studio on a WordPress page,
+//      Template Studio, the proposal (Document Studio), the Workflow Builder, FORGE's grid,
 //      a FORGE report table
 //   C  at 800 (a tablet) no editor shows the stop
 //   D  the buttons: Email me the link posts the path and the title to LUMEN and
@@ -111,9 +111,9 @@ before(async () => {
         import { createRoot } from "react-dom/client";
         import { MemoryRouter } from "react-router-dom";
         import { DesignBuilder } from "./src/design/ui/DesignBuilder.tsx";
-        import { BuilderShell } from "./src/builder/BuilderShell.tsx";
+        import { WebsitePageStudio } from "./src/arion/sites/WebsitePageStudio.tsx";
         import { StudioBuilder } from "./src/builder/adapters/mybrand/StudioBuilder.tsx";
-        import { ProposalBuilder } from "./src/builder/proposal/ProposalBuilder.tsx";
+        import { ProposalStudio } from "./src/builder/proposal/ProposalStudio.tsx";
         import { FlowBuilderModal } from "./src/components/flows/FlowBuilderModal.tsx";
         import { ForgeEntityPage } from "./src/pages/forge/ForgeEntityPage.tsx";
         import { PhoneGate, PhoneStop } from "./src/components/mobile/PhoneStop.tsx";
@@ -131,9 +131,9 @@ before(async () => {
           newsletter: (p) => createElement(DesignBuilder, { mode: "email", kit, storageKey: "t:nl", starter: () => site, blank: () => site, studioName: "Newsletter Studio", onClose: p.onClose }),
           document: (p) => createElement(DesignBuilder, { mode: "document", kit, storageKey: "t:doc", starter: () => site, blank: () => site, onClose: p.onClose }),
           canvas: (p) => createElement(DesignBuilder, { mode: "designhub", kit, storageKey: "t:canvas", starter: () => site, blank: () => site, onClose: p.onClose }),
-          shell: (p) => createElement(BuilderShell, { open: true, onClose: p.onClose, adapter: "landing", title: "Spring landing page" }),
+          wordpress: (p) => createElement(WebsitePageStudio, { pageId: 1, api: {}, onClose: p.onClose }),
           template: (p) => createElement(StudioBuilder, { open: true, onClose: p.onClose, designId: null }),
-          proposal: (p) => createElement(ProposalBuilder, { api, proposalId: "pr-1", onClose: p.onClose, onSaved: () => {} }),
+          proposal: (p) => createElement(ProposalStudio, { api, proposalId: "pr-1", onClose: p.onClose, onSaved: () => {} }),
           workflow: (p) => createElement(FlowBuilderModal, { open: true, flowId: null, onClose: p.onClose }),
           forge: () => createElement(ForgeEntityPage, { entity: "clients" }),
           gate: () => createElement(PhoneGate, { stop: { title: "Thing", noun: "page" } }, createElement("p", { "data-the-editor": "" }, "the editor")),
@@ -206,9 +206,9 @@ const EDITORS = [
   ["newsletter", "Newsletter Studio", "newsletter"],
   ["document", "Document Studio", "document"],
   ["canvas", "Canvas Studio", "design"],
-  ["shell", "Spring landing page", "page"],
+  ["wordpress", "Website Studio", "page"],
   ["template", "Template Studio", "design"],
-  ["proposal", "Proposal builder", "proposal"],
+  ["proposal", "Document Studio", "proposal"],
   ["workflow", "Workflow Builder", "workflow"],
   ["forge", "Clients", "table"],
 ];
@@ -310,8 +310,9 @@ describe("D. the two buttons", () => {
 describe("E. where the stops are wired", () => {
   test("E1 every door goes through the phone check before the editor", () => {
     assert.match(read("src/design/ui/DesignBuilder.tsx"), /export function DesignBuilder\(props: DesignBuilderProps\) \{[\s\S]*?<PhoneGate stop=\{[\s\S]*?<DesignBuilderEditor \{\.\.\.props\} \/>/);
-    assert.match(read("src/builder/BuilderShell.tsx"), /if \(p\.open && isPhone\) \{/);
-    assert.match(read("src/builder/proposal/ProposalBuilder.tsx"), /if \(isPhone\) \{\s*return <PhoneStop title="Proposal builder"/);
+    // 11 Nov 2026: BuilderShell is deleted; a WordPress page opens in Website Studio, which stops first.
+    assert.match(read("src/arion/sites/WebsitePageStudio.tsx"), /if \(isPhone\) return <PhoneStop title="Website Studio" noun="page"/);
+    assert.match(read("src/builder/proposal/ProposalStudio.tsx"), /if \(isPhone\) \{\s*return <PhoneStop title="Document Studio" subtitle=\{[^\n]*\} noun="proposal" onBack=\{props\.onClose\} \/>;\s*\}\s*return <ProposalDocument \{\.\.\.props\} \/>;/);
     assert.match(read("src/components/flows/FlowBuilderModal.tsx"), /if \(props\.open && isPhone\) return <PhoneStop title="Workflow Builder"/);
     assert.match(read("src/builder/adapters/mybrand/StudioBuilder.tsx"), /if \(p\.open && isPhone\) return <PhoneStop title="Template Studio"/);
     assert.match(read("src/pages/forge/ForgeReportsPage.tsx"), /\) : isPhone \? \(\s*<PhoneStop variant="inline" title=\{activeReport\?\.title \|\| 'Report'\} noun="report" \/>/);

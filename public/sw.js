@@ -44,7 +44,7 @@ const OFFLINE_URL = '/offline.html';
  * carry the IDA icon; every other address keeps IA's, exactly as before. The list is the IDA hosts of
  * src/config/brand.ts BRAND_HOSTS (test/ida-apps.test.mjs keeps them equal).
  */
-const IDA_HOSTS = ['portal.getida.ai', 'ida.localhost'];
+const IDA_HOSTS = ['app.getida.ai', 'portal.getida.ai', 'ida.localhost'];
 const IS_IDA = IDA_HOSTS.includes(String((self.location && self.location.hostname) || '').toLowerCase());
 const NOTIFY_ICON = IS_IDA ? '/ida-icon-192.png' : '/icon-192.png';
 const SHELL = IS_IDA

@@ -160,10 +160,10 @@ export function QuickBooksCard({ api }: { api: Api }) {
     <div className="card">
       <div className="card-hdr">
         <div>
-          <div className="card-ttl">Accounting — QuickBooks Online</div>
+          <div className="card-ttl">Accounting: QuickBooks Online</div>
           <div className="card-sub">
             Send your customers, invoices, payments and refunds to QuickBooks so your accountant works from the
-            same numbers you do. One direction only — nothing in QuickBooks changes anything in OLIVER.
+            same numbers you do. One direction only: nothing in QuickBooks changes anything in OLIVER.
           </div>
         </div>
         <StatePill state={state} />

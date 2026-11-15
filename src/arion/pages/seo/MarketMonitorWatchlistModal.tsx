@@ -379,7 +379,7 @@ function SuggestionsTab({
 
       <h3 style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>Competitor pages</h3>
       {compByDomain.size === 0 && (
-        <div style={{ fontSize: 12, color: '#94A3B8' }}>No competitor suggestions yet — add competitors on the Competitors page first.</div>
+        <div style={{ fontSize: 12, color: '#94A3B8' }}>No competitor suggestions yet: add competitors on the Competitors page first.</div>
       )}
       {Array.from(compByDomain.entries()).map(([domain, list]) => (
         <div key={domain} style={{ marginBottom: 20 }}>
@@ -419,7 +419,7 @@ function LimitEscalationBanner() {
         worth professional attention. Rather than sell you a larger bucket, we'd rather point our team at it directly.
       </p>
       <ConsultingUpsell
-        headline="Let IA build you a custom monitoring strategy"
+        headline="Let {agency} build you a custom monitoring strategy"
         subtext="One of our strategists will scope the watchlist, interpret the diffs you care about, and propose either a consulting engagement or an Enterprise plan tuned to your portfolio."
         serviceType="SEO Strategy"
         triggerPage="seo-market-monitor-watchlist"

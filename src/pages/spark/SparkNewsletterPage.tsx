@@ -29,13 +29,10 @@
  */
 import { useEffect, useState, useCallback } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
-import { useOliverApi } from "../../hooks/useOliverApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkTable } from "../../components/spark/SparkTable";
 import { Plus, Newspaper, FileText, Trash2, MoreHorizontal, FolderOpen, Mail, Send, Globe, Undo2 } from "lucide-react";
-import { EmailBuilder } from "../../builder/adapters/email/EmailBuilder";
-import type { EmailWire } from "../../builder/adapters/email/emailDoc";
 import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
 import { EmailStudio } from "../../design/ui/EmailStudio";
 import { PullFromWebsiteModal, webVersionOf } from "../../design/ui/NewsletterReformat";
@@ -44,12 +41,14 @@ import { webHtml } from "../../design/email/webFormat";
 import { readStudioDesign, type FinishedEmail } from "../../design/email/finish";
 import type { DesignSite } from "../../design/schema";
 import { useAppState } from "../../app/AppState";
-// 27 Oct 2026 (Brandon's walk before the 29 Oct send): the start screen every
-// time, drafts kept on the account, the business's real details, a past issue
-// or a saved template as the next issue.
-import { NewsletterStart } from "../../design/ui/NewsletterStart";
-import { newsletterStarter } from "../../design/email/samples";
-import { asNextIssue, browserDraft, missingNotice, withBusiness, DRAFT_SOURCE, type BusinessDetails } from "../../design/email/newsletterStart";
+// 27 Oct 2026 (Brandon's walk before the 29 Oct send): drafts kept on the
+// account, the business's real details, a past issue or a saved template as
+// the next issue. 11 Nov 2026 (one Creative Studio): "New issue" opens the
+// shared start screen every studio opens on (pick a template or start blank),
+// past issues among its templates; never the last thing on the screen.
+import { asNextIssue, DRAFT_SOURCE, type BusinessDetails } from "../../design/email/newsletterStart";
+import type { StoredEmail } from "../../design/email/fromBuilderEmail";
+import type { StudioTemplate } from "../../design/studioTemplates";
 import {
   DEFAULT_NEWSLETTER_SETTINGS, STATUS_WORDS, goesOutWords, scheduleSummary, type NewsletterSettings,
 } from "../../lib/newsletterSchedule";
@@ -76,7 +75,6 @@ const STATUS_PILL: Record<"draft" | "published" | "sent", string> = {
 
 export function SparkNewsletterPage() {
   const spark = useSparkApi();
-  const oliver = useOliverApi();
   const { get, post, put, del, ready } = spark;
   const [list, setList] = useState<NewsletterIssue[]>([]);
   const [error, setError] = useState<unknown>(null);
@@ -116,10 +114,8 @@ export function SparkNewsletterPage() {
   /** The row whose ⋯ menu is open. */
   const [menuFor, setMenuFor] = useState<number | null>(null);
 
-  /** The issue open in the older builder. `"new"` means one that does not exist yet. */
-  const [editing, setEditing] = useState<NewsletterIssue | "new" | null>(null);
-  /** The issue open in Newsletter Studio (Email Studio, newsletter type). */
-  const [studio, setStudio] = useState<{ issue: NewsletterIssue | null; initial: DesignSite | null; notice: string | null; post: { id: number; url: string | null } | null } | null>(null);
+  /** The issue open in Newsletter Studio (Email Studio, newsletter type): a row (`stored`), a design made here (`initial`), or nothing yet (the start screen). */
+  const [studio, setStudio] = useState<{ issue: NewsletterIssue | null; initial: DesignSite | null; stored?: StoredEmail | null; notice: string | null; post: { id: number; url: string | null } | null } | null>(null);
   const [lists, setLists] = useState<Array<{ id: number; name: string }>>([]);
   /** Newsletter settings and the schedule (LUMEN GET /newsletter-settings). */
   const [settings, setSettings] = useState<NewsletterSettings | null>(null);
@@ -132,32 +128,40 @@ export function SparkNewsletterPage() {
   const tenantName = (active?.tenant as { name?: string; tenantName?: string } | undefined)?.name
     ?? (active?.tenant as { tenantName?: string } | undefined)?.tenantName ?? "";
   const businessName = business?.business_name || tenantName || "Your Business";
-  const tenantId = (active?.tenant as { tenantId?: string } | undefined)?.tenantId ?? "business";
-  /** Where Email Studio keeps a new issue in this browser (EmailStudio's storageKey for "newsletter-new"). */
-  const newDraftKey = `ia.design.email.v1:${tenantId}:newsletter-new`;
-  /** D-NEWSLETTER-START-SCREEN: "New issue" opens the start screen, every time. */
-  const [starting, setStarting] = useState(false);
   const [templates, setTemplates] = useState<NewsletterTemplate[] | null>(null);
   const nextIssue = list.reduce((m, n) => Math.max(m, n.issue_number || 0), 0) + 1;
   const todayLabel = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const statusOf = (n: NewsletterIssue) => n.status ?? "draft";
-  /** Opens an issue where it was built: Newsletter Studio, or the older builder for one made there. */
+  /**
+   * "New issue" opens Newsletter Studio on the shared start screen; an issue
+   * opens itself, whatever made it (an older builder issue is converted when
+   * it opens, design/email/fromBuilderEmail.ts).
+   */
   const openIssue = (n: NewsletterIssue | "new") => {
-    if (n === "new") { setStarting(true); void loadTemplates(); return; }
-    const design = readStudioDesign(n.document_json);
-    if (design) setStudio({ issue: n, initial: design, notice: null, post: null });
-    else setEditing(n);
+    if (n === "new") { setStudio({ issue: null, initial: null, stored: null, notice: null, post: null }); return; }
+    setStudio({ issue: n, initial: null, stored: { design: n.document_json, html: n.content_html, subject: n.title, preheader: n.summary }, notice: null, post: null });
   };
+  /** The start screen's "Your templates": every past issue designed in the studio, as a copy that becomes the next issue. */
+  const pastIssueTemplates: StudioTemplate[] = list
+    .filter((n) => readStudioDesign(n.document_json) && n.content_source !== DRAFT_SOURCE)
+    .sort((a, b) => (b.issue_number || 0) - (a.issue_number || 0))
+    .map((n) => ({
+      id: `issue-${n.id}`, name: `Issue #${n.issue_number}: ${n.title}`, source: "yours" as const, categories: [],
+      useCase: `A copy of issue #${n.issue_number}. Issue #${n.issue_number} stays as it was.`, bestFor: "Keeping the same shape every month.",
+      site: () => readStudioDesign(n.document_json)!,
+    }));
 
-  const load = useCallback(async () => {
+  /** `silent`: refresh the list without the page's loading state, which unmounts what is open (Newsletter Studio). */
+  const load = useCallback(async (o: { silent?: boolean } = {}) => {
     if (!ready) return;
-    setLoading(true); setError(null);
+    if (!o.silent) setLoading(true);
+    setError(null);
     try {
       const r = await get<{ data: NewsletterIssue[] }>("/api/v1/newsletters");
       setList(r.data || []);
     } catch (err) { setError(err); } finally { setLoading(false); }
   }, [get, ready]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
   const loadSettings = useCallback(async () => {
     try {
       const r = await get<{ data: NewsletterSettings }>("/api/v1/newsletter-settings");
@@ -185,71 +189,9 @@ export function SparkNewsletterPage() {
     try { const r = await get<{ data: Array<{ id: number; name: string }> }>("/api/v1/lists"); setLists(r?.data || []); } catch { setLists([]); }
   }, [get]);
 
-  // The studio's "Add template" lists the saved templates: read them when it opens without the start screen.
+  // The studio's "Add template" lists the saved templates: read them when it opens.
   const studioOpen = !!studio;
   useEffect(() => { if (studioOpen && templates === null) void loadTemplates(); }, [studioOpen]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  /** Start the studio on a design chosen on the start screen. */
-  const startWith = (initial: DesignSite, notice: string | null = null) => {
-    setStarting(false);
-    setStudio({ issue: null, initial, notice, post: null });
-  };
-  const readBrowserDraft = () => { try { return browserDraft(localStorage, newDraftKey); } catch { return null; } };
-
-  /**
-   * Save what the older builder built.
-   *
-   * The MODEL and the rendered body are written together, from one render, so
-   * the row can never hold a body and a model that disagree — which was the
-   * defect behind three different pictures of one proposal.
-   */
-  const saveIssue = useCallback(async (
-    wire: EmailWire,
-    meta: { subject: string; title: string; preheader: string },
-  ): Promise<number | null> => {
-    const payload = {
-      title: meta.title,
-      summary: meta.preheader || null,
-      content_html: wire.content_html,
-      content_text: wire.content_text,
-      document_json: wire.document_json,
-      content_source: "builder",
-    };
-    if (editing && editing !== "new") {
-      await put(`/api/v1/newsletters/${editing.id}`, payload);
-      await load();
-      return editing.id;
-    }
-    /* D-25: the SERVER numbers the issue. */
-    const r = await post<{ data: NewsletterIssue }>("/api/v1/newsletters", payload);
-    // Keep the builder open on the row that now exists, so a second Save
-    // updates it instead of creating issue after issue.
-    const saved = (r as any)?.data ?? r;
-    if (saved?.id) setEditing(saved as NewsletterIssue);
-    await load();
-    // RETURNED, not read back off state (the 2026-09-16 walk mailed the wrong row).
-    return saved?.id ?? null;
-  }, [editing, load, post, put]);
-
-  /**
-   * Send yourself this exact email, through the path a real send uses.
-   * It saves FIRST, on purpose: the server sends what is stored.
-   */
-  const testSend = useCallback(async (
-    wire: EmailWire,
-    meta: { subject: string; title: string; preheader: string },
-    to: string,
-    previewContactId?: string | null,
-  ) => {
-    const target = await saveIssue(wire, meta);
-    if (!target) throw new Error("The issue did not save, so there was nothing to send.");
-    const r = await post<{ data?: { message?: string } }>(`/api/v1/newsletters/${target}/test-send`, {
-      to,
-      subject: meta.subject,
-      preview_contact_id: previewContactId || null,
-    });
-    return (r as any)?.data?.message || `Sent to ${to}. It went out exactly as a real send would.`;
-  }, [post, saveIssue]);
 
   /** The web version of an issue, as a website post (design/email/webFormat, the re-format the website gets). */
   const webBodyOf = (n: NewsletterIssue, f?: FinishedEmail) => {
@@ -289,6 +231,8 @@ export function SparkNewsletterPage() {
       // The builder stays open on the row that now exists, so the next save updates it.
       if (row?.id) setStudio((s) => (s ? { ...s, issue: row, post: null } : s));
     }
+    // Whatever happens next, the studio reopens on THIS issue as saved, never on the start screen.
+    if (row?.id) setStudio((s) => (s ? { ...s, issue: row, initial: f.document_json, stored: null } : s));
     if (row?.id) {
       try {
         const body = webBodyOf(row, f);
@@ -298,7 +242,7 @@ export function SparkNewsletterPage() {
         }
       } catch (err) { setActionError(`Saved. The website draft did not save: ${plainError(err)}`); }
     }
-    await load();
+    await load({ silent: true });
     return row;
   }
 
@@ -371,7 +315,7 @@ export function SparkNewsletterPage() {
     setMenuFor(null);
     setConfirmAsk({
       title: `Delete issue #${issue.issue_number} “${issue.title}”?`,
-      body: "It goes from this list for good. This cannot be undone. An issue already on your website, or one a send was built from, is refused — and your newsletter says why.",
+      body: "It goes from this list for good. This cannot be undone. An issue already on your website, or one a send was built from, is refused, and your newsletter says why.",
       confirmLabel: "Yes, delete it",
       onConfirm: () => { void remove(issue); },
     });
@@ -528,63 +472,17 @@ export function SparkNewsletterPage() {
         }}
       />
 
-      {/* The older builder, for an issue built there. Same canvas as the proposal builder, email widget set. */}
-      <EmailBuilder
-        open={!!editing}
-        onClose={() => setEditing(null)}
-        api={spark}
-        catalogApi={oliver}
-        eyebrow="SPARK · Newsletter"
-        row={editing && editing !== "new" ? editing : null}
-        title={editing && editing !== "new" ? editing.title : ""}
-        titlePlaceholder={`Name this issue — e.g. “${new Date().toLocaleString("en-US", { month: "long" })} update”`}
-        initialSubject={editing && editing !== "new" ? editing.title : ""}
-        initialPreheader={editing && editing !== "new" ? (editing.summary || "") : ""}
-        saveLabel="Save issue"
-        onSave={saveIssue}
-        onTestSend={testSend}
-      />
-
-      {starting && (() => {
-        const designed = list.filter((n) => readStudioDesign(n.document_json));
-        return (
-          <NewsletterStart
-            nextIssue={nextIssue}
-            dateLabel={todayLabel}
-            businessName={businessName}
-            missing={missingNotice(business)}
-            browserDraft={readBrowserDraft()}
-            drafts={designed.filter((n) => n.content_source === DRAFT_SOURCE && !n.published_at)}
-            pastIssues={designed.filter((n) => n.content_source !== DRAFT_SOURCE).sort((a, b) => (b.issue_number || 0) - (a.issue_number || 0))}
-            templates={templates ? templates.filter((t) => readStudioDesign(t.document_json)) : null}
-            onContinueBrowser={() => { const d = readBrowserDraft(); if (d) startWith(d, "Your draft, as you left it in this browser."); }}
-            onOpenDraft={(id) => { const n = list.find((x) => x.id === id); if (n) { setStarting(false); openIssue(n); } }}
-            onFresh={() => startWith(withBusiness(newsletterStarter(businessName, nextIssue, todayLabel), business))}
-            onFromPast={(id) => {
-              const n = list.find((x) => x.id === id);
-              const d = n ? readStudioDesign(n.document_json) : null;
-              if (n && d) startWith(asNextIssue(d, { issue: nextIssue, dateLabel: todayLabel, business }), `Started from issue #${n.issue_number}. It is a copy: issue #${n.issue_number} stays as it was.`);
-            }}
-            onFromPost={() => { setStarting(false); setPulling(true); }}
-            onFromTemplate={(id) => {
-              const t = templates?.find((x) => x.id === id);
-              const d = t ? readStudioDesign(t.document_json) : null;
-              if (t && d) startWith(asNextIssue(d, { issue: nextIssue, dateLabel: todayLabel, business }), `Started from the template “${t.name}”.`);
-            }}
-            onClose={() => setStarting(false)}
-          />
-        );
-      })()}
-
       {studio && (
         <EmailStudio
           kind="newsletter"
           initial={studio.initial}
+          stored={studio.stored ?? null}
+          extraTemplates={pastIssueTemplates}
+          prepare={(d) => asNextIssue(d, { issue: nextIssue, dateLabel: todayLabel, business })}
           issue={studio.issue?.issue_number ?? nextIssue}
           draftKey={studio.issue ? `newsletter-${studio.issue.id}` : studio.post ? `newsletter-post-${studio.post.id}` : "newsletter-new"}
           applyLabel="Publish"
           notice={studio.notice}
-          restoreSaved={false}
           business={business}
           onClose={() => setStudio(null)}
           onUse={publishStudio}

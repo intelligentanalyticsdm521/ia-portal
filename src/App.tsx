@@ -96,6 +96,7 @@ import { WelcomePage } from './pages/signup/WelcomePage';
 
 // In-app add-site flow
 import { AddSiteFlow } from './pages/sites/AddSiteFlow';
+import { AddWebsiteFlow } from './pages/sites/AddWebsiteFlow';
 import { SiteProvisioningStatus } from './pages/sites/SiteProvisioningStatus';
 
 // Task #257 — Tenant Workspace page. Founder lands here after Save & Finish.
@@ -125,17 +126,23 @@ import { RequireFounderRoute } from './app/RequireFounderRoute';
 // RequireFounderRoute — that one really is internal tooling.
 import { RequireLeadgenRoute } from './app/RequireLeadgenRoute';
 import { ProductGate } from './components/ProductGate';
+import { WEBHOOKS_GATE_KEY, WEBHOOKS_PRODUCT } from './lib/argusWebhooks';
 import { PlanWall } from './components/PlanWall';
 import { lazy, Suspense } from 'react';
 // Each page file exports a default that matches the named export; using the
 // default keeps these lazy() calls minimal and tree-shaker-friendly.
 const ConsultingClientsPageAdmin = lazy(() => import('./pages/consulting/ConsultingClientsPage'));
+// ARGUS > Connections > Webhooks (12 Nov 2026): SPARK's Webhooks and Webhook deliveries, moved.
+const ArgusWebhooksPage = lazy(() => import('./pages/argus/ArgusWebhooksPage'));
 // 2026-07-24 — Service Requests rewired onto consulting.service_request (the
 // 7-stage pipeline + OLIVER bridge). ConsultingTicketsBoardPage read the
 // abandoned lumen.consulting_ticket fork (0 rows in prod) and is retired.
 const ConsultingRequestsBoardPageAdmin = lazy(() => import('./pages/consulting/ConsultingWorkBoardPage'));
 // Sept-A F7 — founder-only client-facing error log viewer.
 const ErrorLogPageAdmin = lazy(() => import('./pages/admin/ErrorLogPage'));
+// Business groups, phase 1 (11 Nov 2026): All businesses and Add a business to your group.
+const AllBusinessesPage = lazy(() => import('./pages/businesses/AllBusinessesPage'));
+const AddBusinessPage = lazy(() => import('./pages/businesses/AddBusinessPage'));
 // Foundation §3A3 — founder queue for ARION website change requests.
 const SiteRequestsPageAdmin = lazy(() => import('./pages/admin/SiteRequestsPage'));
 // IL-1 — the founder's Intelligence Layer card: can we trust the model yet,
@@ -264,6 +271,11 @@ export function App() {
 
             {/* Overview */}
             <Route path="overview" element={<OverviewPage />} />
+
+            {/* Business groups (approved mockup MOCKUP_BUSINESS_GROUP_2026-11-11): the top-bar
+                business picker's All businesses, and Add a business to your group. */}
+            <Route path="businesses" element={<Suspense fallback={null}><AllBusinessesPage /></Suspense>} />
+            <Route path="businesses/add" element={<Suspense fallback={null}><AddBusinessPage /></Suspense>} />
 
             {/* Profile */}
             <Route path="profile" element={<ProfileViewPage />} />
@@ -494,8 +506,11 @@ export function App() {
             {/* Platform admin: team access */}
             <Route path="team-access" element={<PlatformTeamAccess />} />
 
-            {/* Add-site flow + in-app provisioning status (existing tenants) */}
-            <Route path="sites/new" element={<AddSiteFlow />} />
+            {/* Add a website (MOCKUP_ADD_A_WEBSITE_2026-11-11, approved 15 Nov 2026): Website Studio sites.
+                The old four-step WordPress wizard stays at sites/new/classic, unlinked, until Brandon walks
+                both (Gate D, test/add-website-flow.test.ts lists its features); then it is retired. */}
+            <Route path="sites/new" element={<AddWebsiteFlow />} />
+            <Route path="sites/new/classic" element={<AddSiteFlow />} />
             <Route path="sites/:siteId/provisioning" element={<SiteProvisioningStatus />} />
 
             {/* Task #257 — Tenant Workspace (founder lands here after Save &
@@ -512,6 +527,21 @@ export function App() {
                 every build — each build declares its own in forgeSoftware.ts.
                 /app/services/forge_overview stays the LINE landing page. */}
             <Route path="services/forge/:software/*" element={<ForgeSoftwareRouter />} />
+            {/* ARGUS > Connections > Webhooks (12 Nov 2026, Brandon: SPARK's Webhooks page moves into
+                ARGUS > Connections). It is still SPARK's feature, so it keeps SPARK's gate: the
+                SPARK product gate and the spark_webhooks plan wall, the same two the old
+                /app/services/spark_webhooks address went through (ServiceRouter). A business
+                without SPARK gets SPARK's off notice here, exactly as it did there. */}
+            <Route
+              path="services/argus/webhooks"
+              element={
+                <ProductGate product={WEBHOOKS_PRODUCT} serviceKey={WEBHOOKS_GATE_KEY}>
+                  <PlanWall serviceKey={WEBHOOKS_GATE_KEY}>
+                    <Suspense fallback={<AdminRouteLoading />}><ArgusWebhooksPage /></Suspense>
+                  </PlanWall>
+                </ProductGate>
+              }
+            />
             {/* The old flat URLs were live only briefly; redirect them rather
                 than 404 a bookmark. Non-FORGE keys fall through untouched. */}
             <Route path="services/:legacyForgeKey/:id" element={<LegacyForgeRedirect withId />} />

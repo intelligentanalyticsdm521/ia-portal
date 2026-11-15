@@ -190,7 +190,7 @@ export function AdminLeadgenPage() {
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-2xl font-semibold text-slate-900">SPARK Lead Gen — Founder Admin</h1>
+            <h1 className="text-2xl font-semibold text-slate-900">SPARK Lead Gen: Founder Admin</h1>
             <p className="text-xs text-slate-500">
               Quarterly taxonomy curation, source ablation, global blocklist, Hunter spend.
             </p>

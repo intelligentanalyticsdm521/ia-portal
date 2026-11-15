@@ -51,7 +51,7 @@ export const OLIVER_PAGES: PageContentMap = {
 
   // ── Customers ───────────────────────────────────────────────────────────
   oliver_contacts: {
-    title: "Contacts — everyone you do business with",
+    title: "Contacts: everyone you do business with",
     body:
       "Step one of the flow: every quote, job and invoice belongs to a customer record. Get the email right: that's how they receive quotes, invoices and payment links, and it's what ties their whole history together in one window.",
     doIt: [
@@ -150,7 +150,7 @@ export const OLIVER_PAGES: PageContentMap = {
 
   // ── Jobs ────────────────────────────────────────────────────────────────
   oliver_job_board: {
-    title: "Job Board — everything in flight",
+    title: "Job Board: everything in flight",
     body:
       "Step three of the flow: the work itself. Track every job from inquiry to paid. The habit worth building: mark jobs completed the day they finish, because a completed job is what you invoice.",
     onPage: [
@@ -215,7 +215,7 @@ export const OLIVER_PAGES: PageContentMap = {
     ],
   },
   oliver_schedule: {
-    title: "Schedule — the calendar",
+    title: "Schedule: the calendar",
     body:
       "Jobs and booking-page reservations by day. Drag a job from Needs scheduling onto a day, then open the job to set the time or assign a worker. One rule makes this work: if it isn't on here, it doesn't exist. The moment half the crew works off texts, you've lost the thread.",
   },
@@ -226,7 +226,7 @@ export const OLIVER_PAGES: PageContentMap = {
 
   // ── Products & Services ─────────────────────────────────────────────────
   oliver_catalog: {
-    title: "Products & Services — build this first",
+    title: "Products & Services: build this first",
     body:
       "Your price list: what you sell, what it costs, how long it takes. It feels like admin and it's the highest-leverage half hour in OLIVER: quotes, booking and invoices all pull from here, so you stop retyping prices and stop making the arithmetic mistakes that quietly cost you margin.",
   },
@@ -242,12 +242,12 @@ export const OLIVER_PAGES: PageContentMap = {
     body:
       "Discount codes that sync to Stripe. Handy for seasonal offers and win-back campaigns; each one tracks its own redemptions so you can tell whether a promotion actually paid.",
     readOnly: true,
-    readOnlyNote: "Read-only in this walkthrough — coupons affect real billing.",
+    readOnlyNote: "Read-only in this walkthrough: coupons affect real billing.",
   },
 
   // ── Billing ─────────────────────────────────────────────────────────────
   oliver_quotes: {
-    title: "Quotes & Proposals — speed wins more than price does",
+    title: "Quotes & Proposals: speed wins more than price does",
     body:
       "Step two of the flow: price the work. Every quote and proposal is in one list with its status (Draft, Sent, Viewed, Accepted, Declined). Quotes pull from your price list, so building one is picking items rather than doing math. Send same-day where you can.",
     onPage: [
@@ -261,7 +261,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "Create a proposal",
         body:
-          "A pitch document, for when you're selling the work, not just pricing it. It opens on Start your document: your proposal templates and the ready-made ones. Write it, then Send to customer, or Save Draft. Save as Template keeps one for next time.",
+          "A pitch document, for when you're selling the work, not just pricing it. It opens Document Studio (the same Design Studio as every studio) on its start screen: your proposal templates and the ready-made ones, or an empty page. Pick the customer under This proposal on the right, add parts from the widgets on the left, then Send to customer, or Save draft. Save as template keeps one for next time. What you change on a part's Style tab is on the customer's copy and the PDF exactly as you see it.",
         targetSelector: '[data-tour="oliver-proposal-create"]',
         placement: "bottom",
       },
@@ -308,7 +308,7 @@ export const OLIVER_PAGES: PageContentMap = {
       "Reusable scopes so you're not rewriting the same proposal every time. Build the three you send most and quoting stops being the bottleneck.",
   },
   oliver_invoices: {
-    title: "Invoices — where the money actually lands",
+    title: "Invoices: where the money actually lands",
     body:
       "Step four of the flow: bill the work. An invoice can start from a completed job, so the line items are already right. The biggest cash leak in field service is work finished but never invoiced. Invoice within 48 hours while it's fresh.",
     onPage: [
@@ -325,6 +325,11 @@ export const OLIVER_PAGES: PageContentMap = {
           "Bills a month's finished work in one go: one invoice per customer, with a section for each of their sites.",
         targetSelector: '[data-tour="oliver-ready-to-invoice"]',
         placement: "bottom",
+      },
+      {
+        title: "The cards and the list",
+        body:
+          "The cards count every invoice the business has: Paid all-time, Outstanding (every balance still owed), Overdue (owed and past its due date, the same invoices Reminders chases) and Drafts. The list shows 100 at a time, newest first; Previous and Next move through the rest, and the filters and search look through all of them.",
       },
       {
         title: "Send it, then get paid",
@@ -368,10 +373,10 @@ export const OLIVER_PAGES: PageContentMap = {
     body:
       "Subscriptions bill and schedule on repeat: maintenance plans, seasonal contracts. One recurring customer is worth several one-offs because you stop paying to win the same work twice.",
     readOnly: true,
-    readOnlyNote: "Read-only — subscriptions charge real cards on a schedule.",
+    readOnlyNote: "Read-only: subscriptions charge real cards on a schedule.",
   },
   oliver_payments: {
-    title: "Payments — every charge, in one place",
+    title: "Payments: every charge, in one place",
     body:
       "The last step of the flow: the money that came in. Every charge and refund through your Stripe account, with Net collected, Gross, Refunded and Average. If invoices go out but nothing lands here, check your Stripe connection under Settings (the gear), OLIVER, Business Setup. Card payment on the invoice turns \"I'll mail a check\" into money today.",
     onPage: [
@@ -389,7 +394,7 @@ export const OLIVER_PAGES: PageContentMap = {
       },
     ],
     readOnly: true,
-    readOnlyNote: "Strictly read-only — this is live payment data.",
+    readOnlyNote: "Strictly read-only: this is live payment data.",
   },
   oliver_templates: {
     body:
@@ -512,12 +517,12 @@ export const OLIVER_PAGES: PageContentMap = {
 
   // Added 2026-09-01 — the last OLIVER nav pages with no teaching copy.
   oliver_settings: {
-    title: "Business Setup — payments and the details every document inherits",
+    title: "Business Setup: payments and the details every document inherits",
     body:
       "Stripe Connect, your invoice template and your business profile. Every quote, invoice and proposal a customer receives is built from what's here, so a blank field shows up as a blank on a document someone is being asked to pay.",
     onPage: [
       {
-        title: "Payments — Stripe Connect",
+        title: "Payments: Stripe Connect",
         body:
           "Connect Stripe opens Stripe's own setup: business name, EIN, bank account and an ID photo, about five minutes. Once charges are enabled you can send invoices customers pay by card or ACH, and Stripe sends the money straight to your bank. Continue setup finishes an unfinished one; Refresh status re-reads it.",
       },
@@ -538,12 +543,12 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
   oliver_dispatch: {
-    title: "Dispatch — who takes each job",
+    title: "Dispatch: who takes each job",
     body:
       "Assign and offer jobs to your team: pick a worker under Select worker and press Offer. The worker accepts or declines on their device, and the job shows who has it (Unassigned, Offered, Assigned). Use it when jobs come in faster than you can phone around.",
   },
   oliver_reschedule_requests: {
-    title: "Reschedule Queue — customers asking to move a visit",
+    title: "Reschedule Queue: customers asking to move a visit",
     body:
       "When a customer asks to move a visit from their portal, the request waits here. Approve or Decline and the customer is emailed either way, so nobody is left wondering.",
   },

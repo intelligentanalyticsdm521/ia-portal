@@ -39,7 +39,6 @@ import {
   sanitisePreferences,
   writePreferenceCache,
 } from "../src/lib/userPreferences.ts";
-import { builderTipsAfterClose, shouldShowFirstRun } from "../src/builder/firstRunModel.ts";
 
 const SRC = path.join(process.cwd(), "src");
 const readSrc = (rel) => readFileSync(path.join(SRC, rel), "utf8");
@@ -122,84 +121,6 @@ describe("the cache is a cache", () => {
     assert.deepEqual(readPreferenceCache(hostile), {});
     writePreferenceCache({ "tutorials.builderTips": false }, hostile); // must not throw
     assert.equal(resolvePreference("tutorials.builderTips", {}, readPreferenceCache(hostile)), true);
-  });
-
-  test("a switch turned on in Settings round-trips to the next reader", () => {
-    // What the provider does on a save, in the two lines that matter: the
-    // server map is updated and the cache is written from it. Anything reading
-    // afterwards — the builder that opens next — sees the new answer.
-    const store = fakeStore();
-    let server = {};
-    const save = (key, value) => { server = { ...server, [key]: value }; writePreferenceCache(server, store); };
-
-    save("tutorials.builderTips", false);
-    assert.equal(resolvePreference("tutorials.builderTips", server, readPreferenceCache(store)), false);
-    assert.equal(shouldShowFirstRun(resolvePreference("tutorials.builderTips", server, readPreferenceCache(store))), false);
-
-    save("tutorials.builderTips", true);
-    assert.equal(resolvePreference("tutorials.builderTips", server, readPreferenceCache(store)), true);
-    assert.equal(shouldShowFirstRun(resolvePreference("tutorials.builderTips", server, readPreferenceCache(store))), true,
-      "turn Builder tips back on and the next builder opens with the box");
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   2. the box, and the checkbox on it
-   ══════════════════════════════════════════════════════════════════════════ */
-
-describe("the welcome box shows while the tips are on", () => {
-  test("on → every open; off → never on its own", () => {
-    assert.equal(shouldShowFirstRun(true), true);
-    assert.equal(shouldShowFirstRun(undefined), true, "not loaded yet is not 'no'");
-    assert.equal(shouldShowFirstRun(false), false);
-  });
-
-  test("ticking the box turns the tips OFF", () => {
-    assert.equal(builderTipsAfterClose(true), false,
-      "the checkbox says 'Don't show me this again' — it cannot write true");
-  });
-
-  test("Skip and Start building on their own change nothing", () => {
-    assert.equal(builderTipsAfterClose(false), null,
-      "reading the box is not a request to stop being shown it");
-  });
-
-  test("the gate is the person's switch, and there is no browser store behind it", () => {
-    const shell = withoutComments(readSrc("builder/BuilderShell.tsx"));
-    assert.match(shell, /usePreference\("tutorials\.builderTips"\)/,
-      "the shell asks the ONE preference store");
-    assert.match(shell, /shouldShowFirstRun\(builderTipsOn\)/);
-    assert.ok(!/firstrun/i.test(shell) || !/localStorage/.test(shell),
-      "the once-per-browser key is gone, not moved");
-    assert.match(shell, /builderTipsAfterClose\(dontShowAgain\)/,
-      "and what the checkbox means is the tested function, not two lines here");
-  });
-
-  test("the ? still replays the box whatever the switch says", () => {
-    const shell = withoutComments(readSrc("builder/BuilderShell.tsx"));
-    assert.match(shell, /onReplayHelp=\{\(\) => setFirstRun\(true\)\}/,
-      "asking for help is not a preference — the replay must not consult one");
-  });
-
-  test("the box carries an unticked checkbox and hands its state back", () => {
-    const src = readSrc("builder/FirstRun.tsx");
-    const code = withoutComments(src);
-    assert.match(code, /useState\(false\)/, "unticked by default");
-    assert.match(src, /Don't show me this again/);
-    assert.match(code, /type="checkbox"/);
-    assert.match(code, /const close = \(\) => onDone\(dontShowAgain\);/,
-      "Skip, the x and Start building all leave through one door, carrying the answer");
-    // Skip, the x, and the last Next all go through `close`, so none of them
-    // can forget the checkbox.
-    assert.equal((code.match(/onClick=\{close\}/g) || []).length, 2);
-    assert.match(code, /if \(n === null\) close\(\);/);
-  });
-
-  test("the box still names no other product", () => {
-    const words = withoutComments(readSrc("builder/FirstRun.tsx")).toLowerCase();
-    for (const vendor of ["elementor", "gutenberg", "wix", "squarespace", "wordpress"]) {
-      assert.ok(!words.includes(vendor), `the box says "${vendor}" on a screen`);
-    }
   });
 });
 

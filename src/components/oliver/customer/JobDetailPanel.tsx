@@ -208,7 +208,7 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
         })),
       });
       setOriginalLineItems(lineItems);
-      setToast("Line items saved — job total recomputed");
+      setToast("Line items saved: job total recomputed");
       await reload();
       onChanged?.();
     } catch (e) { setErr(`Line items save failed: ${(e as Error).message}`); }

@@ -228,7 +228,7 @@ function ListEditor({ list, onChanged, readOnly }: { list: ConfigList; onChanged
   };
 
   const where = list.built_in ? usedOnWords(list.used_on, FORGE_ENTITIES, overrides) : '';
-  const fieldsUsing = list.custom_fields.map((f) => `${FORGE_ENTITIES[f.entity]?.title ?? f.entity} — ${f.label}`).join(', ');
+  const fieldsUsing = list.custom_fields.map((f) => `${FORGE_ENTITIES[f.entity]?.title ?? f.entity}: ${f.label}`).join(', ');
 
   return (
     <Card title={list.name}>
@@ -319,7 +319,7 @@ function ListEditor({ list, onChanged, readOnly }: { list: ConfigList; onChanged
 
         {archived.length > 0 && (
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Archived — hidden from the dropdowns</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Archived: hidden from the dropdowns</h3>
             <p className="mt-1 text-xs text-slate-500">Records that already use one of these keep it.</p>
             <ul className="mt-2 space-y-1">
               {archived.map((v) => (
@@ -503,7 +503,7 @@ function FieldsTab({ readOnly }: { readOnly: boolean }) {
 
         {archived.length > 0 && (
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Archived — not on the form</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Archived: not on the form</h3>
             <p className="mt-1 text-xs text-slate-500">What records already hold in these fields is kept, and comes back if you restore the field.</p>
             <ul className="mt-2 space-y-1">
               {archived.map((f) => (
@@ -545,7 +545,7 @@ function NamesTab({ readOnly }: { readOnly: boolean }) {
       const server = await withParams((p) => (reset ? resetLabel(p, key) : saveLabel(p, key, d)));
       if (tenantId) publishLabels(tenantId, server);
       setDrafts((s) => ({ ...s, [key]: undefined }));
-      setSaid((s) => ({ ...s, [key]: { text: reset ? 'Back to the default name.' : 'Saved — the nav and screens use it now.', bad: false } }));
+      setSaid((s) => ({ ...s, [key]: { text: reset ? 'Back to the default name.' : 'Saved: the nav and screens use it now.', bad: false } }));
     } catch (e) {
       setSaid((s) => ({ ...s, [key]: { text: describeError(e, 'this name'), bad: true } }));
       console.error(e);
@@ -659,7 +659,7 @@ function FeaturesTab({ readOnly }: { readOnly: boolean }) {
                   onChange={(e) => turn(key, e.target.checked)}
                 />
                 <span>
-                  <span className="block text-sm font-medium text-slate-900">{f.label}{f.on ? ' — on' : ' — off'}</span>
+                  <span className="block text-sm font-medium text-slate-900">{f.label}{f.on ? ': on' : ': off'}</span>
                   <span className="mt-0.5 block text-sm text-slate-600">{f.description} {f.on ? '' : OFF_MEANS[key]}</span>
                   {f.updated_by && (
                     <span className="mt-0.5 block text-xs text-slate-500">Last changed by {f.updated_by}</span>

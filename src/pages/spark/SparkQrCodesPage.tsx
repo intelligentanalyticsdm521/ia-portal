@@ -220,7 +220,7 @@ export function SparkQrCodesPage() {
   async function saveVcard() {
     if (!vcard.first_name && !vcard.email && !vcard.phone) return;
     const label = vcardLabel.trim()
-      || `Business card — ${[vcard.first_name, vcard.last_name].filter(Boolean).join(" ")}`.trim();
+      || `Business card: ${[vcard.first_name, vcard.last_name].filter(Boolean).join(" ")}`.trim();
     const payload = {
       label,
       kind: "vcard" as const,
@@ -332,9 +332,9 @@ export function SparkQrCodesPage() {
       help={
         <>
           <strong className="block mb-1">Two QR code types:</strong>
-          <strong>URL QR</strong> — scans redirect through SPARK and bump the scan counter, so you can track offline-to-online attribution (flyer, trade show, sign).
+          <strong>URL QR</strong>: scans redirect through SPARK and bump the scan counter, so you can track offline-to-online attribution (flyer, trade show, sign).
           <br /><br />
-          <strong>Business Card QR</strong> — opens a mobile card page with your logo, contact info, and a "Save to Contacts" button. Edit your info anytime — the printed QR keeps working.
+          <strong>Business Card QR</strong>: opens a mobile card page with your logo, contact info, and a "Save to Contacts" button. Edit your info anytime: the printed QR keeps working.
         </>
       }
       actions={
@@ -545,7 +545,7 @@ export function SparkQrCodesPage() {
         open={drawer === "vcard"}
         onClose={closeDrawer}
         title={editingId ? "Edit business card" : "Business card QR"}
-        subtitle="Scan opens a mobile card page with your logo + contact info. Edit anytime — the QR keeps working."
+        subtitle="Scan opens a mobile card page with your logo + contact info. Edit anytime: the QR keeps working."
         footer={
           <>
             <button onClick={closeDrawer} className="spark-btn spark-btn-secondary">Cancel</button>
@@ -559,7 +559,7 @@ export function SparkQrCodesPage() {
           <div className="flex items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 mb-1">
             <div className="text-xs text-emerald-800 flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 flex-shrink-0" />
-              <span>Auto-filled from your account &amp; business profile — edit anything below.</span>
+              <span>Auto-filled from your account &amp; business profile: edit anything below.</span>
             </div>
             <button type="button" onClick={resetVcardToProfile}
               className="text-[11px] text-emerald-700 hover:text-emerald-900 inline-flex items-center gap-1 flex-shrink-0 font-medium"
@@ -612,7 +612,7 @@ export function SparkQrCodesPage() {
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Address</label>
-          <input className="spark-field-input" value={vcard.address} onChange={e => setVcard({ ...vcard, address: e.target.value })} placeholder="123 Main St, Des Moines IA 50309" />
+          <input className="spark-field-input" value={vcard.address} onChange={e => setVcard({ ...vcard, address: e.target.value })} placeholder="1200 Main St, Springfield, IL 62701" />
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Logo</label>
@@ -634,12 +634,12 @@ export function SparkQrCodesPage() {
         {editingId && (
           <div className="spark-field">
             <label className="spark-field-label">Label (internal)</label>
-            <input className="spark-field-input" value={vcardLabel} onChange={e => setVcardLabel(e.target.value)} placeholder="Business card — Brandon Sheriff" />
+            <input className="spark-field-input" value={vcardLabel} onChange={e => setVcardLabel(e.target.value)} placeholder="Business card: Brandon Sheriff" />
           </div>
         )}
         <div className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-md p-3">
           <strong className="block text-slate-700 mb-1">How this works:</strong>
-          The QR encodes a public link to your card page. When scanned, the recipient sees your logo + contact info + a "Save to Contacts" button. Update your info anytime — the printed QR keeps pointing to the latest version.
+          The QR encodes a public link to your card page. When scanned, the recipient sees your logo + contact info + a "Save to Contacts" button. Update your info anytime: the printed QR keeps pointing to the latest version.
         </div>
       </SparkDrawer>
     </SparkPageShell>

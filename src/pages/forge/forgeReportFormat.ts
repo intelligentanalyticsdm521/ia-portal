@@ -183,7 +183,7 @@ export function fallbackFileName(base: string, format: ReportFormat, now: Date =
  * file is the first part only.
  */
 export function downloadNotice(fileName: string, rows: number | null, truncated: boolean): string {
-  const count = rows === null ? '' : rows === 0 ? ' — no rows' : ` — ${rows.toLocaleString('en-US')} row${rows === 1 ? '' : 's'}`;
+  const count = rows === null ? '' : rows === 0 ? ', no rows' : `, ${rows.toLocaleString('en-US')} row${rows === 1 ? '' : 's'}`;
   const cut = truncated ? ' This is the row limit: the report has more. Narrow it with a filter and download it again.' : '';
   return `Downloaded ${fileName}${count}.${cut}`;
 }

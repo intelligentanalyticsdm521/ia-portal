@@ -1,64 +1,72 @@
 import type { HelpTopic } from "./types";
 
-// Words read 6 Nov 2026 from src/pages/argus/ArgusPermissionsPage.tsx and src/lib/argusDo.ts
-// (PERMISSIONS_*, MODE_LABELS, LIMIT_WORDS, FIXED_NOTE, REFUND_NOTE, ruleProblem), matched to
-// LUMEN's kinds (src/services/argus/doer/kinds.js on feat/argus-does-it) (scope
-// SCOPE_ARGUS_DOES_IT_2026-11-06, approved mockup tab 6). Its Tour and Self Guided are the
-// page's stop in the Settings walkthrough (journeys/content/argusPages.ts argus_permissions);
-// the Self Guided never presses Save.
-// 11 Nov 2026 (plan 1.9, Brandon 10 Nov: IDA is the AI you talk to): the page is What IDA may do;
-// the id, the route and the Settings section (ARGUS) stay, so every old link still opens it.
+// Words read 11 Nov 2026 from src/pages/ida/IdaSettingsPage.tsx and src/lib/idaSettings.ts
+// (Settings > IDA, approved walks/MOCKUP_IDA_SETTINGS_2026-11-11.html: "IDA = AI, platforms = agents"),
+// src/lib/argusDo.ts (MODE_LABELS, LIMIT_WORDS, FIXED_NOTE, ruleProblem), matched to LUMEN's registry
+// (src/services/argus/doer/registry.js): one list per agent, live lines with Always / Ask first / Never,
+// Coming lines with no switch, and the four things IDA never does on her own.
+// Its Tour and Self Guided are the page's stop in the Settings walkthrough (journeys/content/argusPages.ts
+// ida_settings); the Self Guided never presses Always, Ask first, Never or Save.
+// The id stays argus-permissions so every old Help link still opens it.
+// 12 Nov 2026 (approved simple Settings > IDA menu): What IDA may do is its own menu row (no tabs).
 export const TOPIC: HelpTopic = {
   id: "argus-permissions",
   group: "argus",
   title: "What IDA may do",
   short: "What IDA may do",
   answer:
-    "What IDA may do is the list of rules IDA follows before it does anything for you: for each kind of work, Always, Ask first or Never. It lives in {path}. You build it by answering IDA with Always allow, and you can change any line there.",
+    "What IDA may do is the list of everything each agent can do for IDA, grouped by product and area: for each line, Always, Ask first or Never. It lives in {path}. A line marked Coming has no switch until IDA can do it, and IDA never does four things on her own: users and sign-in, deleting data, paying out of the bank, plans and billing.",
   learn: "To learn how to set what IDA may do:",
-  path: ["Settings (the gear)", "ARGUS", "What IDA may do"],
-  open: { label: "Open What IDA may do", route: "/app/services/argus_settings?view=permissions" },
-  tour: ["settings.argus_permissions"],
-  selfGuided: ["settings.argus_permissions"],
+  path: ["Settings (the gear)", "IDA", "What IDA may do"],
+  open: { label: "Open What IDA may do", route: "/app/services/argus_settings?view=ida&tab=do" },
+  tour: ["settings.ida_settings"],
+  selfGuided: ["settings.ida_settings"],
   asks: [
     "what ida may do",
     "what can ida do without asking",
+    "ida settings",
+    "ida permissions",
     "what argus may do",
     "what can argus do without asking",
-    "stop argus from sending without asking",
-    "let argus send campaigns on its own",
-    "change argus permissions",
-    "argus always allow",
-    "can argus give refunds",
-    "argus limit",
+    "stop ida from sending without asking",
+    "let ida send campaigns on its own",
+    "change ida permissions",
+    "ida always allow",
+    "can ida give refunds",
+    "ida limit",
+    "what did ida do",
   ],
-  minutes: 3,
-  updated: "2026-11-11",
+  minutes: 4,
+  updated: "2026-11-12",
   sections: [
     {
       heading: "What it is",
       text: [
-        "Before IDA does any work for you, it checks this list. Always means it goes ahead (within the limit). Ask first means it shows you a card and waits for Allow once, Always allow, Change something or No. Never means it does not do that kind of work and says so.",
-        "The list starts with the defaults: looking at your data to answer and writing drafts are Always, refunds are Never, and everything else is Ask first. When you press Always allow on one of IDA's cards, that line changes here.",
-        "Only an admin can change these. Every action IDA takes is recorded with who allowed it and when.",
+        "IDA is the AI you talk to. Each product is an agent she calls: ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS. Before IDA does any work for you, she checks this list.",
+        "Always means she goes ahead (within the limit). Ask first means she shows you a card and waits for Allow once, Always allow, Change something or No. Never means she does not do it and says so.",
+        "The list starts with the defaults: looking at your data to answer, writing drafts, proposing changes to your website pages (nothing changes until you press Approve), sorting bank lines, and sending payment reminders up to 10 a day are Always; everything else that sends or charges is Ask first. When you press Always allow on one of IDA's cards, that line changes here.",
+        "Only an admin can change these. Every action IDA takes is recorded with who allowed it and when, on What IDA did (Settings (the gear) → IDA → What IDA did).",
       ],
     },
     {
       heading: "Steps: change a line",
       steps: [
-        "Open Settings (the gear) → ARGUS → What IDA may do. The table has Kind of work, IDA may and Limit.",
+        "Open Settings (the gear) → IDA → What IDA may do.",
+        "Each heading is one agent, with how many things IDA can do there, how many are on Always, and how many are coming. Every product is first; press ARION, SPARK, OLIVER, STELLA, FORGE or ARGUS to open it. The table has Area, What IDA can do, Allowed and Limit.",
         "Each line says Default, or when it was set and by whom.",
-        "In IDA may, pick Always, Ask first or Never.",
-        "Anything that goes out to your customers or moves money can be Always only with its limit, in the Limit column: Up to a number of people for campaigns, Up to an amount each for invoices and refunds (in dollars), and Up to a number a day for payment reminders and inquiry replies. Anything bigger still asks you.",
-        "Press Save on the line. Saved. means IDA follows it from now on. If it can't be saved (the limit is missing, or you are not an admin), the line says why and keeps what you had.",
+        "In Allowed, press Always, Ask first or Never. The line saves straight away and says Saved.",
+        "Sending invoices, proposals, payment reminders, inquiry replies and campaigns can be Always only with a limit in the Limit column: the most per invoice or per proposal (in dollars), the most per day, or the most people per send. If you press Always before the limit is set, the line says so and the box is ready: type the limit and press Save. Anything bigger than the limit still asks you.",
+        "If a line can't be saved (you are not an admin, or the limit is missing), it says why and keeps what you had.",
       ],
     },
     {
       heading: "Good to know",
       text: [
+        "A line marked Coming is listed so you can see what is next, like writing and scheduling social posts or replying to reviews. It has no switch until IDA can do it.",
+        "Whatever is set, IDA always asks you first before anything to do with users and sign-in, deleting data, paying out of the bank, or plans and billing. Always can't be chosen for those.",
         "Looking at your data to answer is always on and can't change: that is how IDA answers your questions.",
-        "Refunds are Never and say Only you can change this. IDA never refunds anything unless you change this line yourself.",
-        "Turn on a helper is Ask first, so IDA never turns one on until you allow it, unless you set that line to Always yourself.",
+        "Refunds are Coming: IDA doesn't refund anything. You can refund a payment yourself in OLIVER under Invoices.",
+        "Switch on an agent's job is Ask first, so IDA never switches one on until you allow it. The jobs themselves are on Settings (the gear) → IDA → Agents.",
       ],
     },
   ],

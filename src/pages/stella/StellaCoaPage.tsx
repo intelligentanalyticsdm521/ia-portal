@@ -123,7 +123,7 @@ export function StellaCoaPage() {
     try {
       const r = await post<{ confirmed_at?: string }>("/ledger/coa/confirm", {});
       setConfirmedAt(r?.confirmed_at || new Date().toISOString());
-      flashMsg("Confirmed — the Dashboard's setup step is ticked.");
+      flashMsg("Confirmed: the Dashboard's setup step is ticked.");
     } catch (e) {
       flashMsg(`Couldn't record it: ${(e as Error)?.message || "try again"}`, "err");
     } finally {
@@ -261,7 +261,7 @@ export function StellaCoaPage() {
   return (
     <StellaShell
       title="Categories"
-      subtitle="The list your money is sorted into — your accountant calls it the chart of accounts. Rename, add or hide any; every report is built from it."
+      subtitle="The list your money is sorted into: your accountant calls it the chart of accounts. Rename, add or hide any; every report is built from it."
       showRecord
       actions={
         <span style={{ display: "inline-flex", gap: 8 }}>
@@ -292,7 +292,7 @@ export function StellaCoaPage() {
       {!rows.length && !loading ? (
         <EmptyState
           title="Set up your chart of accounts"
-          description="A chart of accounts is the list of buckets your money moves between — cash, sales, materials, fuel. Nothing else in the ledger works without it. We'll create the standard set for a service business; rename, add or hide any of them afterwards."
+          description="A chart of accounts is the list of buckets your money moves between: cash, sales, materials, fuel. Nothing else in the ledger works without it. We'll create the standard set for a service business; rename, add or hide any of them afterwards."
           action={
             <Button
               onClick={async () => {
@@ -341,7 +341,7 @@ export function StellaCoaPage() {
                 data-tour="stella-coa-confirm"
                 onClick={confirmChart}
                 disabled={confirming}
-                title="Record that you've looked the list over and it's right — this ticks the Dashboard's setup step"
+                title="Record that you've looked the list over and it's right: this ticks the Dashboard's setup step"
                 style={{
                   display: "inline-flex", alignItems: "center", gap: 6,
                   padding: "6px 12px", fontSize: 11, fontWeight: 600, borderRadius: 99,
@@ -516,7 +516,7 @@ function CoaAccountModal({
                   {TYPE_LABEL[type || ""] || type || "—"}
                 </div>
                 <span style={{ display: "block", fontSize: 10, color: "#94A3B8", marginTop: 4, lineHeight: 1.4 }}>
-                  Type can't be changed — your historical reports depend on it. Deactivate this account and add a new one instead.
+                  Type can't be changed: your historical reports depend on it. Deactivate this account and add a new one instead.
                 </span>
               </>
             ) : (

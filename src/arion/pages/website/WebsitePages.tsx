@@ -10,13 +10,14 @@ import {
   statusLinks, filterPages, paginate, stateSuffix, dateCell, rowActions,
   ROW_ACTION_LABEL, bulkActions, type PagesView, type RowAction,
 } from '../../utils/pagesTable';
-import { WebsiteBuilder, type WebsiteBuilderApi } from '../../../builder/adapters/website/WebsiteBuilder';
+import { WebsitePageStudio, type WebsiteBuilderApi } from '../../sites/WebsitePageStudio';
 import { DesignBuilderDoor } from '../../../design/ui/DesignBuilderDoor';
 import { closeStudio, openStudio, studioTarget } from '../../sites/studioRoute';
 import { NewPageFlow } from '../../sites/StudioStarts';
 import { SitePublishBar } from '../../sites/SitePublishBar';
 import { builderSiteKey, useSiteEnv } from '../../sites/siteEnv';
 import { PlatformPages } from '../../sites/PlatformPages';
+import { SiteMigration } from '../../sites/SiteMigration';
 import { useOnPlatform } from '../../sites/useOnPlatform';
 import { SITE_PAGE_TEMPLATES, siteLibrary } from '../../../builder/adapters/website/siteTemplates';
 import { TemplateLibrary } from '../../../builder/TemplateLibrary';
@@ -491,6 +492,8 @@ function PagesList({ onOpen, kind }: { onOpen: (pageId: number) => void; kind: P
                   <button
                     type="button"
                     className="wpp-rowtitle"
+                    // The Tour's "Edit a page" stop (the same anchor as Website Studio's own list).
+                    data-tour={p.status !== 'trash' && p.pageId === shown.find((x) => x.status !== 'trash')?.pageId ? 'pages-row-edit' : undefined}
                     onClick={() => (p.status === 'trash' ? restore(p) : onOpen(p.pageId))}
                   >
                     {p.title || '(no title)'}
@@ -522,7 +525,7 @@ function PagesList({ onOpen, kind }: { onOpen: (pageId: number) => void; kind: P
             rows={3}
             value={askText}
             onChange={(e) => setAskText(e.target.value)}
-            placeholder='Describe the change — e.g. "Swap the phone number in the banner for 01000 960 118."'
+            placeholder='Describe the change: e.g. "Swap the phone number in the banner for 01000 960 118."'
             style={{
               width: '100%', fontSize: 16, padding: 10, borderRadius: 8,
               border: '1px solid var(--border)', resize: 'vertical', boxSizing: 'border-box',
@@ -653,7 +656,9 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
   // A website built in the Design Builder (or static) lists the design's pages
   // with their SEO and speed checks (piece 6); otherwise the list it has today.
   const sid = String((selectedSite as any)?.siteId ?? (selectedSite as any)?.id ?? '');
-  const onPlatform = useOnPlatform(selectedSite as any, sid, kind === 'page');
+  const onPlatform = useOnPlatform(selectedSite as any, sid, kind === 'page', siteEnv);
+  // Bring your current site over (12 Nov 2026): ?move=site shows it in place of the list.
+  const moving = kind === 'page' && params.get('move') === 'site';
   /* Website Studio opens on what the address names (6 Nov 2026 mockup screens
      1 to 4; D-STUDIO-REOPENS-LAST-CACHED): a row's Edit, + New page, Edit
      header inside the Studio. Back returns to this list. */
@@ -673,10 +678,20 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
     setParams(next, { replace: false });
   };
   const editPage = (id: string) => setParams(openStudio(params, { kind: 'page', id }), { replace: false });
+  const setMoving = (on: boolean) => {
+    const next = new URLSearchParams(params);
+    if (on) next.set('move', 'site'); else next.delete('move');
+    setParams(next, { replace: false });
+  };
 
   if (loading) return <Loading />;
   if (!selectedSite) return <EmptyPanel message="No website selected." />;
 
+  const moveButton = (
+    <button type="button" className="abtn" data-testid="pages-move-site" data-tour="pages-move-site" style={{ minHeight: 44, border: '1px solid var(--border, #CBD5E1)', borderRadius: 8, padding: '0 14px', fontWeight: 600, cursor: 'pointer', background: 'var(--surface, #fff)' }} onClick={() => setMoving(true)}>
+      Bring your current site over
+    </button>
+  );
   const newButton = (
     <button type="button" className="abtn abtn-orange" data-testid="pages-new" data-tour="pages-new" style={{ minHeight: 44, background: brandColor('#EF6C33'), color: '#fff', border: 'none', borderRadius: 8, padding: '0 16px', fontWeight: 700, cursor: 'pointer' }} onClick={() => setNewPage(true)}>
       + New page
@@ -688,24 +703,28 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
       {saved && <Banner tone="good" onClose={() => setSaved(null)}>{saved}</Banner>}
       {/* The design is on the account (arion.site_design per website and environment), where Publish reads it (2 Nov 2026). */}
       {kind === 'page' && selectedSite && <SitePublishBar siteId={String((selectedSite as any).siteId ?? (selectedSite as any).id ?? '')} env={siteEnv} />}
-      {kind === 'page' && onPlatform && (
+      {moving && sid && <SiteMigration siteId={sid} onBack={() => { setListAt((n) => n + 1); setMoving(false); }} onOpenStudio={(id) => { const next = openStudio(params, { kind: 'page', id }); next.delete('move'); setParams(next, { replace: false }); }} />}
+      {!moving && kind === 'page' && onPlatform && (
         <div className="wpp-head" data-testid="pages-head" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '0 0 6px' }}>
           <h1 className="wpp-title" style={{ flex: 1 }}>Pages</h1>
+          {moveButton}
           {newButton}
         </div>
       )}
       {/* A WordPress website not built in Website Studio yet keeps its WordPress list; + New page starts its first Studio page. */}
-      {kind === 'page' && onPlatform === false && (
+      {!moving && kind === 'page' && onPlatform === false && (
         <div data-testid="pages-studio-line" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', border: '1px solid var(--border-color, #E2E8F0)', borderRadius: 10, padding: '10px 14px', margin: '0 0 14px' }}>
-          <span style={{ flex: 1, minWidth: 220, fontSize: 13 }}>Build a new page in Website Studio, in your brand. The pages listed below stay as they are until your website is built there.</span>
+          <span style={{ flex: 1, minWidth: 220, fontSize: 13 }}>Build a new page in Website Studio, in your brand, or bring your current site over and turn every page into Website Studio pages. The pages listed below stay as they are until your website is built there.</span>
+          {moveButton}
           {newButton}
         </div>
       )}
-      {onPlatform == null ? <Loading /> : onPlatform
+      {moving ? null : onPlatform == null ? <Loading /> : onPlatform
         ? <PlatformPages siteId={sid} env={siteEnv} domain={(selectedSite as any)?.primaryDomain ?? null} onEdit={editPage} reload={listAt} />
         : <PagesList onOpen={open} kind={kind} />}
+      {/* A page of the website opens in Website Studio: the one Design Studio (11 Nov 2026). */}
       {pageId != null && api && (
-        <WebsiteBuilder
+        <WebsitePageStudio
           key={pageId}
           pageId={pageId}
           api={api}

@@ -82,6 +82,16 @@ export function withName(site: DesignSite, name: string | null | undefined): Des
   return n ? { ...site, pages: site.pages.map((p, i) => (i === 0 ? { ...p, title: n } : p)) } : site;
 }
 
+/**
+ * The name in the builder's top bar ("Canvas Studio · <this>"). A canvas
+ * design's own name on every page: its first page's, the one This design >
+ * Name edits (DEFECT 11 Nov 2026: page 2 read "Canvas Studio · Page 2"; the
+ * page shows as "Page 2 of 2" in the strip). A website page: its own name.
+ */
+export function barName(site: DesignSite, page: number, canvas: boolean): string {
+  return (canvas ? site.pages[0]?.title : site.pages[page]?.title) ?? "";
+}
+
 /** The name a design is listed under in Your designs. */
 export function designName(site: DesignSite): string {
   return String(site.pages[0]?.title || site.name || "Untitled design").trim().slice(0, 120) || "Untitled design";

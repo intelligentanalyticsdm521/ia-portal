@@ -219,7 +219,7 @@ export function OliverLocationsPage() {
           title="No locations yet"
           description={loc.error
             ? "Locations aren't available for this business yet. Every job, worker and invoice stays business-wide until then."
-            : "Add your first location — it becomes the default for every job, worker and invoice."}
+            : "Add your first location: it becomes the default for every job, worker and invoice."}
           action={!loc.error ? <Button variant="primary" onClick={onAddClick}>+ Add first location</Button> : undefined}
         />
       ) : (
@@ -299,7 +299,7 @@ function UpgradeCard({ needs, onClose }: { needs: string; onClose: () => void })
           <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.4, padding: "2px 8px", borderRadius: 999, background: `${OLIVER}1A`, color: OLIVER }}>{needs.toUpperCase()}</span>
         </div>
         <p style={{ margin: "6px 0 0", fontSize: 13, color: "#475569" }}>
-          Run several branches from one account — each with its own jobs, team, invoices and reports.
+          Run several branches from one account: each with its own jobs, team, invoices and reports.
         </p>
         <p style={{ margin: "8px 0 0", fontSize: 13, color: "#334155" }}>
           This isn&apos;t included in your current plan. Upgrade to <strong>{needs}</strong> to turn it on.
@@ -442,7 +442,7 @@ function MembersDrawer({ location, onClose, onSaved, api, ready }: {
       <div style={{ width: 480, maxWidth: "100%", height: "100%", background: "#fff", overflowY: "auto", boxShadow: "-4px 0 24px rgba(0,0,0,0.1)" }}>
         <div style={{ padding: 20, borderBottom: "1px solid #E2E8F0", display: "flex", justifyContent: "space-between" }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#1A3A4A" }}>Members — {location.name}</h2>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#1A3A4A" }}>Members: {location.name}</h2>
             <div style={{ fontSize: 12, color: "#5A7A8A", marginTop: 4 }}>Users limited to this location. Users with no location limit see every location.</div>
           </div>
           <button onClick={onClose} style={{ background: "transparent", border: 0, fontSize: 22, color: "#5A7A8A", cursor: "pointer" }} aria-label="Close">×</button>

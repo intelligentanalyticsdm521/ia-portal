@@ -22,6 +22,7 @@ import { ChevronLeft } from 'lucide-react';
 import { useAppState } from '../../app/AppState';
 import { safeReturn } from '../../arion/build/logoRules';
 import { OliverAddonsPanel } from '../oliver/OliverAddonsPanel';
+import { GroupBillCard } from '../../components/billing/GroupBillCard';
 import {
   OrganizationTab,
   SubscriptionBillingTab,
@@ -63,7 +64,7 @@ export function BusinessProfileSettingsPage() {
   return (
     <SettingsLayout
       title="Business Profile"
-      description="Shared business info — used on invoices, quotes, portals, and emails across all products."
+      description="Shared business info: used on invoices, quotes, portals, and emails across all products."
     >
       <OrganizationTab />
     </SettingsLayout>
@@ -91,6 +92,9 @@ export function PlanPricingSettingsPage() {
           <button type="button" onClick={backToSetup} className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">Back to setup</button>
         </div>
       )}
+      {/* Business groups (11 Nov 2026): one bill for the group, 50% off the lower plan. Shows
+          nothing for a business on its own. */}
+      <GroupBillCard />
       <SubscriptionBillingTab />
       {ownedProducts.has('oliver') && (
         <div className="mt-6 border-t pt-5">
@@ -171,14 +175,14 @@ const SETTINGS_TILES: Array<{
     group: 'Business',
     items: [
       { to: '/app/settings/your-business', label: 'Your business', description: 'What a new hire would ask: the kind of business, what you sell, where you work, and what happens when a message comes in' },
-      { to: '/app/settings/responder', label: 'The Responder', description: 'Your receptionist — who it answers, what it drafts, and what it may send on its own' },
+      { to: '/app/settings/responder', label: 'The Responder', description: 'Your receptionist: who it answers, what it drafts, and what it may send on its own' },
       { to: '/app/settings/business-profile', label: 'Business Profile', description: 'Name, address, phone, email, logo, brand colors' },
-      { to: '/app/settings/brand-identity', label: 'Brand Identity', description: 'Logo, colors, typography, voice, tagline — applies everywhere' },
+      { to: '/app/settings/brand-identity', label: 'Brand Identity', description: 'Logo, colors, typography, voice, tagline: applies everywhere' },
       { to: '/app/settings/plan-pricing', label: 'Plan & Pricing', description: 'Subscriptions, invoices, plan changes' },
       { to: '/app/settings/usage-plan', label: 'AI and agent usage', description: 'How much of this month you have used, what each agent used, boosts, bigger plans, and switching agents on' },
       { to: '/app/settings/team-members', label: 'Team Members', description: 'Invite users to your organization' },
       { to: '/app/settings/integrations', label: 'Connected Accounts & Integrations', description: 'Google, Bing, Stripe, lead intake' },
-      { to: '/app/settings/sender-domain', label: 'Email Sender Domain', description: 'Send from your own domain — DNS records + verification' },
+      { to: '/app/settings/sender-domain', label: 'Email Sender Domain', description: 'Send from your own domain: DNS records + verification' },
       { to: '/app/settings/phone-texting', label: 'Phone & texting', description: 'Your numbers, texts used this month, and who has asked you to stop' },
     ],
   },
@@ -186,7 +190,7 @@ const SETTINGS_TILES: Array<{
     group: 'OLIVER',
     items: [
       { to: '/app/services/oliver_team_access', label: 'Team Access (OLIVER)', description: 'Per-user OLIVER role + service access' },
-      { to: '/app/services/oliver_locations', label: 'Locations (OLIVER)', description: 'Business locations — second location needs Business' },
+      { to: '/app/services/oliver_locations', label: 'Locations (OLIVER)', description: 'Business locations: second location needs Business' },
       { to: '/app/services/oliver_templates', label: 'Templates (OLIVER)', description: 'Quote, invoice, and message templates' },
       { to: '/app/services/oliver_booking', label: 'Booking Page (OLIVER)', description: 'Public booking config + availability' },
       { to: '/app/services/oliver_territories', label: 'Territories (OLIVER, Pro)', description: 'Service area zones' },

@@ -153,7 +153,7 @@ export function SparkTemplatesPage() {
     <SparkPageShell
       title="Templates"
       subtitle="Email + SMS template library"
-      help="One library for every template. Click an email template and it opens on the builder — the same canvas as the Newsletter Studio, with your logo at the top and your unsubscribe footer at the bottom. SMS templates open a short form, because 160 characters do not need a canvas."
+      help="One library for every template. Click an email template and it opens on the builder: the same canvas as the Newsletter Studio, with your logo at the top and your unsubscribe footer at the bottom. SMS templates open a short form, because 160 characters do not need a canvas."
       loading={loading}
       error={error}
     >
@@ -218,7 +218,7 @@ export function SparkTemplatesPage() {
               tabIndex={0}
               onClick={() => openExisting(row)}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openExisting(row); } }}
-              title={row.__channel === "email" ? `Design “${row.name}” in the builder` : `Edit “${row.name}”`}
+              title={row.__channel === "email" ? `Open “${row.name}” in Email Studio` : `Edit “${row.name}”`}
               className="group text-left rounded-lg border border-slate-200 bg-white p-4 hover:border-[#EF6C33] hover:bg-[#EF6C33]/5 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#EF6C33]"
             >
               <div className="flex items-center justify-between gap-2 mb-2">
@@ -250,10 +250,10 @@ export function SparkTemplatesPage() {
                 <span className="inline-flex items-center gap-0.5"><Send className="h-2.5 w-2.5" /> {row.send_count || 0}</span>
                 {/* Three states on purpose — see EmailRow.has_design. */}
                 {row.__channel === "email" && (row as EmailRow).has_design === true && (
-                  <span className="text-slate-600" title="Built on the visual builder. Opening it shows exactly what lands in the inbox.">· Designed</span>
+                  <span className="text-slate-600" title="Designed in Email Studio or the older builder. Opening it in Email Studio shows exactly what lands in the inbox.">· Designed</span>
                 )}
                 {row.__channel === "email" && (row as EmailRow).has_design === false && (
-                  <span className="text-amber-700" title="Written in the old editor. Open it and the words, pictures and links are read back onto the canvas — check the layout before you send.">· Old editor</span>
+                  <span className="text-amber-700" title="Written in the old editor. Open it and Email Studio reads the words, pictures and links onto the page. Check the layout before you send.">· Old editor</span>
                 )}
                 <ArrowRight className="h-3 w-3 ml-auto opacity-0 group-hover:opacity-100 transition-opacity text-[#EF6C33]" />
               </div>
@@ -261,10 +261,10 @@ export function SparkTemplatesPage() {
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); setEmailBuilder({ templateId: row.id }); }}
-                  title="Open this template on the canvas — sections, widgets and the live result"
+                  title="Open this template in Email Studio: sections, widgets and the live result"
                   className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#EF6C33] hover:text-[#EF6C33]"
                 >
-                  <Wand2 className="h-3 w-3" /> Design in the builder
+                  <Wand2 className="h-3 w-3" /> Open in Email Studio
                 </button>
               )}
             </div>
@@ -296,7 +296,7 @@ export function SparkTemplatesPage() {
                   <Mail className="h-5 w-5" />
                 </div>
                 <div className="font-semibold text-slate-900">Email</div>
-                <div className="text-xs text-slate-500 leading-snug">Opens the builder — pick a shape, then type straight onto the page.</div>
+                <div className="text-xs text-slate-500 leading-snug">Opens Email Studio: pick a template or start blank.</div>
               </button>
               <button
                 onClick={() => openNew("sms")}
@@ -346,7 +346,7 @@ function EmptyState({ onNew }: { onNew: () => void }) {
       </div>
       <h3 className="text-lg font-semibold text-slate-900">No templates yet</h3>
       <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-        Pre-built system templates appear here too — start one to customize it for your business.
+        Pre-built system templates appear here too: start one to customize it for your business.
       </p>
       <button onClick={onNew} className="mt-4 inline-flex items-center gap-1 rounded-lg bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#d75a25]">
         <Plus className="h-3.5 w-3.5" /> New template

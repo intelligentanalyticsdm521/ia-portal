@@ -156,7 +156,7 @@ export function SiteProvisioningStatus() {
       <main className="mx-auto max-w-2xl px-6 py-12">
         {!isFinished && !isFailed && (
           <>
-            <p className="text-gray-600 mb-8">This usually takes 3–5 minutes. You can navigate away — we'll email you when it's ready.</p>
+            <p className="text-gray-600 mb-8">This usually takes 3–5 minutes. You can navigate away: we'll email you when it's ready.</p>
 
             <div className="rounded-2xl bg-white border border-gray-200 p-6 shadow-sm">
               <div className="mb-2 flex items-center justify-between text-sm">
@@ -186,7 +186,7 @@ export function SiteProvisioningStatus() {
 
             {error && (
               <div className="mt-4 rounded-lg bg-yellow-50 border border-yellow-200 p-3 text-sm text-yellow-900">
-                Connection hiccup — retrying… ({error})
+                Connection hiccup: retrying… ({error})
               </div>
             )}
           </>

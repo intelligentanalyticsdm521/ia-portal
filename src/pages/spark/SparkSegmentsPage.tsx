@@ -29,11 +29,11 @@ interface Segment {
 // which matches every contact. Each now carries real rules the evaluator
 // implements, so a template is a working segment the moment it is saved.
 const TEMPLATES: Array<{ name: string; description: string; filters: SegmentFilters }> = [
-  { name: "Hot leads", description: "Your highest-scoring contacts — likely buyers and most engaged",
+  { name: "Hot leads", description: "Your highest-scoring contacts: likely buyers and most engaged",
     filters: { match: "all", rules: [{ field: "lead_score", op: ">=", value: 70 }] } },
   { name: "Engaged in the last 30 days", description: "Opened or clicked a campaign recently",
     filters: { match: "all", rules: [{ field: "email_opened_in_days", op: "<=", value: 30 }] } },
-  { name: "Gone quiet (60+ days)", description: "No activity in two months — re-engagement candidates",
+  { name: "Gone quiet (60+ days)", description: "No activity in two months: re-engagement candidates",
     filters: { match: "all", rules: [{ field: "last_seen_days", op: ">=", value: 60 }] } },
   { name: "Has a phone, no email", description: "SMS-only outreach targets",
     filters: { match: "all", rules: [
@@ -60,7 +60,7 @@ function describeFilters(raw?: string): string {
 
   if (!f) return "Filter could not be read";
   // Said plainly, because it is true and it is the thing worth knowing.
-  if (!f.rules.length) return "No rules — matches every contact";
+  if (!f.rules.length) return "No rules: matches every contact";
 
   const join = f.match === "any" ? " or " : " and ";
   return f.rules
@@ -175,7 +175,7 @@ export function SparkSegmentsPage() {
 
   async function handleDelete() {
     if (!editingId) return;
-    if (!confirm("Delete this segment? Contacts are not affected — only the saved filter goes.")) return;
+    if (!confirm("Delete this segment? Contacts are not affected: only the saved filter goes.")) return;
     try {
       await del(`/api/v1/segments/${editingId}`);
       setDrawerOpen(false);
@@ -196,7 +196,7 @@ export function SparkSegmentsPage() {
   return (
     <SparkPageShell
       title="Segments"
-      subtitle="Dynamic groups — filter rules auto-update as contacts change"
+      subtitle="Dynamic groups: filter rules auto-update as contacts change"
       help={
         <>
           <strong className="block mb-1">Segments are smart filters that re-run automatically.</strong>
@@ -232,8 +232,8 @@ export function SparkSegmentsPage() {
             </div>
             <h3 className="text-lg font-semibold text-slate-900">No segments yet</h3>
             <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-              Segments are <strong>dynamic</strong> — they update automatically as contacts match the rules.
-              Lists (static) vs. Segments (dynamic) — use a segment when "this group should always include everyone who…"
+              Segments are <strong>dynamic</strong>: they update automatically as contacts match the rules.
+              Lists (static) vs. Segments (dynamic): use a segment when "this group should always include everyone who…"
             </p>
           </div>
 
@@ -294,7 +294,7 @@ export function SparkSegmentsPage() {
                 ) : s.contact_count > SEND_CAP ? (
                   <span
                     className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-medium"
-                    title={`Exceeds the ${SEND_CAP.toLocaleString()}-per-send cap — this segment can't be sent as one campaign. Split it into a static List or narrow the filter.`}
+                    title={`Exceeds the ${SEND_CAP.toLocaleString()}-per-send cap: this segment can't be sent as one campaign. Split it into a static List or narrow the filter.`}
                   >
                     <AlertTriangle className="h-3 w-3" /> {s.contact_count.toLocaleString()}
                   </span>

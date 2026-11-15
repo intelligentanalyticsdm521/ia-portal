@@ -42,6 +42,7 @@ import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { PendingChangeBanner } from "../../components/PendingChangeBanner";
 import { CheckoutResultFlash } from "../../components/CheckoutResultFlash";
 import { Check, AlertCircle, ChevronDown, ChevronUp, Users, Briefcase, RotateCw } from "lucide-react";
+import { BRAND } from "../../config/brand";
 
 // 2026-09-01 — this modelled the { data: ... } ENVELOPE, which useOliverApi
 // already strips (lib/oliverApi.ts:135). Every read below went one level too
@@ -219,7 +220,7 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
   {
     section: "Customer & crew portals",
     rows: [
-      { label: "Customer portal — view jobs, accept quotes, pay", lite: false, std: true, pro: true, biz: true, status: "built" },
+      { label: "Customer portal: view jobs, accept quotes, pay", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "2-way messaging", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Customer reschedule", desc: "Standard: request + approval · Pro+: instant", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Portal on your own domain", lite: false, std: true, pro: true, biz: true, status: "built" },
@@ -242,8 +243,8 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
     section: "Reporting & insights",
     rows: [
       { label: "Revenue + payment reports", desc: "Payments: 30-day window", lite: true, std: true, pro: true, biz: true, status: "built" },
-      { label: "IA Insights — Health + Trends + Reports", lite: true, std: true, pro: true, biz: true, status: "built" },
-      { label: "IA Insights — Intelligence", lite: false, std: false, pro: true, biz: true, status: "built" },
+      { label: `${BRAND.platformShortName} Insights: Health + Trends + Reports`, lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: `${BRAND.platformShortName} Insights: Intelligence`, lite: false, std: false, pro: true, biz: true, status: "built" },
       { label: "Job costing + profit reporting", lite: false, std: false, pro: false, biz: true, status: "built" },
     ],
   },
@@ -341,7 +342,7 @@ export function OliverUsagePage() {
   }
 
   return (
-    <OliverPageWrapper title="Plan & Pricing" subtitle={usage?.tier ? `You're on the OLIVER ${tierDisplayName("oliver", usage.tier)} plan` : "Pick your tier — usage tracked live"} error={error} loading={loading}>
+    <OliverPageWrapper title="Plan & Pricing" subtitle={usage?.tier ? `You're on the OLIVER ${tierDisplayName("oliver", usage.tier)} plan` : "Pick your tier: usage tracked live"} error={error} loading={loading}>
       <PendingChangeBanner getToken={getToken} tenantId={activeTenantId} product="oliver" />
       <CheckoutResultFlash product="OLIVER" />
       {/* ── CURRENT USAGE STRIP ─────────────────────────────────────────── */}
@@ -418,7 +419,7 @@ export function OliverUsagePage() {
           <div className="card">
             <div className="card-hdr">
               <div>
-                <div className="card-ttl">{tierDef.name} — included</div>
+                <div className="card-ttl">{tierDef.name}: included</div>
                 <div className="card-sub">{tierDef.oneLiner}</div>
               </div>
               <button onClick={() => setShowFullFeatures(s => !s)} className="text-xs text-[#1A7DB5] font-medium flex items-center gap-1 hover:underline">
@@ -558,7 +559,7 @@ export function OliverUsagePage() {
       {/* F-106 — cross-link to the unified Plan & Pricing hub. */}
       <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3">
         <div className="text-xs text-slate-600">
-          <strong className="text-slate-900">Manage every IA platform in one place.</strong>
+          <strong className="text-slate-900">Manage every {BRAND.platformShortName} platform in one place.</strong>
           {" "}See all your subscriptions, add SPARK or ARION, or update billing / cancel via Stripe.
         </div>
         <a href="/app/settings/plan-pricing" className="text-xs font-semibold text-[#1A3A4A] hover:underline whitespace-nowrap">

@@ -13,6 +13,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { IadmModal } from "../../components/IadmModal";
 import { iconComponentFor } from "./ConsultingCategoryBuilderModal";
+import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 type TicketStatus = "new" | "client_review" | "revision" | "client_revision_review" | "approved" | "completed";
 
@@ -119,6 +120,7 @@ interface Ticket {
 interface Client { tenant_id: string; business_name: string; open_count: number; }
 
 export function ConsultingTicketsBoardPage() {
+  const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { get, post, patch, ready } = useOliverApi();
 
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -255,7 +257,7 @@ export function ConsultingTicketsBoardPage() {
   // Gate overlay for clients with no consulting access yet
   if (viewerSide === "client" && hasConsultingAccess === false) {
     return (
-      <OliverPageWrapper title="Consulting Tickets" subtitle="IA Consulting" error={error} loading={loading}>
+      <OliverPageWrapper title="Consulting Tickets" subtitle={fillAgency("{agency} Consulting", agencyName)} error={error} loading={loading}>
         <div className="relative">
           {/* Greyed background placeholder */}
           <div className="opacity-30 pointer-events-none select-none">
@@ -276,7 +278,7 @@ export function ConsultingTicketsBoardPage() {
               <div className="text-3xl mb-2">🎯</div>
               <h3 className="text-xl font-bold text-slate-900 mb-2">Book your consultation today</h3>
               <p className="text-sm text-slate-600 mb-4">
-                Get hands-on help building your brand, foundation, clarity, or engine — direct from the IA team.
+                {fillAgency("Get hands-on help building your brand, foundation, clarity, or engine, direct from the {agency} team.", agencyName)}
                 Once you have an active consulting engagement, your tickets will live here.
               </p>
               <a href="https://book.intelligentanalyticsdm.com" target="_blank" rel="noreferrer"
@@ -291,7 +293,7 @@ export function ConsultingTicketsBoardPage() {
   }
 
   return (
-    <OliverPageWrapper title="Service Requests" subtitle="IA Consulting · Client work pipeline" error={error} loading={loading}>
+    <OliverPageWrapper title="Service Requests" subtitle={fillAgency("{agency} Consulting · Client work pipeline", agencyName)} error={error} loading={loading}>
       <div className="space-y-3">
         {/* Header / actions */}
         <div className="flex flex-wrap items-center gap-2">
@@ -595,7 +597,7 @@ function TicketDetailModal({ ticketId, onClose, onChanged }: { ticketId: string;
                 <div className="text-xs font-semibold text-purple-900">Pick a project type to convert into:</div>
                 <select value={convertType} onChange={(e) => setConvertType(e.target.value)}
                   className="w-full rounded border border-purple-300 px-2 py-1 text-sm">
-                  <option value="">— pick a type —</option>
+                  <option value="">pick a type</option>
                   {convertTypes.map(ct => <option key={ct.type_key} value={ct.type_key}>{ct.display_name}</option>)}
                 </select>
                 {convertType && (convertTypes.find(c => c.type_key === convertType)?.default_phases?.length ?? 0) > 0 && (
@@ -617,7 +619,7 @@ function TicketDetailModal({ ticketId, onClose, onChanged }: { ticketId: string;
         )}
         {t.project_id && (
           <div className="bg-purple-50 border border-purple-200 rounded p-2 text-xs">
-            🔗 Part of project — <a href={`/app/admin/consulting/projects?open=${t.project_id}`} className="font-semibold text-purple-700 hover:underline">open project</a>
+            🔗 Part of project: <a href={`/app/admin/consulting/projects?open=${t.project_id}`} className="font-semibold text-purple-700 hover:underline">open project</a>
           </div>
         )}
 
@@ -744,7 +746,7 @@ function CreateTicketModal({ clients, viewerSide, engagementTypes, onClose, onCr
             <label className="block text-xs font-semibold text-slate-700 mb-1">Client *</label>
             <select value={clientTenantId} onChange={(e) => setClientTenantId(e.target.value)}
               className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm">
-              <option value="">— pick a client —</option>
+              <option value="">pick a client</option>
               {clients.map(c => <option key={c.tenant_id} value={c.tenant_id}>{c.business_name}</option>)}
             </select>
           </div>
@@ -764,7 +766,7 @@ function CreateTicketModal({ clients, viewerSide, engagementTypes, onClose, onCr
             <label className="block text-xs font-semibold text-slate-700 mb-1">Category (tag)</label>
             <select value={engagementType} onChange={(e) => setEngagementType(e.target.value)}
               className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm">
-              <option value="">— none —</option>
+              <option value="">none</option>
               {engagementTypes.map(et => <option key={et.key} value={et.key}>{et.label}</option>)}
             </select>
           </div>

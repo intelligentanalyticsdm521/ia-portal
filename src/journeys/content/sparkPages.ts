@@ -17,9 +17,9 @@ export const SPARK_PAGES: PageContentMap = {
 
   // ── CRM ─────────────────────────────────────────────────────────────────
   spark_contacts: {
-    title: "Contacts — the foundation everything keys off",
+    title: "Contacts: the foundation everything keys off",
     body:
-      "One row per human. Every campaign, automation, deal and score points back to a contact. CRMs don't die from missing features — they die when people stop trusting the data. Fifty contacts you trust beat five thousand you don't.",
+      "One row per human. Every campaign, automation, deal and score points back to a contact. CRMs don't die from missing features: they die when people stop trusting the data. Fifty contacts you trust beat five thousand you don't.",
     onPage: [
       {
         // D4 (Brandon 2026-07-30): "Make sure the tours walk through the
@@ -49,7 +49,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Import brings your list in",
         body:
-          "A spreadsheet, your phone, an old system — Import takes .csv or Excel .xlsx, matches your column names automatically (\"First Name\", \"Given Name\" and \"E-mail\" all work) and shows you what it found before anything is saved. Duplicates merge into the existing contact instead of creating twins. This one button is usually the difference between a CRM that gets used and one that doesn't.",
+          "A spreadsheet, your phone, an old system: Import takes .csv or Excel .xlsx, matches your column names automatically (\"First Name\", \"Given Name\" and \"E-mail\" all work) and shows you what it found before anything is saved. Duplicates merge into the existing contact instead of creating twins. This one button is usually the difference between a CRM that gets used and one that doesn't.",
         targetSelector: 'button[data-tour="contact-import"]',
         placement: "bottom",
       },
@@ -64,21 +64,21 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: 'button[data-tour="new-contact"]',
         advance: "click",
         title: "Let's create a record together",
-        body: "We'll make a throwaway contact called Test, then delete it — so you've done the whole cycle once and nothing is left behind.",
+        body: "We'll make a throwaway contact called Test, then delete it, so you've done the whole cycle once and nothing is left behind.",
         placement: "bottom",
       },
       {
         targetSelector: 'input[data-tour="contact-first-name"]',
         advance: "input",
         waitForMs: 1500,
-        title: "First name — type: Test",
-        body: "Type Test. Press Enter when you're done, or click Next — it waits for you to finish, it won't jump ahead mid-word.",
+        title: "First name, type: Test",
+        body: "Type Test. Press Enter when you're done, or click Next: it waits for you to finish, it won't jump ahead mid-word.",
         placement: "right",
       },
       {
         targetSelector: 'input[data-tour="contact-email"]',
         advance: "input",
-        title: "Email — type: test@email.com",
+        title: "Email, type: test@email.com",
         body: "Type test@email.com. This is the field SPARK matches on for campaigns and opens. Creating a contact never emails them.",
         placement: "right",
       },
@@ -114,7 +114,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 2000,
         title: "Delete lives inside the record",
-        body: "Tabs across the top hold everything about this person. Delete is deliberately last — the danger zone convention, so you never hit it by accident.",
+        body: "Tabs across the top hold everything about this person. Delete is deliberately last: the danger zone convention, so you never hit it by accident.",
         placement: "bottom",
       },
       {
@@ -122,7 +122,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 1500,
         title: "Remove the test record",
-        body: "Click Delete contact. SPARK won't take your word for it — it checks what's linked to this person first and shows you before anything happens.",
+        body: "Click Delete contact. SPARK won't take your word for it: it checks what's linked to this person first and shows you before anything happens.",
         placement: "top",
       },
       {
@@ -135,14 +135,14 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 2000,
         title: "Confirm, and it's gone",
-        body: "This is the real delete. For a customer with jobs or invoices attached you'd see exactly what's linked right here before confirming — that check is why it's two clicks and not one. It's reversible from the trash for 30 days.",
+        body: "This is the real delete. For a customer with jobs or invoices attached you'd see exactly what's linked right here before confirming: that check is why it's two clicks and not one. It's reversible from the trash for 30 days.",
         placement: "top",
       },
     ],
   },
   spark_contact_import: {
     body:
-      "You already have a list somewhere — a spreadsheet, your phone, an old system. Map the columns once and SPARK skips duplicates instead of creating twins. This one page is usually the difference between a CRM that gets used and one that doesn't.",
+      "You already have a list somewhere: a spreadsheet, your phone, an old system. Map the columns once and SPARK skips duplicates instead of creating twins. This one page is usually the difference between a CRM that gets used and one that doesn't.",
   },
   spark_accounts: {
     body:
@@ -161,17 +161,17 @@ export const SPARK_PAGES: PageContentMap = {
     ],
   },
   spark_lists: {
-    title: "Lists vs Segments vs Tags — settled",
+    title: "Lists vs Segments vs Tags: settled",
     body:
       "A LIST is a folder you fill by hand and it only changes when you change it. A SEGMENT is a rule that updates itself forever. A TAG is a sticky note on one person. Rule of thumb: tag the facts, segment the behavior, list the one-offs.",
   },
   spark_segments: {
     body:
-      "Write the rule once and it stays true — \"customers who haven't bought in six months\" is a segment you build today and mail every quarter without rebuilding. This is where a CRM starts paying you back.",
+      "Write the rule once and it stays true: \"customers who haven't bought in six months\" is a segment you build today and mail every quarter without rebuilding. This is where a CRM starts paying you back.",
   },
   spark_contact_360: {
     body:
-      "Everything about one person on a single screen — emails, jobs, invoices, notes, score. This is the page to open before you pick up the phone to someone.",
+      "Everything about one person on a single screen: emails, jobs, invoices, notes, score. This is the page to open before you pick up the phone to someone.",
   },
   spark_health_score: {
     body:
@@ -180,7 +180,7 @@ export const SPARK_PAGES: PageContentMap = {
 
   // ── Outreach ────────────────────────────────────────────────────────────
   spark_campaigns: {
-    title: "Campaigns — one message to a group",
+    title: "Campaigns: one message to a group",
     body:
       "Pick who, write it, send or schedule. Because you organized first, you're mailing a segment that makes sense rather than blasting everyone. Start smaller than feels right: a good email to 200 engaged people beats a generic one to 2,000.",
     onPage: [
@@ -207,7 +207,7 @@ export const SPARK_PAGES: PageContentMap = {
       },
       {
         title: "This is your open rate",
-        body: "The share who actually opened it. For most small businesses 20–30% is healthy; under 15% usually means the subject line didn't earn the click, or you're landing in spam. Watch the trend across campaigns — one bad subject is noise, three in a row is a pattern.",
+        body: "The share who actually opened it. For most small businesses 20–30% is healthy; under 15% usually means the subject line didn't earn the click, or you're landing in spam. Watch the trend across campaigns: one bad subject is noise, three in a row is a pattern.",
         targetSelector: '[data-tour="campaign-open-rate"]',
         placement: "left",
       },
@@ -232,7 +232,7 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: 'button[data-tour="new-campaign"]',
         advance: "click",
         title: "Start a campaign",
-        body: "Click New campaign. Nothing sends until you explicitly tell it to — we're stopping at draft.",
+        body: "Click New campaign. Nothing sends until you explicitly tell it to: we're stopping at draft.",
         placement: "bottom",
       },
       {
@@ -251,14 +251,14 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "input",
         waitForMs: 2500,
         title: "Name it (internal only)",
-        body: "Recipients never see this; it's how you'll recognize it in six months. Call it anything — we're deleting this one at the end.",
+        body: "Recipients never see this; it's how you'll recognize it in six months. Call it anything: we're deleting this one at the end.",
         placement: "right",
       },
       {
         targetSelector: 'input[data-tour="campaign-subject"]',
         advance: "input",
         title: "Subject line",
-        body: "This decides whether the rest gets read. Type {{ to insert a merge tag like their first name — it fills per person automatically.",
+        body: "This decides whether the rest gets read. Type {{ to insert a merge tag like their first name: it fills per person automatically.",
         placement: "right",
       },
       {
@@ -276,8 +276,8 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: 'tr[data-tour="campaign-open"]',
         advance: "click",
         waitForMs: 2500,
-        title: "There it is — open it back up",
-        body: "Your new draft is highlighted in the list. Click it to go back in — everything stays editable right up until you send.",
+        title: "There it is: open it back up",
+        body: "Your new draft is highlighted in the list. Click it to go back in: everything stays editable right up until you send.",
         placement: "bottom",
       },
       {
@@ -285,7 +285,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 2000,
         title: "And tidy it away",
-        body: "Delete draft sits bottom-left, away from Send now on purpose. It only ever appears on drafts — once a campaign has gone out you can't delete it, because its results are part of your reporting.",
+        body: "Delete draft sits bottom-left, away from Send now on purpose. It only ever appears on drafts: once a campaign has gone out you can't delete it, because its results are part of your reporting.",
         placement: "top",
       },
       {
@@ -293,7 +293,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 1500,
         title: "Confirm, and we're done",
-        body: "Click Delete draft. That's the full loop — created, saved, reopened and removed, with nothing left behind and nothing ever sent.",
+        body: "Click Delete draft. That's the full loop: created, saved, reopened and removed, with nothing left behind and nothing ever sent.",
         placement: "top",
       },
     ],
@@ -340,7 +340,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Writing an issue: Save draft or Publish",
         body:
-          "+ New issue opens the start screen: Continue your draft, Start fresh, From a past issue, From a website post or From a saved template. In the builder the bar has Back, Theme, Undo and Redo on the left and Send me a test, Save as template, Save draft and Publish on the right. Save draft keeps it a draft; Publish approves it into the schedule's queue. View as shows it in the main inboxes and on a phone.",
+          "+ New issue opens the start screen every studio has: pick a template (ready-made issues, your saved templates, or a past issue as a copy) or start blank. Nothing reopens by itself: an issue you saved is in the list, and opens from there.",
         targetSelector: '[data-tour="newsletter-new-issue"]',
         placement: "bottom",
       },
@@ -386,39 +386,73 @@ export const SPARK_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        targetSelector: '[data-tour="newsletter-start"]',
+        targetSelector: '[data-tour="template-library-blank"]',
         advance: "next",
-        waitForMs: 2000,
-        title: "Pick where to start",
-        body: "Start fresh gives you an issue in your brand. From a past issue copies an earlier one. From a website post re-formats a post for email. From a saved template uses one you kept. In the builder, Save draft keeps it a draft and Publish puts it in the schedule's queue. To leave now, close this window: nothing was made.",
+        waitForMs: 3000,
+        title: "Pick a template or start blank",
+        body: "Newsletter Studio opens on the same start screen every studio has: Start from an empty issue (this card), or pick a template and press Load: Monthly newsletter, the ready-made issues, your saved templates, or a past issue as a copy (Your templates). It opens in the Design Studio: widgets on the left, the issue in the middle, its settings on the right. Save draft keeps it a draft; Publish puts it in the schedule's queue. + Website post starts from a post on your website instead. To leave now, press Cancel: nothing was made.",
         placement: "bottom",
       },
     ],
   },
   spark_conversations: {
-    title: "Conversations — the ones that never became a lead",
+    title: "Conversations: the ones that never became a lead",
     body:
-      "Somebody texting “hi”, or opening the chat bubble and typing before they say what they want, is not a lead yet — and until this page existed there was nowhere they showed up. Everything is here: texts, calls, voicemails and website chats, whether or not they turned into anything.",
+      "Somebody texting “hi”, or opening the chat bubble and typing before they say what they want, is not a lead yet, and until this page existed there was nowhere they showed up. Everything is here: texts, calls, voicemails and website chats, whether or not they turned into anything.",
   },
   spark_deliverability: {
-    title: "Deliverability — check this before your first send",
+    title: "Deliverability: check this before your first send",
     body:
-      "Send from an unauthenticated domain and mailbox providers quietly file you under spam — you never see a bounce, just silence. Authenticating is one-time and protects every campaign you'll ever send. Keep bounces under 2% or providers throttle everything, not just the bad addresses.",
+      "Send from an unauthenticated domain and mailbox providers quietly file you under spam: you never see a bounce, just silence. Authenticating is one-time and protects every campaign you'll ever send. Keep bounces under 2% or providers throttle everything, not just the bad addresses.",
   },
 
   // ── Capture ─────────────────────────────────────────────────────────────
   spark_forms: {
-    title: "Forms — the fix for the #1 reason CRMs get abandoned",
+    title: "Forms: the fix for the #1 reason CRMs get abandoned",
     body:
       "Manual data entry is what kills CRMs. A form on your website drops straight into Contacts, tagged and timestamped, while you're asleep. Build it once and your CRM starts feeding itself instead of waiting on you.",
   },
   spark_form_builder: {
     body:
-      "Build the form field by field. Ask for the least you can get away with — every extra field measurably costs you submissions, and you can always learn the rest later.",
+      "Build the form field by field. Ask for the least you can get away with: every extra field measurably costs you submissions, and you can always learn the rest later.",
   },
   spark_landing_pages: {
     body:
-      "Standalone pages for a specific offer, with no nav to wander off into. Pair one with a campaign when you want a single action rather than a browse.",
+      "Standalone pages for a specific offer, with no nav to wander off into, built in Landing Page Studio (the same Design Studio as every studio). Pair one with a campaign when you want a single action rather than a browse.",
+    onPage: [
+      {
+        title: "Your landing pages",
+        body:
+          "Each row is a page: its address, Draft or Published, its views and the forms sent on it. Click a row to open it in Landing Page Studio. A live one has a View link.",
+        targetSelector: '[data-tour="landing-new-page"]',
+        placement: "bottom",
+      },
+      {
+        title: "+ New page",
+        body:
+          "Name the page and its address, then Landing Page Studio opens on the start screen every studio has: pick a template or start blank. Save draft keeps it; Publish puts it live and asks first.",
+        targetSelector: '[data-tour="landing-new-page"]',
+        placement: "bottom",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="landing-new-page"]',
+        advance: "click",
+        title: "Start a page",
+        body: "Click + New page. We'll name it and look at the start screen; nothing goes live.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="template-library-blank"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Pick a template or start blank",
+        body: "After Create it and start building, Landing Page Studio opens here: click a template and press Load, or press Start from an empty page. In the studio, Save draft keeps it and Publish puts it live (it asks first). Press Next to finish.",
+        placement: "top",
+        whenMissing: "Type an address and a name, click Create it and start building, then press Next.",
+      },
+    ],
   },
   spark_qr_codes: {
     body:
@@ -445,7 +479,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "The workflow for new leads",
         body:
-          "The lead workflow emails your new leads and fills your Call list. Start from a template lists it with the others (today it is called New leads — weekly outreach): on its schedule it sends new leads your first email, waits, checks who opened or clicked, tags them and puts the interested ones on your Call list, then sends the next email to anyone not called or booked. Press Use this and it is made paused, so nothing goes out until you switch it on.",
+          "The lead workflow emails your new leads and fills your Call list. Start from a template lists it with the others (today it is called New leads, weekly outreach): on its schedule it sends new leads your first email, waits, checks who opened or clicked, tags them and puts the interested ones on your Call list, then sends the next email to anyone not called or booked. Press Use this and it is made paused, so nothing goes out until you switch it on.",
         targetSelector: "[data-flows-templates], [data-flows-new]",
         placement: "bottom",
       },
@@ -497,7 +531,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 4000,
         title: "Find the workflow for new leads",
-        body: "Each template says what it does. The one for new leads (New leads — weekly outreach on today's list) emails new leads, checks who opened or clicked, and fills your Call list. Use this makes a copy, paused, so nothing sends until you switch it on. Read it, then press Next.",
+        body: "Each template says what it does. The one for new leads (New leads: weekly outreach on today's list) emails new leads, checks who opened or clicked, and fills your Call list. Use this makes a copy, paused, so nothing sends until you switch it on. Read it, then press Next.",
         placement: "bottom",
       },
       {
@@ -522,17 +556,17 @@ export const SPARK_PAGES: PageContentMap = {
       "Send two subject lines to slices of your list and let the winner go to the rest. Test one thing at a time or you learn nothing from the result.",
   },
   spark_approvals: {
-    title: "Approvals — what waits for your OK",
+    title: "Approvals: what waits for your OK",
     body:
       "Anything that waits for a person before it goes out lands here: a workflow's day of emails when that workflow is set to ask you first, and campaigns or posts that need a second look. Open one to see exactly what would go out, then Approve or Decline.",
   },
   spark_anomaly_alerts: {
     body:
-      "Rules that watch for things going wrong on their own — bounce spikes, sudden drops, webhook failures. It's the smoke alarm rather than the dashboard.",
+      "Rules that watch for things going wrong on their own: bounce spikes, sudden drops, webhook failures. It's the smoke alarm rather than the dashboard.",
   },
   spark_templates: {
     body:
-      "Reusable email and SMS layouts. The first email is slow; saved as a template, every one after starts at eighty percent done — the quiet difference between emailing monthly and emailing once.",
+      "Reusable email and SMS layouts. An email template opens in Email Studio, the same Design Studio as every studio, on its own settings (name, category, who it comes from) and the start screen for a new one. The first email is slow; saved as a template, every one after starts at eighty percent done.",
   },
   spark_audience_sync: {
     body:
@@ -542,7 +576,7 @@ export const SPARK_PAGES: PageContentMap = {
   // ── Leads (Lead Inbox, Find leads, Lead sources) and Sales (Deals,
   // Pipelines, Proposals): the Sales & Leads menu, approved 2 Nov 2026 ───────
   spark_lead_inbox: {
-    title: "Lead Inbox — every new lead, before it becomes a contact",
+    title: "Lead Inbox: every new lead, before it becomes a contact",
     body:
       "New leads in one queue: website forms, chats, texts, calls, and the businesses a lead search found. Each one is scored hot, warm or cold with a sentence saying why. Work it daily: how fast you answer is the strongest sign of whether you win the job.",
     onPage: [
@@ -607,7 +641,7 @@ export const SPARK_PAGES: PageContentMap = {
     ],
   },
   spark_call_list: {
-    title: "Call list — who to call, hottest first",
+    title: "Call list: who to call, hottest first",
     body:
       "The people to call today: calls your workflows asked for and people you added by hand, hottest first. Each row has the phone number, why now (they opened or clicked), the latest note, and five buttons for how the call went.",
     onPage: [
@@ -672,14 +706,14 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_lead_sources: {
     body:
-      "The places that already collect inquiries for you — a Google Ads lead form today, more platforms as they open up. Connect one and its leads arrive in your Lead Inbox within seconds, scored, instead of sitting in an email you meant to read.",
+      "The places that already collect inquiries for you: a Google Ads lead form today, more platforms as they open up. Connect one and its leads arrive in your Lead Inbox within seconds, scored, instead of sitting in an email you meant to read.",
   },
   spark_pipelines: {
     body:
       "The steps a deal moves through from interested to paid, as columns on your Sales pipeline. Keep it to four or five steps you'd actually recognize; long pipelines get abandoned halfway through. New pipeline adds another; most businesses only need one.",
   },
   spark_deals: {
-    title: "Deals — your Sales pipeline",
+    title: "Deals: your Sales pipeline",
     body:
       "Each sale you are working on, one deal per person, with its value, close date and win chance, on the Sales pipeline board. This is how marketing stops being a cost center and starts answering \"which of this made money\".",
     onPage: [
@@ -958,17 +992,17 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_attribution: {
     body:
-      "Which channel actually produced each deal — now a tabbed report under IA Insights > Trends > Lead Pipeline > Attribution (first-touch, last-touch, linear and U-shaped models). Expect a surprise — most businesses over-credit the last click and under-credit whatever introduced them in the first place.",
+      "Which channel actually produced each deal: now a tabbed report under " + BRAND.platformShortName + " Insights > Trends > Lead Pipeline > Attribution (first-touch, last-touch, linear and U-shaped models). Expect a surprise: most businesses over-credit the last click and under-credit whatever introduced them in the first place.",
   },
 
   // ── Customer Success ────────────────────────────────────────────────────
   spark_nps: {
     body:
-      "One question — would you recommend us — scored over time. It finds unhappy customers before they leave a public review, and happy ones before you forget to ask for one.",
+      "One question, would you recommend us, scored over time. It finds unhappy customers before they leave a public review, and happy ones before you forget to ask for one.",
   },
   spark_nps_schedules: {
     body:
-      "When the survey goes out — after a job, quarterly, on a date. After a completed job is the highest-response moment, while the experience is still fresh.",
+      "When the survey goes out: after a job, quarterly, on a date. After a completed job is the highest-response moment, while the experience is still fresh.",
   },
   spark_reviews: {
     body:
@@ -976,17 +1010,17 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_referrals: {
     body:
-      "Turns happy customers into introductions with a trackable program. Referred customers close faster and churn less than any paid channel — this is just asking, systematically.",
+      "Turns happy customers into introductions with a trackable program. Referred customers close faster and churn less than any paid channel: this is just asking, systematically.",
   },
 
   // ── AI Tools (gone 23 Oct 2026: AI Writer is in the composers; these are merged rows) ──
   spark_intelligence: {
     body:
-      "Scores every contact on engagement, recency, value and quality. Use it to prioritize who gets a personal call rather than another email — it's a sorting tool, not a verdict.",
+      "Scores every contact on engagement, recency, value and quality. Use it to prioritize who gets a personal call rather than another email: it's a sorting tool, not a verdict.",
   },
   spark_activity_stream: {
     body:
-      "A live feed of everything happening — opens, clicks, form fills, lifecycle status changes. Good for a sanity check that data is flowing; not somewhere to spend your day.",
+      "A live feed of everything happening: opens, clicks, form fills, lifecycle status changes. Good for a sanity check that data is flowing; not somewhere to spend your day.",
   },
 
   // ── Insights (the last group of the menu: Overview, Trends, Intelligence; Insights BI v2, 11 Nov 2026) ────────────────
@@ -1075,34 +1109,34 @@ export const SPARK_PAGES: PageContentMap = {
   // has no way to reason about — Brandon walked Sender Setup cold and could not
   // tell what it was for, which is the same wall a customer hits.
   spark_sender_domains: {
-    title: "Sender Setup — deciding what address your emails come from",
+    title: "Sender Setup: deciding what address your emails come from",
     body:
-      "Every email you send has to come from somewhere, and the receiving inbox has to believe it. This page gives you two ways to get there. Option one hands your business its own address on our email domain — nothing to set up, working in about a minute. Option two sends from your own domain, which is what your customers should see, and needs four records added to that domain once. Both are step-by-step; you can't get lost in either.",
+      "Every email you send has to come from somewhere, and the receiving inbox has to believe it. This page gives you two ways to get there. Option one hands your business its own address on our email domain: nothing to set up, working in about a minute. Option two sends from your own domain, which is what your customers should see, and needs four records added to that domain once. Both are step-by-step; you can't get lost in either.",
     onPage: [
       {
         title: "Two options, and the honest difference",
         body:
-          "The " + BRAND.platformName + " option gives you an address like yourbusiness@" + BRAND.senderDomain + ". It works instantly because we already own and have proved that domain — there is genuinely nothing for you to do. Your own business email looks better to customers and is the one we recommend, but a domain is not something we can change on your behalf, so somebody has to add four records to it once. Start on option one if you want to send today; move to option two when you have ten minutes and access to your domain.",
+          "The " + BRAND.platformName + " option gives you an address like yourbusiness@" + BRAND.senderDomain + ". It works instantly because we already own and have proved that domain: there is genuinely nothing for you to do. Your own business email looks better to customers and is the one we recommend, but a domain is not something we can change on your behalf, so somebody has to add four records to it once. Start on option one if you want to send today; move to option two when you have ten minutes and access to your domain.",
       },
       {
         title: "Sending and receiving are different jobs",
         body:
-          "The address on the front of your email does not have to be a real mailbox — plenty of businesses send from an address nobody logs into. What must be real is the reply address. If someone hits Reply and that address has no mail server behind it, their message disappears and nobody finds out. The walkthrough checks that for you before you finish, which is step four.",
+          "The address on the front of your email does not have to be a real mailbox: plenty of businesses send from an address nobody logs into. What must be real is the reply address. If someone hits Reply and that address has no mail server behind it, their message disappears and nobody finds out. The walkthrough checks that for you before you finish, which is step four.",
       },
       {
         title: "The four records, without the jargon",
         body:
-          "The first proves the domain is really yours — it is the one most often missed, and nothing works without it. The second is a public list of who is allowed to send using your address; ours has to be on it. The last two are signing keys, so an inbox can tell the message wasn't altered on the way. A fifth, optional one tells inboxes what to do with fakes; leave it until everything else is green.",
+          "The first proves the domain is really yours: it is the one most often missed, and nothing works without it. The second is a public list of who is allowed to send using your address; ours has to be on it. The last two are signing keys, so an inbox can tell the message wasn't altered on the way. A fifth, optional one tells inboxes what to do with fakes; leave it until everything else is green.",
       },
       {
         title: "Only ever ONE 'who may send as you' record",
         body:
-          "A domain is allowed exactly one of these. If there is already one — for Google Workspace, or your website host — add our part to the existing record and keep everything that is in it. Replacing it is how a business accidentally stops its own email, and it is the single most common way this goes wrong.",
+          "A domain is allowed exactly one of these. If there is already one, for Google Workspace, or your website host, add our part to the existing record and keep everything that is in it. Replacing it is how a business accidentally stops its own email, and it is the single most common way this goes wrong.",
       },
       {
         title: "Waiting is not failing",
         body:
-          "Records take minutes to spread around the world, sometimes longer. Straight after you add them the check will say 'not yet' — that is expected. Come back and press Check again rather than assuming something broke. If a record is still missing an hour later, it is almost always because the Name and the Value got swapped.",
+          "Records take minutes to spread around the world, sometimes longer. Straight after you add them the check will say 'not yet': that is expected. Come back and press Check again rather than assuming something broke. If a record is still missing an hour later, it is almost always because the Name and the Value got swapped.",
       },
     ],
     doIt: [
@@ -1120,71 +1154,71 @@ export const SPARK_PAGES: PageContentMap = {
         waitForMs: 2000,
         title: "Pick the recommended option",
         body:
-          "Two cards. The left one gives you an address on our domain in a minute — a perfectly good place to start, and you can come back to it any time. We're going to walk the right one, 'Send from my own business email', because that is what your customers should see. Click it.",
+          "Two cards. The left one gives you an address on our domain in a minute: a perfectly good place to start, and you can come back to it any time. We're going to walk the right one, 'Send from my own business email', because that is what your customers should see. Click it.",
         placement: "bottom",
       },
       {
         targetSelector: 'input[data-tour="sender-email"]',
         advance: "input",
         waitForMs: 2000,
-        title: "Step 1 — the address emails come FROM",
+        title: "Step 1: the address emails come FROM",
         body:
-          "A full address on a domain you control, like hello@yourbusiness.com. Not a Gmail or Outlook address — those providers will not let anyone send as them. It does not need to be a mailbox you can log into; it is what appears in the recipient's inbox. We take the domain from the part after the @.",
+          "A full address on a domain you control, like hello@yourbusiness.com. Not a Gmail or Outlook address: those providers will not let anyone send as them. It does not need to be a mailbox you can log into; it is what appears in the recipient's inbox. We take the domain from the part after the @.",
         placement: "right",
       },
       {
         targetSelector: '[data-tour="sender-continue"], .spark-page',
         advance: "next",
-        title: "Step 2 — where replies land",
+        title: "Step 2: where replies land",
         body:
-          "Leave the box ticked and replies come back to the same address. Untick it if you would rather replies went somewhere else — the inbox you actually check every day is usually the right answer. This is the one people get wrong, and they find out when a lead goes missing.",
+          "Leave the box ticked and replies come back to the same address. Untick it if you would rather replies went somewhere else: the inbox you actually check every day is usually the right answer. This is the one people get wrong, and they find out when a lead goes missing.",
         placement: "top",
       },
       {
         targetSelector: 'input[data-tour="sender-display-name"], .spark-page',
         advance: "next",
-        title: "Step 3 — the name people see",
+        title: "Step 3: the name people see",
         body:
-          "In an inbox the name shows first and the address second. Use the name customers know you by, and keep it short — inboxes cut long names off. The preview underneath shows exactly how it will look.",
+          "In an inbox the name shows first and the address second. Use the name customers know you by, and keep it short: inboxes cut long names off. The preview underneath shows exactly how it will look.",
         placement: "right",
       },
       {
         targetSelector: '.spark-page',
         advance: "next",
-        title: "Step 4 — can that address actually receive?",
+        title: "Step 4: can that address actually receive?",
         body:
-          "We look up the reply domain and tell you plainly whether mail can be delivered there. Green means replies will arrive. Red means that domain has no mail server, so anything sent to it vanishes — go back and use a different reply address. Amber means the lookup itself failed and is worth retrying.",
+          "We look up the reply domain and tell you plainly whether mail can be delivered there. Green means replies will arrive. Red means that domain has no mail server, so anything sent to it vanishes: go back and use a different reply address. Amber means the lookup itself failed and is worth retrying.",
         placement: "top",
       },
       {
         targetSelector: '[data-tour="sender-verify"], .spark-page',
         advance: "next",
         waitForMs: 4000,
-        title: "Step 5 — the four records",
+        title: "Step 5: the four records",
         body:
-          "If we look after DNS for this domain there is a button and we add them for you. If not, you get all four with Copy buttons, plus 'Email these to my web admin' — which is exactly what to press if somebody else built your website. Each card says in plain English what that record is for; the Name and Value are what gets typed in.",
+          "If we look after DNS for this domain there is a button and we add them for you. If not, you get all four with Copy buttons, plus 'Email these to my web admin', which is exactly what to press if somebody else built your website. Each card says in plain English what that record is for; the Name and Value are what gets typed in.",
         placement: "top",
       },
       {
         targetSelector: '.spark-page',
         advance: "next",
-        title: "Step 6 — check, and be patient once",
+        title: "Step 6: check, and be patient once",
         body:
-          "Press Check and each record turns green as it goes live. 'Not yet' straight after publishing is normal, not a failure — wait a few minutes and check again. Continue only lights up once the required records have all passed.",
+          "Press Check and each record turns green as it goes live. 'Not yet' straight after publishing is normal, not a failure: wait a few minutes and check again. Continue only lights up once the required records have all passed.",
         placement: "top",
       },
       {
         targetSelector: '.spark-page',
         advance: "next",
-        title: "Step 7 — switching sending on",
+        title: "Step 7: switching sending on",
         body:
-          "The last step connects your domain to the service that issues the send and registers your address on it. Verified has never meant ready — this is the part that makes it true. If it says the final step is pending an " + BRAND.platformName + " administrator, that is ours to finish, not yours: your records are right, and your emails keep going out from the " + BRAND.platformName + " address until it is done.",
+          "The last step connects your domain to the service that issues the send and registers your address on it. Verified has never meant ready: this is the part that makes it true. If it says the final step is pending an " + BRAND.platformName + " administrator, that is ours to finish, not yours: your records are right, and your emails keep going out from the " + BRAND.platformName + " address until it is done.",
         placement: "top",
       },
     ],
   },
   spark_senders: {
-    title: "Senders — the name and address on your email",
+    title: "Senders: the name and address on your email",
     body:
       "The domain earns the right to send; a sender is what the recipient sees in their inbox: your business name and an address like hello@ your domain. Add one per address you want to send from, mark the one you use most as default, and set a reply-to if replies should land somewhere else, like an inbox you actually read. Cold emails to new leads go out from their own sending domain, set up on the Sending domain for Cold Emails card on this page.",
     onPage: [
@@ -1288,15 +1322,15 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_signatures: {
     body:
-      "The block that goes at the bottom of your emails — name, role, phone, links. Set it once here and every send picks it up, instead of it being retyped (and drifting) in each template.",
+      "The block that goes at the bottom of your emails: name, role, phone, links. Set it once here and every send picks it up, instead of it being retyped (and drifting) in each template.",
   },
   spark_custom_fields: {
-    title: "Custom Fields — the things we didn't think of",
+    title: "Custom Fields: the things we didn't think of",
     body:
-      "Every business tracks something the standard contact record doesn't have: policy renewal date, gate code, dog's name. Define it once here and it becomes a real field on every contact — filterable, segmentable, and usable as a merge tag in a campaign.",
+      "Every business tracks something the standard contact record doesn't have: policy renewal date, gate code, dog's name. Define it once here and it becomes a real field on every contact: filterable, segmentable, and usable as a merge tag in a campaign.",
   },
   spark_customer_lifecycle: {
-    title: "Customer lifecycle — Lead, Prospect, Customer",
+    title: "Customer lifecycle: Lead, Prospect, Customer",
     body:
       "Pick the lifecycle statuses your people move through: Basic (Lead, Prospect, Customer, Past customer, Re-engaged customer), Moderate (adds Qualified prospect and Proposal sent) or Advanced (every one). Under each lifecycle status you see what puts someone there by itself, and you can switch any of those rules off. Saving applies from now on; nobody already placed is moved.",
     onPage: [
@@ -1316,14 +1350,14 @@ export const SPARK_PAGES: PageContentMap = {
     ],
   },
   spark_quiet_hours: {
-    title: "Quiet Hours — don't text people at 3am",
+    title: "Quiet Hours: don't text people at 3am",
     body:
       "One window for your whole business when outgoing texts are held back. Texts land on a phone on a bedside table, and a 3am message is how you lose a customer and earn a complaint. Set the start and end hour and your time zone once, then choose what happens to a text inside the window: Queued holds it until the window ends and then sends it; Rejected does not send it at all.",
   },
   spark_tracking: {
-    title: "Tracking Pixels — knowing which visits became customers",
+    title: "Tracking Pixels: knowing which visits became customers",
     body:
-      "A one-line snippet for your website. With it, an anonymous visitor who later fills in a form can be joined up to everything they read beforehand — which is what makes attribution reporting meaningful instead of guesswork. Without it, you only ever see what people did AFTER they were already in your CRM.",
+      "A one-line snippet for your website. With it, an anonymous visitor who later fills in a form can be joined up to everything they read beforehand, which is what makes attribution reporting meaningful instead of guesswork. Without it, you only ever see what people did AFTER they were already in your CRM.",
   },
   spark_calendar_sync: {
     body:
@@ -1334,33 +1368,30 @@ export const SPARK_PAGES: PageContentMap = {
       "Groups what you sell into categories, so reporting and campaign targeting can talk about 'plowing' or 'design work' rather than listing every individual service.",
   },
   spark_api_keys: {
-    title: "API Keys — letting other software talk to yours",
+    title: "API Keys: letting other software talk to yours",
     body:
       "A key is a password for a program rather than a person. Create one when another system needs to read or write your data, and give it only to that system. Treat it exactly like a password. It is shown once, it is not recoverable, and anything holding it can act as you.",
     onPage: [
       {
         title: "If a key leaks, revoke it",
         body:
-          "Revoking is instant and safe — the key stops working, and you issue a new one to whatever legitimately needed it. Never leave a suspect key alive because rotating it feels like a hassle.",
+          "Revoking is instant and safe: the key stops working, and you issue a new one to whatever legitimately needed it. Never leave a suspect key alive because rotating it feels like a hassle.",
       },
     ],
   },
   spark_secrets: {
-    title: "Business Secrets — credentials for your connected accounts",
+    title: "Business Secrets: credentials for your connected accounts",
     body:
       "Where the credentials for third-party services you've connected are held. You rarely need this page directly; connections are normally made from the integration itself. Come here to see what is stored and to remove something you've stopped using.",
   },
   spark_config_backup: {
-    title: "Configuration Backup — a copy of how you've set things up",
+    title: "Configuration Backup: a copy of how you've set things up",
     body:
-      "Exports your SPARK configuration — dashboards, reports, custom fields, rules and templates — as a file you can re-import. It is a snapshot of your SETUP, not of your contacts or your sends. Worth taking before a big reorganization, so 'undo' is a real option.",
+      "Exports your SPARK configuration, dashboards, reports, custom fields, rules and templates, as a file you can re-import. It is a snapshot of your SETUP, not of your contacts or your sends. Worth taking before a big reorganization, so 'undo' is a real option.",
   },
   // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
-  spark_webhooks: {
-    title: "Webhooks — tell another system when something happens",
-    body:
-      "When a contact is added, a lead comes in or a call is booked, a webhook sends the details to another system you use. Every message is signed, retried if the other side is down, and logged with Retry under Deliveries.",
-  },
+  // spark_webhooks: moved with its page to ARGUS > Connections > Webhooks (12 Nov 2026);
+  // its tour is in content/argusPages.ts.
   // AI Writer: no page since 23 Oct 2026; "Write with AI" is in the campaign
   // composer and Email Studio (the Campaigns tour's "Write with AI" step).
 };

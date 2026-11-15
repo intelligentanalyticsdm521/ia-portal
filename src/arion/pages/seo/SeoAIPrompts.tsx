@@ -51,7 +51,7 @@ export function SeoAIPrompts() {
   const r = data as SeoAiPromptsOursResponse | null;
   const hasSeoAddon = selectedSite?.seoAddonTier != null && errorCode !== SEO_ADDON_REQUIRED;
   if (!hasSeoAddon) {
-    return <AddonUpsell title="SEO Tools — Add-on not active" description={PROMPTS_UPSELL} price="$99.99" planName="Growth" />;
+    return <AddonUpsell title="SEO Tools: Add-on not active" description={PROMPTS_UPSELL} price="$99.99" planName="Growth" />;
   }
   if (!r) return <ErrorBanner message={error || 'The AI prompts could not be read just now.'} />;
 

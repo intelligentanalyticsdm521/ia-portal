@@ -957,7 +957,7 @@ function KanbanCard({
           <span
             className="rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide"
             style={{ background: JOB_COLORS.customer_attention.soft, color: JOB_COLORS.customer_attention.softText }}
-            title="The customer asked to move this job — decide it on the Reschedule Queue"
+            title="The customer asked to move this job: decide it on the Reschedule Queue"
           >
             Reschedule asked
           </span>

@@ -1,9 +1,7 @@
 import { useArionContext } from '../useArionContext';
 import { siteLabels } from '../siteLabel';
 import { useArionData } from '../useArionData';
-import { useIsFounder } from '../../hooks/useIsFounder';
 import { AddWebsiteLink } from './AddWebsiteLink';
-import { brandColor } from "../../config/brand";
 
 interface ArionPageHeaderProps {
   section: string;
@@ -17,28 +15,9 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
   // any other page → reverts to intelligentanalyticsdm.com". Two
   // fixes combine: (a) the persistence + case-normalize in
   // useArionContext, (b) putting the picker on every page so selection
-  // is always visible. WP Admin button now keys off activeSiteId via
-  // getAdminLink (already correct) — but the fallback now uses the
-  // selected site's wp_admin_url, not a guessed path off the domain.
-  const { selectedSite, activeSiteId, sites, setSelectedSiteId, arionApi, loading, error } = useArionContext();
+  // is always visible.
+  const { selectedSite, activeSiteId, sites, setSelectedSiteId, loading, error } = useArionContext();
 
-  /**
-   * THE FINISH LINE (ARION pack 2, D-ARION-G). This button is now IA staff
-   * only.
-   *
-   * Everything it used to be needed for has a home in the Portal: the words
-   * and pictures on a page, its address, layout, parent and whether it is the
-   * home page, deleting and restoring it, the search-engine fields, the
-   * pictures, the menus, the brand colours and fonts, the header and footer,
-   * the two site switches, and writing a blog post. Leaving a door open to a
-   * WordPress admin screen for a client is how they end up in a place we
-   * cannot support them in — and taking it away BEFORE those jobs had a home
-   * would have stranded every one of them, which is why this is the last
-   * change in the pack rather than the first.
-   *
-   * `isFounder`, never `isSuperUser` (memory: reference_role_access_model).
-   */
-  const isFounder = useIsFounder();
 
   const domain = selectedSite?.primaryDomain || null;
   const created = selectedSite?.createdAt ? new Date(selectedSite.createdAt).toLocaleDateString() : '--';
@@ -59,19 +38,6 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
   const showLoading = loading && !selectedSite;
   const showEmpty = !loading && !error && (!sites || sites.length === 0);
 
-  const handleWpAdmin = async () => {
-    if (!activeSiteId) return;
-    try {
-      const res = await arionApi.getAdminLink(activeSiteId) as any;
-      const url = res?.data?.admin_url || res?.admin_url || res?.url;
-      if (url) window.open(url, '_blank');
-      else if (selectedSite?.wpUrl) window.open(selectedSite.wpUrl, '_blank');
-      else if (domain) window.open(`https://${domain}/wp-admin/`, '_blank');
-    } catch {
-      if (selectedSite?.wpUrl) window.open(selectedSite.wpUrl, '_blank');
-      else if (domain) window.open(`https://${domain}/wp-admin/`, '_blank');
-    }
-  };
 
   return (
     // Wraps (the phone-width audit, 23 Oct 2026: "the ARION site-switcher /
@@ -141,21 +107,7 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
         <span style={{ color: '#0B1C24', fontWeight: 500 }}>{page}</span>
       </div>
 
-      {/* RIGHT: WP Admin button — IA staff only (D-ARION-G) */}
-      {isFounder && (
-        <button
-          data-tour="wp-admin"
-          onClick={handleWpAdmin}
-          title="IA staff only — clients do everything from the Portal."
-          style={{
-            background: brandColor('#0C4A60'), color: '#fff', border: 'none',
-            padding: '7px 14px', borderRadius: 6, fontSize: 12,
-            fontWeight: 600, cursor: 'pointer',
-          }}
-        >
-          WP Admin
-        </button>
-      )}
+      {/* WP Admin is gone for everyone (Brandon, 15 Nov 2026: "once the website studio is fully developed then the WP admin goes away ... we can remove it now"). */}
     </div>
   );
 }

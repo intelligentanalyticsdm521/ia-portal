@@ -235,7 +235,7 @@ function sectionFor(entry: ArionSection): Section {
         widgets: [makeWidget("site_custom", {
           [NODE_PROP]: node,
           [LOCK_PROP]: {
-            label: entry.label || "Custom section — built on the site",
+            label: entry.label || "Custom section: built on the site",
             reason: entry.reason || "custom",
             index: entry.index,
           },

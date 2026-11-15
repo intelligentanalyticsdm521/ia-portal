@@ -9,14 +9,23 @@
 // DISPLAY changes. Before this module every page capitalised the raw key
 // itself, so a rename meant hunting down a dozen `charAt(0).toUpperCase()`s.
 //
-// ARION and SPARK keep their names (ARION Lite is still "Lite"; SPARK has no
-// lite tier at all).
+// ARION keeps its names (ARION Lite is still "Lite"). SPARK's lite tier is
+// SPARK Free (12 Nov 2026: $0, no card; SCOPE_SPARK_PLANS_SIGNUP_2026-11-12).
 export type TierProduct = "oliver" | "spark" | "arion";
 
 const OLIVER_TIER_NAMES: Record<string, string> = {
   lite: "Payments",
   standard: "Standard",
   active: "Standard", // legacy "paid but no tier" — treated as Standard everywhere else too
+  pro: "Pro",
+  business: "Business",
+  enterprise: "Enterprise",
+};
+
+const SPARK_TIER_NAMES: Record<string, string> = {
+  lite: "Free",
+  standard: "Standard",
+  active: "Standard",
   pro: "Pro",
   business: "Business",
   enterprise: "Enterprise",
@@ -35,11 +44,12 @@ function capitalise(s: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
-/** "lite" → "Payments" (OLIVER) / "Lite" (everything else). Unknown keys are capitalised as-is. */
+/** "lite" → "Payments" (OLIVER) / "Free" (SPARK) / "Lite" (everything else). Unknown keys are capitalised as-is. */
 export function tierDisplayName(product: TierProduct | string | null | undefined, tier: string | null | undefined): string {
   const key = String(tier || "").toLowerCase();
   if (!key) return "";
-  const table = String(product || "").toLowerCase() === "oliver" ? OLIVER_TIER_NAMES : GENERIC_TIER_NAMES;
+  const p = String(product || "").toLowerCase();
+  const table = p === "oliver" ? OLIVER_TIER_NAMES : p === "spark" ? SPARK_TIER_NAMES : GENERIC_TIER_NAMES;
   return table[key] || capitalise(key);
 }
 

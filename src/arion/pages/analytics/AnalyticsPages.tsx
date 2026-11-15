@@ -57,7 +57,7 @@ export function AnalyticsPages() {
         </table>
       </Card>
       <ConsultingUpsell
-        headline="Want IA to analyze your top-performing content? We find patterns others miss."
+        headline="Want {agency} to analyze your top-performing content? We find patterns others miss."
         subtext="Content performance analysis and optimization."
         serviceType="Analytics Consulting"
         triggerPage="analytics-pages"

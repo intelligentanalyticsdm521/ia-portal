@@ -2,7 +2,19 @@ import { useIsAuthenticated, useMsal } from '@azure/msal-react';
 import { InteractionStatus } from '@azure/msal-browser';
 import { Navigate } from 'react-router-dom';
 import { useAccessToken } from '../auth/useAccessToken';
-import { BRAND } from "../config/brand";
+import type { CSSProperties } from 'react';
+import { BRAND, SIGN_IN } from "../config/brand";
+import { LEGAL_LINKS } from "../config/legalLinks";
+
+// The sign-in white label (T18, Brandon 11 Nov 2026): this page's name, logo
+// and colors come from the address's white label (SIGN_IN, config/brand.ts),
+// never from the app brand's stylesheet. Inline CSS variables are not touched
+// by the stylesheet recolor, so with the IDA brand switch ON the IA address
+// still signs in wearing IA while the app behind it is IDA.
+const SIGN_IN_COLORS = {
+  '--signin-primary': SIGN_IN.primary,
+  '--signin-primary-hover': SIGN_IN.primaryHover,
+} as CSSProperties;
 
 // Public welcome / sign-in page (OUR code). Sign In / Create account hand off
 // to the CIAM (Entra External ID) hosted credential page.
@@ -22,21 +34,21 @@ export function LandingPage() {
   // button (which is what made it look like it "flipped").
   if (inProgress === InteractionStatus.Startup || inProgress === InteractionStatus.HandleRedirect) {
     return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center px-6">
-        <img src={BRAND.logoLockup} alt={BRAND.platformName} className="w-60 h-auto opacity-90" />
-        <div className="mt-8 h-5 w-5 animate-spin rounded-full border-2 border-gray-200 border-t-[#EF6C33]" />
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center px-6" style={SIGN_IN_COLORS} data-signin-white-label={SIGN_IN.whiteLabelKey}>
+        <img src={SIGN_IN.logo} alt={SIGN_IN.name} className="w-60 h-auto opacity-90" />
+        <div className="mt-8 h-5 w-5 animate-spin rounded-full border-2 border-gray-200 border-t-[var(--signin-primary)]" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-white text-gray-900 flex flex-col items-center justify-center px-6">
+    <div className="min-h-screen bg-white text-gray-900 flex flex-col items-center justify-center px-6" style={SIGN_IN_COLORS} data-signin-white-label={SIGN_IN.whiteLabelKey}>
       <div className="w-full max-w-sm flex flex-col items-center text-center">
-        {/* Brand lockup — the real IA horizontal lockup, exported crisp. */}
-        <img src={BRAND.logoLockup} alt={BRAND.platformName} className="w-60 h-auto" />
+        {/* The address's white label lockup (IA's on the IA address), exported crisp. */}
+        <img src={SIGN_IN.logo} alt={SIGN_IN.name} className="w-60 h-auto" />
 
         <h1 className="mt-10 text-[28px] font-semibold leading-tight tracking-tight text-gray-900">
-          Welcome to {BRAND.platformName}
+          Welcome to {SIGN_IN.name}
         </h1>
         <p className="mt-2 text-[15px] text-gray-500">
           Smarter software that grows with you
@@ -45,7 +57,7 @@ export function LandingPage() {
         <button
           type="button"
           onClick={() => login()}
-          className="mt-9 w-full rounded-xl bg-[#EF6C33] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#d95d27]"
+          className="mt-9 w-full rounded-xl bg-[var(--signin-primary)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--signin-primary-hover)]"
         >
           Sign In
         </button>
@@ -69,6 +81,13 @@ export function LandingPage() {
         >
           Contact us
         </a>
+      </div>
+
+      {/* The terms the person signs in under: this address's brand (src/config/legalLinks.ts). */}
+      <div className="mt-6 text-center text-xs text-gray-400">
+        <a href={LEGAL_LINKS.terms} target="_blank" rel="noopener" className="underline-offset-2 hover:underline">Terms</a>
+        {' · '}
+        <a href={LEGAL_LINKS.privacy} target="_blank" rel="noopener" className="underline-offset-2 hover:underline">Privacy</a>
       </div>
     </div>
   );

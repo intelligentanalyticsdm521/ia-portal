@@ -107,7 +107,7 @@ export function StellaOverviewPage() {
   return (
     <StellaShell
       title="Overview"
-      subtitle="Your books at a glance — money in and out, what needs review, and what you're owed."
+      subtitle="Your books at a glance: money in and out, what needs review, and what you're owed."
       showRecord
       onRecorded={() => { reload(); }}
       actions={
@@ -126,7 +126,7 @@ export function StellaOverviewPage() {
           <div style={{ fontSize: 14, fontWeight: 700, color: "#0B1C24" }}>The ledger service isn't reachable yet</div>
           <div style={{ fontSize: 12, color: "#5A7A8A", marginTop: 6, maxWidth: 480, margin: "6px auto 0", lineHeight: 1.55 }}>
             The Overview reads live totals from the STELLA ledger API, which is still being deployed on this environment.
-            Nothing is broken — this page fills in the moment the service is up.
+            Nothing is broken: this page fills in the moment the service is up.
           </div>
           <button
             onClick={() => reload()}

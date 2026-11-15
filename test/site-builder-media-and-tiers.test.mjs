@@ -33,7 +33,7 @@ const stripComments = (src) => src
 /* 2026-09-16 — the editor is the ONE builder now, and its files live outside
  * src/arion. Read from the repo root where they do. */
 const readSrc = (p) => fs.readFileSync(path.resolve(p), 'utf8');
-const WB = 'src/builder/adapters/website/WebsiteBuilder.tsx';
+const WB = 'src/arion/sites/WebsitePageStudio.tsx';
 
 const BUILDER_UI = [
   'pages/website/WebsitePages.tsx',
@@ -194,23 +194,17 @@ test('a form with no recipient says so where the client is looking', () => {
  * Unsaved work
  * ======================================================================== */
 
-test('leaving the editor with unsaved changes asks first — both ways out', () => {
-  // Assert the LISTENER, not the word: the first mention of `beforeunload` in
-  // this file is a comment, and a test that matches a comment is a test that
-  // keeps passing after the code it describes is deleted.
-  const src = stripComments(readSrc(WB));
-  assert.match(src, /window\.addEventListener\("beforeunload", warn\)/,
-    'closing the tab, reloading, or following a link out');
-  assert.match(src, /window\.removeEventListener\("beforeunload", warn\)/,
-    'and it comes off again, or every later page warns for no reason');
-  // And closing the builder, which never leaves the page at all.
-  // Asked in the app's own dialog since 2026-09-17: the browser's box
-  // cannot say what is lost and its buttons read OK / Cancel.
-  assert.match(src, /if \(!dirtyRef\.current\) \{ onClose\(\); return; \}/);
-  assert.match(src, /title: "Close without saving\?"/);
-  assert.match(src, /confirmLabel: "Close and lose them"/);
-  assert.match(src, /cancelLabel: "Keep editing"/);
+test('leaving the editor with unsaved changes asks first', () => {
+  // Website Studio on a WordPress page (11 Nov 2026) is the Design Studio: Back with
+  // unsaved work asks Save as draft / Exit without saving / Keep editing, the same in
+  // every studio, because the host hands it a draft save (onSaveDraft).
+  assert.match(stripComments(readSrc(WB)), /onSaveDraft=\{\(\) => saveDraft\(\)\}/);
+  const db = stripComments(readSrc('src/design/ui/DesignBuilder.tsx'));
+  assert.match(db, /You have changes that are not saved/);
+  assert.match(db, /Exit without saving/);
+  assert.match(db, /Keep editing/);
 });
+
 
 /* ==========================================================================
  * The phone
@@ -273,64 +267,6 @@ test('no inline padding on a sticky bar — it would silently beat the class', (
     }
     assert.ok(checked > 0, `${file}: no sticky bar found to check`);
   }
-});
-
-test('the phone can still add and reorder, where dragging does not fire', () => {
-  // HTML5 drag-and-drop does not fire on touch at all, so every add and every
-  // move has to be PRESSABLE. The three doors a phone needs: the container
-  // handle's own "+", the add area at the bottom of the page, and the
-  // inspector's Up/Down for a widget.
-  const canvas = readSrc('src/builder/Canvas.tsx');
-  // The section handle's grip drags AND selects, so a phone can still open a
-  // container it cannot drag; the words are the reference editor's.
-  // ROUND 2: "Edit Container", full stop — the reference's own tooltip, with
-  // no sentence about the drag glued onto it. The grip still drags AND selects.
-  assert.match(canvas, /title="Edit Container"/);
-  assert.match(canvas, /draggable[\s\S]{0,40}onDragStart=\{onDragStart\}/);
-  assert.match(canvas, /title="Add Container" aria-label="Add Container"/);
-  /* ABSENT: the "+ Add" pill that opened a pop-up list of widgets. Deleted
-     2026-09-19 — adding is the add area's job, which is buttons all the way
-     down and therefore works on a phone. */
-  assert.doesNotMatch(canvas, /data-builder-addsection-btn/, 'the + Add pill is back on the page');
-  const add = readSrc('src/builder/AddSection.tsx');
-  assert.match(add, /title="Add New Container"/);
-  assert.match(add, /title="Add Template"/);
-  assert.match(add, /data-structure-preset=\{preset\.key\}/);
-  /* THE INSPECTOR'S Up / Down ARE DELETED (D-172): nothing like that row is in
-     the reference panel, so it was ours. ABSENT here, and the ADD doors above
-     are what this test actually protects — every one of them is a press, so a
-     phone can still put something on the page. Reordering by touch is a known
-     gap, recorded in D168_HANDOFF_2026-09-19 under SCREEN PARITY round 1. */
-  const inspector = readSrc('src/builder/Inspector.tsx');
-  assert.doesNotMatch(inspector, /title="Move this up inside its column"/,
-    'the Up button is back in the panel');
-  assert.doesNotMatch(inspector, /title="Move this down inside its column"/,
-    'the Down button is back in the panel');
-});
-
-test('the widget pane becomes a drawer on a phone, and the canvas still offers everything', () => {
-  // WAS: "the shell hides the 320px pane below md", which the phone pass
-  // (2026-09-16, scope §12.7) replaced — a hidden pane is a builder with the
-  // widget list simply gone. BuilderFrame now swaps the three panes for the
-  // canvas plus two slide-over drawers off a bottom bar, and IadmModal's frame
-  // carries no breakpoint of its own any more.
-  const modal = readSrc('src/components/IadmModal.tsx');
-  assert.doesNotMatch(modal, /data-builder-slot="pane"[\s\S]{0,300}max-md:hidden/,
-    'the wide frame must not hide the pane; BuilderFrame decides, once');
-  const frame = readSrc('src/builder/BuilderFrame.tsx');
-  assert.match(frame, /data-builder-drawer="open"/);
-  assert.match(frame, /data-builder-slot="bottombar"/);
-  // Still honest the other way too. WAS: "the gallery has both" — a Widgets
-  // tab beside the sections. That tab is deleted (2026-09-19): widgets are in
-  // the left panel and nowhere else, so on a phone the WIDGETS drawer is the
-  // one place to find one, and the gallery is templates only.
-  const gallery = readSrc('src/builder/SectionGallery.tsx');
-  assert.match(gallery, /Pre-made sections/);
-  assert.doesNotMatch(gallery, /\["widgets",/, 'the gallery grew a second list of widgets again');
-  assert.doesNotMatch(gallery, /onPlaceWidget/, 'the gallery can place a widget again');
-  // …and the drawer that holds the one list is reachable by name.
-  assert.match(frame, /data-builder-drawer="open"/);
-  assert.match(frame, /PANE_TITLE|Widgets/);
 });
 
 test('every text input is 16px, so a phone does not zoom when it is focused', () => {

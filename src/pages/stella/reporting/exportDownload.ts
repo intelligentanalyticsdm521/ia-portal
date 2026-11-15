@@ -24,7 +24,7 @@ export async function stellaExportDownload(
     let msg = `Export failed (${res.status})`;
     try {
       const j = JSON.parse(text);
-      msg = j.details ? `${j.error} — ${j.details}` : j.error || msg;
+      msg = j.details ? `${j.error}: ${j.details}` : j.error || msg;
     } catch { /* non-JSON error body */ }
     throw new Error(msg);
   }

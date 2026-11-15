@@ -21,10 +21,11 @@
  * text and image widgets (the builder's rich text keeps words and links only).
  * Nothing in src/design is changed.
  */
-import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type PartChoice, type Section, type SlotRecord, type WidgetNode } from '../../design/schema';
+import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type PartChoice, type Section, type SlotRecord, type SlotValue, type WidgetNode } from '../../design/schema';
 import { mapChrome } from '../../design/siteParts';
 import { hash8 } from '../../design/html';
-import type { PostsForPublish, PublishedPost, PostLanding } from './siteOpsApi';
+import type { PostsForPublish, PublishedPost, PostLanding, PostLook } from './siteOpsApi';
+import { planBlogPages } from '../../design/postsQuery';
 
 export const PER_PAGE = 12;
 const MORE = 3;
@@ -96,6 +97,13 @@ export function splitBody(html: string, nextId: () => string): WidgetNode[] {
   return out;
 }
 
+/** About how long a post takes to read (238 words a minute, the plugin's own number). */
+export function readTime(post: Pick<PublishedPost, 'bodyHtml' | 'design'>): string {
+  const studio = post.design?.sections?.length ? JSON.stringify(post.design.sections).replace(/"[a-z]+":/gi, ' ') : '';
+  const words = `${(post.bodyHtml || '').replace(/<[^>]+>/g, ' ')} ${studio.replace(/<[^>]+>|[{}[\]",]/g, ' ')}`.split(/\s+/).filter(Boolean).length;
+  return `${Math.max(1, Math.ceil(words / 238))} min read`;
+}
+
 function card(post: PublishedPost, landing: PostLanding | undefined): SlotRecord {
   const rec: SlotRecord = {
     title: post.title,
@@ -103,6 +111,14 @@ function card(post: PublishedPost, landing: PostLanding | undefined): SlotRecord
     link: { href: landing ? postPath(landing, post) : '#' },
     category: post.categories[0]?.name || '',
     date: postDate(post.publishedAt),
+    // What the Posts widget's looks show on a card (design/widgets/posts.ts): every category, tags, the author, read time, the dates, the kind of page.
+    categories: post.categories.map((c) => ({ name: c.name })),
+    tags: post.tags.map((t) => ({ name: t.name })),
+    author: post.authorName || '',
+    readTime: readTime(post),
+    iso: post.publishedAt ? String(post.publishedAt).slice(0, 10) : '',
+    modified: post.updatedAt ? String(post.updatedAt).slice(0, 10) : '',
+    kind: landing?.kind ?? '',
   };
   if (post.image?.src) rec.image = { src: post.image.src, alt: post.image.alt || '', ...(post.image.width ? { width: post.image.width } : {}), ...(post.image.height ? { height: post.image.height } : {}) };
   return rec;
@@ -115,6 +131,57 @@ type Target = { type: 'post'; id: string } | { type: 'blog' };
 
 function page(site: DesignSite, slug: string, title: string, sections: Section[], meta: DesignDoc['meta'] = {}, target: Target = { type: 'blog' }, parts?: PartChoice): DesignDoc {
   return { schema: 'ia-design', version: 1, mode: 'website', id: `pp-${hash8(slug)}`, title, theme: site.theme, meta: { ...meta, slug }, sections, ext: { target }, ...(parts && (parts.header || parts.footer) ? { parts } : {}) };
+}
+
+/**
+ * A blog page's look: the Posts widget the owner set up on the page at the
+ * blog's own address in Website Studio (the truth, so a change in All settings
+ * is never out of step), else the look kept on the landing page (arion-api
+ * look_json, migration 140), else none (the plain pages, as before).
+ */
+export function lookFor(site: DesignSite, landing: Pick<PostLanding, 'slug' | 'look'>): PostLook | null {
+  const slug = landing.slug.toLowerCase();
+  for (const d of site.pages) {
+    if (String(d.meta?.slug ?? '').replace(/^\/+|\/+$/g, '').toLowerCase() !== slug) continue;
+    let found: WidgetNode | null = null;
+    const see = (w: WidgetNode) => { if (!found && w.type === 'posts' && w.options?.post_skin) found = w; for (const c of w.children ?? []) see(c); };
+    for (const sec of d.sections) for (const c of sec.columns) for (const w of c.widgets) see(w);
+    if (found) {
+      const w = found as WidgetNode;
+      return { options: { ...(w.options ?? {}) }, ...(w.content?.hero_bg_image ? { content: { hero_bg_image: w.content.hero_bg_image } } : {}) };
+    }
+  }
+  return landing.look?.options?.post_skin ? landing.look : null;
+}
+
+/** The facts a Stats strip may show, counted from the live posts (views, comments and subscribers are not counted here: never made up). */
+function statsOf(posts: PublishedPost[], now: Date): Record<string, number> {
+  const t = now.getTime();
+  const dates = posts.map((p) => new Date(p.publishedAt || '').getTime()).filter((n) => Number.isFinite(n));
+  const cats = new Set(posts.flatMap((p) => p.categories.map((c) => c.slug)));
+  return {
+    post_count: posts.length,
+    post_count_month: dates.filter((d) => t - d <= 31 * 86400000).length,
+    category_count: cats.size,
+    days_publishing: dates.length ? Math.max(0, Math.floor((t - Math.min(...dates)) / 86400000)) : 0,
+  };
+}
+
+/** A Posts widget in the blog's look, holding these posts (`page`: which of how many, for the page numbers). */
+function lookW(id: string, look: PostLook, cards: SlotRecord[], extra: Record<string, SlotValue | unknown> = {}, options: Record<string, string | number | boolean> = {}): WidgetNode {
+  return { id, type: 'posts', content: { ...(look.content ?? {}), posts: cards, source: 'page', ...extra } as WidgetNode['content'], options: { ...look.options, ...options } };
+}
+
+/** The blog's own pages in its look: page 1 (unless the owner built it in Website Studio) and page 2 on, as the widget pages them. */
+function lookPages(site: DesignSite, base: string, title: string, posts: PublishedPost[], landingOf: (p: PublishedPost) => PostLanding | undefined, look: PostLook, facts: Record<string, unknown>, meta: DesignDoc['meta'] = {}): DesignDoc[] {
+  const cards = posts.map((p) => card(p, landingOf(p)));
+  const plan = planBlogPages(cards, look.options);
+  return plan.pages.map((chunk, i) => {
+    const slug = i === 0 ? base : `${base}/page/${i + 1}`;
+    const next = ids(`pp-${hash8(slug)}`);
+    const w = lookW(next(), look, i === 0 ? cards : chunk, { ...facts, page: { n: i + 1, of: plan.pages.length, base: `/${base}/` } });
+    return page(site, slug, i === 0 ? title : `${title}, page ${i + 1}`, [{ ...section(next(), [w]), width: 'contained' }], i === 0 ? meta : { ...meta, noindex: true });
+  });
 }
 
 /** A list of posts over as many pages as it takes (12 a page), with Newer / Older buttons. */
@@ -135,19 +202,83 @@ function listPages(site: DesignSite, base: string, title: string, intro: string 
   });
 }
 
-/** Fill every Posts widget on the builder's own pages from the platform's posts. */
-function fillWidgets(nodes: WidgetNode[], pick: (source: string) => PublishedPost[] | null, landingOf: (p: PublishedPost) => PostLanding | undefined): WidgetNode[] {
+/** Fill every Posts widget on the builder's own pages from the platform's posts (a widget with a look also gets the Stats strip's counts and the day). */
+function fillWidgets(nodes: WidgetNode[], pick: (source: string) => PublishedPost[] | null, landingOf: (p: PublishedPost) => PostLanding | undefined, facts: Record<string, unknown> = {}): WidgetNode[] {
   return nodes.map((w) => {
-    const children = w.children ? fillWidgets(w.children, pick, landingOf) : undefined;
+    const children = w.children ? fillWidgets(w.children, pick, landingOf, facts) : undefined;
     if (w.type !== 'posts') return children ? { ...w, children } : w;
     const source = typeof w.content.source === 'string' && w.content.source ? w.content.source : 'latest';
     const chosen = pick(source);
     if (!chosen) return w;
-    return { ...w, content: { ...w.content, posts: chosen.map((p) => card(p, landingOf(p))) } };
+    return { ...w, content: { ...w.content, posts: chosen.map((p) => card(p, landingOf(p))), ...(w.options?.post_skin ? facts : {}) } as WidgetNode['content'] };
   });
 }
-function fillSections(list: Section[], pick: (source: string) => PublishedPost[] | null, landingOf: (p: PublishedPost) => PostLanding | undefined): Section[] {
-  return list.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, widgets: fillWidgets(c.widgets, pick, landingOf) })) }));
+function fillSections(list: Section[], pick: (source: string) => PublishedPost[] | null, landingOf: (p: PublishedPost) => PostLanding | undefined, facts: Record<string, unknown> = {}): Section[] {
+  return list.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, widgets: fillWidgets(c.widgets, pick, landingOf, facts) })) }));
+}
+
+/**
+ * A post's page in its blog's look (approved flow, 11 Nov 2026: "Post page in
+ * the blog's skin (breadcrumb, category links, tag pills, share, author box,
+ * related posts, side column)"): the page wears the blog's skin, light or dark
+ * and Simple, Classic or Bold (or the site's own colors when the blog uses
+ * them); the body sits beside a side column with the author and more posts.
+ */
+function lookPostSections(site: DesignSite, l: PostLanding, p: PublishedPost, mine: PublishedPost[], look: PostLook, next: () => string, facts: Record<string, unknown>): Section[] {
+  const crumbs: WidgetNode = { id: next(), type: 'breadcrumbs', content: { items: [{ label: 'Home', link: { href: '/' } }, { label: l.name, link: { href: `/${l.slug}/` } }, { label: p.title }] } };
+  const metaBits = [
+    ...p.categories.map((c) => `<a href="/category/${escAttr(c.slug)}/">${escText(c.name)}</a>`),
+    escText(postDate(p.publishedAt)),
+    ...(p.authorName ? [`by ${escText(p.authorName)}`] : []),
+    escText(readTime(p)),
+  ].filter(Boolean);
+  const top: WidgetNode[] = [crumbs, text(next(), `<p><small>${metaBits.join(' · ')}</small></p>`), heading(next(), p.title)];
+  if (p.image?.src) top.push(imageW(next(), { src: p.image.src, alt: p.image.alt || '', ...(p.image.width ? { width: p.image.width } : {}), ...(p.image.height ? { height: p.image.height } : {}) }));
+  const studio = Array.isArray(p.design?.sections) && p.design!.sections.length ? p.design!.sections : null;
+  const body: WidgetNode[] = studio ? [] : splitBody(p.bodyHtml || '', next);
+  const after: WidgetNode[] = [];
+  // Tag pills: each tag is a small outline button to its tag page.
+  if (p.tags.length) after.push({ id: next(), type: 'buttons', content: { items: p.tags.map((t) => ({ label: `#${t.name}`, link: { href: `/tag/${t.slug}/` }, variant: 'outline' })) }, options: { size: 'sm' } });
+  // Share: only with the website's own address (a share needs the whole address).
+  const origin = String(site.origin ?? '').replace(/\/+$/, '');
+  if (origin) {
+    const url = encodeURIComponent(`${origin}/${l.slug}/${p.slug}/`);
+    after.push(text(next(), '<p><strong>Share this post</strong></p>'));
+    after.push({ id: next(), type: 'social-icons', content: { links: [
+      { network: 'facebook', link: { href: `https://www.facebook.com/sharer/sharer.php?u=${url}`, newTab: true } },
+      { network: 'linkedin', link: { href: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`, newTab: true } },
+      { network: 'x-social', link: { href: `https://x.com/intent/post?url=${url}`, newTab: true } },
+    ] } });
+  }
+  // The author box and the side column.
+  const side: WidgetNode[] = [];
+  if (p.authorName) side.push(text(next(), `<p><strong>Written by ${escText(p.authorName)}</strong></p>${site.name ? `<p>${escText(site.name)}</p>` : ''}`));
+  const more = mine.filter((x) => x !== p).slice(0, MORE);
+  const plain = { show_hero: false, show_featured: false, filter_bar: false, show_stats: false, show_subscribe: false, show_footer_cta: false, pagination_type: 'none', archive_link: '' };
+  if (more.length) {
+    side.push(heading(next(), `More from ${l.name}`, 'h2'));
+    side.push(lookW(next(), look, more.map((x) => card(x, l)), facts, { ...plain, post_skin: 'dispatch', columns: '1', posts_per_page: MORE, show_excerpt: false, show_tags: false }));
+  }
+  const sections: Section[] = [section(next(), top, 'narrow')];
+  if (studio) {
+    sections.push(...studio);
+    if (after.length || side.length) sections.push({ id: next(), width: 'contained', columns: [{ id: next(), span: 2, widgets: after }, { id: next(), span: 1, widgets: side }] });
+  } else {
+    sections.push({ id: next(), width: 'contained', columns: [{ id: next(), span: 2, widgets: [...body, ...after] }, { id: next(), span: 1, widgets: side.length ? side : [text(next(), `<p><a href="/${escAttr(l.slug)}/">More from ${escText(l.name)}</a></p>`)] }] });
+  }
+  // Related posts under the post, in the blog's own look.
+  if (more.length) sections.push(section(next(), [heading(next(), 'You might also like', 'h2'), lookW(next(), look, more.map((x) => card(x, l)), facts, { ...plain, posts_per_page: MORE, columns: '3' })]));
+  return sections;
+}
+
+/** The page theme a post wears: the blog's skin, unless the blog uses the site's own colors. */
+function lookTheme(site: DesignSite, look: PostLook): DesignDoc['theme'] {
+  const o = look.options;
+  if (o.use_site_colors === true || o.use_site_colors === 'yes') return site.theme;
+  const skin = String(o.post_skin || site.theme?.skin || 'signal');
+  const scheme = o.post_theme === 'dark' ? 'dark' : 'light';
+  const preset = o.post_preset === 'simple' || o.post_preset === 'bold' ? o.post_preset : 'classic';
+  return { skin, scheme, preset, useBrandColors: site.theme?.useBrandColors };
 }
 
 /**
@@ -155,7 +286,7 @@ function fillSections(list: Section[], pick: (source: string) => PublishedPost[]
  * (only live posts). With no landing pages and no posts the site comes back as
  * it was, but its Posts widgets are emptied (never a sample card on a live site).
  */
-export function withPostPages(siteIn: DesignSite, content: PostsForPublish | null | undefined): DesignSite {
+export function withPostPages(siteIn: DesignSite, content: PostsForPublish | null | undefined, now: Date = new Date()): DesignSite {
   const site = normalizeSite(siteIn);
   const landings = content?.landings ?? [];
   const posts = [...(content?.posts ?? [])].sort(newest);
@@ -174,15 +305,32 @@ export function withPostPages(siteIn: DesignSite, content: PostsForPublish | nul
   };
 
   const ownSlugs = new Set(site.pages.map((d, i) => (i === 0 ? '' : String(d.meta?.slug ?? d.id).replace(/^\/+|\/+$/g, '').toLowerCase())));
-  const pages: DesignDoc[] = site.pages.map((d) => ({ ...d, sections: fillSections(d.sections, pick, landingOf) }));
+  // What a Posts widget with a look may show: the Stats strip's counts and the day (for Days listed).
+  const facts: Record<string, unknown> = { stats: statsOf(posts, now), today: now.toISOString().slice(0, 10) };
+  const pages: DesignDoc[] = site.pages.map((d) => ({ ...d, sections: fillSections(d.sections, pick, landingOf, facts) }));
   const add = (d: DesignDoc) => { if (!ownSlugs.has(String(d.meta?.slug ?? ''))) pages.push(d); };
+  const looks = new Map(landings.map((l) => [l, lookFor(site, l)]));
 
   for (const l of landings) {
     const mine = posts.filter((p) => landingOf(p) === l);
-    for (const d of listPages(site, l.slug, l.name, l.intro, mine, landingOf, { description: l.intro || undefined })) add(d);
+    const look = looks.get(l) ?? null;
+    // A blog page with a look: its pages are drawn by the Posts widget in that look (page 1 is the owner's Studio page when there is one).
+    const lists = look
+      ? lookPages(site, l.slug, l.name, mine, landingOf, look, facts, { description: l.intro || undefined })
+      : listPages(site, l.slug, l.name, l.intro, mine, landingOf, { description: l.intro || undefined });
+    for (const d of lists) add(d);
     for (const p of mine) {
       const slug = `${l.slug}/${p.slug}`;
       const next = ids(`pp-${hash8(slug)}`);
+      if (look) {
+        const doc = page(site, slug, p.seoTitle || p.title, lookPostSections(site, l, p, mine, look, next, facts), {
+          description: p.seoDescription || p.excerpt || undefined,
+          ...(p.image?.src ? { image: p.image.src } : {}),
+          ...(p.noindex ? { noindex: true } : {}),
+        }, { type: 'post', id: String(p.postId) }, p.design?.parts);
+        add({ ...doc, theme: lookTheme(site, look) });
+        continue;
+      }
       const metaBits = [
         ...p.categories.map((c) => `<a href="/category/${escAttr(c.slug)}/">${escText(c.name)}</a>`),
         escText(postDate(p.publishedAt)),
@@ -213,12 +361,18 @@ export function withPostPages(siteIn: DesignSite, content: PostsForPublish | nul
     const list = posts.filter((p) => has(p, t.kind, t.slug));
     if (!list.length) continue;
     const base = `${t.kind}/${t.slug}`;
-    for (const d of listPages(site, base, t.kind === 'category' ? t.name : `Tagged: ${t.name}`, t.description, list, landingOf, { description: t.description || undefined })) add(d);
+    const title = t.kind === 'category' ? t.name : `Tagged: ${t.name}`;
+    // A website with one blog page in a look: its category and tag pages wear it too, headed by the category's name.
+    const onlyLook = landings.length === 1 ? looks.get(landings[0]) ?? null : null;
+    const lists = onlyLook
+      ? lookPages(site, base, title, list, landingOf, { ...onlyLook, options: { ...onlyLook.options, show_hero: true, hero_title: title, hero_subtitle: t.description || '', hero_eyebrow: '', show_featured: false } }, facts, { description: t.description || undefined })
+      : listPages(site, base, title, t.description, list, landingOf, { description: t.description || undefined });
+    for (const d of lists) add(d);
   }
 
   // Posts widgets in every header and footer are filled too (the old one, and each in Brand & Layout).
   return normalizeSite({
-    ...mapChrome(site, (list) => fillSections(list, pick, landingOf)),
+    ...mapChrome(site, (list) => fillSections(list, pick, landingOf, facts)),
     pages,
   });
 }

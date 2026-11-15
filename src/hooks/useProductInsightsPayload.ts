@@ -42,6 +42,11 @@ export interface StellaInsightsOptions {
   /** "YYYY-MM" — the last month of the 13-month window. Default: this month. */
   month?: string;
   basis?: "cash" | "accrual";
+  /**
+   * SPARK / OLIVER: how many months to read (default 13). The Insights pages
+   * ask for INSIGHTS_HISTORY_MONTHS so "Last 12 months" can be compared.
+   */
+  months?: number;
 }
 
 /** What the server says the reports cover — the export paths are built from it. */
@@ -83,6 +88,7 @@ export function useProductInsightsPayload(
   const stellaApi = useStellaApi();
   const [state, setState] = useState<InsightsState>(LOADING);
   const stellaPath = stellaInsightsPath(stella);
+  const months = stella.months || 13;
 
   useEffect(() => {
     if (product !== "stella") return;
@@ -118,7 +124,7 @@ export function useProductInsightsPayload(
     setState(LOADING); // tenant switch — never show the previous tenant's series
     (async () => {
       try {
-        const p = await get<any>(`/api/v1/ia-insights/metrics?product=${product}&months=13`);
+        const p = await get<any>(`/api/v1/ia-insights/metrics?product=${product}&months=${months}`);
         const metrics = p?.metrics && Object.keys(p.metrics).length ? p.metrics : null;
         if (cancelled) return;
         if (!metrics) {
@@ -139,7 +145,7 @@ export function useProductInsightsPayload(
       }
     })();
     return () => { cancelled = true; };
-  }, [get, ready, product]);
+  }, [get, ready, product, months]);
 
   return state;
 }

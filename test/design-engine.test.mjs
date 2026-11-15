@@ -175,6 +175,19 @@ describe("the compiler", () => {
     assert.ok(previewHtml(pre).includes(pub.css), "the preview inlines the very CSS file the site gets");
   });
 
+  test("the canvas keeps a page's web font link and puts the page's own CSS after the base CSS (IA site, 15 Nov 2026)", () => {
+    const font = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@700&amp;display=swap">';
+    const page = {
+      html: `<!doctype html><html><head>${font}<style>.ds-btn{background:var(--ds-action)}</style></head><body><a class="d-b1 ds-btn">Book a call</a><link rel="stylesheet" href="../assets/p-1234abcd.css"><script src="../assets/p-9876fedc.js" defer></script></body></html>`,
+      css: ".d-b1{background:#EF6C33}", cssFile: "assets/p-1234abcd.css", js: "1", jsFile: "assets/p-9876fedc.js",
+    };
+    const out = previewHtml(page);
+    assert.ok(out.includes(font), "the font link stays");
+    assert.ok(!out.includes("p-1234abcd.css"), "the page's own CSS file link is swapped");
+    assert.ok(!out.includes("p-9876fedc.js"), "the page's own script link is dropped");
+    assert.ok(out.indexOf("<style data-ds-file>.d-b1{background:#EF6C33}") > out.indexOf(".ds-btn{background:var(--ds-action)}"), "the page's own rules come after the base CSS, as on the published page");
+  });
+
   test("a page under a folder links its assets relatively", () => {
     const site = iaSampleSite();
     site.pages.push({ ...site.pages[0], id: "about", title: "About", meta: { slug: "about" } });

@@ -95,7 +95,7 @@ export function SeoKeywords({ focus }: { focus?: 'research' | 'add' } = {}) {
   if (!hasSeoAddon) {
     return (
       <AddonUpsell
-        title="SEO Tools — Add-on not active"
+        title="SEO Tools: Add-on not active"
         description="Track keyword positions across Google, Bing, and AI search engines, research new keywords, and check any page against the keyword you want it found for."
         price="$24.99"
         planName="Starter"
@@ -279,7 +279,7 @@ export function SeoKeywords({ focus }: { focus?: 'research' | 'add' } = {}) {
         <h2 style={{ marginTop: 0, marginBottom: '0.5rem' }}>Keyword Research</h2>
         <p style={{ color: '#5e6473', fontSize: '0.875rem', marginTop: 0 }}>
           Enter a seed keyword to get suggestions, related queries, long-tail variants, and question
-          searches — each with monthly volume, difficulty, and CPC.
+          searches: each with monthly volume, difficulty, and CPC.
         </p>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.75rem' }}>
           <input
@@ -490,7 +490,7 @@ export function SeoKeywords({ focus }: { focus?: 'research' | 'add' } = {}) {
       <Card>
         <h2 style={{ marginTop: 0, marginBottom: '0.5rem' }}>Add Keywords Directly</h2>
         <p style={{ color: '#5e6473', fontSize: '0.875rem', marginTop: 0 }}>
-          Paste keywords below — one per line, OR comma-separated. Duplicates and already-tracked
+          Paste keywords below: one per line, OR comma-separated. Duplicates and already-tracked
           keywords are filtered automatically.
         </p>
         <textarea

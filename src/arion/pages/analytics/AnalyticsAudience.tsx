@@ -307,7 +307,7 @@ export function AnalyticsAudience() {
                   background: `rgba(45,156,219, ${s / maxHour})`,
                   borderRight: i < 23 ? '1px solid var(--card-bg, #fff)' : 'none',
                 }}
-                title={`${i}:00 — ${s} sessions`}
+                title={`${i}:00, ${s} sessions`}
               />
             ))}
           </div>
@@ -322,7 +322,7 @@ export function AnalyticsAudience() {
       </div>
 
       <ConsultingUpsell
-        headline="84% of your visitors are new. IA builds retention strategies to grow your returning audience."
+        headline="84% of your visitors are new. {agency} builds retention strategies to grow your returning audience."
         subtext="Audience retention backed by data."
         serviceType="Audience Optimization"
         triggerPage="analytics-audience"

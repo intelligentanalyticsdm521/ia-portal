@@ -255,7 +255,7 @@ export function TransactionDetailModal({
       // just toggled in this modal and not separately saved yet.
       await patch(`/ledger/transactions/${txn.transaction_id}`, { is_reimbursable: true, reimbursed_at: now });
       setReimbursedAt(now);
-      setSavedNote("Marked reimbursed and saved — it no longer counts toward Owed to you.");
+      setSavedNote("Marked reimbursed and saved: it no longer counts toward Owed to you.");
       changedRef.current = true;
       void loadOwed();
     } catch (e) {
@@ -271,7 +271,7 @@ export function TransactionDetailModal({
     try {
       await patch(`/ledger/transactions/${txn.transaction_id}`, { reimbursed_at: null });
       setReimbursedAt(null);
-      setSavedNote("Reimbursement reopened and saved — it counts toward Owed to you again.");
+      setSavedNote("Reimbursement reopened and saved: it counts toward Owed to you again.");
       changedRef.current = true;
       void loadOwed();
     } catch (e) {
@@ -289,7 +289,7 @@ export function TransactionDetailModal({
     try {
       await patch(`/ledger/transactions/${txn.transaction_id}`, { status: "personal" });
       setStatus("personal");
-      setSavedNote("Marked personal — it's out of your business books and every report. Changed your mind? Press Add back to business books.");
+      setSavedNote("Marked personal: it's out of your business books and every report. Changed your mind? Press Add back to business books.");
       changedRef.current = true;
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not mark this personal. Please try again.");
@@ -365,7 +365,7 @@ export function TransactionDetailModal({
   const pill = STATUS_PILL[status] || STATUS_PILL.needs_categorization;
   const optionFor = (a: CoaAccount) => (
     <option key={a.coa_account_id} value={a.coa_account_id}>
-      {a.code ? `${a.code} — ${a.name}` : a.name}
+      {a.code ? `${a.code}: ${a.name}` : a.name}
     </option>
   );
   const activeAccounts = accounts.filter((a) => a.is_active !== false && a.is_active !== 0);
@@ -387,7 +387,7 @@ export function TransactionDetailModal({
                   type="button"
                   onClick={deleteTxn}
                   disabled={busy != null}
-                  title="Manual entry — safe to delete permanently (test entries, mistakes)"
+                  title="Manual entry: safe to delete permanently (test entries, mistakes)"
                   className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50"
                   style={{ background: "#B91C1C", color: "#fff", border: "1px solid #B91C1C" }}
                 >
@@ -398,7 +398,7 @@ export function TransactionDetailModal({
                 type="button"
                 onClick={voidTxn}
                 disabled={busy != null}
-                title={isDeletable ? "Keep the row for audit but drop it from every report" : "Imported rows can't be deleted (they'd re-import on the next sync) — Void keeps the record and drops it from every report"}
+                title={isDeletable ? "Keep the row for audit but drop it from every report" : "Imported rows can't be deleted (they'd re-import on the next sync): Void keeps the record and drops it from every report"}
                 className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50"
                 style={{ background: "#fff", color: "#B91C1C", border: "1px solid #FECACA" }}
               >
@@ -409,7 +409,7 @@ export function TransactionDetailModal({
                   type="button"
                   onClick={markPersonal}
                   disabled={busy != null}
-                  title="Take this out of your business books — it stays on the bank record but leaves every report and total"
+                  title="Take this out of your business books: it stays on the bank record but leaves every report and total"
                   className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50"
                   style={{ background: "#fff", color: "#475569", border: "1px solid #CBD5E1" }}
                 >
@@ -479,7 +479,7 @@ export function TransactionDetailModal({
             </select>
             {splitting && (
               <span style={{ display: "block", fontSize: 10, color: "#94A3B8", marginTop: 3, lineHeight: 1.4 }}>
-                This charge is split — the accounts are on the split lines below.
+                This charge is split: the accounts are on the split lines below.
               </span>
             )}
           </label>
@@ -497,7 +497,7 @@ export function TransactionDetailModal({
                   or the job fell outside the first page. */}
               {jobId && !(jobs || []).some((j) => j.id === jobId) && (
                 <option value={jobId}>
-                  {txn.job_number ? `${txn.job_number} — ${txn.job_title || "Tagged job"}` : txn.job_title || "Tagged job"}
+                  {txn.job_number ? `${txn.job_number}: ${txn.job_title || "Tagged job"}` : txn.job_title || "Tagged job"}
                 </option>
               )}
               {(jobs || []).map((j) => (
@@ -587,9 +587,9 @@ export function TransactionDetailModal({
                 <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>Needs reimbursement</span>
                 <span style={{ display: "block", fontSize: 11, color: "#5A7A8A", marginTop: 2, lineHeight: 1.45 }}>
                   {reimbursedAt
-                    ? `Reimbursed ${fmtDate(reimbursedAt)}. Saved automatically — no need to press Save.`
+                    ? `Reimbursed ${fmtDate(reimbursedAt)}. Saved automatically: no need to press Save.`
                     : isReimbursable
-                      ? "Paid personally — counts toward the Owed to you total until marked reimbursed. Mark reimbursed saves instantly."
+                      ? "Paid personally: counts toward the Owed to you total until marked reimbursed. Mark reimbursed saves instantly."
                       : "Turn on if this was paid with a personal card or cash."}
                 </span>
                 {owed !== null && (

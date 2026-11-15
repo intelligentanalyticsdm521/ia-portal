@@ -47,12 +47,14 @@ import {
   previewSrcDoc, purposeChips, selectedEntry, sortTemplates, SAMPLE_MERGE, THUMB_RATIO,
 } from "../src/builder/templateLibraryModel.ts";
 import { SHIPPED_TEMPLATES, proposalLibrary, savedIdOf, savedTemplateEntries } from "../src/builder/templates.ts";
-import { EMAIL_TEMPLATES, emailLibrary } from "../src/builder/adapters/email/emailTemplates.ts";
 import { SITE_PAGE_TEMPLATES, siteLibrary } from "../src/builder/adapters/website/siteTemplates.ts";
-import { LANDING_TEMPLATES, landingLibrary } from "../src/builder/adapters/landing/landingTemplates.ts";
 import { deserialise, serialise, walkWidgets } from "../src/builder/model.ts";
 
-/* ── the four catalogues, built the way the adapters build them ──────────── */
+/* ── the catalogues, built the way the adapters build them ──────────────── */
+/* One Creative Studio (11 Nov 2026): the email and landing-page adapters and
+   their catalogues are deleted (Email Studio and Landing Page Studio open on
+   the Design Studio's own start screen). The proposal library (Document
+   Studio's start screen) and the WordPress website library remain. */
 
 const BUSINESS = {
   name: "Northwind Lawn & Snow",
@@ -65,9 +67,7 @@ const BUSINESS = {
 
 const CATALOGUES = {
   proposal: proposalLibrary({}),
-  email: emailLibrary(BUSINESS, "#EF6C33"),
   website: siteLibrary("#38BDF8"),
-  landing: landingLibrary(BUSINESS, "#EF6C33"),
 };
 const EVERY_ENTRY = Object.values(CATALOGUES).flat();
 
@@ -142,7 +142,7 @@ describe("no client is named on a template (D-146, ask 1)", () => {
     // other, and a template nobody happens to build would slip past the loop
     // above. Both, so neither can rot.
     const all = [
-      ...SHIPPED_TEMPLATES, ...EMAIL_TEMPLATES, ...SITE_PAGE_TEMPLATES, ...LANDING_TEMPLATES,
+      ...SHIPPED_TEMPLATES, ...SITE_PAGE_TEMPLATES,
     ].map((t) => [t.name, t.purpose, t.useCase, t.bestFor, ...(t.tags || [])].join("\n")).join("\n");
     for (const name of CLIENT_NAMES) {
       assert.ok(!all.toLowerCase().includes(name.toLowerCase()), `a template catalogue names "${name}"`);
@@ -157,9 +157,7 @@ describe("no client is named on a template (D-146, ask 1)", () => {
 describe("the catalogue grew, and every entry says what it is for (asks 2 and 3)", () => {
   test("the counts D-146 asked for", () => {
     assert.equal(SHIPPED_TEMPLATES.length, 8, "eight proposal templates");
-    assert.equal(EMAIL_TEMPLATES.length, 8, "eight email templates");
     assert.equal(SITE_PAGE_TEMPLATES.length, 10, "ten website page templates");
-    assert.equal(LANDING_TEMPLATES.length, 3, "three landing pages");
   });
 
   test("every entry has a purpose badge, a use case and a best-for line", () => {
@@ -179,13 +177,6 @@ describe("the catalogue grew, and every entry says what it is for (asks 2 and 3)
     const looks = /\b(dark title band|light header|accent rule|dark band)\b/i;
     for (const entry of EVERY_ENTRY) {
       assert.ok(!looks.test(entry.useCase), `${entry.id}'s use case describes how it looks`);
-    }
-  });
-
-  test("every SEGMENT D-153 named is answered by a template", () => {
-    const covered = new Set(EVERY_ENTRY.flatMap((e) => e.businessTypes));
-    for (const t of BUSINESS_TYPES) {
-      assert.ok(covered.has(t), `nothing in the library is for ${t}`);
     }
   });
 });
@@ -240,8 +231,8 @@ describe("business types are SEGMENTS, never trades (D-153)", () => {
     // written for them are the ones that answer it.
     const byId = Object.fromEntries(EVERY_ENTRY.map((e) => [e.id, e]));
     for (const id of ["service_agreement", "project_proposal", "maintenance_plan",
-      "commercial_bid", "seasonal_reminder", "home_lawn", "home_snow",
-      "home_cleaning", "home_hvac", "showcase"]) {
+      "commercial_bid", "home_lawn", "home_snow",
+      "home_cleaning", "home_hvac"]) {
       assert.ok(byId[id], `${id} is not in the catalogue any more`);
       assert.ok(byId[id].businessTypes.includes("Service industry"),
         `${id} was a trade template and does not answer Service industry`);
@@ -261,7 +252,6 @@ describe("business types are SEGMENTS, never trades (D-153)", () => {
       "typing snow no longer finds the seasonal agreement");
     assert.ok(hit(CATALOGUES.proposal, "lawn").length > 0, "typing lawn finds nothing");
     assert.ok(hit(CATALOGUES.website, "snow").includes("home_snow"));
-    assert.ok(hit(CATALOGUES.email, "hvac").includes("seasonal_reminder"));
   });
 
   test("Service industry keeps a useful number of templates behind it", () => {
@@ -322,8 +312,6 @@ describe("the search reads more than the title (ask 5)", () => {
     const hit = (list, q) => filterTemplates(list, { query: q }).map((e) => e.id);
     assert.ok(hit(CATALOGUES.proposal, "maintenance").includes("maintenance_plan"));
     assert.ok(hit(CATALOGUES.proposal, "multi-site").includes("commercial_bid"));
-    assert.ok(hit(CATALOGUES.email, "review").includes("review_request"));
-    assert.ok(hit(CATALOGUES.email, "season").includes("seasonal_reminder"));
     assert.ok(hit(CATALOGUES.website, "booking").includes("contact"));
   });
 
@@ -362,8 +350,8 @@ describe("the category chips intersect (ask 5)", () => {
 
   test("All on both rows is no filter at all", () => {
     assert.equal(
-      filterTemplates(CATALOGUES.email, { businessType: ALL, purpose: ALL }).length,
-      CATALOGUES.email.length);
+      filterTemplates(CATALOGUES.website, { businessType: ALL, purpose: ALL }).length,
+      CATALOGUES.website.length);
   });
 
   test("the chips offered are the ones the catalogue actually has", () => {
@@ -416,10 +404,7 @@ describe("the empty page FIRST, then featured, then alphabetical (D-153)", () =>
     for (const [adapter, list] of Object.entries(CATALOGUES)) {
       const blank = blankEntryOf(list);
       const shown = filterAndSort(list);
-      if (!blank) {
-        assert.equal(adapter, "landing", "only landing pages have no empty card");
-        continue;
-      }
+      assert.ok(blank, `${adapter} has no empty card`);
       assert.equal(shown[0].id, blank.id, `${adapter}'s empty card is not top-left`);
     }
   });
@@ -533,18 +518,18 @@ describe("a click selects, a second gesture loads (D-153)", () => {
 describe("the footer's empty-page button (D-153)", () => {
   test("it says what the adapter's empty page actually is", () => {
     assert.equal(blankButtonLabel(CATALOGUES.proposal), "Start from an empty page");
-    assert.equal(blankButtonLabel(CATALOGUES.email), "Just the basics");
     assert.equal(blankButtonLabel(CATALOGUES.website), "Start from an empty page");
   });
 
   test("there is no button where there is no empty page", () => {
-    assert.equal(blankButtonLabel(CATALOGUES.landing), null,
-      "a landing page with no form is not a landing page");
-    assert.equal(blankEntryOf(CATALOGUES.landing), null);
+    const noBlank = CATALOGUES.website.filter((e) => !e.blank);
+    assert.ok(noBlank.length > 0);
+    assert.equal(blankButtonLabel(noBlank), null);
+    assert.equal(blankEntryOf(noBlank), null);
   });
 
   test("the button and the card are the same entry, so they cannot drift", () => {
-    for (const list of [CATALOGUES.proposal, CATALOGUES.email, CATALOGUES.website]) {
+    for (const list of [CATALOGUES.proposal, CATALOGUES.website]) {
       const blank = blankEntryOf(list);
       assert.equal(blankButtonLabel(list), blank.title);
       assert.equal(filterAndSort(list)[0].id, blank.id);

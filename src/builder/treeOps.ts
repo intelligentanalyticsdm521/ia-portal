@@ -196,7 +196,7 @@ export const CONTAINER_PRESETS: ContainerPreset[] = [
   {
     key: "row",
     label: "Row",
-    description: "A box that puts what you drop into it side by side — two cards, three facts, a picture beside some words.",
+    description: "A box that puts what you drop into it side by side: two cards, three facts, a picture beside some words.",
     style: { direction: "row", gap: 16 },
   },
   {

@@ -2,7 +2,7 @@
 // address the Portal is on (brand by host, Brandon 10 Nov 2026).
 //
 // One Portal build serves portal.intelligentanalyticsdm.com (the Intelligent
-// Analytics white label) and portal.getida.ai (IDA). Sign-in must come back to
+// Analytics white label) and app.getida.ai (IDA; portal.getida.ai is an alias). Sign-in must come back to
 // the address the person started on, or an IDA user would land on the IA
 // address after signing in. So the redirect and post-sign-out addresses use
 // window.location.origin, but ONLY when that origin is on the allowlist

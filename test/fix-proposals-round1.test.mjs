@@ -20,7 +20,6 @@ import { WIDGETS_BY_KIND } from "../src/builder/registry.ts";
 import { emptyDocument, makeSection, makeWidget } from "../src/builder/model.ts";
 import { makeContainer } from "../src/builder/treeOps.ts";
 import { makeContext, renderDocument } from "../src/builder/render.ts";
-import { insertNodes, insertSpotFor } from "../src/builder/insertPosition.ts";
 import { widgetTotals } from "../src/builder/totals.ts";
 import { renderPriceTable } from "../src/builder/widgets/families/f6-money/priceTable.ts";
 import { setPropPath } from "../src/builder/model.ts";
@@ -215,84 +214,6 @@ describe("G-1 · the Table has a body, and every repeater can grow", () => {
     const withoutTheRule = rows.filter(() => true);
     assert.equal(withoutTheRule.length, 2,
       "without the rule the count is the same, so the rule is doing nothing");
-  });
-});
-
-/* ══════════════════════════════════════════════════════════════════════════
-   G-2 — a pick lands where the author is, not at the foot of the page
-   ══════════════════════════════════════════════════════════════════════════ */
-
-describe("G-2 · priced lines land where an insert lands", () => {
-  const line = (name, amount) =>
-    makeWidget("price_line", { name, quantity: 1, unit_price: amount });
-
-  test("a pick with a WIDGET selected goes in directly after it, in its own box", () => {
-    const intro = makeWidget("paragraph", { text: "Our seasonal rates" });
-    const closing = makeWidget("heading", { text: "What happens next" });
-    const box = makeContainer({ direction: "column" }, [intro, closing]);
-    const doc = docOf([box]);
-    const selection = { kind: "widget", sectionId: doc.sections[0].id, columnIndex: 0, widgetIndex: 0, id: intro.id };
-
-    const picked = [line("Plow", 525), line("Salt", 185)];
-    const { doc: after, spot } = insertNodes(doc, selection, picked);
-
-    assert.ok(spot, "nothing landed");
-    const kids = after.sections[0].columns[0].widgets[0].children.map((n) => n.id);
-    assert.deepEqual(kids, [intro.id, picked[0].id, picked[1].id, closing.id],
-      "the picked lines did not land after the selected paragraph, in order");
-    assert.equal(after.sections.length, 1, "a pick made a new section again");
-  });
-
-  test("a pick with the CONTAINER selected goes inside it, at the end", () => {
-    const box = makeContainer({ direction: "column" }, [makeWidget("heading", { text: "Rates" })]);
-    const doc = docOf([box]);
-    const selection = { kind: "widget", sectionId: doc.sections[0].id, columnIndex: 0, widgetIndex: 0, id: box.id };
-    const { doc: after } = insertNodes(doc, selection, [line("Plow", 525)]);
-    const kids = after.sections[0].columns[0].widgets[0].children;
-    assert.equal(kids.length, 2);
-    assert.equal(kids[1].kind, "price_line", "the line landed beside the box instead of in it");
-  });
-
-  test("nothing picked, nothing written: the same document, by identity", () => {
-    const doc = docOf([makeWidget("heading", { text: "Rates" })]);
-    const out = insertNodes(doc, null, []);
-    assert.equal(out.doc, doc);
-    assert.equal(out.spot, null);
-  });
-
-  test("a document with no sections says so, so the caller can make one", () => {
-    const empty = { ...emptyDocument(), sections: [] };
-    const out = insertNodes(empty, null, [line("Plow", 525)]);
-    assert.equal(out.spot, null, "a pick claimed to land in a document with nowhere to land");
-    assert.equal(out.doc, empty);
-  });
-
-  test("MUTATION — the old rule, executed, puts the lines at the foot", () => {
-    /* What the sheet measured, reproduced: a new section appended after the
-       selected one. Run here so the fix is compared against the real defect and
-       not against a description of it. */
-    const intro = makeWidget("paragraph", { text: "Our seasonal rates" });
-    const closing = makeWidget("heading", { text: "What happens next" });
-    const doc = docOf([makeContainer({ direction: "column" }, [intro, closing])]);
-    const selection = { kind: "widget", sectionId: doc.sections[0].id, columnIndex: 0, widgetIndex: 0, id: intro.id };
-
-    const old = { ...doc, sections: [...doc.sections, makeSection({ label: "Your pricing" })] };
-    assert.equal(old.sections.length, 2, "the old rule did not add a section, so this proves nothing");
-
-    const { doc: fixed } = insertNodes(doc, selection, [line("Plow", 525)]);
-    assert.equal(fixed.sections.length, 1);
-    assert.equal(fixed.sections[0].columns[0].widgets[0].children[1].kind, "price_line");
-  });
-
-  test("the placement rule itself is the engine's one rule, not a second copy", () => {
-    // insertNodes must agree with insertSpotFor about where one thing goes.
-    const a = makeWidget("heading", { text: "A" });
-    const b = makeWidget("heading", { text: "B" });
-    const doc = docOf([a, b]);
-    const selection = { kind: "widget", sectionId: doc.sections[0].id, columnIndex: 0, widgetIndex: 0, id: a.id };
-    const spot = insertSpotFor(doc, selection, null);
-    const out = insertNodes(doc, selection, [makeWidget("paragraph", { text: "P" })]);
-    assert.deepEqual(out.spot, spot);
   });
 });
 

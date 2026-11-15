@@ -210,7 +210,7 @@ export const IMAGE_DEF: FamilyWidgetDef = {
     landing: "One photo or graphic on the page, with an optional caption.",
     email: "One photo or graphic in the email, with an optional caption.",
     proposal: "One photo or graphic, with an optional caption.",
-    brand: "A photo or graphic placed on the design — drag its corners to size it.",
+    brand: "A photo or graphic placed on the design: drag its corners to size it.",
   },
   icon: "Image",
   picture: pictureFrom(box(8, 8, 48, 24)

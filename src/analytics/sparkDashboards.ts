@@ -18,7 +18,7 @@ export const SPARK_DASHBOARDS: DashboardDef[] = [
     sections: [
       { key: "growth", label: "List Growth", weight: 0.4, metrics: [
         met("contacts_total", "Total Contacts", "number", "line", true, 0.4, "The size of your marketable audience."),
-        met("contacts_new", "New Contacts", "count", "line", true, 0.4, "Contacts added this month — new demand entering your list.", undefined, 5),
+        met("contacts_new", "New Contacts", "count", "line", true, 0.4, "Contacts added this month: new demand entering your list.", undefined, 5),
         met("contacts_active", "Active Contacts", "number", "line", true, 0.2, "Contacts who engaged in the last 90 days."),
       ]},
       { key: "reachability", label: "Reachability", weight: 0.35, metrics: [
@@ -54,7 +54,7 @@ export const SPARK_DASHBOARDS: DashboardDef[] = [
       // are the scoring feed so the section moves the Trend score instead of
       // being detail that feeds nothing (the Aug-20 rework's lesson).
       { key: "attribution", label: "Attribution", weight: 0.15, metrics: [
-        met("attributed_conversions", "Tracked Conversions", "count", "line", true, 0.6, "Won deals whose customer journey was tracked — conversions your marketing can explain.", undefined, 1),
+        met("attributed_conversions", "Tracked Conversions", "count", "line", true, 0.6, "Won deals whose customer journey was tracked: conversions your marketing can explain.", undefined, 1),
         met("attribution_channels", "Credited Channels", "count", "bar", true, 0.4, "Distinct marketing channels earning conversion credit this month.", undefined, 1),
       ]},
     ],
@@ -73,7 +73,7 @@ export const SPARK_DASHBOARDS: DashboardDef[] = [
       ]},
       { key: "clicks", label: "Click Performance", weight: 0.35, metrics: [
         met("click_rate", "Click Rate", "percent", "gauge", true, 0.5, "Share of delivered emails that were clicked.", { value: 2.6, kind: "cohort" }),
-        met("click_to_open", "Click-to-Open Rate", "percent", "gauge", true, 0.5, "Of those who opened, how many clicked — measures message quality.", { value: 10, kind: "cohort" }),
+        met("click_to_open", "Click-to-Open Rate", "percent", "gauge", true, 0.5, "Of those who opened, how many clicked: measures message quality.", { value: 10, kind: "cohort" }),
       ]},
     ],
   },
@@ -86,7 +86,7 @@ export const SPARK_DASHBOARDS: DashboardDef[] = [
         met("delivery_rate", "Delivery Rate", "percent", "gauge", true, 0.4, "Share of emails accepted by the inbox provider.", { value: 98, kind: "absolute" }),
       ]},
       { key: "reputation", label: "Sender Reputation", weight: 0.5, metrics: [
-        met("complaint_rate", "Complaint Rate", "percent", "gauge", false, 0.5, "Share marking you as spam — the fastest way to lose deliverability.", { value: 0.1, kind: "absolute" }),
+        met("complaint_rate", "Complaint Rate", "percent", "gauge", false, 0.5, "Share marking you as spam: the fastest way to lose deliverability.", { value: 0.1, kind: "absolute" }),
         met("unsub_rate", "Unsubscribe Rate", "percent", "gauge", false, 0.5, "Share unsubscribing per send.", { value: 0.5, kind: "absolute" }),
       ]},
     ],

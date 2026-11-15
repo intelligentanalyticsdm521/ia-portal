@@ -117,7 +117,8 @@ describe("This page > Page keeps the same fields", () => {
     const b = read("src/design/ui/DesignBuilder.tsx");
     assert.match(b, /if \(v === "new"\) \{ setNewPageOpen\(true\); \}/);
     assert.doesNotMatch(b, /title: "New page", label: "Name of the new page"/, "the name box is gone");
-    assert.match(b, /<NewPageDialog site=\{site\} kit=\{props\.kit\} pickImage=\{pickImage\}/);
+    // G2 (12 Nov 2026): the templates are drawn in the website's own brand kit when it has one (`kit`, from props.kit).
+    assert.match(b, /<NewPageDialog site=\{site\} kit=\{kit\} pickImage=\{pickImage\}/);
     assert.match(b, /onCreate=\{\(r\) => \{ setNewPageOpen\(false\); commit\(r\.site\); setPage\(r\.index\); setSelected\(null\); \}\}/);
     assert.match(b, /<PageSearchFields site=\{site\} page=\{page\} onChange=\{commit\} pickImage=\{pickImage\} \/>/);
     const d = read("src/design/ui/NewPageDialog.tsx");

@@ -133,23 +133,6 @@ export function asNextIssue(design: DesignSite, o: { issue: number; dateLabel?: 
   return withBusiness({ ...copy, pages }, o.business);
 }
 
-/** The design kept in this browser for a key, or null. Never opened by itself: the start screen offers it. */
-export function browserDraft(storage: Pick<Storage, "getItem"> | null | undefined, key: string): DesignSite | null {
-  try {
-    const raw = storage?.getItem(key);
-    if (!raw) return null;
-    const s = normalizeSite(JSON.parse(raw));
-    return s && Array.isArray(s.pages) && s.pages.length ? s : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The subject of a design, for the start screen's line. */
-export function subjectOf(site: DesignSite | null | undefined): string {
-  return String(site?.pages?.[0]?.email?.subject ?? "").trim();
-}
-
 /** True for an SVG picture (a data URI or an address ending .svg): inboxes do not show them. */
 export function isSvgLogo(src: string | null | undefined): boolean {
   const s = String(src ?? "").trim();

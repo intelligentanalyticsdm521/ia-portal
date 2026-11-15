@@ -90,6 +90,6 @@ test("pca.ts hands MSAL the resolved addresses, and the production build lists b
   const env = read(".env.production");
   const line = env.split("\n").find((l) => l.startsWith("VITE_AUTH_REDIRECT_ORIGINS="));
   assert.ok(line, "VITE_AUTH_REDIRECT_ORIGINS is set for production");
-  assert.deepEqual(allowedRedirectOrigins(line.split("=")[1]), ["https://portal.intelligentanalyticsdm.com", "https://portal.getida.ai"]);
+  assert.deepEqual(allowedRedirectOrigins(line.split("=")[1]), ["https://portal.intelligentanalyticsdm.com", "https://app.getida.ai"], "IDA's address is app.getida.ai (13 Nov 2026)");
   assert.ok(env.includes("VITE_AUTH_REDIRECT_URI=https://portal.intelligentanalyticsdm.com/auth/callback"), "the configured address is unchanged");
 });

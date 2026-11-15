@@ -901,11 +901,23 @@ export function nodeSummary(
   return stepSummary(index.get(node.step_key), node.config, names);
 }
 
+/**
+ * A message template's name by its key (14 Nov 2026), from SPARK's email-templates
+ * list: the business's own row first (LUMEN lists it before the system one), else
+ * null. Never the key itself.
+ */
+export function templateNameFor(rows: ReadonlyArray<{ template_key?: string | null; name?: string | null }>, key: unknown): string | null {
+  const k = String(key ?? "").trim();
+  if (!k) return null;
+  const row = (rows || []).find((r) => String(r?.template_key ?? "") === k && String(r?.name ?? "").trim());
+  return row ? String(row.name).trim() : null;
+}
+
 /** One line under a card's name: what this step does with what is filled in. */
 export function stepSummary(
   step: CatalogStep | undefined,
   config: Record<string, unknown>,
-  names: { campaign?: (id: unknown) => string | null; list?: (id: unknown) => string | null; flow?: (id: unknown) => string | null; playbook?: (id: unknown) => string | null } = {},
+  names: { campaign?: (id: unknown) => string | null; list?: (id: unknown) => string | null; flow?: (id: unknown) => string | null; playbook?: (id: unknown) => string | null; template?: (key: unknown) => string | null } = {},
 ): string {
   if (!step) return "This step is not in the list any more";
   const c = config || {};
@@ -944,7 +956,14 @@ export function stepSummary(
     const n = names.campaign?.(c.campaign_id);
     return c.campaign_id ? `Sends ${n || `campaign ${c.campaign_id}`}` : "Pick a campaign";
   }
-  if (k.endsWith("send_email")) return c.subject ? `"${String(c.subject)}"` : c.template_key ? `Template ${String(c.template_key)}` : "Write the email";
+  // 14 Nov 2026 (demo videos): a template is named by its name, never its key
+  // ("Template marketing.win_back_90day" was on the card); unknown, it is "a saved email".
+  if (k.endsWith("send_email")) {
+    if (c.subject) return `"${String(c.subject)}"`;
+    if (!c.template_key) return "Write the email";
+    const n = names.template?.(c.template_key);
+    return n ? `Sends the "${n}" email` : "Sends a saved email template";
+  }
   if (k.endsWith("add_tag")) return c.tag_name ? `Adds "${String(c.tag_name)}"` : "Pick a tag";
   if (k.endsWith("remove_tag")) return c.tag_name ? `Removes "${String(c.tag_name)}"` : "Pick a tag";
   if (k.endsWith("split_tag")) return c.tag_name ? `Do they have "${String(c.tag_name)}"?` : "Pick a tag";
@@ -1677,7 +1696,7 @@ export function contactIdOf(personKey: string): number | null {
 
 /**
  * Who a run is for, in words, or null when the line should name only the
- * workflow (agents phase B fix round 5): a person's name, "Contact 12", or for
+ * workflow (agents phase B fix round 5): a person's name (or email), "A contact", or for
  * a business-level run (person_key "business:<id>", a role's weekly run) the
  * business's name when the list API gives it. A raw "business:" key never
  * reaches the screen.
@@ -1685,8 +1704,11 @@ export function contactIdOf(personKey: string): number | null {
 export function runSubjectWords(run: Pick<FlowRun, "person_key" | "person_name" | "business_name">): string | null {
   if (run.person_name) return run.person_name;
   const key = String(run.person_key || "");
-  const contact = contactIdOf(key);
-  if (contact != null) return `Contact ${contact}`;
+  // 14 Nov 2026 (demo videos: History read "Contact 90293915"): platform-api sends the
+  // contact's name, else their email (person_name); a person it could not name reads
+  // "A contact" / "A lead", never their database id.
+  if (contactIdOf(key) != null || /^contact:\d+\|/i.test(key)) return "A contact";
+  if (/^lead:\d+(\||$)/i.test(key)) return "A lead";
   if (/^business:/i.test(key)) return run.business_name || null;
   if (/^record:/i.test(key)) return recordSubjectWords(key);
   return null;

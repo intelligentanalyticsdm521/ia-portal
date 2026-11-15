@@ -87,6 +87,7 @@ describe("1. the rail is the scope's ARION navigation", () => {
       // 1 Nov 2026 (IA Insights BI, approved): Insights is the last section again, a dropdown.
       "", "Website", "Hosting", "Website Analytics", "SEO", "Business Profile", "Creative Studio", "Insights",
     ]);
+    // 11 Nov 2026 (Brandon): "Social Hub still belongs in Creative Studio"; nothing sits on its own under Dashboard.
     assert.deepEqual(ARION.groups[0].items.filter((i) => !i.merged).map((i) => i.label), ["Dashboard"]);
     assert.deepEqual(ARION.groups.at(-1).items.filter((i) => !i.merged).map((i) => i.label), ["Overview", "Trends", "Intelligence"]);
   });
@@ -108,9 +109,10 @@ describe("1. the rail is the scope's ARION navigation", () => {
   });
   // 22 Oct 2026 (Brandon): Design Hub is Design Studio and Social Hub is Social Studio; the group keeps its name.
   // 1 Nov 2026 (Brandon; names decided 27 Oct): Social Studio, Canvas Studio, Media Studio. Brand kit is a setting.
-  test("Creative Studio: Social Studio, Canvas Studio, Media Studio; Brand kit is under Settings > ARION", () => {
-    assert.deepEqual(labels("Creative Studio"), ["Social Studio", "Canvas Studio", "Media Studio"]);
-    assert.equal(section("Creative Studio").landingRoute, "/app/services/my_brand_calendar");
+  // 11 Nov 2026 (Brandon): Social Studio is renamed Social Hub and stays in Creative Studio.
+  test("Creative Studio: Social Hub, Canvas Studio, Media Studio; Brand kit is under Settings > ARION", () => {
+    assert.deepEqual(labels("Creative Studio"), ["Social Hub", "Canvas Studio", "Media Studio"]);
+    assert.equal(section("Creative Studio").landingRoute, "/app/services/my_brand_templates");
     assert.ok(!ROWS.some((r) => r.key === "my_brand_voice"), "Brand kit left Creative Studio");
   });
   test("removed sections and rows stay removed", () => {
@@ -244,7 +246,9 @@ describe("4. a merge never changes what a plan can see", () => {
     assert.equal(by.arion_website_shop.availability, "live");
   });
   test("the menu and the page wall read the tabbed answer", () => {
-    assert.match(read("src/components/SubNav.tsx"), /!pageEntitled\(it\.key, visCtx\)/);
+    // 13 Nov 2026: SubNav reads menuRowLocked, which reads pageEntitled (the tabbed answer).
+    assert.match(read("src/components/SubNav.tsx"), /menuRowLocked\(it\.key, visCtx, /);
+    assert.match(read("src/arion/arionNavMap.ts"), /if \(pageEntitled\(key, ctx\)\) return false;/);
     assert.match(read("src/components/PlanWall.tsx"), /tabbedPageLocks\(serviceKey, ctx\)/);
   });
 });

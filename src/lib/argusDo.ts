@@ -18,8 +18,9 @@
 //
 // PURE: no React, no MSAL, no fetch of its own (the transport is handed in), so
 // test/argus-do-lib.test.mjs imports it directly.
-import { OUT_OF_CREDITS_WORDS, type StorageLike } from "./askArgus";
+import { ADVICE, OUT_OF_CREDITS_WORDS, type StorageLike } from "./askArgus";
 import { asksAboutThisPage, routeBubble, NOT_HERE_WORDS, type BubbleDeps, type BubbleRoute } from "./askArgusBubble";
+import { businessYesterdayIso } from "./businessDates";
 
 // -- the contract's shapes ---------------------------------------------------------------------------
 
@@ -124,6 +125,21 @@ export interface PermissionRule {
   setBy: string | null;
   setAt: string | null;
   default: boolean;
+  /**
+   * Where the rule sits on Settings > IDA > What IDA may do and what it is (LUMEN sends these since
+   * 11 Nov 2026, services/argus/doer/registry.js). Absent from an older server: lib/idaSettings.ts
+   * places it from its own copy of the registry.
+   */
+  product?: string | null;
+  area?: string | null;
+  /** false = Coming: shown, never switchable. */
+  live?: boolean;
+  /** One of the four things IDA never does on her own (users, delete, bank, billing). */
+  guard?: string | null;
+  limitField?: string | null;
+  limitLabel?: string | null;
+  note?: string | null;
+  fixed?: boolean;
 }
 
 export interface SummaryLine { text: string; href: string | null }
@@ -156,6 +172,8 @@ export const DO_PATHS = Object.freeze({
   summary: (date: string) => `${DO_BASE}/summary?date=${enc(date)}`,
   conversation: (id: string) => `${DO_BASE}/conversations/${enc(id)}`,
   card: (cardId: string) => `${DO_BASE}/cards/${enc(cardId)}`,
+  /** Settings > IDA > What IDA did (11 Nov 2026). */
+  history: `${DO_BASE}/actions?limit=50`,
 });
 
 // -- reading the answers -----------------------------------------------------------------------------
@@ -333,6 +351,14 @@ export function readRule(v: unknown): PermissionRule | null {
     setBy: strOrNull(v.setBy),
     setAt: strOrNull(v.setAt),
     default: typeof v.default === "boolean" ? v.default : !v.setBy && mode === DEFAULT_MODES[kind],
+    product: strOrNull(v.product),
+    area: strOrNull(v.area),
+    ...(typeof v.live === "boolean" ? { live: v.live } : {}),
+    guard: strOrNull(v.guard),
+    limitField: strOrNull(v.limitField),
+    limitLabel: strOrNull(v.limitLabel),
+    note: strOrNull(v.note),
+    ...(typeof v.fixed === "boolean" ? { fixed: v.fixed } : {}),
   };
 }
 
@@ -431,6 +457,8 @@ export interface ArgusDoApi {
   conversation: (id: string) => Promise<DoConversation>;
   /** A playbook card's answer (POST /argus/do/cards/:cardId). */
   answerCard: (cardId: string, answer: CardAnswer) => Promise<DoAnswer>;
+  /** Settings > IDA > What IDA did: GET /argus/do/actions, the raw answer (lib/idaSettings.ts readHistory reads it). */
+  history: () => Promise<unknown>;
 }
 
 export function createArgusDoApi(t: DoTransport): ArgusDoApi {
@@ -455,6 +483,7 @@ export function createArgusDoApi(t: DoTransport): ArgusDoApi {
     summary: async (date) => readSummary(await t.get<unknown>(DO_PATHS.summary(date))),
     conversation: async (id) => readConversation(await t.get<unknown>(DO_PATHS.conversation(id))),
     answerCard: async (cardId, answer) => readAnswer(await t.post<unknown>(DO_PATHS.card(cardId), { answer })),
+    history: async () => t.get<unknown>(DO_PATHS.history),
   };
 }
 
@@ -498,8 +527,30 @@ export function doFailure(err: unknown): DoFailure {
 // -- the words on the screens ------------------------------------------------------------------------
 
 export const DO_TITLE = "Ask IDA";
-/** Mockup tab 3: while a permission card waits, the box is for what to change. */
-export const DO_CHANGE_PLACEHOLDER = "Or tell me what to change...";
+/**
+ * While a permission card waits, the box takes a plain yes or no for the card, or a new question.
+ * (Mockup tab 3 had the box send whatever was typed as a change to the card; series video 13 Nov 2026:
+ * "Put STELLA's suggested categories on the bank lines" became a change to 15 waiting reminders, which
+ * were declined, and the bank lines were never done. A change is the card's own Change something.)
+ */
+export const DO_CHANGE_PLACEHOLDER = "Say yes or no, or ask something else...";
+
+const CARD_YES = new Set(["yes", "y", "yeah", "yep", "yup", "sure", "ok", "okay", "k", "go ahead", "do it", "go for it", "allow", "allow it", "allow once", "allow it once", "approve", "approved", "approve it", "confirm", "confirmed", "send it", "send them", "yes do it", "yes go ahead", "yes send it", "yes send them", "sounds good", "looks good"]);
+const CARD_NO = new Set(["no", "n", "nope", "nah", "no thanks", "no thank you", "not now", "don't", "dont", "do not", "don't do it", "dont do it", "decline", "declined", "cancel", "cancel it", "stop", "never mind", "nevermind", "skip it", "don't send it", "dont send it", "do not send it"]);
+
+/**
+ * What a typed message says to a waiting permission card: "allow_once" for a plain yes, "no" for a plain no,
+ * null for anything else (a new question; the card keeps waiting). Only the whole message counts, so
+ * "yes, but only the ones in Plano" is not a yes. PURE.
+ */
+export function typedCardAnswer(text: string): "allow_once" | "no" | null {
+  const t = String(text || "").toLowerCase().replace(/[‘’]/g, "'").replace(/[.!,]+/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/^(ok |okay )(?=yes|go|do|send)/, "").replace(/ (please|thanks|thank you)$/, "").replace(/^please /, "").trim();
+  if (!t) return null;
+  if (CARD_YES.has(t)) return "allow_once";
+  if (CARD_NO.has(t)) return "no";
+  return null;
+}
 export const DO_INTRO = "Ask about your business, or ask me to do something. IDA Basic answers and guides for free. IDA Advanced does the work and uses your AI usage: I say roughly how much and wait for your OK before I do anything.";
 export const DO_BUSY_WORDS = "IDA is working on it...";
 /** The examples from the approved scope (the forecast, increasing sales, the late invoices). */
@@ -559,18 +610,26 @@ export function whenWords(d: Date): string {
   return `${day}, ${time}`;
 }
 
-/** The day before `now`, as YYYY-MM-DD in local time: the daily summary is about yesterday. */
-export function yesterdayIso(now: Date = new Date()): string {
+/**
+ * The day before `now`, as YYYY-MM-DD: the daily summary is about yesterday. With the business's
+ * zone (lib/businessDates.ts), its yesterday (13 Nov 2026: the morning note is about the business's
+ * day, not the viewer's); without one, the browser's.
+ */
+export function yesterdayIso(now: Date = new Date(), timeZone?: string): string {
+  if (timeZone) return businessYesterdayIso(now, timeZone);
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-// -- the rules (Settings > ARGUS > What ARGUS may do) ------------------------------------------------
+// -- the rules (Settings > IDA > What IDA may do) ----------------------------------------------------
 
 export const PERMISSIONS_TITLE = "What IDA may do";
-/** Settings > ARGUS > What ARGUS may do: a view of the ARGUS settings page (its catalog key gates it). */
+/**
+ * The old address's view (Settings > ARGUS > What IDA may do, 6 Nov 2026). Since 11 Nov 2026 the
+ * rules are the first row of Settings > IDA, What IDA may do (lib/idaSettings.ts); this view redirects there.
+ */
 export const PERMISSIONS_VIEW = "permissions";
-export const PERMISSIONS_ROUTE = `/app/services/argus_settings?view=${PERMISSIONS_VIEW}`;
+export const PERMISSIONS_ROUTE = "/app/services/argus_settings?view=ida&tab=do";
 export const PERMISSIONS_INTRO = 'The list you build by answering IDA ("Always allow ..."). Change any line here. The defaults are marked; anything not listed asks first.';
 export const PERMISSIONS_WHY = "Anything that can't be undone once it's out (a sent email, an invoice, a refund) can be Always only with a limit, and refunds stay Never unless you change them here yourself. Only an admin can change these. Every action is listed with who allowed it and when.";
 export const REFUND_NOTE = "Only you can change this.";
@@ -579,20 +638,24 @@ export const MODE_LABELS: Readonly<Record<PermissionMode, string>> = Object.free
 /** The kinds of the pilot, in the table's order (scope "Kinds and defaults"). */
 export const KIND_ORDER: readonly string[] = Object.freeze([
   "read", "draft", "internal.bank_lines", "send.campaign", "send.invoice", "send.proposal", "send.invoice_reminder", "send.inquiry_reply", "website.publish", "money.refund", "helpers.turn_on",
+  // 11 Nov 2026: the website proposals' own kind (ARION > Website > Edit pages).
+  "website.edit",
 ]);
 
 export const DEFAULT_MODES: Readonly<Record<string, PermissionMode>> = Object.freeze({
   read: "always",
   draft: "always",
-  "internal.bank_lines": "ask",
+  // 11 Nov 2026 (approved IDA settings mockup, its defaults): bank lines and payment reminders (10 a day) Always.
+  "internal.bank_lines": "always",
   "send.invoice": "ask",
   "send.proposal": "ask",
-  "send.invoice_reminder": "ask",
+  "send.invoice_reminder": "always",
   "send.inquiry_reply": "ask",
   "send.campaign": "ask",
   "helpers.turn_on": "ask",
   "money.refund": "never",
   "website.publish": "ask",
+  "website.edit": "always",
 });
 
 /** The table's words for a kind when the server sends no label (mockup tab 6). */
@@ -608,6 +671,7 @@ export const KIND_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "website.publish": "Change or publish the website",
   "money.refund": "Refunds and payments",
   "helpers.turn_on": "Turn helpers on or off (follow-ups, reminders)",
+  "website.edit": "Edit pages (you approve each change)",
 });
 
 /** The Limit column's words for a kind with no limit to set (mockup tab 6). */
@@ -741,6 +805,8 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   const t = text.trim();
   if (!t) return { kind: "do" };
   if (STUCK.test(t)) return { kind: "free", route: { kind: "ticket" } };
+  // Advice about the business ("how can I increase sales?") is IDA's to answer, not the help index's (13 Nov 2026).
+  if (ADVICE.test(t)) return { kind: "do" };
   if (!asksAboutThisPage(t) && !FREE_HELP.test(t)) return { kind: "do" };
   const route = routeBubble(t, pathname, deps);
   if (route.kind === "answer" && route.message.text === NOT_HERE_WORDS) return { kind: "do" };

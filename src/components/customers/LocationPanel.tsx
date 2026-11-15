@@ -258,7 +258,7 @@ export function LocationPanel({
           ) : (
             <div className="mt-3 grid gap-3 md:grid-cols-2">
               <Kv label="Service address" value={formatLocationAddress(location)} empty="Not set" />
-              <Kv label="Site contact" value={siteContact ? `${personName(siteContact)}${siteContact.phone ? ` · ${siteContact.phone}` : ""}` : ""} empty="Nobody set — updates go to the customer" />
+              <Kv label="Site contact" value={siteContact ? `${personName(siteContact)}${siteContact.phone ? ` · ${siteContact.phone}` : ""}` : ""} empty="Nobody set: updates go to the customer" />
               <Kv label="Access notes" value={location?.access_notes || ""} empty="None" />
               <Kv label="Gate code" value={location?.gate_code ? `${location.gate_code} · crew only` : ""} empty="None" />
               <Kv label="Sales tax here" value={location?.tax_rate != null ? `${location.tax_rate}%` : ""} empty="Uses the invoice's rate" />
@@ -273,8 +273,8 @@ export function LocationPanel({
           </div>
           {shownFields.length === 0 ? (
             <p className="mt-1 text-[11px] text-slate-500">
-              None yet. Settings → Custom fields → Properties adds the ones your crews actually need — trigger depth,
-              plowing areas, snow storage — and ticking “Location card” is what puts them here.
+              None yet. Settings → Custom fields → Properties adds the ones your crews actually need: trigger depth,
+              plowing areas, snow storage, and ticking “Location card” is what puts them here.
             </p>
           ) : (
             <>
@@ -335,7 +335,7 @@ export function LocationPanel({
           <div className={cardCls} data-testid="location-billing">
             <div className={titleCls}>Billing for this location</div>
             <div className={subCls}>
-              By default a location bills to its customer. Turn this on when the site pays for itself —
+              By default a location bills to its customer. Turn this on when the site pays for itself: 
               its own invoice, its own terms, its own card.
             </div>
             <label className="mt-3 flex items-start gap-2 text-[12px] text-slate-800">
@@ -352,7 +352,7 @@ export function LocationPanel({
                 <span className="block text-[11px] text-slate-500">
                   {paysForItself
                     ? `Its invoices bill to this site${ownProfile?.payment_terms_days ? `, Net ${ownProfile.payment_terms_days}` : ""}. Work already booked keeps the bill-to it was booked with.`
-                    : `Its invoices bill to ${customerName}. Turning this on changes FUTURE work only — issued invoices keep theirs.`}
+                    : `Its invoices bill to ${customerName}. Turning this on changes FUTURE work only: issued invoices keep theirs.`}
                 </span>
               </span>
             </label>

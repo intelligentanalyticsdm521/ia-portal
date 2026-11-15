@@ -4,6 +4,9 @@
 // a filter bar (days/status/event_type), a paginated table with per-row
 // expand showing payload+response, and a right-rail panel with top-events
 // + by-status distributions.
+//
+// 12 Nov 2026 (Brandon): this page MOVED to ARGUS > Connections > Webhooks, where it is the
+// Deliveries tab (pages/argus/ArgusWebhooksPage, drawn `embedded`); SPARK's gate still applies.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
@@ -101,7 +104,8 @@ function statusKind(d: Delivery): "ok" | "fail" | "pending" {
 
 // ── Page ─────────────────────────────────────────────────────────────
 
-export function SparkWebhookDeliveriesPage() {
+/** `embedded`: drawn as a tab of ARGUS > Connections > Webhooks (no page header of its own). */
+export function SparkWebhookDeliveriesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { get, post, ready } = useSparkApi();
 
   const [days, setDays] = useState<DaysWindow>(7);
@@ -346,7 +350,8 @@ export function SparkWebhookDeliveriesPage() {
 
   return (
     <SparkPageShell
-      title="Webhook Deliveries"
+      embedded={embedded}
+      title={embedded ? "Deliveries" : "Webhook Deliveries"}
       subtitle={`${total.toLocaleString()} deliver${total === 1 ? "y" : "ies"} loaded`}
       help="Outbound webhook delivery log. See which events fired, where they went, and whether the destination accepted them. Failed deliveries can be retried individually."
       stats={statsPanel}
@@ -468,7 +473,7 @@ function DeliveryRow(props: {
         </td>
         <td className="px-3 py-2 align-top text-slate-500 tabular-nums">{row.attempt_count}</td>
         <td className="px-3 py-2 align-top text-slate-500 tabular-nums">
-          {row.duration_ms != null ? `${row.duration_ms} ms` : "—"}
+          {row.duration_ms != null ? `${row.duration_ms} ms` : "-"}
         </td>
         <td className="px-2 py-2 align-top text-right whitespace-nowrap">
           {kind === "fail" && (
@@ -531,7 +536,7 @@ function DeliveryRow(props: {
 {prettyJson(detail.payload_json)}
                       </pre>
                     ) : (
-                      <span className="text-slate-400">—</span>
+                      <span className="text-slate-400">None</span>
                     )
                   ) : (
                     <span className="text-slate-400 italic">Loading…</span>
@@ -545,7 +550,7 @@ function DeliveryRow(props: {
 {detail.response_body}
                       </pre>
                     ) : (
-                      <span className="text-slate-400">—</span>
+                      <span className="text-slate-400">None</span>
                     )
                   ) : (
                     <span className="text-slate-400 italic">Loading…</span>

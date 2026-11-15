@@ -23,7 +23,9 @@ export interface StellaItem {
 }
 export interface SparkItem {
   product: "spark";
-  volume: string;               // "5k", "10k", …
+  /** "lite" = SPARK Free (12 Nov 2026): no volume, no feature tier, no card. */
+  plan?: "" | "lite";
+  volume: string;               // "5k", "10k", … (ignored on Free)
   featureAddon?: "" | "pro" | "business";
   leads?: "" | "essentials" | "growth" | "authority";
   leadsSelected?: number;
@@ -118,15 +120,24 @@ export function writeBuyer(b: { email?: string; name?: string }): void {
  *  OLIVER, SPARK and STELLA each count as one). The 7% three-platform tier
  *  (MP7R) was retired 2026-08-21 — one bundle rule. */
 export function bundleDiscountPercent(items: CartItem[]): number {
-  // OLIVER Payments (plan key lite) is free (21 Oct 2026) and is not a paid
-  // platform: it never counts toward the bundle (server: the same rule).
-  const distinct = new Set(items.filter((it) => !isFreeCartItem(it)).map((it) => it.product));
+  // OLIVER Payments (21 Oct 2026) and SPARK Free (12 Nov 2026), plan key lite,
+  // are free plans and not paid platforms: they never count toward the bundle
+  // (server: the same rule, oliver-api isFreePlan).
+  const distinct = new Set(items.filter((it) => !isFreePlanItem(it)).map((it) => it.product));
   return distinct.size >= 2 ? 5 : 0;
 }
 
-/** True for OLIVER Payments, the free plan (OLIVER + plan key lite). PURE. */
-export function isFreeCartItem(it: { product: string; plan?: string | null }): boolean {
-  return String(it.product).toLowerCase() === "oliver" && String((it as { plan?: string }).plan || "").toLowerCase() === "lite";
+/** True for a free PLAN: OLIVER Payments or SPARK Free (plan key lite). PURE. */
+export function isFreePlanItem(it: { product: string; plan?: string | null }): boolean {
+  const p = String(it.product).toLowerCase();
+  return (p === "oliver" || p === "spark") && String((it as { plan?: string }).plan || "").toLowerCase() === "lite";
+}
+
+/** True when nothing in this item is paid for: OLIVER Payments, or SPARK Free with no Leads
+ *  package (a Leads card picked with Free is paid through Checkout). PURE. */
+export function isFreeCartItem(it: { product: string; plan?: string | null; leads?: string | null }): boolean {
+  if (!isFreePlanItem(it)) return false;
+  return !(String(it.product).toLowerCase() === "spark" && (it as { leads?: string }).leads);
 }
 
 /** The one marketing sentence for the free plan; no fee numbers (Brandon, 21 Oct 2026). */

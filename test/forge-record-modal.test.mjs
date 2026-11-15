@@ -29,12 +29,12 @@ test("a legacy volunteer note gives back its event date, and nothing else does",
 test("a split saves only when it adds up, once per fund, every line above zero", () => {
   const ok = summarizeSplit([{ fund_id: 1, amount: "700" }, { fund_id: 2, amount: 500 }], 1200);
   assert.equal(ok.reconciles, true);
-  assert.equal(ok.message, "Designated $1,200.00 of $1,200.00 — balanced.");
+  assert.equal(ok.message, "Designated $1,200.00 of $1,200.00: balanced.");
 
   const short = summarizeSplit([{ fund_id: 1, amount: "700.10" }], "1200");
   assert.equal(short.reconciles, false);
   assert.equal(short.difference, 499.9);
-  assert.equal(short.message, "Designated $700.10 of $1,200.00 — $499.90 still to place.");
+  assert.equal(short.message, "Designated $700.10 of $1,200.00: $499.90 still to place.");
 
   assert.match(summarizeSplit([{ fund_id: 1, amount: 1300 }], 1200).message, /over by \$100\.00\.$/);
   assert.equal(summarizeSplit([], 50).reconciles, false);

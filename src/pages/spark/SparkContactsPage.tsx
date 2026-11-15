@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { AddWebsiteFollowupCard } from "../../components/spark/AddWebsiteFollowupCard";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 // Banners everywhere (LOCKED 2026-09-04): the same 60/75/90 component the Lead
@@ -561,7 +562,7 @@ export function SparkContactsPage() {
                 read like a validation complaint about something you typed. */}
             {c.email_invalid && (
               <div className="text-[10px] font-medium text-amber-600" title="Mail to this address hard-bounced. Get a current address for this contact.">
-                Bounced — needs a new address
+                Bounced: needs a new address
               </div>
             )}
           </div>
@@ -613,8 +614,8 @@ export function SparkContactsPage() {
     <SparkPageShell
       title="Contacts"
       subtitle={peopleOnlyView
-        ? "Everyone in your CRM — people only, ready for bulk actions"
-        : "Everyone in your CRM — companies first, then people who are not at a company"}
+        ? "Everyone in your CRM: people only, ready for bulk actions"
+        : "Everyone in your CRM: companies first, then people who are not at a company"}
       help={
         <>
           <strong className="block mb-1">What you can do here:</strong>
@@ -645,7 +646,7 @@ export function SparkContactsPage() {
               className={`px-2 py-1 text-xs flex items-center gap-1 rounded ${
                 view === "kanban" ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
               }`}
-              title="Lifecycle kanban — drag cards between lifecycle statuses"
+              title="Lifecycle kanban: drag cards between lifecycle statuses"
             >
               <Columns3 className="h-3.5 w-3.5" /> Kanban
             </button>
@@ -660,7 +661,7 @@ export function SparkContactsPage() {
               data-tour="contacts-companies-tab"
               onClick={() => navigate("/app/services/spark_accounts")}
               className="px-2 py-1 text-xs flex items-center gap-1 rounded text-slate-600 hover:bg-slate-100"
-              title="Companies — the businesses your contacts belong to"
+              title="Companies: the businesses your contacts belong to"
             >
               <Building2 className="h-3.5 w-3.5" /> Companies
             </button>
@@ -724,6 +725,8 @@ export function SparkContactsPage() {
       error={error}
     >
       <SparkUsageCapacityBanner metric="contacts" className="mb-3" />
+      {/* IDA Basic after Add a website (MOCKUP_ADD_A_WEBSITE_2026-11-11): keep the new website's contacts apart. */}
+      <AddWebsiteFollowupCard />
       <ReportBar product="spark" detail={insightsPayload?.detail} reports={[
         { id: 'spark_list_health', label: 'List health' },
         { id: 'spark_contact_sources', label: 'By source' },
@@ -832,7 +835,7 @@ export function SparkContactsPage() {
             <>
               People not at a company
               <span className="spark-table-group-note">
-                — form intakes, bookings, personal addresses. Set a company from their record when you know it.
+                : form intakes, bookings, personal addresses. Set a company from their record when you know it.
               </span>
             </>
           ) : null}
@@ -970,7 +973,7 @@ export function SparkContactsPage() {
           <p className="text-[11px] text-slate-500 mb-2">
             Excel (<code className="bg-slate-100 px-1 rounded text-[10px]">.xlsx</code>) or
             <code className="bg-slate-100 px-1 rounded text-[10px] ml-1">.csv</code>. We read the first
-            sheet and match your column names automatically — "First Name", "E-mail" and
+            sheet and match your column names automatically: "First Name", "E-mail" and
             "Given Name" all work.
           </p>
           <input

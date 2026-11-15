@@ -112,7 +112,7 @@ function DevBusinessPickerInner() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        title={`LOCAL DEV ONLY — x-dev-tenant: ${currentId}`}
+        title={`LOCAL DEV ONLY, x-dev-tenant: ${currentId}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         className="inline-flex items-center gap-2 rounded-md border border-emerald-300/40 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-100 transition-colors hover:bg-emerald-400/20"
@@ -175,7 +175,7 @@ function DevBusinessPickerInner() {
           </ul>
 
           <div className="border-t border-gray-100 px-3 py-2 text-[10px] text-gray-500">
-            Local dev only — sets the <code>x-dev-tenant</code> header and reloads.
+            Local dev only: sets the <code>x-dev-tenant</code> header and reloads.
             Fixture businesses only; the founder business is refused by every dev seam.
           </div>
         </AnchoredMenu>

@@ -156,7 +156,7 @@ export function StructureWindow(p: StructureWindowProps) {
                 setOverId(null);
               }}
               onClick={(e) => p.onSelect(layer.id, e.shiftKey ? "range" : (e.ctrlKey || e.metaKey) ? "additive" : "replace")}
-              title={`${label}${groupNo ? ` — in Group ${groupNo}` : ""}. Click to select, Shift-click for a range, Ctrl-click to add. Drag to restack.`}
+              title={`${label}${groupNo ? `: in Group ${groupNo}` : ""}. Click to select, Shift-click for a range, Ctrl-click to add. Drag to restack.`}
               className={"group flex cursor-pointer items-center gap-1.5 border-b border-slate-100 px-2 py-1.5 " +
                 (selected ? "bg-yellow-50" : "hover:bg-slate-50") +
                 (overId === layer.id && dragId && dragId !== layer.id ? " border-t-2 border-t-[#EF6C33]" : "")}
@@ -165,13 +165,13 @@ export function StructureWindow(p: StructureWindowProps) {
               <Icon className="h-3.5 w-3.5 shrink-0 text-slate-500" />
               <span className="min-w-0 flex-1 truncate text-[11px]">{label}</span>
               {groupNo && (
-                <span title={`This is part of Group ${groupNo} — selecting it selects the whole group`}
+                <span title={`This is part of Group ${groupNo}: selecting it selects the whole group`}
                   className="shrink-0 rounded bg-slate-100 px-1 text-[9px] font-bold text-slate-500">G{groupNo}</span>
               )}
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); p.onToggleLock(layer.id); }}
-                title={locked ? "Unlock — let it be moved again" : "Lock — stop it being moved by accident"}
+                title={locked ? "Unlock: let it be moved again" : "Lock: stop it being moved by accident"}
                 aria-label={locked ? "Unlock this layer" : "Lock this layer"}
                 className={"shrink-0 rounded p-0.5 hover:bg-slate-200 " + (locked ? "text-amber-600" : "invisible text-slate-400 group-hover:visible")}
               >

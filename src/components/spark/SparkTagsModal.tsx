@@ -160,7 +160,7 @@ export function SparkTagsModal({ open, onClose, get, post, put, del, ready, onCh
       product="spark"
       eyebrow="SPARK · CONTACTS"
       title="Tags"
-      subtitle="A tag is a fact about a person — newsletter subscriber, VIP, OLIVER client."
+      subtitle="A tag is a fact about a person: newsletter subscriber, VIP, OLIVER client."
       size="info"
       footer={
         <>
@@ -229,7 +229,7 @@ export function SparkTagsModal({ open, onClose, get, post, put, del, ready, onCh
             <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center">
               <p className="text-sm font-medium text-slate-700">No tags yet</p>
               <p className="mx-auto mt-1 max-w-sm text-xs text-slate-500">
-                Tags mark a fact about someone — newsletter subscriber, VIP, came from the
+                Tags mark a fact about someone: newsletter subscriber, VIP, came from the
                 golf outing. Segments and campaigns can then target them.
               </p>
             </div>
@@ -288,7 +288,7 @@ export function SparkTagsModal({ open, onClose, get, post, put, del, ready, onCh
                     {t.name}
                   </span>
                   {isDuplicate(t) && (
-                    <span className="text-[10px] text-amber-600" title="Another tag has almost the same name — consider merging them">
+                    <span className="text-[10px] text-amber-600" title="Another tag has almost the same name: consider merging them">
                       possible duplicate
                     </span>
                   )}
@@ -326,8 +326,8 @@ export function SparkTagsModal({ open, onClose, get, post, put, del, ready, onCh
         </div>
 
         <p className="mt-3 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
-          What <em>applies</em> a tag is set where it happens — on the form, or as a step in a
-          journey — not here. That way one form tells you everything it does.
+          What <em>applies</em> a tag is set where it happens: on the form, or as a step in a
+          journey, not here. That way one form tells you everything it does.
         </p>
       </div>
     </IadmModal>

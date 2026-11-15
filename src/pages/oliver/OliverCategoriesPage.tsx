@@ -78,7 +78,7 @@ export function OliverCategoriesPage() {
           <input type="color" value={newColor} onChange={(e) => setNewColor(e.target.value)}
             style={{ height: 38, width: 48, borderRadius: 6, border: "1px solid #cbd5e1" }} title="Color" />
           <input type="text" value={newName} onChange={(e) => setNewName(e.target.value)}
-            placeholder="Category name — e.g. SEO, Web Hosting, Consulting, Retainers"
+            placeholder="Category name: e.g. SEO, Web Hosting, Consulting, Retainers"
             onKeyDown={(e) => e.key === "Enter" && add()}
             style={{ flex: "1 1 220px", borderRadius: 6, border: "1px solid #cbd5e1", padding: "8px 10px", fontSize: 13 }} />
           <input type="text" value={newDesc} onChange={(e) => setNewDesc(e.target.value)}

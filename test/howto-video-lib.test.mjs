@@ -2,7 +2,7 @@
 // and the Tour fingerprint that says when a video must be re-recorded.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { narrationOf, ssmlFor, estimateMs, vttOf, tourHash, FORMATS, DEFAULT_VOICE } from "../scripts/howto-video/lib.mjs";
+import { narrationOf, ssmlFor, estimateMs, vttOf, tourHash, FORMATS, DEFAULT_VOICE, speaksBareIda } from "../scripts/howto-video/lib.mjs";
 
 test("narration says the step title, then its words, plainly", () => {
   const n = narrationOf([{ title: "The left rail", body: "Each button is a <b>product</b>." }, { title: "Help", body: "Help: three ways in." }]);
@@ -17,6 +17,21 @@ test("SSML uses the HD voice and escapes the words", () => {
   assert.doesNotMatch(s, /<now>/);
   assert.equal(DEFAULT_VOICE, "en-US-Ava:DragonHDLatestNeural");
   assert.throws(() => ssmlFor("x", 'bad" onload="x'));
+});
+
+test("the voice says IDA as the name Ida (never the letters) and the products as words; the captions keep IDA", () => {
+  const s = ssmlFor("Ask IDA. IDA's answer came from SPARK and OLIVER, not Ida or an idea.");
+  assert.match(s, /Ask <sub alias="Ida">IDA<\/sub>\./);
+  assert.match(s, /<sub alias="Ida">IDA<\/sub>&apos;s answer/);
+  assert.doesNotMatch(s, /I D A|I\. D\. A\./, "Brandon 13 Nov 2026: never the letters");
+  assert.match(s, /<sub alias="Spark">SPARK<\/sub> and <sub alias="Oliver">OLIVER<\/sub>/);
+  assert.match(s, /not Ida or an idea/, "Ida and idea are left alone");
+  assert.equal(speaksBareIda(s), false);
+  assert.equal(speaksBareIda('<speak><voice name="x">Ask IDA</voice></speak>'), true, "the guard catches a bare IDA");
+  assert.equal(speaksBareIda('<speak><voice name="x">Ask <sub alias="I D A">IDA</sub></voice></speak>'), true, "the guard catches the old letters alias");
+  assert.equal(speaksBareIda('<speak><voice name="x">Ask I. D. A. now</voice></speak>'), true, "the guard catches spelled-out letters");
+  const v = vttOf([{ startMs: 0, endMs: 3000, text: "Ask IDA" }]);
+  assert.match(v, /Ask IDA/, "captions say IDA");
 });
 
 test("captions are valid WebVTT, split into short lines, in order", () => {

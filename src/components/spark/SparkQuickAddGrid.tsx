@@ -257,7 +257,7 @@ export function SparkQuickAddGrid({ open, onClose, listId, listName, onSaved }: 
       product="spark"
       eyebrow="SPARK · CONTACTS"
       title="Bulk add contacts"
-      subtitle={listName ? `New contacts are added to ${listName}` : "Tab across the fields — Tab on the last one starts a new row"}
+      subtitle={listName ? `New contacts are added to ${listName}` : "Tab across the fields: Tab on the last one starts a new row"}
       size="info"
       footer={
         <>
@@ -302,7 +302,7 @@ export function SparkQuickAddGrid({ open, onClose, listId, listName, onSaved }: 
                   {summary.created > 0 && <><strong>{summary.created}</strong> contact{summary.created === 1 ? "" : "s"} added</>}
                   {summary.created > 0 && summary.merged > 0 && ", "}
                   {summary.merged > 0 && (
-                    <><strong>{summary.merged}</strong> already in your CRM{listId ? " — added to the list" : " — details updated"}</>
+                    <><strong>{summary.merged}</strong> already in your CRM{listId ? ": added to the list" : ": details updated"}</>
                   )}
                   {summary.failed > 0 && (
                     <>{(summary.created || summary.merged) ? ". " : ""}
@@ -315,7 +315,7 @@ export function SparkQuickAddGrid({ open, onClose, listId, listName, onSaved }: 
               <div className="flex items-start gap-2 rounded border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-600">
                 <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 mt-px text-amber-500" />
                 <span>
-                  {unreachable} row{unreachable === 1 ? "" : "s"} will be skipped — each contact needs an email address or a phone number.
+                  {unreachable} row{unreachable === 1 ? "" : "s"} will be skipped: each contact needs an email address or a phone number.
                 </span>
               </div>
             )}

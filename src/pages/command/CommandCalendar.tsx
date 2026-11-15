@@ -20,7 +20,7 @@ export function CommandCalendar() {
             <div>
               <h3 className="text-base font-semibold">Unified calendar</h3>
               <p className="text-[11px] text-slate-500">
-                Jobs, bookings, scheduled email/SMS campaigns, and social posts — across OLIVER + SPARK + ARION. Click a day for the detail view.
+                Jobs, bookings, scheduled email/SMS campaigns, and social posts: across OLIVER + SPARK + ARION. Click a day for the detail view.
               </p>
             </div>
           </div>

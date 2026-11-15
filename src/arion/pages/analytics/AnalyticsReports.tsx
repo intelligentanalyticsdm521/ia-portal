@@ -56,7 +56,7 @@ export function AnalyticsReports() {
       </TierGate>
 
       <ConsultingUpsell
-        headline="Want IA to interpret these reports and recommend next steps? Book a strategy session."
+        headline="Want {agency} to interpret these reports and recommend next steps? Book a strategy session."
         subtext="Monthly strategy sessions with your analytics data."
         serviceType="Analytics Consulting"
         triggerPage="analytics-reports"

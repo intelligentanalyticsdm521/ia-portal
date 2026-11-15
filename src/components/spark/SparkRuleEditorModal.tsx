@@ -371,7 +371,7 @@ export function SparkRuleEditorModal({ open, onClose, ruleType, ruleId, onChange
           {/* Condition JSON — shared across all 3 types */}
           {!loading && (
             <div className="mt-3">
-              <Field label={`Condition (JSON, optional)${ruleType === "autotag" ? " — required by some auto-tag rules" : ""}`}>
+              <Field label={`Condition (JSON, optional)${ruleType === "autotag" ? ": required by some auto-tag rules" : ""}`}>
                 <textarea
                   value={conditionRaw}
                   onChange={(e) => setConditionRaw(e.target.value)}

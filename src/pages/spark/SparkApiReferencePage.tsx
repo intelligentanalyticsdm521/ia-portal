@@ -18,7 +18,7 @@ import {
   Copy,
   Check,
 } from "lucide-react";
-import { brandColor } from "../../config/brand";
+import { brandColor, BRAND } from "../../config/brand";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -112,7 +112,7 @@ const SECTIONS: Section[] = [
   },
   {
     key: "ia_insights",
-    label: "IA Insights",
+    label: `${BRAND.platformShortName} Insights`,
     description: "Score history + Trend / Intelligence engine inputs.",
     endpoints: [
       { method: "GET",  path: "/api/v1/ia-insights/inputs",         summary: "SPARK / OLIVER trend engine inputs (v5.16)", exampleQuery: "?product=spark&days=90" },
