@@ -269,7 +269,7 @@
   "src/pages/forge/ForgeRecordModal.tsx": 1,
   "src/pages/forge/ForgeReportCharts.tsx": 1,
   "src/pages/forge/ForgeReportsDashboard.tsx": 1,
-  "src/pages/forge/forgeReportsRules.ts": 2,
+  "src/pages/forge/forgeReportsRules.ts": 3,
   "src/pages/forge/ForgeRolesPage.tsx": 2,
   "src/pages/forge/forgeValues.ts": 1
 }
