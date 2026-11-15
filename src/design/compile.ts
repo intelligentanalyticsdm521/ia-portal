@@ -21,7 +21,7 @@ import { NEUTRAL_BRAND_KIT, type BrandKit } from "../lib/brandKit";
 import { attrs, byteLength, esc, hash8, minCss, minJs } from "./html";
 import { pictureHtml } from "./images";
 import { MAX_BOX_DEPTH, type Column, type DesignDoc, type DesignSite, type Section, type StyleSet, type ThemeRef, type WidgetNode } from "./schema";
-import { animationCss, declarations, flexDeclarations, hideOnCss, hoverCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
+import { ambientCss, AMBIENT_KEYFRAMES, animationCss, declarations, flexDeclarations, hideOnCss, hoverCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
 import { WIDGETS } from "./widgets";
 import { webFontLink, webFontsUsed } from "./fonts";
 import { settingsOf, siteBrandKit, siteRootCss, siteTailCss } from "./siteSettings";
@@ -160,6 +160,8 @@ interface Collected {
   phone: string;
   anim: string;
   keyframe: string;
+  /** The ambient effect's keyframes (tokens.ts AMBIENT_KEYFRAMES), or "". */
+  ambientKeyframe?: string;
   /** Hide on desktop / tablet / phone bands (their own media queries). */
   raw: string;
 }
@@ -172,7 +174,7 @@ function annotateAttr(on: boolean | undefined, id: string, hidden?: boolean): st
 function hasLook(s: StyleSet | undefined): boolean {
   if (!s) return false;
   return !!(s.base && Object.keys(s.base).length) || !!(s.tablet && Object.keys(s.tablet).length)
-    || !!(s.phone && Object.keys(s.phone).length) || !!s.animation
+    || !!(s.phone && Object.keys(s.phone).length) || !!s.animation || !!s.ambient
     || !!(s.hover && Object.keys(s.hover).length) || !!s.hoverAnimation
     || !!(s.hideOn && (s.hideOn.desktop || s.hideOn.tablet || s.hideOn.phone))
     || !!(s.parts && Object.values(s.parts).some((p) => p && Object.keys(p).length));
@@ -252,14 +254,17 @@ export class PageCompiler {
   private collect(selector: string, style: StyleSet | undefined, fold: boolean, extra?: Partial<Collected>) {
     const r = rulesFor(selector, style);
     const anim = style?.animation;
+    const amb = ambientCss(selector, style);
     const hov = hoverCss(selector, style);
     const c: Collected = {
       fold,
       base: r.base + (extra?.base ?? "") + hov.base,
       tablet: r.tablet + (extra?.tablet ?? ""),
       phone: r.phone + (extra?.phone ?? ""),
-      anim: anim ? animationCss(selector, anim) : "",
+      // An ambient effect writes the Motion effects in one rule (the entrance effect first); none: the entrance alone, as always.
+      anim: amb ? amb.css : anim ? animationCss(selector, anim) : "",
       keyframe: anim && KEYFRAMES[anim.name] ? anim.name : "",
+      ambientKeyframe: amb?.keyframe ?? "",
       raw: hideOnCss(selector, style?.hideOn) + hov.raw,
     };
     if (c.base || c.tablet || c.phone || c.anim || c.raw) this.collected.push(c);
@@ -506,7 +511,9 @@ export class PageCompiler {
     const restCssTypes = new Set([...withNeeds(restTypes)].filter((t) => !foldCssTypes.has(t)));
     const part = (fold: boolean) => {
       const items = this.collected.filter((c) => c.fold === fold);
-      const kf = [...new Set(items.map((c) => c.keyframe).filter(Boolean))].sort().map((k) => KEYFRAMES[k]).join("");
+      const kf = [...new Set(items.map((c) => c.keyframe).filter(Boolean))].sort().map((k) => KEYFRAMES[k]).join("")
+        // Ambient effects' keyframes, only those used (none: "", the bytes as before).
+        + [...new Set(items.map((c) => c.ambientKeyframe ?? "").filter(Boolean))].sort().map((k) => AMBIENT_KEYFRAMES[k]).join("");
       const base = items.map((c) => c.base).join("");
       const tab = items.map((c) => c.tablet).join("");
       const ph = items.map((c) => c.phone).join("");

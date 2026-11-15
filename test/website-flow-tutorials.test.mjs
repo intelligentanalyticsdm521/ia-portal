@@ -91,6 +91,8 @@ describe("the words", () => {
     // 9 Nov 2026: the How To says what a phone shows (Open this on a tablet or computer).
     // 11 Nov 2026 (plan 1.9): its Ask ARGUS is Ask IDA. 12 Nov 2026: the Staging section (one-click staging).
     // 12 Nov 2026: the getida.ai design calls (G2, G5, G7, G10, G15) add their steps.
-    assert.equal(WEB.updated, "2026-11-12");
+    // 15 Nov 2026: Ambient effects (Motion effects > Ambient effect) adds its section.
+    assert.match(h, /Ambient effects/);
+    assert.equal(WEB.updated, "2026-11-15");
   });
 });

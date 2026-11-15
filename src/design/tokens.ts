@@ -396,12 +396,129 @@ export const KEYFRAMES: Readonly<Record<string, string>> = {
  */
 export function animationCss(selector: string, a: StyleSet["animation"]): string {
   if (!a || !KEYFRAMES[a.name]) return "";
+  const t = entranceTiming(a);
+  if (a.trigger === "scroll") {
+    return `@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){${selector}{animation:ds-${a.name} linear both;animation-timeline:view();animation-range:entry 0% cover ${t.range}%}}}`;
+  }
+  return `@media (prefers-reduced-motion:no-preference){${selector}{animation:ds-${a.name} ${t.dur}ms ease-out ${t.delay}ms both}}`;
+}
+
+function entranceTiming(a: NonNullable<StyleSet["animation"]>): { dur: number; delay: number; range: number } {
   const dur = num(a.duration) ? Math.max(100, Math.min(3000, a.duration)) : 600;
   const delay = num(a.delay) ? Math.max(0, Math.min(3000, a.delay)) : 0;
-  if (a.trigger === "scroll") {
-    // Speed on scroll: how far into the screen it has fully arrived (Fast 15%, Normal 30%, Slow 50%).
-    const range = num(a.duration) && a.duration >= 1000 ? 50 : num(a.duration) && a.duration <= 300 ? 15 : 30;
-    return `@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){${selector}{animation:ds-${a.name} linear both;animation-timeline:view();animation-range:entry 0% cover ${range}%}}}`;
+  // Speed on scroll: how far into the screen it has fully arrived (Fast 15%, Normal 30%, Slow 50%).
+  const range = num(a.duration) && a.duration >= 1000 ? 50 : num(a.duration) && a.duration <= 300 ? 15 : 30;
+  return { dur, delay, range };
+}
+
+/* ── Ambient effects (15 Nov 2026) ───────────────────────────────────────── */
+
+/**
+ * The keyframes an ambient effect plays, written into the page only when one
+ * uses it. Movement is `translate` (a transform: it never moves the layout,
+ * and it adds to the element's own Transform and entrance effect instead of
+ * replacing them); the rest repaint the background or the shadow only.
+ */
+export const AMBIENT_KEYFRAMES: Readonly<Record<string, string>> = {
+  "am-sweep": "@keyframes ds-am-sweep{to{background-position:-200% 0}}",
+  "am-glow-bold": "@keyframes ds-am-glow-bold{50%{box-shadow:0 0 34px 6px var(--ds-am-glow)}}",
+  "am-glow-subtle": "@keyframes ds-am-glow-subtle{50%{box-shadow:0 0 18px 1px var(--ds-am-glow)}}",
+  "am-float-bold": "@keyframes ds-am-float-bold{0%,100%{translate:0 0}50%{translate:0 -10px}}",
+  "am-float-subtle": "@keyframes ds-am-float-subtle{0%,100%{translate:0 0}50%{translate:0 -4px}}",
+  "am-drift": "@keyframes ds-am-drift{from{background-position:0% 50%}to{background-position:100% 50%}}",
+};
+
+export const AMBIENT_NAMES = ["shimmer", "glow", "float", "drift", "shine"] as const;
+
+/** The background layers an element's own look paints (Glows over the gradient), as lookDeclarations writes them. */
+function ownLayers(p: StyleProps | undefined): string[] {
+  if (!p) return [];
+  return [...(Array.isArray(p.glows) ? p.glows.slice(0, 4).map(glowLayer) : []), gradientLayer(p.gradient)].filter(Boolean);
+}
+
+const lighter = (c: string) => `color-mix(in srgb,${c} 40%,#fff)`;
+
+/**
+ * What one ambient effect adds: declarations (only while motion is allowed),
+ * one entry for the animation list, and its keyframes' key. null when it is
+ * not set, unknown, or has nothing to play on (Gradient drift with no
+ * gradient, Border shine with no border or fill).
+ */
+export function ambientParts(style: StyleSet | undefined): { decls: string[]; anim: string; keyframe: string } | null {
+  const am = style?.ambient;
+  if (!am || !(AMBIENT_NAMES as readonly string[]).includes(am.name)) return null;
+  const bold = am.strength === "bold";
+  const p = style?.base;
+  const layers = ownLayers(p);
+  const tgA = cssColor(p?.textGradient?.from), tgB = cssColor(p?.textGradient?.to);
+  const textGradient = !!(tgA && tgB);
+  switch (am.name) {
+    case "shimmer": {
+      if (textGradient) {
+        // The words: getida.ai's headline gradient sliding through (bold adds the lighter ends).
+        const img = bold ? `linear-gradient(90deg,${lighter(tgA)},${tgA},${tgB},${lighter(tgB)},${lighter(tgA)})` : `linear-gradient(90deg,${tgA},${tgB},${tgA})`;
+        return { decls: [`background-image:${img}`, "background-size:200% 100%"], anim: `ds-am-sweep ${bold ? 9 : 16}s linear infinite`, keyframe: "am-sweep" };
+      }
+      // The box: a band of light over its own background.
+      const sweep = `linear-gradient(100deg,transparent 35%,rgba(255,255,255,${bold ? ".35" : ".14"}) 50%,transparent 65%)`;
+      return {
+        decls: [`background-image:${[sweep, ...layers].join(",")}`, `background-size:200% 100%${",100% 100%".repeat(layers.length)}`],
+        anim: `ds-am-sweep ${bold ? 6 : 11}s linear infinite`, keyframe: "am-sweep",
+      };
+    }
+    case "glow": {
+      const c = cssColor(p?.boxShadow?.color) || (Array.isArray(p?.glows) ? cssColor(p!.glows[0]?.color) : "") || "var(--ds-primary)";
+      return { decls: [`--ds-am-glow:color-mix(in srgb,${c} ${bold ? 60 : 35}%,transparent)`], anim: `ds-am-glow-${bold ? "bold" : "subtle"} ${bold ? "5.5" : 8}s ease-in-out infinite`, keyframe: `am-glow-${bold ? "bold" : "subtle"}` };
+    }
+    case "float":
+      return { decls: [], anim: `ds-am-float-${bold ? "bold" : "subtle"} ${bold ? 7 : 10}s ease-in-out infinite`, keyframe: `am-float-${bold ? "bold" : "subtle"}` };
+    case "drift":
+      if (!layers.length && !textGradient) return null;
+      return { decls: [`background-size:${bold ? "200% 200%" : "140% 140%"}`], anim: `ds-am-drift ${bold ? 18 : 32}s ease-in-out infinite alternate`, keyframe: "am-drift" };
+    case "shine": {
+      const b = p?.border;
+      const bg = cssColor(p?.background);
+      if (!b || !num(b.width) || b.width <= 0 || (b.style && b.style !== "solid") || textGradient || (!bg && !layers.length)) return null;
+      // The fill is painted inside the border, the border's color under a moving light in the border itself.
+      const bc = cssColor(b.color) || "currentColor";
+      const fills = [...layers, ...(bg ? [`linear-gradient(${bg},${bg})`] : [])];
+      const light = `linear-gradient(100deg,transparent 40%,rgba(255,255,255,${bold ? ".9" : ".45"}) 50%,transparent 60%)`;
+      const list = (inner: string, outer: string[]) => [...fills.map(() => inner), ...outer].join(",");
+      return {
+        decls: [
+          "border-color:transparent",
+          `background-image:${[...fills, light, `linear-gradient(${bc},${bc})`].join(",")}`,
+          `background-origin:${list("padding-box", ["border-box", "border-box"])}`,
+          `background-clip:${list("padding-box", ["border-box", "border-box"])}`,
+          `background-size:${list("100% 100%", ["200% 100%", "100% 100%"])}`,
+        ],
+        anim: `ds-am-sweep ${bold ? 4 : 8}s linear infinite`, keyframe: "am-sweep",
+      };
+    }
   }
-  return `@media (prefers-reduced-motion:no-preference){${selector}{animation:ds-${a.name} ${dur}ms ease-out ${delay}ms both}}`;
+  return null;
+}
+
+/**
+ * The Motion effects as CSS when an ambient effect is set: everything inside
+ * prefers-reduced-motion:no-preference, so reduced motion shows the element
+ * still, as designed. An entrance effect on the same element plays first in
+ * the same animation list (one `animation` declaration, so neither cancels
+ * the other). null when there is no ambient effect to play: the caller then
+ * writes the entrance effect alone, the bytes it always wrote.
+ */
+export function ambientCss(selector: string, style: StyleSet | undefined): { css: string; keyframe: string } | null {
+  const am = ambientParts(style);
+  if (!am) return null;
+  const decls = am.decls.length ? `${am.decls.join(";")};` : "";
+  const a = style?.animation && KEYFRAMES[style.animation.name] ? style.animation : undefined;
+  let inner = "";
+  if (!a) inner = `${selector}{${decls}animation:${am.anim}}`;
+  else {
+    const t = entranceTiming(a);
+    inner = a.trigger === "scroll"
+      ? `${selector}{${decls}animation:${am.anim}}@supports (animation-timeline:view()){${selector}{animation:ds-${a.name} linear both,${am.anim};animation-timeline:view(),auto;animation-range:entry 0% cover ${t.range}%,normal}}`
+      : `${selector}{${decls}animation:ds-${a.name} ${t.dur}ms ease-out ${t.delay}ms both,${am.anim}}`;
+  }
+  return { css: `@media (prefers-reduced-motion:no-preference){${inner}}`, keyframe: am.keyframe };
 }

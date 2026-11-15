@@ -249,11 +249,30 @@ export interface AnimationSpec {
   trigger?: "load" | "scroll";
 }
 
+/**
+ * Advanced > Motion effects > Ambient effect (15 Nov 2026): a continuous effect, CSS only, that
+ * keeps playing while the element is on screen (getida.ai's shimmering "AI on every one").
+ *   shimmer: a light sweeps across (the words themselves when they have a Text gradient);
+ *   glow:    the glow around the box breathes (its Box shadow color, else its first Glow, else the brand color);
+ *   float:   a gentle up and down;
+ *   drift:   the Background gradient and Glows slowly move;
+ *   shine:   a light runs along the Border (needs a Border and a Background color or gradient).
+ */
+export type AmbientName = "shimmer" | "glow" | "float" | "drift" | "shine";
+
+export interface AmbientSpec {
+  name: AmbientName;
+  /** "subtle" (the default: slower, softer, smaller) or "bold" (getida.ai's mockup). */
+  strength?: "subtle" | "bold";
+}
+
 export interface StyleSet {
   base?: StyleProps;
   tablet?: StyleProps;
   phone?: StyleProps;
   animation?: AnimationSpec;
+  /** A continuous effect (Ambient effect). Absent = no CSS (older designs keep their bytes). */
+  ambient?: AmbientSpec;
   /** Extra class names for the author's own CSS (sanitized). */
   className?: string;
   /** Advanced: the element's id for the author's own CSS or links (sanitized). */

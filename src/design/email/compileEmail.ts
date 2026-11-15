@@ -420,7 +420,7 @@ export class EmailCompiler {
   }
 
   private widgetBody(w: WidgetNode, def: NonNullable<(typeof WIDGETS)[string]>, st: StyleProps, ctx: Ctx): string {
-    if (w.style?.animation) this.note("effect", w.id, "Effects do not play in email; it shows still.");
+    if (w.style?.animation || w.style?.ambient) this.note("effect", w.id, "Effects do not play in email; it shows still.");
     this.used.add(w.type);
     const c = w.content ?? {};
     const own = this.inline(st, ctx);

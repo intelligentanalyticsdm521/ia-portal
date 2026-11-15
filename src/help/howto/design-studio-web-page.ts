@@ -51,7 +51,7 @@ export const TOPIC: HelpTopic = {
     "add a header or a footer",
   ],
   minutes: 8,
-  updated: "2026-11-12",
+  updated: "2026-11-15",
   sections: [
     {
       heading: "What Website Studio is",
@@ -98,7 +98,7 @@ export const TOPIC: HelpTopic = {
         "Gallery, Carousel, Accordion, Tabs, Menu, Testimonial, Icon box, Image box, Price table, Form and Social icons each have their own settings in the Content tab and a group for each part on the Style tab (a title, the open title, the selected tab, the fields, the button, the pointer over it...). Gallery: Columns, Columns on a phone, Shape, Space between, Show captions and Click a picture to see it large (with the one before and after). Carousel: Arrows, Dots, Turn by itself and Space between slides. Accordion (a new one opens one question at a time; Toggle, next to it, opens as many as the reader likes): One open at a time, The first one starts open, Icon (Plus and minus, Arrow or None) and its side, and Mark these as questions and answers for search engines. Tabs: the titles above or beside the panel, and where they line up. Menu: Pointer (Underline, Overline, Double line, Framed, Background), a mark on links that open a list, and Fold into a button on tablets and phones, phones only, or never. In a header, On a phone sets how it looks on a phone: The list drops down, or One row with Call and Menu; the menu fills the screen (the header the AI builds uses this: your logo or name, a Call button and a Menu button in one row that stays at the top, and a full-screen menu with your pages, your button, Call and your hours). Computers and tablets do not change. Form: Show the labels, Space between rows, and the button's width and place. Social icons: Shape, Colors (your brand color or each network's own), Size, Icon size and Space between. Icon box: the icon above, on the left or on the right. Image box: the picture above, on the left or on the right, and the card look on or off. Price table: a line under the name, a crossed-out Was price and a line under the button. Testimonial: Alignment and the photo beside or above the name. Number: words before and after it (for example $ or +), and Count up as it comes into view.",
         "Lists are picked, never typed: a Button group's Look, a Social icon's network, a Form field's Kind (with Pick one, Pick any and I agree), and a Countdown's date and time. Links offer Pick one of my pages, Email, Phone, Open in a new tab and nofollow.",
         "Structure (in the top bar, or Ctrl+Shift+I, or right-click Structure) lists everything on the page: sections, columns, Containers and widgets. Click a row to select it, drag a widget onto another row to move it there, double-click to rename it (only you see the name), and the eye hides or shows it in the builder only, so you can work around it (your published page still shows it). To hide something on the published page, open the Advanced tab and its Responsive group: Hide on desktop, Hide on tablet or Hide on phone.",
-        "Motion: open the Advanced tab and its Motion effects group. Entrance effect has Fade in, Rise, Drop in, Zoom in, Zoom out, Slide from the right or left, Bounce in, Flip in and Turn in; then When (as it scrolls into view, or when the page loads), Speed (Slow, Normal, Fast) and, on load, Delay. People whose computer asks for less motion see it at once. A section (your header, for example) has Sticky in the Advanced tab: Stay at the top of the screen while the page scrolls, with its distance from the top.",
+        "Motion: open the Advanced tab and its Motion effects group. Entrance effect has Fade in, Rise, Drop in, Zoom in, Zoom out, Slide from the right or left, Bounce in, Flip in and Turn in; then When (as it scrolls into view, or when the page loads), Speed (Slow, Normal, Fast) and, on load, Delay. People whose computer asks for less motion see it at once. Under it, Ambient effect keeps something playing all the time (see Ambient effects below). A section (your header, for example) has Sticky in the Advanced tab: Stay at the top of the screen while the page scrolls, with its distance from the top.",
         "With nothing selected, the right side is the page's own settings: Page (title, search description, page address, social share picture, hide from search engines, and Picture words, which lists each widget whose picture has no words for search engines and screen readers), Style (page background, content width) and Advanced (canonical address, language).",
         "Press Desktop, Tablet or Phone at the top to see the page at each size.",
         "Editing a page by hand is for a tablet or computer. On a phone, Website Studio says Open this on a tablet or computer: Email me the link sends you the link, and Or ask IDA to change it opens Ask IDA so you can ask for the change.",
@@ -112,6 +112,25 @@ export const TOPIC: HelpTopic = {
         "Press Versions (next to Save) to see your last saves, newest first: when, Saved or Autosave, how many pages and who. Every Save is kept, and an autosave every few minutes while you work; the last 30 are kept. Press Restore on one to put your website back to how it was then. Current marks the one you have now, and the version you had before a restore stays in the list, so a restore can be undone too.",
         "Press ← Back to close the builder. You are back on the list of pages.",
         "When the page is ready, press Publish now on the Publish card. It says which version is live on your website, with Open it to see it.",
+      ],
+    },
+    {
+      heading: "Ambient effects",
+      text: [
+        "An ambient effect keeps playing while the page is open, like the shimmering AI on every one on a pricing band. It is CSS only: nothing extra to load, the page is not held back, and nothing on the page moves out of place. People whose computer asks for less motion see it still.",
+        "Shimmer: a light sweeps across it. Words with a Text gradient shimmer themselves.",
+        "Glow pulse: the glow around it slowly breathes, in its Box shadow color, else its first Glow, else your brand color.",
+        "Float: it drifts gently up and down.",
+        "Gradient drift: its Background gradient and Glows slowly move. It needs a gradient or a glow.",
+        "Border shine: a light runs along its border. It needs a solid Border and a Background color or gradient.",
+        "Strength: Subtle is slower and softer, for a quiet look. Bold is brighter and quicker; keep it for a few accents. The line under it says what it costs: all but Float repaint while they play.",
+      ],
+      steps: [
+        "Select a section, a column or a widget and open the Advanced tab.",
+        "Open Motion effects. Under the Entrance effect, pick an Ambient effect: Shimmer, Glow pulse, Float, Gradient drift or Border shine. The line under it says what it does.",
+        "Pick a Strength: Subtle or Bold. Strength shows only once an effect is picked.",
+        "If it says Not playing yet, add what the line above asks for (for example a Border and a Background color for Border shine).",
+        "An Entrance effect on the same thing plays first, and the ambient effect carries on after it. Pick None to take it off.",
       ],
     },
     {

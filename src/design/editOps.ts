@@ -216,6 +216,19 @@ export function setAnimation(site: DesignSite, page: number, id: string, anim: S
   return mapSection(site, page, hit.section.id, (s) => (hit.kind === "section" ? apply(s) : { ...s, columns: s.columns.map((c) => (c.id === id ? apply(c) : c)) }));
 }
 
+/** Motion effects > Ambient effect (15 Nov 2026): set or clear the continuous effect on a section, column or widget. */
+export function setAmbient(site: DesignSite, page: number, id: string, ambient: StyleSet["ambient"] | undefined): DesignSite {
+  const apply = <T extends { style?: StyleSet }>(o: T): T => {
+    const next: StyleSet = { ...(o.style ?? {}) };
+    if (ambient) next.ambient = { name: ambient.name, strength: ambient.strength === "bold" ? "bold" : "subtle" }; else delete next.ambient;
+    return withStyle(o, Object.keys(next).length ? next : undefined);
+  };
+  const hit = findInSite(site, page, id);
+  if (!hit) return site;
+  if (hit.kind === "widget") return mapWidget(site, page, id, apply);
+  return mapSection(site, page, hit.section.id, (s) => (hit.kind === "section" ? apply(s) : { ...s, columns: s.columns.map((c) => (c.id === id ? apply(c) : c)) }));
+}
+
 /** A theme switch: one field on the site and on every page; no slot is touched. */
 export function setTheme(site: DesignSite, theme: ThemeRef): DesignSite {
   return { ...site, theme, pages: site.pages.map((p) => ({ ...p, theme })) };

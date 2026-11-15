@@ -31,11 +31,12 @@ import { socialChecks, type PlanItem } from "../social";
 import { effectCosts, weightReadout } from "../effects";
 import {
   addColumn, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
-  removeNode, setAnimation, setOption, setSlot, setTabsHold, setStyle, setTheme, setFrame, setSize,
+  removeNode, setAmbient, setAnimation, setOption, setSlot, setTabsHold, setStyle, setTheme, setFrame, setSize,
   refreshAssetUrls, assetIdsOf, addSectionAt, canDrop, insertSections, insertWidgetAt, moveSectionTo,
   moveWidgetTo, patchColumn, setFlex, setPartStyle, setStructure, setStyleMeta, type DropTarget,
   copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, setEditorHidden, type Clip,
 } from "../editOps";
+import { AMBIENT_EFFECTS, AMBIENT_STRENGTHS, ambientFields, ambientHelp, ambientPick } from "../ambientEffects";
 import { keyAction } from "./keys";
 import { missingAlt, renamePage } from "../pagesOps";
 import { setAddress } from "../newPage";
@@ -1190,6 +1191,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   };
 
   const anim = hit ? (hit.kind === "widget" ? hit.widget!.style?.animation : hit.kind === "column" ? hit.column!.style?.animation : hit.section.style?.animation) : undefined;
+  const ambient = hit ? (hit.kind === "widget" ? hit.widget!.style?.ambient : hit.kind === "column" ? hit.column!.style?.ambient : hit.section.style?.ambient) : undefined;
 
   /* ── Edit actions: one set, reached from the handle, the right-click menu, the keys and the panel header (parity spec item 1). ── */
   const doDelete = (id: string) => {
@@ -2203,7 +2205,23 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                             </select>
                           </label>
                         )}
-                        {anim && costs.filter((c) => c.id === selected).map((c, i) => <p key={i} style={{ fontSize: 12, margin: 0, color: c.lcpMs ? "#B45309" : "#166534" }}>{c.advice}</p>)}
+                        {anim && costs.filter((c) => c.id === selected && !c.ambient).map((c, i) => <p key={i} style={{ fontSize: 12, margin: 0, color: c.lcpMs ? "#B45309" : "#166534" }}>{c.advice}</p>)}
+                        {/* Ambient effect (15 Nov 2026): a continuous effect, CSS only; Strength shows once one is chosen. */}
+                        <label style={label}>Ambient effect
+                          <select style={field} data-testid="ds-ambient" value={ambient?.name ?? ""} onChange={(e) => commit(setAmbient(site, page, selected!, ambientPick(e.target.value, ambient)))}>
+                            {AMBIENT_EFFECTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                          </select>
+                        </label>
+                        {ambient && ambientHelp(ambient.name) && <p style={{ fontSize: 12, margin: 0, color: "#475569" }} data-testid="ds-ambient-help">{ambientHelp(ambient.name)}</p>}
+                        {ambientFields(ambient).strength && (
+                          <label style={label}>Strength
+                            <select style={field} data-testid="ds-ambient-strength" value={ambient!.strength === "bold" ? "bold" : "subtle"} onChange={(e) => commit(setAmbient(site, page, selected!, { name: ambient!.name, strength: e.target.value === "bold" ? "bold" : "subtle" }))}>
+                              {AMBIENT_STRENGTHS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                            </select>
+                          </label>
+                        )}
+                        {ambient && costs.filter((c) => c.id === selected && c.ambient).map((c, i) => <p key={i} style={{ fontSize: 12, margin: 0, color: "#166534" }} data-testid="ds-ambient-cost">{c.advice}</p>)}
+                        {ambient && !costs.some((c) => c.id === selected && c.ambient) && <p style={{ fontSize: 12, margin: 0, color: "#B45309" }} data-testid="ds-ambient-idle">Not playing yet: add what the line above asks for.</p>}
                       </Group>
                     )}
                     {web && (

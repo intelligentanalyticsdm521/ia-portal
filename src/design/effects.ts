@@ -12,10 +12,13 @@
  *   · embeds (video, map) cost their third-party weight when they load; ours
  *     load only when reached (map) or played (video facade);
  *   · raw HTML is unknown: we cannot see inside it;
- *   · a picture without width and height can shift the layout.
+ *   · a picture without width and height can shift the layout;
+ *   · an ambient effect (15 Nov 2026) is a few hundred bytes of CSS and never
+ *     holds the page back, but all except Float repaint while they play.
  */
 import { regionsFor } from "./siteParts";
 import type { CompiledPage } from "./compile";
+import { ambientCss, AMBIENT_KEYFRAMES } from "./tokens";
 import type { DesignDoc, DesignSite, Section, StyleSet } from "./schema";
 
 export interface EffectCost {
@@ -30,6 +33,10 @@ export interface EffectCost {
   /** Bytes fetched later from someone else's server, when it loads. */
   laterBytes?: number;
   advice: string;
+  /** An ambient effect's cost (Motion effects > Ambient effect), not the entrance effect's. */
+  ambient?: boolean;
+  /** Does it repaint the element for as long as it plays (it costs a little battery, never load time)? */
+  repaints?: boolean;
 }
 
 /** Third-party weights, measured once (Oct 2026) and rounded. */
@@ -56,6 +63,23 @@ function animCost(id: string, style: StyleSet | undefined, firstScreen: boolean)
   };
 }
 
+const AMBIENT_WHAT: Record<string, string> = { shimmer: "Shimmer", glow: "Glow pulse", float: "Float", drift: "Gradient drift", shine: "Border shine" };
+
+/** An ambient effect: CSS only, so nothing to download and no wait for the first paint; Float moves on the compositor. */
+function ambientCost(id: string, style: StyleSet | undefined): EffectCost | null {
+  const a = style?.ambient;
+  const css = ambientCss(`.d-${id}`, style);
+  if (!a || !css) return null;
+  const repaints = a.name !== "float";
+  return {
+    id, what: `${AMBIENT_WHAT[a.name] ?? a.name} (${a.strength === "bold" ? "bold" : "subtle"}), all the time`,
+    bytes: css.css.length + (AMBIENT_KEYFRAMES[css.keyframe]?.length ?? 0), lcpMs: 0, shift: false, ambient: true, repaints,
+    advice: repaints
+      ? "Free to load and never moves the layout. It repaints while it plays, so keep it to a few bold accents. Stops for people who ask for less motion."
+      : "Free to load and never moves the layout; the browser moves it without repainting. Stops for people who ask for less motion.",
+  };
+}
+
 export function effectCosts(doc: DesignDoc, page: CompiledPage, site?: DesignSite, foldSections = 1): EffectCost[] {
   const out: EffectCost[] = [];
   const visit = (sections: Section[], fold: (i: number) => boolean) => {
@@ -63,12 +87,18 @@ export function effectCosts(doc: DesignDoc, page: CompiledPage, site?: DesignSit
       const f = fold(i);
       const sc = animCost(s.id, s.style, f);
       if (sc) out.push(sc);
+      const sa = ambientCost(s.id, s.style);
+      if (sa) out.push(sa);
       s.columns.forEach((c) => {
         const cc = animCost(c.id, c.style, f);
         if (cc) out.push(cc);
+        const ca = ambientCost(c.id, c.style);
+        if (ca) out.push(ca);
         c.widgets.forEach((w) => {
           const wc = animCost(w.id, w.style, f);
           if (wc) out.push(wc);
+          const wa = ambientCost(w.id, w.style);
+          if (wa) out.push(wa);
           if (w.type === "video" || w.type === "map") {
             out.push({
               id: w.id, what: w.type === "video" ? "Video" : "Map", bytes: w.type === "video" ? 700 : 300, lcpMs: 0, shift: false,
