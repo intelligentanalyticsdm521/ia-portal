@@ -153,9 +153,18 @@ export type MiniChart =
  */
 export function miniChart(
   key: string, rows: Row[], textOf: (col: string, v: unknown) => string, kindOf: (col: string) => string | undefined,
+  counts?: { column: string; items: Array<{ value: unknown; count: number }> } | null,
 ): MiniChart | null {
   const spec = MINI_CHARTS[key];
   if (!spec) return null;
+  /* The table was cut at its row limit: the server counted every row (15 Nov 2026,
+     People by role said Donor 523 of 657). Its counts, in the table's words. */
+  if (counts && spec.kind === 'bars' && spec.count && typeof spec.label === 'string' && counts.column === spec.label) {
+    let items = counts.items.map((x) => ({ label: textOf(spec.label as string, x.value) || '—', value: x.count }));
+    if (!spec.keepOrder) items.sort((a, b) => b.value - a.value);
+    if (spec.top) items = items.slice(0, spec.top);
+    return items.length ? { kind: 'bars', title: spec.title, items, money: false, keepOrder: Boolean(spec.keepOrder) } : null;
+  }
   let src = rows.filter((r) => r?.is_total !== true);
   if (spec.latestBy) {
     const newest = src.map((r) => String(r[spec.latestBy!] ?? '')).sort().pop();

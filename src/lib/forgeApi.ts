@@ -438,6 +438,9 @@ export interface ReportResult<T = Record<string, unknown>> {
   rowCount: number;
   /** True when the row limit was hit — the report is partial and says so. */
   truncated: boolean;
+  /** Sent only when the table was cut at its row limit: the small chart's counts over the
+   *  whole report (People by role, Lapsed donors), so the chart is never the first rows only. */
+  chartCounts?: { column: string; items: Array<{ value: unknown; count: number }> };
   columns: string[];
   /** What each column is, in words (heading, kind, a code list's labels) —
    *  the same description the CSV, Excel and PDF files are made from. */

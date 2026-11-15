@@ -70,6 +70,19 @@ test("the small chart is drawn from the table's rows, never a total line", () =>
   assert.equal(R.miniChart("gift-size", [], String, () => "money"), null);
 });
 
+test("a report cut at its row limit charts the server's counts over all of it (15 Nov 2026)", () => {
+  // People by role, 1,268 people, the table cut at 1,000: the rows alone said Donor 523 of 657.
+  const shown = [{ roles: "Donor" }, { roles: "Donor" }, { roles: "Client" }];
+  const counts = { column: "roles", items: [{ value: "Client", count: 552 }, { value: "Donor", count: 657 }, { value: "Donor, Client", count: 16 }] };
+  const m = R.miniChart("people-roles", shown, (_k, v) => String(v), () => "text", counts);
+  assert.deepEqual(m.items, [{ label: "Donor", value: 657 }, { label: "Client", value: 552 }, { label: "Donor, Client", value: 16 }]);
+  const lyb = R.miniChart("lybunt-sybunt", [], (_k, v) => (v === "LYBUNT" ? "Gave last year" : String(v)), () => "text", { column: "lapse_status", items: [{ value: "LYBUNT", count: 1200 }] });
+  assert.deepEqual(lyb.items, [{ label: "Gave last year", value: 1200 }], "codes in the table's own words");
+  // Not cut (no counts) or counts for another column: the rows, as before.
+  assert.deepEqual(R.miniChart("people-roles", shown, (_k, v) => String(v), () => "text", null).items, [{ label: "Donor", value: 2 }, { label: "Client", value: 1 }]);
+  assert.deepEqual(R.miniChart("people-roles", shown, (_k, v) => String(v), () => "text", { column: "other", items: [] }).items, [{ label: "Donor", value: 2 }, { label: "Client", value: 1 }]);
+});
+
 test("search and sort leave a total line out of the match and at the end", () => {
   const rows = [{ n: "b", v: 2 }, { n: "a", v: 10 }, { n: "Total", v: 12, is_total: true }];
   assert.deepEqual(R.sortRows(rows, "v", -1).map((r) => r.n), ["a", "b", "Total"]);
