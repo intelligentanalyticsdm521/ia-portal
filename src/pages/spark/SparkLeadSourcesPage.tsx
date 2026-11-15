@@ -47,6 +47,8 @@ import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { friendlyApiError } from "../../lib/leadgenBilling";
 import { ChatWorkflowCard, ChatOwnTools, ChatVisitorEmailsSwitch } from "../../components/spark/ChatWorkflowCard";
+import { WebsiteChatSettings } from "../../components/spark/WebsiteChatSettings";
+import type { ChatLookColumns } from "../../lib/websiteChat";
 import {
   CHAT_WF, toolsOffered, visitorEmailSiteIds,
   type ChatActionRow, type ChatPlaybookRow,
@@ -126,7 +128,7 @@ interface CreateResponse {
  *  exist for at all until today: no site row meant no key, so a capability sold
  *  as included from Essentials was unavailable to anyone whose website we do
  *  not host. Everything downstream is the same code. */
-interface ChatSiteRow {
+interface ChatSiteRow extends ChatLookColumns {
   site_id: string;
   kind?: "arion_site" | "chat_property";
   label?: string | null;
@@ -201,6 +203,10 @@ interface ChatMeta {
   ack_preview: string | null;
   business_name: string | null;
   engine: string;
+  /** Ask your business (15 Nov 2026): the card's "Call uses your phone from your profile" and
+   *  the wording a new business starts with. */
+  phone?: string | null;
+  default_wording?: string | null;
 }
 
 interface EventRow {
@@ -300,6 +306,8 @@ export function SparkLeadSourcesPage() {
   const [addingSite, setAddingSite] = useState(false);
   const [newSite, setNewSite] = useState({ label: "", domain: "" });
   const [copiedSnippet, setCopiedSnippet] = useState<string | null>(null);
+  // Ask your business: which websites show their chat settings (the first one opens by itself).
+  const [lookOpen, setLookOpen] = useState<Record<string, boolean>>({});
   const [line, setLine] = useState<PhoneLineRow | null>(null);
   const [lineMeta, setLineMeta] = useState<PhoneLineMeta | null>(null);
   const [lineBusy, setLineBusy] = useState(false);
@@ -625,7 +633,7 @@ export function SparkLeadSourcesPage() {
             <p className="mt-1 text-xs text-slate-600">
               A chat bubble in the corner of your website. Every conversation lands in your Lead Inbox,
               gets answered straight away in your own words, and you reply from the lead.
-              {chatMeta?.engine ? ` Powered by ${chatMeta.engine}.` : ""}
+              {" Powered by IDA AI."}
             </p>
 
             {chatSites.length === 0 && !addingSite ? (
@@ -635,7 +643,7 @@ export function SparkLeadSourcesPage() {
               </div>
             ) : (
               <ul className="mt-3 space-y-2">
-                {chatSites.map((site) => {
+                {chatSites.map((site, index) => {
                   const hosted = site.kind !== "chat_property";
                   const emailsApply = emailSites.has(site.site_id);
                   const name = site.label || site.domain || "Your website";
@@ -691,6 +699,28 @@ export function SparkLeadSourcesPage() {
                           name={name}
                           onSaved={(on) => setChatSites((rows) => rows.map((r) => (r.site_id === site.site_id ? { ...r, visitor_emails_enabled: on } : r)))}
                         />
+                      )}
+
+                      {/* Ask your business, Phase 1 (approved mockup 15 Nov 2026, A1): Look, How
+                          your chat replies, Your button and wording, IDA Intake, and the live
+                          preview, under the website it is for. The first website's opens by itself. */}
+                      {(lookOpen[site.site_id] ?? index === 0) ? (
+                        <>
+                          {chatSites.length > 1 && (
+                            <button type="button" onClick={() => setLookOpen((o) => ({ ...o, [site.site_id]: false }))} className="mt-2 text-[11px] font-semibold text-slate-600 underline">
+                              Hide chat settings
+                            </button>
+                          )}
+                          <WebsiteChatSettings
+                            site={site}
+                            meta={chatMeta}
+                            onSaved={(row) => setChatSites((rows) => rows.map((r) => (r.site_id === site.site_id ? { ...r, ...row } : r)))}
+                          />
+                        </>
+                      ) : (
+                        <button type="button" onClick={() => setLookOpen((o) => ({ ...o, [site.site_id]: true }))} className="mt-2 rounded border border-slate-300 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-white">
+                          Chat look and replies
+                        </button>
                       )}
 
                       {/* The one line to paste. Shown for a website we do not

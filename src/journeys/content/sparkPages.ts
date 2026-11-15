@@ -704,9 +704,94 @@ export const SPARK_PAGES: PageContentMap = {
       },
     ],
   },
+  // Website chat stops: Ask your business, Phase 1 (approved mockup 15 Nov 2026,
+  // components/spark/WebsiteChatSettings.tsx).
   spark_lead_sources: {
+    title: "Lead sources: your website chat and the places that collect inquiries",
     body:
-      "The places that already collect inquiries for you: a Google Ads lead form today, more platforms as they open up. Connect one and its leads arrive in your Lead Inbox within seconds, scored, instead of sitting in an email you meant to read.",
+      "Your website chat is the first card: a bubble on your website, dressed in your own name and colors, that answers with your own products and services and hands visitors your button. Below it, the places that already collect inquiries for you: a Google Ads lead form today, more platforms as they open up. Every chat and every lead lands in your Lead Inbox.",
+    onPage: [
+      {
+        title: "Look: your white label",
+        body:
+          "Name on the bubble (Ask with your business name, a name you choose, or just a ?), Icon (your logo, your mark or a ?), Color (from My Brand, or pick another), Greeting, Where on the screen and Pages it shows on. Powered by IDA AI is always shown at the bottom of your chat.",
+        targetSelector: '[data-tour="chat-look"], .spark-page',
+        placement: "right",
+      },
+      {
+        title: "How your chat replies",
+        body:
+          "IDA Intake: visitors pick or type what they need, and your chat answers with a short line and your button. No AI, no usage. IDA Basic for websites, which answers typed questions from your website, comes with SPARK Pro.",
+        targetSelector: '[data-tour="chat-replies"], .spark-page',
+        placement: "right",
+      },
+      {
+        title: "Your button and wording",
+        body:
+          "The button your chat hands visitors: Call (your phone from your profile), Book (your booking page) or My own button with its words and link. Your wording is the line above it; a new business starts with Book your consultation here.",
+        targetSelector: '[data-tour="chat-button"], .spark-page',
+        placement: "right",
+      },
+      {
+        title: "IDA Intake: what visitors can pick",
+        body:
+          "The products and services found on your own website, read every time you publish it. Each one is a button with its answer and the page link. Rename one or untick Show to hide it; nothing has to be typed in.",
+        targetSelector: '[data-tour="chat-intake"], .spark-page',
+        placement: "right",
+      },
+      {
+        title: "The live preview",
+        body:
+          "The same code your website loads, with what is on the card right now. Pick Closed or Open, press a topic or type a question to see what a visitor gets. Save puts it on your website on the next page load.",
+        targetSelector: '[data-tour="chat-preview"], .spark-page',
+        placement: "left",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="chat-look"]',
+        advance: "next",
+        title: "Look",
+        body: "Under Name on the bubble, pick Ask with your business name, A name I choose, or Just a ?. The preview on the right follows each change.",
+        placement: "right",
+      },
+      {
+        targetSelector: 'textarea[aria-label="Greeting"]',
+        advance: "input",
+        waitForMs: 1500,
+        title: "Greeting, type one",
+        body: "Type the first thing a visitor reads, for example: Hi! What do you need? Click Next when you're done.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="chat-button"]',
+        advance: "next",
+        title: "Your button and wording",
+        body: "Pick Call, Book or My own button. For your own button, type its words and its link (a page on your site like /contact/ works). Then check Your wording.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="chat-intake"]',
+        advance: "next",
+        title: "Your topics",
+        body: "These come from your website. Rename any, or untick Show to hide one. No topics yet? Publish your website in Website Studio and they appear.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="chat-preview"]',
+        advance: "next",
+        title: "Try it in the preview",
+        body: "Press a topic in the preview, then type a question. That is what a visitor sees.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="chat-save"]',
+        advance: "click",
+        title: "Save",
+        body: "Click Save. Your website shows it on the next page load.",
+        placement: "top",
+      },
+    ],
   },
   spark_pipelines: {
     body:

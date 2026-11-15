@@ -35,6 +35,9 @@ export interface FeatureLockedProps {
   children?: ReactNode;
   /** One more line under the upgrade sentence (the Shop's per-plan totals, 22 Oct 2026). */
   extra?: ReactNode;
+  /** Inside a settings card (the Website chat card's IDA Basic for websites, 15 Nov 2026):
+   *  no 60vh page height, the lock card near the top of what it covers. */
+  compact?: boolean;
 }
 
 export default function FeatureLocked({
@@ -44,9 +47,10 @@ export default function FeatureLocked({
   accent = PLATFORM_ACCENT,
   children,
   extra,
+  compact = false,
 }: FeatureLockedProps) {
   return (
-    <div className="relative min-h-[60vh]">
+    <div className={compact ? "relative min-h-[300px]" : "relative min-h-[60vh]"}>
       {/* The real UI, greyed and inert. `inert` needs the string form to
           satisfy React's DOM typing; it removes the subtree from the tab
           order and the accessibility tree in supporting browsers. */}
@@ -65,7 +69,7 @@ export default function FeatureLocked({
         style={{ background: "rgba(248,250,252,0.55)" }}
       />
 
-      <div className="absolute inset-x-0 top-0 z-20 flex justify-center px-4 pt-10 sm:pt-16">
+      <div className={compact ? "absolute inset-x-0 top-0 z-20 flex justify-center px-2 pt-3" : "absolute inset-x-0 top-0 z-20 flex justify-center px-4 pt-10 sm:pt-16"}>
         <div
           role="status"
           className="w-full max-w-lg rounded-2xl border bg-white p-6 shadow-xl"

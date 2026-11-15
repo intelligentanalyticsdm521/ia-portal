@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 191,
   "pages_with_tour": 235,
-  "topics": 46
+  "topics": 47
  },
  "excluded": {
   "router_keys": {
@@ -3750,7 +3750,8 @@
    "synonyms": [
     "lead source",
     "chat bubble",
-    "google lead forms"
+    "google lead forms",
+    "Lead sources: your website chat and the places that collect inquiries"
    ],
    "feature": {
     "key": "spark_lead_sources",
@@ -8484,6 +8485,52 @@
    "inMenu": false,
    "parent": "spark_lead_inbox",
    "topic": "first-lead-run"
+  },
+  {
+   "id": "topic:website-chat",
+   "kind": "topic",
+   "name": "Website chat",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Leads",
+   "path": [
+    "CRM & Marketing",
+    "Leads",
+    "Lead sources"
+   ],
+   "route": "/app/services/spark_lead_sources",
+   "answer": "Your website chat is the bubble on your website. It lives in CRM & Marketing → Leads → Lead sources, under Website chat. That card sets how it looks (your name, icon, colors, greeting, position and pages), how it replies (IDA Intake: your own products and services, then your button), and your button and wording, with a live preview beside it.",
+   "asks": [
+    "how do I set up my website chat",
+    "how do I change the chat bubble",
+    "how do I white label the chat",
+    "how do I change the chat color",
+    "how do I change the chat name",
+    "how do I move the chat to the left",
+    "how do I hide the chat on a page",
+    "how do I change the chat greeting",
+    "what does the chat say to visitors",
+    "how do I change the button in the chat",
+    "what is IDA Intake",
+    "what is IDA Basic for websites",
+    "can I hide powered by IDA AI"
+   ],
+   "synonyms": [
+    "Set up your website chat: your name, your colors, your button"
+   ],
+   "feature": {
+    "key": "spark_lead_sources",
+    "product": "spark",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Standard"
+   },
+   "related": [],
+   "tourStep": "spark.spark_lead_sources",
+   "inMenu": false,
+   "parent": "spark_lead_sources",
+   "topic": "website-chat"
   },
   {
    "id": "topic:email-campaign",

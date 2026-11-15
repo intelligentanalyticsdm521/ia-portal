@@ -25,6 +25,8 @@ import { TOPIC as groupContacts } from "./howto/group-contacts";
 import { TOPIC as sparkBasics } from "./howto/spark-basics";
 import { TOPIC as contactsCompanies } from "./howto/contacts-companies";
 import { TOPIC as firstLeadRun } from "./howto/first-lead-run";
+// 15 Nov 2026: Ask your business, Phase 1 (the website chat card, approved mockup).
+import { TOPIC as websiteChat } from "./howto/website-chat";
 // 1 Nov 2026: Cold email setup, The Lead Journey and The Call list are ONE topic now,
 // Set up Lead Gen (Brandon: "It should just be 1 tour/walkthrough that has the sections
 // that they can jump to"). Their old ids still open it, on their own section (MERGED_TOPICS).
@@ -84,7 +86,7 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone, installTheApp, businessGroup, groupBill,
   askIda, askArgusDoIt,
-  sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
+  sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
   arionBasics, aiWebsiteBuild, addAWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, blogPage, seoBasics,
