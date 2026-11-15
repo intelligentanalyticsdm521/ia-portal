@@ -407,6 +407,8 @@ export const PLAN_CALCULATOR: WidgetDef = {
   css: [
     ".ds-pc{--ds-pc-a:var(--ds-pc-accent,var(--ds-action));display:flex;flex-direction:column;gap:1em;min-width:0}",
     ".ds-pc-top{display:flex;justify-content:flex-end}",
+    // Switch only: as wide as its two words, like a Button, in a row Container (whose children otherwise share the row).
+    ".ds-pc-only{flex-direction:row;justify-content:flex-end}.ds-pc-cyc{flex:none}.ds-box.ds-row>.ds-pc-only{flex:0 1 auto;min-width:0}",
     ".ds-pc-cyc{display:inline-flex;border:1px solid var(--ds-border);border-radius:999px;overflow:hidden;background:var(--ds-surface)}",
     ".ds-pc-cyc button{border:0;background:none;font:inherit;font-size:.85rem;font-weight:600;color:var(--ds-muted);padding:.4em 1em;cursor:pointer}",
     ".ds-pc-cyc [aria-pressed=true]{background:var(--ds-text);color:var(--ds-bg)}",
