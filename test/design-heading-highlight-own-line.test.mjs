@@ -30,3 +30,17 @@ describe("Highlight on its own line", () => {
     assert.ok(!c.html.includes("ds-hl-own") && !css(c).includes("ds-hl-own"), "no highlight, nothing to put on its own line");
   });
 });
+
+describe("Highlight look: Two colors (a two-color wordmark)", () => {
+  test("the words in the first color, the last word in the last color (Brandon 15 Nov: Intelligent in blue, Analytics in orange)", () => {
+    const p = build(H({ text: "Build your business with Intelligent Analytics.", highlight: "Intelligent Analytics." }, { hlLook: "split", hlFrom: "#0C4A60", hlTo: "#EF6C33", hlLine: "own" }));
+    assert.ok(p.html.includes('<span class="ds-hl ds-hl-c ds-hl-s ds-hl-own">Intelligent <span class="ds-hl-l">Analytics.</span></span>'), p.html.match(/<h1[^]*?<\/h1>/)?.[0]);
+    const all = css(p);
+    assert.ok(all.includes("--ds-hl:#0C4A60") && all.includes("--ds-hl2:#EF6C33"));
+    assert.ok(all.includes(".ds-h .ds-hl-s .ds-hl-l{color:var(--ds-hl2)}"));
+  });
+  test("other looks never write the split CSS", () => {
+    assert.ok(!css(build(H({ highlight: "run with AI." }, MOCKUP))).includes("ds-hl2"));
+    assert.ok(!css(build(H({ highlight: "run with AI." }, { hlLook: "color", hlFrom: "#0C4A60" }))).includes("ds-hl2"));
+  });
+});

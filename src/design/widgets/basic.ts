@@ -64,7 +64,7 @@ export const HEADING: WidgetDef = {
     size: { label: "Size", type: "select", default: "auto", choices: [{ value: "auto", label: "Automatic" }, { value: "xl", label: "Extra large" }, { value: "l", label: "Large" }, { value: "m", label: "Medium" }, { value: "s", label: "Small" }] },
     // Text effects and Curve (11 Nov 2026 port), shown where the tools are on.
     ...TEXT_TOOL_OPTIONS,
-    hlLook: { label: "Highlight look", type: "select", default: "gradient", choices: [{ value: "gradient", label: "Gradient" }, { value: "color", label: "One color" }], section: "Highlight", modes: NO_EMAIL },
+    hlLook: { label: "Highlight look", type: "select", default: "gradient", choices: [{ value: "gradient", label: "Gradient" }, { value: "color", label: "One color" }, { value: "split", label: "Two colors (the last word in the last color)" }], section: "Highlight", modes: NO_EMAIL },
     hlFrom: { label: "Highlight: first color (or the one color)", type: "color", default: "@action", section: "Highlight" },
     hlVia: { label: "Highlight: color between (optional)", type: "color", default: "", section: "Highlight", modes: NO_EMAIL },
     hlTo: { label: "Highlight: last color", type: "color", default: "@accent", section: "Highlight", modes: NO_EMAIL },
@@ -84,6 +84,7 @@ export const HEADING: WidgetDef = {
   extraCss: {
     curve: ".ds-curve{display:block;width:100%;height:auto;overflow:visible}",
     hlOwn: ".ds-h .ds-hl-own{display:block}@media (min-width:1025px){.ds-h .ds-hl-own{white-space:nowrap}}",
+    hlSplit: ".ds-h .ds-hl-s .ds-hl-l{color:var(--ds-hl2)}",
     hl: ".ds-h .ds-hl-g{background-image:var(--ds-hl);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}.ds-h .ds-hl-c{color:var(--ds-hl)}",
   },
   render(w, ctx) {
@@ -96,9 +97,13 @@ export const HEADING: WidgetDef = {
     const hl = curved ? null : highlightOf(w, words);
     if (hl) ctx.use?.("hl");
     if (hl) ctx.rule(`--ds-hl:${hl.look}`);
+    if (hl?.look2) { ctx.use?.("hlSplit"); ctx.rule(`--ds-hl2:${hl.look2}`); }
     const own = !!hl && String(opt(w, HEADING, "hlLine")) === "own";
     if (own) ctx.use?.("hlOwn");
-    const text = curved ?? (hl ? `${esc(words.slice(0, hl.at))}<span class="ds-hl ${hl.cls}${own ? " ds-hl-own" : ""}">${esc(words.slice(hl.at, hl.at + hl.len))}</span>${esc(words.slice(hl.at + hl.len))}` : esc(words));
+    const hw = hl ? words.slice(hl.at, hl.at + hl.len) : "";
+    const cut = hl?.look2 ? hw.lastIndexOf(" ") : -1;
+    const hlInner = cut > 0 ? `${esc(hw.slice(0, cut + 1))}<span class="ds-hl-l">${esc(hw.slice(cut + 1))}</span>` : hl?.look2 ? `<span class="ds-hl-l">${esc(hw)}</span>` : esc(hw);
+    const text = curved ?? (hl ? `${esc(words.slice(0, hl.at))}<span class="ds-hl ${hl.cls}${own ? " ds-hl-own" : ""}">${hlInner}</span>${esc(words.slice(hl.at + hl.len))}` : esc(words));
     const link = linkOf(w.content.link);
     const inner = link ? `<a${linkAttrs(link)}>${text}</a>` : text;
     if (curved) ctx.use?.("curve");
@@ -110,7 +115,7 @@ export const HEADING: WidgetDef = {
  * The heading's highlighted words (G5): where they are in the words, and their look as one CSS
  * value (a gradient or a color). Null when unset, not in the heading, or its colors are not safe.
  */
-export function highlightOf(w: { content: Record<string, unknown>; options?: Record<string, string | number | boolean> }, raw: string): { at: number; len: number; look: string; cls: string } | null {
+export function highlightOf(w: { content: Record<string, unknown>; options?: Record<string, string | number | boolean> }, raw: string): { at: number; len: number; look: string; cls: string; look2?: string } | null {
   const words = typeof w.content.highlight === "string" ? w.content.highlight.trim() : "";
   if (!words) return null;
   const at = raw.indexOf(words);
@@ -120,6 +125,9 @@ export function highlightOf(w: { content: Record<string, unknown>; options?: Rec
   const from = pick("hlFrom", "@action");
   if (o.hlLook === "color") return from ? { at, len: words.length, look: from, cls: "ds-hl-c" } : null;
   const to = pick("hlTo", "@accent");
+  // Two colors (Brandon 15 Nov 2026): a two-color wordmark in a heading, "Intelligent" in Core Blue (white on dark)
+  // and "Analytics." in Action Orange: the words in the first color, the LAST word in the last color.
+  if (o.hlLook === "split") return from && to ? { at, len: words.length, look: from, cls: "ds-hl-c ds-hl-s", look2: to } : null;
   const via = typeof o.hlVia === "string" && o.hlVia ? cssColor(o.hlVia) : "";
   if (!from || !to) return null;
   const angle = numOpt(o.hlAngle, 0, 360, 90);
