@@ -10,7 +10,7 @@
  * purchase goes through oliver-api /signup/checkout-cart. Nothing
  * server-side fires until Stripe checkout completes.
  *
- *   ?platform=arion|oliver|spark|stella|consulting (per spec param name)
+ *   ?platform=arion|oliver|spark|stella (per spec param name)
  *   ?product=… (legacy param name; still honoured)
  *   ?plan=     · ?billing=monthly|annual
  *
@@ -52,9 +52,8 @@ const PRODUCT_COPY: Record<SignupProduct, { title: string; sub: string }> = {
 
 /** Every platform that appears on State 1 (the selector grid). Only the
  *  four purchasable platforms (arion/oliver/spark/stella) flow through to
- *  State 2 checkout — the rest are either waitlisted (forge/argus) or
- *  route off to the marketing site quote form (consulting). */
-type PlatformKey = 'arion' | 'spark' | 'oliver' | 'stella' | 'forge' | 'argus' | 'consulting';
+ *  State 2 checkout — the rest are waitlisted (forge/argus). */
+type PlatformKey = 'arion' | 'spark' | 'oliver' | 'stella' | 'forge' | 'argus';
 
 interface PlatformCardSpec {
   key: PlatformKey;
@@ -136,18 +135,8 @@ const PLATFORM_CARDS: PlatformCardSpec[] = [
     status: 'proposal-only',
     select: { kind: 'disabled', reason: 'Proposal-based engagement.' },
   },
-  {
-    key: 'consulting',
-    name: 'IA Consulting',
-    tagline: 'Custom analytics, growth, and software engagements.',
-    fromUsd: null,
-    accent: '#1A3A4A',
-    status: 'active',
-    select: {
-      kind: 'external',
-      url: `${BRAND.marketingSiteUrl}/get-started/`,
-    },
-  },
+  // IA Consulting is not an IDA AI product (Brandon, 15 Nov 2026: "IA Consulting that isn't a product we sell");
+  // the card is gone from Pricing. IA's consulting is booked from intelligentanalyticsdm.com.
 ];
 
 /** Initial selected platform from URL params. Accepts both ?platform= (per
