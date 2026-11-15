@@ -129,7 +129,10 @@ function barHtml(r: Row, base: string, ctx: RenderCtx): string {
   const link = linkOf(r.barLink);
   const cta = r.barButton === true ? ctx.header?.cta ?? null : null;
   const own = label && link ? `<a class="ds-mega-bl"${linkAttrs(link)}${edit(ctx, `${base}.barLabel`)}>${esc(label)}</a>` : "";
-  const btn = cta ? `<a class="ds-btn ds-s${cta.variant === "outline" || cta.variant === "ghost" ? ` ds-${cta.variant}` : ""}"${linkAttrs(cta.link)}>${esc(cta.label)}</a>` : "";
+  // The header button's own class too (d-<id>), so the bar's button wears the look set on that button
+  // (IA site, 15 Nov 2026: the header's orange Book a call came out in the theme's Core Blue in the bar).
+  const own_ = cta?.id ? ` d-${String(cta.id).replace(/[^A-Za-z0-9_-]/g, "")}` : "";
+  const btn = cta ? `<a class="ds-btn ds-s${cta.variant === "outline" || cta.variant === "ghost" ? ` ds-${cta.variant}` : ""}${own_}"${linkAttrs(cta.link)}>${esc(cta.label)}</a>` : "";
   if (!text && !own && !btn) return "";
   return `<div class="ds-mega-bar"><span${edit(ctx, `${base}.bar`)}>${esc(text)}</span>${own || btn ? `<span class="ds-mega-bls">${own}${btn}</span>` : ""}</div>`;
 }

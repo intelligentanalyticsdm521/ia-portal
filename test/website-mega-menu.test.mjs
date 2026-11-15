@@ -182,7 +182,7 @@ describe("compile: two panels", () => {
   });
 
   test("the bar along the bottom: words, the link words, and the header's button in its own look", () => {
-    assert.match(li, /<div class="ds-mega-bar"><span>Not sure which you need\? A free call sorts it out\.<\/span><span class="ds-mega-bls"><a class="ds-mega-bl" href="\/services\/">See all services<\/a><a class="ds-btn ds-s" href="\/contact\/">Get a free quote<\/a><\/span><\/div><\/div><\/div><\/li>$/);
+    assert.match(li, /<div class="ds-mega-bar"><span>Not sure which you need\? A free call sorts it out\.<\/span><span class="ds-mega-bls"><a class="ds-mega-bl" href="\/services\/">See all services<\/a><a class="ds-btn ds-s d-[A-Za-z0-9_-]+" href="\/contact\/">Get a free quote<\/a><\/span><\/div><\/div><\/div><\/li>$/);
     const off = navOf(home(site((items) => [{ ...SERVICES, barButton: false }, ...items.slice(1)])).html);
     assert.doesNotMatch(off, /ds-mega-bar[\s\S]*ds-btn/);
     const bare = navOf(home(site((items) => [{ ...SERVICES, bar: "", barLabel: "", barButton: false }, ...items.slice(1)])).html);
