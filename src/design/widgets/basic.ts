@@ -88,7 +88,7 @@ export const HEADING: WidgetDef = {
     curve: ".ds-curve{display:block;width:100%;height:auto;overflow:visible}",
     hlOwn: ".ds-h .ds-hl-own{display:block}@media (min-width:1025px){.ds-h .ds-hl-own{white-space:nowrap}}",
     hlSplit: ".ds-h .ds-hl-s .ds-hl-l{color:var(--ds-hl2)}",
-    hlDraw: "@media (prefers-reduced-motion:no-preference){.ds-h .ds-hl-d .ds-hl-l{position:relative}.ds-h .ds-hl-d .ds-hl-l::after{content:\"\";position:absolute;left:0;right:6%;bottom:-2px;height:3px;border-radius:2px;background:var(--ds-hl);transform:scaleX(0);transform-origin:left;pointer-events:none;animation:ds-hl-draw 1.1s .5s cubic-bezier(.2,.7,.2,1) forwards}.ds-h .ds-hl-d.ds-hl-s .ds-hl-l::after{background:var(--ds-hl2)}@keyframes ds-hl-draw{to{transform:scaleX(1)}}}",
+    hlDraw: "@media (prefers-reduced-motion:no-preference){.ds-h .ds-hl-d .ds-hl-l{position:relative}.ds-h .ds-hl-d .ds-hl-l::after{content:\"\";position:absolute;left:0;right:6%;bottom:-2px;height:3px;border-radius:2px;background:var(--ds-hl);transform:scaleX(0);transform-origin:left;pointer-events:none;animation:ds-hl-draw 1.1s .5s cubic-bezier(.2,.7,.2,1) forwards}.ds-h .ds-hl-d.ds-hl-s .ds-hl-l::after{background:var(--ds-hl2)}.ds-h .ds-hl-d.ds-hl-g .ds-hl-l{background-image:var(--ds-hl);-webkit-background-clip:text;background-clip:text;-webkit-box-decoration-break:clone;box-decoration-break:clone}@keyframes ds-hl-draw{to{transform:scaleX(1)}}}",
     hl: ".ds-h .ds-hl-g{background-image:var(--ds-hl);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}.ds-h .ds-hl-c{color:var(--ds-hl)}",
   },
   render(w, ctx) {
@@ -106,7 +106,8 @@ export const HEADING: WidgetDef = {
     if (own) ctx.use?.("hlOwn");
     const hw = hl ? words.slice(hl.at, hl.at + hl.len) : "";
     const cut = hl?.look2 ? hw.lastIndexOf(" ") : -1;
-    // Underline draws in: under the last word (Two colors) or under all the highlighted words (their own span, only when it is on).
+    // Underline draws in: under the last word (Two colors) or under all the highlighted words (their own span, only when it is on;
+    // a Gradient look paints its words on that span too: a placed span is left out of its parent's text clip, clicked 15 Nov 2026).
     const draw = !!hl && ctx.mode !== "email" && opt(w, HEADING, "hlDraw") === true;
     if (draw) ctx.use?.("hlDraw");
     const hlInner = cut > 0 ? `${esc(hw.slice(0, cut + 1))}<span class="ds-hl-l">${esc(hw.slice(cut + 1))}</span>` : hl?.look2 || draw ? `<span class="ds-hl-l">${esc(hw)}</span>` : esc(hw);

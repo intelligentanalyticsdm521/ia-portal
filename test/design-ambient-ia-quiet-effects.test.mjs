@@ -150,13 +150,17 @@ describe("2. Heading > Highlight > Underline draws in", () => {
     const d = page({ hlLook: "split", hlFrom: "#0C4A60", hlTo: "#EF6C33", hlLine: "own", hlDraw: true });
     const html = htmlOf(d), css = cssOf(d);
     assert.match(html, /<span class="ds-hl ds-hl-c ds-hl-s ds-hl-own ds-hl-d">Intelligent <span class="ds-hl-l">Analytics\.<\/span><\/span>/);
-    assert.ok(css.includes(`${RM}.ds-h .ds-hl-d .ds-hl-l{position:relative}.ds-h .ds-hl-d .ds-hl-l::after{content:"";position:absolute;left:0;right:6%;bottom:-2px;height:3px;border-radius:2px;background:var(--ds-hl);transform:scaleX(0);transform-origin:left;pointer-events:none;animation:ds-hl-draw 1.1s .5s cubic-bezier(.2,.7,.2,1) forwards}.ds-h .ds-hl-d.ds-hl-s .ds-hl-l::after{background:var(--ds-hl2)}@keyframes ds-hl-draw{to{transform:scaleX(1)}}}`));
+    assert.ok(css.includes(`${RM}.ds-h .ds-hl-d .ds-hl-l{position:relative}.ds-h .ds-hl-d .ds-hl-l::after{content:"";position:absolute;left:0;right:6%;bottom:-2px;height:3px;border-radius:2px;background:var(--ds-hl);transform:scaleX(0);transform-origin:left;pointer-events:none;animation:ds-hl-draw 1.1s .5s cubic-bezier(.2,.7,.2,1) forwards}.ds-h .ds-hl-d.ds-hl-s .ds-hl-l::after{background:var(--ds-hl2)}.ds-h .ds-hl-d.ds-hl-g .ds-hl-l{background-image:var(--ds-hl);-webkit-background-clip:text;background-clip:text;-webkit-box-decoration-break:clone;box-decoration-break:clone}@keyframes ds-hl-draw{to{transform:scaleX(1)}}}`));
     assert.match(css, /--ds-hl2:#EF6C33/);
   });
 
   test("other looks: the line goes under all the highlighted words, in their color or gradient", () => {
     const html = htmlOf(page({ hlLook: "color", hlFrom: "#0C4A60", hlDraw: true }));
     assert.match(html, /<span class="ds-hl ds-hl-c ds-hl-d"><span class="ds-hl-l">Intelligent Analytics\.<\/span><\/span>/);
+    // Gradient: the placed span is left out of its parent's text clip (the words vanished, clicked headless 15 Nov), so it paints them itself.
+    const g = page({ hlLook: "gradient", hlFrom: "#22C3D6", hlTo: "#8B3DFF", hlDraw: true });
+    assert.match(htmlOf(g), /<span class="ds-hl ds-hl-g ds-hl-d"><span class="ds-hl-l">Intelligent Analytics\.<\/span><\/span>/);
+    assert.ok(cssOf(g).includes(".ds-h .ds-hl-d.ds-hl-g .ds-hl-l{background-image:var(--ds-hl);-webkit-background-clip:text;background-clip:text;"));
   });
 
   test("off (the default): the heading's bytes as before, and no draw CSS", () => {
