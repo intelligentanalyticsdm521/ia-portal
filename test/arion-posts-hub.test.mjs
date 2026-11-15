@@ -68,3 +68,12 @@ test("the screens never say tenant, never show HTML to type, never a credential"
     }
   }
 });
+
+test("Bring posts over from WordPress says how many old addresses now go to their posts, and any link still opening a WordPress file (link audit 15 Nov)", () => {
+  const hub = read("src/arion/sites/PostsHub.tsx");
+  const modal = hub.slice(hub.indexOf("function ImportModal"), hub.indexOf("/* ── The editor"));
+  assert.match(modal, /old WordPress address\$\{r\.redirects === 1 \? ' now goes' : 'es now go'\}/);
+  assert.match(modal, /\(SEO, Redirects\)/);
+  assert.match(modal, /still open\$\{r\.filesLeft === 1 \? 's' : ''\} a file on the WordPress site/);
+  assert.match(read("src/arion/sites/siteOpsApi.ts"), /redirects\?: number; filesLeft\?: number;/);
+});

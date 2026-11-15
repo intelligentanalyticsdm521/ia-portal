@@ -476,7 +476,7 @@ function ImportModal({ siteId, landings, domain, onClose }: { siteId: string; la
       const l = landings.find((x) => x.landingId === landingId);
       onClose(r.found === 0
         ? `${r.from} has no published posts to bring over.`
-        : `${r.imported} post${r.imported === 1 ? '' : 's'} brought over to ${l?.name ?? 'the landing page'}${r.skipped ? ` (${r.skipped} already here)` : ''}${r.pictures ? `, with ${r.pictures} picture${r.pictures === 1 ? '' : 's'}` : ''}.${r.picturesMissed ? ` ${r.picturesMissed} picture${r.picturesMissed === 1 ? '' : 's'} could not be copied and still point at the WordPress site.` : ''} They go on your website the next time you publish.`);
+        : `${r.imported} post${r.imported === 1 ? '' : 's'} brought over to ${l?.name ?? 'the landing page'}${r.skipped ? ` (${r.skipped} already here)` : ''}${r.pictures ? `, with ${r.pictures} picture${r.pictures === 1 ? '' : 's'}` : ''}.${r.picturesMissed ? ` ${r.picturesMissed} picture${r.picturesMissed === 1 ? '' : 's'} could not be copied and still point at the WordPress site.` : ''}${r.redirects ? ` ${r.redirects} old WordPress address${r.redirects === 1 ? ' now goes' : 'es now go'} to ${r.redirects === 1 ? 'its post' : 'their posts'} (SEO, Redirects).` : ''}${r.filesLeft ? ` ${r.filesLeft} link${r.filesLeft === 1 ? '' : 's'} in the posts still open${r.filesLeft === 1 ? 's' : ''} a file on the WordPress site.` : ''} They go on your website the next time you publish.`);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   return (

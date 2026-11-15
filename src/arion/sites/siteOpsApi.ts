@@ -177,7 +177,8 @@ export interface PostInput {
 export interface PostDesign { sections: import('../../design/schema').Section[]; parts?: import('../../design/schema').PartChoice }
 export interface PublishedPost extends Omit<SitePost, 'termIds' | 'trashed' | 'updatedBy'> { categories: { name: string; slug: string }[]; tags: { name: string; slug: string }[] }
 export interface PostsForPublish { landings: PostLanding[]; posts: PublishedPost[]; terms: { kind: 'category' | 'tag'; name: string; slug: string; description: string | null }[] }
-export interface ImportResult { found: number; imported: number; skipped: number; renamed: number; pictures: number; picturesMissed: number; from: string }
+/** redirects: old WordPress addresses that now go to the posts (SEO > Redirects); filesLeft: links in the posts to files still on WordPress. Absent from an older arion-api. */
+export interface ImportResult { found: number; imported: number; skipped: number; renamed: number; pictures: number; picturesMissed: number; redirects?: number; filesLeft?: number; from: string }
 
 export function useSiteOps() {
   const { activeTenantId } = useAppState();
