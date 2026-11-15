@@ -83,6 +83,15 @@ test("a report cut at its row limit charts the server's counts over all of it (1
   assert.deepEqual(R.miniChart("people-roles", shown, (_k, v) => String(v), () => "text", { column: "other", items: [] }).items, [{ label: "Donor", value: 2 }, { label: "Client", value: 1 }]);
 });
 
+test("a column's label stays in its own band: ranges shorten before anything is cut (15 Nov 2026)", async () => {
+  // "Who we serve, by age" on a narrow card: "18 to 24" ran into "25 to 34".
+  const { columnLabel } = await import("../src/pages/forge/ForgeReportCharts.tsx");
+  assert.equal(columnLabel("18 to 24", 80), "18 to 24", "room enough: the words");
+  assert.equal(columnLabel("18 to 24", 27), "18-24");
+  assert.equal(columnLabel("65 and over", 27), "65+");
+  assert.ok(columnLabel("Grocery support", 27).length * 6.2 <= 27 + 6.2, "anything else is cut to its band");
+});
+
 test("search and sort leave a total line out of the match and at the end", () => {
   const rows = [{ n: "b", v: 2 }, { n: "a", v: 10 }, { n: "Total", v: 12, is_total: true }];
   assert.deepEqual(R.sortRows(rows, "v", -1).map((r) => r.n), ["a", "b", "Total"]);
