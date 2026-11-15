@@ -173,15 +173,54 @@ function lookW(id: string, look: PostLook, cards: SlotRecord[], extra: Record<st
 }
 
 /** The blog's own pages in its look: page 1 (unless the owner built it in Website Studio) and page 2 on, as the widget pages them. */
-function lookPages(site: DesignSite, base: string, title: string, posts: PublishedPost[], landingOf: (p: PublishedPost) => PostLanding | undefined, look: PostLook, facts: Record<string, unknown>, meta: DesignDoc['meta'] = {}): DesignDoc[] {
+function lookPages(site: DesignSite, base: string, title: string, posts: PublishedPost[], landingOf: (p: PublishedPost) => PostLanding | undefined, look: PostLook, facts: Record<string, unknown>, meta: DesignDoc['meta'] = {}, hero?: (title: string, next: () => string) => Section): DesignDoc[] {
   const cards = posts.map((p) => card(p, landingOf(p)));
   const plan = planBlogPages(cards, look.options);
   return plan.pages.map((chunk, i) => {
     const slug = i === 0 ? base : `${base}/page/${i + 1}`;
     const next = ids(`pp-${hash8(slug)}`);
     const w = lookW(next(), look, i === 0 ? cards : chunk, { ...facts, page: { n: i + 1, of: plan.pages.length, base: `/${base}/` } });
-    return page(site, slug, i === 0 ? title : `${title}, page ${i + 1}`, [{ ...section(next(), [w]), width: 'contained' }], i === 0 ? meta : { ...meta, noindex: true });
+    const named = i === 0 ? title : `${title}, page ${i + 1}`;
+    const list: Section = { ...section(next(), [w]), width: 'contained' };
+    return page(site, slug, named, hero ? [hero(named, next), list] : [list], i === 0 ? meta : { ...meta, noindex: true });
   });
+}
+
+/**
+ * The blog landing page's own page title section (its first section, when it holds the page's H1), for its
+ * category and tag pages: the same look and effects as the landing page, headed by the category's name and
+ * its description (Brandon 15 Nov 2026: every page's hero carries the site's effects; the IA site's 30
+ * category and tag pages drew the Posts widget's boxed title instead).
+ */
+export function landingHero(site: DesignSite, slug: string): Section | null {
+  const want = slug.replace(/^\/+|\/+$/g, '').toLowerCase();
+  const d = site.pages.find((x) => String(x.meta?.slug ?? '').replace(/^\/+|\/+$/g, '').toLowerCase() === want);
+  const first = d?.sections[0];
+  if (!first || first.columns.length !== 1) return null;
+  const ws = first.columns[0].widgets;
+  if (ws.some((w) => w.type === 'posts')) return null;
+  return ws.some((w) => w.type === 'heading' && w.options?.level === 'h1') ? first : null;
+}
+
+/** That section with fresh ids, the H1 saying `title` (no highlight) and the line under it saying `sub` (or gone). */
+export function heroWith(hero: Section, title: string, sub: string, next: () => string): Section {
+  const fresh = <T,>(v: T): T => {
+    if (Array.isArray(v)) return v.map(fresh) as T;
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, k === 'id' && typeof x === 'string' ? next() : fresh(x)])) as T;
+    return v;
+  };
+  const out = fresh(hero);
+  const col = out.columns[0];
+  const at = col.widgets.findIndex((w) => w.type === 'heading' && w.options?.level === 'h1');
+  const h = col.widgets[at];
+  const opts = Object.fromEntries(Object.entries(h.options ?? {}).filter(([k]) => !/^hl/.test(k)));
+  col.widgets[at] = { ...h, content: { ...(h.content ?? {}), text: escText(title) }, options: opts as WidgetNode['options'] };
+  const line = col.widgets[at + 1];
+  if (line?.type === 'text') {
+    if (sub) col.widgets[at + 1] = { ...line, content: { ...(line.content ?? {}), body: `<p>${escText(sub)}</p>` } };
+    else col.widgets.splice(at + 1, 1);
+  }
+  return { ...out, label: 'Page title' };
 }
 
 /** A list of posts over as many pages as it takes (12 a page), with Newer / Older buttons. */
@@ -364,7 +403,11 @@ export function withPostPages(siteIn: DesignSite, content: PostsForPublish | nul
     const title = t.kind === 'category' ? t.name : `Tagged: ${t.name}`;
     // A website with one blog page in a look: its category and tag pages wear it too, headed by the category's name.
     const onlyLook = landings.length === 1 ? looks.get(landings[0]) ?? null : null;
-    const lists = onlyLook
+    // When the landing page opens with its own page title section, the category page wears that instead of the widget's boxed title.
+    const top = onlyLook ? landingHero(site, landings[0].slug) : null;
+    const lists = onlyLook && top
+      ? lookPages(site, base, title, list, landingOf, { ...onlyLook, options: { ...onlyLook.options, show_hero: false, show_featured: false } }, facts, { description: t.description || undefined }, (named, next) => heroWith(top, named, t.description || '', next))
+      : onlyLook
       ? lookPages(site, base, title, list, landingOf, { ...onlyLook, options: { ...onlyLook.options, show_hero: true, hero_title: title, hero_subtitle: t.description || '', hero_eyebrow: '', show_featured: false } }, facts, { description: t.description || undefined })
       : listPages(site, base, title, t.description, list, landingOf, { description: t.description || undefined });
     for (const d of lists) add(d);

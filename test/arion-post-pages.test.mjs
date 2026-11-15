@@ -164,3 +164,37 @@ test("the Stats strip counts from the live posts and never makes a number up", (
   assert.doesNotMatch(home, /Subscribers<\/div>/, "subscribers are not counted on the platform yet: left out, never made up");
   assert.match(home, /<div class="ia-stat-n">\d+<\/div><div class="ia-stat-l">Days<\/div>/);
 });
+
+test("category and tag pages wear the blog page's own page title section (its look and moving light), headed by their name; the widget's boxed title is off (IA 15 Nov)", () => {
+  const s = siteWithPostsWidget();
+  const hero = { id: "h", label: "Page title", style: { base: { background: "#F7F4F1" }, ambient: { name: "light", strength: "subtle" } }, columns: [{ id: "h-c1", widgets: [
+    { id: "eb", type: "text", content: { body: "<p>Tips</p>" } },
+    { id: "h1", type: "heading", content: { text: "Lawn Tips." }, options: { level: "h1", hlText: "Tips.", hlLook: "split" } },
+    { id: "sub", type: "text", content: { body: "<p>Seasonal advice.</p>" } },
+  ] }] };
+  s.pages.push({ ...s.pages[0], id: "blog", title: "Tips", meta: { slug: "tips" }, sections: [hero, { id: "b", columns: [{ id: "b-c1", widgets: [{ id: "bw", type: "posts", content: { source: "landing:tips" }, options: { post_skin: "dispatch", posts_per_page: 1, show_hero: true } }] }] }] });
+  const c = looked([post(1), post(2)]);
+  c.terms = [{ kind: "category", name: "Lawn <Care>", slug: "lawn", description: "Mowing & more." }, { kind: "tag", name: "Spring", slug: "spring", description: null }];
+  const out = withPostPages(s, c, NOW);
+  const cat = out.pages.find((p) => p.meta?.slug === "category/lawn");
+  assert.equal(cat.sections[0].label, "Page title");
+  assert.deepEqual(cat.sections[0].style, hero.style, "the landing page's look and effect");
+  const ws = cat.sections[0].columns[0].widgets;
+  assert.deepEqual(ws.map((w) => w.type), ["text", "heading", "text"]);
+  assert.equal(ws[1].content.text, "Lawn &lt;Care&gt;");
+  assert.equal(ws[1].options.hlText, undefined, "no highlight carried over");
+  assert.equal(ws[2].content.body, "<p>Mowing &amp; more.</p>");
+  const ids = JSON.stringify(cat).match(/"id":"[^"]+"/g);
+  assert.equal(new Set(ids).size, ids.length, "fresh ids, none shared");
+  assert.ok(!ids.includes('"id":"h1"'), "not the landing page's ids");
+  const w = cat.sections[1].columns[0].widgets[0];
+  assert.equal(w.options.show_hero, false, "the widget's boxed title is off");
+  const tag = out.pages.find((p) => p.meta?.slug === "tag/spring");
+  assert.deepEqual(tag.sections[0].columns[0].widgets.map((x) => x.type), ["text", "heading"], "no description: the line under the title is gone");
+  assert.equal(tag.sections[0].columns[0].widgets[1].content.text, "Tagged: Spring");
+  const p2 = out.pages.find((p) => p.meta?.slug === "category/lawn/page/2");
+  assert.equal(p2.sections[0].columns[0].widgets[1].content.text, "Lawn &lt;Care&gt;, page 2");
+  // A landing page with no title section of its own keeps the widget's boxed title.
+  const plain = withPostPages(siteWithPostsWidget(), looked([post(1)]), NOW).pages.find((p) => p.meta?.slug === "category/lawn");
+  assert.equal(plain.sections[0].columns[0].widgets[0].options.show_hero, true);
+});
