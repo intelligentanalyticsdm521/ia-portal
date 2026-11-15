@@ -51,6 +51,8 @@ import { TOPIC as importStatement } from "./howto/import-statement";
 import { TOPIC as reportsCloseMonth } from "./howto/reports-close-month";
 import { TOPIC as arionBasics } from "./howto/arion-basics";
 import { TOPIC as designStudioWebPage } from "./howto/design-studio-web-page";
+// 15 Nov 2026: headers and footers, the four new footer starts and "Build your header and footer" (MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15).
+import { TOPIC as headersFooters } from "./howto/headers-footers";
 // 11 Nov 2026: comments off unless the business turns them on (Settings > ARION > Publishing).
 import { TOPIC as websiteComments } from "./howto/website-comments";
 // 6 Nov 2026: the website interview and Update my whole site with AI (scope SCOPE_AI_WEBSITE_INTERVIEW_2026-11-06);
@@ -84,6 +86,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
   arionBasics, aiWebsiteBuild, addAWebsite, siteMigration, designStudioWebPage, websiteComments, creativeStudioPosts, blogPage, seoBasics,
+  headersFooters,
   argusBasics, argusPermissions, howIdaLearns, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);

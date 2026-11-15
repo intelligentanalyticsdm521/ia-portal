@@ -155,6 +155,7 @@ export function TemplateLibrary(p: TemplateLibraryProps) {
               they are about to open without looking back up at the grid. */}
           <IadmButton
             variant="primary"
+            data-tour="template-library-load"
             disabled={!chosen}
             onClick={() => chosen && p.onPick(chosen.id)}
             title={chosen

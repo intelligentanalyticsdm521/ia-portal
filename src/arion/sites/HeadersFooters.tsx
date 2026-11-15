@@ -42,6 +42,7 @@ import { useAccountWebTemplates, useSiteDesign, useSiteRef, startingSite } from 
 import { closeStudio, openStudio, studioTarget } from './studioRoute';
 import { builderSiteKey } from './siteEnv';
 import { brandColor } from "../../config/brand";
+import { useAgencyName } from '../../lib/agencyName';
 
 const store = (): BrowserStore | null => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
 const btn: React.CSSProperties = { fontSize: 13, padding: '6px 12px', borderRadius: 6, border: '1px solid var(--border, #CBD5E1)', background: 'var(--surface, #fff)', cursor: 'pointer', fontWeight: 600, minHeight: 36, color: 'var(--text-primary, #0B1C24)' };
@@ -117,6 +118,8 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
   const [reload, setReload] = useState(0);
   const { site, error: readError } = useSiteDesign(siteId, env, reload);
   const rows = useAccountWebTemplates();
+  // The agency serving this business, from data (lib/agencyName.ts): the footer start's "Designed and powered by" line.
+  const agency = useAgencyName();
   const [posts, setPosts] = useState<RulePost[]>([]);
   const [step, setStep] = useState<Step>({ at: 'list' });
   // Next (or Save) with no name says why, under the Name box, and puts the cursor there.
@@ -147,8 +150,8 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
   }), [site, posts]);
   const templates = useMemo(() => {
     if (!site || step.at !== 'template') return [];
-    return webStudioTemplates(step.draft.kind, { name: site.name || name, menu: siteMenuItems(site, pagePathOf), booking: booking ?? null }, site, rows);
-  }, [site, step, name, rows, booking]);
+    return webStudioTemplates(step.draft.kind, { name: site.name || name, menu: siteMenuItems(site, pagePathOf), booking: booking ?? null, agency }, site, rows);
+  }, [site, step, name, rows, booking, agency]);
 
   const editPart = (p: { kind: PartKind; id: string }) => setParams(openStudio(params, { kind: p.kind, id: p.id }), { replace: false });
 
@@ -191,7 +194,7 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
       <Card title="What are you making?">
         <div data-testid="part-kind" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12, maxWidth: 640 }}>
           {(['header', 'footer'] as PartKind[]).map((k) => (
-            <button key={k} type="button" data-testid={`part-kind-${k}`} aria-pressed={step.kind === k} onClick={() => setStep({ at: 'kind', kind: k })}
+            <button key={k} type="button" data-testid={`part-kind-${k}`} data-tour={`part-kind-${k}`} aria-pressed={step.kind === k} onClick={() => setStep({ at: 'kind', kind: k })}
               style={{ textAlign: 'left', border: `${step.kind === k ? 2 : 1}px solid ${step.kind === k ? 'var(--text-primary, #0B1C24)' : 'var(--border, #E2E8F0)'}`, borderRadius: 10, padding: 16, background: 'var(--surface, #fff)', cursor: 'pointer', display: 'grid', gap: 6 }}>
               <strong>{k === 'header' ? 'Create header' : 'Create footer'}</strong>
               <span style={{ fontSize: 13, color: 'var(--text-muted, #64748B)' }}>{k === 'header' ? 'The band at the top: logo, menu, a button. Can stay stuck to the top as people scroll.' : 'The band at the bottom: contact details, links, social icons, the small print.'}</span>
@@ -200,7 +203,7 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
         </div>
         <div style={{ display: 'flex', gap: 8, marginTop: 12, maxWidth: 640, justifyContent: 'space-between' }}>
           <button type="button" style={btn} onClick={() => setStep({ at: 'list' })}>Cancel</button>
-          <button type="button" style={primary} data-testid="part-kind-next" onClick={() => { setNameError(null); setStep({ at: 'setup', editing: false, draft: { id: '__new__', kind: step.kind, name: '', rules: [{ show: true, place: 'site' }], sections: [] } }); }}>Next</button>
+          <button type="button" style={primary} data-tour="part-kind-next" data-testid="part-kind-next" onClick={() => { setNameError(null); setStep({ at: 'setup', editing: false, draft: { id: '__new__', kind: step.kind, name: '', rules: [{ show: true, place: 'site' }], sections: [] } }); }}>Next</button>
         </div>
       </Card>
     );
@@ -215,7 +218,7 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
           {error && <ErrorBanner message={error} />}
           <div style={{ display: 'grid', gap: 14, maxWidth: 640 }}>
             <label style={{ display: 'grid', gap: 4, fontSize: 13, fontWeight: 600 }}>Name
-              <input ref={nameRef} data-testid="part-name" style={{ ...field, ...(nameError ? { borderColor: '#B91C1C' } : {}) }} value={d.name} placeholder={d.kind === 'header' ? 'Landing header' : 'Main footer'}
+              <input ref={nameRef} data-testid="part-name" data-tour="part-name" style={{ ...field, ...(nameError ? { borderColor: '#B91C1C' } : {}) }} value={d.name} placeholder={d.kind === 'header' ? 'Landing header' : 'Main footer'}
                 aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? 'part-name-error' : undefined}
                 onChange={(e) => { if (nameError && e.target.value.trim()) setNameError(null); setStep({ ...step, draft: { ...d, name: e.target.value } } as Step); }} />
               {nameError
@@ -226,8 +229,8 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
             <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
               <button type="button" style={btn} onClick={() => setStep(step.at === 'setup' && step.editing ? { at: 'list' } : { at: 'kind', kind: d.kind })}>Back</button>
               {step.at === 'setup' && step.editing
-                ? <button type="button" style={primary} data-testid="part-rules-save" disabled={busy} onClick={() => { if (named(d.name)) saveRules(d); }}>{busy ? 'Saving…' : 'Save'}</button>
-                : <button type="button" style={primary} data-testid="part-setup-next" onClick={() => { if (named(d.name)) setStep({ at: 'template', draft: d }); }}>Next: choose a template</button>}
+                ? <button type="button" style={primary} data-tour="part-rules-save" data-testid="part-rules-save" disabled={busy} onClick={() => { if (named(d.name)) saveRules(d); }}>{busy ? 'Saving…' : 'Save'}</button>
+                : <button type="button" style={primary} data-tour="part-setup-next" data-testid="part-setup-next" onClick={() => { if (named(d.name)) setStep({ at: 'template', draft: d }); }}>Next: choose a template</button>}
             </div>
           </div>
         </Card>

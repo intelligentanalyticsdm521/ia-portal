@@ -4,13 +4,16 @@
  * chips Home, About, Services, Contact, Landing / offer, Gallery, Blog list;
  * post templates; header templates under Logo left, menu right / Centered
  * logo / With a top bar (phone, hours) / With a button; footer templates.
+ * 15 Nov 2026 (approved mockup MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15): four
+ * more footers from sites we run (Call to action with a form, Link columns,
+ * Columns with service areas, Logo, address and phone).
  *
  * Every one is built from the business's own details (its name, the
  * website's menu, its booking link) with the builder's own widgets, so it
  * opens in the site's theme, colors and fonts. Words are placeholders the
  * owner replaces. Pure: no DOM.
  */
-import type { DesignSite, Section, WidgetNode } from "../schema";
+import type { DesignSite, Section, StyleSet, WidgetNode } from "../schema";
 import { DEFAULT_THEME } from "../schema";
 
 export interface StartContext {
@@ -22,6 +25,15 @@ export interface StartContext {
   booking?: { label: string; href: string } | null;
   /** The phone number, when known. */
   phone?: string;
+  /**
+   * The name of the agency serving the business (lib/agencyName.ts
+   * useAgencyName, platform-api GET /consulting/agency), for the "Designed
+   * and powered by" line. White label: the agency's own name, never ours.
+   * Absent or empty: no agency, and the line is left out.
+   */
+  agency?: string | null;
+  /** The year the small print says (© 2026). Absent: this year, when the start is picked. */
+  year?: number;
 }
 
 export type StartKind = "page" | "post" | "header" | "footer";
@@ -279,7 +291,150 @@ export const FOOTER_STARTS: SiteStart[] = [
       return [sec(n("s"), [[w(n("so"), "social-icons", {}), w(n("t"), "text", { body: `<p><small>© ${c.name}</small></p>` })]], { tag: "footer", style: { base: { align: "center" } } })];
     },
   },
+  // The four from sites we run (approved mockup MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15): only
+  // ordinary widgets, so each is changed in Website Studio like a page.
+  {
+    id: "footer-cta-form", kind: "footer", name: "Call to action with a form", categories: [],
+    useCase: "A big ask and a message form, then phone, address, hours and social in a row. The form keeps texting consent when it asks for a phone number.",
+    bestFor: "Ending every page with a way to reach you.",
+    sections: (c) => {
+      const n = ids("fcta");
+      return [
+        sec(n("s"), [
+          [w(n("h"), "heading", { text: "Ready to get started?" }, { level: "h2" }), w(n("t"), "text", { body: "<p>A line on why people choose you. Call us or send a message.</p>" }), w(n("ph"), "phone-hours", { phone: c.phone ?? "", hours: "" })],
+          [w(n("f"), "form", contactForm())],
+        ], { tag: "footer", invert: true, label: "Call to action" }),
+        sec(n("s"), [
+          [w(n("h"), "heading", { text: "Phone" }, { level: "h4" }), w(n("ph"), "phone-hours", { phone: c.phone ?? "", hours: "" })],
+          [w(n("h"), "heading", { text: "Address" }, { level: "h4" }), w(n("t"), "text", { body: `<p>${ADDRESS}</p>` })],
+          [w(n("h"), "heading", { text: "Hours" }, { level: "h4" }), w(n("t"), "text", { body: `<p>${HOURS}</p>` })],
+          [w(n("h"), "heading", { text: "Follow us" }, { level: "h4" }), w(n("so"), "social-icons", {})],
+        ], { tag: "footer", invert: true, label: "Phone, address, hours, social" }),
+        sec(n("s"), [[w(n("t"), "text", { body: `<p><small>${escText(c.name)} · ${ADDRESS} · ${c.phone ? escText(c.phone) : "Your phone"}</small></p>` })]], { tag: "footer", invert: true, label: "Small print" }),
+      ];
+    },
+  },
+  {
+    id: "footer-link-columns", kind: "footer", name: "Link columns", categories: [],
+    useCase: "Logo and promise, up to four link columns, a contact column with your button, an optional line, then legal links and social.",
+    bestFor: "A business with many pages or services.",
+    sections: (c) => {
+      const n = ids("flinks");
+      const top = sec(n("s"), [
+        [logo(n), w(n("t"), "text", { body: "<p>Your one-line promise.</p>" })],
+        [w(n("h"), "heading", { text: "Services" }, { level: "h4" }), links(n, [{ label: "First service", link: { href: "/services/" } }, { label: "Second service", link: { href: "/services/" } }])],
+        [w(n("h"), "heading", { text: "Company" }, { level: "h4" }), links(n, c.menu)],
+        [w(n("h"), "heading", { text: "Resources" }, { level: "h4" }), links(n, [{ label: "A helpful link", link: { href: "#" } }])],
+        [w(n("h"), "heading", { text: "Talk to us" }, { level: "h4" }), w(n("ph"), "phone-hours", { phone: c.phone ?? "", hours: HOURS }), bookingButton(n, c, "Book a call")],
+      ], { tag: "footer", invert: true, label: "Logo and link columns" });
+      top.columns[0].span = 2;
+      const small = sec(n("s"), [
+        [w(n("t"), "text", { body: `<p><small>© ${yearOf(c)} ${escText(c.name)}</small></p>` })],
+        [{ ...w(n("t"), "text", { body: '<p><small><a href="/sign-in/">Sign in</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></small></p>' }), style: RIGHT }, { ...w(n("so"), "social-icons", {}), style: RIGHT }],
+      ], { tag: "footer", invert: true, label: "Small print", style: { base: { alignItems: "center" } } });
+      return [
+        top,
+        sec(n("s"), [[w(n("t"), "text", { body: '<p><small>A line about a partner or sister company · <a href="#">Their website</a></small></p>' })]], { tag: "footer", invert: true, label: "Optional line" }),
+        small,
+      ];
+    },
+  },
+  {
+    id: "footer-service-areas", kind: "footer", name: "Columns with service areas", categories: [],
+    useCase: "Who you are, contact, the towns you serve, quick links to your services.",
+    bestFor: "A business that goes out to the towns it serves.",
+    sections: (c) => {
+      const n = ids("fareas");
+      return [
+        sec(n("s"), [
+          [w(n("h"), "heading", { text: c.name }, { level: "h4" }), w(n("t"), "text", { body: "<p>What you do and where.</p>" })],
+          [w(n("h"), "heading", { text: "Contact" }, { level: "h4" }), w(n("ph"), "phone-hours", { phone: c.phone ?? "", hours: "", email: "" })],
+          [w(n("h"), "heading", { text: "Service areas" }, { level: "h4" }), w(n("t"), "text", { body: "<p>Your town · A nearby town<br>Another town · One more town</p>" })],
+          [w(n("h"), "heading", { text: "Quick links" }, { level: "h4" }), links(n, c.menu)],
+        ], { tag: "footer", invert: true, label: "Columns" }),
+        sec(n("s"), [[w(n("t"), "text", { body: `<p><small>© ${yearOf(c)} ${escText(c.name)} · Your city · Your tagline</small></p>` })]], { tag: "footer", invert: true, label: "Small print" }),
+      ];
+    },
+  },
+  {
+    id: "footer-logo-address", kind: "footer", name: "Logo, address and phone", categories: [],
+    useCase: "Centered and short: your logo, address, phone and a Privacy link. The \"Designed and powered by\" line shows your agency's name, when you have one.",
+    bestFor: "A small business that wants a short footer.",
+    sections: (c) => {
+      const n = ids("flogo");
+      const out = [
+        sec(n("s"), [[
+          { ...logo(n), style: CENTER },
+          w(n("t"), "text", { body: `<p>${ADDRESS}</p>` }),
+          w(n("t"), "text", { body: `<p>${phoneLine(c.phone)}</p>` }),
+          w(n("t"), "text", { body: '<p><a href="/privacy/">Privacy Policy</a></p>' }),
+        ]], { tag: "footer", style: CENTER, label: "Logo, address and phone" }),
+      ];
+      const credit = agencyCredit(c.agency);
+      if (credit) out.push(sec(n("s"), [[w(n("t"), "text", { body: `<p><small>${credit}</small></p>` })]], { tag: "footer", style: CENTER, label: "Designed and powered by" }));
+      return out;
+    },
+  },
 ];
+
+/* ── the footers' small parts ─────────────────────────────────────────── */
+
+/** Placeholders the owner replaces (the same words the other starts use). Never a made-up fact. */
+const ADDRESS = "Your address";
+const HOURS = "Mon to Fri, 8am to 5pm";
+const RIGHT: StyleSet = { base: { align: "right" } };
+const CENTER: StyleSet = { base: { align: "center" } };
+
+function yearOf(c: StartContext): number {
+  return c.year ?? new Date().getFullYear();
+}
+
+function escText(s: string): string {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** The phone as a tap-to-call link, or the placeholder. */
+function phoneLine(phone: string | undefined): string {
+  const p = String(phone ?? "").trim();
+  const digits = p.replace(/[^0-9+]/g, "");
+  return p && digits ? `<a href="tel:${digits}">${escText(p)}</a>` : "Your phone number";
+}
+
+/**
+ * "Designed and powered by <agency>": the agency serving the business, by its
+ * own name (white label), or null when there is no agency (the line is left out).
+ */
+export function agencyCredit(agency: string | null | undefined): string | null {
+  const name = String(agency ?? "").trim();
+  return name ? `Designed and powered by ${escText(name)}` : null;
+}
+
+/** A column of links (the menu's top links, or placeholders) as an Icon list, the way the IA site's footer is built. */
+function links(n: (t: string) => string, items: Record<string, unknown>[]): WidgetNode {
+  return w(n("links"), "icon-list", { items: items.map((it) => ({ text: String(it.label ?? ""), link: it.link ?? { href: "#" }, icon: "dot" })) });
+}
+
+/**
+ * The message form: name, phone, email, message. It asks for a phone, so it
+ * keeps the form widget's own consent: an "I agree" box for texts (never
+ * required, never ticked for them) and the Consent line under the button.
+ */
+export const TEXTING_CONSENT_BOX = "Yes, you may text me about my request.";
+export const TEXTING_CONSENT_LINE = "We only text you if you tick the box. Message and data rates may apply. Reply STOP to stop.";
+function contactForm(): Record<string, unknown> {
+  return {
+    fields: [
+      { label: "Name", name: "name", kind: "text", required: true },
+      { label: "Phone", name: "phone", kind: "tel", required: false },
+      { label: "Email", name: "email", kind: "email", required: true },
+      { label: "How can we help?", name: "message", kind: "textarea", required: false },
+      { label: TEXTING_CONSENT_BOX, name: "text_consent", kind: "acceptance", required: false },
+    ],
+    submit: "Send message",
+    consent: TEXTING_CONSENT_LINE,
+    purpose: "contact",
+  };
+}
 
 export function startsFor(kind: StartKind): SiteStart[] {
   return kind === "page" ? PAGE_STARTS : kind === "post" ? POST_STARTS : kind === "header" ? HEADER_STARTS : FOOTER_STARTS;

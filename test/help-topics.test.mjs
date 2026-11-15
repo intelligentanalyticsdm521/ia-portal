@@ -41,6 +41,8 @@ const SCOPE_TOPICS = [
   "stella-basics", "bank-inbox", "import-statement", "reports-close-month",
   // 11 Nov 2026: website-comments, Allow comments (off by default) in Settings > ARION > Publishing.
   "arion-basics", "ai-website-build", "add-a-website", "site-migration", "design-studio-web-page", "website-comments", "creative-studio-posts", "blog-page", "seo-basics",
+  // 15 Nov 2026: headers-footers joined (MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15).
+  "headers-footers",
   "argus-basics", "argus-permissions", "how-ida-learns", "agents-playbook-needs-you",
   "insights-basics", "reading-insights",
 ];
