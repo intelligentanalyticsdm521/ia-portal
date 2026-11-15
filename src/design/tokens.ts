@@ -512,6 +512,16 @@ export function ambientCss(selector: string, style: StyleSet | undefined): { css
   if (!am) return null;
   const decls = am.decls.length ? `${am.decls.join(";")};` : "";
   const a = style?.animation && KEYFRAMES[style.animation.name] ? style.animation : undefined;
+  // Shimmer on a heading's gradient Highlight (getida.ai's "AI on every one", 15 Nov 2026): a glint of light
+  // sweeps through the highlighted words; the box band plays only where there is no highlight.
+  const p = style?.base;
+  const hlShimmer = style?.ambient?.name === "shimmer" && !(cssColor(p?.textGradient?.from) && cssColor(p?.textGradient?.to));
+  let hl = "";
+  if (hlShimmer) {
+    const bold = style?.ambient?.strength === "bold";
+    hl = `${selector} .ds-hl-g{background-image:linear-gradient(100deg,transparent 40%,rgba(255,255,255,${bold ? ".6" : ".3"}) 50%,transparent 60%),var(--ds-hl);background-size:200% 100%,100% 100%;animation:ds-am-sweep ${bold ? 9 : 16}s linear infinite}`;
+    selector = `${selector}:not(:has(.ds-hl-g))`;
+  }
   let inner = "";
   if (!a) inner = `${selector}{${decls}animation:${am.anim}}`;
   else {
@@ -520,5 +530,5 @@ export function ambientCss(selector: string, style: StyleSet | undefined): { css
       ? `${selector}{${decls}animation:${am.anim}}@supports (animation-timeline:view()){${selector}{animation:ds-${a.name} linear both,${am.anim};animation-timeline:view(),auto;animation-range:entry 0% cover ${t.range}%,normal}}`
       : `${selector}{${decls}animation:ds-${a.name} ${t.dur}ms ease-out ${t.delay}ms both,${am.anim}}`;
   }
-  return { css: `@media (prefers-reduced-motion:no-preference){${inner}}`, keyframe: am.keyframe };
+  return { css: `@media (prefers-reduced-motion:no-preference){${hl}${inner}}`, keyframe: am.keyframe };
 }
