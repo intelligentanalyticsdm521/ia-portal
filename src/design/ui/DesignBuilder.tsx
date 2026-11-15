@@ -66,7 +66,7 @@ import { installChrome, type ChromeApi, type DragPayload, type Structure } from 
 import { GlobalSwatches } from "./StyleControls";
 import { Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TextGradientFields, TransformFields, Typography, h4 } from "./StyleControls";
 import { toolOn } from "../tools";
-import { optionShown } from "../widgets/types";
+import { optionShown, slotShown } from "../widgets/types";
 import { REMOVE_BACKGROUND } from "../imageTools";
 import { RemoveBackgroundField } from "./ImageTools";
 import { colorResolver } from "../canvas";
@@ -1928,7 +1928,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                                 : "Each tab's panel is words. Widgets puts each tab's words in a Text widget inside its own Container, so you can add any widget to a tab."}</span>
                             </div>
                           )}
-                          {Object.entries(def.slots).map(([k, raw]) => {
+                          {Object.entries(def.slots).filter(([, sp]) => slotShown(w, def, sp)).map(([k, raw]) => {
                             // A tab that holds widgets has no words box of its own (its Container holds them).
                             const spec = w.type === "tabs" && k === "items" && holdsWidgets(w) && raw.item ? { ...raw, item: Object.fromEntries(Object.entries(raw.item).filter(([f]) => f !== "body")) } : raw;
                             return (

@@ -338,7 +338,7 @@ export function SlotEditor({ name, spec, value, onChange, pickImage, assist, tag
     case "bool":
       return (
         <label style={{ ...label, display: "flex", alignItems: "center", gap: 8 }}>
-          <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />{spec.label}
+          <input type="checkbox" checked={(value ?? spec.default) === true} onChange={(e) => onChange(e.target.checked)} />{spec.label}
         </label>
       );
     case "icon":

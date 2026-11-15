@@ -390,13 +390,65 @@ export function youTubeId(url: string): string {
   return m ? m[1] : "";
 }
 
+/**
+ * Self hosted (Elementor's Video > Source > Self Hosted, 15 Nov 2026): the
+ * site's own .mp4 in a plain <video>, a poster picture and an optional
+ * captions file. Nothing loads until it plays (preload=none). "Play on its
+ * own" waits for a tiny script that never starts it for a visitor who asks
+ * for less motion (they get the poster and the controls instead).
+ */
+const VIDEO_SELF_CSS = ".ds-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}";
+const VIDEO_AUTOPLAY_JS = `(function(){var r=matchMedia("(prefers-reduced-motion:reduce)").matches;document.querySelectorAll("video[data-ds-autoplay]").forEach(function(v){if(r){v.controls=true;return;}v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){v.controls=true;});});})();`;
+
+/** Is the Video widget set to play the site's own file (Source: Self hosted)? */
+export function videoSelfHosted(w: WidgetNode): boolean {
+  return str(w.content?.source) === "self";
+}
+
+const SELF = { key: "source", is: ["self"] };
+const EMBED = { key: "source", is: ["embed"] };
+
 export const VIDEO: WidgetDef = {
   type: "video", label: "Video", group: "Media", modes: ["website", "email"], elementor: ["video", "video-playlist"],
-  slots: { url: { type: "text", label: "YouTube or Vimeo address", default: "", placeholder: "https://www.youtube.com/watch?v=..." }, title: { type: "text", label: "Title (for screen readers)", default: "Video" } },
+  slots: {
+    source: { type: "choice", label: "Source", default: "embed", choices: [{ value: "embed", label: "YouTube or Vimeo" }, { value: "self", label: "Self hosted (your own .mp4 file)" }] },
+    url: { type: "text", label: "YouTube or Vimeo address", default: "", placeholder: "https://www.youtube.com/watch?v=...", when: EMBED },
+    file: { type: "text", label: "Video file (.mp4)", default: "", placeholder: "/videos/tour.mp4", when: SELF, help: "The address of the .mp4 file: a link, or the address of a file in your Media." },
+    poster: { type: "image", label: "Poster picture (shown before it plays)", when: SELF },
+    captions: { type: "text", label: "Captions file (.vtt, optional)", default: "", placeholder: "/videos/tour.vtt", when: SELF },
+    controls: { type: "bool", label: "Show the play controls", default: true, when: SELF },
+    autoplay: { type: "bool", label: "Play on its own, muted (not for visitors who ask for less motion)", default: false, when: SELF },
+    loop: { type: "bool", label: "Play again when it ends", default: false, when: SELF },
+    title: { type: "text", label: "Title (for screen readers)", default: "Video" },
+  },
   css: ".ds-video{position:relative;aspect-ratio:16/9;border-radius:var(--ds-radius);overflow:hidden;background:#000}.ds-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}",
+  extraCss: { self: VIDEO_SELF_CSS },
+  extraJs: { autoplay: { id: "video-autoplay", code: VIDEO_AUTOPLAY_JS } },
   render(w, ctx) {
-    const url = str(w.content.url);
     const title = str(slot(w, VIDEO, "title"));
+    if (videoSelfHosted(w)) {
+      const file = str(w.content.file).trim();
+      if (!file) return `<div${ctx.root("ds-video ds-empty")}></div>`;
+      const poster = asImage(w.content.poster)?.src ?? (typeof w.content.poster === "string" ? w.content.poster : "");
+      const captions = str(w.content.captions).trim();
+      const on = (k: string) => slot(w, VIDEO, k) === true;
+      ctx.use?.("self");
+      if (on("autoplay")) ctx.use?.("autoplay");
+      ctx.note("embed", `${w.id}: video file loads only when played`);
+      const a = attrs([
+        ["controls", on("controls") ? true : undefined],
+        ["preload", "none"],
+        ["poster", poster ? safeHref(poster) : undefined],
+        ["playsinline", true],
+        ["loop", on("loop") ? true : undefined],
+        ["muted", on("autoplay") ? true : undefined],
+        ["data-ds-autoplay", on("autoplay") ? true : undefined],
+        ["aria-label", title],
+      ]);
+      const track = captions ? `<track kind="captions" src="${esc(safeHref(captions))}" srclang="en" label="English" default>` : "";
+      return `<div${ctx.root("ds-video")}><video${a}><source src="${esc(safeHref(file))}" type="video/mp4">${track}</video></div>`;
+    }
+    const url = str(w.content.url);
     const yt = youTubeId(url);
     const vimeo = /vimeo\.com\/(\d+)/.exec(url)?.[1] ?? "";
     if (!yt && !vimeo) return `<div${ctx.root("ds-video ds-empty")}></div>`;

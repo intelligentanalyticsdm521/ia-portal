@@ -29,7 +29,10 @@ export interface SlotSpec {
   choices?: { value: string; label: string; help?: string; chip?: string }[];
   /** "choice": "cards" draws each choice as a card with its line under it (the Menu's Opens). */
   look?: "cards";
-  /** A list item's field shows only while another field of the same item has one of these values (its default when unset). */
+  /**
+   * The field shows only while another field beside it has one of these values (its default when unset):
+   * a list item's field reads the same item; a widget's own field reads the widget's content (slotShown).
+   */
   when?: { key: string; is: string[] };
   /** A list's add button words ("+ Add a group"); "+ Add" when absent. */
   addLabel?: string;
@@ -227,6 +230,15 @@ export function optionShown(w: WidgetNode, def: WidgetDef, spec: OptionSpec): bo
   if (spec.when.is && !spec.when.is.includes(v)) return false;
   if (spec.when.not && spec.when.not.includes(v)) return false;
   return true;
+}
+
+/** Should the panel show this content field now (its `when`, read against the widget's own content)? The Video's Source. */
+export function slotShown(w: WidgetNode, def: WidgetDef, spec: SlotSpec): boolean {
+  if (!spec.when) return true;
+  const other = def.slots[spec.when.key];
+  const v = w.content?.[spec.when.key];
+  const cur = v === undefined || v === null || v === "" ? String(other?.default ?? other?.choices?.[0]?.value ?? "") : String(v);
+  return spec.when.is.includes(cur);
 }
 
 export function opt(w: WidgetNode, def: WidgetDef, key: string): string | number | boolean {

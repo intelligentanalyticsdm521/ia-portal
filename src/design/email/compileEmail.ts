@@ -34,7 +34,7 @@ import { otherScheme, paletteFor, PRESET_SHAPE } from "../themes";
 import { inkOn } from "../tokens";
 import { asImage } from "../images";
 import { emailFontFor } from "../fonts";
-import { linkOf, youTubeId } from "../widgets/basic";
+import { linkOf, videoSelfHosted, youTubeId } from "../widgets/basic";
 import { WIDGETS } from "../widgets";
 import { MODES } from "../modes";
 import { UNSUBSCRIBE_TOKEN } from "./widgets";
@@ -614,8 +614,20 @@ export class EmailCompiler {
         return `<p style="${decl(["margin:0 0 16px", "font-size:14px", `text-align:${st.align ?? "center"}`])}"${this.a(w.id)}>${parts.join(" &nbsp;&middot;&nbsp; ")}</p>`;
       }
       case "video": {
-        const url = str(c.url);
         const title = str(c.title) || "Video";
+        if (videoSelfHosted(w)) {
+          // Self hosted: the poster picture (or a button) linking to the file. Inboxes do not play video.
+          const file = str(c.file).trim();
+          if (!file) return this.o.annotate ? `<p style="margin:0 0 16px;padding:24px;border:1px dashed ${ctx.ink.line};text-align:center;color:${ctx.ink.muted};font-size:13px"${this.a(w.id)}>Add the video file's address</p>` : "";
+          const watch: LinkValue = { href: file };
+          this.note("video", w.id, "A video is its picture with a link to watch it: inboxes do not play video.");
+          const poster = asImage(c.poster);
+          if (!poster) return this.button(`▶ Watch: ${title}`, watch, "primary", "m", st.align ?? "center", w.id, ctx);
+          const pic = this.img({ ...poster, alt: `Play the video: ${title}` }, w.id, ctx, { link: watch, align: "center", annotate: false });
+          this.say(`Watch the video: ${watch.href}`);
+          return `<div${this.a(w.id)}>${pic}<p style="margin:-8px 0 16px;text-align:center;font-size:14px"><a href="${esc(safeHref(watch.href))}" style="color:${ctx.ink.action};font-weight:700;text-decoration:none">&#9654; Watch the video</a></p></div>`;
+        }
+        const url = str(c.url);
         const yt = youTubeId(url);
         const vimeo = /vimeo\.com\/(\d+)/.exec(url)?.[1] ?? "";
         if (!yt && !vimeo) return this.o.annotate ? `<p style="margin:0 0 16px;padding:24px;border:1px dashed ${ctx.ink.line};text-align:center;color:${ctx.ink.muted};font-size:13px"${this.a(w.id)}>Paste a YouTube or Vimeo address</p>` : "";
