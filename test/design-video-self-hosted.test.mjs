@@ -75,6 +75,18 @@ describe("Video: Self hosted", () => {
     assert.ok(!/<script[^>]+src="https?:/.test(p.html), "no outside script");
   });
 
+  // Before it plays, load (15 Nov 2026, Brandon: "can we preload them so they aren't black screen"): Nothing stays
+  // the default, so every design made before it compiles byte for byte the same; Its length = preload="metadata".
+  test("Before it plays, load: Nothing by default (preload none), Its length = preload metadata, nothing else", () => {
+    assert.equal(WIDGETS.video.slots.preload.default, "none");
+    assert.deepEqual(WIDGETS.video.slots.preload.choices.map((c) => c.value), ["none", "metadata"]);
+    assert.equal(build([SELF({ preload: "none" })]).html, build([SELF()]).html, "Nothing draws exactly what no choice drew");
+    const v = build([SELF({ preload: "metadata" })]).html.match(/<video[^>]*>/)[0];
+    assert.equal(v, '<video controls preload="metadata" poster="/videos/start/01-tour.jpg" playsinline aria-label="A tour">');
+    assert.match(build([SELF({ preload: "auto" })]).html, /<video[^>]* preload="none"/, "an unknown value never loads the whole video");
+    assert.ok(!build([YT]).html.includes("preload"), "YouTube and Vimeo do not take it");
+  });
+
   test("autoplay off ships no script", () => {
     assert.ok(!(build([SELF()]).js ?? "").includes(AUTOPLAY_JS));
   });
@@ -113,7 +125,7 @@ describe("Video: the editor shows only the fields for the chosen source", () => 
   });
 
   test("Self hosted: the file, poster, captions and the three options, no address", () => {
-    assert.deepEqual(shown({ source: "self" }), ["source", "file", "poster", "captions", "controls", "autoplay", "loop", "title"]);
+    assert.deepEqual(shown({ source: "self" }), ["source", "file", "poster", "captions", "controls", "autoplay", "loop", "preload", "title"]);
   });
 
   test("the fields are the kinds asked for, with the right defaults", () => {

@@ -418,6 +418,10 @@ export function youTubeId(url: string): string {
  * captions file. Nothing loads until it plays (preload=none). "Play on its
  * own" waits for a tiny script that never starts it for a visitor who asks
  * for less motion (they get the poster and the controls instead).
+ * "Before it plays, load" (15 Nov 2026, Brandon: "can we preload them so they
+ * aren't black screen"): Nothing (preload=none, the default, so every design
+ * made before it compiles the same) or Its length (preload=metadata: only
+ * the start of the file, never the whole video).
  */
 const VIDEO_SELF_CSS = ".ds-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}";
 const VIDEO_AUTOPLAY_JS = `(function(){var r=matchMedia("(prefers-reduced-motion:reduce)").matches;document.querySelectorAll("video[data-ds-autoplay]").forEach(function(v){if(r){v.controls=true;return;}v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){v.controls=true;});});})();`;
@@ -441,6 +445,7 @@ export const VIDEO: WidgetDef = {
     controls: { type: "bool", label: "Show the play controls", default: true, when: SELF },
     autoplay: { type: "bool", label: "Play on its own, muted (not for visitors who ask for less motion)", default: false, when: SELF },
     loop: { type: "bool", label: "Play again when it ends", default: false, when: SELF },
+    preload: { type: "choice", label: "Before it plays, load", default: "none", when: SELF, choices: [{ value: "none", label: "Nothing (lightest page)" }, { value: "metadata", label: "Its length (only the start of the file, never the whole video)" }], help: "With a poster picture the video is never a black box either way. Its length lets the player show how long the video runs before it is played." },
     title: { type: "text", label: "Title (for screen readers)", default: "Video" },
   },
   css: ".ds-video{position:relative;aspect-ratio:16/9;border-radius:var(--ds-radius);overflow:hidden;background:#000}.ds-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}",
@@ -459,7 +464,7 @@ export const VIDEO: WidgetDef = {
       ctx.note("embed", `${w.id}: video file loads only when played`);
       const a = attrs([
         ["controls", on("controls") ? true : undefined],
-        ["preload", "none"],
+        ["preload", slot(w, VIDEO, "preload") === "metadata" ? "metadata" : "none"],
         ["poster", poster ? safeHref(poster) : undefined],
         ["playsinline", true],
         ["loop", on("loop") ? true : undefined],
