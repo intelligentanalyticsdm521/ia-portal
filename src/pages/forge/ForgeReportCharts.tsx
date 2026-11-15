@@ -51,6 +51,20 @@ const clip = (s: string, px: number) => {
   return s.length > n ? `${s.slice(0, n - 1)}…` : s;
 };
 
+/**
+ * A column's label in the room it has (its own band, never a neighbour's). The
+ * age chart's "18 to 24" ran into "25 to 34" on a narrow card (15 Nov 2026), so a
+ * range that does not fit reads "18-24" and "65 and over" reads "65+" before
+ * anything is cut. The whole label is on the bar's hover.
+ */
+export const columnLabel = (s: string, room: number) => {
+  if (s.length * 6.2 <= room) return s;
+  const short = s.replace(/^(\d+) to (\d+)$/, '$1-$2').replace(/^(\d+) and (over|older|up)$/i, '$1+');
+  /* Digits and a hyphen are narrower than letters (about 5.4 px at the axis size). */
+  if (short !== s && short.length * 5.4 <= room) return short;
+  return clip(short, room);
+};
+
 const nice = (v: number) => {
   if (v <= 0) return 1;
   const p = 10 ** Math.floor(Math.log10(v));
@@ -214,7 +228,7 @@ export function Columns({ labels, series, format, shadeFrom }: {
                       </g>
                     );
                   })}
-                  {(n <= 8 || i % 2 === 0) && <T x={cx} y={H - 3} anchor="middle">{clip(l, band * 1.9)}</T>}
+                  {(n <= 8 || i % 2 === 0) && <T x={cx} y={H - 3} anchor="middle">{columnLabel(l, n <= 8 ? band : band * 2)}</T>}
                 </g>
               );
             })}
