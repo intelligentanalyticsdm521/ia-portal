@@ -47,6 +47,39 @@ export function editedValue(w: WidgetNode, t: EditTarget, el: { textContent: str
 }
 
 /**
+ * Words typed in place where the preview marked their path (a Menu's mega
+ * menu: data-ds-edit="items.0.groups.1.name"): the slot and its new value,
+ * or null when the path does not lead to words. Pure.
+ */
+export function editedPathValue(w: WidgetNode, path: string, text: string): { slot: string; value: SlotValue } | null {
+  const keys = String(path || "").split(".").filter(Boolean);
+  if (keys.length < 2 || keys.some((k) => k === "__proto__" || k === "constructor" || k === "prototype")) return null;
+  const [slot, ...rest] = keys;
+  const words = String(text ?? "").replace(/\s+/g, " ").trim();
+  const put = (v: unknown, at: string[]): unknown => {
+    const [k, ...more] = at;
+    if (Array.isArray(v)) {
+      const i = Number(k);
+      if (!Number.isInteger(i) || i < 0 || i >= v.length) throw new Error("no row");
+      const next = [...v];
+      next[i] = more.length ? put(v[i], more) : words;
+      return next;
+    }
+    if (v && typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      if (!more.length) { if (o[k] !== undefined && typeof o[k] !== "string") throw new Error("not words"); return { ...o, [k]: words }; }
+      return { ...o, [k]: put(o[k], more) };
+    }
+    throw new Error("no path");
+  };
+  try {
+    return { slot, value: put(w.content?.[slot], rest) as SlotValue };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Make one element editable in the canvas document. `done(true)` keeps the
  * words, `done(false)` puts the old ones back. Answers a cleanup.
  */

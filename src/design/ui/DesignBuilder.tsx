@@ -59,7 +59,7 @@ import { SiteSettingsPanel } from "./SiteSettingsPanel";
 import { siteBrandKit } from "../siteSettings";
 import { holdsWidgets, panelFor } from "../tabPanels";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
-import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
+import { editTargetFor, editedValue, editedPathValue, startEditing } from "./inlineEdit";
 import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
 import { StructurePanel } from "./StructurePanel";
 import { installChrome, type ChromeApi, type DragPayload, type Structure } from "./CanvasChrome";
@@ -85,7 +85,7 @@ import { NARROW_MEDIA_QUERY } from "../../builder/responsive";
 import { PhoneGate } from "../../components/mobile/PhoneStop";
 import type { StopNoun } from "../../lib/phoneStop";
 import { openBuilder } from "../../builder/builderOpen";
-import { DocumentFields, field, label, PagesForLinks, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
+import { DocumentFields, field, label, ListRowOpen, PagesForLinks, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
 import { BUILTIN_TAGS } from "../../builder/merge";
 import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports, framesOf, CanvasLayers, MultiPanel, CanvasPageStrip } from "./CanvasParts";
 import { addCanvasPage, deleteCanvasPage, duplicateCanvasPage, MAX_CANVAS_PAGES, moveCanvasPage } from "../canvasPages";
@@ -472,6 +472,13 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   // The Posts widget whose right panel shows "Set up with IDA" (else All settings), and what it outlines on the page.
   const [guideFor, setGuideFor] = useState<string | null>(() => props.postsGuide?.openOn ?? null);
   const [guidePreview, setGuidePreview] = useState<{ focus: string | null; categories: string[] }>({ focus: null, categories: [] });
+  // A Menu's link open in the panel: the canvas draws its mega menu open (approved 15 Nov 2026).
+  const [menuRow, setMenuRow] = useState<{ widgetId: string; index: number } | null>(null);
+  const onListRow = useCallback((name: string, index: number | null) => {
+    const m = /^(.+)-items$/.exec(name);
+    if (!m) return;
+    setMenuRow((cur) => (index === null ? (cur?.widgetId === m[1] ? null : cur) : cur?.widgetId === m[1] && cur.index === index ? cur : { widgetId: m[1], index }));
+  }, []);
   const guideScrolled = useRef<string | null>(null);
   // More than one selected (Shift-click, a drag box on a canvas, a group): the whole selection, `selected` first.
   // Empty when one or none is selected; it is let go when the selection moves to something outside it.
@@ -759,7 +766,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const partPreview = props.part ? props.part.previews[Math.min(previewAt, props.part.previews.length - 1)] ?? null : null;
   const studioWeb = mode === "website" && !!(props.onEditPart || props.part);
   // The guide's outline and the sample cards' categories reach the preview only (never a saved or published page).
-  const previewExtras = useMemo(() => (guideFor ? { ...(props.extras ?? {}), postsGuide: { widgetId: guideFor, focus: guidePreview.focus, categories: guidePreview.categories } } : props.extras), [guideFor, guidePreview, props.extras]);
+  const megaOpen = menuRow && menuRow.widgetId === selected ? menuRow : null;
+  const previewExtras = useMemo(() => {
+    const base = guideFor ? { ...(props.extras ?? {}), postsGuide: { widgetId: guideFor, focus: guidePreview.focus, categories: guidePreview.categories } } : props.extras;
+    return megaOpen ? { ...(base ?? {}), megaOpen } : base;
+  }, [guideFor, guidePreview, props.extras, megaOpen]);
   const compiled = useMemo(() => (doc && site && !isCanvas && !isEmail ? compilePage({ ...doc, theme: site.theme }, {
     site: isPage ? undefined : site, kit: kit, annotate: true, pagePath, data: props.data, extras: previewExtras,
     ...(studioWeb && !props.part ? { lockRegions: true } : {}),
@@ -868,6 +879,18 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         if (!w || !d) return false;
         const root = d.querySelector(`[data-ds-id="${id.replace(/["\\]/g, "\\$&")}"]`) as HTMLElement | null;
         if (!root) return false;
+        // A Menu's mega menu: the words carry the path they are kept at (preview only).
+        const pathEl = target.closest("[data-ds-edit]") as HTMLElement | null;
+        if (pathEl && root.contains(pathEl)) {
+          const at = pathEl.getAttribute("data-ds-edit") ?? "";
+          startEditing(d, pathEl, false, (keep) => {
+            if (!keep) return;
+            const latest = findInSite(cur(), pg(), id)?.widget;
+            const r = latest ? editedPathValue(latest, at, pathEl.textContent ?? "") : null;
+            if (latest && r && JSON.stringify(r.value) !== JSON.stringify(latest.content[r.slot])) commit(setSlot(cur(), pg(), id, r.slot, r.value));
+          });
+          return true;
+        }
         const chain: { tag: string }[] = [];
         for (let el: Element | null = target; el && el !== root.parentElement; el = el.parentElement) chain.push({ tag: el.tagName.toLowerCase() });
         const t = editTargetFor(w.type, chain);
@@ -1461,7 +1484,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
           <button type="button" style={smallBtn} onClick={() => setThemeOpen(false)}>Done</button>
         </div>
       )}
-      <GlobalSwatches.Provider value={globalSwatches}><ColorResolve.Provider value={swatchColor}><PagesForLinks.Provider value={linkPages}><DocumentFields.Provider value={docFields}><div style={{ display: "flex", flex: 1, minHeight: 0 }}>
+      <GlobalSwatches.Provider value={globalSwatches}><ColorResolve.Provider value={swatchColor}><PagesForLinks.Provider value={linkPages}><DocumentFields.Provider value={docFields}><ListRowOpen.Provider value={onListRow}><div style={{ display: "flex", flex: 1, minHeight: 0 }}>
         {/* ── Widgets ── */}
         <aside
           style={narrow
@@ -2194,7 +2217,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             );
           })()}
         </aside>
-      </div></DocumentFields.Provider></PagesForLinks.Provider></ColorResolve.Provider></GlobalSwatches.Provider>
+      </div></ListRowOpen.Provider></DocumentFields.Provider></PagesForLinks.Provider></ColorResolve.Provider></GlobalSwatches.Provider>
       {narrow && (
         <div data-ds-bottom-bar role="toolbar" aria-label="Builder" style={bottomBar}>
           {!isCanvas && <button type="button" style={barBtn} onClick={() => setDrawer("widgets")}>+ Add</button>}
