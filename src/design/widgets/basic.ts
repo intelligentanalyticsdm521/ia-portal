@@ -171,7 +171,7 @@ export const TEXT: WidgetDef = {
   slots: { body: { type: "richtext", label: "Text", default: "<p>Write something your customers want to read.</p>", multiline: true } },
   // Text effects and Curve (11 Nov 2026 port), shown where the tools are on.
   options: { ...TEXT_TOOL_OPTIONS },
-  css: ".ds-t{line-height:1.65}.ds-t>:first-child{margin-top:0}.ds-t>:last-child{margin-bottom:0}.ds-t a{color:var(--ds-action)}",
+  css: ".ds-t{line-height:1.65}.ds-t>:first-child{margin-top:0}.ds-t>:last-child{margin-bottom:0}.ds-t a:not(.ds-btn){color:var(--ds-action)}",
   extraCss: { curve: ".ds-curve{display:block;width:100%;height:auto;overflow:visible}" },
   render(w, ctx) {
     const body = str(slot(w, TEXT, "body"));
