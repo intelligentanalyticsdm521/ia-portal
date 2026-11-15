@@ -26,10 +26,12 @@ export const TOPIC: HelpTopic = {
     "what does kept as html mean",
     "why was a page not imported",
     "will my old links still work",
+    "bring my blog posts over from wordpress",
+    "will my old post addresses still work",
     "run the import again",
   ],
   minutes: 5,
-  updated: "2026-11-12",
+  updated: "2026-11-15",
   sections: [
     {
       heading: "What it is",
@@ -55,6 +57,16 @@ export const TOPIC: HelpTopic = {
         "Imported, with parts kept as HTML names each part that is kept as HTML and why: your own custom code from the old site, or something Website Studio has no widget like yet. Those parts look as they did, with their old look kept, and you can rebuild them with widgets when you are ready.",
         "Not imported says why, for example the page did not answer. Left out names anything that was not on the published page.",
         "Above the list: how many pictures are in your Media Library, the header and footer, your menus, your forms (they now send to your contacts with their fields kept), addresses that changed (each one now redirects, in SEO, Redirects), pop-ups (their words are kept in the report; Website Studio has no pop-ups yet) and how many posts were found. Posts come over from Digital Presence → Website → Posts, with Bring posts over from WordPress.",
+      ],
+    },
+    {
+      heading: "Steps: bring your posts over",
+      steps: [
+        "Open Digital Presence → Website → Posts. Posts live on a landing page, so make one first if the list is empty: press New landing page, give it a name and its address (for example Insights at /insights/), and press Save.",
+        "Press Bring posts over from WordPress. In Put them on, choose the landing page. Leave WordPress website empty to read your own website's address.",
+        "Press Bring them over. Every published post comes over with its title, date, author, summary, categories, tags and pictures (the pictures are copied, so they stay when WordPress goes). Bringing them over twice never makes a post twice.",
+        "Each post now lives at its landing page's address, for example /insights/your-post/. Its old WordPress address goes there by itself: the message says how many, and each one is in Digital Presence → SEO → Redirects & 404s. Categories and tags keep their WordPress addresses, an author's page goes to the landing page, and links inside the posts to your other posts or pages already point at their new addresses.",
+        "The posts go on your website the next time you publish: Digital Presence → Website → Pages, Publish now.",
       ],
     },
     {
