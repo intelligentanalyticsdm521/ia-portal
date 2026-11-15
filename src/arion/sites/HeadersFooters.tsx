@@ -32,7 +32,7 @@ import { webStudioTemplates } from '../../design/studioTemplates';
 import { pagePathOf } from '../../design/compile';
 import { copySection } from '../../design/editOps';
 import {
-  addPart, describeRules, liveLine, partNameProblem, PLACES, siteMenuItems, siteParts, updatePart,
+  addPart, describeRules, liveLine, partNameProblem, PLACES, siteMenuItems, siteParts, updatePart, removePart,
   type Names, type PartKind, type PartPlace, type PartRule, type SitePart,
 } from '../../design/siteParts';
 import type { DesignSite, PartChoice } from '../../design/schema';
@@ -135,6 +135,8 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
     return !why;
   };
   const [busy, setBusy] = useState(false);
+  // Delete asks on the row itself (no browser dialog): the id waiting for "Yes, delete".
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const target = studioTarget(params);
@@ -181,6 +183,14 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
     changeSiteDesign(ops, store(), ref, (cur) => updatePart(cur ?? startingSite(name), draft.id, { name: draft.name.trim() || draft.name, rules: draft.rules }, new Date().toISOString()))
       .then(() => { setBusy(false); setStep({ at: 'list' }); setReload((n) => n + 1); setNote(`Saved where "${draft.name}" shows. Publish sends it to your website.`); },
         (e) => { setBusy(false); setError(`Nothing was saved: ${(e as Error).message || 'try again'}.`); });
+  };
+
+  /** Delete one (Brandon's builder rule: delete everywhere). Pages that chose it go back to the rules (siteParts removePart). */
+  const deletePart = (p: SitePart) => {
+    setBusy(true); setError(null);
+    changeSiteDesign(ops, store(), ref, (cur) => removePart(cur ?? startingSite(name), p.id))
+      .then(() => { setBusy(false); setDeleting(null); setReload((n) => n + 1); setNote(`Deleted "${p.name}". Publish sends the change to your website.`); },
+        (e) => { setBusy(false); setError(`Nothing was deleted: ${(e as Error).message || 'try again'}.`); });
   };
 
   if (site === undefined) return <Loading message="Reading your headers and footers…" />;
@@ -269,7 +279,16 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
                     <td>{shortDay(p.updatedAt) || '—'}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>
                       <button type="button" style={btn} data-testid="parts-edit" data-tour="parts-edit" onClick={() => editPart(p)}>Edit</button>{' '}
-                      <button type="button" style={btn} data-testid="parts-where" data-tour="parts-where" onClick={() => { setNote(null); setNameError(null); setStep({ at: 'setup', editing: true, draft: { ...p, rules: p.rules.map((r) => ({ ...r })) } }); }}>Where it shows</button>
+                      <button type="button" style={btn} data-testid="parts-where" data-tour="parts-where" onClick={() => { setNote(null); setNameError(null); setStep({ at: 'setup', editing: true, draft: { ...p, rules: p.rules.map((r) => ({ ...r })) } }); }}>Where it shows</button>{' '}
+                      {deleting === p.id ? (
+                        <span data-testid="parts-delete-ask">
+                          <span style={{ fontSize: 13, marginRight: 6 }}>Delete {p.kind === 'header' ? 'this header' : 'this footer'}?</span>
+                          <button type="button" style={{ ...btn, color: '#B42318', borderColor: '#B42318' }} disabled={busy} data-testid="parts-delete-yes" onClick={() => deletePart(p)}>Yes, delete</button>{' '}
+                          <button type="button" style={btn} disabled={busy} onClick={() => setDeleting(null)}>Keep it</button>
+                        </span>
+                      ) : (
+                        <button type="button" style={btn} data-testid="parts-delete" data-tour="parts-delete" onClick={() => { setNote(null); setDeleting(p.id); }}>Delete</button>
+                      )}
                     </td>
                   </tr>
                 ))}

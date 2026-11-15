@@ -90,6 +90,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "To change where one shows, press Where it shows on its row.",
+        "To delete one, press Delete on its row, then Yes, delete. Pages that had chosen it go back to the rules. Publish sends the change to your website.",
         "Change the rules (+ Add a rule adds one, Remove takes one off) and check the line under them.",
         "Press Save.",
       ],
