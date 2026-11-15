@@ -15,7 +15,7 @@ import {
   DbEmpty, DbNotice, useNotice, Pill, DbModal, CapLine,
 } from "../dbmanager/DbManagerKit";
 import {
-  runNowSummary, deliveryFromRecipients, unusableRecipients, type RunNowResult,
+  runNowSummary, deliveryFromRecipients, unusableRecipients, runStatusPill, type RunNowResult,
 } from "./scheduledDelivery";
 
 type Sched = {
@@ -187,9 +187,7 @@ export function StellaScheduledReportsPage() {
           rows={runs.map((r) => ({
             ...r,
             format: r.format ? <Pill>{r.format.toUpperCase()}</Pill> : null,
-            state: r.status === "ok"
-              ? <Pill tone="good">ok</Pill>
-              : <span title={r.error_message || undefined}><Pill tone="bad">failed</Pill></span>,
+            state: <span title={r.error_message || undefined}><Pill tone={runStatusPill(r.status).tone}>{runStatusPill(r.status).label}</Pill></span>,
           })) as never}
           empty={<DbEmpty title="No runs yet" reason="Exports and scheduled runs both show up here." />}
         />
