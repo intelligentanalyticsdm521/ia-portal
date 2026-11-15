@@ -36,6 +36,10 @@ import {
 import { SparkPlanPicker } from '../../components/spark/SparkPlanPicker';
 import { SparkLeadsCards } from '../../components/spark/SparkLeadsCards';
 import { type SparkTierKey } from '../../lib/sparkPlans';
+import { StellaPlanPicker } from '../../components/stella/StellaPlanPicker';
+import {
+  STELLA_SIGNUP_SUB, STELLA_FREE_BUTTON, STELLA_PAID_BUTTON, STELLA_FREE_NOTE, STELLA_PAID_NOTE,
+} from '../../lib/stellaPlans';
 import { WaitlistModal } from '../../components/signup/WaitlistModal';
 import { PRODUCT_COLORS as THEME } from '../../config/productTheme';
 import { BRAND } from "../../config/brand";
@@ -47,7 +51,8 @@ const PRODUCT_COPY: Record<SignupProduct, { title: string; sub: string }> = {
   oliver: { title: 'Run your field service on OLIVER', sub: 'Pick a plan (OLIVER Payments is free), a quick setup, and you can send your first invoice.' },
   // The approved SPARK step (SCOPE_SPARK_PLANS_SIGNUP_2026-11-12): Free, or volume + features.
   spark:  { title: 'Grow with SPARK', sub: 'Your customer list, email and text campaigns, and journeys that follow up for you. Start free, or pick how much you send and the features you want. Change either any time.' },
-  stella: { title: 'Keep your books next to your jobs with STELLA', sub: 'Pick a plan and pay. Your ledger, reports and unit economics are ready right after setup.' },
+  // STELLA Free (SCOPE_STELLA_FREE_2026-11-13, approved 12 Nov 2026): Free first, or a paid plan.
+  stella: { title: 'Keep your books next to your jobs with STELLA', sub: STELLA_SIGNUP_SUB },
 };
 
 /** Every platform that appears on State 1 (the selector grid). Only the
@@ -325,8 +330,9 @@ export function SignupPage() {
     return it?.plan || null;
   };
   const [oliverPlan, setOliverPlan] = useState<string>(() => params.plan || cartPlanOf('oliver') || 'standard');
-  // STELLA — one base plan (standard | pro | business), no add-ons.
-  const [stellaPlan, setStellaPlan] = useState<string>(() => params.plan || cartPlanOf('stella') || 'standard');
+  // STELLA: one plan (lite = STELLA Free, standard | pro | business), no add-ons. The approved
+  // mockup opens the step on Free (13 Nov 2026); ?plan=free is Free too.
+  const [stellaPlan, setStellaPlan] = useState<string>(() => (params.plan === 'free' ? 'lite' : params.plan) || cartPlanOf('stella') || 'lite');
   const [volume, setVolume] = useState<string>('5k');
   // The approved mockup opens the SPARK step on 5k with Pro picked (12 Nov 2026).
   const [featureAddon, setFeatureAddon] = useState<'' | 'pro' | 'business'>('pro');
@@ -361,8 +367,15 @@ export function SignupPage() {
           setCat(d);
           if (product === 'oliver' || product === 'stella') {
             const setPlan = product === 'oliver' ? setOliverPlan : setStellaPlan;
-            const valid = d.plans?.some((p) => p.key === params.plan);
-            if (!valid) setPlan(d.plans?.some((p) => p.key === 'standard') ? 'standard' : (d.plans?.[0]?.key || ''));
+            const asked = product === 'stella' && params.plan === 'free' ? 'lite' : params.plan;
+            const valid = d.plans?.some((p) => p.key === asked);
+            // STELLA opens on Free (the approved mockup); OLIVER on Standard, as before. A STELLA
+            // pick already made (the cart, a click) stays when it is in the catalog.
+            const opening = product === 'stella' ? 'lite' : 'standard';
+            if (!valid) {
+              setPlan((prev) => (product === 'stella' && d.plans?.some((p) => p.key === prev)) ? prev
+                : d.plans?.some((p) => p.key === opening) ? opening : (d.plans?.some((p) => p.key === 'standard') ? 'standard' : (d.plans?.[0]?.key || '')));
+            }
           } else if (product === 'spark') {
             const v = d.volumes?.[0]?.volume || '5k';
             setVolume(d.volumes?.some((x) => x.volume === '5k') ? '5k' : v);
@@ -649,10 +662,12 @@ export function SignupPage() {
                       return null;
                     }
                     if (price === 0) {
-                      // OLIVER Payments is free (21 Oct 2026): no "$0.00/mo".
+                      // OLIVER Payments is free (21 Oct 2026): no "$0.00/mo". STELLA Free
+                      // (13 Nov 2026) has no fees at all, so it never says the Payments words.
                       return (
                         <div className="mt-4 text-sm text-gray-500" data-free-plan>
-                          <span className="text-gray-900 font-semibold">Free</span> to start. Fees apply on payments received.
+                          <span className="text-gray-900 font-semibold">Free</span>
+                          {cardPlatform === 'stella' ? ' to start. No card needed.' : ' to start. Fees apply on payments received.'}
                         </div>
                       );
                     }
@@ -778,7 +793,7 @@ export function SignupPage() {
           {showCoupon && couponError && <p className="text-sm text-red-600" data-signup-coupon-error role="alert">{couponError}</p>}
         </div>
 
-        {product !== 'spark' && (
+        {product !== 'spark' && product !== 'stella' && (
         <div className="flex justify-center mb-8">
           <div className="inline-flex rounded-full bg-gray-100 p-1">
             <button onClick={() => setCycle('monthly')} className={`px-5 py-2 rounded-full text-sm font-medium transition ${cycle === 'monthly' ? 'bg-white shadow text-gray-900' : 'text-gray-600'}`}>Monthly</button>
@@ -884,8 +899,20 @@ export function SignupPage() {
               })()}
             </div>
           </>
-        ) : product === 'oliver' || product === 'stella' ? (
-          // OLIVER + STELLA — plain plan cards from oliver-api
+        ) : product === 'stella' ? (
+          // STELLA: the approved step (SCOPE_STELLA_FREE_2026-11-13): Free first, then the
+          // three paid plans, and the total for the plan picked.
+          <div className="mx-auto max-w-6xl" data-stella-step>
+            <StellaPlanPicker
+              plans={cat?.plans || []}
+              cycle={cycle}
+              onCycleChange={(c) => setCycle(c)}
+              plan={stellaPlan}
+              onPlanChange={setStellaPlan}
+            />
+          </div>
+        ) : product === 'oliver' ? (
+          // OLIVER: plain plan cards from oliver-api
           // /signup/catalog?product=<oliver|stella> (Stripe-price-driven).
           (() => {
             const selectedPlan = product === 'oliver' ? oliverPlan : stellaPlan;
@@ -908,7 +935,7 @@ export function SignupPage() {
                         {cycle === 'annual' && perMo > 0 && (
                           <div className="mt-1 text-xs text-gray-500">billed annually {money(perYr)}/yr</div>
                         )}
-                        {perMo === 0 && (
+                        {perMo === 0 && product === 'oliver' && (
                           <p className="mt-2 text-xs text-gray-600" data-payments-pitch>
                             {PAYMENTS_PITCH}{' '}
                             <a href={FEES_PATH} onClick={(e) => e.stopPropagation()} className="font-semibold text-[#EF6C33] hover:underline" data-see-fees>See fees</a>
@@ -921,16 +948,6 @@ export function SignupPage() {
                   })}
                   {(cat?.plans || []).length === 0 && <div className="col-span-4 text-center text-amber-600 text-sm">No plans available: Stripe prices not configured.</div>}
                 </div>
-                {/* STELLA tier gating (blueprint §13: bank-connection counts,
-                    Document Library at Pro, multi-entity at Business) is a later
-                    item — at launch every STELLA plan gets everything live
-                    today. Say so rather than sell a gate that doesn't exist. */}
-                {product === 'stella' && (cat?.plans || []).length > 0 && (
-                  <p className="mt-4 text-center text-xs text-gray-500">
-                    Every STELLA plan includes the full ledger, bank feeds, reports and unit economics today.
-                    Pro and Business extras (more bank connections, the Document Library, multi-entity) are rolling out.
-                  </p>
-                )}
               </>
             );
           })()
@@ -989,13 +1006,15 @@ export function SignupPage() {
               onClick={saveAndPickAnother}
               className="rounded-lg border-2 border-[#EF6C33] bg-white px-6 py-3 text-sm font-semibold text-[#EF6C33] hover:bg-[#FFF7F2]"
             >
-              {product === 'spark' ? '+ Add another product' : '＋ Add another platform'}
+              {product === 'spark' || product === 'stella' ? '+ Add another product' : '＋ Add another platform'}
             </button>
             <button disabled={submitting || !email} onClick={handleContinue}
               className="rounded-lg bg-[#EF6C33] px-8 py-3 text-base font-semibold text-white shadow disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#d75a25]">
               {submitting ? 'Working…' : (
                 product === 'spark' && pendingCart.length === 1
                   ? (pendingAllFree ? 'Start SPARK Free' : 'Continue to payment')
+                  : product === 'stella' && pendingCart.length === 1
+                  ? (pendingAllFree ? STELLA_FREE_BUTTON : STELLA_PAID_BUTTON)
                   : pendingAllFree
                   ? 'Get started free →'
                   : pendingCart.length > 1
@@ -1007,6 +1026,8 @@ export function SignupPage() {
           <p className="text-xs text-gray-500">
             {product === 'spark' && pendingCart.length === 1
               ? (pendingAllFree ? 'No card needed. Move to a paid plan any time.' : "You'll see the full price on the payment page before anything is charged.")
+              : product === 'stella' && pendingCart.length === 1
+              ? (pendingAllFree ? STELLA_FREE_NOTE : STELLA_PAID_NOTE)
               : pendingAllFree
               ? "Free plans need no checkout. You'll set up your account next."
               : "Secure checkout. You'll set up your account right after payment."}
@@ -1060,7 +1081,7 @@ function CartBanner({
   const bundle = bundleDiscountPercent(cart);
   const labelFor = (it: CartItem): string => {
     if (it.product === 'oliver') return `${planDisplayName('oliver', it.plan)}${isFreeCartItem(it) ? ' (free)' : ''}`;
-    if (it.product === 'stella') return `STELLA ${it.plan.charAt(0).toUpperCase()}${it.plan.slice(1)}`;
+    if (it.product === 'stella') return planDisplayName('stella', it.plan);
     if (it.product === 'arion')  return `ARION ${it.plan.charAt(0).toUpperCase()}${it.plan.slice(1)}${it.seo ? ` + SEO ${it.seo}` : ''}`;
     // As on the invoice (Brandon, 12 Nov 2026): "SPARK 5k Pro", "SPARK 25k Standard", "+ Leads Growth".
     const cap = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;

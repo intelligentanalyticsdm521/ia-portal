@@ -195,6 +195,11 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // pages of their own: the address opens the Accounting tab (stella/stellaNavMap),
   // and the rows name the lock card when a plan lacks the tab (PlanWall).
   { key: 'stella_ledger_documents', displayName: 'Document Library', section: 'STELLA', route: '/app/services/stella_ledger_accounting?tab=documents', description: 'Receipts, contracts, W-9s and anything else that belongs with your books, kept beside them.' },
+  // STELLA Free (13 Nov 2026): three tabs that are STELLA Standard and up, each walled on its own
+  // catalog key (PlanWall needs the name and the sentence the lock card reads).
+  { key: 'stella_journal_entries', displayName: 'Journal Entries', section: 'STELLA', route: '/app/services/stella_ledger_accounting?tab=journal', description: 'Adjusting and manual journal entries, beside the ones your transactions post by themselves.' },
+  { key: 'stella_audit_log', displayName: 'Audit Log', section: 'STELLA', route: '/app/services/stella_ledger_accounting?tab=audit', description: 'A record of who changed what in your books, and when.' },
+  { key: 'stella_recurring', displayName: 'Recurring entries', section: 'STELLA', route: '/app/services/stella_ledger_transactions?tab=recurring', description: 'Rent, software and other entries that post to your books by themselves on a schedule.' },
   { key: 'stella_ledger_compliance', displayName: 'Compliance Reminders', section: 'STELLA', route: '/app/services/stella_ledger_accounting?tab=compliance', description: 'Renewals, filings and licenses, with how long you have left.' },
   { key: 'stella_ledger_reports', displayName: 'Reports', section: 'STELLA', route: '/app/services/stella_ledger_reports', description: 'Financial statements in one place: P&L, Balance Sheet, Statement of Cash Flows, AR and AP Aging, the sales-tax return, 1099-NEC forms, and the accountant hand-off pack.' },
   // STELLA pack 2 — the three surfaces that close the QuickBooks gap.

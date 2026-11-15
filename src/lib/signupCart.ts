@@ -120,17 +120,17 @@ export function writeBuyer(b: { email?: string; name?: string }): void {
  *  OLIVER, SPARK and STELLA each count as one). The 7% three-platform tier
  *  (MP7R) was retired 2026-08-21 — one bundle rule. */
 export function bundleDiscountPercent(items: CartItem[]): number {
-  // OLIVER Payments (21 Oct 2026) and SPARK Free (12 Nov 2026), plan key lite,
-  // are free plans and not paid platforms: they never count toward the bundle
+  // OLIVER Payments (21 Oct 2026), SPARK Free (12 Nov 2026) and STELLA Free
+  // (13 Nov 2026), plan key lite, are free plans and not paid platforms: they never count toward the bundle
   // (server: the same rule, oliver-api isFreePlan).
   const distinct = new Set(items.filter((it) => !isFreePlanItem(it)).map((it) => it.product));
   return distinct.size >= 2 ? 5 : 0;
 }
 
-/** True for a free PLAN: OLIVER Payments or SPARK Free (plan key lite). PURE. */
+/** True for a free PLAN: OLIVER Payments, SPARK Free or STELLA Free (plan key lite). PURE. */
 export function isFreePlanItem(it: { product: string; plan?: string | null }): boolean {
   const p = String(it.product).toLowerCase();
-  return (p === "oliver" || p === "spark") && String((it as { plan?: string }).plan || "").toLowerCase() === "lite";
+  return (p === "oliver" || p === "spark" || p === "stella") && String((it as { plan?: string }).plan || "").toLowerCase() === "lite";
 }
 
 /** True when nothing in this item is paid for: OLIVER Payments, or SPARK Free with no Leads

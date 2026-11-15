@@ -9,6 +9,12 @@
 // every STELLA plan). The old addresses stella_db_documents and
 // stella_db_compliance land on these tabs (stella/stellaNavMap).
 //
+// STELLA Free (13 Nov 2026, SCOPE_STELLA_FREE_2026-11-13): Journal Entries
+// (stella_journal_entries) and Audit Log (stella_audit_log) are STELLA Standard
+// and up; each tab walls itself the same way (PlanWall, "Not in your plan" over
+// the real tab). Opening Balances and Bank Reconciliation stay on Free. A Free
+// business opens the page on Opening Balances, not on the locked Journal tab.
+//
 // Four surfaces, one nav slot, four in-page tabs. The STELLA Ledger sub-nav has
 // a hard 8-child cap with no headroom, and these are all "the bookkeeper's
 // drawer" rather than daily-work pages, so they belong together.
@@ -27,6 +33,7 @@ import { OpeningBalances } from "./OpeningBalances";
 import { DocumentLibrary } from "./DocumentLibrary";
 import { ComplianceReminders } from "./ComplianceReminders";
 import { PlanWall } from "../../../components/PlanWall";
+import { useFeatureGate } from "../../../hooks/useFeatureGate";
 import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbSelect, DbField, DbTable,
   DbEmpty, DbNotice, useNotice, Pill, DbModal,
@@ -42,6 +49,13 @@ type JEntry = {
 // ?tab= opens a tab directly — Overview → Finish setup → "Import a bank
 // statement" lands on Bank Reconciliation, where the statement import lives.
 const ACCOUNTING_TABS = ["opening", "journal", "reconcile", "audit", "documents", "compliance"];
+/** The catalog key each walled tab answers to (the tabs not listed are every STELLA plan). */
+export const ACCOUNTING_TAB_FEATURES = {
+  journal: "stella_journal_entries",
+  audit: "stella_audit_log",
+  documents: "stella_ledger_documents",
+  compliance: "stella_ledger_compliance",
+} as const;
 
 export function StellaAccountingPage() {
   const [params] = useSearchParams();
@@ -50,6 +64,10 @@ export function StellaAccountingPage() {
   // A link or a redirect that names a tab (?tab=documents) opens it even when
   // the page is already on screen.
   useEffect(() => { if (ACCOUNTING_TABS.includes(asked)) setTab(asked); }, [asked]);
+  // Journal Entries locked (STELLA Free): open on Opening Balances unless a tab was asked for.
+  const gate = useFeatureGate();
+  const journalLocked = gate.ready && gate.locked(ACCOUNTING_TAB_FEATURES.journal);
+  useEffect(() => { if (journalLocked && !asked) setTab((t) => (t === "journal" ? "opening" : t)); }, [journalLocked, asked]);
   return (
     <StellaShell
       title="Accounting"
@@ -68,9 +86,9 @@ export function StellaAccountingPage() {
         dataTour="stella-accounting-tabs"
       />
       {tab === "opening" && <OpeningBalances />}
-      {tab === "journal" && <JournalTab />}
+      {tab === "journal" && <PlanWall serviceKey={ACCOUNTING_TAB_FEATURES.journal}><JournalTab /></PlanWall>}
       {tab === "reconcile" && <ReconcileTab />}
-      {tab === "audit" && <AuditTab />}
+      {tab === "audit" && <PlanWall serviceKey={ACCOUNTING_TAB_FEATURES.audit}><AuditTab /></PlanWall>}
       {tab === "documents" && <PlanWall serviceKey="stella_ledger_documents"><DocumentLibrary /></PlanWall>}
       {tab === "compliance" && <PlanWall serviceKey="stella_ledger_compliance"><ComplianceReminders /></PlanWall>}
     </StellaShell>

@@ -50,7 +50,8 @@ describe("the card", () => {
   test("it sits on the Bank page above the account types", () => {
     const page = read("pages/stella/StellaBankPage.tsx");
     assert.match(page, /import \{ StripeMoneyCard \} from "\.\/StripeMoneyCard";/);
-    const at = page.indexOf("<StripeMoneyCard />");
+    // STELLA Free (13 Nov 2026): the card takes the lock flag (stella_stripe_money).
+    const at = page.indexOf("<StripeMoneyCard locked={stripeLocked} />");
     assert.ok(at > 0 && at < page.indexOf("{/* Account types explainer */}"));
   });
 });

@@ -26,7 +26,7 @@ export const TOPIC: HelpTopic = {
     "my personal card for business",
   ],
   minutes: 6,
-  updated: "2026-10-31",
+  updated: "2026-11-13",
   sections: [
     {
       heading: "What it is",
@@ -44,6 +44,7 @@ export const TOPIC: HelpTopic = {
         "A personal card you also use for business? Switch on Personal card: business use on it. Its new charges arrive marked needs reimbursement and add up in Owed to you.",
         "Sync now pulls the latest lines; Disconnect stops new lines coming in.",
         "If Connect a bank or card is grayed out, connecting isn't switched on for your account yet. Bring lines in from a statement instead: Ledger & Reporting → Ledger → Inbox → + Record → Import a statement.",
+        "On STELLA Free there is no Connect a bank or card: the page shows Free plan, Import a statement and Add automatic bank sync (a monthly add-on: one bank login, every account behind it; it reads Coming soon until it can be bought). Automatic bank sync is included with STELLA Standard and up; Compare plans opens Plan & Pricing.",
       ],
     },
     {
@@ -67,6 +68,7 @@ export const TOPIC: HelpTopic = {
         "Edit categories, at the top of the Inbox, opens your Chart of Accounts to rename or add a category.",
         "A category picked by mistake can be changed: open the line on Ledger & Reporting → Ledger → Transactions.",
         "Clearing the Inbox once a week keeps every report current.",
+        "The Inbox works the same on every plan, STELLA Free included: lines from an imported statement land there just like lines from a connected bank.",
       ],
     },
   ],

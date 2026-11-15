@@ -56,6 +56,8 @@ import { plaidItemNeedsAttention } from "../../lib/plaidConnectError";
 export interface PlaidStatusInput {
   configured: boolean;
   itemCount: number;
+  /** Statement-import lines added this month (oliver-api, STELLA Free 13 Nov 2026); absent on an older API. */
+  importedThisMonth?: number | null;
 }
 export interface PlaidItemInput {
   is_personal_card?: boolean | number | null;
@@ -83,6 +85,9 @@ export interface StellaSetupInputs {
   /** How many people hold the Accountant role (GET /tenant-users); null = unreadable (a non-admin cannot list them). */
   accountantCount?: number | null;
   accountantPackDownloaded: boolean;
+  /** STELLA Free (13 Nov 2026): automatic bank sync is decided "not in your plan" (catalog
+   *  stella_bank_sync), so step 1 is Import a statement and the connected-card step is left out. */
+  bankSyncLocked?: boolean;
 }
 
 export interface StellaSetupStep {
@@ -159,6 +164,26 @@ export function bankStep(status: PlaidStatusInput | null, items: PlaidItemInput[
     done,
     route: STELLA_SETUP_ROUTES.bank,
     linkLabel: BANK_LINK,
+  };
+}
+
+/**
+ * Step 1 on STELLA Free (SCOPE_STELLA_FREE_2026-11-13: "Finish setup step 1 = Import a statement").
+ * Done once bank lines are in: a statement imported this month, a connection on file, or
+ * anything already booked.
+ */
+export function importStatementStep(status: PlaidStatusInput | null, bookedCount: number | null): StellaSetupStep {
+  const imported = Number(status?.importedThisMonth || 0);
+  const done = imported > 0 || Number(status?.itemCount || 0) > 0 || Number(bookedCount || 0) > 0;
+  return {
+    key: "bank",
+    label: "Import a statement",
+    detail: done
+      ? "Your bank lines are in. Import the next statement when your bank sends it."
+      : "Download a statement from your bank (PDF, CSV or OFX), then use + Record > Import a statement. Automatic bank sync comes with STELLA Standard, or as a $9.99 a month add-on.",
+    done,
+    route: STELLA_SETUP_ROUTES.inbox,
+    linkLabel: "+ Record > Import a statement",
   };
 }
 
@@ -271,9 +296,11 @@ export function accountantAccessStep(accountantCount: number | null | undefined,
 
 /** The six steps, in order. */
 export function stellaSetupSteps(i: StellaSetupInputs): StellaSetupStep[] {
+  // STELLA Free with no connection on file: Import a statement first, no connected-card step.
+  const free = !!i.bankSyncLocked && Number(i.plaidStatus?.itemCount || 0) === 0;
   return [
-    bankStep(i.plaidStatus, i.plaidItems),
-    personalCardStep(i.plaidItems),
+    free ? importStatementStep(i.plaidStatus, i.bookedCount) : bankStep(i.plaidStatus, i.plaidItems),
+    ...(free ? [] : [personalCardStep(i.plaidItems)]),
     coaStep(i.coa, i.coaConfirmedAt ?? null),
     salesTaxStep(i.taxRates),
     firstStatementStep(i.bookedCount),

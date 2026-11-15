@@ -9,7 +9,7 @@
  * nothing here holds an amount. A plan with no price in the catalog is simply
  * not listed.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useAppState } from '../../app/AppState';
 import { useAccessToken } from '../../auth/useAccessToken';
 import { changePlan, type BillingChangeBody } from '../../lib/billingApi';
@@ -24,13 +24,20 @@ export function monthlyPriceWords(plan: Pick<OliverPlan, 'monthly_usd' | 'pricin
   return typeof v === 'number' && v > 0 ? `$${v.toFixed(2)}/mo` : null;
 }
 
-export function CatalogPlanPicker({ product, label, accent, sentence, onDone }: {
+export function CatalogPlanPicker({ product, label, accent, sentence, onDone, buttonWords, after, plain = false }: {
   product: CatalogProduct;
-  /** "STELLA" / "HESTIA": the plan buttons read "<label> <plan> — $x/mo" */
+  /** "STELLA" / "HESTIA": the plan buttons read "<label> <plan>" and "$x/mo" */
   label: string;
   accent: string;
   sentence?: string;
   onDone?: (message: string) => void;
+  /** One sentence per button instead of name + price (STELLA Free's card, 13 Nov 2026:
+   *  "STELLA Standard, $49.99 a month"). null leaves the plan off the list. */
+  buttonWords?: (plan: OliverPlan) => string | null;
+  /** Drawn under the plans (STELLA Free: "Or keep Free and add:" and the bank sync add-on). */
+  after?: ReactNode;
+  /** Outline buttons instead of the product's filled color. */
+  plain?: boolean;
 }) {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
@@ -65,7 +72,8 @@ export function CatalogPlanPicker({ product, label, accent, sentence, onDone }: 
     } finally { setBusy(null); }
   }
 
-  const priced = (plans || []).filter((p) => monthlyPriceWords(p));
+  // A free plan (monthly 0) is never a button here: it has no checkout (STELLA Free, OLIVER Payments).
+  const priced = (plans || []).filter((p) => monthlyPriceWords(p) && (!buttonWords || buttonWords(p)));
   return (
     <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5" data-plan-pick={product}>
       {sentence && <p className="text-xs text-slate-700">{sentence}</p>}
@@ -75,13 +83,20 @@ export function CatalogPlanPicker({ product, label, accent, sentence, onDone }: 
         {priced.map((p) => (
           <button key={p.key} type="button" onClick={() => pick(p.key)} disabled={!!busy}
             data-plan-control={`pick-${p.key}`}
-            className="inline-flex items-center justify-between gap-2 rounded-md px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-            style={{ background: accent }}>
-            <span>{busy === p.key ? 'Opening checkout…' : `${label} ${p.name}`}</span>
-            <span className="tabular-nums">{monthlyPriceWords(p)}</span>
+            className={`inline-flex items-center ${buttonWords ? 'justify-center' : 'justify-between'} gap-2 rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${plain ? 'border border-gray-300 bg-white text-gray-800 hover:bg-gray-50' : 'text-white'}`}
+            style={plain ? undefined : { background: accent }}>
+            {buttonWords ? (
+              <span>{busy === p.key ? 'Opening checkout…' : buttonWords(p)}</span>
+            ) : (
+              <>
+                <span>{busy === p.key ? 'Opening checkout…' : `${label} ${p.name}`}</span>
+                <span className="tabular-nums">{monthlyPriceWords(p)}</span>
+              </>
+            )}
           </button>
         ))}
       </div>
+      {after}
       {comingSoon.map((c) => (
         <p key={c} className="mt-2 text-[11px] text-slate-500" data-coming-soon>{c} - Coming soon</p>
       ))}

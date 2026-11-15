@@ -35,6 +35,7 @@ import { statementExportFor, currentMonth } from "./stellaReportExports";
 import { InsightsFrame } from "../../components/insights/InsightsPage";
 import { stellaData } from "../../analytics/insightsData";
 import { insightsHref } from "../../analytics/insightsNav";
+import { useFeatureGate } from "../../hooks/useFeatureGate";
 
 type Basis = "cash" | "accrual";
 
@@ -63,6 +64,12 @@ export function StellaReportsPage() {
   // each row opens the report's own tab, keeping the month and the basis.
   const keep = { month, basis };
   const stella = stellaData(state.payload?.detail, keep).model;
+  // STELLA Free (13 Nov 2026, SCOPE_STELLA_FREE_2026-11-13 answer 4): every standard report is on
+  // Free, but the Insights areas (stella_ia_insights_trends) are STELLA Standard and up. On a plan
+  // without them each row opens its report right here, in the report window with Export and Print,
+  // instead of linking to an area page that would show "Not in your plan".
+  const gate = useFeatureGate();
+  const areasLocked = gate.ready && gate.locked("stella_ia_insights_trends");
   const tabFor = (g: { dashboardKey: string; key: string; reports: DetailReport[] }) => insightsHref({
     product: "stella", view: "area", group: "trends", area: g.dashboardKey,
     tab: g.key.split(".")[1], report: g.reports[0]?.id, keep,
@@ -127,7 +134,7 @@ export function StellaReportsPage() {
         intro="Your financial statements, grouped by the question they answer. Each opens the full report: pick the month and the basis once, and every report follows. Export and Print are in each report's header."
         controls={controls}
         reportActions={period ? (report: DetailReport) => <ReportActions report={report} period={period} /> : undefined}
-        hrefFor={tabFor}
+        hrefFor={areasLocked ? undefined : tabFor}
         footer={<ReportsHubPage platform="STELLA" bare onAction={(a) => a === "accountant_pack" && setPackOpen(true)} />}
       />
       {packOpen && (

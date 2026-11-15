@@ -119,6 +119,7 @@ export async function loadStellaSetup(
   api: StellaReader,
   storage: PackStorage | null | undefined,
   businessId: string | null | undefined,
+  opts: { bankSyncLocked?: boolean } = {},
 ): Promise<StellaSetupData> {
   const R = STELLA_SETUP_READS;
   const [ps, pi, coa, rates, categorized, reconciled, packRows, confirmRows, members] = await Promise.all([
@@ -135,7 +136,11 @@ export async function loadStellaSetup(
     safeRead(api.get<TenantUsers>(R.tenantUsers)),
   ]);
   const plaidItems = Array.isArray(pi) ? pi : null;
-  const plaidStatus = ps ? { configured: !!ps.configured, itemCount: Number(ps.itemCount || 0) } : null;
+  const raw = ps as (PlaidStatusInput & { imported_this_month?: number | null }) | null;
+  const plaidStatus = raw ? {
+    configured: !!raw.configured, itemCount: Number(raw.itemCount || 0),
+    ...(raw.imported_this_month != null ? { importedThisMonth: Number(raw.imported_this_month) } : {}),
+  } : null;
   const c = pagedTotal(categorized);
   const r = pagedTotal(reconciled);
   const bookedCount = c === null && r === null ? null : (c || 0) + (r || 0);
@@ -150,6 +155,7 @@ export async function loadStellaSetup(
       bookedCount,
       accountantCount: accountantCountOf(members),
       accountantPackDownloaded: packRecorded || packDownloaded(storage, businessId),
+      bankSyncLocked: !!opts.bankSyncLocked,
     }),
     plaidStatus,
     plaidItems,

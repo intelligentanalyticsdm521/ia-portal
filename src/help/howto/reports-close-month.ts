@@ -65,6 +65,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "Close months in order, oldest first. The STELLA Dashboard's Month-end close tile names the next month to close.",
         "You can also ask IDA, for example Close October's books. IDA checks the month is ready first, then shows a card: it closes the month only when you press Allow once, it asks every time (there is no Always for closing a month), and Undo reopens it.",
+        "Period Close, Journal Entries, Insights and Custom Reporting are STELLA Standard and up. On STELLA Free every report above is included: open them from Ledger & Reporting → Dashboard, Go to → Reports, where Open report opens each one with its Export and Print. Period Close shows the Not in your plan card, and the Month-end close tile says Comes with STELLA Standard.",
         "Custom reports of your own are under Ledger & Reporting → Custom Reporting → Report Builder, and can be sent on a schedule from Scheduled Reports.",
       ],
     },

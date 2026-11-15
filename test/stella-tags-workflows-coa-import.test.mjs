@@ -42,7 +42,8 @@ test("the rail says Ledger & Reporting; the menu header and the tour agree; Ask 
   assert.match(rail, /\{ key: "stella", label: "Ledger & Reporting", tagline: "STELLA"/);
   assert.doesNotMatch(rail, /Ledger & Data Management/);
   assert.match(strip(read("src/components/SubNav.tsx")), /productName: "STELLA",\n\s*tagline: "Ledger & Reporting",/);
-  assert.match(read("src/journeys/stellaJourney.ts"), /productLabel: "STELLA: Ledger & Reporting"/);
+  // No em dash on screen (STELLA Free, 12 Nov 2026): the tour names the group like the other journeys.
+  assert.match(read("src/journeys/stellaJourney.ts"), /productLabel: "Ledger & Reporting"/);
   assert.match(read("src/lib/askArgusData.ts"), /stella: "Ledger & Reporting \(STELLA\)"/);
   for (const f of ["src/lib/askArgusData.ts", "src/pages/settings/TenantSettings.tsx", "src/journeys/stellaJourney.ts", "src/journeys/content/stellaPages.ts"]) {
     assert.doesNotMatch(strip(read(f)), /Data Management|data management/, f);

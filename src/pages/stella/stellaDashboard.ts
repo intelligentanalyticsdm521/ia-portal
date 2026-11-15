@@ -68,11 +68,14 @@ export interface NeedsYouInputs {
   lastMonthCount: number | null;
   /** Today, YYYY-MM-DD, in the viewer's own time zone. */
   today: string;
+  /** STELLA Free: Period Close (stella_settings_period_close) is decided not in the plan; its `needs`. */
+  closeLockedNeeds?: string | null;
 }
 
 // ── Tiles ───────────────────────────────────────────────────────────────────
 
-export type NeedState = "needs_you" | "clear" | "unknown";
+// "locked" (STELLA Free, 13 Nov 2026): the tile's feature is not in the plan; one lock line.
+export type NeedState = "needs_you" | "clear" | "unknown" | "locked";
 
 export interface NeedTile {
   key: "inbox" | "bills" | "owed" | "close";
@@ -303,13 +306,26 @@ export function closeTile(periods: PeriodInput[] | null, lastMonthCount: number 
   };
 }
 
+/** Month-end close on a plan without Period Close (STELLA Free): one lock line, never "isn't closed yet". */
+export function closeLockedTile(needs: string): NeedTile {
+  return {
+    key: "close",
+    title: "Month-end close",
+    route: STELLA_DASHBOARD_ROUTES.periodClose,
+    linkLabel: "Settings > Period Close",
+    state: "locked",
+    headline: `Comes with ${needs}`,
+    detail: "Period Close locks a finished month so your reports stop moving.",
+  };
+}
+
 /** The four tiles, in order. */
 export function stellaNeedsYou(i: NeedsYouInputs): NeedTile[] {
   return [
     inboxTile(i.overview),
     billsTile(i.apAging, i.today),
     owedTile(i.overview),
-    closeTile(i.periods, i.lastMonthCount, i.today),
+    i.closeLockedNeeds ? closeLockedTile(i.closeLockedNeeds) : closeTile(i.periods, i.lastMonthCount, i.today),
   ];
 }
 
