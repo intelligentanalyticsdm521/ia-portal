@@ -24,7 +24,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { JSDOM } from "jsdom";
 import {
-  cardStateFrom, savePayload, cardProblem, lookFrom, ctaFrom, previewConfig, previewDocument, topicsShown, answerFor, textOn, DEFAULT_WORDING,
+  cardStateFrom, savePayload, cardProblem, lookFrom, ctaFrom, previewConfig, previewDocument, topicsShown, answerFor, groupReply, pageButton, textOn, DEFAULT_WORDING,
 } from "../src/lib/websiteChat.ts";
 
 const ROOT = new URL("../", import.meta.url);
@@ -88,7 +88,11 @@ test("the same face and button as LUMEN (P3): the preview is drawn with what the
     assert.deepEqual(ctaFrom(s, "641-430-4320", "rollinginit.example"), lumen.look.ctaFor({ config: toLumenConfig(s), phone: "641-430-4320", domain: "rollinginit.example" }), JSON.stringify(c));
   }
   for (const [label, url] of [["Commercial Snow Removal", "https://x.example/snow/"], ["SEO Services", null], ["Web Design.", "https://x.example/#web"]]) {
-    assert.equal(answerFor(label, url), lumen.intake.answerFor({ label, url }));
+    for (const biz of ["Intelligent Analytics", null, "A business name far too long to read well in one sentence"]) {
+      assert.equal(answerFor(label, biz), lumen.intake.answerFor({ label, url }, biz));
+      assert.equal(groupReply(label, biz), lumen.intake.groupReply(label, biz));
+    }
+    assert.deepEqual(pageButton(label, url), lumen.intake.pageButton({ label, url }));
   }
   assert.equal(textOn("#FEC82C"), lumen.look.textOn("#FEC82C"));
 });
@@ -102,7 +106,14 @@ test("the preview's settings: the topics with hide and rename, Something else, t
   assert.deepEqual(topicsShown(found, s).map((t) => [t.label, t.hidden]), [["Snow plowing", false], ["Salting", true]]);
   const cfg = previewConfig(s, { businessName: "Rolling In It", brand: { color: "#3AAED4" }, phone: "641-430-4320", topics: found });
   assert.deepEqual(cfg.intake.opening.buttons.map((b) => b.label), ["Snow plowing", "Something else"]);
-  assert.equal(cfg.intake.topics[0].answer, "Yes, we offer snow plowing. Here's the page: https://x.example/snow/");
+  assert.equal(cfg.intake.topics[0].answer, "Yes, Rolling In It offers Snow plowing.", "the owner's own words and casing, the business named, no address");
+  assert.deepEqual(cfg.intake.topics[0].page, { id: "page", label: "See Snow plowing", type: "link", url: "https://x.example/snow/" });
+  const grouped = [
+    { ...found[0], group: "Digital Presence", group_id: "g1" }, { ...found[1], group: "Digital Marketing", group_id: "g2" },
+  ];
+  const g = previewConfig(cardStateFrom({}, {}), { businessName: "Rolling In It", brand: {}, topics: grouped });
+  assert.deepEqual(g.intake.opening.buttons.map((b) => b.label), ["Digital Presence", "Digital Marketing", "Something else"], "two groups: the groups first");
+  assert.equal(g.intake.groups[0].reply, "Here's what Rolling In It offers in Digital Presence:");
   assert.equal(cfg.powered.words, "Powered by IDA AI");
   assert.equal(cfg.greeting, "Hi! What do you need?");
   const doc = previewDocument("https://lumen.example/", cfg, true, "Rolling </script> In It");
@@ -197,7 +208,7 @@ const radio = (host, words) => [...host.querySelectorAll("label")].find((l) => t
 const SITE = { site_id: "5b7c1f00-0000-4000-8000-0000000000d1", kind: "arion_site", label: "rollinginit.example", domain: "rollinginit.example" };
 const META = { business_name: "Rolling In It", phone: "641-430-4320", default_wording: "Book your consultation here.", ack_preview: "Thanks, we've got that." };
 const TOPICS = [
-  { key: "topic:/services/snow/", id: "t1", found: "Commercial Snow Removal", label: "Commercial Snow Removal", url: "https://rollinginit.example/services/snow/", hidden: false, answer: "Yes, we offer commercial snow removal. Here's the page: https://rollinginit.example/services/snow/" },
+  { key: "topic:/services/snow/", id: "t1", found: "Commercial Snow Removal", label: "Commercial Snow Removal", url: "https://rollinginit.example/services/snow/", hidden: false, answer: "Yes, Rolling In It offers Commercial Snow Removal.", group: "Digital Presence", group_id: "g1" },
   { key: "topic:/services/salting/", id: "t2", found: "Salting and De-icing", label: "Salting and De-icing", url: "https://rollinginit.example/services/salting/", hidden: false, answer: "" },
 ];
 
@@ -243,13 +254,15 @@ test("the topics are the website's: shown with each answer, hide and rename only
   const card = await mountCard();
   try {
     const words = text(card.host);
-    assert.ok(words.includes("Yes, we offer commercial snow removal. Here's the page: https://rollinginit.example/services/snow/"));
+    assert.ok(words.includes("Yes, Rolling In It offers Commercial Snow Removal. Then a button: See Commercial Snow Removal"));
+    assert.equal(card.host.querySelector("[data-intake-group]")?.textContent, "Digital Presence", "grouped the way the menu groups them");
+    assert.equal(/https?:\/\//.test(text(card.host.querySelector('[data-tour="chat-intake"]'))), false, "never a raw address");
     assert.ok(words.includes("Something else"));
     assert.equal(button(card.host, "+ Add a topic"), undefined, "no topic is typed in");
     const show = card.host.querySelector('input[aria-label="Show Salting and De-icing"]');
     await click(show);
     await type(card.host.querySelector('input[aria-label="Name for Commercial Snow Removal"]'), "Snow plowing");
-    assert.ok(text(card.host).includes("Yes, we offer snow plowing."), "the answer follows the new name");
+    assert.ok(text(card.host).includes("Yes, Rolling In It offers Snow plowing."), "the answer follows the new name");
     await click(radio(card.host, "Just a ?"));
     await type(card.host.querySelector('textarea[aria-label="Greeting"]'), "Hi! Ask us about snow.");
     await click(button(card.host, "Save"));

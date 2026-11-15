@@ -735,7 +735,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "IDA Intake: what visitors can pick",
         body:
-          "The products and services found on your own website, read every time you publish it. Each one is a button with its answer and the page link. Rename one or untick Show to hide it; nothing has to be typed in.",
+          "The products and services found on your own website, read every time you publish it, grouped the way your menu groups them. Each one is a button; its answer names your business and a See button opens its page. Rename one or untick Show to hide it; nothing has to be typed in.",
         targetSelector: '[data-tour="chat-intake"], .spark-page',
         placement: "right",
       },

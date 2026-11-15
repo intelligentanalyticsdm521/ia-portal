@@ -135,7 +135,7 @@ export function WebsiteChatSettings({ site, meta, onSaved }: { site: WebsiteChat
   const brand = useMemo(() => ({ color: swatches[0] || null, logo_url: kit?.logo_url || null }), [swatches, kit]);
   const chosenColor = s.color || swatches[0] || null;
 
-  const shownTopics = useMemo(() => topicsShown(topics || [], s), [topics, s]);
+  const shownTopics = useMemo(() => topicsShown(topics || [], s, businessName), [topics, s, businessName]);
   const config = useMemo(() => previewConfig(s, {
     businessName, brand, phone, domain: site.domain, hoursLine: meta?.hours_line || null, ack: meta?.ack_preview || null, topics: topics || [],
   }), [s, businessName, brand, phone, site.domain, meta, topics]);
@@ -343,7 +343,7 @@ export function WebsiteChatSettings({ site, meta, onSaved }: { site: WebsiteChat
         {/* ── IDA Intake: what visitors can pick ──────────────────── */}
         <Box title="IDA Intake: what visitors can pick" note="Every plan with website chat" tour="chat-intake">
           <div className="py-2.5 text-[11px] text-slate-500">
-            Each topic is a button in your chat. They come from your own website: the products and services in its menu and pages, read every time you publish. A visitor who types instead is matched to a topic by its words; no match gets your wording and button, and the message lands in your inbox.
+            Each topic is a button in your chat. They come from your own website: the products and services in its menu (grouped the way your menu groups them) or on its Services or Products page, read every time you publish. With two or more groups, visitors pick a group first, then a service. A visitor who types instead is matched to a topic by its words; no match gets your wording and button, and the message lands in your inbox.
           </div>
           {topics === null ? (
             <div className="pb-2 text-xs text-slate-500">Reading your website...</div>
@@ -355,8 +355,12 @@ export function WebsiteChatSettings({ site, meta, onSaved }: { site: WebsiteChat
             </div>
           ) : (
             <ul className="space-y-1.5 pb-2">
-              {shownTopics.map((t) => (
-                <li key={t.key} className={`rounded-lg border border-slate-200 px-2.5 py-2 ${t.hidden ? "bg-slate-50 opacity-60" : "bg-white"}`}>
+              {shownTopics.map((t, i) => (
+                <li key={t.key} className="list-none">
+                {t.group && t.group !== shownTopics[i - 1]?.group && (
+                  <div className="mb-1 mt-2 text-[11px] font-bold uppercase tracking-wide text-slate-500" data-intake-group>{t.group}</div>
+                )}
+                <div className={`rounded-lg border border-slate-200 px-2.5 py-2 ${t.hidden ? "bg-slate-50 opacity-60" : "bg-white"}`}>
                   <div className="flex flex-wrap items-center gap-2">
                     <input
                       value={s.topics[t.key]?.label ?? t.found} maxLength={120} aria-label={`Name for ${t.found}`}
@@ -371,7 +375,11 @@ export function WebsiteChatSettings({ site, meta, onSaved }: { site: WebsiteChat
                       Show
                     </label>
                   </div>
-                  <div className="mt-1 text-[11px] text-slate-500">{t.answer}</div>
+                  <div className="mt-1 text-[11px] text-slate-500">
+                    {t.answer}
+                    {t.page && <> Then a button: <b className="text-slate-700">{t.page.label}</b></>}
+                  </div>
+                </div>
                 </li>
               ))}
               <li className="rounded-lg border border-dashed border-slate-200 px-2.5 py-1.5 text-[11px] text-slate-500">

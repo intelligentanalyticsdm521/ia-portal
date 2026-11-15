@@ -44,6 +44,10 @@ export interface IntakeTopic {
   hidden: boolean;
   answer: string;
   words?: string;
+  /** The menu group it sits in ("Digital Presence"), null for none. */
+  group?: string | null;
+  group_id?: string | null;
+  group_url?: string | null;
 }
 
 export interface CardState {
@@ -73,6 +77,7 @@ export const POWERED = { words: "Powered by IDA AI", mark_path: "/api/v1/ida-dem
 export const OTHER_LABEL = "Something else";
 export const OTHER_ANSWER = "Happy to help. Type what you need below.";
 export const AFTER_LABEL = "Or pick what you need:";
+export const ALL_REPLY = "Here's everything we offer. Pick one:";
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const pick = <T extends string>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
@@ -210,24 +215,51 @@ export function ctaFrom(s: CardState, phone: string | null | undefined, domain?:
   return { wording, buttons };
 }
 
-/** "Commercial Snow Removal" -> "commercial snow removal"; SEO stays SEO (LUMEN intake.js phrase). */
-export function phrase(label: string): string {
-  return String(label || "").trim().split(/\s+/).map((w) => ((w.match(/[A-Z0-9]/g) || []).length >= 2 ? w : w.toLowerCase())).join(" ");
+/** "Intelligent Analytics offers" when the name fits a sentence, else "we offer" (LUMEN intake.js who). */
+function offers(business: string | null | undefined): string {
+  const b = String(business || "").trim();
+  return b && b.length <= 40 && b.toLowerCase() !== "us" ? `${b} offers` : "we offer";
 }
 
-/** A topic's generic answer (LUMEN intake.js answerFor). */
-export function answerFor(label: string, url: string | null): string {
-  const what = phrase(label).replace(/[.!?]+$/, "");
-  return url ? `Yes, we offer ${what}. Here's the page: ${url}` : `Yes, we offer ${what}.`;
+/**
+ * A topic's generic answer (LUMEN intake.js answerFor): the site's own casing, the business named,
+ * never an address in the words ("Yes, Intelligent Analytics offers Web Design.").
+ */
+export function answerFor(label: string, business?: string | null): string {
+  const what = String(label || "").trim().replace(/[.!?]+$/, "");
+  return `Yes, ${offers(business)} ${what}.`;
+}
+
+/** The topic's page as a button (LUMEN intake.js pageButton). */
+export function pageButton(label: string, url: string | null) {
+  if (!url) return null;
+  return { id: "page", label: `See ${String(label || "").trim()}`.slice(0, 80), type: "link" as const, url };
+}
+
+/** "Here's what Intelligent Analytics offers in Digital Presence:" (LUMEN intake.js groupReply). */
+export function groupReply(label: string, business?: string | null): string {
+  return `Here's what ${offers(business)} in ${String(label || "").trim()}:`;
 }
 
 /** The topics with the card's hide and rename applied, as visitors would see them. */
-export function topicsShown(found: IntakeTopic[], s: CardState) {
+export function topicsShown(found: IntakeTopic[], s: CardState, business?: string | null) {
   return found.map((t) => {
     const o = s.topics[t.key] || {};
     const label = String(o.label || "").trim() || t.found;
-    return { ...t, label, hidden: o.hidden === true, answer: answerFor(label, t.url) };
+    return { ...t, label, hidden: o.hidden === true, answer: answerFor(label, business), page: pageButton(label, t.url) };
   });
+}
+
+/** The menu's groups of the shown topics, in order; only when there are two or more (LUMEN groupsOf). */
+export function groupsShown(shown: Array<IntakeTopic & { hidden: boolean }>, business?: string | null) {
+  const map = new Map<string, { id: string; label: string; url: string | null; topic_ids: string[]; reply: string }>();
+  for (const t of shown) {
+    if (t.hidden || !t.group || !t.group_id) continue;
+    if (!map.has(t.group_id)) map.set(t.group_id, { id: t.group_id, label: t.group, url: t.group_url || null, topic_ids: [], reply: groupReply(t.group, business) });
+    map.get(t.group_id)!.topic_ids.push(t.id);
+  }
+  const groups = [...map.values()];
+  return groups.length >= 2 ? groups : [];
 }
 
 /**
@@ -240,8 +272,13 @@ export function previewConfig(s: CardState, ctx: {
 }) {
   const look = lookFrom(s, ctx.businessName, ctx.brand);
   const cta = ctaFrom(s, ctx.phone, ctx.domain);
-  const shown = topicsShown(ctx.topics, s).filter((t) => !t.hidden);
-  const buttons = shown.map((t) => ({ id: t.id, label: t.label, type: "choice" as const }));
+  const all = topicsShown(ctx.topics, s, ctx.businessName);
+  const shown = all.filter((t) => !t.hidden);
+  const groups = groupsShown(all, ctx.businessName);
+  const grouped = new Set(groups.flatMap((g) => g.topic_ids));
+  const buttons = groups.length
+    ? [...groups.map((g) => ({ id: g.id, label: g.label, type: "choice" as const })), ...shown.filter((t) => !grouped.has(t.id)).map((t) => ({ id: t.id, label: t.label, type: "choice" as const }))]
+    : shown.map((t) => ({ id: t.id, label: t.label, type: "choice" as const }));
   if (buttons.length) buttons.push({ id: "other", label: OTHER_LABEL, type: "choice" });
   return {
     enabled: true,
@@ -255,10 +292,13 @@ export function previewConfig(s: CardState, ctx: {
     playbook: null,
     intake: {
       placeholder: "Type what you need",
-      opening: { kind: "buttons", node_id: "ida-intake", intake: true, cta: null, buttons_label: null, buttons },
-      topics: shown.map((t) => ({ id: t.id, label: t.label, answer: t.answer, words: t.words || "" })),
+      opening: { kind: "buttons", node_id: "ida-intake", intake: true, cta: null, buttons_label: null, ...(buttons.length > 8 ? { more_after: 6 } : {}), buttons },
+      topics: shown.map((t) => ({ id: t.id, label: t.label, answer: t.answer, words: t.words || "", page: t.page, group_id: t.group_id || null })),
+      groups,
       other_answer: OTHER_ANSWER,
+      all_reply: ALL_REPLY,
       cta,
+
     },
   };
 }

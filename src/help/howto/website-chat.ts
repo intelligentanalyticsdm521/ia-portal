@@ -72,7 +72,9 @@ export const TOPIC: HelpTopic = {
     {
       heading: "IDA Intake: what visitors can pick",
       steps: [
-        "The topics are the products and services found on your website, read every time you publish it in Website Studio. Each shows its answer: Yes, we offer the service, and its page.",
+        "The topics are the products and services found on your website, read every time you publish it in Website Studio: your menu's Services or Products list, grouped the way your menu groups them, or the services on your Services or Products page. About, Pricing, Blog, Contact and legal pages are never topics.",
+        "Each shows its answer in your own words, for example Yes, your business offers Web Design, and then a See button that opens the service's page.",
+        "With two or more groups, visitors pick a group first (for example Digital Presence), then a service in it; All services goes back to the groups.",
         "To rename a topic, type the new name in its box. To hide one, untick Show.",
         "Something else is always last: a visitor who picks it is asked to type what they need.",
         "A visitor who types instead is matched to a topic by its words. A message that matches none gets your wording and button, and lands in your inbox as a lead.",
