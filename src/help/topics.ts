@@ -74,6 +74,8 @@ import { TOPIC as addAWebsite } from "./howto/add-a-website";
 import { TOPIC as freeWebsite } from "./howto/free-website";
 // 16 Nov 2026: business mailboxes on your own domain (MOCKUP_BUSINESS_MAILBOXES_2026-11-10, item 7.7).
 import { TOPIC as businessMailboxes } from "./howto/business-mailboxes";
+// 16 Nov 2026: the agency platform (MOCKUP_AGENCY_PLATFORM_2026-11-10), behind its switch.
+import { TOPIC as agencyPlatform } from "./howto/agency-platform";
 import { TOPIC as siteMigration } from "./howto/site-migration";
 import { TOPIC as creativeStudioPosts } from "./howto/creative-studio-posts";
 // 16 Nov 2026: Media Studio's logo tools (approved mockup MOCKUP_MEDIA_STUDIO_LOGO_2026-11-11).
@@ -105,7 +107,7 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
-  findYourWayAround, businessProfileBrandKit, teamRolesAgency, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, buyAddOns, businessGroup, groupBill,
+  findYourWayAround, businessProfileBrandKit, teamRolesAgency, agencyPlatform, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, buyAddOns, businessGroup, groupBill,
   askIda, askArgusDoIt,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,

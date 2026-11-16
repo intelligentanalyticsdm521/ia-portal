@@ -31,7 +31,7 @@ const TREE = menuTree();
 
 /** The scope's topics, by id (1 Nov 2026: cold-email-setup, lead-journey and call-list became set-up-lead-gen; 2 Nov 2026: sales-addon joined; 6 Nov 2026: ai-website-build joined (ai-website-in-minutes folded into it 7 Nov), ask-argus-do-it and argus-permissions joined, the website interview scope; 9 Nov 2026: what-reaches-your-phone joined, Runs itself; 11 Nov 2026: install-the-app joined, IDA apps; 12 Nov 2026: site-migration joined, Bring your current site over; 15 Nov 2026: add-a-website joined, Add another website; website-mega-menu joined, Build a mega menu). */
 const SCOPE_TOPICS = [
-  "find-your-way-around", "business-profile-brand-kit", "team-roles-agency", "hestia-plans" /* 16 Nov 2026: HESTIA on the pricing page */, "what-reaches-your-phone", "install-the-app", "choose-your-plans" /* 16 Nov 2026: the pricing page */, "buy-add-ons" /* 16 Nov 2026: add-ons bought in the app (item 3.8) */,
+  "find-your-way-around", "business-profile-brand-kit", "team-roles-agency", "agency-platform" /* 16 Nov 2026: the agency platform, behind its switch */, "hestia-plans" /* 16 Nov 2026: HESTIA on the pricing page */, "what-reaches-your-phone", "install-the-app", "choose-your-plans" /* 16 Nov 2026: the pricing page */, "buy-add-ons" /* 16 Nov 2026: add-ons bought in the app (item 3.8) */,
   // 11 Nov 2026: business groups, phase 1 (the business picker and the group bill).
   "business-group", "group-bill",
   // 11 Nov 2026: Ask IDA's group (the approved Ask IDA chat): ask-ida took in ask-argus-projects; ask-argus-do-it moved in.

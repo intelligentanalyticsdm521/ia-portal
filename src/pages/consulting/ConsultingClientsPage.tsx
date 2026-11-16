@@ -16,6 +16,7 @@ import { Building2, ExternalLink, Eye, Search, Mail, Phone, User, Folder, CheckC
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { IadmModal, IadmButton, CORE_BLUE } from "../../components/IadmModal";
 import { useAppState } from "../../app/AppState";
+import { useAgencyWorkspace } from "../../hooks/useAgencyWorkspace";
 
 interface ClientRow {
   tenant_id: string;
@@ -86,6 +87,13 @@ export default function ConsultingClientsPage() {
   // section is already founder-only via AppShell's applyConsultingNavFilter,
   // but we double-gate the action button as defence in depth.
   const isFounder = !!appState.bootstrap?.user?.isFounder;
+  // MOCKUP_AGENCY_PLATFORM_2026-11-10 screen 3 (16 Nov 2026): with the agency
+  // platform on, an agency's own people get this page for their own clients
+  // only (oliver-api keeps the list to the caller's clients). They open a
+  // client the same way, through the access their agency gave them.
+  const { agencyTenantId } = useAgencyWorkspace();
+  const canViewAs = isFounder || !!agencyTenantId;
+  const agencyName = agencyTenantId ? (appState.active?.tenant?.tenantFullName || appState.active?.tenant?.tenantName || "") : "";
   const [rows, setRows] = useState<ClientRow[]>([]);
   const [clientsNav, setClientsNav] = useState<ClientsNavRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -222,6 +230,7 @@ export default function ConsultingClientsPage() {
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
           <Building2 className="h-6 w-6" style={{ color: CORE_BLUE }} />
           Clients
+          {agencyName ? <span data-tour="agency-clients-name" className="ml-1 text-base font-medium text-slate-500">{agencyName}</span> : null}
         </h1>
         <p className="text-sm text-slate-500 mt-1">
           Open a client's workspace to run consulting work: SPARK campaigns, OLIVER templates, ARION insights, as if you were signed in to their account. Everything you do there is recorded under your name.
@@ -272,7 +281,7 @@ export default function ConsultingClientsPage() {
                     <td className="px-4 py-3 text-slate-600">{branchReasonLabel(c.branch_reason)}</td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-2">
-                        {isFounder && hasTenant ? (
+                        {canViewAs && hasTenant ? (
                           <button
                             onClick={(e) => { e.stopPropagation(); if (c.tenant_id) openClientWorkspace(c.tenant_id); }}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50"

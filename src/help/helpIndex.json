@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 237,
-  "topics": 58
+  "topics": 59
  },
  "excluded": {
   "router_keys": {
@@ -24,6 +24,7 @@
   },
   "routes": {
    "/app": "the signed-in layout, not a page",
+   "/app/settings/brand": "an agency's own brand page, shown only to an agency's people with the agency platform switched on; taught by the How To agency-platform",
    "/app/settings/tours": "redirects to another page",
    "/app/settings/walkthroughs": "redirects to another page",
    "/app/settings/argus-data-plan": "redirects to another page",
@@ -38,6 +39,7 @@
    "/app/admin/free-websites": "the platform team's own pages",
    "/app/admin/email-senders": "the platform team's own pages",
    "/app/admin/email-senders/:tenantId": "the platform team's own pages",
+   "/app/admin/agencies": "the platform team's own pages",
    "/app/admin/spam-monitor": "the platform team's own pages",
    "/app/admin/il-learning": "the platform team's own pages",
    "/app/admin/agents": "the platform team's own pages",
@@ -8140,6 +8142,49 @@
    "inMenu": false,
    "parent": "settings_team_members",
    "topic": "team-roles-agency"
+  },
+  {
+   "id": "topic:agency-platform",
+   "kind": "topic",
+   "name": "Your agency",
+   "product": "consulting",
+   "area": "Consulting",
+   "section": null,
+   "path": [
+    "Consulting",
+    "Clients"
+   ],
+   "route": "/app/admin/consulting/clients",
+   "answer": "An agency runs its clients on IDA under its own name. Your clients are in Consulting → Clients: only your own, with Onboard client for a new one. Your team (Team Members) says which of your clients each person can open, and Your brand puts your logo, colors, portal address and email sender on every screen and message your clients get.",
+   "asks": [
+    "create an agency",
+    "start my agency",
+    "how do agencies work",
+    "add a client to my agency",
+    "give my team access to a client",
+    "who can open which client",
+    "set my agency brand",
+    "white label for my clients",
+    "use my own domain for my clients",
+    "send email as my agency",
+    "remove powered by ida"
+   ],
+   "synonyms": [
+    "Run your agency on IDA: clients, team and your brand"
+   ],
+   "feature": {
+    "key": "consulting_workspace",
+    "product": "consulting",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "consulting.consulting_workspace",
+   "inMenu": false,
+   "parent": "consulting_workspace",
+   "topic": "agency-platform"
   },
   {
    "id": "topic:hestia-plans",

@@ -23,6 +23,8 @@ import { PublicFormPage } from './pages/public/PublicFormPage';
 import { PublicFeesPage } from './pages/public/PublicFeesPage';
 // ARION Free: Report this site (MOCKUP_FREE_SITES screen 3, approved 16 Nov 2026). Public, no sign-in.
 import { ReportSitePage } from './pages/public/ReportSitePage';
+// The agency platform's Create your agency (MOCKUP_AGENCY_PLATFORM_2026-11-10 screen 2).
+import { AgencyStartPage } from './pages/agency/AgencyStartPage';
 import { PublicProposalPage } from './pages/public/PublicProposalPage';
 import { BusinessCardPublicPage } from './pages/public/BusinessCardPublicPage';
 
@@ -126,6 +128,7 @@ import { ConsultantWorkspaceEntry } from './app/ConsultantWorkspaceEntry';
 // non-founders (see ServiceRouter consulting dispatch). RequireFounderRoute
 // gates every child so clients who land here directly get bounced to /overview.
 import { RequireFounderRoute } from './app/RequireFounderRoute';
+import { RequireAgencyWorkspaceRoute } from './app/RequireAgencyWorkspaceRoute';
 // Lead Gen's SEARCH surfaces are gated by the server's allow-list, not by who
 // you are (SPARK pack 1). The founder's Lead Gen ADMIN below keeps
 // RequireFounderRoute — that one really is internal tooling.
@@ -162,6 +165,9 @@ const FreeWebsitesPageAdmin = lazy(() => import('./pages/admin/FreeWebsitesPage'
 const EmailSendersPageAdmin = lazy(() => import('./pages/admin/EmailSendersPage'));
 // Business mailboxes: Platform admin > Mailboxes waiting (MOCKUP_BUSINESS_MAILBOXES screen 4, 16 Nov 2026), founder only.
 const MailboxesWaitingPageAdmin = lazy(() => import('./pages/admin/MailboxesWaitingPage'));
+// The agency platform (MOCKUP_AGENCY_PLATFORM_2026-11-10, 16 Nov 2026): Your brand, and Founder > Agencies.
+const AgencyBrandPage = lazy(() => import('./pages/settings/AgencyBrandPage'));
+const AgenciesPageAdmin = lazy(() => import('./pages/admin/AgenciesPage'));
 // Agents across businesses — the founder's rollup, and the ONLY surface that
 // shows what agent work costs us. LUMEN's /il/admin routes 403 non-founders
 // on their own, so the route gate here is belt, not braces.
@@ -248,6 +254,9 @@ export function App() {
           <Route path="/fees" element={<PublicFeesPage />} />
           {/* Every free website's badge links here: "Report this site" (arion-api lib/freeSites/overlay.js). */}
           <Route path="/report-site" element={<ReportSitePage />} />
+          {/* Create your agency (MOCKUP_AGENCY_PLATFORM_2026-11-10 screen 2, built 16 Nov 2026):
+              getida.ai/agencies/ "Start your agency". Signs in first; off unless VITE_AGENCY_PLATFORM. */}
+          <Route path="/agency/start" element={<AgencyStartPage />} />
           <Route path="/welcome" element={<WelcomePage />} />
 
           {/* F3 — Public revision page.  The token is a URL-safe hex
@@ -330,6 +339,9 @@ export function App() {
             <Route path="settings/sender-domain" element={<SenderDomainPage />} />
             <Route path="settings/plan-pricing" element={<PlanPricingSettingsPage />} />
             <Route path="settings/team-members" element={<TeamMembersSettingsPage />} />
+            {/* Your brand (MOCKUP_AGENCY_PLATFORM_2026-11-10 screen 5, 16 Nov 2026): an agency's own
+                people, agency platform switched on; anyone else reads one sentence. */}
+            <Route path="settings/brand" element={<Suspense fallback={null}><AgencyBrandPage /></Suspense>} />
             <Route path="settings/integrations" element={<IntegrationsSettingsPage />} />
             {/* Help (1 Nov 2026): the How To guides, every walkthrough and section written
                 out. /app/help/docs lands on the list; an old How To address (/app/help/<id>)
@@ -434,6 +446,16 @@ export function App() {
                 }
               />
             </Route>
+            <Route path="admin/agencies" element={<RequireFounderRoute />}>
+              <Route
+                index
+                element={
+                  <Suspense fallback={<AdminRouteLoading />}>
+                    <AgenciesPageAdmin />
+                  </Suspense>
+                }
+              />
+            </Route>
             <Route path="admin/spam-monitor" element={<RequireFounderRoute />}>
               <Route
                 index
@@ -487,7 +509,11 @@ export function App() {
                 RequireFounderRoute bounces non-founders to /app/overview. Old
                 /app/services/consulting_{workspace,tickets,projects,onboard_client,documents}
                 redirect founders here at the ServiceRouter level and 404 non-founders. */}
-            <Route path="admin/consulting" element={<RequireFounderRoute />}>
+            {/* 16 Nov 2026 (MOCKUP_AGENCY_PLATFORM_2026-11-10 screen 3): with the agency
+                platform switched on, an agency's own people get Clients, Work, Projects
+                and Onboard client for their own clients (RequireAgencyWorkspaceRoute; the
+                founder passes as before). The Document Library stays founder only. */}
+            <Route path="admin/consulting" element={<RequireAgencyWorkspaceRoute />}>
               <Route index element={<Navigate to="clients" replace />} />
               <Route
                 path="clients"
@@ -521,14 +547,16 @@ export function App() {
                   </Suspense>
                 }
               />
-              <Route
-                path="document-library"
-                element={
-                  <Suspense fallback={<AdminRouteLoading />}>
-                    <ConsultingDocumentLibraryPageAdmin />
-                  </Suspense>
-                }
-              />
+              <Route path="document-library" element={<RequireFounderRoute />}>
+                <Route
+                  index
+                  element={
+                    <Suspense fallback={<AdminRouteLoading />}>
+                      <ConsultingDocumentLibraryPageAdmin />
+                    </Suspense>
+                  }
+                />
+              </Route>
             </Route>
 
             {/* Personal account settings (hamburger menu items) */}

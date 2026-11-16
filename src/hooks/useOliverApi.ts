@@ -10,6 +10,7 @@ import { oliverGet, oliverPost, oliverPatch, oliverPut, oliverDelete, oliverUplo
 import { useClientTenantIdOverride } from "../lib/clientTenantContext";
 import type { PlanRefusal } from "../lib/planRefusal";
 import { useIsFounder } from "./useIsFounder";
+import { useAgencyWorkspace } from "./useAgencyWorkspace";
 
 /** A plan refusal from any API (lib/planRefusal): the catalog key, its `needs`
  *  ("SPARK Business") and the API's sentence; an older API's tier verbatim. */
@@ -79,21 +80,38 @@ export function useOliverApi() {
   // allow-list), so the original N-09 gate was rejecting his legitimate
   // /admin/onboard-client and /consulting/* founder calls.
   const isFounder = useIsFounder();
+  // MOCKUP_AGENCY_PLATFORM_2026-11-10 (16 Nov 2026): with the agency platform
+  // switched on, a person working in their OWN agency uses the same agency
+  // endpoints (the onboarding wizard, the Clients list), sent for that agency
+  // explicitly (never the token's directory id, which is Intelligent
+  // Analytics'). The backend's agency gate and client scope stay the boundary.
+  const { agencyTenantId } = useAgencyWorkspace();
+  const founderScope: string | null = isFounder ? BYPASS_TENANT_OVERRIDE : agencyTenantId;
   const getFounder = useCallback(
     <T>(path: string): Promise<T> => {
-      if (!isFounder) {
+      if (!founderScope) {
         return Promise.reject(new Error("getFounder called by non-founder: backend requireFounder will 403 this request"));
       }
-      return oliverGet<T>(instance, account, path, BYPASS_TENANT_OVERRIDE);
+      return oliverGet<T>(instance, account, path, founderScope);
     },
-    [instance, account, isFounder]
+    [instance, account, founderScope]
   );
   const postFounder = useCallback(
     <T>(path: string, body?: unknown): Promise<T> => {
-      if (!isFounder) {
+      if (!founderScope) {
         return Promise.reject(new Error("postFounder called by non-founder: backend requireFounder will 403 this request"));
       }
-      return oliverPost<T>(instance, account, path, body, BYPASS_TENANT_OVERRIDE);
+      return oliverPost<T>(instance, account, path, body, founderScope);
+    },
+    [instance, account, founderScope]
+  );
+  // PUT for the founder's Agencies page (oliver-api /platform/*, 16 Nov 2026).
+  const putFounder = useCallback(
+    <T>(path: string, body: unknown): Promise<T> => {
+      if (!isFounder) {
+        return Promise.reject(new Error("putFounder called by non-founder: backend founder gate will reject this request"));
+      }
+      return oliverPut<T>(instance, account, path, body, BYPASS_TENANT_OVERRIDE);
     },
     [instance, account, isFounder]
   );
@@ -103,12 +121,12 @@ export function useOliverApi() {
   // see a non-founder caller, and a founder transition would 400/403.
   const patchFounder = useCallback(
     <T>(path: string, body: unknown): Promise<T> => {
-      if (!isFounder) {
+      if (!founderScope) {
         return Promise.reject(new Error("patchFounder called by non-founder: backend founder gate will reject this request"));
       }
-      return oliverPatch<T>(instance, account, path, body, BYPASS_TENANT_OVERRIDE);
+      return oliverPatch<T>(instance, account, path, body, founderScope);
     },
-    [instance, account, isFounder]
+    [instance, account, founderScope]
   );
 
   // Client-scoped multipart upload. Distinct from uploadFounder: the client
@@ -152,7 +170,7 @@ export function useOliverApi() {
   // Stable object identity — prevents consumers keyed on this hook's result
   // from re-fetching on every render (fetch once per page, not per render).
   return useMemo(
-    () => ({ get, post, patch, put, del, getFounder, postFounder, patchFounder, uploadFounder, uploadClient, download, fetchBlob, ready: !!account }),
-    [get, post, patch, put, del, getFounder, postFounder, patchFounder, uploadFounder, uploadClient, download, fetchBlob, account]
+    () => ({ get, post, patch, put, del, getFounder, postFounder, patchFounder, putFounder, uploadFounder, uploadClient, download, fetchBlob, ready: !!account }),
+    [get, post, patch, put, del, getFounder, postFounder, patchFounder, putFounder, uploadFounder, uploadClient, download, fetchBlob, account]
   );
 }
