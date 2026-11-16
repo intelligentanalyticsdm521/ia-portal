@@ -24,7 +24,9 @@ import { fileURLToPath } from "node:url";
 import { routeBubble, freeOnly, assertFree, pageEntryFor, asksAboutThisPage, thisPageMessage, bubbleStarts, BUBBLE_KINDS, NOT_HERE_WORDS, ABOUT_WORDS } from "../src/lib/askArgusBubble.ts";
 import { routeLocally, RESEARCH_PATH, ARGUS_AI_ROUTE, ARGUS_AI_TITLE, startedInAskArgus, chatsIn, newChat, chatListLine, EMPTY_STATE } from "../src/lib/askArgus.ts";
 import * as askArgusLib from "../src/lib/askArgus.ts";
-import { HELP_NOTE, FREE_NOTE } from "../src/lib/askArgusData.ts";
+import { LEGACY_FREE_NOTES, isFreeNote } from "../src/lib/askArgusData.ts";
+// 16 Nov 2026 (Brandon): "we don't need that piece in there. Just show the usage in the usage meter": no answer carries a note.
+const HELP_NOTE = undefined;
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
@@ -133,13 +135,13 @@ describe("3. THE NO-MODEL GUARD", () => {
     const sent = RESEARCH_QUESTIONS.filter((q) => routeLocally(q, false, deps()).kind === "research");
     assert.ok(sent.length >= 6, `only ${sent.length} went to Research: ${sent.join(" | ")}`);
   });
-  test("the bubble never routes anything to Research, on any page, and every answer is marked free", () => {
+  test("the bubble never routes anything to Research, on any page, and no answer says \"No AI usage was used\"", () => {
     for (const where of [CALL_LIST, JOURNEYS, "/app/services/argus_chat", "/app/nowhere"]) {
       for (const q of [...RESEARCH_QUESTIONS, "where is my call list", "how does this work", "hello", "", "   "]) {
         const r = routeBubble(q, where, deps());
         assert.ok(BUBBLE_KINDS.includes(r.kind), `${where} "${q}" -> ${r.kind}`);
         assert.doesNotThrow(() => assertFree(r));
-        if (r.kind === "answer") assert.match(r.message.note || "", /No AI usage was used\./, `${where} "${q}"`);
+        if (r.kind === "answer") assert.equal(r.message.note, undefined, `${where} "${q}"`);
         if (r.kind === "answer") assert.equal("credits" in r.message, false);
       }
     }
@@ -209,8 +211,13 @@ describe("4. the sources", () => {
     assert.match(hook, /lumenGet: \(path\) => spark\.get\(path\)/);
     assert.equal((hook.match(/spark\.(post|put|patch|delete)\b/g) || []).length, 0);
   });
-  test("the data answers' note is the free note too", () => {
-    assert.match(FREE_NOTE, /No AI usage was used\./);
+  test("the old free line is never drawn, even on a chat saved before 16 Nov 2026", () => {
+    for (const n of LEGACY_FREE_NOTES) assert.ok(isFreeNote(n), n);
+    assert.ok(isFreeNote(" From the platform's help. No AI usage was used. "));
+    assert.ok(!isFreeNote("Answered from 3 web pages."));
+    assert.ok(!isFreeNote(null));
+    const parts = code("src/components/argus/HelpAnswerParts.tsx");
+    assert.match(parts, /\{m\.note && !isFreeNote\(m\.note\) && <p/);
   });
   test("ARGUS AI keeps its free step first: a help answer is said before any Research call", () => {
     const page = read("src/pages/argus/AskArgusPage.tsx");

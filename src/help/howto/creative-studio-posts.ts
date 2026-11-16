@@ -62,7 +62,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: connect your LinkedIn company page",
       steps: [
-        "Open Digital Presence → Creative Studio → Social Hub and press Connect a channel (in the post builder, Connect → beside a channel that says Not connected). Social Channels opens.",
+        "Open Digital Presence → Creative Studio → Social Hub and press + New post. Under Destinations, LinkedIn says Not connected, with a Connect link beside it: press that link. Social Channels opens. (With no posts yet, Social Hub's Connect a channel opens it too, and so does Connect LinkedIn in Ask IDA's answer.)",
         "On the LinkedIn card, press Connect. Connect LinkedIn says LinkedIn will use the account you're signed in to in this browser.",
         "If that is not the LinkedIn account that is an admin of your company page, press Sign out of LinkedIn first (LinkedIn opens in a new tab and signs you out), then come back.",
         "Press Continue. A LinkedIn window opens. Sign in as the person who manages your company page, then press Allow.",
@@ -75,7 +75,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: connect Facebook or Instagram, with the right account",
       steps: [
-        "Open Digital Presence → Creative Studio → Social Hub and press Connect a channel. Social Channels opens.",
+        "Open Digital Presence → Creative Studio → Social Hub and press + New post. Under Destinations, press the Connect link beside Facebook (or Instagram). Social Channels opens. (With no posts yet, Social Hub's Connect a channel opens it too.)",
         "On the Facebook (or Instagram) card, press Connect. Connect Facebook says Facebook will use the account you're signed in to in this browser. Instagram connects through Facebook, so it says the same.",
         "If that is not the Facebook account that manages your Facebook Page, press Open Facebook to sign out, log out from your profile menu there, then come back.",
         "Press Continue. Sign in to Facebook, choose your Page (and, for Instagram, the Page your Instagram business account is linked to), then allow it.",
@@ -98,7 +98,7 @@ export const TOPIC: HelpTopic = {
         "Open Digital Presence → Creative Studio → Social Hub.",
         "Press + New post. The post builder opens.",
         "Under Content type, pick Post, Story or Reel. Stories and Reels go to Facebook and Instagram only.",
-        "Under Destinations, pick the channels it goes to. A channel that is not connected says Not connected; its Connect a channel link connects it.",
+        "Under Destinations, pick the channels it goes to. A channel that is not connected says Not connected; the Connect link beside it opens Social Channels to connect it.",
         "Under Body, type your post in What do you want to share today?. Customize per platform lets you write a different version for each channel. The preview shows how it looks on each.",
         "Add a picture with Upload or Add from Asset Library. A Reel needs a video: Upload takes an MP4, MOV or WEBM video (up to 250 MB on Standard and 500 MB on Pro and Business), or pick one you keep in your Media Library.",
         "To make the picture for this post, press Create this with Canvas Studio. Canvas Studio opens at the post's size, said under the buttons: Square post (1080 x 1080) for a feed post, Story (1080 x 1920) for a Story or a Reel, LinkedIn (1200 x 627) or X post (1600 x 900) when the post goes only there. Make the picture, then press Use in this post: it is kept in your Media Library and attached to this post, and your words, channels and schedule are as you left them. Back to the post leaves without adding it.",

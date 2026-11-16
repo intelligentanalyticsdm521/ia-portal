@@ -8,6 +8,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSparkApi } from "./useSparkApi";
 import { useFlowsApi } from "./useFlows";
 import { useCredits } from "./useCredits";
+import { useAppState } from "../app/AppState";
+import { useSocialConnectionsReader } from "./useSocialConnectionsReader";
 import { featuresOf, type EntitlementPayload } from "../lib/entitlements";
 import { WAITING_PATHS, isWaitingItem } from "../lib/team";
 import { CHAT_WF } from "../lib/chatWorkflows";
@@ -27,6 +29,10 @@ export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
   const spark = useSparkApi();
   const flowsApi = useFlowsApi();
   const usageApi = useCredits();
+  const { active } = useAppState();
+  // 16 Nov 2026: "how do I connect my LinkedIn page" says whether it is connected (one GET, hooks/useSocialConnectionsReader.ts).
+  const socialConnections = useSocialConnectionsReader();
+  const business = active?.tenant?.tenantFullName || active?.tenant?.tenantName || null;
   // The business's workflow names, so "what does <workflow> do" is read as that workflow (one read per visit).
   const [flowNames, setFlowNames] = useState<string[]>([]);
   useEffect(() => {
@@ -54,7 +60,9 @@ export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
     features,
     products: (payload?.products as DataSources["products"]) || null,
     usagePlan: payload?.usage_plan || null,
-  }), [spark, flowsApi, usageApi, features, payload]);
+    socialConnections,
+    business,
+  }), [spark, flowsApi, usageApi, features, payload, socialConnections, business]);
 
   return { features, flowNames, localDeps, sources };
 }
