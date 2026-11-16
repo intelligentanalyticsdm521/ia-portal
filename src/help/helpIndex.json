@@ -9189,7 +9189,11 @@
     "customer portal",
     "crew portal",
     "where do bookings go",
-    "publish my customer portal"
+    "publish my customer portal",
+    "add bookings to my google calendar",
+    "add bookings to my outlook calendar",
+    "sync bookings with my calendar",
+    "stop double booking"
    ],
    "synonyms": [
     "Set up your booking page and customer portal"

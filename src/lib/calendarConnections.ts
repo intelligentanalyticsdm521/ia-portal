@@ -23,6 +23,44 @@ export interface CalendarConnection {
   calendars: string[];
   /** False only for Google, and only before the one-time Google console step. */
   is_configured: boolean;
+  /** "Add bookings to my calendar" (oliver migration 310, 16 Nov 2026). The
+   *  owner's switch; OFF by default. Absent on an older API. */
+  write_bookings?: boolean;
+  /** Whether the stored grant can write events. A switch that is on over a
+   *  grant without it is "needs permission", never "working". */
+  write_permission?: boolean;
+  last_push_at?: string | null;
+  last_push_error?: string | null;
+  /** The last change made on the calendar that could not be applied, in the
+   *  owner's words, from the last 14 days. */
+  last_calendar_note?: string | null;
+  last_calendar_note_at?: string | null;
+}
+
+/** The switch's three states. */
+export type WriteSwitchState = "off" | "on" | "needs_permission";
+
+export function writeSwitchState(row: CalendarConnection): WriteSwitchState {
+  if (!row.write_bookings) return "off";
+  return row.write_permission ? "on" : "needs_permission";
+}
+
+/** What the card says after the owner comes back from the consent screen
+ *  they were sent to by the switch (`?write=on|missing`). */
+export function writeOutcomeMessage(
+  outcome: string | null,
+  label: string,
+): { kind: "notice" | "error"; text: string } | null {
+  if (outcome === "on") {
+    return { kind: "notice", text: `Bookings and jobs will now be added to ${label}.` };
+  }
+  if (outcome === "missing") {
+    return {
+      kind: "error",
+      text: `${label} did not give permission to add events, so Add bookings to my calendar is still off. Turn it on again and allow it.`,
+    };
+  }
+  return null;
 }
 
 export interface CalendarStatus {

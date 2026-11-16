@@ -119,6 +119,13 @@ export const OLIVER_PAGES: PageContentMap = {
         body:
           "Edit and Switch off, plus Copy link and Open on Pro and up or with the booking pages add-on. Click a card to edit it. A booking made here lands in Service Requests and on the Schedule.",
       },
+      {
+        title: "Calendar sync",
+        body:
+          "Connect Microsoft 365 or Google Calendar and the times you are busy there are hidden from your booking pages. Once connected, Add bookings to my calendar (off until you switch it on) puts every booking and job on that calendar too: moved or cancelled here, it moves or goes there; moved there, it moves here when the new time is free, and goes back if it is not. The first time you switch it on you are asked to allow it to add events.",
+        targetSelector: '[data-tour="oliver-booking-calendar-sync"]',
+        placement: "top",
+      },
     ],
     // Click-and-look: opens the editor, types a title, leaves on Cancel. Nothing
     // is published until Publish booking page, which the practice never presses.
@@ -142,7 +149,14 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="oliver-booking-close"]',
         advance: "next",
         title: "The rest, then stop",
-        body: "Scroll down for the services, your questions, whether the price shows, your hours and the branding, with a live preview. Publish booking page puts it live with its link, website button, embed code and QR code. For practice, press Cancel and choose to close without saving. Click Finish.",
+        body: "Scroll down for the services, your questions, whether the price shows, your hours and the branding, with a live preview. Publish booking page puts it live with its link, website button, embed code and QR code. For practice, press Cancel and choose to close without saving. Then click Next.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="oliver-booking-calendar-sync"]',
+        advance: "next",
+        title: "Your own calendar",
+        body: "Calendar sync connects Microsoft 365 or Google Calendar so busy times are hidden from your pages. On a connected calendar, Add bookings to my calendar puts bookings and jobs there too and brings back moves you make there. For practice, look but leave it as it is. Click Finish.",
         placement: "top",
       },
     ],

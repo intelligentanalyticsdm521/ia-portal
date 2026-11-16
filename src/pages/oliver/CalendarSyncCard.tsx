@@ -22,6 +22,12 @@
  *      owner can act on — or, more usefully, forward.
  *
  *   3. The word is Business, never tenant.
+ *
+ * "Add bookings to my calendar" (16 Nov 2026, board 96E72404): one switch on
+ * each connected row, OFF by default. On, IDA writes bookings and jobs to that
+ * calendar and reads moves back (oliver-api lib/calendarTwoWay.js). Turning it
+ * on over a read-only grant sends the owner through consent once more with
+ * the write permission added; nothing is written until that comes back.
  */
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, AlertTriangle, Check } from "lucide-react";
@@ -29,6 +35,7 @@ import {
   type CalendarProvider, type CalendarStatus, type GoogleCalendarOption,
   PROVIDER_LABEL, GOOGLE_NOT_CONFIGURED_FALLBACK,
   toRows, isProviderUnavailable, errorMessageOf,
+  writeSwitchState, writeOutcomeMessage,
 } from "../../lib/calendarConnections";
 
 interface Api {
@@ -78,13 +85,20 @@ export function CalendarSyncCard({ api }: { api: Api }) {
     if (!outcome) return;
     const provider = params.get("provider");
     const label = provider === "google" ? "Google Calendar" : "Microsoft 365";
-    if (outcome === "connected") {
+    // Back from the consent screen the switch sent them to: say whether the
+    // permission to add events came back with it.
+    const writeMsg = outcome === "connected" ? writeOutcomeMessage(params.get("write"), label) : null;
+    if (writeMsg?.kind === "notice") {
+      setNotice(writeMsg.text);
+    } else if (writeMsg?.kind === "error") {
+      setError(writeMsg.text);
+    } else if (outcome === "connected") {
       setNotice(`${label} connected.`);
     } else if (outcome === "error") {
       setError(params.get("message") || `${label} could not be connected.`);
     }
     params.delete("calendar"); params.delete("provider");
-    params.delete("code"); params.delete("message");
+    params.delete("code"); params.delete("message"); params.delete("write");
     const qs = params.toString();
     window.history.replaceState({}, "", window.location.pathname + (qs ? `?${qs}` : ""));
     void reload();
@@ -123,6 +137,32 @@ export function CalendarSyncCard({ api }: { api: Api }) {
       await reload();
     } catch (e) {
       setError(errorMessageOf(e, `Could not disconnect ${label}.`));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** "Add bookings to my calendar". On over a read-only grant: the API
+   *  answers with a consent link and the owner goes to give the permission;
+   *  the switch goes on when they come back with it. Off: nothing is deleted
+   *  from the calendar, the events there simply stop being kept in step. */
+  async function setWrite(provider: CalendarProvider, enabled: boolean) {
+    setBusy(provider); setError(null); setNotice(null);
+    const label = PROVIDER_LABEL[provider];
+    try {
+      const r = await put<{ write_bookings: boolean; needs_permission?: boolean; auth_url?: string }>(
+        `/booking/calendar/${provider}/write`, { enabled },
+      );
+      if (r.needs_permission && r.auth_url) {
+        window.location.href = r.auth_url;
+        return;
+      }
+      setNotice(enabled
+        ? `Bookings and jobs will now be added to ${label}.`
+        : `Bookings are no longer added to ${label}. Events already there stay where they are.`);
+      await reload();
+    } catch (e) {
+      setError(errorMessageOf(e, "Could not change that setting. Please try again."));
     } finally {
       setBusy(null);
     }
@@ -169,7 +209,7 @@ export function CalendarSyncCard({ api }: { api: Api }) {
   }
 
   return (
-    <section className="mb-5 rounded-xl border border-slate-200 bg-white p-5">
+    <section className="mb-5 rounded-xl border border-slate-200 bg-white p-5" data-tour="oliver-booking-calendar-sync">
       <div className="mb-4 flex items-start gap-2">
         <div className="rounded-md bg-amber-100 text-amber-700 p-1.5 mt-0.5">
           <RefreshCw className="h-4 w-4" />
@@ -178,7 +218,8 @@ export function CalendarSyncCard({ api }: { api: Api }) {
           <h2 className="text-base font-semibold text-slate-900">Calendar sync</h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Connect the calendars you already use and OLIVER will hide the times you are
-            already busy. Read-only: OLIVER never adds, moves or deletes anything on your calendar.
+            already busy. Read-only unless you switch on Add bookings to my calendar: until then
+            OLIVER never adds, moves or deletes anything on your calendar.
           </p>
         </div>
       </div>
@@ -258,6 +299,47 @@ export function CalendarSyncCard({ api }: { api: Api }) {
                     </div>
                   )}
 
+                  {/* Add bookings to my calendar: OFF by default (board 96E72404). */}
+                  {connected && !needsReconnect && (() => {
+                    const ws = writeSwitchState(row);
+                    const on = ws !== "off";
+                    return (
+                      <div className="mt-2 max-w-lg" data-tour="oliver-booking-calendar-write">
+                        <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-800">
+                          <input
+                            type="checkbox"
+                            role="switch"
+                            aria-checked={on}
+                            checked={on}
+                            disabled={working}
+                            // Needs permission: a click asks for it (the API answers with the
+                            // consent link) rather than switching it off.
+                            onChange={() => void setWrite(row.provider, ws === "needs_permission" ? true : !on)}
+                            className="h-4 w-4 rounded border-slate-300"
+                          />
+                          <span className="font-medium">Add bookings to my calendar</span>
+                        </label>
+                        <div className="mt-0.5 pl-6 text-xs text-slate-500">
+                          {ws === "on" && "Bookings and jobs show on this calendar. Move one there and it moves here too, when the new time is free."}
+                          {ws === "off" && "Off: bookings stay in OLIVER only."}
+                        </div>
+                        {ws === "needs_permission" && (
+                          <div className="mt-0.5 pl-6 text-xs text-amber-800">
+                            Needs your permission to add events. Click the switch and allow it.
+                          </div>
+                        )}
+                        {ws === "on" && row.last_push_error && (
+                          <div className="mt-0.5 pl-6 text-xs text-amber-800">
+                            The last update to this calendar did not go through. It tries again every 10 minutes.
+                          </div>
+                        )}
+                        {on && row.last_calendar_note && (
+                          <div className="mt-0.5 pl-6 text-xs text-amber-800">{row.last_calendar_note}</div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                   {/* The one-time Google console step. Plain words, and the same
                       sentence the API sends, so support and the owner see one
                       message rather than two. */}
@@ -272,7 +354,7 @@ export function CalendarSyncCard({ api }: { api: Api }) {
                     <div className="mt-1 max-w-lg text-xs text-slate-600">
                       {row.provider === "google"
                         ? "OLIVER will read only when you are free or busy: never what your meetings are."
-                        : "OLIVER reads your busy times only, and never creates or changes events."}
+                        : "OLIVER reads your busy times only, and never creates or changes events unless you switch that on."}
                     </div>
                   )}
                 </div>
