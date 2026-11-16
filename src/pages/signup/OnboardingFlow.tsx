@@ -87,7 +87,8 @@ function ArionWebsiteBuildFlow() {
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto max-w-4xl px-6 py-4">
           <span className="text-xl font-bold text-gray-900">{BRAND.platformName}</span>
-          <span className="ml-3 text-sm text-gray-500">{signedUp ? <>After payment &gt; Build your website</> : 'After payment'}</span>
+          {/* ARION Free (free_ session, arion-api POST /onboarding/free-site): nothing was paid. */}
+          <span className="ml-3 text-sm text-gray-500">{sessionId.startsWith('free_') ? (signedUp ? <>Your free website &gt; Build your website</> : 'Your free website') : (signedUp ? <>After payment &gt; Build your website</> : 'After payment')}</span>
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-6 py-8">

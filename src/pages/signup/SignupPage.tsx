@@ -45,6 +45,7 @@ import { PRODUCT_COLORS as THEME } from '../../config/productTheme';
 import { BRAND } from "../../config/brand";
 import { LEGAL_LINKS } from "../../config/legalLinks";
 import { keepDemoVisitFromAddress } from "../../lib/demoVisit";
+import { FreeWebsiteSignup } from './FreeWebsiteSignup';
 
 const PRODUCT_COPY: Record<SignupProduct, { title: string; sub: string }> = {
   arion:  { title: 'Get your AI-built website live in minutes', sub: "Pick a plan. Pay. Answer a few questions and we handle the rest." },
@@ -288,6 +289,10 @@ export function SignupPage() {
   const [arionPlans, setArionPlans] = useState<PlanCatalogEntry[]>([]);
   const [arionSeoAddons, setArionSeoAddons] = useState<Record<string, ArionSeoAddonEntry> | null>(null);
   const [arionPlan, setArionPlan] = useState<string>(() => (params.platform === 'arion' ? params.plan || '' : ''));
+  // ARION Free (MOCKUP_FREE_SITES screen 1, approved 16 Nov 2026): ?platform=arion&plan=free, or the
+  // Free card's Start free, opens "Start your free website" (arion-api POST /onboarding/free-site).
+  // Free is never a cart line: nothing is paid and the free sign-up has its own robot check.
+  const [arionFreeOpen, setArionFreeOpen] = useState<boolean>(() => params.arionFree);
   // F-109 — optional ARION SEO add-on selected at signup. Auth'd
   // ArionUsagePage has its own picker; this is the public mirror so new
   // tenants can buy ARION + SEO in one go instead of post-signup upsell.
@@ -369,6 +374,8 @@ export function SignupPage() {
   useEffect(() => {
     // Don't fetch catalogs while we're on State 1 — the selector is static.
     if (!selectedPlatform) { setLoading(false); return; }
+    // ARION Free's own screen needs no paid catalog; it is read when Back returns to the plans.
+    if (product === 'arion' && arionFreeOpen) { setLoading(false); return; }
     setLoading(true); setError(null);
     if (product === 'arion') {
       Promise.all([
@@ -380,7 +387,7 @@ export function SignupPage() {
           setArionSeoAddons(seo);
           // An SEO link names no plan: Standard is picked under it, as before. A level this page does
           // not sell (or that has no price) is let go.
-          if (!d.some((x) => x.key === linkPlanFor('arion'))) setArionPlan((prev) => (d.some((x) => x.key === prev) ? prev : (d.find((x) => x.key === 'standard') ? 'standard' : (d[0]?.key || ''))));
+          if (!d.some((x) => x.key === linkPlanFor('arion') && x.key !== 'lite')) setArionPlan((prev) => (prev !== 'lite' && d.some((x) => x.key === prev) ? prev : (d.find((x) => x.key === 'standard') ? 'standard' : (d[0]?.key || ''))));
           setArionSeo((prev) => (prev && seo && (seo as Record<string, unknown>)[prev] ? prev : ''));
         })
         .catch((e) => setError(e.message)).finally(() => setLoading(false));
@@ -408,7 +415,7 @@ export function SignupPage() {
         })
         .catch((e) => setError(e.message)).finally(() => setLoading(false));
     }
-  }, [selectedPlatform, product, cycle, params.plan]);
+  }, [selectedPlatform, product, cycle, params.plan, arionFreeOpen]);
 
   // F-108 — when entering State 2 with an existing cart row for that
   // product, hydrate the picker fields from the saved config so the user
@@ -596,6 +603,27 @@ export function SignupPage() {
   // Alias kept so the existing "Continue to checkout →" button on State 2
   // still works without renaming.
   const handleContinue = startCartCheckout;
+
+  // ARION Free's own screen (screen 1). Back returns to the ARION plans.
+  if (selectedPlatform === 'arion' && arionFreeOpen) {
+    return (
+      <FreeWebsiteSignup
+        onBack={() => {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('plan');
+          window.history.replaceState(null, '', url.toString());
+          setArionFreeOpen(false);
+        }}
+      />
+    );
+  }
+  function openArionFree() {
+    const url = new URL(window.location.href);
+    url.searchParams.set('platform', 'arion');
+    url.searchParams.set('plan', 'free');
+    window.history.replaceState(null, '', url.toString());
+    setArionFreeOpen(true);
+  }
 
   // State 1 — platform selector. Renders when no ?platform=/?product= is set
   // (or after the user clicks "Back to All Platforms").
@@ -832,7 +860,22 @@ export function SignupPage() {
         ) : product === 'arion' ? (
           <>
             <div className="grid gap-4 lg:grid-cols-4">
-              {arionPlans.map((p) => {
+              {/* ARION Free (plan key lite): $0, its own sign-up (Start free), never the cart. */}
+              <div className="text-left rounded-xl p-6 border-2 border-gray-200 bg-white flex flex-col" data-testid="arion-free-card" data-tour="arion-free-card">
+                <div className="text-sm font-semibold text-gray-500 uppercase tracking-wide">Free</div>
+                <div className="mt-3 text-3xl font-bold text-gray-900">{money(0)}<span className="ml-1 text-sm text-gray-500">/mo</span></div>
+                <p className="mt-3 text-sm text-gray-600">Your website on a free {BRAND.platformShortName} address, with a small "Built with {BRAND.platformShortName}" badge.</p>
+                <ul className="mt-4 space-y-2 text-xs text-gray-700 flex-1">
+                  {[`1 website on a free address (yourname.idasites.com)`, 'Up to 5 pages in Website Studio', 'Forms that send your leads to SPARK', 'Hosting, SSL, basic backups and site health'].map((f) => (
+                    <li key={f} className="flex gap-2"><span className="text-[#EF6C33]">✓</span><span>{f}</span></li>
+                  ))}
+                </ul>
+                <button type="button" onClick={openArionFree} data-testid="arion-start-free"
+                  className="mt-5 rounded-lg border-2 border-[#EF6C33] bg-white px-4 py-2 text-sm font-semibold text-[#EF6C33] hover:bg-[#FFF7F2]">
+                  Start free
+                </button>
+              </div>
+              {arionPlans.filter((p) => p.key !== 'lite').map((p) => {
                 const perMo = cycle === 'annual' ? p.pricing.annual_per_month_usd : p.pricing.monthly_usd;
                 const perYr = p.pricing.annual_per_month_usd * 12;
                 return (

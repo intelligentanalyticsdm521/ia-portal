@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 235,
-  "topics": 47
+  "topics": 48
  },
  "excluded": {
   "router_keys": {
@@ -34,6 +34,7 @@
    "/app/admin/infra-health": "the platform team's own pages",
    "/app/admin/error-log": "the platform team's own pages",
    "/app/admin/site-requests": "the platform team's own pages",
+   "/app/admin/free-websites": "the platform team's own pages",
    "/app/admin/spam-monitor": "the platform team's own pages",
    "/app/admin/il-learning": "the platform team's own pages",
    "/app/admin/agents": "the platform team's own pages",
@@ -9312,6 +9313,51 @@
    "inMenu": false,
    "parent": "sites_new",
    "topic": "add-a-website"
+  },
+  {
+   "id": "topic:free-website",
+   "kind": "topic",
+   "name": "Your free website",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Website",
+   "path": [
+    "Digital Presence",
+    "Website",
+    "Overview"
+   ],
+   "route": "/app/services/arion_website_overview",
+   "answer": "ARION Free gives you one website on a free address, yourname.idasites.com, with a small Built with IDA badge at the foot of each page. Start it from the pricing page (ARION, Free, Start free): your email, your business name and your free address. Once your email is confirmed it is built with AI and looked after from Digital Presence → Website → Overview. A free website with no visitors and no sign-in for 90 days rests (you are emailed 7 days before), and one that breaks the rules for free websites is taken offline by a person at IDA.",
+   "asks": [
+    "start a free website",
+    "how do I get a free website",
+    "what is arion free",
+    "what is idasites.com",
+    "change my free address",
+    "remove the built with ida badge",
+    "report a website",
+    "report this site",
+    "my free website is resting",
+    "wake up my website",
+    "why was my website taken down",
+    "my website says not available"
+   ],
+   "synonyms": [
+    "Start and keep a free website"
+   ],
+   "feature": {
+    "key": "arion_website_overview",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "arion.arion_website_overview",
+   "inMenu": false,
+   "parent": "arion_website_overview",
+   "topic": "free-website"
   },
   {
    "id": "topic:site-migration",

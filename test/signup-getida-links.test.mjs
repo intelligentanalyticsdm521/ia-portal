@@ -173,14 +173,15 @@ async function checkoutFrom(url, opts) {
 
 test("U1 lib/signupLink.ts reads every getida.ai link shape", () => {
   assert.deepEqual(link("?platform=spark&plan=pro&volume=25k&leads=growth&billing=annual"), {
-    platform: "spark", plan: "pro", billing: "annual", cancelled: false, sparkFree: false, sparkFeatures: "pro", volume: "25k", leads: "growth", seo: null,
+    platform: "spark", plan: "pro", billing: "annual", cancelled: false, sparkFree: false, sparkFeatures: "pro", volume: "25k", leads: "growth", seo: null, arionFree: false,
   });
   assert.equal(link("?platform=spark&plan=standard&volume=5k&billing=monthly").sparkFeatures, "", "Standard = no feature add-on");
   assert.equal(link("?platform=spark&plan=free&leads=essentials&billing=monthly").sparkFree, true);
   assert.equal(link("?platform=stella&plan=free&billing=monthly").plan, "lite");
   assert.equal(link("?platform=argus&plan=free&billing=monthly").plan, "lite");
   assert.equal(link("?platform=oliver&plan=lite&billing=annual").plan, "lite");
-  assert.equal(link("?platform=arion&plan=free&billing=monthly").plan, null, "ARION Free is not sold on this page yet");
+  assert.equal(link("?platform=arion&plan=free&billing=monthly").plan, null, "ARION Free is never a cart plan");
+  assert.equal(link("?platform=arion&plan=free&billing=monthly").arionFree, true, "ARION Free opens its own screen (test/arion-free-screens.test.mjs)");
   assert.equal(link("?platform=arion&seo=growth&billing=monthly").seo, "growth");
   assert.equal(link("?platform=arion&billing=monthly").billing, "monthly");
   assert.equal(link("?platform=oliver").billing, null, "no period named");
