@@ -7,7 +7,7 @@ import { BRAND } from "../../config/brand";
 // (Social Hub and its post builder), src/pages/myBrand/TemplateStudioPage.tsx (Canvas Studio), AssetLibraryPage.tsx (Media Studio)
 // and, 11 Nov 2026, src/design/ui/PostPictureStudio.tsx with src/design/postPicture.ts (Create this with Canvas Studio,
 // Edit in Media Studio and Use in this post, from inside the post builder)
-// and, 16 Nov 2026, src/pages/myBrand/SocialChannelsPage.tsx (Connect on the LinkedIn card; the step
+// and, 16 Nov 2026, src/pages/myBrand/SocialChannelsPage.tsx (Connect on the LinkedIn card; Reconnect on the Facebook card; the step
 // before the sign-in, src/lib/socialConnectAccount.ts, and the page that says why a connect was refused,
 // platform-api lib/socialOAuth/callbackHtml.js: D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR)
 // and src/pages/myBrand/BrandKitPage.tsx (Brand kit). 11 Nov 2026 (the port of the older Creative Studio's
@@ -88,6 +88,15 @@ export const TOPIC: HelpTopic = {
         "If that sign-in manages more than one page (or Instagram account), the window closes and Choose Facebook pages, Choose Instagram accounts or Choose LinkedIn pages opens. Each page shows its name; an Instagram account shows the Facebook Page it is linked to; a page this business already uses says Connected now.",
         "Tick the page this business posts to, then press Save. Cancel changes nothing. Your plan connects one page per network; Business connects several, and then each ticked page is its own connection.",
         "To choose again later, press Change pages on the connected card. The same window opens without signing in again. Unticking a page that is connected now removes it from this business.",
+      ],
+    },
+    {
+      heading: "Steps: get your Facebook post numbers",
+      steps: [
+        "Open Social Channels: ask IDA \"open social channels\", or on Digital Presence → Creative Studio → Social Hub press New post, then Connect → beside a channel that says Not connected.",
+        "If the Facebook card says Reconnect to get Facebook post numbers, press Reconnect on that card. A Facebook window opens.",
+        "Sign in to Facebook, choose the same Page, and allow everything Facebook asks for.",
+        "The window closes and the card says Connected, without the Reconnect line. Your posts keep going out either way; the views, reactions and clicks of your Facebook posts show on Social Hub after the next daily update.",
       ],
     },
     {

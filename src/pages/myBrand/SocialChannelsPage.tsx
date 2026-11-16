@@ -8,6 +8,9 @@
 //   2. Connected as @handle     → status pill + last-refreshed timestamp
 //                                 + "Disconnect" button
 //   3. Expired — reconnect      → red status pill + primary "Reconnect" button
+//   4. Facebook connected before 16 Nov 2026 (its grant lacks read_insights)
+//                               → "Reconnect to get Facebook post numbers"
+//                                 + "Reconnect" beside "Disconnect"
 //
 // Clicking Connect opens an OAuth popup pointed at the platform-api
 // social-oauth start URL. The popup's callback page postMessages back
@@ -46,6 +49,7 @@ import { accountStepFor, connectRefusedBanner, type AccountStep } from "../../li
 import { useUserAccess } from "../../hooks/useUserAccess";
 import { ChoosePagesModal } from "../../components/myBrand/ChoosePagesModal";
 import { PAGE_PICKER_NETWORKS, connectedPagesLabel } from "../../lib/socialPagePicker";
+import { needsPostNumbersReconnect } from "./socialGrant";
 
 type Platform = "facebook" | "instagram" | "x" | "linkedin";
 type ConnectionStatus = "active" | "expired" | "revoked";
@@ -603,13 +607,14 @@ interface ChannelCardProps {
   onSwitchAccount?: () => void;
 }
 
-function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisconnect, locked = false, comingSoon, needs = "a higher plan", pageNames, onChangePages, changeBusy = false, switchLabel, onSwitchAccount }: ChannelCardProps) {
+export function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisconnect, locked = false, comingSoon, needs = "a higher plan", pageNames, onChangePages, changeBusy = false, switchLabel, onSwitchAccount }: ChannelCardProps) {
   const state: "none" | "active" | "expired" =
     !connection ? "none" :
     connection.status === "active" ? "active" :
     "expired";
 
   const handle = connection?.account_username || connection?.display_name || connection?.external_account_id || "";
+  const reconnectForNumbers = state === "active" && needsPostNumbersReconnect(connection);
 
   return (
     <div className="flex flex-col rounded-xl border border-slate-200 bg-white p-5">
@@ -629,6 +634,11 @@ function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisco
             )}
             {state === "expired" && (
               <span className="font-medium text-amber-700">Expired: reconnect</span>
+            )}
+            {reconnectForNumbers && (
+              <span className="mt-0.5 block font-medium text-amber-700" data-testid="reconnect-post-numbers">
+                Reconnect to get Facebook post numbers
+              </span>
             )}
           </div>
         </div>
@@ -686,6 +696,17 @@ function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisco
           >
             <Plug className="h-3.5 w-3.5" />
             {changeBusy ? "Opening…" : "Change pages"}
+          </button>
+        )}
+        {reconnectForNumbers && (
+          <button
+            type="button"
+            onClick={onConnect}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#2563eb] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1d4ed8] disabled:opacity-60"
+          >
+            <RefreshCcw className="h-3.5 w-3.5" />
+            {busy ? "Opening…" : "Reconnect"}
           </button>
         )}
         {state === "active" && (
