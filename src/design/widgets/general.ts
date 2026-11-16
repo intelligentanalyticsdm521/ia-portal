@@ -706,10 +706,13 @@ export const CTA: WidgetDef = {
  * ticks it; without the script it reads the date itself.
  */
 export const COUNTDOWN: WidgetDef = {
-  type: "countdown", label: "Countdown", group: "General", modes: WEB, elementor: ["countdown"],
+  // Canvas Studio too (Canvas parity 16 Nov 2026, the mockup's Apps): drawn by design/widgets/canvasApps.ts countdownSvg.
+  type: "countdown", label: "Countdown", group: "General", modes: [...WEB, "designhub", "social"], elementor: ["countdown"],
   hint: "Counts down to a date and time. Shows the date where scripts do not run.",
   slots: { until: { type: "datetime", label: "Ends (date and time)", default: "2026-12-31 17:00" }, done: { type: "text", label: "Words when it ends", default: "It has started." } },
-  parts: { number: { label: "Numbers", selector: "b", kind: "text" }, label: { label: "Labels", selector: "small", kind: "text" } },
+  options: { shows: { label: "Shows", type: "select", default: "dhm", choices: [{ value: "dhm", label: "Days, hours, minutes" }, { value: "days", label: "Days only" }], modes: ["designhub", "social"], tool: "canvas-page" } },
+  // The parts are a web page's (the canvas draws its own boxes), so the canvas's Style tab does not offer them.
+  parts: { number: { label: "Numbers", selector: "b", kind: "text", modes: ["website"] }, label: { label: "Labels", selector: "small", kind: "text", modes: ["website"] } },
   css: ".ds-cd{display:flex;gap:1em;flex-wrap:wrap}:where(.ds-col,.ds-box)>.ds-cd{width:fit-content;max-width:100%}.ds-cd>span{display:grid;justify-items:center;min-width:4em;padding:.6em .8em;border-radius:var(--ds-radius);background:var(--ds-surface);border:1px solid var(--ds-border)}.ds-cd b{font-family:var(--ds-font-heading);font-size:1.8rem;line-height:1}.ds-cd small{color:var(--ds-muted)}",
   js: {
     id: "countdown",

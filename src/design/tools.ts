@@ -19,7 +19,10 @@ import type { StudioId } from "./studios";
 export type ToolId =
   | "shapes-full" | "gradient" | "text-effects" | "curve-text"
   | "image-crop" | "image-flip" | "image-adjust" | "remove-background"
-  | "frame" | "photo-grid" | "chart" | "pages";
+  | "frame" | "photo-grid" | "chart" | "pages"
+  // Canvas parity (16 Nov 2026, the approved Canvas Studio mockup's checklist).
+  | "text-shapes" | "image-filters" | "image-style" | "pattern-fill" | "flip-any" | "line" | "graphic" | "table" | "text-combo"
+  | "canvas-page" | "drawing" | "template" | "your-designs";
 
 export interface ToolDef {
   id: ToolId;
@@ -45,6 +48,23 @@ export const TOOLS: Record<ToolId, ToolDef> = {
   chart: { id: "chart", label: "Chart", studios: ["canvas", ...WEB, "document"] },
   // More than one page in a design (the bottom page strip). A website's pages are its Pages list, a logo is one piece.
   pages: { id: "pages", label: "More than one page", studios: ["canvas"] },
+  // Canvas parity (16 Nov 2026): each drawn by the canvas compiler only, so on in the canvas studios only (the mockup's
+  // "Other studios that can use it" column is a later switch, once each studio's compiler draws it).
+  "text-shapes": { id: "text-shapes", label: "Vertical words and words on a path", studios: CANVAS },
+  "image-filters": { id: "image-filters", label: "Picture filters and two-color looks", studios: CANVAS },
+  "image-style": { id: "image-style", label: "Picture corners, border and shadow", studios: CANVAS },
+  "pattern-fill": { id: "pattern-fill", label: "Pattern fills", studios: CANVAS },
+  "flip-any": { id: "flip-any", label: "Flip words and shapes", studios: CANVAS },
+  line: { id: "line", label: "Lines, arrows and connectors", studios: ["canvas"] },
+  graphic: { id: "graphic", label: "Graphics and stickers", studios: ["canvas"] },
+  table: { id: "table", label: "Tables", studios: ["canvas"] },
+  "text-combo": { id: "text-combo", label: "Text combinations", studios: ["canvas"] },
+  // The approved Canvas mockup's page settings and arrange tools (Canvas parity 16 Nov 2026): Copy into other sizes, Layouts,
+  // Styles, Guides, Page notes, Download settings, Present, Tidy up, Copy the look, layer names, Fix contrast. Canvas Studio's.
+  drawing: { id: "drawing", label: "Drawing (pen, marker, highlighter)", studios: ["canvas"] },
+  template: { id: "template", label: "Template widget", studios: ["canvas"] },
+  "your-designs": { id: "your-designs", label: "Your designs widget", studios: ["canvas"] },
+  "canvas-page": { id: "canvas-page", label: "Page settings: sizes, layouts, styles, guides, notes, downloads, present", studios: ["canvas"] },
 };
 
 /** Is this tool on in this studio? An unknown tool is off. */

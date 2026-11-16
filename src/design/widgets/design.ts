@@ -10,6 +10,7 @@ import { asImage } from "../images";
 import { gradientOfOptions, svgGradient } from "../gradients";
 import { cropD, CROP_SHAPE_CHOICES, outlineD, shapeChoices, shapeD } from "../shapes";
 import { CHART_CHOICES, chartMarks, chartRows, type ChartKind } from "../chart";
+import { PATTERN_CHOICES } from "../patterns";
 import { TEXT_TOOL_OPTIONS } from "./toolOptions";
 import { list, opt, slot, str, type WidgetDef } from "./types";
 
@@ -49,6 +50,11 @@ export const SHAPE: WidgetDef = {
     fillType: { label: "Fill type", type: "select", default: "color", choices: [{ value: "color", label: "One color" }, { value: "linear", label: "Linear gradient" }, { value: "radial", label: "Radial gradient" }], tool: "gradient" },
     fill2: { label: "Gradient: second color", type: "color", default: "@brand-accent", tool: "gradient", when: { key: "fillType", is: ["linear", "radial"] } },
     fillAngle: { label: "Gradient angle (degrees)", type: "number", default: 135, min: 0, max: 360, tool: "gradient", when: { key: "fillType", is: ["linear"] } },
+    // Pattern fills (Canvas parity 16 Nov 2026; the old editor's stripes, dots, grid and checks): drawn over the fill, on a canvas.
+    pattern: { label: "Pattern", type: "select", default: "", choices: PATTERN_CHOICES, tool: "pattern-fill", modes: ["designhub", "social", "logo"] },
+    patternColor: { label: "Pattern color", type: "color", default: "@white", tool: "pattern-fill", modes: ["designhub", "social", "logo"], when: { key: "pattern", not: [""] } },
+    patternSize: { label: "Pattern size (px)", type: "number", default: 16, min: 4, max: 120, tool: "pattern-fill", modes: ["designhub", "social", "logo"], when: { key: "pattern", not: [""] } },
+    patternAngle: { label: "Pattern turn (degrees)", type: "number", default: 45, min: 0, max: 180, tool: "pattern-fill", modes: ["designhub", "social", "logo"], when: { key: "pattern", is: ["stripes"] } },
     stroke: { label: "Outline color", type: "color", default: "" },
     strokeWidth: { label: "Outline width", type: "number", default: 0, min: 0, max: 40 },
     radius: { label: "Corner radius", type: "number", default: 0, min: 0, max: 400, when: { key: "kind", is: ["rect"] } },

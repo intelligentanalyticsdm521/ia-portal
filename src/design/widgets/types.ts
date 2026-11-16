@@ -78,6 +78,11 @@ export interface OptionSpec {
   heading?: string;
   /** One line under the field. */
   help?: string;
+  /**
+   * The right panel's tab it shows on: "style" puts it under Style (a Line's Color and
+   * Thickness, as the approved Canvas mockup draws them); absent = Content, as always.
+   */
+  tab?: "style";
 }
 
 export interface ScriptPart {

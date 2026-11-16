@@ -29,6 +29,12 @@ import { asCurve, asEffect, backgroundBand, curvePath, effectPasses, mainPaint, 
 import { hasLook, imageLook, imageLookSvg } from "./imageTools";
 import { gridCells } from "./widgets/design";
 import { chartMarks, chartRows, type ChartKind } from "./chart";
+import { asPattern, patternSvg } from "./patterns";
+import { comboSvg, lineSvg, tableSvg } from "./widgets/canvasMore";
+import { countdownSvg, mockupSvg, pickBoxSvg, productCardSvg, reviewCardSvg } from "./widgets/canvasApps";
+import { drawingSvg } from "./widgets/drawing";
+import { graphicSvg } from "./graphics";
+import { caseOf, listed, textShapeOf, wavePath, type TextShape } from "./canvasText";
 
 const DPI = 96;
 
@@ -84,6 +90,8 @@ export interface SvgCtx {
   annotate: boolean;
   /** Images seen, for the exporter to inline. */
   images: string[];
+  /** The clock (a Countdown's numbers); absent: dashes, so a compile stays the same every time. */
+  now?: number;
 }
 
 /* ── Text: wrapped lines with an estimate of glyph width ─────────────────── */
@@ -182,14 +190,14 @@ function usesTextTools(o: Record<string, unknown>, st: StyleProps): boolean {
 }
 
 /** Words on a curve (arc up, arc down, full circle): one line on a path, centered. */
-function curvedWords(id: string, text: string, f: Frame, o: Record<string, unknown>, attrs: { family: string; size: number; weight: number; spacing: number }): { defs: string; words: (paint: string) => string } {
+function curvedWords(id: string, text: string, f: Frame, o: Record<string, unknown>, attrs: { family: string; size: number; weight: number; spacing: number; italic?: boolean }): { defs: string; words: (paint: string) => string } {
   const kind = asCurve(o.curve);
   const amount = Number(o.curveAmount ?? 50);
   const d = curvePath(kind, f.w, f.h, Number.isFinite(amount) ? amount : 50, attrs.size);
   const pid = `cv-${id}`;
   return {
     defs: `<path id="${esc(pid)}" d="${d}" fill="none"/>`,
-    words: (paint) => `<text font-family="${esc(attrs.family)}" font-size="${r(attrs.size)}" font-weight="${attrs.weight}" ${paint} text-anchor="middle"${attrs.spacing ? ` letter-spacing="${r(attrs.spacing)}"` : ""}><textPath href="#${esc(pid)}" xlink:href="#${esc(pid)}" startOffset="50%">${esc(text)}</textPath></text>`,
+    words: (paint) => `<text font-family="${esc(attrs.family)}" font-size="${r(attrs.size)}" font-weight="${attrs.weight}"${attrs.italic ? ` font-style="italic"` : ""} ${paint} text-anchor="middle"${attrs.spacing ? ` letter-spacing="${r(attrs.spacing)}"` : ""}><textPath href="#${esc(pid)}" xlink:href="#${esc(pid)}" startOffset="50%">${esc(text)}</textPath></text>`,
   };
 }
 
@@ -199,8 +207,14 @@ function textBlock(text: string, f: Frame, st: StyleProps, ctx: SvgCtx, defaults
   const lh = typeof st.lineHeight === "number" ? st.lineHeight : 1.2;
   const upper = st.textTransform === "uppercase";
   const spacing = typeof st.letterSpacing === "number" ? st.letterSpacing : 0;
-  const shown = upper ? text.toUpperCase() : text;
+  // Capitals, lowercase and Title Case (Canvas parity 16 Nov 2026), then a list's bullets or numbers in front of each line.
+  const shown = listed(caseOf(text, st.textTransform), st.list);
   const family = ctx.font(st.fontFamily ?? defaults.font);
+  const o0 = (wd?.options ?? {}) as Record<string, unknown>;
+  // More shapes (Canvas parity 16 Nov 2026): the letters one under another, or the words along a wave. Curve wins when both are set.
+  const shape = asCurve(o0.curve) === "none" ? textShapeOf(o0.textShape) : "none";
+  if (wd && shape !== "none") return shapedWords(wd.id, shown, f, st, ctx, { family, size, weight, spacing, lh, color: ctx.color(st.color, ctx.color(defaults.color)), shape, amount: Number(o0.pathAmount ?? 50) });
+  const italic = st.fontStyle === "italic" ? ` font-style="italic"` : "";
   // The real font when the builder can measure it (letter spacing adds after every letter); else the estimate.
   const m = ctx.measure;
   const lines = m ? wrapMeasured(shown, f.w, (l) => m(l, { family, size, weight }) + spacing * l.length) : wrapLines(shown, size, f.w, upper, spacing / Math.max(1, size));
@@ -209,23 +223,47 @@ function textBlock(text: string, f: Frame, st: StyleProps, ctx: SvgCtx, defaults
   const x = align === "center" ? f.w / 2 : align === "right" ? f.w : 0;
   const fill = ctx.color(st.color, ctx.color(defaults.color));
   const tspans = lines.map((l, i) => `<tspan x="${r(x)}" dy="${i === 0 ? r(size * 0.9) : r(size * lh)}">${esc(l)}</tspan>`).join("");
-  const o = (wd?.options ?? {}) as Record<string, unknown>;
-  if (!wd || !usesTextTools(o, st)) return `<text font-family="${esc(ctx.font(st.fontFamily ?? defaults.font))}" font-size="${r(size)}" font-weight="${weight}" fill="${esc(fill)}" text-anchor="${anchor}"${spacing ? ` letter-spacing="${r(spacing)}"` : ""}>${tspans}</text>`;
+  const o = o0;
+  const widthOf = (l: string) => (m ? m(l, { family, size, weight }) + spacing * l.length : l.length * size * (ADVANCE * (upper ? 1.12 : 1)) + spacing * l.length);
+  // Underline and strike (Canvas parity 16 Nov 2026): a line under or through each line of words, as wide as the words, in their color.
+  const lineX = (l: string) => { const lw = widthOf(l); return { lw, lx: align === "center" ? (f.w - lw) / 2 : align === "right" ? f.w - lw : 0 }; };
+  const deco = st.textDecoration === "underline" || st.textDecoration === "line-through" ? lines.map((l, i) => {
+    if (!l.trim()) return "";
+    const { lw, lx } = lineX(l);
+    const base = size * 0.9 + i * size * lh;
+    const t = Math.max(1, size * 0.06);
+    const y = st.textDecoration === "underline" ? base + size * 0.12 : base - size * 0.3;
+    return `<rect x="${r(lx)}" y="${r(y)}" width="${r(lw)}" height="${r(t)}" fill="${esc(fill)}"/>`;
+  }).join("") : "";
+  if (!wd || !usesTextTools(o, st)) return `<text font-family="${esc(ctx.font(st.fontFamily ?? defaults.font))}" font-size="${r(size)}" font-weight="${weight}"${italic} fill="${esc(fill)}" text-anchor="${anchor}"${spacing ? ` letter-spacing="${r(spacing)}"` : ""}>${tspans}</text>${deco}`;
   const effect = asEffect(o.effect);
   const paint: WordsPaint = { id: wd.id, size, color: fill, gradient: gradientOfStyle(st.textGradient), effect, second: o.effectColor ? ctx.color(String(o.effectColor), "") : "" };
   if (asCurve(o.curve) !== "none") {
-    const c = curvedWords(wd.id, shown.replace(/\s*\n\s*/g, " "), f, o, { family, size, weight, spacing });
+    const c = curvedWords(wd.id, shown.replace(/\s*\n\s*/g, " "), f, o, { family, size, weight, spacing, italic: !!italic });
     return paintWords(paint, ctx, c.words, c.defs);
   }
   // Background: a band behind each line, as wide as the line is.
-  const widthOf = (l: string) => (m ? m(l, { family, size, weight }) + spacing * l.length : l.length * size * (ADVANCE * (upper ? 1.12 : 1)) + spacing * l.length);
   paint.bands = lines.map((l, i) => {
-    const lw = widthOf(l);
-    const lx = align === "center" ? (f.w - lw) / 2 : align === "right" ? f.w - lw : 0;
+    const { lw, lx } = lineX(l);
     const top = i === 0 ? 0 : size * 0.9 + (i - 1) * size * lh + size * (lh - 1) + size * 0.1;
     return { x: lx - size * 0.25, y: (i === 0 ? 0 : top) - size * 0.05, w: lw + size * 0.5, h: size * 1.15 };
   });
-  return paintWords(paint, ctx, (p) => `<text font-family="${esc(family)}" font-size="${r(size)}" font-weight="${weight}" ${p} text-anchor="${anchor}"${spacing ? ` letter-spacing="${r(spacing)}"` : ""}>${tspans}</text>`);
+  return paintWords(paint, ctx, (p) => `<text font-family="${esc(family)}" font-size="${r(size)}" font-weight="${weight}"${italic} ${p} text-anchor="${anchor}"${spacing ? ` letter-spacing="${r(spacing)}"` : ""}>${tspans}</text>`) + deco;
+}
+
+/** Vertical words (one letter under another, centered) or words along a wave: one painted <text>, effects included. */
+function shapedWords(id: string, text: string, f: Frame, st: StyleProps, ctx: SvgCtx, a: { family: string; size: number; weight: number; spacing: number; lh: number; color: string; shape: TextShape; amount: number }): string {
+  const italic = st.fontStyle === "italic" ? ` font-style="italic"` : "";
+  const sp = a.spacing ? ` letter-spacing="${r(a.spacing)}"` : "";
+  if (a.shape === "vertical") {
+    // Each letter on its own line; a space is an empty line; the lines step by the letter's height.
+    const chars = [...text.replace(/\s*\n\s*/g, " ")];
+    const step = a.size * Math.max(0.9, Math.min(a.lh, 1.3));
+    const t = chars.map((ch, i) => `<tspan x="${r(f.w / 2)}" dy="${i === 0 ? r(a.size * 0.9) : r(step)}">${ch === " " ? "&#160;" : esc(ch)}</tspan>`).join("");
+    return `<text font-family="${esc(a.family)}" font-size="${r(a.size)}" font-weight="${a.weight}"${italic} fill="${esc(a.color)}" text-anchor="middle"${sp}>${t}</text>`;
+  }
+  const pid = `wv-${id}`;
+  return `<defs><path id="${esc(pid)}" d="${wavePath(f.w, f.h, a.size, a.amount)}" fill="none"/></defs><text font-family="${esc(a.family)}" font-size="${r(a.size)}" font-weight="${a.weight}"${italic} fill="${esc(a.color)}" text-anchor="middle"${sp}><textPath href="#${esc(pid)}" xlink:href="#${esc(pid)}" startOffset="50%">${esc(text.replace(/\s*\n\s*/g, " "))}</textPath></text>`;
 }
 
 const r = (n: number) => String(Math.round(n * 100) / 100);
@@ -251,6 +289,37 @@ function shapePath(kind: string, w: number, h: number, radius: number): string {
       return `<rect width="${r(w)}" height="${r(h)}" rx="${r(radius)}"`;
     }
   }
+}
+
+/**
+ * A picture's border and shadow (an Image's Style > Frame and corners, Shadow; Canvas
+ * parity 16 Nov 2026). The border follows the crop shape or the rounded box; Drop, Glow
+ * and Outline are one SVG filter around the picture; Curved is a soft dark curve under it.
+ * Nothing set: the picture as it was (older designs keep their bytes).
+ */
+export function pictureDressing(pic: string, id: string, f: Frame, st: StyleProps, ctx: SvgCtx, shape = ""): string {
+  const bw = st.border && st.border.width > 0 ? st.border.width : 0;
+  const sh = st.pictureShadow;
+  if (!bw && !sh) return pic;
+  const rad = typeof st.radius === "number" ? st.radius : 0;
+  const d = shape ? cropD(shape) : null;
+  const ring = bw
+    ? (d ? `<path d="${d}" transform="scale(${r(f.w / 100)} ${r(f.h / 100)})" vector-effect="non-scaling-stroke" fill="none" stroke="${esc(ctx.color(st.border!.color, "#ffffff"))}" stroke-width="${r(bw)}"/>`
+      : `<rect x="${r(bw / 2)}" y="${r(bw / 2)}" width="${r(Math.max(0, f.w - bw))}" height="${r(Math.max(0, f.h - bw))}" rx="${r(Math.max(0, rad - bw / 2))}" fill="none" stroke="${esc(ctx.color(st.border!.color, "#ffffff"))}" stroke-width="${r(bw)}"/>`)
+    : "";
+  const body = pic + ring;
+  if (!sh) return body;
+  const k = Math.max(4, Math.min(f.w, f.h) * 0.04);
+  if (sh === "curved") {
+    const fid = `pcv-${id}`;
+    return `<defs><filter id="${esc(fid)}" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="${r(k * 0.8)}"/></filter></defs><path d="M${r(f.w * 0.08)} ${r(f.h - k)}Q${r(f.w / 2)} ${r(f.h + k * 2.2)} ${r(f.w * 0.92)} ${r(f.h - k)}" fill="none" stroke="#000" stroke-opacity="0.45" stroke-width="${r(k * 1.4)}" filter="url(#${esc(fid)})"/>${body}`;
+  }
+  const fid = `psh-${id}`;
+  const glow = ctx.color("@action", "#2563EB");
+  const fx = sh === "drop" ? `<feDropShadow dx="0" dy="${r(k * 0.6)}" stdDeviation="${r(k * 0.7)}" flood-color="#000" flood-opacity="0.35"/>`
+    : sh === "glow" ? `<feDropShadow dx="0" dy="0" stdDeviation="${r(k * 1.2)}" flood-color="${esc(glow)}" flood-opacity="0.85"/>`
+    : `<feMorphology in="SourceAlpha" operator="dilate" radius="${r(Math.max(2, k * 0.5))}" result="o"/><feFlood flood-color="${esc(ctx.color(st.border?.color ?? "@text", "#111418"))}"/><feComposite in2="o" operator="in" result="c"/><feMerge><feMergeNode in="c"/><feMergeNode in="SourceGraphic"/></feMerge>`;
+  return `<defs><filter id="${esc(fid)}" x="-25%" y="-25%" width="150%" height="150%">${fx}</filter></defs><g filter="url(#${esc(fid)})">${body}</g>`;
 }
 
 /** One widget as SVG, drawn at the origin of its frame. */
@@ -289,7 +358,10 @@ export function widgetSvg(wd: WidgetNode, f: Frame, ctx: SvgCtx): string {
       let main = markText(`fill="${esc(fill)}"`);
       // Text effects, a text gradient and Curve (11 Nov 2026 port): badge lettering.
       const mo = (wd.options ?? {}) as Record<string, unknown>;
-      if (usesTextTools(mo, st)) {
+      // More shapes (Canvas parity 16 Nov 2026): the name one letter under another, or along a wave.
+      const markShape: TextShape = asCurve(mo.curve) === "none" ? textShapeOf(mo.textShape) : "none";
+      if (markShape !== "none") main = shapedWords(wd.id, name, f, st, ctx, { family: ctx.font(st.fontFamily ?? "heading"), size: typeof st.fontSize === "number" ? st.fontSize : markShape === "vertical" ? Math.max(12, Math.min(f.w * 0.8, f.h / Math.max(1, name.length) / 1.05)) : nameSize, weight, spacing: spacingEm * nameSize, lh: 1.05, color: fill, shape: markShape, amount: Number(mo.pathAmount ?? 50) });
+      else if (usesTextTools(mo, st)) {
         const paint: WordsPaint = { id: wd.id, size: nameSize, color: fill, gradient: gradientOfStyle(st.textGradient), effect: asEffect(mo.effect), second: mo.effectColor ? ctx.color(String(mo.effectColor), "") : "" };
         if (asCurve(mo.curve) !== "none") {
           const cw = curvedWords(wd.id, name, f, mo, { family: ctx.font(st.fontFamily ?? "heading"), size: nameSize, weight, spacing: spacingEm * nameSize });
@@ -313,6 +385,14 @@ export function widgetSvg(wd: WidgetNode, f: Frame, ctx: SvgCtx): string {
       const g = kind === "line" ? null : gradientOfOptions(o as Record<string, unknown>);
       const defs = g ? `<defs>${svgGradient(`sg-${wd.id}`, g, (v) => ctx.color(v))}</defs>` : "";
       if (g) fill = `url(#sg-${wd.id})`;
+      // A pattern (Canvas parity 16 Nov 2026): the shape in its fill, the pattern's ink over it, then its outline.
+      const pat = kind === "line" ? null : asPattern(o.pattern);
+      if (pat) {
+        const pid = `pt-${wd.id}`;
+        const sp = shapePath(kind, f.w, f.h, Number(o.radius ?? 0));
+        const pdefs = `<defs>${patternSvg(pid, pat, esc(ctx.color(String(o.patternColor ?? "@white"), "#ffffff")), Number(o.patternSize ?? 16), pat === "stripes" ? Number(o.patternAngle ?? 45) : 0, shapeD(kind) ? { x: 100 / Math.max(1, f.w), y: 100 / Math.max(1, f.h) } : undefined)}</defs>`;
+        return `${defs}${pdefs}${sp} fill="${esc(fill)}" stroke="none"/>${sp} fill="url(#${pid})" stroke="none"/>${sw > 0 && stroke !== "none" ? `${sp} fill="none" stroke="${esc(stroke)}" stroke-width="${sw}"/>` : ""}`;
+      }
       return `${defs}${shapePath(kind, f.w, f.h, Number(o.radius ?? 0))} fill="${kind === "line" ? "none" : esc(fill)}" stroke="${esc(kind === "line" ? (stroke === "none" ? fill : stroke) : stroke)}" stroke-width="${kind === "line" ? Math.max(1, sw || 4) : sw}"/>`;
     }
     case "image":
@@ -326,9 +406,9 @@ export function widgetSvg(wd: WidgetNode, f: Frame, ctx: SvgCtx): string {
       const look = imageLook(o as Record<string, unknown>);
       const ratio = String(o.ratio ?? "");
       if (hasLook(look) || /^\d+\/\d+$/.test(ratio)) {
-        return imageLookSvg({ id: wd.id, href: src, w: f.w, h: f.h, look, ratio, fit: o.fit === "cover" || hasLook(look) || ratio ? "cover" : "contain", color: (v) => ctx.color(v), radius: typeof st.radius === "number" ? st.radius : 0 });
+        return pictureDressing(imageLookSvg({ id: wd.id, href: src, w: f.w, h: f.h, look, ratio, fit: o.fit === "cover" || hasLook(look) || ratio ? "cover" : "contain", color: (v) => ctx.color(v), radius: typeof st.radius === "number" ? st.radius : 0 }), wd.id, f, st, ctx, look.shape);
       }
-      return `<image href="${esc(src)}" width="${r(f.w)}" height="${r(f.h)}" preserveAspectRatio="${fit}"${typeof st.radius === "number" && st.radius > 0 ? ` clip-path="inset(0 round ${st.radius}px)"` : ""}/>`;
+      return pictureDressing(`<image href="${esc(src)}" width="${r(f.w)}" height="${r(f.h)}" preserveAspectRatio="${fit}"${typeof st.radius === "number" && st.radius > 0 ? ` clip-path="inset(0 round ${st.radius}px)"` : ""}/>`, wd.id, f, st, ctx, look.shape);
     }
     case "frame": {
       // A photo inside a shape (11 Nov 2026 port): the picture clipped to the shape, a border along the shape, a colored well when empty.
@@ -370,6 +450,30 @@ export function widgetSvg(wd: WidgetNode, f: Frame, ctx: SvgCtx): string {
         paint: (what, col) => `${what}="${esc(ctx.color(col, "#64748b"))}"`, font: ctx.font("body"), esc,
       });
     }
+    // Canvas parity (16 Nov 2026): Line, Graphic, Table and Text combination (design/widgets/canvasMore.ts).
+    case "line":
+      return lineSvg(o as Record<string, unknown>, f.w, f.h, esc(ctx.color(String(o.color ?? "@text"), "#0f1f2a")));
+    case "graphic":
+      return graphicSvg(String(o.graphic ?? "sparkle-drawn"), f.w, f.h, esc(ctx.color(String(o.color ?? "@action"), "#2563eb")), esc(ctx.color(String(o.color2 ?? "@white"), "#ffffff")), Number(o.lineWidth ?? 5) || 5);
+    case "table":
+      return tableSvg(wd, f.w, f.h, (v, fb) => esc(ctx.color(v, fb)), ctx.font(st.fontFamily ?? "body"), typeof st.fontSize === "number" ? st.fontSize : undefined);
+    case "text-combo":
+      return comboSvg(wd, f.w, f.h, { color: esc(ctx.color(st.color, ctx.color("@text"))), accent: esc(ctx.color(String(o.accentColor ?? "@action"), "#2563eb")), font: (k) => ctx.font(st.fontFamily && k === "heading" ? st.fontFamily : k), measure: ctx.measure, align: st.align, italic: st.fontStyle === "italic" });
+    // The mockup's Apps (Canvas parity 16 Nov 2026, design/widgets/canvasApps.ts).
+    case "template":
+      return pickBoxSvg("Template: pick one on the right", f.w, f.h, ctx.annotate);
+    case "your-designs":
+      return pickBoxSvg("Your designs: pick one on the right", f.w, f.h, ctx.annotate);
+    case "drawing":
+      return drawingSvg(wd, f.w, f.h, (v, fb) => esc(ctx.color(v, fb)));
+    case "review-card":
+      return reviewCardSvg(wd, f.w, f.h, (v, fb) => esc(ctx.color(v, fb)), { heading: ctx.font("heading"), body: ctx.font("body") });
+    case "product-card":
+      return productCardSvg(wd, f.w, f.h, (v, fb) => esc(ctx.color(v, fb)), { heading: ctx.font("heading"), body: ctx.font("body") }, ctx.images, safeSrc);
+    case "mockup":
+      return mockupSvg(wd, f.w, f.h, (v, fb) => esc(ctx.color(v, fb)), ctx.kit.logo_url ?? null, ctx.images, safeSrc);
+    case "countdown":
+      return countdownSvg(String(c.until ?? ""), String(o.shows ?? "dhm"), f.w, f.h, ctx.now, (v, fb) => esc(ctx.color(v, fb)), { heading: ctx.font("heading"), body: ctx.font("body") });
     case "icon": {
       const size = Math.min(f.w, f.h);
       const fill = ctx.color(st.color, ctx.color("@action"));
@@ -405,7 +509,11 @@ export function widgetSvg(wd: WidgetNode, f: Frame, ctx: SvgCtx): string {
 }
 
 /** Types the canvas draws. The canvas modes' panels offer only these. */
-export const CANVAS_TYPES = new Set(["heading", "text", "text-mark", "shape", "image", "site-logo", "icon", "qr-code", "button", "divider", "icon-list", "frame", "photo-grid", "chart"]);
+export const CANVAS_TYPES = new Set(["heading", "text", "text-mark", "shape", "image", "site-logo", "icon", "qr-code", "button", "divider", "icon-list", "frame", "photo-grid", "chart",
+  // Canvas parity (16 Nov 2026): the approved Canvas mockup's Line, Graphic, Table and Text combination.
+  "line", "graphic", "table", "text-combo",
+  // The mockup's Apps (16 Nov 2026).
+  "review-card", "product-card", "countdown", "mockup", "drawing", "template", "your-designs"]);
 
 export interface CanvasOptions {
   kit?: BrandKit;
@@ -418,6 +526,8 @@ export interface CanvasOptions {
   data?: Record<string, string>;
   /** The browser's text measuring, so lines break where the real font does (item 22). */
   measure?: TextMeasure;
+  /** The clock, for a Countdown's numbers (the builder and the downloads pass it; Canvas parity 16 Nov 2026). */
+  now?: number;
 }
 
 export interface CompiledCanvas {
@@ -444,7 +554,7 @@ export function compileCanvas(doc: DesignDoc, o: CanvasOptions = {}): CompiledCa
   const H = box.height + bleed * 2;
   const color = colorResolver(doc.theme, kit);
   const ctx: SvgCtx = {
-    color, kit, annotate: !!o.annotate, images: [], measure: o.measure,
+    color, kit, annotate: !!o.annotate, images: [], measure: o.measure, now: o.now,
     font: (f) => (f === "heading" ? fontStack(kit, "heading") : f === "body" || !f ? fontStack(kit, "body") : f),
   };
   const fill = (v: string) => (o.data ? v.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_m, k) => o.data![k] ?? "__________") : v);
@@ -453,15 +563,24 @@ export function compileCanvas(doc: DesignDoc, o: CanvasOptions = {}): CompiledCa
   const pageGrad = gradientOfStyle(doc.sections[0]?.style?.base?.gradient);
   const bgFill = pageGrad ? "url(#page-bg)" : color(sectionBg, color("@bg"));
   const bgDefs = pageGrad ? `<defs>${svgGradient("page-bg", pageGrad, (v) => color(v))}</defs>` : "";
-  const bg = o.transparent ? "" : `${bgDefs}<rect x="0" y="0" width="${W}" height="${H}" fill="${esc(bgFill)}"/>`;
+  // A photo or a pattern behind it (This design, Canvas parity 16 Nov 2026): over the page's color, under everything else.
+  const base = doc.sections[0]?.style?.base;
+  const bgImg = asImage(base?.backgroundImage);
+  let behind = "";
+  if (bgImg?.src) { const src = safeSrc(bgImg.src); ctx.images.push(src); behind += `<image href="${esc(src)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>`; }
+  const bgPat = asPattern(base?.bgPattern?.kind);
+  if (bgPat) behind += `<defs>${patternSvg("page-pt", bgPat, esc(color(base?.bgPattern?.color, "#ffffff")), Number(base?.bgPattern?.size ?? 24))}</defs><rect x="0" y="0" width="${W}" height="${H}" fill="url(#page-pt)"/>`;
+  const bg = o.transparent ? "" : `${bgDefs}<rect x="0" y="0" width="${W}" height="${H}" fill="${esc(bgFill)}"/>${behind}`;
   const items = canvasWidgets(doc).map((w) => {
     if (!w.frame) return "";
     const f = w.frame;
     // Hidden (K5): not in the exports; faint in the editor so it can be found and shown again.
     if (f.hidden && !o.annotate) return "";
     const content = { ...w, content: JSON.parse(fill(JSON.stringify(w.content ?? {}))) } as WidgetNode;
-    const inner = widgetSvg(content, f, ctx);
-    if (!inner) return "";
+    const drawn = widgetSvg(content, f, ctx);
+    if (!drawn) return "";
+    // Flip left to right, top to bottom (Canvas parity 16 Nov 2026): the drawing mirrored inside its frame.
+    const inner = f.flipH || f.flipV ? `<g transform="translate(${f.flipH ? r(f.w) : 0} ${f.flipV ? r(f.h) : 0}) scale(${f.flipH ? -1 : 1} ${f.flipV ? -1 : 1})">${drawn}</g>` : drawn;
     const rot = f.rotate ? ` rotate(${r(f.rotate)} ${r(f.w / 2)} ${r(f.h / 2)})` : "";
     const opv = f.hidden ? 0.25 : typeof f.opacity === "number" && f.opacity < 1 ? Math.max(0, f.opacity) : 1;
     const op = opv < 1 ? ` opacity="${r(opv)}"` : "";
@@ -478,11 +597,12 @@ export function compileCanvas(doc: DesignDoc, o: CanvasOptions = {}): CompiledCa
  * A page that shows (and prints) the canvas at its real size: the print PDF is vector.
  * More than one page (11 Nov 2026 port): every page, one sheet each, in order.
  */
-export function canvasPrintHtml(c: CompiledCanvas | CompiledCanvas[], doc: DesignDoc): string {
+export function canvasPrintHtml(c: CompiledCanvas | CompiledCanvas[], doc: DesignDoc, o: { bleed?: boolean } = {}): string {
   const all = Array.isArray(c) ? c : [c];
   const s = doc.size ?? { width: all[0].width, height: all[0].height, unit: "px" as const };
   const unit = s.unit === "px" ? "px" : s.unit;
-  const bleed = s.bleed ?? 0;
+  // Download settings > Print PDF: bleed (Canvas parity 16 Nov 2026): off prints the trim size.
+  const bleed = o.bleed === false ? 0 : s.bleed ?? 0;
   const w = s.width + 2 * bleed;
   const h = s.height + 2 * bleed;
   const many = all.length > 1 ? "svg{break-after:page}svg:last-child{break-after:auto}" : "";
