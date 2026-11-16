@@ -32,8 +32,8 @@ import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { isTierGateError } from "../../hooks/useOliverApi";
-import { useUserAccess } from "../../hooks/useUserAccess";
 import { accountStepFor, connectRefusedBanner, type AccountStep } from "../../lib/socialConnectAccount";
+import { useUserAccess } from "../../hooks/useUserAccess";
 
 type Platform = "facebook" | "instagram" | "x" | "linkedin";
 type ConnectionStatus = "active" | "expired" | "revoked";
@@ -146,12 +146,12 @@ export function SocialChannelsPage() {
   // Track which platform card is currently waiting on its OAuth popup so
   // we can show a transient "Opening…" state and disable the button.
   const [popupBusy, setPopupBusy] = useState<Platform | null>(null);
-  // Per-platform disconnect spinner. Reset on success/failure.
-  const [disconnectBusy, setDisconnectBusy] = useState<string | null>(null);
   // The step before the sign-in window (16 Nov 2026,
   // D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR): which account the network
   // will use, Sign out first, Continue.
   const [accountStep, setAccountStep] = useState<{ platform: Platform; step: AccountStep } | null>(null);
+  // Per-platform disconnect spinner. Reset on success/failure.
+  const [disconnectBusy, setDisconnectBusy] = useState<string | null>(null);
 
   // VITE_PLATFORM_API_BASE_URL is the bare host (both .env.local and
   // .env.production) — most platform-api routers mount at the root. The
