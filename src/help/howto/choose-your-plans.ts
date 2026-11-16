@@ -57,7 +57,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Steps: pick a product and a plan",
+      heading: "Steps: buy a product and pick its plan",
       steps: [
         "Open the pricing page. One card for each product: ARION, SPARK, OLIVER, STELLA and ARGUS. Press the one you want.",
         "Choose Monthly or Annual at the top. Annual takes 10% off, and each plan shows its yearly total.",
@@ -92,6 +92,63 @@ export const TOPIC: HelpTopic = {
         "Nothing is charged until the payment page, and its price is the one you were shown.",
         "Changing or ending a paid plan is done in Plan & Pricing, on that product's card. This Tour and Self Guided only point at buttons; they never press one.",
         "When a paid STELLA or ARGUS plan ends, you drop to its Free plan, never off, and what you made stays.",
+      ],
+    },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
+    {
+      heading: "Steps: change your plan",
+      steps: [
+        "Open Account menu (top right) → Business settings → Plan & Pricing.",
+        "On the product's card, press Manage plan. The product's plan page opens with every plan side by side.",
+        "Pick the plan you want and press its button. Moving up starts now and is prorated; moving down starts when the paid period ends, and the card says so (for example OLIVER Pro until November 1, then Payments). Keep my plan undoes a move down before it starts.",
+        "STELLA's card has See other plans, and Move to STELLA Free with its own confirm: at the end of the paid period you drop to Free, and your books, reports and files stay.",
+        "Only an admin of the business sees these buttons. A team member who is not an admin sees the plan and one sentence saying why there is no button.",
+      ],
+    },
+    {
+      heading: "Steps: end one product (cancel a subscription)",
+      steps: [
+        "Open Account menu (top right) → Business settings → Plan & Pricing.",
+        "On the product's card, press Remove (it names the product, for example Remove SPARK).",
+        "The card asks first: SPARK stays on until the end of the period you paid for, then it ends. Your other products are not changed. Press Yes, remove SPARK, or Keep SPARK to leave it as it is.",
+        "Until that day everything works as before. The card then says SPARK Standard until the end date, then it ends, with Keep SPARK to undo it.",
+        "After it ends, the card says Your SPARK subscription ended, with Re-subscribe to pick up where you left off.",
+      ],
+    },
+    {
+      heading: "Steps: close your account",
+      steps: [
+        "There is no single Close my account button: an account closes when every paid product is removed. First, if you want a copy of your data, open Account menu (top right) → Data & Privacy and press Request data export (a person prepares it and emails you).",
+        "Open Account menu (top right) → Business settings → Plan & Pricing and press Remove on each paid product's card, then Yes, remove. Each one runs to the end of the period you paid for. Free plans cost nothing and need no removing.",
+        "Your data is kept while you have a subscription and for 90 days after the last one ends, then it is deleted for good (Data & Privacy, Data retention policy).",
+        "To have everything deleted sooner, or to close the account now, ask IDA \"close my account\" and press Open a support ticket under the answer: say you want the account closed and the data deleted, and our team does it and confirms at your account email.",
+      ],
+    },
+    {
+      heading: "Steps: get a copy of all your data",
+      steps: [
+        "Open Account menu (top right) → Data & Privacy.",
+        "Under Data export, press Request data export. It files a request and emails you a confirmation with a reference number.",
+        "A person puts the export together, so it is not an instant download. The page shows Export request open until it is ready, and you get an email when it is.",
+        "Single lists export where they live: for example Export on a report, or the CSV downloads on a STELLA statement.",
+      ],
+    },
+    {
+      heading: "Steps: change your card on file or download your bill from us",
+      steps: [
+        "Open Account menu (top right) → Business settings → Plan & Pricing.",
+        "Press Payment method & invoices (on a product's card, or under Combined monthly subtotal). The payment page opens in a new tab.",
+        "Change the card on file there, or open any invoice and download its PDF.",
+        "Only an admin of the business sees the button.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: your plan and billing",
+      steps: [
+        "A card says Your last payment didn't go through: press Update card on that card and put in a card that works. The plan stays on while you do.",
+        "To see or download an invoice, or change the card on file, press Payment method & invoices on Plan & Pricing. The payment page opens in a new tab.",
+        "A button you need is not there: billing buttons show only for an admin of the business. Ask an admin, or have one change your role in Account menu (top right) → Business settings → Team Members.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
   ],

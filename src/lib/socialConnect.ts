@@ -79,7 +79,9 @@ export function connectIntentOf(text: string): { network: Network | null } | nul
   const t = String(text || "").replace(LINK_NOUN, " ");
   if (!t.trim() || /\b(disconnect\w*|unlink\w*)\b/i.test(t)) return null;
   const nets = networksIn(t);
-  const connect = CONNECT_VERB.test(t);
+  // "Linked in" is the network, never the verb "linked" (16 Nov 2026: "I'm having problems getting my
+  // linked in posts to work" was read as a connect question and answered "LinkedIn is connected").
+  const connect = CONNECT_VERB.test(t.replace(/\blinked ?in\b/gi, " "));
   if (nets.length && (connect || (ADD_VERB.test(t) && ACCOUNT_WORD.test(t)))) return { network: nets[0] };
   if (!nets.length && connect && CHANNELS_WORD.test(t)) return { network: null };
   return null;

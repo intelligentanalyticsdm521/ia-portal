@@ -175,9 +175,11 @@ describe("3. THE NO-MODEL GUARD", () => {
   test("\"I need to set up an email campaign\" finds Campaigns and offers its tutorial", () => {
     const r = routeBubble("I need to set up an email campaign", CALL_LIST, deps());
     assert.equal(r.kind, "answer");
-    assert.equal(r.message.pages[0].id, "spark_campaigns");
-    assert.match(r.message.text, /Where: CRM & Marketing > Outreach > Campaigns\nNeed a tutorial\? Press Show me\.$/);
-    assert.equal(r.message.pages[0].stepId, "spark.spark_campaigns");
+    // Since 16 Nov 2026 IDA Basic answers a how-to with the How To section's own steps and the topic's
+    // card (Tour | Self Guided | Read it | Open Campaigns), not only the page's name and path.
+    assert.equal(r.message.pages[0].id, "topic:email-campaign");
+    assert.equal(r.message.pages[0].topic, "email-campaign");
+    assert.match(r.message.text, /^Create and send an email campaign\n1\. Open CRM & Marketing → Outreach → Campaigns, then click \+ New campaign\./);
   });
   test("freeOnly turns every non-free route into an answer", () => {
     for (const kind of ["research", "confirm", "decline"]) {
@@ -204,9 +206,10 @@ describe("4. the sources", () => {
   });
   test("the panel routes through routeBubble and assertFree, and a data question goes to answerData with GETs only", () => {
     const p = code("src/components/argus/AskArgusPanel.tsx");
-    assert.match(p, /const route = routeBubble\(text, pathname, free\.localDeps\);\s*assertFree\(route\);/);
+    // 16 Nov 2026: with the conversation so far (IDA Basic follows "disconnect it") and the business's name (the ticket).
+    assert.match(p, /const route = routeBubble\(text, pathname, \{ \.\.\.free\.localDeps, turns, business: free\.business \}\);\s*assertFree\(route\);/);
     assert.ok(!/routeLocally\(/.test(p), "the panel never calls the Research page's routing directly");
-    assert.match(p, /await answerData\(route\.intent, text, free\.sources\(\), HELP_INDEX, route\.flowName\)/);
+    assert.match(p, /await answerData\(route\.intent, route\.asked \|\| text, free\.sources\(\), HELP_INDEX, route\.flowName\)/);
     const hook = code("src/hooks/useFreeAnswers.ts");
     assert.match(hook, /lumenGet: \(path\) => spark\.get\(path\)/);
     assert.equal((hook.match(/spark\.(post|put|patch|delete)\b/g) || []).length, 0);

@@ -37,7 +37,8 @@ import { connectAnswer, connectIntentOf, type SocialConnectionLike } from "./soc
 
 // 16 Nov 2026 (D-ASKIDA-CANNED-HELP-MISSES-QUESTION): "channel", connecting a social
 // network, answered with its live state and the steps (lib/socialConnect.ts).
-export type DataIntent = "flow" | "call_list" | "leads" | "campaigns" | "approvals" | "plan" | "channel";
+// 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): "today", what to work on, from the business's own records.
+export type DataIntent = "flow" | "call_list" | "leads" | "campaigns" | "approvals" | "plan" | "channel" | "today";
 
 // -- which question is about the business's own data ------------------------------------
 
@@ -146,6 +147,10 @@ export interface DataSources {
   socialConnections?: (() => Promise<SocialConnectionLike[]>) | null;
   /** The business's name, for "LinkedIn isn't connected yet for Intelligent Analytics". */
   business?: string | null;
+  /** OLIVER's API (invoices, jobs), for "what should I work on today"; null when it can't be read here. */
+  oliverGet?: (<T = unknown>(path: string) => Promise<T>) | null;
+  /** The last 30 days' failed social posts, as "LinkedIn: token_expired" (for a support ticket, never on screen). */
+  recentSocialErrors?: (() => Promise<string[]>) | null;
   now?: number;
 }
 
@@ -159,6 +164,7 @@ export const DATA_GATE: Readonly<Record<DataIntent, string | null>> = Object.fre
   plan: null,
   // Each network's own plan line is read in the answer (my_brand_social_connect_<network>).
   channel: null,
+  today: null,
 });
 
 /** The help page each data answer links to. */
@@ -170,6 +176,7 @@ export const DATA_PAGE: Readonly<Record<DataIntent, string>> = Object.freeze({
   approvals: "spark_approvals",
   plan: "settings_plan_pricing",
   channel: "my_brand_calendar",
+  today: "spark_approvals",
 });
 
 const card = (index: HelpIndex, id: string, features: DataSources["features"]): HelpCard | null => {
@@ -454,6 +461,80 @@ async function channelAnswer(question: string, src: DataSources): Promise<LocalA
   return { text: a.text, pages: a.pages, ...(a.suggestions?.length ? { suggestions: a.suggestions } : {}), ...(a.tone ? { tone: a.tone } : {}) };
 }
 
+// -- what to work on today (16 Nov 2026) --------------------------------------------------------
+//
+// Brandon: IDA Basic answers "the items in the database like what should I work on today".
+// Read from the business's own records, each with its count and where it is, most pressing
+// first: what waits for your OK (Needs you, Approvals), invoices past due, calls due, today's
+// jobs, new leads. A product the business does not have, or a read that fails, is left out
+// (never a guess).
+
+interface TodayLine { order: number; text: string; card: HelpCard | null }
+
+const money = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
+const isToday = (iso: unknown, now: number) => {
+  const t = Date.parse(String(iso || ""));
+  if (!Number.isFinite(t)) return false;
+  const a = new Date(t), b = new Date(now);
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+};
+
+export async function todayAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnswer> {
+  const now = src.now ?? Date.now();
+  const has = (product: string) => src.products == null || !!src.products?.[product]?.owned;
+  const lines: TodayLine[] = [];
+  const reads: Promise<void>[] = [];
+  // 1. What waits for your OK.
+  reads.push((async () => {
+    const queue = src.features?.spark_approvals?.allowed !== false
+      ? await src.lumenGet<{ items?: unknown[]; total?: number }>("/api/v1/approvals?status=pending").then((r) => (typeof r?.total === "number" ? r.total : (r?.items || []).length)).catch(() => null)
+      : null;
+    const other = src.needsYou ? await src.needsYou().catch(() => null) : null;
+    const n = (queue || 0) + (other || 0);
+    if (n > 0) lines.push({ order: 1, text: `${plural(n, "thing waits", "things wait")} for your OK in Needs you and Approvals.`, card: card(index, "argus_workflows#needs-you", src.features) || card(index, "spark_approvals", src.features) });
+  })());
+  if (src.oliverGet && has("oliver")) {
+    // 2. Invoices past due (OLIVER's own rule for "late", /invoices/summary).
+    reads.push((async () => {
+      const sum = await src.oliverGet!<Record<string, unknown>>("/invoices/summary").catch(() => null);
+      const o = (sum && typeof sum === "object" && "data" in sum ? (sum as { data: Record<string, unknown> }).data : sum) as Record<string, unknown> | null;
+      const count = Number(o?.overdue_count) || 0;
+      if (count > 0) lines.push({ order: 2, text: `${plural(count, "invoice is", "invoices are")} past due (${money(Number(o?.overdue) || 0)}). Send a reminder or call.`, card: card(index, "oliver_invoices", src.features) });
+    })());
+    // 4. Today's jobs.
+    reads.push((async () => {
+      const rows = await src.oliverGet!<unknown>("/jobs?status=scheduled&per_page=200").then((r) => (Array.isArray(r) ? r : ((r as { data?: unknown[] })?.data || []))).catch(() => null);
+      if (!rows) return;
+      const today = (rows as Array<Record<string, unknown>>).filter((j) => isToday(j.scheduledDate ?? j.scheduled_start ?? j.scheduled_date, now)).length;
+      if (today > 0) lines.push({ order: 4, text: `${plural(today, "job is", "jobs are")} on today's schedule.`, card: card(index, "oliver_job_board", src.features) || card(index, "oliver_schedule", src.features) });
+    })());
+  }
+  // 3. Calls due.
+  if (src.features?.spark_call_list?.allowed !== false && has("spark")) {
+    reads.push((async () => {
+      const body = await src.lumenGet<{ data?: Array<Record<string, unknown>> }>("/api/v1/call-tasks?status=open").catch(() => null);
+      if (!body) return;
+      const rows = (body.data || []).map(normalizeCallTask);
+      const due = rows.filter((r) => dueBucketMatch("today", r.due_at, now) || dueBucketMatch("overdue", r.due_at, now)).length;
+      if (due > 0) lines.push({ order: 3, text: `${plural(due, "call is", "calls are")} due on your Call list.`, card: card(index, "spark_call_list", src.features) });
+    })());
+  }
+  // 5. New leads.
+  if (src.features?.spark_lead_inbox?.allowed !== false && has("spark")) {
+    reads.push((async () => {
+      const n = await src.lumenGet<unknown>("/api/v1/leads?status=new&limit=1").then(totalOf).catch(() => null);
+      if (n && n > 0) lines.push({ order: 5, text: `${plural(n, "new lead waits", "new leads wait")} in your Lead Inbox. Reply while they are warm.`, card: card(index, "spark_lead_inbox", src.features) });
+    })());
+  }
+  await Promise.all(reads);
+  lines.sort((a, b) => a.order - b.order);
+  if (!lines.length) {
+    return { text: "Nothing is waiting on you right now: no approvals, nothing past due, no calls due and no new leads. A good day to get ahead: ask me how to send a campaign or write a post." };
+  }
+  const pages = lines.map((l) => l.card).filter((c, i, a): c is HelpCard => !!c && a.findIndex((x) => x?.id === c.id) === i).slice(0, 4);
+  return { text: `Here's what needs you today, most pressing first:\n${lines.map((l, i) => `${i + 1}. ${l.text}`).join("\n")}`, pages };
+}
+
 // -- the one door ------------------------------------------------------------------------------
 
 /**
@@ -477,6 +558,7 @@ export async function answerData(intent: DataIntent, question: string, src: Data
       case "approvals": return await approvalsAnswer(src, index);
       case "plan": return await planAnswer(src, index);
       case "channel": return await channelAnswer(question, src);
+      case "today": return await todayAnswer(src, index);
     }
   } catch {
     const c = card(index, DATA_PAGE[intent], src.features);

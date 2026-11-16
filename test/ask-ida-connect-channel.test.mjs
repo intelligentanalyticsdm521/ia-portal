@@ -41,7 +41,7 @@ const src = (conns, over = {}) => ({
 describe("1. the connect question gets the connect steps and the live state", () => {
   test("Brandon's question is a connect question on every surface (bubble, doer chat, full page)", () => {
     assert.deepEqual(connectIntentOf(HIS_QUESTION), { network: "linkedin" });
-    assert.deepEqual(routeBubble(HIS_QUESTION, SOCIAL_HUB, deps()), { kind: "data", intent: "channel" });
+    assert.deepEqual(routeBubble(HIS_QUESTION, SOCIAL_HUB, deps()), { kind: "data", intent: "channel", asked: HIS_QUESTION });
     assert.deepEqual(doRoute(HIS_QUESTION, SOCIAL_HUB, deps()), { kind: "free", route: { kind: "data", intent: "channel" } });
     assert.deepEqual(routeLocally(HIS_QUESTION, false, deps()), { kind: "data", intent: "channel" });
   });
@@ -160,7 +160,14 @@ describe("2. THE GUARD: a canned card only when it answers THIS question", () =>
     assert.equal(passEverything(q, r), true, "a guard that passes everything would answer with it");
     assert.equal(helpCovers(q, r), false, "the real guard does not");
     assert.equal(routeLocally(q, false, deps()).kind, "research");
+    // Since 16 Nov 2026 IDA Basic answers before the page finder, with its own guard (lib/idaBasic/engine.ts
+    // "THE GUARD"): the connect section is the nearest, but its heading names another job, so it is never the
+    // answer; the bubble asks which LinkedIn job was meant, and the doer chat sends the question to IDA.
+    const b = routeBubble(q, "/app", deps());
+    assert.equal(b.kind, "answer");
+    assert.doesNotMatch(b.message.text, /^Connect your LinkedIn company page/);
     assert.deepEqual(doRoute(q, "/app", deps()), { kind: "do" });
+    assert.match(read("src/lib/idaBasic/engine.ts"), /const conflict = !!\(top && asked && top\.doc\.actions\.length && !actsMatch\(top\)/, "the guard is in IDA Basic");
   });
 });
 
@@ -179,18 +186,25 @@ describe("3. a generic Social Hub question still gets the Social Hub card", () =
 });
 
 describe("4. not covered: IDA's AI answers, with the help that fits", () => {
-  const UNCOVERED = ["how do I post to linkedin", "how do I disconnect facebook"];
-  test("the doer chat sends it to IDA; the full page to Research; the free bubble says it is only the closest page", () => {
-    for (const q of UNCOVERED) {
-      assert.deepEqual(doRoute(q, "/app", deps()), { kind: "do" }, q);
-      assert.equal(routeLocally(q, false, deps()).kind, "research", q);
+  // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): these two now have How To sections, and
+  // IDA Basic answers them for free from the sections' own steps, in the bubble and in the doer chat.
+  const NOW_COVERED = [["how do I post to linkedin", /Write and schedule a social post\n1\. /], ["how do I disconnect facebook", /Disconnect a social channel\n1\. /]];
+  test("what a How To now covers is answered free; what none covers goes to IDA (doer) or says so (bubble)", () => {
+    for (const [q, re] of NOW_COVERED) {
+      const d = doRoute(q, "/app", deps());
+      assert.equal(d.kind, "free", q);
+      assert.match(d.route.message.text, re, q);
       const b = routeBubble(q, "/app", deps());
       assert.equal(b.kind, "answer");
-      assert.ok(b.message.text.startsWith(CLOSEST_WORDS), q);
+      assert.match(b.message.text, re, q);
       assert.equal(b.message.note, undefined);
     }
     assert.equal(doRoute("how do i fly to mars", "/app", deps()).kind, "do");
-    assert.equal(routeBubble("how do i fly to mars", "/app", deps()).message.text, NOT_HERE_WORDS);
+    const mars = routeBubble("how do i fly to mars", "/app", deps());
+    assert.equal(mars.kind, "answer");
+    assert.doesNotMatch(mars.message.text, /\n1\. /, "no steps invented for what no How To covers");
+    assert.equal(mars.message.ticket, true);
+    void CLOSEST_WORDS; void NOT_HERE_WORDS;
   });
   test("the How To pieces that fit go with the question to /argus/do", async () => {
     const help = helpExcerptsFor("how do I post to linkedin", INDEX);

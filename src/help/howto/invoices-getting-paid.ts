@@ -27,7 +27,7 @@ export const TOPIC: HelpTopic = {
     "when does my money reach my bank",
   ],
   minutes: 6,
-  updated: "2026-10-31",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "How getting paid works",
@@ -88,6 +88,17 @@ export const TOPIC: HelpTopic = {
       text: [
         "Overdue on Invoices is money past its due date: chase that first. Invoice within 48 hours of finishing the work.",
         "The fees are on the Fees page, linked from See the full breakdown in Payments & payouts.",
+      ],
+    },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
+    {
+      heading: "Troubleshooting: invoices and payments",
+      steps: [
+        "A customer says they never got the invoice: open Invoicing & Administration → Billing → Invoices, open the invoice and check the customer's email address, then send it again. Ask them to look in their spam folder.",
+        "The customer can't pay by card: your payments must be connected first. Follow Connect Stripe (once) above; until it is done, invoices go out without a way to pay by card.",
+        "Money was paid but the invoice still shows Sent: payments by card mark the invoice paid by themselves. A check or cash payment does not, so open the invoice and press Mark paid.",
+        "Payouts to your bank are on Invoicing & Administration → Billing → Payments. A first payout can take a few days while the payment company checks your details.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
   ],

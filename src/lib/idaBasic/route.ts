@@ -1,0 +1,225 @@
+// idaBasic/route.ts - IDA Basic's one door: a question (and the conversation so far)
+// in, what the chat does out. Used by the bubble (lib/askArgusBubble.ts routeBubble),
+// the doer chat (lib/argusDo.ts doRoute) and the question bank checker.
+//
+//   ticket   "I'm stuck", "open a ticket": the ticket form
+//   data     the business's own records: today's work, the Call list, leads,
+//            approvals, the plan, a workflow, connecting a network (lib/askArgusData.ts)
+//   answer   IDA Basic's answer (engine.ts) as a chat message: the How To steps with
+//            Tour | Self Guided | Read it | Open, a "Do you mean X or Y?" with a button
+//            each, one clarifying question, or a troubleshooting step with That didn't
+//            work / That fixed it and, after two tries, Open a support ticket
+//   pass     not IDA Basic's (smalltalk, a tour): the bubble's own routing answers
+//
+// Live state (connected or not) is added after, by withLiveState, from the readers the
+// page hands in. A question IDA Basic could not place is logged anonymized (misses.ts).
+//
+// PURE: no React, no fetch.
+
+import { idaBasic, intentOf, resolve, TODAY, type BasicMeta, type BasicResult, type Turn } from "./engine";
+import { buildCorpus, type SectionDoc } from "./corpus";
+import { AREAS } from "./areas";
+import { CONCEPT_BY_ID, NETWORK_OBJECTS } from "./vocab";
+import { dataIntentOf, type DataIntent } from "../askArgusData";
+import { prepareIndex, toCard, type FeatureAnswerLike, type HelpCard, type HelpIndex } from "../helpAnswer";
+import { connectCard, stateOf, NETWORK_NAMES, type Network, type SocialConnectionLike } from "../socialConnect";
+import type { ChatMessage } from "../askArgus";
+
+/** What IDA Basic keeps on an answer: what it was about, and what the ticket needs. */
+export interface BasicMessageMeta extends BasicMeta {
+  /** Live state to read before the answer is shown. */
+  state?: "social" | null;
+  network?: string | null;
+  /** The ticket form's prefill (Open a support ticket). */
+  ticket?: TicketPrefill | null;
+}
+
+export interface TicketPrefill {
+  subject: string;
+  description: string;
+  /** Goes to the ticket's internal note (LUMEN POST /argus/tickets context). */
+  area: string;
+  tried: string[];
+}
+
+export type Message = Omit<ChatMessage, "id" | "at" | "from">;
+
+export type BasicRoute =
+  | { kind: "ticket" }
+  | { kind: "data"; intent: DataIntent | "today"; asked: string; flowName?: string }
+  | { kind: "answer"; message: Message; result: BasicResult; log: LogEntry | null }
+  | { kind: "pass" };
+
+/** A question for the learning log (misses.ts anonymizes it before it leaves the browser). */
+export interface LogEntry {
+  event: "miss" | "clarify" | "choose" | "ticket_offered" | "ticket_sent" | "fixed" | "not_fixed";
+  question: string;
+  intent: string;
+  sections: string[];
+  confidence: number;
+}
+
+export const STUCK = /\b(i'?m stuck|i am stuck|submit a ticket|open a ticket|open a support ticket|support ticket|talk to (a )?(person|human|someone))\b/i;
+
+/** The buttons a troubleshooting step offers. */
+export const DIDNT_WORK_LABEL = "That didn't work";
+export const FIXED_LABEL = "That fixed it";
+export const TICKET_LABEL = "Open a support ticket";
+
+export interface RouteDeps {
+  index: HelpIndex;
+  features?: Record<string, FeatureAnswerLike> | null;
+  flowNames?: string[];
+  business?: string | null;
+}
+
+/** The Help topic's card for a section: Tour | Self Guided | Read it | Open <page>. */
+function topicCard(doc: SectionDoc, deps: RouteDeps): HelpCard | null {
+  const p = prepareIndex(deps.index);
+  const e = p.byId.get(`topic:${doc.topicId}`);
+  return e ? toCard(e, deps.features ?? null, p.byId) : null;
+}
+
+const SOCIAL_SECTIONS = new Set(["creative-studio-posts#steps-disconnect-a-social-channel", "creative-studio-posts#steps-reconnect-a-channel-that-expired", "creative-studio-posts#troubleshooting-social-posts"]);
+
+/** The cards under an answer: Social Channels first for a channel job, then the topic. */
+function cardsFor(doc: SectionDoc | null, network: string | null, deps: RouteDeps): HelpCard[] {
+  const out: HelpCard[] = [];
+  if (doc && SOCIAL_SECTIONS.has(doc.id)) out.push(connectCard(null, null, null));
+  const t = doc ? topicCard(doc, deps) : null;
+  if (t) out.push(t);
+  void network;
+  return out;
+}
+
+/** The ticket's words: the question, the business, the area, what was tried. */
+export function ticketPrefill(question: string, area: string, tried: string[], deps: RouteDeps, extra: string[] = []): TicketPrefill {
+  const a = AREAS[area] || AREAS.general;
+  return {
+    subject: `Ask IDA: ${a.label} ${tried.length ? "still not working" : "need help"}`.slice(0, 120),
+    description: [
+      `Question: ${question}`,
+      deps.business ? `Business: ${deps.business}` : null,
+      `Area: ${a.label}`,
+      tried.length ? `What we tried (from IDA's steps):\n${tried.map((s, i) => `${i + 1}. ${s}`).join("\n")}` : null,
+      ...extra,
+    ].filter(Boolean).join("\n\n"),
+    area: a.key,
+    tried,
+  };
+}
+
+/** IDA Basic's result as a chat message. */
+export function messageOf(r: BasicResult, question: string, deps: RouteDeps): Message {
+  switch (r.kind) {
+    case "answer": {
+      const pages = cardsFor(r.doc, r.network, deps);
+      return { text: r.text, pages, basic: { ...r.meta, state: r.state, network: r.network } } as Message;
+    }
+    case "choose":
+      return { text: r.text, suggestions: r.suggestions, basic: { ...r.meta } } as Message;
+    case "clarify":
+      return { text: r.text, walkthroughs: true, ticket: true, basic: { ...r.meta, ticket: ticketPrefill(question, "general", [], deps) } } as Message;
+    case "thanks":
+      return { text: r.text, basic: { ...r.meta } } as Message;
+    case "trouble": {
+      const pages = cardsFor(r.doc, r.network, deps);
+      const prefill = r.ticket ? ticketPrefill(question, r.area, r.tried, deps) : null;
+      return {
+        text: r.text,
+        pages,
+        ...(r.ticket ? { ticket: true } : { suggestions: [DIDNT_WORK_LABEL, FIXED_LABEL] }),
+        basic: { ...r.meta, state: r.state, network: r.network, ticket: prefill },
+      } as Message;
+    }
+    default:
+      return { text: "" };
+  }
+}
+
+/** The first question of a trouble conversation (what the ticket says was asked). */
+function firstTroubleQuestion(turns: readonly Turn[], fallback: string): string {
+  for (let i = turns.length - 1; i >= 0; i--) {
+    const t = turns[i];
+    if (t.from === "ida" && t.basic?.trouble?.step === 1) {
+      const asked = turns[i - 1];
+      return asked && asked.from === "you" ? asked.text : fallback;
+    }
+  }
+  return fallback;
+}
+
+/**
+ * The one door. `turns`: the conversation before this question (oldest first).
+ * `pass` when IDA Basic is not the one to answer (the bubble's own routing goes on).
+ */
+export function basicRoute(text: string, turns: readonly Turn[], deps: RouteDeps): BasicRoute {
+  const t = String(text || "").trim();
+  if (!t) return { kind: "pass" };
+  if (STUCK.test(t)) return { kind: "ticket" };
+  const it = intentOf(t, turns);
+  // A problem, or how the last step went: IDA Basic's troubleshooting, before anything else
+  // (Brandon, 16 Nov 2026: "I'm having problems getting my linked in posts to work" got "LinkedIn is connected").
+  if (it.intent !== "troubleshoot" && it.intent !== "feedback_bad" && it.intent !== "feedback_good") {
+    if (TODAY.test(t)) return { kind: "data", intent: "today", asked: t };
+    const q = resolve(t, turns);
+    // A job to do ("cancel my subscription", "reconnect LinkedIn") is the How To's, not a reader's;
+    // a question about the records ("what plan am I on", "who should I call") is the reader's.
+    const job = q.actions.filter((a) => a !== "find" && a !== "approve");
+    const data = dataIntentOf(t, deps.flowNames || []);
+    const aboutRecords = /^\s*(what|which|how many|how much|who|whom|is|are|am|do i have|did|any)\b/i.test(t);
+    if (data && (data.intent === "channel" ? !q.actions.includes("reconnect") && !q.actions.includes("disconnect") : !job.length || it.intent === "data" || aboutRecords)) {
+      return { kind: "data", intent: data.intent, asked: t, ...(data.flowName ? { flowName: data.flowName } : {}) };
+    }
+    // "And Facebook?" after a connect question: the connect answer for Facebook, with its live state.
+    const net = q.objects.find((o) => NETWORK_OBJECTS.has(o));
+    if (q.followUp && q.actions[0] === "connect" && net && (net === "linkedin" || net === "facebook" || net === "instagram")) {
+      return { kind: "data", intent: "channel", asked: `connect ${NETWORK_NAMES[net as Network]}` };
+    }
+  }
+  const r = idaBasic(t, turns);
+  if (r.kind === "pass") return { kind: "pass" };
+  if (r.kind === "data") return { kind: "data", intent: "today", asked: t };
+  const asked = r.kind === "trouble" && r.step > 1 ? firstTroubleQuestion(turns, t) : t;
+  const message = messageOf(r, asked, deps);
+  const log: LogEntry | null = r.kind === "clarify" ? { event: "miss", question: t, intent: it.intent, sections: [], confidence: 0 }
+    : r.kind === "choose" ? { event: r.confidence === 0 ? "clarify" : "choose", question: t, intent: it.intent, sections: r.options.map((d) => d.id), confidence: Number(r.confidence.toFixed(3)) }
+      : r.kind === "trouble" && r.ticket ? { event: "ticket_offered", question: t, intent: it.intent, sections: r.doc ? [r.doc.id] : [], confidence: 1 }
+        : r.kind === "answer" && r.confidence < 0.12 ? { event: "choose", question: t, intent: it.intent, sections: [r.doc.id, ...(r.also ? [r.also.id] : [])], confidence: Number(r.confidence.toFixed(3)) }
+          : null;
+  return { kind: "answer", message, result: r, log };
+}
+
+// -- live state ----------------------------------------------------------------------------
+
+/**
+ * The answer with the business's live state in front: "LinkedIn is connected for
+ * Intelligent Analytics as Intelligent Analytics." and the Social Channels button named
+ * for what to press. `conns` null: it could not be read (said plainly). `errors`: the
+ * recent failed posts' reasons, which go into the ticket (never on screen).
+ */
+export function withLiveState(m: Message, conns: SocialConnectionLike[] | null, opts: { business?: string | null; errors?: string[] } = {}): Message {
+  const meta = (m as { basic?: BasicMessageMeta }).basic;
+  if (!meta || meta.state !== "social") return m;
+  const who = opts.business ? ` for ${opts.business}` : "";
+  const nets: Network[] = meta.network && NETWORK_OBJECTS.has(meta.network) && meta.network in NETWORK_NAMES ? [meta.network as Network] : ["linkedin", "facebook", "instagram"];
+  const lines = nets.map((n) => {
+    const s = stateOf(n, conns);
+    const name = NETWORK_NAMES[n];
+    if (!s) return `I couldn't check ${name} just now.`;
+    if (s.kind === "connected") return `${name} is connected${who}${s.name ? ` as ${s.name}` : ""}.`;
+    if (s.kind === "expired") return `${name} needs to be reconnected${who}: its card says Expired: reconnect.`;
+    return `${name} isn't connected${who}.`;
+  });
+  const one = nets.length === 1 ? stateOf(nets[0], conns) : null;
+  const pages = (m.pages || []).map((p) => (p.id === "my_brand_social_channels" && nets.length === 1 ? connectCard(nets[0], one, null) : p));
+  const ticket = meta.ticket ? { ...meta.ticket, description: [meta.ticket.description, `What IDA saw: ${lines.join(" ")}`, ...(opts.errors?.length ? [`Recent failed posts:\n${opts.errors.slice(0, 5).map((e) => `- ${e}`).join("\n")}`] : [])].join("\n\n") } : meta.ticket;
+  return { ...m, text: `${lines.join(" ")}\n\n${m.text}`, pages, basic: { ...meta, ticket } } as Message;
+}
+
+/** The objects a message was about, as names ("LinkedIn"): for logs and tests. */
+export function subjectNames(meta: BasicMeta | null | undefined): string[] {
+  return (meta?.objects || []).map((o) => CONCEPT_BY_ID.get(o)?.label || o);
+}
+
+void buildCorpus;

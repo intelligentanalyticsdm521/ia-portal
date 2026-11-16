@@ -28,7 +28,8 @@ export function HelpAnswerParts({ m, onAsk, onTour, onTicket, onShowMe = launchJ
   m: ChatMessage;
   onAsk?: (text: string) => void;
   onTour: (id: string) => void;
-  onTicket: () => void;
+  /** The ticket form; an IDA Basic answer hands in its message, whose basic.ticket fills the form in. */
+  onTicket: (m?: ChatMessage) => void;
   /** Starts a page's tour (the bubble steps out of the way first). */
   onShowMe?: (stepId: string, mode: HelpMode) => void;
   /** Starts a Help topic's Tour or Self Guided (the bubble steps out of the way first). */
@@ -111,7 +112,10 @@ export function HelpAnswerParts({ m, onAsk, onTour, onTicket, onShowMe = launchJ
       )}
       {m.cta && <div className="mt-2"><Link to={m.cta.to} onClick={() => onOpen?.(m.cta!.to)} className="inline-flex items-center gap-1 text-xs font-semibold underline" data-help-cta><ExternalLink className="h-3 w-3" />{m.cta.label}</Link></div>}
       {m.tourId && <div className="mt-2"><button type="button" onClick={() => onTour(m.tourId!)} className="inline-flex items-center gap-1 text-xs font-semibold underline"><Play className="h-3 w-3" />Start the tour</button></div>}
-      {m.ticket && <div className="mt-2"><button type="button" onClick={onTicket} className="text-xs font-semibold underline" data-help-ask-team>{m.walkthroughs ? "Ask the team" : "Open the ticket form"}</button></div>}
+      {m.ticket && (m.basic?.ticket
+        // IDA Basic after two tries (16 Nov 2026): the ticket, already filled in with the question, the business, the area and what was tried.
+        ? <div className="mt-2"><button type="button" onClick={() => onTicket(m)} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white" data-help-open-ticket>Open a support ticket</button></div>
+        : <div className="mt-2"><button type="button" onClick={() => onTicket(m)} className="text-xs font-semibold underline" data-help-ask-team>{m.walkthroughs ? "Ask the team" : "Open the ticket form"}</button></div>)}
       {m.note && !isFreeNote(m.note) && <p className="mt-1.5 text-[11px] text-slate-500" data-chat-note>{m.note}</p>}
     </>
   );

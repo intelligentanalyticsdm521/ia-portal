@@ -38,7 +38,7 @@ export const TOPIC: HelpTopic = {
     "what is ask argus",
   ],
   minutes: 5,
-  updated: "2026-11-11",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What it is",
@@ -99,6 +99,16 @@ export const TOPIC: HelpTopic = {
       heading: "Your chats on every device",
       text: [
         "Your chats are kept with your account, so a chat started on your phone is in the list on your computer. The bubble, the panel and the full page open the chat you were last in.",
+      ],
+    },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
+    {
+      heading: "Troubleshooting: when IDA's answer did not fix it",
+      steps: [
+        "Tell IDA what happened in your own words (for example \"that didn't work\" or \"still not posting\"). IDA remembers what you were talking about, so \"disconnect it\" means the thing you just asked about.",
+        "For a problem, IDA gives one thing to try at a time. Press That didn't work and it gives the next one.",
+        "When IDA isn't sure which you mean, it asks Do you mean ... or ...? with a button for each. Press the one you meant.",
+        "After two tries, IDA offers Open a support ticket, filled in with your question, your business and what you tried. Press Send the ticket; the ticket number shows in the chat.",
       ],
     },
   ],

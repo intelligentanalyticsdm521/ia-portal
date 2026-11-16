@@ -188,5 +188,33 @@ export const TOPIC: HelpTopic = {
         "To pick more than one piece: Shift-click each, or drag a box on an empty part of the design. Drag any of them to move them all (the arrow keys move them too). The panel shows how many are selected, with Align to each other (Left, Center, Right, Top, Middle, Bottom), Spread out evenly (Across or Down, three or more), Group (a click on one then picks the whole group; Ungroup undoes it), Lock all, Unlock all, Duplicate and Delete. Position and size has Lock (it cannot be moved, resized or turned) and Hide (kept in the design, left out of the downloads). With nothing selected, Layers lists every piece, front first, with Hide, Lock and the arrows to bring it forward or send it backward. The zoom bar at the bottom right has minus, plus, Fit and 100%; Ctrl and the mouse wheel zoom too.",
       ],
     },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
+    {
+      heading: "Steps: disconnect a social channel",
+      steps: [
+        "Open Social Channels: ask IDA \"disconnect LinkedIn\" (or Facebook, or Instagram) and press Open Social Channels under the answer. While a network is not connected yet, the Connect link beside it under Destinations in Digital Presence → Creative Studio → Social Hub → + New post opens the same page.",
+        "On the network's card (it says Connected as the page or account), press Disconnect.",
+        "The browser asks Disconnect linkedin (with the account's name)? Press OK. The card goes back to Not connected with a Connect button.",
+        "Scheduled posts for that network stop going out. Your other networks are not changed, and posts that already went out stay on the network.",
+        "To post there again later, press Connect on the same card and sign in again.",
+      ],
+    },
+    {
+      heading: "Steps: reconnect a channel that expired",
+      steps: [
+        "A network that stopped posting because its sign-in ran out shows Expired: reconnect on its card in Social Channels, with a Reconnect button. Ask IDA \"reconnect LinkedIn\" and press the button under the answer to open it.",
+        "Press Reconnect. The LinkedIn (or Facebook) window opens straight away with the account signed in to in this browser: sign in if it asks, then press Allow. To use a different account, press Use a different LinkedIn account (or Use a different Facebook account) under the button first.",
+        "The card says Connected again. Posts that failed while it was expired show Failed on Social Hub: open one and post it again.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: social posts",
+      steps: [
+        "Check the network's card in Social Channels (ask IDA \"is LinkedIn connected\" and press Open Social Channels under the answer). If it says Expired: reconnect, press Reconnect and sign in again. If it says Not connected, press Connect.",
+        "If the card says Connected but posts still don't go out, press Disconnect on that card, press OK, then press Connect and sign in again as the admin of the page. This gives the network a fresh sign-in, and it fixes most posts that fail.",
+        "On Digital Presence → Creative Studio → Social Hub, open a post that shows Failed and post it again on the networks it failed on. For LinkedIn, the account that signs in must be an admin of the company page; for Facebook and Instagram, the account must manage the Page.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
+      ],
+    },
   ],
 };

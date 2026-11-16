@@ -39,6 +39,11 @@ import { HELP_INDEX } from "../../../hooks/useFreeAnswers";
 import { useArgusDoConversation } from "../../../hooks/useArgusDo";
 import { answerData, type DataSources } from "../../../lib/askArgusData";
 import { pageEntryFor, type BubbleDeps } from "../../../lib/askArgusBubble";
+import { withLive } from "../../../lib/idaBasic/live";
+import { useIdaBasicLog } from "../../../hooks/useIdaBasicLog";
+import { DIDNT_WORK_LABEL, FIXED_LABEL, type TicketPrefill } from "../../../lib/idaBasic/route";
+import { warmIdaBasic, type Turn } from "../../../lib/idaBasic/engine";
+import type { ChatMessage } from "../../../lib/askArgus";
 import { helpExcerptsFor } from "../../../lib/idaHelpContext";
 import {
   DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, DO_INTRO, DO_PAGE_STARTS, DO_STARTS, doRoute, typedCardAnswer,
@@ -53,6 +58,8 @@ import { ArgusDoParts } from "./ArgusDoParts";
 export interface FreeHelp {
   localDeps: BubbleDeps;
   sources: () => DataSources;
+  /** The business's name (the support ticket's prefill). */
+  business?: string | null;
 }
 
 export interface DoChatRef {
@@ -84,10 +91,20 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const [input, setInput] = useState("");
   const [freeBusy, setFreeBusy] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
+  const logBasic = useIdaBasicLog();
+  // IDA Basic's ticket, filled in (16 Nov 2026).
+  const [ticketPrefill, setTicketPrefill] = useState<TicketPrefill | null>(null);
+  const openTicket = (m?: ChatMessage) => { setTicketPrefill(m?.basic?.ticket ?? null); setTicketOpen(true); };
   const scroller = useRef<HTMLDivElement>(null);
   const entry = useMemo(() => pageEntryFor(pathname, HELP_INDEX), [pathname]);
   const pending = store.pendingRequestId();
   const busy = state.busy || freeBusy;
+
+  // IDA Basic's How To documents and meaning space, built at an idle moment (not on the first question).
+  useEffect(() => {
+    const id = window.setTimeout(() => warmIdaBasic(), 400);
+    return () => window.clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
@@ -107,7 +124,11 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
       const answer = typedCardAnswer(text);
       if (answer) { choose(pending, answer); return; }
     }
-    const r = doRoute(text, pathname, free.localDeps);
+    // IDA Basic follows the conversation ("how do I disconnect it" after LinkedIn): the free answers so far, and what was asked.
+    const turns: Turn[] = state.entries.slice(-12).flatMap((e): Turn[] => (e.from === "you" ? [{ from: "you", text: e.text }] : e.from === "help" ? [{ from: "ida", text: e.message.text, basic: e.message.basic ?? null }] : []));
+    const lastTrouble = [...turns].reverse().find((x) => x.from === "ida")?.basic?.trouble;
+    if (lastTrouble && (text === FIXED_LABEL || text === DIDNT_WORK_LABEL)) logBasic({ event: text === FIXED_LABEL ? "fixed" : "not_fixed", question: text, intent: "feedback", sections: [], confidence: 1 }, lastTrouble.area);
+    const r = doRoute(text, pathname, { ...free.localDeps, turns, business: free.business ?? null });
     if (r.kind === "do") {
       // Only for products the business does not have: said plainly, with that product's plans (no AI usage).
       const missing = locked ? missingProductFor(text, locked) : null;
@@ -121,14 +142,26 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     const route = r.route;
     if (route.kind === "ticket") {
       store.addLocal([{ from: "you", text }, { from: "help", message: { text: "Tell us what's wrong and we'll get back to you at your account email.", ticket: true } }]);
-      setTicketOpen(true);
+      openTicket();
       return;
     }
-    if (route.kind === "answer") { store.addLocal([{ from: "you", text }, { from: "help", message: route.message }]); return; }
+    if (route.kind === "answer") {
+      logBasic(route.log, route.message.basic?.trouble?.area);
+      if (!route.message.basic?.state) { store.addLocal([{ from: "you", text }, { from: "help", message: route.message }]); return; }
+      store.addLocal([{ from: "you", text }]);
+      setFreeBusy(true);
+      try {
+        const shown = await withLive(route.message, { ...free.sources(), business: free.business ?? null });
+        store.addLocal([{ from: "help", message: shown }]);
+      } finally {
+        setFreeBusy(false);
+      }
+      return;
+    }
     store.addLocal([{ from: "you", text }]);
     setFreeBusy(true);
     try {
-      const a = await answerData(route.intent, text, free.sources(), HELP_INDEX, route.flowName);
+      const a = await answerData(route.intent, route.asked || text, free.sources(), HELP_INDEX, route.flowName);
       store.addLocal([{ from: "help", message: { text: a.text, pages: a.pages, suggestions: a.suggestions, note: a.note, tone: a.tone } }]);
     } finally {
       setFreeBusy(false);
@@ -211,7 +244,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
                   m={{ ...m, id: e.id, at: "", from: "argus" }}
                   onAsk={(q) => void send(q)}
                   onTour={(id) => { const t = topicForTourId(id); if (t) runTopic(t.id, "tour"); }}
-                  onTicket={() => setTicketOpen(true)}
+                  onTicket={openTicket}
                   onShowMe={showMe}
                   onTopic={runTopic}
                 />
@@ -226,8 +259,14 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
         )}
         {ticketOpen && (
           <TicketForm
-            onClose={() => setTicketOpen(false)}
-            onSubmitted={(ref) => store.addLocal([{ from: "help", message: { text: ref ? `Your ticket #${ref} is in. We'll reply at your account email; keep that number if you follow up.` : "Your ticket is in. We'll reply at your account email." } }])}
+            key={ticketPrefill?.subject || "ticket"}
+            prefill={ticketPrefill}
+            extraContext={ticketPrefill ? { source: "IDA Basic", area: ticketPrefill.area, tried: ticketPrefill.tried } : null}
+            onClose={() => { setTicketOpen(false); setTicketPrefill(null); }}
+            onSubmitted={(ref) => {
+              if (ticketPrefill) logBasic({ event: "ticket_sent", question: ticketPrefill.subject, intent: "troubleshoot", sections: [], confidence: 1 }, ticketPrefill.area);
+              store.addLocal([{ from: "help", message: { text: ref ? `Your ticket #${ref} is in. We'll reply at your account email; keep that number if you follow up.` : "Your ticket is in. We'll reply at your account email." } }]);
+            }}
           />
         )}
       </div>

@@ -76,7 +76,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "After the customer answers",
+      heading: "After the customer answers: accept it and turn it into an invoice",
       steps: [
         "Click the quote in the list to open it.",
         "If they said yes by phone or email, click Mark accepted. If they accepted online, it already shows Accepted.",

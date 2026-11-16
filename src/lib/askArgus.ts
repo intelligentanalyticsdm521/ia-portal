@@ -194,6 +194,11 @@ export interface ChatMessage {
   suggestions?: string[];
   /** No page matched: offer the walkthroughs. */
   walkthroughs?: boolean;
+  /**
+   * IDA Basic's memory of this answer (16 Nov 2026, lib/idaBasic/route.ts): what it was about,
+   * so "disconnect it" knows what "it" is; a troubleshooting step's place; the ticket's prefill.
+   */
+  basic?: import("./idaBasic/route").BasicMessageMeta | null;
 }
 
 export interface Chat {

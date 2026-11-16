@@ -22,6 +22,7 @@ import { ADVICE, OUT_OF_CREDITS_WORDS, type StorageLike } from "./askArgus";
 import { asksAboutThisPage, routeBubble, CLOSEST_WORDS, NOT_HERE_WORDS, type BubbleDeps, type BubbleRoute } from "./askArgusBubble";
 import { businessYesterdayIso } from "./businessDates";
 import { connectIntentOf } from "./socialConnect";
+import { intentOf, resolve, TODAY } from "./idaBasic/engine";
 
 // -- the contract's shapes ---------------------------------------------------------------------------
 
@@ -811,15 +812,24 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   const t = text.trim();
   if (!t) return { kind: "do" };
   if (STUCK.test(t)) return { kind: "free", route: { kind: "ticket" } };
+  // IDA Basic first for a problem, how the last step went, and a follow-up about what was just asked
+  // (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING, 16 Nov 2026): "I'm having problems getting my
+  // LinkedIn posts to work" is troubleshooting, never the connect answer. Where IDA does work, "who owes
+  // me money" and "what should I work on today" stay IDA's: its look-ups read the same records, and more.
+  const turns = deps.turns || [];
+  const it = intentOf(t, turns);
+  const basicTurn = (it.intent === "troubleshoot" || it.intent === "feedback_bad" || it.intent === "feedback_good"
+    || (turns.some((x) => x.from === "ida" && x.basic) && resolve(t, turns).followUp));
+  if (!basicTurn && (TODAY.test(t) || it.intent === "insight")) return { kind: "do" };
   // "How do I connect my LinkedIn page", "is Facebook connected": the steps with this business's live state (lib/socialConnect.ts).
-  if (connectIntentOf(t)) return { kind: "free", route: { kind: "data", intent: "channel" } };
+  if (!basicTurn && connectIntentOf(t)) return { kind: "free", route: { kind: "data", intent: "channel" } };
   // Advice about the business ("how can I increase sales?") is IDA's to answer, not the help index's (13 Nov 2026).
-  if (ADVICE.test(t)) return { kind: "do" };
-  if (!asksAboutThisPage(t) && !FREE_HELP.test(t)) return { kind: "do" };
+  if (!basicTurn && ADVICE.test(t)) return { kind: "do" };
+  if (!basicTurn && !asksAboutThisPage(t) && !FREE_HELP.test(t)) return { kind: "do" };
   const route = routeBubble(t, pathname, deps);
-  // No page, or a page that doesn't say how to do THIS (16 Nov 2026, D-ASKIDA-CANNED-HELP-MISSES-QUESTION):
+  // Nothing in the How Tos fits (IDA Basic asked a question back, or only the closest page):
   // IDA's AI answers it, with the help and the business's own data.
-  if (route.kind === "answer" && (route.message.text === NOT_HERE_WORDS || route.message.text.startsWith(CLOSEST_WORDS))) return { kind: "do" };
+  if (route.kind === "answer" && (route.message.text === NOT_HERE_WORDS || route.message.text.startsWith(CLOSEST_WORDS) || route.log?.event === "miss" || (route.log?.event === "clarify" && !basicTurn))) return { kind: "do" };
   return { kind: "free", route };
 }
 

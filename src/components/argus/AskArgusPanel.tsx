@@ -61,7 +61,11 @@ import {
   type AskArgusState, type Chat, type ChatMessage, type StorageLike,
 } from "../../lib/askArgus";
 import { importSharedConversation } from "../../lib/argusDoChats";
-import { BUBBLE_INTRO, BUBBLE_TITLE, assertFree, bubbleStarts, pageEntryFor, routeBubble } from "../../lib/askArgusBubble";
+import { BUBBLE_INTRO, BUBBLE_TITLE, assertFree, bubbleStarts, pageEntryFor, routeBubble, turnsOf } from "../../lib/askArgusBubble";
+import { withLive } from "../../lib/idaBasic/live";
+import { useIdaBasicLog } from "../../hooks/useIdaBasicLog";
+import { warmIdaBasic } from "../../lib/idaBasic/engine";
+import { DIDNT_WORK_LABEL, FIXED_LABEL, type TicketPrefill } from "../../lib/idaBasic/route";
 import {
   ASK_IDA_PLACEHOLDER, ASK_IDA_REPLY_PLACEHOLDER, CLOSE_LABEL, CLOSE_PANEL_TITLE, CLOSE_SMALL_TITLE, FULL_PAGE_LABEL, FULL_PAGE_TITLE,
   NEW_CHAT_LABEL, NEW_PROJECT_LABEL, PANEL_LABEL, PANEL_LISTS, PANEL_TITLE, PROJECTS_HEAD, RECENT_HEAD, THIS_CHAT_PROJECTS, THIS_CHAT_RECENT,
@@ -172,6 +176,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0 }: {
   const { payload, isLockedOnRail } = useProductAccess(pathname);
   const { isPhone } = useBreakpoint();
   const free = useFreeAnswers(payload);
+  const logBasic = useIdaBasicLog();
   const businessId = useEffectiveTenantId();
   const storage = useMemo(browserStorage, []);
   // The business's chats, shared with the full page: the chat open there is the chat open here.
@@ -180,6 +185,9 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0 }: {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
+  // IDA Basic's ticket, filled in (16 Nov 2026): the question, the business, the area, what was tried.
+  const [ticketPrefill, setTicketPrefill] = useState<TicketPrefill | null>(null);
+  const openTicket = (m?: ChatMessage) => { setTicketPrefill(m?.basic?.ticket ?? null); setTicketOpen(true); };
   const [list, setList] = useState<PanelList>("this");
   // A new chat started from a project ("+ New chat here"): its first question makes it in that project.
   const [draftProject, setDraftProject] = useState<string | null>(null);
@@ -188,6 +196,13 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0 }: {
   const doApi = useArgusDoApi();
   const doOn = useArgusDoEnabled(businessId) === true;
   const locked = useCallback((p: RoutedProduct) => isLockedOnRail(p), [isLockedOnRail]);
+
+  // IDA Basic's How To documents and meaning space, built at an idle moment once the chat is open (not on the first question).
+  useEffect(() => {
+    if (!open) return;
+    const id = window.setTimeout(() => warmIdaBasic(), 400);
+    return () => window.clearTimeout(id);
+  }, [open]);
 
   // The old shared conversation becomes one chat in the list, once (nothing is lost).
   useEffect(() => {
@@ -247,17 +262,28 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0 }: {
     const chatId = chat?.id || startChat();
     session.update((s) => addMessage(s, chatId, { id: newId("m"), at: nowIso(), from: "you", text }));
     // THE NO-MODEL GUARD: the bubble's routing has no Research route, and anything else is refused here.
-    const route = routeBubble(text, pathname, free.localDeps);
+    // IDA Basic reads the conversation so far, so "how do I disconnect it" knows what "it" is.
+    const turns = turnsOf(chat?.messages || []);
+    const route = routeBubble(text, pathname, { ...free.localDeps, turns, business: free.business });
     assertFree(route);
+    // How a troubleshooting step went goes on IDA Basic's learning log (anonymized, no business, no person).
+    const lastTrouble = [...turns].reverse().find((x) => x.from === "ida")?.basic?.trouble;
+    if (lastTrouble && (text === FIXED_LABEL || text === DIDNT_WORK_LABEL)) logBasic({ event: text === FIXED_LABEL ? "fixed" : "not_fixed", question: text, intent: "feedback", sections: [], confidence: 1 }, lastTrouble.area);
     if (route.kind === "ticket") {
       say(chatId, { text: "Tell us what's wrong and we'll get back to you at your account email.", ticket: true });
-      setTicketOpen(true);
+      openTicket();
       return;
     }
-    if (route.kind === "answer") { say(chatId, route.message); return; }
+    if (route.kind === "answer") {
+      logBasic(route.log, route.message.basic?.trouble?.area);
+      // The business's live state in front ("LinkedIn is connected for ... as ..."), when the answer asks for it.
+      const shown = route.message.basic?.state ? await withLive(route.message, { ...free.sources(), business: free.business }) : route.message;
+      say(chatId, shown);
+      return;
+    }
     setBusy(true);
     try {
-      const a = await answerData(route.intent, text, free.sources(), HELP_INDEX, route.flowName);
+      const a = await answerData(route.intent, route.asked || text, free.sources(), HELP_INDEX, route.flowName);
       say(chatId, { text: a.text, pages: a.pages, suggestions: a.suggestions, note: a.note, tone: a.tone });
     } finally {
       setBusy(false);
@@ -387,7 +413,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0 }: {
                       m={m}
                       onAsk={(q) => void send(q)}
                       onTour={(id) => { const t = topicForTourId(id); if (t) runTopic(t.id, "tour"); }}
-                      onTicket={() => setTicketOpen(true)}
+                      onTicket={openTicket}
                       onShowMe={showMe}
                       onTopic={runTopic}
                     />
@@ -398,8 +424,14 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0 }: {
             {busy && <p className="text-xs text-slate-500" role="status">Looking that up...</p>}
             {ticketOpen && (
               <TicketForm
-                onClose={() => setTicketOpen(false)}
-                onSubmitted={(ref) => { if (chat) say(chat.id, { text: ref ? `Your ticket #${ref} is in. We'll reply at your account email; keep that number if you follow up.` : "Your ticket is in. We'll reply at your account email." }); }}
+                key={ticketPrefill?.subject || "ticket"}
+                prefill={ticketPrefill}
+                extraContext={ticketPrefill ? { source: "IDA Basic", area: ticketPrefill.area, tried: ticketPrefill.tried } : null}
+                onClose={() => { setTicketOpen(false); setTicketPrefill(null); }}
+                onSubmitted={(ref) => {
+                  if (ticketPrefill) logBasic({ event: "ticket_sent", question: ticketPrefill.subject, intent: "troubleshoot", sections: [], confidence: 1 }, ticketPrefill.area);
+                  if (chat) say(chat.id, { text: ref ? `Your ticket #${ref} is in. We'll reply at your account email; keep that number if you follow up.` : "Your ticket is in. We'll reply at your account email." });
+                }}
               />
             )}
           </div>

@@ -25,7 +25,7 @@ export const TOPIC: HelpTopic = {
     "reschedule a job",
   ],
   minutes: 5,
-  updated: "2026-10-31",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What a job is",
@@ -68,6 +68,35 @@ export const TOPIC: HelpTopic = {
         "The status pill at the top of an open job moves it along: Scheduled, In Progress, Completed and so on.",
         "When the job is done, + Create invoice under Quick actions opens Invoices with the customer and the job filled in.",
         "Workers are added under Invoicing & Administration → Team → Workers.",
+      ],
+    },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
+    {
+      heading: "Steps: add a worker",
+      steps: [
+        "Open Invoicing & Administration → Team → Workers.",
+        "Press + Add worker. (To put yourself on the crew, press Add yourself as a crew member.)",
+        "Type their First name, Last name, Email and Phone, pick their Type (Employee or Contractor), and if you like their Hourly rate (optional), skills and service categories.",
+        "Press Add worker. They show in the list as Never invited.",
+        "Press Invite beside them to send them the address of the crew app. It says Invited until they sign in, then Signed in.",
+        "Open a worker and set their Weekly availability, then Save: auto-scheduling uses those hours.",
+      ],
+    },
+    {
+      heading: "Steps: remove a worker from the crew",
+      steps: [
+        "Open Invoicing & Administration → Team → Workers. The list has All, Employees, Contractors and Inactive.",
+        "There is no Delete button for a worker yet, because their past jobs and hours stay on your reports. To stop giving them work, take them off your jobs on Invoicing & Administration → Jobs → Job Board, and clear their Weekly availability, then Save.",
+        "To have a worker made inactive, ask IDA \"remove a worker\" and press Open a support ticket under the answer: our team does it for you.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: jobs, the schedule and the crew app",
+      steps: [
+        "A worker can't see their jobs: on Invoicing & Administration → Team → Workers, check they say Signed in. If they say Never invited or Invited, press Invite (or Send again) and have them open the address from that email on their phone.",
+        "A job is missing from the schedule: open it on Invoicing & Administration → Jobs → Job Board and check it has a date and a worker. Jobs without a date wait under Needs scheduling.",
+        "Auto-scheduling puts jobs at odd times: check each worker's Weekly availability on Workers, then Save.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
   ],
