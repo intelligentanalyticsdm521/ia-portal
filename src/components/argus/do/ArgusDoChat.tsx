@@ -48,6 +48,7 @@ import { topicForTourId } from "../../../help/topics";
 import { HelpAnswerParts } from "../HelpAnswerParts";
 import { TicketForm } from "../TicketForm";
 import { ArgusDoParts } from "./ArgusDoParts";
+import { useIdaWebsitePublisher } from "../../../arion/sites/useIdaWebsitePublisher";
 
 export interface FreeHelp {
   localDeps: BubbleDeps;
@@ -87,6 +88,8 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const entry = useMemo(() => pageEntryFor(pathname, HELP_INDEX), [pathname]);
   const pending = store.pendingRequestId();
   const busy = state.busy || freeBusy;
+  // 7.6: an approved website change is published by this chat, with the Portal's own compile.
+  useIdaWebsitePublisher();
 
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
@@ -190,6 +193,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
                 // A playbook card (the proposal job): its answer is the owner's next turn.
                 cards={state.cards}
                 onCard={(cardId, a, words) => { if (!busy) void store.answerCard(api, cardId, a, words); }}
+                loadPreview={api.websiteChange}
               />
             );
           }

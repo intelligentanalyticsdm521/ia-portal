@@ -53,7 +53,7 @@ const PARITY = [
   ["B6", "Old addresses: ?view=permissions and argus_agents land on the pages", "port", "unchanged", () => idaOldLinkTarget("argus_settings", "?view=permissions") === IDA_PERMISSIONS_ROUTE && idaOldLinkTarget("argus_agents", "") === IDA_AGENTS_ROUTE],
   // C. What IDA may do (the view is unchanged)
   ["C1", "Intro, one block per agent with its counts, open/close", "port", "unchanged (IdaPermissionsView)", () => has(VIEW, "{PERMISSIONS_PAGE_INTRO}") && has(VIEW, "data-ida-product-toggle={block.product}") && has(VIEW, "{blockWords(block)}")],
-  ["C2", "Always / Ask first / Never on a live line; guarded line never Always", "port", "unchanged", () => has(VIEW, "data-rule-mode-button={m}") && has(VIEW, 'disabled={readOnly || saving || (m === "always" && !!line.guard)}')],
+  ["C2", "Always / Ask first / Never on a live line; guarded line never Always", "port", "unchanged", () => has(VIEW, "data-rule-mode-button={m}") && has(VIEW, 'disabled={readOnly || saving || (m === "always" && (!!line.guard || !!line.noAlways))}')],
   ["C3", "Limit box and Save; the line's problem and Saved words", "port", "unchanged", () => has(VIEW, "data-rule-max") && has(VIEW, "data-rule-save") && has(VIEW, "data-rule-problem") && has(VIEW, "data-rule-said")],
   ["C4", "Coming chip, fixed Always, Default / set by", "port", "unchanged", () => has(VIEW, "data-rule-coming") && has(VIEW, "data-rule-fixed") && has(VIEW, "data-rule-set")],
   ["C5", "Not switched on, load error, the owner note", "port", "unchanged", () => has(VIEW, "data-permissions-off") && has(VIEW, "data-permissions-error") && has(VIEW, "data-owner-always")],

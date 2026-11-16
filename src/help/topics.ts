@@ -78,6 +78,7 @@ import { TOPIC as askIda } from "./howto/ask-ida";
 import { TOPIC as agentsPlaybookNeedsYou } from "./howto/agents-playbook-needs-you";
 // 6 Nov 2026: ARGUS does it (scope SCOPE_ARGUS_DOES_IT_2026-11-06): asking ARGUS to do the work, and its rules.
 import { TOPIC as askArgusDoIt } from "./howto/ask-argus-do-it";
+import { TOPIC as idaWebsiteChanges } from "./howto/ida-website-changes";
 import { TOPIC as argusPermissions } from "./howto/argus-permissions";
 // 13 Nov 2026 (Brandon): how IDA's models use a business's data, and the opt-out row (Settings > IDA > How IDA works for you since 14 Nov).
 import { TOPIC as howIdaLearns } from "./howto/how-ida-learns";
@@ -89,7 +90,7 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone, installTheApp, chooseYourPlans, businessGroup, groupBill,
-  askIda, askArgusDoIt,
+  askIda, askArgusDoIt, idaWebsiteChanges,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,

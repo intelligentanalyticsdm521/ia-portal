@@ -152,7 +152,8 @@ describe("2. What IDA may do", () => {
     assert.equal(guardWords("bank"), "Always asks you");
     assert.equal(guardWords(null), null);
     // The view never offers Always on a guarded line.
-    assert.match(read("src/pages/ida/IdaPermissionsView.tsx"), /disabled=\{readOnly \|\| saving \|\| \(m === "always" && !!line\.guard\)\}/);
+    // 7.6: nor on a line that waits for the owner's Approve each time (Publish website changes).
+    assert.match(read("src/pages/ida/IdaPermissionsView.tsx"), /disabled=\{readOnly \|\| saving \|\| \(m === "always" && \(!!line\.guard \|\| !!line\.noAlways\)\)\}/);
   });
   test("the rules carry where they sit (LUMEN since 11 Nov 2026) and an older answer still reads", () => {
     const r = readRule({ kind: "send.invoice", label: "Send invoices", mode: "ask", product: "oliver", area: "Invoices and payments", live: true, guard: null, limitField: "maxAmountCents", limitLabel: "Most per invoice" });

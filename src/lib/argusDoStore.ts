@@ -23,6 +23,7 @@ import {
   DO_GONE_WORDS, doFailure,
   type ArgusDoApi, type CardAnswer, type DoFailure, type Part, type PermissionChoice,
 } from "./argusDo";
+import { publishWebsite, type WebsitePublish } from "./idaWebsiteChanges";
 
 export type DoEntry =
   | { id: string; from: "you"; text: string }
@@ -94,6 +95,13 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
     onConversation?.(id);
   };
   let loading: Promise<void> | null = null;
+  // 7.6: publish after an approved (or undone) website change, and say how it went in the chat.
+  const publishAndSay = async (p: WebsitePublish) => {
+    const r = await publishWebsite(p);
+    if (!r) return;
+    if (r.ok) push({ from: "help", message: { text: r.words } });
+    else push({ from: "note", words: r.words, tone: "warn" });
+  };
 
   const store: DoStore = {
     get: () => state,
@@ -159,6 +167,8 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
         keepId(a.conversationId);
         set((s) => ({ answered: { ...s.answered, [requestId]: { choice, change: words, sending: false } } }));
         if (a.turn.parts.length) push({ from: "argus", parts: a.turn.parts });
+        // 7.6: an approved website change is published now, with the Portal's own compile (only for this answer).
+        for (const p of a.turn.parts) if (p.type === "done" && p.publish) void publishAndSay(p.publish);
       } catch (err) {
         // Not answered after all: the card's buttons come back, with what went wrong.
         set((s) => {
@@ -179,6 +189,7 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
         const r = await api.undo(actionId);
         if (r.ok) {
           set((s) => ({ undone: { ...s.undone, [actionId]: { sending: false, words: r.summary || "Undone." } } }));
+          if (r.publish) void publishAndSay(r.publish);
         } else {
           set((s) => { const undone = { ...s.undone }; delete undone[actionId]; return { undone }; });
           push({ from: "note", words: r.summary || "IDA couldn't undo that.", tone: "warn" });

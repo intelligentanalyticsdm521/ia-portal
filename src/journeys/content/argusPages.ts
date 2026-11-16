@@ -274,6 +274,14 @@ export const ARGUS_PAGES: PageContentMap = {
         placement: "top",
       },
       {
+        // PLAN_IDA_WORK 7.6 (16 Nov 2026): the website change card's line, behind IDA_WEBSITE_CHANGES.
+        title: "Publish website changes",
+        body: "Under ARION, Website: when IDA can change a website built in Website Studio, IDA shows you each change in Ask IDA and waits for your Approve. Ask first (the default) or Never; it is never Always, so nothing goes on your website without your Approve. Until it is on for your business, it says Coming.",
+        targetSelector: '[data-rule="website.publish"]',
+        placement: "bottom",
+        whenMissing: "Open ARION to see the Website lines. Press Next.",
+      },
+      {
         title: "Coming lines have no switch",
         body: "A line marked Coming is listed so you can see what is next. It has no switch until IDA can do it.",
         targetSelector: '[data-rule-coming]',

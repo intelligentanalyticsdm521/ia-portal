@@ -110,6 +110,13 @@ export interface RegistryLine {
   guard?: string | null;
   note?: string | null;
   limitLabel?: string | null;
+  /**
+   * PLAN_IDA_WORK 7.6: Coming here, live when the SERVER says so (its own switch, IDA_WEBSITE_CHANGES):
+   * the one exception to "the server can never make a Coming line live", for a line behind a switch.
+   */
+  serverSwitch?: boolean;
+  /** Ask first or Never only (each one waits for the owner's own press): no Always button. */
+  noAlways?: boolean;
 }
 export interface RegistryArea { area: string; lines: RegistryLine[] }
 
@@ -128,7 +135,8 @@ export const IDA_REGISTRY: Readonly<Record<IdaProduct, RegistryArea[]>> = Object
     { area: "Website", lines: [
       on("website.edit", "Edit pages (you approve each change)", "always", { note: "Changes wait for your Approve" }),
       soon("arion.posts_menus", "Edit posts and menus"),
-      soon("website.publish", "Publish website changes"),
+      // 7.6 (16 Nov 2026): live with LUMEN's IDA_WEBSITE_CHANGES; Ask first or Never, never Always.
+      soon("website.publish", "Publish website changes", "ask", { serverSwitch: true, noAlways: true }),
       soon("arion.shop_add", "Add products to the IDA Shop"),
     ] },
     { area: "Social", lines: [soon("arion.social_post", "Write and schedule posts", "always"), soon("arion.social_reply", "Reply to comments")] },
@@ -180,7 +188,7 @@ export function registryLines(): Array<RegistryLine & { product: IdaProduct; are
 }
 
 /** One line on the page: the registry's words with the server's rule (mode, limit, who set it) when it sent one. */
-export interface IdaLine { kind: string; label: string; area: string; live: boolean; fixed: boolean; guard: string | null; note: string | null; limitLabel: string | null; rule: PermissionRule | null }
+export interface IdaLine { kind: string; label: string; area: string; live: boolean; fixed: boolean; guard: string | null; note: string | null; limitLabel: string | null; rule: PermissionRule | null; noAlways?: boolean }
 export interface IdaProductBlock { product: IdaProduct; name: string; areas: Array<{ area: string; lines: IdaLine[] }>; live: number; always: number; coming: number }
 
 const asProduct = (v: unknown): IdaProduct | null => (IDA_PRODUCTS as readonly string[]).includes(String(v)) ? (v as IdaProduct) : null;
@@ -199,8 +207,10 @@ export function idaBlocks(rules: readonly PermissionRule[]): IdaProductBlock[] {
       area: a.area,
       lines: a.lines.map((l) => {
         const r = byKind.get(l.kind) || null;
-        const live = l.live && (r ? r.live !== false : true);
-        return { kind: l.kind, label: r?.label || l.label, area: a.area, live, fixed: !!l.fixed, guard: r?.guard ?? l.guard ?? null, note: r?.note ?? l.note ?? null, limitLabel: r?.limitLabel ?? l.limitLabel ?? null, rule: r };
+        // A line behind the server's own switch is live only when the server says it is (7.6).
+        const live = l.serverSwitch ? r?.live === true : l.live && (r ? r.live !== false : true);
+        const noAlways = !!(l.noAlways || r?.noAlways);
+        return { kind: l.kind, label: r?.label || l.label, area: a.area, live, fixed: !!l.fixed, guard: r?.guard ?? l.guard ?? null, note: r?.note ?? l.note ?? null, limitLabel: r?.limitLabel ?? l.limitLabel ?? null, rule: r, ...(noAlways ? { noAlways } : {}) };
       }),
     })),
   }));
