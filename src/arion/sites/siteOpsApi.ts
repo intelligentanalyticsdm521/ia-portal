@@ -102,6 +102,12 @@ export interface PublishResult {
   files: number; bytes: number; uploaded: number; removed: number; unchanged: number; url: string | null;
   /** The Hostinger CDN purge after a live publish (arion-api lib/sitePublish/cdnPurge.js); absent from an older arion-api. `note` is set only when it failed. */
   cdn?: { status: 'purged' | 'no_cdn' | 'skipped' | 'failed'; note: string | null } | null;
+  /**
+   * What the search engines were told after a live publish (studio build B5, arion-api lib/sitePublish/searchNotice.js):
+   * the sitemap to Google and Bing, the changed pages to IndexNow. `line` is the plain sentence the Publish bar shows.
+   * Null on staging, a WordPress host or a free website; absent from an older arion-api.
+   */
+  search?: { line: string; google: { status: string; note?: string }; bing: { status: string; note?: string }; indexNow: { status: string; count: number; note?: string } } | null;
 }
 
 export interface ReleaseRow {
