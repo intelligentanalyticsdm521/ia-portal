@@ -118,10 +118,11 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: close your account",
       steps: [
-        "There is no single Close my account button: an account closes when every paid product is removed. First, if you want a copy of your data, open Account menu (top right) → Data & Privacy and press Request data export (a person prepares it and emails you).",
-        "Open Account menu (top right) → Business settings → Plan & Pricing and press Remove on each paid product's card, then Yes, remove. Each one runs to the end of the period you paid for. Free plans cost nothing and need no removing.",
-        "Your data is kept while you have a subscription and for 90 days after the last one ends, then it is deleted for good (Data & Privacy, Data retention policy).",
-        "To have everything deleted sooner, or to close the account now, ask IDA \"close my account\" and press Open a support ticket under the answer: say you want the account closed and the data deleted, and our team does it and confirms at your account email.",
+        "Open Account menu (top right) → Business settings → Close account.",
+        "First, under 1. Get a copy of your data first, press Request data export if you want a copy: a person prepares it and emails you.",
+        "Read 2. What happens when you close: every paid product stays on until the end of the period you already paid for, then ends, and you are not billed again. Your data is kept for 90 days after that, then deleted for good, except records the law makes us keep, such as billing records.",
+        "Under 3. Close the account, type your business name exactly as it shows, then press Close account. The page changes to (your business) is closing, with the dates, and you and your business email get a confirmation.",
+        "Changed your mind? Before the data is deleted, email the address the page names and we'll keep your account; then add your products again in Plan & Pricing. Only an admin of the business can close it. To end just one product instead, use Steps: end one product.",
       ],
     },
     {
@@ -148,6 +149,7 @@ export const TOPIC: HelpTopic = {
         "A card says Your last payment didn't go through: press Update card on that card and put in a card that works. The plan stays on while you do.",
         "To see or download an invoice, or change the card on file, press Payment method & invoices on Plan & Pricing. The payment page opens in a new tab.",
         "A button you need is not there: billing buttons show only for an admin of the business. Ask an admin, or have one change your role in Account menu (top right) → Business settings → Team Members.",
+        "Close account stays grey: type the business name exactly as it shows above the box (capitals and spaces do not matter). If the page says We couldn't end every subscription just now, nothing was closed: try again in a minute.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },

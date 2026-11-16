@@ -405,6 +405,14 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_workers: {
     body:
       "Your crew, their skills and availability, and their portal invitations. This is where field-service software sticks or dies: if logging a job takes under a minute, you get clean records automatically. If it's slower than a text message, you'll get a text message.",
+    // 16 Nov 2026 (D-MISSING-WORKER-INACTIVE): the worker's card ends with Remove from the crew.
+    onPage: [
+      {
+        title: "Someone leaves the crew",
+        body: "Click their row, then scroll to Remove from the crew at the end of their card. Make inactive keeps their jobs, time and pay, takes them off scheduling and the crew app, and stops them counting as a user on your plan. Delete is there only for someone added by mistake, with no history. Pick Inactive at the top of the list to see them, and Make active again to bring them back.",
+        placement: "bottom",
+      },
+    ],
   },
   oliver_crew_performance: {
     body:
