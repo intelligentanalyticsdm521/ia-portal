@@ -164,11 +164,6 @@
     "group": "d",
     "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
   },
-  "src/pages/signup/SignupPage.tsx": {
-    "count": 1,
-    "group": "d",
-    "why": "the house agency's consulting card on the public sign-up page: there is no business yet to read the agency's name from (needs the house agency's public name; Brandon)"
-  },
   "src/pages/sites/SiteProvisioningStatus.tsx": {
     "count": 1,
     "group": "d",
