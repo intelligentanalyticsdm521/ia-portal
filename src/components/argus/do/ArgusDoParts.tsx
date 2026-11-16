@@ -123,8 +123,8 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
           {request.previews.map((p) => <PortalLink key={p.href + p.label} link={p} onOpen={onOpen} />)}
         </p>
       )}
-      {(request.usageText || request.undoText) && (
-        <p className="mt-1.5 text-[11px] text-slate-600" data-do-usage>{[request.usageText, request.undoText].filter(Boolean).join(" ")}</p>
+      {(request.askedBy || request.usageText || request.undoText) && (
+        <p className="mt-1.5 text-[11px] text-slate-600" data-do-usage>{[request.askedBy, request.usageText, request.undoText].filter(Boolean).join(" ")}</p>
       )}
       {done ? (
         <p className={`mt-2 text-[12px] font-semibold ${answered!.choice === "no" && !answered!.change ? "text-slate-700" : TONE.ok.text}`} role="status" data-do-answered={answered!.expired ? "expired" : answered!.change ? "change" : answered!.choice}>

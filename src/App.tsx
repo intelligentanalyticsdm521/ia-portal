@@ -14,6 +14,9 @@ import { PreferencesProvider } from './prefs/PreferencesProvider';
 import { LandingPage } from './pages/LandingPage';
 import { DEV_AUTH } from './lib/devAuth';
 import { AuthCallbackPage } from './pages/AuthCallbackPage';
+// Connect your AI's consent page (16 Nov 2026, walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html step 2).
+import { ConnectYourAiAuthorizePage } from './pages/connectYourAi/ConnectYourAiAuthorizePage';
+import { AUTHORIZE_PATH, PENDING_KEY } from './lib/connectYourAi';
 // F3 — Scope Change Revisions public surface (no auth, token IS the auth).
 import { PublicRevisionPage } from './pages/public/PublicRevisionPage';
 import { PublicFormPage } from './pages/public/PublicFormPage';
@@ -130,7 +133,8 @@ import { RequireLeadgenRoute } from './app/RequireLeadgenRoute';
 import { ProductGate } from './components/ProductGate';
 import { WEBHOOKS_GATE_KEY, WEBHOOKS_PRODUCT } from './lib/argusWebhooks';
 import { PlanWall } from './components/PlanWall';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
+import { useIsAuthenticated } from '@azure/msal-react';
 // Each page file exports a default that matches the named export; using the
 // default keeps these lazy() calls minimal and tree-shaker-friendly.
 const ConsultingClientsPageAdmin = lazy(() => import('./pages/consulting/ConsultingClientsPage'));
@@ -190,6 +194,23 @@ function AdminRouteLoading() {
   );
 }
 
+/** The consent page keeps its address while the person signs in (AuthCallbackPage returns here; the
+ *  page forgets it once it opens), then stands inside the sign-in gate without the app's rail, as the
+ *  mockup draws it. Only kept while signed out, so a later sign-in never lands back here. */
+function ConnectYourAiGate() {
+  const { pathname, search } = useLocation();
+  const signedIn = useIsAuthenticated() || DEV_AUTH;
+  useEffect(() => {
+    if (signedIn) return;
+    try { sessionStorage.setItem(PENDING_KEY, `${pathname}${search}`); } catch { /* the request stays in the address */ }
+  }, [signedIn, pathname, search]);
+  return (
+    <AppGate>
+      <ConnectYourAiAuthorizePage />
+    </AppGate>
+  );
+}
+
 /** Redirect that preserves the original query string + hash. Used for the
  *  /signup → /pricing 301-style redirects so Stripe Checkout completion
  *  links like /signup/onboarding?session_id=cs_test_… still land on the
@@ -213,6 +234,8 @@ export function App() {
               the callback bounces). Build-time constant: prod is unaffected. */}
           <Route path="/" element={DEV_AUTH ? <Navigate to="/app/overview" replace /> : <LandingPage />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
+          {/* Connect your AI: the owner's own AI app sends them here to allow it (signed in, one business). */}
+          <Route path={AUTHORIZE_PATH} element={<ConnectYourAiGate />} />
 
           {/* Public pricing / signup flow — unauthenticated end-to-end.
               Renamed from /signup to /pricing on 2026-05-20 per spec

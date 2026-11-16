@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 237,
-  "topics": 55
+  "topics": 56
  },
  "excluded": {
   "router_keys": {
@@ -10216,6 +10216,49 @@
    "inMenu": false,
    "parent": "argus_settings",
    "topic": "argus-permissions"
+  },
+  {
+   "id": "topic:connect-your-ai",
+   "kind": "topic",
+   "name": "Connect your AI",
+   "product": "argus",
+   "area": "Settings (the gear)",
+   "section": "IDA",
+   "path": [
+    "Settings (the gear)",
+    "IDA",
+    "Connect your AI"
+   ],
+   "route": "/app/services/argus_settings?view=ida&tab=connect",
+   "answer": "Connect your AI lets the AI app you already use look at this business and ask IDA to do work, under the same rules as IDA. It lives in Settings (the gear) → IDA → Connect your AI. That page has the connector address to paste into your app, the steps for each app, the apps connected now with Disconnect, and a link to What IDA may do.",
+   "asks": [
+    "connect your ai",
+    "connect my ai",
+    "use ida from my ai app",
+    "add ida as a connector",
+    "connector address",
+    "connect an ai app",
+    "disconnect my ai app",
+    "which ai apps are connected",
+    "can my ai app see my business",
+    "my ai app wants to send reminders"
+   ],
+   "synonyms": [
+    "Connect your own AI app to IDA"
+   ],
+   "feature": {
+    "key": "argus_settings",
+    "product": "argus",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "settings.ida_settings",
+   "inMenu": false,
+   "parent": "argus_settings",
+   "topic": "connect-your-ai"
   },
   {
    "id": "topic:how-ida-learns",

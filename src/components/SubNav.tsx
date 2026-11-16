@@ -20,6 +20,7 @@ import {
 import { useAppState } from "../app/AppState";
 import { useEffectiveTenantId } from "../lib/tenantContext";
 import { useArgusDoEnabled } from "../hooks/useArgusDo";
+import { useConnectAiSwitch } from "../hooks/useConnectYourAi";
 import { FORGE_SOFTWARE, screenRoute, softwareRoot, visibleScreens } from "../pages/forge/forgeSoftware";
 import { ARGUS_RAIL_LABEL, FORGE_RAIL_LABEL } from "../config/railLabels";
 import { FEATURE_GATING_ENABLED } from "../config/featureFlags";
@@ -51,6 +52,11 @@ export interface SubNavItem extends VisibilityRules {
    * pilot list; scope SCOPE_ARGUS_DOES_IT_2026-11-06). Everyone else's menu is unchanged.
    */
   argusDo?: true;
+  /**
+   * Shown only to a business Connect your AI is switched on for (LUMEN GET /argus/connect-ai: the pilot
+   * list and IDA doing work there; off by default). Settings > IDA > Connect your AI, 16 Nov 2026.
+   */
+  connectAi?: true;
   /** The role whose Needs you count shows beside the row (ARGUS → Agents). */
   needRole?: string;
   /**
@@ -985,6 +991,8 @@ const SETTINGS_NAV: SubNavConfig = {
       label: "IDA", icon: Sparkles, collapsible: true, sectionId: "settings_ida",
       items: [
         { key: "argus_settings", id: "ida_settings", label: "What IDA may do", route: "/app/services/argus_settings?view=ida&tab=do" },
+        // 16 Nov 2026 (walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html): only where Connect your AI is switched on.
+        { key: "argus_settings", id: "ida_connect", label: "Connect your AI", route: "/app/services/argus_settings?view=ida&tab=connect", connectAi: true },
         { key: "argus_agents", id: "ida_agents", label: "Agents", route: "/app/services/argus_settings?view=ida&tab=agents", needAll: true, activeRoutes: ["/app/services/argus_agent_"] },
         { key: "argus_settings", id: "ida_about", label: "How IDA works for you", route: "/app/services/argus_settings?view=ida&tab=about" },
         { key: "argus_settings", id: "ida_usage", label: "Usage and limits", route: "/app/services/argus_settings?view=ida&tab=usage" },
@@ -1462,6 +1470,8 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
   // ARGUS does it: its rows show only when the server says yes (asked once per page load, in Settings only).
   const businessId = useEffectiveTenantId();
   const argusDoOn = useArgusDoEnabled(config === SETTINGS_NAV ? businessId : null) === true;
+  // Connect your AI: its row shows only when the server says the switch is on (off by default).
+  const connectAiOn = useConnectAiSwitch(config === SETTINGS_NAV ? businessId : null).enabled === true;
 
   // 2026-08-06 (Brandon) — SHOW, DON'T HIDE. Features the tenant's plan doesn't
   // include stay VISIBLE and are marked "Upgrade", so they can see what they're
@@ -1516,6 +1526,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
       items: g.items
         .filter((it) => !it.merged && !isHiddenFeature(it.key, visCtx))
         .filter((it) => !it.argusDo || argusDoOn)
+        .filter((it) => !it.connectAi || connectAiOn)
         .map((it) =>
           // menuRowLocked: the page's own gate's answer, so a page that opens never wears a lock (13 Nov 2026).
           // A row moved under ARGUS keeps its own product's lock (MOVED_ROW_PRODUCT, 12 Nov 2026).

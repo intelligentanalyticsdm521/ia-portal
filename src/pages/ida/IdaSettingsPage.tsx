@@ -16,6 +16,9 @@
 //   How IDA works for you the plan, how she talks, what she can see
 //   Usage and limits      this month's meter (oliver-api /argus/credits/balance) and the rule at 100%
 //   What IDA did          GET /argus/do/actions
+//   Connect your AI       (16 Nov 2026, walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html) the connector address,
+//                         the three apps' steps, Connected apps with Disconnect, and the rules link
+//                         (ConnectYourAiView); its menu row shows only where the switch is on.
 //
 // All the words live in lib/idaSettings.ts and lib/argusDo.ts (pure), so the tests read what the page says.
 import { useEffect, useState } from "react";
@@ -38,6 +41,9 @@ import { useProductAccess } from "../../hooks/useProductAccess";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { DO_OFF_WORDS, doFailure, type ArgusDoApi } from "../../lib/argusDo";
 import { IdaPermissionsView } from "./IdaPermissionsView";
+import { ConnectYourAiView } from "./ConnectYourAiView";
+import { useConnectAiSwitch, useConnectedAiApi } from "../../hooks/useConnectYourAi";
+import { BRAND } from "../../config/brand";
 import { ModelLearningRow } from "../../components/ida/ModelLearningRow";
 import { usePreference } from "../../prefs/preferencesContext";
 import { SMALL_CHAT_HELP, SMALL_CHAT_LABEL, SMALL_CHAT_TITLE } from "../../lib/askIda";
@@ -337,13 +343,22 @@ function IdaHistoryPage({ api, enabled }: { api: Pick<ArgusDoApi, "history"> & {
   );
 }
 
+// -- Connect your AI ---------------------------------------------------------------------------------
+
+function ConnectYourAiPage({ businessId }: { businessId: string | null }) {
+  const sw = useConnectAiSwitch(businessId);
+  const api = useConnectedAiApi(businessId);
+  return <ConnectYourAiView sw={sw} api={api} platformName={BRAND.platformName} />;
+}
+
 // -- the page ----------------------------------------------------------------------------------------
 
 export function IdaSettingsPage() {
   const [params] = useSearchParams();
   const tab: IdaTab = idaTabFrom(params.get("tab"));
   const api = useArgusDoApi();
-  const enabled = useArgusDoEnabled(useEffectiveTenantId());
+  const businessId = useEffectiveTenantId();
+  const enabled = useArgusDoEnabled(businessId);
   // No tab strip (12 Nov 2026): the Settings menu's row is the page, and the page says its name.
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-3 p-6" data-ida-settings data-ida-page={tab}>
@@ -358,6 +373,7 @@ export function IdaSettingsPage() {
         <h1 className="text-xl font-bold text-slate-900">{idaPageLabel(tab)}</h1>
       </div>
       {tab === "do" && <IdaPermissionsView api={api} enabled={enabled} />}
+      {tab === "connect" && <ConnectYourAiPage businessId={businessId} />}
       {tab === "agents" && <IdaAgentsPage />}
       {tab === "about" && <IdaAboutPage />}
       {tab === "usage" && <IdaUsagePage />}
