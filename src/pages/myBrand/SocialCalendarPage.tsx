@@ -44,6 +44,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { MyBrandUpgradeGate } from "../../components/MyBrandUpgradeGate";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
+import { PlanLimitNotes } from "../../components/planLimit/PlanLimit";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { AskArgusButton } from "../../components/argus/AskArgusButton";
 import {
@@ -566,6 +567,8 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
       error={error}
     >
       {hubTabs}
+      {/* 3.9: "This is post 8 of the 10 social posts a month your plan includes." after the post that reached 80%. */}
+      <PlanLimitNotes kinds={["posts"]} className="mb-3" />
       {dragError && (
         <div className="mb-3 rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 flex items-start gap-2">
           <AlertTriangle className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />

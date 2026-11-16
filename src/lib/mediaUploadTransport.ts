@@ -11,6 +11,7 @@ import { acquireApiToken } from "./msalToken";
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import { getCurrentTenantOverride } from "./tenantContext";
 import { videoTypeOf, uploadVideo, capturePoster } from "./mediaUpload";
+import { PlanLimitError, planLimitFromBody, publishLimitNoteFromBody } from "./planLimit";
 
 /** What the upload stored, picture or video. */
 export interface UploadedMedia {
@@ -60,11 +61,16 @@ export async function uploadBrandAsset(
     let body: unknown = null;
     try { body = text ? JSON.parse(text) : null; } catch { body = null; }
     if (!res.ok) {
+      // ARION storage full (3.9, lib/planLimit): the one storage sentence and the way up, never a code.
+      const limit = planLimitFromBody(body, res.status);
+      if (limit) throw new PlanLimitError(limit, body);
       const msg = body && typeof body === "object" && typeof (body as { message?: unknown }).message === "string"
         ? (body as { message: string }).message
         : `Upload failed (${res.status}): ${text || res.statusText}`;
       throw new Error(msg);
     }
+    // A "near your limit" note on the answer shows as Media Studio's banner (lib/planLimit).
+    publishLimitNoteFromBody(body);
     return body;
   };
 

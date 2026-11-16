@@ -2,28 +2,33 @@
 // run out of: email sends, contacts, and the Lead Inbox.
 //
 // LOCKED 2026-09-04 (LEADGEN_POST_CAPTURE_SCOPE §9 "Banners";
-// SPARK_LEADS_ADDON_DEFINITION "Banners everywhere"):
-//   60% yellow · 75% orange · 90%+ red.
-// Below 60% it renders nothing — a bar that is always on screen stops being a
-// warning. The thresholds live in ONE place per side: services/leadgen/
+// SPARK_LEADS_ADDON_DEFINITION "Banners everywhere"): 60% yellow · 75% orange · 90%+ red.
+// CHANGED 16 Nov 2026 (walks/MOCKUP_PLAN_LIMITS_2026-11-16 Question 2, Recommended answer built):
+// one start for every plan limit, 80% orange, red from 90% and when full; the yellow 60% step is
+// gone, so a banner on any screen means you are close. Below 80% it renders nothing — a bar that is
+// always on screen stops being a warning. The same look is every product's near-limit banner now
+// (components/planLimit/PlanLimit.tsx). The thresholds live in ONE place per side: services/leadgen/
 // inboxCapacity.bandFor on the server, BAND_AT here.
 //
 // Every consumer passes the same three things: how much is used, the cap, and
 // what the client can DO about it. A banner that says "you're nearly full" and
 // nothing else just makes people anxious.
 
-import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { AlertTriangle, Info } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { useProductAccess } from "../../hooks/useProductAccess";
+import { usePlanPrices } from "../../hooks/usePlanPrices";
+import { tierOf } from "../../lib/entitlements";
+import { limitKindOf, limitNotes, subscribeLimitNotes, wayUpButtons, type PlanCap } from "../../lib/planLimit";
 
 export type CapacityBand = "warning" | "high" | "critical";
 
 /** The locked thresholds. Shared with the server's bandFor(). */
 const BAND_AT: Array<{ at: number; band: CapacityBand }> = [
   { at: 90, band: "critical" },
-  { at: 75, band: "high" },
-  { at: 60, band: "warning" },
+  { at: 80, band: "high" },
 ];
 
 export function bandFor(pct: number): CapacityBand | null {
@@ -53,13 +58,15 @@ export interface SparkCapacityBannerProps {
    * your own website still comes through" (C7).
    */
   fullNote?: ReactNode;
-  /** Force the banner on even below 60% — used when the thing is already full. */
+  /** Force the banner on even below 80% — used when the thing is already full. */
   alwaysShow?: boolean;
+  /** The server's own sentence (a near-limit note, 3.9), shown in place of the banner's "is 80% full" line. */
+  sentence?: ReactNode;
   className?: string;
 }
 
 export function SparkCapacityBanner({
-  label, used, cap, unlimited = false, action, fullNote, alwaysShow = false, className = "",
+  label, used, cap, unlimited = false, action, fullNote, alwaysShow = false, sentence, className = "",
 }: SparkCapacityBannerProps) {
   if (unlimited || cap == null || !Number.isFinite(cap) || cap <= 0) return null;
 
@@ -79,7 +86,7 @@ export function SparkCapacityBanner({
           <Icon className={`h-4 w-4 mt-0.5 flex-shrink-0 ${s.icon}`} aria-hidden="true" />
           <div className="min-w-0">
             <div className="text-sm">
-              {full ? (
+              {sentence ? sentence : full ? (
                 <>
                   <strong className={s.strong}>{label} is full</strong>
                   {": "}
@@ -127,6 +134,12 @@ interface UsageResponse {
 export function SparkUsageCapacityBanner({ metric, className }: { metric: "contacts" | "emails"; className?: string }) {
   const { get, ready } = useSparkApi();
   const [usage, setUsage] = useState<UsageResponse["data"] | null>(null);
+  // 3.9 plan limits (MOCKUP_PLAN_LIMITS_2026-11-16 section 5a): the server's sentence from the add's
+  // near-limit note, and a button that names the plan and its price in place of "See your plan".
+  const notes = useSyncExternalStore(subscribeLimitNotes, limitNotes, limitNotes);
+  const { pathname } = useLocation();
+  const { payload } = useProductAccess(pathname);
+  const prices = usePlanPrices("spark");
 
   useEffect(() => {
     if (!ready) return;
@@ -150,20 +163,32 @@ export function SparkUsageCapacityBanner({ metric, className }: { metric: "conta
   // Enterprise contracts come back as a bespoke (effectively unlimited) number.
   const unlimited = !Number.isFinite(cap) || cap > 1_000_000_000;
 
+  const used = isContacts ? usage.usage.contacts_count : usage.usage.emails_sent;
+  const kind = isContacts ? "contacts" : "emails";
+  const note = notes.find((c) => limitKindOf(c) === kind) || null;
+  const shape: PlanCap = {
+    setting: isContacts ? "CAP_SPARK_CONTACTS_ENFORCE" : "", limit: cap, used, unit: isContacts ? "contacts" : "emails a month",
+    wayUp: { kind: "upgrade", label: "" }, sentence: note?.sentence || "",
+  };
+  const way = wayUpButtons(shape, { tier: tierOf(payload, "spark"), prices })[0];
+
   return (
     <SparkCapacityBanner
       className={className}
       label={isContacts ? "Your contact plan" : "Your email sends this month"}
-      used={isContacts ? usage.usage.contacts_count : usage.usage.emails_sent}
+      used={used}
       cap={cap}
       unlimited={unlimited}
+      sentence={note?.sentence}
       action={
-        <Link
-          to="/app/services/spark_usage"
-          className="rounded-lg border border-current/30 bg-white/80 px-3 py-1.5 text-xs font-semibold hover:bg-white"
+        <a
+          href={way.href}
+          data-testid="spark-capacity-wayup"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-current/30 bg-white/80 px-3 py-1.5 text-xs font-semibold hover:bg-white"
         >
-          See your plan
-        </Link>
+          <span>{way.label}</span>
+          {way.detail && <span className="font-normal">{way.detail}</span>}
+        </a>
       }
     />
   );

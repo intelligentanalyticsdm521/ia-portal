@@ -700,7 +700,7 @@ export const ARION_PAGES: PageContentMap = {
       },
       {
         title: "Upload",
-        body: "Add your own pictures (JPG, PNG, WEBP or SVG, up to 10 MB) or videos for reels, TikTok and YouTube (MP4, MOV or WEBM, up to 250 MB on Standard and 500 MB on Pro and Business). A video shows a progress count while it uploads, and its first frame becomes its picture in the library. A file your storage has no room for is refused with how much you have used.",
+        body: "Add your own pictures (JPG, PNG, WEBP or SVG, up to 10 MB) or videos for reels, TikTok and YouTube (MP4, MOV or WEBM, up to 250 MB on Standard and 500 MB on Pro and Business). A video shows a progress count while it uploads, and its first frame becomes its picture in the library. From 80% of your plan's storage an orange note on this page says how much you use, with the way up and its price; when storage is full the Upload window says so in a red box with the way up, and the file you picked stays.",
         targetSelector: '[data-tour="media-upload"]',
         placement: "bottom",
       },
@@ -714,7 +714,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 6000,
         title: "Upload pictures and videos",
-        body: "Upload adds your own files to the library: JPG, PNG, WEBP or SVG pictures up to 10 MB, and MP4, MOV or WEBM videos up to 250 MB on Standard and 500 MB on Pro and Business. A video shows a count while it uploads, and its first frame becomes its picture. A file your storage has no room for is refused, with how much you have used. This practice does not upload anything: press Next.",
+        body: "Upload adds your own files to the library: JPG, PNG, WEBP or SVG pictures up to 10 MB, and MP4, MOV or WEBM videos up to 250 MB on Standard and 500 MB on Pro and Business. A video shows a count while it uploads, and its first frame becomes its picture. From 80% of your plan's storage an orange note on Media Studio says how much you use; when it is full the Upload window shows a red box with the way up, and the file you picked stays. This practice does not upload anything: press Next.",
         placement: "bottom",
       },
       {
@@ -826,6 +826,12 @@ export const ARION_PAGES: PageContentMap = {
         // 16 Nov 2026 (D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR): Social Channels has no menu row, so its Connect step is told here.
         title: "Connecting a channel",
         body: "Connect a channel opens Social Channels. Connect on LinkedIn, Facebook or Instagram opens the sign-in straight away, with the account signed in to in this browser. To use another, press Use a different LinkedIn account (or Use a different Facebook account) under Connect, sign out there, then press Connect. If the account cannot post to a page, the window says why, with Try again and Back to Social Channels.",
+        placement: "bottom",
+      },
+      {
+        // 16 Nov 2026 (3.9 plan limit screens, MOCKUP_PLAN_LIMITS_2026-11-16 sections 2 and 3): the plan's networks and posts.
+        title: "Your plan's networks and posts",
+        body: "ARION Free connects 1 social network and includes 10 social posts a month; Standard connects Facebook and Instagram with no monthly number; Pro adds LinkedIn, TikTok and YouTube. From 80% an orange note on this page counts them, with the way up and its price. At the number, Connect answers on Social Channels at once with a red box (no sign-in window), and an 11th post on Free shows the red box in the post window, with your post kept as you wrote it.",
         placement: "bottom",
       },
       {

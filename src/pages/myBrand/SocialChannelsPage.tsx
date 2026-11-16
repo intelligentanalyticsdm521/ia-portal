@@ -50,6 +50,11 @@ import { useUserAccess } from "../../hooks/useUserAccess";
 import { ChoosePagesModal } from "../../components/myBrand/ChoosePagesModal";
 import { PAGE_PICKER_NETWORKS, connectedPagesLabel } from "../../lib/socialPagePicker";
 import { needsPostNumbersReconnect } from "./socialGrant";
+import { PlanLimitBox, PlanLimitNotes } from "../../components/planLimit/PlanLimit";
+import { capFrom, publishLimitNote, type PlanCap, type PlanLimit } from "../../lib/planLimit";
+
+/** The room for one more social network (platform-api GET /social-oauth/connections network_cap). */
+interface NetworkRoom { limit: number; used: number; networks: string[]; full: boolean; refusal: PlanCap | null }
 
 type Platform = "facebook" | "instagram" | "x" | "linkedin";
 type ConnectionStatus = "active" | "expired" | "revoked";
@@ -159,6 +164,10 @@ export function SocialChannelsPage() {
   const [connections, setConnections] = useState<SocialConnection[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // 3.9 plan limits (MOCKUP_PLAN_LIMITS_2026-11-16 section 2): the room for one more network, and
+  // the refusal box ("Your plan connects 1 social network...") with the way up.
+  const [networkRoom, setNetworkRoom] = useState<NetworkRoom | null>(null);
+  const [limit, setLimit] = useState<PlanLimit | null>(null);
   // Track which platform card is currently waiting on its OAuth popup so
   // we can show a transient "Opening…" state and disable the button.
   const [popupBusy, setPopupBusy] = useState<Platform | null>(null);
@@ -203,6 +212,10 @@ export function SocialChannelsPage() {
       if (!res.ok) throw new Error(`Failed to load connections (${res.status})`);
       const body = await res.json();
       const rows: SocialConnection[] = Array.isArray(body?.data) ? body.data : [];
+      const room = body?.network_cap;
+      setNetworkRoom(room && typeof room === "object" && Array.isArray(room.networks)
+        ? { limit: Number(room.limit), used: Number(room.used), networks: room.networks.map((x: unknown) => String(x).toLowerCase()), full: room.full === true, refusal: capFrom(room.refusal) }
+        : null);
       setPagePicker(body?.page_picker === true);
       // Only show the four core platforms (defensive — backend may add more).
       const allowed = new Set<string>(PLATFORMS.map((p) => p.key));
@@ -229,16 +242,29 @@ export function SocialChannelsPage() {
       setPopupBusy(null);
       if (data.status === "success") {
         setError(null);
+        setLimit(null);
+        // The "near your limit" note rides the popup's message (limitCap): the banner on this page.
+        publishLimitNote(capFrom(data.limitCap));
         load();
       } else if (data.status === "choose_pages" && typeof data.pickId === "string") {
         // Two or more pages: the Choose pages window asks which ones.
         setError(null);
         setPick(data.pickId);
       } else if (data.status === "error") {
-        // The popup says what happened and how to fix it; the banner gives its
-        // plain title, never the code (it was "Could not connect linkedin:
-        // no_administered_organization").
-        setError(connectRefusedBanner(data));
+        const reason = typeof data.error === "string" ? data.error : "unknown_error";
+        // A plan limit: the sentence and the way up (the popup sends the sentence as message and the
+        // shape as cap), never "Could not connect instagram: social_network_limit_reached".
+        const cap = capFrom(data.cap);
+        const sentence = typeof data.message === "string" && data.message.trim() ? data.message.trim() : cap?.sentence || "";
+        if (reason === "social_network_limit_reached" && sentence) {
+          setError(null);
+          setLimit({ code: reason, sentence, cap });
+        } else {
+          // The popup says what happened and how to fix it; the banner gives its
+          // plain title, never the code (it was "Could not connect linkedin:
+          // no_administered_organization").
+          setError(connectRefusedBanner(data));
+        }
       }
     }
     window.addEventListener("message", onMessage);
@@ -253,6 +279,15 @@ export function SocialChannelsPage() {
   // 2026: "it still tried to force my login ... its super annoying").
   function openOAuthPopup(platform: Platform) {
     if (!activeTenantId || !platformBase) return;
+    // 3.9 (Question 4, Recommended A): no network left on the plan and this is a new network: the
+    // answer shows on the page at once, no sign-in window that only says no. A reconnect, or a
+    // second account on a network already connected, always opens the window.
+    if (networkRoom?.full && networkRoom.refusal && !networkRoom.networks.includes(String(platform).toLowerCase())) {
+      setError(null);
+      setLimit({ code: "social_network_limit_reached", sentence: networkRoom.refusal.sentence, cap: networkRoom.refusal });
+      return;
+    }
+    setLimit(null);
     launchOAuthPopup(platform);
   }
 
@@ -385,6 +420,10 @@ export function SocialChannelsPage() {
           You stay signed in to the provider: we only store the access token needed to publish on your behalf.
         </p>
       </header>
+
+      <PlanLimitNotes kinds={["networks"]} />
+
+      {limit && <PlanLimitBox limit={limit} onDismiss={() => setLimit(null)} testid="social-channels-limit" />}
 
       {error && (
         <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">

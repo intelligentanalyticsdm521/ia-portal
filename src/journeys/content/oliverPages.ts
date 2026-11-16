@@ -418,7 +418,7 @@ export const OLIVER_PAGES: PageContentMap = {
   // ── Team ────────────────────────────────────────────────────────────────
   oliver_workers: {
     body:
-      "Your crew, their skills and availability, and their portal invitations. This is where field-service software sticks or dies: if logging a job takes under a minute, you get clean records automatically. If it's slower than a text message, you'll get a text message.",
+      "Your crew, their skills and availability, and their portal invitations. This is where field-service software sticks or dies: if logging a job takes under a minute, you get clean records automatically. If it's slower than a text message, you'll get a text message. Your plan includes a number of users (Free 1, Standard 1, Pro 5, Business 10, and extra users on Standard and up; switched on from 1 January 2027): near the number an orange note above the list says how many are left, and at the number Add worker shows a red box with Add an extra user and See OLIVER plans, keeping what you typed.",
     onPage: [
       {
         // Brandon, 16 Nov 2026: "for the pay type it would be set per employee by the client".

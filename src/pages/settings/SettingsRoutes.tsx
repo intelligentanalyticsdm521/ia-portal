@@ -18,6 +18,7 @@
  * don't duplicate the UI.
  */
 import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { safeReturn } from '../../arion/build/logoRules';
 import { AddonsSection } from '../../components/billing/AddonsSection';
@@ -78,6 +79,22 @@ export function PlanPricingSettingsPage() {
   // shows nothing for a business with none of OLIVER, ARION or SPARK.
   // Opened from setup step B's upgrade link (AI website setup, 6 Nov 2026): the way back to setup.
   const back = safeReturn(new URLSearchParams(window.location.search).get('return'));
+  // Opened at a product (3.9 plan limits, 16 Nov 2026: a way-up button goes to
+  // /app/settings/plan-pricing#plan-<product>; OLIVER's extra users and storage go to #oliver-addons, which
+  // OliverAddonsPanel scrolls to itself): scroll to that card once the plans have loaded (they arrive after the page draws).
+  useEffect(() => {
+    const id = window.location.hash.replace(/^#/, '');
+    if (!/^plan-(oliver|arion|spark|stella|forge_hestia)$/.test(id)) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const el = document.getElementById(id);
+      if (el || ++tries > 40) {
+        window.clearInterval(timer);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, []);
   const backToSetup = () => {
     // The setup tab opened this one: close it and the owner is back where they were (setup asks the plan again).
     if (window.opener && !window.opener.closed) { try { window.opener.focus(); window.close(); return; } catch { /* fall through */ } }

@@ -8,6 +8,8 @@ import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload
 import { useOliverLocations } from "../../hooks/useOliverLocations";
 import { withLocation, parseIdList, locationNameOf, type OliverLocation } from "../../lib/oliverLocations";
 import { addSelfNote, addSelfFailureNote, sameWorkerId, type AddSelfResult } from "../../lib/crewSelf";
+import { planLimitFromError, type PlanLimit } from "../../lib/planLimit";
+import { PlanLimitBox, PlanLimitNotes } from "../../components/planLimit/PlanLimit";
 import {
   CREW_PERMISSIONS, permissionLoadError, permissionPatchBody, permissionSaveError, permissionSaveNote, readCrewPermissions,
   type CrewPermissionKey,
@@ -111,9 +113,14 @@ export function OliverWorkersPage() {
   // people on the crew list. One button puts the signed-in admin on it.
   const [addingSelf, setAddingSelf] = useState(false);
 
+  // 3.9 plan limits (MOCKUP_PLAN_LIMITS_2026-11-16 section 1): Add yourself past the plan's users
+  // shows the sentence and the way up on Team (the users cap refuses only once switched on).
+  const [selfLimit, setSelfLimit] = useState<PlanLimit | null>(null);
+
   async function addYourself() {
     setAddingSelf(true);
     setInviteNote(null);
+    setSelfLimit(null);
     try {
       const r = await post<AddSelfResult>("/workers/me", {});
       // The email the crew app will know them by is the crew member's own —
@@ -128,7 +135,9 @@ export function OliverWorkersPage() {
       setInviteNote(addSelfNote(r, email));
       await reload();
     } catch (e) {
-      setInviteNote(addSelfFailureNote(e));
+      const lim = planLimitFromError(e);
+      if (lim) setSelfLimit(lim);
+      else setInviteNote(addSelfFailureNote(e));
     } finally {
       setAddingSelf(false);
     }
@@ -258,6 +267,11 @@ export function OliverWorkersPage() {
         }
       />
 
+      {/* 3.9: "You are using 4 of the 5 users your Pro plan includes." after the add that reached 80%
+          (shown where the invite note shows), and Add yourself past the plan's users. */}
+      <PlanLimitNotes kinds={["users"]} className="my-2" />
+      {selfLimit && <PlanLimitBox limit={selfLimit} onDismiss={() => setSelfLimit(null)} className="my-2" testid="team-self-limit" />}
+
       {inviteNote && (
         <div
           data-testid="crew-invite-note"
@@ -348,6 +362,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
   const [loading, setLoading] = useState(!isNew);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [limit, setLimit] = useState<PlanLimit | null>(null);
 
   // F-46 / F-74 — specialties state
   const [regions, setRegions] = useState<string[]>([]);
@@ -408,7 +423,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
   }
 
   async function save() {
-    setBusy(true); setErr(null);
+    setBusy(true); setErr(null); setLimit(null);
     try {
       let workerIdForSync = worker!.id;
       if (isNew) {
@@ -452,7 +467,11 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
       // F-74 — replace category assignments (idempotent PUT)
       await api.put(`/service-categories/by-worker/${workerIdForSync}`, { category_ids: selectedCategoryIds }).catch(() => null);
       onSaved();
-    } catch (e) { setErr((e as Error).message); }
+    } catch (e) {
+      // A user past the plan's number (3.9): the sentence and the way up; the drawer and what was typed stay.
+      const lim = planLimitFromError(e);
+      if (lim) setLimit(lim); else setErr((e as Error).message);
+    }
     finally { setBusy(false); }
   }
 
@@ -483,6 +502,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
       }
     >
       {err && <div className="mb-4 rounded-lg bg-red-50 ring-1 ring-red-200 px-4 py-2 text-sm text-red-800">{err}</div>}
+      {limit && <PlanLimitBox limit={limit} className="mb-4" testid="add-worker-limit" />}
 
       <section className="space-y-4">
         <h3 className="text-sm font-semibold uppercase tracking-wide text-oliver-teal">Profile</h3>

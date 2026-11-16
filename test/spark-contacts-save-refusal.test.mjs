@@ -14,7 +14,8 @@ const src = readFileSync(new URL("../src/pages/spark/SparkContactsPage.tsx", imp
 const add = src.slice(src.indexOf("async function handleAdd()"), src.indexOf("/** Read the chosen file"));
 
 test("a refused save stays off the page error, so the list stays", () => {
-  assert.match(add, /catch \(err\) \{ setAddError\(apiErrorMessage\(err\)\); \}/);
+  // 3.9 (16 Nov 2026): a plan limit shows the sentence and the way up in the window (setAddLimit); anything else the API's words.
+  assert.match(add, /catch \(err\) \{\s*const lim = planLimitFromError\(err\);\s*if \(lim\) setAddLimit\(lim\); else setAddError\(apiErrorMessage\(err\)\);/);
   assert.doesNotMatch(add, /setError\(/);
 });
 

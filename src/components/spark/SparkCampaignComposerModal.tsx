@@ -51,6 +51,8 @@ import {
   AB_AUTO_FINISH_OFF, abFinishPlanLine, abFinishStatus, abSplitChoices, abSplitLabel, smallListWarning,
   type AbAutoFinishConfig,
 } from "../../lib/abAutoFinish";
+import { planLimitFromError, type PlanLimit } from "../../lib/planLimit";
+import { PlanLimitBox } from "../planLimit/PlanLimit";
 
 const SPARK_COLOR = PRODUCT_COLORS.spark;
 
@@ -278,6 +280,8 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
   const [sendCap, setSendCap] = useState<string | null>(null);
   const listRef = useRef<HTMLSelectElement | null>(null);
   const { health: sendingHealth } = useSendingHealth();
+  // A send past the month's emails (3.9 plan limits, Question 12): the red box with the way up.
+  const [sendLimit, setSendLimit] = useState<PlanLimit | null>(null);
   /** Draft delete — confirm overlay open, and the request in flight. */
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -785,6 +789,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     setSending(true);
     setError(null);
     setSendCap(null);
+    setSendLimit(null);
     try {
       // Save any pending edits first so the send uses the latest content,
       // then fire the send. Backend's POST /campaigns/:id/send accepts an
@@ -840,7 +845,11 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
       alert(`Campaign sent: ${parts.join(", ")}.`);
     } catch (err) {
       const raw = String((err as Error)?.message || err);
-      if (isSendCapError(raw)) {
+      // The month's emails (3.9, plan limits Question 12): the sentence and "Move up a volume", never
+      // "SPARK API 402: {...}". The rule is unchanged: the whole send waits.
+      const lim = planLimitFromError(err);
+      if (lim) setSendLimit(lim);
+      else if (isSendCapError(raw)) {
         // Bigger than what can still go out today or this hour: nothing was sent.
         setSendCap(apiErrorMessage(err));
       } else {
@@ -1086,6 +1095,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
               </div>
             </div>
           )}
+          {sendLimit && <PlanLimitBox limit={sendLimit} className="mb-3" testid="campaign-send-limit" />}
 
           {step === "channel" && !studioUpsell && (
             <div className="grid grid-cols-3 gap-3">

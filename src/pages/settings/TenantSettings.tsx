@@ -654,6 +654,7 @@ export function SubscriptionBillingTab() {
           return (
             <div
               key={p.key}
+              id={`plan-${p.key}`}
               className="relative overflow-hidden rounded-lg border bg-white p-4"
               style={{ borderLeft: `3px solid ${p.accent}` }}
               data-plan-card={p.key}
