@@ -73,6 +73,8 @@ import { NameBlockDialog } from "../../builder/NameBlockDialog";
 import { DoorControls, type DoorView } from "../../components/argus/team/JobRow";
 import { RoleSettingsPanel, RoleSteps } from "../../components/argus/team/RoleSettingsPanel";
 import { RoleBanner, StatusLine } from "../../components/argus/team/RoleBanner";
+import { MANAGER_WORDS, managerOfRole } from "../../lib/managers";
+import { IDA_MANAGERS_ENABLED } from "../../config/featureFlags";
 import { RoleScheduleWindow } from "../../components/argus/team/RoleSchedule";
 import { RoleChanges } from "../../components/argus/team/RoleChanges";
 import { NeedsYouList } from "../../components/argus/team/NeedsYouList";
@@ -487,6 +489,10 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
   // Every role with its row has the Playbook and Learnings panel (SCOPE_ARGUS_NAVIGATION: every role page).
   const knowledgePanel = showsKnowledgePanel(roleKey, !!job);
   const soon = !job && !isChat;
+  // IDA as your manager (question 3): a manager's page here keeps only its banner (switch, modes, day and time);
+  // its plan, results, changes and Needs you are on the product's Insights page (question 18).
+  const manager = managerOfRole(roleKey);
+  const tabsShown = !manager;
 
   const doorControls = doorList.length === 1
     ? <DoorControls job={job!} door={doorList[0]} />
@@ -637,7 +643,16 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         <ArionSetupPanel start={setup} onClose={() => setSetup(null)} onSaved={() => void load()} onNotice={setNotice} role={roleKey} roleName={label} />
       )}
 
-      <div className="mb-4 flex flex-wrap gap-2" role="tablist">
+      {manager && !loading && (
+        <section className="mb-4 rounded-xl bg-white p-4 text-[13px] text-slate-700 ring-1 ring-slate-200" data-manager-card={manager.kind} data-tour="agent-manager-card">
+          <p className="m-0">{MANAGER_WORDS.agentsCard(manager)}</p>
+          {IDA_MANAGERS_ENABLED && manager.state === "live"
+            ? <a href={`/app/services/${manager.page}`} className="mt-2 inline-block rounded-lg border border-slate-900 bg-slate-900 px-3 py-1.5 text-[12.5px] font-semibold text-white" data-manager-plan-link>{MANAGER_WORDS.agentsOpen(manager)}</a>
+            : <p className="mt-2 text-xs text-slate-500">{MANAGER_WORDS.soon(manager)}</p>}
+        </section>
+      )}
+
+      {tabsShown && <div className="mb-4 flex flex-wrap gap-2" role="tablist">
         {ROLE_TABS.map((t) => (
           <button
             key={t.key}
@@ -654,9 +669,9 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
             {t.key === "needs-you" ? `Needs you (${myRows.length})` : t.label}
           </button>
         ))}
-      </div>
+      </div>}
 
-      {!loading && tab === "needs-you" && (
+      {!loading && tabsShown && tab === "needs-you" && (
         <>
           {flowId && (
             <FlowsNeedsYou only={onlyMine} words={{ title: `From ${label}'s steps`, empty: `Nothing from ${label}'s steps needs you right now.` }} />
@@ -673,7 +688,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         </>
       )}
 
-      {!loading && tab === "plan" && (
+      {!loading && tabsShown && tab === "plan" && (
         plannedRole ? (
           <ContentPlanPanel role={roleKey} roleName={label} onOpenNeedsYou={() => { setTab("needs-you"); void needs.reload(); }} />
         ) : (
@@ -683,7 +698,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         )
       )}
 
-      {!loading && tab === "history" && (
+      {!loading && tabsShown && tab === "history" && (
         <div className="space-y-2">
           {heldLine && (
             <div className={`flex items-start gap-2 rounded-lg px-3 py-2 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status" data-history-hold>
@@ -707,14 +722,14 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         </div>
       )}
 
-      {!loading && !loadError && tab === "playbook" && (
+      {!loading && !loadError && tabsShown && tab === "playbook" && (
         <div className="space-y-4">
           {knowledgePanel && <RoleKnowledgePanel role={roleKey} roleName={label} tab="playbook" onNotice={setNotice} />}
           {job ? <RoleSteps job={job} /> : <p className="text-xs text-slate-600">{isChat ? BANNER_WORDS.researchIsChat : "This role is coming soon."}</p>}
         </div>
       )}
 
-      {!loading && !loadError && tab === "learnings" && (
+      {!loading && !loadError && tabsShown && tab === "learnings" && (
         <div className="space-y-4">
           {knowledgePanel && <RoleKnowledgePanel role={roleKey} roleName={label} tab="learnings" onNotice={setNotice} />}
           {agent === "arion" && plannedRole && <LearnedVoice voice={voice} />}
@@ -729,7 +744,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         </div>
       )}
 
-      {!loading && !loadError && tab === "settings" && (
+      {!loading && !loadError && tabsShown && tab === "settings" && (
         job ? (
           <RoleSettingsPanel
             job={job}

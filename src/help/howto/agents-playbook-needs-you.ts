@@ -50,7 +50,7 @@ export const TOPIC: HelpTopic = {
     "write next month now",
   ],
   minutes: 7,
-  updated: "2026-11-12",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What a role's page is",
@@ -104,6 +104,7 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       text: [
         "Under Learnings, What it changed: a role can change one of its own settings from its results, like posts a week. Each change has Undo, and Lock keeps a setting from ever being changed by the role.",
+        "On Business, each agent's card starts with its manager (ARION Digital presence manager, SPARK Growth manager, OLIVER Office manager; STELLA Books manager coming soon). A manager's page here keeps only its banner: Off, Ask me first or Automatic, and the day and time IDA plans your week, which you pick before it switches on. Its plan, results, changes and Needs you are on that product's Insights page (for example CRM & Marketing → Insights → Growth plan). On Pro the manager says it comes with Business; every other role works as it does today.",
         "A role never changes its own day, time or schedule. When other days or times did better, it suggests them under Learnings and waits for your Approve or Not now.",
         "Your rules on Your business (what never to say, names that stay private, work you won't take) never change by themselves.",
         "Every agent's work counts in your AI and agent usage: Account menu (top right) → Business settings → AI and agent usage.",

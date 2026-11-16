@@ -156,7 +156,7 @@ export function agentName(key: AgentKey | null | undefined): string {
 
 // ── the roles (scope §2.1): one per job; data from the server, names here as the fallback ──
 
-export interface RoleDef { key: string; agent: AgentKey; name: string; line: string; soon?: boolean }
+export interface RoleDef { key: string; agent: AgentKey; name: string; line: string; soon?: boolean; manager?: boolean }
 
 /** Every role of §2.1, in the order each agent page shows them. */
 export const ROLES: ReadonlyArray<RoleDef> = Object.freeze([
@@ -175,6 +175,19 @@ export const ROLES: ReadonlyArray<RoleDef> = Object.freeze([
   { key: "stella.accounting", agent: "stella", name: "Accounting", line: "Keeps your books in order.", soon: true },
   { key: "stella.database", agent: "stella", name: "Database Management", line: "Keeps your records tidy.", soon: true },
   { key: "argus.research", agent: "argus", name: "Research", line: "Answers from your own data and the web, with sources, and drafts other agents can take.", soon: true },
+]);
+
+/**
+ * IDA as your manager (MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16 question 3, approved 16 Nov 2026): one manager per
+ * product, a role like any other, Business only (its catalog row). Its card is FIRST on its agent's card once
+ * the server sends its role (platform-api migration 192); before that it is not drawn, so every card of §2.1 is
+ * exactly as before. Its page keeps only its banner; its plan is on the product's Insights page (lib/managers.ts).
+ */
+export const MANAGER_ROLE_DEFS: ReadonlyArray<RoleDef> = Object.freeze([
+  { key: "arion.manager", agent: "arion", name: "Digital presence manager", line: "Runs your Digital presence plan every week: social, blog, Google profile, reviews and SEO, with one Approve the week. Business.", manager: true },
+  { key: "spark.manager", agent: "spark", name: "Growth manager", line: "Runs your Growth plan's SPARK lines every week and judges them on your Growth scorecard, with one Approve the week. Business.", manager: true },
+  { key: "oliver.manager", agent: "oliver", name: "Office manager", line: "Runs your Office plan every week: money due, quote follow-ups, inquiries, crews and margins, with one Approve the week. Business.", manager: true },
+  { key: "stella.manager", agent: "stella", name: "Books manager", line: "Gets each month's books ready by your close day and asks you before it closes. Business.", soon: true, manager: true },
 ]);
 
 /**
@@ -217,7 +230,7 @@ export function sameRole(a: string | null | undefined, b: string | null | undefi
 
 export function roleDef(jobKey: string | null | undefined): RoleDef | null {
   const k = roleKeyOf(jobKey);
-  return ROLES.find((r) => r.key === k) || null;
+  return ROLES.find((r) => r.key === k) || MANAGER_ROLE_DEFS.find((r) => r.key === k) || null;
 }
 
 /** The agent a job belongs to, from its role (a role's key starts with its agent's). */
@@ -303,6 +316,12 @@ export interface RoleCardView {
 export function roleCards(agent: AgentKey, jobs: JobView[]): RoleCardView[] {
   const mine = jobs.filter((j) => agentOfJobView(j) === agent && !DELETED_JOBS.has(j.job_key));
   const out: RoleCardView[] = [];
+  // The manager first, once the server has its role (a business on any plan sees it; its banner says Business).
+  for (const def of MANAGER_ROLE_DEFS.filter((r) => r.agent === agent)) {
+    const inRole = mine.filter((j) => roleKeyOf(j.job_key) === def.key);
+    if (!inRole.length) continue;
+    out.push({ role: def, key: def.key, name: roleName(inRole[0]) || def.name, line: (inRole[0].description_plain || "").trim() || def.line, jobs: inRole, soon: false });
+  }
   for (const def of ROLES.filter((r) => r.agent === agent)) {
     const inRole = mine.filter((j) => roleKeyOf(j.job_key) === def.key);
     const only = inRole.length === 1 ? inRole[0] : null;
@@ -316,7 +335,7 @@ export function roleCards(agent: AgentKey, jobs: JobView[]): RoleCardView[] {
     });
   }
   for (const j of mine) {
-    if (ROLES.some((r) => r.key === roleKeyOf(j.job_key))) continue;
+    if (ROLES.some((r) => r.key === roleKeyOf(j.job_key)) || MANAGER_ROLE_DEFS.some((r) => r.key === roleKeyOf(j.job_key))) continue;
     out.push({ role: null, key: j.job_key, name: roleName(j) || "A new role", line: (j.description_plain || "").trim(), jobs: [j], soon: false });
   }
   return out;

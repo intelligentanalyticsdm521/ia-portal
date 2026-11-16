@@ -104,3 +104,12 @@ export function agencyPlatformFlag(env: Record<string, unknown> | undefined | nu
 export const AGENCY_PLATFORM_ENABLED: boolean = agencyPlatformFlag(
   (import.meta as unknown as { env?: Record<string, unknown> }).env,
 );
+
+// IDA AS YOUR MANAGER (MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16, approved 16 Nov 2026). OFF unless the build
+// sets VITE_IDA_MANAGERS=1. While off: no manager line on Home, and a manager's role page has no Open the
+// plan button. The plan page rows are in each Insights menu (their catalog rows lock them on Pro) and the page
+// says it is not switched on yet until LUMEN's IDA_MANAGERS_ENABLED (off by default), the backend's own switch. The pure reader is lib/managers.ts idaManagersFlag.
+import { idaManagersFlag } from '../lib/managers';
+export const IDA_MANAGERS_ENABLED: boolean = idaManagersFlag(
+  (import.meta as unknown as { env?: Record<string, unknown> }).env,
+);

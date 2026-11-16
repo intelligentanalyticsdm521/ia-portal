@@ -9,10 +9,22 @@ export const ASK_ARGUS_OPEN_EVENT = "iadm:ask-argus-open";
 export interface AskArgusOpen {
   /** Start a new chat (the change is asked in its own chat). */
   newChat?: boolean;
+  /** Ask this at once in the new chat: a plan chat's starter ("Plan my growth", IDA as your manager, 16 Nov 2026). */
+  message?: string;
+}
+
+// The starter waits here until the new chat takes it (once), so the bubble and the panel pass nothing new.
+let starter: string | null = null;
+/** The plan chat's starter, taken once by the new chat (AskArgusPanel), else null. */
+export function takeStarter(): string | null {
+  const s = starter;
+  starter = null;
+  return s;
 }
 
 export function openAskArgus(opts: AskArgusOpen = {}): void {
   if (typeof window === "undefined") return;
+  starter = opts.newChat && opts.message ? String(opts.message).slice(0, 200) : null;
   window.dispatchEvent(new CustomEvent<AskArgusOpen>(ASK_ARGUS_OPEN_EVENT, { detail: opts }));
 }
 

@@ -1249,6 +1249,21 @@ export const SPARK_PAGES: PageContentMap = {
       { title: "What the models read", body: "What is heading the right way, and what is heading the wrong way, with what to do about it.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },
     ],
   },
+  // IDA as your manager (16 Nov 2026, MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16, built as drawn). Business; behind VITE_IDA_MANAGERS.
+  spark_ia_insights_growth_plan: {
+    title: "Growth plan: is the plan working, and what comes next?",
+    body:
+      "Your Growth plan in one place, by quarter. Four buttons across the top: Plan, Results, Adjustments and Needs you. Year and Quarter show last quarter, this quarter or next quarter. Plan shows the goal math (each number says Your data, You said or Playbook), the channel mix and budget, and the 90-day calendar with each line's job; next quarter's draft has Approve the plan, Change something and Not now. Results is the Growth scorecard against the plan by now. Talk it through with IDA opens the plan chat. On Pro, IDA does the jobs you switch on and this page is part of SPARK Business.",
+    onPage: [
+      { title: "Four buttons", body: "Plan is the plan for the quarter; Results is how the quarter is going against it; Adjustments is each change IDA proposes at a monthly review, with Approve, Change something or Decline; Needs you is this week's card.", targetSelector: "[data-tour=\"manager-plan-tabs\"]", placement: "bottom", whenMissing: "This page shows once IDA as your manager is switched on for your business." },
+      { title: "Year and Quarter", body: "Pick last quarter, this quarter or next quarter. Quarters after next are not offered yet.", targetSelector: "[data-tour=\"manager-plan-slicers\"]", placement: "bottom", whenMissing: "The Year and Quarter show once the page is switched on." },
+      { title: "This week", body: "On Needs you: what happened against the plan, this week's lines with what each needs from you, and Approve the week. Needs you is always this week.", targetSelector: "[data-tour=\"manager-needs-you-week\"]", placement: "top", whenMissing: "Open Needs you to see this week's card." },
+    ],
+    doIt: [
+      { targetSelector: '[data-plan-tab="results"]', advance: "click", title: "Open Results", body: "Click Results: how the quarter is going against the plan. Nothing changes when you look.", placement: "bottom" },
+      { targetSelector: '[data-plan-tab="needs-you"]', advance: "click", title: "Open Needs you", body: "Click Needs you: this week's card. Approve the week, or each line's Approve, Change something or Skip, is your own step; this walk does not press them.", placement: "bottom" },
+    ],
+  },
   spark_ia_insights_reports: {
     title: "Every SPARK report, as a full table",
     body:

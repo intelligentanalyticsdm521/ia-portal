@@ -13,6 +13,7 @@ import { useIsFounder } from '../hooks/useIsFounder';
 import { LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
 import { useLeadgenAccess } from '../hooks/useLeadgenAccess';
 import { productOfServiceKey } from '../config/productTheme';
+import { managerOfPage } from '../lib/managers';
 import { ProductGate } from '../components/ProductGate';
 import { PlanWall } from '../components/PlanWall';
 
@@ -135,6 +136,8 @@ const BusinessServices = lazyNamed(() => import('../arion/pages/business/Busines
 // Reports pages had (analytics/insightsNav INSIGHTS_KEYS). Those pages are deleted.
 const ArionIAInsights = lazyNamed(() => import('./insights/ProductInsightsPages'), 'ArionIAInsights');
 const SparkIAInsights = lazyNamed(() => import('./insights/ProductInsightsPages'), 'SparkIAInsights');
+// IDA as your manager (16 Nov 2026): each product's plan page in its Insights (catalog page rows, Business; PlanWall judges them).
+const ManagerPlanPage = lazyNamed(() => import('./insights/ManagerPlanPage'), 'ManagerPlanPage');
 const OliverIAInsights = lazyNamed(() => import('./insights/ProductInsightsPages'), 'OliverIAInsights');
 const StellaIAInsights = lazyNamed(() => import('./insights/ProductInsightsPages'), 'StellaIAInsights');
 const ArgusIAInsights = lazyNamed(() => import('./insights/ProductInsightsPages'), 'ArgusIAInsights');
@@ -702,6 +705,7 @@ function ServiceRouterInner() {
       case 'arion_ia_insights_trends':
       case 'arion_ia_insights_reports':
       case 'arion_ia_insights_intelligence': arionPage = <ArionIAInsights />; break;
+      case 'arion_ia_insights_presence_plan': arionPage = <ManagerPlanPage m={managerOfPage(serviceKey)!} />; break;
       case 'arion_service_area': arionPage = <ArionServiceAreaPage />; break;
       // Settings > ARION > Publishing (SCOPE_ARION_REDESIGN step 5): Static or WordPress, Tracking & scripts.
       case 'arion_publishing': arionPage = <PublishingSettings />; break;
@@ -805,6 +809,7 @@ function ServiceRouterInner() {
       case 'stella_ia_insights_trends': stellaPage = <StellaIAInsights />; break;
       case 'stella_ia_insights_intelligence':
         stellaPage = <StellaComingSoonPage service={service} minTier={features?.[service.key]?.min_tier ?? null} />; break;
+      case 'stella_ia_insights_books_plan': stellaPage = <ManagerPlanPage m={managerOfPage(serviceKey)!} />; break;
 
       // Tags — the one Database Manager page left (22 Oct 2026). The others are
       // deleted or moved to STELLA Accounting; their addresses redirect above
@@ -916,6 +921,7 @@ function ServiceRouterInner() {
       case 'oliver_ia_insights_trends':
       case 'oliver_ia_insights_reports':
       case 'oliver_ia_insights_intelligence': oliverPage = <OliverIAInsights />; break;
+      case 'oliver_ia_insights_office_plan': oliverPage = <ManagerPlanPage m={managerOfPage(serviceKey)!} />; break;
     }
     if (oliverPage) {
       return (
@@ -1095,6 +1101,7 @@ function ServiceRouterInner() {
       case 'spark_ia_insights_trends':
       case 'spark_ia_insights_reports':
       case 'spark_ia_insights_intelligence': sparkPage = <SparkIAInsights />; break;
+      case 'spark_ia_insights_growth_plan': sparkPage = <ManagerPlanPage m={managerOfPage(serviceKey)!} />; break;
       case 'spark_service_category': sparkPage = <SparkServiceCategoryPage />; break;
       case 'spark_form_builder': sparkPage = <SparkFormBuilderPage />; break;
       case 'spark_realtime_metrics': sparkPage = <SparkRealtimeMetricsPage />; break;
