@@ -66,6 +66,7 @@ export const TOPIC: HelpTopic = {
         "On the LinkedIn card, press Connect. Connect LinkedIn says LinkedIn will use the account you're signed in to in this browser.",
         "If that is not the LinkedIn account that is an admin of your company page, press Sign out of LinkedIn first (LinkedIn opens in a new tab and signs you out), then come back.",
         "Press Continue. A LinkedIn window opens. Sign in as the person who manages your company page, then press Allow.",
+        "If you manage more than one LinkedIn page, the window closes and Choose LinkedIn pages opens on Social Channels: tick the page this business posts to (only that one), then press Save.",
         "The window closes and the LinkedIn card says Connected with your company page's name. Posts go out as the company page, not as you.",
         "If the window says This LinkedIn account does not manage a company page, the account that signed in is not an admin of a page: press Sign out of LinkedIn, then Try again and sign in with the account that manages your page, or ask an admin of the page to add your account as an admin with full access. Back to Social Channels closes the window.",
         "LinkedIn posts are feed posts only (no Stories or Reels). Under Destinations in the post builder, tick LinkedIn.",
@@ -79,6 +80,16 @@ export const TOPIC: HelpTopic = {
         "If that is not the Facebook account that manages your Facebook Page, press Open Facebook to sign out, log out from your profile menu there, then come back.",
         "Press Continue. Sign in to Facebook, choose your Page (and, for Instagram, the Page your Instagram business account is linked to), then allow it.",
         "If the window says the account does not manage a Facebook Page, or no Instagram business account is linked to your Page, it says how to fix it, with Try again and Back to Social Channels.",
+      ],
+    },
+    {
+      heading: "Steps: choose which page this business posts to",
+      steps: [
+        "Open Digital Presence → Creative Studio → Social Hub and press Connect a channel (in the post builder, Connect → beside a channel that says Not connected). Social Channels opens.",
+        "On the Facebook, Instagram or LinkedIn card, press Connect and sign in as a person who manages the page.",
+        "If that sign-in manages more than one page (or Instagram account), the window closes and Choose Facebook pages, Choose Instagram accounts or Choose LinkedIn pages opens. Each page shows its name; an Instagram account shows the Facebook Page it is linked to; a page this business already uses says Connected now.",
+        "Tick the page this business posts to, then press Save. Cancel changes nothing. Your plan connects one page per network; Business connects several, and then each ticked page is its own connection.",
+        "To choose again later, press Change pages on the connected card. The same window opens without signing in again. Unticking a page that is connected now removes it from this business.",
       ],
     },
     {

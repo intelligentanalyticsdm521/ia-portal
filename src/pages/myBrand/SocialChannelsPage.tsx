@@ -22,6 +22,16 @@
 // surface itself never sees the tokens.
 //
 // DELETE source is platform-api too — `/social-oauth/:platform/:connectionId`.
+//
+// CHOOSE PAGES (16 Nov 2026, Brandon: "wouldn't we want just the direct page
+// access in case they have multiple pages?"). Only while platform-api's switch
+// SOCIAL_PAGE_PICKER_ENABLED is on (the connections answer says page_picker):
+// a sign-in that manages two or more pages posts `{ status: "choose_pages",
+// pickId }` instead of success, and the Choose pages window
+// (components/myBrand/ChoosePagesModal.tsx) asks which pages this business
+// posts to. A connected Facebook, Instagram or LinkedIn card gets Change pages
+// (POST /social-oauth/:platform/change-pages, no new sign-in), and lists every
+// connected page. Switch off: the page is as before.
 
 import { useCallback, useEffect, useState } from "react";
 import { Plug, Unplug, AlertTriangle, RefreshCcw, Lock, ShieldCheck, Loader2 } from "lucide-react";
@@ -34,6 +44,8 @@ import { useLumenApi } from "../../hooks/useLumenApi";
 import { isTierGateError } from "../../hooks/useOliverApi";
 import { accountStepFor, connectRefusedBanner, type AccountStep } from "../../lib/socialConnectAccount";
 import { useUserAccess } from "../../hooks/useUserAccess";
+import { ChoosePagesModal } from "../../components/myBrand/ChoosePagesModal";
+import { PAGE_PICKER_NETWORKS, connectedPagesLabel } from "../../lib/socialPagePicker";
 
 type Platform = "facebook" | "instagram" | "x" | "linkedin";
 type ConnectionStatus = "active" | "expired" | "revoked";
@@ -152,6 +164,10 @@ export function SocialChannelsPage() {
   const [accountStep, setAccountStep] = useState<{ platform: Platform; step: AccountStep } | null>(null);
   // Per-platform disconnect spinner. Reset on success/failure.
   const [disconnectBusy, setDisconnectBusy] = useState<string | null>(null);
+  // Choose pages (platform-api switch SOCIAL_PAGE_PICKER_ENABLED, 16 Nov 2026).
+  const [pagePicker, setPagePicker] = useState(false);
+  const [pick, setPick] = useState<string | null>(null);
+  const [changeBusy, setChangeBusy] = useState<Platform | null>(null);
 
   // VITE_PLATFORM_API_BASE_URL is the bare host (both .env.local and
   // .env.production) — most platform-api routers mount at the root. The
@@ -183,6 +199,7 @@ export function SocialChannelsPage() {
       if (!res.ok) throw new Error(`Failed to load connections (${res.status})`);
       const body = await res.json();
       const rows: SocialConnection[] = Array.isArray(body?.data) ? body.data : [];
+      setPagePicker(body?.page_picker === true);
       // Only show the four core platforms (defensive — backend may add more).
       const allowed = new Set<string>(PLATFORMS.map((p) => p.key));
       setConnections(rows.filter((r) => allowed.has(String(r.platform))));
@@ -209,6 +226,10 @@ export function SocialChannelsPage() {
       if (data.status === "success") {
         setError(null);
         load();
+      } else if (data.status === "choose_pages" && typeof data.pickId === "string") {
+        // Two or more pages: the Choose pages window asks which ones.
+        setError(null);
+        setPick(data.pickId);
       } else if (data.status === "error") {
         // The popup says what happened and how to fix it; the banner gives its
         // plain title, never the code (it was "Could not connect linkedin:
@@ -269,6 +290,36 @@ export function SocialChannelsPage() {
         setPopupBusy((prev) => (prev === platform ? null : prev));
       }
     }, 700);
+  }
+
+  // Headers for platform-api, stable for the Choose pages window's effect.
+  const platformHeaders = useCallback(async (): Promise<Record<string, string>> => {
+    const token = await getToken();
+    return {
+      Authorization: `Bearer ${token.accessToken}`,
+      "x-tenant-key": activeTenantId || "",
+      ...emergencyActAsHeaders(),
+    };
+  }, [getToken, activeTenantId]);
+
+  // Change pages: a new list from the stored sign-in, then the same window.
+  async function changePages(platform: Platform) {
+    if (!platformBase || !activeTenantId) return;
+    setChangeBusy(platform);
+    setError(null);
+    try {
+      const res = await fetch(`${platformBase}/social-oauth/${platform}/change-pages`, {
+        method: "POST",
+        headers: await platformHeaders(),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body?.data?.pick_id) throw new Error(body?.message || `Could not list your pages (${res.status}).`);
+      setPick(body.data.pick_id);
+    } catch (err: unknown) {
+      setError((err as Error)?.message || "Could not list your pages.");
+    } finally {
+      setChangeBusy(null);
+    }
   }
 
   async function disconnectConnection(conn: SocialConnection) {
@@ -358,6 +409,9 @@ export function SocialChannelsPage() {
             // planned) but can't be connected — the OAuth would fail anyway.
             const locked = !!def.comingSoon || gate.locked(def.featureKey);
             const needs = gate.needs(def.featureKey);
+            // Every page of this network connected now (several only with the picker).
+            const activePages = connections.filter((c) => c.platform === def.key && c.status === "active");
+            const canChoose = pagePicker && PAGE_PICKER_NETWORKS.includes(def.key);
             return (
               <ChannelCard
                 key={def.key}
@@ -370,10 +424,23 @@ export function SocialChannelsPage() {
                 locked={locked}
                 comingSoon={def.comingSoon}
                 needs={needs}
+                pageNames={canChoose && activePages.length > 1 ? activePages.map((c) => c.display_name || c.account_username || c.external_account_id) : undefined}
+                onChangePages={canChoose ? () => changePages(def.key) : undefined}
+                changeBusy={changeBusy === def.key}
               />
             );
           })}
         </div>
+      )}
+
+      {pick && platformBase && (
+        <ChoosePagesModal
+          pickId={pick}
+          platformBase={platformBase}
+          headers={platformHeaders}
+          onClose={() => setPick(null)}
+          onSaved={() => { load(); }}
+        />
       )}
 
       <ApprovalWorkflowToggle />
@@ -523,9 +590,14 @@ interface ChannelCardProps {
   comingSoon?: string;
   /** What to buy to connect it, in the catalog's words. */
   needs?: string;
+  /** Every connected page's name, when this business has several on the network (Choose pages on). */
+  pageNames?: Array<string | null>;
+  /** Change pages (Choose pages on, Facebook / Instagram / LinkedIn). */
+  onChangePages?: () => void;
+  changeBusy?: boolean;
 }
 
-function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisconnect, locked = false, comingSoon, needs = "a higher plan" }: ChannelCardProps) {
+function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisconnect, locked = false, comingSoon, needs = "a higher plan", pageNames, onChangePages, changeBusy = false }: ChannelCardProps) {
   const state: "none" | "active" | "expired" =
     !connection ? "none" :
     connection.status === "active" ? "active" :
@@ -541,7 +613,10 @@ function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisco
           <div className="text-base font-semibold text-slate-900">{def.name}</div>
           <div className="text-xs">
             {state === "none" && <span className="text-slate-500">Not connected</span>}
-            {state === "active" && (
+            {state === "active" && pageNames && pageNames.length > 1 && (
+              <span className="font-medium text-emerald-700">{connectedPagesLabel(pageNames)}</span>
+            )}
+            {state === "active" && !(pageNames && pageNames.length > 1) && (
               <span className="font-medium text-emerald-700">
                 Connected{handle ? ` as @${handle}` : ""}
               </span>
@@ -592,6 +667,19 @@ function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisco
           >
             <Plug className="h-3.5 w-3.5" />
             {busy ? "Opening…" : "Connect"}
+          </button>
+        )}
+        {state === "active" && onChangePages && (
+          <button
+            type="button"
+            onClick={onChangePages}
+            disabled={changeBusy}
+            data-tour="social-change-pages"
+            title="Choose which of your pages this business posts to"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#2563eb] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1d4ed8] disabled:opacity-60"
+          >
+            <Plug className="h-3.5 w-3.5" />
+            {changeBusy ? "Opening…" : "Change pages"}
           </button>
         )}
         {state === "active" && (

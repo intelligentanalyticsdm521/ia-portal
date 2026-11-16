@@ -748,6 +748,12 @@ export const ARION_PAGES: PageContentMap = {
         body: "Connect a channel opens Social Channels. Connect on LinkedIn, Facebook or Instagram first says which account it will use: the one signed in to in this browser. To use another, press Sign out of LinkedIn (or Open Facebook to sign out), then Continue. If the account cannot post to a page, the window says why, with Try again and Back to Social Channels.",
         placement: "bottom",
       },
+      {
+        // 16 Nov 2026: the page picker lives on Social Channels, which has no menu item of its own.
+        title: "Which page it posts to",
+        body: "Connect a channel opens Social Channels. If you manage more than one Facebook or LinkedIn page, or more than one Instagram account, Choose pages opens after you sign in: tick the page this business posts to and press Save. Change pages on a connected card chooses again without signing in.",
+        placement: "bottom",
+      },
     ],
     // Self Guided for "Blog and social posts" (Help, 31 Oct 2026): writes a post
     // and presses Cancel; never Publish or Schedule.
@@ -767,6 +773,15 @@ export const ARION_PAGES: PageContentMap = {
         title: "Write it",
         body: "Type a line in What do you want to share today?. The preview shows how it looks on each channel you picked under Destinations.",
         placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="social-destinations"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Where it goes",
+        body: "Destinations are the channels connected on Social Channels; a channel that says Not connected has Connect. The post goes to the page you chose there when you connected (Choose pages, or Change pages on the channel's card). This practice changes nothing: press Next.",
+        whenMissing: "Destinations are at the top of the post builder.",
+        placement: "bottom",
       },
       {
         targetSelector: '[data-tour="social-canvas-create"]',
