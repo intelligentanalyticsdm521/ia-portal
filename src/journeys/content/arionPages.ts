@@ -745,7 +745,7 @@ export const ARION_PAGES: PageContentMap = {
       {
         // 16 Nov 2026 (D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR): Social Channels has no menu row, so its Connect step is told here.
         title: "Connecting a channel",
-        body: "Connect a channel opens Social Channels. Connect on LinkedIn, Facebook or Instagram first says which account it will use: the one signed in to in this browser. To use another, press Sign out of LinkedIn (or Open Facebook to sign out), then Continue. If the account cannot post to a page, the window says why, with Try again and Back to Social Channels.",
+        body: "Connect a channel opens Social Channels. Connect on LinkedIn, Facebook or Instagram opens the sign-in straight away, with the account signed in to in this browser. To use another, press Use a different LinkedIn account (or Use a different Facebook account) under Connect, sign out there, then press Connect. If the account cannot post to a page, the window says why, with Try again and Back to Social Channels.",
         placement: "bottom",
       },
       {
@@ -779,7 +779,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 4000,
         title: "Where it goes",
-        body: "Destinations are the channels connected on Social Channels; a channel that says Not connected has Connect. The post goes to the page you chose there when you connected (Choose pages, or Change pages on the channel's card). This practice changes nothing: press Next.",
+        body: "Destinations are the channels connected on Social Channels; a channel that says Not connected has Connect, and a channel that cannot post what you attached is greyed with the reason. The post goes to the page you chose there when you connected (Choose pages, or Change pages on the channel's card). This practice changes nothing: press Next.",
         whenMissing: "Destinations are at the top of the post builder.",
         placement: "bottom",
       },

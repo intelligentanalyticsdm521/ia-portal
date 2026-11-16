@@ -49,8 +49,9 @@ describe("1. the connect question gets the connect steps and the live state", ()
     const a = await answerData("channel", HIS_QUESTION, src([{ platform: "facebook", status: "active", display_name: "IA" }]), INDEX);
     assert.match(a.text, /^LinkedIn isn't connected yet for Intelligent Analytics\. To connect it:\n1\. /);
     assert.match(a.text, /Digital Presence → Creative Studio → Social Hub, press \+ New post, and under Destinations press the Connect link beside LinkedIn/);
-    assert.match(a.text, /On the LinkedIn card, press Connect\. Connect LinkedIn says which account it will use: the one signed in to LinkedIn in this browser\. If that isn't the LinkedIn account that is an admin of your company page, press Sign out of LinkedIn first, then come back\./);
-    assert.match(a.text, /Press Continue\. A LinkedIn window opens\. Sign in as an admin of your company page, then press Allow\./);
+    assert.match(a.text, /On the LinkedIn card, press Connect\. It uses the LinkedIn account signed in to in this browser\. If that isn't the LinkedIn account that is an admin of your company page, press Use a different LinkedIn account under Connect instead: Sign out of LinkedIn opens in a new tab, then come back and press Connect\./);
+    assert.match(a.text, /A LinkedIn window opens\. Sign in as an admin of your company page if it asks, then press Allow\./);
+    assert.ok(!/Press Continue/.test(a.text), "IDA still says Continue (16 Nov: Connect opens the sign-in at once)");
     assert.match(a.text, /Posts go out as your company page, not as you\./);
     assert.match(a.text, /You have to be an admin of the company page on LinkedIn/);
     assert.equal(a.pages.length, 1);
@@ -66,7 +67,7 @@ describe("1. the connect question gets the connect steps and the live state", ()
   });
   test("expired: Reconnect, then sign in and Allow", async () => {
     const a = await answerData("channel", HIS_QUESTION, src([{ platform: "linkedin", status: "expired", display_name: "IA" }]), INDEX);
-    assert.match(a.text, /^LinkedIn was connected for Intelligent Analytics, but it needs to be reconnected\. On Social Channels, press Reconnect on the LinkedIn card, then:\n1\. Connect LinkedIn says which account it will use/);
+    assert.match(a.text, /^LinkedIn was connected for Intelligent Analytics, but it needs to be reconnected\. On Social Channels, press Reconnect on the LinkedIn card, then:\n1\. It uses the LinkedIn account signed in to in this browser/);
     assert.equal(a.pages[0].open, "Reconnect LinkedIn");
   });
   test("the list can't be read: says so plainly, the steps still come", async () => {
@@ -84,11 +85,11 @@ describe("1. the connect question gets the connect steps and the live state", ()
   test("Facebook, Instagram, TikTok, YouTube, X, Google Business and 'my social accounts'", async () => {
     const f = await answerData("channel", "how do I connect facebook", src([]), INDEX);
     assert.match(f.text, /^Facebook isn't connected yet for Intelligent Analytics/);
-    assert.match(f.text, /the Facebook account that manages your Facebook Page, press Open Facebook to sign out first/);
+    assert.match(f.text, /the Facebook account that manages your Facebook Page, press Use a different Facebook account under Connect instead: Open Facebook to sign out opens in a new tab/);
     assert.equal(f.pages[0].open, "Connect Facebook");
     const i = await answerData("channel", "how can I link my instagram account", src([]), INDEX);
     assert.match(i.text, /business or creator account linked to your Facebook Page/);
-    assert.match(i.text, /choose the Page your Instagram business account is linked to/);
+    assert.match(i.text, /Choose the Page your Instagram business account is linked to/);
     for (const [q, name] of [["how do I connect tiktok", "TikTok"], ["connect my youtube channel", "YouTube"], ["how do I connect twitter", "X"]]) {
       const a = await answerData("channel", q, src([]), INDEX);
       assert.equal(a.text, `${name} can't be connected yet. Social Channels connects Facebook, Instagram and LinkedIn today.`, q);
@@ -116,7 +117,7 @@ describe("1. the connect question gets the connect steps and the live state", ()
     const li = t.sections.find((s) => s.heading === "Steps: connect your LinkedIn company page");
     const fb = t.sections.find((s) => s.heading === "Steps: connect Facebook or Instagram, with the right account");
     assert.ok(li && fb, "the How To sections exist");
-    for (const [sec, net, words] of [[li, "linkedin", ["+ New post", "Destinations", "Not connected", "Connect link", "Sign out of LinkedIn", "Press Continue", "press Allow"]], [fb, "facebook", ["+ New post", "Destinations", "Connect link", "Open Facebook to sign out", "Press Continue"]]]) {
+    for (const [sec, net, words] of [[li, "linkedin", ["+ New post", "Destinations", "Not connected", "Connect link", "Use a different LinkedIn account", "Sign out of LinkedIn", "press Allow"]], [fb, "facebook", ["+ New post", "Destinations", "Connect link", "Use a different Facebook account", "Open Facebook to sign out"]]]) {
       const how = sec.steps.join("\n");
       const ida = connectSteps(net).join("\n");
       for (const w of words) { assert.ok(how.includes(w), `How To: ${w}`); assert.ok(ida.includes(w), `IDA: ${w}`); }

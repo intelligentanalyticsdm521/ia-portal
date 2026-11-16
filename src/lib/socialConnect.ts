@@ -19,8 +19,8 @@
 // Connected), src/components/myBrand/SocialComposerModal.tsx (Destinations,
 // "Connect ->" beside a network that is not connected), src/pages/myBrand/
 // SocialCalendarPage.tsx (Connect a channel, on an empty Social Hub) and
-// src/lib/socialConnectAccount.ts (Connect first opens "Connect LinkedIn" with the account it will
-// use, Sign out of LinkedIn / Open Facebook to sign out, Continue), and
+// src/lib/socialConnectAccount.ts (Connect opens the sign-in at once; the small link "Use a
+// different LinkedIn account" / "Use a different Facebook account" offers the sign-out), and
 // platform-api lib/socialOAuth/providers.js (LinkedIn: the company pages the person
 // is an ADMINISTRATOR of; Instagram: the business account linked to the Facebook
 // Page, through the Facebook sign-in). src/config/featureFlags.ts GBP_ENABLED is
@@ -116,10 +116,10 @@ export function connectSteps(network: Network): string[] {
     : network === "instagram" ? "the Facebook account that manages the Page your Instagram business account is linked to"
       : "the Facebook account that manages your Facebook Page";
   const signIn = network === "linkedin"
-    ? "Press Continue. A LinkedIn window opens. Sign in as an admin of your company page, then press Allow."
+    ? "A LinkedIn window opens. Sign in as an admin of your company page if it asks, then press Allow."
     : network === "instagram"
-      ? "Press Continue. Sign in to Facebook, choose the Page your Instagram business account is linked to, then allow it."
-      : "Press Continue. Sign in to Facebook, choose your Page, then allow it.";
+      ? "A Facebook window opens. Choose the Page your Instagram business account is linked to, then allow it."
+      : "A Facebook window opens. Choose your Page, then allow it.";
   const after = network === "linkedin"
     ? "The window closes and the LinkedIn card says Connected. Posts go out as your company page, not as you. (If you manage more than one LinkedIn page, Choose LinkedIn pages opens first: tick the page this business posts to, then press Save.)"
     : network === "instagram"
@@ -127,7 +127,7 @@ export function connectSteps(network: Network): string[] {
       : "The window closes and the Facebook card says Connected. Posts go out as your Facebook Page.";
   return [
     `Press Connect ${name} below. Or open ${CONNECT_PATH_WORDS}, press + New post, and under Destinations press the Connect link beside ${name} (it says Not connected). Social Channels opens.`,
-    `On the ${name} card, press Connect. ${step ? `${step.title} says which account it will use: the one signed in to ${network === "linkedin" ? "LinkedIn" : "Facebook"} in this browser. If that isn't ${who}, press ${step.signOutLabel} first, then come back.` : ""}`.trim(),
+    `On the ${name} card, press Connect. ${step ? `It uses the ${network === "linkedin" ? "LinkedIn" : "Facebook"} account signed in to in this browser. If that isn't ${who}, press ${step.switchLabel} under Connect instead: ${step.signOutLabel} opens in a new tab, then come back and press Connect.` : ""}`.trim(),
     signIn,
     after,
   ];
@@ -135,7 +135,7 @@ export function connectSteps(network: Network): string[] {
 
 /** What must be true on the network's side, said once under the steps. */
 export function connectNeeds(network: Network): string {
-  if (network === "linkedin") return "You have to be an admin of the company page on LinkedIn: a personal profile can't be connected. LinkedIn posts are feed posts only.";
+  if (network === "linkedin") return "You have to be an admin of the company page on LinkedIn: a personal profile can't be connected. LinkedIn posts are feed posts (text, a picture or a video), no Stories or Reels.";
   if (network === "instagram") return "Your Instagram has to be a business or creator account linked to your Facebook Page.";
   return "You have to manage the Facebook Page (an admin or editor of it).";
 }
@@ -211,7 +211,7 @@ export function connectAnswer(network: Network | null, conns: SocialConnectionLi
         ? `${name} isn't connected yet${who}. To connect it:`
         : `I couldn't check whether ${name} is connected just now. To connect it:`;
   const steps = connectSteps(network);
-  // Reconnect opens the same account step as Connect, so the steps after "press Connect" follow it.
+  // Reconnect opens the sign-in the same way as Connect, so the steps after "press Connect" follow it.
   const shown = state?.kind === "expired" ? steps.slice(1).map((x, i) => (i === 0 ? x.replace(/^On the .+? card, press Connect\. /, "") : x)) : steps;
   return {
     text: `${lead}\n${numbered(shown)}\n\n${connectNeeds(network)}`,

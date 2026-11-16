@@ -158,9 +158,9 @@ export function SocialChannelsPage() {
   // Track which platform card is currently waiting on its OAuth popup so
   // we can show a transient "Opening…" state and disable the button.
   const [popupBusy, setPopupBusy] = useState<Platform | null>(null);
-  // The step before the sign-in window (16 Nov 2026,
-  // D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR): which account the network
-  // will use, Sign out first, Continue.
+  // "Use a different account" (16 Nov 2026, D-SOCIAL-CONNECT-FORCED-SIGNOUT-STEP):
+  // only when the person presses the small link under Connect; the network's
+  // sign-out (new tab), Connect, Cancel. Connect itself opens the sign-in at once.
   const [accountStep, setAccountStep] = useState<{ platform: Platform; step: AccountStep } | null>(null);
   // Per-platform disconnect spinner. Reset on success/failure.
   const [disconnectBusy, setDisconnectBusy] = useState<string | null>(null);
@@ -245,16 +245,17 @@ export function SocialChannelsPage() {
   // Build the start URL for the requested platform. The platform-api start
   // endpoint is intentionally public (state HMAC binds the tenant) — see
   // platform-api routes/social-oauth/meta.js for the rationale.
-  // Connect: LinkedIn, Facebook and Instagram first say which account they
-  // will use (accountStep); Continue opens the sign-in window.
+  // Connect / Reconnect: the sign-in window opens straight away (Brandon 16 Nov
+  // 2026: "it still tried to force my login ... its super annoying").
   function openOAuthPopup(platform: Platform) {
     if (!activeTenantId || !platformBase) return;
-    const step = accountStepFor(platform);
-    if (step) {
-      setAccountStep({ platform, step });
-      return;
-    }
     launchOAuthPopup(platform);
+  }
+
+  // The small "Use a different ... account" link: the sign-out step, only on request.
+  function openAccountSwitch(platform: Platform) {
+    const step = accountStepFor(platform);
+    if (step) setAccountStep({ platform, step });
   }
 
   function launchOAuthPopup(platform: Platform) {
@@ -420,6 +421,8 @@ export function SocialChannelsPage() {
                 busy={popupBusy === def.key}
                 disconnectBusy={!!conn && disconnectBusy === conn.connection_id}
                 onConnect={() => openOAuthPopup(def.key)}
+                switchLabel={accountStepFor(def.key)?.switchLabel}
+                onSwitchAccount={() => openAccountSwitch(def.key)}
                 onDisconnect={() => conn && disconnectConnection(conn)}
                 locked={locked}
                 comingSoon={def.comingSoon}
@@ -595,9 +598,12 @@ interface ChannelCardProps {
   /** Change pages (Choose pages on, Facebook / Instagram / LinkedIn). */
   onChangePages?: () => void;
   changeBusy?: boolean;
+  /** The small "Use a different ... account" link under Connect / Reconnect. */
+  switchLabel?: string;
+  onSwitchAccount?: () => void;
 }
 
-function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisconnect, locked = false, comingSoon, needs = "a higher plan", pageNames, onChangePages, changeBusy = false }: ChannelCardProps) {
+function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisconnect, locked = false, comingSoon, needs = "a higher plan", pageNames, onChangePages, changeBusy = false, switchLabel, onSwitchAccount }: ChannelCardProps) {
   const state: "none" | "active" | "expired" =
     !connection ? "none" :
     connection.status === "active" ? "active" :
@@ -716,12 +722,23 @@ function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisco
           </>
         )}
       </div>
+      {!locked && !comingSoon && state !== "active" && switchLabel && onSwitchAccount && (
+        <button
+          type="button"
+          onClick={onSwitchAccount}
+          data-tour="social-account-switch"
+          className="mt-2 self-start text-[11px] font-medium text-slate-500 hover:text-slate-700 hover:underline"
+        >
+          {switchLabel}
+        </button>
+      )}
     </div>
   );
 }
 
-// The step before a social sign-in (16 Nov 2026): which account the network will
-// use, a sign-out link (new tab), Continue opens the sign-in window, Cancel.
+// "Use a different account" (16 Nov 2026, opened only from the card's small link):
+// which account the network uses, its sign-out (new tab), Connect opens the
+// sign-in window, Cancel.
 function AccountStepDialog({ step, onContinue, onCancel }: { step: AccountStep; onContinue: () => void; onCancel: () => void }) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) { if (e.key === "Escape") onCancel(); }
@@ -759,7 +776,7 @@ function AccountStepDialog({ step, onContinue, onCancel }: { step: AccountStep; 
             className="inline-flex items-center gap-1.5 rounded-md bg-[#2563eb] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1d4ed8]"
           >
             <Plug className="h-3.5 w-3.5" />
-            Continue
+            Connect
           </button>
           <button
             type="button"
