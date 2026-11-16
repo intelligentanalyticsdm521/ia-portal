@@ -4,7 +4,7 @@
   "pages": 333,
   "pages_answerable": 235,
   "controls": 61,
-  "features": 191,
+  "features": 194,
   "pages_with_tour": 235,
   "topics": 47
  },
@@ -4675,10 +4675,10 @@
    "feature": {
     "key": "stella_ia_insights_trends",
     "product": "stella",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "STELLA Standard"
    },
    "related": [],
    "tourStep": "stella.stella_ia_insights_trends",
@@ -5148,10 +5148,10 @@
    "feature": {
     "key": "stella_assets",
     "product": "stella",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "STELLA Standard"
    },
    "related": [
     "stella_bills",
@@ -5188,10 +5188,10 @@
    "feature": {
     "key": "stella_budgets",
     "product": "stella",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "STELLA Standard"
    },
    "related": [
     "stella_bills",
@@ -5226,10 +5226,10 @@
    "feature": {
     "key": "stella_ue_margins",
     "product": "stella",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "STELLA Standard"
    },
    "related": [
     "stella_ue_allocations",
@@ -5264,10 +5264,10 @@
    "feature": {
     "key": "stella_ue_allocations",
     "product": "stella",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "STELLA Standard"
    },
    "related": [
     "stella_ue_margins",
@@ -5302,10 +5302,10 @@
    "feature": {
     "key": "stella_ue_reconciliation",
     "product": "stella",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "STELLA Standard"
    },
    "related": [
     "stella_ue_margins",
@@ -5338,10 +5338,10 @@
    "feature": {
     "key": "stella_report_library",
     "product": "stella",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "STELLA Standard"
    },
    "related": [
     "stella_report_builder",
@@ -5390,10 +5390,10 @@
    "feature": {
     "key": "stella_report_builder",
     "product": "stella",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "STELLA Standard"
    },
    "related": [
     "stella_report_library",
@@ -5428,10 +5428,10 @@
    "feature": {
     "key": "stella_report_dashboards",
     "product": "stella",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "STELLA Standard"
    },
    "related": [
     "stella_report_library",
@@ -5468,10 +5468,10 @@
    "feature": {
     "key": "stella_report_scheduled",
     "product": "stella",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "STELLA Standard"
    },
    "related": [
     "stella_report_library",
@@ -5506,10 +5506,10 @@
    "feature": {
     "key": "stella_report_exports",
     "product": "stella",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "STELLA Standard"
    },
    "related": [
     "stella_report_library",
@@ -6884,10 +6884,10 @@
    "feature": {
     "key": "stella_settings_period_close",
     "product": "stella",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "STELLA Standard"
    },
    "related": [
     "stella_settings_bank",
@@ -9174,10 +9174,10 @@
    "feature": {
     "key": "stella_ia_insights_trends",
     "product": "stella",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "STELLA Standard"
    },
    "related": [],
    "tourStep": "stella.stella_ia_insights_trends",
@@ -11106,7 +11106,7 @@
    "id": "stella_journal_entries",
    "kind": "page",
    "name": "Journal Entries",
-   "product": null,
+   "product": "stella",
    "area": null,
    "section": null,
    "path": null,
@@ -11118,7 +11118,14 @@
     "open journal entries"
    ],
    "synonyms": [],
-   "feature": null,
+   "feature": {
+    "key": "stella_journal_entries",
+    "product": "stella",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "STELLA Standard"
+   },
    "related": [],
    "tourStep": null,
    "inMenu": false,
@@ -11128,7 +11135,7 @@
    "id": "stella_audit_log",
    "kind": "page",
    "name": "Audit Log",
-   "product": null,
+   "product": "stella",
    "area": null,
    "section": null,
    "path": null,
@@ -11140,7 +11147,14 @@
     "open audit log"
    ],
    "synonyms": [],
-   "feature": null,
+   "feature": {
+    "key": "stella_audit_log",
+    "product": "stella",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "STELLA Standard"
+   },
    "related": [],
    "tourStep": null,
    "inMenu": false,
@@ -11150,7 +11164,7 @@
    "id": "stella_recurring",
    "kind": "page",
    "name": "Recurring entries",
-   "product": null,
+   "product": "stella",
    "area": null,
    "section": null,
    "path": null,
@@ -11162,7 +11176,14 @@
     "open recurring entries"
    ],
    "synonyms": [],
-   "feature": null,
+   "feature": {
+    "key": "stella_recurring",
+    "product": "stella",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "STELLA Standard"
+   },
    "related": [],
    "tourStep": null,
    "inMenu": false,
@@ -11196,10 +11217,10 @@
    "feature": {
     "key": "stella_ledger_compliance",
     "product": "stella",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "STELLA Standard"
    },
    "related": [
     "stella_ledger_overview",
@@ -17860,6 +17881,35 @@
    "parent": "spark_deals"
   },
   {
+   "id": "stella_oliver_income",
+   "kind": "feature",
+   "name": "Paid OLIVER invoices land as income",
+   "product": "stella",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Paid OLIVER invoices land as income.",
+   "asks": [
+    "can I use paid oliver invoices land as income",
+    "where is paid oliver invoices land as income",
+    "do I have paid oliver invoices land as income"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "stella_oliver_income",
+    "product": "stella",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "STELLA Standard"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
    "id": "ai_features",
    "kind": "feature",
    "name": "AI features",
@@ -17896,6 +17946,64 @@
    "tourStep": "settings.settings_usage_plan",
    "inMenu": false,
    "parent": "settings_usage_plan"
+  },
+  {
+   "id": "stella_bank_sync",
+   "kind": "feature",
+   "name": "Automatic bank and card sync",
+   "product": "stella",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Automatic bank and card sync.",
+   "asks": [
+    "can I use automatic bank and card sync",
+    "where is automatic bank and card sync",
+    "do I have automatic bank and card sync"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "stella_bank_sync",
+    "product": "stella",
+    "min_tier": null,
+    "addon": "bank_sync",
+    "availability": "live",
+    "plan": "the bank sync add-on"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "stella_stripe_money",
+   "kind": "feature",
+   "name": "Stripe fees and payouts sync",
+   "product": "stella",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Stripe fees and payouts sync.",
+   "asks": [
+    "can I use stripe fees and payouts sync",
+    "where is stripe fees and payouts sync",
+    "do I have stripe fees and payouts sync"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "stella_stripe_money",
+    "product": "stella",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "STELLA Standard"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
   },
   {
    "id": "forge_catalog",
@@ -21154,10 +21262,10 @@
    "feature": {
     "key": "flows_active_limit",
     "product": null,
-    "min_tier": "pro",
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": "a Pro plan"
+    "plan": "a Standard plan"
    },
    "related": [
     "spark_journey_builder"
@@ -21192,10 +21300,10 @@
    "feature": {
     "key": "flows_platform_steps",
     "product": null,
-    "min_tier": "pro",
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": "a Pro plan"
+    "plan": "a Standard plan"
    },
    "related": [
     "spark_journey_builder"
@@ -21228,10 +21336,10 @@
    "feature": {
     "key": "stella_flows",
     "product": "stella",
-    "min_tier": null,
+    "min_tier": "standard",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "STELLA Standard"
    },
    "related": [
     "argus_workflows"
