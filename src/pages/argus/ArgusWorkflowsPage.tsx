@@ -60,6 +60,8 @@ import { OnboardingObservePanel } from "../../components/argus/OnboardingObserve
 import { FlowsList } from "../../components/flows/FlowsList";
 import { PlanWall } from "../../components/PlanWall";
 import { FlowsHistory, FlowsNeedsYou } from "../../components/flows/FlowsActivity";
+import { useConfirmAutomatic } from "../../components/ida/AutomaticWarning";
+import { modeGoesAutomatic } from "../../lib/automaticWarning";
 // The one builder, for a chat workflow's steps (loaded when a row opens it).
 const FlowBuilderModal = lazy(() => import("../../components/flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
 import {
@@ -120,6 +122,7 @@ export function ArgusWorkflowsPage() {
   const [pageAlert, setPageAlert] = useState<string | null>(null);
   const [rowError, setRowError] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const confirmAutomatic = useConfirmAutomatic();
   const [rowWords, setRowWords] = useState<Record<string, { ok: boolean; lines: string[] }>>({});
 
   // The chat workflow open in the builder (its id), or none.
@@ -218,6 +221,8 @@ export function ArgusWorkflowsPage() {
   }, [ready, tab, loadHistory]);
 
   async function setMode(w: ArgusWorkflowRow, mode: ChatWorkflowMode) {
+    // Ask me first -> Automatic: IDA's warning first (Brandon, 16 Nov 2026; lib/automaticWarning.ts).
+    if (modeGoesAutomatic(w.mode, mode) && !(await confirmAutomatic({ what: w.name, kind: "workflow", id: w.workflow_id, product: "argus" }))) return;
     setBusy(`mode:${w.workflow_id}`);
     setRowError((e) => ({ ...e, [w.workflow_id]: [] }));
     try {

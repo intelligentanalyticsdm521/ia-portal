@@ -107,6 +107,7 @@ import { PhoneStop } from "../mobile/PhoneStop";
 import { useIsPhone } from "../../hooks/useBreakpoint";
 import { loadAllCampaigns } from "../../lib/campaignListRow";
 import { customReportsPath } from "../../lib/customReportsHome";
+import { useConfirmAutomatic } from "../ida/AutomaticWarning";
 
 type Banner = { kind: "error" | "info"; text: string } | null;
 /** What the right-hand pane shows. Nothing selected = the journey's own settings. */
@@ -244,6 +245,7 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
   const [name, setName] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [approvalRequired, setApprovalRequired] = useState(false);
+  const confirmAutomatic = useConfirmAutomatic();
   const [reentry, setReentry] = useState<"once" | "always">("once");
   const [dirty, setDirty] = useState(false);
   const [catalog, setCatalog] = useState<CatalogConnector[]>([]);
@@ -667,7 +669,12 @@ function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workfl
       {(panel.kind === "idle" || (panel.kind === "step" && !selected)) && def && !isChat && (
         <SettingsPanel noun={noun} name={name} onName={(v) => { setName(v); setDirty(true); }}
           reentry={reentry} onReentry={(v) => { setReentry(v); setDirty(true); }}
-          approvalRequired={approvalRequired} onApproval={(v) => { setApprovalRequired(v); setDirty(true); }}
+          approvalRequired={approvalRequired} onApproval={(v) => void (async () => {
+            // Unticking "Ask me before each day's emails go out" lets the day's emails go on their own:
+            // IDA's warning first (Brandon, 16 Nov 2026; lib/automaticWarning.ts).
+            if (approvalRequired && !v && !(await confirmAutomatic({ what: name || "This workflow's emails", kind: "flow_approval", id: flow?.flow_id ?? null, product: "spark" }))) return;
+            setApprovalRequired(v); setDirty(true);
+          })()}
           def={def} onDef={change} tagNames={lookups.tags.map((t) => t.name)} />
       )}
     </div>

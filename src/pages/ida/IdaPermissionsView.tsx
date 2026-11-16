@@ -22,6 +22,8 @@ import {
   COMING_WORDS, OWNER_ALWAYS_NOTE, PERMISSIONS_PAGE_INTRO, blockWords, guardWords, idaBlocks,
   type IdaLine, type IdaProductBlock,
 } from "../../lib/idaSettings";
+import { useConfirmAutomatic } from "../../components/ida/AutomaticWarning";
+import { modeGoesAutomatic } from "../../lib/automaticWarning";
 
 const MODES: PermissionMode[] = ["always", "ask", "never"];
 const SEG_ON: Record<PermissionMode, string> = { always: "bg-emerald-700 text-white", ask: "text-white", never: "bg-rose-700 text-white" };
@@ -41,6 +43,7 @@ function LineRow({ line, first, onSave, readOnly }: { line: IdaLine; first: bool
   const [problemShown, setProblemShown] = useState<string | null>(null);
   const maxRef = useRef<HTMLInputElement>(null);
   const id = useId();
+  const confirmAutomatic = useConfirmAutomatic();
   useEffect(() => { setDraft(draftOf(line.kind, line.rule, dflt)); }, [line.rule, line.kind, dflt]);
   const field = line.live ? KIND_LIMITS[line.kind] : undefined;
   const value = limitFromTyped(line.kind, draft.max);
@@ -60,7 +63,9 @@ function LineRow({ line, first, onSave, readOnly }: { line: IdaLine; first: bool
     // A refused choice puts the switch back where the server has it (a limit stays typed, to fix and Save).
     if (err && !field) setDraft(draftOf(line.kind, line.rule, dflt));
   };
-  const pick = (mode: PermissionMode) => {
+  const pick = async (mode: PermissionMode) => {
+    // Ask first (or Never) -> Always: IDA's warning first (Brandon, 16 Nov 2026; lib/automaticWarning.ts).
+    if (modeGoesAutomatic(draft.mode, mode, "always") && !(await confirmAutomatic({ what: line.label, kind: "permission", id: line.kind }))) return;
     const d = { ...draft, mode };
     setDraft(d); setSaid(null);
     // A choice saves at once; Always on a line that needs a limit waits for it (the Limit box).
@@ -85,7 +90,7 @@ function LineRow({ line, first, onSave, readOnly }: { line: IdaLine; first: bool
               role="radio"
               aria-checked={onNow}
               disabled={readOnly || saving || (m === "always" && !!line.guard)}
-              onClick={() => pick(m)}
+              onClick={() => void pick(m)}
               className={`whitespace-nowrap px-2.5 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${onNow ? SEG_ON[m] : "bg-white text-slate-800 hover:bg-slate-50"}`}
               style={onNow && m === "ask" ? { background: IDA_ACCENT } : undefined}
               data-rule-mode-button={m}

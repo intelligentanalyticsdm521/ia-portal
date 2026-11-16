@@ -52,7 +52,7 @@ import {
 import { DEFAULT_BRAND_INTAKE, type BrandIntake } from '../../types/brandIntake';
 import { BrandIntakeStep } from '../../components/BrandIntakeStep';
 import { BRAND } from "../../config/brand";
-import { OPT_OUT_WORDS } from "../../lib/modelLearning";
+import { FULL_DETAILS, FULL_DETAILS_LABEL, IDA_LEARNING_SENTENCE, OPT_OUT_LABEL } from "../../lib/idaLearning";
 import { ASK_EVERY_MS, CART_STEPS, WAIT_LIMIT_MS, isArionSessionInfo, isFreeSession, productsLine, productsOf, routeFor, waitingWords } from './afterPayment';
 
 const API_BASE = (import.meta.env.VITE_ARION_API_BASE_URL as string)
@@ -634,10 +634,16 @@ function ProductSignupFlow({ sessionId, email, product, plan = '', products, onF
             )}
           </div>
 
-          <label className="flex items-start gap-2 text-xs text-gray-600" data-testid="signup-learning-opt-out">
-            <input type="checkbox" className="mt-0.5" checked={learningOptOut} onChange={(e) => setLearningOptOut(e.target.checked)} />
-            <span>{OPT_OUT_WORDS}</span>
-          </label>
+          <div className="text-xs text-gray-600" data-testid="signup-learning-opt-out">
+            <label className="flex items-start gap-2">
+              <input type="checkbox" className="mt-0.5" checked={learningOptOut} onChange={(e) => setLearningOptOut(e.target.checked)} />
+              <span><strong>{OPT_OUT_LABEL}</strong>: {IDA_LEARNING_SENTENCE}</span>
+            </label>
+            <details className="mt-1 pl-6">
+              <summary className="cursor-pointer underline">{FULL_DETAILS_LABEL}</summary>
+              {FULL_DETAILS.map((x) => <p key={x} className="mt-1">{x}</p>)}
+            </details>
+          </div>
 
           {err && <div className="text-sm text-red-600">{err}</div>}
           <button disabled={busy} onClick={submit}

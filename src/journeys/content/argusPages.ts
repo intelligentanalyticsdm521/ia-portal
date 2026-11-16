@@ -225,11 +225,11 @@ export const ARGUS_PAGES: PageContentMap = {
   argus_settings: {
     title: "ARGUS settings: workflows, automations, connections and Insights",
     body:
-      "Four places to set ARGUS up. Workflows lists everything that runs for your business; Automations every setting that makes something happen on its own; Connections your outside apps and webhook connections; Insights the health of the whole business. What IDA may do, the agents and the learning opt-out are in Settings > IDA.",
+      "Four places to set ARGUS up. Workflows lists everything that runs for your business; Automations every setting that makes something happen on its own; Connections your outside apps and webhook connections; Insights the health of the whole business. What IDA may do, the agents and IDA Learning are in Settings > IDA.",
     onPage: [
       {
         title: "Four places",
-        body: "Workflows, Automations, Connections and Insights each open their own page. What IDA may do, the agents and the box Opt out: don't use my data to make IDA smarter are in Settings > IDA.",
+        body: "Workflows, Automations, Connections and Insights each open their own page. What IDA may do, the agents and the IDA Learning switch are in Settings > IDA.",
         targetSelector: '[data-argus-settings-ida]',
         placement: "top",
       },
@@ -359,7 +359,7 @@ export const ARGUS_PAGES: PageContentMap = {
   ida_about: {
     title: "How IDA works for you: your plan, how she talks, what she sees",
     body:
-      "Your IDA plan: IDA Basic on every plan (answers, guides and drafts, free) and IDA Advanced (IDA does the work and uses your AI usage). How IDA talks: in your business's voice, from your Brand kit. What IDA can see: every product you have, never bank details or passwords. Under it is the box Opt out: don't use my data to make IDA smarter.",
+      "Your IDA plan: IDA Basic on every plan (answers, guides and drafts, free) and IDA Advanced (IDA does the work and uses your AI usage). How IDA talks: in your business's voice, from your Brand kit. What IDA can see: every product you have, never bank details or passwords. Under it is the IDA Learning switch.",
     onPage: [
       {
         title: "Your plan and your voice",
@@ -368,8 +368,8 @@ export const ARGUS_PAGES: PageContentMap = {
         placement: "top",
       },
       {
-        title: "How IDA learns",
-        body: "IDA learns from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. Everyone is in the learning across businesses unless they tick Opt out: don't use my data to make IDA smarter. IDA still learns your own business, only for you. The line under it says who changed it last and when.",
+        title: "IDA Learning",
+        body: "IDA uses a specialized AI model which learns your business and industry standards. It is on unless an owner or admin turns it off; opting out means IDA cannot use your business to learn and grow. It never learns from names, emails or phone numbers, and your data is never sold or shared. The line under it says who changed it last and when; Open IDA Learning has the full page.",
         targetSelector: '[data-tour="ida-learning-row"]',
         placement: "top",
       },
@@ -379,8 +379,8 @@ export const ARGUS_PAGES: PageContentMap = {
         targetSelector: '[data-tour="ida-learning-row"]',
         advance: "next",
         waitForMs: 8000,
-        title: "The opt-out box",
-        body: "Ticking the box saves at once and keeps your data out of what IDA learns across businesses (it still learns your own business, only for you); unticking it puts you back in. This practice changes nothing: leave the box as it is and press Next to finish.",
+        title: "The IDA Learning switch",
+        body: "Switching it saves at once: Off means IDA never uses your business to learn and only the established AI providers write your content; On puts it back. This practice changes nothing: leave the switch as it is and press Next to finish.",
         placement: "top",
       },
     ],

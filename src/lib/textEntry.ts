@@ -1,5 +1,5 @@
 // lib/textEntry.ts - how the words of a save arrived: typed or pasted (Brandon, 16 Nov 2026;
-// Terms "Help improve IDA": text pasted in from somewhere else as one block is never used to
+// Terms "IDA Learning": text pasted in from somewhere else as one block is never used to
 // train IDA's own AI, because nobody can say who wrote it).
 //
 // An editor wraps its text fields in one element carrying `capture` (paste, drop and typing

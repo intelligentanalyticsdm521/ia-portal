@@ -125,8 +125,8 @@ export function AccountMenu({
             <MenuItem to="/app/settings/team-members" icon={<Users className="h-4 w-4" />} label="Team Members" onClick={close} />
             <MenuItem to="/app/settings/integrations" icon={<Plug className="h-4 w-4" />} label="Connected Accounts" onClick={close} />
             <MenuItem to="/app/settings/sender-domain" icon={<Mail className="h-4 w-4" />} label="Email Sender Domain" onClick={close} />
-            {/* 16 Nov 2026: the business's own yes to let IDA's own AI learn from its writing (Terms "Help improve IDA"). */}
-            <MenuItem to="/app/settings/help-improve-ida" icon={<HeartHandshake className="h-4 w-4" />} label="Help improve IDA" onClick={close} />
+            {/* 16 Nov 2026: IDA Learning, the one switch (on by default, opt out; Terms "IDA Learning"). */}
+            <MenuItem to="/app/settings/ida-learning" icon={<HeartHandshake className="h-4 w-4" />} label="IDA Learning" onClick={close} />
           </MenuSection>
 
           {/* F-02 — REMOVED OLIVER settings block from hamburger. Per-product

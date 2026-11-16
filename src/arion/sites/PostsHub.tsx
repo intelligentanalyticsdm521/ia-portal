@@ -543,7 +543,7 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
   const termName = useMemo(() => new Map(state.terms.map((t) => [String(t.termId).toLowerCase(), t])), [state]);
-  // How the words arrived (typed or pasted), sent with the save (lib/textEntry.ts; Terms "Help improve IDA").
+  // How the words arrived (typed or pasted), sent with the save (lib/textEntry.ts; Terms "IDA Learning").
   const textEntry = useTextEntry();
 
   const [f, setF] = useState<PostInput & { slugTouched: boolean }>({

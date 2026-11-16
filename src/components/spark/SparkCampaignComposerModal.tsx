@@ -207,7 +207,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
   // Form state
   const [name, setName] = useState("");
   const [subject, setSubject] = useState("");
-  // How the words arrived (typed or pasted), sent with each save (lib/textEntry.ts; Terms "Help improve IDA").
+  // How the words arrived (typed or pasted), sent with each save (lib/textEntry.ts; Terms "IDA Learning").
   const textEntry = useTextEntry();
   useEffect(() => { if (open) textEntry.reset(); }, [open, textEntry]);
   const [fromName, setFromName] = useState("");

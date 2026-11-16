@@ -86,10 +86,9 @@ import { TOPIC as agentsPlaybookNeedsYou } from "./howto/agents-playbook-needs-y
 // 6 Nov 2026: ARGUS does it (scope SCOPE_ARGUS_DOES_IT_2026-11-06): asking ARGUS to do the work, and its rules.
 import { TOPIC as askArgusDoIt } from "./howto/ask-argus-do-it";
 import { TOPIC as argusPermissions } from "./howto/argus-permissions";
-// 13 Nov 2026 (Brandon): how IDA's models use a business's data, and the opt-out row (Settings > IDA > How IDA works for you since 14 Nov).
-import { TOPIC as howIdaLearns } from "./howto/how-ida-learns";
-// 16 Nov 2026 (Brandon): the business's yes to let IDA's own AI learn from its writing (Terms "Help improve IDA").
-import { TOPIC as helpImproveIda } from "./howto/help-improve-ida";
+// 16 Nov 2026 (Brandon, changed decision): IDA Learning, ONE switch, on by default with an opt-out. It took in
+// How IDA learns (13 Nov opt-out) and Help improve IDA (16 Nov opt-in); their old ids open it (MERGED_TOPICS).
+import { TOPIC as idaLearning } from "./howto/ida-learning";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
 import { TOPIC as readingInsights } from "./howto/reading-insights";
 
@@ -104,7 +103,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   stellaBasics, bankInbox, importStatement, reportsCloseMonth, customReports,
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile,
   headersFooters,
-  argusBasics, argusPermissions, howIdaLearns, helpImproveIda, agentsPlaybookNeedsYou,
+  argusBasics, argusPermissions, idaLearning, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);
 
@@ -139,6 +138,9 @@ export const MERGED_TOPICS: Readonly<Record<string, { topic: string; step: strin
   "ai-website-in-minutes": { topic: "ai-website-build", step: "arion.newsite_build" },
   // 11 Nov 2026: Ask ARGUS and Projects is Ask IDA's How To (the chats and projects are its full page).
   "ask-argus-projects": { topic: "ask-ida", step: "askida.page" },
+  // 16 Nov 2026: IDA Learning is one switch; the two How Tos it replaced open it.
+  "how-ida-learns": { topic: "ida-learning", step: "settings.settings_ida_learning" },
+  "help-improve-ida": { topic: "ida-learning", step: "settings.settings_ida_learning" },
 });
 
 export function topicById(id: string | null | undefined): HelpTopic | null {

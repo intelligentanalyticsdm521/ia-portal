@@ -251,7 +251,7 @@ export function SocialComposerModal({
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
   const spark = useSparkApi();
-  // How the words arrived (typed or pasted), sent with the save (lib/textEntry.ts; Terms "Help improve IDA").
+  // How the words arrived (typed or pasted), sent with the save (lib/textEntry.ts; Terms "IDA Learning").
   const textEntry = useTextEntry();
   useEffect(() => { if (open) textEntry.reset(); }, [open, textEntry]);
 

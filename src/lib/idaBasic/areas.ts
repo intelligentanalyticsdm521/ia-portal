@@ -39,6 +39,9 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   studio: { key: "studio", label: "designs and pictures", section: "media-studio-logo#troubleshooting-designs-and-pictures" },
   api: { key: "api", label: "webhooks and integration keys", section: "argus-basics#troubleshooting-webhooks-and-integration-keys" },
   general: { key: "general", label: "the platform", section: "find-your-way-around#get-help-open-a-support-ticket" },
+  // 16 Nov 2026 (IDA Learning, one switch, on by default; the warning before work goes automatic).
+  learning: { key: "learning", label: "IDA Learning", section: "ida-learning#troubleshooting-i-m-having-problems-with-ida-learning" },
+  automatic: { key: "automatic", label: "turning on automatic", section: "agents-playbook-needs-you#troubleshooting-i-m-having-problems-turning-on-automatic" },
 });
 
 /** A product named without a thing: the area its troubles usually are. */

@@ -86,6 +86,8 @@ export function kindOf(heading: string): SectionKind {
 /** "Troubleshooting: social posts (social)" names its area in the AREA table; read by idaBasic/areas.ts. */
 export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   // 16 Nov 2026: the more specific areas come first, so "bills, receipts" is not the bank area and "booking and the customer portal" is not jobs.
+  [/ida learning/i, "learning"],
+  [/turning on automatic|\bautomatic\b/i, "automatic"],
   [/\bforms?\b|qr code|survey/i, "forms"],
   [/product|price|coupon|shipping/i, "catalog"],
   [/portal|booking/i, "portal"],

@@ -31,6 +31,8 @@ import { ConsultantModeBanner } from "./consulting/ConsultantModeBanner";
 // pending tasks. Co-exists with all existing setup banners.
 import { WalkthroughPanel } from "./walkthroughs/WalkthroughPanel";
 import { PageHelpButton } from "./PageHelpButton";
+import { AutomaticWarningProvider } from "./ida/AutomaticWarning";
+import { IdaLearningNotice } from "./ida/IdaLearningNotice";
 import { agencyOrNeutral, useAgencyName } from "../lib/agencyName";
 import { useLoadBusinessTimeZone } from "../hooks/useBusinessTimeZone";
 
@@ -374,11 +376,13 @@ export function AppShell() {
   const tabProduct: ProductKey | null = TAB_PRODUCTS.has(activeProduct) ? activeProduct : lastProduct;
 
   return (
-    // h-screen (not min-h-screen) locks the shell to exactly 100vh so the nav row's
+    // IDA's warning before any work goes automatic (Brandon, 16 Nov 2026; components/ida/AutomaticWarning.tsx).
+    <AutomaticWarningProvider>
+    {/* h-screen (not min-h-screen) locks the shell to exactly 100vh so the nav row's
     // flex-1 height is a definite number — otherwise IconRail/SubNav fall back to
     // content height and the Settings gear sits mid-viewport with empty space below.
     // 100dvh where supported: on a phone 100vh includes the hidden URL bar and
-    // the bottom of the page slid under it.
+    // the bottom of the page slid under it. */}
     <div
       className="iadm-shell flex h-screen flex-col overflow-hidden"
       data-nav-mode={navMode}
@@ -539,6 +543,8 @@ export function AppShell() {
           </div>
           {/* "Add to your home screen" — phone and tablet, until installed or dismissed. */}
           <HomeScreenCard />
+          {/* The one-time "We've updated how IDA learns" notice to owners and admins (16 Nov 2026). */}
+          <IdaLearningNotice />
           <Outlet />
         </main>
 
@@ -574,5 +580,6 @@ export function AppShell() {
           before its hard navigation. Returns null when nothing's stashed. */}
       <EmergencyActAsToast />
     </div>
+    </AutomaticWarningProvider>
   );
 }

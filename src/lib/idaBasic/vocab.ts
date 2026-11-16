@@ -102,6 +102,9 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "notification", kind: "object", area: "account", label: "notifications", words: ["notification", "notifications", "alerts", "push", "phone alerts", "app notifications"] },
   { id: "project", kind: "object", area: "ida", label: "projects", words: ["project", "projects", "chat folder", "folder for chats"] },
   { id: "ticket", kind: "object", area: "general", label: "a support ticket", words: ["support ticket", "ticket", "support", "help desk", "talk to someone", "talk to a person", "contact support", "customer service"] },
+  // 16 Nov 2026: IDA Learning (one switch, on by default) and the warning before work goes automatic.
+  { id: "idalearning", kind: "object", area: "learning", label: "IDA Learning", words: ["ida learning", "ida learn", "ida learns", "learning", "learn from my business", "learns from my business", "learn from my data", "train on my content", "training on my content", "ai training", "help improve ida", "opt out of learning"] },
+  { id: "automaticmode", kind: "object", area: "automatic", label: "turning on automatic", words: ["turn on automatic", "turning on automatic", "turn on anyway", "keep reviewing", "go automatic", "automatic mode", "ida ai can make mistakes"] },
   { id: "data", kind: "object", area: "account", label: "your data", words: ["my data", "all my data", "data export", "data", "information", "copy of my data", "everything i have"] },
   { id: "chat", kind: "object", area: "ida", label: "Ask IDA", words: ["ask ida", "this chat", "chat bubble", "ida basic", "ida advanced", "ida answer", "your answer", "the answer", "that answer", "by asking", "asking ida", "ask ida to"] },
   { id: "logo", kind: "object", area: "website", label: "your logo", words: ["logo", "logos"] },
@@ -206,5 +209,5 @@ export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
   "competitor", "plugin", "staging", "trash", "voice", "design", "picture", "agent",
   "team", "invoice", "proposal", "quote", "payout", "payment", "worker", "job", "booking", "campaign", "sender", "textmsg", "lead", "workflow", "report",
   "comments", "blog", "landing", "header", "brandkit", "website", "review", "logo", "password", "notification", "app", "idaperm", "businessgroup", "plan", "account", "social", "google",
-  "expense", "company", "contact", "ticket", "project", "chat", "data",
+  "expense", "company", "contact", "ticket", "project", "chat", "idalearning", "automaticmode", "data",
 ]);

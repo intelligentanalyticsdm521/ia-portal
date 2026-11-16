@@ -24,13 +24,13 @@ const INVITE_PRACTICE: JourneyStep["doIt"] = [
   { targetSelector: '[data-tour="team-invite"]', advance: "next", waitForMs: 4000, title: "Send invite is your step", body: "Send invite emails them an invitation, so press it only for a real person. To stop here, press Close: nothing is sent.", placement: "left" },
 ];
 
-// Help improve IDA (16 Nov 2026; Terms "Help improve IDA"; help/howto/help-improve-ida.ts): the Self Guided
-// shows the switch, the Terms link and what is never used, and never ticks the switch: turning it on is the
-// business's own yes under the Terms, so every practice step is Next.
-const HELP_IMPROVE_PRACTICE: JourneyStep["doIt"] = [
-  { targetSelector: '[data-help-improve-switch]', advance: "next", waitForMs: 6000, title: "The switch", body: "Off until an owner or admin of your business turns it on. Ticking it saves at once and means you agree to the Help improve IDA part of the Terms, so tick it only when you mean to. Press Next.", placement: "bottom" },
-  { targetSelector: '[data-help-improve-terms]', advance: "next", waitForMs: 4000, title: "The Terms", body: "Read the full terms opens the Help improve IDA section of the Terms in a new tab. Press Next.", placement: "bottom" },
-  { targetSelector: '[data-help-improve-ida]', advance: "next", waitForMs: 4000, title: "What it means", body: "What is used, what is never used (AI drafts nobody changed, pasted text), and that turning it off works from then on. The line under the switch says who changed it last and when.", placement: "top" },
+// IDA Learning (Brandon, 16 Nov 2026, changed decision: one switch, on by default, opt out;
+// help/howto/ida-learning.ts): the Self Guided shows the switch, See full details and the Terms link, and
+// never changes the switch: turning it off is the business's own choice, so every practice step is Next.
+const IDA_LEARNING_PRACTICE: JourneyStep["doIt"] = [
+  { targetSelector: '[data-ida-learning-switch]', advance: "next", waitForMs: 6000, title: "The switch", body: "IDA Learning is on unless an owner or admin turns it off. Switching it saves at once, so change it only when you mean to. Press Next.", placement: "bottom" },
+  { targetSelector: '[data-ida-learning-details]', advance: "next", waitForMs: 4000, title: "See full details", body: "IDA uses a combination of AI models and is learning all the time. Opting out means IDA never uses your business to learn, and only the established AI providers write your content. Press Next.", placement: "bottom" },
+  { targetSelector: '[data-ida-learning-terms]', advance: "next", waitForMs: 4000, title: "The Terms", body: "Read the full terms opens the IDA Learning part of the Terms in a new tab. The line under the switch says who changed it last and when. Press Next to finish.", placement: "top" },
 ];
 
 // Runs itself (approved 9 Nov 2026, MOCKUP_RUNS_ITSELF_NOTIFICATIONS_2026-11-09): the
@@ -352,7 +352,7 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   step("settings_integrations", "Connected Accounts", "/app/settings/integrations", "Connected Accounts: Google, Bing, Stripe", "Connect the accounts the platform reads from: Google, Bing, your payments, and your lead sources."),
   step("settings_sender_domain", "Email Sender Domain", "/app/settings/sender-domain", "Email Sender Domain: send as your business", "The records that prove your email domain is yours, and the check that they are right. Until it is verified, email can't go out from your own address."),
   step("settings_phone_texting", "Phone & texting", "/app/settings/phone-texting", "Phone & texting: your numbers", "Your business numbers, texts used this month, the texting registration, and who asked you to stop texting them."),
-  step("settings_help_improve_ida", "Help improve IDA", "/app/settings/help-improve-ida", "Help improve IDA: your yes, off until you give it", "Let IDA's own AI learn from your business's writing: posts, articles, emails and website text that someone on your team wrote, or edited and approved, with names, emails and phone numbers taken out first. Never AI drafts nobody changed or text pasted in as one block. Off unless an owner or admin turns it on; a consultant or agency can't. Turn it off any time.", "Your account", HELP_IMPROVE_PRACTICE),
+  step("settings_ida_learning", "IDA Learning", "/app/settings/ida-learning", "IDA Learning: on unless you turn it off", "IDA uses a specialized AI model which learns your business and industry standards. Opting out of IDA Learning means IDA cannot use your business to learn and grow. It learns from activity by ID (never names, emails or phone numbers) and from writing your team wrote or approved; never AI drafts nobody changed or pasted text. Only an owner or admin can change it; a consultant or agency can't.", "Your account", IDA_LEARNING_PRACTICE),
   step("settings_data_privacy", "Data & Privacy", "/app/settings/data-privacy", "Data & Privacy", "Ask for a copy of your data, and how long we keep it."),
   step("help", "Help", "/app/help", "Help: the How To guides", "Every walkthrough written out as numbered steps, the same steps the Tour shows, listed by the left rail's groups and their sections. To take a Tour or do it Self Guided, press Help (the ? at the top of every page)."),
   step("settings_tutorials", "Tutorials", "/app/settings/tutorials", "Tutorials: your switches for the built-in help", "Turn the welcome walk-through and builder tips on or off, show or hide Get started and the next step strip on Home for this business, run onboarding again, and see when you last took each walkthrough. These are yours: nobody else in your business is affected."),

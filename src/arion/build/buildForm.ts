@@ -208,7 +208,7 @@ export interface BuildDraft {
   interview?: InterviewState;
   /** The Shop page's products as typed. */
   products?: ProductRow[];
-  /** Step A's "Opt out: don't use my data to make IDA smarter." box, ticked (Brandon, 13 Nov 2026). */
+  /** Step A's "Opt out of IDA Learning" box, ticked (Brandon, 13 Nov 2026; one switch, on by default, since 16 Nov 2026). */
   learningOptOut?: boolean;
 }
 

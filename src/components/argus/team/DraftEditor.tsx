@@ -204,7 +204,7 @@ function BlogDraftEditor({ view, onClose, onSave, extra = null, locked = false }
   const [meta, setMeta] = useState(view.metaDescription || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // How the words arrived (typed or pasted), sent with the save (lib/textEntry.ts; Terms "Help improve IDA").
+  // How the words arrived (typed or pasted), sent with the save (lib/textEntry.ts; Terms "IDA Learning").
   const textEntry = useTextEntry();
   const go = async () => {
     setBusy(true);

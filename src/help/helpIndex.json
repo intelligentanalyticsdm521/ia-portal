@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 193,
   "pages_with_tour": 236,
-  "topics": 54
+  "topics": 53
  },
  "excluded": {
   "router_keys": {
@@ -26,6 +26,7 @@
    "/app": "the signed-in layout, not a page",
    "/app/settings/tours": "redirects to another page",
    "/app/settings/walkthroughs": "redirects to another page",
+   "/app/settings/help-improve-ida": "redirects to another page",
    "/app/settings/argus-data-plan": "redirects to another page",
    "/app/admin/argus-margin": "the platform team's own pages",
    "/app/admin": "the platform team's own pages",
@@ -7512,31 +7513,31 @@
    ]
   },
   {
-   "id": "settings_help_improve_ida",
+   "id": "settings_ida_learning",
    "kind": "setting",
-   "name": "Help improve IDA",
+   "name": "IDA Learning",
    "product": null,
    "area": "Account menu (top right)",
    "section": "Business settings",
    "path": [
     "Account menu (top right)",
     "Business settings",
-    "Help improve IDA"
+    "IDA Learning"
    ],
-   "route": "/app/settings/help-improve-ida",
-   "answer": "Your yes to let IDA's own AI learn from your business's writing. Off unless an owner or admin turns it on; never pasted text or AI drafts nobody changed.",
+   "route": "/app/settings/ida-learning",
+   "answer": "IDA learns your business and industry standards so it works better for you. On unless an owner or admin turns it off; opting out means IDA never uses your business to learn, and only the established AI providers write your content.",
    "asks": [
-    "help improve ida",
-    "train ida on my posts",
-    "use my writing to train",
-    "ai training opt in",
+    "ida learning",
+    "how do I turn off ida learning",
+    "does ida learn from my business",
+    "opt out of ida learning",
     "stop training on my content",
     "turn off ai training"
    ],
    "synonyms": [],
    "feature": null,
    "related": [],
-   "tourStep": "settings.settings_help_improve_ida",
+   "tourStep": "settings.settings_ida_learning",
    "inMenu": false,
    "parent": null
   },
@@ -10097,82 +10098,43 @@
    "topic": "argus-permissions"
   },
   {
-   "id": "topic:how-ida-learns",
+   "id": "topic:ida-learning",
    "kind": "topic",
-   "name": "How IDA learns",
-   "product": "argus",
-   "area": "Settings (the gear)",
-   "section": "IDA",
-   "path": [
-    "Settings (the gear)",
-    "IDA",
-    "How IDA works for you"
-   ],
-   "route": "/app/services/argus_settings?view=ida&tab=about",
-   "answer": "IDA gets better at helping you by learning from what happens in your business, using the ID each customer already has, never their names, emails or phone numbers. Your data is never sold or shared. What IDA learns across businesses includes everyone unless they opt out, in Settings (the gear) → IDA → How IDA works for you; IDA always keeps learning your own business, only for you.",
-   "asks": [
-    "how ida learns",
-    "how does ida learn",
-    "does ida use my data",
-    "do you sell my data",
-    "is my data shared",
-    "opt out of ida learning",
-    "don't use my data",
-    "stop using my data to train",
-    "data privacy",
-    "who owns my data",
-    "do you use my customers names"
-   ],
-   "synonyms": [
-    "How IDA learns"
-   ],
-   "feature": {
-    "key": "argus_settings",
-    "product": "argus",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "settings.ida_settings",
-   "inMenu": false,
-   "parent": "argus_settings",
-   "topic": "how-ida-learns"
-  },
-  {
-   "id": "topic:help-improve-ida",
-   "kind": "topic",
-   "name": "Help improve IDA",
+   "name": "IDA Learning",
    "product": null,
    "area": "Account menu (top right)",
    "section": "Business settings",
    "path": [
     "Account menu (top right)",
     "Business settings",
-    "Help improve IDA"
+    "IDA Learning"
    ],
-   "route": "/app/settings/help-improve-ida",
-   "answer": "Help improve IDA is your business's yes to let IDA's own AI learn from your writing: posts, articles, emails and website text someone on your team wrote, or edited and approved, with names, emails and phone numbers taken out first. It is off unless an owner or admin turns it on, in Account menu (top right) → Business settings → Help improve IDA. AI drafts nobody changed and text pasted in as one block are never used, and you can turn it off any time.",
+   "route": "/app/settings/ida-learning",
+   "answer": "IDA Learning is how IDA learns your business and industry so it works better for you. It is on for every business unless an owner or admin turns it off, in Account menu (top right) → Business settings → IDA Learning. IDA never learns from your customers' names, emails or phone numbers, never uses AI drafts nobody changed or text pasted in, and never sells your data. Opting out means IDA never uses your business to learn, and only the established AI providers write your content.",
    "asks": [
-    "help improve ida",
+    "ida learning",
+    "how do I turn off ida learning",
+    "does ida learn from my business",
+    "how does ida learn",
+    "opt out of ida learning",
+    "stop ida learning from my business",
     "does ida train on my content",
-    "train ida on my posts",
-    "use my writing to train ida",
-    "ai training opt in",
-    "turn off ai training",
-    "stop training on my content",
-    "is my pasted text used"
+    "do you sell my data",
+    "is my data shared",
+    "don't use my data",
+    "help improve ida",
+    "is my pasted text used",
+    "who owns my data"
    ],
    "synonyms": [
-    "Help improve IDA"
+    "IDA Learning"
    ],
    "feature": null,
    "related": [],
-   "tourStep": "settings.settings_help_improve_ida",
+   "tourStep": "settings.settings_ida_learning",
    "inMenu": false,
-   "parent": "settings_help_improve_ida",
-   "topic": "help-improve-ida"
+   "parent": "settings_ida_learning",
+   "topic": "ida-learning"
   },
   {
    "id": "topic:agents-playbook-needs-you",
