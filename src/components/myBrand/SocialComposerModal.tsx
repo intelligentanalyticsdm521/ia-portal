@@ -73,6 +73,8 @@ import { mediaProblem } from "../../lib/socialNetworkMedia";
 import { AiWriteAssist } from "../spark/AiWriteAssist";
 import { isTierGateError, type TierGateError } from "../../hooks/useOliverApi";
 import { planRefusalSentence } from "../../lib/planRefusal";
+import { planLimitFromError, type PlanLimit } from "../../lib/planLimit";
+import { PlanLimitBox } from "../planLimit/PlanLimit";
 import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
 import { IadmModal, IadmButton } from "../IadmModal";
 import { SocialMockup, CLOSE_PREVIEW_WORDS, type MockupBrand } from "../argus/team/DraftPreview";
@@ -673,7 +675,7 @@ export function SocialComposerModal({
         setAttachedAssets((prev) => (prev.length >= maxAttachments ? prev : [...prev, asset]));
         setPickerAssets([]);
       } catch (err) {
-        setError(err instanceof Error && err.message ? err.message : "The video was not stored. Please try again.");
+        { const lim = planLimitFromError(err); if (lim) setLimit(lim); else setError(err instanceof Error && err.message ? err.message : "The video was not stored. Please try again."); }
       } finally {
         setUploading(false);
         setUploadPct(null);
@@ -705,7 +707,7 @@ export function SocialComposerModal({
       setAttachedAssets((prev) => (prev.length >= maxAttachments ? prev : [...prev, asset]));
       setPickerAssets([]);
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "The picture was not stored. Please try again.");
+      { const lim = planLimitFromError(err); if (lim) setLimit(lim); else setError(err instanceof Error && err.message ? err.message : "The picture was not stored. Please try again."); }
     } finally {
       setUploading(false);
     }
@@ -784,11 +786,15 @@ export function SocialComposerModal({
   // ── Submit ─────────────────────────────────────────────────────────────
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 3.9 plan limits (MOCKUP_PLAN_LIMITS_2026-11-16 section 3b): the post past the month's number shows
+  // the sentence and the way up in the window; the post stays as written.
+  const [limit, setLimit] = useState<PlanLimit | null>(null);
 
   async function submit() {
     if (!canSubmit || submitting) return;
     setSubmitting(true);
     setError(null);
+    setLimit(null);
     if (draft) {
       // Draft mode: the words go back to the draft; nothing is posted.
       try {
@@ -839,7 +845,10 @@ export function SocialComposerModal({
       onChanged?.();
       onClose();
     } catch (err: unknown) {
-      if (isTierGateError(err)) {
+      const lim = planLimitFromError(err);
+      if (lim) {
+        setLimit(lim);
+      } else if (isTierGateError(err)) {
         const g = err as TierGateError;
         setError(planRefusalSentence(g));
       } else {
@@ -892,6 +901,8 @@ export function SocialComposerModal({
       }
     >
       <div className="p-5" {...textEntry.capture}>
+        {/* A plan limit: the sentence and the way up (3.9); the post stays in the window. */}
+        {limit && <PlanLimitBox limit={limit} className="mb-4" testid="post-limit" />}
         {/* Inline error banner (canon AlertTriangle treatment) */}
         {error && (
           <div className="mb-4 rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 flex items-start gap-2">

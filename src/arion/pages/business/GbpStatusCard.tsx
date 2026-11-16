@@ -15,7 +15,7 @@ import { InfoCard } from '../../components/Ui';
 // just the connected flag.
 export function gbpErrorTitle(err: string | null | undefined): string {
   if (err === 'gbp_quota_exceeded' || err === 'gbp_api_disabled') {
-    return 'Google Business Profile: API Access Pending';
+    return 'Google Business Profile: waiting on Google';
   }
   if (err === 'gbp_auth_expired') return 'Google Business Profile: Reconnect Needed';
   if (err === 'gbp_location_not_selected') return 'Google Business Profile: Choose Your Listing';
@@ -26,11 +26,12 @@ export function gbpErrorTitle(err: string | null | undefined): string {
 export function gbpErrorBody(err: string | null | undefined, surface: 'insights' | 'reviews' | 'overview'): string {
   switch (err) {
     case 'gbp_quota_exceeded':
-      return 'The Google Business Profile APIs are enabled for this project but have a zero-quota limit. Request quota in Google Cloud Console → APIs & Services → enable quota on My Business Account Management API, My Business Business Information API, and Business Profile Performance API. Google typically approves within minutes.';
     case 'gbp_api_disabled':
-      return 'The Google Business Profile APIs are not enabled for this Google Cloud project. Enable them in Google Cloud Console → APIs & Services.';
+      // D-GBP-QUOTA-CARD-TELLS-CUSTOMER-CLOUD-CONSOLE (16 Nov 2026): this is the
+      // platform's own Google access, nothing the business can change.
+      return "Google isn't letting us read Business Profiles just now, so your listing can't show here yet. Nothing is wrong with your listing and there's nothing for you to do: it shows here as soon as Google lets us read it again.";
     case 'gbp_auth_expired':
-      return 'Your Google authentication has expired. Reconnect Google in Settings → Connected Accounts.';
+      return 'Google needs you to sign in again. Open Account menu (top right) → Business settings → Connected Accounts and press Reconnect on the Google Business Profile card.';
     case 'gbp_location_not_selected':
       return 'Google is connected, but no business listing has been selected for this site yet. Choose your listing in Settings → Connected Accounts → Google Business Profile.';
     case 'location_not_found':

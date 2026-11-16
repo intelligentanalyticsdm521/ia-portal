@@ -6,6 +6,7 @@ import type {
   AgentActivityPayload, AgentRunsPayload, AgentSettingsResponse,
 } from '../components/agents/types';
 import { planRefusalFromBody, planRefusalSentence, isHeldSend, HELD_SEND_MESSAGE } from './planRefusal';
+import { planLimitFromBody, publishLimitNoteFromBody } from './planLimit';
 import type { PageCheckReport } from '../arion/pages/seo/seoPageCheck';
 
 export type SetupMode = 'ARION_AUTO_SETUP' | 'EXISTING_INTEGRATION';
@@ -320,8 +321,15 @@ async function requestJson<T>(params: {
     const refusal = res.status === 403 ? planRefusalFromBody(body) : null;
     if (refusal) msg = planRefusalSentence(refusal);
     else if (isHeldSend(res.status, body)) msg = String((body as any).message || '').trim() || HELD_SEND_MESSAGE;
+    else {
+      // A plan limit (3.9, lib/planLimit; ARION storage on a WordPress import): the sentence, never a code.
+      const limit = planLimitFromBody(body, res.status);
+      if (limit) msg = limit.sentence;
+    }
     throw new ArionApiError(msg, res.status, body);
   }
+  // A "near your limit" note on the answer shows as the page's banner (lib/planLimit).
+  publishLimitNoteFromBody(body);
 
   return body as T;
 }
@@ -1373,7 +1381,9 @@ export async function getAgencySeoDataCost(p: { baseUrl: string; bearerToken: st
 // words a client reads ("Talk to <agency>"). Nothing is hardcoded for any agency:
 // `name` is null when the agency has no recorded name, and the words fall back
 // to "your service provider".
-export type AgencyIdentityResponse = { agencyTenantId: string | null; name: string | null; phone: string | null; website: string | null; logoUrl: string | null };
+// `agencyClient` (16 Nov 2026): true when an agency serves this business (it connects Google
+// Business Profile for it), false for a self-serve business or an agency, null when unknown.
+export type AgencyIdentityResponse = { agencyTenantId: string | null; name: string | null; phone: string | null; website: string | null; logoUrl: string | null; agencyClient?: boolean | null };
 
 export async function getAgencyIdentity(p: { baseUrl: string; bearerToken: string; tenantId: string }) {
   return requestJson<AgencyIdentityResponse>({ ...p, path: '/arion/agency/identity' });

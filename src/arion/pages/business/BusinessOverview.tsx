@@ -314,6 +314,14 @@ function GbpConnectChooser({ siteId, connectedNoLocation, onDone }: {
   const [created, setCreated] = React.useState<{ location_name: string; title: string } | null>(null);
   const [createError, setCreateError] = React.useState<string | null>(null);
   const [accountChoices, setAccountChoices] = React.useState<Array<{ name: string; accountName: string; type: string | null }> | null>(null);
+  // An agency's client: its agency connects Google Business Profile for it (Brandon,
+  // 16 Nov 2026), so the Talk to card leads; connecting it yourself stays below.
+  const [agencyClient, setAgencyClient] = React.useState(false);
+  React.useEffect(() => {
+    let alive = true;
+    arionApi.getAgencyIdentity().then((id: any) => { if (alive) setAgencyClient(id?.agencyClient === true); }).catch(() => { /* no card */ });
+    return () => { alive = false; };
+  }, [arionApi]);
 
   const runCreate = React.useCallback(async (d: GbpDraft, accountName?: string) => {
     setCreating(true); setCreateError(null); setAccountChoices(null);
@@ -451,8 +459,17 @@ function GbpConnectChooser({ siteId, connectedNoLocation, onDone }: {
   // ── Not connected at all → the two-option chooser ──
   return (
     <div>
+      {agencyClient && (
+        <ConsultingUpsell
+          headline="{agency} connects your Google Business Profile for you."
+          subtext="Press the button and they'll set it up with you, or connect it yourself below."
+          serviceType="Google Business Profile"
+          triggerPage="business-overview-connect"
+        />
+      )}
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'stretch', marginTop: 8 }}>
-        <Card title="I already have a Google Business Profile" style={{ flex: '1 1 320px', minWidth: 300 }}>
+        <div data-tour="gbp-connect-have" style={{ flex: '1 1 320px', minWidth: 300, display: 'flex' }}>
+        <Card title="I already have a Google Business Profile" style={{ flex: 1 }}>
           <p style={{ margin: 0, marginBottom: 12, fontSize: 13, color: '#334155' }}>
             Connect the Google account that manages your business listing, then pick your listing. ARION pulls in your reviews, insights, and profile so you can manage everything from here.
           </p>
@@ -460,7 +477,9 @@ function GbpConnectChooser({ siteId, connectedNoLocation, onDone }: {
             {connecting === 'have' ? 'Opening Google...' : 'Connect Google'}
           </button>
         </Card>
-        <Card title="I need one created" style={{ flex: '1 1 320px', minWidth: 300 }}>
+        </div>
+        <div data-tour="gbp-connect-create" style={{ flex: '1 1 320px', minWidth: 300, display: 'flex' }}>
+        <Card title="I need one created" style={{ flex: 1 }}>
           <p style={{ margin: 0, marginBottom: 12, fontSize: 13, color: '#334155' }}>
             Not on Google yet? Tell us about your business and we'll create your Business Profile, owned by <strong>your</strong> Google account, verified from right here.
           </p>
@@ -468,6 +487,7 @@ function GbpConnectChooser({ siteId, connectedNoLocation, onDone }: {
             Get started
           </button>
         </Card>
+        </div>
       </div>
       {createError && <div style={{ marginTop: 10, fontSize: 12, color: '#dc2626' }}>{createError}</div>}
       <GbpIntakeModal
