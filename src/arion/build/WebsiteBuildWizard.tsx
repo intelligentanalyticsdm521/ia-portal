@@ -28,6 +28,11 @@
  * version replaces the pages and the one there now is kept.
  *
  * The server is arion-api routes/websiteBuild.js; the calls are buildApi.ts.
+ *
+ * The template library's screens (walks/MOCKUP_TEMPLATE_LIBRARY_SCREENS_2026-11-16.html, built with each
+ * Recommended answer): A's "Year you started", B's "Use my own job photos" as up to 6 places, G's
+ * "Try another style", "Your website can say more" and (IA only) the IDA Basic check. They show only when the
+ * prefill's templatePath.on says arion-api's ARION_TEMPLATE_CONTENT is on for this website (off by default).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BuildApi, BuildBrand, BuildBusiness, BuildView, DomainRow, LookOption, Prefill, StartInputs } from './buildApi';
@@ -47,6 +52,9 @@ import { LogoStep } from './LogoStep';
 import type { LogoAnswers } from './logoRules';
 import { BRAND } from "../../config/brand";
 import { OPT_OUT_WORDS } from '../../lib/modelLearning';
+import {
+  YEAR_WORDS, PHOTO_WORDS, RESTYLE_WORDS, type PhotoSlot, photoSlots, photoAt, isTemplateBuild, leftOutLines, staffCheck, fileAsDataUrl,
+} from './templateScreens';
 
 export interface WebsiteBuildWizardProps {
   api: BuildApi;
@@ -135,6 +143,9 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [uploading, setUploading] = useState<number | null>(null);
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
+  // Step B's photos on a template build: the place being uploaded, and what went wrong.
+  const [photoBusy, setPhotoBusy] = useState<string | null>(null);
+  const [photoMsg, setPhotoMsg] = useState<string | null>(null);
 
   // Steps A and B start from the Business Profile and the Brand kit.
   useEffect(() => {
@@ -216,6 +227,8 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
   }, [api, address.kind, address.label]);
 
   const bold = looks.find((l) => l.id === 'bold');
+  // The template library's screens: only when the server says the template path is on for this website.
+  const tpl = pre?.templatePath?.on === true;
   const accents = look === 'bold' ? (accentMode === 'own' ? ownAccents : bold?.accents || []) : [];
   const serviceCount = servicesFromText(servicesText).length;
 
@@ -289,6 +302,34 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
       const r = await api.start(inputs);
       setBuild(r.build);
       if (pre) { try { window.localStorage.removeItem(draftKey(pre.site.siteId, mode)); } catch { /* nothing kept */ } }
+    } catch (e) {
+      setProblems([(e as Error).message]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /* ── Template library screens (MOCKUP_TEMPLATE_LIBRARY_SCREENS 16 Nov 2026) ── */
+  const putPhoto = (key: string, pic: { src: string; alt: string; assetId?: string } | null) =>
+    setBrand((b) => (b ? { ...b, pictures: { ...(b.pictures || {}), [key]: pic } } : b));
+  const uploadPhoto = async (slot: PhotoSlot, file: File) => {
+    setPhotoBusy(slot.key); setPhotoMsg(null);
+    try {
+      const up = await api.photo(await fileAsDataUrl(file), file.name);
+      putPhoto(slot.key, { src: up.url, alt: slot.alt, ...(up.assetId ? { assetId: up.assetId } : {}) });
+    } catch (e) {
+      setPhotoMsg(`${PHOTO_WORDS.failed} ${(e as Error).message}`);
+    } finally {
+      setPhotoBusy(null);
+    }
+  };
+  // G: Try another style: the same answers, other words and layout; Ready comes back when it is published.
+  const restyle = async () => {
+    setBusy(true); setProblems([]);
+    try {
+      const r = await api.restyle();
+      setPreviewHtml(null); setLive(false); setLiveSince(null); setPublishError(null);
+      setBuild(r.build);
     } catch (e) {
       setProblems([(e as Error).message]);
     } finally {
@@ -394,6 +435,10 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
     }
     const where = build.previewUrl || '';
     const shown = (build.result?.address?.address || where.replace(/^https?:\/\//, '')).replace(/\/$/, '');
+    // A website written from the template library: Try another style and what was left out; IA alone sees the IDA Basic check.
+    const restylable = tpl && isTemplateBuild(build);
+    const leftOut = leftOutLines(build);
+    const check = restylable && path === 'consulting' ? staffCheck(build) : null;
     return (
       <section data-testid="build-ready" className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="text-xl font-bold text-slate-900">Your website is ready</h2>
@@ -414,6 +459,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
         )}
         <div className="mt-4 flex flex-wrap gap-2">
           {where && live && <a className={btn} href={where} target="_blank" rel="noreferrer">See it full size</a>}
+          {restylable && <button type="button" className={btn} disabled={busy} data-testid="build-restyle" onClick={restyle}>{busy ? RESTYLE_WORDS.busy : RESTYLE_WORDS.button}</button>}
           <button type="button" className={orange} data-testid="build-open-portal" onClick={onOpenPortal}>{openLabel}</button>
           {path === 'consulting' && onSendToClient && (
             <button type="button" className={primary} disabled={!!build.sentToClientAt || busy} onClick={async () => { setBusy(true); try { await onSendToClient(build); const r = await api.sentToClient(build.buildId); setBuild(r.build); } catch (e) { setProblems([(e as Error).message]); } finally { setBusy(false); } }}>
@@ -421,6 +467,22 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
             </button>
           )}
         </div>
+        {restylable && <p className="mt-2 text-xs text-slate-500" data-testid="build-restyle-hint">{RESTYLE_WORDS.hint}</p>}
+        {restylable && leftOut.length > 0 && (
+          <div className="mt-3 grid max-w-3xl gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid="build-left-out">
+            <strong>{RESTYLE_WORDS.fullerTitle}</strong>
+            <span>{RESTYLE_WORDS.fullerLead}</span>
+            <ul className="list-disc pl-5">{leftOut.map((l) => <li key={l}>{l}</li>)}</ul>
+            <div><button type="button" className={btn} data-testid="build-add-them" onClick={() => { setBuild(null); go('business'); }}>{RESTYLE_WORDS.addThem}</button></div>
+          </div>
+        )}
+        {check && (
+          <div className="mt-3 grid max-w-3xl gap-1 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700" data-testid="build-ida-basic-check">
+            <strong className="text-sm">{check.title}</strong>
+            {check.failed.length > 0 && <ul className="list-disc pl-5">{check.failed.map((f) => <li key={f}>{f}</li>)}</ul>}
+            {check.detail && <span className="text-slate-500">{check.detail}</span>}
+          </div>
+        )}
         <Problems list={problems} />
       </section>
     );
@@ -515,7 +577,14 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
             <Field title="One line about you (tagline)"><input className={input} value={business.tagline} onChange={(e) => setB({ tagline: e.target.value })} /></Field>
             <Field title="Who your customers are"><input className={input} value={business.targetAudience} onChange={(e) => setB({ targetAudience: e.target.value })} /></Field>
           </div>
-          <Field title="How you sound"><input className={input} value={business.brandVoice} onChange={(e) => setB({ brandVoice: e.target.value })} placeholder="Friendly and plain-spoken" /></Field>
+          {tpl ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field title="How you sound"><input className={input} value={business.brandVoice} onChange={(e) => setB({ brandVoice: e.target.value })} placeholder="Friendly and plain-spoken" /></Field>
+              <Field title={YEAR_WORDS.label} sub={YEAR_WORDS.hint}><input className={input} inputMode="numeric" maxLength={4} value={business.foundedYear || ''} onChange={(e) => setB({ foundedYear: e.target.value.replace(/[^0-9]/g, '').slice(0, 4) })} placeholder={YEAR_WORDS.placeholder} data-testid="build-founded-year" /></Field>
+            </div>
+          ) : (
+            <Field title="How you sound"><input className={input} value={business.brandVoice} onChange={(e) => setB({ brandVoice: e.target.value })} placeholder="Friendly and plain-spoken" /></Field>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field title="Licenses, certifications and insurance"><input className={input} value={business.licenses} onChange={(e) => setB({ licenses: e.target.value })} /></Field>
             <Field title="Where your reviews are"><input className={input} value={business.reviewsUrl} onChange={(e) => setB({ reviewsUrl: e.target.value })} placeholder="https://g.page/..." /></Field>
@@ -580,8 +649,36 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
             <legend className="px-1 text-xs font-semibold text-slate-700">Pictures</legend>
             <label className="flex items-center gap-2"><input type="radio" checked={brand.pictureChoice !== 'upload'} onChange={() => setBr({ pictureChoice: 'standins', pictures: {} })} /> Let us put in stand-ins (marked as stand-ins until you replace them)</label>
             <label className="flex items-center gap-2"><input type="radio" checked={brand.pictureChoice === 'upload'} onChange={() => setBr({ pictureChoice: 'upload' })} /> Use my own job photos</label>
-            {brand.pictureChoice === 'upload' && (
+            {brand.pictureChoice === 'upload' && !tpl && (
               <input className={input} placeholder="The address of a photo of your work (https://...)" value={brand.pictures?.about?.src || ''} onChange={(e) => setBr({ pictures: { ...(brand.pictures || {}), about: e.target.value ? { src: e.target.value, alt: `${business.name} at work` } : null } })} />
+            )}
+            {brand.pictureChoice === 'upload' && tpl && (
+              <div className="grid gap-2" data-testid="build-photo-slots">
+                <span className={hint}>{PHOTO_WORDS.hint}</span>
+                {photoSlots(servicesFromText(servicesText), business.name).map((slot) => {
+                  const src = photoAt(brand.pictures, slot.key);
+                  const typed = brand.pictures?.[slot.key]?.src || '';
+                  const uploaded = !!brand.pictures?.[slot.key]?.assetId;
+                  return (
+                    <div key={slot.key} className="grid grid-cols-[44px_minmax(0,1fr)] items-center gap-2 rounded-md border border-slate-200 p-2" data-photo-slot={slot.key}>
+                      {src ? <img src={src} alt="" className="h-9 w-11 rounded object-cover" /> : <span className="h-9 w-11 rounded border border-dashed border-slate-300 bg-slate-50" aria-hidden />}
+                      <div className="grid gap-1">
+                        <span className="text-xs font-semibold text-slate-800">{slot.label}</span>
+                        <span className="flex flex-wrap items-center gap-2">
+                          <label className={`${btn} cursor-pointer px-2 py-1 text-xs`}>
+                            {photoBusy === slot.key ? PHOTO_WORDS.uploading : src ? PHOTO_WORDS.change : PHOTO_WORDS.upload}
+                            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" disabled={photoBusy !== null} data-testid={`build-photo-${slot.key}`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void uploadPhoto(slot, f); }} />
+                          </label>
+                          {/* An uploaded photo: Change the photo and Remove. Otherwise its address can be pasted (today's one address field, per place). */}
+                          {!uploaded && <input className="min-w-[140px] flex-1 rounded border border-slate-300 px-2 py-1 text-xs" placeholder={PHOTO_WORDS.paste} aria-label={`${slot.label}: photo address`} value={typed} onChange={(e) => putPhoto(slot.key, e.target.value.trim() ? { src: e.target.value.trim(), alt: slot.alt } : null)} />}
+                          {typed && <button type="button" className={`${btn} px-2 py-1 text-xs`} onClick={() => putPhoto(slot.key, null)}>{PHOTO_WORDS.remove}</button>}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+                {photoMsg && <span role="alert" className="text-xs text-rose-700">{photoMsg}</span>}
+              </div>
             )}
           </fieldset>
           <Problems list={problems} />
@@ -687,7 +784,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mo
               <button type="button" className={`${btn} justify-self-start`} onClick={() => setProducts([...products, emptyProduct()])} data-testid="build-product-add">+ Add a product</button>
             </fieldset>
           )}
-          <p className="text-xs text-slate-500">Your main header and footer are made too (logo, menu, phone, Get a free quote button), and show on every page.</p>
+          <p className="text-xs text-slate-500">Your main header and footer are made too (logo, menu, phone, Request a quote button), and show on every page.</p>
           <Problems list={problems} />
           <div className="flex justify-between"><button type="button" className={btn} onClick={() => go('look')}>Back</button><button type="button" className={primary} data-testid="build-next" onClick={() => next('pages', 'address')}>Next</button></div>
         </div>

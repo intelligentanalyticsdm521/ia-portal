@@ -14,7 +14,10 @@
 //                                    Its Self Guided clicks the same places and
 //                                    never changes anything.
 //
-// Words read from src/arion/build/WebsiteBuildWizard.tsx, src/arion/sites/PlatformPages.tsx,
+// The template library's screens (walks/MOCKUP_TEMPLATE_LIBRARY_SCREENS_2026-11-16.html, 16 Nov 2026) are in
+// A (Year you started), B (up to 6 photos), F (the pictures line) and G (Try another style, what was left out):
+// they show only when the website is written from the owner's answers (arion-api ARION_TEMPLATE_CONTENT on).
+// Words read from src/arion/build/WebsiteBuildWizard.tsx, src/arion/build/templateScreens.ts, src/arion/sites/PlatformPages.tsx,
 // src/arion/sites/HeadersFooters.tsx and src/arion/sites/SitePublishBar.tsx.
 // The steps join the Digital Presence journey (arionJourney.ts), last, so the
 // Website Tour started from its first step plays only its own five stops.
@@ -31,19 +34,19 @@ export const WEBSITE_TOUR_FIRST_STEP = "arion.newsite_pages";
 export const WEBSITE_BUILD_STEPS: JourneyStep[] = [
   {
     id: "arion.newsite_build", label: "A. Your business", sectionLabel: BUILD,
-    keywords: ["build my website", "ai website", "website in minutes", "new website", "make my website"],
+    keywords: ["build my website", "ai website", "website in minutes", "new website", "make my website", "year you started", "years in business"],
     explain: {
       title: "A. Tell us about your business",
-      body: "After you pay for ARION (or when your consultant builds it for you), the website is built from your Business Profile. Step 1 is the whole profile, filled in from what it already has: name, what you do, your services one per line (each gets its own page), where you work, phone, email, address, opening hours, what makes you different, your story, how you sound, licenses, where your reviews are, social links and your team. Anything you change is saved back to your Business Profile.",
+      body: "After you pay for ARION (or when your consultant builds it for you), the website is built from your Business Profile. Step 1 is the whole profile, filled in from what it already has: name, what you do, your services one per line (each gets its own page), where you work, phone, email, address, opening hours, what makes you different, your story, how you sound, licenses, where your reviews are, social links and your team. When your website is written from your answers, Year you started is there too: it is optional, and your website says how long you have been in business only when you fill it in. Anything you change is saved back to your Business Profile.",
       placement: "center",
     },
   },
   {
     id: "arion.newsite_brand", label: "B. Brand", sectionLabel: BUILD,
-    keywords: ["website colors", "website logo", "brand kit website"],
+    keywords: ["website colors", "website logo", "brand kit website", "upload my photos", "my own photos on my website"],
     explain: {
       title: "B. Your brand",
-      body: "Your logo (or skip it and we use your name), your main, second and accent colors, your headings and text fonts, and your pictures: your own job photos, or stand-ins made with AI that are marked as stand-ins until you replace them. It is filled in from your Brand kit and saved back to it. No brand yet? We suggest colors and fonts for your kind of business.",
+      body: "Your logo (or skip it and we use your name), your main, second and accent colors, your headings and text fonts, and your pictures: your own job photos, or stand-ins that are marked as stand-ins until you replace them. When your website is written from your answers, Use my own job photos takes up to 6: the top of your Home page, your About page and up to 4 service pages. Press Upload a photo on each, or paste its address; any place you leave empty gets a drawn stand-in in your brand colors. It is filled in from your Brand kit and saved back to it. No brand yet? We suggest colors and fonts for your kind of business.",
       placement: "center",
     },
   },
@@ -79,7 +82,7 @@ export const WEBSITE_BUILD_STEPS: JourneyStep[] = [
     keywords: ["building my website", "how long does the website take"],
     explain: {
       title: "F. Building your website",
-      body: "Usually 3 to 5 minutes, and you can leave the page: we email you when it is ready. Each line ticks as it happens: your brand kit saved, your address set up, your Home page, your Services pages, About and Contact written, your pictures made, your header and footer, every page checked, and a preview published.",
+      body: "Usually 3 to 5 minutes, and you can leave the page: we email you when it is ready. Each line ticks as it happens: your brand kit saved, your address set up, your Home page, your Services pages, About and Contact written, your pictures made, your header and footer, every page checked, and a preview published. When your website is written from your answers, the pictures line says Your photos are used, and any place still empty gets a drawn stand-in until you add yours in Website Studio.",
       placement: "center",
     },
   },
@@ -89,6 +92,15 @@ export const WEBSITE_BUILD_STEPS: JourneyStep[] = [
     explain: {
       title: "G. Your website is ready",
       body: "The preview of your new website, See it full size, and Open my portal, which signs you in and starts the Website Tour. Stand-in pictures and sample reviews are marked: replace them with your own in Website Studio. When your consultant builds it for you, Ready also has Send it to the client.",
+      placement: "center",
+    },
+  },
+  {
+    id: "arion.newsite_restyle", label: "G. Try another style", sectionLabel: BUILD,
+    keywords: ["try another style", "different words on my website", "another layout", "what was left out", "your website can say more"],
+    explain: {
+      title: "G. Try another style",
+      body: "When your website is written from your answers, Ready has Try another style: the same facts in other words and another layout, as often as you like. The style you have now is kept in Versions in Website Studio. If a part of a page had nothing true to say, Your website can say more lists it with the answer that would fill it (for example your opening hours or the towns you work in); Add them and build again goes back to your business details with every answer kept. When your consultant builds it for you, they also see the IDA Basic check.",
       placement: "center",
     },
   },
@@ -135,7 +147,7 @@ export const WEBSITE_TOUR_STEPS: JourneyStep[] = [
     keywords: ["my header", "my footer", "change my menu"],
     explain: {
       title: "Step 4 of 5: your header and footer",
-      body: "Brand & Layout, Headers & footers, holds the Main header and Main footer the AI made (logo, menu, phone, Get a free quote button). They show on every page; Edit opens one in Website Studio.",
+      body: "Brand & Layout, Headers & footers, holds the Main header and Main footer the AI made (logo, menu, phone, Request a quote button). They show on every page; Edit opens one in Website Studio.",
       targetSelector: '[data-tour="tab-header-footer"]', placement: "bottom",
       whenMissing: "Headers & footers is a tab on Digital Presence, Website, Brand & Layout.",
     },

@@ -240,7 +240,7 @@ export const NO_REVIEWS_LINE = 'No reviews until you have real ones';
 export function readBack(o: {
   choices: PageChoice[];
   pages: string[];
-  business: Pick<BuildBusiness, 'services' | 'reviewsUrl' | 'tagline' | 'differentiators' | 'targetAudience'> & { areaText?: string };
+  business: Pick<BuildBusiness, 'services' | 'reviewsUrl' | 'tagline' | 'differentiators' | 'targetAudience' | 'foundedYear'> & { areaText?: string };
   summary: InterviewSummary | null;
   products: ShopProduct[];
 }): ReadBack {
@@ -275,6 +275,9 @@ export function readBack(o: {
     if (b.targetAudience.trim()) about.push(`For ${b.targetAudience.trim()}`);
     if (b.areaText?.trim()) about.push(`Where you work: ${b.areaText.trim()}`);
   }
+  // Year you started (template library screens): said only when the owner gave it.
+  const year = String(o.business.foundedYear || '').trim();
+  if (/^\d{4}$/.test(year)) about.push(`Started in ${year}`);
   about.push(hasReviews(o.business) ? 'Reviews only from your real reviews page' : NO_REVIEWS_LINE);
   return { pages, about };
 }

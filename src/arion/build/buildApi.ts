@@ -11,6 +11,7 @@
  * arion-api routes/websiteBuild.js answers both.
  */
 import type { LogoAnswers } from './logoRules';
+import type { TemplateContent } from './templateScreens';
 
 export interface BuildBusiness {
   name: string;
@@ -36,6 +37,8 @@ export interface BuildBusiness {
   /** The domain's contact (the business's admin user): only asked for when a domain is bought. */
   contactFirstName?: string;
   contactLastName?: string;
+  /** Step A's "Year you started" ('2016', or '' when not given): the Business Profile's foundedYear (template library screens). */
+  foundedYear?: string;
 }
 
 /** Who a bought domain is registered to: the business, with its admin user as the contact (Brandon, 6 Nov 2026). */
@@ -53,8 +56,11 @@ export interface BuildBrand {
   hasBrand: boolean;
   suggested: { colors: BuildColors & { text?: string; background?: string }; fonts: { heading: string; body: string }; because: string };
   fontChoices?: { value: string; label: string }[];
-  /** Step B's pictures: the owner's own, or marked stand-ins. */
-  pictures?: { about?: { src: string; alt: string } | null; gallery?: { src: string; alt: string }[] };
+  /**
+   * Step B's pictures: the owner's own, or marked stand-ins. By place: about (today's one photo address), and on a
+   * template build hero and service:<title in lower case> too (templateScreens.ts photoSlots).
+   */
+  pictures?: Record<string, { src: string; alt: string; assetId?: string } | null | undefined>;
   pictureChoice?: 'upload' | 'standins';
 }
 
@@ -137,7 +143,7 @@ export interface BuildView {
   siteType: 'static' | 'wordpress';
   look: string;
   steps: BuildStep[];
-  result: { pages: { id: string; title: string; slug: string }[]; standIns: { page: string; what: string }[]; warnings: { step: string; note: string }[]; address?: { url: string | null; address: string } | null } | null;
+  result: { pages: { id: string; title: string; slug: string }[]; standIns: { page: string; what: string }[]; warnings: { step: string; note: string }[]; address?: { url: string | null; address: string } | null; content?: TemplateContent } | null;
   error: string | null;
   previewUrl: string | null;
   previewPublishedAt: string | null;
@@ -159,6 +165,11 @@ export interface Prefill {
   path: 'self_serve' | 'consulting';
   /** Step B's logo: may this business make one here (Creative Studio; null allowed = undecided = locked). */
   logo?: LogoAnswers;
+  /**
+   * The template library's screens (Year you started, Upload your photos, Try another style, what was left out):
+   * on only when arion-api's ARION_TEMPLATE_CONTENT is on for this website (default off). Absent = off.
+   */
+  templatePath?: { on: boolean; pictureCap: number };
 }
 
 /** Setup's logo, kept: its lasting address (the Brand kit's logo) and a picture to show now. */
@@ -289,6 +300,10 @@ export function buildApi(t: BuildTransport) {
     /** Ask ARGUS in setup's logo editor. */
     logoWrite: (prompt: string, current: string | null) => t<{ options: string[] }>('/logo/ask', { method: 'POST', body: { action: 'write', prompt, current } }),
     logoPicture: (prompt: string) => t<{ picture: { src: string; assetId: string | null; alt: string } }>('/logo/ask', { method: 'POST', body: { action: 'picture', prompt }, timeoutMs: 180_000 }),
+    /** Step B on a template build: one of the owner's photos, kept in the Media Library; its lasting address comes back. */
+    photo: (data: string, filename: string) => t<{ url: string; assetId: string | null; previewUrl: string }>('/photo', { method: 'POST', body: { data, filename }, timeoutMs: 90_000 }),
+    /** G. Ready on a template build: Try another style (the same answers, other words and layout). */
+    restyle: () => t<{ build: BuildView; reused?: boolean }>('/restyle', { method: 'POST', body: {} }),
   };
 }
 

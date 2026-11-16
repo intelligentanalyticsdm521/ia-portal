@@ -4,7 +4,10 @@ import type { HelpTopic } from "./types";
 // buildInterview.ts and WebsiteAiUpdate.tsx (scope SCOPE_AI_WEBSITE_INTERVIEW_2026-11-06,
 // approved by Brandon 6 Nov 2026: ARGUS asks on the side after the basic form, at most
 // a few questions; the Shop is ARION Pro and up, with a products form; the read-back
-// before the build; Update my whole site with AI on Website > Overview).
+// before the build; Update my whole site with AI on Website > Overview). 16 Nov 2026: the template library's
+// screens (walks/MOCKUP_TEMPLATE_LIBRARY_SCREENS_2026-11-16.html; src/arion/build/templateScreens.ts): Year you
+// started, up to 6 photos, Try another style and what was left out, shown only when the website is written from
+// the owner's answers (arion-api ARION_TEMPLATE_CONTENT on for that website).
 export const TOPIC: HelpTopic = {
   id: "ai-website-build",
   group: "arion",
@@ -19,7 +22,7 @@ export const TOPIC: HelpTopic = {
   // with AI" (rel3) into this one; its Tour of steps A to G and the Website Tour, and its Self Guided, live here.
   tour: [
     "arion.arion_website_overview",
-    "arion.newsite_build", "arion.newsite_brand", "arion.newsite_look", "arion.newsite_pages_pick", "arion.newsite_address", "arion.newsite_building", "arion.newsite_ready",
+    "arion.newsite_build", "arion.newsite_brand", "arion.newsite_look", "arion.newsite_pages_pick", "arion.newsite_address", "arion.newsite_building", "arion.newsite_ready", "arion.newsite_restyle",
     "arion.newsite_pages", "arion.newsite_edit", "arion.newsite_studio", "arion.newsite_parts", "arion.newsite_publish",
   ],
   selfGuided: ["arion.newsite_pages", "arion.newsite_edit", "arion.newsite_parts", "arion.newsite_publish"],
@@ -36,9 +39,11 @@ export const TOPIC: HelpTopic = {
     "add products to my shop page",
     "get my old website back",
     "what will my website say",
+    "try another style",
+    "upload photos for my website",
   ],
-  minutes: 6,
-  updated: "2026-11-11",
+  minutes: 7,
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What it is",
@@ -88,6 +93,20 @@ export const TOPIC: HelpTopic = {
         "Update my whole site: your website stays at its address, so there is nothing to pick. The note says This replaces your website's pages with a new version, and the version you have now is kept. Press Build the new version.",
         "Building your website shows the progress, usually 3 to 5 minutes. Then Your website is ready shows it as built.",
         "Your answers so far are kept in this browser while you work, the conversation with IDA and your products included, so a refresh does not start over.",
+      ],
+    },
+    {
+      heading: "Steps: when your website is written from your answers",
+      text: [
+        "For some kinds of business (lawn care, cleaning, roofing, heating and cooling, plumbing and electrical, with more to come) your website can be written from your own answers in our library of website words, with no AI writing. It says only what you told us: a sentence that needs something you did not give is left out, never guessed. When it is switched on for your website, these steps show.",
+      ],
+      steps: [
+        "On Tell us about your business, Year you started sits beside How you sound. It is optional: your website says how long you have been in business only when you fill it in. A year that is not a year stops Next with Year you started: use a year like 2016.",
+        "On Your brand, under Pictures, pick Use my own job photos. Up to 6 places show: Top of your Home page, Your About page and a page for each of your first 4 services. Press Upload a photo on a place (PNG, JPG, WEBP or GIF, 15 MB at most), or paste the photo's address. Change the photo replaces it and Remove takes it out.",
+        "Any place you leave empty gets a drawn stand-in in your brand colors, marked until you add a photo in Website Studio. While it builds, the pictures line says Your photos are used. The other places get drawn stand-ins until you add yours in Website Studio.",
+        "On Your website is ready, press Try another style for the same facts in other words and another layout. It builds again and Ready comes back; press it as often as you like. The style you had is kept in Versions in Website Studio.",
+        "If part of a page had nothing true to say, Your website can say more lists it, for example Services page, Questions and answers: add your opening hours or the towns you work in. Press Add them and build again: your business details open with every answer kept, and Build my website builds it again.",
+        "When your consultant builds it for you, Ready also shows them the IDA Basic check: how many checks passed (your name on Home, your phone shown, nothing said twice, easy to read, no reviews, written in your voice) and any that did not.",
       ],
     },
     {
