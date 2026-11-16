@@ -94,8 +94,9 @@ describe("1. the rail is the scope's ARION navigation", () => {
   test("Website: Overview, Pages, Posts, Media, Menus, Brand & Layout, Shop, Staging", () => {
     assert.deepEqual(labels("Website"), ["Overview", "Pages", "Posts", "Media", "Menus", "Brand & Layout", "Shop", "Staging"]);
   });
-  test("Hosting: Overview, Domain & DNS, Security, Backups", () => {
-    assert.deepEqual(labels("Hosting"), ["Overview", "Domain & DNS", "Security", "Backups"]);
+  // 16 Nov 2026: Mailboxes joined Hosting (MOCKUP_BUSINESS_MAILBOXES_2026-11-10: Digital Presence (ARION) > Hosting > Mailboxes).
+  test("Hosting: Overview, Domain & DNS, Security, Backups, Mailboxes", () => {
+    assert.deepEqual(labels("Hosting"), ["Overview", "Domain & DNS", "Security", "Backups", "Mailboxes"]);
   });
   test("Website Analytics: Overview, Traffic, Audience, Content, Conversions, Site speed", () => {
     assert.deepEqual(labels("Website Analytics"), ["Overview", "Traffic", "Audience", "Content", "Conversions", "Site speed"]);

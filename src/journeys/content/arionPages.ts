@@ -322,6 +322,57 @@ export const ARION_PAGES: PageContentMap = {
       "Your site is backed up automatically and you can roll back to an earlier day yourself. Look at this once so you believe it: the reason most owners never touch their own website is fear of breaking it permanently. You can't.",
   },
 
+  // 16 Nov 2026: Hosting > Mailboxes (item 7.7, knowledge-base/walks/MOCKUP_BUSINESS_MAILBOXES_2026-11-10.html;
+  // words read from src/arion/pages/hosting/HostingMailboxes.tsx and src/lib/mailboxesApi.ts). The practice
+  // opens Add mailbox and stops before Make mailbox, which makes a real mailbox on the business's domain.
+  arion_mailboxes: {
+    title: "Mailboxes: email on your own domain",
+    body:
+      "Business email on your own domain, like info@ or sales@. Your plan includes some (Standard 1, Pro 3, Business 10; on Free your own domain brings one), and more can be added on Plan & Pricing > Add-ons. Each mailbox shows its size and how many emails it sends a day.",
+    onPage: [
+      {
+        title: "Your mailboxes and how many you have",
+        body: "The top line says how many of your plan's mailboxes are used. Add mailbox makes a new one. When every mailbox is in use, it says so with a link to add another on Plan & Pricing > Add-ons.",
+        targetSelector: '[data-tour="mailboxes-header"]',
+        placement: "bottom",
+      },
+      {
+        title: "Ready, or IDA is setting this up",
+        body: "Ready means you can use it now: New password sets a new one (shown once), Remove deletes it. IDA is setting this up means a step on our side is not done yet; you do not need to do anything, and it turns Ready by itself.",
+        targetSelector: '[data-tour="mailboxes-table"]',
+        placement: "top",
+        whenMissing: "The list shows once you have a mailbox.",
+      },
+      {
+        title: "Your domain's email records",
+        body: "The records your domain needs so mail reaches these mailboxes and is trusted. Where IDA looks after your domain, IDA adds them for you. If your mail goes somewhere else today, nothing moves until you press Switch my mail here.",
+        targetSelector: '[data-tour="mailboxes-records"]',
+        placement: "top",
+        whenMissing: "Email records show once your domain is connected.",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="mailboxes-add"]',
+        advance: "click",
+        waitForMs: 8000,
+        title: "Add mailbox",
+        body: "Press Add mailbox. If every mailbox in your plan is in use, it says so here with a link to add another.",
+        placement: "bottom",
+        whenMissing: "Add mailbox shows once your own domain is connected to your website.",
+      },
+      {
+        targetSelector: '[data-tour="mailbox-form"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Name the mailbox",
+        body: "Type the part before the @ (for example info or sales) and, if you like, the name people see when you write to them. Make mailbox makes it for real and shows its password once, so this practice stops here: press Cancel, then Next.",
+        placement: "bottom",
+        whenMissing: "The form shows after Add mailbox when your plan has a mailbox left.",
+      },
+    ],
+  },
+
   // ── Moved by the 22 Oct 2026 navigation: Security (Hosting), Site speed (Website Analytics), Media (Website) ──
   arion_website_security_overview: {
     title: "Security: scans, sign-in protection, and the WordPress tabs",

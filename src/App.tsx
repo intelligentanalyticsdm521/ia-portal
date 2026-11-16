@@ -156,6 +156,8 @@ const SpamMonitorPageAdmin = lazy(() => import('./pages/admin/SpamMonitorPage'))
 const FreeWebsitesPageAdmin = lazy(() => import('./pages/admin/FreeWebsitesPage'));
 // Item 5.6 (MOCKUP_EMAIL_SENDING_LIMITS screens 4 and 5): IDA staff's Email senders.
 const EmailSendersPageAdmin = lazy(() => import('./pages/admin/EmailSendersPage'));
+// Business mailboxes: Platform admin > Mailboxes waiting (MOCKUP_BUSINESS_MAILBOXES screen 4, 16 Nov 2026), founder only.
+const MailboxesWaitingPageAdmin = lazy(() => import('./pages/admin/MailboxesWaitingPage'));
 // Agents across businesses — the founder's rollup, and the ONLY surface that
 // shows what agent work costs us. LUMEN's /il/admin routes 403 non-founders
 // on their own, so the route gate here is belt, not braces.
@@ -371,6 +373,16 @@ export function App() {
             {/* IL-1 — the Intelligence Layer instrument panel. LUMEN's
                 /api/v1/il/admin routes 403 non-founders independently, so a
                 direct API call can't bypass this either. */}
+            <Route path="admin/mailboxes-waiting" element={<RequireFounderRoute />}>
+              <Route
+                index
+                element={
+                  <Suspense fallback={<AdminRouteLoading />}>
+                    <MailboxesWaitingPageAdmin />
+                  </Suspense>
+                }
+              />
+            </Route>
             <Route path="admin/free-websites" element={<RequireFounderRoute />}>
               <Route
                 index
