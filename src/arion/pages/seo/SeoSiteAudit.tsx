@@ -60,8 +60,8 @@ export function SeoSiteAudit() {
       <AddonUpsell
         title="SEO Tools: Add-on not active"
         description="Site health monitoring, issue tracking, and historical trends from our own crawl of your website."
-        price="$24.99"
-        planName="Starter"
+        price="$49.99"
+        planName="Essentials"
       />
     );
   }

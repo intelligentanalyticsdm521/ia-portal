@@ -134,8 +134,8 @@ export function SeoReports() {
       <AddonUpsell
         title="SEO Tools: Add-on not active"
         description="Make SEO reports from your own numbers and send them every week or month."
-        price="$24.99"
-        planName="Starter: 10 keywords"
+        price="$49.99"
+        planName="Essentials: 25 keywords"
       />
     );
   }

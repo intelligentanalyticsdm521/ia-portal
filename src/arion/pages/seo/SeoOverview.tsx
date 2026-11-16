@@ -98,8 +98,8 @@ export function SeoOverview() {
       <AddonUpsell
         title="SEO Tools: Add-on not active"
         description="Full SEO intelligence across Google, Bing, and AI search engines."
-        price="$24.99"
-        planName="Starter"
+        price="$49.99"
+        planName="Essentials"
       />
     );
   }

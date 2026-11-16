@@ -73,8 +73,8 @@ export function SeoRankings() {
       <AddonUpsell
         title="SEO Tools: Add-on not active"
         description="Track keyword positions across Google, Bing, and AI search engines."
-        price="$24.99"
-        planName="Starter"
+        price="$49.99"
+        planName="Essentials"
       />
     );
   }
