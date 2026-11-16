@@ -14,6 +14,10 @@
 //   P1 savePayload stops sending reply_mode 'intake'      -> "Save sends every field, IDA Intake on"
 //   P2 the IDA Basic lock names the wrong plan            -> "IDA Basic for websites is shown, locked"
 //   P3 lookFrom's "?" header says the label                -> "the same face as LUMEN"
+// Phase 2 (16 Nov 2026, IDA Basic for websites), each broken by hand, red, restored:
+//   P4 savePayload sends reply_mode 'intake' always        -> "Phase 2: Save sends IDA Basic for websites"
+//   P5 the card unlocks IDA Basic for a refused plan        -> "IDA Basic for websites is shown, locked"
+//   P6 previewConfig opens with the topics in basic mode   -> "Phase 2: the preview opens with the first two of Your answers"
 
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -25,6 +29,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { JSDOM } from "jsdom";
 import {
   cardStateFrom, savePayload, cardProblem, lookFrom, ctaFrom, previewConfig, previewDocument, topicsShown, answerFor, groupReply, pageButton, textOn, DEFAULT_WORDING,
+  QUESTION_LIMITS, PERSON_LINE,
 } from "../src/lib/websiteChat.ts";
 
 const ROOT = new URL("../", import.meta.url);
@@ -56,6 +61,40 @@ test("Save sends every field, IDA Intake on (P1); the owner's topic edits are hi
   assert.deepEqual(b.page_list, ["/careers/"]);
   assert.deepEqual(b.intake_topics, { "topic:/snow/": { hidden: true } });
   assert.deepEqual(savePayload({ ...s, pageRule: "all" }).page_list, [], "Every page: no list");
+});
+
+test("Phase 2: a new business starts on IDA Intake, Answer from my website on, Never quote a price off, limit 5; the saved row is read back", () => {
+  const s = cardStateFrom({}, {});
+  assert.deepEqual([s.replyMode, s.answerFromSite, s.noPrices, s.questionLimit], ["intake", true, false, 5]);
+  const saved = cardStateFrom({ reply_mode: "basic", answer_from_site: false, no_prices: true, question_limit: 0 }, {});
+  assert.deepEqual([saved.replyMode, saved.answerFromSite, saved.noPrices, saved.questionLimit], ["basic", false, true, 0]);
+  assert.equal(cardStateFrom({ question_limit: 7 }, {}).questionLimit, 5, "a number the card does not offer reads as the default");
+  assert.deepEqual(QUESTION_LIMITS, [3, 5, 10, 0]);
+});
+
+test("Phase 2: Save sends IDA Basic for websites (P4) with its settings", () => {
+  const b = savePayload({ ...cardStateFrom({}, {}), replyMode: "basic", noPrices: true, questionLimit: 3, answerFromSite: false });
+  assert.equal(b.reply_mode, "basic");
+  assert.deepEqual([b.answer_from_site, b.no_prices, b.question_limit], [false, true, 3]);
+  assert.equal(savePayload(cardStateFrom({}, {})).reply_mode, "intake");
+});
+
+test("Phase 2: the preview opens with the first two of Your answers (P6), answers like the website, counts to the limit", () => {
+  const answers = [
+    { id: 1, question: "Do you salt sidewalks too?", answer: "Yes. Salting is built in.", link: { url: "https://rollinginit.example/services/snow/", title: "Commercial Snow Removal" } },
+    { id: 2, question: "Do you do seasonal contracts?", answer: "Seasonal or per push.", link: null },
+    { id: 3, question: "How much does it cost?", answer: "Every property is quoted.", link: null },
+  ];
+  const c = previewConfig({ ...cardStateFrom({}, {}), replyMode: "basic", questionLimit: 3 }, { businessName: "Rolling In It", brand: {}, topics: [], answers });
+  assert.deepEqual(c.intake.opening.buttons.map((b) => b.label), ["Do you salt sidewalks too?", "Do you do seasonal contracts?"]);
+  assert.equal(c.intake.opening.node_id, "ida-basic");
+  assert.equal(c.intake.placeholder, "Type a question");
+  assert.equal(c.basic.limit, 3);
+  assert.equal(c.basic.person_line, PERSON_LINE);
+  assert.deepEqual(c.basic.answers[0].source, { url: "https://rollinginit.example/services/snow/", title: "Commercial Snow Removal" });
+  const intakeOnly = previewConfig(cardStateFrom({}, {}), { businessName: "Rolling In It", brand: {}, topics: [], answers });
+  assert.equal(intakeOnly.basic, null, "IDA Intake: no answers in the preview");
+  assert.equal(intakeOnly.intake.placeholder, "Type what you need");
 });
 
 test("Save says what is missing, in words", () => {
@@ -212,16 +251,26 @@ const TOPICS = [
   { key: "topic:/services/salting/", id: "t2", found: "Salting and De-icing", label: "Salting and De-icing", url: "https://rollinginit.example/services/salting/", hidden: false, answer: "" },
 ];
 
-async function mountCard(site = SITE, topics = TOPICS) {
+const ANSWERS = [
+  { id: 11, question: "Do you salt sidewalks too?", answer: "Yes. Salting and de-icing are built into every commercial snow visit.", link: { url: "https://rollinginit.example/services/snow/", title: "Commercial Snow Removal" } },
+];
+const PAGES = [{ url: "https://rollinginit.example/", title: "Rolling In It" }, { url: "https://rollinginit.example/service-area/", title: "Service Area" }];
+
+async function mountCard(site = SITE, topics = TOPICS, meta = META) {
   api.calls = [];
-  api.answer = async (m, p) => {
+  let nextId = 20;
+  api.answer = async (m, p, body) => {
     if (m === "GET" && p.endsWith("/intake")) return { data: topics };
+    if (m === "GET" && p.endsWith("/answers")) return { data: ANSWERS };
+    if (m === "GET" && p.endsWith("/pages")) return { data: PAGES };
+    if (m === "POST" && p.endsWith("/answers")) return { data: { id: nextId++, question: body.question, answer: body.answer, link: body.link_url ? { url: body.link_url, title: body.link_title } : null } };
+    if (m === "DELETE") return { data: { removed: true } };
     if (m === "GET" && p.includes("booking-pages")) throw new Error("SPARK API 403: {}");
     if (m === "PUT") return { data: {} };
     return {};
   };
   let card;
-  await ui.act(async () => { card = ui.mount({ site, meta: META, onSaved: () => {} }); await ticks(); });
+  await ui.act(async () => { card = ui.mount({ site, meta, onSaved: () => {} }); await ticks(); });
   await ui.act(async () => { await ticks(); });
   return card;
 }
@@ -239,14 +288,49 @@ test("the sections in the mockup's order, under the website", async () => {
   } finally { card.unmount(); }
 });
 
-test("IDA Basic for websites is shown, locked (P2): IDA Intake picked, the plan lock card with SPARK Pro", async () => {
-  const card = await mountCard();
+test("IDA Basic for websites is shown, locked (P2, P5) on a plan without it: IDA Intake picked, the plan lock card with SPARK Pro", async () => {
+  const card = await mountCard(SITE, TOPICS, { ...META, basic: { state: "refused", needs: "SPARK Pro" } });
   try {
     const words = text(card.host);
     assert.ok(words.includes("Not in your plan"));
     assert.ok(words.includes("Upgrade to SPARK Pro to turn it on."));
     assert.ok(words.includes("Your chat keeps working as IDA Intake until then."));
     assert.equal(card.host.querySelector('[aria-disabled="true"]') !== null, true, "the mode card cannot be picked");
+    assert.equal(radio(card.host, "IDA Basic for websites SPARK PRO"), undefined, "no radio to pick it");
+    assert.equal(card.host.querySelector("[data-your-answers]"), null, "no editor behind the lock");
+    await click(button(card.host, "Save"));
+    assert.equal(api.calls.find((c) => c.method === "PUT").body.reply_mode, "intake");
+  } finally { card.unmount(); }
+});
+
+test("Phase 2 on SPARK Pro: pick IDA Basic for websites, add and remove an answer, Never quote a price, the limit, and Save sends it", async () => {
+  const card = await mountCard(SITE, TOPICS, { ...META, basic: { state: "allowed", usage_percent: 21, default_limit: 5 } });
+  try {
+    const words = text(card.host);
+    assert.ok(words.includes("Off. Your chat uses IDA Intake. Pick IDA Basic for websites above to answer typed questions."));
+    assert.ok(words.includes("This month: 21% used"));
+    assert.ok(words.includes("1 unit of AI usage per answer. Buttons and IDA Intake use none."));
+    assert.ok(words.includes("Do you salt sidewalks too?") && words.includes("Link: Commercial Snow Removal"), "Your answers, with their page");
+    const pick = [...card.host.querySelectorAll('input[type="radio"]')].find((r) => text(r.closest("label")).startsWith("IDA Basic for websites"));
+    await click(pick);
+    assert.equal(card.host.querySelector("[data-basic-off]"), null, "on: the Off line goes");
+    await click(button(card.host, "+ Add an answer"));
+    await type(card.host.querySelector('input[aria-label="The question"]'), "What areas do you serve?");
+    await type(card.host.querySelector('textarea[aria-label="Your answer"]'), "The Des Moines metro.");
+    const sel = card.host.querySelector('select[aria-label="The page this answer links to"]');
+    await ui.act(async () => { sel.value = "https://rollinginit.example/service-area/"; sel.dispatchEvent(new window.Event("change", { bubbles: true })); await ticks(); });
+    await click(button(card.host, "Add"));
+    const posted = api.calls.find((c) => c.method === "POST");
+    assert.equal(posted.path, `/api/v1/chat/sites/${SITE.site_id}/answers`);
+    assert.deepEqual(posted.body, { question: "What areas do you serve?", answer: "The Des Moines metro.", link_url: "https://rollinginit.example/service-area/", link_title: "Service Area" });
+    assert.ok(text(card.host).includes("Link: Service Area"));
+    await click(card.host.querySelector('button[aria-label="Remove Do you salt sidewalks too?"]'));
+    assert.equal(api.calls.find((c) => c.method === "DELETE").path, `/api/v1/chat/sites/${SITE.site_id}/answers/11`);
+    await click(card.host.querySelector('input[aria-label="Never quote a price"]'));
+    await click(radio(card.host, "3"));
+    await click(button(card.host, "Save"));
+    const put = api.calls.find((c) => c.method === "PUT");
+    assert.deepEqual([put.body.reply_mode, put.body.no_prices, put.body.question_limit, put.body.answer_from_site], ["basic", true, 3, true]);
   } finally { card.unmount(); }
 });
 

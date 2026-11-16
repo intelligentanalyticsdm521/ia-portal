@@ -704,12 +704,12 @@ export const SPARK_PAGES: PageContentMap = {
       },
     ],
   },
-  // Website chat stops: Ask your business, Phase 1 (approved mockup 15 Nov 2026,
-  // components/spark/WebsiteChatSettings.tsx).
+  // Website chat stops: Ask your business, Phase 1 and Phase 2 (approved mockup 15 Nov 2026,
+  // components/spark/WebsiteChatSettings.tsx). Phase 2 (16 Nov 2026): IDA Basic for websites.
   spark_lead_sources: {
     title: "Lead sources: your website chat and the places that collect inquiries",
     body:
-      "Your website chat is the first card: a bubble on your website, dressed in your own name and colors, that answers with your own products and services and hands visitors your button. Below it, the places that already collect inquiries for you: a Google Ads lead form today, more platforms as they open up. Every chat and every lead lands in your Lead Inbox.",
+      "Your website chat is the first card: a bubble on your website, dressed in your own name and colors, that answers with your own products and services (and, on SPARK Pro, your visitors' typed questions from your own answers and pages) and hands visitors your button. Below it, the places that already collect inquiries for you: a Google Ads lead form today, more platforms as they open up. Every chat and every lead lands in your Lead Inbox.",
     onPage: [
       {
         title: "Look: your white label",
@@ -721,7 +721,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "How your chat replies",
         body:
-          "IDA Intake: visitors pick or type what they need, and your chat answers with a short line and your button. No AI, no usage. IDA Basic for websites, which answers typed questions from your website, comes with SPARK Pro.",
+          "IDA Intake: visitors pick or type what they need, and your chat answers with a short line and your button. No AI, no usage. IDA Basic for websites answers typed questions from your own answers and your website, with a link to the right page, 1 unit of AI usage per answer; it comes with SPARK Pro and shows locked before that.",
         targetSelector: '[data-tour="chat-replies"], .spark-page',
         placement: "right",
       },
@@ -737,6 +737,13 @@ export const SPARK_PAGES: PageContentMap = {
         body:
           "The products and services found on your own website, read every time you publish it, grouped the way your menu groups them. Each one is a button; its answer names your business and a See button opens its page. Rename one or untick Show to hide it; nothing has to be typed in.",
         targetSelector: '[data-tour="chat-intake"], .spark-page',
+        placement: "right",
+      },
+      {
+        title: "IDA Basic for websites",
+        body:
+          "Your answers come first, word for word, with no usage. Answer from my website lets IDA read your own pages and link the visitor to the right one; it never makes up a fact. Never quote a price sends every price question to your button. After your question limit (3, 5, 10 or no limit), and whenever your AI usage runs out, the chat goes back to IDA Intake by itself. It never stops.",
+        targetSelector: '[data-tour="chat-basic"], [data-tour="chat-replies"], .spark-page',
         placement: "right",
       },
       {
@@ -775,6 +782,13 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "next",
         title: "Your topics",
         body: "These come from your website. Rename any, or untick Show to hide one. No topics yet? Publish your website in Website Studio and they appear.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="chat-basic"], [data-tour="chat-replies"]',
+        advance: "next",
+        title: "IDA Basic for websites (SPARK Pro)",
+        body: "On SPARK Pro: pick IDA Basic for websites under How your chat replies. Click + Add an answer, type a question your visitors ask and your answer, pick the page it links to and click Add. Then choose Never quote a price and after how many answers it goes back to IDA Intake. Below Pro it shows locked: click Next.",
         placement: "right",
       },
       {

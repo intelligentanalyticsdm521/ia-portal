@@ -1,16 +1,16 @@
 import type { HelpTopic } from "./types";
 
-// Ask your business, Phase 1 (SCOPE_ASK_YOUR_BUSINESS_2026-11-15; approved mockup
+// Ask your business, Phase 1 and Phase 2 (SCOPE_ASK_YOUR_BUSINESS_2026-11-15; approved mockup
 // walks/MOCKUP_ASK_YOUR_BUSINESS_2026-11-15.html). Words checked against
 // src/components/spark/WebsiteChatSettings.tsx and src/pages/spark/SparkLeadSourcesPage.tsx
-// (Website chat), 15 Nov 2026.
+// (Website chat), 15 Nov 2026; IDA Basic for websites added 16 Nov 2026.
 export const TOPIC: HelpTopic = {
   id: "website-chat",
   group: "spark",
   title: "Set up your website chat: your name, your colors, your button",
   short: "Website chat",
   answer:
-    "Your website chat is the bubble on your website. It lives in {path}, under Website chat. That card sets how it looks (your name, icon, colors, greeting, position and pages), how it replies (IDA Intake: your own products and services, then your button), and your button and wording, with a live preview beside it.",
+    "Your website chat is the bubble on your website. It lives in {path}, under Website chat. That card sets how it looks (your name, icon, colors, greeting, position and pages), how it replies (IDA Intake: your own products and services, then your button; or, on SPARK Pro, IDA Basic for websites: answers to typed questions from your own answers and pages), and your button and wording, with a live preview beside it.",
   learn: "To learn how to set it up:",
   path: ["CRM & Marketing", "Leads", "Lead sources"],
   open: { label: "Open Lead sources", route: "/app/services/spark_lead_sources" },
@@ -22,17 +22,18 @@ export const TOPIC: HelpTopic = {
     "how do I white label the chat",
     "how do I change the chat color",
     "how do I change the chat name",
-    "how do I move the chat to the left",
     "how do I hide the chat on a page",
     "how do I change the chat greeting",
-    "what does the chat say to visitors",
     "how do I change the button in the chat",
     "what is IDA Intake",
     "what is IDA Basic for websites",
+    "how do I make my chat answer questions",
+    "how do I add answers to my chat",
+    "how do I stop the chat quoting prices",
     "can I hide powered by IDA AI",
   ],
-  minutes: 5,
-  updated: "2026-11-15",
+  minutes: 7,
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What it is",
@@ -57,8 +58,21 @@ export const TOPIC: HelpTopic = {
     {
       heading: "How your chat replies",
       text: [
-        "IDA Intake is picked: visitors pick or type what they need, and your chat answers with your own short line and your button.",
-        "IDA Basic for websites answers typed questions from your own answers and your website. It comes with SPARK Pro and shows locked until then; your chat keeps working as IDA Intake.",
+        "You pick one. IDA Intake (every plan with website chat): visitors pick or type what they need, and your chat answers with your own short line and your button. No AI, 0 usage.",
+        "IDA Basic for websites (SPARK Pro and up): your buttons still come first and use no usage; a typed question gets an answer from your own answers and your website, with a link to the right page. Each answer from your website uses 1 unit of your AI usage. Below SPARK Pro it shows locked, and your chat keeps working as IDA Intake.",
+        "A new business starts on IDA Intake. Picking IDA Basic for websites and clicking Save turns it on.",
+      ],
+    },
+    {
+      heading: "IDA Basic for websites",
+      steps: [
+        "Under How your chat replies, pick IDA Basic for websites.",
+        "Under Your answers, click + Add an answer. Type a question your visitors ask and your answer in your own words, pick the page it links to (or No link) and click Add. Edit changes one; Remove takes one away. Each is saved at once. Your answers are used first, word for word, and use no AI usage; the first two show as buttons when the chat opens.",
+        "Answer from my website is on: IDA reads your own pages and links the visitor to the right one (the answer shows From: and the page). When your pages do not say, it says it doesn't know and offers your button. It never makes up a fact, never gives an email address and never quotes or makes up a review.",
+        "Never quote a price: off, a price is said only when you wrote it in Your answers or on your pages; on, every price question gets your wording and your button instead.",
+        "Under After how many answers, go back to IDA Intake, pick 3, 5, 10 or No limit. A new business starts at 5. After that many answers your chat shows your wording and your button, then goes on as IDA Intake: it never stops.",
+        "Any visitor who asks for a person gets your button straight away.",
+        "Click Save. Your website answers on the next page load.",
       ],
     },
     {
@@ -92,7 +106,9 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       text: [
         "A website we host in Website Studio gets the bubble on its own when you publish it, while its chat is switched on. Any other website: copy the line under it and paste it into your website just before </body>.",
-        "If you have a live chat workflow, it keeps running exactly as you built it.",
+        "If you have a live chat workflow, it keeps running exactly as you built it. With IDA Basic for websites on, a question typed that the workflow does not take is answered.",
+        "IDA Basic for websites uses your AI usage: 1 unit per answer from your website, shown on the card as This month: and the share used. If your usage runs out, your chat goes back to IDA Intake until the 1st or a boost, nothing on your website says so, and you get the usual usage notice.",
+        "Every question and answer lands in the lead and in your Conversations inbox.",
       ],
     },
   ],
