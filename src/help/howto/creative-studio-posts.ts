@@ -7,7 +7,7 @@ import { BRAND } from "../../config/brand";
 // (Social Hub and its post builder), src/pages/myBrand/TemplateStudioPage.tsx (Canvas Studio), AssetLibraryPage.tsx (Media Studio)
 // and, 11 Nov 2026, src/design/ui/PostPictureStudio.tsx with src/design/postPicture.ts (Create this with Canvas Studio,
 // Edit in Media Studio and Use in this post, from inside the post builder)
-// and, 16 Nov 2026, src/pages/myBrand/SocialChannelsPage.tsx (Connect on the LinkedIn card)
+// and, 16 Nov 2026, src/pages/myBrand/SocialChannelsPage.tsx (Connect on the LinkedIn card; Reconnect on the Facebook card)
 // and src/pages/myBrand/BrandKitPage.tsx (Brand kit). 11 Nov 2026 (the port of the older Creative Studio's
 // tools): src/design/tools.ts, src/design/widgets/toolOptions.ts and design.ts (Shape, Frame, Grid, Chart),
 // src/design/ui/StyleControls.tsx (Text gradient, Background), src/design/ui/ImageTools.tsx (Remove background)
@@ -65,6 +65,15 @@ export const TOPIC: HelpTopic = {
         "Sign in to LinkedIn as a person who manages your company page on LinkedIn, then press Allow.",
         "The window closes and the LinkedIn card says Connected with your company page's name. Posts go out as the company page, not as you.",
         "LinkedIn posts are feed posts only (no Stories or Reels). Under Destinations in the post builder, tick LinkedIn.",
+      ],
+    },
+    {
+      heading: "Steps: get your Facebook post numbers",
+      steps: [
+        "Open Social Channels: ask IDA \"open social channels\", or on Digital Presence → Creative Studio → Social Hub press New post, then Connect → beside a channel that says Not connected.",
+        "If the Facebook card says Reconnect to get Facebook post numbers, press Reconnect on that card. A Facebook window opens.",
+        "Sign in to Facebook, choose the same Page, and allow everything Facebook asks for.",
+        "The window closes and the card says Connected, without the Reconnect line. Your posts keep going out either way; the views, reactions and clicks of your Facebook posts show on Social Hub after the next daily update.",
       ],
     },
     {
