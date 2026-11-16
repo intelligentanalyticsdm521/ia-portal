@@ -644,7 +644,7 @@ export const FEATURE_TERMS: Record<string, PageTerm> = {
     synonyms: ["storage", "space", "file space"],
     steps: ["Open Digital Presence > Creative Studio > Media Studio and delete pictures or videos you no longer use.", "Try the upload again.", "Still full: open Plan & Pricing and move up a plan."],
   }),
-  my_brand_social_networks: T("How many social networks you can connect: 1 on Free, Facebook and Instagram on Standard, every network on Pro and Business. Connecting one more than your plan allows says so; disconnect one or upgrade. Reconnecting a network you already have is always allowed.", ["how many social accounts can I connect", "why can't I connect instagram", "social network limit", "connect another network"], {
+  my_brand_social_networks: T("How many social networks you can connect: 1 on Free, Facebook and Instagram on Standard, every network on Pro and Business. Connecting one more than your plan allows says so on Social Channels, with the plan that connects more. Reconnecting a network you already have is always allowed.", ["how many social accounts can I connect", "why can't I connect instagram", "social network limit", "connect another network"], {
     synonyms: ["social channels", "connected accounts"],
   }),
   my_brand_social_posts_month: T("How many social posts you can make a month: 10 on Free, no limit on Standard and up. After the 10th, a new post waits for next month or for ARION Standard; a note shows from the 8th.", ["how many posts can I make", "why can't I post", "post limit", "posts a month"], {
