@@ -50,7 +50,8 @@ export interface OptionSpec {
   /**
    * The right-panel tab it shows in: the Content tab when absent; "style" or
    * "advanced" where the approved mockup puts it there (Media Studio: the
-   * Icon's Look and the Text mark's Tagline are under Style, 16 Nov 2026).
+   * Icon's Look and the Text mark's Tagline are under Style, 16 Nov 2026;
+   * Canvas parity: a Line's Color and Thickness, a Table's Cells, 16 Nov 2026).
    */
   tab?: "style" | "advanced";
   default: string | number | boolean;

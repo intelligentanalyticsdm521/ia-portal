@@ -378,14 +378,15 @@ export function TemplateStudioPage() {
       loading={galleryLoading}
       error={galleryError}
     >
-      {/* Where the old editor used to open: what the new one does not do yet, so nobody loses work silently. */}
-      <details data-testid="canvas-not-yet" data-tour="canvas-not-yet" className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+      {/* Where the old editor used to open: what the new one does not do yet, so nobody loses work silently.
+          Empty since the Canvas parity build of 16 Nov 2026, so the box is not shown. */}
+      {OLD_EDITOR_ONLY.length > 0 && <details data-testid="canvas-not-yet" data-tour="canvas-not-yet" className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
         <summary className="cursor-pointer font-semibold">What the new editor does not do yet</summary>
         <ul className="mt-1 list-disc pl-5">
           {OLD_EDITOR_ONLY.map((x) => <li key={x}>{x}</li>)}
         </ul>
         <p className="mt-1">A design from the old editor that uses one of these says so before it opens, and you can keep a copy of the original first.</p>
-      </details>
+      </details>}
       {cardError && <div className="mb-3 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">{cardError}</div>}
       {cards.length === 0 && !galleryLoading ? (
         <EmptyState onNew={() => setChoosing(true)} />

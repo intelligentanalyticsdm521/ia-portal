@@ -16,6 +16,7 @@ import { WIDGETS } from "../widgets";
 import { browserMeasure, useFontsLoaded } from "./textMeasure";
 import { downloadIconPack, downloadVersionsZip, VERSION_LABEL, versionSvg } from "./logoFiles";
 import { inlineImages, printHtml, rasterize, saveBlob, svgBase64 } from "./exporters";
+import { cropMarksSvg, downloadSettingsOf, marginOf, pagesPicked, readyGuideLines, type PageGuides, type TidyHow } from "../canvasPage";
 import { imagePdfFromPngDataUrl } from "../../builder/adapters/mybrand/pdf";
 
 function blobDataUrl(b: Blob): Promise<string> {
@@ -61,9 +62,13 @@ function stageImage(src: string): Promise<void> {
   });
 }
 
-export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelectMore, onSelectMany, onMove, onMoveMany, box, onKey, onContext, onText, onFrame }: {
+export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelectMore, onSelectMany, onMove, onMoveMany, box, onKey, onContext, onText, onFrame, guides, draw }: {
   doc: DesignDoc;
   kit: BrandKit;
+  /** A Drawing selected with Draw on (Canvas parity 16 Nov 2026): the pointer draws in its box instead of moving it. */
+  draw?: { id: string; pen: { tool: string; width: number; see: number; color: string }; onStroke: (points: [number, number][]) => void; onErase: (points: [number, number][]) => void } | null;
+  /** This design > Guides (Canvas parity 16 Nov 2026): rulers, margins, the bleed and cut line, ready guides. Drawn in the editor only. */
+  guides?: PageGuides;
   selected: string | null;
   /** Also selected (Shift-click, a drag box or a group), after `selected`. */
   others?: string[];
@@ -100,7 +105,7 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
   const frame = useRef<HTMLIFrameElement | null>(null);
   // Words break where the real font does (item 22); re-wrapped when the page's fonts finish loading.
   const fontsLoaded = useFontsLoaded();
-  const compiled = useMemo(() => compileCanvas(doc, { kit, annotate: true, measure: browserMeasure() }), [doc, kit, fontsLoaded]);
+  const compiled = useMemo(() => compileCanvas(doc, { kit, annotate: true, measure: browserMeasure(), now: Date.now() }), [doc, kit, fontsLoaded]);
   const fit = Math.min(1, (box.w - 40) / compiled.width, (box.h - 40) / compiled.height);
   const scale = zoom === "fit" ? fit : zoom;
   // One page for the stage, loaded once: each change is drawn into it (canvasPainter), never a new page, so the
@@ -261,6 +266,7 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
       <div style={{ position: "relative", margin: "auto", flex: "none", width: compiled.width * scale, height: compiled.height * scale, boxShadow: "0 6px 30px rgba(0,0,0,.18)" }}>
         <iframe ref={frame} title="Design" sandbox="allow-same-origin" srcDoc={STAGE_HTML} onLoad={onLoad} data-scale={scale.toFixed(3)}
           style={{ border: 0, width: compiled.width, height: compiled.height, transform: `scale(${scale})`, transformOrigin: "0 0", display: "block", pointerEvents: handleDragging ? "none" : undefined }} />
+        {guides && <GuidesOverlay doc={doc} guides={guides} scale={scale} off={off} offY={offY} box={compiled.box} />}
         {(band || selection.length > 1) && (
           <div aria-hidden="true" data-testid="ds-canvas-band" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 4 }}>
             {band && <div style={{ position: "absolute", left: (band.x + off) * scale, top: (band.y + offY) * scale, width: band.w * scale, height: band.h * scale, border: "1px solid #38BDF8", background: "rgba(56,189,248,.12)" }} />}
@@ -270,7 +276,11 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
             })()}
           </div>
         )}
-        {one && !editing && onFrame && (() => {
+        {draw && one === draw.id && !editing && (() => {
+          const f = overlayFrame(doc, one, null);
+          return f ? <DrawLayer f={f} scale={scale} off={off} offY={offY} pen={draw.pen} onStroke={draw.onStroke} onErase={draw.onErase} /> : null;
+        })()}
+        {one && !editing && onFrame && !(draw && one === draw.id) && (() => {
           // The outline sits on the widget's current place (a draft made before a move is never drawn).
           const f = overlayFrame(doc, one, draft);
           if (!f) return null;
@@ -337,6 +347,144 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
   );
 }
 
+/**
+ * Drawing on the page (the Drawing widget, Canvas parity 16 Nov 2026): while a
+ * Drawing is selected and Draw is on, the pointer draws inside its box. Points
+ * are kept as shares (0 to 1000) of the box, turned back if the box is turned;
+ * Shift draws a straight line; the eraser takes away the lines it touches.
+ */
+function DrawLayer({ f, scale, off, offY, pen, onStroke, onErase }: {
+  f: Frame;
+  scale: number;
+  off: number;
+  offY: number;
+  pen: { tool: string; width: number; see: number; color: string };
+  onStroke: (points: [number, number][]) => void;
+  onErase: (points: [number, number][]) => void;
+}) {
+  const [pts, setPts] = useState<[number, number][] | null>(null);
+  const L = (f.x + off) * scale, T = (f.y + offY) * scale, Wd = f.w * scale, Ht = f.h * scale;
+  const toBox = (e: React.PointerEvent, el: HTMLElement): [number, number] => {
+    const b = el.getBoundingClientRect();
+    const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+    const a = (-(f.rotate ?? 0) * Math.PI) / 180;
+    const dx = e.clientX - cx, dy = e.clientY - cy;
+    const rx = dx * Math.cos(a) - dy * Math.sin(a), ry = dx * Math.sin(a) + dy * Math.cos(a);
+    return [Math.max(0, Math.min(1000, ((rx + Wd / 2) / Math.max(1, Wd)) * 1000)), Math.max(0, Math.min(1000, ((ry + Ht / 2) / Math.max(1, Ht)) * 1000))];
+  };
+  const done = () => {
+    if (pts && pts.length) (pen.tool === "eraser" ? onErase : onStroke)(pts);
+    setPts(null);
+  };
+  return (
+    <div data-testid="ds-draw-layer" title={pen.tool === "eraser" ? "Drag over a line to erase it" : "Draw here (Shift: a straight line)"}
+      style={{ position: "absolute", left: L, top: T, width: Wd, height: Ht, zIndex: 5, cursor: "crosshair", outline: "1.5px dashed #8B3DFF", transform: f.rotate ? `rotate(${f.rotate}deg)` : undefined, transformOrigin: "50% 50%", touchAction: "none" }}
+      onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* still drawing */ } setPts([toBox(e, e.currentTarget)]); }}
+      onPointerMove={(e) => { if (!pts) return; const p = toBox(e, e.currentTarget); setPts(e.shiftKey ? [pts[0], p] : [...pts, p]); }}
+      onPointerUp={done} onPointerCancel={done}>
+      {pts && (
+        <svg width="100%" height="100%" viewBox="0 0 1000 1000" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+          <polyline points={pts.map(([x, y]) => `${x},${y}`).join(" ")} fill="none" stroke={pen.tool === "eraser" ? "#94A3B8" : pen.color.startsWith("#") ? pen.color : "#8B3DFF"} strokeWidth={Math.max(1, pen.width * scale)} vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={pen.tool === "eraser" ? "6 4" : undefined} />
+        </svg>
+      )}
+    </div>
+  );
+}
+
+/**
+ * This design > Guides on the stage (approved Canvas mockup, Canvas parity 16
+ * Nov 2026): rulers along the top and left (a mark every 50 px, a number every
+ * 100), the margins as a dashed line, the bleed's cut line in red, and the
+ * ready guides (3 columns, 12 columns, 3 by 3). Never in a download.
+ */
+function GuidesOverlay({ doc, guides, scale, off, offY, box }: { doc: DesignDoc; guides: PageGuides; scale: number; off: number; offY: number; box: { width: number; height: number; bleed: number } }) {
+  const m = marginOf(doc);
+  const lines = readyGuideLines(guides.ready, box.width, box.height);
+  const L = (v: number) => (v + off) * scale, T = (v: number) => (v + offY) * scale;
+  const ticks = (len: number) => Array.from({ length: Math.floor(len / 50) + 1 }, (_, i) => i * 50);
+  return (
+    <div aria-hidden="true" data-testid="ds-canvas-guides" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 3 }}>
+      {guides.margins && <div data-testid="ds-guide-margins" style={{ position: "absolute", left: L(m), top: T(m), width: (box.width - 2 * m) * scale, height: (box.height - 2 * m) * scale, border: "1px dashed #0EA5E9" }} />}
+      {guides.bleed && box.bleed > 0 && <div data-testid="ds-guide-bleed" style={{ position: "absolute", left: L(0), top: T(0), width: box.width * scale, height: box.height * scale, border: "1px solid #EF4444" }} />}
+      {lines.x.map((x) => <div key={`x${x}`} data-testid="ds-guide-line" style={{ position: "absolute", left: L(x), top: T(0), width: 1, height: box.height * scale, background: "#EC4899", opacity: 0.8 }} />)}
+      {lines.y.map((y) => <div key={`y${y}`} data-testid="ds-guide-line" style={{ position: "absolute", top: T(y), left: L(0), height: 1, width: box.width * scale, background: "#EC4899", opacity: 0.8 }} />)}
+      {guides.rulers && (
+        <>
+          <div data-testid="ds-guide-rulers" style={{ position: "absolute", left: L(0), top: 0, width: box.width * scale, height: 14, background: "rgba(255,255,255,.92)", borderBottom: "1px solid #94A3B8", fontSize: 8, color: "#475569" }}>
+            {ticks(box.width).map((t) => <span key={t} style={{ position: "absolute", left: t * scale, bottom: 0, width: 1, height: t % 100 === 0 ? 8 : 4, background: "#94A3B8" }}>{t % 100 === 0 && t > 0 && <span style={{ position: "absolute", left: 2, top: -9 }}>{t}</span>}</span>)}
+          </div>
+          <div style={{ position: "absolute", top: T(0), left: 0, height: box.height * scale, width: 14, background: "rgba(255,255,255,.92)", borderRight: "1px solid #94A3B8", fontSize: 8, color: "#475569" }}>
+            {ticks(box.height).map((t) => <span key={t} style={{ position: "absolute", top: t * scale, right: 0, height: 1, width: t % 100 === 0 ? 8 : 4, background: "#94A3B8" }} />)}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Present full screen (This design > Share and present; Canvas parity 16 Nov
+ * 2026): every page in turn, as big as the screen allows. The arrows, the
+ * space bar or a click go on; Esc leaves.
+ */
+export function CanvasPresent({ pages, kit, start = 0, onClose }: { pages: DesignDoc[]; kit: BrandKit; start?: number; onClose: () => void }) {
+  const [i, setI] = useState(Math.max(0, Math.min(start, pages.length - 1)));
+  const svgs = useMemo(() => pages.map((d) => compileCanvas(d, { kit, withBleed: false, measure: browserMeasure(), now: Date.now() }).svg), [pages, kit]);
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    try { void el?.requestFullscreen?.(); } catch { /* the overlay still covers the window */ }
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") setI((x) => Math.min(svgs.length - 1, x + 1));
+      if (e.key === "ArrowLeft" || e.key === "PageUp") setI((x) => Math.max(0, x - 1));
+    };
+    const left = () => { if (!document.fullscreenElement) onClose(); };
+    window.addEventListener("keydown", key);
+    document.addEventListener("fullscreenchange", left);
+    return () => {
+      window.removeEventListener("keydown", key);
+      document.removeEventListener("fullscreenchange", left);
+      try { if (document.fullscreenElement) void document.exitFullscreen(); } catch { /* already out */ }
+    };
+  }, [svgs.length, onClose]);
+  const navBtn: React.CSSProperties = { ...smallBtn, background: "transparent", color: "#fff", borderColor: "rgba(255,255,255,.4)" };
+  return (
+    <div ref={ref} role="dialog" aria-label="Present" data-testid="ds-present" onClick={() => setI((x) => Math.min(svgs.length - 1, x + 1))}
+      style={{ position: "fixed", inset: 0, zIndex: 1000, background: "#000", display: "grid", placeItems: "center" }}>
+      <div style={{ width: "100vw", height: "100vh", display: "grid", placeItems: "center" }} dangerouslySetInnerHTML={{ __html: (svgs[i] ?? "").replace("<svg ", `<svg style="width:100vw;height:100vh" `) }} />
+      <div style={{ position: "fixed", bottom: 14, left: "50%", transform: "translateX(-50%)", display: "flex", gap: 8, alignItems: "center", background: "rgba(15,31,42,.8)", color: "#fff", padding: "6px 12px", borderRadius: 8, fontSize: 13 }} onClick={(e) => e.stopPropagation()}>
+        <button type="button" style={navBtn} aria-label="Back a page" disabled={i === 0} onClick={() => setI(i - 1)}>←</button>
+        <span data-testid="ds-present-page">Page {i + 1} of {svgs.length}</span>
+        <button type="button" style={navBtn} aria-label="Next page" disabled={i >= svgs.length - 1} onClick={() => setI(i + 1)}>→</button>
+        <button type="button" style={navBtn} data-testid="ds-present-close" onClick={onClose}>Close (Esc)</button>
+      </div>
+    </div>
+  );
+}
+
+/** All pages in a grid (the page strip's Grid; Canvas parity 16 Nov 2026): click one to open it. */
+export function CanvasPageGrid({ pages, kit, current, onOpen, onClose }: { pages: DesignDoc[]; kit: BrandKit; current: number; onOpen: (i: number) => void; onClose: () => void }) {
+  const svgs = useMemo(() => pages.map((d) => compileCanvas(d, { kit, withBleed: false, measure: browserMeasure(), now: Date.now() }).svg), [pages, kit]);
+  return (
+    <div role="dialog" aria-label="All pages" data-testid="ds-page-grid" style={{ position: "absolute", inset: 0, zIndex: 8, background: "#F1F5F9", overflowY: "auto", padding: 16 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+        <strong style={{ flex: 1 }}>All pages ({pages.length})</strong>
+        <button type="button" style={smallBtn} data-testid="ds-page-grid-close" onClick={onClose}>Close</button>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(160px,1fr))", gap: 12 }}>
+        {svgs.map((svg, i) => (
+          <button key={i} type="button" data-testid={`ds-page-grid-${i + 1}`} aria-pressed={i === current} onClick={() => onOpen(i)}
+            style={{ border: i === current ? "2px solid #2563EB" : "1px solid #CBD5E1", borderRadius: 8, background: "#fff", padding: 8, cursor: "pointer", display: "grid", gap: 6 }}>
+            <span style={{ display: "block", aspectRatio: "1", overflow: "hidden" }} dangerouslySetInnerHTML={{ __html: svg.replace("<svg ", `<svg style="width:100%;height:100%" preserveAspectRatio="xMidYMid meet" `) }} />
+            <span style={{ fontSize: 12 }}>{i + 1}. {pages[i].title}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Every framed widget on the canvas, in paint order. */
 export function framesOf(doc: DesignDoc): { id: string; frame: Frame }[] {
   const out: { id: string; frame: Frame }[] = [];
@@ -374,7 +522,7 @@ export function canvasSlotValue(type: string, words: string): { slot: string; va
  * Position and size (canvas basics K1-K4): Left, Top, Width, Height with Lock
  * ratio, Turn, Transparency, Align to page and Arrange.
  */
-export function FrameFields({ w, onFrame, page, onArrange }: { w: WidgetNode; onFrame: (patch: Partial<Frame>) => void; page?: { width: number; height: number }; onArrange?: (how: Arrange) => void }) {
+export function FrameFields({ w, onFrame, page, onArrange, flip }: { w: WidgetNode; onFrame: (patch: Partial<Frame>) => void; page?: { width: number; height: number }; onArrange?: (how: Arrange) => void; flip?: boolean }) {
   const f = w.frame ?? { x: 0, y: 0, w: 200, h: 100 };
   const num = (k: keyof Frame, l: string, step = 1) => (
     <label style={label}>{l}<input type="number" step={step} style={field} value={Number(f[k] ?? (k === "opacity" ? 1 : 0))}
@@ -399,6 +547,13 @@ export function FrameFields({ w, onFrame, page, onArrange }: { w: WidgetNode; on
       <label style={{ ...label, display: "flex", gap: 8, alignItems: "center", fontWeight: 500 }}>
         <input type="checkbox" data-testid="ds-frame-hidden" checked={!!f.hidden} onChange={(e) => onFrame({ hidden: e.target.checked || undefined })} />Hide (kept in the design, left out of the downloads)
       </label>
+      {/* Flip words and shapes (Canvas parity 16 Nov 2026); a picture has its own Flip under Image. */}
+      {flip && (
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }} data-testid="ds-frame-flip">
+          <label style={{ ...label, display: "flex", gap: 6, alignItems: "center", fontWeight: 500 }}><input type="checkbox" data-testid="ds-frame-flip-h" checked={!!f.flipH} onChange={(e) => onFrame({ flipH: e.target.checked || undefined })} />Flip left to right</label>
+          <label style={{ ...label, display: "flex", gap: 6, alignItems: "center", fontWeight: 500 }}><input type="checkbox" data-testid="ds-frame-flip-v" checked={!!f.flipV} onChange={(e) => onFrame({ flipV: e.target.checked || undefined })} />Flip top to bottom</label>
+        </div>
+      )}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
         {num("rotate", "Turn (degrees)")}
         <label style={label}>Transparency: {Math.round((1 - (f.opacity ?? 1)) * 100)}%
@@ -433,7 +588,7 @@ export function FrameFields({ w, onFrame, page, onArrange }: { w: WidgetNode; on
  * On a canvas: Align to each other, Spread out, Group, Lock, Duplicate and
  * Delete. On a page: Align (each one's Align self), Duplicate and Delete.
  */
-export function MultiPanel({ count, canvas, grouped, onDelete, onDuplicate, onClose, onAlign, onSpread, onGroup, onLock, onAlignPage, extra }: {
+export function MultiPanel({ count, canvas, grouped, onDelete, onDuplicate, onClose, onAlign, onSpread, onGroup, onLock, onAlignPage, onTidy, extra }: {
   count: number;
   canvas: boolean;
   grouped: boolean;
@@ -445,6 +600,8 @@ export function MultiPanel({ count, canvas, grouped, onDelete, onDuplicate, onCl
   onGroup: (on: boolean) => void;
   onLock: (on: boolean) => void;
   onAlignPage: (v: StyleProps["alignSelf"]) => void;
+  /** Tidy up (Canvas parity 16 Nov 2026): Equal gaps, Match widths, Match heights. */
+  onTidy?: (how: TidyHow) => void;
   /** A studio's own controls for the selection, after the shared ones (Media Studio: Combine shapes, 16 Nov 2026). */
   extra?: React.ReactNode;
 }) {
@@ -472,6 +629,14 @@ export function MultiPanel({ count, canvas, grouped, onDelete, onDuplicate, onCl
               {btn("Across", () => onSpread("across"))}{btn("Down", () => onSpread("down"))}
             </div>
           </div>
+          {onTidy && (
+            <div style={label} data-testid="ds-multi-tidy">
+              <span>Tidy up</span>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 4 }}>
+                {btn("Equal gaps", () => onTidy("gaps"), "ds-tidy-gaps")}{btn("Match widths", () => onTidy("widths"), "ds-tidy-widths")}{btn("Match heights", () => onTidy("heights"), "ds-tidy-heights")}
+              </div>
+            </div>
+          )}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
             {grouped ? btn("Ungroup", () => onGroup(false), "ds-multi-ungroup") : btn("Group", () => onGroup(true), "ds-multi-group")}
             {btn("Lock all", () => onLock(true), "ds-multi-lock")}
@@ -492,20 +657,30 @@ export function MultiPanel({ count, canvas, grouped, onDelete, onDuplicate, onCl
 }
 
 /** A canvas's layers, front first (K5): click selects (Shift-click adds), the eye hides, the lock locks, the arrows move one up or down. */
-export function CanvasLayers({ doc, onSelect, onFrame, onArrange }: {
+export function CanvasLayers({ doc, onSelect, onFrame, onArrange, onRename }: {
   doc: DesignDoc;
   onSelect: (id: string, more: boolean) => void;
   onFrame: (id: string, patch: Partial<Frame>) => void;
   onArrange: (id: string, how: Arrange) => void;
+  /** Rename (double-click the name; Canvas parity 16 Nov 2026): only you see the name. */
+  onRename?: (id: string, name: string) => void;
 }) {
   const rows = canvasLayerRows(doc);
+  const [naming, setNaming] = useState<{ id: string; value: string } | null>(null);
   if (!rows.length) return <p style={{ fontSize: 12, color: "#64748B", margin: 0 }}>Nothing on the design yet.</p>;
   const ib: React.CSSProperties = { ...smallBtn, padding: "2px 6px", fontSize: 11 };
   return (
     <ul data-testid="ds-canvas-layers" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 2 }}>
       {rows.map((r) => (
         <li key={r.id} style={{ display: "flex", alignItems: "center", gap: 4, opacity: r.hidden ? 0.55 : 1 }}>
-          <button type="button" style={{ flex: 1, textAlign: "left", background: "none", border: 0, padding: "4px 2px", cursor: "pointer", fontSize: 12, color: "#0F1F2A" }} onClick={(e) => onSelect(r.id, e.shiftKey)}>{r.label}{r.group ? " (grouped)" : ""}</button>
+          {naming?.id === r.id ? (
+            <input autoFocus aria-label={`Name for ${r.label}`} data-testid="ds-layer-name" style={{ ...field, flex: 1, padding: "3px 6px", fontSize: 12 }} value={naming.value}
+              onChange={(e) => setNaming({ id: r.id, value: e.target.value })}
+              onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") { onRename?.(r.id, naming.value.trim()); setNaming(null); } if (e.key === "Escape") setNaming(null); }}
+              onBlur={() => { onRename?.(r.id, naming.value.trim()); setNaming(null); }} />
+          ) : (
+            <button type="button" style={{ flex: 1, textAlign: "left", background: "none", border: 0, padding: "4px 2px", cursor: "pointer", fontSize: 12, color: "#0F1F2A" }} title={onRename ? "Click to select; double-click to rename" : undefined} data-testid="ds-layer-row" onClick={(e) => onSelect(r.id, e.shiftKey)} onDoubleClick={() => onRename && setNaming({ id: r.id, value: r.named ?? "" })}>{r.label}{r.group ? " (grouped)" : ""}</button>
+          )}
           <button type="button" style={ib} aria-label={r.hidden ? `Show ${r.label}` : `Hide ${r.label}`} title={r.hidden ? "Show" : "Hide"} onClick={() => onFrame(r.id, { hidden: r.hidden ? undefined : true })}>{r.hidden ? "Show" : "Hide"}</button>
           <button type="button" style={ib} aria-label={r.lock ? `Unlock ${r.label}` : `Lock ${r.label}`} title={r.lock ? "Unlock" : "Lock"} onClick={() => onFrame(r.id, { lock: r.lock ? undefined : true })}>{r.lock ? "Unlock" : "Lock"}</button>
           <button type="button" style={ib} aria-label={`Bring ${r.label} forward`} title="Bring forward" onClick={() => onArrange(r.id, "forward")}>↑</button>
@@ -517,13 +692,13 @@ export function CanvasLayers({ doc, onSelect, onFrame, onArrange }: {
 }
 
 /** The layers as rows, front (painted last) first. */
-export function canvasLayerRows(doc: DesignDoc): { id: string; label: string; hidden: boolean; lock: boolean; group?: string }[] {
-  const out: { id: string; label: string; hidden: boolean; lock: boolean; group?: string }[] = [];
+export function canvasLayerRows(doc: DesignDoc): { id: string; label: string; hidden: boolean; lock: boolean; group?: string; named?: string }[] {
+  const out: { id: string; label: string; hidden: boolean; lock: boolean; group?: string; named?: string }[] = [];
   for (const s of doc.sections) for (const c of s.columns) for (const w of c.widgets) {
     if (!w.frame) continue;
     const words = String(w.content?.text ?? w.content?.label ?? "").replace(/<[^>]+>/g, "").trim();
     const name = w.label || (WIDGETS[w.type]?.label ?? w.type) + (words ? `: ${words.slice(0, 24)}` : "");
-    out.push({ id: w.id, label: name, hidden: !!w.frame.hidden, lock: !!w.frame.lock, group: w.frame.group });
+    out.push({ id: w.id, label: name, hidden: !!w.frame.hidden, lock: !!w.frame.lock, group: w.frame.group, ...(w.label ? { named: w.label } : {}) });
   }
   return out.reverse();
 }
@@ -542,16 +717,19 @@ export interface CanvasDownloadSettings {
   outline: boolean;
 }
 
-export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessage: (m: string) => void, allPages?: DesignDoc[], settings?: CanvasDownloadSettings | null) {
+export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessage: (m: string) => void, allPages?: DesignDoc[], settings?: CanvasDownloadSettings | null, page = 0) {
   return useMemo(() => {
     if (!doc) return null;
     const name = (doc.title || "design").replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "design";
     const print = doc.size && doc.size.unit !== "px";
+    // Download settings (This design, Canvas parity 16 Nov 2026), kept with the design's first page.
+    const dl = downloadSettingsOf((allPages?.[0] ?? doc));
     const go = async (kind: "png" | "jpg") => {
       try {
-        const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure(), transparent: kind === "png" && !!settings?.clear });
-        const scale = print ? 300 / 96 : settings ? (settings.width ? settings.width / Math.max(1, c.width) : settings.scale) : 2;
-        const { blob, missing } = await rasterize(c, scale, kind === "png" ? "image/png" : "image/jpeg");
+        // Media Studio's settings when given (see-through, 1x/2x/4x or a width); else This design's Download settings (Canvas).
+        const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure(), transparent: kind === "png" && (settings ? !!settings.clear : !!dl.transparent), now: Date.now() });
+        const scale = print ? 300 / 96 : settings ? (settings.width ? settings.width / Math.max(1, c.width) : settings.scale) : dl.scale ?? 2;
+        const { blob, missing } = await rasterize(c, scale, kind === "png" ? "image/png" : "image/jpeg", (dl.quality ?? 92) / 100);
         saveBlob(`${name}.${kind}`, blob);
         setMessage(`${kind.toUpperCase()} made at ${Math.round(c.width * scale)} × ${Math.round(c.height * scale)} px${missing.length ? `; ${missing.length} picture(s) could not be read and are left out` : ""}.`);
       } catch (e) {
@@ -565,7 +743,7 @@ export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessag
      * the design's real size holding the print-scale PNG (pdf.ts, our code).
      */
     const file = async (kind: "png" | "jpg" | "pdf" | "svg"): Promise<{ dataUrl: string; filename: string; width: number; height: number; missing: number }> => {
-      const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure(), outlineText: kind === "svg" && !!settings?.outline, transparent: kind === "png" && !!settings?.clear });
+      const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure(), outlineText: kind === "svg" && !!settings?.outline, transparent: kind === "png" && !!settings?.clear, now: Date.now() });
       if (kind === "svg") {
         const { svg, missing } = await inlineImages(c);
         return { dataUrl: `data:image/svg+xml;base64,${svgBase64(svg)}`, filename: name, width: c.width, height: c.height, missing: missing.length };
@@ -582,11 +760,20 @@ export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessag
       png: () => go("png"),
       jpg: () => go("jpg"),
       // PDF: every page of the design, one sheet each (pages, 11 Nov 2026 port); PNG, JPG and SVG are the page that is open.
-      pdf: () => { const list = allPages && allPages.length > 1 ? allPages : [doc]; printHtml(canvasPrintHtml(list.map((d) => compileCanvas(d, { kit, measure: browserMeasure(), outlineText: !!settings?.outline })), doc)); },
-      svg: () => { const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure(), outlineText: !!settings?.outline }); saveBlob(`${name}.svg`, new Blob([c.svg], { type: "image/svg+xml" })); },
+      // Pages (Download settings): all, this one, or the ones typed; Print PDF: bleed and crop marks.
+      pdf: () => {
+        const every = allPages && allPages.length > 1 ? allPages : [doc];
+        const list = pagesPicked(dl.pages, every.length, Math.min(page, every.length - 1)).map((i) => every[i]);
+        const withBleed = dl.bleed !== false;
+        printHtml(canvasPrintHtml(list.map((d) => {
+          const c = compileCanvas(d, { kit, measure: browserMeasure(), withBleed, outlineText: !!settings?.outline, now: Date.now() });
+          return withBleed && dl.cropMarks && c.box.bleed > 0 ? { ...c, svg: c.svg.replace(/<\/svg>$/, `${cropMarksSvg(c.box.width, c.box.height, c.box.bleed)}</svg>`) } : c;
+        }), doc, { bleed: withBleed }));
+      },
+      svg: () => { const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure(), outlineText: !!settings?.outline, now: Date.now() }); saveBlob(`${name}.svg`, new Blob([c.svg], { type: "image/svg+xml" })); },
       file,
     };
-  }, [doc, kit, setMessage, allPages, settings]);
+  }, [doc, kit, setMessage, allPages, settings, page]);
 }
 
 /**
@@ -595,7 +782,7 @@ export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessag
  * left, Move right and Delete for the page that is open. Below the stage, never
  * over it. The rules are design/canvasPages.ts.
  */
-export function CanvasPageStrip({ titles, current, max, onOpen, onAdd, onDuplicate, onMove, onDelete }: {
+export function CanvasPageStrip({ titles, current, max, onOpen, onAdd, onDuplicate, onMove, onDelete, onGrid }: {
   titles: string[];
   current: number;
   max: number;
@@ -604,6 +791,8 @@ export function CanvasPageStrip({ titles, current, max, onOpen, onAdd, onDuplica
   onDuplicate: () => void;
   onMove: (delta: -1 | 1) => void;
   onDelete: () => void;
+  /** All pages in a grid (Canvas parity 16 Nov 2026). */
+  onGrid?: () => void;
 }) {
   const full = titles.length >= max;
   return (
@@ -619,6 +808,7 @@ export function CanvasPageStrip({ titles, current, max, onOpen, onAdd, onDuplica
       <button type="button" style={{ ...smallBtn, flex: "none" }} disabled={current <= 0} data-testid="ds-canvas-page-left" onClick={() => onMove(-1)}>Move left</button>
       <button type="button" style={{ ...smallBtn, flex: "none" }} disabled={current >= titles.length - 1} data-testid="ds-canvas-page-right" onClick={() => onMove(1)}>Move right</button>
       <button type="button" style={{ ...smallBtn, flex: "none", color: "#B91C1C" }} disabled={titles.length <= 1} data-testid="ds-canvas-page-delete" onClick={onDelete}>Delete page</button>
+      {onGrid && <button type="button" style={{ ...smallBtn, flex: "none" }} title="Every page at once" data-testid="ds-canvas-page-grid" onClick={onGrid}>Grid</button>}
     </div>
   );
 }

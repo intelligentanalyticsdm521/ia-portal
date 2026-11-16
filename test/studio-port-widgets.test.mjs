@@ -296,7 +296,9 @@ describe("4. Image tools: crop, straighten, flip, adjust, remove background", ()
     assert.match(src, /\(w\.type === "image" \|\| w\.type === "frame"\) && toolOn\(studioId, "remove-background"\) && \(\s*<Group title="Remove background" testId="ds-options-remove-background">/);
     assert.match(src, /allowed=\{gate\.allows\(REMOVE_BACKGROUND\.feature, "spend"\)\}/);
     const ui = read("src/design/ui/ImageTools.tsx");
-    assert.match(ui, /Pick the picture from your Media Library to use Remove background\./);
+    // 16 Nov 2026 (Canvas parity): the same field also says Pull the subject out, so the words take the button's name.
+    assert.match(ui, /Pick the picture from your Media Library to use \$\{name\}\./);
+    assert.match(ui, /const name = subject \? "Pull the subject out" : "Remove background";/);
     for (const s of ["website", "wordpress", "landing", "document", "email", "newsletter", "canvas", "media"]) assert.ok(toolOn(s, "remove-background"), s);
   });
 });
@@ -390,7 +392,9 @@ describe("7. Chart", () => {
 describe("the not-yet list on Canvas Studio (Digital Presence > Creative Studio > Canvas Studio)", () => {
   test("every ported tool is off the list; what is still missing stays", () => {
     for (const gone of [/chart/i, /curved/i, /effect/i, /mask/i, /frame/i, /adjust/i, /remove background/i, /gradient/i, /more than one page/i]) assert.ok(!OLD_EDITOR_ONLY.some((x) => gone.test(x)), String(gone));
-    for (const stays of [/Italic, underline and strike/, /Pattern fills/, /Smart Resize/]) assert.ok(OLD_EDITOR_ONLY.some((x) => stays.test(x)), String(stays));
+    // 16 Nov 2026 (Canvas parity): italic, underline and strike and pattern fills are built too.
+    // Smart Resize, Brand Sync and Fix contrast are built as well (Copy into other sizes, Styles, Brand checks): the list is empty.
+    for (const built of [/Italic, underline and strike/, /Pattern fills/, /Smart Resize/]) assert.ok(!OLD_EDITOR_ONLY.some((x) => built.test(x)), String(built));
   });
 });
 

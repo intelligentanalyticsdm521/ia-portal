@@ -9,10 +9,14 @@
 import type { ModeId } from "../schema";
 import { CROP_SHAPE_CHOICES } from "../shapes";
 import { CURVE_CHOICES, TEXT_EFFECT_CHOICES } from "../textEffects";
+import { TEXT_SHAPE_CHOICES } from "../canvasText";
+import { FILTER_CHOICES } from "../imageTools";
 import type { OptionSpec } from "./types";
 
 /** Where the text effects and the curve are drawn: a web page and the canvas modes. */
 const TEXT_MODES: ModeId[] = ["website", "designhub", "social", "logo"];
+/** Where only the canvas draws a tool (the canvas modes). */
+const CANVAS_MODES: ModeId[] = ["designhub", "social", "logo"];
 /** Where the picture tools are drawn: a web page, a document and the canvas modes (an email client drops them). */
 const IMAGE_MODES: ModeId[] = ["website", "document", "designhub", "social", "logo"];
 
@@ -30,6 +34,9 @@ export const TEXT_TOOL_OPTIONS: Record<string, OptionSpec> = {
   effectColor: { label: "Effect color", type: "color", default: "", section: "Text", tool: "text-effects", modes: TEXT_MODES, when: { key: "effect", is: ["splice", "outline", "echo", "glitch", "neon", "background"] } },
   curve: { label: "Curve", type: "select", default: "none", choices: CURVE_CHOICES, section: "Text", tool: "curve-text", modes: TEXT_MODES },
   curveAmount: { label: "How much it bends (%)", type: "number", default: 50, min: 5, max: 100, section: "Text", tool: "curve-text", modes: TEXT_MODES, when: { key: "curve", is: ["up", "down"] } },
+  // More shapes (Canvas parity 16 Nov 2026, approved mockup: Content > Text > More shapes): drawn on a canvas only, while Curve is Straight.
+  textShape: { label: "More shapes: vertical, on a path", type: "select", default: "none", choices: TEXT_SHAPE_CHOICES, section: "Text", tool: "text-shapes", modes: CANVAS_MODES, when: { key: "curve", is: ["none"] } },
+  pathAmount: { label: "How high the wave goes (%)", type: "number", default: 50, min: 5, max: 100, section: "Text", tool: "text-shapes", modes: CANVAS_MODES, when: { key: "textShape", is: ["wave"] } },
 };
 
 export const IMAGE_TOOL_OPTIONS: Record<string, OptionSpec> = {
@@ -49,4 +56,8 @@ export const IMAGE_TOOL_OPTIONS: Record<string, OptionSpec> = {
   blur: { label: "Blur (px)", type: "number", default: 0, min: 0, max: 40, section: "Adjust", tool: "image-adjust", modes: IMAGE_MODES },
   clarity: { label: "Clarity (0 to 100)", type: "number", default: 0, min: 0, max: 100, section: "Adjust", tool: "image-adjust", modes: IMAGE_MODES },
   vignette: { label: "Vignette (0 to 100)", type: "number", default: 0, min: 0, max: 100, section: "Adjust", tool: "image-adjust", modes: IMAGE_MODES },
+  // Filters (Canvas parity 16 Nov 2026, the approved mockup's Image > Content > Filters): ready looks and two colors.
+  filterLook: { label: "Filter", type: "select", default: "", choices: FILTER_CHOICES, section: "Filters", tool: "image-filters", modes: CANVAS_MODES },
+  duoDark: { label: "Dark parts color", type: "color", default: "@primary", section: "Filters", tool: "image-filters", modes: CANVAS_MODES, when: { key: "filterLook", is: ["duo"] } },
+  duoLight: { label: "Light parts color", type: "color", default: "#ffffff", section: "Filters", tool: "image-filters", modes: CANVAS_MODES, when: { key: "filterLook", is: ["duo"] } },
 };

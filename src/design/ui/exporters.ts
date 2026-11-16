@@ -38,7 +38,7 @@ export async function inlineImages(c: CompiledCanvas): Promise<{ svg: string; mi
   return { svg, missing };
 }
 
-export async function rasterize(c: CompiledCanvas, scale: number, type: "image/png" | "image/jpeg"): Promise<{ blob: Blob; missing: string[] }> {
+export async function rasterize(c: CompiledCanvas, scale: number, type: "image/png" | "image/jpeg", quality = 0.92): Promise<{ blob: Blob; missing: string[] }> {
   const { svg, missing } = await inlineImages(c);
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   try {
@@ -51,7 +51,7 @@ export async function rasterize(c: CompiledCanvas, scale: number, type: "image/p
     const g = canvas.getContext("2d")!;
     if (type === "image/jpeg") { g.fillStyle = "#ffffff"; g.fillRect(0, 0, canvas.width, canvas.height); }
     g.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Export failed."))), type, 0.92));
+    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Export failed."))), type, Math.max(0.1, Math.min(1, quality))));
     return { blob, missing };
   } finally {
     URL.revokeObjectURL(url);

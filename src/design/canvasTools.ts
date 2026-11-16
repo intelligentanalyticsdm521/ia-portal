@@ -109,11 +109,30 @@ export function cascadeStep(page: { width: number; height: number }): number {
  * Always inside the page.
  */
 export function newCanvasFrame(page: { width: number; height: number }, type: string, taken: Frame[] = []): { x: number; y: number; w: number; h: number } {
-  const square = type === "qr-code" || type === "icon";
+  const square = type === "qr-code" || type === "icon" || type === "graphic";
+  // A line is long and low; a table and a text combination need room (Canvas parity 16 Nov 2026).
+  if (type === "review-card" || type === "product-card" || type === "countdown" || type === "mockup") {
+    const w = Math.round(Math.min(page.width, page.height) * (type === "countdown" ? 0.6 : 0.45));
+    const h = Math.round(type === "countdown" ? w * 0.3 : type === "product-card" ? w * 1.3 : type === "mockup" ? w * 0.7 : w * 0.7);
+    return cascade(page, w, Math.min(h, page.height), taken);
+  }
+  if (type === "drawing") return cascade(page, Math.round(page.width * 0.6), Math.round(page.height * 0.4), taken);
+  // A Template or Your designs box covers most of the page until something is picked.
+  if (type === "template" || type === "your-designs") return { x: Math.round(page.width * 0.05), y: Math.round(page.height * 0.05), w: Math.round(page.width * 0.9), h: Math.round(page.height * 0.9) };
+  if (type === "line" || type === "table" || type === "text-combo") {
+    const w = Math.round(page.width * (type === "line" ? 0.4 : 0.6));
+    const h = type === "line" ? Math.max(24, Math.round(page.height * 0.06)) : Math.round(Math.min(page.height * 0.3, w * (type === "table" ? 0.45 : 0.5)));
+    return cascade(page, w, h, taken);
+  }
   // A Frame is a square photo; a Grid and a Chart need room for their pictures and bars (11 Nov 2026 port).
   const roomy = type === "frame" || type === "photo-grid" || type === "chart";
   const w = Math.round(Math.min(page.width, roomy ? page.height : page.width) * (square ? 0.25 : roomy ? 0.5 : 0.6));
   const h = square || type === "frame" || type === "photo-grid" ? w : type === "chart" ? Math.round(w * 0.6) : Math.round(page.height * (type === "text" ? 0.15 : type === "shape" ? 0.2 : 0.12));
+  return cascade(page, w, h, taken);
+}
+
+/** The first free spot for a `w` x `h` item: the middle, else stepped down and to the right (wrapping inside the page). */
+function cascade(page: { width: number; height: number }, w: number, h: number, taken: Frame[]): { x: number; y: number; w: number; h: number } {
   const x0 = Math.round((page.width - w) / 2);
   const y0 = Math.round((page.height - h) / 2);
   const step = cascadeStep(page);

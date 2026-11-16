@@ -384,9 +384,12 @@ describe("item 22: canvas words break where the real font does", () => {
 
   test("the builder, its downloads and the logo versions hand in the browser's measuring, and re-wrap when fonts load", () => {
     const parts = read("src/design/ui/CanvasParts.tsx");
-    assert.match(parts, /compileCanvas\(doc, \{ kit, annotate: true, measure: browserMeasure\(\) \}\), \[doc, kit, fontsLoaded\]/);
+    // 16 Nov 2026 (Canvas parity): the stage also hands in the clock (a Countdown's numbers).
+    assert.match(parts, /compileCanvas\(doc, \{ kit, annotate: true, measure: browserMeasure\(\), now: Date\.now\(\) \}\), \[doc, kit, fontsLoaded\]/);
     // 2 Nov 2026: a fifth, the file Save to Media Library keeps (the same compile as the downloads).
-    assert.equal((parts.match(/measure: browserMeasure\(\)/g) || []).length, 5, "stage, PNG/JPG, PDF, SVG, Save to Media Library");
+    // Every drawing of the design hands in the measuring: stage, PNG/JPG, PDF, SVG, Save to Media Library, and (16 Nov 2026) Present and the page grid.
+    assert.equal((parts.match(/measure: browserMeasure\(\)/g) || []).length, 7, "stage, PNG/JPG, PDF, SVG, Save to Media Library, Present, page grid");
+    assert.equal((parts.match(/compileCanvas\(/g) || []).length, 7);
     assert.match(parts, /logoVersions\(doc, kit, browserMeasure\(\)\)/);
     // 11 Nov 2026: the post builder's Use in this post (SocialPostDoor is gone).
     assert.match(read("src/design/ui/PostPictureStudio.tsx"), /measure: browserMeasure\(\)/);

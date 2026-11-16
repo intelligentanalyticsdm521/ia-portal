@@ -531,7 +531,7 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_templates: {
     title: "Canvas Studio: designs already in your brand",
     body:
-      "Canvas Studio is the free canvas for social posts, flyers and graphics, already in your brand colors and fonts (logos and icons are made in Media Studio). The page lists Your designs, each with a picture of it; hover one for Rename, Duplicate and Delete. + New Canvas starts a NEW design: Blank Canvas at the size you pick (social sizes, print sizes with bleed, Presentation or Custom) with a name, or Start from a Template. Templates shows every template with a picture of it: click one to look, then Load it; it opens as a new design and the template never changes. Every design saves to your account as you go. Canvas Studio is on every ARION plan, Free included.",
+      "Canvas Studio is the free canvas for social posts, flyers and graphics, already in your brand colors and fonts (logos and icons are made in Media Studio). The page lists Your designs, each with a picture of it; hover one for Rename, Duplicate and Delete. + New Canvas starts a NEW design: Blank Canvas at the size you pick (social sizes, print sizes with bleed, Presentation or Custom) with a name, or Start from a Template. Templates shows every template with a picture of it: click one to look, then Load it; it opens as a new design and the template never changes. Every design saves to your account as you go. Canvas Studio is on every ARION plan, Free included. Inside a design, the left side lists the widgets (words, pictures, shapes, Line, Graphic, Table, Text combination, Review card, Product card, Countdown, Mockup, Drawing, Template, Your designs); click anything on the design to change it on the right; with nothing selected the right side is the page: background photo or pattern, Copy into other sizes, Layouts, Styles, Guides, Page notes, Download settings and Present.",
     onPage: [
       {
         title: "+ New Canvas",
@@ -543,12 +543,6 @@ export const ARION_PAGES: PageContentMap = {
         title: "Templates",
         body: "Our templates and yours, each drawn as it really looks. Search, or pick a category (Posts, Stories, Flyers, Holidays, Promotions, Print); hover a card for what it is for. Click one, then press Load and its name: it opens as a new design. Your templates (saved with Save as template inside the canvas) have Rename and Delete.",
         targetSelector: '[data-tour="canvas-templates"]',
-        placement: "bottom",
-      },
-      {
-        title: "What the new editor does not do yet",
-        body: "Open it for the list (italic, underline and strike on the canvas, pattern fills, flipping words and shapes, Smart Resize). An old design that uses one of these says so before it opens.",
-        targetSelector: '[data-tour="canvas-not-yet"]',
         placement: "bottom",
       },
     ],
@@ -587,6 +581,22 @@ export const ARION_PAGES: PageContentMap = {
         title: "Where it is kept",
         body: "Not saved yet means nothing has changed. Change anything and it says Saving… and then Saved to your account: open it again from Your designs, on any computer. Saved in this browser only means your account did not answer; it goes to your account on the next save that works.",
         placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-widgets"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "The widgets",
+        body: "The left side lists what you can add: Heading, Text, Image, Button, Icon and the rest, Review card, Product card and Countdown, then Template, Text combination, Shape, Line, Graphic (illustrations and stickers), Frame, Grid, Chart, Table, QR code, Drawing, Mockup and Your designs. Click one and it goes on the design; its settings open on the right in Content, Style and Advanced. This practice adds nothing: press Next.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="ds-canvas-page-panel"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "The page's settings",
+        body: "With nothing selected, the right side is this page: Photo or pattern behind it, Copy into other sizes (new designs, refit), Layouts for this page, Styles (a palette and a font pair; click again to shuffle), Guides, Page notes, Download settings, and Share and present (Present full screen). Further down are Layers (double-click a name to rename it) and Brand checks with Fix contrast. This practice changes nothing: press Next.",
+        placement: "left",
       },
       {
         targetSelector: '[data-tour="ds-ask-argus"]',

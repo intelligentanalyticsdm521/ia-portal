@@ -736,11 +736,12 @@ describe("canvas basics: resize, lock ratio, turn, snap, align to page, arrange,
     for (const id of ["ds-ratio-lock", "ds-align-page", "ds-arrange"]) assert.match(src, new RegExp(id));
     assert.match(read("src/design/ui/DesignBuilder.tsx"), /data-testid="ds-custom-size"/);
   });
-  test("controls a canvas ignores are not shown there (spacing, width, border, italic)", () => {
+  test("controls a canvas ignores are not shown there (spacing, width, border)", () => {
     const src = read("src/design/ui/DesignBuilder.tsx");
     assert.match(src, /\{!isCanvas && \(\s*<Group title="Spacing"/);
     assert.match(src, /\{!isCanvas && \(\s*<Group title="Border and shadow"/);
-    assert.match(read("src/design/ui/StyleControls.tsx"), /\{!canvas && <Choice label="Style" value=\{st\.fontStyle\}/);
+    // 16 Nov 2026 (Canvas parity): the canvas draws italic, underline and strike now, so Style and Line are shown there too.
+    assert.match(read("src/design/ui/StyleControls.tsx"), /[^!{]<Choice label="Style" value=\{st\.fontStyle\}/);
   });
 });
 
