@@ -88,6 +88,8 @@ import { TOPIC as askArgusDoIt } from "./howto/ask-argus-do-it";
 import { TOPIC as argusPermissions } from "./howto/argus-permissions";
 // 13 Nov 2026 (Brandon): how IDA's models use a business's data, and the opt-out row (Settings > IDA > How IDA works for you since 14 Nov).
 import { TOPIC as howIdaLearns } from "./howto/how-ida-learns";
+// 16 Nov 2026 (Brandon): the business's yes to let IDA's own AI learn from its writing (Terms "Help improve IDA").
+import { TOPIC as helpImproveIda } from "./howto/help-improve-ida";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
 import { TOPIC as readingInsights } from "./howto/reading-insights";
 
@@ -102,7 +104,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   stellaBasics, bankInbox, importStatement, reportsCloseMonth, customReports,
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile,
   headersFooters,
-  argusBasics, argusPermissions, howIdaLearns, agentsPlaybookNeedsYou,
+  argusBasics, argusPermissions, howIdaLearns, helpImproveIda, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);
 

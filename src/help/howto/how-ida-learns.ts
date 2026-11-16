@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
     "do you use my customers names",
   ],
   minutes: 2,
-  updated: "2026-11-14",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "How IDA learns",
@@ -50,6 +50,7 @@ export const TOPIC: HelpTopic = {
         "IDA's models learn from each person by the unique ID they already have in your data. They never learn from your customers' names, email addresses or phone numbers: those are taken out before anything is learned. An address is used only as a place (a city, a ZIP code or a point on the map), so IDA can learn where your work comes from.",
         "Dental, medical and other healthcare businesses' patient details are left out of IDA's learning.",
         "Everyone is in the learning across businesses unless they opt out. Opting out keeps your data out of what IDA learns across businesses. IDA still learns your own business from your own data, only for you, and works the same for you.",
+        "This learning does not use the posts, articles, emails or website pages you write. Letting IDA's own AI learn from your writing is a separate yes, off until you give it: Account menu (top right) → Business settings → Help improve IDA (the How To Help improve IDA).",
       ],
     },
     {

@@ -24,6 +24,8 @@ import { useAppState } from '../../app/AppState';
 import { safeReturn } from '../../arion/build/logoRules';
 import { OliverAddonsPanel } from '../oliver/OliverAddonsPanel';
 import { GroupBillCard } from '../../components/billing/GroupBillCard';
+import { HelpImproveIdaPanel } from '../../components/ida/HelpImproveIdaPanel';
+import { HELP_IMPROVE_WORDS } from '../../lib/idaTraining';
 import {
   OrganizationTab,
   SubscriptionBillingTab,
@@ -167,6 +169,15 @@ export function IntegrationsSettingsPage() {
    Sign-in facts that ARE true now live on /app/account -> Sign-in. Their routes
    in App.tsx and their tiles below were removed in the same pass. */
 
+/** Account menu > Business settings > Help improve IDA (16 Nov 2026; lib/idaTraining.ts). */
+export function HelpImproveIdaSettingsPage() {
+  return (
+    <SettingsLayout title={HELP_IMPROVE_WORDS.title} description={HELP_IMPROVE_WORDS.description}>
+      <HelpImproveIdaPanel />
+    </SettingsLayout>
+  );
+}
+
 export function DataPrivacySettingsPage() {
   return (
     <SettingsLayout
@@ -201,6 +212,7 @@ const SETTINGS_TILES: Array<{
       { to: '/app/settings/integrations', label: 'Connected Accounts & Integrations', description: 'Google, Bing, Stripe, lead intake' },
       { to: '/app/settings/sender-domain', label: 'Email Sender Domain', description: 'Send from your own domain: DNS records + verification' },
       { to: '/app/settings/phone-texting', label: 'Phone & texting', description: 'Your numbers, texts used this month, and who has asked you to stop' },
+      { to: '/app/settings/help-improve-ida', label: 'Help improve IDA', description: "Let IDA's own AI learn from your business's writing. Off unless you turn it on." },
     ],
   },
   {
