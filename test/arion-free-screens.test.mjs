@@ -83,7 +83,7 @@ before(async () => {
         export { readSignupLink } from "./src/lib/signupLink.ts";
         export { solveChallenge, TRAP_FIELD } from "./src/lib/robotCheck.ts";
         export { suggestLabel, siteAddressFrom } from "./src/lib/freeSitesApi.ts";
-        export { whenWords } from "./src/pages/admin/FreeWebsitesPage.tsx";
+        export { whenWords, takenDownWords } from "./src/pages/admin/FreeWebsitesPage.tsx";
         export { act };
         function mountOf(C) {
           const host = document.createElement("div");
@@ -279,6 +279,18 @@ test("F7 Founder > Free websites: the mockup's columns and buttons, founder-only
   assert.match(read("src/pages/PlatformAdminPage.tsx"), /to="\/app\/admin\/free-websites"[\s\S]{0,600}Free websites/);
   assert.equal(ui.whenWords("2026-11-10T21:14:00", true), "10 Nov 9:14 PM");
   assert.equal(ui.whenWords("2026-11-01T12:00:00", false), "1 Nov");
+  // The rail's Platform Admin shield opens the hub that holds the Free websites tile (it went to "/admin",
+  // which has no route, so a founder had no click path to Free websites; found 16 Nov 2026).
+  const rail = read("src/components/IconRail.tsx");
+  assert.ok(rail.includes('navigate("/app/admin")'), "shield opens /app/admin");
+  assert.ok(!rail.includes('navigate("/admin")'), "never the unrouted /admin");
+  assert.ok(app.includes('<Route path="admin" element={<PlatformAdminPage />} />'), "the hub is routed under /app");
+  // 16 Nov 2026 (clicked on dev): the line after Take down said "Its owner was emailed" even when the
+  // email did not go; it now follows arion-api's ownerEmailed.
+  assert.equal(ui.takenDownWords("x.idasites.com", { ok: true, ownerEmailed: true }), "x.idasites.com is taken down. Its owner was emailed.");
+  assert.equal(ui.takenDownWords("x.idasites.com", { ok: true, ownerEmailed: false }), "x.idasites.com is taken down. The email to its owner did not go out: tell them yourself.");
+  assert.equal(ui.takenDownWords("x.idasites.com", null), "x.idasites.com is taken down. The email to its owner did not go out: tell them yourself.");
+  assert.ok(page.includes("ops.freeTakeDown(r.siteId, askText.trim()), (out) => takenDownWords(address(r), out))"), "the take-down line comes from the answer");
 });
 
 test("F8 screen words: no em dash, no 'tenant', no 'credits' on the three screens", () => {

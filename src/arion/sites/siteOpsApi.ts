@@ -298,7 +298,7 @@ export function useSiteOps() {
       spamMonitor: async () => (await request<{ data: SpamMonitorReport }>('/admin/spam-monitor')).data,
       freeReview: async () => (await request<{ data: FreeReviewList }>('/admin/free-sites/review')).data,
       freeSite: async (key: string) => (await request<{ data: FreeSiteDetail }>(`/admin/free-sites/sites/${encodeURIComponent(key)}`)).data,
-      freeTakeDown: async (siteId: string, reason: string) => (await request<{ data: unknown }>(`/admin/free-sites/sites/${encodeURIComponent(siteId)}/take-down`, { method: 'POST', body: { reason }, timeoutMs: 120_000 })).data,
+      freeTakeDown: async (siteId: string, reason: string) => (await request<{ data: { ownerEmailed?: boolean } }>(`/admin/free-sites/sites/${encodeURIComponent(siteId)}/take-down`, { method: 'POST', body: { reason }, timeoutMs: 120_000 })).data,
       freePutBack: async (siteId: string, note: string) => (await request<{ data: unknown }>(`/admin/free-sites/sites/${encodeURIComponent(siteId)}/put-back`, { method: 'POST', body: { note }, timeoutMs: 120_000 })).data,
       freeLooksFine: async (siteId: string, note?: string) => (await request<{ data: unknown }>(`/admin/free-sites/sites/${encodeURIComponent(siteId)}/looks-fine`, { method: 'POST', body: { note: note || '' } })).data,
       freeDismiss: async (reportId: string, note?: string) => (await request<{ data: { closed: number } }>(`/admin/free-sites/reports/${encodeURIComponent(reportId)}/dismiss`, { method: 'POST', body: { note: note || '' } })).data,
