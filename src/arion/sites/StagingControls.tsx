@@ -107,7 +107,7 @@ export function StagingControls({ siteId, compact = false, onChanged }: { siteId
     const r = await ops.publish(siteId, 'production', await withLocalMedia(files), 'Pushed from staging');
     setModal(null);
     stagingChanged();
-    setMessage(`Staging is live: version ${r.version} published to production (${r.uploaded} file${r.uploaded === 1 ? '' : 's'} sent).`);
+    setMessage(`Staging is live: version ${r.version} published to production (${r.uploaded} file${r.uploaded === 1 ? '' : 's'} sent).${r.cdn?.note ? ` ${r.cdn.note}` : ''}`);
     onChanged?.(r);
   });
 

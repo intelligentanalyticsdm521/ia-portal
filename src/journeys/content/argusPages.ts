@@ -70,7 +70,7 @@ export const ARGUS_PAGES: PageContentMap = {
   argus_workflows: {
     title: "Workflows: what runs for you, and what needs you",
     body:
-      "Each workflow starts with something that happens, a visitor writes in the chat on your website, and runs its steps. Choose Automatic, or Ask me first to check anything before it goes to a customer. Needs you is where those wait, along with chat messages ARGUS couldn't place. Automations lists every setting on your products that makes something happen on its own, with a link to each.",
+      "Each workflow starts with something that happens, a visitor writes in the chat on your website, and runs its steps. Choose Automatic, or Ask me first to check anything before it goes to a customer. Needs you is where those wait, along with chat messages ARGUS couldn't place. How many workflows can be switched on at once depends on your ARGUS plan: 3 on Standard, 10 on Pro and 50 on Business (Pro and Business are also included with any Pro or Business plan on any product). Automations lists every setting on your products that makes something happen on its own, with a link to each.",
   },
 
   // 11 Nov 2026: AI Projects and Chat left the ARGUS menu; the chats and projects are Ask IDA's full
