@@ -225,6 +225,13 @@ export interface Chat {
    * Absent on a chat whose messages are kept in this document.
    */
   do_conversation_id?: string | null;
+  /**
+   * Put away on its own (16 Nov 2026, D-ASKIDA-ARCHIVED-PROJECT-CHATS-STILL-LISTED:
+   * a single chat could only be deleted): out of every chat list, kept with its
+   * messages, listed under Archived chats with Restore and Delete. Null or
+   * absent: in the lists.
+   */
+  archived_at?: string | null;
 }
 
 export interface PinnedThing { kind: ContextKind | "link"; id: string; title: string; route: string | null }
@@ -443,6 +450,58 @@ export function archiveProject(state: AskArgusState, projectId: string, archived
   };
 }
 
+/**
+ * Puts one chat away (archived), or brings it back (false). Reversible: the chat
+ * and its messages are kept; it leaves every chat list and waits under Archived
+ * chats. A chat brought back whose project is still archived comes out of that
+ * project (No project), so it really is back in the list. The chat counts as
+ * changed, so the newer copy wins a merge on every device.
+ */
+export function archiveChat(state: AskArgusState, chatId: string, archived: boolean, now: string = isoNow()): AskArgusState {
+  if (!state.chats.some((c) => c.id === chatId)) return state;
+  const archivedProject = new Set(state.projects.filter((p) => !!p.archived_at).map((p) => p.id));
+  return {
+    ...state,
+    chats: state.chats.map((c) => {
+      if (c.id !== chatId) return c;
+      if (archived) return { ...c, archived_at: now, updated_at: now };
+      const project_id = c.project_id && archivedProject.has(c.project_id) ? null : c.project_id;
+      return { ...c, archived_at: null, project_id, updated_at: now };
+    }),
+  };
+}
+
+/**
+ * Is a chat put away (archived on its own, or in an archived project)? Such a
+ * chat is in no chat list (the full page's Chats, the panel's This chat / Chats /
+ * Projects); before 16 Nov an archived project's chats stayed under Chats though
+ * the screen said "not in your chat list". PURE.
+ */
+export function isPutAway(state: Pick<AskArgusState, "projects">, c: Pick<Chat, "archived_at" | "project_id">): boolean {
+  if (c.archived_at) return true;
+  if (!c.project_id) return false;
+  return state.projects.some((p) => p.id === c.project_id && !!p.archived_at);
+}
+
+/** Every chat a list shows: not archived, not in an archived project; newest first. PURE. */
+export function listedChats(state: AskArgusState): Chat[] {
+  return state.chats.filter((c) => !isPutAway(state, c)).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
+}
+
+/** The chats archived on their own, most recently put away first (Archived chats). PURE. */
+export function archivedChats(state: AskArgusState): Chat[] {
+  return state.chats.filter((c) => !!c.archived_at).sort((a, b) => ((a.archived_at || "") < (b.archived_at || "") ? 1 : -1));
+}
+
+/** Archived chats: the heading over the chats put away on their own (AI Projects and Chat > Projects). */
+export const ARCHIVED_CHATS_HEAD = "Archived chats";
+/** The line under it. */
+export const ARCHIVED_CHATS_LINE = "Put away: not in your chat list. Their messages are kept. Restore brings one back; Delete removes it for good.";
+/** The link on the left of the full page while any chat is archived. */
+export function archivedChatsLink(n: number): string {
+  return `Archived chats (${n})`;
+}
+
 /** The projects in use (not archived), in the order they were made. */
 export function activeProjects(state: AskArgusState): Project[] {
   return state.projects.filter((p) => !p.archived_at);
@@ -486,9 +545,9 @@ export function startedInAskArgus(c: Pick<Chat, "via"> | null | undefined): bool
   return !!c && c.via === "bubble";
 }
 
-/** The chats on AI Projects and Chat's left: in a project, or loose (projectId null); newest first. Every chat is listed, wherever it started. */
+/** The chats on AI Projects and Chat's left: in a project, or loose (projectId null); newest first. Every chat is listed, wherever it started, except a chat archived on its own (Archived chats). */
 export function chatsIn(state: AskArgusState, projectId: string | null): Chat[] {
-  return state.chats.filter((c) => (c.project_id ?? null) === projectId).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
+  return state.chats.filter((c) => (c.project_id ?? null) === projectId && !c.archived_at).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
 }
 
 // -- the chat list's words (mockup "Every Ask ARGUS is a new chat") ----------------------------------
