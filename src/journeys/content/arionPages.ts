@@ -857,7 +857,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_ia_insights_reports: {
     title: "Every ARION report, as a full table",
     body:
-      "Every ARION report from every area, listed on the left by area and section with a search. The open report is a full table: search it, filter it, click a column to sort, export it as a CSV, and click a row for its detail. Full analysis shows the report's longer reading. Only one area opens the same report with just that area's list.",
+      "Every ARION report from every area, listed on the left by area and section with a search. Category chips above the list (all of them on by default, with how many reports each holds) narrow it: pick one or more and the list shows the reports in any of them, and your pick is remembered. The open report is a full table: search it, filter it, click a column to sort, export it as a CSV, and click a row for its detail. Full analysis shows the report's longer reading. Only one area opens the same report with just that area's list.",
   },
   arion_ia_insights_trends: {
     title: "Trends: how each area is moving",

@@ -46,7 +46,7 @@ export const TOPIC: HelpTopic = {
         "Under Reports in this area, click Profit & Loss. The report opens as a full table, with every report of the area on the left; click the one you want.",
         "Set Month (the reports end there) and pick Cash basis or Accrual basis. Every report follows.",
         "Use Export (CSV, Excel or PDF) or Print at the top of the report to hand it to your accountant or lender.",
-        "For every statement in one list, open Ledger & Reporting → Insights → Reports (or click All reports on Insights): profit and loss, balance sheet, cash flow, what you're owed and owe, sales tax, 1099, the trial balance and the general ledger, each as a full table with Export and Print. Under More reports are the Accountant pack, Budget vs actual, and the link to your own custom reports.",
+        "For every statement in one list (the category chips above it, such as Tax reports or Money owed, narrow it; pick one or more), open Ledger & Reporting → Insights → Reports (or click All reports on Insights): profit and loss, balance sheet, cash flow, what you're owed and owe, sales tax, 1099, the trial balance and the general ledger, each as a full table with Export and Print. Under More reports are the Accountant pack, Budget vs actual, and the link to your own custom reports.",
       ],
     },
     {

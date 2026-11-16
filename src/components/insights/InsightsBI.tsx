@@ -25,8 +25,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChevronLeft, HelpCircle, Lock, X } from "lucide-react";
 import type { ProductInsightsData } from "../../analytics/insightsData";
-import type { AreaGroup, AreaModel, ProductInsightsModel } from "../../analytics/insightsNav";
+import type { AreaGroup, AreaModel, InsightsProduct, ProductInsightsModel } from "../../analytics/insightsNav";
 import { reportEntries } from "../../analytics/insightsNav";
+import { categoryChips, categoryOf, extraCategoryOf, loadSelectedCategories, passesCategories, saveSelectedCategories, toggleCategory } from "../../analytics/reportCategories";
 import type { DetailReport } from "../../analytics/detail";
 import type { ValueFormat } from "../../analytics/scoring";
 import { deriveDeepReport, monthLabels, type DeepReportData } from "../../analytics/deepReport";
@@ -1215,6 +1216,8 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
   const ctx: Ctx = { m, a, P, filters, dims, go: (to) => navigate(to) };
   const [q, setQ] = useState(a.q || "");
   const [rq, setRq] = useState("");
+  // The category filter on the report list (16 Nov 2026): none selected = All; selected = the union. Remembered per viewer.
+  const [cats, setCats] = useState<Set<string>>(() => loadSelectedCategories(m.product as InsightsProduct));
   const [flt, setFlt] = useState("");
   const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 } | null>(null);
   const [view, setView] = useState<"table" | "analysis">("table");
@@ -1226,7 +1229,20 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
     ? area.sections.flatMap((s) => s.reports.map((r) => ({ area, section: s, report: r })))
     : reportEntries(m).map((e) => ({ area: e.area, section: e.section, report: e.report }));
   const words = rq.toLowerCase().split(/\s+/).filter(Boolean);
-  const shownEntries = entries.filter((e) => !words.length || words.every((w) => [reportName(e.report), e.section.label, e.area.label, answers[e.report.id] || ""].join(" ").toLowerCase().includes(w)));
+  // Categories: one per list row (reports, then More reports). The chips only show on the all-reports list, with two or more categories.
+  const rowCats = [
+    ...entries.map((e) => categoryOf(m.product as InsightsProduct, e.report)),
+    ...extras.map((x) => extraCategoryOf(m.product as InsightsProduct, x.id)),
+  ];
+  const chips = scoped ? [] : categoryChips(m.product as InsightsProduct, rowCats);
+  const catOn = chips.length > 1 ? cats : new Set<string>();
+  const pickCat = (name: string | null) => {
+    const next = name === null ? new Set<string>() : toggleCategory(cats, name);
+    setCats(next);
+    saveSelectedCategories(m.product as InsightsProduct, next);
+  };
+  const shownEntries = entries.filter((e) => passesCategories(categoryOf(m.product as InsightsProduct, e.report), catOn) && (!words.length || words.every((w) => [reportName(e.report), e.section.label, e.area.label, answers[e.report.id] || ""].join(" ").toLowerCase().includes(w))));
+  const shownExtras = extras.filter((x) => passesCategories(extraCategoryOf(m.product as InsightsProduct, x.id), catOn));
   const hrefOf = (e: { area: AreaModel; report: DetailReport }) => biHref(scoped ? reportAddress(a, e.area, e.report) : catalogueAddress(a, e.area, e.report));
 
   let body: ReactNode = null;
@@ -1398,6 +1414,17 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
     <div className={`flex min-h-0 flex-col rounded-[10px] border bg-white ${desk ? "" : "max-h-[50vh]"}`} style={{ borderColor: LINE }} data-tour="insights-report-list">
       <input type="search" value={rq} onChange={(e) => setRq(e.target.value)} placeholder={`Find a report (${entries.length})`} aria-label="Find a report"
         className="m-2.5 h-[30px] rounded-[7px] border px-2.5 text-[12.5px]" style={{ borderColor: LINE }} data-bi-report-search />
+      {chips.length > 1 && (
+        <div className="mx-2.5 mb-2 flex flex-wrap gap-1.5" role="group" aria-label="Filter by category" data-tour="insights-report-categories" data-bi-categories>
+          {[{ name: null as string | null, label: "All", count: rowCats.length, on: cats.size === 0 }, ...chips.map((c) => ({ name: c.name as string | null, label: c.name, count: c.count, on: cats.has(c.name) }))].map((c) => (
+            <button key={c.label} type="button" aria-pressed={c.on} onClick={() => pickCat(c.name)} data-bi-category={c.label}
+              className="rounded-full border px-2 py-[2px] text-[11.5px] leading-4"
+              style={c.on ? { background: ACCENT, borderColor: ACCENT, color: "#fff", fontWeight: 600 } : { borderColor: LINE, color: "#334155" }}>
+              {c.label} <span style={{ opacity: 0.7 }}>{c.count}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="min-h-0 overflow-y-auto px-1.5 pb-2.5">
         {(() => {
           let la = "", ls = "";
@@ -1411,14 +1438,14 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
               ? <span key={`${e.area.group}:${e.report.id}`} data-bi-list={e.report.id} aria-current="page" className="block rounded-md px-2 py-[5px] text-[12.5px]" style={{ background: ACCENT_TINT, color: ACCENT, fontWeight: 600 }}>{reportName(e.report)}</span>
               : <Link key={`${e.area.group}:${e.report.id}`} to={hrefOf(e)} data-bi-list={e.report.id} className="block rounded-md px-2 py-[5px] text-[12.5px] text-slate-800 hover:bg-slate-50">{reportName(e.report)}</Link>);
           }
-          if (extras.length && !words.length) {
+          if (shownExtras.length && !words.length) {
             out.push(<h5 key="more" className="mx-1.5 mb-0.5 mt-3 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500" data-tour="insights-more-reports">More reports</h5>);
-            for (const x of extras) {
+            for (const x of shownExtras) {
               const to = x.href || biHref({ ...a, report: `more:${x.id}`, item: undefined });
               out.push(<Link key={`x${x.id}`} to={to} className="block rounded-md px-2 py-[5px] text-[12.5px] text-slate-800 hover:bg-slate-50" style={extraOpen?.id === x.id ? { background: ACCENT_TINT, color: ACCENT, fontWeight: 600 } : undefined} data-bi-more={x.id}>{x.label}{x.href ? " ›" : ""}</Link>);
             }
           }
-          if (!shownEntries.length) out.push(<p key="none" className="mx-2 text-xs text-slate-500">No report matches.</p>);
+          if (!shownEntries.length && !(shownExtras.length && !words.length)) out.push(<p key="none" className="mx-2 text-xs text-slate-500">No report matches.</p>);
           return out;
         })()}
       </div>
