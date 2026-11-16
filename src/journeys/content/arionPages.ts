@@ -736,12 +736,25 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_calendar: {
     title: "Social Hub: the calendar, then every post",
     body:
-      "What's scheduled and what's already gone out, across your connected channels. + New post opens the post builder: where it goes, the words, a picture (made right there with Create this with Canvas Studio), then Publish now or Schedule for later. Below the calendar is every post with how it did, and the Google Business posts. Click a post on the calendar to reschedule or cancel it. Social Hub is on every ARION plan: Free posts to 1 network, 10 posts a month; Standard schedules Facebook and Instagram up to 30 days ahead; Pro adds X and LinkedIn and 90 days.",
+      "Social Hub's tabs: Calendar, Drafts (next week's posts and reels from your Social plan, waiting for your OK), Plan (your Social plan), Posts and results, and Approvals. Plan with IDA talks your social media through with IDA. What's scheduled and what's already gone out, across your connected channels. + New post opens the post builder: where it goes, the words, a picture (made right there with Create this with Canvas Studio), then Publish now or Schedule for later. Below the calendar is every post with how it did, and the Google Business posts. Click a post on the calendar to reschedule or cancel it. Social Hub is on every ARION plan: Free posts to 1 network, 10 posts a month; Standard schedules Facebook and Instagram up to 30 days ahead; Pro adds X and LinkedIn and 90 days.",
     onPage: [
       {
         title: "New post",
         body: "Write once and post to every channel you connected. Publish now, or Schedule for later with a day and time. When a channel has two or more pages connected, the post builder asks which page it goes to (Post to which LinkedIn page?).",
         targetSelector: '[data-tour="social-new-post"]',
+        placement: "bottom",
+      },
+      {
+        // IDA runs your social media (approved 16 Nov 2026): the plan chat's door and the tabs.
+        title: "Plan with IDA",
+        body: "Talk your social media through with IDA: it asks one question at a time and saves your Social plan only when you press Save it. Nothing is posted or switched on.",
+        targetSelector: '[data-tour="social-plan-with-ida"]',
+        placement: "bottom",
+      },
+      {
+        title: "Drafts and Plan",
+        body: "Drafts is next week's posts and reels, written by IDA from your plan and drawn by Canvas Studio, each waiting for Approve (or Approve the week). Plan is your Social plan, the same document as ARION - Social's Playbook. Posts and results is the list under the calendar.",
+        targetSelector: '[data-tour="social-hub-tabs"]',
         placement: "bottom",
       },
       {

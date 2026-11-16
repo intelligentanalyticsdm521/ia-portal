@@ -137,6 +137,7 @@ import { useIdaNeedsYou } from "../../hooks/useIdaNeedsYou";
 import { useIdaWork } from "../../hooks/useIdaWork";
 import { lookedAtOfSources, lookedLine } from "../../lib/idaWork";
 import { loadedWords } from "../../lib/argusDoStore";
+import { PLAN_SOCIAL_START } from "../../lib/argusDo";
 import type { NeedsItem } from "../../lib/idaNeedsYou";
 import { useAskArgusChats } from "../../hooks/useAskArgusChats";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
@@ -729,6 +730,13 @@ export function AskArgusPage() {
   };
   // Search chats (v2 question 5): names and words of your own chats, on this device.
   const [query, setQuery] = useState("");
+  // IDA runs your social media (question 1): "Start: Plan my social media" opens a new chat with it.
+  const [autoAsk, setAutoAsk] = useState<{ n: number; text: string } | null>(null);
+  const startSocialPlan = () => {
+    setSelProject(null);
+    if (view === "new") { session.newDraft(); setTicketOpen(false); } else navigate(chatViewRoute("new"));
+    setAutoAsk((a) => ({ n: (a?.n || 0) + 1, text: PLAN_SOCIAL_START }));
+  };
 
   // The project the left column opens: the one picked there, else the open chat's.
   const focusId = selProject && state.projects.some((p) => p.id === selProject && !p.archived_at) ? selProject : chat?.project_id || null;
@@ -848,6 +856,14 @@ export function AskArgusPage() {
           >
             <span>{NEEDS_LABEL}</span><NeedsBadge n={needs.state.counts.all} />
           </button>
+          {doOn && !locked("arion") && (
+            <>
+              <ListHead>Start</ListHead>
+              <div data-tour="ida-plan-social-start-page">
+                <ListItem label={PLAN_SOCIAL_START} onClick={startSocialPlan} data={{ "data-start-social": "" }} />
+              </div>
+            </>
+          )}
           <ListHead>{PROJECTS_HEAD}</ListHead>
           {activeProjects(state).map((p) => (
             <ListItem key={p.id} folder on={p.id === focusId} label={p.name} onClick={() => pickProject(p)} data={{ "data-project": p.id }} />
@@ -902,6 +918,7 @@ export function AskArgusPage() {
                 free={free}
                 locked={locked}
                 foot={<Meter />}
+                autoAsk={autoAsk}
               />
             </>
           ) : (

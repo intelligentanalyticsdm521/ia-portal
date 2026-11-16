@@ -21,6 +21,21 @@ import { createDoStore } from "../../../lib/argusDoStore";
 import { ArgusDoParts, PermissionCard } from "./ArgusDoParts";
 import { useBusinessTimeZone } from "../../../hooks/useBusinessTimeZone";
 import { ASK_IDA_ROUTE, OPEN_NEEDS_LABEL } from "../../../lib/askIda";
+import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
+import { useProductAccess } from "../../../hooks/useProductAccess";
+import { approvable, type SocialWeek } from "../../../lib/socialHub";
+import { SOCIAL_DRAFTS_ROUTE } from "../../../lib/idaNeedsYou";
+
+/**
+ * "5 posts for next week wait for your OK" (IDA runs your social media, approved 16 Nov 2026, question 8):
+ * the same waiting drafts as Social Hub > Drafts and Ask IDA > Needs you. PURE.
+ */
+export function weekWaitingLine(w: SocialWeek | null): string | null {
+  if (!w) return null;
+  const n = approvable(w).length;
+  if (!n) return null;
+  return `${n} ${n === 1 ? "post" : "posts"} for next week${w.countsWords && w.countsWords !== "nothing yet" ? `: ${w.countsWords}` : ""}`;
+}
 
 export const SUMMARY_TITLE = "IDA, this morning";
 export const SUMMARY_EMPTY = "Nothing yet. Ask IDA to do something with the Ask IDA button, and what it did shows here each morning.";
@@ -45,6 +60,18 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
   // The business's yesterday and today, on its own clock (13 Nov 2026), else the browser's.
   const zone = useBusinessTimeZone();
   const date = useMemo(() => yesterdayIso(now || new Date(), zone), [now, zone]);
+  // Next week's social drafts waiting for the owner's OK (a business with ARION).
+  const knowledgeApi = useAgentKnowledge();
+  const { isLockedOnRail } = useProductAccess();
+  const arionOpen = isLockedOnRail("arion") !== true;
+  const [week, setWeek] = useState<SocialWeek | null>(null);
+  useEffect(() => {
+    if (!arionOpen || !knowledgeApi.ready) return;
+    let gone = false;
+    knowledgeApi.socialWeek().then((w) => { if (!gone) setWeek(w); }, () => { /* the drafts still show in Needs you */ });
+    return () => { gone = true; };
+  }, [arionOpen, knowledgeApi]);
+  const weekLine = weekWaitingLine(week);
 
   useEffect(() => {
     if (api.ready === false) return;
@@ -59,7 +86,7 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
   // "IDA, this morning" is IDA speaking, so it wears IDA's own brand (Brandon, walk 11 Nov 2026).
   const accent = IDA_DARK;
   const day = (now || new Date()).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: zone });
-  const empty = summary && !summary.done.length && !summary.waiting.length && !summary.worthALook.length;
+  const empty = summary && !summary.done.length && !summary.waiting.length && !summary.worthALook.length && !weekLine;
 
   return (
     <section className="iadm-card overflow-hidden" aria-labelledby="argus-summary-title" data-argus-summary data-tour="argus-daily-summary">
@@ -75,6 +102,12 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
           <div data-summary-done>
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Done yesterday</h3>
             <Lines lines={summary.done} />
+          </div>
+        )}
+        {weekLine && (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-800" data-summary-social-week>
+            <span>{weekLine} wait for your OK</span>
+            <Link to={SOCIAL_DRAFTS_ROUTE} className="rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800" data-summary-social-see>See them</Link>
           </div>
         )}
         {summary && summary.waiting.length > 0 && (
@@ -105,7 +138,7 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
                     </div>
                     {(open || answered) && (
                       <div className="mt-2">
-                        <PermissionCard request={req} answered={answered || null} busy={state.busy} onChoose={(id, choice, change) => void store.answer(api, id, choice, change)} />
+                        <PermissionCard request={req} answered={answered || null} busy={state.busy} onChoose={(id, choice, change, pick) => void store.answer(api, id, choice, change, pick)} />
                       </div>
                     )}
                   </li>
@@ -114,7 +147,7 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
             </ul>
             {state.entries.filter((e) => e.from !== "you").map((e) => e.from === "argus" ? (
               <div key={e.id} className="mt-2">
-                <ArgusDoParts parts={e.parts} answered={state.answered} undone={state.undone} busy={state.busy} onAsk={(t) => void store.ask(api, t)} onChoose={(id, choice, change) => void store.answer(api, id, choice, change)} onUndo={(id) => void store.undo(api, id)} />
+                <ArgusDoParts parts={e.parts} answered={state.answered} undone={state.undone} busy={state.busy} onAsk={(t) => void store.ask(api, t)} onChoose={(id, choice, change, pick) => void store.answer(api, id, choice, change, pick)} onUndo={(id) => void store.undo(api, id)} />
               </div>
             ) : e.from === "note" ? (
               <p key={e.id} className={`mt-2 text-sm ${e.tone === "bad" ? TONE.bad.text : TONE.warn.text}`} role={e.tone === "bad" ? "alert" : "status"}>{e.words}</p>

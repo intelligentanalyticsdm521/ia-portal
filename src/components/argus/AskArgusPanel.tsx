@@ -230,7 +230,7 @@ function PhoneChatList({ state, current, needsCount, onChat, onProject, onNewCha
 /** The phone's screens: the chat, the one list, Needs you, and Show work. */
 type PhoneScreen = "chat" | "list" | "needs" | "work";
 
-export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs }: {
+export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, newChatText = null, needs }: {
   /** panel: the bigger panel; small: the small chat (the person's switch); closed: hidden (kept mounted, so a chat survives moving between pages). */
   size: ChatSize;
   onSize: (next: ChatSize) => void;
@@ -238,6 +238,8 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
   onFullPage: (view?: FullView) => void;
   /** Goes up each time something opens the bubble on a new chat (lib/askArgusOpen.ts: a phone stop's "Or ask IDA to change it"). */
   newChatAsk?: number;
+  /** That new chat's first message, sent as the owner's own (Social Hub's "Plan with IDA", 16 Nov 2026). */
+  newChatText?: string | null;
   /** Everything waiting for the owner's OK (the bubble's count reads the same list). */
   needs: IdaNeeds;
 }) {
@@ -278,11 +280,13 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
   useEffect(() => {
     if (newChatAsk === askSeen.current) return;
     askSeen.current = newChatAsk;
+    if (newChatText) setAutoAsk({ n: newChatAsk, text: newChatText });
     session.newDraft();
     setDraftProject(null);
     setTicketOpen(false);
     setPhone("chat");
-  }, [newChatAsk, session]);
+  }, [newChatAsk, newChatText, session]);
+  const [autoAsk, setAutoAsk] = useState<{ n: number; text: string } | null>(null);
 
   // Opening the panel reads Needs you again when the last read is a minute old.
   useEffect(() => { if (open) needs.refresh(); }, [open, needs.refresh]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -403,6 +407,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
 
   const chatBody = doChat ? (
     <ArgusDoChat
+      autoAsk={autoAsk}
       variant={docked ? "panel" : "small"}
       businessId={businessId}
       chat={{ id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation }}

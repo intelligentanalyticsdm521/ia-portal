@@ -25,7 +25,11 @@ import { WAITING_PATHS, mergeNeedsYou, sourceResult, statusOfError, type NeedsSo
 import type { AgentActivityPayload, AgentActivityRow } from "../components/agents/types";
 import { answeredWords, type Part, type PermissionChoice, type WaitingCard } from "../lib/argusDo";
 import { storeForConversation } from "../lib/argusDoStore";
-import { needsStoreFor, type ChatLike, type NeedsItem, type NeedsReaders, type NeedsState } from "../lib/idaNeedsYou";
+import { needsStoreFor, type ChatLike, type NeedsItem, type NeedsReaders, type NeedsState, type WeekNeeds } from "../lib/idaNeedsYou";
+import { useAgentKnowledge } from "./useAgentKnowledge";
+import { useProductAccess } from "./useProductAccess";
+import { approvable } from "../lib/socialHub";
+import type { SchedulePicked } from "../lib/argusDo";
 
 /** How old a read may be before opening the list reads it again. */
 export const NEEDS_FRESH_MS = 60_000;
@@ -42,8 +46,10 @@ export interface IdaNeeds {
   state: NeedsState;
   /** Read again when the last read is a minute old (opening the list). */
   refresh: () => void;
-  /** A chat's card: Allow once, Always, No, or a change (sent as No with the words). */
-  answer: (item: NeedsItem, choice: PermissionChoice, change?: string | null) => void;
+  /** A chat's card: Allow once, Always, No, or a change (sent as No with the words); pick = the owner's day and time on a switch-on card. */
+  answer: (item: NeedsItem, choice: PermissionChoice, change?: string | null, pick?: SchedulePicked) => void;
+  /** A week of social drafts: Approve the week (IDA runs your social media, question 8). */
+  approveWeek: (item: NeedsItem) => void;
   /** A send-day card: Send them / Don't send. */
   decideApproval: (item: NeedsItem, d: "approve" | "decline") => void;
   /** A run held at an agent's decision step: Approve / Skip. */
@@ -63,6 +69,10 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
   const flows = useFlowsApi();
   const doApi = useArgusDoApi();
   const doOn = useArgusDoEnabled(businessId);
+  // IDA runs your social media (question 8): next week's social drafts, for a business with ARION.
+  const knowledgeApi = useAgentKnowledge();
+  const { isLockedOnRail } = useProductAccess();
+  const arionOpen = isLockedOnRail("arion") !== true;
   const store = useMemo(() => needsStoreFor(businessId), [businessId]);
   const state = useSyncExternalStore(store.subscribe, store.get, store.get);
   const ready = !!businessId && spark.ready && oliver.ready && arion.ready && doOn !== null && chatsReady;
@@ -108,8 +118,13 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
         throw err;
       }
     },
+    socialWeek: arionOpen && knowledgeApi.ready ? async (): Promise<WeekNeeds | null> => {
+      const w = await knowledgeApi.socialWeek();
+      const waiting = approvable(w);
+      return { start: w.start, label: w.label, countsWords: w.countsWords, usageWords: w.usageWords, ids: waiting.map((d) => d.outputId!).filter(Boolean), titles: waiting.map((d) => d.title || "") };
+    } : null,
     chats,
-  }), [doOn, doApi, arion, spark, oliver, flows, chats]);
+  }), [doOn, doApi, arion, spark, oliver, flows, chats, arionOpen, knowledgeApi]);
 
   useEffect(() => {
     if (!ready) return;
@@ -118,7 +133,7 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
 
   const refresh = useCallback(() => { if (ready) void store.load(readers, NEEDS_FRESH_MS); }, [ready, store, readers]);
 
-  const answer = useCallback((item: NeedsItem, choice: PermissionChoice, change: string | null = null) => {
+  const answer = useCallback((item: NeedsItem, choice: PermissionChoice, change: string | null = null, pick?: SchedulePicked) => {
     if (item.action.kind !== "permission") return;
     const { request, conversationId } = item.action;
     void store.act(readers, item.key, async () => {
@@ -126,7 +141,7 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
       const chat = conversationId ? storeForConversation(businessId, conversationId) : null;
       if (chat && chat.get().loaded) {
         // The chat is open on this page: answered through it, so the chat shows the answer too.
-        await chat.answer(doApi, request.id, choice, words);
+        await chat.answer(doApi, request.id, choice, words, pick);
         const s = chat.get();
         if (!s.answered[request.id]) {
           const note = [...s.entries].reverse().find((e) => e.from === "note");
@@ -136,7 +151,7 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
         const next = last && last.from === "argus" ? nextWords(last.parts) : null;
         return { ok: true, words: [answeredWords(choice, words, request.alwaysLabel), next].filter(Boolean).join(" ") };
       }
-      const out = await doApi.answer(request.id, choice, words || undefined);
+      const out = await doApi.answer(request.id, choice, words || undefined, pick);
       // The chat's own conversation reads the answer back from the server when it is opened.
       return { ok: true, words: [answeredWords(choice, words, request.alwaysLabel), nextWords(out.turn.parts)].filter(Boolean).join(" ") };
     });
@@ -176,5 +191,16 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
     });
   }, [store, readers, spark]);
 
-  return useMemo(() => ({ state, refresh, answer, decideApproval, decideRun, decideHeld }), [state, refresh, answer, decideApproval, decideRun, decideHeld]);
+  const approveWeek = useCallback((item: NeedsItem) => {
+    if (item.action.kind !== "week") return;
+    const { start, outputIds } = item.action;
+    void store.act(readers, item.key, async () => {
+      try {
+        const out = await knowledgeApi.approveWeek(start, outputIds) as { data?: { words?: string } } | null;
+        return { ok: true, words: out?.data?.words || "Approved. Each post goes out at its planned time." };
+      } catch (err) { return { ok: false, words: `That did not work. ${apiErrorMessage(err)}` }; }
+    });
+  }, [store, readers, knowledgeApi]);
+
+  return useMemo(() => ({ state, refresh, answer, approveWeek, decideApproval, decideRun, decideHeld }), [state, refresh, answer, approveWeek, decideApproval, decideRun, decideHeld]);
 }

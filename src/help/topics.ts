@@ -83,6 +83,8 @@ import { TOPIC as agentsPlaybookNeedsYou } from "./howto/agents-playbook-needs-y
 // 6 Nov 2026: ARGUS does it (scope SCOPE_ARGUS_DOES_IT_2026-11-06): asking ARGUS to do the work, and its rules.
 import { TOPIC as askArgusDoIt } from "./howto/ask-argus-do-it";
 import { TOPIC as argusPermissions } from "./howto/argus-permissions";
+// 16 Nov 2026: IDA runs your social media (walks/MOCKUP_IDA_RUNS_YOUR_SOCIALS_2026-11-16.html).
+import { TOPIC as planYourSocialMedia } from "./howto/plan-your-social-media";
 // 13 Nov 2026 (Brandon): how IDA's models use a business's data, and the opt-out row (Settings > IDA > How IDA works for you since 14 Nov).
 import { TOPIC as howIdaLearns } from "./howto/how-ida-learns";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
@@ -97,7 +99,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth, customReports,
-  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, mediaStudioLogo, blogPage, seoBasics,
+  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, planYourSocialMedia, mediaStudioLogo, blogPage, seoBasics,
   headersFooters,
   argusBasics, argusPermissions, howIdaLearns, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,

@@ -106,6 +106,8 @@ import {
 import { ARGUS_CHAT_ROUTE, ROLE_TABS, chatViewRoute, roleNavLabel, roleNavOf, roleTabFrom, rolesOf, type RoleTab } from "../../lib/agentNav";
 import { BANNER_WORDS, offersSetup, planTabWords, setupLine } from "../../lib/roleBanner";
 import { SCHEDULED_ROLES, whenItWrites } from "../../lib/roleSchedule";
+import { openAskArgus } from "../../lib/askArgusOpen";
+import { PLAN_SOCIAL_START } from "../../lib/argusDo";
 
 /** The keyword source, in words — the founder's knob, never a vendor's name. */
 const KEYWORD_SOURCES: Array<{ value: string; label: string }> = [
@@ -617,6 +619,8 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
           doors={doorControls}
           status={statusLines}
           onSetup={offersSetup(roleKey, standing) ? (way) => setSetup(way) : null}
+          // IDA runs your social media (question 1): Social Media's plan can be talked through in Ask IDA.
+          onTalkWithIda={roleKey === "arion.social" && offersSetup(roleKey, standing) ? () => openAskArgus({ newChat: true, ask: PLAN_SOCIAL_START }) : null}
           setupLine={source || (versionLine(job?.playbook) ? `Playbook: ${versionLine(job?.playbook)}` : null)}
           isChat={isChat}
           chatRoute={chatViewRoute("chats")}

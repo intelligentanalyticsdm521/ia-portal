@@ -1,0 +1,88 @@
+// SocialPlanTab - Social Hub > Plan (IDA runs your social media, approved by Brandon 16 Nov 2026,
+// question 2: "Add the Plan tab. One document, two doors"). It is the SAME document as Settings > IDA >
+// Agents > ARION - Social > Playbook: read from platform-api (GET /me/team/arion.social/knowledge), shown
+// under the plan's twelve headings. Edit opens the existing Playbook editor (RoleKnowledgeModal: every
+// save a version in History); Change it with IDA opens the plan chat in Ask IDA; History lists the
+// versions. Under it, the month's topic list stays (question 4: Plan next month, Write these drafts).
+import { useCallback, useEffect, useState } from "react";
+import { History, MessageSquare, Pencil } from "lucide-react";
+import { useAgentKnowledge } from "../../hooks/useAgentKnowledge";
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
+import { historyOf, type RoleKnowledge } from "../../lib/agentKnowledge";
+import { openAskArgus } from "../../lib/askArgusOpen";
+import { CHANGE_SOCIAL_PLAN_ASK, PLAN_SOCIAL_START } from "../../lib/argusDo";
+import { CHANGE_WITH_IDA, PLAN_WITH_IDA, planSections, planVersionLine } from "../../lib/socialHub";
+import { RoleKnowledgeModal } from "../argus/knowledge/RoleKnowledgeModal";
+import { ContentPlanPanel } from "../argus/knowledge/ContentPlanPanel";
+import { IDA_ACCENT } from "../ida/IdaParts";
+import { textOnColor } from "../../config/productTheme";
+
+const ROLE = "arion.social";
+const BTN = "inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500";
+
+export function SocialPlanTab({ businessName, onOpenDrafts }: { businessName?: string | null; onOpenDrafts: () => void }) {
+  const api = useAgentKnowledge();
+  const [data, setData] = useState<RoleKnowledge | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [editor, setEditor] = useState<false | "edit" | "history">(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!api.ready) return;
+    setError(null);
+    try { setData(await api.knowledge(ROLE)); } catch (err) { setError(apiErrorMessage(err) || "Your Social plan could not be read just now."); }
+  }, [api]);
+  useEffect(() => { void load(); }, [load]);
+
+  const doc = data?.playbook.active || null;
+  const sections = doc ? planSections(doc.body_md) : [];
+  const versions = data ? historyOf(data.history, "playbook").length : 0;
+
+  return (
+    <div className="space-y-4" data-social-plan data-tour="social-plan-tab">
+      {error && <p className="rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700" role="alert">{error}</p>}
+      {notice && <p className="rounded border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-800" role="status">{notice}</p>}
+      {!data && !error && <p className="text-xs text-slate-500" role="status">Reading your Social plan...</p>}
+      {data && !doc && (
+        <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700" data-social-plan-empty>
+          <p className="font-semibold text-slate-900">No Social plan yet.</p>
+          <p className="mt-1 text-xs">Talk it through with IDA: who your posts are for, what social should do, the series, reels and posts. IDA saves it here only when you say so.</p>
+          <button type="button" onClick={() => openAskArgus({ newChat: true, ask: PLAN_SOCIAL_START })} className="mt-3 inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }} data-social-plan-start>
+            <MessageSquare className="h-3.5 w-3.5" aria-hidden />{PLAN_WITH_IDA}
+          </button>
+        </div>
+      )}
+      {doc && (
+        <section className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="social-plan-head">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 id="social-plan-head" className="text-base font-bold text-slate-900">Social plan{businessName ? ` · ${businessName}` : ""}</h2>
+              <p className="text-xs text-slate-600" data-social-plan-version>{planVersionLine(doc)}</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" onClick={() => openAskArgus({ newChat: true, ask: CHANGE_SOCIAL_PLAN_ASK })} className={BTN} data-social-plan-ida data-tour="social-plan-change-ida"><MessageSquare className="h-3.5 w-3.5" aria-hidden />{CHANGE_WITH_IDA}</button>
+              <button type="button" onClick={() => setEditor("edit")} className={BTN} data-social-plan-edit data-tour="social-plan-edit"><Pencil className="h-3.5 w-3.5" aria-hidden />Edit</button>
+              <button type="button" onClick={() => setEditor("history")} className={BTN} data-social-plan-history><History className="h-3.5 w-3.5" aria-hidden />History ({versions})</button>
+            </div>
+          </div>
+          <dl className="mt-3 divide-y divide-slate-100" data-tour="social-plan-headings">
+            {sections.map((s) => (
+              <div key={s.heading} className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr] sm:gap-3" data-social-plan-section={s.heading}>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{s.heading}</dt>
+                <dd className="min-w-0 whitespace-pre-line break-words text-sm text-slate-800">{s.text}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2 text-[11px] text-slate-500">The headings are the same for every business; the words under them are yours. Days and times are written as you said them, and Social Media's switch stays as you set it.</p>
+        </section>
+      )}
+      {/* The month's topic list stays (question 4): Plan next month, then Write these drafts. */}
+      <ContentPlanPanel role={ROLE} roleName="Social Media" onOpenNeedsYou={onOpenDrafts} />
+      {editor && (
+        <RoleKnowledgeModal role={ROLE} roleName="Social Media" initialTab="playbook" onClose={() => { setEditor(false); void load(); }} onNotice={setNotice} />
+      )}
+    </div>
+  );
+}
+
+export default SocialPlanTab;

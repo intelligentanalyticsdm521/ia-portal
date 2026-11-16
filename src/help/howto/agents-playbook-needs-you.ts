@@ -70,7 +70,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "How it learns your business",
       steps: [
-        "Under How it learns your business, press Add your process document (a .md or .txt file, or paste the words) or Answer a few questions (leave out any you don't know yet). The Set up ARION panel opens under the banner. It takes 5 to 10 minutes.",
+        "Under How it learns your business, press Add your process document (a .md or .txt file, or paste the words) or Answer a few questions (leave out any you don't know yet). The Set up ARION panel opens under the banner. It takes 5 to 10 minutes. On ARION - Social, Talk it through with IDA opens the plan chat in Ask IDA instead (see Plan your social media with IDA).",
         "Press Read it. ARION shows Here's what I understood: your business details and how each role should work, with Edit on each part.",
         "What I still need from you lists anything missing. You can add it later in the role's Playbook.",
         "Save and switch on saves what you read and switches those roles on. That is your decision: press it only when you are happy. Start again throws the reading away.",

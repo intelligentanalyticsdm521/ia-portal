@@ -13,7 +13,9 @@ import {
 } from '../lib/platformApi';
 import {
   getArionContentPlan, patchArionContentPlanItem, postArionAgentSetupRead, postArionContentPlanPropose, postArionContentPlanWrite, postArionPlannedDraftImage,
+  getArionSocialWeek, postArionSocialWeekApprove, postArionSocialWeekSkip,
 } from '../lib/arionApi';
+import { readWeek } from '../lib/socialHub';
 import {
   normalizeConfirmAnswer, normalizeKnowledge, normalizePlanItems, normalizeProposal, normalizeQuestions, planTimeZone,
   type SetupQuestion,
@@ -77,11 +79,15 @@ export function useAgentKnowledge() {
   );
   const write = useCallback(async (itemIds: string[]) => postArionContentPlanWrite({ ...(await arion()), itemIds }), [arion]);
   const makeImage = useCallback(async (outputId: string) => postArionPlannedDraftImage({ ...(await arion()), outputId }), [arion]);
+  // Social Hub > Drafts (IDA runs your social media, 16 Nov 2026).
+  const socialWeek = useCallback(async (start?: string | null) => readWeek(await getArionSocialWeek({ ...(await arion()), start })), [arion]);
+  const approveWeek = useCallback(async (start?: string | null, outputIds?: string[]) => postArionSocialWeekApprove({ ...(await arion()), start, outputIds }), [arion]);
+  const skipDraft = useCallback(async (outputId: string) => postArionSocialWeekSkip({ ...(await arion()), outputId }), [arion]);
 
   const ready = !!activeTenantId && !!PLATFORM_API_BASE && !!ARION_API_BASE;
   return useMemo(
-    () => ({ ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write, makeImage }),
-    [ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write, makeImage],
+    () => ({ ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write, makeImage, socialWeek, approveWeek, skipDraft }),
+    [ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write, makeImage, socialWeek, approveWeek, skipDraft],
   );
 }
 

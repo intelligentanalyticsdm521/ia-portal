@@ -9,6 +9,12 @@ export const ASK_ARGUS_OPEN_EVENT = "iadm:ask-argus-open";
 export interface AskArgusOpen {
   /** Start a new chat (the change is asked in its own chat). */
   newChat?: boolean;
+  /**
+   * The first message of that new chat, sent as the owner's own (IDA runs your social media, approved
+   * 16 Nov 2026, question 1: Social Hub's "Plan with IDA" and ARION - Social's "Talk it through with
+   * IDA" open the same plan chat as Ask IDA's starter "Plan my social media").
+   */
+  ask?: string;
 }
 
 export function openAskArgus(opts: AskArgusOpen = {}): void {

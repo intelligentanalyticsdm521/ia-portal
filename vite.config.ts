@@ -13,6 +13,12 @@ export default defineConfig({
     // until then, raise the warning ceiling so it doesn't drown the build log.
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
+      // Two pages: the app, and the social render page arion-api opens in headless Chromium to make a
+      // reel or post picture with Canvas Studio's own code (IDA runs your social media, 16 Nov 2026).
+      input: {
+        main: 'index.html',
+        socialRender: 'render/social.html',
+      },
       output: {
         // Pin large third-party deps into their own long-cacheable chunks so
         // a deploy that only touches app code doesn't invalidate vendor JS.
