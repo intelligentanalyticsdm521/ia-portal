@@ -7,15 +7,16 @@
  * place, size, turn, transparency, lock, group and hidden state; colors stay
  * as they were. Since the port of 11 Nov 2026 the old editor's curved text,
  * text effects and outlines, picture masks, adjustments and flips, gradient
- * fills, a gradient page background, charts and every page come across too. What the new
- * canvas does not draw yet (patterns, italic, underline and strike, flips of
- * words and shapes) is left out and listed, so
+ * fills, a gradient page background, charts and every page come across too, and since the
+ * Canvas parity build of 16 Nov 2026 pattern fills, italic, underline and strike, and flipped
+ * words and shapes as well. What the new canvas does not draw yet is left out and listed, so
  * the screen can say so. Pure: no DOM, no random.
  */
 import type { CanvasDoc, Layer, ShapeLayer, TextLayer } from "../builder/adapters/mybrand/scene";
 import { ICON_PATHS } from "../builder/adapters/mybrand/scene";
 import { DEFAULT_THEME, type DesignDoc, type DesignSite, type Frame, type StyleProps, type WidgetNode } from "./schema";
 import { shapeD } from "./shapes";
+import { patternOptionsFromScene } from "./patterns";
 
 /** The old gradient directions as CSS angles (h: left to right, v: top to bottom, d1/d2 the diagonals). */
 const GRAD_ANGLE: Record<string, number> = { h: 90, v: 180, d1: 135, d2: 45 };
@@ -43,6 +44,9 @@ function frameOf(l: Layer): Frame {
   if (l.locked) f.lock = true;
   if (l.groupId) f.group = String(l.groupId).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) || undefined;
   if (l.visible === false) f.hidden = true;
+  // Flipped words and shapes (Canvas parity 16 Nov 2026); a picture's flip is its own Flip (options below).
+  if (l.kind !== "image" && l.flipH) f.flipH = true;
+  if (l.kind !== "image" && l.flipV) f.flipV = true;
   return f;
 }
 
@@ -61,7 +65,6 @@ export function sceneToSite(scene: CanvasDoc | null | undefined, o: { id: string
   const docs: DesignDoc[] = sources.map((src, pi) => {
     const widgets: WidgetNode[] = [];
     for (const l of src.layers ?? []) {
-      if ((l.flipH || l.flipV) && l.kind !== "image") left.add("flipped words and shapes (they come across unflipped)");
       if (l.kind === "text") {
         const t = l as TextLayer;
         const st: StyleProps = {};
@@ -78,7 +81,11 @@ export function sceneToSite(scene: CanvasDoc | null | undefined, o: { id: string
         if (t.textCase === "lower") st.textTransform = "lowercase";
         if (t.textCase === "title") st.textTransform = "capitalize";
         if (t.font && /^[A-Za-z0-9 ,'"-]{1,80}$/.test(t.font)) st.fontFamily = t.font;
-        if (t.italic || t.underline || t.strike) left.add("italic, underlined and struck-through words");
+        // Italic, underline and strike (Canvas parity 16 Nov 2026): Style > Typography.
+        if (t.italic) st.fontStyle = "italic";
+        if (t.underline) st.textDecoration = "underline";
+        else if (t.strike) st.textDecoration = "line-through";
+        if (t.underline && t.strike) left.add("words both underlined and struck through (the underline comes across)");
         // Curve, effects, outline and shadow (ported 11 Nov 2026): the old bulge is an arc up or down, by how far it bowed.
         const tools: Record<string, string | number | boolean> = {};
         if (t.curve && Math.abs(t.curve) >= 1) { tools.curve = t.curve > 0 ? "up" : "down"; tools.curveAmount = Math.max(5, Math.min(100, Math.round((Math.abs(t.curve) / Math.max(1, n(t.w, 100) / 2)) * 100))); }
@@ -118,7 +125,8 @@ export function sceneToSite(scene: CanvasDoc | null | undefined, o: { id: string
       }
       if (l.kind === "shape") {
         const s = l as ShapeLayer;
-        if (s.pattern) left.add("pattern fills (they come across in one color)");
+        // Pattern fills (Canvas parity 16 Nov 2026): the Shape's Pattern, over its fill.
+        const patternOpts = patternOptionsFromScene(s.pattern);
         if (s.shape === "icon") {
           const path = s.icon ? ICON_PATHS[s.icon] : undefined;
           if (!path) { left.add("an icon the new library does not have"); continue; }
@@ -137,6 +145,12 @@ export function sceneToSite(scene: CanvasDoc | null | undefined, o: { id: string
         // Gradient fills (ported 11 Nov 2026): linear, in the old direction.
         const ga = color(s.gradient?.from), gb = color(s.gradient?.to);
         if (kind !== "line" && ga && gb) { options.fillType = "linear"; options.fill = ga; options.fill2 = gb; options.fillAngle = GRAD_ANGLE[s.gradient!.dir] ?? 90; }
+        if (patternOpts) {
+          Object.assign(options, patternOpts);
+          // The old pattern's paper is the shape's fill under the ink; "none" leaves the old fill (or the gradient).
+          const paper = color(s.pattern?.background);
+          if (paper && options.fillType !== "linear") options.fill = paper;
+        }
         widgets.push({ id: id("shape"), type: "shape", content: {}, options, frame: frameOf(l) });
         continue;
       }
@@ -183,8 +197,6 @@ export function sceneToSite(scene: CanvasDoc | null | undefined, o: { id: string
  * still missing stays here.
  */
 export const OLD_EDITOR_ONLY: string[] = [
-  "Italic, underline and strike on the canvas.",
-  "Pattern fills (stripes, dots, grid, check).",
-  "Flipping words and shapes (pictures flip).",
+  // 16 Nov 2026 (Canvas parity): italic, underline and strike, pattern fills and flipping words and shapes are built.
   "Smart Resize to another platform size, and Brand Sync and Fix contrast.",
 ];

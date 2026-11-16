@@ -262,6 +262,7 @@ export function Typography({ st, set, fonts, compact, canvas }: { st: StyleProps
           </select>
         </label>
       </div>
+      {canvas && <CanvasTypeButtons st={st} set={set} />}
       {!compact && (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
@@ -271,8 +272,8 @@ export function Typography({ st, set, fonts, compact, canvas }: { st: StyleProps
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
             <Choice label="Capitals" value={st.textTransform} onChange={(v) => set({ textTransform: v })} choices={[["", "As written"], ["uppercase", "ALL CAPS"], ["lowercase", "lowercase"], ["capitalize", "Title Case"], ["none", "None"]]} />
-            {!canvas && <Choice label="Style" value={st.fontStyle} onChange={(v) => set({ fontStyle: v })} choices={[["", "Normal"], ["italic", "Italic"]]} />}
-            {!canvas && <Choice label="Line" value={st.textDecoration} onChange={(v) => set({ textDecoration: v })} choices={[["", "As the theme"], ["underline", "Underline"], ["line-through", "Strike"], ["none", "None"]]} />}
+            <Choice label="Style" value={st.fontStyle} onChange={(v) => set({ fontStyle: v })} choices={[["", "Normal"], ["italic", "Italic"]]} />
+            <Choice label="Line" value={st.textDecoration} onChange={(v) => set({ textDecoration: v })} choices={[["", "As the theme"], ["underline", "Underline"], ["line-through", "Strike"], ["none", "None"]]} />
           </div>
           {!canvas && (
             <div style={{ display: "grid", gap: 4 }}>
@@ -290,6 +291,39 @@ export function Typography({ st, set, fonts, compact, canvas }: { st: StyleProps
         </>
       )}
     </>
+  );
+}
+
+/** The aA button's turn: as written, ALL CAPS, lowercase, Title Case, then as written again. */
+export function nextCase(t: StyleProps["textTransform"]): StyleProps["textTransform"] {
+  return t === "uppercase" ? "lowercase" : t === "lowercase" ? "capitalize" : t === "capitalize" ? undefined : "uppercase";
+}
+
+/** The List button's turn: none, bullets, numbers, then none again. */
+export function nextList(l: StyleProps["list"]): StyleProps["list"] {
+  return l === "bullet" ? "number" : l === "number" ? undefined : "bullet";
+}
+
+/**
+ * Canvas Studio's type buttons (approved Canvas mockup, Style > Typography:
+ * B, I, U, S, aA, List; Canvas parity 16 Nov 2026). Bold, Italic, Underline
+ * and Strike switch on and off; aA steps through the capitals; List steps
+ * through bullets and numbers. Each is the same setting the selects hold.
+ */
+export function CanvasTypeButtons({ st, set }: { st: StyleProps; set: (p: Partial<StyleProps>) => void }) {
+  const bold = (st.fontWeight ?? 0) >= 700;
+  const b = (on: boolean): React.CSSProperties => ({ ...smallBtn, minWidth: 30, padding: "4px 8px", background: on ? "#E0F2FE" : "#fff", borderColor: on ? "#7DD3FC" : "#CBD5E1" });
+  const caseName = st.textTransform === "uppercase" ? "ALL CAPS" : st.textTransform === "lowercase" ? "lowercase" : st.textTransform === "capitalize" ? "Title Case" : "As written";
+  const listName = st.list === "bullet" ? "Bullets" : st.list === "number" ? "Numbers" : "No list";
+  return (
+    <div role="group" aria-label="Type" data-testid="ds-type-buttons" style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+      <button type="button" style={{ ...b(bold), fontWeight: 800 }} aria-pressed={bold} title="Bold" aria-label="Bold" data-testid="ds-type-bold" onClick={() => set({ fontWeight: bold ? undefined : 700 })}>B</button>
+      <button type="button" style={{ ...b(st.fontStyle === "italic"), fontStyle: "italic" }} aria-pressed={st.fontStyle === "italic"} title="Italic" aria-label="Italic" data-testid="ds-type-italic" onClick={() => set({ fontStyle: st.fontStyle === "italic" ? undefined : "italic" })}>I</button>
+      <button type="button" style={{ ...b(st.textDecoration === "underline"), textDecoration: "underline" }} aria-pressed={st.textDecoration === "underline"} title="Underline" aria-label="Underline" data-testid="ds-type-underline" onClick={() => set({ textDecoration: st.textDecoration === "underline" ? undefined : "underline" })}>U</button>
+      <button type="button" style={{ ...b(st.textDecoration === "line-through"), textDecoration: "line-through" }} aria-pressed={st.textDecoration === "line-through"} title="Strike" aria-label="Strike" data-testid="ds-type-strike" onClick={() => set({ textDecoration: st.textDecoration === "line-through" ? undefined : "line-through" })}>S</button>
+      <button type="button" style={b(!!st.textTransform && st.textTransform !== "none")} title={`Capitals: ${caseName} (click for the next)`} aria-label={`Capitals: ${caseName}`} data-testid="ds-type-case" onClick={() => set({ textTransform: nextCase(st.textTransform) })}>aA</button>
+      <button type="button" style={b(!!st.list)} title={`List: ${listName} (click for the next)`} aria-label={`List: ${listName}`} data-testid="ds-type-list" onClick={() => set({ list: nextList(st.list) })}>List</button>
+    </div>
   );
 }
 

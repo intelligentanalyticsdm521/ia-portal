@@ -154,6 +154,10 @@ export interface StyleProps {
   /* Added 28 Oct 2026 (Elementor's Style and Advanced tabs). Absent = no CSS, so older designs compile byte for byte. */
   fontStyle?: "normal" | "italic";
   textDecoration?: "none" | "underline" | "line-through";
+  /** Canvas only (Style > Typography > List, Canvas parity 16 Nov 2026): a bullet or the line's number in front of each line. */
+  list?: "bullet" | "number";
+  /** Canvas only (an Image's Style > Shadow, Canvas parity 16 Nov 2026): a drop shadow, a glow, an outline or a curved shadow under it. */
+  pictureShadow?: "drop" | "glow" | "outline" | "curved";
   /** Advanced: a fixed width in px (Elementor's Custom width). */
   width?: number;
   /** Advanced: stacking order (website and documents). */
@@ -369,6 +373,9 @@ export interface Frame {
   group?: string;
   /** Hidden: kept in the design but not drawn in the exports; faint in the editor (K5). */
   hidden?: boolean;
+  /** Flipped words and shapes (Canvas parity 16 Nov 2026; a picture flips with its own Flip). */
+  flipH?: boolean;
+  flipV?: boolean;
 }
 
 /** How deep boxes may nest (Briarwood's deepest page is 7 with its section and column). */

@@ -374,7 +374,7 @@ export function canvasSlotValue(type: string, words: string): { slot: string; va
  * Position and size (canvas basics K1-K4): Left, Top, Width, Height with Lock
  * ratio, Turn, Transparency, Align to page and Arrange.
  */
-export function FrameFields({ w, onFrame, page, onArrange }: { w: WidgetNode; onFrame: (patch: Partial<Frame>) => void; page?: { width: number; height: number }; onArrange?: (how: Arrange) => void }) {
+export function FrameFields({ w, onFrame, page, onArrange, flip }: { w: WidgetNode; onFrame: (patch: Partial<Frame>) => void; page?: { width: number; height: number }; onArrange?: (how: Arrange) => void; flip?: boolean }) {
   const f = w.frame ?? { x: 0, y: 0, w: 200, h: 100 };
   const num = (k: keyof Frame, l: string, step = 1) => (
     <label style={label}>{l}<input type="number" step={step} style={field} value={Number(f[k] ?? (k === "opacity" ? 1 : 0))}
@@ -399,6 +399,13 @@ export function FrameFields({ w, onFrame, page, onArrange }: { w: WidgetNode; on
       <label style={{ ...label, display: "flex", gap: 8, alignItems: "center", fontWeight: 500 }}>
         <input type="checkbox" data-testid="ds-frame-hidden" checked={!!f.hidden} onChange={(e) => onFrame({ hidden: e.target.checked || undefined })} />Hide (kept in the design, left out of the downloads)
       </label>
+      {/* Flip words and shapes (Canvas parity 16 Nov 2026); a picture has its own Flip under Image. */}
+      {flip && (
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }} data-testid="ds-frame-flip">
+          <label style={{ ...label, display: "flex", gap: 6, alignItems: "center", fontWeight: 500 }}><input type="checkbox" data-testid="ds-frame-flip-h" checked={!!f.flipH} onChange={(e) => onFrame({ flipH: e.target.checked || undefined })} />Flip left to right</label>
+          <label style={{ ...label, display: "flex", gap: 6, alignItems: "center", fontWeight: 500 }}><input type="checkbox" data-testid="ds-frame-flip-v" checked={!!f.flipV} onChange={(e) => onFrame({ flipV: e.target.checked || undefined })} />Flip top to bottom</label>
+        </div>
+      )}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
         {num("rotate", "Turn (degrees)")}
         <label style={label}>Transparency: {Math.round((1 - (f.opacity ?? 1)) * 100)}%

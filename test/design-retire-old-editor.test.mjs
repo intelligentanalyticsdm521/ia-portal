@@ -87,7 +87,9 @@ describe("retire the old editor: the converter", () => {
     assert.equal(ws[1].options.tint, "#123456");
     assert.equal(ws[2].options.effect, "outline");
     assert.equal(ws[2].options.effectColor, "#00ff00");
-    assert.ok(r.leftOut.some((x) => x.includes("pattern fills")));
+    // 16 Nov 2026 (Canvas parity): a pattern fill comes across as the Shape's Pattern.
+    assert.ok(!r.leftOut.some((x) => x.includes("pattern fills")));
+    assert.deepEqual([ws[3].options.pattern, ws[3].options.patternColor], ["dots", "#000"]);
     assert.ok(!r.leftOut.some((x) => x.includes("flipped")), "a picture flips now");
   });
 
@@ -125,9 +127,10 @@ describe("retire the old editor: Canvas Studio's doors", () => {
     // Library works from the new canvas, so neither is on the list any more.
     // 11 Nov 2026: the ported tools (charts, curved text and effects, masks and frames, adjustments, Remove
     // background, gradients, flipping a picture) are off the list; what is still missing stays on it.
-    assert.equal(OLD_EDITOR_ONLY.length, 4);
+    // 16 Nov 2026 (Canvas parity): italic, underline and strike, pattern fills and flipped words and shapes are built.
     assert.ok(!OLD_EDITOR_ONLY.some((x) => /account|Media Library/.test(x)));
-    for (const w of [/Italic, underline and strike/, /Pattern fills/, /Flipping words and shapes/, /Smart Resize/]) assert.ok(OLD_EDITOR_ONLY.some((x) => w.test(x)), String(w));
+    for (const w of [/Smart Resize/]) assert.ok(OLD_EDITOR_ONLY.some((x) => w.test(x)), String(w));
+    for (const gone of [/Italic, underline and strike/, /Pattern fills/, /Flipping words and shapes/]) assert.ok(!OLD_EDITOR_ONLY.some((x) => gone.test(x)), `built: ${gone}`);
     for (const gone of [/Chart/i, /Curved text/i, /text effects/i, /mask/i, /frames/i, /adjustment/i, /Remove background/i, /Gradient/i, /More than one page/i]) assert.ok(!OLD_EDITOR_ONLY.some((x) => gone.test(x)), `ported: ${gone}`);
   });
 });

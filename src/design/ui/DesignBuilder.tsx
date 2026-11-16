@@ -1886,7 +1886,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     <>
                       {isCanvas && (
                         <Group title="Position and size">
-                          <FrameFields w={w} onFrame={(patch) => commit(setFrame(site, page, w.id, patch))} page={doc ? { width: canvasBoxOf(doc).width, height: canvasBoxOf(doc).height } : undefined} onArrange={(how) => commit(arrangeWidget(site, page, w.id, how))} />
+                          <FrameFields w={w} onFrame={(patch) => commit(setFrame(site, page, w.id, patch))} page={doc ? { width: canvasBoxOf(doc).width, height: canvasBoxOf(doc).height } : undefined} onArrange={(how) => commit(arrangeWidget(site, page, w.id, how))} flip={toolOn(studioId, "flip-any") && w.type !== "image" && w.type !== "frame"} />
                         </Group>
                       )}
                       {w.type === "posts" && mode === "website" && (
@@ -2131,6 +2131,20 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                         : <Alignment value={st.align} onChange={(v) => set({ align: v })} />}
                       {hit.kind === "column" && <Choice label="Widgets sit (top to bottom)" value={st.alignItems} onChange={(v) => set({ alignItems: v })} choices={[["", "Top"], ["center", "Middle"], ["end", "Bottom"]]} />}
                     </Group>
+                    {/* A picture's Frame and corners, and its Shadow (Canvas parity 16 Nov 2026, the approved Canvas mockup's Image > Style). */}
+                    {isCanvas && w?.type === "image" && toolOn(studioId, "image-style") && (
+                      <>
+                        <Group title="Frame and corners" testId="ds-picture-corners">
+                          <NumberIn label="Round the corners (px)" value={st.radius} min={0} max={2000} onChange={(v) => set({ radius: v || undefined })} />
+                          <NumberIn label="Border width (px)" value={st.border?.width} min={0} max={200} onChange={(v) => set({ border: v ? { width: v, color: st.border?.color ?? "#ffffff" } : undefined })} />
+                          {!!st.border?.width && <ColorPick label="Border color" value={st.border.color} onChange={(c) => set({ border: { width: st.border!.width, color: c ?? "#ffffff" } })} />}
+                          <span style={{ fontSize: 11, color: "#64748B" }}>See-through: Content, Position and size, Transparency.</span>
+                        </Group>
+                        <Group title="Shadow" testId="ds-picture-shadow">
+                          <Choice label="Shadow" value={st.pictureShadow} onChange={(v) => set({ pictureShadow: v || undefined })} choices={[["", "None"], ["drop", "Drop"], ["glow", "Glow"], ["outline", "Outline"], ["curved", "Curved"]]} />
+                        </Group>
+                      </>
+                    )}
                     {!isCanvas && (
                       <Group title="Border and shadow" open={false}>
                         <BorderFields st={st} set={set} shadow={!isEmail} />

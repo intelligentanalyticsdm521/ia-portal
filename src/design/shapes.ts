@@ -21,6 +21,29 @@ export interface ShapeKind {
   d?: string;
 }
 
+const p2 = (n: number) => String(Math.round(n * 100) / 100);
+
+/** A regular polygon of `n` sides in the 100 x 100 box, a point at the top. */
+export function polygonD(n: number): string {
+  const pts: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = ((Math.PI * 2) / n) * i - Math.PI / 2;
+    pts.push(`${p2(50 + 48 * Math.cos(a))} ${p2(50 + 48 * Math.sin(a))}`);
+  }
+  return `M${pts.join(" L")} Z`;
+}
+
+/** A star of `n` points in the 100 x 100 box; `inner` is the inner corners' distance as a share of the outer. */
+export function starD(n: number, inner: number): string {
+  const pts: string[] = [];
+  for (let i = 0; i < n * 2; i++) {
+    const a = (Math.PI / n) * i - Math.PI / 2;
+    const rr = i % 2 === 0 ? 48 : 48 * inner;
+    pts.push(`${p2(50 + rr * Math.cos(a))} ${p2(50 + rr * Math.sin(a))}`);
+  }
+  return `M${pts.join(" L")} Z`;
+}
+
 /** The five the Shape widget always had; their drawing is unchanged so older designs keep their bytes. */
 export const BASIC_SHAPES: ShapeKind[] = [
   { value: "rect", label: "Rectangle" },
@@ -72,6 +95,35 @@ export const PATH_SHAPES: ShapeKind[] = [
   { value: "blob1", label: "Blob 1", d: "M83 18 Q97 34 93 55 Q89 76 70 88 Q49 99 30 89 Q10 79 6 57 Q3 36 18 20 Q34 4 57 5 Q72 6 83 18 Z" },
   { value: "blob2", label: "Blob 2", d: "M76 10 Q95 22 96 45 Q97 70 78 84 Q58 97 36 92 Q13 86 6 64 Q0 42 14 24 Q28 6 52 4 Q66 3 76 10 Z" },
   { value: "blob3", label: "Blob 3", d: "M70 6 Q92 12 95 34 Q98 55 86 72 Q73 90 50 94 Q26 97 12 80 Q-1 62 5 40 Q11 18 32 9 Q50 2 70 6 Z" },
+  // More (Canvas parity 16 Nov 2026, the approved mockup: "60+ with more banners, bubbles and blobs").
+  { value: "triangle-down", label: "Triangle pointing down", d: "M0 0 H100 L50 100 Z" },
+  { value: "heptagon", label: "Heptagon", d: polygonD(7) },
+  { value: "decagon", label: "Decagon", d: polygonD(10) },
+  { value: "star4", label: "Four-point star", d: starD(4, 0.4) },
+  { value: "star6", label: "Six-point star", d: starD(6, 0.55) },
+  { value: "star8", label: "Eight-point star", d: starD(8, 0.6) },
+  { value: "starburst", label: "Starburst", d: starD(16, 0.78) },
+  { value: "pill", label: "Pill", d: "M25 20 H75 A30 30 0 0 1 75 80 H25 A30 30 0 0 1 25 20 Z" },
+  { value: "squircle", label: "Soft square", d: "M50 2 C88 2 98 12 98 50 C98 88 88 98 50 98 C12 98 2 88 2 50 C2 12 12 2 50 2 Z" },
+  { value: "frame-square", label: "Square frame", d: "M0 0 H100 V100 H0 Z M15 15 V85 H85 V15 Z" },
+  { value: "egg", label: "Egg", d: "M50 2 C80 2 96 45 96 65 C96 86 76 98 50 98 C24 98 4 86 4 65 C4 45 20 2 50 2 Z" },
+  { value: "bubble-round", label: "Round speech bubble", d: "M50 8 C76 8 95 23 95 43 C95 63 76 78 50 78 C44 78 38 77 33 75 L14 92 L19 70 C10 63 5 54 5 43 C5 23 24 8 50 8 Z" },
+  { value: "callout", label: "Callout box", d: "M5 5 H95 V70 H60 L50 92 L40 70 H5 Z" },
+  { value: "thought", label: "Thought bubble", d: "M28 70 C14 70 6 61 8 51 C10 41 19 36 28 38 C28 24 41 14 56 16 C69 18 76 27 78 35 C89 35 95 44 95 52 C95 63 86 70 75 70 Z M20 80 A6 6 0 1 0 32 80 A6 6 0 1 0 20 80 Z M8 93 A4 4 0 1 0 16 93 A4 4 0 1 0 8 93 Z" },
+  { value: "cloud", label: "Cloud", d: "M25 85 C10 85 2 74 4 62 C6 50 16 44 26 46 C26 30 40 18 56 20 C70 22 78 32 80 42 C92 42 98 52 98 62 C98 76 88 85 76 85 Z" },
+  { value: "ribbon", label: "Ribbon banner", d: "M15 20 H85 V60 H15 Z M0 30 H15 V70 H0 L8 50 Z M100 30 H85 V70 H100 L92 50 Z" },
+  { value: "curved-banner", label: "Curved banner", d: "M0 40 Q50 10 100 40 V75 Q50 45 0 75 Z" },
+  { value: "rosette", label: "Award rosette", d: "M50 5 A30 30 0 1 1 49.9 5 Z M38 58 L26 98 L42 88 L50 98 L50 62 Z M62 58 L74 98 L58 88 L50 98 L50 62 Z" },
+  { value: "ticket", label: "Ticket", d: "M5 15 H95 V40 A10 10 0 0 0 95 60 V85 H5 V60 A10 10 0 0 0 5 40 Z" },
+  { value: "arrow-double", label: "Two-way arrow", d: "M5 50 L25 25 V40 H75 V25 L95 50 L75 75 V60 H25 V75 Z" },
+  { value: "arrow-notched", label: "Notched arrow", d: "M5 30 H60 V12 L95 50 L60 88 V70 H5 L18 50 Z" },
+  { value: "moon", label: "Moon", d: "M60 5 A45 45 0 1 0 95 70 A36 36 0 1 1 60 5 Z" },
+  { value: "drop", label: "Drop", d: "M50 3 C50 3 15 45 15 65 A35 35 0 0 0 85 65 C85 45 50 3 50 3 Z" },
+  { value: "lightning", label: "Lightning", d: "M58 2 L18 56 H46 L38 98 L82 40 H54 Z" },
+  { value: "leaf", label: "Leaf", d: "M10 90 C10 40 40 10 90 10 C90 60 60 90 10 90 Z" },
+  { value: "blob4", label: "Blob 4", d: "M60 4 Q85 8 93 30 Q100 52 88 72 Q76 92 52 96 Q28 99 13 82 Q-2 65 6 42 Q14 18 35 8 Q47 2 60 4 Z" },
+  { value: "blob5", label: "Blob 5", d: "M48 3 Q74 0 88 20 Q100 38 92 58 Q85 78 66 90 Q46 101 26 90 Q6 79 4 56 Q2 32 18 16 Q30 5 48 3 Z" },
+  { value: "blob6", label: "Blob 6", d: "M80 12 Q98 30 90 52 Q84 70 92 86 Q70 102 48 92 Q30 84 14 90 Q-2 70 8 50 Q16 32 6 16 Q30 -2 52 8 Q66 14 80 12 Z" },
 ];
 
 export const SHAPE_KINDS: ShapeKind[] = [...BASIC_SHAPES, ...PATH_SHAPES];
