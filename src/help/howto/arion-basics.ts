@@ -41,7 +41,7 @@ export const TOPIC: HelpTopic = {
     "is there a free arion plan",
   ],
   minutes: 6,
-  updated: "2026-11-12",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What ARION is",
@@ -99,6 +99,17 @@ export const TOPIC: HelpTopic = {
       text: [
         "If Google Analytics is not connected yet, the Website Analytics pages stay empty. Connecting it from the Getting started card is the most useful few minutes you can spend in ARION.",
         "Your hosting, domain, security and backups are under Hosting in the Digital Presence menu. You rarely need them, but Backups is worth one look: your website can be put back to an earlier day.",
+      ],
+    },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
+    {
+      heading: "Troubleshooting: your website",
+      steps: [
+        "A change isn't showing on your website: changes go live only when you press Publish now (Digital Presence → Website → Pages). Then reload your website; your browser may be showing an older copy.",
+        "Your website is down or your address doesn't open it: open Digital Presence → Hosting → Domain & DNS and check the domain. A domain bought elsewhere must point at your website; the page shows what to set.",
+        "Something broke after a change: Digital Presence → Hosting → Backups puts your website back to an earlier day.",
+        "Google Business Profile and reviews are under Digital Presence → Business Profile.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
   ],

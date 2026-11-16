@@ -72,5 +72,25 @@ export const TOPIC: HelpTopic = {
         "The Inbox works the same on every plan, STELLA Free included: lines from an imported statement land there just like lines from a connected bank.",
       ],
     },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
+    {
+      heading: "Steps: disconnect a bank or card",
+      steps: [
+        "Open Settings (the gear) → STELLA → Bank and card accounts.",
+        "Under Connected accounts, find the bank and press Disconnect. New lines stop coming in from it.",
+        "Lines already in your books stay. To leave one account out of your books but keep the bank connected, switch its In your books off instead.",
+        "To connect it again later, press Connect a bank or card and sign in at your bank.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: bank lines not coming in",
+      steps: [
+        "Open Settings (the gear) → STELLA → Bank and card accounts and press Sync now on the bank. New lines land in Ledger & Reporting → Ledger → Inbox.",
+        "If the bank asks you to sign in again, or no lines come for days, press Disconnect on that bank, then Connect a bank or card and sign in at your bank again. Banks end the link every so often, and a fresh sign-in fixes it.",
+        "Check that the account's In your books switch is on: an account switched off brings nothing in.",
+        "Missing a stretch of lines? Bring them in from a statement: Ledger & Reporting → Ledger → Inbox → + Record → Import a statement.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
+      ],
+    },
   ],
 };

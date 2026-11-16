@@ -1,0 +1,172 @@
+// idaBasic/corpus.ts - the How To SECTIONS as IDA Basic's documents (16 Nov 2026).
+//
+// Until 16 Nov the free answer searched the help index (pages and topic summaries), so
+// "how do I disconnect it" had nothing to land on: the steps live in the How To sections
+// (help/howto/*.ts), never in the index. Each section is now one document with fields:
+//
+//   heading   "Steps: disconnect a social channel" (boost 4: it names the job)
+//   title     the topic's title and short name (1.5)
+//   path      the menu path, "Digital Presence → Creative Studio → Social Hub" (1)
+//   body      the steps and paragraphs (1; "Good to know" sections 0.6)
+//   asks      the topic's ways people ask (0.6)
+// plus the concepts its heading and title name (actions, objects), which the engine
+// matches against the question's entities (idaBasic/engine.ts).
+//
+// PURE: no React, no fetch.
+
+import { HELP_TOPICS, pathWords, type HelpTopic, type HowToSection } from "../../help/topics";
+import { conceptsIn, tokens, wordsOf } from "./text";
+import { ACTION_IDS, CONCEPTS, OBJECT_IDS, PRODUCT_IDS } from "./vocab";
+
+export type SectionKind = "steps" | "trouble" | "about" | "notes";
+
+export interface SectionDoc {
+  /** "creative-studio-posts#steps-disconnect-a-social-channel". */
+  id: string;
+  topicId: string;
+  topicTitle: string;
+  heading: string;
+  /** The heading as an owner would say it: "Disconnect a social channel". */
+  label: string;
+  kind: SectionKind;
+  path: string;
+  steps: string[];
+  text: string[];
+  /** Actions, objects and products its heading (and for objects, its title) names. */
+  actions: string[];
+  objects: string[];
+  /** The objects its own heading names (a match on these counts more than on the title's). */
+  headObjects: string[];
+  /** A product's overview How To ("SPARK basics"): its sections point the way, the topic How Tos hold the steps. */
+  overview: boolean;
+  products: string[];
+  /** The troubleshooting area, for a "Troubleshooting: ..." section. */
+  area: string | null;
+  /** Its place in the How To (0 = first). */
+  order: number;
+  /** Who may see it quoted: every How To is customer-facing; internal knowledge (later) is reasoning only, never quoted. */
+  audience: "customer" | "internal";
+  /** Where it came from: "howto" today; articles, videos and docs join with their own source. */
+  source: "howto" | "article" | "video" | "doc" | "internal";
+  /** Field token counts, weighted. */
+  tf: Map<string, number>;
+  len: number;
+}
+
+export interface Corpus {
+  docs: SectionDoc[];
+  byId: Map<string, SectionDoc>;
+  df: Map<string, number>;
+  avgLen: number;
+  /** Every word the corpus and the vocabulary know (for spelling). */
+  known: Set<string>;
+}
+
+export const FIELD_BOOST = Object.freeze({ heading: 4, title: 1.5, path: 1, body: 1, notesBody: 0.6, asks: 0.6 });
+
+/** "Steps: disconnect a social channel" -> "steps-disconnect-a-social-channel". */
+export function slug(s: string): string {
+  return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
+}
+
+/** The heading an owner would say: "Steps: disconnect a social channel" -> "Disconnect a social channel". */
+export function labelOf(heading: string): string {
+  const t = String(heading || "").replace(/^(steps|how to)\s*:\s*/i, "").replace(/\s*\(\d+ \w+ \d{4}\)\s*$/, "").trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+export function kindOf(heading: string): SectionKind {
+  if (/^troubleshoot/i.test(heading)) return "trouble";
+  if (/^good to know|^who can do this|^what .* (is|are)\b|^what it is|^how .* works?$|^which is which/i.test(heading)) return /^good to know|^who can/i.test(heading) ? "notes" : "about";
+  return "steps";
+}
+
+/** "Troubleshooting: social posts (social)" names its area in the AREA table; read by idaBasic/areas.ts. */
+export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
+  [/social|linkedin|facebook|instagram/i, "social"],
+  [/email|campaign|newsletter/i, "email"],
+  [/text|sms|phone/i, "texting"],
+  [/website|site|domain|page/i, "website"],
+  [/invoice|payment|stripe|getting paid/i, "payments"],
+  [/job|schedule|crew|worker|booking/i, "jobs"],
+  [/bank|ledger|books|stella/i, "bank"],
+  [/report|insight/i, "reports"],
+  [/workflow|automation|argus/i, "workflows"],
+  [/lead/i, "leads"],
+  [/contact|crm|import/i, "crm"],
+  [/sign|log in|password/i, "signin"],
+  [/plan|billing|account/i, "account"],
+  [/ask ida|ida/i, "ida"],
+];
+
+/** A heading that says nothing of its own ("Steps"): the topic's title names the job. */
+export function headingText(t: HelpTopic, s: HowToSection): string {
+  if (/^(steps|how to)$/i.test(s.heading.trim())) return t.title;
+  // "Make one", "Publish it": the topic's short name says what "one" is.
+  if (!conceptsIn(s.heading).some((c) => OBJECT_IDS.has(c)) && s.heading.split(/\s+/).length <= 4 && kindOf(s.heading) === "steps") return `${s.heading} (${t.short})`;
+  return s.heading;
+}
+
+function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionDoc, "tf" | "len"> {
+  const heading = headingText(t, s);
+  const kind = kindOf(heading);
+  const headConcepts = conceptsIn(heading);
+  const titleConcepts = conceptsIn(`${t.title} ${t.short}`);
+  const area = kind === "trouble" ? (TROUBLE_AREA_OF_HEADING.find(([re]) => re.test(heading))?.[1] ?? null) : null;
+  return {
+    id: `${t.id}#${slug(s.heading)}`,
+    topicId: t.id,
+    topicTitle: t.title,
+    heading: s.heading,
+    label: labelOf(heading),
+    kind,
+    path: pathWords(t.path),
+    steps: s.steps || [],
+    text: s.text || [],
+    actions: headConcepts.filter((c) => ACTION_IDS.has(c)),
+    headObjects: headConcepts.filter((c) => OBJECT_IDS.has(c)),
+    overview: /-basics$|^find-your-way-around$/.test(t.id),
+    // A section names its object in its heading; the topic's title only when the heading names none.
+    objects: (() => { const h = headConcepts.filter((c) => OBJECT_IDS.has(c)); return h.length ? h : titleConcepts.filter((c) => OBJECT_IDS.has(c)); })(),
+    products: [...new Set([...headConcepts, ...titleConcepts, ...conceptsIn(t.path.join(" "))].filter((c) => PRODUCT_IDS.has(c)))],
+    area,
+    order,
+    audience: "customer",
+    source: "howto",
+  };
+}
+
+let CACHE: Corpus | null = null;
+
+/** The How To sections as documents (built once). `topics` is for tests. */
+export function buildCorpus(topics: readonly HelpTopic[] = HELP_TOPICS): Corpus {
+  if (CACHE && topics === HELP_TOPICS) return CACHE;
+  const docs: SectionDoc[] = [];
+  const df = new Map<string, number>();
+  const known = new Set<string>();
+  for (const c of CONCEPTS) for (const w of c.words) for (const x of wordsOf(w)) known.add(x);
+  for (const t of topics) {
+    for (const [order, s] of t.sections.entries()) {
+      const base = sectionDoc(t, s, order);
+      const tf = new Map<string, number>();
+      const add = (text: string, w: number) => {
+        for (const x of wordsOf(text)) known.add(x);
+        for (const tok of tokens(text)) tf.set(tok, (tf.get(tok) || 0) + w);
+      };
+      add(headingText(t, s), FIELD_BOOST.heading);
+      add(`${t.title} ${t.short}`, FIELD_BOOST.title);
+      add(t.path.join(" "), FIELD_BOOST.path);
+      const bodyW = base.kind === "notes" ? FIELD_BOOST.notesBody : FIELD_BOOST.body;
+      for (const x of [...(s.text || []), ...(s.steps || [])]) add(x, bodyW);
+      for (const a of t.asks) add(a, FIELD_BOOST.asks / Math.max(1, Math.sqrt(t.asks.length / 4)));
+      let len = 0;
+      for (const v of tf.values()) len += v;
+      const doc: SectionDoc = { ...base, tf, len };
+      docs.push(doc);
+      for (const k of tf.keys()) df.set(k, (df.get(k) || 0) + 1);
+    }
+  }
+  const corpus: Corpus = { docs, byId: new Map(docs.map((d) => [d.id, d])), df, avgLen: docs.reduce((n, d) => n + d.len, 0) / Math.max(1, docs.length), known };
+  if (topics === HELP_TOPICS) CACHE = corpus;
+  return corpus;
+}

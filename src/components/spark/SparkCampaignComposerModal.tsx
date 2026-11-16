@@ -302,7 +302,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
   // is A, a copy with Subject B is B, and the test is created already running.
   const [abOn, setAbOn] = useState(false);
   const [subjectB, setSubjectB] = useState("");
-  const [abMetric, setAbMetric] = useState<AbMetric>("open_rate");
+  const [abMetric, setAbMetric] = useState<AbMetric>("click_rate");
   const [abSplit, setAbSplit] = useState<AbSplit>(100);
   // Finish by itself (6.6): the server's switch, the owner's choices, and whether the
   // small-list warning was set aside with "Test anyway". Off = this block looks as before.
@@ -360,7 +360,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     setName(""); setSubject(""); setFromName(""); setFromEmail(""); setReplyTo("");
     setContentHtml(""); setContentText(""); setContentSms(""); setListId("");
     setSenderId(""); setSignatureId("");
-    setAbOn(false); setSubjectB(""); setAbMetric("open_rate"); setAbSplit(100);
+    setAbOn(false); setSubjectB(""); setAbMetric("click_rate"); setAbSplit(100);
     setAbAuto(true); setAbHours(4); setAbTestAnyway(false);
     setBCampaignId(null); setAbTest(null); setIsBHalf(false);
     setEditStatus(null);
@@ -470,7 +470,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           if (!t) return;
           setAbTest(t);
           setAbOn(true);
-          setAbMetric(t.winner_metric === "click_rate" ? "click_rate" : "open_rate");
+          setAbMetric(t.winner_metric === "open_rate" ? "open_rate" : "click_rate");
           setAbSplit(Number(t.split_pct) >= 100 ? 100 : Number(t.split_pct) || 40);
           setAbAuto(t.auto_finish === true || t.auto_finish === 1);
           if (t.decision_hours) setAbHours(Number(t.decision_hours));
@@ -1286,17 +1286,8 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                                   disabled={!!abTest}
                                   className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-sm"
                                 >
-                                  {abCfg.enabled ? (
-                                    <>
-                                      <option value="click_rate">Clicks</option>
-                                      <option value="open_rate">Opens (can be overstated by Apple Mail)</option>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <option value="open_rate">Opens</option>
-                                      <option value="click_rate">Clicks</option>
-                                    </>
-                                  )}
+                                  <option value="click_rate">Clicks (recommended)</option>
+                                  <option value="open_rate">Opens (Apple Mail inflates opens)</option>
                                 </select>
                               </div>
                               <div>

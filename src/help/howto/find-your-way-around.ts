@@ -94,5 +94,25 @@ export const TOPIC: HelpTopic = {
         "Home also has Get started: the next few things to do in each product you have (your first contacts, quote, invoice, crew and so on). Each one ticks itself once it is done, and stays ticked. Press Done beside a step to tick it yourself, or the X at the top of the list to hide the whole list. Both stick for this business on every computer you sign in on. The slim next step strip under the top bar has its own X that works the same way. To bring either back, open Tutorials from the account menu (top right) and turn on Get started on Home or Next step under the header.",
       ],
     },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
+    {
+      heading: "Troubleshooting: signing in",
+      steps: [
+        "Forgot your password? On the sign-in screen, choose Forgot password. A reset goes to your email. Nobody here, including us, can set a password for you.",
+        "Signed out by itself: after 90 minutes without using the platform you are signed out to keep your account safe. Sign in again.",
+        "To change your password while signed in: Account menu (top right) → Account Settings, press Sign out, then choose Forgot password on the sign-in screen.",
+        "Still can't get in: email us from your account's email address and say what the sign-in screen shows.",
+      ],
+    },
+    {
+      heading: "Get help: open a support ticket",
+      steps: [
+        "Press the Ask IDA bubble at the bottom right of any page and ask your question. IDA answers from these How Tos and your own setup.",
+        "If the answer didn't fix it, press That didn't work: IDA gives the next thing to try.",
+        "After that, IDA offers Open a support ticket. Press it: the form is filled in with your question, your business, the part of the platform and what you tried. Add anything else, pick How urgent, and press Send the ticket.",
+        "You get a ticket number in the chat, and our team answers at your account email.",
+        "You can also press I'm stuck in the bubble at any time to open the ticket form.",
+      ],
+    },
   ],
 };

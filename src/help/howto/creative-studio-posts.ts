@@ -10,6 +10,8 @@ import { BRAND } from "../../config/brand";
 // and, 16 Nov 2026, src/pages/myBrand/SocialChannelsPage.tsx (Connect on the LinkedIn card; Reconnect on the Facebook card; the step
 // before the sign-in, src/lib/socialConnectAccount.ts, and the page that says why a connect was refused,
 // platform-api lib/socialOAuth/callbackHtml.js: D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR)
+// and src/lib/socialAccounts.ts with the post builder's Post to which LinkedIn page? (a channel with two or more pages)
+// and Edit in composer (the post's window in SocialCalendarPage.tsx) opening the post with its own words and pictures
 // and src/pages/myBrand/BrandKitPage.tsx (Brand kit). 11 Nov 2026 (the port of the older Creative Studio's
 // tools): src/design/tools.ts, src/design/widgets/toolOptions.ts and design.ts (Shape, Frame, Grid, Chart),
 // src/design/ui/StyleControls.tsx (Text gradient, Background), src/design/ui/ImageTools.tsx (Remove background)
@@ -40,7 +42,7 @@ export const TOPIC: HelpTopic = {
     "what is canvas studio",
     "post to facebook",
     "connect linkedin",
-    "disconnect facebook",
+    "social media calendar",
     "where are my blog posts",
     "use a template in canvas studio",
     "how did my posts do",
@@ -91,14 +93,6 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Steps: disconnect a network",
-      steps: [
-        "Open Social Channels: ask IDA \"open social channels\", or on Digital Presence → Creative Studio → Social Hub press New post, then Connect → beside a channel.",
-        "On the Facebook, Instagram or LinkedIn card, press Disconnect, then OK when it asks Disconnect facebook? (or that network).",
-        "The card says Not connected, with Connect. Posts cannot go to that network until you connect it again.",
-      ],
-    },
-    {
       heading: "Steps: get your Facebook post numbers",
       steps: [
         "Open Social Channels: ask IDA \"open social channels\", or on Digital Presence → Creative Studio → Social Hub press New post, then Connect → beside a channel that says Not connected.",
@@ -114,6 +108,7 @@ export const TOPIC: HelpTopic = {
         "Press + New post. The post builder opens.",
         "Under Content type, pick Post, Story or Reel. Stories and Reels go to Facebook and Instagram only.",
         "Under Destinations, pick the channels it goes to. A channel that is not connected says Not connected; the Connect link beside it opens Social Channels to connect it. A channel that cannot post what you attached is greyed with the reason beside it (LinkedIn: Pictures or one video, not both; One video per post; MP4 videos only; JPG, PNG or GIF pictures only).",
+        "When a channel has two or more pages connected (Business: several accounts per network), its box says how many, and Post to which LinkedIn page? (or Facebook page, or Instagram account) appears under Destinations. Pick the page in Choose a page. Publish and Schedule wait until every such channel has its page; the line above them says which one is still to choose. A channel with one page asks nothing.",
         "Under Body, type your post in What do you want to share today?. Customize per platform lets you write a different version for each channel. The preview shows how it looks on each.",
         "Add a picture with Upload or Add from Asset Library. A Reel needs a video: Upload takes an MP4, MOV or WEBM video (up to 250 MB on Standard and 500 MB on Pro and Business), or pick one you keep in your Media Library.",
         "To make the picture for this post, press Create this with Canvas Studio. Canvas Studio opens at the post's size, said under the buttons: Square post (1080 x 1080) for a feed post, Story (1080 x 1920) for a Story or a Reel, LinkedIn (1200 x 627) or X post (1600 x 900) when the post goes only there. Make the picture, then press Use in this post: it is kept in your Media Library and attached to this post, and your words, channels and schedule are as you left them. Back to the post leaves without adding it.",
@@ -127,6 +122,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "Social Hub shows the calendar first (Month or Week, Today, Prev and Next), or List. Filter by All, Scheduled, Published or Drafts, or by platform, or search your posts.",
         "Click a post on the calendar to see it, reschedule it (Reschedule to:) or cancel it. Below the calendar, Every post shows how each one did, and Google Business posts holds the posts on your Google profile.",
+        "Edit in composer, in the post's window, opens it in the post builder as it is: its words, its own words for each channel (under Customize per platform), its pictures and its channels. A draft opens with the channels it has words for. Saving makes a new post; the first one stays on the calendar until you cancel it.",
       ],
     },
     {
@@ -199,6 +195,34 @@ export const TOPIC: HelpTopic = {
         "Save as template, at the top of the canvas, keeps the design as a template on your account: it shows under Your templates for everyone in your business. Save to Media Library, beside PNG, JPG, PDF and SVG, keeps a PNG, JPG, PDF or SVG of the design in Media Studio.",
         "On the canvas: a piece added from the left starts in the middle of the page, and each next one steps a little down and to the right of the one before, so nothing lands on top of another. Click a piece to select it, drag it to move it (it snaps to the middle and edges of the page and to the other pieces, with a line to show it; hold Alt to place it freely), drag a corner or side square to resize it (Shift, or Lock ratio, keeps its shape) and the round handle above it to turn it (Shift: 15 degree steps). Position and size has Align to page and Arrange (Bring to front, Send to back). Double-click words to type them in place; the lines break where your font really breaks them, on the canvas and in the downloads. Delete, Ctrl+D, Ctrl+C, Ctrl+V, the arrow keys (Shift: 10 px) and right-click work here too. With nothing selected, This design sets the Name, the background and the Size: pick any of the New Canvas sizes or Custom at any time, then Keep things where they are (you move things yourself) or Fit things to the new size (scaled and centered); Undo puts it back.",
         "To pick more than one piece: Shift-click each, or drag a box on an empty part of the design. Drag any of them to move them all (the arrow keys move them too). The panel shows how many are selected, with Align to each other (Left, Center, Right, Top, Middle, Bottom), Spread out evenly (Across or Down, three or more), Group (a click on one then picks the whole group; Ungroup undoes it), Lock all, Unlock all, Duplicate and Delete. Position and size has Lock (it cannot be moved, resized or turned) and Hide (kept in the design, left out of the downloads). With nothing selected, Layers lists every piece, front first, with Hide, Lock and the arrows to bring it forward or send it backward. The zoom bar at the bottom right has minus, plus, Fit and 100%; Ctrl and the mouse wheel zoom too.",
+      ],
+    },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
+    {
+      heading: "Steps: disconnect a social channel",
+      steps: [
+        "Open Social Channels: in Ask IDA, press Open Social Channels under this answer (from any page, ask IDA \"disconnect LinkedIn\", or Facebook, or Instagram, to get it). While a network is not connected yet, the Connect link beside it under Destinations in Digital Presence → Creative Studio → Social Hub → + New post opens the same page.",
+        "On the network's card (it says Connected as the page or account), press Disconnect.",
+        "The browser asks Disconnect linkedin (with the account's name)? Press OK. The card goes back to Not connected with a Connect button.",
+        "Scheduled posts for that network stop going out. Your other networks are not changed, and posts that already went out stay on the network.",
+        "To post there again later, press Connect on the same card and sign in again.",
+      ],
+    },
+    {
+      heading: "Steps: reconnect a channel that expired",
+      steps: [
+        "A network that stopped posting because its sign-in ran out shows Expired: reconnect on its card in Social Channels, with a Reconnect button. Ask IDA \"reconnect LinkedIn\" and press the button under the answer to open it.",
+        "Press Reconnect. The LinkedIn (or Facebook) window opens straight away with the account signed in to in this browser: sign in if it asks, then press Allow. To use a different account, press Use a different LinkedIn account (or Use a different Facebook account) under the button first.",
+        "The card says Connected again. Posts that failed while it was expired show Failed on Social Hub: open one and post it again.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: social posts",
+      steps: [
+        "Check the network's card in Social Channels (ask IDA \"is LinkedIn connected\" and press Open Social Channels under the answer). If it says Expired: reconnect, press Reconnect and sign in again. If it says Not connected, press Connect.",
+        "If the card says Connected but posts still don't go out, press Disconnect on that card, press OK, then press Connect and sign in again as the admin of the page. This gives the network a fresh sign-in, and it fixes most posts that fail.",
+        "On Digital Presence → Creative Studio → Social Hub, open a post that shows Failed and post it again on the networks it failed on. For LinkedIn, the account that signs in must be an admin of the company page; for Facebook and Instagram, the account must manage the Page.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
   ],

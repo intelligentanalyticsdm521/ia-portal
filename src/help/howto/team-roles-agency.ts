@@ -76,5 +76,16 @@ export const TOPIC: HelpTopic = {
         "On HESTIA, each plan includes staff users: Standard 5, Pro 10, Premium 25. Everyone who signs in, or has an invitation waiting, counts; volunteers never sign in, so they never count. When the plan is full, Send invite says so and holds that invitation back. Nobody on your team is switched off, and an invitation already sent can always be accepted."
       ],
     },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
+    {
+      heading: "Steps: change someone's role or remove their access",
+      steps: [
+        "Open Account menu (top right) → Business settings → Team Members.",
+        "Find the person in the list. Change the Role box beside their name: Admin (full access, can manage the team), User (day-to-day work, no settings or billing) or Read only (view, no changes). It saves when you pick.",
+        "Under Product access, press a product to take it away (press it again to give it back).",
+        "There is no button to delete a person from the team yet. To stop someone using your account, set them to Read only and take away every product, then ask IDA \"remove a team member\" and press Open a support ticket under the answer: our team removes them for you.",
+        "You can't change your own role.",
+      ],
+    },
   ],
 };

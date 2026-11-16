@@ -64,8 +64,9 @@ test("composer: the mockup's settings are there, behind the server's switch", ()
   assert.match(composer, /\/api\/v1\/ab-tests\/auto-finish/, "asks the server whether the switch is on");
   assert.match(composer, /Winner is the email with more/);
   assert.match(composer, /Test group \(the rest wait for the winner\)/);
-  assert.match(composer, /Opens \(can be overstated by Apple Mail\)/);
-  assert.ok(composer.indexOf('<option value="click_rate">Clicks</option>\n                                      <option value="open_rate">Opens (can be overstated') > 0, "Clicks is listed first");
+  // review/1117 (16 Nov 2026): main's A/B default fix (clicks first and default for everyone, Apple Mail line) replaced the switch-only list.
+  assert.match(composer, /Opens \(Apple Mail inflates opens\)/);
+  assert.ok(composer.indexOf('<option value="click_rate">Clicks (recommended)</option>') > 0 && composer.indexOf('<option value="click_rate">Clicks (recommended)') < composer.indexOf('<option value="open_rate">Opens'), "Clicks is listed first");
   assert.match(composer, /pick the winner and send it to everyone else/);
   assert.match(composer, /Your list is small/);
   assert.match(composer, /Send one email to everyone/);
@@ -77,7 +78,7 @@ test("composer: the mockup's settings are there, behind the server's switch", ()
 test("composer: clicks are the default measure and a new test starts as a 20% test group, but only when the switch is on", () => {
   assert.match(composer, /setAbMetric\(c\.default_metric === "open_rate" \? "open_rate" : "click_rate"\); setAbSplit\(20\)/);
   assert.match(composer, /if \(!c\?\.enabled\) \{ setAbCfg\(AB_AUTO_FINISH_OFF\); return; \}/, "switch off: nothing changes");
-  assert.match(composer, /useState<AbMetric>\("open_rate"\)/, "the starting value without the switch is still opens");
+  assert.match(composer, /useState<AbMetric>\("click_rate"\)/, "the starting value without the switch is clicks (main's A/B default fix, 16 Nov 2026)");
 });
 
 test("composer: the new test says whether it finishes itself, and warning never blocks (a way past it, no disabled save)", () => {

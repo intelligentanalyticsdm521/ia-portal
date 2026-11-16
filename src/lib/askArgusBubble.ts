@@ -22,6 +22,8 @@
 import { routeLocally, ARGUS_AI_ROUTE, ARGUS_AI_TITLE, type ChatMessage, type LocalDeps } from "./askArgus";
 import { answerHelp, asksHowItWorks, helpCovers, helpWords, prepareIndex, toCard, type FeatureAnswerLike, type HelpEntry, type HelpIndex } from "./helpAnswer";
 import type { DataIntent } from "./askArgusData";
+import { basicRoute, type LogEntry } from "./idaBasic/route";
+import { intentOf, type Turn } from "./idaBasic/engine";
 
 // 11 Nov 2026: Ask IDA (approved mockup walks/MOCKUP_ASK_IDA_CHAT_2026-11-10.html). The free help
 // here is IDA Basic; AI work is IDA Advanced (lib/askIda.ts).
@@ -126,8 +128,8 @@ export function bubbleStarts(entry: HelpEntry | null): ReadonlyArray<{ label: st
 
 /** What the bubble does with a question. There is no Research here: every kind is free. */
 export type BubbleRoute =
-  | { kind: "answer"; message: Omit<ChatMessage, "id" | "at" | "from"> }
-  | { kind: "data"; intent: DataIntent; flowName?: string }
+  | { kind: "answer"; message: Omit<ChatMessage, "id" | "at" | "from">; log?: LogEntry | null }
+  | { kind: "data"; intent: DataIntent; flowName?: string; asked?: string }
   | { kind: "ticket" };
 
 /** The only kinds the bubble may act on. */
@@ -135,6 +137,15 @@ export const BUBBLE_KINDS: ReadonlyArray<BubbleRoute["kind"]> = Object.freeze(["
 
 export interface BubbleDeps extends LocalDeps {
   help: NonNullable<LocalDeps["help"]>;
+  /** The conversation before this question, oldest first (IDA Basic follows its subject: "disconnect it"). */
+  turns?: readonly Turn[];
+  /** The business's name, for the support ticket's prefill. */
+  business?: string | null;
+}
+
+/** A chat's messages as IDA Basic's conversation (the last 12). */
+export function turnsOf(messages: ReadonlyArray<Pick<ChatMessage, "from" | "text" | "basic">>): Turn[] {
+  return messages.slice(-12).map((m) => ({ from: m.from === "you" ? "you" : "ida", text: m.text, basic: m.basic ?? null }));
 }
 
 /** A one-page answer with a tour offers it ("Need a tutorial?"). No answer says it was free (16 Nov 2026: usage shows in the usage meter only). */
@@ -160,13 +171,47 @@ export function freeOnly(route: ReturnType<typeof routeLocally>, text: string, d
   return { kind: "answer", message: { text: NOT_HERE_WORDS, cta: { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE }, walkthroughs: true, ticket: true } };
 }
 
-/** The bubble's routing: this page first, then what Ask ARGUS is, then the shared free step, kept free by freeOnly. */
+/** Did the old page finder really answer (a page card, not "closest page" or "couldn't find")? */
+function realAnswer(r: BubbleRoute): boolean {
+  return r.kind === "answer" && r.message.text !== NOT_HERE_WORDS && !r.message.text.startsWith(CLOSEST_WORDS);
+}
+
+/**
+ * The bubble's routing: this page first, then what Ask IDA is, then IDA Basic (lib/idaBasic:
+ * the How To sections, troubleshooting, the business's own records, the conversation's subject;
+ * D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING, 16 Nov 2026), then the shared free step for
+ * smalltalk, tours and page names, kept free by freeOnly. Never "I couldn't find a page" when a
+ * How To covers it: IDA Basic answers first, and asks one question back when nothing fits.
+ */
 export function routeBubble(text: string, pathname: string, deps: BubbleDeps): BubbleRoute {
   const t = text.trim();
   if (!t) return { kind: "answer", message: { text: BUBBLE_INTRO } };
   if (asksAboutThisPage(t)) return { kind: "answer", message: thisPageMessage(pageEntryFor(pathname, deps.help.index), deps.help.index, deps.help.features) };
   if (AI_WORK.test(t)) return { kind: "answer", message: aiWorkMessage(t, deps.help.index, deps.help.features) };
   if (ABOUT.test(t)) return { kind: "answer", message: { text: ABOUT_WORDS, cta: { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE } } };
+  const turns = deps.turns || [];
+  // Hello, thanks, and "take a tour" are the old step's (it starts the tour).
+  const m = deps.matchIntent(t);
+  const inTrouble = !![...turns].reverse().find((x) => x.from === "ida")?.basic?.trouble;
+  if (!inTrouble && ((m.smalltalk && t.split(/\s+/).length <= 4) || (/\btour\b/i.test(t) && m.intent?.tour && m.score >= 10))) return freeOnly(routeLocally(t, false, deps), t, deps);
+  // "Where is X": the page finder names the page and opens it; IDA Basic when it can't.
+  if (!turns.length && intentOf(t, turns).intent === "whereis") {
+    const old = freeOnly(routeLocally(t, false, deps), t, deps);
+    if (old.kind !== "answer" || realAnswer(old)) return old;
+  }
+  const b = basicRoute(t, turns, { index: deps.help.index, features: deps.help.features ?? null, flowNames: deps.help.flowNames || [], business: deps.business ?? null });
+  if (b.kind === "ticket") return { kind: "ticket" };
+  if (b.kind === "data") return { kind: "data", intent: b.intent, asked: b.asked, ...(b.flowName ? { flowName: b.flowName } : {}) };
+  if (b.kind === "answer") {
+    // Nothing fit: smalltalk and tours are the old step's; a page it finds by name is better than a question back.
+    // A thing named with no job ("how do I use Social Hub") is the page's own answer: what it is and where.
+    const noJob = b.result.kind === "answer" && !b.result.meta.action && !turns.length && /\b(use|using|what is|what's|what are|tell me about|explain)\b/i.test(t);
+    if (b.result.kind === "clarify" || noJob) {
+      const old = freeOnly(routeLocally(t, false, deps), t, deps);
+      if (old.kind !== "answer" || realAnswer(old)) return old;
+    }
+    return { kind: "answer", message: b.message, log: b.log };
+  }
   return freeOnly(routeLocally(t, false, deps), t, deps);
 }
 

@@ -10532,7 +10532,7 @@
     "what is canvas studio",
     "post to facebook",
     "connect linkedin",
-    "disconnect facebook",
+    "social media calendar",
     "where are my blog posts",
     "use a template in canvas studio",
     "how did my posts do",
@@ -15945,7 +15945,7 @@
     "New campaign > A/B test the subject line"
    ],
    "route": "/app/services/spark_campaigns",
-   "answer": "Switch it on in the composer, type Subject B, pick the test group (20%, 50% or everyone) and what picks the winner (clicks, or opens). After the wait you set, a test left to finish by itself sends the winner to the rest and tells you how it went. A small list gets a warning, never a block. The list shows an A/B badge with Results.",
+   "answer": "Switch it on in the composer, type Subject B, pick the winner by clicks (the default) or opens (Apple Mail inflates open counts), and pick the test group (20%, 50% or everyone). After the wait you set, a test left to finish by itself sends the winner to the rest and tells you how it went. A small list gets a warning, never a block. The list shows an A/B badge with Results.",
    "asks": [
     "how do I A/B test",
     "test two subject lines",

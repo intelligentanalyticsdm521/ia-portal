@@ -42,7 +42,7 @@ export const TOPIC: HelpTopic = {
     "how do I move to spark free",
   ],
   minutes: 7,
-  updated: "2026-11-12",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What it is",
@@ -108,6 +108,16 @@ export const TOPIC: HelpTopic = {
       text: [
         "Every page has a Tour (it points at the main parts of the screen) and many have a Self Guided practice that pauses while you fill things in. Practice never sends an email to anyone.",
         "Fifty contacts you trust beat five thousand you don't. Keep the list clean and everything else works better.",
+      ],
+    },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
+    {
+      heading: "Troubleshooting: texts",
+      steps: [
+        "Texts go out only after the phone carrier approves your number. Open Account menu (top right) → All settings → Phone & texting: it says whether texting is still with the carrier (Calls are working. Texting is still with the carrier.) We file the registration for you.",
+        "A person replied STOP: they are never texted again. That can't be switched off.",
+        "Check the campaign's Recipients list has phone numbers, and that the text was sent or scheduled.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
   ],

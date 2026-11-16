@@ -27,7 +27,7 @@ export const TOPIC: HelpTopic = {
     "where do my new leads go",
   ],
   minutes: 6,
-  updated: "2026-10-31",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What it is",
@@ -73,6 +73,16 @@ export const TOPIC: HelpTopic = {
         "Move to contacts is what lets your campaigns and workflows reach a lead. A Lead is asked whether to make them a Prospect as they move.",
         "If a row reads Locked: payment pending, the run it came from has an unpaid invoice on the Billing tab. Paying it moves real money, so do that yourself when you are ready.",
         "Suppress domain hides a business you never want as a lead again; Suppressed Domains lists them.",
+      ],
+    },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
+    {
+      heading: "Troubleshooting: lead runs",
+      steps: [
+        "A run shows no leads yet: lead runs take a few minutes. Open CRM & Marketing → Leads → Find leads to see it running; the leads then land in CRM & Marketing → Leads → Lead Inbox.",
+        "Fewer leads than you hoped: widen the area or the kinds of business, or check how many leads are left this month (ask IDA \"how many leads do I have left\").",
+        "A row reads Locked: payment pending: the run has an unpaid invoice on the Billing tab. Paying it moves real money, so do that yourself.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
   ],

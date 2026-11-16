@@ -88,5 +88,15 @@ export const TOPIC: HelpTopic = {
         "Ask IDA, the chat bubble at the bottom right of every page, answers where things are and how they work for free (IDA Basic).",
       ],
     },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
+    {
+      heading: "Troubleshooting: workflows and automations",
+      steps: [
+        "A workflow isn't running: open Automations → Workflows → Workflows and check it is switched on. A paused workflow moves nobody. At your plan's number of workflows, Switch on holds the next one back until you switch another off or move up a plan.",
+        "A workflow is waiting for you: if it asks you first, its send days wait in Needs you until you approve them.",
+        "Ask IDA \"how does my workflow work\" to see its steps in plain words, with whether it is on and how many people are in it.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
+      ],
+    },
   ],
 };

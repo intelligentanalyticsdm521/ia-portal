@@ -1,0 +1,26 @@
+// idaBasic/live.ts - the business's live state, added to an IDA Basic answer just
+// before it is shown: "LinkedIn is connected for Intelligent Analytics as ...", and for a
+// support ticket the recent failed posts' reasons. The page hands in the readers
+// (hooks/useFreeAnswers.ts): GETs on our own APIs, no model.
+//
+// PURE: no React, no fetch (the readers are passed in).
+
+import { withLiveState, type BasicMessageMeta, type Message } from "./route";
+import type { SocialConnectionLike } from "../socialConnect";
+
+export interface LiveReaders {
+  socialConnections?: (() => Promise<SocialConnectionLike[]>) | null;
+  recentSocialErrors?: (() => Promise<string[]>) | null;
+  business?: string | null;
+}
+
+/** The message with its live state, when it asks for one; unchanged otherwise (or when nothing can be read). */
+export async function withLive(m: Message, readers: LiveReaders): Promise<Message> {
+  const meta = (m as { basic?: BasicMessageMeta | null }).basic;
+  if (!meta || meta.state !== "social") return m;
+  let conns: SocialConnectionLike[] | null = null;
+  if (readers.socialConnections) { try { conns = await readers.socialConnections(); } catch { conns = null; } }
+  let errors: string[] = [];
+  if (meta.ticket && readers.recentSocialErrors) { try { errors = await readers.recentSocialErrors(); } catch { errors = []; } }
+  return withLiveState(m, conns, { business: readers.business ?? null, errors });
+}

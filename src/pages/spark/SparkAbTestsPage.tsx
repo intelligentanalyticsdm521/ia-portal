@@ -63,7 +63,7 @@ export function SparkAbTestsPage() {
   const [aiMode, setAiMode] = useState(false);
   const [aiSource, setAiSource] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
-  const [form, setForm] = useState<{ name: string; a: string; b: string; split: AbSplit; metric: string }>({ name: "", a: "", b: "", split: 100, metric: "open_rate" });
+  const [form, setForm] = useState<{ name: string; a: string; b: string; split: AbSplit; metric: string }>({ name: "", a: "", b: "", split: 100, metric: "click_rate" });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   // Do tests finish by themselves on this server (the switch)? Off = this page reads as before.
@@ -130,7 +130,7 @@ export function SparkAbTestsPage() {
     try {
       const r = await post<{ data: { ab_test: ABTest; variants: { id: number; subject: string }[] } }>("/api/v1/ai-autopilot/subject-ab", {
         campaign_id: Number(aiSource),
-        winner_metric: form.metric || "open_rate",
+        winner_metric: form.metric || "click_rate",
       });
       const v = r?.data?.variants || [];
       const subjects = v.map(x => `"${x.subject}"`).join(" vs ");
@@ -157,7 +157,7 @@ export function SparkAbTestsPage() {
         ...(cfg.enabled ? { auto_finish: form.split < 100, decision_hours: cfg.decision_hours } : {}),
       });
       setCreating(false);
-      setForm({ name: "", a: "", b: "", split: cfg.enabled ? 20 : 100, metric: cfg.enabled ? cfg.default_metric : "open_rate" });
+      setForm({ name: "", a: "", b: "", split: cfg.enabled ? 20 : 100, metric: cfg.enabled ? cfg.default_metric : "click_rate" });
       await fetchTests();
     } catch (err) { alert(`Failed: ${(err as Error).message}`); }
   }
@@ -187,7 +187,7 @@ export function SparkAbTestsPage() {
     <SparkPageShell
       title="A/B Test Results"
       subtitle={`${tests.length} test${tests.length === 1 ? "" : "s"}`}
-      help="Pit two campaign variants against each other on the same audience. Pick the winning metric (open rate, click rate, conversion) and declare a winner once enough data has come in."
+      help="Pit two campaign variants against each other on the same audience. Pick the winning metric (click rate is the default, because Apple Mail inflates open counts; open rate, conversion) and declare a winner once enough data has come in."
       actions={
         <div className="flex items-center gap-2">
           <button onClick={() => setAiMode(true)}
@@ -244,8 +244,8 @@ export function SparkAbTestsPage() {
             <div>
               <label className="text-[10px] uppercase text-slate-500 font-semibold">Winner metric</label>
               <select value={form.metric} onChange={(e) => setForm({ ...form, metric: e.target.value })} className="w-full text-sm border border-slate-300 rounded p-1.5">
-                <option value="open_rate">Open rate</option>
-                <option value="click_rate">Click rate</option>
+                <option value="click_rate">Click rate (recommended)</option>
+                <option value="open_rate">Open rate (Apple Mail inflates opens)</option>
               </select>
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -288,8 +288,8 @@ export function SparkAbTestsPage() {
               )}
             </div>
             <select value={form.metric} onChange={(e) => setForm({ ...form, metric: e.target.value })} className="w-full text-sm border border-slate-300 rounded p-2">
-              <option value="open_rate">Open rate</option>
-              <option value="click_rate">Click rate</option>
+              <option value="click_rate">Click rate (recommended)</option>
+              <option value="open_rate">Open rate (Apple Mail inflates opens)</option>
               <option value="conversion">Conversion</option>
             </select>
             <div className="flex justify-end gap-2 pt-2">

@@ -29,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "how do I see the people at a company",
   ],
   minutes: 6,
-  updated: "2026-10-31",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What they are",
@@ -92,6 +92,23 @@ export const TOPIC: HelpTopic = {
       text: [
         "List, Kanban and Companies sit together at the top of the Contacts page. Kanban shows your people by lifecycle status; drag a card to move someone.",
         "Tick several people to Tag, Mark inactive or Delete them all at once.",
+      ],
+    },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
+    {
+      heading: "Steps: delete a contact",
+      steps: [
+        "Open CRM & Marketing → CRM → Contacts.",
+        "Tick the person (or several people), then press Delete. To keep their history but stop them showing as active, press Mark inactive instead.",
+        "Someone who asked to stop hearing from you: unsubscribe them rather than delete them, so a later import never adds them back.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: contacts and imports",
+      steps: [
+        "An import brought in fewer people than the file has: people already in your contacts are merged, not doubled, and rows with no name, email or phone are left out.",
+        "Columns came in wrong: check the first row the green line read before pressing Import. Name your columns plainly (First Name, Last Name, Email, Phone) and import again; people already in are merged.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
   ],

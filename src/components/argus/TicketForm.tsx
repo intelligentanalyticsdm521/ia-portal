@@ -15,8 +15,10 @@ import { TICKETS_PATH } from "../../lib/askArgus";
 
 interface Draft { subject: string; description: string; severity: "low" | "medium" | "high" }
 
-export function TicketForm({ prefill, onClose, onSubmitted }: {
+export function TicketForm({ prefill, extraContext, onClose, onSubmitted }: {
   prefill?: { subject: string; description: string } | null;
+  /** More for the ticket's internal note (IDA Basic: the area, the steps tried, what it saw). */
+  extraContext?: Record<string, unknown> | null;
   onClose: () => void;
   onSubmitted: (ref: string) => void;
 }) {
@@ -33,7 +35,8 @@ export function TicketForm({ prefill, onClose, onSubmitted }: {
     user_email: active?.user?.email || null,
     current_url: typeof window !== "undefined" ? window.location.href : null,
     user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
-  }), [active]);
+    ...(extraContext || {}),
+  }), [active, extraContext]);
 
   const submit = async () => {
     if (!draft.subject.trim() || !draft.description.trim()) {

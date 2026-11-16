@@ -6,6 +6,7 @@
 // same way, with no model (Brandon, 21 Oct 2026).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSparkApi } from "./useSparkApi";
+import { useOliverApi } from "./useOliverApi";
 import { useFlowsApi } from "./useFlows";
 import { useCredits } from "./useCredits";
 import { useAppState } from "../app/AppState";
@@ -27,6 +28,7 @@ export const HELP_INDEX = brandHelpWords(HELP_INDEX_JSON as unknown as HelpIndex
 
 export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
   const spark = useSparkApi();
+  const oliver = useOliverApi();
   const flowsApi = useFlowsApi();
   const usageApi = useCredits();
   const { active } = useAppState();
@@ -62,7 +64,24 @@ export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
     usagePlan: payload?.usage_plan || null,
     socialConnections,
     business,
-  }), [spark, flowsApi, usageApi, features, payload, socialConnections, business]);
+    // 16 Nov 2026 (IDA Basic): "what should I work on today" reads OLIVER's invoices and jobs.
+    oliverGet: oliver.ready ? (path) => oliver.get(path) : null,
+    // The last 30 days' failed social posts, for a support ticket's prefill (never shown on screen).
+    recentSocialErrors: async () => {
+      const day = (d: Date) => d.toISOString().slice(0, 10);
+      const to = new Date();
+      const from = new Date(to.getTime() - 30 * 86400000);
+      const r = await spark.get<unknown>(`/api/v1/my-brand/social/posts?from=${day(from)}&to=${day(to)}`);
+      const rows = (Array.isArray(r) ? r : ((r as { data?: unknown[] })?.data || [])) as Array<Record<string, unknown>>;
+      const out: string[] = [];
+      for (const p of rows) {
+        const targets = (p.targets as Array<Record<string, unknown>> | undefined) || [];
+        for (const t of targets) if (t.status === "failed") out.push(`${String(t.platform)}: ${String(t.error_class || t.error_message || "failed")} (${String(p.scheduled_for || p.created_at || "").slice(0, 10)})`);
+        if (!targets.length && p.status === "failed" && p.error_reason) out.push(String(p.error_reason));
+      }
+      return out.slice(0, 8);
+    },
+  }), [spark, oliver, flowsApi, usageApi, features, payload, socialConnections, business]);
 
-  return { features, flowNames, localDeps, sources };
+  return { features, flowNames, localDeps, sources, business };
 }

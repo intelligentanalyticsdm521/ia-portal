@@ -70,5 +70,23 @@ export const TOPIC: HelpTopic = {
         `Custom reports of your own moved out of STELLA on 16 Nov 2026: they are under ${customReportsPathText("Report Builder")}, coming soon (a business that had saved one keeps using it there).`,
       ],
     },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
+    {
+      heading: "Steps: 1099s for your contractors",
+      steps: [
+        "Open Ledger & Reporting → Ledger → Vendors & Customers. Open each contractor you pay, tick 1099 contractor, put in their TIN (EIN or SSN for 1099 filing) and tick W-9 on file once you have their W-9, then press Save changes. The strip under it says 1099 ready when both are on file.",
+        "Open Ledger & Reporting → Insights → Reports and open the 1099 report (Who needs a 1099?). It totals what you paid each vendor this year against the IRS 1099 threshold, and lists who still needs a W-9.",
+        "On that report, pick a vendor in the box at the top and press 1099-NEC to download their form. The button is grayed out until their taxpayer id is on file.",
+        "Press Download all 1099s (CSV), with the year, for every vendor in the shape a filing service imports. Both downloads hold the full taxpayer id, so each one is recorded with who took it and when.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: reports",
+      steps: [
+        "A report shows nothing or looks too low: check the Month at the top and Cash basis or Accrual basis. Then clear Ledger & Reporting → Ledger → Inbox: lines still waiting there are not in any report yet.",
+        "Numbers don't match your bank: make sure every bank and card is connected and its In your books switch is on (Settings (the gear) → STELLA → Bank and card accounts).",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
+      ],
+    },
   ],
 };

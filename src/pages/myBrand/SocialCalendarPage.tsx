@@ -70,6 +70,9 @@ interface SocialPost {
   media_urls?: string[];
   error_reason?: string | null;
   created_at: string;
+  /** The words per network and the pictures, so Edit in composer opens the post as it is (16 Nov 2026). */
+  per_platform_body?: Record<string, string> | null;
+  asset_ids?: string[];
 }
 
 // The list API speaks post_id / body_default / targets[] — this page (and
@@ -91,6 +94,10 @@ function normalizePost(row: Record<string, unknown>): SocialPost {
       ? (row.platforms as string[])
       : targets.map((t) => t.platform),
     content_type: (row.content_type as string | undefined) || "post",
+    per_platform_body: row.per_platform_body && typeof row.per_platform_body === "object"
+      ? (row.per_platform_body as Record<string, string>)
+      : null,
+    asset_ids: Array.isArray(row.asset_ids) ? (row.asset_ids as unknown[]).map(String) : [],
     error_reason: (row.error_reason as string | null | undefined)
       ?? (failed.length
         ? failed.map((t) => `${platformMeta(t.platform).label}: ${t.error_class || "failed"}`).join(" · ")
