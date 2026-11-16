@@ -23,6 +23,8 @@ import { useAppState } from '../../app/AppState';
 import { safeReturn } from '../../arion/build/logoRules';
 import { OliverAddonsPanel } from '../oliver/OliverAddonsPanel';
 import { GroupBillCard } from '../../components/billing/GroupBillCard';
+import { AgencyClientAccessCard } from '../../components/agency/AgencyClientAccessCard';
+import { useAgencyWorkspace } from '../../hooks/useAgencyWorkspace';
 import {
   OrganizationTab,
   SubscriptionBillingTab,
@@ -123,6 +125,9 @@ export function TeamMembersSettingsPage() {
         </Link>
       </div>
       <TeamTab />
+      {/* MOCKUP_AGENCY_PLATFORM_2026-11-10 screen 4 (16 Nov 2026): an agency's own people
+          see which of their clients each person can open. Renders nothing otherwise. */}
+      <AgencyClientAccessCard />
     </div>
   );
 }
@@ -212,7 +217,19 @@ const SETTINGS_TILES: Array<{
   },
 ];
 
+// MOCKUP_AGENCY_PLATFORM_2026-11-10 (16 Nov 2026): an agency's own people, agency
+// platform switched on, get their agency's two settings first.
+const AGENCY_TILES = {
+  group: 'Your agency',
+  items: [
+    { to: '/app/settings/team-members', label: 'Your team', description: 'Invite your people and choose which of your clients each one can open' },
+    { to: '/app/settings/brand', label: 'Your brand', description: 'Your logo, colors, portal address and email sender on every screen and message your clients get' },
+  ],
+};
+
 export function SettingsHubPage() {
+  const { agencyTenantId } = useAgencyWorkspace();
+  const tiles = agencyTenantId ? [AGENCY_TILES, ...SETTINGS_TILES] : SETTINGS_TILES;
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <section className="rounded-lg border bg-white p-5">
@@ -222,7 +239,7 @@ export function SettingsHubPage() {
         </p>
       </section>
 
-      {SETTINGS_TILES.map((g) => (
+      {tiles.map((g) => (
         <section key={g.group} className="space-y-2">
           <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{g.group}</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -9,7 +9,8 @@
  * /app/settings/*.
  */
 import { Link } from 'react-router-dom';
-import { Shield, Database, Users as UsersIcon, Settings as SettingsIcon, Target, TrendingUp, AlertTriangle, Inbox, Hammer, Brain, Bot, Phone, ShieldCheck, Globe } from 'lucide-react';
+import { Shield, Database, Users as UsersIcon, Settings as SettingsIcon, Target, TrendingUp, AlertTriangle, Inbox, Hammer, Brain, Bot, Phone, ShieldCheck, Globe, Building2 } from 'lucide-react';
+import { AGENCY_PLATFORM_ENABLED } from '../config/featureFlags';
 
 export function PlatformAdminPage() {
   return (
@@ -124,6 +125,21 @@ export function PlatformAdminPage() {
             decides whether Provision spends real money.
           </div>
         </Link>
+        {AGENCY_PLATFORM_ENABLED && (
+          <Link
+            to="/app/admin/agencies"
+            data-tour="admin-agencies"
+            className="rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-[#EF6C33] hover:bg-amber-50/40"
+          >
+            <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+              <Building2 className="h-4 w-4 text-[#EF6C33]" />
+              Agencies
+            </div>
+            <div className="mt-1 text-xs text-gray-500">
+              Approve new agencies, set each one's plan, and the wholesale prices agencies pay.
+            </div>
+          </Link>
+        )}
         <Link
           to="/app/admin/free-websites"
           data-tour="admin-free-websites"

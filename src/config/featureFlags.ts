@@ -87,3 +87,20 @@ export const LEADGEN_LOCKED_KEYS: readonly string[] = [
   'spark_leadgen_new',   // New Lead Search (the garbage-producing form)
   'spark_search_profiles', // Search Profiles (saved lead-search configs)
 ];
+
+// THE AGENCY PLATFORM (MOCKUP_AGENCY_PLATFORM_2026-11-10, screens built 16 Nov
+// 2026; PLAN_IDA_WORK rows 4.3-4.5). OFF unless the build sets
+// VITE_AGENCY_PLATFORM=1. While off nothing new shows: no Create your agency
+// screen, no agency workspace for a second agency, no Your brand page, no
+// client access on Your team, no Founder > Agencies tile, and the Portal
+// never reads an agency brand. The backends have their own switches
+// (oliver-api AGENCY_SIGNUP_ENABLED and AGENCY_PLATFORM_ENABLED, platform-api
+// AGENCY_PLATFORM_ENABLED), all off by default.
+/** Pure: the switch from a settings bag (testable under node). */
+export function agencyPlatformFlag(env: Record<string, unknown> | undefined | null): boolean {
+  const v = String(env?.VITE_AGENCY_PLATFORM ?? '').trim().toLowerCase();
+  return v === '1' || v === 'true' || v === 'on' || v === 'yes';
+}
+export const AGENCY_PLATFORM_ENABLED: boolean = agencyPlatformFlag(
+  (import.meta as unknown as { env?: Record<string, unknown> }).env,
+);

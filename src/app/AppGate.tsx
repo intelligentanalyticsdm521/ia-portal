@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { AGENCY_PLATFORM_ENABLED } from '../config/featureFlags';
+import { AGENCY_START_KEY, AGENCY_START_PATH } from '../lib/agencyWorkspace';
 import { useIsAuthenticated, useMsal } from '@azure/msal-react';
 import { BrowserAuthError } from '@azure/msal-browser';
 import { useAccessToken } from '../auth/useAccessToken';
@@ -178,6 +180,14 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         }
 
         const tenants = v.tenants || [];
+        // Create your agency (MOCKUP_AGENCY_PLATFORM_2026-11-10 screen 2): a
+        // person who signed up from "Start your agency" has no business yet;
+        // they go back to the Create your agency screen instead of an error.
+        if (!tenants.length && AGENCY_PLATFORM_ENABLED && wantsAgencyStart()) {
+          bootstrapDoneRef.current = true;
+          window.location.assign(AGENCY_START_PATH);
+          return;
+        }
         if (!tenants.length) {
           setError(
             `Your account is authenticated, but no businesses are assigned. Contact ${SIGN_IN.name} support.`
@@ -283,7 +293,12 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         })();
         const consultantTargetTid = consultantPathMatch || consultantSessionTid;
         const isFounder = !!v.user?.isFounder;
-        const isConsultantWorkspace = !!(consultantTargetTid && isFounder);
+        // MOCKUP_AGENCY_PLATFORM_2026-11-10 (16 Nov 2026): with the agency
+        // platform on, a person of an agency opens a client's portal the same
+        // way. platform-api /select-tenant only accepts a grant the client's
+        // own agency gave this person, so this widens nothing on the server.
+        const isAgencyPerson = AGENCY_PLATFORM_ENABLED && !!v.user?.agencyGrant;
+        const isConsultantWorkspace = !!(consultantTargetTid && (isFounder || isAgencyPerson));
         try {
           if (typeof sessionStorage !== 'undefined') {
             if (isConsultantWorkspace) {
@@ -730,4 +745,10 @@ export function AppGate({ children }: { children: React.ReactNode }) {
   }
 
   return <>{children}</>;
+}
+
+/** True when this tab came from "Start your agency" (lib/agencyWorkspace.ts AGENCY_START_KEY). */
+function wantsAgencyStart(): boolean {
+  try { return sessionStorage.getItem(AGENCY_START_KEY) === '1' || localStorage.getItem(AGENCY_START_KEY) === '1'; }
+  catch { return false; }
 }

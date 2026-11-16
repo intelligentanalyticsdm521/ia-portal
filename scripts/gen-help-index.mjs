@@ -284,6 +284,7 @@ export const ROUTE_EXCLUDED = Object.freeze({
   "/app/services/consulting/tenant-workspace/:tenantId": "the consulting team's view of a client",
   "/app/spark/leadgen": "the layout around the lead search pages",
   "/app/spark/pricing": "an old address that sends people to Plan & Pricing",
+  "/app/settings/brand": "an agency's own brand page, shown only to an agency's people with the agency platform switched on; taught by the How To agency-platform",
 });
 
 /**

@@ -32,6 +32,9 @@ import { ConsultantModeBanner } from "./consulting/ConsultantModeBanner";
 import { WalkthroughPanel } from "./walkthroughs/WalkthroughPanel";
 import { PageHelpButton } from "./PageHelpButton";
 import { agencyOrNeutral, useAgencyName } from "../lib/agencyName";
+import { useAgencyWorkspace } from "../hooks/useAgencyWorkspace";
+import { AgencyFooterLine } from "./agency/AgencyFooterLine";
+import { AGENCY_WORKSPACE_KEYS, AGENCY_EXTRA_NAV, AGENCY_HOME_ROUTE } from "../lib/agencyWorkspace";
 import { useLoadBusinessTimeZone } from "../hooks/useBusinessTimeZone";
 
 // The accountant's nav filter (applyRoleNavFilter) and the rail target
@@ -76,7 +79,20 @@ function applyConsultingNavFilter(
   config: SubNavConfig,
   isFounder: boolean,
   leadgenAllowed: boolean,
+  agencyWorkspace = false,
 ): SubNavConfig {
+  // MOCKUP_AGENCY_PLATFORM_2026-11-10 screen 3 (16 Nov 2026): an agency's own
+  // people (agency platform switched on) get Clients, Work and Projects, then
+  // Onboard client, Your team and Your brand. The founder's menu is unchanged.
+  if (agencyWorkspace && !isFounder) {
+    const kept = config.groups
+      .map((g) => ({ ...g, items: g.items.filter((i) => AGENCY_WORKSPACE_KEYS.has(i.key)) }))
+      .filter((g) => g.items.length > 0);
+    return {
+      ...config,
+      groups: [...kept, { label: "Your agency", items: AGENCY_EXTRA_NAV.map((i) => ({ ...i })) }],
+    };
+  }
   if (isFounder && leadgenAllowed) return config;
   const filteredGroups = config.groups
     .map((g) => ({ ...g, items: g.items.filter((i) =>
@@ -286,6 +302,8 @@ export function AppShell() {
     appState.bootstrap?.homeTenantId
   );
   const effectiveIsFounder = isFounder && !actingAsClient;
+  // The agency platform (switch off by default): a person in their own agency.
+  const agencyWorkspace = useAgencyWorkspace().agencyTenantId !== null;
   // May THIS BUSINESS run a lead search? The server's allow-list answers, and
   // `null` (unresolved) hides the entries — see useLeadgenAccess.
   const leadgenAllowed = useLeadgenAccess().allowed === true;
@@ -308,9 +326,11 @@ export function AppShell() {
       // Navigate to the product's default page. Consulting opens on
       // Overview for the agency side (11 Nov 2026) and on the client
       // consulting pages for clients.
+      // An agency's own people land on their Clients (MOCKUP_AGENCY_PLATFORM_2026-11-10 screen 3).
+      if (key === "consulting" && agencyWorkspace && !effectiveIsFounder) { navigate(AGENCY_HOME_ROUTE); return; }
       navigate(defaultRouteFor(key, effectiveIsFounder, roleInfo.allowedServiceKeys));
     },
-    [navigate, mobileNavOpen, navMode, effectiveIsFounder, roleInfo.allowedServiceKeys]
+    [navigate, mobileNavOpen, navMode, effectiveIsFounder, roleInfo.allowedServiceKeys, agencyWorkspace]
   );
 
   // F-Client.Consulting — 2026-07-24 (Brandon): the client consulting surface
@@ -353,10 +373,10 @@ export function AppShell() {
     if (activeProduct === "consulting") {
       // F1.9 — Onboard Client (and other founder-tools) hidden for non-founders
       // 4.03 — also hidden when view-as'ing a client
-      return applyConsultingNavFilter(rawSubNavConfig, effectiveIsFounder, leadgenAllowed);
+      return applyConsultingNavFilter(rawSubNavConfig, effectiveIsFounder, leadgenAllowed, agencyWorkspace);
     }
     return rawSubNavConfig;
-  }, [rawSubNavConfig, activeProduct, roleInfo.allowedServiceKeys, effectiveIsFounder, leadgenAllowed, onClientConsultingSurface]);
+  }, [rawSubNavConfig, activeProduct, roleInfo.allowedServiceKeys, effectiveIsFounder, leadgenAllowed, onClientConsultingSurface, agencyWorkspace]);
 
   const mainRef = useRef<HTMLElement>(null);
   const isPhoneNav = navMode === "sheet";
@@ -535,6 +555,8 @@ export function AppShell() {
           {/* "Add to your home screen" — phone and tablet, until installed or dismissed. */}
           <HomeScreenCard />
           <Outlet />
+          {/* An agency's client: "Help: <agency> · Powered by IDA" (agency platform, off by default). */}
+          <AgencyFooterLine />
         </main>
 
         {/* Ask IDA (approved mockup walks/MOCKUP_ASK_IDA_CHAT_2026-11-10.html): the bubble and its

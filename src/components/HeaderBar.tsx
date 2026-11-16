@@ -15,6 +15,7 @@ import { LocationPicker } from './oliver/LocationPicker';
 import { DEV_AUTH } from '../lib/devAuth';
 import { getEmergencyActAsState } from '../lib/emergencyActAs';
 import { BRAND } from "../config/brand";
+import { useBusinessBrand } from "../hooks/useBusinessBrand";
 
 /** A per-tab flag AppGate writes ('true'), read without throwing. */
 function readSessionFlag(key: string): boolean {
@@ -23,6 +24,7 @@ function readSessionFlag(key: string): boolean {
 
 export function HeaderBar() {
   const { active, bootstrap } = useAppState();
+  const agencyBrand = useBusinessBrand();
   const { activeAccount, logout } = useAccessToken();
   const isSuperUser = !!bootstrap?.user?.isSuperUser;
   // Business groups (11 Nov 2026): the client business picker. Never for IA staff: a super user
@@ -63,7 +65,7 @@ export function HeaderBar() {
   }, []);
 
   return (
-    <header className="iadm-header">
+    <header className="iadm-header" style={agencyBrand?.colors.primary ? { background: agencyBrand.colors.primary } : undefined}>
       <div className="iadm-header-inner">
         <div className="flex shrink-0 items-center gap-1">
         {canGoBack && (
@@ -81,7 +83,11 @@ export function HeaderBar() {
         <Link to="/app/overview" className="flex shrink-0 items-center gap-3">
           {/* The brand's top-bar logo (IA: the I6 white cut, Brandon 15 Nov 2026). A phone caps its width
               at 160 px (the IA website caps it at 168), so the wide one-line IA logo never crowds the bar. */}
-          <img src={BRAND.logoHorizontal} alt={BRAND.platformName} className="h-8 w-auto max-w-none object-contain object-left max-md:h-7 max-md:max-w-[160px]" />
+          {/* Question 10 (agency platform, switched off by default): a client of an agency with a
+              brand sees its agency's logo for dark backgrounds here, on its main color; everyone else the brand above. */}
+          {agencyBrand?.logoHorizontalOnDark
+            ? <img src={agencyBrand.logoHorizontalOnDark} alt={agencyBrand.name} className="h-8 w-auto max-w-none object-contain object-left max-md:h-7 max-md:max-w-[160px]" />
+            : <img src={BRAND.logoHorizontal} alt={BRAND.platformName} className="h-8 w-auto max-w-none object-contain object-left max-md:h-7 max-md:max-w-[160px]" />}
         </Link>
         </div>
 
