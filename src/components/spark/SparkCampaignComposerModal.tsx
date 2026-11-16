@@ -47,6 +47,10 @@ import { BRAND } from "../../config/brand";
 import { useSendingHealth, forgetSendingHealth } from "../../hooks/useSendingHealth";
 import { isPaused, isSendCapError, tomorrowSameTime } from "../../lib/emailSending";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
+import {
+  AB_AUTO_FINISH_OFF, abFinishPlanLine, abFinishStatus, abSplitChoices, abSplitLabel, smallListWarning,
+  type AbAutoFinishConfig,
+} from "../../lib/abAutoFinish";
 
 const SPARK_COLOR = PRODUCT_COLORS.spark;
 
@@ -60,12 +64,18 @@ interface AbTestRow {
   winner_metric: string;
   status: "draft" | "running" | "completed" | string;
   winner_variant: string | null;
+  /** Finish by itself (migration 319; absent while the server's switch is off). */
+  auto_finish?: boolean | number | null;
+  decision_hours?: number | null;
+  finish_state?: string | null;
+  finish_note?: string | null;
 }
 type AbMetric = "open_rate" | "click_rate";
-/** 100 = everyone, half and half. 40 = a test group, then the winner goes to the rest. */
-type AbSplit = 100 | 40;
+/** The test group's share of the list: 100 = everyone, half and half; less = a test group, then the winner goes to the rest. */
+type AbSplit = number;
 
 function abStateSentence(t: AbTestRow): string {
+  if (t.finish_note) return t.finish_note;
   if (t.status === "completed") return `The test is finished. Winner: ${t.winner_variant || "not recorded"}.`;
   if (t.status === "running") return "The test is on. Send or schedule to start it.";
   return "The test is a draft and will not send until it is started.";
@@ -294,6 +304,12 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
   const [subjectB, setSubjectB] = useState("");
   const [abMetric, setAbMetric] = useState<AbMetric>("open_rate");
   const [abSplit, setAbSplit] = useState<AbSplit>(100);
+  // Finish by itself (6.6): the server's switch, the owner's choices, and whether the
+  // small-list warning was set aside with "Test anyway". Off = this block looks as before.
+  const [abCfg, setAbCfg] = useState<AbAutoFinishConfig>(AB_AUTO_FINISH_OFF);
+  const [abAuto, setAbAuto] = useState(true);
+  const [abHours, setAbHours] = useState(4);
+  const [abTestAnyway, setAbTestAnyway] = useState(false);
   /** The B campaign's id once it exists. */
   // A ref, not state: Save then Send in one click must see the B id that the
   // save just made, which a state value would only show on the next render.
@@ -345,11 +361,23 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     setContentHtml(""); setContentText(""); setContentSms(""); setListId("");
     setSenderId(""); setSignatureId("");
     setAbOn(false); setSubjectB(""); setAbMetric("open_rate"); setAbSplit(100);
+    setAbAuto(true); setAbHours(4); setAbTestAnyway(false);
     setBCampaignId(null); setAbTest(null); setIsBHalf(false);
     setEditStatus(null);
     setError(null);
     if (!ready) return;
     get<{ data: List[] }>("/api/v1/lists").then((r) => setLists(r?.data || [])).catch(() => setLists([]));
+    // Do A/B tests finish by themselves on this server? Clicks become the default measure and a
+    // new test starts as a 20% test group. A failed read keeps the old behavior.
+    get<{ data: AbAutoFinishConfig }>("/api/v1/ab-tests/auto-finish")
+      .then((r) => {
+        const c = r?.data;
+        if (!c?.enabled) { setAbCfg(AB_AUTO_FINISH_OFF); return; }
+        setAbCfg(c);
+        setAbHours(Number(c.decision_hours) || 4);
+        if (!abTestRef.current) { setAbMetric(c.default_metric === "open_rate" ? "open_rate" : "click_rate"); setAbSplit(20); }
+      })
+      .catch(() => setAbCfg(AB_AUTO_FINISH_OFF));
     // v1.1 picker lookups. Both endpoints return { data: [...] }. If a
     // tenant hasn't set up senders yet the dropdown shows a "no senders"
     // hint pointing to Settings — but we still allow drafts so the user
@@ -443,7 +471,9 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           setAbTest(t);
           setAbOn(true);
           setAbMetric(t.winner_metric === "click_rate" ? "click_rate" : "open_rate");
-          setAbSplit(Number(t.split_pct) >= 100 ? 100 : 40);
+          setAbSplit(Number(t.split_pct) >= 100 ? 100 : Number(t.split_pct) || 40);
+          setAbAuto(t.auto_finish === true || t.auto_finish === 1);
+          if (t.decision_hours) setAbHours(Number(t.decision_hours));
           if (Number(t.variant_a_campaign_id) === Number(editCampaignId)) {
             setBCampaignId(Number(t.variant_b_campaign_id));
             const b = await get<{ data: { subject?: string | null } }>(`/api/v1/campaigns/${t.variant_b_campaign_id}`).catch(() => null);
@@ -657,6 +687,8 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
         split_pct: abSplit,
         winner_metric: abMetric,
         status: "running",
+        // Only said when the server offers it; the server also ignores it at 100%.
+        ...(abCfg.enabled ? { auto_finish: abAuto && abSplit < 100, decision_hours: abHours } : {}),
       });
       if (r?.data) setAbTest(r.data);
     } catch (e) {
@@ -748,7 +780,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     if (!confirm(pairing
       ? (abSplit === 100
         ? "Send the A/B test now? Half the list gets Subject A and half gets Subject B."
-        : "Send the A/B test now? 20% of the list gets Subject A and 20% gets Subject B; the rest waits for the winner.")
+        : `Send the A/B test now? ${abSplit / 2}% of the list gets Subject A and ${abSplit / 2}% gets Subject B; ${abCfg.enabled && abAuto ? `after ${abHours} ${abHours === 1 ? "hour" : "hours"} the winner goes to the rest on its own.` : "the rest waits for the winner."}`)
       : "Send this campaign now? This will go to every recipient on the list.")) return;
     setSending(true);
     setError(null);
@@ -1246,7 +1278,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                               <div>
-                                <label className="block text-[10px] uppercase font-semibold text-slate-500 mb-1">Pick the winner by</label>
+                                <label className="block text-[10px] uppercase font-semibold text-slate-500 mb-1">{abCfg.enabled ? "Winner is the email with more" : "Pick the winner by"}</label>
                                 <select
                                   data-tour="campaign-ab-metric"
                                   value={abMetric}
@@ -1254,27 +1286,86 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                                   disabled={!!abTest}
                                   className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-sm"
                                 >
-                                  <option value="open_rate">Opens</option>
-                                  <option value="click_rate">Clicks</option>
+                                  {abCfg.enabled ? (
+                                    <>
+                                      <option value="click_rate">Clicks</option>
+                                      <option value="open_rate">Opens (can be overstated by Apple Mail)</option>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <option value="open_rate">Opens</option>
+                                      <option value="click_rate">Clicks</option>
+                                    </>
+                                  )}
                                 </select>
                               </div>
                               <div>
-                                <label className="block text-[10px] uppercase font-semibold text-slate-500 mb-1">Who gets the test</label>
+                                <label className="block text-[10px] uppercase font-semibold text-slate-500 mb-1">{abCfg.enabled ? "Test group (the rest wait for the winner)" : "Who gets the test"}</label>
                                 <select
                                   data-tour="campaign-ab-split"
                                   value={abSplit}
-                                  onChange={(e) => setAbSplit(Number(e.target.value) === 40 ? 40 : 100)}
+                                  onChange={(e) => setAbSplit(Number(e.target.value))}
                                   disabled={!!abTest}
                                   className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-sm"
                                 >
-                                  <option value={100}>Everyone, half and half</option>
-                                  <option value={40}>A test group of 40%, then the winner goes to the rest</option>
+                                  {abCfg.enabled
+                                    ? abSplitChoices(true, abSplit).map((n) => <option key={n} value={n}>{abSplitLabel(n)}</option>)
+                                    : abSplitChoices(false, abSplit).map((n) => (
+                                      <option key={n} value={n}>{n >= 100 ? "Everyone, half and half" : `A test group of ${n}%, then the winner goes to the rest`}</option>
+                                    ))}
                                 </select>
                               </div>
                             </div>
+                            {abCfg.enabled && abSplit < 100 && (
+                              <div data-tour="campaign-ab-auto">
+                                <label className="flex items-start gap-2 text-xs text-slate-700">
+                                  <input
+                                    type="checkbox"
+                                    className="mt-0.5"
+                                    checked={abAuto}
+                                    disabled={!!abTest}
+                                    onChange={(e) => setAbAuto(e.target.checked)}
+                                    style={{ accentColor: SPARK_COLOR }}
+                                  />
+                                  <span>
+                                    After{" "}
+                                    <input
+                                      type="number" min={1} max={168} value={abHours}
+                                      aria-label="Hours to wait before picking the winner"
+                                      disabled={!!abTest || !abAuto}
+                                      onChange={(e) => setAbHours(Math.min(168, Math.max(1, Math.floor(Number(e.target.value)) || 1)))}
+                                      className="w-14 rounded border border-slate-300 bg-white px-1 py-0.5 text-xs font-bold"
+                                    />{" "}
+                                    {abHours === 1 ? "hour" : "hours"}, pick the winner and send it to everyone else
+                                  </span>
+                                </label>
+                                <p className="mt-1 text-[11px] text-slate-500">{abFinishPlanLine(abAuto)}</p>
+                              </div>
+                            )}
+                            {abCfg.enabled && !abTest && !abTestAnyway && listId !== "" && (() => {
+                              const picked = lists.find((l) => l.id === listId);
+                              if (!picked || picked.contact_count == null) return null;
+                              const w = smallListWarning(picked.contact_count, abSplit, abCfg.min_per_email);
+                              if (!w.small) return null;
+                              return (
+                                <div className="rounded border border-amber-300 bg-amber-50 p-2.5" data-tour="campaign-ab-small-list" role="status">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="text-xs font-semibold text-slate-800">Your list is small</div>
+                                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">{w.listSize.toLocaleString("en-US")} people</span>
+                                  </div>
+                                  <p className="mt-1 text-[11px] text-slate-600">{w.message}</p>
+                                  <div className="mt-2 flex flex-wrap gap-2">
+                                    <button type="button" onClick={() => { setAbOn(false); setSubjectB(""); }}
+                                      className="rounded bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white">Send one email to everyone</button>
+                                    <button type="button" onClick={() => setAbTestAnyway(true)}
+                                      className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">Test anyway</button>
+                                  </div>
+                                </div>
+                              );
+                            })()}
                             {abTest && (
                               <p className="text-[11px] text-slate-600">
-                                {abStateSentence(abTest)} The winner rule and who gets the test were set when the test was made.{" "}
+                                {abCfg.enabled ? abFinishStatus(abTest) : abStateSentence(abTest)} The winner rule and who gets the test were set when the test was made.{" "}
                                 <a href={`/app/services/spark_ab_tests?test=${abTest.id}`} className="font-medium hover:underline" style={{ color: SPARK_COLOR }}>
                                   Results
                                 </a>

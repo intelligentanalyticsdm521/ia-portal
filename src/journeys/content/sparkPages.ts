@@ -214,7 +214,14 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "A/B test the subject line",
         body:
-          "In the composer, switch on A/B test the subject line, type Subject B, and pick the winner by opens or clicks. Send it half and half, or to a test group with the winner going to the rest. The list shows an A/B badge; its Results shows both subjects and the winner.",
+          "In the composer, switch on A/B test the subject line, type Subject B and pick the test group. Clicks pick the winner unless you choose opens (Apple Mail can overstate opens). After the wait you set (4 hours unless you change it), the test picks its winner and sends it to everyone else, and Results says what happened. A small list gets a warning; you can still test.",
+        targetSelector: '[data-tour="campaign-ab-badge"], [data-tour="new-campaign"]',
+        placement: "bottom",
+      },
+      {
+        title: "How an A/B test ends",
+        body:
+          "A test set to finish by itself picks its winner after the wait you chose and sends it to the people who were held back; then Results says what happened, for example B won on clicks with both rates and how many people got it, or Too close to call, with A (your first email) sent to everyone else. A test not set to finish by itself waits for you to press Declare on the A/B Tests page. A test needs about 1,000 people per email before the result means much: a smaller list gets a warning in the composer, and you can still test.",
         targetSelector: '[data-tour="campaign-ab-badge"], [data-tour="new-campaign"]',
         placement: "bottom",
       },
@@ -259,6 +266,13 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "input",
         title: "Subject line",
         body: "This decides whether the rest gets read. Type {{ to insert a merge tag like their first name: it fills per person automatically.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="campaign-ab"]',
+        advance: "next",
+        title: "A/B test the subject line (just look)",
+        body: "Switching this on tests two subject lines. Test group is how much of the list takes part (the rest wait for the winner), Winner is the email with more picks Clicks or Opens, and After the hours you set, the test picks the winner and sends it to everyone else on its own. A small list gets a Your list is small card with Send one email to everyone or Test anyway. Leave it off for this practice: nothing is sent.",
         placement: "right",
       },
       {
@@ -552,8 +566,9 @@ export const SPARK_PAGES: PageContentMap = {
     ],
   },
   spark_ab_tests: {
+    title: "A/B tests: two emails, one winner, sent to the rest",
     body:
-      "Send two subject lines to slices of your list and let the winner go to the rest. Test one thing at a time or you learn nothing from the result.",
+      "Send two subject lines to slices of your list and let the winner go to the rest. Test one thing at a time or you learn nothing from the result. When a test is set to finish by itself, it waits the hours you chose, picks the winner (clicks by default) and sends it to everyone who was held back, then tells you how it went.",
   },
   spark_approvals: {
     title: "Approvals: what waits for your OK",
