@@ -273,7 +273,7 @@ describe("step 6 — Give your accountant access (until 19 Oct 2026: Accountant 
     const s = accountantAccessStep(0, true);
     assert.equal(s.done, true);
     assert.match(s.detail, /^Pack downloaded/);
-    assert.equal(s.route, "/app/services/stella_ledger_reports?open=accountant_pack");
+    assert.equal(s.route, "/app/services/stella_ledger_reports?report=more:accountant_pack");
     assert.equal(s.linkLabel, "Reports → Accountant pack");
     assert.equal(accountantAccessStep(1, true).route, "/app/services/oliver_team_access", "with an accountant on file the link is Team Access");
   });
@@ -448,8 +448,9 @@ describe("one checklist drawing, and the links land where they say", () => {
     // 22 Oct 2026: Document Library and Compliance Reminders moved here from the retired Database Manager.
     assert.match(accounting, /const ACCOUNTING_TABS = \["opening", "journal", "reconcile", "audit", "documents", "compliance"\]/);
     assert.match(accounting, /useState\(ACCOUNTING_TABS\.includes\(asked\) \? asked : "journal"\)/);
-    const reports = read("pages/stella/StellaReportsPage.tsx");
-    assert.match(reports, /params\.get\("open"\) === "accountant_pack"/);
+    // 16 Nov 2026: Insights > Reports (StellaIAInsights) opens the pack under More reports; the old ?open= still lands there.
+    const reports = read("pages/insights/ProductInsightsPages.tsx");
+    assert.match(reports, /get\("open"\) === "accountant_pack"/);
     const pack = read("pages/stella/accounting/AccountantPack.tsx");
     assert.match(pack, /markPackDownloaded\(window\.localStorage, businessId, Date\.now\(\)\)/);
   });

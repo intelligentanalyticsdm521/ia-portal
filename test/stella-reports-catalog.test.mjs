@@ -280,25 +280,26 @@ test("every report exports from the statement it is drawn from, for the server's
   assert.equal(statementExportFor("nope", period), null);
 });
 
-test("the page is the catalog: product stella, controls, actions, and the records footer with Accountant pack", () => {
+// 16 Nov 2026 (Brandon: "the reports that your accountant would do like the QuickBooks reports should be
+// folded into STELLA Insights"): Reports is STELLA Insights' BI full table on the same key; the 23 Oct
+// catalogue frame (StellaReportsPage) is deleted and its parts carried over (stella-insights-reports-parity).
+test("the page is STELLA Insights on the reports key: controls, actions, and More reports with the Accountant pack", () => {
   const read = (rel) => readFileSync(path.join(process.cwd(), "src", rel), "utf8").replace(/\r\n/g, "\n");
-  const page = read("pages/stella/StellaReportsPage.tsx");
-  assert.match(page, /<InsightsReportsCatalog\s*\n\s*product="stella"/);
+  const all = read("pages/insights/ProductInsightsPages.tsx");
+  const page = all.slice(all.indexOf("export const STELLA_EXTRA_REPORTS"), all.indexOf("// ── ARGUS"));
   assert.match(page, /useProductInsightsPayload\("stella", \{ month, basis \}\)/);
-  assert.match(page, /controls=\{controls\}/);
+  assert.match(page, /controls=\{<StellaPeriodControls/);
   assert.match(page, /<StellaPrintStyles \/>/);
-  assert.match(page, /<ReportsHubPage platform="STELLA" bare onAction=/);
+  assert.match(page, /extraReports=\{STELLA_EXTRA_REPORTS\}/);
   assert.match(page, /<AccountantPack \/>/);
   assert.ok(!/StellaTabs|\/ledger\/pnl/.test(page), "the ten-tab page is back");
   // An empty statement still exports (AP aging with no bills, Sales Tax with no rates).
-  assert.ok(!/<StatementExportBar[^>]*disabled=/.test(page), "Export is greyed out on an empty statement");
-  const hub = read("components/insights/ReportsHubPage.tsx");
-  for (const l of ["Report Library", "Report Builder", "Scheduled Reports", "Exports", "Accountant pack"]) {
-    assert.ok(hub.includes(`label: "${l}"`), `${l} missing from the STELLA records footer`);
-  }
+  assert.ok(!/<StatementExportBar[^>]*disabled=/.test(read("pages/stella/StellaReportActions.tsx")), "Export is greyed out on an empty statement");
+  // The records footer's custom report links are one More reports link to FORGE (IDA Visual Analytics & Custom Reports).
+  assert.match(page, /id: "custom_reports"/);
   const hook = read("hooks/useProductInsightsPayload.ts");
   assert.match(hook, /\/ledger\/insights-detail\?/);
-  // The route key and the nav do not change.
-  assert.match(read("pages/ServiceRouter.tsx"), /case 'stella_ledger_reports': stellaPage = <StellaReportsPage \/>;/);
+  // The route key does not change; the page on it is STELLA Insights.
+  assert.match(read("pages/ServiceRouter.tsx"), /case 'stella_ledger_reports': stellaPage = <StellaIAInsights \/>;/);
   assert.match(read("components/SubNav.tsx"), /key: "stella_ledger_reports", label: "Reports", route: "\/app\/services\/stella_ledger_reports"/);
 });

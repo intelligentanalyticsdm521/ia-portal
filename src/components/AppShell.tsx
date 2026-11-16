@@ -344,6 +344,11 @@ export function AppShell() {
     if (activeProduct === "oliver" || activeProduct === "stella") {
       return applyRoleNavFilter(rawSubNavConfig, roleInfo.allowedServiceKeys);
     }
+    if (activeProduct === "forge") {
+      // STELLA's custom reports in FORGE (switch on, lib/customReportsHome.ts) keep STELLA's role rule:
+      // only their stella_* rows are judged, so an accountant sees exactly the reports they saw in STELLA.
+      return applyRoleNavFilter(rawSubNavConfig, roleInfo.allowedServiceKeys, ["stella_"]);
+    }
     if (activeProduct === "settings") {
       // Product settings are role-filtered; account settings are not. Period
       // Close IS on the accountant's list and stays; the bank-and-card page is

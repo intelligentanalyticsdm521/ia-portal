@@ -4,6 +4,7 @@
 // so; writing confident teaching copy for a screen that does nothing yet is how
 // a walkthrough starts lying to the reader.
 import type { PageContentMap } from "../pageGuide";
+import { customReportsPages } from "./customReportsPages";
 
 export const FORGE_PAGES: PageContentMap = {
   forge_catalog: {
@@ -21,6 +22,10 @@ export const FORGE_PAGES: PageContentMap = {
     body:
       "HESTIA is case management built for a non-profit: the people you serve, the assistance and services they receive, your providers, volunteers, funders and grant applications. The Overview shows them at a glance. Only the software built for your business shows here.",
   },
+
+  // FORGE > Custom Reports (switch on; lib/customReportsHome.ts, Brandon A10-2, 12 Nov 2026): STELLA's
+  // five custom report screens, keyed as they were; the same copy STELLA's menu uses (customReportsPages.ts).
+  ...customReportsPages("FORGE"),
 
   forge_coming: {
     title: "The integration hub, not built yet",
