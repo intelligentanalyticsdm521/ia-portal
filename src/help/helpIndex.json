@@ -8167,6 +8167,43 @@
    "topic": "choose-your-plans"
   },
   {
+   "id": "topic:plan-limits",
+   "kind": "topic",
+   "name": "Plan limits",
+   "product": null,
+   "area": "Account menu (top right)",
+   "section": "Business settings",
+   "path": [
+    "Account menu (top right)",
+    "Business settings",
+    "Plan & Pricing"
+   ],
+   "route": "/app/settings/plan-pricing",
+   "answer": "Some plans hold a number of things: social networks, social posts a month and storage in ARION. When you get close, an orange note on the page says how many you use and what is left; when the plan is full, a red box right where you pressed the button says the plan's number and the way up, with its price. What you typed stays. The way up opens Account menu (top right) → Business settings → Plan & Pricing at that product.",
+   "asks": [
+    "my plan is full",
+    "I reached my plan limit",
+    "why can't I connect instagram",
+    "why can't I connect another social network",
+    "why can't I post",
+    "my posts this month are used",
+    "my storage is full",
+    "why can't I upload",
+    "how do I get more storage",
+    "what does near your limit mean",
+    "orange note at the top of the page"
+   ],
+   "synonyms": [
+    "When you reach a plan limit"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": "settings.settings_plan_pricing",
+   "inMenu": false,
+   "parent": "settings_plan_pricing",
+   "topic": "plan-limits"
+  },
+  {
    "id": "topic:business-group",
    "kind": "topic",
    "name": "Your businesses",
@@ -20013,11 +20050,13 @@
     "Users included"
    ],
    "route": "/app/services/oliver_workers",
-   "answer": "Users included, on Workers.",
+   "answer": "How many people on your team can use OLIVER: 1 on Free and Standard, 5 on Pro, 10 on Business, plus any extra users you add. When they are all in use, adding or switching back on a crew member says so: add an extra user on Plan & Pricing (Standard and up) or upgrade. Nobody already on your team is switched off.",
    "asks": [
-    "can I use users included",
-    "where is users included",
-    "do I have users included"
+    "how many users does my plan have",
+    "why can't I add a crew member",
+    "add more users",
+    "user limit",
+    "extra user"
    ],
    "synonyms": [
     "included_users"
@@ -22824,15 +22863,22 @@
    "kind": "feature",
    "name": "Storage",
    "product": "arion",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Storage.",
+   "area": "Digital Presence",
+   "section": "Creative Studio",
+   "path": [
+    "Digital Presence",
+    "Creative Studio",
+    "Media Studio",
+    "Storage"
+   ],
+   "route": "/app/services/my_brand_assets",
+   "answer": "How much your website, its pictures and your Media Library may hold: 1 GB on Free, 10 GB on Standard, 50 GB on Pro, 200 GB on Business. When it is full, a new upload says so; delete files you no longer need or upgrade. Nothing you already have is removed, and a note shows when you reach 80%.",
    "asks": [
-    "can I use storage",
-    "where is storage",
-    "do I have storage"
+    "how much storage do I have",
+    "my storage is full",
+    "why can't I upload a picture",
+    "storage limit",
+    "media library full"
    ],
    "synonyms": [],
    "feature": {
@@ -22843,10 +22889,12 @@
     "availability": "live",
     "plan": null
    },
-   "related": [],
-   "tourStep": null,
+   "related": [
+    "my_brand_assets"
+   ],
+   "tourStep": "arion.my_brand_assets",
    "inMenu": false,
-   "parent": null
+   "parent": "my_brand_assets"
   },
   {
    "id": "arion_business_manage",
@@ -22940,15 +22988,21 @@
    "kind": "feature",
    "name": "Social networks connected",
    "product": "my_brand",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Social networks connected.",
+   "area": "Digital Presence",
+   "section": "Creative Studio",
+   "path": [
+    "Digital Presence",
+    "Creative Studio",
+    "Social Hub",
+    "Social networks connected"
+   ],
+   "route": "/app/services/my_brand_calendar",
+   "answer": "How many social networks you can connect: 1 on Free, Facebook and Instagram on Standard, every network on Pro and Business. Connecting one more than your plan allows says so; disconnect one or upgrade. Reconnecting a network you already have is always allowed.",
    "asks": [
-    "can I use social networks connected",
-    "where is social networks connected",
-    "do I have social networks connected"
+    "how many social accounts can I connect",
+    "why can't I connect instagram",
+    "social network limit",
+    "connect another network"
    ],
    "synonyms": [],
    "feature": {
@@ -22959,25 +23013,33 @@
     "availability": "live",
     "plan": null
    },
-   "related": [],
-   "tourStep": null,
+   "related": [
+    "my_brand_calendar"
+   ],
+   "tourStep": "arion.my_brand_calendar",
    "inMenu": false,
-   "parent": null
+   "parent": "my_brand_calendar"
   },
   {
    "id": "my_brand_social_posts_month",
    "kind": "feature",
    "name": "Social posts a month",
    "product": "my_brand",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Social posts a month.",
+   "area": "Digital Presence",
+   "section": "Creative Studio",
+   "path": [
+    "Digital Presence",
+    "Creative Studio",
+    "Social Hub",
+    "Social posts a month"
+   ],
+   "route": "/app/services/my_brand_calendar",
+   "answer": "How many social posts you can make a month: 10 on Free, no limit on Standard and up. After the 10th, a new post waits for next month or for ARION Standard; a note shows from the 8th.",
    "asks": [
-    "can I use social posts a month",
-    "where is social posts a month",
-    "do I have social posts a month"
+    "how many posts can I make",
+    "why can't I post",
+    "post limit",
+    "posts a month"
    ],
    "synonyms": [],
    "feature": {
@@ -22988,10 +23050,12 @@
     "availability": "live",
     "plan": null
    },
-   "related": [],
-   "tourStep": null,
+   "related": [
+    "my_brand_calendar"
+   ],
+   "tourStep": "arion.my_brand_calendar",
    "inMenu": false,
-   "parent": null
+   "parent": "my_brand_calendar"
   },
   {
    "id": "spark_feature_crm",
@@ -23462,15 +23526,22 @@
    "kind": "feature",
    "name": "Contacts included on Free",
    "product": "spark",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Contacts included on Free.",
+   "area": "CRM & Marketing",
+   "section": "CRM",
+   "path": [
+    "CRM & Marketing",
+    "CRM",
+    "Contacts",
+    "Contacts included on Free"
+   ],
+   "route": "/app/services/spark_contacts",
+   "answer": "How many contacts your SPARK plan holds: 500 on Free; on a paid plan, the contact volume you picked. When they are all in use, adding a contact says so, and an import keeps the rows that fit and tells you how many were not added. Someone already in your contacts is always updated. Free: upgrade to a paid plan; paid: choose a bigger contact volume on Plan & Pricing.",
    "asks": [
-    "can I use contacts included on free",
-    "where is contacts included on free",
-    "do I have contacts included on free"
+    "how many contacts can I have",
+    "contact limit",
+    "why were some contacts not imported",
+    "my contacts are full",
+    "add more contacts"
    ],
    "synonyms": [],
    "feature": {
@@ -23481,25 +23552,33 @@
     "availability": "live",
     "plan": null
    },
-   "related": [],
-   "tourStep": null,
+   "related": [
+    "spark_contacts"
+   ],
+   "tourStep": "spark.spark_contacts",
    "inMenu": false,
-   "parent": null
+   "parent": "spark_contacts"
   },
   {
    "id": "spark_emails_month",
    "kind": "feature",
    "name": "Emails a month included on Free",
    "product": "spark",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Emails a month included on Free.",
+   "area": "CRM & Marketing",
+   "section": "Outreach",
+   "path": [
+    "CRM & Marketing",
+    "Outreach",
+    "Campaigns",
+    "Emails a month included on Free"
+   ],
+   "route": "/app/services/spark_campaigns",
+   "answer": "How many emails you can send a month: 1,000 on Free; on a paid plan, the email volume you picked. A send that goes past it says how many are left this month: move up a volume or send the rest next month.",
    "asks": [
-    "can I use emails a month included on free",
-    "where is emails a month included on free",
-    "do I have emails a month included on free"
+    "how many emails can I send",
+    "email limit",
+    "monthly email allowance",
+    "why did my campaign not send"
    ],
    "synonyms": [],
    "feature": {
@@ -23510,10 +23589,12 @@
     "availability": "live",
     "plan": null
    },
-   "related": [],
-   "tourStep": null,
+   "related": [
+    "spark_campaigns"
+   ],
+   "tourStep": "spark.spark_campaigns",
    "inMenu": false,
-   "parent": null
+   "parent": "spark_campaigns"
   },
   {
    "id": "spark_sending_domains",
