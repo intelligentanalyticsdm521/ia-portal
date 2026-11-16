@@ -98,7 +98,11 @@ export function ArionIAInsights() {
   // ARION navigation (22 Oct 2026): SEO > Reports left the SEO menu; the SEO
   // report and its schedule open from Insights (its address still works). On
   // the BI v2 pages it is under More reports in every full-table list.
-  const extras: ExtraReport[] = [{ id: "seo_report", label: "Your SEO report, its schedule and past reports", href: "/app/services/arion_seo_reports" }];
+  // Social report (16 Nov 2026, Brandon: ARION has a Social category): the My Brand page that held the post and reach totals, reached before only from Social Content.
+  const extras: ExtraReport[] = [
+    { id: "seo_report", label: "Your SEO report, its schedule and past reports", href: "/app/services/arion_seo_reports" },
+    { id: "social_report", label: "Social report: posts, reach and engagement across your networks", href: "/app/services/my_brand_social_report" },
+  ];
   return <InsightsBIView data={data} address={address} answers={REPORT_ANSWERS.arion} extraReports={extras} />;
 }
 

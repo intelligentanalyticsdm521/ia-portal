@@ -395,15 +395,17 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ledger_reports: {
     title: "Reports: the statements your accountant asks for",
     body:
-      "Every statement an accountant or lender asks for, generated live from your ledger, each as a full table: profit and loss, balance sheet, cash flow, what you're owed and owe, sales tax, 1099, the trial balance and the general ledger. Pick a report on the left; one month and one basis apply to all of them, and Export (CSV, Excel, PDF) and Print are at the top of each. On STELLA Free every one of them is yours.",
+      "Every statement an accountant or lender asks for, generated live from your ledger, each as a full table: profit and loss, balance sheet, cash flow, what you're owed and owe, sales tax, 1099, the trial balance and the general ledger. Pick a report on the left, or pick one or more category chips (Financial statements, Money owed, Tax reports and the rest) to narrow the list; one month and one basis apply to all of them, and Export (CSV, Excel, PDF) and Print are at the top of each. On STELLA Free every one of them is yours.",
     onPage: [
       { title: "Every report, one click each", body: "The list on the left holds every statement, grouped by the question it answers. Search and sort the table; click a row for its detail.", targetSelector: '[data-tour="insights-report-list"]', placement: "right", whenMissing: "Pick a report from the list on the left." },
+      { title: "Pick categories", body: "The chips above the list group the reports: Financial statements, Money owed, Tax reports, Accountant & ledger and Budgets. Click one or more to show only those; All shows everything, and the number on each chip is how many reports it holds.", targetSelector: '[data-tour="insights-report-categories"]', placement: "right", whenMissing: "The category chips are above the list of reports on the left." },
       { title: "More reports", body: "At the bottom of the list: the Accountant pack (one workbook for your accountant), Budget vs actual, and your own custom reports, which live in FORGE as IDA Visual Analytics & Custom Reports.", targetSelector: '[data-tour="insights-more-reports"]', placement: "right", whenMissing: "More reports are at the bottom of the list on the left." },
     ],
     // Self Guided: look and download only; nothing in the books changes.
     doIt: [
       { targetSelector: '[data-tour="stella-report-period"]', advance: "next", waitForMs: 8000, title: "Pick the month and the basis", body: "Every report ends on Month and follows Cash basis or Accrual basis. Change them and click Next.", placement: "bottom" },
       { targetSelector: '[data-tour="insights-report-list"]', advance: "next", waitForMs: 8000, title: "Open a statement", body: "Click Balance sheet (or any report) in the list on the left. It opens as a full table. Click Next.", placement: "right" },
+      { targetSelector: '[data-tour="insights-report-categories"]', advance: "next", waitForMs: 8000, title: "Pick a category", body: "Click Tax reports (then Money owed as well) in the chips above the list. The list shows only those reports. Click All to bring everything back, then click Next.", placement: "right" },
       { targetSelector: '[data-tour="insights-more-reports"]', advance: "next", waitForMs: 8000, title: "The Accountant pack", body: "Under More reports, Accountant pack opens the workbook your accountant asks for. Click Finish.", placement: "right" },
     ],
   },

@@ -64,7 +64,7 @@ export const TOPIC: HelpTopic = {
         "Click any number in the top row for its 12-month trend: this period, the period you compare with (in gray) and the change, in plain words. From the Overview, Open the area goes on to that number's area.",
         "Click a bar in Score by area to filter the page to that area, or its arrow to open it.",
         "In an area, click a number for its trend, then Show it on the main chart to chart it; click a bar or slice to filter the page to that item. Click it again, or the X on its chip, to clear it.",
-        "Click Full table on a chart, a section under Reports in this area, or All reports. Search, filter, sort and export the table; click a row for its detail, with Show only this on the dashboard.",
+        "Click Full table on a chart, a section under Reports in this area, or All reports. On All reports, the category chips above the list (SEO, Website, Tax reports and so on) narrow it: pick one or more, and All brings everything back. Search, filter, sort and export the table; click a row for its detail, with Show only this on the dashboard.",
       ],
     },
     {
