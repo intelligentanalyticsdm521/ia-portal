@@ -6,6 +6,7 @@ import type {
   AgentActivityPayload, AgentRunsPayload, AgentSettingsResponse,
 } from '../components/agents/types';
 import { planRefusalFromBody, planRefusalSentence, isHeldSend, HELD_SEND_MESSAGE } from './planRefusal';
+import { planLimitFromBody, publishLimitNoteFromBody } from './planLimit';
 import type { PageCheckReport } from '../arion/pages/seo/seoPageCheck';
 
 export type SetupMode = 'ARION_AUTO_SETUP' | 'EXISTING_INTEGRATION';
@@ -320,8 +321,15 @@ async function requestJson<T>(params: {
     const refusal = res.status === 403 ? planRefusalFromBody(body) : null;
     if (refusal) msg = planRefusalSentence(refusal);
     else if (isHeldSend(res.status, body)) msg = String((body as any).message || '').trim() || HELD_SEND_MESSAGE;
+    else {
+      // A plan limit (3.9, lib/planLimit; ARION storage on a WordPress import): the sentence, never a code.
+      const limit = planLimitFromBody(body, res.status);
+      if (limit) msg = limit.sentence;
+    }
     throw new ArionApiError(msg, res.status, body);
   }
+  // A "near your limit" note on the answer shows as the page's banner (lib/planLimit).
+  publishLimitNoteFromBody(body);
 
   return body as T;
 }

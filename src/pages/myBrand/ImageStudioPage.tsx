@@ -34,6 +34,11 @@ import { Sparkles, Trash2, Pencil, Save, Send, ImagePlus, RefreshCw, AlertTriang
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { isImageStudioNotConfiguredError } from "../../lib/lumenApi";
 import { friendlyImageError } from "./imageStudioWords";
+import { planLimitFromError, type PlanLimit } from "../../lib/planLimit";
+import { PlanLimitBox } from "../../components/planLimit/PlanLimit";
+
+/** An Image Studio error; `limit` = storage full (3.9): the one storage sentence and the way up. */
+type StudioError = { tone: "warn" | "error"; message: string; limit?: PlanLimit };
 import { ArgusBalanceBadge } from "../../components/ArgusBalanceBadge";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
@@ -136,7 +141,9 @@ function fmtCredits(n: number | null | undefined): string {
 
 // Map error → user-facing message + tone. The words live in imageStudioWords.ts
 // (no vendor name ever reaches a customer).
-function friendlyError(err: unknown): { tone: "warn" | "error"; message: string } {
+function friendlyError(err: unknown): StudioError {
+  const limit = planLimitFromError(err);
+  if (limit) return { tone: "error", message: limit.sentence, limit };
   return friendlyImageError(err, isImageStudioNotConfiguredError);
 }
 
@@ -162,7 +169,7 @@ export function ImageStudioPage() {
 
   // Generation state
   const [generating, setGenerating] = useState(false);
-  const [error, setError] = useState<{ tone: "warn" | "error"; message: string } | null>(null);
+  const [error, setError] = useState<StudioError | null>(null);
   const [variations, setVariations] = useState<GeneratedAsset[]>([]);
   const [lastJobCredits, setLastJobCredits] = useState<number | null>(null);
   const [perVariantErrors, setPerVariantErrors] = useState<Array<{ variant_n: number; message: string }>>([]);
@@ -656,7 +663,7 @@ function PromptPanel({
 
 interface VariationsPaneProps {
   generating: boolean;
-  error: { tone: "warn" | "error"; message: string } | null;
+  error: StudioError | null;
   perVariantErrors: Array<{ variant_n: number; message: string }>;
   variations: GeneratedAsset[];
   savedAssetIds: Set<string>;
@@ -709,7 +716,7 @@ function VariationsPane({
     const isWarn = error.tone === "warn";
     return (
       <div className="flex flex-col gap-3">
-        <div
+        {error.limit ? <PlanLimitBox limit={error.limit} testid="image-studio-limit" /> : <div
           className={`flex items-start gap-3 rounded-xl border p-4 ${
             isWarn
               ? "border-amber-200 bg-amber-50 text-amber-900"
@@ -718,7 +725,7 @@ function VariationsPane({
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
           <div className="text-sm">{error.message}</div>
-        </div>
+        </div>}
         <EmptyState recentPrompts={recentPrompts} onCta={onEmptyCta} />
       </div>
     );
