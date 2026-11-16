@@ -12,6 +12,8 @@ import { Mail, AlertCircle, Shield, Check, X, RefreshCw } from "lucide-react";
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
 import { brandColor } from "../../config/brand";
+// Item 5.6 (MOCKUP_EMAIL_SENDING_LIMITS screen 1): the Sending limits card, at the top.
+import { SendingLimitsCard } from "../../components/spark/SendingLimitsCard";
 
 interface Dashboard {
   overall: {
@@ -149,6 +151,7 @@ export function SparkDeliverabilityPage() {
       loading={loading}
       error={error}
     >
+      <SendingLimitsCard />
       <ReportBar product="spark" detail={insightsPayload?.detail} reports={[
         { id: 'spark_bounce_domains', label: 'Bounces by domain' },
         { id: 'spark_email_events', label: 'Email outcomes' },

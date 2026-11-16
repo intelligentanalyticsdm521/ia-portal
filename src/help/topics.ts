@@ -36,6 +36,8 @@ import { TOPIC as websiteChat } from "./howto/website-chat";
 // that they can jump to"). Their old ids still open it, on their own section (MERGED_TOPICS).
 import { TOPIC as setUpLeadGen } from "./howto/set-up-lead-gen";
 import { TOPIC as emailCampaign } from "./howto/email-campaign";
+// 16 Nov 2026: email sending limits and a paused sender (MOCKUP_EMAIL_SENDING_LIMITS_2026-11-10, item 5.6).
+import { TOPIC as emailSendingLimits } from "./howto/email-sending-limits";
 import { TOPIC as newsletterStudio } from "./howto/newsletter-studio";
 // 11 Nov 2026: one Creative Studio: landing pages are built in Landing Page Studio.
 import { TOPIC as landingPageStudio } from "./howto/landing-page-studio";
@@ -92,7 +94,7 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, businessGroup, groupBill,
   askIda, askArgusDoIt,
-  sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
+  sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, blogPage, seoBasics,
