@@ -16986,7 +16986,7 @@
   {
    "id": "my_brand_write_assist",
    "kind": "feature",
-   "name": "Ask ARGUS: write words",
+   "name": "Ask IDA: write words",
    "product": "my_brand",
    "area": "Digital Presence",
    "section": "Creative Studio",
@@ -16994,14 +16994,14 @@
     "Digital Presence",
     "Creative Studio",
     "Social Hub",
-    "Ask ARGUS: write words"
+    "Ask IDA: write words"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Ask ARGUS: write words, on Social Hub.",
+   "answer": "Ask IDA: write words, on Social Hub.",
    "asks": [
-    "can I use ask argus: write words",
-    "where is ask argus: write words",
-    "do I have ask argus: write words"
+    "can I use ask ida: write words",
+    "where is ask ida: write words",
+    "do I have ask ida: write words"
    ],
    "synonyms": [],
    "feature": {

@@ -64,7 +64,7 @@ export function RoleScheduleWindow({ job, roleName, zone, onSaved, onClose }: {
   const writes = (r: Repeat) => writesWords(job.job_key, r);
 
   return (
-    <IadmModal open onClose={onClose} product="argus" eyebrow={`ARGUS · Agents · ${roleName}`} title={SCHEDULE_WORDS.title} size="md" z={60}
+    <IadmModal open onClose={onClose} product="argus" eyebrow={`IDA · Agents · ${roleName}`} title={SCHEDULE_WORDS.title} size="md" z={60}
       footer={<>
         <IadmButton variant="ghost" onClick={onClose}>{SCHEDULE_WORDS.cancel}</IadmButton>
         <IadmButton variant="accent" product="argus" onClick={() => { void save(); }} disabled={busy}>{busy ? SCHEDULE_WORDS.saving : SCHEDULE_WORDS.save}</IadmButton>
