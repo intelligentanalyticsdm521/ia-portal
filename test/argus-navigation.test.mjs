@@ -93,6 +93,8 @@ describe("2. Settings > IDA: five rows; each role is a job on the Agents page, m
     const rows = IDA_GROUP.items.filter((r) => !r.merged);
     assert.deepEqual(rows.map((r) => [r.key, r.label, r.route]), [
       ["argus_settings", "What IDA may do", "/app/services/argus_settings?view=ida&tab=do"],
+      // 16 Nov 2026: Connect your AI (walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html), shown only where its switch is on.
+      ["argus_settings", "Connect your AI", "/app/services/argus_settings?view=ida&tab=connect"],
       ["argus_agents", "Agents", "/app/services/argus_settings?view=ida&tab=agents"],
       ["argus_settings", "How IDA works for you", "/app/services/argus_settings?view=ida&tab=about"],
       ["argus_settings", "Usage and limits", "/app/services/argus_settings?view=ida&tab=usage"],

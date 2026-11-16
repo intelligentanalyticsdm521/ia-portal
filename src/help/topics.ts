@@ -79,6 +79,8 @@ import { TOPIC as agentsPlaybookNeedsYou } from "./howto/agents-playbook-needs-y
 // 6 Nov 2026: ARGUS does it (scope SCOPE_ARGUS_DOES_IT_2026-11-06): asking ARGUS to do the work, and its rules.
 import { TOPIC as askArgusDoIt } from "./howto/ask-argus-do-it";
 import { TOPIC as argusPermissions } from "./howto/argus-permissions";
+// 16 Nov 2026: Connect your AI (walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html).
+import { TOPIC as connectYourAi } from "./howto/connect-your-ai";
 // 13 Nov 2026 (Brandon): how IDA's models use a business's data, and the opt-out row (Settings > IDA > How IDA works for you since 14 Nov).
 import { TOPIC as howIdaLearns } from "./howto/how-ida-learns";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
@@ -95,7 +97,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, blogPage, seoBasics,
   headersFooters,
-  argusBasics, argusPermissions, howIdaLearns, agentsPlaybookNeedsYou,
+  argusBasics, argusPermissions, connectYourAi, howIdaLearns, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);
 

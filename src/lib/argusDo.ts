@@ -47,6 +47,12 @@ export interface PermissionRequest {
   /** "Always allow campaigns under 200 people"; null: Always is not offered for this one. */
   alwaysLabel: string | null;
   limit: Record<string, unknown> | null;
+  /**
+   * Who asked, when it was not this chat: "Asked by Claude for owner@yourbusiness.com." (a connected
+   * AI app's request, Connect your AI 16 Nov 2026, walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html step 4).
+   * null: IDA asked in this chat.
+   */
+  askedBy: string | null;
 }
 
 export type StepState = "done" | "working" | "failed";
@@ -156,7 +162,11 @@ export type ConversationTurn = ({ from: "you"; text: string } | { from: "argus";
 
 /** What a card in the conversation became (GET /argus/do/conversations/:id "decisions"), by request/action id. */
 export interface ConversationDecision { answer: PermissionChoice | "change" | "expired"; change: string | null; undone: string | null }
-export interface DoConversation { conversationId: string | null; turns: ConversationTurn[]; decisions: Record<string, ConversationDecision>; cards: Record<string, string> }
+export interface DoConversation {
+  conversationId: string | null; turns: ConversationTurn[]; decisions: Record<string, ConversationDecision>; cards: Record<string, string>;
+  /** The server's name for it ("Connected AI (Claude), Nov 16"), when it sent one (16 Nov 2026). */
+  title?: string | null;
+}
 
 // -- the addresses -----------------------------------------------------------------------------------
 
@@ -218,6 +228,7 @@ export function readPermissionRequest(v: unknown): PermissionRequest | null {
     undoText: str(v.undoText),
     alwaysLabel: strOrNull(v.alwaysLabel),
     limit: isRec(v.limit) ? v.limit : null,
+    askedBy: strOrNull(v.askedBy),
   };
 }
 
@@ -432,7 +443,7 @@ export function readConversation(body: unknown): DoConversation {
   // What each playbook card was answered with (ARGUS runs the business, 9 Nov 2026).
   const cards: Record<string, string> = {};
   if (isRec(r.cards)) for (const [id, w] of Object.entries(r.cards)) if (typeof w === "string" && w.trim()) cards[id.toLowerCase()] = w.trim();
-  return { conversationId: strOrNull(r.conversationId) || strOrNull(r.id), turns, decisions, cards };
+  return { conversationId: strOrNull(r.conversationId) || strOrNull(r.id), turns, decisions, cards, title: strOrNull(r.title) };
 }
 
 // -- the client --------------------------------------------------------------------------------------

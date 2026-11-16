@@ -323,6 +323,70 @@ export const ARGUS_PAGES: PageContentMap = {
     ],
   },
 
+  // Settings > IDA > Connect your AI (16 Nov 2026, walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html): its row
+  // shows only where Connect your AI is switched on. Words read from src/lib/connectYourAi.ts and
+  // src/pages/ida/ConnectYourAiView.tsx. No AI app's name in these words (help-safety): "your AI app".
+  // The Self Guided copies nothing and disconnects nothing.
+  ida_connect: {
+    title: "Connect your AI: use IDA from the AI app you already use",
+    body:
+      "If you already work in your own AI app, add IDA to it as a connector. Your app can then look at this business and ask IDA to do work, under the same rules as IDA. It only ever sees this one business. Anything that sends or charges follows What IDA may do: set to Ask first, it waits for your OK in Ask IDA, in a chat named for the app, and your phone is told. Your app can never allow its own request. Disconnect stops it within 15 minutes.",
+    onPage: [
+      {
+        title: "Your connector address",
+        body: "Copy this address and paste it into your AI app where it adds a connector. Your app then asks you to sign in to IDA and pick the business; you choose Allow (look and ask to do work), Look only, or Cancel.",
+        targetSelector: '[data-tour="connect-ai-address"]',
+        placement: "bottom",
+      },
+      {
+        title: "Where each app adds a connector",
+        body: "Each card shows the three steps in that AI app's own settings, ending with pasting the address.",
+        targetSelector: '[data-tour="connect-ai-apps"]',
+        placement: "bottom",
+      },
+      {
+        title: "Connected apps",
+        body: "Every app connected to this business: which app, who connected it, whether it can look and do work or only look, when it was connected and last used. Disconnect stops that app within 15 minutes.",
+        targetSelector: '[data-tour="connect-ai-connected"]',
+        placement: "top",
+      },
+      {
+        title: "What your AI may do",
+        body: "Your app follows the same rules as IDA, on What IDA may do: sending invoices, reminders and campaigns waits for your OK unless you set Always with a limit, and refunds never happen.",
+        targetSelector: '[data-tour="connect-ai-rules"]',
+        placement: "top",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="connect-ai-address"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Find your address",
+        body: "This is the address your AI app needs. Copy puts it on your clipboard when you are ready to add it in your app. This practice copies nothing: press Next.",
+        placement: "bottom",
+        whenMissing: "Connect your AI is not switched on for this business yet. Press Next.",
+      },
+      {
+        targetSelector: '[data-tour="connect-ai-connected"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Check who is connected",
+        body: "Read the list: each app, who connected it and what it can do. Disconnect is here when you want an app gone; this practice disconnects nothing. Press Next.",
+        placement: "top",
+        whenMissing: "Connect your AI is not switched on for this business yet. Press Next.",
+      },
+      {
+        targetSelector: "a[href='/app/services/argus_settings?view=ida&tab=do']",
+        advance: "click",
+        waitForMs: 6000,
+        title: "The rules your app follows",
+        body: "Press What IDA may do in the menu on the left: the same list decides what your AI app may do. A line on Ask first means your app's request waits for your OK in Ask IDA.",
+        placement: "right",
+      },
+    ],
+  },
+
   // Settings > IDA > Agents (11 Nov 2026): the old Agents Overview (argus_agents redirects here).
   // 12 Nov 2026: a card per agent with its jobs inside; the job rows left the menu.
   ida_agents: {

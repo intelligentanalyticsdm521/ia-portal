@@ -44,9 +44,15 @@ export const IDA_SETTINGS_CRUMB = "Settings > IDA";
  * one IDA settings row had, so a saved tour link or Ask IDA answer still starts there.
  * The address keeps ?tab= (saved links, tours and answers land on the same page).
  */
-export type IdaTab = "do" | "agents" | "about" | "usage" | "log";
+export type IdaTab = "do" | "connect" | "agents" | "about" | "usage" | "log";
+/**
+ * Connect your AI (16 Nov 2026, walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html, drawn right under What IDA
+ * may do) is the sixth row, shown only where its switch is on (components/SubNav.tsx connectAi; LUMEN
+ * GET /argus/connect-ai). Six rows: "6 things in a sub nav, 8 if you have too" (12 Nov 2026).
+ */
 export const IDA_PAGES: ReadonlyArray<{ key: IdaTab; label: string; id: string }> = Object.freeze([
   { key: "do", label: "What IDA may do", id: "ida_settings" },
+  { key: "connect", label: "Connect your AI", id: "ida_connect" },
   { key: "agents", label: "Agents", id: "ida_agents" },
   { key: "about", label: "How IDA works for you", id: "ida_about" },
   { key: "usage", label: "Usage and limits", id: "ida_usage" },

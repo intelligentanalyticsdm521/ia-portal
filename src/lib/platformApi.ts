@@ -1222,3 +1222,24 @@ export function postProjectDocument(params: TeamCallParams & { projectId: string
 export function deleteProjectDocument(params: TeamCallParams & { projectId: string; documentId: string }) {
   return teamRequest<unknown>(params, projectDocPath(params.projectId, params.documentId), { method: 'DELETE' });
 }
+
+/* Settings > IDA > Connect your AI (16 Nov 2026, walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html;
+   platform-api routes/oauthMcp.js): the business's connected AI apps, Disconnect, and the consent
+   page's two calls (the app's name; the answer, which comes back as the app's return address).
+   The business is x-tenant-key: on the consent page, the one picked in Business. */
+export function getConnectedAi(params: TeamCallParams) {
+  return teamRequest<unknown>(params, '/me/connected-ai');
+}
+
+export function deleteConnectedAi(params: TeamCallParams & { grantId: string }) {
+  return teamRequest<unknown>(params, `/me/connected-ai/${encodeURIComponent(params.grantId)}`, { method: 'DELETE' });
+}
+
+export function getMcpClient(params: TeamCallParams & { clientId: string; redirectUri: string }) {
+  const q = new URLSearchParams({ client_id: params.clientId, redirect_uri: params.redirectUri });
+  return teamRequest<{ name: string | null; whoMayConnect?: string }>(params, `/oauth/mcp/client?${q.toString()}`);
+}
+
+export function postMcpConsent(params: TeamCallParams & { body: Record<string, string> }) {
+  return teamRequest<{ redirectTo?: string }>(params, '/oauth/mcp/consent', { method: 'POST', body: params.body });
+}

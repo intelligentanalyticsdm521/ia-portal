@@ -152,7 +152,7 @@ describe("3. the groups say what they hold", () => {
     assert.equal(groups[0].items[0].route, "/app/services/argus_workflows");
     const ida = MENUS.settings.groups[0];
     assert.equal(ida.label, "IDA", "Settings > IDA is the first Settings group");
-    assert.equal(ida.items[1].route, "/app/services/argus_settings?view=ida&tab=agents");
+    assert.equal(ida.items.find((i) => i.label === "Agents").route, "/app/services/argus_settings?view=ida&tab=agents");
     assert.equal(groups.flatMap((g) => g.items).some((i) => i.key === "argus_chat"), false, "one home: the chat is Ask IDA's full page");
   });
   test("Settings: no FORGE group (it held one Coming Soon row)", () => {

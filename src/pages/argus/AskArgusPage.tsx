@@ -122,7 +122,7 @@ import { chatRouting, keptChatRouting, type RoutedEntry, type RoutedProduct } fr
 import { FoldIcon, IDA_ACCENT, IdaOrb, ListHead, ListItem, RoutingColumn } from "../../components/ida/IdaParts";
 import { useAskArgusChats } from "../../hooks/useAskArgusChats";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
-import { importSharedConversation } from "../../lib/argusDoChats";
+import { importSharedConversation, linkedConversationId, openLinkedConversation } from "../../lib/argusDoChats";
 import {
   EMPTY_STATE, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH, STARTED_IN_ASK_ARGUS,
   PLAYBOOK_NOT_NOW_WORDS, PLAYBOOK_OPEN_LABEL, isPlaybookAction, playbookUpdatedWords,
@@ -461,6 +461,16 @@ export function AskArgusPage() {
     if (!doOn || doApi.ready === false) return;
     void importSharedConversation({ businessId, api: doApi, session, storage });
   }, [doOn, doApi, businessId, session, storage]);
+
+  // A link to one conversation (?conversation=<id>: a connected AI app's request waiting for the owner's OK,
+  // Connect your AI 16 Nov 2026) opens its chat, "Connected AI (Claude), Nov 16", with the card in it.
+  const linkedHandled = useRef<string | null>(null);
+  useEffect(() => {
+    const cid = linkedConversationId(location.search);
+    if (!cid || !doOn || doApi.ready === false || linkedHandled.current === `${location.key}:${cid}`) return;
+    linkedHandled.current = `${location.key}:${cid}`;
+    void openLinkedConversation({ conversationId: cid, api: doApi, session });
+  }, [location.search, location.key, doOn, doApi, session]);
 
   // New chat (the menu row, each time it is opened): an empty chat; it is made when the first question is sent.
   // Chats (an old ARGUS AI link too): the chat you were last in, else the newest.

@@ -87,6 +87,66 @@ export async function importSharedConversation(opts: {
   }
 }
 
+// -- a conversation opened by its link (Connect your AI, 16 Nov 2026) --------------------------------
+
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** ?conversation=<id> on Ask IDA's address, or null (only a conversation id is read). PURE. */
+export function linkedConversationId(search: string): string | null {
+  const v = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("conversation") || "";
+  return GUID.test(v.trim()) ? v.trim().toLowerCase() : null;
+}
+
+/**
+ * The chat for a conversation opened by its link (a connected AI app's request waits there:
+ * walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html step 4, "Ask IDA > Chats > Connected AI (Claude), Nov 10").
+ * The chat that already holds it, else a new one named as the server named it, at the top of the list.
+ * A chat deleted from the list comes back: the link asked for it. -> { state, chatId }. PURE.
+ */
+export function withLinkedConversation(
+  state: AskArgusState,
+  conv: { conversationId: string; title: string | null; firstAt: string | null; lastAt: string | null },
+  now: string,
+): { state: AskArgusState; chatId: string } {
+  const have = state.chats.find((c) => c.do_conversation_id === conv.conversationId);
+  if (have) return { state, chatId: have.id };
+  const id = historyChatId(conv.conversationId);
+  const base = { ...state, deleted: (state.deleted || []).filter((d) => d !== id) };
+  const made = newChat(base, { id, now: conv.firstAt || now, doer: true, title: conv.title || null });
+  return {
+    chatId: id,
+    state: { ...made, chats: made.chats.map((c) => (c.id === id ? { ...c, do_conversation_id: conv.conversationId, updated_at: conv.lastAt || now } : c)) },
+  };
+}
+
+/**
+ * Opens the linked conversation in the chat list (reads it once: only the person who started it, or
+ * an admin, may; otherwise nothing changes and false comes back).
+ */
+export async function openLinkedConversation(opts: {
+  conversationId: string;
+  api: Pick<ArgusDoApi, "conversation">;
+  session: ChatSession;
+  now?: () => string;
+}): Promise<boolean> {
+  await opts.session.whenLoaded();
+  const known = opts.session.get().state.chats.find((c) => c.do_conversation_id === opts.conversationId);
+  if (known) { opts.session.setCurrent(known.id); return true; }
+  let conv;
+  try { conv = await opts.api.conversation(opts.conversationId); } catch { return false; }
+  if (!conv.conversationId) return false;
+  const at = conv.turns.map((t) => (t as { at?: string | null }).at || null).filter((x): x is string => !!x);
+  const nowIso = (opts.now || (() => new Date().toISOString()))();
+  let chatId = "";
+  opts.session.update((s) => {
+    const out = withLinkedConversation(s, { conversationId: conv.conversationId as string, title: conv.title || null, firstAt: at[0] || null, lastAt: at[at.length - 1] || null }, nowIso);
+    chatId = out.chatId;
+    return out.state;
+  });
+  if (chatId) opts.session.setCurrent(chatId);
+  return !!chatId;
+}
+
 /** Tests only. */
 export function forgetImports(): void {
   running.clear();
