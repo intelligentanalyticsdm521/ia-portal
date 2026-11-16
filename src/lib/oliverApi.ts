@@ -11,6 +11,7 @@ import { acquireApiToken } from "./msalToken";
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import { getCurrentTenantOverride } from "./tenantContext";
 import { planRefusalFromBody } from "./planRefusal";
+import { planLimitFromText, publishLimitNoteFromBody } from "./planLimit";
 import { requireResolvedBusiness, founderBypassTenant } from "./founderTenant";
 import { DEV_AUTH } from "./devAuth";
 
@@ -130,6 +131,10 @@ async function oliverFetch<T>(
     // callers parse "OLIVER API <status>: <json>" — but carry the API's own
     // words on the error too, so a form can print "Amount is required"
     // instead of the code "validation_failed" (a form reads .details).
+    // A plan limit (3.9, lib/planLimit: users, price book, storage): the error's message is the
+    // server's sentence, never "OLIVER API 402: {...}"; status / code / body stay on it.
+    const limit = planLimitFromText(text, res.status);
+    if (limit) throw limit;
     const apiErr = new Error(`OLIVER API ${res.status}: ${text}`) as Error & {
       status?: number; code?: string; details?: unknown; body?: unknown;
     };
@@ -148,6 +153,8 @@ async function oliverFetch<T>(
   if (res.status === 204) return undefined as T;
 
   const json = await res.json();
+  // A "near your limit" note on the answer shows as the page's banner (lib/planLimit).
+  publishLimitNoteFromBody(json);
   return (json && typeof json === "object" && "data" in json ? json.data : json) as T;
 }
 

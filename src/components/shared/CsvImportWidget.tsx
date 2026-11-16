@@ -33,6 +33,8 @@
 
 import { useMemo, useState } from 'react';
 import { useSparkApi } from '../../hooks/useSparkApi';
+import { capFrom, type PlanLimit } from '../../lib/planLimit';
+import { PlanLimitBox } from '../planLimit/PlanLimit';
 import {
   TARGET_FIELDS as PRESET_TARGET_FIELDS, buildMapping, detectPreset,
   getPreset, presetsFor, presetWarning, projectRow,
@@ -59,6 +61,16 @@ interface ImportResult {
   skipped: number;
   errored: number;
   total: number;
+  /** Rows the SPARK contacts cap held (3.9: not stored; counted, with the sentence and the way up). */
+  held?: number;
+  limit?: PlanLimit | null;
+}
+
+/** One batch's answer: LUMEN wraps it in { data } (useSparkApi never unwraps). */
+interface ImportAnswer {
+  imported?: number; merged?: number; skipped?: number; errored?: number;
+  addresses_saved?: number; tags_linked?: number;
+  held?: number; held_message?: string; cap?: unknown;
 }
 
 export function CsvImportWidget({ product, source, onDone, onSkip }: Props) {
@@ -134,14 +146,7 @@ export function CsvImportWidget({ product, source, onDone, onSkip }: Props) {
     try {
       for (let i = 0; i < contacts.length; i += 1000) {
         const batch = contacts.slice(i, i + 1000);
-        const res = await sparkApi.post<{
-          imported: number;
-          merged: number;
-          skipped: number;
-          errored: number;
-          addresses_saved?: number;
-          tags_linked?: number;
-        }>('/api/v1/contacts/import', {
+        const res = await sparkApi.post<{ data?: ImportAnswer } & ImportAnswer>('/api/v1/contacts/import', {
           contacts: batch,
           source: source || (product === 'spark' ? 'spark_onboarding' : 'oliver_onboarding'),
           // The OLIVER customer list IS `WHERE is_oliver_customer = 1`. Without
@@ -149,10 +154,24 @@ export function CsvImportWidget({ product, source, onDone, onSkip }: Props) {
           // empty (Rolling In It, 2026-08-13).
           is_oliver_customer: product === 'oliver',
         });
-        totals.imported += res?.imported || 0;
-        totals.merged += res?.merged || 0;
-        totals.skipped += res?.skipped || 0;
-        totals.errored += res?.errored || 0;
+        // 16 Nov 2026: the counts are inside { data } (they read 0 before: useSparkApi returns the whole answer).
+        const d: ImportAnswer = (res && typeof res === 'object' && res.data && typeof res.data === 'object' ? res.data : res) || {};
+        totals.imported += d.imported || 0;
+        totals.merged += d.merged || 0;
+        totals.skipped += d.skipped || 0;
+        totals.errored += d.errored || 0;
+        // 3.9 plan limits (MOCKUP_PLAN_LIMITS_2026-11-16 section 5b): rows held past the plan's contacts.
+        if (d.held) {
+          totals.held = (totals.held || 0) + d.held;
+          const cap = capFrom(d.cap);
+          const sentence = (cap && cap.sentence) || d.held_message || '';
+          if (sentence) totals.limit = { code: 'contact_limit_reached', sentence, cap };
+        }
+      }
+      if (totals.limit && totals.held) {
+        // Every batch's held rows in one sentence (the last batch's words named only its own).
+        const s = totals.limit.sentence.replace(/^[\d,]+ contacts? (was|were) not added:/, `${totals.held.toLocaleString('en-US')} ${totals.held === 1 ? 'contact was' : 'contacts were'} not added:`);
+        totals.limit = { ...totals.limit, sentence: s, cap: totals.limit.cap ? { ...totals.limit.cap, sentence: s } : null };
       }
       setResult(totals);
       onDone?.(totals);
@@ -301,8 +320,10 @@ export function CsvImportWidget({ product, source, onDone, onSkip }: Props) {
               <li>• {result.merged} merged with existing</li>
               {result.skipped > 0 && <li>• {result.skipped} skipped (missing email + phone)</li>}
               {result.errored > 0 && <li className="text-rose-700">• {result.errored} errored</li>}
+              {(result.held || 0) > 0 && <li className="text-rose-700">• {result.held} held (your plan's contacts are all in use)</li>}
             </ul>
           </div>
+          {result.limit && <PlanLimitBox limit={result.limit} testid="csv-import-limit" />}
           <div className="flex justify-end">
             <button
               type="button"

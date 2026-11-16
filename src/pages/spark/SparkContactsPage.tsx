@@ -40,6 +40,9 @@ import {
 import { CompanyTypeahead, NO_COMPANY, resolveCompanyChoice, type CompanyChoice } from "../../components/customers/CompanyTypeahead";
 import { CompanyDeleteDialog } from "../../components/customers/CompanyDeleteDialog";
 import { marketingAfterRoleChange } from "../../lib/contactCompany";
+import { planLimitFromError, type PlanLimit } from "../../lib/planLimit";
+import { PlanLimitBox } from "../../components/planLimit/PlanLimit";
+import { importAnswer, type ImportAnswer } from "../../lib/contactImportAnswer";
 
 /** Initials for a person row on the mixed list. */
 function rowInitials(row: { name: string }): string {
@@ -78,6 +81,11 @@ export function SparkContactsPage() {
   // A refused "Save contact" is shown inside the New contact window, in the server's own
   // words. It never goes to `error`: that replaces the whole list (16 Nov 2026).
   const [addError, setAddError] = useState<string | null>(null);
+  // 3.9 plan limits (MOCKUP_PLAN_LIMITS_2026-11-16 section 5b): a contact past the plan's number shows
+  // the sentence and the way up in the drawer (what was typed stays); an import's answer shows in the
+  // Import drawer, kept and held, never a browser pop-up.
+  const [addLimit, setAddLimit] = useState<PlanLimit | null>(null);
+  const [importResult, setImportResult] = useState<ImportAnswer | null>(null);
   const [loading, setLoading] = useState(true);
   // BY NAME, ascending, to start. The server orders the mixed list by name and
   // the artboard reads that way; defaulting to "newest first" re-sorted the
@@ -407,6 +415,7 @@ export function SparkContactsPage() {
     if (!form.first_name && !form.email) return;
     setSaving(true);
     setAddError(null);
+    setAddLimit(null);
     try {
       // The company FIRST, because the contact carries its id. "Add as a new
       // company" creates it here; picking an existing one just hands over the
@@ -437,7 +446,10 @@ export function SparkContactsPage() {
       setRole("");
       setMarketing(true);
       await load();
-    } catch (err) { setAddError(apiErrorMessage(err)); }
+    } catch (err) {
+      const lim = planLimitFromError(err);
+      if (lim) setAddLimit(lim); else setAddError(apiErrorMessage(err));
+    }
     finally { setSaving(false); }
   }
 
@@ -480,28 +492,32 @@ export function SparkContactsPage() {
     if (!rows.length) return;
 
     setSaving(true);
+    setImportResult(null);
     try {
+      // One row at a time through POST /contacts, as before (Gate D: each new contact still gets its
+      // own timeline entry, contact.created webhook and audit line). A row past the plan's contacts
+      // (3.9) is HELD: counted apart from the failures, with the server's sentence and the way up.
       let count = 0;
+      let held = 0;
+      let limit: PlanLimit | null = null;
       const failures: string[] = [];
       for (const r of rows) {
         try {
           await post("/api/v1/contacts", r);
           count++;
         } catch (err) {
-          // Don't let one bad row abort the whole import — collect and report.
-          failures.push(`${r.email || r.first_name}: ${String((err as Error)?.message || err).slice(0, 80)}`);
+          const lim = planLimitFromError(err);
+          if (lim && lim.code === "contact_limit_reached") { held++; limit = lim; continue; }
+          // Don't let one bad row abort the whole import — collect and report, in words.
+          failures.push(`${r.email || r.first_name}: ${apiErrorMessage(err)}`);
         }
       }
-      setDrawer(null);
       setImportText("");
       setImportFileRows(null);
       setImportFileName("");
       await load();
-      alert(
-        failures.length
-          ? `Imported ${count} of ${rows.length} contacts.\n\n${failures.length} didn't import:\n${failures.slice(0, 5).join("\n")}`
-          : `Imported ${count} contact${count === 1 ? "" : "s"}`,
-      );
+      // The answer stays in the Import drawer (no browser pop-up); Done closes it.
+      setImportResult(importAnswer({ count, total: rows.length, held, failures, limit }));
     } catch (err) { setError(err); }
     finally { setSaving(false); }
   }
@@ -885,6 +901,7 @@ export function SparkContactsPage() {
             {addError}
           </div>
         )}
+        {addLimit && <PlanLimitBox limit={addLimit} className="mb-3" testid="new-contact-limit" />}
         <div className="grid grid-cols-2 gap-3">
           <div className="spark-field">
             <label className="spark-field-label">First name</label>
@@ -960,11 +977,13 @@ export function SparkContactsPage() {
           was a file picker; that's here now, plus xlsx. */}
       <SparkDrawer
         open={drawer === "import"}
-        onClose={() => setDrawer(null)}
+        onClose={() => { setDrawer(null); setImportResult(null); }}
         title="Import contacts"
         subtitle="Upload a spreadsheet, or paste your rows"
         width="wide"
-        footer={
+        footer={importResult ? (
+          <button data-testid="import-done" onClick={() => { setDrawer(null); setImportResult(null); }} className="spark-btn spark-btn-primary">Done</button>
+        ) : (
           <>
             <button onClick={() => setDrawer(null)} className="spark-btn spark-btn-secondary">Cancel</button>
             <button
@@ -975,8 +994,20 @@ export function SparkContactsPage() {
               {saving ? "Importing…" : importFileRows ? `Import ${importFileRows.length}` : "Import"}
             </button>
           </>
-        }
+        )}
       >
+        {importResult ? (
+          <div className="flex flex-col gap-3" data-testid="import-result">
+            <div className="rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{importResult.headline}</div>
+            {importResult.failures.length > 0 && (
+              <div className="rounded border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                <div className="font-semibold">{importResult.failureLine}</div>
+                <ul className="mt-1 list-disc pl-4">{importResult.failures.slice(0, 5).map((f) => <li key={f}>{f}</li>)}</ul>
+              </div>
+            )}
+            {importResult.limit && <PlanLimitBox limit={importResult.limit} testid="import-limit" />}
+          </div>
+        ) : (<>
         {/* File upload — the primary path. Most people have a file, not text. */}
         <div className="spark-field">
           <label className="spark-field-label">Upload a file</label>
@@ -1038,6 +1069,7 @@ export function SparkContactsPage() {
           <strong>Tip:</strong> Duplicate emails will <em>merge</em> with existing contacts rather than create duplicates.
           The contact's company will auto-link if the email domain matches an existing Company.
         </div>
+        </>)}
       </SparkDrawer>
 
       {/* F-88 — Contact detail is now a unified modal (centered, tabbed)
