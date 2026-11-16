@@ -387,7 +387,9 @@ describe("7. Chart", () => {
 describe("the not-yet list on Canvas Studio (Digital Presence > Creative Studio > Canvas Studio)", () => {
   test("every ported tool is off the list; what is still missing stays", () => {
     for (const gone of [/chart/i, /curved/i, /effect/i, /mask/i, /frame/i, /adjust/i, /remove background/i, /gradient/i, /more than one page/i]) assert.ok(!OLD_EDITOR_ONLY.some((x) => gone.test(x)), String(gone));
-    for (const stays of [/Italic, underline and strike/, /Pattern fills/, /Smart Resize/]) assert.ok(OLD_EDITOR_ONLY.some((x) => stays.test(x)), String(stays));
+    // 16 Nov 2026 (Canvas parity): italic, underline and strike and pattern fills are built too.
+    for (const stays of [/Smart Resize/]) assert.ok(OLD_EDITOR_ONLY.some((x) => stays.test(x)), String(stays));
+    for (const built of [/Italic, underline and strike/, /Pattern fills/]) assert.ok(!OLD_EDITOR_ONLY.some((x) => built.test(x)), String(built));
   });
 });
 

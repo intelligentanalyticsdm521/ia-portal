@@ -70,6 +70,7 @@ import { toolOn } from "../tools";
 import { optionShown, slotShown } from "../widgets/types";
 import { REMOVE_BACKGROUND } from "../imageTools";
 import { RemoveBackgroundField } from "./ImageTools";
+import { CanvasWidgetExtras, OptionField } from "./CanvasWidgetExtras";
 import { colorResolver } from "../canvas";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { useBrandIcon } from "./useBrandIcon";
@@ -322,7 +323,7 @@ const STRUCTURES: Structure[] = [
 ];
 const EMAIL_STRUCTURES = STRUCTURES.filter((s) => s.spans.length <= 3);
 /** Widgets whose words have a typeface (the Style tab's Typography group). */
-const NO_TYPE = new Set(["spacer", "divider", "image", "group", "video", "map", "html", "anchor", "gallery", "carousel", "shape", "qr-code", "audio", "frame", "photo-grid", "chart"]);
+const NO_TYPE = new Set(["spacer", "divider", "image", "group", "video", "map", "html", "anchor", "gallery", "carousel", "shape", "qr-code", "audio", "frame", "photo-grid", "chart", "line", "graphic"]);
 /** Widgets whose words take a text gradient on every output (11 Nov 2026 port). */
 const TEXT_GRADIENT_TYPES = new Set(["heading", "text", "text-mark"]);
 /** Widgets with pictures: the Style tab offers CSS filters (blur, brightness...). */
@@ -1953,7 +1954,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                         // A tool's controls show only where the studio has that tool (design/tools.ts), and only while they apply (`when`);
                         // a control with a condition shows only while it holds (the plugin's own: Excerpt length only with Excerpt on).
                         const shownVal = (k: string) => { const v = w.options?.[k]; return v !== undefined ? v : def.options?.[k]?.default ?? ""; };
-                        const entries = Object.entries(def.options).filter(([, o]) => (!o.modes || o.modes.includes(mode)) && toolOn(studioId, o.tool) && optionShown(w, def, o)).filter(([, o]) => !o.showIf || o.showIf(shownVal));
+                        // An option the definition puts under Style (OptionSpec.tab) is drawn there, not here.
+                        const entries = Object.entries(def.options).filter(([, o]) => (!o.modes || o.modes.includes(mode)) && toolOn(studioId, o.tool) && optionShown(w, def, o)).filter(([, o]) => o.tab !== "style").filter(([, o]) => !o.showIf || o.showIf(shownVal));
                         const sections = [...new Set(entries.map(([, o]) => o.section ?? ""))];
                         const responsive = web && entries.some(([, o]) => o.responsive);
                         const dev = styleDevice;
@@ -1996,6 +1998,14 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                           </Group>
                         ));
                       })()}
+                      {/* Canvas parity (16 Nov 2026): the Graphic library, the Text combinations, a Table's Paste and Merge, a Chart's Paste. */}
+                      {isCanvas && ["graphic", "text-combo", "table", "chart"].includes(w.type) && (
+                        <Group title={w.type === "graphic" ? "Graphic" : w.type === "text-combo" ? "Combination" : w.type === "table" ? "Paste and merge" : "From a spreadsheet"} testId={`ds-extras-${w.type}`}>
+                          <CanvasWidgetExtras w={w}
+                            setOptions={(patch) => commit(Object.entries(patch).reduce((s2, [k, v]) => setOption(s2, page, w.id, k, v), site))}
+                            setContent={(content, options) => commit(replaceWidget(site, page, w.id, { ...w, content, ...(options ? { options: { ...(w.options ?? {}), ...options } } : {}) }))} />
+                        </Group>
+                      )}
                       {/* Remove background (11 Nov 2026 port): a picture from the Media Library, made again without its background. */}
                       {(w.type === "image" || w.type === "frame") && toolOn(studioId, "remove-background") && (
                         <Group title="Remove background" testId="ds-options-remove-background">
@@ -2131,6 +2141,16 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                         : <Alignment value={st.align} onChange={(v) => set({ align: v })} />}
                       {hit.kind === "column" && <Choice label="Widgets sit (top to bottom)" value={st.alignItems} onChange={(v) => set({ alignItems: v })} choices={[["", "Top"], ["center", "Middle"], ["end", "Bottom"]]} />}
                     </Group>
+                    {/* A widget's own options that its definition puts under Style (OptionSpec.tab "style"): a Line's Look, a Table's Cells. */}
+                    {w && def?.options && (() => {
+                      const so = Object.entries(def.options).filter(([, o]) => (!o.modes || o.modes.includes(mode)) && toolOn(studioId, o.tool) && optionShown(w, def, o)).filter(([, o]) => o.tab === "style");
+                      const secs = [...new Set(so.map(([, o]) => o.section ?? def.label))];
+                      return secs.map((sec) => (
+                        <Group key={sec} title={sec} testId={`ds-style-options-${sec.toLowerCase()}`}>
+                          {so.filter(([, o]) => (o.section ?? def.label) === sec).map(([k, o]) => <OptionField key={k} spec={o} value={w.options?.[k]} onChange={(x) => commit(setOption(site, page, w.id, k, x))} />)}
+                        </Group>
+                      ));
+                    })()}
                     {/* A picture's Frame and corners, and its Shadow (Canvas parity 16 Nov 2026, the approved Canvas mockup's Image > Style). */}
                     {isCanvas && w?.type === "image" && toolOn(studioId, "image-style") && (
                       <>

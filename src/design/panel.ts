@@ -35,6 +35,8 @@ const ORDER: Record<string, string[]> = {
   General: ["icon-box", "image-box", "icon-list", "testimonial", "counter", "rating", "progress-bar", "alert", "tabs", "accordion", "toggle", "social-icons", "gallery", "carousel", "price-table", "plan-calculator", "ask-example", "flip-box", "cta", "countdown"],
   Site: ["site-logo", "site-title", "nav-menu", "phone-hours", "site-search", "breadcrumbs", "form", "posts"],
   Shop: ["shop-grid", "shop-product", "shop-cart", "donate"],
+  // The approved Canvas mockup's Design group, in its order (Canvas parity 16 Nov 2026).
+  Design: ["template", "text-combo", "shape", "line", "graphic", "frame", "photo-grid", "chart", "table", "qr-code", "drawing", "mockup", "property-map", "your-designs"],
 };
 
 /** The panel group a widget shows under (the definition's own group, folded into the panel's few). */

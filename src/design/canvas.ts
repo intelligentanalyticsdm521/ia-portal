@@ -30,6 +30,8 @@ import { hasLook, imageLook, imageLookSvg } from "./imageTools";
 import { gridCells } from "./widgets/design";
 import { chartMarks, chartRows, type ChartKind } from "./chart";
 import { asPattern, patternSvg } from "./patterns";
+import { comboSvg, lineSvg, tableSvg } from "./widgets/canvasMore";
+import { graphicSvg } from "./graphics";
 import { caseOf, listed, textShapeOf, wavePath, type TextShape } from "./canvasText";
 
 const DPI = 96;
@@ -444,6 +446,15 @@ export function widgetSvg(wd: WidgetNode, f: Frame, ctx: SvgCtx): string {
         paint: (what, col) => `${what}="${esc(ctx.color(col, "#64748b"))}"`, font: ctx.font("body"), esc,
       });
     }
+    // Canvas parity (16 Nov 2026): Line, Graphic, Table and Text combination (design/widgets/canvasMore.ts).
+    case "line":
+      return lineSvg(o as Record<string, unknown>, f.w, f.h, esc(ctx.color(String(o.color ?? "@text"), "#0f1f2a")));
+    case "graphic":
+      return graphicSvg(String(o.graphic ?? "sparkle-drawn"), f.w, f.h, esc(ctx.color(String(o.color ?? "@action"), "#2563eb")), esc(ctx.color(String(o.color2 ?? "@white"), "#ffffff")), Number(o.lineWidth ?? 5) || 5);
+    case "table":
+      return tableSvg(wd, f.w, f.h, (v, fb) => esc(ctx.color(v, fb)), ctx.font(st.fontFamily ?? "body"), typeof st.fontSize === "number" ? st.fontSize : undefined);
+    case "text-combo":
+      return comboSvg(wd, f.w, f.h, { color: esc(ctx.color(st.color, ctx.color("@text"))), accent: esc(ctx.color(String(o.accentColor ?? "@action"), "#2563eb")), font: (k) => ctx.font(st.fontFamily && k === "heading" ? st.fontFamily : k), measure: ctx.measure, align: st.align, italic: st.fontStyle === "italic" });
     case "icon": {
       const size = Math.min(f.w, f.h);
       const fill = ctx.color(st.color, ctx.color("@action"));
@@ -479,7 +490,9 @@ export function widgetSvg(wd: WidgetNode, f: Frame, ctx: SvgCtx): string {
 }
 
 /** Types the canvas draws. The canvas modes' panels offer only these. */
-export const CANVAS_TYPES = new Set(["heading", "text", "text-mark", "shape", "image", "site-logo", "icon", "qr-code", "button", "divider", "icon-list", "frame", "photo-grid", "chart"]);
+export const CANVAS_TYPES = new Set(["heading", "text", "text-mark", "shape", "image", "site-logo", "icon", "qr-code", "button", "divider", "icon-list", "frame", "photo-grid", "chart",
+  // Canvas parity (16 Nov 2026): the approved Canvas mockup's Line, Graphic, Table and Text combination.
+  "line", "graphic", "table", "text-combo"]);
 
 export interface CanvasOptions {
   kit?: BrandKit;

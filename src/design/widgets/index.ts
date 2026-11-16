@@ -15,6 +15,7 @@ import { SHOP_WIDGETS } from "./shop";
 import { WORDPRESS_WIDGETS } from "../wordpress/widgets";
 import { PLAN_CALCULATOR } from "./planCalculator";
 import { ASK_EXAMPLE } from "./askExample";
+import { CANVAS_MORE_WIDGETS } from "./canvasMore";
 
 const GROUPS: [string, WidgetDef[]][] = [
   ["basic", BASIC_WIDGETS],
@@ -32,6 +33,8 @@ const GROUPS: [string, WidgetDef[]][] = [
   ["planCalculator", [PLAN_CALCULATOR]],
   // A question and IDA's answer typed in turn, marked as a sample (getida.ai's hero, approved 15 Nov 2026).
   ["askExample", [ASK_EXAMPLE]],
+  // Canvas Studio's Line, Graphic, Table and Text combination (approved Canvas mockup, 16 Nov 2026).
+  ["canvasMore", CANVAS_MORE_WIDGETS],
 ];
 
 export const WIDGETS: Record<string, WidgetDef> = {};

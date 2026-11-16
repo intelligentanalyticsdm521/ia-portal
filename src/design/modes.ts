@@ -60,7 +60,8 @@ export const MODES: Record<ModeId, ModeConfig> = {
   designhub: {
     id: "designhub", label: "Canvas Studio", studio: "Canvas Studio", page: "canvas", status: "built", phase: 3,
     // Frame, Grid and Chart: ported from the older Creative Studio (11 Nov 2026).
-    widgets: ["heading", "text", "image", "shape", "icon", "qr-code", "button", "icon-list", "divider", "site-logo", "frame", "photo-grid", "chart"],
+    // Line, Graphic, Table and Text combination: the approved Canvas mockup (Canvas parity, 16 Nov 2026), in its order.
+    widgets: ["heading", "text", "image", "shape", "icon", "qr-code", "button", "icon-list", "divider", "site-logo", "text-combo", "line", "graphic", "frame", "photo-grid", "chart", "table"],
     exports: ["png", "jpg", "pdf"],
     sizes: [PX(1080, 1080, "square"), PX(1920, 1080, "presentation"), IN(8.5, 11, "flyer-letter", 0.125), IN(3.5, 2, "business-card", 0.125), IN(4, 6, "postcard", 0.125), IN(24, 36, "poster", 0.125)],
   },

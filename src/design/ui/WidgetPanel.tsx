@@ -32,6 +32,8 @@ const ICONS: Record<string, LucideIcon> = {
   posts: Newspaper, "shop-grid": ShoppingBag, "shop-product": Package, "shop-cart": ShoppingCart, donate: HeartHandshake, "qr-code": QrCode,
   shape: Shapes, "text-mark": Type, signature: Signature, "data-field": TextCursorInput, "line-items": Receipt, totals: Calculator,
   "page-break": SeparatorHorizontal, "proposal-block": FileText, "email-footer": PanelBottom,
+  // Canvas parity (16 Nov 2026): the approved Canvas mockup's new tiles.
+  line: Spline, graphic: Sparkles, table: Table2, "text-combo": TextQuote,
 };
 
 /**
