@@ -1,0 +1,224 @@
+// IdaNeedsYou - Ask IDA's Needs you (MOCKUP_IDA_CHAT_2026-11-16 question 3, Recommended (b): everything
+// waiting for the owner's OK; lib/idaNeedsYou.ts reads it, hooks/useIdaNeedsYou.ts answers it).
+//
+//   panel   the bigger panel's Needs you list: "Waiting for your OK" with Open the full list, one row per
+//           item (its product's dot, what waits, where it came from) with its quick answers inline
+//   page    the full chat's approvals view (?view=needs): the words, the filters (All, From your chats,
+//           From your agents, From workflows) and a card per item with every answer the item has: a chat's
+//           card has the permission card's own buttons (Allow once, Always allow ..., Change something,
+//           No) and Open the chat; an agent's draft Review and approve (its role's Needs you) and its page;
+//           a workflow's Send them / Don't send (or Approve / Skip) and Open the workflow
+// Nothing here sends anything itself: each button calls the hook's answer, which goes through the route
+// the item's own page uses.
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { productColor, TONE, textOnColor } from "../../config/productTheme";
+import { BACK_TO_CHAT, NEEDS_EMPTY, NEEDS_FULL_LIST, NEEDS_HEAD, NEEDS_INTRO, NEEDS_LABEL } from "../../lib/askIda";
+import { PRODUCT_NAMES } from "../../lib/idaRouting";
+import { NEEDS_YOU_ROUTE } from "../../lib/chatWorkflows";
+import { NEEDS_FILTERS, filterLabel, type NeedsFrom, type NeedsItem } from "../../lib/idaNeedsYou";
+import type { IdaNeeds } from "../../hooks/useIdaNeedsYou";
+import { PermissionCard } from "../argus/do/ArgusDoParts";
+import { IDA_ACCENT, IDA_DARK } from "./IdaParts";
+
+const LINK_BTN = "font-semibold underline focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:opacity-50";
+const BTN = "inline-flex items-center rounded-md border px-2.5 py-1 text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50";
+const PLAIN = `${BTN} border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
+const GO = { background: IDA_ACCENT, borderColor: IDA_ACCENT, color: textOnColor(IDA_ACCENT) };
+/** The amber of a count waiting for the owner's OK (Amber 700: white on it reads at 5:1). */
+export const NEEDS_AMBER = "#B45309";
+
+function Dot({ item, size = 10 }: { item: NeedsItem; size?: number }) {
+  return <i className="inline-block flex-none rounded-full" style={{ width: size, height: size, background: item.product ? productColor(item.product) : "#94A3B8" }} aria-hidden />;
+}
+
+function Said({ words }: { words: { ok: boolean; words: string } | undefined }) {
+  if (!words) return null;
+  return <p className={`mt-1 text-[11px] font-semibold ${words.ok ? TONE.ok.text : TONE.bad.text}`} role={words.ok ? "status" : "alert"} data-ida-needs-said>{words.words}</p>;
+}
+
+/** The quick answers of a row in the panel (the mockup's "From this chat · Allow once · Review"). */
+function QuickActions({ item, needs, busy, onReview }: { item: NeedsItem; needs: IdaNeeds; busy: boolean; onReview: (item: NeedsItem) => void }) {
+  const a = item.action;
+  const sep = <span aria-hidden> &middot; </span>;
+  switch (a.kind) {
+    case "permission":
+      return (
+        <>
+          {sep}<button type="button" disabled={busy} onClick={() => needs.answer(item, "allow_once")} className={LINK_BTN} style={{ color: IDA_ACCENT }} data-ida-needs-quick="allow_once">{a.request.kind === "helpers.turn_on" ? "Turn it on" : "Allow once"}</button>
+          {sep}<button type="button" onClick={() => onReview(item)} className={LINK_BTN} data-ida-needs-quick="review">Review</button>
+        </>
+      );
+    case "review":
+    case "open":
+      return <>{sep}<Link to={a.href} className={LINK_BTN} data-ida-needs-quick="review">Review</Link></>;
+    case "approval":
+      return (
+        <>
+          {sep}<button type="button" disabled={busy} onClick={() => needs.decideApproval(item, "approve")} className={LINK_BTN} style={{ color: IDA_ACCENT }} data-ida-needs-quick="send">Send them</button>
+          {sep}<button type="button" disabled={busy} onClick={() => needs.decideApproval(item, "decline")} className={LINK_BTN} data-ida-needs-quick="dont">Don&rsquo;t send</button>
+        </>
+      );
+    case "decision":
+      return (
+        <>
+          {sep}<button type="button" disabled={busy} onClick={() => needs.decideRun(item, "approve")} className={LINK_BTN} style={{ color: IDA_ACCENT }} data-ida-needs-quick="approve">Approve</button>
+          {sep}<button type="button" disabled={busy} onClick={() => needs.decideRun(item, "skip")} className={LINK_BTN} data-ida-needs-quick="skip">Skip</button>
+        </>
+      );
+    case "held":
+      return (
+        <>
+          {sep}<button type="button" disabled={busy} onClick={() => needs.decideHeld(item, "approve")} className={LINK_BTN} style={{ color: IDA_ACCENT }} data-ida-needs-quick="send">Send it now</button>
+          {sep}<button type="button" disabled={busy} onClick={() => needs.decideHeld(item, "skip")} className={LINK_BTN} data-ida-needs-quick="dont">Don&rsquo;t send</button>
+        </>
+      );
+    default:
+      return null;
+  }
+}
+
+/** The bigger panel's list (and the phone's): one row per item. */
+export function NeedsPanelList({ needs, currentChatId, onFullList, onReview }: {
+  needs: IdaNeeds;
+  /** The chat open in the panel: its own items say "From this chat". */
+  currentChatId: string | null;
+  /** Open the full list: the full chat's Needs you (the panel never navigates on its own). */
+  onFullList: () => void;
+  /** Review on a chat's card: open its chat (or the full list when the chat is not in this account's list). */
+  onReview: (item: NeedsItem) => void;
+}) {
+  const { state } = needs;
+  return (
+    <div className="flex flex-col gap-1" data-ida-needs="panel">
+      <span className="mt-1 flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        {NEEDS_HEAD}
+        <button type="button" onClick={onFullList} className="normal-case tracking-normal underline" style={{ color: IDA_ACCENT }} data-ida-needs-full>{NEEDS_FULL_LIST}</button>
+      </span>
+      {state.loading && !state.loaded && <p className="px-2 text-xs text-slate-500" role="status">Loading...</p>}
+      {state.failures.map((f) => <p key={f} className={`rounded px-2 py-1 text-[11px] ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
+      {state.loaded && state.items.length === 0 && <p className="px-2 text-xs text-slate-500" data-ida-needs-empty>{NEEDS_EMPTY}</p>}
+      {state.items.map((it) => {
+        const mine = it.action.kind === "permission" && !!currentChatId && it.action.chatId === currentChatId;
+        return (
+          <div key={it.key} className="flex items-start gap-2 rounded-lg px-2 py-1.5 text-[13px] text-slate-900" data-ida-needs-row={it.from}>
+            <span className="pt-1.5"><Dot item={it} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block">{it.title}</span>
+              <small className="block text-[11px] text-slate-500">
+                {mine ? "From this chat" : it.source}
+                <QuickActions item={it} needs={needs} busy={state.busy === it.key} onReview={onReview} />
+              </small>
+              <Said words={state.said[it.key]} />
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** One card in the full chat's approvals view. */
+function NeedsCard({ item, needs, onOpenChat }: { item: NeedsItem; needs: IdaNeeds; onOpenChat: (item: NeedsItem) => void }) {
+  const { state } = needs;
+  const busy = state.busy === item.key;
+  const a = item.action;
+  const color = item.product ? productColor(item.product) : "#94A3B8";
+  return (
+    <div className="flex flex-col gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] text-slate-800" style={{ borderLeft: `4px solid ${color}` }} data-ida-needs-card={item.from}>
+      <div className="flex flex-wrap items-center gap-2">
+        {item.product && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-px text-xs font-semibold text-slate-900">
+            <i className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: color }} aria-hidden />{PRODUCT_NAMES[item.product]}
+          </span>
+        )}
+        <span className="text-[11px] text-slate-500" data-ida-needs-from>{item.source}</span>
+      </div>
+      <b className="text-slate-900">{item.title}</b>
+      {item.sub && a.kind !== "permission" && <span className="text-[12px] text-slate-600">{item.sub}</span>}
+      {a.kind === "permission" && (
+        <>
+          <PermissionCard request={a.request} busy={busy} titled={false} onChoose={(_id, choice, change) => needs.answer(item, choice, change)} />
+          <div><button type="button" onClick={() => onOpenChat(item)} className={PLAIN} data-ida-needs-open-chat>Open the chat</button></div>
+        </>
+      )}
+      {(a.kind === "review" || a.kind === "open") && (
+        <div className="flex flex-wrap gap-1.5">
+          <Link to={a.href} className={BTN} style={GO} data-ida-needs-review>{a.kind === "review" ? "Review and approve" : "Review"}</Link>
+          {a.kind === "review" && a.openHref && <Link to={a.openHref} className={PLAIN}>{a.openLabel || "Open it"}</Link>}
+        </div>
+      )}
+      {a.kind === "approval" && (
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" disabled={busy} onClick={() => needs.decideApproval(item, "approve")} className={BTN} style={GO} data-ida-needs-send>Send them</button>
+          <button type="button" disabled={busy} onClick={() => needs.decideApproval(item, "decline")} className={PLAIN} data-ida-needs-dont>Don&rsquo;t send</button>
+          <Link to={NEEDS_YOU_ROUTE} className={PLAIN}>Open the workflow</Link>
+        </div>
+      )}
+      {a.kind === "decision" && (
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" disabled={busy} onClick={() => needs.decideRun(item, "approve")} className={BTN} style={GO}>Approve</button>
+          <button type="button" disabled={busy} onClick={() => needs.decideRun(item, "skip")} className={PLAIN}>Skip</button>
+          <Link to={NEEDS_YOU_ROUTE} className={PLAIN}>Open the workflow</Link>
+        </div>
+      )}
+      {a.kind === "held" && (
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" disabled={busy} onClick={() => needs.decideHeld(item, "approve")} className={BTN} style={GO}>Send it now</button>
+          <button type="button" disabled={busy} onClick={() => needs.decideHeld(item, "skip")} className={PLAIN}>Don&rsquo;t send</button>
+          <Link to={NEEDS_YOU_ROUTE} className={PLAIN}>Open the workflow</Link>
+        </div>
+      )}
+      <Said words={state.said[item.key]} />
+    </div>
+  );
+}
+
+/** The full chat's approvals view (?view=needs): the words, the filters and a card per item. */
+export function NeedsPageView({ needs, onOpenChat, onBack }: { needs: IdaNeeds; onOpenChat: (item: NeedsItem) => void; onBack: () => void }) {
+  const { state } = needs;
+  const [filter, setFilter] = useState<"all" | NeedsFrom>("all");
+  const shown = filter === "all" ? state.items : state.items.filter((i) => i.from === filter);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col" data-ida-needs="page">
+      <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-200 bg-white px-4 py-3" data-chat-head>
+        <h2 className="text-base font-bold text-slate-900">{NEEDS_LABEL}</h2>
+        <span className="rounded-full px-2 py-px text-[11px] font-bold text-white" style={{ background: NEEDS_AMBER }} data-ida-needs-count>{state.counts.all}</span>
+        <span className="flex-1" />
+        <button type="button" onClick={onBack} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50" data-ida-back-to-chat>{BACK_TO_CHAT}</button>
+      </div>
+      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
+        <p className="text-xs text-slate-600">{NEEDS_INTRO}</p>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Where it came from" data-ida-needs-filters>
+          {NEEDS_FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              onClick={() => setFilter(f.key)}
+              aria-pressed={filter === f.key}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${filter === f.key ? "text-white" : "border-slate-300 bg-white text-slate-900 hover:bg-slate-50"}`}
+              style={filter === f.key ? { background: IDA_DARK, borderColor: IDA_DARK } : undefined}
+              data-ida-needs-filter={f.key}
+            >
+              {filterLabel(f.key, state.counts)}
+            </button>
+          ))}
+        </div>
+        {state.loading && !state.loaded && <p className="text-xs text-slate-500" role="status">Loading...</p>}
+        {state.failures.map((f) => <p key={f} className={`rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
+        {state.loaded && shown.length === 0 && <p className="text-xs text-slate-500" data-ida-needs-empty>{NEEDS_EMPTY}</p>}
+        {shown.map((it) => <NeedsCard key={it.key} item={it} needs={needs} onOpenChat={onOpenChat} />)}
+      </div>
+    </div>
+  );
+}
+
+/** The amber count (the bubble, the panel's switch, the full chat's left column and the phone's tab). */
+export function NeedsBadge({ n, className = "" }: { n: number; className?: string }) {
+  if (!n) return null;
+  return (
+    <span className={`inline-grid min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-bold leading-[18px] text-white ${className}`} style={{ background: NEEDS_AMBER }} aria-label={`${n} waiting for your OK`} data-ida-needs-badge>
+      {n}
+    </span>
+  );
+}

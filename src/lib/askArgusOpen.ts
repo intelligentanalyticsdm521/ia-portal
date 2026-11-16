@@ -38,3 +38,19 @@ export function onAskArgusState(fn: (open: boolean) => void): () => void {
   window.addEventListener(ASK_ARGUS_STATE_EVENT, on);
   return () => window.removeEventListener(ASK_ARGUS_STATE_EVENT, on);
 }
+
+// How many things wait for the owner's OK (Ask IDA v2, MOCKUP_IDA_CHAT_2026-11-16 question 3): the bubble
+// reads Needs you and tells the page, so the phone tab bar's Ask IDA tab carries the same count.
+export const ASK_IDA_NEEDS_EVENT = "iadm:ask-ida-needs";
+
+export function announceNeedsCount(n: number): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<{ n: number }>(ASK_IDA_NEEDS_EVENT, { detail: { n } }));
+}
+
+export function onNeedsCount(fn: (n: number) => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const on = (e: Event) => fn(Number((e as CustomEvent<{ n: number }>).detail?.n) || 0);
+  window.addEventListener(ASK_IDA_NEEDS_EVENT, on);
+  return () => window.removeEventListener(ASK_IDA_NEEDS_EVENT, on);
+}

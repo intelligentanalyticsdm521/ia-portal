@@ -109,7 +109,7 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 20000,
         title: "Read the answer",
-        body: "The answer is in your own numbers, with a link that opens where it lives and a From line that says where it came from. Press the link any time; this chat stays where it is. Press Next on this tip.",
+        body: "The answer is in your own numbers, with a link that opens where it lives and a Looked at line that says what IDA read (Show work opens each one). Press the link any time; this chat stays where it is. Press Next on this tip.",
         placement: "left",
         whenMissing: NOT_ON,
       },

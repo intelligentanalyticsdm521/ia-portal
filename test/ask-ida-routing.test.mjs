@@ -158,7 +158,8 @@ describe("D. the sizes and the words", () => {
   });
   test("the mockup's words", () => {
     assert.equal(ASK_IDA_TITLE, "Ask IDA");
-    assert.deepEqual(PANEL_LISTS.map((l) => l.label), ["This chat", "Chats", "Projects"]);
+    // v2 (16 Nov 2026): "This chat" reads Recent (question 8); Needs you is new (question 3).
+    assert.deepEqual(PANEL_LISTS.map((l) => l.label), ["Recent", "Chats", "Projects", "Needs you"]);
     assert.deepEqual([IDA_BASIC, IDA_ADVANCED], ["IDA Basic", "IDA Advanced"]);
     const now = new Date(2026, 10, 11, 12, 0);
     assert.deepEqual([
@@ -198,8 +199,10 @@ describe("E. where the screens are wired", () => {
     assert.equal((shell.match(/<ArgusChatbot \/>/g) || []).length, 1);
     const panel = read("src/components/argus/AskArgusPanel.tsx");
     // M4: docked is in the row (relative, its own width), never fixed over the page.
-    assert.match(panel, /: docked\n\s*\? "relative z-\[45\] flex h-full w-\[420px\] flex-none flex-col/);
-    assert.match(panel, /const full = isPhone;/, "a phone: the whole screen");
+    // v2: the bigger panel is 460 wide (PANEL_WIDTH), still in the row.
+    assert.match(panel, /: docked\n\s*\? "relative z-\[45\] flex h-full flex-none flex-col/);
+    assert.match(panel, /\? \{ width: PANEL_WIDTH, display: open \? undefined : "none" \}/);
+    assert.match(panel, /const frame = isPhone\n\s*\? "fixed inset-0 z-\[9000\]/, "a phone: the whole screen");
   });
   test("the bubble keeps its corner, steps aside for modals and builders, and never shows on the chat page", () => {
     const bot = read("src/components/argus/ArgusChatbot.tsx");
@@ -235,9 +238,11 @@ describe("E. where the screens are wired", () => {
 
 test("Panel: a prominent line between the lists and the chat, and between Projects and Recent chats (Brandon, walk 11 Nov 2026, step 1.3)", () => {
   const panel = readFileSync(new URL("../src/components/argus/AskArgusPanel.tsx", import.meta.url), "utf8");
-  const lists = panel.match(/data-ida-lists="(this|chats|projects)"/g) || [];
-  assert.equal(lists.length, 3);
-  assert.equal((panel.match(/border-b-2 bg-slate-100[^"]*" style=\{LISTS_EDGE\}/g) || []).length, 3, "all three lists end in the strong line");
+  // v2: four lists (Recent, Chats, Projects, Needs you), every one in LISTS_BOX, which ends in the strong line.
+  const lists = panel.match(/data-ida-lists="(recent|chats|projects|needs)"/g) || [];
+  assert.equal(lists.length, 4);
+  assert.match(panel, /const LISTS_BOX = "flex flex-col gap-1 border-b-2 bg-slate-100 /);
+  assert.equal((panel.match(/style=\{LISTS_EDGE\} data-ida-lists=/g) || []).length, 4, "all four lists end in the strong line");
   assert.match(panel, /const LISTS_EDGE = \{ borderBottomColor: `\$\{IDA_DARK\}99` \}/);
   assert.doesNotMatch(panel, /border-b border-slate-200 bg-slate-50 px-3 py-2\.5" data-ida-lists=/, "never the old faint line");
   assert.match(panel, /data-ida-lists-divider/, "Projects and Recent chats are divided");

@@ -5,6 +5,8 @@
 //   Done yesterday             what ARGUS did, from GET /argus/do/summary?date=<yesterday>
 //   Waiting for your OK (n)    each request with Allow, which opens its permission card
 //                              right here (Allow once | Always ... | Change something | No)
+//                              and "Open Needs you" (Ask IDA v2, 16 Nov 2026: the full chat's list of
+//                              everything waiting, MOCKUP_IDA_CHAT_2026-11-16 section 1A)
 //   Worth a look               the server's line, written only from the business's data
 //   This month: n% of your AI usage.
 //
@@ -18,6 +20,7 @@ import { doFailure, yesterdayIso, type ArgusDoApi, type DoSummary, type SummaryL
 import { createDoStore } from "../../../lib/argusDoStore";
 import { ArgusDoParts, PermissionCard } from "./ArgusDoParts";
 import { useBusinessTimeZone } from "../../../hooks/useBusinessTimeZone";
+import { ASK_IDA_ROUTE, OPEN_NEEDS_LABEL } from "../../../lib/askIda";
 
 export const SUMMARY_TITLE = "IDA, this morning";
 export const SUMMARY_EMPTY = "Nothing yet. Ask IDA to do something with the Ask IDA button, and what it did shows here each morning.";
@@ -76,7 +79,10 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
         )}
         {summary && summary.waiting.length > 0 && (
           <div data-summary-waiting>
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{`Waiting for your OK (${summary.waiting.length})`}</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{`Waiting for your OK (${summary.waiting.length})`}</h3>
+              <Link to={`${ASK_IDA_ROUTE}?view=needs`} className="text-xs font-semibold text-slate-700 underline" data-summary-open-needs>{OPEN_NEEDS_LABEL}</Link>
+            </div>
             <ul className="mt-1 space-y-2">
               {summary.waiting.map((req) => {
                 const open = openId === req.id;

@@ -21,7 +21,7 @@
 import type { ChatMessage } from "./askArgus";
 import {
   DO_GONE_WORDS, doFailure,
-  type ArgusDoApi, type CardAnswer, type DoFailure, type Part, type PermissionChoice,
+  type ArgusDoApi, type CardAnswer, type ConversationUsage, type DoFailure, type DoUsage, type Part, type PermissionChoice,
 } from "./argusDo";
 
 export type DoEntry =
@@ -49,11 +49,31 @@ export interface DoState {
   undone: Record<string, { sending: boolean; words: string | null }>;
   /** Each playbook card answered (the proposal job's cards), by card id: the owner's words. */
   cards: Record<string, { words: string; sending: boolean }>;
+  /**
+   * What this chat's answers from the server used (Ask IDA v2 "What this chat used", 16 Nov 2026): read
+   * with the conversation, then each new answer added. null: not known (an older server said nothing).
+   * Free help answers given on this device are counted from the entries (lib/idaWork.ts chatUsage).
+   */
+  usage: ConversationUsage | null;
 }
 
 export const EMPTY_DO_STATE: DoState = Object.freeze({
   conversationId: null, entries: [], busy: false, loading: false, loaded: false, answered: {}, undone: {}, cards: {},
+  usage: Object.freeze({ freeAnswers: 0, advancedAnswers: 0, ofMonth: 0 }),
 }) as DoState;
+
+/**
+ * One more answer's use added to the chat's. An answer that used some of the month counts as IDA
+ * Advanced; one that used none (or an older server that did not say) as free. PURE.
+ */
+export function addUsage(prev: ConversationUsage | null, u: DoUsage | null | undefined): ConversationUsage | null {
+  if (!prev) return null;
+  const share = typeof u?.ofMonth === "number" && Number.isFinite(u.ofMonth) ? u.ofMonth : null;
+  if (share !== null && share > 0) {
+    return { freeAnswers: prev.freeAnswers, advancedAnswers: prev.advancedAnswers + 1, ofMonth: prev.ofMonth === null ? null : Math.round((prev.ofMonth + share) * 100) / 100 };
+  }
+  return { freeAnswers: prev.freeAnswers + 1, advancedAnswers: prev.advancedAnswers, ofMonth: prev.ofMonth };
+}
 
 let seq = 0;
 const nextId = (p: string) => `${p}-${Date.now().toString(36)}-${(seq += 1)}`;
@@ -76,6 +96,12 @@ export interface DoStore {
   setOnConversation: (fn: ((id: string) => void) | null) => void;
   /** The permission card still waiting for the owner, newest first, if any. */
   pendingRequestId: () => string | null;
+  /**
+   * A card answered somewhere else on this page (Ask IDA's Needs you): the chat shows the answer and what IDA
+   * did next, as if it were pressed here. Only for a store already read from the server (one not read yet
+   * reads the answer back from the server when it opens).
+   */
+  answeredElsewhere: (requestId: string, choice: PermissionChoice, change: string | null, parts: Part[], usage?: DoUsage | null) => void;
 }
 
 export function createDoStore(conversationId: string | null, opts: { onConversation?: (id: string) => void } = {}): DoStore {
@@ -119,7 +145,9 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
           }
           const cards: DoState["cards"] = {};
           for (const [id, w] of Object.entries(c.cards || {})) cards[id] = { words: w, sending: false };
-          set((s) => ({ entries: [...earlier, ...s.entries], loading: false, loaded: true, answered: { ...answered, ...s.answered }, undone: { ...undone, ...s.undone }, cards: { ...cards, ...s.cards } }));
+          // What the chat used, as the server counts it (null from an older server: not known).
+          const usage = c.usage ? { ...c.usage } : null;
+          set((s) => ({ entries: [...earlier, ...s.entries], loading: false, loaded: true, answered: { ...answered, ...s.answered }, undone: { ...undone, ...s.undone }, cards: { ...cards, ...s.cards }, usage }));
           if (!state.conversationId && c.conversationId) keepId(c.conversationId);
         },
         () => {
@@ -139,6 +167,7 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
       try {
         const a = await api.ask(words, { conversationId: state.conversationId, page: page || null });
         keepId(a.conversationId);
+        set((s) => ({ usage: addUsage(s.usage, a.usage) }));
         if (a.turn.parts.length) push({ from: "argus", parts: a.turn.parts });
         else push({ from: "note", words: "IDA didn't send an answer. Try asking again.", tone: "bad" });
       } catch (err) {
@@ -157,7 +186,7 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
       try {
         const a = await api.answer(requestId, choice, words || undefined);
         keepId(a.conversationId);
-        set((s) => ({ answered: { ...s.answered, [requestId]: { choice, change: words, sending: false } } }));
+        set((s) => ({ answered: { ...s.answered, [requestId]: { choice, change: words, sending: false } }, usage: addUsage(s.usage, a.usage) }));
         if (a.turn.parts.length) push({ from: "argus", parts: a.turn.parts });
       } catch (err) {
         // Not answered after all: the card's buttons come back, with what went wrong.
@@ -197,7 +226,7 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
       try {
         const a = await api.answerCard(cardId, answer);
         keepId(a.conversationId);
-        set((s) => ({ cards: { ...s.cards, [id]: { words, sending: false } } }));
+        set((s) => ({ cards: { ...s.cards, [id]: { words, sending: false } }, usage: addUsage(s.usage, a.usage) }));
         if (a.turn.parts.length) push({ from: "argus", parts: a.turn.parts });
       } catch (err) {
         // Not answered after all: the card's buttons come back, with what went wrong.
@@ -207,6 +236,12 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
       } finally {
         set({ busy: false });
       }
+    },
+    answeredElsewhere: (requestId, choice, change, parts, usage = null) => {
+      if (!state.loaded || state.answered[requestId]) return;
+      if (change) push({ from: "you", text: change });
+      set((s) => ({ answered: { ...s.answered, [requestId]: { choice, change: change || null, sending: false } }, usage: usage ? addUsage(s.usage, usage) : s.usage }));
+      if (parts.length) push({ from: "argus", parts });
     },
     addLocal: (entries) => push(...entries),
     setOnConversation: (fn) => { onConversation = fn; },
@@ -240,6 +275,24 @@ export function doStoreFor(businessId: string | null, chatId: string, conversati
     STORES.set(key, s);
   }
   return s;
+}
+
+/**
+ * The words this page load already has for a chat (its conversation, once read from the server or said
+ * here), for Search chats (Ask IDA v2 question 5): searched on this device, so no AI usage. "" when none.
+ */
+export function loadedWords(businessId: string | null, chatId: string): string {
+  const s = STORES.get(`${businessId || ""}:${chatId}`);
+  if (!s) return "";
+  return s.get().entries.map((e) => (e.from === "you" ? e.text : e.from === "argus" ? e.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ") : e.from === "help" ? e.message.text : "")).join("\n");
+}
+
+/** Every chat's store already made on this page, by conversation id (Needs you answers a card in its chat). */
+export function storeForConversation(businessId: string | null, conversationId: string): DoStore | null {
+  for (const [key, s] of STORES) {
+    if (key.startsWith(`${businessId || ""}:`) && s.get().conversationId === conversationId) return s;
+  }
+  return null;
 }
 
 /** Tests only: forget every chat's store. */
