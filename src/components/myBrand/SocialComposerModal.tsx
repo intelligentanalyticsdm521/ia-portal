@@ -81,6 +81,7 @@ import { attachPicture, postCanvasSize, replacePicture } from "../../design/post
 import { sizeText } from "../../design/canvasSizes";
 import {
   accountsByNetwork, accountName, accountQuestion, accountWord, needsAccountChoice, resolveDestinations, unchosenSentence,
+  prefillNetworks,
 } from "../../lib/socialAccounts";
 
 export type Platform = "facebook" | "instagram" | "x" | "linkedin";
@@ -153,6 +154,10 @@ export interface ComposerPrefillPost {
   body: string;
   platforms: string[];
   scheduled_for: string | null;
+  /** The post's own words per network and its pictures (16 Nov 2026): Edit in composer
+   *  opens a post, a Social Hub draft included, with them, not with the main text alone. */
+  per_platform_body?: Record<string, string> | null;
+  asset_ids?: string[];
 }
 
 // sparkApi returns the raw body; the LUMEN my-brand routes wrap success in
@@ -294,7 +299,7 @@ export function SocialComposerModal({
     const seed = draft
       ? draft.channels.filter((p): p is Platform => VALID_PLATFORMS.includes(p as Platform))
       : initialPost
-        ? (initialPost.platforms || []).filter((p): p is Platform => VALID_PLATFORMS.includes(p as Platform))
+        ? prefillNetworks(initialPost).filter((p): p is Platform => VALID_PLATFORMS.includes(p as Platform))
         : (initialDestinations || []);
     return new Set<Platform>(seed);
   });
@@ -357,12 +362,21 @@ export function SocialComposerModal({
 
   // ── Body composer ──────────────────────────────────────────────────────
   const [bodyDefault, setBodyDefault] = useState(draft ? draft.body : initialPost?.body || "");
-  // A draft's own caption per channel opens in "Customize per platform", one tab each.
-  const [perPlatform, setPerPlatform] = useState<Record<Platform, string>>(() => ({
-    facebook: draft?.captions?.facebook || "", instagram: draft?.captions?.instagram || "",
-    x: draft?.captions?.x || "", linkedin: draft?.captions?.linkedin || "",
-  }));
-  const [customizePerPlatform, setCustomizePerPlatform] = useState(() => !!draft?.captions && Object.keys(draft.captions).length > 0);
+  // A draft's own caption per channel opens in "Customize per platform", one tab each;
+  // so does a Social Hub post's own words per network (Edit in composer, 16 Nov 2026).
+  const [perPlatform, setPerPlatform] = useState<Record<Platform, string>>(() => {
+    const own = draft?.captions || initialPost?.per_platform_body || {};
+    return {
+      facebook: own.facebook || "", instagram: own.instagram || "",
+      x: own.x || "", linkedin: own.linkedin || "",
+    };
+  });
+  const [customizePerPlatform, setCustomizePerPlatform] = useState(() =>
+    (!!draft?.captions && Object.keys(draft.captions).length > 0)
+    || (!draft && VALID_PLATFORMS.some((p) => {
+      const t = initialPost?.per_platform_body?.[p];
+      return typeof t === "string" && t.trim() !== "" && t !== initialPost?.body;
+    })));
   const [activeTab, setActiveTab] = useState<Platform>(() => {
     const first = draft?.channels.find((p): p is Platform => VALID_PLATFORMS.includes(p as Platform));
     return first || "facebook";
@@ -440,7 +454,8 @@ export function SocialComposerModal({
   const [preAttachReady, setPreAttachReady] = useState(false);
   useEffect(() => {
     if (preAttachReady || !spark.ready) return;
-    const wantedIds = (initialAssetIds || []).map((s) => s.trim()).filter(Boolean);
+    // The post's own pictures too, when it is opened with Edit in composer (16 Nov 2026).
+    const wantedIds = [...(initialAssetIds || []), ...(initialPost?.asset_ids || [])].map((s) => String(s).trim()).filter(Boolean);
     if (wantedIds.length === 0) { setPreAttachReady(true); return; }
     (async () => {
       try {
@@ -467,7 +482,7 @@ export function SocialComposerModal({
       } catch { /* swallow — pre-attach is best-effort */ }
       finally { setPreAttachReady(true); }
     })();
-  }, [spark, initialAssetIds, preAttachReady, maxAttachments]);
+  }, [spark, initialAssetIds, initialPost, preAttachReady, maxAttachments]);
 
   // Whenever maxAttachments drops below the current count (e.g. X just got
   // toggled on), trim the attachment list to the new cap. We trim from the
