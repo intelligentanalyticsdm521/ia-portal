@@ -25,6 +25,7 @@ export const TOPIC: HelpTopic = {
     "settings.plans_cycle_free",
     "settings.plans_arion_spark",
     "settings.plans_stella_argus",
+    "settings.plans_after_payment",
     "settings.settings_plan_pricing",
   ],
   selfGuided: ["settings.settings_plan_pricing"],
@@ -62,7 +63,8 @@ export const TOPIC: HelpTopic = {
         "Choose Monthly or Annual at the top. Annual takes 10% off, and each plan shows its yearly total.",
         "Pick the plan. A Free plan needs no card and says so on its button; you can move to a paid plan any time.",
         "Press the button at the bottom of the step. A paid plan goes on to the payment page, where the full price is shown first. A Free plan goes straight to setting up your account.",
-        "After payment, or after a Free plan, you create your sign-in and answer a few questions about your business.",
+        "After payment the page says Your payment went through. We are setting up your account. (After a Free plan: We are setting up your account.) It moves on by itself as soon as your account is ready, usually in under a minute. Check again asks at once.",
+        "Then come the steps for everything you bought. ARION alone: create your sign-in, then build your website. ARION with another product: 1 Create your sign-in, 2 Your company (Tell us about your business, once for every product), 3 Build your website (ARION), 4 Open my portal. Any other product: Tell us about your business, then create your sign-in.",
       ],
     },
     {

@@ -15,7 +15,7 @@
  *   - Submit → POST /onboarding/submit, redirect to /pricing/status
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchSessionInfo, type SignupSessionInfo } from '../../lib/onboardingApi';
 import { fetchSignupSession, createSignupComplete } from '../../lib/signupCheckout';
 import { getMsalInitialized } from '../../auth/pca';
@@ -53,6 +53,7 @@ import { DEFAULT_BRAND_INTAKE, type BrandIntake } from '../../types/brandIntake'
 import { BrandIntakeStep } from '../../components/BrandIntakeStep';
 import { BRAND } from "../../config/brand";
 import { OPT_OUT_WORDS } from "../../lib/modelLearning";
+import { ASK_EVERY_MS, CART_STEPS, WAIT_LIMIT_MS, isArionSessionInfo, isFreeSession, productsLine, productsOf, routeFor, waitingWords } from './afterPayment';
 
 const API_BASE = (import.meta.env.VITE_ARION_API_BASE_URL as string)
   || 'https://app-arion-api-prod-e6fuc9gzd8f3hqfe.centralus-01.azurewebsites.net';
@@ -276,63 +277,162 @@ export function ArionOnboardingFlow() {
 }
 
 // ── Dispatcher ────────────────────────────────────────────────────────────
-// OLIVER/SPARK/STELLA self-serve = simple post-payment flow (the single
-// Stripe account / oliver-api; `/signup/complete` creates the tenant and
-// enables every purchased service, STELLA included). ARION self-serve = the
-// legacy website wizard above.
-// ARGUS (15 Nov 2026): the same flow; an ARGUS-first sign-up was sent to the ARION website wizard.
-// HESTIA for Nonprofits (16 Nov 2026): the same flow, never the ARION website wizard.
-const PRODUCT_FLOW_PRODUCTS = ['oliver', 'spark', 'stella', 'argus', 'forge_hestia'];
+// OLIVER/SPARK/STELLA/ARGUS self-serve = simple post-payment flow (the single
+// Stripe account / oliver-api; `/signup/complete` creates the business and
+// enables every purchased product, STELLA included). ARION alone = sign-in
+// first, then the website steps. ARION with another product (Brandon's mockup
+// MOCKUP_SELF_SERVE_FIXES_2026-11-10, 16 Nov 2026): sign-in, the company
+// profile once, then Build your website, then Open my portal (ArionCartFlow).
+// The steps follow EVERY product in the cart (afterPayment.ts routeFor), never
+// the first alone, and the page never guesses a product: until the payment is
+// confirmed it waits (WaitingForPayment) for up to 3 minutes, then keeps the
+// Check again button. Before 16 Nov 2026 it gave up after 8 tries (about 16
+// seconds) and showed "Payment received · OLIVER" to every buyer.
+// HESTIA for Nonprofits (16 Nov 2026): the same company-profile steps (routeFor answers 'product'),
+// never the ARION website steps.
+
+type Route =
+  | { kind: 'waiting' }
+  | { kind: 'arion' }
+  | { kind: 'product' | 'cart'; email: string; product: string; plan: string; products: string[]; status: string };
 
 export function OnboardingFlow() {
   const sessionId = useMemo(() => new URLSearchParams(window.location.search).get('session_id') || '', []);
-  const [kind, setKind] = useState<'loading' | 'product' | 'arion'>('loading');
-  const [sess, setSess] = useState<{ email: string; product: string; plan: string } | null>(null);
+  // ARION Free (16 Nov 2026): the free sign-up names product=arion. oliver-api never hears of that session
+  // (its own free_ ids are OLIVER, SPARK, STELLA and ARGUS), so asking it answered pending until the page
+  // gave up and showed OLIVER's "Payment received" form (found clicking the free sign-up on dev).
+  const namedArion = useMemo(() => new URLSearchParams(window.location.search).get('product') === 'arion', []);
+  const [route, setRoute] = useState<Route>(() => (!sessionId || namedArion ? { kind: 'arion' } : { kind: 'waiting' }));
+  const [givenUp, setGivenUp] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const settled = useRef(false);
+  const busy = useRef(false);
 
-  useEffect(() => {
-    if (!sessionId) { setKind('arion'); return; }
-    // ARION Free (16 Nov 2026): the free sign-up names product=arion. oliver-api never hears of that session
-    // (its own free_ ids are OLIVER, SPARK, STELLA and ARGUS), so asking it answered pending until the page
-    // gave up and showed OLIVER's "Payment received" form (found clicking the free sign-up on dev).
-    if (new URLSearchParams(window.location.search).get('product') === 'arion') { setKind('arion'); return; }
-    let cancelled = false;
-    let tries = 0;
-    (async function poll() {
+  // One question to the APIs: has the payment (or the free sign-up) landed, and what was bought?
+  const askOnce = useCallback(async (): Promise<void> => {
+    if (settled.current || busy.current) return;
+    busy.current = true;
+    setAsking(true);
+    const settle = (r: Route) => { if (!settled.current) { settled.current = true; setRoute(r); } };
+    try {
       // A free_ session arion-api knows is ARION Free (the return from sign-in carries no product=arion).
-      if (sessionId.startsWith('free_')) {
+      // arion-api also answers for every other product's intent and names it: that is NOT ARION
+      // (D-FREE-SIGNUP-OPENS-ARION, 16 Nov 2026).
+      if (isFreeSession(sessionId)) {
         try {
           const a = await fetchSessionInfo(sessionId);
-          if (a?.email && !cancelled) { setKind('arion'); return; }
+          if (isArionSessionInfo(a as { email?: string; product?: string })) { settle({ kind: 'arion' }); return; }
         } catch { /* not an ARION session: OLIVER, SPARK, STELLA or ARGUS Free */ }
       }
-      while (!cancelled && tries < 8) {
-        try {
-          const s = await fetchSignupSession(sessionId);
-          if ('product' in s && PRODUCT_FLOW_PRODUCTS.includes(s.product)) {
-            if (!cancelled) { setSess({ email: s.email, product: s.product, plan: s.plan }); setKind('product'); }
-            return;
-          }
-          if ('status' in s && (s as { status: string }).status === 'pending') {
-            tries += 1; await new Promise((r) => setTimeout(r, 2000)); continue;
-          }
-          if (!cancelled) setKind('arion'); // not an oliver/spark/stella intent
-          return;
-        } catch {
-          // 404 / not a unified-signup session → it's the ARION flow.
-          if (!cancelled) setKind('arion');
+      try {
+        const s = await fetchSignupSession(sessionId);
+        if ('product' in s && s.product) {
+          const r = routeFor(s);
+          if (r === 'arion') { settle({ kind: 'arion' }); return; }
+          settle({ kind: r, email: s.email, product: s.product, plan: s.plan, products: productsOf(s), status: s.status });
           return;
         }
+        // Pending: the payment is still being confirmed. Keep waiting; never guess.
+      } catch {
+        // Not a sign-up oliver-api holds: an ARION checkout arion-api set up on its own.
+        try {
+          const a = await fetchSessionInfo(sessionId);
+          if (isArionSessionInfo(a as { email?: string; product?: string })) { settle({ kind: 'arion' }); return; }
+        } catch { /* nothing yet: keep waiting */ }
       }
-      if (!cancelled && kind === 'loading') setKind('product'); // webhook slow; still product
-    })();
-    return () => { cancelled = true; };
-  }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
+    } finally {
+      busy.current = false;
+      setAsking(false);
+    }
+  }, [sessionId]);
 
-  if (kind === 'loading') {
-    return <div className="min-h-screen flex items-center justify-center text-gray-500">Activating your account…</div>;
+  useEffect(() => {
+    if (route.kind !== 'waiting') return;
+    const started = Date.now();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let stopped = false;
+    const round = async () => {
+      await askOnce();
+      if (stopped || settled.current) return;
+      if (Date.now() - started >= WAIT_LIMIT_MS) { setGivenUp(true); return; }
+      timer = setTimeout(round, ASK_EVERY_MS);
+    };
+    void round();
+    return () => { stopped = true; if (timer) clearTimeout(timer); };
+    // Started once, when the page opens on the waiting screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (route.kind === 'waiting') {
+    return <WaitingForPayment sessionId={sessionId} asking={asking} givenUp={givenUp} onCheck={() => { void askOnce(); }} />;
   }
-  if (kind === 'arion') return <ArionWebsiteBuildFlow />;
-  return <ProductSignupFlow sessionId={sessionId} email={sess?.email || ''} product={sess?.product || 'oliver'} plan={sess?.plan || ''} />;
+  if (route.kind === 'arion') return <ArionWebsiteBuildFlow />;
+  if (route.kind === 'cart') return <ArionCartFlow sessionId={sessionId} products={route.products} plan={route.plan} product={route.product} companyDone={route.status === 'consumed'} email={route.email} />;
+  return <ProductSignupFlow sessionId={sessionId} email={route.email} product={route.product} plan={route.plan} />;
+}
+
+// The page while the payment (or a free sign-up) is being confirmed: the mockup's screen 1.
+// It moves on by itself; Check again asks at once, and stays after the 3 minutes of asking.
+export function WaitingForPayment({ sessionId, asking, givenUp, onCheck }: { sessionId: string; asking: boolean; givenUp: boolean; onCheck: () => void }) {
+  const w = waitingWords(sessionId);
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <header className="border-b border-gray-200 bg-white">
+        <div className="mx-auto max-w-3xl px-6 py-4 text-xl font-bold text-gray-900">{BRAND.platformName}</div>
+      </header>
+      <main className="mx-auto max-w-xl px-6 py-16">
+        <div data-testid="after-payment-waiting" data-gave-up={givenUp ? '1' : '0'} className="rounded-2xl bg-white p-6 shadow">
+          <h1 className="text-xl font-bold text-gray-900">{w.title}</h1>
+          <p className="mt-2 text-gray-600">{w.line}</p>
+          <button type="button" data-testid="after-payment-check" disabled={asking} onClick={onCheck}
+            className="mt-5 rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800 disabled:opacity-50">
+            {w.button}
+          </button>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+// ARION with another product in the cart (the mockup's screen 2): 1 Create your sign-in, 2 Your company
+// (the company profile, once: oliver-api /signup/complete enables every product on the business the
+// ARION hand-off made), 3 Build your website (ARION), 4 Open my portal (the build's last button).
+function ArionCartFlow({ sessionId, products, product, plan, email, companyDone: doneAlready }: { sessionId: string; products: string[]; product: string; plan: string; email: string; companyDone: boolean }) {
+  const transport = useMemo(() => sessionTransport(sessionId), [sessionId]);
+  const api = useMemo(() => buildApi(transport), [transport]);
+  const check = useCallback(() => signInMade(transport), [transport]);
+  const info = useCallback(async () => {
+    const i = await fetchSessionInfo(sessionId);
+    return { email: i.email || email, planName: i.plan?.name || '' };
+  }, [sessionId, email]);
+  const [signedUp, setSignedUp] = useState(false);
+  const [companyDone, setCompanyDone] = useState(doneAlready);
+  const on = !signedUp ? 0 : !companyDone ? 1 : 2;
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <header className="border-b border-gray-200 bg-white">
+        <div className="mx-auto max-w-4xl px-6 py-4">
+          <span className="text-xl font-bold text-gray-900">{BRAND.platformName}</span>
+          <span className="ml-3 text-sm text-gray-500">After payment</span>
+          <ol data-testid="cart-steps" className="mt-3 flex flex-wrap gap-2 text-sm">
+            {CART_STEPS.map((label, i) => (
+              <li key={label} data-on={i === on ? '1' : '0'}
+                className={`rounded-full border px-3 py-0.5 ${i === on ? 'border-slate-900 bg-slate-900 text-white' : i < on ? 'border-emerald-600 text-emerald-700' : 'border-gray-200 bg-white text-gray-600'}`}>
+                {i + 1} {label}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </header>
+      <main className="mx-auto max-w-4xl px-6 py-8">
+        <SignInFirst sessionId={sessionId} check={check} info={info} onVerified={() => setSignedUp(true)}>
+          {companyDone
+            ? <WebsiteBuildWizard api={api} path="self_serve" seeProHref="/pricing" onOpenPortal={() => { window.location.href = '/app/overview'; }} />
+            : <ProductSignupFlow sessionId={sessionId} email={email} product={product} plan={plan} products={products} onFinished={() => setCompanyDone(true)} />}
+        </SignInFirst>
+      </main>
+    </div>
+  );
 }
 
 // ── OLIVER/SPARK/STELLA post-payment: company profile → create tenant → sign in ──
@@ -345,7 +445,9 @@ type WebsiteStatus = '' | 'existing_ia' | 'migrate' | 'new';
 
 const PRODUCT_LABELS: Record<string, string> = { oliver: 'OLIVER', spark: 'SPARK', stella: 'STELLA', argus: 'ARGUS', forge_hestia: 'HESTIA' };
 
-function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId: string; email: string; product: string; plan?: string }) {
+// A cart with ARION in it (ArionCartFlow) draws this form as its step 2: products names the whole cart, and
+// onFinished moves on to Build your website (the person is already signed in, so no sign-in redirect).
+function ProductSignupFlow({ sessionId, email, product, plan = '', products, onFinished }: { sessionId: string; email: string; product: string; plan?: string; products?: string[]; onFinished?: () => void }) {
   // OLIVER Payments (21 Oct 2026) and SPARK Free (12 Nov 2026), plan key lite, are free: nothing was paid.
   // STELLA Free (13 Nov 2026), plan key lite, is free too: no card, nothing paid.
   // ARGUS Free (15 Nov 2026), plan key lite, too.
@@ -392,6 +494,7 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
           ...(intakeTouched ? { brandIntake: brandIntake as unknown as Record<string, unknown> } : {}),
           modelLearningOptOut: learningOptOut,
         } as Parameters<typeof createSignupComplete>[1]);
+        if (onFinished) { onFinished(); return; }
         setDone(true);
         // After tenant is provisioned, drive MSAL straight into CIAM with
         // the buyer email pre-filled so they see signup, not a "what's your
@@ -428,7 +531,8 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
     setBusy(false);
   }
 
-  const productLabel = PRODUCT_LABELS[product] || 'OLIVER';
+  // The product bought, never a guess (16 Nov 2026: a slow payment used to say OLIVER here); a cart names them all.
+  const productLabel = products && products.length > 1 ? productsLine(products) : (PRODUCT_LABELS[product] || '');
 
   if (done) {
     return (
@@ -465,14 +569,19 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
     </button>
   );
 
+  // Step 2 of a cart with ARION: inside that page (its header and steps), not a page of its own.
+  const embedded = !!onFinished;
+  const Main = embedded ? 'div' : 'main';
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto max-w-3xl px-6 py-4 text-xl font-bold text-gray-900">{BRAND.platformName}</div>
-      </header>
-      <main className="mx-auto max-w-xl px-6 py-12">
+    <div className={embedded ? '' : 'min-h-screen bg-gray-50'} data-testid="company-step">
+      {!embedded && (
+        <header className="border-b border-gray-200 bg-white">
+          <div className="mx-auto max-w-3xl px-6 py-4 text-xl font-bold text-gray-900">{BRAND.platformName}</div>
+        </header>
+      )}
+      <Main className={embedded ? 'mx-auto max-w-xl' : 'mx-auto max-w-xl px-6 py-12'}>
         <div className="text-center mb-8">
-          <div className="text-xs uppercase tracking-wide text-[#EF6C33] font-bold">{freePlan && product === 'spark' ? 'SPARK Free · no card needed' : freePlan && product === 'stella' ? 'STELLA Free · no card needed' : freePlan && product === 'argus' ? 'ARGUS Free · no card needed' : freePlan ? 'OLIVER Payments · free' : `Payment received · ${productLabel}`}</div>
+          <div className="text-xs uppercase tracking-wide text-[#EF6C33] font-bold">{freePlan && product === 'spark' ? 'SPARK Free · no card needed' : freePlan && product === 'stella' ? 'STELLA Free · no card needed' : freePlan && product === 'argus' ? 'ARGUS Free · no card needed' : freePlan ? 'OLIVER Payments · free' : productLabel ? `Payment received · ${productLabel}` : 'Payment received'}</div>
           <h1 className="mt-2 text-3xl font-bold text-gray-900">Tell us about your business</h1>
           <p className="mt-2 text-gray-600">This sets up your account. You enter it once and it's shared across every product.</p>
         </div>
@@ -538,7 +647,7 @@ function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId
             {busy ? 'Setting up your account…' : 'Finish setup →'}
           </button>
         </div>
-      </main>
+      </Main>
     </div>
   );
 }

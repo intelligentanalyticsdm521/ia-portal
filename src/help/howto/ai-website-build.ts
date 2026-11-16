@@ -55,10 +55,12 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: right after paying, create your sign-in",
       steps: [
+        "If your payment is still being confirmed, the page says Your payment went through. We are setting up your account. It moves on by itself as soon as it is ready, usually in under a minute; Check again asks at once.",
         "Right after you pay for ARION, the page shows Payment received with your plan, then First, create your sign-in, with the email you paid with under Your email.",
         "Press Create my sign-in. The sign-up page opens with your email filled in. Type the code we send to your email, then pick a password.",
         "You come back to the website setup, already signed in, and it goes on to Tell us about your business by itself. The website steps do not start until your sign-in is made.",
         "The same link is in the email Payment received: create your sign-in (Create my sign-in, or Continue building my website to come back to the setup). If you made your sign-in somewhere else, the setup page moves on by itself within a few seconds.",
+        "Bought ARION with another product (SPARK, OLIVER, STELLA or ARGUS)? The steps show at the top: 1 Create your sign-in, 2 Your company, 3 Build your website (ARION), 4 Open my portal. Your company is Tell us about your business, once for every product; press Finish setup and the website steps start.",
       ],
     },
     {

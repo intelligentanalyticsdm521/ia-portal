@@ -350,6 +350,11 @@ export const PICK_PLANS_STEPS: JourneyStep[] = [
   planStep("plans_stella_argus", "STELLA and ARGUS plans", "STELLA and ARGUS: Free first",
     "STELLA starts on STELLA Free: real books, and bank data by importing statements. Automatic bank sync and the paid plans are extra. ARGUS Free comes with every account: workflow templates, Automations, Needs you, a health watch over your business and the accounts your products connect. ARGUS Standard switches on 3 workflows and lets you build your own, Pro switches on 10, and Business 50 with webhook connections. ARGUS Pro and Business are also included with any Pro or Business plan on any product. Outside apps are coming soon.",
     ["argus plans", "argus free", "argus standard", "workflow limit", "how many workflows", "stella free"]),
+  // After you pay (16 Nov 2026, PLAN_IDA_WORK 9.1, MOCKUP_SELF_SERVE_FIXES_2026-11-10): the page after payment waits for
+  // the real product (src/pages/signup/OnboardingFlow.tsx WaitingForPayment) and a cart with ARION gets every product's steps.
+  planStep("plans_after_payment", "After you pay", "After you pay: the steps for what you bought",
+    "Right after paying, the page says Your payment went through. We are setting up your account. It moves on by itself as soon as your account is ready, usually in under a minute, and Check again asks at once. After a Free plan it says We are setting up your account. Then the steps follow everything you bought. ARION alone: create your sign-in, then build your website. ARION with another product: 1 Create your sign-in, 2 Your company (Tell us about your business, once for every product), 3 Build your website (ARION), 4 Open my portal. Any other product: Tell us about your business, then create your sign-in.",
+    ["after payment", "after I pay", "setting up your account", "check again", "payment went through", "arion and spark together", "build your website after payment"]),
 ];
 
 export const ACCOUNT_STEPS: JourneyStep[] = [
