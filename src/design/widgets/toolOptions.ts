@@ -20,8 +20,17 @@ const CANVAS_MODES: ModeId[] = ["designhub", "social", "logo"];
 /** Where the picture tools are drawn: a web page, a document and the canvas modes (an email client drops them). */
 const IMAGE_MODES: ModeId[] = ["website", "document", "designhub", "social", "logo"];
 
+/**
+ * On a logo only the effects that stay clean shapes are listed (approved Media
+ * Studio mockup, 16 Nov 2026): shadow, hollow, splice and outline. Lift, echo,
+ * glitch, neon and background need the "text-effects-glow" tool, which Media
+ * Studio does not have.
+ */
+const CLEAN_SHAPE_EFFECTS = new Set(["none", "shadow", "hollow", "splice", "outline"]);
+const EFFECT_CHOICES = TEXT_EFFECT_CHOICES.map((c) => (CLEAN_SHAPE_EFFECTS.has(c.value) ? c : { ...c, tool: "text-effects-glow" }));
+
 export const TEXT_TOOL_OPTIONS: Record<string, OptionSpec> = {
-  effect: { label: "Effect", type: "select", default: "none", choices: TEXT_EFFECT_CHOICES, section: "Text", tool: "text-effects", modes: TEXT_MODES },
+  effect: { label: "Effect", type: "select", default: "none", choices: EFFECT_CHOICES, section: "Text", tool: "text-effects", modes: TEXT_MODES },
   effectColor: { label: "Effect color", type: "color", default: "", section: "Text", tool: "text-effects", modes: TEXT_MODES, when: { key: "effect", is: ["splice", "outline", "echo", "glitch", "neon", "background"] } },
   curve: { label: "Curve", type: "select", default: "none", choices: CURVE_CHOICES, section: "Text", tool: "curve-text", modes: TEXT_MODES },
   curveAmount: { label: "How much it bends (%)", type: "number", default: 50, min: 5, max: 100, section: "Text", tool: "curve-text", modes: TEXT_MODES, when: { key: "curve", is: ["up", "down"] } },

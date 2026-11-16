@@ -12,6 +12,7 @@ import { cropD, CROP_SHAPE_CHOICES, outlineD, shapeChoices, shapeD } from "../sh
 import { CHART_CHOICES, chartMarks, chartRows, type ChartKind } from "../chart";
 import { PATTERN_CHOICES } from "../patterns";
 import { TEXT_TOOL_OPTIONS } from "./toolOptions";
+import { TAGLINE_OPTIONS } from "./logo";
 import { list, opt, slot, str, type WidgetDef } from "./types";
 
 export const QR_CODE: WidgetDef = {
@@ -43,7 +44,8 @@ export const SHAPE: WidgetDef = {
   slots: {},
   options: {
     // The full set (design/shapes.ts), ported from the older Creative Studio.
-    kind: { label: "Shape", type: "select", default: "rect", choices: shapeChoices() },
+    // "Combined shape" is what Combine shapes and Outline to shape make (Media Studio, 16 Nov 2026): its outline rides on the widget.
+    kind: { label: "Shape", type: "select", default: "rect", choices: [...shapeChoices(), { value: "custom", label: "Combined shape", tool: "logo-tools" }] },
     // Colors are picked with the color control, never typed (parity spec item 17).
     fill: { label: "Fill", type: "color", default: "@action" },
     // Gradients (11 Nov 2026 port): linear with an angle, or radial, from Fill to the second color.
@@ -55,8 +57,10 @@ export const SHAPE: WidgetDef = {
     patternColor: { label: "Pattern color", type: "color", default: "@white", tool: "pattern-fill", modes: ["designhub", "social", "logo"], when: { key: "pattern", not: [""] } },
     patternSize: { label: "Pattern size (px)", type: "number", default: 16, min: 4, max: 120, tool: "pattern-fill", modes: ["designhub", "social", "logo"], when: { key: "pattern", not: [""] } },
     patternAngle: { label: "Pattern turn (degrees)", type: "number", default: 45, min: 0, max: 180, tool: "pattern-fill", modes: ["designhub", "social", "logo"], when: { key: "pattern", is: ["stripes"] } },
-    stroke: { label: "Outline color", type: "color", default: "" },
-    strokeWidth: { label: "Outline width", type: "number", default: 0, min: 0, max: 40 },
+    stroke: { label: "Outline color", type: "color", default: "", section: "Outline" },
+    strokeWidth: { label: "Outline width", type: "number", default: 0, min: 0, max: 40, section: "Outline" },
+    // Dashes and dots on the outline (approved Media Studio mockup: Shape widget > Content > Outline, 16 Nov 2026). The canvas draws them.
+    dash: { label: "Outline style", type: "select", default: "solid", choices: [{ value: "solid", label: "Solid" }, { value: "dashes", label: "Dashes" }, { value: "dots", label: "Dots" }], section: "Outline", modes: ["designhub", "logo", "social"] },
     radius: { label: "Corner radius", type: "number", default: 0, min: 0, max: 400, when: { key: "kind", is: ["rect"] } },
   },
   css: ".ds-shape{display:block;width:100%;height:auto}",
@@ -86,6 +90,8 @@ export const TEXT_MARK: WidgetDef = {
     case: { label: "Case", type: "select", default: "none", choices: [{ value: "none", label: "As typed" }, { value: "upper", label: "CAPITALS" }] },
     // Text effects and Curve (11 Nov 2026 port): badge lettering in Media Studio.
     ...TEXT_TOOL_OPTIONS,
+    // The tagline's own font, spacing and color, under Style (approved Media Studio mockup, 16 Nov 2026).
+    ...TAGLINE_OPTIONS,
   },
   css: ".ds-mark{font-family:var(--ds-font-heading);line-height:1;display:inline-grid;gap:.25em}.ds-mark b{font-size:2.4rem}.ds-mark small{font-size:.9rem;color:var(--ds-muted)}",
   render(w, ctx) {

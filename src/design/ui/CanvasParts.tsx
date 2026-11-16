@@ -14,7 +14,7 @@ import { frameIn, handleDrags, overlayFrame, type Draft } from "../canvasDrag";
 import { boundsOf, boxFrom, boxHits, groupOf, moveFrames, type Box, type GroupAlign } from "../multiSelect";
 import { WIDGETS } from "../widgets";
 import { browserMeasure, useFontsLoaded } from "./textMeasure";
-import { ICON_PACK_HEAD, ICON_PACK_SIZES, icoFromPngs, webManifest, zipFiles, type PackFile } from "../pack";
+import { downloadIconPack, downloadVersionsZip, VERSION_LABEL, versionSvg } from "./logoFiles";
 import { inlineImages, printHtml, rasterize, saveBlob, svgBase64 } from "./exporters";
 import { cropMarksSvg, downloadSettingsOf, marginOf, pagesPicked, readyGuideLines, type PageGuides, type TidyHow } from "../canvasPage";
 import { imagePdfFromPngDataUrl } from "../../builder/adapters/mybrand/pdf";
@@ -588,7 +588,7 @@ export function FrameFields({ w, onFrame, page, onArrange, flip }: { w: WidgetNo
  * On a canvas: Align to each other, Spread out, Group, Lock, Duplicate and
  * Delete. On a page: Align (each one's Align self), Duplicate and Delete.
  */
-export function MultiPanel({ count, canvas, grouped, onDelete, onDuplicate, onClose, onAlign, onSpread, onGroup, onLock, onAlignPage, onTidy }: {
+export function MultiPanel({ count, canvas, grouped, onDelete, onDuplicate, onClose, onAlign, onSpread, onGroup, onLock, onAlignPage, onTidy, extra }: {
   count: number;
   canvas: boolean;
   grouped: boolean;
@@ -602,6 +602,8 @@ export function MultiPanel({ count, canvas, grouped, onDelete, onDuplicate, onCl
   onAlignPage: (v: StyleProps["alignSelf"]) => void;
   /** Tidy up (Canvas parity 16 Nov 2026): Equal gaps, Match widths, Match heights. */
   onTidy?: (how: TidyHow) => void;
+  /** A studio's own controls for the selection, after the shared ones (Media Studio: Combine shapes, 16 Nov 2026). */
+  extra?: React.ReactNode;
 }) {
   const btn = (t: string, on: () => void, testId?: string) => <button type="button" style={{ ...smallBtn, padding: "4px 6px" }} data-testid={testId} onClick={on}>{t}</button>;
   return (
@@ -640,6 +642,7 @@ export function MultiPanel({ count, canvas, grouped, onDelete, onDuplicate, onCl
             {btn("Lock all", () => onLock(true), "ds-multi-lock")}
             {btn("Unlock all", () => onLock(false), "ds-multi-unlock")}
           </div>
+          {extra}
         </>
       ) : (
         <div style={label} data-testid="ds-multi-align">
@@ -700,7 +703,21 @@ export function canvasLayerRows(doc: DesignDoc): { id: string; label: string; hi
   return out.reverse();
 }
 
-export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessage: (m: string) => void, allPages?: DesignDoc[], page = 0) {
+/**
+ * Media Studio's Download settings (approved mockup, 16 Nov 2026: Page
+ * settings > Download settings): the PNG see-through and at 1x, 2x, 4x or a
+ * width; the SVG and the sign shop's PDF with the words as shapes. Absent (the
+ * other canvas studios): the downloads are as they always were.
+ */
+export interface CanvasDownloadSettings {
+  clear: boolean;
+  scale: number;
+  width?: number;
+  /** SVG and PDF: words as their letters' outlines where the logo font is read. */
+  outline: boolean;
+}
+
+export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessage: (m: string) => void, allPages?: DesignDoc[], settings?: CanvasDownloadSettings | null, page = 0) {
   return useMemo(() => {
     if (!doc) return null;
     const name = (doc.title || "design").replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "design";
@@ -709,8 +726,9 @@ export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessag
     const dl = downloadSettingsOf((allPages?.[0] ?? doc));
     const go = async (kind: "png" | "jpg") => {
       try {
-        const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure(), transparent: kind === "png" && !!dl.transparent, now: Date.now() });
-        const scale = print ? 300 / 96 : dl.scale ?? 2;
+        // Media Studio's settings when given (see-through, 1x/2x/4x or a width); else This design's Download settings (Canvas).
+        const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure(), transparent: kind === "png" && (settings ? !!settings.clear : !!dl.transparent), now: Date.now() });
+        const scale = print ? 300 / 96 : settings ? (settings.width ? settings.width / Math.max(1, c.width) : settings.scale) : dl.scale ?? 2;
         const { blob, missing } = await rasterize(c, scale, kind === "png" ? "image/png" : "image/jpeg", (dl.quality ?? 92) / 100);
         saveBlob(`${name}.${kind}`, blob);
         setMessage(`${kind.toUpperCase()} made at ${Math.round(c.width * scale)} × ${Math.round(c.height * scale)} px${missing.length ? `; ${missing.length} picture(s) could not be read and are left out` : ""}.`);
@@ -725,7 +743,7 @@ export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessag
      * the design's real size holding the print-scale PNG (pdf.ts, our code).
      */
     const file = async (kind: "png" | "jpg" | "pdf" | "svg"): Promise<{ dataUrl: string; filename: string; width: number; height: number; missing: number }> => {
-      const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure(), now: Date.now() });
+      const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure(), outlineText: kind === "svg" && !!settings?.outline, transparent: kind === "png" && !!settings?.clear, now: Date.now() });
       if (kind === "svg") {
         const { svg, missing } = await inlineImages(c);
         return { dataUrl: `data:image/svg+xml;base64,${svgBase64(svg)}`, filename: name, width: c.width, height: c.height, missing: missing.length };
@@ -748,14 +766,14 @@ export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessag
         const list = pagesPicked(dl.pages, every.length, Math.min(page, every.length - 1)).map((i) => every[i]);
         const withBleed = dl.bleed !== false;
         printHtml(canvasPrintHtml(list.map((d) => {
-          const c = compileCanvas(d, { kit, measure: browserMeasure(), withBleed, now: Date.now() });
+          const c = compileCanvas(d, { kit, measure: browserMeasure(), withBleed, outlineText: !!settings?.outline, now: Date.now() });
           return withBleed && dl.cropMarks && c.box.bleed > 0 ? { ...c, svg: c.svg.replace(/<\/svg>$/, `${cropMarksSvg(c.box.width, c.box.height, c.box.bleed)}</svg>`) } : c;
         }), doc, { bleed: withBleed }));
       },
-      svg: () => { const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure(), now: Date.now() }); saveBlob(`${name}.svg`, new Blob([c.svg], { type: "image/svg+xml" })); },
+      svg: () => { const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure(), outlineText: !!settings?.outline, now: Date.now() }); saveBlob(`${name}.svg`, new Blob([c.svg], { type: "image/svg+xml" })); },
       file,
     };
-  }, [doc, kit, setMessage, allPages, page]);
+  }, [doc, kit, setMessage, allPages, settings, page]);
 }
 
 /**
@@ -795,58 +813,36 @@ export function CanvasPageStrip({ titles, current, max, onOpen, onAdd, onDuplica
   );
 }
 
-export function LogoVersionsPanel({ doc, kit, onSetBusinessLogo, onSaveIcon, accent = productColor("arion") }: {
+export function LogoVersionsPanel({ doc, kit, onSetBusinessLogo, onSaveIcon, onSaveAll, accent = productColor("arion") }: {
   /** The studio's product color for "Set as business logo" (walk 11 Nov 2026 step 1.6). */
   accent?: string;
   doc: DesignDoc;
   kit: BrandKit;
   onSetBusinessLogo?: (svg: string, version: LogoSet["version"]) => Promise<void>;
   onSaveIcon?: (svg: string) => Promise<void>;
+  /** Save all to Brand kit (approved Media Studio mockup, 16 Nov 2026): every version, the colors and the fonts in one step. */
+  onSaveAll?: (sets: LogoSet[]) => void;
 }) {
   const fontsLoaded = useFontsLoaded();
   const sets = useMemo(() => logoVersions(doc, kit, browserMeasure()), [doc, kit, fontsLoaded]);
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
-  const LABEL: Record<string, string> = { primary: "Primary", horizontal: "Horizontal", icon: "Icon", light: "On light", dark: "On dark" };
+  const LABEL = VERSION_LABEL;
   const thumb = (c: CompiledCanvas) => `data:image/svg+xml;base64,${svgBase64(c.svg)}`;
-  const bytesOf = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
-  const utf8 = (t: string) => new TextEncoder().encode(t);
-  const zip = (name: string, files: PackFile[]) => saveBlob(name, new Blob([zipFiles(files) as BlobPart], { type: "application/zip" }));
-  /** Every version as SVG and PNG, in one ZIP (M5). */
-  const allVersions = async () => {
-    const files: PackFile[] = [];
-    for (const v of sets) {
-      files.push({ name: `logo-${v.version}.svg`, bytes: utf8(v.compiled.svg) });
-      files.push({ name: `logo-${v.version}.png`, bytes: await bytesOf((await rasterize(v.compiled, 2, "image/png")).blob) });
-    }
-    zip("logo-versions.zip", files);
-  };
-  /** The website icon pack (M5): favicon.ico, the PNG sizes browsers and phones ask for, the manifest and a read-me. */
-  const iconPack = async () => {
-    const icon = sets.find((v) => v.version === "icon") ?? sets[0];
-    if (!icon) return;
-    const side = Math.max(icon.compiled.width, icon.compiled.height);
-    const pngs: { size: number; name: string; bytes: Uint8Array }[] = [];
-    for (const p of ICON_PACK_SIZES) pngs.push({ ...p, bytes: await bytesOf((await rasterize(icon.compiled, p.size / side, "image/png")).blob) });
-    zip("website-icons.zip", [
-      ...pngs.map((p) => ({ name: p.name, bytes: p.bytes })),
-      { name: "favicon.ico", bytes: icoFromPngs(pngs.filter((p) => p.size <= 48)) },
-      { name: "site.webmanifest", bytes: utf8(webManifest(doc.title.replace(/ logo$/i, "") || "Website", kit.colours.primary)) },
-      { name: "read-me.txt", bytes: utf8(`Put these files in the top folder of your website, then add these lines inside each page's <head>:\n\n${ICON_PACK_HEAD}\n`) },
-    ]);
-  };
+  // A one-color version is shown on a ground it can be seen on: the white one on gray, the black one on the checks.
+  const ground = (v: LogoSet["version"]) => (v === "dark" ? "#111" : v === "white" ? "#3a3f4a" : "repeating-conic-gradient(#f1f5f9 0 25%, #fff 0 50%) 0 0/16px 16px");
   return (
     <div data-testid="logo-versions" style={{ display: "grid", gap: 10 }}>
       <div style={{ fontSize: 12, color: "#475569" }}>Every version is drawn from your one design, as vector (SVG).</div>
       {sets.map((s) => (
-        <div key={s.version} style={{ border: "1px solid #E2E8F0", borderRadius: 8, padding: 8, display: "grid", gap: 6 }}>
+        <div key={s.version} data-testid={`logo-version-${s.version}`} style={{ border: "1px solid #E2E8F0", borderRadius: 8, padding: 8, display: "grid", gap: 6 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <strong style={{ fontSize: 12 }}>{LABEL[s.version]}</strong>
             <span style={{ fontSize: 11, color: "#64748B" }}>{s.compiled.width} × {s.compiled.height}</span>
           </div>
-          <img alt={`${LABEL[s.version]} logo`} src={thumb(s.compiled)} style={{ width: "100%", maxHeight: 110, objectFit: "contain", background: s.version === "dark" ? "#111" : "repeating-conic-gradient(#f1f5f9 0 25%, #fff 0 50%) 0 0/16px 16px", borderRadius: 6 }} />
+          <img alt={`${LABEL[s.version]} logo`} src={thumb(s.compiled)} style={{ width: "100%", maxHeight: 110, objectFit: "contain", background: ground(s.version), borderRadius: 6 }} />
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <button type="button" style={smallBtn} onClick={() => saveBlob(`logo-${s.version}.svg`, new Blob([s.compiled.svg], { type: "image/svg+xml" }))}>SVG</button>
+            <button type="button" style={smallBtn} onClick={() => saveBlob(`logo-${s.version}.svg`, new Blob([versionSvg(s, kit).svg], { type: "image/svg+xml" }))}>SVG</button>
             <button type="button" style={smallBtn} onClick={async () => { const { blob } = await rasterize(s.compiled, 2, "image/png"); saveBlob(`logo-${s.version}.png`, blob); }}>PNG</button>
             {onSetBusinessLogo && (s.version === "primary" || s.version === "horizontal") && (
               <button type="button" style={{ ...smallBtn, background: accent, color: textOnColor(accent), border: "none", fontWeight: 700 }} disabled={!!busy}
@@ -861,10 +857,16 @@ export function LogoVersionsPanel({ doc, kit, onSetBusinessLogo, onSaveIcon, acc
         </div>
       ))}
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }} data-testid="logo-packs">
-        <button type="button" style={smallBtn} data-testid="logo-zip" onClick={() => { void allVersions().catch((e) => setSaid(apiErrorMessage(e))); }}>Download every version (zip)</button>
-        <button type="button" style={smallBtn} data-testid="logo-icon-pack" onClick={() => { void iconPack().catch((e) => setSaid(apiErrorMessage(e))); }}>Download the website icon pack (zip)</button>
+        <button type="button" style={smallBtn} data-testid="logo-zip" onClick={() => { void downloadVersionsZip(doc, kit, sets).catch((e) => setSaid(apiErrorMessage(e))); }}>Download every version (zip)</button>
+        <button type="button" style={smallBtn} data-testid="logo-icon-pack" onClick={() => { void downloadIconPack(doc, kit, sets).catch((e) => setSaid(apiErrorMessage(e))); }}>Download the website icon pack (zip)</button>
       </div>
-      <span style={{ fontSize: 11, color: "#64748B" }}>The icon pack has favicon.ico, the sizes phones and browsers ask for, and a read-me that says where they go.</span>
+      <span style={{ fontSize: 11, color: "#64748B" }}>The icon pack has favicon.ico, the sizes phones and browsers ask for, and a read-me that says where they go. The versions zip also has a one-page brand sheet: the logo, its colors and its fonts.</span>
+      {onSaveAll && (
+        <>
+          <button type="button" data-testid="logo-save-all" style={{ ...smallBtn, justifySelf: "start", background: accent, color: textOnColor(accent), border: "none", fontWeight: 700 }} onClick={() => onSaveAll(sets)}>Save all to Brand kit</button>
+          <span style={{ fontSize: 11, color: "#64748B" }}>Saves every version, the colors and the fonts in one step; changing brand colors or fonts asks you first.</span>
+        </>
+      )}
       {said && <p role="status" style={{ fontSize: 12, margin: 0 }}>{said}</p>}
     </div>
   );

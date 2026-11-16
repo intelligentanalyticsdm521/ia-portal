@@ -207,8 +207,9 @@ describe("Export: see-through PNG, size, JPG quality; print PDF with bleed and c
   });
   test("the exports read the settings: see-through PNG, the scale, the JPG quality, the PDF's pages, bleed and crop marks", () => {
     const parts = read("src/design/ui/CanvasParts.tsx");
-    assert.match(parts, /transparent: kind === "png" && !!dl\.transparent/);
-    assert.match(parts, /const scale = print \? 300 \/ 96 : dl\.scale \?\? 2;/);
+    // review/1117: Media Studio's Download settings (the settings argument) win where they are given; else this design's.
+    assert.match(parts, /transparent: kind === "png" && \(settings \? !!settings\.clear : !!dl\.transparent\)/);
+    assert.match(parts, /const scale = print \? 300 \/ 96 : settings \? \(settings\.width \? settings\.width \/ Math\.max\(1, c\.width\) : settings\.scale\) : dl\.scale \?\? 2;/);
     assert.match(parts, /\(dl\.quality \?\? 92\) \/ 100/);
     assert.match(parts, /pagesPicked\(dl\.pages, every\.length/);
     assert.match(parts, /dl\.cropMarks && c\.box\.bleed > 0/);

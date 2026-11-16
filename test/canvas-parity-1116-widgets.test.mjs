@@ -156,7 +156,10 @@ describe("Text: font combinations, the Text combination widget (row B, piece 3)"
 describe("options under Style (OptionSpec.tab)", () => {
   test("the panel draws them under Style, never under Content", () => {
     const src = read("src/design/ui/DesignBuilder.tsx");
-    assert.match(src, /optionShown\(w, def, o\)\)\.filter\(\(\[, o\]\) => o\.tab !== "style"\)\.filter/);
-    assert.match(src, /optionShown\(w, def, o\)\)\.filter\(\(\[, o\]\) => o\.tab === "style"\);/);
+    // review/1117: one implementation with Media Studio's. Content leaves out every tabbed option, and TabOptions
+    // (LogoPanels.tsx) draws the Style ones, and the Advanced ones, once.
+    assert.match(src, /filter\(\(\[, o\]\) => !o\.tab && \(!o\.modes/);
+    assert.match(src, /<TabOptions w=\{w\} def=\{def\} mode=\{mode\} studio=\{studioId\} tab="style"/);
+    assert.match(read("src/design/ui/LogoPanels.tsx"), /filter\(\(\[, o\]\) => o\.tab === tab &&/);
   });
 });

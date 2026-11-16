@@ -69,7 +69,8 @@ export const MODES: Record<ModeId, ModeConfig> = {
   },
   logo: {
     id: "logo", label: "Media Studio", studio: "Media Studio", page: "canvas", status: "built", phase: 3,
-    widgets: ["text-mark", "shape", "icon", "image"],
+    // The approved Media Studio mockup's list (16 Nov 2026): Logo template, Curved text and Monogram join the Logo group.
+    widgets: ["logo-template", "text-mark", "curved-text", "monogram", "shape", "icon", "image"],
     exports: ["svg", "png"],
     sizes: [PX(512, 512, "icon"), PX(1200, 400, "horizontal"), PX(800, 800, "primary")],
   },

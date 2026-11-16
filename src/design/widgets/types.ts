@@ -45,7 +45,15 @@ export interface SlotSpec {
 export interface OptionSpec {
   label: string;
   type: "select" | "number" | "bool" | "text" | "color";
-  choices?: { value: string; label: string }[];
+  /** A choice with a `tool` is listed only in a studio where that tool is on (Media Studio's clean-shape text effects, 16 Nov 2026). */
+  choices?: { value: string; label: string; tool?: string }[];
+  /**
+   * The right-panel tab it shows in: the Content tab when absent; "style" or
+   * "advanced" where the approved mockup puts it there (Media Studio: the
+   * Icon's Look and the Text mark's Tagline are under Style, 16 Nov 2026;
+   * Canvas parity: a Line's Color and Thickness, a Table's Cells, 16 Nov 2026).
+   */
+  tab?: "style" | "advanced";
   default: string | number | boolean;
   min?: number;
   max?: number;
@@ -78,11 +86,6 @@ export interface OptionSpec {
   heading?: string;
   /** One line under the field. */
   help?: string;
-  /**
-   * The right panel's tab it shows on: "style" puts it under Style (a Line's Color and
-   * Thickness, as the approved Canvas mockup draws them); absent = Content, as always.
-   */
-  tab?: "style";
 }
 
 export interface ScriptPart {

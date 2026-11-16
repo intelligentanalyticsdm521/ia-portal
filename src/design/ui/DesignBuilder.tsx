@@ -70,7 +70,13 @@ import { toolOn } from "../tools";
 import { optionShown, slotShown } from "../widgets/types";
 import { REMOVE_BACKGROUND } from "../imageTools";
 import { RemoveBackgroundField } from "./ImageTools";
-import { CanvasWidgetExtras, OptionField } from "./CanvasWidgetExtras";
+// Media Studio's logo tools (approved mockup MOCKUP_MEDIA_STUDIO_LOGO_2026-11-11, built 16 Nov 2026).
+import { CHANGE_WITH_AI, CleanVectorCheck, CombineShapesPanel, ImageLogoTools, LogoPageSettings, LogoTemplateAdvanced, LogoTemplateContent, LogoTemplateStyles, SaveAllDialog, ShapeLogoTools, TabOptions, tracePicture, WordsToShapesField, type SaveAllPayload } from "./LogoPanels";
+import { downloadSettings, placeLogoTemplate } from "../logoKit";
+import { loadLogoFonts } from "./logoFonts";
+import { downloadIconPack } from "./logoFiles";
+import type { LogoSet } from "../logo";
+import { CanvasWidgetExtras } from "./CanvasWidgetExtras";
 import { colorResolver } from "../canvas";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { useBrandIcon } from "./useBrandIcon";
@@ -145,6 +151,8 @@ export interface DesignBuilderProps {
   onSetBusinessLogo?: (svg: string, version: string) => Promise<void>;
   /** Logo/icon mode: keep the icon in the business's library. */
   onSaveIcon?: (svg: string) => Promise<void>;
+  /** Media Studio: Save all to Brand kit (every version to the library, the logo, the colors and fonts the person said yes to). */
+  onSaveAllToBrandKit?: (p: SaveAllPayload) => Promise<void>;
   /** A message from the screen that opened the builder (an upload that failed). */
   notice?: string | null;
   /** Social: the content plan item this post is for. */
@@ -525,6 +533,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const [picking, setPicking] = useState<{ current: ImageValue | null; resolve: (v: ImageValue | null) => void } | null>(null);
   // Ask ARGUS (the bar's one door to the AI, D-DESIGN-STUDIO-NO-ARGUS-CREATE): write words, make a picture.
   const [askOpen, setAskOpen] = useState(false);
+  // Media Studio's Ask IDA: then trace the picture into clean shapes (approved mockup, 16 Nov 2026; on by default as drawn).
+  const [askTrace, setAskTrace] = useState(true);
   const [askPrompt, setAskPrompt] = useState("");
   const [askBusy, setAskBusy] = useState<AskAction | null>(null);
   const [askOptions, setAskOptions] = useState<string[]>([]);
@@ -804,7 +814,21 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const meter = email ? sizeMeter(email) : null;
   // The PDF prints every page of a canvas design (pages, 11 Nov 2026 port).
   const allCanvasPages = useMemo(() => (isCanvas && site ? site.pages.map((p) => ({ ...p, theme: site.theme })) : undefined), [isCanvas, site]);
-  const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, kit, setMessage, allCanvasPages, page);
+  // Media Studio's Download settings (see-through PNG, its size, words as shapes in the SVG and PDF); the other canvases download as before.
+  const logoDl = mode === "logo" && doc ? downloadSettings(doc) : null;
+  const dlKey = logoDl ? JSON.stringify(logoDl) : "";
+  const dlSettings = useMemo(() => (logoDl ? { clear: logoDl.clear, scale: logoDl.scale, width: logoDl.width, outline: logoDl.signPdf } : null), [dlKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, kit, setMessage, allCanvasPages, dlSettings, page);
+  // The logo fonts: read once in Media Studio, so the canvas draws them, every SVG carries them and words turn into shapes.
+  useEffect(() => { if (mode === "logo") void loadLogoFonts(); }, [mode]);
+  // The business's own logo templates, for the Logo template widget's Yours (read when the widget is first selected).
+  const [logoYours, setLogoYours] = useState<{ id: string; name: string; site: DesignSite }[] | null>(null);
+  const selectedType = selected && site ? findInSite(site, page, selected)?.widget?.type ?? null : null;
+  useEffect(() => {
+    if (mode !== "logo" || selectedType !== "logo-template" || logoYours !== null || !lumen.ready) return;
+    listAccountTemplates(lumen, "logo").then((l) => setLogoYours(l.map((t) => ({ id: t.id, name: t.name, site: t.site }))), () => setLogoYours([]));
+  }, [mode, selectedType, logoYours, lumen]);
+  const [saveAll, setSaveAll] = useState<LogoSet[] | null>(null);
   // The colors this design already uses (every color control's "This design's colors"; Canvas parity 16 Nov 2026).
   const docColors = useMemo(() => (isCanvas && site ? documentColors(site) : []), [isCanvas, site]);
   const costs = useMemo(() => (compiled && doc ? effectCosts(doc, compiled, site ?? undefined) : []), [compiled, doc, site]);
@@ -1047,7 +1071,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     const sel = selected ? findInSite(s, page, selected)?.widget : null;
     const into = sel && holdsWidgets(sel) ? panelFor(sel, tabShown.current[sel.id] ?? 0)?.id ?? selected : selected;
     const r = addWidget(s, page, type, isCanvas ? null : into ?? (isEmail ? aboveFooter(d) : null), f);
-    return { site: isCanvas && r.id ? moveIntoCanvas(r.site, page, r.id) : r.site, id: r.id };
+    const placed = isCanvas && r.id ? moveIntoCanvas(r.site, page, r.id) : r.site;
+    // Media Studio's Logo template: a dashed frame around the whole logo, behind every part (approved mockup, 16 Nov 2026).
+    return { site: type === "logo-template" && r.id ? placeLogoTemplate(placed, page, r.id) : placed, id: r.id };
   };
 
   /* ── Ask ARGUS: the old My Brand editor's two actions, in the bar (D-DESIGN-STUDIO-NO-ARGUS-CREATE) ── */
@@ -1100,6 +1126,12 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
       commit(placed.site); setSelected(placed.id); setTab("content");
       setToast({ text: askImage ? "IDA's picture is in the selected Image. It is kept in your library too." : "IDA's picture is on the page. It is kept in your library too.", undo: true });
       setAskPrompt(""); closeAsk();
+      // Media Studio: the picture traced into clean shapes by our code (no more image uses), when the switch is on.
+      if (mode === "logo" && askTrace && toolOn(studioId, "trace")) {
+        const t = await tracePicture(placed.site, page, placed.id);
+        if (t.ok) { commit(t.site); setToast({ text: "IDA's picture is traced into clean shapes: an Icon widget you can recolor. Undo puts the picture back.", undo: true }); }
+        else setMessage(t.why);
+      }
     } catch (e) {
       setAskError(aiWriterMessage(e));
     } finally { setAskBusy(null); }
@@ -1479,6 +1511,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             <button type="button" style={ghost} onClick={exportsFor.jpg}>JPG</button>
             <button type="button" style={ghost} onClick={exportsFor.pdf}>PDF</button>
             <button type="button" style={ghost} onClick={exportsFor.svg}>SVG</button>
+            {/* Media Studio: the website icon pack in one click (approved mockup, 16 Nov 2026). */}
+            {mode === "logo" && doc && site && <button type="button" style={ghost} data-testid="ds-favicon-set" data-tour="ds-favicon-set" title="favicon.ico, PNG 16 to 512, the site file and a read-me, in one zip" onClick={() => { void downloadIconPack({ ...doc, theme: site.theme }, kit).catch((e) => setMessage((e as Error).message)); }}>Favicon set</button>}
             {props.account && (
               <select aria-label="Save to Media Library" data-testid="ds-to-library" data-tour="ds-to-library" title="Keep a PNG, JPG, PDF or SVG of this design in your Media Library" style={{ ...field, width: 170, padding: "5px 8px" }} value=""
                 onChange={(e) => { const f = e.target.value as LibraryFormat | ""; if (f) void toLibrary(f); }}>
@@ -1666,18 +1700,12 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                   canCopy={!!props.account} saveCopy={(s) => saveDesign(lumen, null, s)}
                   setMessage={setMessage} setToast={setToast} onPresent={() => setPresenting(true)} />
               )}
-              {mode === "logo" && (
-                <>
-                  {/* Logo starting points (item 23, M2): built from the business name; Undo puts the design back. */}
-                  <h4 style={h4}>Start from</h4>
-                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }} data-testid="logo-starts">
-                    {logoStartingPoints(site.name).map((t) => (
-                      <button key={t.id} type="button" style={smallBtn} onClick={() => { commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...t.site.pages[0], id: p.id, title: p.title } : p)) }); setSelected(null); setToast({ text: `Started from ${t.name}.`, undo: true }); }}>{t.name}</button>
-                    ))}
-                  </div>
-                  <h4 style={h4}>Versions</h4>
-                  <LogoVersionsPanel accent={productColor(product)} doc={{ ...doc!, theme: site.theme }} kit={kit} onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon} />
-                </>
+              {mode === "logo" && doc && (
+                // Start from, Layout, Versions, Small-size preview, Guides and Download settings (approved Media Studio mockup, 16 Nov 2026).
+                <LogoPageSettings site={site} page={page} doc={{ ...doc, theme: site.theme }} kit={kit} commit={commit} accent={productColor(product)}
+                  toast={(t) => setToast(t)} deselect={() => setSelected(null)}
+                  onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon}
+                  onSaveAll={props.onSaveAllToBrandKit ? (sets) => setSaveAll(sets) : undefined} />
               )}
               <h4 style={h4}>Layers</h4>
               <CanvasLayers doc={doc!} onSelect={(id, more) => (more ? toggleMore(id) : setSelected(id))}
@@ -1685,6 +1713,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                 onRename={(id, name) => commit(renameWidget(site, page, id, name))} />
               <h4 style={h4}>Brand checks</h4>
               {findings.length === 0 ? <p style={{ fontSize: 12, margin: 0, color: "#166534" }}>Everything uses your Brand kit.</p> : findings.map((f, i) => <button key={i} type="button" onClick={() => setSelected(f.id)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: 0, borderBottom: "1px solid #F1F5F9", padding: "6px 0", cursor: "pointer", fontSize: 12, color: "#0F1F2A" }}><strong>{f.message}</strong><br /><span style={{ color: "#475569" }}>{f.fix}</span></button>)}
+              {mode === "logo" && doc && toolOn(studioId, "logo-tools") && (
+                <CleanVectorCheck doc={doc} onTrace={(id) => { void tracePicture(site, page, id).then((r) => { if (!r.ok) { setMessage(r.why); return; } commit(r.site); setSelected(r.id); setToast({ text: "Traced into clean shapes. The Image widget is now an Icon widget you can recolor.", undo: true }); }); }} />
+              )}
               {/* Fix contrast (the old editor's, Canvas parity 16 Nov 2026): words too faint on the page, made dark or light. */}
               {toolOn(studioId, "canvas-page") && (() => {
                 const fx = fixContrast({ ...doc!, theme: site.theme }, kit);
@@ -1892,7 +1923,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               onGroup={(on) => commit(groupFrames(site, page, multi, on ? `g-${multi[0]}` : null))}
               onLock={(on) => commit(setFrames(site, page, Object.fromEntries(multi.map((id) => [id, { lock: on || undefined }]))))}
               onAlignPage={(v) => commit(setStyleMany(site, page, multi, styleDevice, { alignSelf: v }))}
-              onTidy={isCanvas && toolOn(studioId, "canvas-page") && doc ? (how) => { const items = multi.map((id) => framesOf(doc).find((i) => i.id === id)).filter((i): i is NonNullable<typeof i> => !!i); commit(setFrames(site, page, tidyFrames(items, how))); } : undefined} />
+              onTidy={isCanvas && toolOn(studioId, "canvas-page") && doc ? (how) => { const items = multi.map((id) => framesOf(doc).find((i) => i.id === id)).filter((i): i is NonNullable<typeof i> => !!i); commit(setFrames(site, page, tidyFrames(items, how))); } : undefined}
+              extra={mode === "logo" && toolOn(studioId, "logo-tools") && multi.every((id) => findInSite(site, page, id)?.widget?.type === "shape")
+                ? <CombineShapesPanel site={site} page={page} ids={multi} commit={commit} select={(id) => { setMulti([]); setSelected(id); }} toast={(t) => setToast(t)} /> : undefined} />
           )}
           {hit && multi.length < 2 && (() => {
             // D-BUILDER-PANEL-TABS: Content | Style | Advanced for every widget, column and section (the old single "Look" panel is gone).
@@ -2011,8 +2044,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                         // A tool's controls show only where the studio has that tool (design/tools.ts), and only while they apply (`when`);
                         // a control with a condition shows only while it holds (the plugin's own: Excerpt length only with Excerpt on).
                         const shownVal = (k: string) => { const v = w.options?.[k]; return v !== undefined ? v : def.options?.[k]?.default ?? ""; };
-                        // An option the definition puts under Style (OptionSpec.tab) is drawn there, not here.
-                        const entries = Object.entries(def.options).filter(([, o]) => (!o.modes || o.modes.includes(mode)) && toolOn(studioId, o.tool) && optionShown(w, def, o)).filter(([, o]) => o.tab !== "style").filter(([, o]) => !o.showIf || o.showIf(shownVal));
+                        // An option the definition puts under a tab (OptionSpec.tab: Style or Advanced) is drawn there, not here.
+                        const entries = Object.entries(def.options).filter(([, o]) => !o.tab && (!o.modes || o.modes.includes(mode)) && toolOn(studioId, o.tool) && optionShown(w, def, o)).filter(([, o]) => !o.showIf || o.showIf(shownVal));
                         const sections = [...new Set(entries.map(([, o]) => o.section ?? ""))];
                         const responsive = web && entries.some(([, o]) => o.responsive);
                         const dev = styleDevice;
@@ -2027,7 +2060,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                           const lbl = <span>{o.label}{key !== k ? ` (${dev === "tablet" ? "tablet" : "phone"})` : ""}{dot}{reset}</span>;
                           const one = (() => {
                             if (o.type === "color") return <ColorPick key={k} label={o.label} value={typeof v === "string" && v ? v : undefined} onChange={(c) => put(c ?? "")} />;
-                            if (o.type === "select") return <label key={k} style={label}>{lbl}<select style={field} value={String(v)} onChange={(e) => put(e.target.value)}>{o.choices!.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>;
+                            if (o.type === "select") return <label key={k} style={label}>{lbl}<select style={field} value={String(v)} onChange={(e) => put(e.target.value)}>{o.choices!.filter((c) => toolOn(studioId, c.tool) || String(v) === c.value).map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>;
                             if (o.type === "bool") return <label key={k} style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={v === true || v === "yes"} onChange={(e) => put(e.target.checked)} />{lbl}</label>;
                             if (o.type === "number") return <label key={k} style={label}>{lbl}<input type="number" style={field} min={o.min} max={o.max} value={Number(v)} onChange={(e) => put(Number(e.target.value))} /></label>;
                             return <label key={k} style={label}>{lbl}<input style={field} value={String(v)} onChange={(e) => put(e.target.value)} /></label>;
@@ -2130,6 +2163,22 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                             post={lumen.post} onDone={(img) => commit(setSlot(site, page, w.id, "image", img as unknown as SlotValue))} />
                         </Group>
                       )}
+                      {/* Media Studio (approved mockup, 16 Nov 2026): Trace into clean shapes and Change it with AI on a picture. */}
+                      {w.type === "image" && (toolOn(studioId, "trace") || toolOn(studioId, "image-ai-change")) && (
+                        <ImageLogoTools site={site} page={page} w={w} commit={commit} toast={(t) => setToast(t)} post={lumen.post}
+                          showTrace={toolOn(studioId, "trace")} showAi={toolOn(studioId, "image-ai-change")}
+                          aiAllowed={gate.allows(CHANGE_WITH_AI.feature, "spend")} aiLockedNeeds={gate.locked(CHANGE_WITH_AI.feature) ? gate.needs(CHANGE_WITH_AI.feature) : null} />
+                      )}
+                      {/* Shape > Outline: Outline to shape; a combined shape: Break apart. */}
+                      {w.type === "shape" && toolOn(studioId, "logo-tools") && (
+                        <Group title="Outline to shape" testId="ds-options-outline-to-shape">
+                          <ShapeLogoTools site={site} page={page} w={w} commit={commit} select={(id) => setSelected(id)} toast={(t) => setToast(t)} />
+                        </Group>
+                      )}
+                      {/* The Logo template widget: pick a template, start from your name, yours. */}
+                      {w.type === "logo-template" && doc && (
+                        <LogoTemplateContent site={site} page={page} doc={{ ...doc, theme: site.theme }} kit={kit} commit={commit} toast={(t) => setToast(t)} yours={logoYours} />
+                      )}
                     </>
                   )
                 )}
@@ -2231,9 +2280,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                 {tab === "style" && !hovering && (
                   <>
                     {deviceSwitch}
+                    {w && def && <TabOptions w={w} def={def} mode={mode} studio={studioId} tab="style" onPut={(k, v) => commit(setOption(site, page, w.id, k, v))} />}
+                    {w?.type === "logo-template" && <LogoTemplateStyles site={site} page={page} commit={commit} toast={(t) => setToast(t)} />}
                     {(hit.kind !== "widget" || (w && !NO_TYPE.has(w.type))) && (
                       <Group title="Typography" testId="ds-style-typography">
-                        <Typography st={st} set={set} fonts={fonts} canvas={isCanvas} />
+                        <Typography st={st} set={set} fonts={fonts} canvas={isCanvas} logoFonts={mode === "logo"} />
                       </Group>
                     )}
                     <Group title="Colors">
@@ -2257,16 +2308,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                         : <Alignment value={st.align} onChange={(v) => set({ align: v })} />}
                       {hit.kind === "column" && <Choice label="Widgets sit (top to bottom)" value={st.alignItems} onChange={(v) => set({ alignItems: v })} choices={[["", "Top"], ["center", "Middle"], ["end", "Bottom"]]} />}
                     </Group>
-                    {/* A widget's own options that its definition puts under Style (OptionSpec.tab "style"): a Line's Look, a Table's Cells. */}
-                    {w && def?.options && (() => {
-                      const so = Object.entries(def.options).filter(([, o]) => (!o.modes || o.modes.includes(mode)) && toolOn(studioId, o.tool) && optionShown(w, def, o)).filter(([, o]) => o.tab === "style");
-                      const secs = [...new Set(so.map(([, o]) => o.section ?? def.label))];
-                      return secs.map((sec) => (
-                        <Group key={sec} title={sec} testId={`ds-style-options-${sec.toLowerCase()}`}>
-                          {so.filter(([, o]) => (o.section ?? def.label) === sec).map(([k, o]) => <OptionField key={k} spec={o} value={w.options?.[k]} onChange={(x) => commit(setOption(site, page, w.id, k, x))} />)}
-                        </Group>
-                      ));
-                    })()}
+                    {/* A widget's own options under Style (OptionSpec.tab "style": a Line's Look, a Table's Cells, the Tagline) are drawn ONCE, by TabOptions at the top of Style (review/1117: Canvas parity and Media Studio each drew them). */}
                     {/* A picture's Frame and corners, and its Shadow (Canvas parity 16 Nov 2026, the approved Canvas mockup's Image > Style). */}
                     {isCanvas && w?.type === "image" && toolOn(studioId, "image-style") && (
                       <>
@@ -2304,6 +2346,19 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                 {tab === "advanced" && (
                   <>
                     {deviceSwitch}
+                    {w && def && <TabOptions w={w} def={def} mode={mode} studio={studioId} tab="advanced" onPut={(k, v) => commit(setOption(site, page, w.id, k, v))} />}
+                    {/* Advanced > This widget: a name only you see (approved Media Studio mockup; the Layers list shows it). */}
+                    {w && mode === "logo" && (
+                      <Group title="This widget" testId="ds-adv-this-widget">
+                        <label style={label}>Name (only you see it)
+                          <input style={field} data-testid="ds-widget-name" value={w.label ?? ""} placeholder={WIDGETS[w.type]?.label ?? w.type} onChange={(e) => commit(renameWidget(site, page, w.id, e.target.value))} />
+                        </label>
+                      </Group>
+                    )}
+                    {w && (w.type === "text-mark" || w.type === "curved-text") && toolOn(studioId, "logo-tools") && (
+                      <WordsToShapesField site={site} page={page} w={w} kit={kit} commit={commit} select={(id) => setSelected(id)} toast={(t) => setToast(t)} />
+                    )}
+                    {w?.type === "logo-template" && <LogoTemplateAdvanced />}
                     {/* Canvas parity (16 Nov 2026, the approved Canvas mockup's Advanced tab): Copy the look, and the widget's own name. */}
                     {isCanvas && w && toolOn(studioId, "canvas-page") && (
                       <>
@@ -2616,6 +2671,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                 <span data-testid="ds-ask-write-to"><strong>Write words:</strong> {writeTo}</span>
                 <span data-testid="ds-ask-picture-to"><strong>Make a picture:</strong> {pictureTo}</span>
               </div>
+              {mode === "logo" && toolOn(studioId, "trace") && (
+                <label style={{ ...label, display: "flex", gap: 8, alignItems: "center", fontWeight: 500 }}>
+                  <input type="checkbox" data-testid="ds-ask-trace" checked={askTrace} onChange={(e) => setAskTrace(e.target.checked)} />Then trace the picture into clean shapes
+                </label>
+              )}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <button type="button" data-testid="ds-ask-write" data-tour="ds-ask-write" style={{ ...smallBtn, padding: "8px 14px", fontWeight: 700 }}
                   disabled={!askPrompt.trim() || !!askBusy || g.write.state !== "allowed"} title={btnTitle("write", "Write a few options for the words; uses your AI and agent usage")}
@@ -2640,6 +2700,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
           </div>
         );
       })()}
+      {saveAll && doc && site && props.onSaveAllToBrandKit && (
+        <SaveAllDialog doc={{ ...doc, theme: site.theme }} kit={kit} sets={saveAll} accent={productColor(product)}
+          onClose={() => setSaveAll(null)}
+          onSave={async (p) => { await props.onSaveAllToBrandKit!(p); setToast({ text: `Saved: ${p.versions.length} versions in your Media Library, and the logo is your business logo${p.patch.colours || p.patch.fonts ? "; your Brand kit has the new colors and fonts" : ""}.` }); }} />
+      )}
       {picking && (
         <DesignMediaPicker accent={productColor(product)} current={picking.current} logoUrl={kit.logo_url} site={props.media ?? null}
           onDesign={doc ? imagesOf(doc) : []}

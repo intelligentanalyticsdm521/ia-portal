@@ -35,7 +35,7 @@ export function MediaStudioNew({ onClosed, children }: { onClosed?: () => void; 
   const { kit } = useBrandKit();
   const { active } = useAppState();
   const lumen = useLumenApi();
-  const { setBusinessLogo, saveIcon } = useLogoActions();
+  const { setBusinessLogo, saveIcon, saveAllToBrandKit } = useLogoActions();
   const business = active?.tenant?.tenantId ?? "business";
   const name = businessNameOf(active?.tenant);
   const [choosing, setChoosing] = useState(false);
@@ -101,6 +101,7 @@ export function MediaStudioNew({ onClosed, children }: { onClosed?: () => void; 
           account={{ id: null, templateId: open.templateId }}
           onSetBusinessLogo={setBusinessLogo}
           onSaveIcon={saveIcon}
+          onSaveAllToBrandKit={saveAllToBrandKit}
           onClose={() => { setOpen(null); onClosed?.(); }}
         />
       )}

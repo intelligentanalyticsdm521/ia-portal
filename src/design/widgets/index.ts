@@ -15,6 +15,7 @@ import { SHOP_WIDGETS } from "./shop";
 import { WORDPRESS_WIDGETS } from "../wordpress/widgets";
 import { PLAN_CALCULATOR } from "./planCalculator";
 import { ASK_EXAMPLE } from "./askExample";
+import { LOGO_WIDGETS } from "./logo";
 import { CANVAS_MORE_WIDGETS } from "./canvasMore";
 import { CANVAS_APP_WIDGETS } from "./canvasApps";
 import { DRAWING } from "./drawing";
@@ -35,6 +36,8 @@ const GROUPS: [string, WidgetDef[]][] = [
   ["planCalculator", [PLAN_CALCULATOR]],
   // A question and IDA's answer typed in turn, marked as a sample (getida.ai's hero, approved 15 Nov 2026).
   ["askExample", [ASK_EXAMPLE]],
+  // Media Studio's Logo template, Curved text and Monogram (approved Media Studio mockup, 16 Nov 2026).
+  ["logo", LOGO_WIDGETS],
   // Canvas Studio's Line, Graphic, Table and Text combination (approved Canvas mockup, 16 Nov 2026).
   ["canvasMore", CANVAS_MORE_WIDGETS],
   // Canvas Studio's Review card, Product card and Mockup (the approved Canvas mockup's Apps, 16 Nov 2026).

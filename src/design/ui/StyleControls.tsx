@@ -5,6 +5,7 @@
  */
 import { createContext, useContext, useEffect, useState } from "react";
 import { FONT_CHOICES, fontChoice } from "../fonts";
+import { LOGO_FONT_FAMILIES } from "../widgets/logo";
 import type { FlexSpec, Glow, Sides, StyleProps, StyleSet } from "../schema";
 import { field, label, smallBtn } from "./SlotEditors";
 import type { PartKind } from "../widgets/types";
@@ -245,7 +246,7 @@ const WEIGHT_NAMES: Record<number, string> = { 100: "Thin", 200: "Extra light", 
  * its unit; weight 100 to 900 for the chosen family; capitals (incl.
  * lowercase), style, line; line height, letter and word spacing; text shadow.
  */
-export function Typography({ st, set, fonts, compact, canvas }: { st: StyleProps; set: (p: Partial<StyleProps>) => void; fonts: { heading: string; body: string }; compact?: boolean; canvas?: boolean }) {
+export function Typography({ st, set, fonts, compact, canvas, logoFonts }: { st: StyleProps; set: (p: Partial<StyleProps>) => void; fonts: { heading: string; body: string }; compact?: boolean; canvas?: boolean; /** Media Studio's logo fonts (their files travel with every download; 16 Nov 2026). */ logoFonts?: boolean }) {
   const chosen = fontChoice(st.fontFamily);
   const weights = chosen?.weights ?? [300, 400, 500, 600, 700, 800, 900];
   const sh = st.textShadow;
@@ -260,6 +261,7 @@ export function Typography({ st, set, fonts, compact, canvas }: { st: StyleProps
           </optgroup>
           <optgroup label="On every computer">{FONT_CHOICES.filter((f) => f.kind === "system").map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}</optgroup>
           {!canvas && <optgroup label="Web fonts (loaded only when used)">{FONT_CHOICES.filter((f) => f.kind === "web").map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}</optgroup>}
+          {canvas && logoFonts && <optgroup label="Logo fonts">{FONT_CHOICES.filter((f) => f.kind === "web" && (LOGO_FONT_FAMILIES as readonly string[]).includes(f.label)).map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}</optgroup>}
           {st.fontFamily && st.fontFamily !== "heading" && st.fontFamily !== "body" && !chosen && <option value={st.fontFamily}>{st.fontFamily}</option>}
         </select>
       </label>

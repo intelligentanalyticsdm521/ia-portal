@@ -150,7 +150,8 @@ describe("Shapes: the full set, 60+ with more banners, bubbles and blobs (row E,
     assert.equal(new Set(SHAPE_KINDS.map((s) => s.label)).size, SHAPE_KINDS.length);
     for (const s of SHAPE_KINDS) if (s.d) assert.match(s.d, /^M[\d. ]/, s.value);
     for (const v of ["ribbon", "curved-banner", "bubble-round", "callout", "thought", "blob4", "blob5", "blob6", "starburst", "cloud"]) assert.ok(SHAPE_KINDS.some((s) => s.value === v), v);
-    assert.equal(WIDGETS.shape.options.kind.choices.length, shapeChoices().length);
+    // review/1117: plus Media Studio's Combined shape, a choice only where its tool (logo-tools) is on.
+    assert.equal(WIDGETS.shape.options.kind.choices.filter((c) => !c.tool).length, shapeChoices().length);
   });
   test("a new shape draws on the canvas", () => {
     assert.match(svgOf({ id: "s", type: "shape", content: {}, options: { kind: "cloud", fill: "#123456" }, frame: { x: 0, y: 0, w: 200, h: 100 } }), /<path d="M25 85 C10 85/);
