@@ -29,9 +29,12 @@ export const TOPIC: HelpTopic = {
     "how do I email a list",
     "where are my campaigns",
     "how do I see who opened my campaign",
+    "how do I A/B test a subject line",
+    "does an A/B test pick the winner by itself",
+    "my list is too small for an A/B test",
   ],
   minutes: 5,
-  updated: "2026-11-11",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What a campaign is",
@@ -52,6 +55,22 @@ export const TOPIC: HelpTopic = {
         "Write the message under Body. For Email Studio, click Open Email Studio: it opens on the start screen every studio has (pick a ready-made email or one of your templates, or start blank). Design it in the Design Studio: Send me a test mails it to you exactly as a real send would, Save draft keeps it in the campaign, and Use this email brings it back to the campaign.",
         "Click Save draft to keep it without sending.",
         "When it is ready, click Schedule, pick the day and time, and click Confirm schedule; or click Send now. An email cannot be taken back once it goes.",
+      ],
+    },
+    {
+      heading: "A/B test the subject line",
+      text: [
+        "An A/B test sends two subject lines to slices of your list and lets the better one go to everyone else. The body, the sender and the list are the same for both.",
+        "Tests that finish by themselves: after the wait you set (4 hours unless you change it), the test picks the winner and sends it to the people who were held back, then tells you how it went. Clicks pick the winner unless you choose opens, because Apple Mail can overstate opens. If the two are too close to call, your first email (A) is sent to everyone else and the note says so.",
+      ],
+      steps: [
+        "In the composer, switch on A/B test the subject line and type Subject B.",
+        "Under Test group, pick how much of the list takes part: 20% (10% get A, 10% get B), 50%, or 100% where no one waits. Everyone else waits for the winner.",
+        "Under Winner is the email with more, pick Clicks (the default) or Opens.",
+        "Leave the box ticked to have the test finish by itself, and change the hours if you like. Untick it and the rest of the list waits until you press Declare on the A/B Tests page.",
+        "If your list is small, a card says so in your own numbers (for example: with 420 people, each email in the test reaches about 42). Press Send one email to everyone, or Test anyway. A small list never blocks a test.",
+        "Save, then Send now or Schedule. When the wait is over you get a note, and the A/B Tests page shows the result: for example B won on clicks with both rates and how many people got it, or Too close to call.",
+        "If the winner could not be sent (for example your marketing email is paused), the A/B Tests page says why and offers Try sending to the rest again.",
       ],
     },
     {

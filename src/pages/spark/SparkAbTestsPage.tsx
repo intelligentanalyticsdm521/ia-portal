@@ -5,6 +5,10 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { loadAllCampaigns } from "../../lib/campaignListRow";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { Plus, Trophy, Beaker, Sparkles } from "lucide-react";
+import {
+  AB_AUTO_FINISH_OFF, abCanSendAgain, abFinishStatus, abSplitChoices, abSplitLabel,
+  type AbAutoFinishConfig,
+} from "../../lib/abAutoFinish";
 
 interface ABTest {
   id: number;
@@ -18,6 +22,12 @@ interface ABTest {
   started_at: string | null;
   completed_at: string | null;
   created_at: string;
+  /** Finish by itself (migration 319; absent while the server's switch is off). */
+  auto_finish?: boolean | number | null;
+  decision_hours?: number | null;
+  finish_state?: string | null;
+  finish_note?: string | null;
+  auto_picked?: boolean | number | null;
 }
 
 interface Campaign { id: number; name: string; status: string; }
@@ -27,8 +37,9 @@ interface Campaign { id: number; name: string; status: string; }
  * not an A-versus-B ratio. The page offers the composer's two choices only;
  * the old free 10-90 slider made tests the clamp no longer matched.
  */
-type AbSplit = 100 | 40;
-function splitLabel(pct: number): string {
+type AbSplit = number;
+function splitLabel(pct: number, finishesItself = false): string {
+  if (finishesItself) return abSplitLabel(pct);
   if (Number(pct) >= 100) return "Everyone, half and half";
   return `Test group of ${pct}%, then the winner goes to the rest`;
 }
@@ -55,6 +66,21 @@ export function SparkAbTestsPage() {
   const [form, setForm] = useState<{ name: string; a: string; b: string; split: AbSplit; metric: string }>({ name: "", a: "", b: "", split: 100, metric: "open_rate" });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
+  // Do tests finish by themselves on this server (the switch)? Off = this page reads as before.
+  const [cfg, setCfg] = useState<AbAutoFinishConfig>(AB_AUTO_FINISH_OFF);
+  const [retrying, setRetrying] = useState(false);
+
+  useEffect(() => {
+    if (!ready) return;
+    get<{ data: AbAutoFinishConfig }>("/api/v1/ab-tests/auto-finish")
+      .then((r) => {
+        const c = r?.data;
+        if (!c?.enabled) return;
+        setCfg(c);
+        setForm((f) => ({ ...f, metric: c.default_metric, split: 20 }));
+      })
+      .catch(() => { /* old behavior */ });
+  }, [ready, get]);
 
   const fetchTests = useCallback(async () => {
     if (!ready) return;
@@ -128,11 +154,24 @@ export function SparkAbTestsPage() {
         variant_b_campaign_id: Number(form.b),
         split_pct: form.split,
         winner_metric: form.metric,
+        ...(cfg.enabled ? { auto_finish: form.split < 100, decision_hours: cfg.decision_hours } : {}),
       });
       setCreating(false);
-      setForm({ name: "", a: "", b: "", split: 100, metric: "open_rate" });
+      setForm({ name: "", a: "", b: "", split: cfg.enabled ? 20 : 100, metric: cfg.enabled ? cfg.default_metric : "open_rate" });
       await fetchTests();
     } catch (err) { alert(`Failed: ${(err as Error).message}`); }
+  }
+
+  async function sendWinnerAgain(t: ABTest) {
+    setRetrying(true);
+    try {
+      await post(`/api/v1/ab-tests/${t.id}/send-winner-again`, {});
+      await fetchTests();
+      const r = await get<{ data: ABTest[] }>("/api/v1/ab-tests");
+      const fresh = (r?.data || []).find((x) => x.id === t.id);
+      if (fresh) setSelected(fresh);
+    } catch (err) { setError(err); }
+    finally { setRetrying(false); }
   }
 
   async function declareWinner(testId: number, winner: "A" | "B") {
@@ -173,7 +212,7 @@ export function SparkAbTestsPage() {
               <tr key={t.id} className="cursor-pointer hover:bg-slate-50" onClick={() => viewResults(t)}>
                 <td className="font-medium">{t.name}</td>
                 <td className="text-xs text-slate-600">#{t.variant_a_campaign_id} vs #{t.variant_b_campaign_id}</td>
-                <td className="text-xs">{splitLabel(t.split_pct)}</td>
+                <td className="text-xs">{splitLabel(t.split_pct, cfg.enabled)}</td>
                 <td className="text-xs uppercase">{t.winner_metric.replace("_", " ")}</td>
                 <td><span className={`px-2 py-0.5 rounded text-[11px] border ${t.status === "completed" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : t.status === "running" ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-slate-100 text-slate-600 border-slate-200"}`}>{t.status}</span></td>
                 <td>{t.winner_variant ? <span className="font-bold text-[#EF6C33]">{t.winner_variant}</span> : <span className="text-slate-400">—</span>}</td>
@@ -239,10 +278,14 @@ export function SparkAbTestsPage() {
             </div>
             <div>
               <label className="text-xs text-slate-600">Who gets the test</label>
-              <select value={form.split} onChange={(e) => setForm({ ...form, split: Number(e.target.value) === 40 ? 40 : 100 })} className="w-full text-sm border border-slate-300 rounded p-2">
-                <option value={100}>Everyone, half and half</option>
-                <option value={40}>A test group of 40%, then the winner goes to the rest</option>
+              <select value={form.split} onChange={(e) => setForm({ ...form, split: Number(e.target.value) })} className="w-full text-sm border border-slate-300 rounded p-2">
+                {abSplitChoices(cfg.enabled, form.split).map((n) => (
+                  <option key={n} value={n}>{cfg.enabled ? abSplitLabel(n) : n >= 100 ? "Everyone, half and half" : `A test group of ${n}%, then the winner goes to the rest`}</option>
+                ))}
               </select>
+              {cfg.enabled && form.split < 100 && (
+                <p className="mt-1 text-[11px] text-slate-500">After {cfg.decision_hours} hours the winner is picked and sent to everyone else. You'll get a note when it is sent, with the numbers.</p>
+              )}
             </div>
             <select value={form.metric} onChange={(e) => setForm({ ...form, metric: e.target.value })} className="w-full text-sm border border-slate-300 rounded p-2">
               <option value="open_rate">Open rate</option>
@@ -268,6 +311,20 @@ export function SparkAbTestsPage() {
               </div>
               <button onClick={() => setSelected(null)} className="text-xs text-slate-500 hover:text-slate-700">Close</button>
             </div>
+            {cfg.enabled && (
+              <p className="mb-3 text-sm text-slate-700" data-tour="ab-finish-note">
+                {abFinishStatus(selected)}
+                {selected.auto_picked ? " (picked by itself)" : ""}
+              </p>
+            )}
+            {cfg.enabled && abCanSendAgain(selected) && (
+              <div className="mb-3">
+                <button disabled={retrying} onClick={() => sendWinnerAgain(selected)}
+                  className="text-sm px-3 py-1.5 rounded border border-[#EF6C33] text-[#EF6C33] disabled:opacity-50">
+                  {retrying ? "Sending..." : "Try sending to the rest again"}
+                </button>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-3 mb-4">
               {(["A", "B"] as const).map(v => {
                 const r = results?.[v];
