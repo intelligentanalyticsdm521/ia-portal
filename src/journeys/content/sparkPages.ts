@@ -19,7 +19,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_contacts: {
     title: "Contacts: the foundation everything keys off",
     body:
-      "One row per human. Every campaign, automation, deal and score points back to a contact. CRMs don't die from missing features: they die when people stop trusting the data. Fifty contacts you trust beat five thousand you don't.",
+      "One row per human. Every campaign, automation, deal and score points back to a contact. CRMs don't die from missing features: they die when people stop trusting the data. Fifty contacts you trust beat five thousand you don't. From 80% of your plan's contacts an orange note here says how many you have, with the next plan or volume and its price; when they are all in use, Save contact shows a red box in the New contact drawer and the list stays.",
     onPage: [
       {
         // D4 (Brandon 2026-07-30): "Make sure the tours walk through the
@@ -142,7 +142,7 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_contact_import: {
     body:
-      "You already have a list somewhere: a spreadsheet, your phone, an old system. Map the columns once and SPARK skips duplicates instead of creating twins. This one page is usually the difference between a CRM that gets used and one that doesn't.",
+      "You already have a list somewhere: a spreadsheet, your phone, an old system. Map the columns once and SPARK skips duplicates instead of creating twins. This one page is usually the difference between a CRM that gets used and one that doesn't. Past your plan's contacts the import keeps the rows that fit and says so in the drawer (kept and held); held rows are not stored, so after you move up, import the same file again.",
   },
   spark_accounts: {
     body:

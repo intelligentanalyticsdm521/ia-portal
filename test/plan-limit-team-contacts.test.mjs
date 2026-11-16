@@ -65,3 +65,15 @@ test("campaign send past the month's emails: the box with the way up, never SPAR
   assert.match(src, /const lim = planLimitFromError\(err\);\s*if \(lim\) setSendLimit\(lim\);/);
   assert.match(src, /\{sendLimit && <PlanLimitBox limit=\{sendLimit\} className="mb-3" testid="campaign-send-limit" \/>\}/);
 });
+
+test("Gate B: the How To covers users and contacts, and the Team and Contacts stops say the messages", () => {
+  const how = read("src/help/howto/plan-limits.ts");
+  assert.match(how, /"oliver\.oliver_workers"/);
+  assert.match(how, /"spark\.spark_contacts"/);
+  assert.match(how, /heading: "Users \(OLIVER\)"/);
+  assert.match(how, /heading: "Contacts and emails \(SPARK\)"/);
+  assert.match(how, /Imported 400 of 500\. Kept 400, held 100\./);
+  assert.match(how, /A post counts in the month it goes out/);
+  assert.match(read("src/journeys/content/oliverPages.ts"), /Add worker shows a red box with Add an extra user and See OLIVER plans/);
+  assert.match(read("src/journeys/content/sparkPages.ts"), /Save contact shows a red box in the New contact drawer/);
+});

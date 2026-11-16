@@ -77,7 +77,7 @@ test("the way-up buttons go to Plan & Pricing at the product (or its add-ons)", 
 test("Gate B: the How To 'When you reach a plan limit' and the Social Hub and Media Studio stops teach the new messages", () => {
   const how = read("src/help/howto/plan-limits.ts");
   assert.match(how, /id: "plan-limits"/);
-  assert.match(how, /tour: \["arion\.my_brand_calendar", "arion\.my_brand_assets", "settings\.settings_plan_pricing"\]/);
+  assert.match(how, /tour: \[[^\]]*"arion\.my_brand_calendar", "arion\.my_brand_assets"[^\]]*"settings\.settings_plan_pricing"\]/);
   assert.match(how, /Your plan connects 1 social network\. Disconnect one, or upgrade to connect more\./);
   assert.match(how, /Your plan includes 10 GB of storage and it is full\./);
   assert.doesNotMatch(how, /\bX\b, LinkedIn|adds X\b/);

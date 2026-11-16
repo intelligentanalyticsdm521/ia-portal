@@ -17,11 +17,11 @@ export const TOPIC: HelpTopic = {
   title: "When you reach a plan limit",
   short: "Plan limits",
   answer:
-    "Some plans hold a number of things: social networks, social posts a month and storage in ARION. When you get close, an orange note on the page says how many you use and what is left; when the plan is full, a red box right where you pressed the button says the plan's number and the way up, with its price. What you typed stays. The way up opens {path} at that product.",
+    "Some plans hold a number of things: users in OLIVER, social networks, social posts a month and storage in ARION, contacts and emails a month in SPARK. When you get close, an orange note on the page says how many you use and what is left; when the plan is full, a red box right where you pressed the button says the plan's number and the way up, with its price. What you typed stays. The way up opens {path} at that product.",
   learn: "To learn what each message means and what to do:",
   path: ["Account menu (top right)", "Business settings", "Plan & Pricing"],
   open: { label: "Open Plan & Pricing", route: "/app/settings/plan-pricing" },
-  tour: ["arion.my_brand_calendar", "arion.my_brand_assets", "settings.settings_plan_pricing"],
+  tour: ["oliver.oliver_workers", "arion.my_brand_calendar", "arion.my_brand_assets", "spark.spark_contacts", "settings.settings_plan_pricing"],
   selfGuided: ["arion.my_brand_assets"],
   asks: [
     "my plan is full",
@@ -29,12 +29,13 @@ export const TOPIC: HelpTopic = {
     "why can't I connect instagram",
     "why can't I connect another social network",
     "why can't I post",
-    "my posts this month are used",
     "my storage is full",
     "why can't I upload",
-    "how do I get more storage",
-    "what does near your limit mean",
-    "orange note at the top of the page",
+    "why can't I add a crew member",
+    "how do I add an extra user",
+    "why were some contacts not imported",
+    "my contacts are full",
+    "why did my campaign not send",
   ],
   minutes: 3,
   updated: "2026-11-16",
@@ -63,7 +64,7 @@ export const TOPIC: HelpTopic = {
       heading: "Social posts a month (ARION Free)",
       text: [
         "ARION Free includes 10 social posts a month; Standard and up have no monthly number. From the 8th post an orange note on Social Hub counts them: \"This is post 8 of the 10 social posts a month your plan includes.\"",
-        "The 11th post shows a red box in the post window: \"Your plan includes 10 social posts a month, and this month's are used. Move up to ARION Standard for more, or post again next month.\" Your post stays in the window as you wrote it.",
+        "A post counts in the month it goes out, so you can plan next month's 10 posts now. The 11th post of a month shows a red box in the post window: \"Your plan includes 10 social posts a month, and this month's are used. Move up to ARION Standard for more, or post again next month.\" Your post stays in the window as you wrote it.",
       ],
     },
     {
@@ -76,6 +77,31 @@ export const TOPIC: HelpTopic = {
         "Go to Digital Presence → Creative Studio → Media Studio and press Upload.",
         "Pick a file and press Upload. If storage is full, the red box shows under the file.",
         "Delete files you no longer need, or press Move up to ARION Pro (or the next plan) and come back to press Upload again.",
+      ],
+    },
+    {
+      heading: "Users (OLIVER)",
+      text: [
+        "OLIVER Free and Standard include 1 user, Pro 5 and Business 10; on Standard and up you can add extra users on Plan & Pricing. This limit is switched on from 1 January 2027.",
+        "Near the number an orange note on Team says \"You are using 4 of the 5 users your Pro plan includes. Add an extra user on Plan & Pricing, or upgrade for more.\" At the number, Add worker shows the red box in the drawer with Add an extra user and See OLIVER plans, and what you typed stays. Nobody already on the team is switched off.",
+      ],
+      steps: [
+        "Go to Invoicing & Administration → Team → Workers and press + Add worker.",
+        "Fill in the person and press Add worker. If your plan has no user left, the red box shows at the top of the drawer.",
+        "Press Add an extra user (it opens Plan & Pricing at the OLIVER add-ons), then come back and press Add worker again.",
+      ],
+    },
+    {
+      heading: "Contacts and emails (SPARK)",
+      text: [
+        "SPARK Free includes 500 contacts and 1,000 emails a month. On a paid plan the volume you pick on the slider sets both, from 1,000 contacts and 5,000 emails up to 200,000 contacts and 500,000 emails.",
+        "From 80% the orange note on Contacts and Campaigns says how many you have, with the next plan or volume and its price. When contacts are full, Save contact shows the red box in the New contact drawer and the list stays. An import keeps the rows that fit and says so in the Import drawer, for example \"Imported 400 of 500. Kept 400, held 100.\" Held rows are not stored: after you move up, import the same file again and the ones already in are matched, not added twice. Someone already in your contacts is updated, never held, and website forms and the Lead Inbox are never held.",
+        "A campaign send that goes past the month's emails waits whole, with the red box in the campaign window and the way up: a bigger volume, or send the rest next month.",
+      ],
+      steps: [
+        "Go to CRM & Marketing → CRM → Contacts and press Import.",
+        "Pick your file and press Import. The answer shows in the drawer: how many were kept and how many were held.",
+        "If some were held, press the way-up button, choose a bigger volume on Plan & Pricing, then import the same file again.",
       ],
     },
   ],

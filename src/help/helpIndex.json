@@ -8179,19 +8179,20 @@
     "Plan & Pricing"
    ],
    "route": "/app/settings/plan-pricing",
-   "answer": "Some plans hold a number of things: social networks, social posts a month and storage in ARION. When you get close, an orange note on the page says how many you use and what is left; when the plan is full, a red box right where you pressed the button says the plan's number and the way up, with its price. What you typed stays. The way up opens Account menu (top right) → Business settings → Plan & Pricing at that product.",
+   "answer": "Some plans hold a number of things: users in OLIVER, social networks, social posts a month and storage in ARION, contacts and emails a month in SPARK. When you get close, an orange note on the page says how many you use and what is left; when the plan is full, a red box right where you pressed the button says the plan's number and the way up, with its price. What you typed stays. The way up opens Account menu (top right) → Business settings → Plan & Pricing at that product.",
    "asks": [
     "my plan is full",
     "I reached my plan limit",
     "why can't I connect instagram",
     "why can't I connect another social network",
     "why can't I post",
-    "my posts this month are used",
     "my storage is full",
     "why can't I upload",
-    "how do I get more storage",
-    "what does near your limit mean",
-    "orange note at the top of the page"
+    "why can't I add a crew member",
+    "how do I add an extra user",
+    "why were some contacts not imported",
+    "my contacts are full",
+    "why did my campaign not send"
    ],
    "synonyms": [
     "When you reach a plan limit"
