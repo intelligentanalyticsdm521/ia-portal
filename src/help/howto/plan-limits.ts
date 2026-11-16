@@ -50,7 +50,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Social networks (ARION)",
       text: [
-        "ARION Free connects 1 social network, Standard connects Facebook and Instagram, Pro adds LinkedIn, TikTok and YouTube, and Business connects several accounts per network.",
+        "ARION Free connects 1 social network, Standard connects Facebook and Instagram, Pro adds the other networks, and Business connects several accounts per network.",
         "Connect on a network your plan has no room for answers on Social Channels at once, with no sign-in window: \"Your plan connects 1 social network. Disconnect one, or upgrade to connect more.\" The button moves you up a plan. Reconnecting a network you already have is always allowed.",
       ],
       steps: [
