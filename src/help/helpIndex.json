@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 235,
-  "topics": 50
+  "topics": 51
  },
  "excluded": {
   "router_keys": {
@@ -8873,6 +8873,48 @@
    "inMenu": false,
    "parent": "spark_ia_insights_health",
    "topic": "growth-scorecard"
+  },
+  {
+   "id": "topic:referrals",
+   "kind": "topic",
+   "name": "Referrals",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Customer Success",
+   "path": [
+    "CRM & Marketing",
+    "Customer Success",
+    "Referrals"
+   ],
+   "route": "/app/services/spark_referrals",
+   "answer": "Referrals turns happy customers and partners into introductions. It lives in CRM & Marketing → Customer Success → Referrals: Referrals lists every friend sent your way and where each stands, Partners holds the accountants, suppliers and others who send you work, and Programs sets the form the link opens and the thank-you. Each customer's own link is in their contact window.",
+   "asks": [
+    "referral program",
+    "set up referrals",
+    "referral link",
+    "how do customers refer friends",
+    "referral partners",
+    "add an accountant who sends me work",
+    "thank a customer for a referral",
+    "mark a referral rewarded",
+    "who referred this customer"
+   ],
+   "synonyms": [
+    "Run a referral program with customers and partners"
+   ],
+   "feature": {
+    "key": "spark_referrals",
+    "product": "spark",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Pro"
+   },
+   "related": [],
+   "tourStep": "spark.spark_referrals",
+   "inMenu": false,
+   "parent": "spark_referrals",
+   "topic": "referrals"
   },
   {
    "id": "topic:oliver-basics",

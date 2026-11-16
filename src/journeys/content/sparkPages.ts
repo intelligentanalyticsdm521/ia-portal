@@ -7,6 +7,9 @@
 import type { PageContentMap } from "../pageGuide";
 import { BRAND } from "../../config/brand";
 
+/** Said by the new Referrals page's stops while its switch is off (16 Nov 2026, PLAN_IDA_WORK 6.4). */
+const REFERRALS_NOT_ON = "This part of Referrals shows once the new Referrals page is turned on for your business.";
+
 export const SPARK_PAGES: PageContentMap = {
   // ── Dashboard ───────────────────────────────────────────────────────────
   spark_overview: {
@@ -57,6 +60,15 @@ export const SPARK_PAGES: PageContentMap = {
         title: "A person's window: calls and lifecycle status",
         body:
           "Click a person to open their window. Under Call list, Add to call list puts them on your calls for today; if they are already on it you see the call and the five outcome buttons. Their lifecycle status, tags and notes are there too, so the whole picture is one click away.",
+      },
+      // 16 Nov 2026 (PLAN_IDA_WORK 6.4, MOCKUP_SPARK_REFERRALS section 2): a customer's referral link, behind the switch.
+      {
+        title: "A customer's referral link",
+        body:
+          "A customer's window shows their own referral link: your referral program's form with their code. Copy it, or Text it and Email it open your own texting or email app with a short message and the link. Friends who fill in your form from it show on Referrals as referred by this customer.",
+        targetSelector: '[data-tour="contact-referral-link"]',
+        placement: "top",
+        whenMissing: "Open a customer's window: the link shows for customers once the new Referrals page is on for your business and a program has its form.",
       },
     ],
     doIt: [
@@ -1095,7 +1107,21 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_referrals: {
     body:
-      "Turns happy customers into introductions with a trackable program. Referred customers close faster and churn less than any paid channel: this is just asking, systematically.",
+      "Turns happy customers into introductions with a trackable program. Referred customers close faster and churn less than any paid channel: this is just asking, systematically. With the new Referrals page on (16 Nov 2026), it has three tabs. Referrals: Referred this year, Became customers and Thank-yous to give, then every referral with the friend, who referred them and where it stands (Mark qualified, Decline, Mark rewarded with what you gave). Partners: the accountants, suppliers and others who send you work, each with their own link. Programs: the program's name, the form the link opens, the thank-you for your customer, the welcome for the friend, and when a referral counts. A customer's own link is in their contact window.",
+    // 16 Nov 2026 (PLAN_IDA_WORK 6.4, MOCKUP_SPARK_REFERRALS_2026-11-10): the new page's stops, behind its switch.
+    onPage: [
+      { title: "New program", body: "Sets up a referral program: its name, the form your customers' links open, the thank-you for your customer, a welcome for the friend, and when a referral counts.", targetSelector: "[data-tour=\"referrals-new-program\"]", placement: "bottom", whenMissing: REFERRALS_NOT_ON },
+      { title: "Referrals, Partners, Programs", body: "Referrals is every friend a customer or partner sent. Partners is the people who send you work. Programs is how the link and the thank-you work.", targetSelector: "[data-tour=\"referrals-tabs\"]", placement: "bottom", whenMissing: REFERRALS_NOT_ON },
+      { title: "Your numbers", body: "Referred this year, how many became customers, and the thank-yous you still owe.", targetSelector: "[data-tour=\"referrals-numbers\"]", placement: "bottom", whenMissing: REFERRALS_NOT_ON },
+      { title: "Each referral", body: "The friend, who referred them and where it stands. A referral counts by itself when the friend becomes a customer or pays their first invoice; Mark qualified counts it by hand. Mark rewarded asks what you gave, and shows it on the referral.", targetSelector: "[data-tour=\"referrals-list\"]", placement: "top", whenMissing: REFERRALS_NOT_ON },
+    ],
+    doIt: [
+      { targetSelector: "[data-referrals-tab=\"programs\"]", advance: "click", waitForMs: 8000, title: "Open Programs", body: "Click Programs.", placement: "bottom", whenMissing: REFERRALS_NOT_ON },
+      { targetSelector: "[data-tour=\"referrals-program\"]", advance: "next", waitForMs: 8000, title: "Your program", body: "Pick the form the link opens and write the thank-you for your customer, then Save. Until a form is picked, nobody has a link to share.", placement: "top", whenMissing: "No program yet: New program at the top makes one." },
+      { targetSelector: "[data-referrals-tab=\"partners\"]", advance: "click", waitForMs: 8000, title: "Open Partners", body: "Click Partners.", placement: "bottom", whenMissing: REFERRALS_NOT_ON },
+      { targetSelector: "[data-tour=\"referrals-add-partner\"]", advance: "next", waitForMs: 8000, title: "Add partner", body: "Add an accountant, supplier or anyone else who sends you work. Copy link gives them their own link.", placement: "left", whenMissing: REFERRALS_NOT_ON },
+      { targetSelector: "[data-referrals-tab=\"referrals\"]", advance: "click", waitForMs: 8000, title: "Back to Referrals", body: "Click Referrals: every friend sent your way shows here, with Mark qualified, Decline and Mark rewarded.", placement: "bottom", whenMissing: REFERRALS_NOT_ON },
+    ],
   },
 
   // ── AI Tools (gone 23 Oct 2026: AI Writer is in the composers; these are merged rows) ──
