@@ -25,6 +25,15 @@ test("ARION numbers on the page: 5 pages on Free, storage 1/10/50/200 GB, 3 webs
   assert.match(tiers, /3 websites included, \$29\.99 a month each extra/);
   assert.match(page, /Websites: 1 \/ 1 \/ 1 \/ 3 \(another on Business: \$29\.99 a month\)/);
   assert.doesNotMatch(page, /\$(24|19)\.99 a month each extra|another: \$29\.99 \/ \$24\.99/);
+  // SEO add-on (getida.ai Pricing, the IDA retail prices, 16 Nov 2026): Essentials $49.99, Growth $99.99, Authority
+  // $149.99; SEO Starter ($24.99) is retired in Stripe and IA's catalog, so no card and no upsell offers it.
+  const seo = page.slice(page.indexOf("const SEO_TIERS"), page.indexOf("];", page.indexOf("const SEO_TIERS")));
+  assert.deepEqual([...seo.matchAll(/\{ key: "(\w+)", name: "[^"]+", monthly: ([\d.]+)/g)].map((m) => [m[1], Number(m[2])]), [["essentials", 49.99], ["growth", 99.99], ["authority", 149.99]]);
+  for (const f of ["SeoCompetitors", "SeoKeywords", "SeoOverview", "SeoRankings", "SeoReports", "SeoSiteAudit"]) {
+    const src = fs.readFileSync(path.join(ROOT, "src", "arion", "pages", "seo", `${f}.tsx`), "utf8");
+    assert.doesNotMatch(src, /price="\$24\.99"|planName="Starter/, f);
+    assert.match(src, /price="\$49\.99"\s+planName="Essentials/, f);
+  }
   assert.match(tiers, /Google Business Profile: connect and view/);
   assert.match(tiers, /1 social network, 10 posts a month/);
   assert.doesNotMatch(tiers, /—|tenant|credits/i);

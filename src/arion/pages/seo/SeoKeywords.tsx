@@ -97,8 +97,8 @@ export function SeoKeywords({ focus }: { focus?: 'research' | 'add' } = {}) {
       <AddonUpsell
         title="SEO Tools: Add-on not active"
         description="Track keyword positions across Google, Bing, and AI search engines, research new keywords, and check any page against the keyword you want it found for."
-        price="$24.99"
-        planName="Starter"
+        price="$49.99"
+        planName="Essentials"
       />
     );
   }
