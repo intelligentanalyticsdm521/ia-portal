@@ -81,7 +81,8 @@ describe("the tool registry: each tool built once, switched on per studio", () =
 
   test("the panel filters every option by the studio's tools and by its `when` (DesignBuilder)", () => {
     const src = read("src/design/ui/DesignBuilder.tsx");
-    assert.match(src, /Object\.entries\(def\.options\)\.filter\(\(\[, o\]\) => \(!o\.modes \|\| o\.modes\.includes\(mode\)\) && toolOn\(studioId, o\.tool\) && optionShown\(w, def, o\)\)/);
+    // 16 Nov 2026 (Media Studio): an option under Style or Advanced (o.tab) leaves the Content tab; the same guards.
+    assert.match(src, /Object\.entries\(def\.options\)\.filter\(\(\[, o\]\) => !o\.tab && \(!o\.modes \|\| o\.modes\.includes\(mode\)\) && toolOn\(studioId, o\.tool\) && optionShown\(w, def, o\)\)/);
     assert.match(src, /const widgets = s\.widgets|widgetsForStudio\(props\.studio\)/);
     assert.match(read("src/design/studios.ts"), /d\.modes\.includes\(s\.mode\) && toolOn\(id, d\.tool\)/);
   });
@@ -105,7 +106,9 @@ describe("1. Shapes: the full set", () => {
     for (const s of PATH_SHAPES) assert.match(s.d, /^M[\d. ]/, s.value);
     assert.ok(SHAPE_KINDS.length >= 39);
     // The Shape widget's list is that set.
-    assert.deepEqual(WIDGETS.shape.options.kind.choices.map((c) => c.value), have);
+    // Plus Media Studio's Combined shape (Combine shapes and Outline to shape, 16 Nov 2026), listed only where the logo tools are on.
+    assert.deepEqual(WIDGETS.shape.options.kind.choices.map((c) => c.value), [...have, "custom"]);
+    assert.equal(WIDGETS.shape.options.kind.choices.find((c) => c.value === "custom").tool, "logo-tools");
     for (const m of ["designhub", "logo", "website", "document"]) assert.ok(WIDGETS.shape.modes.includes(m), m);
   });
 
@@ -293,7 +296,9 @@ describe("4. Image tools: crop, straighten, flip, adjust, remove background", ()
     assert.match(src, /\(w\.type === "image" \|\| w\.type === "frame"\) && toolOn\(studioId, "remove-background"\) && \(\s*<Group title="Remove background" testId="ds-options-remove-background">/);
     assert.match(src, /allowed=\{gate\.allows\(REMOVE_BACKGROUND\.feature, "spend"\)\}/);
     const ui = read("src/design/ui/ImageTools.tsx");
-    assert.match(ui, /Pick the picture from your Media Library to use Remove background\./);
+    // 16 Nov 2026 (Canvas parity): the same field also says Pull the subject out, so the words take the button's name.
+    assert.match(ui, /Pick the picture from your Media Library to use \$\{name\}\./);
+    assert.match(ui, /const name = subject \? "Pull the subject out" : "Remove background";/);
     for (const s of ["website", "wordpress", "landing", "document", "email", "newsletter", "canvas", "media"]) assert.ok(toolOn(s, "remove-background"), s);
   });
 });
@@ -387,7 +392,9 @@ describe("7. Chart", () => {
 describe("the not-yet list on Canvas Studio (Digital Presence > Creative Studio > Canvas Studio)", () => {
   test("every ported tool is off the list; what is still missing stays", () => {
     for (const gone of [/chart/i, /curved/i, /effect/i, /mask/i, /frame/i, /adjust/i, /remove background/i, /gradient/i, /more than one page/i]) assert.ok(!OLD_EDITOR_ONLY.some((x) => gone.test(x)), String(gone));
-    for (const stays of [/Italic, underline and strike/, /Pattern fills/, /Smart Resize/]) assert.ok(OLD_EDITOR_ONLY.some((x) => stays.test(x)), String(stays));
+    // 16 Nov 2026 (Canvas parity): italic, underline and strike and pattern fills are built too.
+    // Smart Resize, Brand Sync and Fix contrast are built as well (Copy into other sizes, Styles, Brand checks): the list is empty.
+    for (const built of [/Italic, underline and strike/, /Pattern fills/, /Smart Resize/]) assert.ok(!OLD_EDITOR_ONLY.some((x) => built.test(x)), String(built));
   });
 });
 

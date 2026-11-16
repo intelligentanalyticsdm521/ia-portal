@@ -22,6 +22,16 @@
 // surface itself never sees the tokens.
 //
 // DELETE source is platform-api too — `/social-oauth/:platform/:connectionId`.
+//
+// CHOOSE PAGES (16 Nov 2026, Brandon: "wouldn't we want just the direct page
+// access in case they have multiple pages?"). Only while platform-api's switch
+// SOCIAL_PAGE_PICKER_ENABLED is on (the connections answer says page_picker):
+// a sign-in that manages two or more pages posts `{ status: "choose_pages",
+// pickId }` instead of success, and the Choose pages window
+// (components/myBrand/ChoosePagesModal.tsx) asks which pages this business
+// posts to. A connected Facebook, Instagram or LinkedIn card gets Change pages
+// (POST /social-oauth/:platform/change-pages, no new sign-in), and lists every
+// connected page. Switch off: the page is as before.
 
 import { useCallback, useEffect, useState } from "react";
 import { Plug, Unplug, AlertTriangle, RefreshCcw, Lock, ShieldCheck, Loader2 } from "lucide-react";
@@ -32,7 +42,10 @@ import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { isTierGateError } from "../../hooks/useOliverApi";
+import { accountStepFor, connectRefusedBanner, type AccountStep } from "../../lib/socialConnectAccount";
 import { useUserAccess } from "../../hooks/useUserAccess";
+import { ChoosePagesModal } from "../../components/myBrand/ChoosePagesModal";
+import { PAGE_PICKER_NETWORKS, connectedPagesLabel } from "../../lib/socialPagePicker";
 import { PlanLimitBox, PlanLimitNotes } from "../../components/planLimit/PlanLimit";
 import { capFrom, publishLimitNote, type PlanCap, type PlanLimit } from "../../lib/planLimit";
 
@@ -154,8 +167,16 @@ export function SocialChannelsPage() {
   // Track which platform card is currently waiting on its OAuth popup so
   // we can show a transient "Opening…" state and disable the button.
   const [popupBusy, setPopupBusy] = useState<Platform | null>(null);
+  // The step before the sign-in window (16 Nov 2026,
+  // D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR): which account the network
+  // will use, Sign out first, Continue.
+  const [accountStep, setAccountStep] = useState<{ platform: Platform; step: AccountStep } | null>(null);
   // Per-platform disconnect spinner. Reset on success/failure.
   const [disconnectBusy, setDisconnectBusy] = useState<string | null>(null);
+  // Choose pages (platform-api switch SOCIAL_PAGE_PICKER_ENABLED, 16 Nov 2026).
+  const [pagePicker, setPagePicker] = useState(false);
+  const [pick, setPick] = useState<string | null>(null);
+  const [changeBusy, setChangeBusy] = useState<Platform | null>(null);
 
   // VITE_PLATFORM_API_BASE_URL is the bare host (both .env.local and
   // .env.production) — most platform-api routers mount at the root. The
@@ -191,6 +212,7 @@ export function SocialChannelsPage() {
       setNetworkRoom(room && typeof room === "object" && Array.isArray(room.networks)
         ? { limit: Number(room.limit), used: Number(room.used), networks: room.networks.map((x: unknown) => String(x).toLowerCase()), full: room.full === true, refusal: capFrom(room.refusal) }
         : null);
+      setPagePicker(body?.page_picker === true);
       // Only show the four core platforms (defensive — backend may add more).
       const allowed = new Set<string>(PLATFORMS.map((p) => p.key));
       setConnections(rows.filter((r) => allowed.has(String(r.platform))));
@@ -220,8 +242,11 @@ export function SocialChannelsPage() {
         // The "near your limit" note rides the popup's message (limitCap): the banner on this page.
         publishLimitNote(capFrom(data.limitCap));
         load();
+      } else if (data.status === "choose_pages" && typeof data.pickId === "string") {
+        // Two or more pages: the Choose pages window asks which ones.
+        setError(null);
+        setPick(data.pickId);
       } else if (data.status === "error") {
-        const platform = typeof data.platform === "string" ? data.platform : "channel";
         const reason = typeof data.error === "string" ? data.error : "unknown_error";
         // A plan limit: the sentence and the way up (the popup sends the sentence as message and the
         // shape as cap), never "Could not connect instagram: social_network_limit_reached".
@@ -231,7 +256,10 @@ export function SocialChannelsPage() {
           setError(null);
           setLimit({ code: reason, sentence, cap });
         } else {
-          setError(`Could not connect ${platform}: ${sentence || reason}`);
+          // The popup says what happened and how to fix it; the banner gives its
+          // plain title, never the code (it was "Could not connect linkedin:
+          // no_administered_organization").
+          setError(connectRefusedBanner(data));
         }
       }
     }
@@ -243,6 +271,8 @@ export function SocialChannelsPage() {
   // Build the start URL for the requested platform. The platform-api start
   // endpoint is intentionally public (state HMAC binds the tenant) — see
   // platform-api routes/social-oauth/meta.js for the rationale.
+  // Connect: LinkedIn, Facebook and Instagram first say which account they
+  // will use (accountStep); Continue opens the sign-in window.
   function openOAuthPopup(platform: Platform) {
     if (!activeTenantId || !platformBase) return;
     // 3.9 (Question 4, Recommended A): no network left on the plan and this is a new network: the
@@ -254,6 +284,17 @@ export function SocialChannelsPage() {
       return;
     }
     setLimit(null);
+    const step = accountStepFor(platform);
+    if (step) {
+      setAccountStep({ platform, step });
+      return;
+    }
+    launchOAuthPopup(platform);
+  }
+
+  function launchOAuthPopup(platform: Platform) {
+    if (!activeTenantId || !platformBase) return;
+    setAccountStep(null);
     setPopupBusy(platform);
     // Centered ~600x720 popup. We accept the browser may block this if
     // the click isn't a direct user action — the page button IS a user
@@ -284,6 +325,36 @@ export function SocialChannelsPage() {
         setPopupBusy((prev) => (prev === platform ? null : prev));
       }
     }, 700);
+  }
+
+  // Headers for platform-api, stable for the Choose pages window's effect.
+  const platformHeaders = useCallback(async (): Promise<Record<string, string>> => {
+    const token = await getToken();
+    return {
+      Authorization: `Bearer ${token.accessToken}`,
+      "x-tenant-key": activeTenantId || "",
+      ...emergencyActAsHeaders(),
+    };
+  }, [getToken, activeTenantId]);
+
+  // Change pages: a new list from the stored sign-in, then the same window.
+  async function changePages(platform: Platform) {
+    if (!platformBase || !activeTenantId) return;
+    setChangeBusy(platform);
+    setError(null);
+    try {
+      const res = await fetch(`${platformBase}/social-oauth/${platform}/change-pages`, {
+        method: "POST",
+        headers: await platformHeaders(),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body?.data?.pick_id) throw new Error(body?.message || `Could not list your pages (${res.status}).`);
+      setPick(body.data.pick_id);
+    } catch (err: unknown) {
+      setError((err as Error)?.message || "Could not list your pages.");
+    } finally {
+      setChangeBusy(null);
+    }
   }
 
   async function disconnectConnection(conn: SocialConnection) {
@@ -357,6 +428,14 @@ export function SocialChannelsPage() {
         </div>
       )}
 
+      {accountStep && (
+        <AccountStepDialog
+          step={accountStep.step}
+          onContinue={() => launchOAuthPopup(accountStep.platform)}
+          onCancel={() => setAccountStep(null)}
+        />
+      )}
+
       {loading ? (
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
           Loading connections…
@@ -369,6 +448,9 @@ export function SocialChannelsPage() {
             // planned) but can't be connected — the OAuth would fail anyway.
             const locked = !!def.comingSoon || gate.locked(def.featureKey);
             const needs = gate.needs(def.featureKey);
+            // Every page of this network connected now (several only with the picker).
+            const activePages = connections.filter((c) => c.platform === def.key && c.status === "active");
+            const canChoose = pagePicker && PAGE_PICKER_NETWORKS.includes(def.key);
             return (
               <ChannelCard
                 key={def.key}
@@ -381,10 +463,23 @@ export function SocialChannelsPage() {
                 locked={locked}
                 comingSoon={def.comingSoon}
                 needs={needs}
+                pageNames={canChoose && activePages.length > 1 ? activePages.map((c) => c.display_name || c.account_username || c.external_account_id) : undefined}
+                onChangePages={canChoose ? () => changePages(def.key) : undefined}
+                changeBusy={changeBusy === def.key}
               />
             );
           })}
         </div>
+      )}
+
+      {pick && platformBase && (
+        <ChoosePagesModal
+          pickId={pick}
+          platformBase={platformBase}
+          headers={platformHeaders}
+          onClose={() => setPick(null)}
+          onSaved={() => { load(); }}
+        />
       )}
 
       <ApprovalWorkflowToggle />
@@ -534,9 +629,14 @@ interface ChannelCardProps {
   comingSoon?: string;
   /** What to buy to connect it, in the catalog's words. */
   needs?: string;
+  /** Every connected page's name, when this business has several on the network (Choose pages on). */
+  pageNames?: Array<string | null>;
+  /** Change pages (Choose pages on, Facebook / Instagram / LinkedIn). */
+  onChangePages?: () => void;
+  changeBusy?: boolean;
 }
 
-function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisconnect, locked = false, comingSoon, needs = "a higher plan" }: ChannelCardProps) {
+function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisconnect, locked = false, comingSoon, needs = "a higher plan", pageNames, onChangePages, changeBusy = false }: ChannelCardProps) {
   const state: "none" | "active" | "expired" =
     !connection ? "none" :
     connection.status === "active" ? "active" :
@@ -552,7 +652,10 @@ function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisco
           <div className="text-base font-semibold text-slate-900">{def.name}</div>
           <div className="text-xs">
             {state === "none" && <span className="text-slate-500">Not connected</span>}
-            {state === "active" && (
+            {state === "active" && pageNames && pageNames.length > 1 && (
+              <span className="font-medium text-emerald-700">{connectedPagesLabel(pageNames)}</span>
+            )}
+            {state === "active" && !(pageNames && pageNames.length > 1) && (
               <span className="font-medium text-emerald-700">
                 Connected{handle ? ` as @${handle}` : ""}
               </span>
@@ -605,6 +708,19 @@ function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisco
             {busy ? "Opening…" : "Connect"}
           </button>
         )}
+        {state === "active" && onChangePages && (
+          <button
+            type="button"
+            onClick={onChangePages}
+            disabled={changeBusy}
+            data-tour="social-change-pages"
+            title="Choose which of your pages this business posts to"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#2563eb] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1d4ed8] disabled:opacity-60"
+          >
+            <Plug className="h-3.5 w-3.5" />
+            {changeBusy ? "Opening…" : "Change pages"}
+          </button>
+        )}
         {state === "active" && (
           <button
             type="button"
@@ -638,6 +754,61 @@ function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisco
             </button>
           </>
         )}
+      </div>
+    </div>
+  );
+}
+
+// The step before a social sign-in (16 Nov 2026): which account the network will
+// use, a sign-out link (new tab), Continue opens the sign-in window, Cancel.
+function AccountStepDialog({ step, onContinue, onCancel }: { step: AccountStep; onContinue: () => void; onCancel: () => void }) {
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) { if (e.key === "Escape") onCancel(); }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" role="presentation" onClick={onCancel}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="social-account-step-title"
+        data-tour="social-account-step"
+        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="social-account-step-title" className="text-lg font-semibold text-slate-900">{step.title}</h2>
+        {step.lines.map((line) => (
+          <p key={line} className="mt-2 text-sm text-slate-600">{line}</p>
+        ))}
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <a
+            href={step.signOutUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-tour="social-account-signout"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            {step.signOutLabel}
+          </a>
+          <button
+            type="button"
+            onClick={onContinue}
+            data-tour="social-account-continue"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#2563eb] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1d4ed8]"
+          >
+            <Plug className="h-3.5 w-3.5" />
+            Continue
+          </button>
+          <button
+            type="button"
+            onClick={onCancel}
+            data-tour="social-account-cancel"
+            className="ml-auto text-xs font-semibold text-slate-500 hover:underline"
+          >
+            Cancel
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -60,13 +60,17 @@ export const MODES: Record<ModeId, ModeConfig> = {
   designhub: {
     id: "designhub", label: "Canvas Studio", studio: "Canvas Studio", page: "canvas", status: "built", phase: 3,
     // Frame, Grid and Chart: ported from the older Creative Studio (11 Nov 2026).
-    widgets: ["heading", "text", "image", "shape", "icon", "qr-code", "button", "icon-list", "divider", "site-logo", "frame", "photo-grid", "chart"],
+    // Line, Graphic, Table and Text combination: the approved Canvas mockup (Canvas parity, 16 Nov 2026), in its order.
+    widgets: ["heading", "text", "image", "shape", "icon", "qr-code", "button", "icon-list", "divider", "site-logo", "text-combo", "line", "graphic", "frame", "photo-grid", "chart", "table",
+      // The mockup's Apps (16 Nov 2026): Review card, Product card, Countdown, Mockup.
+      "review-card", "product-card", "countdown", "mockup", "drawing", "template", "your-designs"],
     exports: ["png", "jpg", "pdf"],
     sizes: [PX(1080, 1080, "square"), PX(1920, 1080, "presentation"), IN(8.5, 11, "flyer-letter", 0.125), IN(3.5, 2, "business-card", 0.125), IN(4, 6, "postcard", 0.125), IN(24, 36, "poster", 0.125)],
   },
   logo: {
     id: "logo", label: "Media Studio", studio: "Media Studio", page: "canvas", status: "built", phase: 3,
-    widgets: ["text-mark", "shape", "icon", "image"],
+    // The approved Media Studio mockup's list (16 Nov 2026): Logo template, Curved text and Monogram join the Logo group.
+    widgets: ["logo-template", "text-mark", "curved-text", "monogram", "shape", "icon", "image"],
     exports: ["svg", "png"],
     sizes: [PX(512, 512, "icon"), PX(1200, 400, "horizontal"), PX(800, 800, "primary")],
   },

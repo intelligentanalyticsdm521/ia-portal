@@ -40,7 +40,7 @@ const SCOPE_TOPICS = [
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal",
   "stella-basics", "bank-inbox", "import-statement", "reports-close-month", "custom-reports",
   // 11 Nov 2026: website-comments, Allow comments (off by default) in Settings > ARION > Publishing.
-  "arion-basics", "ai-website-build", "add-a-website", "free-website" /* 16 Nov 2026: ARION Free */, "site-migration", "design-studio-web-page", "website-mega-menu" /* 15 Nov 2026: Build a mega menu */, "website-comments", "creative-studio-posts", "blog-page", "seo-basics",
+  "arion-basics", "ai-website-build", "add-a-website", "free-website" /* 16 Nov 2026: ARION Free */, "site-migration", "design-studio-web-page", "website-mega-menu" /* 15 Nov 2026: Build a mega menu */, "website-comments", "creative-studio-posts", "media-studio-logo" /* 16 Nov 2026: Make your logo in Media Studio */, "blog-page", "seo-basics",
   // 15 Nov 2026: headers-footers joined (MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15).
   "headers-footers",
   "argus-basics", "argus-permissions", "how-ida-learns", "agents-playbook-needs-you",

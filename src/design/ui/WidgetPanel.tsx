@@ -13,7 +13,7 @@ import {
   Anchor, BadgeCheck, Bell, Box, Calculator, ChartBar, Code, CodeXml, FileText, Form, GalleryHorizontal, Hash, Heading, HeartHandshake,
   IdCard, Image, Images, ListChecks, ListCollapse, Map, Megaphone, Menu, Minus, MousePointerClick, MoveVertical, Music, Navigation,
   Newspaper, Package, PanelBottom, PanelsTopLeft, QrCode, Quote, Receipt, Rotate3d, Rows2, SeparatorHorizontal, Shapes, Share2,
-  ShoppingBag, ShoppingCart, Signature, Star, Tag, TextCursorInput, Timer, Type, TypeOutline, Video, type LucideIcon,
+  ShoppingBag, ShoppingCart, Signature, Star, Tag, TextCursorInput, Timer, Type, TypeOutline, Video, Shirt, type LucideIcon,
 } from "lucide-react";
 import type { ModeId } from "../schema";
 import type { WidgetLock } from "../../builder/tier";
@@ -32,6 +32,8 @@ const ICONS: Record<string, LucideIcon> = {
   posts: Newspaper, "shop-grid": ShoppingBag, "shop-product": Package, "shop-cart": ShoppingCart, donate: HeartHandshake, "qr-code": QrCode,
   shape: Shapes, "text-mark": Type, signature: Signature, "data-field": TextCursorInput, "line-items": Receipt, totals: Calculator,
   "page-break": SeparatorHorizontal, "proposal-block": FileText, "email-footer": PanelBottom,
+  // Canvas parity (16 Nov 2026): the approved Canvas mockup's new tiles.
+  line: Spline, graphic: Sparkles, table: Table2, "text-combo": TextQuote, "review-card": Quote, "product-card": Package, mockup: Shirt, drawing: PenLine, template: PanelsTopLeft, "your-designs": Files,
 };
 
 /**

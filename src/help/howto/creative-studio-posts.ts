@@ -7,7 +7,9 @@ import { BRAND } from "../../config/brand";
 // (Social Hub and its post builder), src/pages/myBrand/TemplateStudioPage.tsx (Canvas Studio), AssetLibraryPage.tsx (Media Studio)
 // and, 11 Nov 2026, src/design/ui/PostPictureStudio.tsx with src/design/postPicture.ts (Create this with Canvas Studio,
 // Edit in Media Studio and Use in this post, from inside the post builder)
-// and, 16 Nov 2026, src/pages/myBrand/SocialChannelsPage.tsx (Connect on the LinkedIn card)
+// and, 16 Nov 2026, src/pages/myBrand/SocialChannelsPage.tsx (Connect on the LinkedIn card; the step
+// before the sign-in, src/lib/socialConnectAccount.ts, and the page that says why a connect was refused,
+// platform-api lib/socialOAuth/callbackHtml.js: D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR)
 // and src/pages/myBrand/BrandKitPage.tsx (Brand kit). 11 Nov 2026 (the port of the older Creative Studio's
 // tools): src/design/tools.ts, src/design/widgets/toolOptions.ts and design.ts (Shape, Frame, Grid, Chart),
 // src/design/ui/StyleControls.tsx (Text gradient, Background), src/design/ui/ImageTools.tsx (Remove background)
@@ -60,11 +62,34 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: connect your LinkedIn company page",
       steps: [
-        "Open Digital Presence → Creative Studio → Social Hub and press Connect a channel (in the post builder, Connect → beside a channel that says Not connected). Social Channels opens.",
-        "On the LinkedIn card, press Connect. A LinkedIn window opens.",
-        "Sign in to LinkedIn as a person who manages your company page on LinkedIn, then press Allow.",
+        "Open Digital Presence → Creative Studio → Social Hub and press + New post. Under Destinations, LinkedIn says Not connected, with a Connect link beside it: press that link. Social Channels opens. (With no posts yet, Social Hub's Connect a channel opens it too, and so does Connect LinkedIn in Ask IDA's answer.)",
+        "On the LinkedIn card, press Connect. Connect LinkedIn says LinkedIn will use the account you're signed in to in this browser.",
+        "If that is not the LinkedIn account that is an admin of your company page, press Sign out of LinkedIn first (LinkedIn opens in a new tab and signs you out), then come back.",
+        "Press Continue. A LinkedIn window opens. Sign in as the person who manages your company page, then press Allow.",
+        "If you manage more than one LinkedIn page, the window closes and Choose LinkedIn pages opens on Social Channels: tick the page this business posts to (only that one), then press Save.",
         "The window closes and the LinkedIn card says Connected with your company page's name. Posts go out as the company page, not as you.",
+        "If the window says This LinkedIn account does not manage a company page, the account that signed in is not an admin of a page: press Sign out of LinkedIn, then Try again and sign in with the account that manages your page, or ask an admin of the page to add your account as an admin with full access. Back to Social Channels closes the window.",
         "LinkedIn posts are feed posts only (no Stories or Reels). Under Destinations in the post builder, tick LinkedIn.",
+      ],
+    },
+    {
+      heading: "Steps: connect Facebook or Instagram, with the right account",
+      steps: [
+        "Open Digital Presence → Creative Studio → Social Hub and press + New post. Under Destinations, press the Connect link beside Facebook (or Instagram). Social Channels opens. (With no posts yet, Social Hub's Connect a channel opens it too.)",
+        "On the Facebook (or Instagram) card, press Connect. Connect Facebook says Facebook will use the account you're signed in to in this browser. Instagram connects through Facebook, so it says the same.",
+        "If that is not the Facebook account that manages your Facebook Page, press Open Facebook to sign out, log out from your profile menu there, then come back.",
+        "Press Continue. Sign in to Facebook, choose your Page (and, for Instagram, the Page your Instagram business account is linked to), then allow it.",
+        "If the window says the account does not manage a Facebook Page, or no Instagram business account is linked to your Page, it says how to fix it, with Try again and Back to Social Channels.",
+      ],
+    },
+    {
+      heading: "Steps: choose which page this business posts to",
+      steps: [
+        "Open Digital Presence → Creative Studio → Social Hub and press + New post. Under Destinations, press the Connect link beside the network that says Not connected. Social Channels opens. (With no posts yet, Social Hub's Connect a channel opens it too.)",
+        "On the Facebook, Instagram or LinkedIn card, press Connect and sign in as a person who manages the page.",
+        "If that sign-in manages more than one page (or Instagram account), the window closes and Choose Facebook pages, Choose Instagram accounts or Choose LinkedIn pages opens. Each page shows its name; an Instagram account shows the Facebook Page it is linked to; a page this business already uses says Connected now.",
+        "Tick the page this business posts to, then press Save. Cancel changes nothing. Your plan connects one page per network; Business connects several, and then each ticked page is its own connection.",
+        "To choose again later, press Change pages on the connected card. The same window opens without signing in again. Unticking a page that is connected now removes it from this business.",
       ],
     },
     {
@@ -73,7 +98,7 @@ export const TOPIC: HelpTopic = {
         "Open Digital Presence → Creative Studio → Social Hub.",
         "Press + New post. The post builder opens.",
         "Under Content type, pick Post, Story or Reel. Stories and Reels go to Facebook and Instagram only.",
-        "Under Destinations, pick the channels it goes to. A channel that is not connected says Not connected; its Connect a channel link connects it.",
+        "Under Destinations, pick the channels it goes to. A channel that is not connected says Not connected; the Connect link beside it opens Social Channels to connect it.",
         "Under Body, type your post in What do you want to share today?. Customize per platform lets you write a different version for each channel. The preview shows how it looks on each.",
         "Add a picture with Upload or Add from Asset Library. A Reel needs a video: Upload takes an MP4, MOV or WEBM video (up to 250 MB on Standard and 500 MB on Pro and Business), or pick one you keep in your Media Library.",
         "To make the picture for this post, press Create this with Canvas Studio. Canvas Studio opens at the post's size, said under the buttons: Square post (1080 x 1080) for a feed post, Story (1080 x 1920) for a Story or a Reel, LinkedIn (1200 x 627) or X post (1600 x 900) when the post goes only there. Make the picture, then press Use in this post: it is kept in your Media Library and attached to this post, and your words, channels and schedule are as you left them. Back to the post leaves without adding it.",
@@ -116,7 +141,33 @@ export const TOPIC: HelpTopic = {
         "Frame: on the left, click Frame, then pick its Picture and its Shape (circle, arch, blob, heart, any shape of the set), a Border color and Border width, and the Empty frame color it shows until a picture is in it.",
         "Grid: on the left, click Grid (a photo collage). Pick a Layout (two or three side by side, two by two, one big and two small, two small and one wide, three by two, three by three), the Spacing (px) and Corner radius, and a picture for each cell under Pictures.",
         "Chart: on the left, click Chart. Pick the Chart type (Bars, Line, Pie, Ring or Progress) and type the labels and numbers in its Data table. Write the numbers on it shows each value, with Before each number and After each number for a $ or a %.",
-        "Pages (Canvas Studio): the strip under the design lists its pages. + Add page adds an empty page after the open one, at the same size and background; Duplicate copies the open page; Move left and Move right reorder it; Delete page removes it (Undo puts it back). A design holds up to 20 pages. The top bar keeps the design's name on every page; the strip says which page is open (Page 2 of 2). PDF prints every page; PNG, JPG and SVG are the page that is open.",
+        "Pages (Canvas Studio): the strip under the design lists its pages. Grid, at the end of the strip, shows every page at once: click one to open it. + Add page adds an empty page after the open one, at the same size and background; Duplicate copies the open page; Move left and Move right reorder it; Delete page removes it (Undo puts it back). A design holds up to 20 pages. The top bar keeps the design's name on every page; the strip says which page is open (Page 2 of 2). PDF prints every page; PNG, JPG and SVG are the page that is open.",
+      ],
+    },
+    {
+      heading: "Steps: everything else in Canvas Studio (16 Nov 2026)",
+      steps: [
+        "Open Digital Presence → Creative Studio → Canvas Studio and open a design (or + New Canvas).",
+        "Words: select a Heading or Text and open Style. Under Typography, B, I, U and S make it bold, italic, underlined or struck through; aA steps through ALL CAPS, lowercase and Title Case; List puts bullets, then numbers, in front of each line. Under Content, Text, More shapes puts the letters one under another (Vertical) or runs the words along a wave (On a path, with How high the wave goes); Curve wins when both are set.",
+        "Ask IDA for words: select a Heading or Text. Under Content, Ask IDA has Ask IDA to rewrite, Shorter and Friendlier. IDA gives three options: click one to use it (Undo puts yours back). Each uses your AI and agent usage.",
+        "Text combination: on the left, click Text combination. Under Combination, pick Big sale, Thank you, Now open, 20% off, Grand opening, Book today, Save the date or We're hiring; type your own words in First line and Second line. The accent line's color is under Style.",
+        "Pictures: select an Image. Under Content, Filters has Warm, Cool, Faded, Dramatic, Black and white, Sepia and Two colors (a Dark parts color and a Light parts color). Under Style, Frame and corners rounds the corners and adds a border (width and color), and Shadow has Drop, Glow, Outline and Curved. A new picture keeps the place, size and crop of the one it replaces. Under Content, Change it with AI has Pull the subject out: the subject becomes its own Image over the picture, its background taken out, so you can move it or put words behind it (a picture from your Media Library, on the plan with the background remover).",
+        "Shapes: the Shape list has 65 shapes now (more banners, bubbles, blobs and stars, a cloud, a moon, a ticket). Under the Shape's settings, Pattern lays Stripes, Dots, Grid or Checks over the fill, with a Pattern color, Pattern size and (stripes) Pattern turn.",
+        "Flip: select words or a shape. Under Position and size, Flip left to right and Flip top to bottom mirror it. A picture flips under its own Flip.",
+        "Line: on the left, click Line. Kind is Straight, Arrow, Two-way, Elbow or Curve; Dashes is Solid, Dashes or Dots; Ends is None, Arrow, Dot or Bar. Color and Thickness are under Style. Drag the round handle to turn it.",
+        "Graphic: on the left, click Graphic, then pick one in the right panel: search (try leaf, sale or snow) or Show Illustrations, Hand-drawn, Seasonal or Stickers. Every graphic is drawn by us, free to use and to sell on what you make. Its colors and line thickness are under Style.",
+        "Table: on the left, click Table. Set Rows, Columns and Header row; type the cells one row per line with | between cells. Paste from a spreadsheet takes cells you copied (Ctrl+V into the box, then Use these). Merge cells joins cells in a row (Row, From column, To column). Header, Cell, Line and Words colors are under Style.",
+        "Chart: under its settings, Paste from a spreadsheet fills the data table from a label column and a number column.",
+        "Review card, Product card, Countdown and Mockup: on the left under General and Design. A Review card shows the words, the name and the stars; a Product card its picture, name, price and an Order button; a Countdown the days, hours and minutes left (or Days only) when the design is drawn or downloaded; a Mockup your Brand kit logo (or a picture you choose) on a Van, Shirt, Yard sign, Business card or Phone, in its color.",
+        "Drawing: on the left, click Drawing. With it selected and Draw pressed, draw inside the dashed box (hold Shift for a straight line). Tool is Pen, Marker, Highlighter or Eraser, with Color, Thickness, See-through and Smooth my lines. Move or resize it lets you drag it again; Clear the drawing takes every line away.",
+        "Template: on the left, click Template. In the right panel, pick For (This size, or Any size refit to this page), search or pick a kind, then a template under Ours or Yours, then Load it: Replace this page or Add as a new page, and press Load. Each part of the template becomes its own widget and the Template box goes.",
+        "Your designs: on the left, click Your designs, pick another of your designs, then Add its pages to this design. Its pages come after the last page, refit to this size; the other design is not changed.",
+        "Several at once: Shift-click two or more. Tidy up has Equal gaps, Match widths and Match heights.",
+        "Copy the look: select a piece, open Advanced and press Copy the look; select another and press Paste the look (or Ctrl+Shift+V). Advanced also has This widget > Name, the name only you see in Layers; in Layers, double-click a name to rename it too.",
+        "The page: click an empty part of the design. Under This design: Photo or pattern behind it (Photo… opens your pictures; Stripes, Dots, Grid or Checks with a color and size). Copy into other sizes: tick the sizes, then Copy and resize; each is a new design in Your designs, refit to its size, and this one stays as it is. Layouts for this page: Photo top, Photo left or Full photo arrange the biggest picture and the words. Styles: Your brand, Warm, Bold serif and clean, Rounded and friendly color the page, words and shapes on every page; click the same one again to shuffle. Guides: Rulers, Margins, Bleed and cut line (print), Ready guides (3 columns, 12 columns, 3 by 3); they show here only. Page notes: notes for you or the printer.",
+        "Downloads: under This design, Download settings: See-through background (PNG), PNG and JPG size (1x, 2x, 3x), JPG quality, Print PDF: bleed, Print PDF: crop marks, and Pages (All pages, This page, or Pick pages like 1, 3-4). The PNG, JPG and PDF buttons in the top bar use them; print sizes are always 300 dots per inch.",
+        "Present: under This design, Share and present, Present full screen shows every page in turn: the arrows, the space bar or a click go on, Esc leaves.",
+        "Colors: every color control has This design's colors (the ones the design already uses), your recent colors and the Eyedropper. Brand checks, at the bottom of This design, says when words are hard to read on the page's color, and Fix contrast makes them dark or light.",
       ],
     },
     {
@@ -128,7 +179,7 @@ export const TOPIC: HelpTopic = {
         "Canvas Studio lists Your designs, each with a picture of it. + New Canvas starts a NEW design: Blank Canvas (pick a size: Square post, Portrait post, Story, Facebook link, LinkedIn, X post, Google Business, Flyer, Postcard, Business card, Poster, Presentation or Custom; print sizes keep their bleed; and a Name, Untitled canvas to start) then Create canvas, or Start from a Template.",
         "Templates, beside + New Canvas, shows " + BRAND.platformShortName + " templates and Your templates, each drawn as it really looks in your brand. Search, or pick Posts, Stories, Flyers, Holidays, Promotions or Print; hover a card for what it is for and who it suits. Click one to choose it, then press Load and its name at the bottom: it opens as a new design, and the template itself never changes. The Blank canvas card is first. Your templates have Rename and Delete when you hover them.",
         "Every design saves to your business's account as you go, so it opens on any computer and everyone in your business finds it in Your designs. The top of the canvas says Not saved yet, Saving… and then Saved to your account; Save saves at once. If your account does not answer, it says Saved in this browser only: the design is kept in this browser and goes to your account on the next save that works. On a card in Your designs, the pencil renames it, the copy button duplicates it and the bin deletes it.",
-        "A design made in the old editor carries an Old editor tag in Your designs. It opens on the new canvas and saves back to the same design; your account also keeps the old drawing with it. Its pages, charts, curved text and effects, picture shapes, adjustments and flips and its gradients come across. If it uses something the new canvas does not draw yet (pattern fills, italic or underlined words, flipped words or shapes), a note names what will not carry over and offers Keep a copy of the original (the old design stays in Your designs, unchanged), Open without a copy, or Cancel. What the new editor does not do yet is listed on Canvas Studio under What the new editor does not do yet.",
+        "A design made in the old editor carries an Old editor tag in Your designs. It opens on the new canvas and saves back to the same design; your account also keeps the old drawing with it. Its pages, charts, curved text and effects, picture shapes, adjustments and flips, gradients, pattern fills, italic, underlined and struck-through words, and flipped words and shapes come across. If it uses something the new canvas does not draw (a picture shape outside the set, an icon the library does not have), a note names what will not carry over and offers Keep a copy of the original (the old design stays in Your designs, unchanged), Open without a copy, or Cancel.",
         "Ask IDA, in the top bar of Canvas Studio's canvas (and of the post builder's Create this with Canvas Studio and Edit in Media Studio), writes words or makes a picture for the design: say what you want, then Write words (pick one of the options; it replaces the words in the selected heading or text, or adds a new Heading in the middle of the design) or Make a picture (it goes into the selected Image, or a new Image, and is kept in your library). Both use your AI and agent usage, and they wait until your plan is checked; Undo takes either back out.",
         "Save as template, at the top of the canvas, keeps the design as a template on your account: it shows under Your templates for everyone in your business. Save to Media Library, beside PNG, JPG, PDF and SVG, keeps a PNG, JPG, PDF or SVG of the design in Media Studio.",
         "On the canvas: a piece added from the left starts in the middle of the page, and each next one steps a little down and to the right of the one before, so nothing lands on top of another. Click a piece to select it, drag it to move it (it snaps to the middle and edges of the page and to the other pieces, with a line to show it; hold Alt to place it freely), drag a corner or side square to resize it (Shift, or Lock ratio, keeps its shape) and the round handle above it to turn it (Shift: 15 degree steps). Position and size has Align to page and Arrange (Bring to front, Send to back). Double-click words to type them in place; the lines break where your font really breaks them, on the canvas and in the downloads. Delete, Ctrl+D, Ctrl+C, Ctrl+V, the arrow keys (Shift: 10 px) and right-click work here too. With nothing selected, This design sets the Name, the background and the Size: pick any of the New Canvas sizes or Custom at any time, then Keep things where they are (you move things yourself) or Fit things to the new size (scaled and centered); Undo puts it back.",

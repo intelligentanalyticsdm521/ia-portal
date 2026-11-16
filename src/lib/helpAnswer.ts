@@ -309,6 +309,8 @@ export interface HelpCard {
   steps?: string[];
   /** A Help topic's id: the answer offers its Tour, Self Guided and How To, and Open goes to its page. */
   topic?: string;
+  /** The Open button's words when they name the step ("Connect LinkedIn"); default "Open <name>". */
+  open?: string;
 }
 
 export type HelpResult =
@@ -392,6 +394,72 @@ export function helpWords(result: HelpResult, wantsSteps = false): string {
   };
   if (result.kind === "one") return line(result.cards[0]);
   return `Two pages fit that:\n\n${line(result.cards[0])}\n\n${line(result.cards[1])}`;
+}
+
+// -- does the answer answer THIS question? -------------------------------------------------
+//
+// D-ASKIDA-CANNED-HELP-MISSES-QUESTION (Brandon, 16 Nov 2026): "how do I connect my
+// linkedin page to social hub" scored highest on the Social Hub topic (its asks hold
+// "connect linkedin", and LinkedIn is one of the "social" words), so Ask IDA answered
+// with what Social Hub is and never said how to connect LinkedIn. A canned answer is
+// used only when the words it SHOWS cover the question's action and the thing it names;
+// otherwise the question goes to IDA's AI answer (Ask IDA's full page, the doer chat).
+
+/** The actions a question can ask for, and the words an answer that does it must use. */
+export const ACTIONS: ReadonlyArray<{ key: string; asks: RegExp; says: RegExp }> = Object.freeze([
+  { key: "connect", asks: /\b(re-?connect\w*|connect\w*|hook\w* (up|in)|integrat\w*|sync\w*|authori[sz]\w*|link(ed|ing)? (my|our|the|a|an|up|it|them|to)\b)/i, says: /\b(re)?connect|\bintegrat|\bsync|\blink(ed|ing|s)?\b|\bsign in\b/i },
+  { key: "disconnect", asks: /\b(disconnect\w*|unlink\w*)\b/i, says: /\b(disconnect|unlink|remove)/i },
+  { key: "delete", asks: /\b(delet\w*|remov\w*|get rid of|erase\w*)\b/i, says: /\b(delet|remov|bin\b|trash|archive)/i },
+  { key: "cancel", asks: /\bcancel\w*/i, says: /\bcancel/i },
+  { key: "refund", asks: /\brefund\w*/i, says: /\brefund/i },
+  { key: "export", asks: /\b(export\w*|download\w*)\b/i, says: /\b(export|download|csv|pdf)\b/i },
+  { key: "import", asks: /\b(import\w*|upload\w*)\b/i, says: /\b(import|upload)/i },
+  { key: "invite", asks: /\binvit\w*/i, says: /\binvit/i },
+  { key: "rename", asks: /\brenam\w*/i, says: /\brenam|\bname\b/i },
+  { key: "merge", asks: /\bmerg\w*/i, says: /\bmerg/i },
+  { key: "undo", asks: /\b(undo\w*|restor\w*|recover\w*)\b/i, says: /\b(undo|restor|recover|put .{0,20}back)/i },
+  { key: "reset", asks: /\breset\w*/i, says: /\breset/i },
+  { key: "unsubscribe", asks: /\bunsubscrib\w*/i, says: /\b(unsubscrib|opt(ed)? out|asked .{0,20}stop)/i },
+  { key: "duplicate", asks: /\b(duplicat\w*|clone\w*)\b/i, says: /\b(duplicat|copy|clone)/i },
+]);
+
+/** Other services by name: an answer about Google Analytics is not an answer about LinkedIn. */
+export const NAMED: ReadonlyArray<{ key: string; re: RegExp }> = Object.freeze([
+  { key: "linkedin", re: /\blinked ?in\b/i }, { key: "facebook", re: /\b(facebook|fb)\b/i }, { key: "instagram", re: /\b(instagram|insta)\b/i },
+  { key: "tiktok", re: /\btik ?tok\b/i }, { key: "youtube", re: /\byou ?tube\b/i }, { key: "twitter", re: /\btwitter\b/i },
+  { key: "google", re: /\bgoogle\b/i }, { key: "bing", re: /\bbing\b/i }, { key: "apple", re: /\bapple\b/i }, { key: "stripe", re: /\bstripe\b/i },
+  { key: "quickbooks", re: /\bquick ?books\b/i }, { key: "gmail", re: /\bgmail\b/i }, { key: "outlook", re: /\boutlook\b/i },
+  { key: "zapier", re: /\bzapier\b/i }, { key: "wordpress", re: /\bword ?press\b/i }, { key: "shopify", re: /\bshopify\b/i },
+  { key: "mailchimp", re: /\bmail ?chimp\b/i }, { key: "paypal", re: /\bpay ?pal\b/i }, { key: "plaid", re: /\bplaid\b/i },
+  { key: "calendly", re: /\bcalendly\b/i }, { key: "zoom", re: /\bzoom\b/i }, { key: "hubspot", re: /\bhub ?spot\b/i },
+  { key: "canva", re: /\bcanva\b/i }, { key: "yelp", re: /\byelp\b/i }, { key: "square", re: /\bsquare (pos|payments?|account)\b/i },
+]);
+
+/** What a question must find in an answer: its actions and the services it names. */
+export function mustCover(question: string): { actions: typeof ACTIONS[number][]; named: typeof NAMED[number][] } {
+  const q = String(question || "").replace(/\b(a|an|the|this|that|your|my|our) links?\b/gi, " ");
+  // ("Disconnect" never reads as "connect": there is no word boundary inside it.)
+  return { actions: ACTIONS.filter((a) => a.asks.test(q)), named: NAMED.filter((n) => n.re.test(q)) };
+}
+
+/** The words a person reads on a card: its name, answer, path and steps (never its asks: those are how it is FOUND, not what it SAYS). */
+export function cardWords(c: Pick<HelpCard, "name" | "answer" | "path" | "steps">): string {
+  return [c.name, c.answer, c.path, ...(c.steps || [])].filter(Boolean).join("\n");
+}
+
+/** Do these words answer the question's action and the services it names? */
+export function wordsCover(question: string, words: string): boolean {
+  const { actions, named } = mustCover(question);
+  return actions.every((a) => a.says.test(words)) && named.every((n) => n.re.test(words));
+}
+
+/**
+ * THE GUARD: a canned help answer is used only when what it shows covers the
+ * question. One card must cover it (a "two pages" answer is fine when either does).
+ */
+export function helpCovers(question: string, result: HelpResult): boolean {
+  if (result.kind === "none") return false;
+  return result.cards.some((c) => wordsCover(question, cardWords(c)));
 }
 
 /** "How does X work" wants the steps; "where is X" wants the path. */

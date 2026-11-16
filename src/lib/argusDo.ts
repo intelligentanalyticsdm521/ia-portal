@@ -19,8 +19,9 @@
 // PURE: no React, no MSAL, no fetch of its own (the transport is handed in), so
 // test/argus-do-lib.test.mjs imports it directly.
 import { ADVICE, OUT_OF_CREDITS_WORDS, type StorageLike } from "./askArgus";
-import { asksAboutThisPage, routeBubble, NOT_HERE_WORDS, type BubbleDeps, type BubbleRoute } from "./askArgusBubble";
+import { asksAboutThisPage, routeBubble, CLOSEST_WORDS, NOT_HERE_WORDS, type BubbleDeps, type BubbleRoute } from "./askArgusBubble";
 import { businessYesterdayIso } from "./businessDates";
+import { connectIntentOf } from "./socialConnect";
 
 // -- the contract's shapes ---------------------------------------------------------------------------
 
@@ -444,7 +445,11 @@ export interface DoTransport {
   put: <T>(path: string, body: unknown) => Promise<T>;
 }
 
-export interface AskOptions { conversationId?: string | null; page?: { path: string; title?: string } | null }
+/**
+ * `help`: the platform's How To pieces that fit the question (lib/idaHelpContext.ts), so IDA's AI
+ * answers a how-to question from the real screens (16 Nov 2026, D-ASKIDA-CANNED-HELP-MISSES-QUESTION).
+ */
+export interface AskOptions { conversationId?: string | null; page?: { path: string; title?: string } | null; help?: Array<{ title: string; path: string; text: string }> | null }
 
 export interface ArgusDoApi {
   enabled: () => Promise<boolean>;
@@ -468,6 +473,7 @@ export function createArgusDoApi(t: DoTransport): ArgusDoApi {
       const body: Rec = { message };
       if (opts.conversationId) body.conversationId = opts.conversationId;
       if (opts.page?.path) body.page = opts.page.title ? { path: opts.page.path, title: opts.page.title } : { path: opts.page.path };
+      if (opts.help?.length) body.help = opts.help;
       return readAnswer(await t.post<unknown>(DO_PATHS.ask, body));
     },
     answer: async (requestId, choice, change) => {
@@ -805,11 +811,15 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   const t = text.trim();
   if (!t) return { kind: "do" };
   if (STUCK.test(t)) return { kind: "free", route: { kind: "ticket" } };
+  // "How do I connect my LinkedIn page", "is Facebook connected": the steps with this business's live state (lib/socialConnect.ts).
+  if (connectIntentOf(t)) return { kind: "free", route: { kind: "data", intent: "channel" } };
   // Advice about the business ("how can I increase sales?") is IDA's to answer, not the help index's (13 Nov 2026).
   if (ADVICE.test(t)) return { kind: "do" };
   if (!asksAboutThisPage(t) && !FREE_HELP.test(t)) return { kind: "do" };
   const route = routeBubble(t, pathname, deps);
-  if (route.kind === "answer" && route.message.text === NOT_HERE_WORDS) return { kind: "do" };
+  // No page, or a page that doesn't say how to do THIS (16 Nov 2026, D-ASKIDA-CANNED-HELP-MISSES-QUESTION):
+  // IDA's AI answers it, with the help and the business's own data.
+  if (route.kind === "answer" && (route.message.text === NOT_HERE_WORDS || route.message.text.startsWith(CLOSEST_WORDS))) return { kind: "do" };
   return { kind: "free", route };
 }
 

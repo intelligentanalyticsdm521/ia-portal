@@ -39,6 +39,8 @@ import { VISUAL_ANALYTICS_NAME, customReportRoute } from "../../lib/customReport
 import { StellaPrintStyles } from "../stella/StatementExportBar";
 import { STELLA_RASPBERRY, STELLA_PETAL } from "../stella/StellaShell";
 import { currentMonth } from "../stella/stellaReportExports";
+import { useSettledInput } from "../../hooks/useSettledInput";
+import { isCompleteMonth } from "../../lib/settledInput";
 
 /** The address as the BI pages read it (every product's Insights; the page parameters, siteId, month and basis, are kept). */
 function useBIAddress(product: BIProduct): BIAddress {
@@ -170,13 +172,15 @@ type Basis = "cash" | "accrual";
 
 /** The month and the basis every STELLA report follows; kept in the address. */
 function StellaPeriodControls({ month, basis, onChange }: { month: string; basis: Basis; onChange: (m: string, b: Basis) => void }) {
+  // A typed year is not an answer until it is whole: "2025" must not ask for 0002, 0020 and 0202 first.
+  const monthProps = useSettledInput(month, (m) => onChange(m, basis), (r) => isCompleteMonth(r, { maxMonth: currentMonth() }));
   return (
     <div data-tour="stella-report-period" className="stella-no-print flex flex-wrap items-center gap-3 rounded-[10px] border border-slate-200 bg-white px-3 py-1.5">
       <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
         Month
         <input
-          type="month" value={month} max={currentMonth()}
-          onChange={(e) => e.target.value && onChange(e.target.value, basis)}
+          type="month" max={currentMonth()}
+          {...monthProps}
           aria-label="Month the reports end on"
           style={{ padding: "6px 10px", fontSize: 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, color: "#0B1C24" }}
         />

@@ -924,7 +924,7 @@ export function SocialComposerModal({
                   </div>
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-4" data-tour="social-destinations">
                 {PLATFORMS.map((def) => {
                   const connected = connectedSet.has(def.key);
                   const typeAllowed = platformAllowsContentType(def.key);

@@ -56,8 +56,8 @@
 /** The catalog key and the page's address (ARGUS -> ARGUS AI). */
 import { SWITCH_ON_CONTACT_WORDS, agentStanding, type AgentAnswerLike } from "./team";
 // 21 Oct 2026: "how do I / where is" and the business's own setup are answered from our help index and its data, never a model.
-import { answerHelp, helpWords, asksHowItWorks, correctWords, prepareIndex, toCard, type HelpCard, type HelpIndex, type FeatureAnswerLike } from "./helpAnswer";
-import { dataIntentOf, HELP_NOTE, type DataIntent } from "./askArgusData";
+import { answerHelp, helpWords, asksHowItWorks, correctWords, prepareIndex, toCard, helpCovers, wordsCover, type HelpCard, type HelpIndex, type FeatureAnswerLike } from "./helpAnswer";
+import { dataIntentOf, type DataIntent } from "./askArgusData";
 
 /**
  * ARGUS -> ARGUS AI, the menu page (Brandon, 21 Oct 2026: "ask argus is
@@ -1109,14 +1109,15 @@ export function routeLocally(text: string, pendingAction: boolean, deps: LocalDe
   }
   if (!HOW_TO.test(t) || ADVICE.test(t)) return { kind: "research" };
   const hits = deps.searchSteps(t, 3);
-  if (hits.length && hits[0].score >= 12) {
+  // A walkthrough step answers only when its words cover the question (D-ASKIDA-CANNED-HELP-MISSES-QUESTION).
+  if (hits.length && hits[0].score >= 12 && wordsCover(t, `${hits[0].step.label}\n${hits[0].step.explain.title}\n${hits[0].step.explain.body}`)) {
     const top = hits[0];
     return {
       kind: "answer",
       message: { text: `${top.step.explain.title}\n\n${top.step.explain.body}`, help: offer(top), alsoTry: hits.slice(1).map(offer) },
     };
   }
-  if (m.intent && m.score >= 10) {
+  if (m.intent && m.score >= 10 && (m.intent.openTicket || wordsCover(t, m.intent.reply))) {
     if (m.intent.openTicket) return { kind: "ticket" };
     return { kind: "answer", message: { text: m.intent.reply, cta: m.intent.cta, tourId: m.intent.tour } };
   }
@@ -1136,7 +1137,7 @@ function helpRoute(text: string, deps: LocalDeps, m: IntentLike): LocalRoute | n
   // and the topic's Tour | Self Guided | How To | Open <page>.
   if (/\btour\b/i.test(t) && m.intent?.tour && m.score >= 10) {
     const topic = prepareIndex(help.index).byId.get(`topic:${m.intent.tour}`);
-    return { kind: "answer", message: { text: m.intent.reply, cta: m.intent.cta, tourId: m.intent.tour, ...(topic ? { pages: [toCard(topic, help.features ?? null, prepareIndex(help.index).byId)] } : {}), note: HELP_NOTE } };
+    return { kind: "answer", message: { text: m.intent.reply, cta: m.intent.cta, tourId: m.intent.tour, ...(topic ? { pages: [toCard(topic, help.features ?? null, prepareIndex(help.index).byId)] } : {}) } };
   }
   if (ADVICE.test(t)) return null;
   const navigate = (NAVIGATE.test(t) || (HOW_TO.test(t) && !/^(what|can i)\b/i.test(t)));
@@ -1144,10 +1145,14 @@ function helpRoute(text: string, deps: LocalDeps, m: IntentLike): LocalRoute | n
   if (!navigate && /\bmy\b/i.test(t) && !/^(change|add|set|update|edit|delete|remove|connect|invite|turn|cancel|upgrade|import|reset|find|open)\b/i.test(t)) return null;
   const result = answerHelp(t, help.index, help.features ?? null, { strict: !navigate });
   const short = t.split(/\s+/).length <= 5;
-  if (result.kind !== "none" && (navigate || short || /^(what (is|are|does)|what'?s|can i)\b/i.test(t))) {
-    return { kind: "answer", message: { text: helpWords(result, asksHowItWorks(t)), pages: result.cards, note: HELP_NOTE } };
+  // THE GUARD (Brandon, 16 Nov 2026: "I'm selling this as a smart AI and it can't even help me get
+  // this stuff connected"): a help card answers only when what it shows covers the question's action
+  // and the service it names. Anything else, a how-do-I included, goes to IDA's AI answer (Research
+  // here; the bubble keeps it free in lib/askArgusBubble.ts freeOnly). Until 16 Nov a how-do-I the
+  // index had no page for was answered "I couldn't find a page" and never reached the AI (21 Oct 2026).
+  if (result.kind !== "none" && helpCovers(t, result) && (navigate || short || /^(what (is|are|does)|what'?s|can i)\b/i.test(t))) {
+    return { kind: "answer", message: { text: helpWords(result, asksHowItWorks(t)), pages: result.cards } };
   }
-  if (navigate) return { kind: "answer", message: { text: helpWords({ kind: "none" }), walkthroughs: true, ticket: true, note: HELP_NOTE } };
   return null;
 }
 

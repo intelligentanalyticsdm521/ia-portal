@@ -21,7 +21,7 @@
 //
 //   Answers    IDA Basic, free, from our own help index and the business's own data
 //              (lib/askArgusBubble.ts routeBubble, hooks/useFreeAnswers.ts): no
-//              model call, so every answer says "No AI usage was used".
+//              model call. Answers never say so (16 Nov 2026: usage shows in the usage meter only).
 //              routeBubble has no Research route and this file holds no
 //              Research address and no POST (test/ask-argus-bubble.test.mjs).
 //   This page  it knows the page on screen: "how does this work" means it.

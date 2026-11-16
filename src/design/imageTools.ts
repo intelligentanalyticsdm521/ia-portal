@@ -33,7 +33,25 @@ export interface ImageAdjust {
   /** 0..100. */
   clarity: number;
   vignette: number;
+  /**
+   * A ready look (Image > Filters, Canvas parity 16 Nov 2026): "" none, warm, cool, faded,
+   * dramatic, bw (black and white), sepia, duo (two colors: the dark parts in `duo[0]`, the light in `duo[1]`).
+   */
+  preset?: string;
+  duo?: [string, string];
 }
+
+/** Image > Filters (the approved Canvas mockup): the ready looks, in its order. */
+export const FILTER_CHOICES: { value: string; label: string }[] = [
+  { value: "", label: "None" },
+  { value: "warm", label: "Warm" },
+  { value: "cool", label: "Cool" },
+  { value: "faded", label: "Faded" },
+  { value: "dramatic", label: "Dramatic" },
+  { value: "bw", label: "Black and white" },
+  { value: "sepia", label: "Sepia" },
+  { value: "duo", label: "Two colors (your brand)" },
+];
 
 export interface ImageLook {
   /** Crop to a shape (shapes.ts CROP_SHAPE_CHOICES), "" = none. */
@@ -76,12 +94,40 @@ export function imageLook(o: Record<string, unknown> | undefined): ImageLook {
       blur: n(g.blur, 0, 40, 0),
       clarity: n(g.clarity, 0, 100, 0),
       vignette: n(g.vignette, 0, 100, 0),
+      ...(FILTER_CHOICES.some((c) => c.value && c.value === g.filterLook) ? { preset: String(g.filterLook) } : {}),
+      ...(g.filterLook === "duo" ? { duo: [String(g.duoDark || "@primary"), String(g.duoLight || "#ffffff")] as [string, string] } : {}),
     },
   };
 }
 
 export function hasFilter(a: ImageAdjust): boolean {
-  return !!(a.brightness || a.contrast || a.saturation || a.warmth || a.blur || a.clarity);
+  return !!(a.brightness || a.contrast || a.saturation || a.warmth || a.blur || a.clarity || a.preset);
+}
+
+/** "#rrggbb" (or "#rgb") as 0..1 channels; black when it is not a hex color. */
+export function rgb01(hex: string): [number, number, number] {
+  let h = String(hex || "").trim().replace("#", "");
+  if (/^[0-9a-fA-F]{3}$/.test(h)) h = h.split("").map((c) => c + c).join("");
+  if (!/^[0-9a-fA-F]{6}/.test(h)) return [0, 0, 0];
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
+}
+
+/** The SVG filter steps of a ready look (Filters), after the Adjust steps. */
+export function presetFilterParts(preset: string | undefined, duo: [string, string] | undefined, color: (v: string) => string = (v) => v): string[] {
+  switch (preset) {
+    case "warm": return [`<feColorMatrix type="matrix" values="1.12 0 0 0 0.02 0 1.02 0 0 0.01 0 0 0.86 0 0 0 0 0 1 0"/>`, `<feColorMatrix type="saturate" values="1.1"/>`];
+    case "cool": return [`<feColorMatrix type="matrix" values="0.9 0 0 0 0 0 1 0 0 0.01 0 0 1.14 0 0.02 0 0 0 1 0"/>`];
+    case "faded": return [`<feComponentTransfer><feFuncR type="linear" slope="0.8" intercept="0.14"/><feFuncG type="linear" slope="0.8" intercept="0.14"/><feFuncB type="linear" slope="0.8" intercept="0.14"/></feComponentTransfer>`, `<feColorMatrix type="saturate" values="0.75"/>`];
+    case "dramatic": return [`<feComponentTransfer><feFuncR type="linear" slope="1.45" intercept="-0.2"/><feFuncG type="linear" slope="1.45" intercept="-0.2"/><feFuncB type="linear" slope="1.45" intercept="-0.2"/></feComponentTransfer>`, `<feColorMatrix type="saturate" values="1.2"/>`];
+    case "bw": return [`<feColorMatrix type="saturate" values="0"/>`];
+    case "sepia": return [`<feColorMatrix type="matrix" values="0.393 0.769 0.189 0 0 0.349 0.686 0.168 0 0 0.272 0.534 0.131 0 0 0 0 0 1 0"/>`];
+    case "duo": {
+      const [a, b] = (duo ?? ["#000000", "#ffffff"]).map((c) => rgb01(color(c)));
+      const t = (i: number) => `${r(a[i])} ${r(b[i])}`;
+      return [`<feColorMatrix type="saturate" values="0"/>`, `<feComponentTransfer><feFuncR type="table" tableValues="${t(0)}"/><feFuncG type="table" tableValues="${t(1)}"/><feFuncB type="table" tableValues="${t(2)}"/></feComponentTransfer>`];
+    }
+    default: return [];
+  }
 }
 
 /** Anything to draw beyond the plain picture. */
@@ -96,7 +142,7 @@ const r = (x: number) => String(Math.round(x * 1000) / 1000);
  * brightness and contrast as one linear transfer, saturation, warmth (red up,
  * blue down), clarity (a sharpen), blur. "" when nothing is adjusted.
  */
-export function adjustFilterSvg(id: string, a: ImageAdjust): string {
+export function adjustFilterSvg(id: string, a: ImageAdjust, color?: (v: string) => string): string {
   if (!hasFilter(a)) return "";
   const parts: string[] = [];
   if (a.brightness || a.contrast) {
@@ -116,6 +162,7 @@ export function adjustFilterSvg(id: string, a: ImageAdjust): string {
     parts.push(`<feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 ${r(-k)} 0 ${r(-k)} ${r(1 + 4 * k)} ${r(-k)} 0 ${r(-k)} 0"/>`);
   }
   if (a.blur) parts.push(`<feGaussianBlur stdDeviation="${r(a.blur)}"/>`);
+  parts.push(...presetFilterParts(a.preset, a.duo, color));
   return `<filter id="${id}" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">${parts.join("")}</filter>`;
 }
 
@@ -158,7 +205,7 @@ export function imageLookSvg(o: { id: string; href: string; w: number; h: number
     defs.push(`<clipPath id="${clipId}"><rect x="${r(box.x)}" y="${r(box.y)}" width="${r(box.w)}" height="${r(box.h)}" rx="${r(o.radius ?? 0)}"/></clipPath>`);
     clip = ` clip-path="url(#${clipId})"`;
   }
-  const filter = adjustFilterSvg(fxId, look.adjust);
+  const filter = adjustFilterSvg(fxId, look.adjust, o.color);
   if (filter) defs.push(filter);
   const cx = box.x + box.w / 2;
   const cy = box.y + box.h / 2;
@@ -209,7 +256,7 @@ export function imageLookWeb(id: string, look: ImageLook, aspect: number, color:
   if (look.straighten) tf.push(`rotate(${r(look.straighten)}deg)`);
   if (z !== 1 || look.flipH || look.flipV) tf.push(`scale(${r(z * (look.flipH ? -1 : 1))},${r(z * (look.flipV ? -1 : 1))})`);
   if (tf.length) vars.push(`--ds-fx-t:${tf.join(" ")}`);
-  const filter = adjustFilterSvg(`fx-${id}`, look.adjust);
+  const filter = adjustFilterSvg(`fx-${id}`, look.adjust, color);
   if (filter) { defs.push(filter); vars.push(`--ds-fx-f:url(#fx-${id})`); }
   const a = look.adjust;
   if (a.tint && a.tintAmount) vars.push(`--ds-fx-tint:${color(a.tint) || a.tint}`, `--ds-fx-tinta:${r(a.tintAmount / 100 * 0.6)}`);

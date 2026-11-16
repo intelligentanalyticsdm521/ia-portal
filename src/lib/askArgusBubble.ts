@@ -20,8 +20,8 @@
 // PURE: no React, no fetch, no import.meta.
 
 import { routeLocally, ARGUS_AI_ROUTE, ARGUS_AI_TITLE, type ChatMessage, type LocalDeps } from "./askArgus";
-import { answerHelp, asksHowItWorks, helpWords, prepareIndex, toCard, type FeatureAnswerLike, type HelpEntry, type HelpIndex } from "./helpAnswer";
-import { HELP_NOTE, type DataIntent } from "./askArgusData";
+import { answerHelp, asksHowItWorks, helpCovers, helpWords, prepareIndex, toCard, type FeatureAnswerLike, type HelpEntry, type HelpIndex } from "./helpAnswer";
+import type { DataIntent } from "./askArgusData";
 
 // 11 Nov 2026: Ask IDA (approved mockup walks/MOCKUP_ASK_IDA_CHAT_2026-11-10.html). The free help
 // here is IDA Basic; AI work is IDA Advanced (lib/askIda.ts).
@@ -37,6 +37,14 @@ export const ABOUT_WORDS =
 /** No free answer: said plainly, with ARGUS AI, the walkthroughs and the team. */
 export const NOT_HERE_WORDS =
   `I answer where things are and how they work, from the platform's help and your own setup, for free (IDA Basic). I couldn't find a page that matches that. Try asking with the page's name, take a walkthrough, or ask the team. For AI work, like research or writing, IDA Advanced does it on ${ARGUS_AI_TITLE}.`;
+
+/**
+ * The free help found a page near the question but its words don't say how to do
+ * what was asked (D-ASKIDA-CANNED-HELP-MISSES-QUESTION, 16 Nov 2026). The bubble says
+ * so and shows the page; a business where IDA does work asks IDA's AI instead.
+ */
+export const CLOSEST_WORDS =
+  `I don't have steps for exactly that in the help. This is the closest page. ${ARGUS_AI_TITLE} can answer the whole question with IDA Advanced, or ask the team.`;
 
 /** The line under a page answer that has a tour (Brandon: "That's in ... Need a tutorial? Click here."). */
 export const TUTORIAL_WORDS = "Need a tutorial? Press Show me.";
@@ -68,7 +76,6 @@ export function aiWorkMessage(text: string, index: HelpIndex, features?: Record<
     text: `That's AI work. IDA Basic, the free help here, doesn't use AI, so it stays free.${where} Or ask on ${ARGUS_AI_TITLE}, where IDA Advanced does the work. Both use your AI usage.`,
     ...(card ? { pages: [card] } : {}),
     cta: { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE },
-    note: HELP_NOTE,
   };
 }
 
@@ -101,10 +108,10 @@ export function pageEntryFor(pathname: string, index: HelpIndex): HelpEntry | nu
 /** The answer to "how does this work" on a page: what it is, where it is, its steps, Open and Show me. */
 export function thisPageMessage(entry: HelpEntry | null, index: HelpIndex, features?: Record<string, FeatureAnswerLike> | null): Omit<ChatMessage, "id" | "at" | "from"> {
   if (!entry) {
-    return { text: "I don't have a write-up for this screen yet. Take a walkthrough, or ask the team and we'll answer.", walkthroughs: true, ticket: true, note: HELP_NOTE };
+    return { text: "I don't have a write-up for this screen yet. Take a walkthrough, or ask the team and we'll answer.", walkthroughs: true, ticket: true };
   }
   const card = toCard(entry, features ?? null, prepareIndex(index).byId);
-  return { text: `You're on ${card.name}.\n\n${helpWords({ kind: "one", cards: [card] }, true)}`, pages: [card], note: HELP_NOTE };
+  return { text: `You're on ${card.name}.\n\n${helpWords({ kind: "one", cards: [card] }, true)}`, pages: [card] };
 }
 
 /** The quick starts on an empty bubble chat. */
@@ -130,10 +137,10 @@ export interface BubbleDeps extends LocalDeps {
   help: NonNullable<LocalDeps["help"]>;
 }
 
-/** Every answer is marked free; a one-page answer with a tour offers it ("Need a tutorial?"). */
+/** A one-page answer with a tour offers it ("Need a tutorial?"). No answer says it was free (16 Nov 2026: usage shows in the usage meter only). */
 const withNote = (m: Omit<ChatMessage, "id" | "at" | "from">): Omit<ChatMessage, "id" | "at" | "from"> => {
   const tutorial = m.pages?.length === 1 && m.pages[0].stepId && !m.pages[0].topic && !m.text.includes(TUTORIAL_WORDS) ? `${m.text}\n${TUTORIAL_WORDS}` : m.text;
-  return { ...m, text: tutorial, note: m.note || HELP_NOTE };
+  return { ...m, text: tutorial };
 };
 
 /**
@@ -146,17 +153,20 @@ export function freeOnly(route: ReturnType<typeof routeLocally>, text: string, d
   if (route.kind === "answer") return { kind: "answer", message: withNote(route.message) };
   if (route.kind === "data" || route.kind === "ticket") return route;
   const found = answerHelp(text, deps.help.index, deps.help.features ?? null);
-  if (found.kind !== "none") return { kind: "answer", message: withNote({ text: helpWords(found, asksHowItWorks(text)), pages: found.cards, note: HELP_NOTE }) };
-  return { kind: "answer", message: { text: NOT_HERE_WORDS, cta: { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE }, walkthroughs: true, ticket: true, note: HELP_NOTE } };
+  if (found.kind !== "none" && helpCovers(text, found)) return { kind: "answer", message: withNote({ text: helpWords(found, asksHowItWorks(text)), pages: found.cards }) };
+  // A page that comes close but does not say how to do THIS (16 Nov 2026): said so, never passed off as the answer.
+  // On a business where IDA does work, lib/argusDo.ts doRoute sends this question to IDA's AI answer instead.
+  if (found.kind !== "none") return { kind: "answer", message: { text: `${CLOSEST_WORDS}\n\n${helpWords(found)}`, pages: found.cards, cta: { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE }, ticket: true } };
+  return { kind: "answer", message: { text: NOT_HERE_WORDS, cta: { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE }, walkthroughs: true, ticket: true } };
 }
 
 /** The bubble's routing: this page first, then what Ask ARGUS is, then the shared free step, kept free by freeOnly. */
 export function routeBubble(text: string, pathname: string, deps: BubbleDeps): BubbleRoute {
   const t = text.trim();
-  if (!t) return { kind: "answer", message: { text: BUBBLE_INTRO, note: HELP_NOTE } };
+  if (!t) return { kind: "answer", message: { text: BUBBLE_INTRO } };
   if (asksAboutThisPage(t)) return { kind: "answer", message: thisPageMessage(pageEntryFor(pathname, deps.help.index), deps.help.index, deps.help.features) };
   if (AI_WORK.test(t)) return { kind: "answer", message: aiWorkMessage(t, deps.help.index, deps.help.features) };
-  if (ABOUT.test(t)) return { kind: "answer", message: { text: ABOUT_WORDS, cta: { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE }, note: HELP_NOTE } };
+  if (ABOUT.test(t)) return { kind: "answer", message: { text: ABOUT_WORDS, cta: { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE } } };
   return freeOnly(routeLocally(t, false, deps), t, deps);
 }
 

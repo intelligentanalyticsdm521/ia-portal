@@ -38,6 +38,8 @@ import { useStellaApi } from "../../hooks/useStellaApi";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import { StellaOverviewView, toNum, type LedgerOverview, type PlaidItemSummary } from "./StellaOverviewView";
 import { safeRead } from "./stellaSetupLoad";
+import { useSettledInput } from "../../hooks/useSettledInput";
+import { isCompleteMonth } from "../../lib/settledInput";
 
 function currentMonth() {
   return new Date().toISOString().slice(0, 7);
@@ -106,6 +108,8 @@ export function StellaOverviewPage() {
   }, [ready, reloadAccounts]);
 
   const isCurrentMonth = month === currentMonth();
+  // Wait for a whole year before asking (D-REPORT-YEAR-FIRES-PER-KEYSTROKE).
+  const monthProps = useSettledInput(month, setMonth, (r) => isCompleteMonth(r, { maxMonth: currentMonth() }));
 
   return (
     <StellaShell
@@ -116,8 +120,7 @@ export function StellaOverviewPage() {
       actions={
         <input
           type="month"
-          value={month}
-          onChange={(e) => setMonth(e.target.value)}
+          {...monthProps}
           style={{ padding: "6px 10px", fontSize: 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, color: "#0B1C24" }}
         />
       }

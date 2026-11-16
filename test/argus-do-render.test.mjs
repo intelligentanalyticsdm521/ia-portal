@@ -445,7 +445,9 @@ describe("D. busy, errors, keyboard, screen reader, free help", () => {
     await settle();
     await ask(m.host, "how do I send an email campaign");
     assert.ok(m.host.querySelector("[data-do-help]"), "the free answer");
-    assert.match(text(m.host.querySelector("[data-do-help]")), /No AI usage was used\./);
+    // 16 Nov 2026 (Brandon): the answer never says "No AI usage was used"; usage shows in the usage meter only.
+    assert.doesNotMatch(text(m.host.querySelector("[data-do-help]")), /No AI usage|platform's help/);
+    assert.equal(m.host.querySelector("[data-chat-note]"), null);
     assert.deepEqual(doCalls(), []);
   });
   test("D5 I'm stuck opens the ticket form, free", async () => {

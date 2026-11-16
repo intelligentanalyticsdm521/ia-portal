@@ -523,7 +523,7 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_templates: {
     title: "Canvas Studio: designs already in your brand",
     body:
-      "Canvas Studio is the free canvas for social posts, flyers and graphics, already in your brand colors and fonts (logos and icons are made in Media Studio). The page lists Your designs, each with a picture of it; hover one for Rename, Duplicate and Delete. + New Canvas starts a NEW design: Blank Canvas at the size you pick (social sizes, print sizes with bleed, Presentation or Custom) with a name, or Start from a Template. Templates shows every template with a picture of it: click one to look, then Load it; it opens as a new design and the template never changes. Every design saves to your account as you go. Canvas Studio is on every ARION plan, Free included.",
+      "Canvas Studio is the free canvas for social posts, flyers and graphics, already in your brand colors and fonts (logos and icons are made in Media Studio). The page lists Your designs, each with a picture of it; hover one for Rename, Duplicate and Delete. + New Canvas starts a NEW design: Blank Canvas at the size you pick (social sizes, print sizes with bleed, Presentation or Custom) with a name, or Start from a Template. Templates shows every template with a picture of it: click one to look, then Load it; it opens as a new design and the template never changes. Every design saves to your account as you go. Canvas Studio is on every ARION plan, Free included. Inside a design, the left side lists the widgets (words, pictures, shapes, Line, Graphic, Table, Text combination, Review card, Product card, Countdown, Mockup, Drawing, Template, Your designs); click anything on the design to change it on the right; with nothing selected the right side is the page: background photo or pattern, Copy into other sizes, Layouts, Styles, Guides, Page notes, Download settings and Present.",
     onPage: [
       {
         title: "+ New Canvas",
@@ -535,12 +535,6 @@ export const ARION_PAGES: PageContentMap = {
         title: "Templates",
         body: "Our templates and yours, each drawn as it really looks. Search, or pick a category (Posts, Stories, Flyers, Holidays, Promotions, Print); hover a card for what it is for. Click one, then press Load and its name: it opens as a new design. Your templates (saved with Save as template inside the canvas) have Rename and Delete.",
         targetSelector: '[data-tour="canvas-templates"]',
-        placement: "bottom",
-      },
-      {
-        title: "What the new editor does not do yet",
-        body: "Open it for the list (italic, underline and strike on the canvas, pattern fills, flipping words and shapes, Smart Resize). An old design that uses one of these says so before it opens.",
-        targetSelector: '[data-tour="canvas-not-yet"]',
         placement: "bottom",
       },
     ],
@@ -581,6 +575,22 @@ export const ARION_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
+        targetSelector: '[data-tour="ds-widgets"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "The widgets",
+        body: "The left side lists what you can add: Heading, Text, Image, Button, Icon and the rest, Review card, Product card and Countdown, then Template, Text combination, Shape, Line, Graphic (illustrations and stickers), Frame, Grid, Chart, Table, QR code, Drawing, Mockup and Your designs. Click one and it goes on the design; its settings open on the right in Content, Style and Advanced. This practice adds nothing: press Next.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="ds-canvas-page-panel"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "The page's settings",
+        body: "With nothing selected, the right side is this page: Photo or pattern behind it, Copy into other sizes (new designs, refit), Layouts for this page, Styles (a palette and a font pair; click again to shuffle), Guides, Page notes, Download settings, and Share and present (Present full screen). Further down are Layers (double-click a name to rename it) and Brand checks with Fix contrast. This practice changes nothing: press Next.",
+        placement: "left",
+      },
+      {
         targetSelector: '[data-tour="ds-ask-argus"]',
         advance: "next",
         waitForMs: 6000,
@@ -617,7 +627,7 @@ export const ARION_PAGES: PageContentMap = {
       },
       {
         title: "Make or edit your logo",
-        body: "Opens the logo saved on your account, or starts one in your brand. Every version (primary, horizontal, icon, on light, on dark) is drawn from one design, as SVG or PNG.",
+        body: "Opens the logo saved on your account, or starts one in your brand, in the same Design Studio as every studio: widgets on the left (Icon, Image, Shape, Logo template, Text mark, Curved text, Monogram), settings for what you click on the right. With nothing clicked: Start from, Layout (icon above, left, right, badge, name only, icon only), Versions (primary, horizontal, icon, on light, on dark, all black, all white, as SVG or PNG, Save all to Brand kit), Small-size preview, Guides and Download settings; Favicon set is in the top bar.",
         targetSelector: '[data-tour="design-hub-door"]',
         placement: "bottom",
       },
@@ -672,6 +682,31 @@ export const ARION_PAGES: PageContentMap = {
         body: "Not saved yet means nothing has changed; change anything and it is Saved to your account. Press Next.",
         placement: "bottom",
       },
+      // 16 Nov 2026: the logo tools (approved Media Studio mockup). The practice points; it changes nothing.
+      {
+        targetSelector: '[data-tour="logo-starts"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "The logo's own settings",
+        body: "With nothing clicked, the right side is the logo's own settings. Start from makes a monogram, a wordmark, an emblem, a badge or a mark beside the name from your business name. For a template by kind and trade, or eight options from your name, click Logo template in the widgets on the left. Press Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="logo-layouts"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Layout in one click",
+        body: "Icon above, Icon left, Icon right, Badge, Name only or Icon only: the same widgets, moved. Below it, Versions draws every version from this one design (tick all black and all white for the one-color ones), with Download every version, the website icon pack and Save all to Brand kit. Then Small-size preview, Guides and Download settings. Press Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="ds-favicon-set"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Favicon set",
+        body: "Beside PNG, JPG, PDF and SVG, Favicon set downloads the website icon pack: favicon.ico, the sizes phones and browsers ask for, the site file and a read-me. This practice does not download anything: press Next.",
+        placement: "bottom",
+      },
       {
         targetSelector: '[data-tour="ds-ask-argus"]',
         advance: "next",
@@ -707,6 +742,18 @@ export const ARION_PAGES: PageContentMap = {
         body: "In the post builder, Create this with Canvas Studio opens Canvas Studio at the post's size: square for a feed post, tall for a Story or a Reel. Ask IDA, in its top bar, writes the words or makes the picture. Use in this post brings the picture back to the post you are writing. A photo already on the post has Edit in Media Studio, which works the same way.",
         placement: "bottom",
       },
+      {
+        // 16 Nov 2026 (D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR): Social Channels has no menu row, so its Connect step is told here.
+        title: "Connecting a channel",
+        body: "Connect a channel opens Social Channels. Connect on LinkedIn, Facebook or Instagram first says which account it will use: the one signed in to in this browser. To use another, press Sign out of LinkedIn (or Open Facebook to sign out), then Continue. If the account cannot post to a page, the window says why, with Try again and Back to Social Channels.",
+        placement: "bottom",
+      },
+      {
+        // 16 Nov 2026: the page picker lives on Social Channels, which has no menu item of its own.
+        title: "Which page it posts to",
+        body: "Connect a channel opens Social Channels. If you manage more than one Facebook or LinkedIn page, or more than one Instagram account, Choose pages opens after you sign in: tick the page this business posts to and press Save. Change pages on a connected card chooses again without signing in.",
+        placement: "bottom",
+      },
     ],
     // Self Guided for "Blog and social posts" (Help, 31 Oct 2026): writes a post
     // and presses Cancel; never Publish or Schedule.
@@ -726,6 +773,15 @@ export const ARION_PAGES: PageContentMap = {
         title: "Write it",
         body: "Type a line in What do you want to share today?. The preview shows how it looks on each channel you picked under Destinations.",
         placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="social-destinations"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Where it goes",
+        body: "Destinations are the channels connected on Social Channels; a channel that says Not connected has Connect. The post goes to the page you chose there when you connected (Choose pages, or Change pages on the channel's card). This practice changes nothing: press Next.",
+        whenMissing: "Destinations are at the top of the post builder.",
+        placement: "bottom",
       },
       {
         targetSelector: '[data-tour="social-canvas-create"]',

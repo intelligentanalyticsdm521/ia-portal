@@ -70,6 +70,13 @@ import { toolOn } from "../tools";
 import { optionShown, slotShown } from "../widgets/types";
 import { REMOVE_BACKGROUND } from "../imageTools";
 import { RemoveBackgroundField } from "./ImageTools";
+// Media Studio's logo tools (approved mockup MOCKUP_MEDIA_STUDIO_LOGO_2026-11-11, built 16 Nov 2026).
+import { CHANGE_WITH_AI, CleanVectorCheck, CombineShapesPanel, ImageLogoTools, LogoPageSettings, LogoTemplateAdvanced, LogoTemplateContent, LogoTemplateStyles, SaveAllDialog, ShapeLogoTools, TabOptions, tracePicture, WordsToShapesField, type SaveAllPayload } from "./LogoPanels";
+import { downloadSettings, placeLogoTemplate } from "../logoKit";
+import { loadLogoFonts } from "./logoFonts";
+import { downloadIconPack } from "./logoFiles";
+import type { LogoSet } from "../logo";
+import { CanvasWidgetExtras } from "./CanvasWidgetExtras";
 import { colorResolver } from "../canvas";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { useBrandIcon } from "./useBrandIcon";
@@ -89,7 +96,12 @@ import type { StopNoun } from "../../lib/phoneStop";
 import { openBuilder } from "../../builder/builderOpen";
 import { DocumentFields, field, label, ListRowOpen, PagesForLinks, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
 import { BUILTIN_TAGS } from "../../builder/merge";
-import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports, framesOf, CanvasLayers, MultiPanel, CanvasPageStrip } from "./CanvasParts";
+import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports, framesOf, CanvasLayers, MultiPanel, CanvasPageStrip, CanvasPresent, CanvasPageGrid } from "./CanvasParts";
+import { CanvasPagePanel } from "./CanvasPagePanel";
+import { TemplateWidgetPanel, YourDesignsPanel } from "./CanvasPickers";
+import { addDesignPages, documentColors, fixContrast, guidesOf, loadTemplateInto, tidyFrames } from "../canvasPage";
+import { eraseStrokes, makeStroke, penOf, strokesOf } from "../widgets/drawing";
+import { DocumentColors } from "./StyleControls";
 import { addCanvasPage, deleteCanvasPage, duplicateCanvasPage, MAX_CANVAS_PAGES, moveCanvasPage } from "../canvasPages";
 import { DesignMediaPicker } from "./DesignMediaPicker";
 import { getShopContext } from "../shopContext";
@@ -139,6 +151,8 @@ export interface DesignBuilderProps {
   onSetBusinessLogo?: (svg: string, version: string) => Promise<void>;
   /** Logo/icon mode: keep the icon in the business's library. */
   onSaveIcon?: (svg: string) => Promise<void>;
+  /** Media Studio: Save all to Brand kit (every version to the library, the logo, the colors and fonts the person said yes to). */
+  onSaveAllToBrandKit?: (p: SaveAllPayload) => Promise<void>;
   /** A message from the screen that opened the builder (an upload that failed). */
   notice?: string | null;
   /** Social: the content plan item this post is for. */
@@ -322,7 +336,7 @@ const STRUCTURES: Structure[] = [
 ];
 const EMAIL_STRUCTURES = STRUCTURES.filter((s) => s.spans.length <= 3);
 /** Widgets whose words have a typeface (the Style tab's Typography group). */
-const NO_TYPE = new Set(["spacer", "divider", "image", "group", "video", "map", "html", "anchor", "gallery", "carousel", "shape", "qr-code", "audio", "frame", "photo-grid", "chart"]);
+const NO_TYPE = new Set(["spacer", "divider", "image", "group", "video", "map", "html", "anchor", "gallery", "carousel", "shape", "qr-code", "audio", "frame", "photo-grid", "chart", "line", "graphic"]);
 /** Widgets whose words take a text gradient on every output (11 Nov 2026 port). */
 const TEXT_GRADIENT_TYPES = new Set(["heading", "text", "text-mark"]);
 /** Widgets with pictures: the Style tab offers CSS filters (blur, brightness...). */
@@ -510,13 +524,22 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const [styleDevice, setStyleDevice] = useState<"base" | "tablet" | "phone">("base");
   const [styleState, setStyleState] = useState<"normal" | "hover">("normal");
   const [themeOpen, setThemeOpen] = useState(false);
+  // Canvas parity (16 Nov 2026): Present full screen and the page grid.
+  const [presenting, setPresenting] = useState(false);
+  // A Drawing selected: Draw on the page (on until switched off), else the pointer moves it (Canvas parity 16 Nov 2026).
+  const [drawOn, setDrawOn] = useState(true);
+  const [pageGrid, setPageGrid] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [picking, setPicking] = useState<{ current: ImageValue | null; resolve: (v: ImageValue | null) => void } | null>(null);
   // Ask ARGUS (the bar's one door to the AI, D-DESIGN-STUDIO-NO-ARGUS-CREATE): write words, make a picture.
   const [askOpen, setAskOpen] = useState(false);
+  // Media Studio's Ask IDA: then trace the picture into clean shapes (approved mockup, 16 Nov 2026; on by default as drawn).
+  const [askTrace, setAskTrace] = useState(true);
   const [askPrompt, setAskPrompt] = useState("");
   const [askBusy, setAskBusy] = useState<AskAction | null>(null);
   const [askOptions, setAskOptions] = useState<string[]>([]);
+  // Ask IDA to rewrite, Shorter, Friendlier in a canvas text widget (Canvas parity 16 Nov 2026): IDA's options for that widget.
+  const [rewrite, setRewrite] = useState<{ id: string; busy: boolean; list: string[]; why: string | null } | null>(null);
   const [askError, setAskError] = useState<string | null>(null);
   const frame = useRef<HTMLIFrameElement | null>(null);
   const canvas = useRef<HTMLElement | null>(null);
@@ -791,7 +814,23 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const meter = email ? sizeMeter(email) : null;
   // The PDF prints every page of a canvas design (pages, 11 Nov 2026 port).
   const allCanvasPages = useMemo(() => (isCanvas && site ? site.pages.map((p) => ({ ...p, theme: site.theme })) : undefined), [isCanvas, site]);
-  const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, kit, setMessage, allCanvasPages);
+  // Media Studio's Download settings (see-through PNG, its size, words as shapes in the SVG and PDF); the other canvases download as before.
+  const logoDl = mode === "logo" && doc ? downloadSettings(doc) : null;
+  const dlKey = logoDl ? JSON.stringify(logoDl) : "";
+  const dlSettings = useMemo(() => (logoDl ? { clear: logoDl.clear, scale: logoDl.scale, width: logoDl.width, outline: logoDl.signPdf } : null), [dlKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, kit, setMessage, allCanvasPages, dlSettings, page);
+  // The logo fonts: read once in Media Studio, so the canvas draws them, every SVG carries them and words turn into shapes.
+  useEffect(() => { if (mode === "logo") void loadLogoFonts(); }, [mode]);
+  // The business's own logo templates, for the Logo template widget's Yours (read when the widget is first selected).
+  const [logoYours, setLogoYours] = useState<{ id: string; name: string; site: DesignSite }[] | null>(null);
+  const selectedType = selected && site ? findInSite(site, page, selected)?.widget?.type ?? null : null;
+  useEffect(() => {
+    if (mode !== "logo" || selectedType !== "logo-template" || logoYours !== null || !lumen.ready) return;
+    listAccountTemplates(lumen, "logo").then((l) => setLogoYours(l.map((t) => ({ id: t.id, name: t.name, site: t.site }))), () => setLogoYours([]));
+  }, [mode, selectedType, logoYours, lumen]);
+  const [saveAll, setSaveAll] = useState<LogoSet[] | null>(null);
+  // The colors this design already uses (every color control's "This design's colors"; Canvas parity 16 Nov 2026).
+  const docColors = useMemo(() => (isCanvas && site ? documentColors(site) : []), [isCanvas, site]);
   const costs = useMemo(() => (compiled && doc ? effectCosts(doc, compiled, site ?? undefined) : []), [compiled, doc, site]);
   const weight = useMemo(() => (compiled ? weightReadout(compiled, costs) : null), [compiled, costs]);
   const findings = useMemo(() => {
@@ -1032,7 +1071,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     const sel = selected ? findInSite(s, page, selected)?.widget : null;
     const into = sel && holdsWidgets(sel) ? panelFor(sel, tabShown.current[sel.id] ?? 0)?.id ?? selected : selected;
     const r = addWidget(s, page, type, isCanvas ? null : into ?? (isEmail ? aboveFooter(d) : null), f);
-    return { site: isCanvas && r.id ? moveIntoCanvas(r.site, page, r.id) : r.site, id: r.id };
+    const placed = isCanvas && r.id ? moveIntoCanvas(r.site, page, r.id) : r.site;
+    // Media Studio's Logo template: a dashed frame around the whole logo, behind every part (approved mockup, 16 Nov 2026).
+    return { site: type === "logo-template" && r.id ? placeLogoTemplate(placed, page, r.id) : placed, id: r.id };
   };
 
   /* ── Ask ARGUS: the old My Brand editor's two actions, in the bar (D-DESIGN-STUDIO-NO-ARGUS-CREATE) ── */
@@ -1060,6 +1101,17 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     setToast({ text: askWords ? `IDA's words are in the ${askLabel(askWords)}.` : "IDA's words are on the page.", undo: true });
     setAskPrompt(""); closeAsk();
   };
+  /** Ask IDA to rewrite, Shorter or Friendlier (a canvas text widget's Content): three options from IDA, click one to use it. */
+  const rewriteWords = async (w: WidgetNode, prompt: string) => {
+    setRewrite({ id: w.id, busy: true, list: [], why: null });
+    try {
+      const r = await runAsk(askGates.write, () => askSource.write(prompt, currentWords(w)));
+      if (!r.ok) { setRewrite({ id: w.id, busy: false, list: [], why: r.why }); return; }
+      setRewrite({ id: w.id, busy: false, list: r.value, why: r.value.length ? null : "Nothing came back. Try again." });
+    } catch (e) {
+      setRewrite({ id: w.id, busy: false, list: [], why: aiWriterMessage(e) });
+    }
+  };
   const askPicture = async () => {
     if (!askPrompt.trim() || askBusy) return;
     setAskBusy("picture"); setAskError(null); setAskOptions([]);
@@ -1074,6 +1126,12 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
       commit(placed.site); setSelected(placed.id); setTab("content");
       setToast({ text: askImage ? "IDA's picture is in the selected Image. It is kept in your library too." : "IDA's picture is on the page. It is kept in your library too.", undo: true });
       setAskPrompt(""); closeAsk();
+      // Media Studio: the picture traced into clean shapes by our code (no more image uses), when the switch is on.
+      if (mode === "logo" && askTrace && toolOn(studioId, "trace")) {
+        const t = await tracePicture(placed.site, page, placed.id);
+        if (t.ok) { commit(t.site); setToast({ text: "IDA's picture is traced into clean shapes: an Icon widget you can recolor. Undo puts the picture back.", undo: true }); }
+        else setMessage(t.why);
+      }
     } catch (e) {
       setAskError(aiWriterMessage(e));
     } finally { setAskBusy(null); }
@@ -1453,6 +1511,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             <button type="button" style={ghost} onClick={exportsFor.jpg}>JPG</button>
             <button type="button" style={ghost} onClick={exportsFor.pdf}>PDF</button>
             <button type="button" style={ghost} onClick={exportsFor.svg}>SVG</button>
+            {/* Media Studio: the website icon pack in one click (approved mockup, 16 Nov 2026). */}
+            {mode === "logo" && doc && site && <button type="button" style={ghost} data-testid="ds-favicon-set" data-tour="ds-favicon-set" title="favicon.ico, PNG 16 to 512, the site file and a read-me, in one zip" onClick={() => { void downloadIconPack({ ...doc, theme: site.theme }, kit).catch((e) => setMessage((e as Error).message)); }}>Favicon set</button>}
             {props.account && (
               <select aria-label="Save to Media Library" data-testid="ds-to-library" data-tour="ds-to-library" title="Keep a PNG, JPG, PDF or SVG of this design in your Media Library" style={{ ...field, width: 170, padding: "5px 8px" }} value=""
                 onChange={(e) => { const f = e.target.value as LibraryFormat | ""; if (f) void toLibrary(f); }}>
@@ -1492,7 +1552,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
           <button type="button" style={smallBtn} onClick={() => setThemeOpen(false)}>Done</button>
         </div>
       )}
-      <GlobalSwatches.Provider value={globalSwatches}><ColorResolve.Provider value={swatchColor}><PagesForLinks.Provider value={linkPages}><DocumentFields.Provider value={docFields}><ListRowOpen.Provider value={onListRow}><div style={{ display: "flex", flex: 1, minHeight: 0 }}>
+      <GlobalSwatches.Provider value={globalSwatches}><ColorResolve.Provider value={swatchColor}><PagesForLinks.Provider value={linkPages}><DocumentFields.Provider value={docFields}><ListRowOpen.Provider value={onListRow}><DocumentColors.Provider value={docColors}><div style={{ display: "flex", flex: 1, minHeight: 0 }}>
         {/* ── Widgets ── */}
         <aside
           style={narrow
@@ -1528,8 +1588,20 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             const strip = toolOn(studioId, "pages") && !props.onApply;
             return (
             <>
+            {pageGrid && <CanvasPageGrid pages={site.pages.map((pg) => ({ ...pg, theme: site.theme }))} kit={kit} current={page} onOpen={(i) => { setPage(i); setSelected(null); setMulti([]); setPageGrid(false); }} onClose={() => setPageGrid(false)} />}
+            {presenting && <CanvasPresent pages={site.pages.map((pg) => ({ ...pg, theme: site.theme }))} kit={kit} start={page} onClose={() => setPresenting(false)} />}
             <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: strip ? 48 : 0 }}>
-            <CanvasStage doc={{ ...doc, theme: site.theme }} kit={kit} selected={selected} onSelect={setSelected} box={canvasBox}
+            <CanvasStage doc={{ ...doc, theme: site.theme }} kit={kit} selected={selected} onSelect={setSelected} box={canvasBox} guides={toolOn(studioId, "canvas-page") ? guidesOf(doc) : undefined}
+              draw={(() => {
+                const dw = selected && multi.length < 2 ? findInSite(site, page, selected)?.widget : null;
+                if (!dw || dw.type !== "drawing" || !drawOn || !dw.frame) return null;
+                const pen = penOf(dw);
+                return {
+                  id: dw.id, pen: { ...pen, color: swatchColor(pen.color) },
+                  onStroke: (points) => { const s = makeStroke(points, { ...pen, tool: pen.tool === "eraser" ? "pen" : pen.tool }); if (s) commit(setSlot(site, page, dw.id, "strokes", [...strokesOf(dw), s] as unknown as SlotValue)); },
+                  onErase: (points) => { const before = strokesOf(dw); const after = eraseStrokes(before, points, Math.max(10, (pen.width / Math.max(1, dw.frame!.w)) * 1000 * 1.5)); if (after.length !== before.length) commit(setSlot(site, page, dw.id, "strokes", after as unknown as SlotValue)); },
+                };
+              })()}
               others={multi.filter((x) => x !== selected)} onSelectMore={toggleMore} onSelectMany={selectMany}
               onMoveMany={(patches) => commit(setFrames(site, page, patches))}
               onKey={(e) => actionsRef.current?.key(e)} onContext={(id, x, y) => setMenu({ id, x, y })}
@@ -1540,6 +1612,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             {strip && (
               <CanvasPageStrip titles={site.pages.map((p) => p.title)} current={page} max={MAX_CANVAS_PAGES}
                 onOpen={(i) => { setPage(i); setSelected(null); setMulti([]); }}
+                onGrid={() => setPageGrid(true)}
                 onAdd={() => { const r = addCanvasPage(site, page); commit(r.site); setPage(r.index); setSelected(null); setMulti([]); }}
                 onDuplicate={() => { const r = duplicateCanvasPage(site, page); commit(r.site); setPage(r.index); setSelected(null); setMulti([]); }}
                 onMove={(delta) => { const next = moveCanvasPage(site, page, delta); if (next !== site) { commit(next); setPage(page + delta); } }}
@@ -1620,24 +1693,39 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                   ))}
                 </div>
               )}
-              {mode === "logo" && (
-                <>
-                  {/* Logo starting points (item 23, M2): built from the business name; Undo puts the design back. */}
-                  <h4 style={h4}>Start from</h4>
-                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }} data-testid="logo-starts">
-                    {logoStartingPoints(site.name).map((t) => (
-                      <button key={t.id} type="button" style={smallBtn} onClick={() => { commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...t.site.pages[0], id: p.id, title: p.title } : p)) }); setSelected(null); setToast({ text: `Started from ${t.name}.`, undo: true }); }}>{t.name}</button>
-                    ))}
-                  </div>
-                  <h4 style={h4}>Versions</h4>
-                  <LogoVersionsPanel accent={productColor(product)} doc={{ ...doc!, theme: site.theme }} kit={kit} onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon} />
-                </>
+              {/* The approved Canvas mockup's page settings (Canvas parity 16 Nov 2026): photo or pattern, Copy into other sizes,
+                  Layouts, Styles, Guides, Page notes, Download settings, Share and present. */}
+              {toolOn(studioId, "canvas-page") && (
+                <CanvasPagePanel site={site} page={page} kit={kit} commit={commit} pickImage={pickImage}
+                  canCopy={!!props.account} saveCopy={(s) => saveDesign(lumen, null, s)}
+                  setMessage={setMessage} setToast={setToast} onPresent={() => setPresenting(true)} />
+              )}
+              {mode === "logo" && doc && (
+                // Start from, Layout, Versions, Small-size preview, Guides and Download settings (approved Media Studio mockup, 16 Nov 2026).
+                <LogoPageSettings site={site} page={page} doc={{ ...doc, theme: site.theme }} kit={kit} commit={commit} accent={productColor(product)}
+                  toast={(t) => setToast(t)} deselect={() => setSelected(null)}
+                  onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon}
+                  onSaveAll={props.onSaveAllToBrandKit ? (sets) => setSaveAll(sets) : undefined} />
               )}
               <h4 style={h4}>Layers</h4>
               <CanvasLayers doc={doc!} onSelect={(id, more) => (more ? toggleMore(id) : setSelected(id))}
-                onFrame={(id, patch) => commit(setFrame(site, page, id, patch))} onArrange={(id, how) => commit(arrangeWidget(site, page, id, how))} />
+                onFrame={(id, patch) => commit(setFrame(site, page, id, patch))} onArrange={(id, how) => commit(arrangeWidget(site, page, id, how))}
+                onRename={(id, name) => commit(renameWidget(site, page, id, name))} />
               <h4 style={h4}>Brand checks</h4>
               {findings.length === 0 ? <p style={{ fontSize: 12, margin: 0, color: "#166534" }}>Everything uses your Brand kit.</p> : findings.map((f, i) => <button key={i} type="button" onClick={() => setSelected(f.id)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: 0, borderBottom: "1px solid #F1F5F9", padding: "6px 0", cursor: "pointer", fontSize: 12, color: "#0F1F2A" }}><strong>{f.message}</strong><br /><span style={{ color: "#475569" }}>{f.fix}</span></button>)}
+              {mode === "logo" && doc && toolOn(studioId, "logo-tools") && (
+                <CleanVectorCheck doc={doc} onTrace={(id) => { void tracePicture(site, page, id).then((r) => { if (!r.ok) { setMessage(r.why); return; } commit(r.site); setSelected(r.id); setToast({ text: "Traced into clean shapes. The Image widget is now an Icon widget you can recolor.", undo: true }); }); }} />
+              )}
+              {/* Fix contrast (the old editor's, Canvas parity 16 Nov 2026): words too faint on the page, made dark or light. */}
+              {toolOn(studioId, "canvas-page") && (() => {
+                const fx = fixContrast({ ...doc!, theme: site.theme }, kit);
+                return (
+                  <div style={{ display: "grid", gap: 4, marginTop: 6 }} data-testid="ds-fix-contrast">
+                    <span style={{ fontSize: 12, color: fx.count ? "#B45309" : "#166534" }}>{fx.count ? `${fx.count} piece${fx.count === 1 ? " has" : "s have"} words that are hard to read on the page's color.` : "Every word reads clearly on the page's color."}</span>
+                    {fx.count > 0 && <button type="button" style={{ ...smallBtn, justifySelf: "start" }} data-testid="ds-fix-contrast-go" onClick={() => { commit(fx.site(site, page)); setToast({ text: `Fixed: ${fx.count} made easier to read.`, undo: true }); }}>Fix contrast</button>}
+                  </div>
+                );
+              })()}
               <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the design to change it; drag it to move it. Shift-click, or drag a box on an empty part, to pick more than one.</p>
             </>
           )}
@@ -1834,7 +1922,10 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               onAlign={doAlignMany} onSpread={doSpreadMany}
               onGroup={(on) => commit(groupFrames(site, page, multi, on ? `g-${multi[0]}` : null))}
               onLock={(on) => commit(setFrames(site, page, Object.fromEntries(multi.map((id) => [id, { lock: on || undefined }]))))}
-              onAlignPage={(v) => commit(setStyleMany(site, page, multi, styleDevice, { alignSelf: v }))} />
+              onAlignPage={(v) => commit(setStyleMany(site, page, multi, styleDevice, { alignSelf: v }))}
+              onTidy={isCanvas && toolOn(studioId, "canvas-page") && doc ? (how) => { const items = multi.map((id) => framesOf(doc).find((i) => i.id === id)).filter((i): i is NonNullable<typeof i> => !!i); commit(setFrames(site, page, tidyFrames(items, how))); } : undefined}
+              extra={mode === "logo" && toolOn(studioId, "logo-tools") && multi.every((id) => findInSite(site, page, id)?.widget?.type === "shape")
+                ? <CombineShapesPanel site={site} page={page} ids={multi} commit={commit} select={(id) => { setMulti([]); setSelected(id); }} toast={(t) => setToast(t)} /> : undefined} />
           )}
           {hit && multi.length < 2 && (() => {
             // D-BUILDER-PANEL-TABS: Content | Style | Advanced for every widget, column and section (the old single "Look" panel is gone).
@@ -1886,7 +1977,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                     <>
                       {isCanvas && (
                         <Group title="Position and size">
-                          <FrameFields w={w} onFrame={(patch) => commit(setFrame(site, page, w.id, patch))} page={doc ? { width: canvasBoxOf(doc).width, height: canvasBoxOf(doc).height } : undefined} onArrange={(how) => commit(arrangeWidget(site, page, w.id, how))} />
+                          <FrameFields w={w} onFrame={(patch) => commit(setFrame(site, page, w.id, patch))} page={doc ? { width: canvasBoxOf(doc).width, height: canvasBoxOf(doc).height } : undefined} onArrange={(how) => commit(arrangeWidget(site, page, w.id, how))} flip={toolOn(studioId, "flip-any") && w.type !== "image" && w.type !== "frame"} />
                         </Group>
                       )}
                       {w.type === "posts" && mode === "website" && (
@@ -1953,7 +2044,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                         // A tool's controls show only where the studio has that tool (design/tools.ts), and only while they apply (`when`);
                         // a control with a condition shows only while it holds (the plugin's own: Excerpt length only with Excerpt on).
                         const shownVal = (k: string) => { const v = w.options?.[k]; return v !== undefined ? v : def.options?.[k]?.default ?? ""; };
-                        const entries = Object.entries(def.options).filter(([, o]) => (!o.modes || o.modes.includes(mode)) && toolOn(studioId, o.tool) && optionShown(w, def, o)).filter(([, o]) => !o.showIf || o.showIf(shownVal));
+                        // An option the definition puts under a tab (OptionSpec.tab: Style or Advanced) is drawn there, not here.
+                        const entries = Object.entries(def.options).filter(([, o]) => !o.tab && (!o.modes || o.modes.includes(mode)) && toolOn(studioId, o.tool) && optionShown(w, def, o)).filter(([, o]) => !o.showIf || o.showIf(shownVal));
                         const sections = [...new Set(entries.map(([, o]) => o.section ?? ""))];
                         const responsive = web && entries.some(([, o]) => o.responsive);
                         const dev = styleDevice;
@@ -1968,7 +2060,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                           const lbl = <span>{o.label}{key !== k ? ` (${dev === "tablet" ? "tablet" : "phone"})` : ""}{dot}{reset}</span>;
                           const one = (() => {
                             if (o.type === "color") return <ColorPick key={k} label={o.label} value={typeof v === "string" && v ? v : undefined} onChange={(c) => put(c ?? "")} />;
-                            if (o.type === "select") return <label key={k} style={label}>{lbl}<select style={field} value={String(v)} onChange={(e) => put(e.target.value)}>{o.choices!.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>;
+                            if (o.type === "select") return <label key={k} style={label}>{lbl}<select style={field} value={String(v)} onChange={(e) => put(e.target.value)}>{o.choices!.filter((c) => toolOn(studioId, c.tool) || String(v) === c.value).map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>;
                             if (o.type === "bool") return <label key={k} style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={v === true || v === "yes"} onChange={(e) => put(e.target.checked)} />{lbl}</label>;
                             if (o.type === "number") return <label key={k} style={label}>{lbl}<input type="number" style={field} min={o.min} max={o.max} value={Number(v)} onChange={(e) => put(Number(e.target.value))} /></label>;
                             return <label key={k} style={label}>{lbl}<input style={field} value={String(v)} onChange={(e) => put(e.target.value)} /></label>;
@@ -1996,6 +2088,73 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                           </Group>
                         ));
                       })()}
+                      {/* Canvas parity (16 Nov 2026): the Graphic library, the Text combinations, a Table's Paste and Merge, a Chart's Paste. */}
+                      {isCanvas && ["graphic", "text-combo", "table", "chart"].includes(w.type) && (
+                        <Group title={w.type === "graphic" ? "Graphic" : w.type === "text-combo" ? "Combination" : w.type === "table" ? "Paste and merge" : "From a spreadsheet"} testId={`ds-extras-${w.type}`}>
+                          <CanvasWidgetExtras w={w}
+                            setOptions={(patch) => commit(Object.entries(patch).reduce((s2, [k, v]) => setOption(s2, page, w.id, k, v), site))}
+                            setContent={(content, options) => commit(replaceWidget(site, page, w.id, { ...w, content, ...(options ? { options: { ...(w.options ?? {}), ...options } } : {}) }))} />
+                        </Group>
+                      )}
+                      {/* The Template and Your designs widgets (Canvas parity 16 Nov 2026): pick in the right panel. */}
+                      {isCanvas && w.type === "template" && doc && (
+                        <Group title="Template" testId="ds-extras-template">
+                          <TemplateWidgetPanel api={lumen} kit={kit} business={site.name} mode={mode} size={doc.size}
+                            onLoad={(tpl, how) => { const r = loadTemplateInto(site, page, tpl, how, w.id, MAX_CANVAS_PAGES); commit(r.site); setPage(r.page); setSelected(null); setMulti([]); setToast({ text: how === "add" ? "The template is a new page after this one. Each part is its own widget." : "The template is on this page. Each part is its own widget.", undo: true }); }} />
+                        </Group>
+                      )}
+                      {isCanvas && w.type === "your-designs" && (
+                        <Group title="Design" testId="ds-extras-your-designs">
+                          <YourDesignsPanel api={lumen} kit={kit} currentId={accountId.current}
+                            onAdd={(other, name) => { const r = addDesignPages(site, other, w.id, page, MAX_CANVAS_PAGES); commit(r.site); setSelected(null); setMulti([]); setToast({ text: r.added ? `${r.added} page${r.added === 1 ? "" : "s"} from ${name} added at the end.` : `This design already has ${MAX_CANVAS_PAGES} pages.`, undo: true }); }} />
+                        </Group>
+                      )}
+                      {/* The Drawing (Canvas parity 16 Nov 2026): Draw on the page, or move it; clear it. */}
+                      {isCanvas && w.type === "drawing" && (
+                        <Group title="On the page" testId="ds-drawing-mode">
+                          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                            <button type="button" style={{ ...smallBtn, background: drawOn ? "#EDE4FF" : "#fff" }} aria-pressed={drawOn} data-testid="ds-drawing-draw" onClick={() => setDrawOn(true)}>Draw</button>
+                            <button type="button" style={{ ...smallBtn, background: !drawOn ? "#E0F2FE" : "#fff" }} aria-pressed={!drawOn} data-testid="ds-drawing-move" onClick={() => setDrawOn(false)}>Move or resize it</button>
+                            <button type="button" style={{ ...smallBtn, color: "#B91C1C" }} data-testid="ds-drawing-clear" disabled={!strokesOf(w).length} onClick={() => { commit(setSlot(site, page, w.id, "strokes", [] as unknown as SlotValue)); setToast({ text: "Drawing cleared.", undo: true }); }}>Clear the drawing</button>
+                          </div>
+                          <span style={{ fontSize: 11, color: "#64748B" }}>Draw on the page inside the dashed box while this is selected. Hold Shift for a straight line. Undo takes back the last line.</span>
+                        </Group>
+                      )}
+                      {/* Ask IDA to rewrite, Shorter, Friendlier (Canvas parity 16 Nov 2026, the approved mockup's Heading and Text Content). */}
+                      {isCanvas && textSlotOf(w.type) && toolOn(studioId, "canvas-page") && (
+                        <Group title="Ask IDA" testId="ds-text-assist">
+                          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                            {([["Ask IDA to rewrite", "Rewrite these words a better way. Keep what they say."], ["Shorter", "Say the same thing in fewer words."], ["Friendlier", "Say the same thing in a warmer, friendlier way."]] as const).map(([l, pr]) => (
+                              <button key={l} type="button" data-testid={`ds-rewrite-${l === "Shorter" ? "shorter" : l === "Friendlier" ? "friendlier" : "rewrite"}`} style={{ ...smallBtn, borderColor: "#8B3DFF", color: "#5B21B6" }} disabled={rewrite?.id === w.id && rewrite.busy} onClick={() => void rewriteWords(w, pr)}>{l}</button>
+                            ))}
+                          </div>
+                          {rewrite?.id === w.id && rewrite.busy && <span style={{ fontSize: 12, color: "#475569" }}>IDA is writing…</span>}
+                          {rewrite?.id === w.id && rewrite.why && <span style={{ fontSize: 12, color: "#B91C1C" }}>{rewrite.why}</span>}
+                          {rewrite?.id === w.id && rewrite.list.length > 0 && (
+                            <div style={{ display: "grid", gap: 4 }} data-testid="ds-rewrite-options">
+                              <span style={{ fontSize: 11, color: "#64748B" }}>Click one to use it (Undo puts yours back):</span>
+                              {rewrite.list.map((t, i) => (
+                                <button key={i} type="button" style={{ ...smallBtn, textAlign: "left", whiteSpace: "normal" }} onClick={() => { const r = applyWords(site, page, w.id, t, mode, addHere); if (r.id) { commit(r.site); setRewrite(null); setToast({ text: "IDA's words are in.", undo: true }); } }}>{t}</button>
+                              ))}
+                            </div>
+                          )}
+                          <span style={{ fontSize: 11, color: "#64748B" }}>Each uses your AI and agent usage.</span>
+                        </Group>
+                      )}
+                      {/* Change it with AI > Pull the subject out (Canvas parity 16 Nov 2026): the cut-out as its own Image over this one. */}
+                      {isCanvas && w.type === "image" && toolOn(studioId, "remove-background") && toolOn(studioId, "canvas-page") && (
+                        <Group title="Change it with AI" testId="ds-change-with-ai">
+                          <RemoveBackgroundField subject image={(w.content.image && typeof w.content.image === "object" && !Array.isArray(w.content.image) ? w.content.image : null) as ImageValue | null}
+                            allowed={gate.allows(REMOVE_BACKGROUND.feature, "spend")} lockedNeeds={gate.locked(REMOVE_BACKGROUND.feature) ? gate.needs(REMOVE_BACKGROUND.feature) : null}
+                            post={lumen.post} onDone={(img) => {
+                              const r = duplicateNode(site, page, w.id);
+                              let s2 = setSlot(r.site, page, r.id, "image", img as unknown as SlotValue);
+                              if (w.frame) s2 = setFrame(s2, page, r.id, { ...w.frame });
+                              commit(s2); setSelected(r.id);
+                              setToast({ text: "The subject is its own Image now, over the first one.", undo: true });
+                            }} />
+                        </Group>
+                      )}
                       {/* Remove background (11 Nov 2026 port): a picture from the Media Library, made again without its background. */}
                       {(w.type === "image" || w.type === "frame") && toolOn(studioId, "remove-background") && (
                         <Group title="Remove background" testId="ds-options-remove-background">
@@ -2003,6 +2162,22 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                             allowed={gate.allows(REMOVE_BACKGROUND.feature, "spend")} lockedNeeds={gate.locked(REMOVE_BACKGROUND.feature) ? gate.needs(REMOVE_BACKGROUND.feature) : null}
                             post={lumen.post} onDone={(img) => commit(setSlot(site, page, w.id, "image", img as unknown as SlotValue))} />
                         </Group>
+                      )}
+                      {/* Media Studio (approved mockup, 16 Nov 2026): Trace into clean shapes and Change it with AI on a picture. */}
+                      {w.type === "image" && (toolOn(studioId, "trace") || toolOn(studioId, "image-ai-change")) && (
+                        <ImageLogoTools site={site} page={page} w={w} commit={commit} toast={(t) => setToast(t)} post={lumen.post}
+                          showTrace={toolOn(studioId, "trace")} showAi={toolOn(studioId, "image-ai-change")}
+                          aiAllowed={gate.allows(CHANGE_WITH_AI.feature, "spend")} aiLockedNeeds={gate.locked(CHANGE_WITH_AI.feature) ? gate.needs(CHANGE_WITH_AI.feature) : null} />
+                      )}
+                      {/* Shape > Outline: Outline to shape; a combined shape: Break apart. */}
+                      {w.type === "shape" && toolOn(studioId, "logo-tools") && (
+                        <Group title="Outline to shape" testId="ds-options-outline-to-shape">
+                          <ShapeLogoTools site={site} page={page} w={w} commit={commit} select={(id) => setSelected(id)} toast={(t) => setToast(t)} />
+                        </Group>
+                      )}
+                      {/* The Logo template widget: pick a template, start from your name, yours. */}
+                      {w.type === "logo-template" && doc && (
+                        <LogoTemplateContent site={site} page={page} doc={{ ...doc, theme: site.theme }} kit={kit} commit={commit} toast={(t) => setToast(t)} yours={logoYours} />
                       )}
                     </>
                   )
@@ -2105,9 +2280,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                 {tab === "style" && !hovering && (
                   <>
                     {deviceSwitch}
+                    {w && def && <TabOptions w={w} def={def} mode={mode} studio={studioId} tab="style" onPut={(k, v) => commit(setOption(site, page, w.id, k, v))} />}
+                    {w?.type === "logo-template" && <LogoTemplateStyles site={site} page={page} commit={commit} toast={(t) => setToast(t)} />}
                     {(hit.kind !== "widget" || (w && !NO_TYPE.has(w.type))) && (
                       <Group title="Typography" testId="ds-style-typography">
-                        <Typography st={st} set={set} fonts={fonts} canvas={isCanvas} />
+                        <Typography st={st} set={set} fonts={fonts} canvas={isCanvas} logoFonts={mode === "logo"} />
                       </Group>
                     )}
                     <Group title="Colors">
@@ -2131,6 +2308,21 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                         : <Alignment value={st.align} onChange={(v) => set({ align: v })} />}
                       {hit.kind === "column" && <Choice label="Widgets sit (top to bottom)" value={st.alignItems} onChange={(v) => set({ alignItems: v })} choices={[["", "Top"], ["center", "Middle"], ["end", "Bottom"]]} />}
                     </Group>
+                    {/* A widget's own options under Style (OptionSpec.tab "style": a Line's Look, a Table's Cells, the Tagline) are drawn ONCE, by TabOptions at the top of Style (review/1117: Canvas parity and Media Studio each drew them). */}
+                    {/* A picture's Frame and corners, and its Shadow (Canvas parity 16 Nov 2026, the approved Canvas mockup's Image > Style). */}
+                    {isCanvas && w?.type === "image" && toolOn(studioId, "image-style") && (
+                      <>
+                        <Group title="Frame and corners" testId="ds-picture-corners">
+                          <NumberIn label="Round the corners (px)" value={st.radius} min={0} max={2000} onChange={(v) => set({ radius: v || undefined })} />
+                          <NumberIn label="Border width (px)" value={st.border?.width} min={0} max={200} onChange={(v) => set({ border: v ? { width: v, color: st.border?.color ?? "#ffffff" } : undefined })} />
+                          {!!st.border?.width && <ColorPick label="Border color" value={st.border.color} onChange={(c) => set({ border: { width: st.border!.width, color: c ?? "#ffffff" } })} />}
+                          <span style={{ fontSize: 11, color: "#64748B" }}>See-through: Content, Position and size, Transparency.</span>
+                        </Group>
+                        <Group title="Shadow" testId="ds-picture-shadow">
+                          <Choice label="Shadow" value={st.pictureShadow} onChange={(v) => set({ pictureShadow: v || undefined })} choices={[["", "None"], ["drop", "Drop"], ["glow", "Glow"], ["outline", "Outline"], ["curved", "Curved"]]} />
+                        </Group>
+                      </>
+                    )}
                     {!isCanvas && (
                       <Group title="Border and shadow" open={false}>
                         <BorderFields st={st} set={set} shadow={!isEmail} />
@@ -2154,6 +2346,36 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                 {tab === "advanced" && (
                   <>
                     {deviceSwitch}
+                    {w && def && <TabOptions w={w} def={def} mode={mode} studio={studioId} tab="advanced" onPut={(k, v) => commit(setOption(site, page, w.id, k, v))} />}
+                    {/* Advanced > This widget: a name only you see (approved Media Studio mockup; the Layers list shows it). */}
+                    {w && mode === "logo" && (
+                      <Group title="This widget" testId="ds-adv-this-widget">
+                        <label style={label}>Name (only you see it)
+                          <input style={field} data-testid="ds-widget-name" value={w.label ?? ""} placeholder={WIDGETS[w.type]?.label ?? w.type} onChange={(e) => commit(renameWidget(site, page, w.id, e.target.value))} />
+                        </label>
+                      </Group>
+                    )}
+                    {w && (w.type === "text-mark" || w.type === "curved-text") && toolOn(studioId, "logo-tools") && (
+                      <WordsToShapesField site={site} page={page} w={w} kit={kit} commit={commit} select={(id) => setSelected(id)} toast={(t) => setToast(t)} />
+                    )}
+                    {w?.type === "logo-template" && <LogoTemplateAdvanced />}
+                    {/* Canvas parity (16 Nov 2026, the approved Canvas mockup's Advanced tab): Copy the look, and the widget's own name. */}
+                    {isCanvas && w && toolOn(studioId, "canvas-page") && (
+                      <>
+                        <Group title="Copy the look" testId="ds-copy-look">
+                          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                            <button type="button" style={smallBtn} data-testid="ds-copy-look-copy" onClick={() => doCopy(w.id)}>Copy the look</button>
+                            <button type="button" style={smallBtn} data-testid="ds-copy-look-paste" disabled={!clipKind} onClick={() => doPasteStyle(w.id)}>Paste the look</button>
+                          </div>
+                          <span style={{ fontSize: 11, color: "#64748B" }}>Copy the look here, select another piece and press Paste the look: its colors, font and effects come across, its words stay. Also on the right-click menu (Ctrl+Shift+V).</span>
+                        </Group>
+                        <Group title="This widget" testId="ds-widget-name">
+                          <label style={label}>Name (only you see it)
+                            <input style={field} data-testid="ds-widget-name-input" value={w.label ?? ""} placeholder={def?.label ?? w.type} onChange={(e) => commit(renameWidget(site, page, w.id, e.target.value))} />
+                          </label>
+                        </Group>
+                      </>
+                    )}
                     {/* A canvas places things by Position and size: spacing and width do nothing there, so they are not shown (spec K29). */}
                     {!isCanvas && (
                     <Group title="Spacing" testId="ds-adv-spacing">
@@ -2265,7 +2487,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             );
           })()}
         </aside>
-      </div></ListRowOpen.Provider></DocumentFields.Provider></PagesForLinks.Provider></ColorResolve.Provider></GlobalSwatches.Provider>
+      </div></DocumentColors.Provider></ListRowOpen.Provider></DocumentFields.Provider></PagesForLinks.Provider></ColorResolve.Provider></GlobalSwatches.Provider>
       {narrow && (
         <div data-ds-bottom-bar role="toolbar" aria-label="Builder" style={bottomBar}>
           {!isCanvas && <button type="button" style={barBtn} onClick={() => setDrawer("widgets")}>+ Add</button>}
@@ -2449,6 +2671,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                 <span data-testid="ds-ask-write-to"><strong>Write words:</strong> {writeTo}</span>
                 <span data-testid="ds-ask-picture-to"><strong>Make a picture:</strong> {pictureTo}</span>
               </div>
+              {mode === "logo" && toolOn(studioId, "trace") && (
+                <label style={{ ...label, display: "flex", gap: 8, alignItems: "center", fontWeight: 500 }}>
+                  <input type="checkbox" data-testid="ds-ask-trace" checked={askTrace} onChange={(e) => setAskTrace(e.target.checked)} />Then trace the picture into clean shapes
+                </label>
+              )}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <button type="button" data-testid="ds-ask-write" data-tour="ds-ask-write" style={{ ...smallBtn, padding: "8px 14px", fontWeight: 700 }}
                   disabled={!askPrompt.trim() || !!askBusy || g.write.state !== "allowed"} title={btnTitle("write", "Write a few options for the words; uses your AI and agent usage")}
@@ -2473,6 +2700,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
           </div>
         );
       })()}
+      {saveAll && doc && site && props.onSaveAllToBrandKit && (
+        <SaveAllDialog doc={{ ...doc, theme: site.theme }} kit={kit} sets={saveAll} accent={productColor(product)}
+          onClose={() => setSaveAll(null)}
+          onSave={async (p) => { await props.onSaveAllToBrandKit!(p); setToast({ text: `Saved: ${p.versions.length} versions in your Media Library, and the logo is your business logo${p.patch.colours || p.patch.fonts ? "; your Brand kit has the new colors and fonts" : ""}.` }); }} />
+      )}
       {picking && (
         <DesignMediaPicker accent={productColor(product)} current={picking.current} logoUrl={kit.logo_url} site={props.media ?? null}
           onDesign={doc ? imagesOf(doc) : []}

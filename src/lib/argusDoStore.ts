@@ -21,7 +21,7 @@
 import type { ChatMessage } from "./askArgus";
 import {
   DO_GONE_WORDS, doFailure,
-  type ArgusDoApi, type CardAnswer, type DoFailure, type Part, type PermissionChoice,
+  type ArgusDoApi, type AskOptions, type CardAnswer, type DoFailure, type Part, type PermissionChoice,
 } from "./argusDo";
 
 export type DoEntry =
@@ -64,7 +64,7 @@ export interface DoStore {
   /** Reads the chat's conversation back from the server once (the bubble or the page opening first); a chat with none yet has nothing to read. */
   load: (api: ArgusDoApi) => Promise<void>;
   /** Sends a message to /argus/do (a typed question, or a suggestion's ask). */
-  ask: (api: ArgusDoApi, text: string, page?: { path: string; title?: string } | null) => Promise<void>;
+  ask: (api: ArgusDoApi, text: string, page?: { path: string; title?: string } | null, help?: AskOptions["help"]) => Promise<void>;
   /** The owner's answer on a permission card: Allow once, Always, No, or a change (sent as No with the change). */
   answer: (api: ArgusDoApi, requestId: string, choice: PermissionChoice, change?: string | null) => Promise<void>;
   undo: (api: ArgusDoApi, actionId: string) => Promise<void>;
@@ -131,13 +131,13 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
       ).finally(() => { loading = null; });
       return loading;
     },
-    ask: async (api, text, page) => {
+    ask: async (api, text, page, help) => {
       const words = text.trim();
       if (!words || state.busy) return;
       push({ from: "you", text: words });
       set({ busy: true });
       try {
-        const a = await api.ask(words, { conversationId: state.conversationId, page: page || null });
+        const a = await api.ask(words, { conversationId: state.conversationId, page: page || null, ...(help?.length ? { help } : {}) });
         keepId(a.conversationId);
         if (a.turn.parts.length) push({ from: "argus", parts: a.turn.parts });
         else push({ from: "note", words: "IDA didn't send an answer. Try asking again.", tone: "bad" });
