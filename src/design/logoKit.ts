@@ -170,6 +170,8 @@ export function applyLogoLayout(site: DesignSite, page: number, layout: LogoLayo
   const shapeOn = !!parts.shape && parts.shape.options?.kind !== "line";
   const move = (w: WidgetNode): WidgetNode => {
     if (!w.frame) return w;
+    // The Logo template's frame follows the page.
+    if (w.type === "logo-template") return { ...w, frame: { ...w.frame, x: 0, y: 0, w: box.page.width, h: box.page.height } };
     let f: Frame = { ...w.frame };
     if (reshow.has(w.id) && f.hidden) delete f.hidden;
     if (hide.has(w.id)) f.hidden = true;
@@ -391,7 +393,7 @@ export function applyTemplate(site: DesignSite, page: number, t: LogoTemplate): 
   const rest = all.filter((w) => !drop.has(w.id));
   const taken = new Set(rest.map((w) => w.id));
   const fresh = uniqueIds(t.widgets.map((w) => (w.ext?.logoRole === "name" && keepName ? { ...w, content: { ...w.content, text: keepName, tagline: keepTag || w.content.tagline || "" } } : w)), taken);
-  const tpl = rest.filter((w) => w.type === "logo-template").map((w) => ({ ...w, frame: { ...(w.frame ?? { x: 0, y: 0, w: 0, h: 0 }), x: 0, y: 0, w: t.size.width, h: t.size.height } }));
+  const tpl = rest.filter((w) => w.type === "logo-template").map((w) => ({ ...w, frame: { ...(w.frame ?? { x: 0, y: 0, w: 0, h: 0 }), x: 0, y: 0, w: t.size.width, h: t.size.height, lock: true } }));
   const others = rest.filter((w) => w.type !== "logo-template");
   const widgets = [...tpl, ...fresh, ...others];
   const first = doc.sections[0];
@@ -466,7 +468,8 @@ export function placeLogoTemplate(site: DesignSite, page: number, id: string): D
   const all = widgetsOf(doc);
   const t = all.find((w) => w.id === id);
   if (!t) return site;
-  const placed: WidgetNode = { ...t, frame: { x: 0, y: 0, w: W, h: H } };
+  // Locked, so dragging on an empty part of the logo never moves the frame.
+  const placed: WidgetNode = { ...t, frame: { x: 0, y: 0, w: W, h: H, lock: true } };
   const rest = all.filter((w) => w.id !== id);
   const first = doc.sections[0];
   return onPage(site, page, (d) => ({ ...d, sections: [{ ...first, columns: [{ ...first.columns[0], widgets: [placed, ...rest] }, ...first.columns.slice(1)] }, ...d.sections.slice(1)] }));

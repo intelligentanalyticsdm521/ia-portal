@@ -254,7 +254,9 @@ describe("Logo templates, Start from your name, Styles", () => {
     const site = siteOf([...LOGO(), { id: "t", type: "logo-template", content: {}, frame: { x: 10, y: 10, w: 10, h: 10 } }]);
     const after = ws(placeLogoTemplate(site, 0, "t"));
     assert.equal(after[0].id, "t");
-    assert.deepEqual(after[0].frame, { x: 0, y: 0, w: 800, h: 800 });
+    assert.deepEqual(after[0].frame, { x: 0, y: 0, w: 800, h: 800, lock: true });
+    const wide = ws(applyLogoLayout({ ...site, pages: [{ ...site.pages[0], sections: [{ id: "canvas", columns: [{ id: "c", widgets: after }] }] }] }, 0, "left"));
+    assert.deepEqual([wide[0].frame.w, wide[0].frame.h], [1200, 400], "the frame follows the page");
     assert.equal(logoParts(docOf(after)).template.id, "t");
   });
 });
