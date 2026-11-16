@@ -7,7 +7,9 @@ import { BRAND } from "../../config/brand";
 // (Social Hub and its post builder), src/pages/myBrand/TemplateStudioPage.tsx (Canvas Studio), AssetLibraryPage.tsx (Media Studio)
 // and, 11 Nov 2026, src/design/ui/PostPictureStudio.tsx with src/design/postPicture.ts (Create this with Canvas Studio,
 // Edit in Media Studio and Use in this post, from inside the post builder)
-// and, 16 Nov 2026, src/pages/myBrand/SocialChannelsPage.tsx (Connect on the LinkedIn card)
+// and, 16 Nov 2026, src/pages/myBrand/SocialChannelsPage.tsx (Connect on the LinkedIn card; the step
+// before the sign-in, src/lib/socialConnectAccount.ts, and the page that says why a connect was refused,
+// platform-api lib/socialOAuth/callbackHtml.js: D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR)
 // and src/pages/myBrand/BrandKitPage.tsx (Brand kit). 11 Nov 2026 (the port of the older Creative Studio's
 // tools): src/design/tools.ts, src/design/widgets/toolOptions.ts and design.ts (Shape, Frame, Grid, Chart),
 // src/design/ui/StyleControls.tsx (Text gradient, Background), src/design/ui/ImageTools.tsx (Remove background)
@@ -61,10 +63,22 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: connect your LinkedIn company page",
       steps: [
         "Open Digital Presence → Creative Studio → Social Hub and press Connect a channel (in the post builder, Connect → beside a channel that says Not connected). Social Channels opens.",
-        "On the LinkedIn card, press Connect. A LinkedIn window opens.",
-        "Sign in to LinkedIn as a person who manages your company page on LinkedIn, then press Allow.",
+        "On the LinkedIn card, press Connect. Connect LinkedIn says LinkedIn will use the account you're signed in to in this browser.",
+        "If that is not the LinkedIn account that is an admin of your company page, press Sign out of LinkedIn first (LinkedIn opens in a new tab and signs you out), then come back.",
+        "Press Continue. A LinkedIn window opens. Sign in as the person who manages your company page, then press Allow.",
         "The window closes and the LinkedIn card says Connected with your company page's name. Posts go out as the company page, not as you.",
+        "If the window says This LinkedIn account does not manage a company page, the account that signed in is not an admin of a page: press Sign out of LinkedIn, then Try again and sign in with the account that manages your page, or ask an admin of the page to add your account as an admin with full access. Back to Social Channels closes the window.",
         "LinkedIn posts are feed posts only (no Stories or Reels). Under Destinations in the post builder, tick LinkedIn.",
+      ],
+    },
+    {
+      heading: "Steps: connect Facebook or Instagram, with the right account",
+      steps: [
+        "Open Digital Presence → Creative Studio → Social Hub and press Connect a channel. Social Channels opens.",
+        "On the Facebook (or Instagram) card, press Connect. Connect Facebook says Facebook will use the account you're signed in to in this browser. Instagram connects through Facebook, so it says the same.",
+        "If that is not the Facebook account that manages your Facebook Page, press Open Facebook to sign out, log out from your profile menu there, then come back.",
+        "Press Continue. Sign in to Facebook, choose your Page (and, for Instagram, the Page your Instagram business account is linked to), then allow it.",
+        "If the window says the account does not manage a Facebook Page, or no Instagram business account is linked to your Page, it says how to fix it, with Try again and Back to Social Channels.",
       ],
     },
     {

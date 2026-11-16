@@ -33,6 +33,7 @@ import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { isTierGateError } from "../../hooks/useOliverApi";
 import { useUserAccess } from "../../hooks/useUserAccess";
+import { accountStepFor, connectRefusedBanner, type AccountStep } from "../../lib/socialConnectAccount";
 
 type Platform = "facebook" | "instagram" | "x" | "linkedin";
 type ConnectionStatus = "active" | "expired" | "revoked";
@@ -147,6 +148,10 @@ export function SocialChannelsPage() {
   const [popupBusy, setPopupBusy] = useState<Platform | null>(null);
   // Per-platform disconnect spinner. Reset on success/failure.
   const [disconnectBusy, setDisconnectBusy] = useState<string | null>(null);
+  // The step before the sign-in window (16 Nov 2026,
+  // D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR): which account the network
+  // will use, Sign out first, Continue.
+  const [accountStep, setAccountStep] = useState<{ platform: Platform; step: AccountStep } | null>(null);
 
   // VITE_PLATFORM_API_BASE_URL is the bare host (both .env.local and
   // .env.production) — most platform-api routers mount at the root. The
@@ -205,9 +210,10 @@ export function SocialChannelsPage() {
         setError(null);
         load();
       } else if (data.status === "error") {
-        const platform = typeof data.platform === "string" ? data.platform : "channel";
-        const reason = typeof data.error === "string" ? data.error : "unknown_error";
-        setError(`Could not connect ${platform}: ${reason}`);
+        // The popup says what happened and how to fix it; the banner gives its
+        // plain title, never the code (it was "Could not connect linkedin:
+        // no_administered_organization").
+        setError(connectRefusedBanner(data));
       }
     }
     window.addEventListener("message", onMessage);
@@ -218,8 +224,21 @@ export function SocialChannelsPage() {
   // Build the start URL for the requested platform. The platform-api start
   // endpoint is intentionally public (state HMAC binds the tenant) — see
   // platform-api routes/social-oauth/meta.js for the rationale.
+  // Connect: LinkedIn, Facebook and Instagram first say which account they
+  // will use (accountStep); Continue opens the sign-in window.
   function openOAuthPopup(platform: Platform) {
     if (!activeTenantId || !platformBase) return;
+    const step = accountStepFor(platform);
+    if (step) {
+      setAccountStep({ platform, step });
+      return;
+    }
+    launchOAuthPopup(platform);
+  }
+
+  function launchOAuthPopup(platform: Platform) {
+    if (!activeTenantId || !platformBase) return;
+    setAccountStep(null);
     setPopupBusy(platform);
     // Centered ~600x720 popup. We accept the browser may block this if
     // the click isn't a direct user action — the page button IS a user
@@ -317,6 +336,14 @@ export function SocialChannelsPage() {
           <div className="flex-1">{error}</div>
           <button type="button" onClick={() => setError(null)} className="text-xs font-semibold text-rose-700 hover:underline">Dismiss</button>
         </div>
+      )}
+
+      {accountStep && (
+        <AccountStepDialog
+          step={accountStep.step}
+          onContinue={() => launchOAuthPopup(accountStep.platform)}
+          onCancel={() => setAccountStep(null)}
+        />
       )}
 
       {loading ? (
@@ -600,6 +627,61 @@ function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisco
             </button>
           </>
         )}
+      </div>
+    </div>
+  );
+}
+
+// The step before a social sign-in (16 Nov 2026): which account the network will
+// use, a sign-out link (new tab), Continue opens the sign-in window, Cancel.
+function AccountStepDialog({ step, onContinue, onCancel }: { step: AccountStep; onContinue: () => void; onCancel: () => void }) {
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) { if (e.key === "Escape") onCancel(); }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" role="presentation" onClick={onCancel}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="social-account-step-title"
+        data-tour="social-account-step"
+        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="social-account-step-title" className="text-lg font-semibold text-slate-900">{step.title}</h2>
+        {step.lines.map((line) => (
+          <p key={line} className="mt-2 text-sm text-slate-600">{line}</p>
+        ))}
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <a
+            href={step.signOutUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-tour="social-account-signout"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            {step.signOutLabel}
+          </a>
+          <button
+            type="button"
+            onClick={onContinue}
+            data-tour="social-account-continue"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#2563eb] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1d4ed8]"
+          >
+            <Plug className="h-3.5 w-3.5" />
+            Continue
+          </button>
+          <button
+            type="button"
+            onClick={onCancel}
+            data-tour="social-account-cancel"
+            className="ml-auto text-xs font-semibold text-slate-500 hover:underline"
+          >
+            Cancel
+          </button>
+        </div>
       </div>
     </div>
   );
