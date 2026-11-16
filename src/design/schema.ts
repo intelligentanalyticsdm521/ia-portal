@@ -158,6 +158,8 @@ export interface StyleProps {
   list?: "bullet" | "number";
   /** Canvas only (an Image's Style > Shadow, Canvas parity 16 Nov 2026): a drop shadow, a glow, an outline or a curved shadow under it. */
   pictureShadow?: "drop" | "glow" | "outline" | "curved";
+  /** Canvas only (This design > Photo or pattern behind it, Canvas parity 16 Nov 2026): a pattern over the page's color. */
+  bgPattern?: { kind: "stripes" | "dots" | "grid" | "checks"; color?: ColorValue; size?: number };
   /** Advanced: a fixed width in px (Elementor's Custom width). */
   width?: number;
   /** Advanced: stacking order (website and documents). */

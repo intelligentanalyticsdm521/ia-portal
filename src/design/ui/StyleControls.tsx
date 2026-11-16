@@ -26,6 +26,8 @@ export const h4: React.CSSProperties = { margin: "14px 0 6px", fontSize: 11, let
 export const ColorResolve = createContext<(token: string) => string>(() => "#CBD5E1");
 /** Site settings > Colors (item 24): the website's own named colors, offered in every color box. */
 export const GlobalSwatches = createContext<{ value: string; label: string }[]>([]);
+/** The colors the open design already uses (Canvas parity 16 Nov 2026: "Document colors"); empty outside a canvas. */
+export const DocumentColors = createContext<string[]>([]);
 
 const RECENT_COLORS = "ia.design.colors.recent.v1";
 function recentColors(): string[] {
@@ -64,6 +66,7 @@ export function splitColor(v: string | undefined): { hex: string; alpha: number 
 export function ColorPick({ label: l, value, onChange }: { label: string; value: string | undefined; onChange: (v: string | undefined) => void }) {
   const resolve = useContext(ColorResolve);
   const globals = useContext(GlobalSwatches);
+  const used = useContext(DocumentColors);
   const [open, setOpen] = useState(false);
   const isToken = !value || value.startsWith("@");
   const shown = !value ? "" : isToken ? resolve(value) : value;
@@ -98,6 +101,14 @@ export function ColorPick({ label: l, value, onChange }: { label: string; value:
                   <button key={t.value} type="button" title={t.label} aria-label={t.label} aria-pressed={value === t.value} onClick={() => pick(t.value)}
                     style={{ height: 26, borderRadius: 5, cursor: "pointer", border: value === t.value ? "2px solid #2563EB" : "1px solid #CBD5E1", background: resolve(t.value) }} />
                 ))}
+              </div>
+            </>
+          )}
+          {used.length > 0 && (
+            <>
+              <span style={{ fontSize: 11, color: "#64748B" }}>This design's colors</span>
+              <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }} data-testid="ds-color-document">
+                {used.map((c) => <button key={c} type="button" title={c} aria-label={c} aria-pressed={value?.toUpperCase() === c} onClick={() => pick(c)} style={{ width: 24, height: 24, borderRadius: 5, border: value?.toUpperCase() === c ? "2px solid #2563EB" : "1px solid #CBD5E1", background: c, cursor: "pointer" }} />)}
               </div>
             </>
           )}

@@ -197,6 +197,6 @@ export function sceneToSite(scene: CanvasDoc | null | undefined, o: { id: string
  * still missing stays here.
  */
 export const OLD_EDITOR_ONLY: string[] = [
-  // 16 Nov 2026 (Canvas parity): italic, underline and strike, pattern fills and flipping words and shapes are built.
-  "Smart Resize to another platform size, and Brand Sync and Fix contrast.",
+  // 16 Nov 2026 (Canvas parity): italic, underline and strike, pattern fills and flipping words and shapes are built, and
+  // Smart Resize (This design > Copy into other sizes), Brand Sync (Styles > Your brand) and Fix contrast (Brand checks).
 ];

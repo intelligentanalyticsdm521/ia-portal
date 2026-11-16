@@ -90,7 +90,12 @@ import type { StopNoun } from "../../lib/phoneStop";
 import { openBuilder } from "../../builder/builderOpen";
 import { DocumentFields, field, label, ListRowOpen, PagesForLinks, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
 import { BUILTIN_TAGS } from "../../builder/merge";
-import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports, framesOf, CanvasLayers, MultiPanel, CanvasPageStrip } from "./CanvasParts";
+import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports, framesOf, CanvasLayers, MultiPanel, CanvasPageStrip, CanvasPresent, CanvasPageGrid } from "./CanvasParts";
+import { CanvasPagePanel } from "./CanvasPagePanel";
+import { TemplateWidgetPanel, YourDesignsPanel } from "./CanvasPickers";
+import { addDesignPages, documentColors, fixContrast, guidesOf, loadTemplateInto, tidyFrames } from "../canvasPage";
+import { eraseStrokes, makeStroke, penOf, strokesOf } from "../widgets/drawing";
+import { DocumentColors } from "./StyleControls";
 import { addCanvasPage, deleteCanvasPage, duplicateCanvasPage, MAX_CANVAS_PAGES, moveCanvasPage } from "../canvasPages";
 import { DesignMediaPicker } from "./DesignMediaPicker";
 import { getShopContext } from "../shopContext";
@@ -511,6 +516,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const [styleDevice, setStyleDevice] = useState<"base" | "tablet" | "phone">("base");
   const [styleState, setStyleState] = useState<"normal" | "hover">("normal");
   const [themeOpen, setThemeOpen] = useState(false);
+  // Canvas parity (16 Nov 2026): Present full screen and the page grid.
+  const [presenting, setPresenting] = useState(false);
+  // A Drawing selected: Draw on the page (on until switched off), else the pointer moves it (Canvas parity 16 Nov 2026).
+  const [drawOn, setDrawOn] = useState(true);
+  const [pageGrid, setPageGrid] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [picking, setPicking] = useState<{ current: ImageValue | null; resolve: (v: ImageValue | null) => void } | null>(null);
   // Ask ARGUS (the bar's one door to the AI, D-DESIGN-STUDIO-NO-ARGUS-CREATE): write words, make a picture.
@@ -518,6 +528,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const [askPrompt, setAskPrompt] = useState("");
   const [askBusy, setAskBusy] = useState<AskAction | null>(null);
   const [askOptions, setAskOptions] = useState<string[]>([]);
+  // Ask IDA to rewrite, Shorter, Friendlier in a canvas text widget (Canvas parity 16 Nov 2026): IDA's options for that widget.
+  const [rewrite, setRewrite] = useState<{ id: string; busy: boolean; list: string[]; why: string | null } | null>(null);
   const [askError, setAskError] = useState<string | null>(null);
   const frame = useRef<HTMLIFrameElement | null>(null);
   const canvas = useRef<HTMLElement | null>(null);
@@ -792,7 +804,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const meter = email ? sizeMeter(email) : null;
   // The PDF prints every page of a canvas design (pages, 11 Nov 2026 port).
   const allCanvasPages = useMemo(() => (isCanvas && site ? site.pages.map((p) => ({ ...p, theme: site.theme })) : undefined), [isCanvas, site]);
-  const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, kit, setMessage, allCanvasPages);
+  const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, kit, setMessage, allCanvasPages, page);
+  // The colors this design already uses (every color control's "This design's colors"; Canvas parity 16 Nov 2026).
+  const docColors = useMemo(() => (isCanvas && site ? documentColors(site) : []), [isCanvas, site]);
   const costs = useMemo(() => (compiled && doc ? effectCosts(doc, compiled, site ?? undefined) : []), [compiled, doc, site]);
   const weight = useMemo(() => (compiled ? weightReadout(compiled, costs) : null), [compiled, costs]);
   const findings = useMemo(() => {
@@ -1060,6 +1074,17 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     commit(r.site); setSelected(r.id); setTab("content");
     setToast({ text: askWords ? `IDA's words are in the ${askLabel(askWords)}.` : "IDA's words are on the page.", undo: true });
     setAskPrompt(""); closeAsk();
+  };
+  /** Ask IDA to rewrite, Shorter or Friendlier (a canvas text widget's Content): three options from IDA, click one to use it. */
+  const rewriteWords = async (w: WidgetNode, prompt: string) => {
+    setRewrite({ id: w.id, busy: true, list: [], why: null });
+    try {
+      const r = await runAsk(askGates.write, () => askSource.write(prompt, currentWords(w)));
+      if (!r.ok) { setRewrite({ id: w.id, busy: false, list: [], why: r.why }); return; }
+      setRewrite({ id: w.id, busy: false, list: r.value, why: r.value.length ? null : "Nothing came back. Try again." });
+    } catch (e) {
+      setRewrite({ id: w.id, busy: false, list: [], why: aiWriterMessage(e) });
+    }
   };
   const askPicture = async () => {
     if (!askPrompt.trim() || askBusy) return;
@@ -1493,7 +1518,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
           <button type="button" style={smallBtn} onClick={() => setThemeOpen(false)}>Done</button>
         </div>
       )}
-      <GlobalSwatches.Provider value={globalSwatches}><ColorResolve.Provider value={swatchColor}><PagesForLinks.Provider value={linkPages}><DocumentFields.Provider value={docFields}><ListRowOpen.Provider value={onListRow}><div style={{ display: "flex", flex: 1, minHeight: 0 }}>
+      <GlobalSwatches.Provider value={globalSwatches}><ColorResolve.Provider value={swatchColor}><PagesForLinks.Provider value={linkPages}><DocumentFields.Provider value={docFields}><ListRowOpen.Provider value={onListRow}><DocumentColors.Provider value={docColors}><div style={{ display: "flex", flex: 1, minHeight: 0 }}>
         {/* ── Widgets ── */}
         <aside
           style={narrow
@@ -1529,8 +1554,20 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             const strip = toolOn(studioId, "pages") && !props.onApply;
             return (
             <>
+            {pageGrid && <CanvasPageGrid pages={site.pages.map((pg) => ({ ...pg, theme: site.theme }))} kit={kit} current={page} onOpen={(i) => { setPage(i); setSelected(null); setMulti([]); setPageGrid(false); }} onClose={() => setPageGrid(false)} />}
+            {presenting && <CanvasPresent pages={site.pages.map((pg) => ({ ...pg, theme: site.theme }))} kit={kit} start={page} onClose={() => setPresenting(false)} />}
             <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: strip ? 48 : 0 }}>
-            <CanvasStage doc={{ ...doc, theme: site.theme }} kit={kit} selected={selected} onSelect={setSelected} box={canvasBox}
+            <CanvasStage doc={{ ...doc, theme: site.theme }} kit={kit} selected={selected} onSelect={setSelected} box={canvasBox} guides={toolOn(studioId, "canvas-page") ? guidesOf(doc) : undefined}
+              draw={(() => {
+                const dw = selected && multi.length < 2 ? findInSite(site, page, selected)?.widget : null;
+                if (!dw || dw.type !== "drawing" || !drawOn || !dw.frame) return null;
+                const pen = penOf(dw);
+                return {
+                  id: dw.id, pen: { ...pen, color: swatchColor(pen.color) },
+                  onStroke: (points) => { const s = makeStroke(points, { ...pen, tool: pen.tool === "eraser" ? "pen" : pen.tool }); if (s) commit(setSlot(site, page, dw.id, "strokes", [...strokesOf(dw), s] as unknown as SlotValue)); },
+                  onErase: (points) => { const before = strokesOf(dw); const after = eraseStrokes(before, points, Math.max(10, (pen.width / Math.max(1, dw.frame!.w)) * 1000 * 1.5)); if (after.length !== before.length) commit(setSlot(site, page, dw.id, "strokes", after as unknown as SlotValue)); },
+                };
+              })()}
               others={multi.filter((x) => x !== selected)} onSelectMore={toggleMore} onSelectMany={selectMany}
               onMoveMany={(patches) => commit(setFrames(site, page, patches))}
               onKey={(e) => actionsRef.current?.key(e)} onContext={(id, x, y) => setMenu({ id, x, y })}
@@ -1541,6 +1578,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             {strip && (
               <CanvasPageStrip titles={site.pages.map((p) => p.title)} current={page} max={MAX_CANVAS_PAGES}
                 onOpen={(i) => { setPage(i); setSelected(null); setMulti([]); }}
+                onGrid={() => setPageGrid(true)}
                 onAdd={() => { const r = addCanvasPage(site, page); commit(r.site); setPage(r.index); setSelected(null); setMulti([]); }}
                 onDuplicate={() => { const r = duplicateCanvasPage(site, page); commit(r.site); setPage(r.index); setSelected(null); setMulti([]); }}
                 onMove={(delta) => { const next = moveCanvasPage(site, page, delta); if (next !== site) { commit(next); setPage(page + delta); } }}
@@ -1621,6 +1659,13 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                   ))}
                 </div>
               )}
+              {/* The approved Canvas mockup's page settings (Canvas parity 16 Nov 2026): photo or pattern, Copy into other sizes,
+                  Layouts, Styles, Guides, Page notes, Download settings, Share and present. */}
+              {toolOn(studioId, "canvas-page") && (
+                <CanvasPagePanel site={site} page={page} kit={kit} commit={commit} pickImage={pickImage}
+                  canCopy={!!props.account} saveCopy={(s) => saveDesign(lumen, null, s)}
+                  setMessage={setMessage} setToast={setToast} onPresent={() => setPresenting(true)} />
+              )}
               {mode === "logo" && (
                 <>
                   {/* Logo starting points (item 23, M2): built from the business name; Undo puts the design back. */}
@@ -1636,9 +1681,20 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               )}
               <h4 style={h4}>Layers</h4>
               <CanvasLayers doc={doc!} onSelect={(id, more) => (more ? toggleMore(id) : setSelected(id))}
-                onFrame={(id, patch) => commit(setFrame(site, page, id, patch))} onArrange={(id, how) => commit(arrangeWidget(site, page, id, how))} />
+                onFrame={(id, patch) => commit(setFrame(site, page, id, patch))} onArrange={(id, how) => commit(arrangeWidget(site, page, id, how))}
+                onRename={(id, name) => commit(renameWidget(site, page, id, name))} />
               <h4 style={h4}>Brand checks</h4>
               {findings.length === 0 ? <p style={{ fontSize: 12, margin: 0, color: "#166534" }}>Everything uses your Brand kit.</p> : findings.map((f, i) => <button key={i} type="button" onClick={() => setSelected(f.id)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: 0, borderBottom: "1px solid #F1F5F9", padding: "6px 0", cursor: "pointer", fontSize: 12, color: "#0F1F2A" }}><strong>{f.message}</strong><br /><span style={{ color: "#475569" }}>{f.fix}</span></button>)}
+              {/* Fix contrast (the old editor's, Canvas parity 16 Nov 2026): words too faint on the page, made dark or light. */}
+              {toolOn(studioId, "canvas-page") && (() => {
+                const fx = fixContrast({ ...doc!, theme: site.theme }, kit);
+                return (
+                  <div style={{ display: "grid", gap: 4, marginTop: 6 }} data-testid="ds-fix-contrast">
+                    <span style={{ fontSize: 12, color: fx.count ? "#B45309" : "#166534" }}>{fx.count ? `${fx.count} piece${fx.count === 1 ? " has" : "s have"} words that are hard to read on the page's color.` : "Every word reads clearly on the page's color."}</span>
+                    {fx.count > 0 && <button type="button" style={{ ...smallBtn, justifySelf: "start" }} data-testid="ds-fix-contrast-go" onClick={() => { commit(fx.site(site, page)); setToast({ text: `Fixed: ${fx.count} made easier to read.`, undo: true }); }}>Fix contrast</button>}
+                  </div>
+                );
+              })()}
               <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the design to change it; drag it to move it. Shift-click, or drag a box on an empty part, to pick more than one.</p>
             </>
           )}
@@ -1835,7 +1891,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               onAlign={doAlignMany} onSpread={doSpreadMany}
               onGroup={(on) => commit(groupFrames(site, page, multi, on ? `g-${multi[0]}` : null))}
               onLock={(on) => commit(setFrames(site, page, Object.fromEntries(multi.map((id) => [id, { lock: on || undefined }]))))}
-              onAlignPage={(v) => commit(setStyleMany(site, page, multi, styleDevice, { alignSelf: v }))} />
+              onAlignPage={(v) => commit(setStyleMany(site, page, multi, styleDevice, { alignSelf: v }))}
+              onTidy={isCanvas && toolOn(studioId, "canvas-page") && doc ? (how) => { const items = multi.map((id) => framesOf(doc).find((i) => i.id === id)).filter((i): i is NonNullable<typeof i> => !!i); commit(setFrames(site, page, tidyFrames(items, how))); } : undefined} />
           )}
           {hit && multi.length < 2 && (() => {
             // D-BUILDER-PANEL-TABS: Content | Style | Advanced for every widget, column and section (the old single "Look" panel is gone).
@@ -2004,6 +2061,65 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                           <CanvasWidgetExtras w={w}
                             setOptions={(patch) => commit(Object.entries(patch).reduce((s2, [k, v]) => setOption(s2, page, w.id, k, v), site))}
                             setContent={(content, options) => commit(replaceWidget(site, page, w.id, { ...w, content, ...(options ? { options: { ...(w.options ?? {}), ...options } } : {}) }))} />
+                        </Group>
+                      )}
+                      {/* The Template and Your designs widgets (Canvas parity 16 Nov 2026): pick in the right panel. */}
+                      {isCanvas && w.type === "template" && doc && (
+                        <Group title="Template" testId="ds-extras-template">
+                          <TemplateWidgetPanel api={lumen} kit={kit} business={site.name} mode={mode} size={doc.size}
+                            onLoad={(tpl, how) => { const r = loadTemplateInto(site, page, tpl, how, w.id, MAX_CANVAS_PAGES); commit(r.site); setPage(r.page); setSelected(null); setMulti([]); setToast({ text: how === "add" ? "The template is a new page after this one. Each part is its own widget." : "The template is on this page. Each part is its own widget.", undo: true }); }} />
+                        </Group>
+                      )}
+                      {isCanvas && w.type === "your-designs" && (
+                        <Group title="Design" testId="ds-extras-your-designs">
+                          <YourDesignsPanel api={lumen} kit={kit} currentId={accountId.current}
+                            onAdd={(other, name) => { const r = addDesignPages(site, other, w.id, page, MAX_CANVAS_PAGES); commit(r.site); setSelected(null); setMulti([]); setToast({ text: r.added ? `${r.added} page${r.added === 1 ? "" : "s"} from ${name} added at the end.` : `This design already has ${MAX_CANVAS_PAGES} pages.`, undo: true }); }} />
+                        </Group>
+                      )}
+                      {/* The Drawing (Canvas parity 16 Nov 2026): Draw on the page, or move it; clear it. */}
+                      {isCanvas && w.type === "drawing" && (
+                        <Group title="On the page" testId="ds-drawing-mode">
+                          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                            <button type="button" style={{ ...smallBtn, background: drawOn ? "#EDE4FF" : "#fff" }} aria-pressed={drawOn} data-testid="ds-drawing-draw" onClick={() => setDrawOn(true)}>Draw</button>
+                            <button type="button" style={{ ...smallBtn, background: !drawOn ? "#E0F2FE" : "#fff" }} aria-pressed={!drawOn} data-testid="ds-drawing-move" onClick={() => setDrawOn(false)}>Move or resize it</button>
+                            <button type="button" style={{ ...smallBtn, color: "#B91C1C" }} data-testid="ds-drawing-clear" disabled={!strokesOf(w).length} onClick={() => { commit(setSlot(site, page, w.id, "strokes", [] as unknown as SlotValue)); setToast({ text: "Drawing cleared.", undo: true }); }}>Clear the drawing</button>
+                          </div>
+                          <span style={{ fontSize: 11, color: "#64748B" }}>Draw on the page inside the dashed box while this is selected. Hold Shift for a straight line. Undo takes back the last line.</span>
+                        </Group>
+                      )}
+                      {/* Ask IDA to rewrite, Shorter, Friendlier (Canvas parity 16 Nov 2026, the approved mockup's Heading and Text Content). */}
+                      {isCanvas && textSlotOf(w.type) && toolOn(studioId, "canvas-page") && (
+                        <Group title="Ask IDA" testId="ds-text-assist">
+                          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                            {([["Ask IDA to rewrite", "Rewrite these words a better way. Keep what they say."], ["Shorter", "Say the same thing in fewer words."], ["Friendlier", "Say the same thing in a warmer, friendlier way."]] as const).map(([l, pr]) => (
+                              <button key={l} type="button" data-testid={`ds-rewrite-${l === "Shorter" ? "shorter" : l === "Friendlier" ? "friendlier" : "rewrite"}`} style={{ ...smallBtn, borderColor: "#8B3DFF", color: "#5B21B6" }} disabled={rewrite?.id === w.id && rewrite.busy} onClick={() => void rewriteWords(w, pr)}>{l}</button>
+                            ))}
+                          </div>
+                          {rewrite?.id === w.id && rewrite.busy && <span style={{ fontSize: 12, color: "#475569" }}>IDA is writing…</span>}
+                          {rewrite?.id === w.id && rewrite.why && <span style={{ fontSize: 12, color: "#B91C1C" }}>{rewrite.why}</span>}
+                          {rewrite?.id === w.id && rewrite.list.length > 0 && (
+                            <div style={{ display: "grid", gap: 4 }} data-testid="ds-rewrite-options">
+                              <span style={{ fontSize: 11, color: "#64748B" }}>Click one to use it (Undo puts yours back):</span>
+                              {rewrite.list.map((t, i) => (
+                                <button key={i} type="button" style={{ ...smallBtn, textAlign: "left", whiteSpace: "normal" }} onClick={() => { const r = applyWords(site, page, w.id, t, mode, addHere); if (r.id) { commit(r.site); setRewrite(null); setToast({ text: "IDA's words are in.", undo: true }); } }}>{t}</button>
+                              ))}
+                            </div>
+                          )}
+                          <span style={{ fontSize: 11, color: "#64748B" }}>Each uses your AI and agent usage.</span>
+                        </Group>
+                      )}
+                      {/* Change it with AI > Pull the subject out (Canvas parity 16 Nov 2026): the cut-out as its own Image over this one. */}
+                      {isCanvas && w.type === "image" && toolOn(studioId, "remove-background") && toolOn(studioId, "canvas-page") && (
+                        <Group title="Change it with AI" testId="ds-change-with-ai">
+                          <RemoveBackgroundField subject image={(w.content.image && typeof w.content.image === "object" && !Array.isArray(w.content.image) ? w.content.image : null) as ImageValue | null}
+                            allowed={gate.allows(REMOVE_BACKGROUND.feature, "spend")} lockedNeeds={gate.locked(REMOVE_BACKGROUND.feature) ? gate.needs(REMOVE_BACKGROUND.feature) : null}
+                            post={lumen.post} onDone={(img) => {
+                              const r = duplicateNode(site, page, w.id);
+                              let s2 = setSlot(r.site, page, r.id, "image", img as unknown as SlotValue);
+                              if (w.frame) s2 = setFrame(s2, page, r.id, { ...w.frame });
+                              commit(s2); setSelected(r.id);
+                              setToast({ text: "The subject is its own Image now, over the first one.", undo: true });
+                            }} />
                         </Group>
                       )}
                       {/* Remove background (11 Nov 2026 port): a picture from the Media Library, made again without its background. */}
@@ -2188,6 +2304,23 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                 {tab === "advanced" && (
                   <>
                     {deviceSwitch}
+                    {/* Canvas parity (16 Nov 2026, the approved Canvas mockup's Advanced tab): Copy the look, and the widget's own name. */}
+                    {isCanvas && w && toolOn(studioId, "canvas-page") && (
+                      <>
+                        <Group title="Copy the look" testId="ds-copy-look">
+                          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                            <button type="button" style={smallBtn} data-testid="ds-copy-look-copy" onClick={() => doCopy(w.id)}>Copy the look</button>
+                            <button type="button" style={smallBtn} data-testid="ds-copy-look-paste" disabled={!clipKind} onClick={() => doPasteStyle(w.id)}>Paste the look</button>
+                          </div>
+                          <span style={{ fontSize: 11, color: "#64748B" }}>Copy the look here, select another piece and press Paste the look: its colors, font and effects come across, its words stay. Also on the right-click menu (Ctrl+Shift+V).</span>
+                        </Group>
+                        <Group title="This widget" testId="ds-widget-name">
+                          <label style={label}>Name (only you see it)
+                            <input style={field} data-testid="ds-widget-name-input" value={w.label ?? ""} placeholder={def?.label ?? w.type} onChange={(e) => commit(renameWidget(site, page, w.id, e.target.value))} />
+                          </label>
+                        </Group>
+                      </>
+                    )}
                     {/* A canvas places things by Position and size: spacing and width do nothing there, so they are not shown (spec K29). */}
                     {!isCanvas && (
                     <Group title="Spacing" testId="ds-adv-spacing">
@@ -2299,7 +2432,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             );
           })()}
         </aside>
-      </div></ListRowOpen.Provider></DocumentFields.Provider></PagesForLinks.Provider></ColorResolve.Provider></GlobalSwatches.Provider>
+      </div></DocumentColors.Provider></ListRowOpen.Provider></DocumentFields.Provider></PagesForLinks.Provider></ColorResolve.Provider></GlobalSwatches.Provider>
       {narrow && (
         <div data-ds-bottom-bar role="toolbar" aria-label="Builder" style={bottomBar}>
           {!isCanvas && <button type="button" style={barBtn} onClick={() => setDrawer("widgets")}>+ Add</button>}

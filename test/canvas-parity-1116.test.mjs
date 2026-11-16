@@ -188,6 +188,6 @@ describe("Flipping words and shapes; italic, underline and strike from the old e
     assert.equal(ws[0].frame.flipH, true);
     assert.equal(ws[1].frame.flipV, true);
     assert.deepEqual(r.leftOut, []);
-    assert.deepEqual(OLD_EDITOR_ONLY, ["Smart Resize to another platform size, and Brand Sync and Fix contrast."]);
+    assert.ok(!OLD_EDITOR_ONLY.some((x) => /Italic|Pattern|Flipping/.test(x)));
   });
 });

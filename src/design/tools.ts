@@ -21,7 +21,8 @@ export type ToolId =
   | "image-crop" | "image-flip" | "image-adjust" | "remove-background"
   | "frame" | "photo-grid" | "chart" | "pages"
   // Canvas parity (16 Nov 2026, the approved Canvas Studio mockup's checklist).
-  | "text-shapes" | "image-filters" | "image-style" | "pattern-fill" | "flip-any" | "line" | "graphic" | "table" | "text-combo";
+  | "text-shapes" | "image-filters" | "image-style" | "pattern-fill" | "flip-any" | "line" | "graphic" | "table" | "text-combo"
+  | "canvas-page" | "drawing" | "template" | "your-designs";
 
 export interface ToolDef {
   id: ToolId;
@@ -58,6 +59,12 @@ export const TOOLS: Record<ToolId, ToolDef> = {
   graphic: { id: "graphic", label: "Graphics and stickers", studios: ["canvas"] },
   table: { id: "table", label: "Tables", studios: ["canvas"] },
   "text-combo": { id: "text-combo", label: "Text combinations", studios: ["canvas"] },
+  // The approved Canvas mockup's page settings and arrange tools (Canvas parity 16 Nov 2026): Copy into other sizes, Layouts,
+  // Styles, Guides, Page notes, Download settings, Present, Tidy up, Copy the look, layer names, Fix contrast. Canvas Studio's.
+  drawing: { id: "drawing", label: "Drawing (pen, marker, highlighter)", studios: ["canvas"] },
+  template: { id: "template", label: "Template widget", studios: ["canvas"] },
+  "your-designs": { id: "your-designs", label: "Your designs widget", studios: ["canvas"] },
+  "canvas-page": { id: "canvas-page", label: "Page settings: sizes, layouts, styles, guides, notes, downloads, present", studios: ["canvas"] },
 };
 
 /** Is this tool on in this studio? An unknown tool is off. */

@@ -23,7 +23,9 @@ const words = (t) => JSON.stringify(t);
 
 /** Every data-tour and data-testid the studio screens draw (template-literal ones spelled out). */
 function anchors() {
-  const files = ["src/pages/myBrand/TemplateStudioPage.tsx", "src/pages/myBrand/AssetLibraryPage.tsx", "src/design/ui/MediaStudioNew.tsx", "src/design/ui/NewDesignDialog.tsx", "src/design/ui/DesignHubDoor.tsx", "src/design/ui/DesignBuilder.tsx", "src/design/ui/CanvasParts.tsx"];
+  const files = ["src/pages/myBrand/TemplateStudioPage.tsx", "src/pages/myBrand/AssetLibraryPage.tsx", "src/design/ui/MediaStudioNew.tsx", "src/design/ui/NewDesignDialog.tsx", "src/design/ui/DesignHubDoor.tsx", "src/design/ui/DesignBuilder.tsx", "src/design/ui/CanvasParts.tsx",
+    // Canvas parity (16 Nov 2026): This design's page settings, the Self Guided's "The page's settings" step.
+    "src/design/ui/CanvasPagePanel.tsx"];
   const out = new Set();
   for (const f of files) {
     const s = read(f);

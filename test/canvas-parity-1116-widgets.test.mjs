@@ -37,7 +37,7 @@ describe("the four new widgets are Canvas Studio's, in the mockup's Design group
       for (const s of ["website", "email", "document"]) assert.ok(!widgetsForStudio(s).some((d) => d.type === t), `${s} does not offer ${t}`);
     }
     const design = panelGroups(widgetsForStudio("canvas")).find((g) => g.group === "Design").tiles.map((d) => d.type);
-    assert.deepEqual(design, ["text-combo", "shape", "line", "graphic", "frame", "photo-grid", "chart", "table", "qr-code"]);
+    assert.deepEqual(design, ["template", "text-combo", "shape", "line", "graphic", "frame", "photo-grid", "chart", "table", "qr-code", "drawing", "mockup", "your-designs"]);
   });
   test("a new Line is long and low; a Table and a Text combination get room", () => {
     const page = { width: 1080, height: 1080 };

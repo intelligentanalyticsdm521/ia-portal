@@ -31,6 +31,8 @@ import { gridCells } from "./widgets/design";
 import { chartMarks, chartRows, type ChartKind } from "./chart";
 import { asPattern, patternSvg } from "./patterns";
 import { comboSvg, lineSvg, tableSvg } from "./widgets/canvasMore";
+import { countdownSvg, mockupSvg, pickBoxSvg, productCardSvg, reviewCardSvg } from "./widgets/canvasApps";
+import { drawingSvg } from "./widgets/drawing";
 import { graphicSvg } from "./graphics";
 import { caseOf, listed, textShapeOf, wavePath, type TextShape } from "./canvasText";
 
@@ -88,6 +90,8 @@ export interface SvgCtx {
   annotate: boolean;
   /** Images seen, for the exporter to inline. */
   images: string[];
+  /** The clock (a Countdown's numbers); absent: dashes, so a compile stays the same every time. */
+  now?: number;
 }
 
 /* ── Text: wrapped lines with an estimate of glyph width ─────────────────── */
@@ -455,6 +459,21 @@ export function widgetSvg(wd: WidgetNode, f: Frame, ctx: SvgCtx): string {
       return tableSvg(wd, f.w, f.h, (v, fb) => esc(ctx.color(v, fb)), ctx.font(st.fontFamily ?? "body"), typeof st.fontSize === "number" ? st.fontSize : undefined);
     case "text-combo":
       return comboSvg(wd, f.w, f.h, { color: esc(ctx.color(st.color, ctx.color("@text"))), accent: esc(ctx.color(String(o.accentColor ?? "@action"), "#2563eb")), font: (k) => ctx.font(st.fontFamily && k === "heading" ? st.fontFamily : k), measure: ctx.measure, align: st.align, italic: st.fontStyle === "italic" });
+    // The mockup's Apps (Canvas parity 16 Nov 2026, design/widgets/canvasApps.ts).
+    case "template":
+      return pickBoxSvg("Template: pick one on the right", f.w, f.h, ctx.annotate);
+    case "your-designs":
+      return pickBoxSvg("Your designs: pick one on the right", f.w, f.h, ctx.annotate);
+    case "drawing":
+      return drawingSvg(wd, f.w, f.h, (v, fb) => esc(ctx.color(v, fb)));
+    case "review-card":
+      return reviewCardSvg(wd, f.w, f.h, (v, fb) => esc(ctx.color(v, fb)), { heading: ctx.font("heading"), body: ctx.font("body") });
+    case "product-card":
+      return productCardSvg(wd, f.w, f.h, (v, fb) => esc(ctx.color(v, fb)), { heading: ctx.font("heading"), body: ctx.font("body") }, ctx.images, safeSrc);
+    case "mockup":
+      return mockupSvg(wd, f.w, f.h, (v, fb) => esc(ctx.color(v, fb)), ctx.kit.logo_url ?? null, ctx.images, safeSrc);
+    case "countdown":
+      return countdownSvg(String(c.until ?? ""), String(o.shows ?? "dhm"), f.w, f.h, ctx.now, (v, fb) => esc(ctx.color(v, fb)), { heading: ctx.font("heading"), body: ctx.font("body") });
     case "icon": {
       const size = Math.min(f.w, f.h);
       const fill = ctx.color(st.color, ctx.color("@action"));
@@ -492,7 +511,9 @@ export function widgetSvg(wd: WidgetNode, f: Frame, ctx: SvgCtx): string {
 /** Types the canvas draws. The canvas modes' panels offer only these. */
 export const CANVAS_TYPES = new Set(["heading", "text", "text-mark", "shape", "image", "site-logo", "icon", "qr-code", "button", "divider", "icon-list", "frame", "photo-grid", "chart",
   // Canvas parity (16 Nov 2026): the approved Canvas mockup's Line, Graphic, Table and Text combination.
-  "line", "graphic", "table", "text-combo"]);
+  "line", "graphic", "table", "text-combo",
+  // The mockup's Apps (16 Nov 2026).
+  "review-card", "product-card", "countdown", "mockup", "drawing", "template", "your-designs"]);
 
 export interface CanvasOptions {
   kit?: BrandKit;
@@ -505,6 +526,8 @@ export interface CanvasOptions {
   data?: Record<string, string>;
   /** The browser's text measuring, so lines break where the real font does (item 22). */
   measure?: TextMeasure;
+  /** The clock, for a Countdown's numbers (the builder and the downloads pass it; Canvas parity 16 Nov 2026). */
+  now?: number;
 }
 
 export interface CompiledCanvas {
@@ -531,7 +554,7 @@ export function compileCanvas(doc: DesignDoc, o: CanvasOptions = {}): CompiledCa
   const H = box.height + bleed * 2;
   const color = colorResolver(doc.theme, kit);
   const ctx: SvgCtx = {
-    color, kit, annotate: !!o.annotate, images: [], measure: o.measure,
+    color, kit, annotate: !!o.annotate, images: [], measure: o.measure, now: o.now,
     font: (f) => (f === "heading" ? fontStack(kit, "heading") : f === "body" || !f ? fontStack(kit, "body") : f),
   };
   const fill = (v: string) => (o.data ? v.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_m, k) => o.data![k] ?? "__________") : v);
@@ -540,7 +563,14 @@ export function compileCanvas(doc: DesignDoc, o: CanvasOptions = {}): CompiledCa
   const pageGrad = gradientOfStyle(doc.sections[0]?.style?.base?.gradient);
   const bgFill = pageGrad ? "url(#page-bg)" : color(sectionBg, color("@bg"));
   const bgDefs = pageGrad ? `<defs>${svgGradient("page-bg", pageGrad, (v) => color(v))}</defs>` : "";
-  const bg = o.transparent ? "" : `${bgDefs}<rect x="0" y="0" width="${W}" height="${H}" fill="${esc(bgFill)}"/>`;
+  // A photo or a pattern behind it (This design, Canvas parity 16 Nov 2026): over the page's color, under everything else.
+  const base = doc.sections[0]?.style?.base;
+  const bgImg = asImage(base?.backgroundImage);
+  let behind = "";
+  if (bgImg?.src) { const src = safeSrc(bgImg.src); ctx.images.push(src); behind += `<image href="${esc(src)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>`; }
+  const bgPat = asPattern(base?.bgPattern?.kind);
+  if (bgPat) behind += `<defs>${patternSvg("page-pt", bgPat, esc(color(base?.bgPattern?.color, "#ffffff")), Number(base?.bgPattern?.size ?? 24))}</defs><rect x="0" y="0" width="${W}" height="${H}" fill="url(#page-pt)"/>`;
+  const bg = o.transparent ? "" : `${bgDefs}<rect x="0" y="0" width="${W}" height="${H}" fill="${esc(bgFill)}"/>${behind}`;
   const items = canvasWidgets(doc).map((w) => {
     if (!w.frame) return "";
     const f = w.frame;
@@ -567,11 +597,12 @@ export function compileCanvas(doc: DesignDoc, o: CanvasOptions = {}): CompiledCa
  * A page that shows (and prints) the canvas at its real size: the print PDF is vector.
  * More than one page (11 Nov 2026 port): every page, one sheet each, in order.
  */
-export function canvasPrintHtml(c: CompiledCanvas | CompiledCanvas[], doc: DesignDoc): string {
+export function canvasPrintHtml(c: CompiledCanvas | CompiledCanvas[], doc: DesignDoc, o: { bleed?: boolean } = {}): string {
   const all = Array.isArray(c) ? c : [c];
   const s = doc.size ?? { width: all[0].width, height: all[0].height, unit: "px" as const };
   const unit = s.unit === "px" ? "px" : s.unit;
-  const bleed = s.bleed ?? 0;
+  // Download settings > Print PDF: bleed (Canvas parity 16 Nov 2026): off prints the trim size.
+  const bleed = o.bleed === false ? 0 : s.bleed ?? 0;
   const w = s.width + 2 * bleed;
   const h = s.height + 2 * bleed;
   const many = all.length > 1 ? "svg{break-after:page}svg:last-child{break-after:auto}" : "";

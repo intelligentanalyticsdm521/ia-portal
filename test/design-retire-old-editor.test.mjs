@@ -129,8 +129,9 @@ describe("retire the old editor: Canvas Studio's doors", () => {
     // background, gradients, flipping a picture) are off the list; what is still missing stays on it.
     // 16 Nov 2026 (Canvas parity): italic, underline and strike, pattern fills and flipped words and shapes are built.
     assert.ok(!OLD_EDITOR_ONLY.some((x) => /account|Media Library/.test(x)));
-    for (const w of [/Smart Resize/]) assert.ok(OLD_EDITOR_ONLY.some((x) => w.test(x)), String(w));
-    for (const gone of [/Italic, underline and strike/, /Pattern fills/, /Flipping words and shapes/]) assert.ok(!OLD_EDITOR_ONLY.some((x) => gone.test(x)), `built: ${gone}`);
+    // 16 Nov 2026 (Canvas parity): Smart Resize, Brand Sync and Fix contrast are built too: nothing is left on the list.
+    for (const gone of [/Italic, underline and strike/, /Pattern fills/, /Flipping words and shapes/, /Smart Resize/]) assert.ok(!OLD_EDITOR_ONLY.some((x) => gone.test(x)), `built: ${gone}`);
+    assert.equal(OLD_EDITOR_ONLY.length, 0);
     for (const gone of [/Chart/i, /Curved text/i, /text effects/i, /mask/i, /frames/i, /adjustment/i, /Remove background/i, /Gradient/i, /More than one page/i]) assert.ok(!OLD_EDITOR_ONLY.some((x) => gone.test(x)), `ported: ${gone}`);
   });
 });
