@@ -206,8 +206,8 @@ export const PLAN_PRICING = "/app/settings/plan-pricing";
 export function planPricingHref(product: LimitProduct): string {
   return `${PLAN_PRICING}#plan-${product}`;
 }
-/** Plan & Pricing at the add-ons (OLIVER extra users, extra storage). */
-export const ADDONS_HREF = `${PLAN_PRICING}#addons`;
+/** Plan & Pricing at the OLIVER add-ons (OLIVER extra users and extra storage; the panel scrolls itself there, OliverAddonsPanel #oliver-addons). */
+export const ADDONS_HREF = `${PLAN_PRICING}#oliver-addons`;
 
 /**
  * What each plan holds, per getida.ai Pricing (arion scripts/dev/getida-site/design.mjs, read
@@ -282,7 +282,8 @@ function addonButton(cap: PlanCap | null, product: LimitProduct): WayUpButton | 
   if (!cap || cap.wayUp.kind !== "addon") return null;
   const label = cap.wayUp.label || "Add more";
   // The extra user is the main button on Team (solid); extra storage is the dashed add-on button.
-  return { label, detail: moneyMonth(cap.wayUp.priceMonthly), href: ADDONS_HREF, addon: !(product === "oliver" && /user/i.test(label)) };
+  // OLIVER's add-ons are their own panel on Plan & Pricing; ARION's extra storage is bought at the ARION card.
+  return { label, detail: moneyMonth(cap.wayUp.priceMonthly), href: product === "oliver" ? ADDONS_HREF : planPricingHref(product), addon: !(product === "oliver" && /user/i.test(label)) };
 }
 
 /**
