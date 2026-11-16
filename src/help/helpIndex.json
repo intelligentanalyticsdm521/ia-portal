@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 236,
-  "topics": 53
+  "topics": 54
  },
  "excluded": {
   "router_keys": {
@@ -9831,6 +9831,53 @@
    "inMenu": false,
    "parent": "my_brand_calendar",
    "topic": "creative-studio-posts"
+  },
+  {
+   "id": "topic:media-studio-logo",
+   "kind": "topic",
+   "name": "Your logo",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Creative Studio",
+   "path": [
+    "Digital Presence",
+    "Creative Studio",
+    "Media Studio"
+   ],
+   "route": "/app/services/my_brand_assets",
+   "answer": "Your logo is made in Digital Presence → Creative Studio → Media Studio, in the same Design Studio as every other studio: the widgets on the left (Icon, Image, Shape, Logo template, Text mark, Curved text, Monogram), the logo in the middle, and the settings for whatever you click on the right. With nothing clicked, the right side is the logo's own settings: Start from, Layout, Versions, Small-size preview, Guides and Download settings. Every version (primary, horizontal, icon, on light, on dark, all black, all white) is drawn from one design, as SVG and PNG.",
+   "asks": [
+    "make a logo",
+    "logo templates",
+    "change my logo layout",
+    "make my logo black and white",
+    "download a favicon",
+    "website icon for my logo",
+    "turn my logo into a vector",
+    "trace my old logo",
+    "combine shapes",
+    "curved text on my logo",
+    "make a monogram",
+    "logo for a sign shop",
+    "change my logo picture with ai",
+    "save my logo to my brand kit"
+   ],
+   "synonyms": [
+    "Make your logo in Media Studio"
+   ],
+   "feature": {
+    "key": "my_brand_assets",
+    "product": "my_brand",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "MY_BRAND Standard"
+   },
+   "related": [],
+   "tourStep": "arion.my_brand_assets",
+   "inMenu": false,
+   "parent": "my_brand_assets",
+   "topic": "media-studio-logo"
   },
   {
    "id": "topic:blog-page",

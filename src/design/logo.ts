@@ -15,14 +15,21 @@
 import type { BrandKit } from "../lib/brandKit";
 import { compileCanvas, type CompiledCanvas, type TextMeasure } from "./canvas";
 import type { DesignDoc, Frame, WidgetNode } from "./schema";
+import { logoSettings, oneColorDoc } from "./logoKit";
 
-export type LogoVersion = "primary" | "horizontal" | "icon" | "light" | "dark";
+/**
+ * "black" and "white" are the one-color versions (approved Media Studio
+ * mockup, 16 Nov 2026: Page settings > Versions, Make an all black / all
+ * white version), drawn only when switched on.
+ */
+export type LogoVersion = "primary" | "horizontal" | "icon" | "light" | "dark" | "black" | "white";
 export const LOGO_VERSIONS: LogoVersion[] = ["primary", "horizontal", "icon", "light", "dark"];
 
-const WORD_TYPES = new Set(["text-mark", "heading", "text"]);
+const WORD_TYPES = new Set(["text-mark", "heading", "text", "curved-text"]);
 
+/** The logo's drawn parts: every widget with a frame, not hidden, and not the Logo template's frame. */
 function all(doc: DesignDoc): WidgetNode[] {
-  return doc.sections.flatMap((s) => s.columns.flatMap((c) => c.widgets)).filter((w) => w.frame);
+  return doc.sections.flatMap((s) => s.columns.flatMap((c) => c.widgets)).filter((w) => w.frame && !w.frame.hidden && w.type !== "logo-template");
 }
 
 function bbox(ws: WidgetNode[]): Frame | null {
@@ -97,5 +104,9 @@ export function logoVersions(doc: DesignDoc, kit: BrandKit, measure?: TextMeasur
     })),
   };
   make("dark", dark, false);
+  // The one-color versions, when switched on: every part in the one ink, a part on a filled shape in the other.
+  const s = logoSettings(doc);
+  if (s.black) make("black", oneColorDoc(doc, "#000000"), true);
+  if (s.white) make("white", oneColorDoc(doc, "#ffffff"), true);
   return out;
 }

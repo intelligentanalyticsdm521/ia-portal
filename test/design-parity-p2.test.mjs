@@ -179,7 +179,8 @@ describe("item 20: Style parts and options for Gallery, Carousel, Accordion, Tab
     }
     const src = read("src/design/ui/DesignBuilder.tsx");
     // 11 Nov 2026: the same mode guard, now beside the studio's tools (design/tools.ts) and an option's `when`.
-    assert.match(src, /Object\.entries\(def\.options\)\.filter\(\(\[, o\]\) => \(!o\.modes \|\| o\.modes\.includes\(mode\)\) && toolOn\(studioId, o\.tool\) && optionShown\(w, def, o\)\)/);
+    // 16 Nov 2026 (Media Studio): an option under Style or Advanced (o.tab) leaves the Content tab; the same guards.
+    assert.match(src, /Object\.entries\(def\.options\)\.filter\(\(\[, o\]\) => !o\.tab && \(!o\.modes \|\| o\.modes\.includes\(mode\)\) && toolOn\(studioId, o\.tool\) && optionShown\(w, def, o\)\)/);
     assert.match(src, /Object\.entries\(def\.parts\)\.filter\(\(\[, part\]\) => !part\.modes \|\| part\.modes\.includes\(mode\)\)/);
   });
 
@@ -647,10 +648,12 @@ describe("item 23: Media Studio (logo starting points, every version in a zip, t
   });
 
   test("the panel: Start from, Download every version (zip), Download the website icon pack (zip)", () => {
-    assert.match(read("src/design/ui/DesignBuilder.tsx"), /data-testid="logo-starts"/);
+    // 16 Nov 2026 (approved Media Studio mockup): the logo's page settings moved to LogoPanels.tsx, the files to logoFiles.ts.
+    assert.match(read("src/design/ui/DesignBuilder.tsx"), /<LogoPageSettings /);
+    assert.match(read("src/design/ui/LogoPanels.tsx"), /data-testid="logo-starts"/);
     const src = read("src/design/ui/CanvasParts.tsx");
     for (const id of ["logo-zip", "logo-icon-pack", "logo-packs"]) assert.match(src, new RegExp(id));
-    assert.match(src, /icoFromPngs\(pngs\.filter\(\(p\) => p\.size <= 48\)\)/);
+    assert.match(read("src/design/ui/logoFiles.ts"), /icoFromPngs\(pngs\.filter\(\(p\) => p\.size <= 48\)\)/);
   });
 });
 import { NEUTRAL_BRAND_KIT } from "../src/lib/brandKit.ts";

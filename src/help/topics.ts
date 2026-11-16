@@ -74,6 +74,8 @@ import { TOPIC as addAWebsite } from "./howto/add-a-website";
 import { TOPIC as freeWebsite } from "./howto/free-website";
 import { TOPIC as siteMigration } from "./howto/site-migration";
 import { TOPIC as creativeStudioPosts } from "./howto/creative-studio-posts";
+// 16 Nov 2026: Media Studio's logo tools (approved mockup MOCKUP_MEDIA_STUDIO_LOGO_2026-11-11).
+import { TOPIC as mediaStudioLogo } from "./howto/media-studio-logo";
 // 12 Nov 2026: the blog page and IDA's guide in Website Studio (approved mockups 11 and 12 Nov).
 import { TOPIC as blogPage } from "./howto/blog-page";
 // 15 Nov 2026: mega menus in Website Studio's Menu widget (approved mockup MOCKUP_STUDIO_MEGA_MENU_2026-11-15).
@@ -100,7 +102,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
-  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, blogPage, seoBasics,
+  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, mediaStudioLogo, blogPage, seoBasics,
   headersFooters,
   argusBasics, argusPermissions, howIdaLearns, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,

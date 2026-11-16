@@ -19,7 +19,8 @@ import type { StudioId } from "./studios";
 export type ToolId =
   | "shapes-full" | "gradient" | "text-effects" | "curve-text"
   | "image-crop" | "image-flip" | "image-adjust" | "remove-background"
-  | "frame" | "photo-grid" | "chart" | "pages";
+  | "frame" | "photo-grid" | "chart" | "pages"
+  | "text-effects-glow" | "logo-tools" | "image-ai-change" | "trace";
 
 export interface ToolDef {
   id: ToolId;
@@ -35,6 +36,8 @@ export const TOOLS: Record<ToolId, ToolDef> = {
   "shapes-full": { id: "shapes-full", label: "Shapes: the full set", studios: [...CANVAS, ...WEB, "document"] },
   gradient: { id: "gradient", label: "Gradients (linear and radial)", studios: [...CANVAS, ...WEB, "document"] },
   "text-effects": { id: "text-effects", label: "Text effects", studios: [...CANVAS, ...WEB] },
+  // Lift, echo, glitch, neon and background: not on a logo (they do not stay clean shapes; approved Media Studio mockup, 16 Nov 2026).
+  "text-effects-glow": { id: "text-effects-glow", label: "Glow and background text effects", studios: ["canvas", ...WEB] },
   "curve-text": { id: "curve-text", label: "Curve text", studios: [...CANVAS, ...WEB] },
   "image-crop": { id: "image-crop", label: "Crop and straighten", studios: [...CANVAS, ...WEB, "document"] },
   "image-flip": { id: "image-flip", label: "Flip", studios: [...CANVAS, ...WEB, "document"] },
@@ -45,6 +48,13 @@ export const TOOLS: Record<ToolId, ToolDef> = {
   chart: { id: "chart", label: "Chart", studios: ["canvas", ...WEB, "document"] },
   // More than one page in a design (the bottom page strip). A website's pages are its Pages list, a logo is one piece.
   pages: { id: "pages", label: "More than one page", studios: ["canvas"] },
+  // Media Studio's logo tools (approved mockup, 16 Nov 2026): Logo template, layouts, versions, Combine shapes, Outline to shape,
+  // Words to shapes, Trace into clean shapes, Change it with AI, small-size preview, guides, the clean vector check.
+  "logo-tools": { id: "logo-tools", label: "Logo tools", studios: ["media"] },
+  // Image widget > Change it with AI, and Trace into clean shapes (approved Media Studio mockup, 16 Nov 2026). The mockup
+  // lists Canvas Studio as able to use both: adding "canvas" here switches them on there, nothing else changes.
+  "image-ai-change": { id: "image-ai-change", label: "Change it with AI", studios: ["media"] },
+  trace: { id: "trace", label: "Trace into clean shapes", studios: ["media"] },
 };
 
 /** Is this tool on in this studio? An unknown tool is off. */

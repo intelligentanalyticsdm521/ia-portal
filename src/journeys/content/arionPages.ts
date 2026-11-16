@@ -625,7 +625,7 @@ export const ARION_PAGES: PageContentMap = {
       },
       {
         title: "Make or edit your logo",
-        body: "Opens the logo saved on your account, or starts one in your brand. Every version (primary, horizontal, icon, on light, on dark) is drawn from one design, as SVG or PNG.",
+        body: "Opens the logo saved on your account, or starts one in your brand, in the same Design Studio as every studio: widgets on the left (Icon, Image, Shape, Logo template, Text mark, Curved text, Monogram), settings for what you click on the right. With nothing clicked: Start from, Layout (icon above, left, right, badge, name only, icon only), Versions (primary, horizontal, icon, on light, on dark, all black, all white, as SVG or PNG, Save all to Brand kit), Small-size preview, Guides and Download settings; Favicon set is in the top bar.",
         targetSelector: '[data-tour="design-hub-door"]',
         placement: "bottom",
       },
@@ -678,6 +678,31 @@ export const ARION_PAGES: PageContentMap = {
         waitForMs: 8000,
         title: "Where it is kept",
         body: "Not saved yet means nothing has changed; change anything and it is Saved to your account. Press Next.",
+        placement: "bottom",
+      },
+      // 16 Nov 2026: the logo tools (approved Media Studio mockup). The practice points; it changes nothing.
+      {
+        targetSelector: '[data-tour="logo-starts"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "The logo's own settings",
+        body: "With nothing clicked, the right side is the logo's own settings. Start from makes a monogram, a wordmark, an emblem, a badge or a mark beside the name from your business name. For a template by kind and trade, or eight options from your name, click Logo template in the widgets on the left. Press Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="logo-layouts"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Layout in one click",
+        body: "Icon above, Icon left, Icon right, Badge, Name only or Icon only: the same widgets, moved. Below it, Versions draws every version from this one design (tick all black and all white for the one-color ones), with Download every version, the website icon pack and Save all to Brand kit. Then Small-size preview, Guides and Download settings. Press Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="ds-favicon-set"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Favicon set",
+        body: "Beside PNG, JPG, PDF and SVG, Favicon set downloads the website icon pack: favicon.ico, the sizes phones and browsers ask for, the site file and a read-me. This practice does not download anything: press Next.",
         placement: "bottom",
       },
       {
