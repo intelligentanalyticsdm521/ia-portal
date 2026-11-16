@@ -35,7 +35,8 @@ export const TOPIC: HelpTopic = {
     "how do I start a project",
     "make a project",
     "where are my documents in a project",
-    "archive a project",
+    "archive a chat or a project",
+    "what does where this went mean",
     "which product did the work",
     "what is ask argus",
   ],
@@ -102,7 +103,17 @@ export const TOPIC: HelpTopic = {
         "Press + New project on the left of the full chat. Type a name. Instructions are optional: they go with every question asked in the project. Press Save.",
         "Once it is saved, Edit adds documents (a PDF, a Word document (.docx), or a text, Markdown or CSV file, up to 10 MB) that IDA reads whenever you work in the project.",
         "To put a chat in a project, open the chat and pick the project in the Project box at its top, or No project to take it out.",
-        "Edit, archive or delete projects opens the list: Archive puts a project away (Restore brings it back) and Delete removes it; its chats stay, under Other chats.",
+        "Edit, archive or delete projects opens the list: Archive puts a project away with its chats, out of your chat list (Restore brings them back), and Delete removes the project; its chats stay, under Other chats.",
+      ],
+    },
+    {
+      heading: "Steps: archive or delete a chat",
+      steps: [
+        "Open the chat. At its top, press the box icon (Archive this chat). The chat leaves your chat list on every device; its messages are kept.",
+        "To find it again, press Archived chats on the left of the full page (or Edit, archive or delete projects). Archived chats lists every chat you put away, with Open, Restore and Delete.",
+        "Restore puts the chat back in your chat list. If its project is archived, it comes back under Chats, out of that project.",
+        "To remove a chat for good, press the trash can at the top of the open chat, or Delete under Archived chats. A deleted chat cannot be brought back.",
+        "Archiving a project puts all of its chats away with it; Restore on the project brings them back.",
       ],
     },
     {

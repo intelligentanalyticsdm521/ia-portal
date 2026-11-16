@@ -4,7 +4,7 @@
   "pages": 343,
   "pages_answerable": 244,
   "controls": 61,
-  "features": 194,
+  "features": 193,
   "pages_with_tour": 244,
   "topics": 68
  },
@@ -8772,7 +8772,8 @@
     "how do I start a project",
     "make a project",
     "where are my documents in a project",
-    "archive a project",
+    "archive a chat or a project",
+    "what does where this went mean",
     "which product did the work",
     "what is ask argus"
    ],
@@ -21613,38 +21614,6 @@
     "addon": null,
     "availability": "live",
     "plan": null
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "my_brand_social_connect_x",
-   "kind": "feature",
-   "name": "Connect X",
-   "product": "my_brand",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Connect X.",
-   "asks": [
-    "can I use connect x",
-    "where is connect x",
-    "do I have connect x"
-   ],
-   "synonyms": [
-    "social_connect_twitter",
-    "social_connect_x"
-   ],
-   "feature": {
-    "key": "my_brand_social_connect_x",
-    "product": "my_brand",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "MY_BRAND Pro"
    },
    "related": [],
    "tourStep": null,

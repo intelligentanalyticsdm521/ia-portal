@@ -145,7 +145,7 @@ import { importSharedConversation, linkedConversationId, openLinkedConversation 
 import {
   EMPTY_STATE, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, normalizeDocuments, PRUNED_WORDS, RESEARCH_PATH, STARTED_IN_ASK_ARGUS,
   PLAYBOOK_NOT_NOW_WORDS, PLAYBOOK_OPEN_LABEL, isPlaybookAction, playbookUpdatedWords,
-  actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveProject, archivedProjects, argusIsOff, offersProject, quickStartsFor, addMessage, chatListLine, chatsIn, chatTitle, contextFromState, contextLine, contextQuestion, createProject,
+  actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveChat, archivedChats, archiveProject, archivedProjects, listedChats, ARCHIVED_CHATS_HEAD, ARCHIVED_CHATS_LINE, archivedChatsLink, argusIsOff, offersProject, quickStartsFor, addMessage, chatListLine, chatsIn, chatTitle, contextFromState, contextLine, contextQuestion, createProject,
   deleteChat, deleteProject, isDoChat, moveChat, newChat, newId, normalizeAnswer, pinThing, ratingPath, renameChat, researchBody,
   researchFailure, routeLocally, setDoConversation, startedInAskArgus, touchChat, unpinThing, updateMessage, updateProject,
   type AskArgusState, type Chat, type ChatMessage, type Draft, type PinnedThing, type Project, type StorageLike,
@@ -421,16 +421,20 @@ function ProjectStrip({ project, docsApi, onEdit }: { project: Project; docsApi:
 }
 
 /** AI Projects and Chat -> Projects: every project, with Open, Edit, Archive (Restore) and Delete. */
-function ProjectsView({ state, onNew, onOpen, onEdit, onArchive, onDelete }: {
+function ProjectsView({ state, onNew, onOpen, onEdit, onArchive, onDelete, onOpenChat, onRestoreChat, onDeleteChat }: {
   state: AskArgusState;
   onNew: () => void;
   onOpen: (p: Project) => void;
   onEdit: (p: Project) => void;
   onArchive: (p: Project, archived: boolean) => void;
   onDelete: (p: Project) => void;
+  onOpenChat: (c: Chat) => void;
+  onRestoreChat: (c: Chat) => void;
+  onDeleteChat: (c: Chat) => void;
 }) {
   const active = activeProjects(state);
   const archived = archivedProjects(state);
+  const putAwayChats = archivedChats(state);
   const row = (p: Project, isArchived: boolean) => {
     const count = chatsIn(state, p.id).length;
     return (
@@ -468,6 +472,24 @@ function ProjectsView({ state, onNew, onOpen, onEdit, onArchive, onDelete }: {
           <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Archived</h3>
           <p className="text-[11px] text-slate-500">Put away: not in your chat list or the Project picker. Their chats and documents are kept. Restore brings one back.</p>
           <ul className="mt-1 divide-y divide-slate-100">{archived.map((p) => row(p, true))}</ul>
+        </div>
+      )}
+      {putAwayChats.length > 0 && (
+        <div className="mt-4 border-t border-slate-100 pt-3" id="archived-chats" data-chats-archived data-tour="argus-archived-chats">
+          <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">{ARCHIVED_CHATS_HEAD}</h3>
+          <p className="text-[11px] text-slate-500">{ARCHIVED_CHATS_LINE}</p>
+          <ul className="mt-1 divide-y divide-slate-100">
+            {putAwayChats.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-archived-chat-row={c.id}>
+                <p className="min-w-0 truncate text-sm font-semibold text-slate-900">{chatTitle(c)}</p>
+                <span className="flex flex-shrink-0 items-center gap-2 text-xs">
+                  <button type="button" onClick={() => onOpenChat(c)} className="font-semibold text-slate-700 underline" data-archived-chat-open={c.id}>Open</button>
+                  <button type="button" onClick={() => onRestoreChat(c)} className="inline-flex items-center gap-0.5 font-semibold text-slate-700 underline" data-archived-chat-restore={c.id}><ArchiveRestore className="h-3 w-3" />Restore</button>
+                  <button type="button" onClick={() => onDeleteChat(c)} className={`inline-flex items-center gap-0.5 font-semibold ${TONE.bad.text}`} data-archived-chat-delete={c.id}><Trash2 className="h-3 w-3" />Delete</button>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </section>
@@ -553,7 +575,7 @@ export function AskArgusPage() {
       return;
     }
     if (view !== "projects" && !session.get().currentId) {
-      const newest = [...session.get().state.chats].sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1))[0];
+      const newest = listedChats(session.get().state)[0];
       if (newest) session.setCurrent(newest.id);
     }
   }, [loaded, view, location.key, session]);
@@ -715,10 +737,19 @@ export function AskArgusPage() {
     if (t) setState((s) => renameChat(s, chat.id, t));
   };
 
-  const removeChat = () => {
-    if (!chat || !window.confirm(`Delete "${chatTitle(chat)}"? It is gone for good, on every device.`)) return;
-    setState((s) => deleteChat(s, chat.id));
-    session.setCurrent(chatsIn(state, null).concat(state.chats).find((c) => c.id !== chat.id)?.id || null);
+  const removeChatById = (c: Chat) => {
+    if (!window.confirm(`Delete "${chatTitle(c)}"? It is gone for good, on every device.`)) return;
+    setState((s) => deleteChat(s, c.id));
+    if (c.id === activeId) session.setCurrent(listedChats(state).find((x) => x.id !== c.id)?.id || null);
+  };
+  const removeChat = () => { if (chat) removeChatById(chat); };
+
+  // Archive (16 Nov 2026): one chat put away, kept, listed under Archived chats; Restore brings it back.
+  const archiveOpenChat = () => {
+    if (!chat) return;
+    if (chat.archived_at) { setState((s) => archiveChat(s, chat.id, false)); return; }
+    setState((s) => archiveChat(s, chat.id, true));
+    session.setCurrent(listedChats(state).find((c) => c.id !== chat.id)?.id || null);
   };
 
   const pendingInChat = !!chat?.messages.some((m) => m.action?.state === "asking");
@@ -749,13 +780,17 @@ export function AskArgusPage() {
   };
 
   // The project the left column opens: the one picked there, else the open chat's.
-  const focusId = selProject && state.projects.some((p) => p.id === selProject && !p.archived_at) ? selProject : chat?.project_id || null;
+  const isActiveProject = (id: string | null | undefined): id is string => !!id && state.projects.some((p) => p.id === id && !p.archived_at);
+  const openChatProject = chat?.project_id ?? null;
+  const focusId = isActiveProject(selProject) ? selProject : isActiveProject(openChatProject) ? openChatProject : null;
   const focus = focusId ? state.projects.find((p) => p.id === focusId) || null : null;
   const now = new Date();
   const byNewest = (a: Chat, b: Chat) => (a.updated_at < b.updated_at ? 1 : -1);
   const found = (cs: Chat[]) => searchChats(cs, query, (id) => loadedWords(businessId, id));
   const inFocus = found(focus ? [...chatsIn(state, focus.id)].sort(byNewest) : []);
-  const others = found([...state.chats].filter((c) => !focus || c.project_id !== focus.id).sort(byNewest));
+  // Every listed chat outside the open project: never an archived chat, never a chat of an archived project
+  // (D-ASKIDA-ARCHIVED-PROJECT-CHATS-STILL-LISTED: the Archived line says "not in your chat list").
+  const others = found(listedChats(state).filter((c) => !focus || c.project_id !== focus.id));
 
   // A row: the title and when; the open one in the action color's tint.
   const chatButton = (c: Chat) => (
@@ -812,6 +847,7 @@ export function AskArgusPage() {
             </select>
           </label>
           <button type="button" onClick={rename} aria-label="Rename this chat" title="Rename" className="rounded p-1 text-slate-500 hover:bg-slate-100"><Pencil className="h-3.5 w-3.5" /></button>
+          <button type="button" onClick={archiveOpenChat} aria-label={c.archived_at ? "Restore this chat" : "Archive this chat"} title={c.archived_at ? "Restore" : "Archive"} className="rounded p-1 text-slate-500 hover:bg-slate-100" data-chat-archive={c.archived_at ? "restore" : "archive"} data-tour="argus-chat-archive">{c.archived_at ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}</button>
           <button type="button" onClick={removeChat} aria-label="Delete this chat" title="Delete" className="rounded p-1 text-slate-500 hover:bg-slate-100"><Trash2 className="h-3.5 w-3.5" /></button>
         </span>
       )}
@@ -884,6 +920,9 @@ export function AskArgusPage() {
           {(activeProjects(state).length > 0 || archivedProjects(state).length > 0) && (
             <Link to={chatViewRoute("projects")} className="px-2 text-[11px] font-semibold text-slate-600 underline" data-manage-projects>Edit, archive or delete projects</Link>
           )}
+          {archivedChats(state).length > 0 && (
+            <Link to={chatViewRoute("projects")} className="px-2 text-[11px] font-semibold text-slate-600 underline" data-archived-chats-link>{archivedChatsLink(archivedChats(state).length)}</Link>
+          )}
           {focus && (
             <>
               <ListHead>{chatsInHead(focus.name)}</ListHead>
@@ -913,6 +952,9 @@ export function AskArgusPage() {
                   if (!window.confirm(`Delete the project "${p.name}"? Its chats stay, under Chats.`)) return;
                   setState((s) => deleteProject(s, p.id));
                 }}
+                onOpenChat={(c) => { setActiveId(c.id); setTicketOpen(false); navigate(chatViewRoute("chats")); }}
+                onRestoreChat={(c) => setState((s) => archiveChat(s, c.id, false))}
+                onDeleteChat={removeChatById}
               />
             </div>
           ) : doChat ? (

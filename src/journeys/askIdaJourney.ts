@@ -141,7 +141,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
       },
       {
         title: "Your chats and projects",
-        body: "+ New chat starts a chat. Projects are folders you make for chats that belong together; click one to see Chats in it. Other chats are the rest, newest first. In a project's chat, the line under its name shows the project's Instructions, Documents and Pinned things, with Edit the project.",
+        body: "+ New chat starts a chat. Projects are folders you make for chats that belong together; click one to see Chats in it. Other chats are the rest, newest first. Archived chats and the chats of an archived project are not listed. In a project's chat, the line under its name shows the project's Instructions, Documents and Pinned things, with Edit the project.",
         targetSelector: '[data-tour="argus-chats"]',
         placement: "right",
       },
@@ -298,18 +298,24 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
     label: "Projects",
     sectionLabel: ASK_IDA_SECTION,
     route: PROJECTS,
-    keywords: ["make a project", "new project", "project folder", "archive a project", "project documents", "where are my documents in a project"],
+    keywords: ["make a project", "new project", "project folder", "archive a project", "archive a chat", "restore a chat", "archived chats", "project documents", "where are my documents in a project"],
     explain: {
       title: "Projects: folders you make",
-      body: "A project is a plain folder for chats that belong together, like Winter snow routes. You make it yourself; none are made for you. Its instructions and documents, if you add any, go with every question asked in it. + New project on the left makes one; Edit, archive or delete projects opens the list, where Archive puts a project away (Restore brings it back) and Delete removes it (its chats stay, under Other chats).",
+      body: "A project is a plain folder for chats that belong together, like Winter snow routes. You make it yourself; none are made for you. Its instructions and documents, if you add any, go with every question asked in it. + New project on the left makes one; Edit, archive or delete projects opens the list, where Archive puts a project away with its chats (out of your chat list; Restore brings them back) and Delete removes the project (its chats stay, under Other chats). One chat can be archived on its own too: the box icon at the top of the open chat.",
       targetSelector: '[data-tour="argus-new-project"]',
       placement: "right",
     },
     onPage: [
       {
         title: "Your projects",
-        body: "Each row has Open, Edit, Archive and Delete. An archived project is listed under Archived: out of your chat list and the Project picker, its chats and documents kept.",
+        body: "Each row has Open, Edit, Archive and Delete. An archived project is listed under Archived: it and its chats are out of your chat list and the Project picker, its chats and documents kept.",
         targetSelector: '[data-tour="argus-projects-view"]',
+        placement: "top",
+      },
+      {
+        title: "Archived chats",
+        body: "A chat you archive on its own waits here under Archived chats, with Open, Restore and Delete. Restore puts it back in your chat list; Delete removes it for good.",
+        targetSelector: '[data-tour="argus-archived-chats"], [data-tour="argus-projects-view"]',
         placement: "top",
       },
       {
@@ -360,6 +366,14 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
         title: "Save, or close",
         body: "Press Save to keep the project. Or close the window with the × and nothing is kept.",
         placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="argus-chat-archive"], [data-tour="argus-chats"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Archive a chat you are done with",
+        body: "At the top of an open chat, the box icon archives it: it leaves your chat list and waits under Archived chats (Edit, archive or delete projects, or the Archived chats link on the left), where Restore brings it back. The trash can deletes a chat for good.",
+        placement: "bottom",
       },
     ],
   },

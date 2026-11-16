@@ -107,6 +107,7 @@ export const TOPIC: HelpTopic = {
         "On Business, each agent's card starts with its manager (ARION Digital presence manager, SPARK Growth manager, OLIVER Office manager; STELLA Books manager coming soon). A manager's page here keeps only its banner: Off, Ask me first or Automatic, and the day and time IDA plans your week, which you pick before it switches on. Its plan, results, changes and Needs you are on that product's Insights page (for example CRM & Marketing → Insights → Growth plan). On Pro the manager says it comes with Business; every other role works as it does today.",
         "A role never changes its own day, time or schedule. When other days or times did better, it suggests them under Learnings and waits for your Approve or Not now.",
         "Your rules on Your business (what never to say, names that stay private, work you won't take) never change by themselves.",
+        "IDA never writes your own memories, opinions or stories. In a piece written as you (like a Take or a post signed with your name), every line in your voice comes from what you told it: your answers to its questions, your note, or what you said in the chat. Where your own story belongs and you have not given it, the draft says [Your name: add your story here] and waits in Needs you; Approve stays refused until you write your words there or take that line out.",
         "Every agent's work counts in your AI and agent usage: Account menu (top right) → Business settings → AI and agent usage.",
       ],
     },

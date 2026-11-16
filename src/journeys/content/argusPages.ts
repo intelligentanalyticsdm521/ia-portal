@@ -106,7 +106,7 @@ export const ARGUS_PAGES: PageContentMap = {
       },
       {
         title: "Needs you",
-        body: "Every draft waiting for you, shown as it will look. Approve sends it on, Edit opens it (change the words, change When it goes out, or Tell ARION what to change to have it written again), Skip drops it. The number beside the role in the menu is how many wait.",
+        body: "Every draft waiting for you, shown as it will look. Approve sends it on, Edit opens it (change the words, change When it goes out, or Tell ARION what to change to have it written again), Skip drops it. The number beside the role in the menu is how many wait. A piece written as you never carries a memory or opinion you did not give: where your own story belongs it says [Your name: add your story here], and Approve waits until you write it or take the line out.",
         targetSelector: '[data-role-tab="needs-you"]',
         placement: "bottom",
       },
@@ -183,7 +183,7 @@ export const ARGUS_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 4000,
         title: "Open Needs you",
-        body: "Press Needs you. The number beside it is how many drafts are waiting. Each shows as it will look, with Approve, Edit and Skip. In Edit you can change When it goes out or Tell ARION what to change.",
+        body: "Press Needs you. The number beside it is how many drafts are waiting. Each shows as it will look, with Approve, Edit and Skip. In Edit you can change When it goes out or Tell ARION what to change. A line that says [Your name: add your story here] is yours to write: Approve waits until you do or take it out.",
         placement: "bottom",
       },
       {
