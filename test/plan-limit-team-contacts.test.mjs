@@ -1,0 +1,67 @@
+// test/plan-limit-team-contacts.test.mjs
+//
+// 3.9 plan limit screens that ride the Thursday release after Brandon's walk
+// (walks/MOCKUP_PLAN_LIMITS_2026-11-16.html sections 1 and 5, Questions 2, 10, 12; approved 16 Nov 2026):
+// OLIVER users on Team (its switch waits for his 1 Jan 2027 start), SPARK contacts on New contact and
+// Import, the SPARK banner from 80% (orange, red from 90%), and the campaign send past the month's emails.
+//
+// MUTATIONS (each made, red here, restored):
+//   T1 Add worker prints err.message on a limit again          -> "Team" red
+//   T2 Import goes back to a browser pop-up                    -> "Import answers in the drawer" red
+//   T3 a held row counted as a failure                         -> "Import answers in the drawer" red
+//   T4 the SPARK banner's 60% yellow step comes back           -> "SPARK banner from 80%" red
+//   T5 the send prints "SPARK API 402" again                   -> "campaign send" red
+//   T6 oliverApi throws the raw error before the limit         -> "oliverApi" red
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { importAnswer } from "../src/lib/contactImportAnswer.ts";
+import { bandFor } from "../src/components/spark/SparkCapacityBanner.tsx";
+
+const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+
+test("Team: Add worker and Add yourself show the users box; the note shows above the list", () => {
+  const src = read("src/pages/oliver/OliverWorkersPage.tsx");
+  assert.match(src, /const lim = planLimitFromError\(e\);\s*if \(lim\) setLimit\(lim\); else setErr\(\(e as Error\)\.message\);/);
+  assert.match(src, /\{limit && <PlanLimitBox limit=\{limit\} className="mb-4" testid="add-worker-limit" \/>\}/);
+  assert.match(src, /if \(lim\) setSelfLimit\(lim\);/);
+  assert.match(src, /<PlanLimitNotes kinds=\{\["users"\]\} className="my-2" \/>/);
+});
+
+test("oliverApi throws the limit (its sentence) before the raw error, and passes notes on", () => {
+  const src = read("src/lib/oliverApi.ts");
+  const at = src.indexOf("const limit = planLimitFromText(text, res.status);");
+  assert.ok(at > 0 && at < src.indexOf("API ${res.status}: ${text}`", at));
+  assert.match(src, /publishLimitNoteFromBody\(json\);/);
+});
+
+test("New contact: the contacts box shows in the drawer and the list stays", () => {
+  const src = read("src/pages/spark/SparkContactsPage.tsx");
+  assert.match(src, /\{addLimit && <PlanLimitBox limit=\{addLimit\} className="mb-3" testid="new-contact-limit" \/>\}/);
+});
+
+test("Import answers in the drawer: kept and held, never a browser pop-up", () => {
+  const src = read("src/pages/spark/SparkContactsPage.tsx");
+  const imp = src.slice(src.indexOf("let held = 0;"), src.indexOf("setImportResult(importAnswer("));
+  assert.match(imp, /if \(lim && lim\.code === "contact_limit_reached"\) \{ held\+\+; limit = lim; continue; \}/);
+  assert.doesNotMatch(src.slice(src.indexOf("let held = 0;"), src.indexOf("let held = 0;") + 2500), /alert\(/);
+  assert.match(src, /data-testid="import-result"/);
+  const a = importAnswer({ count: 400, total: 500, held: 100, failures: [], limit: { code: "contact_limit_reached", sentence: "Your SPARK plan includes 500 contacts and they are all in use. Upgrade to a paid SPARK plan for more.", cap: null } });
+  assert.equal(a.headline, "Imported 400 of 500. Kept 400, held 100.");
+  assert.equal(a.limit.sentence, "100 contacts were not added: Your SPARK plan includes 500 contacts and they are all in use. Upgrade to a paid SPARK plan for more.");
+  assert.equal(importAnswer({ count: 3, total: 3, held: 0, failures: [], limit: null }).headline, "Imported 3 contacts.");
+});
+
+test("SPARK banner from 80% (orange), red from 90%; nothing below 80% (Question 2)", () => {
+  assert.equal(bandFor(79), null);
+  assert.equal(bandFor(60), null);
+  assert.equal(bandFor(80), "high");
+  assert.equal(bandFor(90), "critical");
+  assert.equal(bandFor(100), "critical");
+});
+
+test("campaign send past the month's emails: the box with the way up, never SPARK API 402", () => {
+  const src = read("src/components/spark/SparkCampaignComposerModal.tsx");
+  assert.match(src, /const lim = planLimitFromError\(err\);\s*if \(lim\) setSendLimit\(lim\);/);
+  assert.match(src, /\{sendLimit && <PlanLimitBox limit=\{sendLimit\} className="mb-3" testid="campaign-send-limit" \/>\}/);
+});
