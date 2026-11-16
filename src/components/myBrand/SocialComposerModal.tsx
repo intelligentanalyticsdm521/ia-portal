@@ -17,7 +17,9 @@
 //
 // Feature set is unchanged from the page version:
 //   - Destination picker: checkboxes per connected platform; greyed out +
-//     "Connect →" link for un-connected ones.
+//     "Connect →" link for un-connected ones. A network with two or more
+//     connected pages asks "Post to which LinkedIn page?" (16 Nov 2026,
+//     lib/socialAccounts.ts); one page per network asks nothing, as before.
 //   - Body composer: shared textarea + "Customize per platform" tabbed
 //     mini-editors with platform char counters (FB 63206 / IG 2200 / X 280 /
 //     LI 3000).
@@ -78,6 +80,10 @@ import { captionFor, type DraftView } from "../../lib/draftPreview";
 import { PostPictureStudio, USE_IN_POST, naturalSize, type PostPictureOpen, type StoredPicture } from "../../design/ui/PostPictureStudio";
 import { attachPicture, postCanvasSize, replacePicture } from "../../design/postPicture";
 import { sizeText } from "../../design/canvasSizes";
+import {
+  accountsByNetwork, accountName, accountQuestion, accountWord, needsAccountChoice, resolveDestinations, unchosenSentence,
+  prefillNetworks,
+} from "../../lib/socialAccounts";
 
 export type Platform = "facebook" | "instagram" | "x" | "linkedin";
 
@@ -152,6 +158,10 @@ export interface ComposerPrefillPost {
   body: string;
   platforms: string[];
   scheduled_for: string | null;
+  /** The post's own words per network and its pictures (16 Nov 2026): Edit in composer
+   *  opens a post, a Social Hub draft included, with them, not with the main text alone. */
+  per_platform_body?: Record<string, string> | null;
+  asset_ids?: string[];
 }
 
 // sparkApi returns the raw body; the LUMEN my-brand routes wrap success in
@@ -293,7 +303,7 @@ export function SocialComposerModal({
     const seed = draft
       ? draft.channels.filter((p): p is Platform => VALID_PLATFORMS.includes(p as Platform))
       : initialPost
-        ? (initialPost.platforms || []).filter((p): p is Platform => VALID_PLATFORMS.includes(p as Platform))
+        ? prefillNetworks(initialPost).filter((p): p is Platform => VALID_PLATFORMS.includes(p as Platform))
         : (initialDestinations || []);
     return new Set<Platform>(seed);
   });
@@ -309,6 +319,17 @@ export function SocialComposerModal({
       return next.size === prev.size ? prev : next;
     });
   }, [connectionsLoaded, connectedSet, draft]);
+
+  // ── Which account each ticked network posts to (16 Nov 2026) ───────────
+  // Two or more active pages on one network: the person chooses; never a
+  // silent first pick. One page: nothing to choose (lib/socialAccounts.ts).
+  const accountsOf = useMemo(() => accountsByNetwork(connections), [connections]);
+  const [accountChoice, setAccountChoice] = useState<Partial<Record<Platform, string>>>({});
+  const resolved = useMemo(
+    () => resolveDestinations(destinations, connections, accountChoice),
+    [destinations, connections, accountChoice],
+  );
+  const platformName = (p: string) => PLATFORMS.find((d) => d.key === p)?.name || p;
 
   function toggleDestination(p: Platform) {
     if (!connectedSet.has(p)) return;
@@ -345,12 +366,21 @@ export function SocialComposerModal({
 
   // ── Body composer ──────────────────────────────────────────────────────
   const [bodyDefault, setBodyDefault] = useState(draft ? draft.body : initialPost?.body || "");
-  // A draft's own caption per channel opens in "Customize per platform", one tab each.
-  const [perPlatform, setPerPlatform] = useState<Record<Platform, string>>(() => ({
-    facebook: draft?.captions?.facebook || "", instagram: draft?.captions?.instagram || "",
-    x: draft?.captions?.x || "", linkedin: draft?.captions?.linkedin || "",
-  }));
-  const [customizePerPlatform, setCustomizePerPlatform] = useState(() => !!draft?.captions && Object.keys(draft.captions).length > 0);
+  // A draft's own caption per channel opens in "Customize per platform", one tab each;
+  // so does a Social Hub post's own words per network (Edit in composer, 16 Nov 2026).
+  const [perPlatform, setPerPlatform] = useState<Record<Platform, string>>(() => {
+    const own = draft?.captions || initialPost?.per_platform_body || {};
+    return {
+      facebook: own.facebook || "", instagram: own.instagram || "",
+      x: own.x || "", linkedin: own.linkedin || "",
+    };
+  });
+  const [customizePerPlatform, setCustomizePerPlatform] = useState(() =>
+    (!!draft?.captions && Object.keys(draft.captions).length > 0)
+    || (!draft && VALID_PLATFORMS.some((p) => {
+      const t = initialPost?.per_platform_body?.[p];
+      return typeof t === "string" && t.trim() !== "" && t !== initialPost?.body;
+    })));
   const [activeTab, setActiveTab] = useState<Platform>(() => {
     const first = draft?.channels.find((p): p is Platform => VALID_PLATFORMS.includes(p as Platform));
     return first || "facebook";
@@ -442,7 +472,8 @@ export function SocialComposerModal({
   const [preAttachReady, setPreAttachReady] = useState(false);
   useEffect(() => {
     if (preAttachReady || !spark.ready) return;
-    const wantedIds = (initialAssetIds || []).map((s) => s.trim()).filter(Boolean);
+    // The post's own pictures too, when it is opened with Edit in composer (16 Nov 2026).
+    const wantedIds = [...(initialAssetIds || []), ...(initialPost?.asset_ids || [])].map((s) => String(s).trim()).filter(Boolean);
     if (wantedIds.length === 0) { setPreAttachReady(true); return; }
     (async () => {
       try {
@@ -469,7 +500,7 @@ export function SocialComposerModal({
       } catch { /* swallow — pre-attach is best-effort */ }
       finally { setPreAttachReady(true); }
     })();
-  }, [spark, initialAssetIds, preAttachReady, maxAttachments]);
+  }, [spark, initialAssetIds, initialPost, preAttachReady, maxAttachments]);
 
   // Whenever maxAttachments drops below the current count (e.g. X just got
   // toggled on), trim the attachment list to the new cap. We trim from the
@@ -743,7 +774,8 @@ export function SocialComposerModal({
     : !!activeTenantId &&
       destinations.size > 0 &&
       !!bodyDefault.trim() &&
-      !anyOverflow;
+      !anyOverflow &&
+      resolved.unchosen.length === 0;
 
   // ── Submit ─────────────────────────────────────────────────────────────
   const [submitting, setSubmitting] = useState(false);
@@ -781,13 +813,10 @@ export function SocialComposerModal({
     // it maps `d.connection_id ?? d` and filters to 36-char UUIDs, so the
     // platform strings this modal used to send were silently dropped and
     // every publish attempt 400'd destinations_missing_connection_ids.
-    // Map each selected platform to its ACTIVE connection.
-    const destinationPayload = Array.from(destinations)
-      .map((p) => {
-        const conn = connections.find((c) => c.platform === p && c.status === "active");
-        return conn ? { connection_id: conn.connection_id, platform: p } : null;
-      })
-      .filter((d): d is { connection_id: string; platform: Platform } => d != null);
+    // Map each selected platform to its ACTIVE connection: the only one, or
+    // the one the person chose when the network has two or more
+    // (lib/socialAccounts.ts resolveDestinations; canSubmit waits for a choice).
+    const destinationPayload = resolved.destinations;
     const payload = {
       body_default: bodyDefault,
       per_platform_body: customizePerPlatform ? perPlatformBody : undefined,
@@ -969,11 +998,30 @@ export function SocialComposerModal({
                         <span className="text-[10px] font-medium text-slate-400">Feed posts only</span>
                       ) : blocked ? (
                         <span className="text-[10px] font-medium text-slate-400" data-media-block={def.key}>{blocked}</span>
+                      ) : needsAccountChoice(def.key, accountsOf) ? (
+                        <span className="text-[10px] font-medium text-slate-500">{accountsOf[def.key].length} {accountWord(def.key)}s</span>
                       ) : null}
                     </label>
                   );
                 })}
               </div>
+              {/* Two or more pages on a ticked network: which one (16 Nov 2026, lib/socialAccounts.ts). */}
+              {PLATFORMS.filter((def) => destinations.has(def.key) && needsAccountChoice(def.key, accountsOf)).map((def) => (
+                <label key={def.key} data-account-choice={def.key} className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+                  <PlatformGlyph def={def} size={14} />
+                  <span className="font-medium">{accountQuestion(def.key, def.name)}</span>
+                  <select
+                    value={accountChoice[def.key] || ""}
+                    onChange={(e) => setAccountChoice((prev) => ({ ...prev, [def.key]: e.target.value || undefined }))}
+                    className={`min-w-[12rem] rounded-md border bg-white px-2 py-1 text-sm ${accountChoice[def.key] ? "border-slate-300" : "border-amber-400"}`}
+                  >
+                    <option value="">Choose a {accountWord(def.key)}</option>
+                    {accountsOf[def.key].map((a) => (
+                      <option key={a.connection_id} value={a.connection_id}>{accountName(a)}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
               {connectionsLoaded && connectedSet.size === 0 && !connectionsError && (
                 <div className="mt-2 text-[11px] text-amber-700">
                   No channels connected yet. <Link to="/app/services/my_brand_social_channels" className="font-semibold hover:underline">Connect a channel →</Link>
@@ -1209,6 +1257,7 @@ export function SocialComposerModal({
                 {!anyOverflow && approvalRequired && <span>Approval mode is on for this business: posts route through the founder approval inbox.</span>}
                 {!anyOverflow && !approvalRequired && scheduledIso && <span>Will publish at {new Date(scheduledIso).toLocaleString()} ({tenantTimezone}).</span>}
                 {!anyOverflow && !approvalRequired && !scheduledIso && <span>Publishing immediately to {destinations.size} channel{destinations.size === 1 ? "" : "s"}.</span>}
+                {resolved.unchosen.length > 0 && <span className="ml-1 font-semibold text-amber-700">{unchosenSentence(resolved.unchosen, platformName)}</span>}
               </div>
             </section>}
           </div>
