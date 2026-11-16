@@ -48,7 +48,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Digital Presence → Business Profile → Overview.",
         "Under I already have a Google Business Profile, press Connect Google.",
-        "Google shows its list of accounts. Choose the Google account that is an owner or manager of your listing. It has to be the same email you sign in here with: a different Google account is refused, and the page says so.",
+        "Google shows its list of accounts. Choose the Google account that is an owner or manager of your listing. It can be a different email than the one you sign in here with. If it is, a page says You signed in to Google as that email, which is different from your IDA email, and asks Connect this Google account's listings to your business? Press Confirm to go on, or Use a different Google account to choose again. Nothing is connected until you confirm, and your confirmation is recorded.",
         "Press Allow on Google's screen. You come back to Business Profile.",
         "If that Google account manages one listing, or one on your website's address, it is chosen for you and the page shows it. If it manages more, pick yours under Choose your business listing and press Use this listing. Show all listings on my Google account lists the rest.",
       ],

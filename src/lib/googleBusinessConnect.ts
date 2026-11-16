@@ -53,7 +53,7 @@ export function googleBusinessSteps(): string[] {
 
 /** What must be true, said once under the steps. */
 export const GOOGLE_BUSINESS_NEEDS =
-  "Use the Google account that is an owner or manager of your listing, and it has to be the same email you sign in here with: a different Google account is refused. Your reviews, calls and direction requests then show on Business Profile, and your Google posts in Social Hub → Google Business posts.";
+  "Use the Google account that is an owner or manager of your listing, and it can have a different email than the one you sign in here with: Google then shows which account you chose and asks you to confirm it before anything is connected. Your reviews, calls and direction requests then show on Business Profile, and your Google posts in Social Hub → Google Business posts.";
 
 function card(open: string, needs: string | null): HelpCard {
   return { id: "arion_business_overview", name: "Business Profile", answer: "", path: "", route: BUSINESS_PROFILE_ROUTE, stepId: null, needs, open };

@@ -453,7 +453,7 @@ export const ARION_PAGES: PageContentMap = {
     onPage: [
       {
         title: "Connect your listing",
-        body: "Until your listing is connected, this page has two cards. I already have a Google Business Profile: press Connect Google, choose the Google account that manages your listing in Google's list (the same email you sign in here with), then press Allow. If that account manages more than one listing, pick yours under Choose your business listing and press Use this listing.",
+        body: "Until your listing is connected, this page has two cards. I already have a Google Business Profile: press Connect Google, choose the Google account that manages your listing in Google's list (it can be a different email than your sign-in; if so, you are asked to confirm it before anything is connected), then press Allow. If that account manages more than one listing, pick yours under Choose your business listing and press Use this listing.",
         targetSelector: '[data-tour="gbp-connect-have"]',
         whenMissing: "Your listing is already connected, so the page shows it instead of the two cards.",
         placement: "bottom",

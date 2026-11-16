@@ -46,7 +46,9 @@ describe("1. a self-serve business connects its own", () => {
     assert.match(a.text, /Under I already have a Google Business Profile, press Connect Google\. Google shows its list of accounts/);
     assert.match(a.text, /pick yours under Choose your business listing and press Use this listing/);
     assert.match(a.text, /Under I need one created, press Get started/);
-    assert.match(a.text, /same email you sign in here with/);
+    assert.match(a.text, /different email than the one you sign in here with/);
+    assert.match(a.text, /confirm it before anything is connected/);
+    assert.doesNotMatch(a.text, /has to be the same email|is refused/);
     assert.doesNotMatch(a.text, /isn't open yet|Social Channels|[–—]|tenant|credits|OAuth|GBP/);
     assert.equal(a.pages.length, 1);
     assert.equal(a.pages[0].route, BUSINESS_PROFILE_ROUTE);
