@@ -140,7 +140,7 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "coa", kind: "object", area: "books", label: "your chart of accounts", words: ["chart of accounts", "coa", "list of accounts"] },
   { id: "salestax", kind: "object", area: "books", label: "sales tax rates", words: ["sales tax", "tax rate", "tax rates"] },
   { id: "competitor", kind: "object", area: "listings", label: "competitors", words: ["competitor", "competitors", "competition", "rivals", "ai search", "ai prompt", "ai prompts"] },
-  { id: "plugin", kind: "object", area: "website", label: "the IA plugin", words: ["plugin", "the plugin", "ia plugin", "wordpress plugin"] },
+  { id: "plugin", kind: "object", area: "website", label: "the plugin", words: ["plugin", "the plugin", "wordpress plugin"] },
   { id: "staging", kind: "object", area: "website", label: "earlier versions of your site", words: ["earlier version", "previous version", "older version", "publish history", "roll back", "go back to an earlier"] },
   { id: "trash", kind: "object", area: "website", label: "the trash", words: ["trash", "move to trash", "bulk actions"] },
   { id: "voice", kind: "object", area: "studio", label: "your voice profile", words: ["voice", "voice profile", "brand voice", "tone", "tone of voice", "how my writing sounds"] },
