@@ -5,7 +5,8 @@
 // a page card with its path, Open (goes there) and Show me (starts that
 // page's tour on the screen), the journey step's Show me / Walk me through
 // it, the questions to ask next, the walkthroughs when nothing matched, a
-// link, a tour, the team, and the "No AI usage was used" note.
+// link, a tour, the team, and a server note. Never the old "No AI usage was used" line
+// (Brandon, 16 Nov 2026: usage shows in the usage meter only; askArgusData isFreeNote).
 import { Link } from "react-router-dom";
 import { ExternalLink, FileText, MousePointerClick, Play } from "lucide-react";
 import { buildHelpTree } from "../../help/helpTree";
@@ -14,6 +15,7 @@ import { launchHelpTopic, launchJourneyStep, type HelpMode, type TopicMode } fro
 import { topicById, topicLearnLine } from "../../help/topics";
 import { TONE } from "../../config/productTheme";
 import type { ChatMessage } from "../../lib/askArgus";
+import { isFreeNote } from "../../lib/askArgusData";
 
 /**
  * The walkthroughs offered when no page matched: each rail group's full walkthrough, from the
@@ -79,7 +81,7 @@ export function HelpAnswerParts({ m, onAsk, onTour, onTicket, onShowMe = launchJ
               {pg.path && !m.text.includes(pg.path) && <div className="text-[11px] text-slate-600" data-help-path>{pg.path}</div>}
               {pg.needs && <div className={`mt-0.5 text-[11px] ${TONE.warn.text}`} data-help-needs>Not in your plan yet: it comes with {pg.needs}.</div>}
               <div className="mt-1.5 flex flex-wrap gap-1.5">
-                <Link to={pg.route} onClick={() => onOpen?.(pg.route)} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white" data-help-open><ExternalLink className="h-3 w-3" /> {pg.name.startsWith("Open ") ? pg.name : `Open ${pg.name}`}</Link>
+                <Link to={pg.route} onClick={() => onOpen?.(pg.route)} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white" data-help-open><ExternalLink className="h-3 w-3" /> {pg.open || (pg.name.startsWith("Open ") ? pg.name : `Open ${pg.name}`)}</Link>
                 {pg.stepId && (
                   <button type="button" onClick={() => onShowMe(pg.stepId!, "explain")} className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700" data-help-show-me><Play className="h-3 w-3" /> Show me</button>
                 )}
@@ -110,7 +112,7 @@ export function HelpAnswerParts({ m, onAsk, onTour, onTicket, onShowMe = launchJ
       {m.cta && <div className="mt-2"><Link to={m.cta.to} onClick={() => onOpen?.(m.cta!.to)} className="inline-flex items-center gap-1 text-xs font-semibold underline" data-help-cta><ExternalLink className="h-3 w-3" />{m.cta.label}</Link></div>}
       {m.tourId && <div className="mt-2"><button type="button" onClick={() => onTour(m.tourId!)} className="inline-flex items-center gap-1 text-xs font-semibold underline"><Play className="h-3 w-3" />Start the tour</button></div>}
       {m.ticket && <div className="mt-2"><button type="button" onClick={onTicket} className="text-xs font-semibold underline" data-help-ask-team>{m.walkthroughs ? "Ask the team" : "Open the ticket form"}</button></div>}
-      {m.note && <p className="mt-1.5 text-[11px] text-slate-500" data-chat-note>{m.note}</p>}
+      {m.note && !isFreeNote(m.note) && <p className="mt-1.5 text-[11px] text-slate-500" data-chat-note>{m.note}</p>}
     </>
   );
 }

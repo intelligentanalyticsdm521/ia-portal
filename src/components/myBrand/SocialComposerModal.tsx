@@ -67,6 +67,7 @@ import { useMsal } from "@azure/msal-react";
 import { useClientTenantIdOverride } from "../../lib/tenantContext";
 import { uploadBrandAsset } from "../../lib/mediaUploadTransport";
 import { ACCEPTED_MEDIA_MIME, mediaFileProblem, videoTypeOf } from "../../lib/mediaUpload";
+import { mediaProblem } from "../../lib/socialNetworkMedia";
 import { AiWriteAssist } from "../spark/AiWriteAssist";
 import { isTierGateError, type TierGateError } from "../../hooks/useOliverApi";
 import { planRefusalSentence } from "../../lib/planRefusal";
@@ -97,6 +98,9 @@ const PLATFORMS: PlatformDef[] = [
 ];
 
 const VALID_PLATFORMS: readonly Platform[] = ["facebook", "instagram", "x", "linkedin"];
+// X was dropped (16 Nov 2026): never offered as a destination. The type stays so an
+// old post that named X still opens.
+const OFFERED_PLATFORMS: PlatformDef[] = PLATFORMS.filter((d) => d.key !== "x");
 
 function PlatformGlyph({ def, size = 16 }: { def: PlatformDef; size?: number }) {
   return (
@@ -412,6 +416,20 @@ export function SocialComposerModal({
 
   // ── Asset library + attachments ────────────────────────────────────────
   const [attachedAssets, setAttachedAssets] = useState<BrandAsset[]>([]);
+  // A network that cannot publish these attachments (lib/socialNetworkMedia.ts,
+  // 16 Nov 2026): greyed with the reason, and dropped from the ticked destinations.
+  const mediaBlock = useMemo(() => {
+    const o: Partial<Record<Platform, string | null>> = {};
+    for (const def of PLATFORMS) o[def.key] = mediaProblem(def.key, attachedAssets);
+    return o;
+  }, [attachedAssets]);
+  useEffect(() => {
+    setDestinations((prev) => {
+      const next = new Set<Platform>();
+      for (const p of prev) if (!mediaBlock[p]) next.add(p);
+      return next.size === prev.size ? prev : next;
+    });
+  }, [mediaBlock, destinations]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerLoading, setPickerLoading] = useState(false);
   const [pickerAssets, setPickerAssets] = useState<BrandAsset[]>([]);
@@ -870,7 +888,7 @@ export function SocialComposerModal({
               </div>
               {contentType !== "post" && (
                 <div className="mt-1.5 text-[11px] text-slate-500">
-                  {contentType === "story" ? "Stories" : "Reels"} publish to Facebook and Instagram only: LinkedIn and X are feed-post platforms.
+                  {contentType === "story" ? "Stories" : "Reels"} publish to Facebook and Instagram only: LinkedIn is a feed-post platform.
                 </div>
               )}
             </section>}
@@ -913,11 +931,12 @@ export function SocialComposerModal({
                   </div>
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-                {PLATFORMS.map((def) => {
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-4" data-tour="social-destinations">
+                {OFFERED_PLATFORMS.map((def) => {
                   const connected = connectedSet.has(def.key);
                   const typeAllowed = platformAllowsContentType(def.key);
-                  const selectable = connected && typeAllowed;
+                  const blocked = mediaBlock[def.key] || null;
+                  const selectable = connected && typeAllowed && !blocked;
                   const checked = destinations.has(def.key);
                   return (
                     <label
@@ -948,6 +967,8 @@ export function SocialComposerModal({
                         </Link>
                       ) : !typeAllowed ? (
                         <span className="text-[10px] font-medium text-slate-400">Feed posts only</span>
+                      ) : blocked ? (
+                        <span className="text-[10px] font-medium text-slate-400" data-media-block={def.key}>{blocked}</span>
                       ) : null}
                     </label>
                   );

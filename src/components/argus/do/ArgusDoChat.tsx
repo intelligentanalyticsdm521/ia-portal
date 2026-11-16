@@ -45,6 +45,7 @@ import { HELP_INDEX } from "../../../hooks/useFreeAnswers";
 import { useArgusDoConversation } from "../../../hooks/useArgusDo";
 import { answerData, type DataSources } from "../../../lib/askArgusData";
 import { pageEntryFor, type BubbleDeps } from "../../../lib/askArgusBubble";
+import { helpExcerptsFor } from "../../../lib/idaHelpContext";
 import {
   DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, DO_INTRO, DO_PAGE_STARTS, doEmptyStarts, doRoute, typedCardAnswer,
   type ArgusDoApi, type PermissionChoice,
@@ -104,7 +105,8 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
   }, [state.entries.length, busy, ticketOpen]);
 
-  const ask = (text: string) => void store.ask(api, text, { path: pathname, ...(entry?.name ? { title: entry.name } : {}) });
+  // The help that fits the question goes with it, so IDA's AI answers a how-to from the real screens (16 Nov 2026).
+  const ask = (text: string) => void store.ask(api, text, { path: pathname, ...(entry?.name ? { title: entry.name } : {}) }, helpExcerptsFor(text, HELP_INDEX));
   const choose = (requestId: string, choice: PermissionChoice, change?: string) => void store.answer(api, requestId, choice, change);
 
   const send = async (raw?: string) => {

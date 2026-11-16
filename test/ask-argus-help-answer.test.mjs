@@ -18,7 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { tokenize, editDistance, correctWords, searchHelp, answerHelp, helpWords, prepareIndex, NO_MATCH_WORDS } from "../src/lib/helpAnswer.ts";
-import { dataIntentOf, answerData, describeDefinition, nextRunWords, flowNameIn, FREE_NOTE } from "../src/lib/askArgusData.ts";
+import { dataIntentOf, answerData, describeDefinition, nextRunWords, flowNameIn } from "../src/lib/askArgusData.ts";
 import { routeLocally, RESEARCH_PATH } from "../src/lib/askArgus.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -84,7 +84,8 @@ describe("2. the routing: the proof questions, and how-do-I never reaches Resear
     assert.match(c.path, /^CRM & Marketing > Leads > Lead Inbox > .*Add to call list$/);
     assert.equal(c.route, "/app/services/spark_lead_inbox");
     assert.equal(c.stepId, "spark.spark_lead_inbox");
-    assert.equal(r.message.note, "From the platform's help. No AI usage was used.");
+    // 16 Nov 2026 (Brandon): no "No AI usage was used" line; usage shows in the usage meter only.
+    assert.equal(r.message.note, undefined);
   });
   test("where do I change my lifecycle -> Customer lifecycle in Settings, with its tour", () => {
     const r = q("where do I change my lifecycle");
@@ -97,12 +98,11 @@ describe("2. the routing: the proof questions, and how-do-I never reaches Resear
     const ids = q("how do i chnage a contcts lifecycel").message.pages.map((c) => c.id);
     assert.ok(ids.includes("spark_contacts#modify-lifecycle-contact-window") && ids.includes("spark_customer_lifecycle"), ids.join(", "));
   });
-  test("no match: said plainly, with the walkthroughs and Ask the team, locally", () => {
-    const r = q("how do I teleport my spaceship");
-    assert.equal(r.kind, "answer");
-    assert.equal(r.message.text, NO_MATCH_WORDS);
-    assert.equal(r.message.walkthroughs, true);
-    assert.equal(r.message.ticket, true);
+  // 16 Nov 2026 (D-ASKIDA-CANNED-HELP-MISSES-QUESTION, Brandon: "I'm selling this as a smart AI"): on Ask
+  // IDA's full page a how-do-I the help has no card for goes to IDA's AI answer. Until then it was answered
+  // "I couldn't find a page" here (21 Oct 2026). The bubble keeps it free (ask-argus-bubble.test.mjs).
+  test("no match on the full page: IDA's AI answers it (Research), not a no-match card", () => {
+    assert.equal(q("how do I teleport my spaceship").kind, "research");
   });
   const HOW_DO_I = [
     "how do I send an invoice", "where are my contacts", "how do I import a spreadsheet", "where is the lead inbox", "how do I A/B test a subject line",
@@ -111,8 +111,9 @@ describe("2. the routing: the proof questions, and how-do-I never reaches Resear
     "how do I invite my accountant", "where do I change my password", "how do I change my time zone", "where are the tutorials", "how do i fly to mars",
     "where is the thing for the stuff", "show me how to make a qr code", "walk me through the call list", "i can't find my campaigns",
   ];
-  test(`${HOW_DO_I.length} how-do-I / where-is questions: none goes to Research`, () => {
-    for (const t of HOW_DO_I) assert.notEqual(q(t).kind, "research", t);
+  test(`${HOW_DO_I.length} how-do-I / where-is questions: every one a help card covers stays free here; the one nothing covers goes to IDA`, () => {
+    for (const t of HOW_DO_I.filter((x) => x !== "how do i fly to mars")) assert.notEqual(q(t).kind, "research", t);
+    assert.equal(q("how do i fly to mars").kind, "research");
   });
   test("questions about the business's own numbers still go to Research (metered there), work too", () => {
     assert.equal(q("how did my business do last month compared with the month before?").kind, "research");
@@ -202,7 +203,7 @@ describe("3. the data answers, from the business's own data", () => {
     assert.equal(a.pages[0].route, "/app/services/argus_workflows?flow=f1");
     assert.equal(a.pages[0].path, "Automations > Workflows > Workflows > New leads - weekly outreach");
     assert.equal(a.pages.length, 1);
-    assert.equal(a.note, FREE_NOTE);
+    assert.equal(a.note, undefined);
     assert.ok(paths.every((p) => !MODEL.test(p)), paths.join(", "));
   });
   test("where is my call list: the count, due today, the hottest names, the link", async () => {
@@ -260,7 +261,7 @@ describe("4. the cost guard", () => {
       const a = await answerData(intent, "where is my call list", src, INDEX);
       for (const p of paths) assert.ok(!MODEL.test(p) && !p.includes(RESEARCH_PATH), `${intent}: ${p}`);
       assert.ok(!("credits" in a), `${intent} carries no usage spend`);
-      assert.equal(a.note, FREE_NOTE);
+      assert.equal(a.note, undefined, `${intent}: no "No AI usage was used" line`);
     }
   });
   test("the help and data modules hold no fetch, no Research address, no model name", () => {

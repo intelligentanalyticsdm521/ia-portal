@@ -7,7 +7,9 @@ import { BRAND } from "../../config/brand";
 // (Social Hub and its post builder), src/pages/myBrand/TemplateStudioPage.tsx (Canvas Studio), AssetLibraryPage.tsx (Media Studio)
 // and, 11 Nov 2026, src/design/ui/PostPictureStudio.tsx with src/design/postPicture.ts (Create this with Canvas Studio,
 // Edit in Media Studio and Use in this post, from inside the post builder)
-// and, 16 Nov 2026, src/pages/myBrand/SocialChannelsPage.tsx (Connect on the LinkedIn card)
+// and, 16 Nov 2026, src/pages/myBrand/SocialChannelsPage.tsx (Connect on the LinkedIn card; the step
+// before the sign-in, src/lib/socialConnectAccount.ts, and the page that says why a connect was refused,
+// platform-api lib/socialOAuth/callbackHtml.js: D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR)
 // and src/pages/myBrand/BrandKitPage.tsx (Brand kit). 11 Nov 2026 (the port of the older Creative Studio's
 // tools): src/design/tools.ts, src/design/widgets/toolOptions.ts and design.ts (Shape, Frame, Grid, Chart),
 // src/design/ui/StyleControls.tsx (Text gradient, Background), src/design/ui/ImageTools.tsx (Remove background)
@@ -54,17 +56,38 @@ export const TOPIC: HelpTopic = {
         "Social Hub, the first page of Creative Studio in the Digital Presence menu, is where your social posts live: the calendar of what is scheduled and what went out, every post with how it did, your Google Business posts, and New post, which opens the post builder. Its pictures are made in Creative Studio without leaving the post.",
         "Creative Studio is the part of Digital Presence where you make things in your brand. It has two pages: Canvas Studio (social posts, flyers and infographics on a free canvas, from templates in your brand) and Media Studio (your logo, icons and banners, made with + New Media or Make or edit your logo, and every picture and video you keep: Upload takes JPG, PNG, WEBP or SVG pictures and MP4, MOV or WEBM videos, and every file counts toward your plan's storage: 10 GB on Standard, 50 GB on Pro, 200 GB on Business). Your brand itself (logo, colors, text styles and voice) is a setting: Settings (the gear) → ARION → Brand kit.",
         "Blog posts belong to your website, so they live under Digital Presence → Website → Posts.",
-        "Which plan has what (10 Nov 2026): Canvas Studio (Design Studio) is on every ARION plan, Free included. Media Studio (your Media Library) and your brand voice come with ARION Standard and up. Social Hub is on every plan: Free posts to 1 network, 10 posts a month; Standard has Facebook and Instagram scheduled up to 30 days ahead; Pro adds X and LinkedIn and 90 days ahead; Business adds several accounts per network and approvals. Image Studio and the background remover come with Pro. A page or a choice your plan does not have says which plan has it, with the way to change your plan in Account menu (top right) → Business settings → Plan & Pricing.",
+        "Which plan has what (10 Nov 2026): Canvas Studio (Design Studio) is on every ARION plan, Free included. Media Studio (your Media Library) and your brand voice come with ARION Standard and up. Social Hub is on every plan: Free posts to 1 network, 10 posts a month; Standard has Facebook and Instagram scheduled up to 30 days ahead; Pro adds LinkedIn and 90 days ahead; Business adds several accounts per network and approvals. Image Studio and the background remover come with Pro. A page or a choice your plan does not have says which plan has it, with the way to change your plan in Account menu (top right) → Business settings → Plan & Pricing.",
       ],
     },
     {
       heading: "Steps: connect your LinkedIn company page",
       steps: [
-        "Open Digital Presence → Creative Studio → Social Hub and press Connect a channel (in the post builder, Connect → beside a channel that says Not connected). Social Channels opens.",
-        "On the LinkedIn card, press Connect. A LinkedIn window opens.",
-        "Sign in to LinkedIn as a person who manages your company page on LinkedIn, then press Allow.",
+        "Open Digital Presence → Creative Studio → Social Hub and press + New post. Under Destinations, LinkedIn says Not connected, with a Connect link beside it: press that link. Social Channels opens. (With no posts yet, Social Hub's Connect a channel opens it too, and so does Connect LinkedIn in Ask IDA's answer.)",
+        "On the LinkedIn card, press Connect. A LinkedIn window opens straight away, with the LinkedIn account you're signed in to in this browser. Sign in as the person who manages your company page if it asks, then press Allow.",
+        "To use a different LinkedIn account, press Use a different LinkedIn account under Connect instead. It offers Sign out of LinkedIn (LinkedIn opens in a new tab and signs you out); then come back and press Connect.",
+        "If you manage more than one LinkedIn page, the window closes and Choose LinkedIn pages opens on Social Channels: tick the page this business posts to (only that one), then press Save.",
         "The window closes and the LinkedIn card says Connected with your company page's name. Posts go out as the company page, not as you.",
-        "LinkedIn posts are feed posts only (no Stories or Reels). Under Destinations in the post builder, tick LinkedIn.",
+        "If the window says This LinkedIn account does not manage a company page, the account that signed in is not an admin of a page: press Sign out of LinkedIn, then Try again and sign in with the account that manages your page, or ask an admin of the page to add your account as an admin with full access. Back to Social Channels closes the window.",
+        "LinkedIn posts are feed posts: text, with up to 20 pictures (JPG, PNG or GIF) or one MP4 video, not both (no Stories or Reels). Under Destinations in the post builder, tick LinkedIn.",
+      ],
+    },
+    {
+      heading: "Steps: connect Facebook or Instagram, with the right account",
+      steps: [
+        "Open Digital Presence → Creative Studio → Social Hub and press + New post. Under Destinations, press the Connect link beside Facebook (or Instagram). Social Channels opens. (With no posts yet, Social Hub's Connect a channel opens it too.)",
+        "On the Facebook (or Instagram) card, press Connect. A Facebook window opens straight away, with the Facebook account you're signed in to in this browser (Instagram connects through Facebook). Choose your Page (and, for Instagram, the Page your Instagram business account is linked to), then allow it.",
+        "To use a different Facebook account, press Use a different Facebook account under Connect instead. It offers Open Facebook to sign out: log out from your profile menu there, then come back and press Connect.",
+        "If the window says the account does not manage a Facebook Page, or no Instagram business account is linked to your Page, it says how to fix it, with Try again and Back to Social Channels.",
+      ],
+    },
+    {
+      heading: "Steps: choose which page this business posts to",
+      steps: [
+        "Open Digital Presence → Creative Studio → Social Hub and press + New post. Under Destinations, press the Connect link beside the network that says Not connected. Social Channels opens. (With no posts yet, Social Hub's Connect a channel opens it too.)",
+        "On the Facebook, Instagram or LinkedIn card, press Connect and sign in as a person who manages the page.",
+        "If that sign-in manages more than one page (or Instagram account), the window closes and Choose Facebook pages, Choose Instagram accounts or Choose LinkedIn pages opens. Each page shows its name; an Instagram account shows the Facebook Page it is linked to; a page this business already uses says Connected now.",
+        "Tick the page this business posts to, then press Save. Cancel changes nothing. Your plan connects one page per network; Business connects several, and then each ticked page is its own connection.",
+        "To choose again later, press Change pages on the connected card. The same window opens without signing in again. Unticking a page that is connected now removes it from this business.",
       ],
     },
     {
@@ -73,7 +96,7 @@ export const TOPIC: HelpTopic = {
         "Open Digital Presence → Creative Studio → Social Hub.",
         "Press + New post. The post builder opens.",
         "Under Content type, pick Post, Story or Reel. Stories and Reels go to Facebook and Instagram only.",
-        "Under Destinations, pick the channels it goes to. A channel that is not connected says Not connected; its Connect a channel link connects it.",
+        "Under Destinations, pick the channels it goes to. A channel that is not connected says Not connected; the Connect link beside it opens Social Channels to connect it. A channel that cannot post what you attached is greyed with the reason beside it (LinkedIn: Pictures or one video, not both; One video per post; MP4 videos only; JPG, PNG or GIF pictures only).",
         "Under Body, type your post in What do you want to share today?. Customize per platform lets you write a different version for each channel. The preview shows how it looks on each.",
         "Add a picture with Upload or Add from Asset Library. A Reel needs a video: Upload takes an MP4, MOV or WEBM video (up to 250 MB on Standard and 500 MB on Pro and Business), or pick one you keep in your Media Library.",
         "To make the picture for this post, press Create this with Canvas Studio. Canvas Studio opens at the post's size, said under the buttons: Square post (1080 x 1080) for a feed post, Story (1080 x 1920) for a Story or a Reel, LinkedIn (1200 x 627) or X post (1600 x 900) when the post goes only there. Make the picture, then press Use in this post: it is kept in your Media Library and attached to this post, and your words, channels and schedule are as you left them. Back to the post leaves without adding it.",

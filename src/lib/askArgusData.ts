@@ -33,8 +33,11 @@ import { normalizeCallTask, sortCallTasks, bandOfRow, whyNowWords, dueBucketMatc
 import { leadsBucketLines, hasLeadsPackage, type LeadGenCredits } from "./leadgenBilling";
 import { usedWords, usageFullWords, type CreditBalance } from "./usagePlan";
 import { toCard, type HelpCard, type HelpEntry, type HelpIndex, type FeatureAnswerLike, editDistance } from "./helpAnswer";
+import { connectAnswer, connectIntentOf, type SocialConnectionLike } from "./socialConnect";
 
-export type DataIntent = "flow" | "call_list" | "leads" | "campaigns" | "approvals" | "plan";
+// 16 Nov 2026 (D-ASKIDA-CANNED-HELP-MISSES-QUESTION): "channel", connecting a social
+// network, answered with its live state and the steps (lib/socialConnect.ts).
+export type DataIntent = "flow" | "call_list" | "leads" | "campaigns" | "approvals" | "plan" | "channel";
 
 // -- which question is about the business's own data ------------------------------------
 
@@ -57,6 +60,8 @@ const INTENTS: ReadonlyArray<[DataIntent, RegExp]> = [
 export function dataIntentOf(text: string, flowNames: string[] = []): { intent: DataIntent; flowName?: string } | null {
   const t = String(text || "").trim();
   if (!t) return null;
+  // "How do I connect my LinkedIn page": the steps AND whether it is connected (a how-do-I that reads the business's state).
+  if (connectIntentOf(t)) return { intent: "channel" };
   if (/^\s*(how (do|can|should) i|how to|where (do|can) i|can i|show me how|teach me)\b/i.test(t)) return null;
   const named = flowNameIn(t, flowNames);
   if (named && /\b(what|how|explain|describe|tell me|walk me)\b/i.test(t)) return { intent: "flow", flowName: named };
@@ -99,13 +104,25 @@ export interface LocalAnswer {
   /** Questions to ask next, as buttons. */
   suggestions?: string[];
   tone?: "warn" | "bad";
-  /** Said under the answer: where it came from, and that it used no AI usage. */
+  /** Said under the answer. A free answer has none (Brandon, 16 Nov 2026: usage shows in the usage meter only). */
   note?: string;
 }
 
-/** The note under every local answer: nothing was spent. */
-export const FREE_NOTE = "From your own data and the platform's help. No AI usage was used.";
-export const HELP_NOTE = "From the platform's help. No AI usage was used.";
+/**
+ * The line every free answer used to carry until 16 Nov 2026 ("From the platform's
+ * help. No AI usage was used."). Brandon: "we don't need that piece in there. Just
+ * show the usage in the usage meter". No answer sets it now; chats saved before
+ * still hold it, so the chat never draws a note that is one of these (isFreeNote).
+ */
+export const LEGACY_FREE_NOTES: ReadonlyArray<string> = Object.freeze([
+  "From your own data and the platform's help. No AI usage was used.",
+  "From the platform's help. No AI usage was used.",
+]);
+
+/** Is this the old "No AI usage was used" line (never drawn)? */
+export function isFreeNote(note: string | null | undefined): boolean {
+  return !!note && (LEGACY_FREE_NOTES.includes(note.trim()) || /\bno ai usage was used\b/i.test(note));
+}
 
 /** The readers the page hands in. Each one is a GET on our own APIs; none reaches a model. */
 export interface DataSources {
@@ -125,6 +142,10 @@ export interface DataSources {
   features: Record<string, FeatureAnswerLike> | null;
   products?: Record<string, { owned?: boolean; tier?: string | null }> | null;
   usagePlan?: { tier?: string | null; used_percent?: number | null; at_limit?: boolean | null } | null;
+  /** platform-api GET /api/v1/social-oauth/connections (what Social Channels draws); null when it can't be read here. */
+  socialConnections?: (() => Promise<SocialConnectionLike[]>) | null;
+  /** The business's name, for "LinkedIn isn't connected yet for Intelligent Analytics". */
+  business?: string | null;
   now?: number;
 }
 
@@ -136,6 +157,8 @@ export const DATA_GATE: Readonly<Record<DataIntent, string | null>> = Object.fre
   campaigns: "spark_campaigns",
   approvals: null,
   plan: null,
+  // Each network's own plan line is read in the answer (my_brand_social_connect_<network>).
+  channel: null,
 });
 
 /** The help page each data answer links to. */
@@ -146,6 +169,7 @@ export const DATA_PAGE: Readonly<Record<DataIntent, string>> = Object.freeze({
   campaigns: "spark_campaigns",
   approvals: "spark_approvals",
   plan: "settings_plan_pricing",
+  channel: "my_brand_calendar",
 });
 
 const card = (index: HelpIndex, id: string, features: DataSources["features"]): HelpCard | null => {
@@ -233,7 +257,7 @@ async function flowAnswer(q: string, flowName: string | undefined, src: DataSour
   if (!src.flows) return { text: "I can't read your workflows just now.", pages, tone: "warn" };
   const flows = await src.flows.list();
   if (!flows.length) {
-    return { text: "You don't have any workflows yet. Open Journeys and press New workflow, or Start from a template.", pages, note: FREE_NOTE };
+    return { text: "You don't have any workflows yet. Open Journeys and press New workflow, or Start from a template.", pages };
   }
   const active = flows.filter((f) => f.status === "active");
   const chosen = pickFlow(flows, q, flowName) || (flows.length === 1 ? flows[0] : active.length === 1 ? active[0] : null);
@@ -244,7 +268,7 @@ async function flowAnswer(q: string, flowName: string | undefined, src: DataSour
     const lines = list.map((f) => `- ${f.name}: ${f.status === "active" ? "on" : "paused"}, ${plural(f.runs_active, "person", "people")} in it`);
     return {
       text: `You have ${plural(flows.length, "workflow")} (${n(active.length)} switched on). Which one?\n${lines.join("\n")}${flows.length > list.length ? `\n...and ${n(flows.length - list.length)} more under Workflows.` : ""}`,
-      pages, suggestions: list.slice(0, 4).map((f) => `How does ${f.name} work?`), note: FREE_NOTE,
+      pages, suggestions: list.slice(0, 4).map((f) => `How does ${f.name} work?`),
     };
   }
   const [detail, catalog] = await Promise.all([src.flows.get(chosen.flow_id), src.flows.catalog()]);
@@ -273,7 +297,6 @@ async function flowAnswer(q: string, flowName: string | undefined, src: DataSour
       path: `${card(index, "argus_workflows", src.features)?.path || "Automations > Workflows > Workflows"} > ${chosen.name}`,
       route: `/app/services/argus_workflows?flow=${encodeURIComponent(chosen.flow_id)}`, stepId: page?.stepId || null, needs: null,
     }],
-    note: FREE_NOTE,
   };
 }
 
@@ -284,7 +307,7 @@ async function callListAnswer(src: DataSources, index: HelpIndex): Promise<Local
   const body = await src.lumenGet<{ data?: Array<Record<string, unknown>> }>("/api/v1/call-tasks?status=open");
   const rows: CallTask[] = sortCallTasks((body?.data || []).map(normalizeCallTask));
   const now = src.now ?? Date.now();
-  if (!rows.length) return { text: "Your Call list is empty: nobody to call right now. Calls land there when a workflow's Create a call task step runs, or when you press Add to call list on a lead or a contact.", pages: page ? [page] : [], note: FREE_NOTE };
+  if (!rows.length) return { text: "Your Call list is empty: nobody to call right now. Calls land there when a workflow's Create a call task step runs, or when you press Add to call list on a lead or a contact.", pages: page ? [page] : [] };
   const today = rows.filter((r) => dueBucketMatch("today", r.due_at, now)).length;
   const overdue = rows.filter((r) => dueBucketMatch("overdue", r.due_at, now)).length;
   const top = rows.slice(0, 3).map((r) => {
@@ -294,7 +317,7 @@ async function callListAnswer(src: DataSources, index: HelpIndex): Promise<Local
   const due = [today ? `${n(today)} due today` : null, overdue ? `${n(overdue)} overdue` : null].filter(Boolean).join(", ");
   return {
     text: `Your Call list has ${plural(rows.length, "call")}${due ? ` (${due})` : ""}. Hottest first:\n${top.join("\n")}`,
-    pages: page ? [page] : [], note: FREE_NOTE,
+    pages: page ? [page] : [],
   };
 }
 
@@ -323,7 +346,7 @@ async function leadsAnswer(src: DataSources, index: HelpIndex): Promise<LocalAns
   } else if (credits) {
     lines.push("Lead searches aren't part of your plan, so there's no monthly allowance. Your own leads (forms, chats, texts, calls) still land in the Lead Inbox.");
   }
-  return { text: lines.join("\n"), pages: [page, run].filter(Boolean) as HelpCard[], note: FREE_NOTE };
+  return { text: lines.join("\n"), pages: [page, run].filter(Boolean) as HelpCard[] };
 }
 
 // -- campaigns ------------------------------------------------------------------------------
@@ -344,7 +367,7 @@ async function campaignsAnswer(src: DataSources, index: HelpIndex): Promise<Loca
   const text = sched.length
     ? `${plural(sched.length, "campaign is", "campaigns are")} scheduled:\n${sched.slice(0, 5).map((c) => `- ${c.name}${c.type === "sms" ? " (text)" : ""}: ${when(c.scheduled_at)}`).join("\n")}${drafts ? `\nYou also have ${plural(drafts, "draft")}.` : ""}`
     : `No campaigns are scheduled.${drafts ? ` You have ${plural(drafts, "draft")} ready to finish.` : ""} Workflows send their own emails on their schedule; ask "how does my workflow work" to see one.`;
-  return { text, pages: page ? [page] : [], note: FREE_NOTE };
+  return { text, pages: page ? [page] : [] };
 }
 
 // -- approvals ------------------------------------------------------------------------------
@@ -389,7 +412,7 @@ async function approvalsAnswer(src: DataSources, index: HelpIndex): Promise<Loca
   lines.push(other === null && !held ? "Agent drafts wait in Needs you under Workflows." : inNeeds
     ? `${plural(inNeeds, "draft or held send", "drafts and held sends")} from your workflows, this chat and the marketing agent wait for you in Needs you under Workflows (the website and office agents' drafts are counted there too).`
     : "Nothing from your workflows, this chat or the marketing agent waits in Needs you (the website and office agents' drafts are counted there).");
-  return { text: lines.join("\n"), pages: [page, needs].filter(Boolean) as HelpCard[], note: FREE_NOTE };
+  return { text: lines.join("\n"), pages: [page, needs].filter(Boolean) as HelpCard[] };
 }
 
 // -- the plan and the usage meter -------------------------------------------------------------
@@ -416,7 +439,19 @@ async function planAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnsw
   lines.push(`AI and agent usage: ${used}.`.replace(/\.\.$/, "."));
   const full = usageFullWords(bal, src.usagePlan || null);
   if (full) lines.push(full);
-  return { text: lines.join("\n"), pages: [plan, usage].filter(Boolean) as HelpCard[], note: FREE_NOTE };
+  return { text: lines.join("\n"), pages: [plan, usage].filter(Boolean) as HelpCard[] };
+}
+
+// -- connecting a social network (16 Nov 2026) ------------------------------------------------
+
+async function channelAnswer(question: string, src: DataSources): Promise<LocalAnswer> {
+  const intent = connectIntentOf(question);
+  let conns: SocialConnectionLike[] | null = null;
+  if (src.socialConnections) {
+    try { conns = await src.socialConnections(); } catch { conns = null; }
+  }
+  const a = connectAnswer(intent?.network ?? null, conns, { business: src.business ?? null, features: src.features });
+  return { text: a.text, pages: a.pages, ...(a.suggestions?.length ? { suggestions: a.suggestions } : {}), ...(a.tone ? { tone: a.tone } : {}) };
 }
 
 // -- the one door ------------------------------------------------------------------------------
@@ -431,7 +466,7 @@ export async function answerData(intent: DataIntent, question: string, src: Data
   const g = gate ? src.features?.[gate] : null;
   if (g && g.allowed === false) {
     const c = card(index, DATA_PAGE[intent], src.features);
-    return { text: `Your plan doesn't include ${c?.name || "that page"} yet. It comes with ${g.needs || c?.needs || "a bigger plan"}; change it under Plan & Pricing.`, pages: [c, card(index, "settings_plan_pricing", null)].filter(Boolean) as HelpCard[], note: FREE_NOTE };
+    return { text: `Your plan doesn't include ${c?.name || "that page"} yet. It comes with ${g.needs || c?.needs || "a bigger plan"}; change it under Plan & Pricing.`, pages: [c, card(index, "settings_plan_pricing", null)].filter(Boolean) as HelpCard[] };
   }
   try {
     switch (intent) {
@@ -441,10 +476,11 @@ export async function answerData(intent: DataIntent, question: string, src: Data
       case "campaigns": return await campaignsAnswer(src, index);
       case "approvals": return await approvalsAnswer(src, index);
       case "plan": return await planAnswer(src, index);
+      case "channel": return await channelAnswer(question, src);
     }
   } catch {
     const c = card(index, DATA_PAGE[intent], src.features);
-    return { text: `I couldn't read that from your account just now. ${c ? `It's on ${c.name}: ${c.path}.` : ""}`.trim(), pages: c ? [c] : [], tone: "warn", note: FREE_NOTE };
+    return { text: `I couldn't read that from your account just now. ${c ? `It's on ${c.name}: ${c.path}.` : ""}`.trim(), pages: c ? [c] : [], tone: "warn" };
   }
-  return { text: "", note: FREE_NOTE };
+  return { text: "" };
 }
