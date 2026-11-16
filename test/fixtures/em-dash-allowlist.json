@@ -250,7 +250,6 @@
   "src/pages/stella/dbmanager/DbManagerKit.tsx": 1,
   "src/pages/stella/DepositGroupingPanel.tsx": 1,
   "src/pages/stella/ImportStatementModal.tsx": 1,
-  "src/pages/stella/MatchPanel.tsx": 1,
   "src/pages/stella/RecurringTab.tsx": 3,
   "src/pages/stella/StellaAssetsPage.tsx": 7,
   "src/pages/stella/StellaBillsPage.tsx": 3,

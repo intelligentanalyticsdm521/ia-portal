@@ -26,7 +26,7 @@ export const TOPIC: HelpTopic = {
     "my personal card for business",
   ],
   minutes: 6,
-  updated: "2026-11-13",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What it is",
@@ -59,6 +59,7 @@ export const TOPIC: HelpTopic = {
         "Click a line to open it: fix the date, add a memo, or flag it as paid personally.",
         "A deposit that is customer payments already in your books (OLIVER payments land by themselves): open it, under Already in your books? click Find the payments, tick them and click Match, so the income is counted once.",
         "A transfer that paid you back for business costs on your personal card: open it, under A reimbursement to you? click Find the lines, tick them and click Match. Undo match puts it back.",
+        "A payroll service's debit (its net pay or taxes): open it; when it reads This looks like your payroll paid (a date), click Match to payroll so it clears Payroll Liabilities and the wages count once (Not this hides it).",
         "Keep going until the Inbox says Inbox zero.",
       ],
     },

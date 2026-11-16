@@ -163,7 +163,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Open a row: details and Match",
         body:
-          "Click any row for the full detail: fix the date, add a memo, flag it as paid personally so it lands in Owed to you, or mark it purely personal. A bank line that is already in your books gets matched instead of categorized: a deposit shows Already in your books? (Find the payments), and a transfer to you shows A reimbursement to you? (Find the lines). Tick the rows and press Match, so the money is counted once. Undo match puts it back.",
+          "Click any row for the full detail: fix the date, add a memo, flag it as paid personally so it lands in Owed to you, or mark it purely personal. A bank line that is already in your books gets matched instead of categorized: a deposit shows Already in your books? (Find the payments), and a transfer to you shows A reimbursement to you? (Find the lines). Tick the rows and press Match, so the money is counted once. A payroll service's debit shows This looks like your payroll paid (a date): press Match to payroll so it clears Payroll Liabilities instead of counting the wages twice, or Not this. Undo match puts it back.",
         targetSelector: ".tbl",
         placement: "top",
       },
@@ -533,6 +533,80 @@ export const STELLA_PAGES: PageContentMap = {
     title: "Receipts: the paper trail for every expense",
     body:
       "Snap or upload the receipt first, type the vendor, date, amount and tax, then Book it against the bank line. The file stays attached to the expense, which is what you want when your accountant asks.",
+  },
+  // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16 screen 4): read only here, the first
+  // row of STELLA's Payroll section (Brandon 16 Nov 2026: "I'd add it's own section for this").
+  stella_pay_estimate: {
+    title: "Pay estimate: does what you paid add up?",
+    body:
+      "Payroll is its own section of STELLA; STELLA Payroll will live here when it is ready. Pay estimate is your OLIVER team's pay estimate, read only, with a check under it: what you recorded as paid next to the bank lines in Wages & Salaries (employees) and Subcontractor Labor (contractors) dated in the next pay period. Within one dollar counts as adding up. Hours, rates and who was paid are changed in OLIVER.",
+    onPage: [
+      {
+        title: "Do they add up?",
+        body: "Each side shows what you recorded and the bank lines, with the totals. When they do not add up, the usual reason is a payroll service's one debit that also holds the taxes it pays and its fee (those belong in Payroll Taxes and a fee category). Open the bank line, change what you recorded in OLIVER, or mark the difference explained with a note. IDA never changes either side by itself.",
+        targetSelector: '[data-tour="pay-estimate-bank-check"]',
+        placement: "top",
+      },
+      {
+        title: "Open in OLIVER",
+        body: "The one place to change hours, rates and who was paid is OLIVER, Team, Pay estimate.",
+        targetSelector: '[data-tour="stella-pay-estimate-open-oliver"]',
+        placement: "bottom",
+      },
+    ],
+    readOnly: true,
+    readOnlyNote: "Read only: pay is changed in OLIVER, and the bank lines are your real money.",
+  },
+  // 16 Nov 2026 (ARGUS payroll connections, approved; STELLA > Payroll > Payroll runs).
+  stella_payroll_runs: {
+    title: "Payroll runs: each payroll in your books once",
+    body:
+      "Each payroll run from your payroll service lands here: imported from its report today, or read from Gusto once IDA is approved. A run posts as one entry dated the pay date: gross pay to Wages & Salaries, employer taxes to Payroll Taxes, and the whole run owed on Payroll Liabilities until the bank debits clear it. IDA never pays anyone or changes anything in your payroll service.",
+    onPage: [
+      {
+        title: "Import a report",
+        body: "Download the payroll report from your payroll service (Gusto, ADP RUN, or any other, as CSV or Excel) and import it here. Social Security and bank account columns are never read. A file missing a column the run needs is refused, naming the column.",
+        targetSelector: '[data-tour="stella-payroll-import"]',
+        placement: "left",
+      },
+      {
+        title: "What payroll cost this year",
+        body: "Gross pay and employer taxes for the year, what is still owed on Payroll Liabilities (2300), and how many runs are waiting for you.",
+        targetSelector: '[data-tour="stella-payroll-totals"]',
+        placement: "bottom",
+      },
+      {
+        title: "Runs waiting for you",
+        body: "A run whose bank lines you already booked to Wages & Salaries by hand waits here. Press Review, then Post and match: the run brings the wages, and your hand-booked lines clear Payroll Liabilities instead of adding the wages twice.",
+        targetSelector: '[data-tour="stella-payroll-waiting"]',
+        placement: "bottom",
+        whenMissing: "Nothing is waiting: every run is posted. Press Next.",
+      },
+      {
+        title: "Books and Bank",
+        body: "Books says whether the run is posted. Bank says how many of the payroll service's debits (net pay and taxes) are matched from the Inbox. Click a run to see its entry, its bank lines and the people on it.",
+        targetSelector: '[data-tour="stella-payroll-table"]',
+        placement: "top",
+        whenMissing: "No runs yet. Import a report to see them here. Press Next.",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="stella-payroll-import"]',
+        advance: "click",
+        title: "Open Import a report",
+        body: "Click Import a report. We'll look at it and leave without importing anything.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="payroll-import-file"]',
+        advance: "next",
+        waitForMs: 1500,
+        title: "Choose the file",
+        body: "This is where your payroll service's report goes. Nothing is added until you press Import, and the same file twice adds nothing. Click Next, then close the window with Cancel.",
+        placement: "bottom",
+      },
+    ],
   },
   stella_ledger_accounting: {
     title: "Accounting: journal entries and reconciling",

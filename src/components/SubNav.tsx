@@ -252,6 +252,10 @@ const OLIVER_NAV: SubNavConfig = {
       label: "Team", icon: Users, collapsible: true, sectionId: "oliver_team",
       items: [
         { key: "oliver_workers", label: "Workers", route: "/app/services/oliver_workers" },
+        // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16): what each person
+        // earned this pay period from their job hours and rate. Between Workers and Performance.
+        // Plan: catalog oliver_pay_estimate (Standard and up). Owner and admins only (the API).
+        { key: "oliver_pay_estimate", label: "Pay estimate", route: "/app/services/oliver_pay_estimate" },
         // F-44 (2026-05-26) — Time Tracking removed from nav per founder lock
         // "no time tracking until payroll later". Page + route still reachable
         // by URL for legacy data; not surfaced in OLIVER nav.
@@ -914,6 +918,21 @@ const STELLA_NAV: SubNavConfig = {
       ],
     },
     {
+      // Payroll (Brandon, 16 Nov 2026: "For STELLA, I'd add it's own section for this and when we
+      // add Payroll that's where this will take over. Then we can add more to it now if needed or
+      // when integrations come."). Pay estimate first: OLIVER's Team page read only, with the "do
+      // they add up" bank check (MOCKUP_PAY_ESTIMATE_2026-11-16 screen 4). STELLA Payroll and the
+      // payroll connections' Payroll runs (feat/payroll-connections-1116) join this group.
+      label: "Payroll", icon: Wallet, collapsible: true, sectionId: "stella_payroll",
+      items: [
+        { key: "stella_pay_estimate", label: "Pay estimate", route: "/app/services/stella_pay_estimate" },
+        // Payroll runs (ARGUS payroll connections, approved 16 Nov 2026; Brandon's later change: here in
+        // STELLA's Payroll section, not Ledger): each run from the payroll service, posted as one entry,
+        // the bank debits matched to it (pages/stella/StellaPayrollRunsPage). Any STELLA plan.
+        { key: "stella_payroll_runs", label: "Payroll runs", route: "/app/services/stella_payroll_runs" },
+      ],
+    },
+    {
       // STELLA pack 2 — a group of its own rather than a ninth item in Ledger:
       // the Ledger group is at the 8-item cap, and these three are read as a
       // set (what you owe · what you own · what you planned).
@@ -1214,7 +1233,8 @@ const ARGUS_NAV: SubNavConfig = {
       // and addresses are FORGE's as before (catalog rows forge_integrations, flow_custom_steps).
       label: "Connections", icon: Server, collapsible: true, sectionId: "argus_connections",
       items: [
-        { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations" },
+        // Its Payroll page (ARGUS payroll connections, 16 Nov 2026) is a page below Integrations, not a row.
+        { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations", activeRoutes: ["/app/services/argus/payroll"] },
         // Process-flow phase 3 (2026-10-15): webhook connections in and out, made once and used in
         // any flow. Gated by the platform's Custom flow steps (flow_custom_steps, a Business plan).
         { key: "flow_custom_steps", label: "Webhook connections", route: "/app/services/flow_custom_steps" },
@@ -1369,6 +1389,7 @@ function getDefaultSection(path: string, search = ""): string | null {
   // is STELLA Insights (the last group, the Insights dropdown, since 16 Nov 2026):
   // check it BEFORE the stella_ledger_ prefix match or the Ledger group would expand.
   if (path.includes("/stella_ledger_reports") || path.includes("/stella_ia_insights_")) return "stella_insights";
+  if (path.includes("/stella_pay_estimate") || path.includes("/stella_payroll_runs")) return "stella_payroll";
   if (path.includes("/stella_ledger_")) return "stella_ledger";
   if (path.includes("/stella_ue_")) return "stella_ue";
   // FORGE > IDA Visual Analytics & Custom Reports (16 Nov 2026): a deep link below its rows opens the group.
@@ -1427,7 +1448,7 @@ function getDefaultSection(path: string, search = ""): string | null {
   //     link is opened. Their underlying routes still load (legacy pages
   //     reachable via /app/services/<key>) but new nav doesn't expose them.
   if (path.includes("/oliver_job_board") || path.includes("/oliver_schedule") || path.includes("/oliver_jobs_archive")) return "oliver_jobs";
-  if (path.includes("/oliver_workers") || path.includes("/oliver_crew_performance") || path.includes("/oliver_time_tracking")) return "oliver_team";
+  if (path.includes("/oliver_workers") || path.includes("/oliver_pay_estimate") || path.includes("/oliver_crew_performance") || path.includes("/oliver_time_tracking")) return "oliver_team";
   if (path.includes("/oliver_contacts") || path.includes("/oliver_service_requests") || path.includes("/oliver_booking")) return "oliver_customers";
   if (path.includes("/oliver_catalog") || path.includes("/oliver_categories") || path.includes("/oliver_service_categories") || path.includes("/oliver_coupons")) return "oliver_products";
   if (path.includes("/oliver_expenses") || path.includes("/oliver_job_costing")) return "oliver_expenses";

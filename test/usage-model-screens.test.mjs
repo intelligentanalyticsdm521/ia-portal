@@ -47,6 +47,8 @@ const BOOKS = [
   "src/journeys/content/sparkPages.ts", "src/builder/widgets/",
   // 31 Oct 2026: a credit card in the bank and statement How Tos; debits and credits in STELLA's tour.
   "src/help/howto/bank-inbox.ts", "src/help/howto/import-statement.ts", "src/journeys/content/stellaPages.ts",
+  // 16 Nov 2026: the Debit and Credit columns of a payroll run's entry (ARGUS payroll connections).
+  "src/lib/payrollRuns.ts",
 ];
 // Search keywords (what a person may type), never shown as a sentence.
 const KEYWORDS = ["src/lib/helpAnswer.ts", "src/help/helpTerms.ts", "src/components/argus/argusIntents.ts"];

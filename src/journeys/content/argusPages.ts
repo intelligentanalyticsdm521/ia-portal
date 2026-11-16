@@ -492,7 +492,17 @@ export const ARGUS_PAGES: PageContentMap = {
   forge_integrations: {
     title: "Integrations: your outside apps",
     body:
-      "What connects to your business today: Connected Accounts (Google, Bing, Stripe and your lead sources) and the webhook connections your workflows use. Connecting QuickBooks, an outside website and more is coming, through ARGUS.",
+      "What connects to your business today: Connected Accounts (Google, Bing, Stripe and your lead sources), the webhook connections your workflows use, and Payroll. Connecting QuickBooks, an outside website and more is coming, through ARGUS.",
+    // 16 Nov 2026 (ARGUS payroll connections, approved mockup screens 1 to 3).
+    onPage: [
+      {
+        title: "Payroll",
+        body: "Open Payroll to bring each payroll run into STELLA: Import a report from any payroll service now (Gusto, ADP RUN, Paychex and others), or Connect Gusto once Gusto approves IDA (STELLA Standard and up). Read only: IDA never pays anyone or changes your payroll. There you also pick the accounts each run posts to and link people to your OLIVER workers.",
+        targetSelector: '[data-tour="argus-payroll-card"]',
+        placement: "bottom",
+        whenMissing: "This page has not finished opening. Payroll is the card after Webhooks.",
+      },
+    ],
   },
   // Process-flow phase 3 (2026-10-15).
   flow_custom_steps: {

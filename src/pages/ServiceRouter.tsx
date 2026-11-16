@@ -294,6 +294,11 @@ const ArgusAgentPage = lazyNamed(() => import('./argus/ArgusAgentPage'), 'ArgusA
 const AskArgusPage = lazyNamed(() => import('./argus/AskArgusPage'), 'AskArgusPage');
 const OliverWorkersPage = lazyNamed(() => import('./oliver/OliverWorkersPage'), 'OliverWorkersPage');
 const OliverCrewPerformancePage = lazyNamed(() => import('./oliver/OliverCrewPerformancePage'), 'OliverCrewPerformancePage');
+// Pay estimate (approved 16 Nov 2026): OLIVER > Team, and STELLA > Ledger read only.
+const OliverPayEstimatePage = lazyNamed(() => import('./oliver/OliverPayEstimatePage'), 'OliverPayEstimatePage');
+const StellaPayEstimatePage = lazyNamed(() => import('./stella/StellaPayEstimatePage'), 'StellaPayEstimatePage');
+// 16 Nov 2026: STELLA > Payroll > Payroll runs (ARGUS payroll connections, approved mockup).
+const StellaPayrollRunsPage = lazyNamed(() => import('./stella/StellaPayrollRunsPage'), 'StellaPayrollRunsPage');
 const OliverContactsPage = lazyNamed(() => import('./oliver/OliverContactsPage'), 'OliverContactsPage');
 const OliverCustomerImportPage = lazyNamed(() => import('./oliver/OliverCustomerImportPage'), 'OliverCustomerImportPage');
 const OliverServiceRequestsPage = lazyNamed(() => import('./oliver/OliverServiceRequestsPage'), 'OliverServiceRequestsPage');
@@ -784,6 +789,8 @@ function ServiceRouterInner() {
       case 'stella_ledger_reports': stellaPage = <StellaIAInsights />; break;
       case 'stella_ledger_receipts': stellaPage = <StellaReceiptsPage />; break;
       case 'stella_ledger_accounting': stellaPage = <StellaAccountingPage />; break;
+      case 'stella_pay_estimate': stellaPage = <StellaPayEstimatePage />; break;
+      case 'stella_payroll_runs': stellaPage = <StellaPayrollRunsPage />; break;
       // STELLA pack 2 — bills (accounts payable), the asset register and the
       // budget. Daily-work nav, beside the ledger.
       case 'stella_bills': stellaPage = <StellaBillsPage />; break;
@@ -867,6 +874,7 @@ function ServiceRouterInner() {
       case 'oliver_schedule': oliverPage = <OliverSchedulePage />; break;
       case 'oliver_dispatch': oliverPage = <OliverDispatchPage />; break;
       case 'oliver_workers': oliverPage = <OliverWorkersPage />; break;
+      case 'oliver_pay_estimate': oliverPage = <OliverPayEstimatePage />; break;
       case 'oliver_crew_performance': oliverPage = <OliverCrewPerformancePage />; break;
       case 'oliver_contacts': oliverPage = <OliverContactsPage />; break;
       case 'oliver_customer_import': oliverPage = <OliverCustomerImportPage />; break;

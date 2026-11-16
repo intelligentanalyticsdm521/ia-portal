@@ -80,6 +80,8 @@ const WAITING = new Set([
   "spark:",
   "oliver:",
   "stella:",
+  // 16 Nov 2026: STELLA > Payroll held Pay estimate alone until Payroll runs (feat/payroll-connections-1116)
+  // moved in; it holds both now, so it is off this list.
 ]);
 // 16 Nov 2026 (Brandon: "Insights only has overview for STELLA where are the trending and reporting?"):
 // STELLA's Insights holds Overview, Trends and Reports, so it is no longer lone.

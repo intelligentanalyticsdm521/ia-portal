@@ -481,7 +481,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
               <option value="contractor">Contractor</option>
             </select>
           </Field>
-          <Field label="Hourly rate (optional)">
+          <Field label="Rate from now on (optional)">
             <div className="flex items-center gap-2">
               <span className="text-sm text-slate-500">$</span>
               <input
@@ -493,7 +493,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
               />
               <span className="text-sm text-slate-500 whitespace-nowrap">/ hr</span>
             </div>
-            <p className="text-[10px] text-slate-400 mt-1">Used by reports to compute labor cost + job profitability.</p>
+            <p className="text-[10px] text-slate-400 mt-1">Used for labor cost, job profit and new pay periods on Team &gt; Pay estimate. A pay period that has started keeps the rate it started with.</p>
           </Field>
         </div>
       </section>

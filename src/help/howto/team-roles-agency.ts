@@ -66,6 +66,7 @@ export const TOPIC: HelpTopic = {
       heading: "Your agency",
       text: [
         "There is no button for this on your side. When an agency manages your business, its access is set up from the agency's side when it takes you on, and it never appears as one of your team members. Ask your agency if you are not sure what it can see.",
+        "Pay is the exception you decide. On Pay estimate your consultant sees hours, never rates or amounts, until you turn on Let my consultant see pay on Pay estimate in Settings (the gear) → OLIVER → Team Access, under Your consultant and pay. Either way they can never change anything, and every change of the switch is recorded.",
       ],
     },
     {

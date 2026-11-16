@@ -77,9 +77,12 @@ export const ARGUS_SETTINGS_LINKS: ReadonlyArray<ArgusSettingsLink> = Object.fre
 // "That's the paid piece for argus. Connect your Quickbooks, connect your 3rd party website, etc.").
 export const CONNECTIONS_TITLE = "Integrations";
 export const CONNECTIONS_INTRO = "ARGUS connects your outside apps, so your agents and workflows can reach them.";
-export const CONNECTIONS_CARDS: ReadonlyArray<{ label: string; to: string | null; sentence: string }> = Object.freeze([
+export const CONNECTIONS_CARDS: ReadonlyArray<{ label: string; to: string | null; sentence: string; badge?: string }> = Object.freeze([
   { label: "Connected Accounts", to: "/app/settings/integrations", sentence: "Google, Bing, Stripe and your lead sources." },
   { label: "Webhook connections", to: "/app/services/flow_custom_steps", sentence: "A web address in or out for any workflow: another system starts a workflow, or a workflow calls another system." },
   { label: "Webhooks", to: "/app/services/argus/webhooks", sentence: "Tell another system when something happens in SPARK, with a log of every message sent and Retry." },
+  // 16 Nov 2026 (ARGUS payroll connections, approved mockup screen 1): the one new card. Its state line
+  // ("Connected: Gusto") is read live by the page (lib/payrollRuns.ts cardStateWords).
+  { label: "Payroll", to: "/app/services/argus/payroll", sentence: "Bring each payroll run from Gusto or another payroll service into STELLA, so your books match your bank.", badge: "NEW" },
   { label: "QuickBooks, an outside website and more", to: null, sentence: "Coming: connect another app your business uses, and IDA's agents reach it through ARGUS." },
 ]);

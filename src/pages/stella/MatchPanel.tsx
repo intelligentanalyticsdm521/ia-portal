@@ -14,14 +14,21 @@
 //              deposit; matched ones move to Undeposited Funds and the deposit
 //              is booked there.
 //
+//   payroll    (16 Nov 2026, ARGUS payroll connections, approved; mockup screen 7) money out that
+//              equals a posted payroll run's net pay or tax debit: "This looks like your payroll
+//              paid ..." with Match to payroll / Not this. Suggested only; the owner confirms
+//              (question 10). The line is booked to Payroll Liabilities, so the wages are counted
+//              once, from the run.
+//
 // oliver-api routes/stellaMatch.js:
-//   GET  /ledger/transactions/:id/match-candidates
-//   POST /ledger/transactions/:id/match   { transaction_ids }
+//   GET  /ledger/transactions/:id/match-candidates   (payroll: the suggestion or the run it is matched to)
+//   POST /ledger/transactions/:id/match   { transaction_ids } | { payroll_run_id }
 //   POST /ledger/transactions/:id/unmatch
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import { matchIntro, selectionWords, type MatchKind, matchedTitle, unitsOf, selectedNet } from "./matchWords";
+import { SUGGESTION, suggestionWords, payrollMatchedTitle, type PayrollSuggestion, type PayrollPart } from "../../lib/payrollRuns";
 
 export type { MatchKind } from "./matchWords";
 
@@ -48,6 +55,11 @@ export interface MatchCandidates {
   matched: MatchCandidate[];
   /** What a match settled beside the rows: a processing fee on a deposit, a draw on a transfer. */
   settled?: { fee: number; draw: number } | null;
+  /** Money out only: the payroll run it is matched to, or the one it most likely pays. */
+  payroll?: {
+    matched: { payroll_run_id: string; pay_date: string; part: PayrollPart | null } | null;
+    suggestion: PayrollSuggestion | null;
+  } | null;
 }
 
 const money = (n: number) => `$${Math.abs(n).toFixed(2)}`;
@@ -71,6 +83,7 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [notThis, setNotThis] = useState(false);
 
   const load = useCallback(async () => {
     setErr(null);
@@ -113,6 +126,22 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
     }
   }
 
+  async function matchPayroll(runId: string) {
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await post<{ message?: string }>(`/ledger/transactions/${transactionId}/match`, { payroll_run_id: runId });
+      const note = r?.message || "Matched.";
+      setDone(note);
+      onChanged(note);
+      await load();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Couldn't match. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function unmatch() {
     setBusy(true);
     setErr(null);
@@ -132,6 +161,8 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
   const intro = matchIntro(kind);
   const matched = data?.matched || [];
   const isMatched = matched.length > 0;
+  const payrollMatched = data?.payroll?.matched || null;
+  const suggestion = !notThis && !isMatched && !payrollMatched ? data?.payroll?.suggestion || null : null;
   const words = data ? selectionWords(kind, selectedTotal, data.amount) : null;
 
   // A unit is a payment with the fee rows that ride with it: one tick for all of them.
@@ -152,7 +183,7 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
       )}
       <span style={{ fontSize: 11, color: "#5A7A8A", width: 78, flexShrink: 0 }}>{fmtDate(c.posted_date)}</span>
       <span style={{ fontSize: 12, color: "#0B1C24", flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        {c.counterparty_name || c.description || c.memo || "—"}
+        {c.counterparty_name || c.description || c.memo || "No description"}
         {c.account_name ? <span style={{ color: "#5A7A8A" }}> · {c.account_name}</span> : null}
       </span>
       <span style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24", fontVariantNumeric: "tabular-nums" }}>{money(c.amount)}</span>
@@ -164,6 +195,21 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
       ))}
     </li>
   );
+
+  if (payrollMatched) {
+    return (
+      <div data-tour="stella-match-box" data-match-kind="payroll"
+        style={{ border: `1px solid ${STELLA_RASPBERRY}`, background: "#FDF1F7", borderRadius: 8, padding: "12px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+        <span style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24", flex: 1, minWidth: 200 }}>{payrollMatchedTitle(payrollMatched.pay_date, payrollMatched.part)}</span>
+        <button type="button" data-tour="stella-match-undo" onClick={unmatch} disabled={busy}
+          style={{ fontSize: 12, fontWeight: 600, padding: "7px 12px", borderRadius: 6, border: `1px solid ${STELLA_PETAL}`, background: "#fff", color: "#0B1C24", cursor: "pointer" }}>
+          {busy ? "Working\u2026" : "Undo match"}
+        </button>
+        {done && !err && <div style={{ flexBasis: "100%", fontSize: 12, color: "#047857" }}>{"\u2713"} {done}</div>}
+        {err && <div style={{ flexBasis: "100%", fontSize: 12, color: "#B91C1C" }}>{err}</div>}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -202,6 +248,26 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
       {isMatched && (
         <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{matched.map((c) => row(c, false))}</ul>
       )}
+
+      {suggestion && data && (() => {
+        const w = suggestionWords(suggestion, data.amount);
+        return (
+          <div data-tour="stella-match-payroll" data-match-kind="payroll"
+            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", background: "#FDF1F7", border: `1px solid ${STELLA_PETAL}`, borderRadius: 8, padding: "10px 12px" }}>
+            <span style={{ fontSize: 12, color: "#0B1C24", flex: 1, minWidth: 200 }}><b>{w.lead}</b> {w.detail}</span>
+            <span style={{ display: "flex", gap: 6 }}>
+              <button type="button" data-tour="stella-match-payroll-go" onClick={() => matchPayroll(suggestion.payroll_run_id)} disabled={busy}
+                style={{ fontSize: 12, fontWeight: 600, padding: "7px 12px", borderRadius: 6, border: `1px solid ${STELLA_RASPBERRY}`, background: STELLA_RASPBERRY, color: "#fff", cursor: "pointer" }}>
+                {busy ? "Matching\u2026" : SUGGESTION.match}
+              </button>
+              <button type="button" onClick={() => setNotThis(true)} disabled={busy}
+                style={{ fontSize: 12, fontWeight: 600, padding: "7px 12px", borderRadius: 6, border: `1px solid ${STELLA_PETAL}`, background: "#fff", color: "#0B1C24", cursor: "pointer" }}>
+                {SUGGESTION.notThis}
+              </button>
+            </span>
+          </div>
+        );
+      })()}
 
       {!isMatched && open && (
         <>
