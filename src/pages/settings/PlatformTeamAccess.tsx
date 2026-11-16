@@ -1,7 +1,9 @@
 import { useEffect, useState, useCallback } from "react";
 import { useMsal } from "@azure/msal-react";
 import { useActiveAccount } from "../../auth/useAccessToken";
-import { authScopes } from "../../auth/msalConfig";
+// acquireApiToken, never a raw acquireTokenSilent: under VITE_DEV_AUTH=1 there is no MSAL session and the raw
+// call threw before any request, so Team access said "Error loading users." on every dev business (16 Nov 2026).
+import { acquireApiToken } from "../../lib/msalToken";
 import { useAppState } from "../../app/AppState";
 import { useUserAccess } from "../../hooks/useUserAccess";
 import {
@@ -40,7 +42,7 @@ export function PlatformTeamAccess() {
     setLoading(true);
     setError(null);
     try {
-      const r = await instance.acquireTokenSilent({ scopes: authScopes, account });
+      const r = { accessToken: await acquireApiToken(instance, account!) };
       const common = {
         baseUrl: import.meta.env.VITE_PLATFORM_API_BASE_URL,
         bearerToken: r.accessToken,
@@ -64,7 +66,7 @@ export function PlatformTeamAccess() {
     setInviting(true);
     setInviteMsg(null);
     try {
-      const r = await instance.acquireTokenSilent({ scopes: authScopes, account: account! });
+      const r = { accessToken: await acquireApiToken(instance, account!) };
       const res = await inviteTenantUser({
         baseUrl: import.meta.env.VITE_PLATFORM_API_BASE_URL,
         bearerToken: r.accessToken,
@@ -84,7 +86,7 @@ export function PlatformTeamAccess() {
   async function changeRole(user: PlatformTenantUser, role: PlatformRole) {
     setSavingUserId(user.userId);
     try {
-      const r = await instance.acquireTokenSilent({ scopes: authScopes, account: account! });
+      const r = { accessToken: await acquireApiToken(instance, account!) };
       await updateTenantUserRole({
         baseUrl: import.meta.env.VITE_PLATFORM_API_BASE_URL,
         bearerToken: r.accessToken,
@@ -102,7 +104,7 @@ export function PlatformTeamAccess() {
       const newList = user.products.includes(key)
         ? user.products.filter(p => p !== key)
         : [...user.products, key];
-      const r = await instance.acquireTokenSilent({ scopes: authScopes, account: account! });
+      const r = { accessToken: await acquireApiToken(instance, account!) };
       await updateTenantUserProducts({
         baseUrl: import.meta.env.VITE_PLATFORM_API_BASE_URL,
         bearerToken: r.accessToken,

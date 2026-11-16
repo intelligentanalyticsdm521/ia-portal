@@ -14,7 +14,8 @@ export type DomainMode = 'purchase' | 'byod';
 // Self-serve platforms. STELLA joined 2026-08-22 (Phase B3): its plan catalog
 // is served by oliver-api `/signup/catalog?product=stella` like OLIVER/SPARK.
 // ARGUS joined 15 Nov 2026 (getida.ai Pricing): oliver-api `/signup/catalog?product=argus`.
-export type SignupProduct = 'arion' | 'oliver' | 'spark' | 'stella' | 'argus';
+// HESTIA for Nonprofits (FORGE) joined 16 Nov 2026: oliver-api `/signup/catalog?product=forge_hestia`.
+export type SignupProduct = 'arion' | 'oliver' | 'spark' | 'stella' | 'argus' | 'forge_hestia';
 
 export interface PlanCatalogEntry {
   key: string; // arion: lite|standard|pro|business · oliver: lite|standard|pro|business · spark: standard|pro|business · stella: standard|pro|business · (SEO addon, separate: starter|essentials|growth|authority)

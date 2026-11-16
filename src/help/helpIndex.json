@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 235,
-  "topics": 49
+  "topics": 50
  },
  "excluded": {
   "router_keys": {
@@ -8041,6 +8041,42 @@
    "topic": "team-roles-agency"
   },
   {
+   "id": "topic:hestia-plans",
+   "kind": "topic",
+   "name": "HESTIA plans",
+   "product": null,
+   "area": "Account menu (top right)",
+   "section": "Business settings",
+   "path": [
+    "Account menu (top right)",
+    "Business settings",
+    "Plan & Pricing"
+   ],
+   "route": "/app/settings/plan-pricing",
+   "answer": "HESTIA for Nonprofits is bought on the pricing page: press See HESTIA plans on the FORGE card and pick Standard, Pro or Premium. A business that already has an account adds it in Account menu (top right) → Business settings → Plan & Pricing, on the FORGE card. Each plan includes a number of staff users; volunteers are free.",
+   "asks": [
+    "how do I buy hestia",
+    "how much is hestia",
+    "hestia plans",
+    "nonprofit software",
+    "case management for my nonprofit",
+    "how many staff users does hestia include",
+    "do volunteers count as users",
+    "add more staff users",
+    "what is forge",
+    "custom data solutions"
+   ],
+   "synonyms": [
+    "Buy HESTIA for your nonprofit"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": "settings.settings_plan_pricing",
+   "inMenu": false,
+   "parent": "settings_plan_pricing",
+   "topic": "hestia-plans"
+  },
+  {
    "id": "topic:what-reaches-your-phone",
    "kind": "topic",
    "name": "What reaches your phone",
@@ -8131,7 +8167,7 @@
     "Plan & Pricing"
    ],
    "route": "/app/settings/plan-pricing",
-   "answer": "You pick a plan for each product on the pricing page, with the full price shown before anything is charged. ARION, SPARK, OLIVER, STELLA and ARGUS are bought there, each with a Free plan where one exists, and FORGE books a discovery call. A product you already have is changed in Account menu (top right) → Business settings → Plan & Pricing. That page shows each product's card, its plan and what it includes.",
+   "answer": "You pick a plan for each product on the pricing page, with the full price shown before anything is charged. ARION, SPARK, OLIVER, STELLA, ARGUS and FORGE's HESTIA for Nonprofits are bought there, each with a Free plan where one exists; FORGE's other lines book a discovery call. A product you already have is changed in Account menu (top right) → Business settings → Plan & Pricing. That page shows each product's card, its plan and what it includes.",
    "asks": [
     "which plan should I pick",
     "how do I sign up",

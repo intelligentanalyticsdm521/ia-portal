@@ -55,12 +55,14 @@ const PRODUCT_COPY: Record<SignupProduct, { title: string; sub: string }> = {
   // STELLA Free (SCOPE_STELLA_FREE_2026-11-13, approved 12 Nov 2026): Free first, or a paid plan.
   stella: { title: 'Keep your books next to your jobs with STELLA', sub: STELLA_SIGNUP_SUB },
   // ARGUS (getida.ai Pricing, 15 Nov 2026): the site's ARGUS words (design.mjs ARGUS.intro and its note).
+  // HESTIA for Nonprofits (FORGE; 16 Nov 2026): the site's HESTIA words (design.mjs FORGE.lines hestia).
+  forge_hestia: { title: 'HESTIA for Nonprofits', sub: 'Case management, volunteers, funders and grants in one place, with fundraising on the way. One price for your whole organization.' },
   argus:  { title: 'Let ARGUS run the routine', sub: 'ARGUS runs the routine for you and connects your outside apps, so IDA and your products can reach them. ARGUS Free comes with every account; Pro and Business come with any product\'s Pro or Business plan.' },
 };
 
-/** Every platform that appears on State 1 (the selector grid). The five
- *  purchasable platforms (arion/oliver/spark/stella/argus) flow through to
- *  State 2 checkout; FORGE is booked by a discovery call. */
+/** Every platform that appears on State 1 (the selector grid). The purchasable
+ *  platforms (arion/oliver/spark/stella/argus, and FORGE's HESTIA) flow through to
+ *  State 2 checkout; FORGE's other lines are booked by a discovery call. */
 type PlatformKey = 'arion' | 'spark' | 'oliver' | 'stella' | 'forge' | 'argus';
 
 interface PlatformCardSpec {
@@ -80,10 +82,15 @@ interface PlatformCardSpec {
     | { kind: 'disabled'; reason: string };
   /** The button's words when they are not the default (an external card's). */
   button?: string;
+  /** What the price is the price of, when the card is a product line (FORGE: HESTIA for Nonprofits). */
+  priceOf?: string;
+  /** A second, smaller link under the button (FORGE's lines that are booked, not bought). */
+  secondary?: { lead: string; label: string; url: string };
 }
 
-/** FORGE's lines are booked with Intelligent Analytics (getida.ai Pricing, 15 Nov 2026: "Book a
- *  discovery call"); HESTIA's self-serve set-up is not built yet (see the 15 Nov 2026 register line). */
+/** FORGE's lines other than HESTIA (Custom Data Solutions, IDA Visual Analytics) are booked with Intelligent
+ *  Analytics (getida.ai Pricing, 15 Nov 2026: "Book a discovery call"). HESTIA for Nonprofits is bought here
+ *  (16 Nov 2026): oliver-api sets it up for the new business. */
 const FORGE_BOOKING_URL = 'https://book.getida.ai/intelligent-analytics/';
 
 // fromUsd is null on every active platform card — the live "From $X/mo"
@@ -143,15 +150,18 @@ const PLATFORM_CARDS: PlatformCardSpec[] = [
     select: { kind: 'state2', platform: 'argus' },
   },
   {
-    // FORGE (design.mjs FORGE.tag): HESTIA for Nonprofits, Custom Data Solutions and IDA Visual
-    // Analytics are set up with our sister company, so the button books a discovery call.
+    // FORGE (design.mjs FORGE.tag). HESTIA for Nonprofits is bought here (16 Nov 2026); Custom Data
+    // Solutions and IDA Visual Analytics are set up with our sister company, so they book a discovery call.
     key: 'forge',
     name: 'FORGE',
     tagline: 'Software built for you, on the same platform',
     fromUsd: null,
     accent: THEME.forge,
-    select: { kind: 'external', url: FORGE_BOOKING_URL },
-    button: 'Book a discovery call',
+    status: 'active',
+    select: { kind: 'state2', platform: 'forge_hestia' },
+    button: 'See HESTIA plans →',
+    priceOf: 'HESTIA for Nonprofits',
+    secondary: { lead: 'Custom Data Solutions or IDA Visual Analytics?', label: 'Book a discovery call', url: FORGE_BOOKING_URL },
   },
   // IA Consulting is not an IDA AI product (Brandon, 15 Nov 2026: "IA Consulting that isn't a product we sell");
   // the card is gone from Pricing. IA's consulting is booked from intelligentanalyticsdm.com.
@@ -310,17 +320,18 @@ export function SignupPage() {
   // resulting prices are the MIN monthly across each product's catalog,
   // applied to PLATFORM_CARDS.fromUsd at render time.
   const [livePrices, setLivePrices] = useState<Record<SignupProduct, number | null>>({
-    arion: null, oliver: null, spark: null, stella: null, argus: null,
+    arion: null, oliver: null, spark: null, stella: null, argus: null, forge_hestia: null,
   });
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [arionP, oliverP, sparkP, stellaP, argusP] = await Promise.all([
+      const [arionP, oliverP, sparkP, stellaP, argusP, hestiaP] = await Promise.all([
         fetchPlanCatalog('arion').catch(() => []),
         fetchSignupCatalog('oliver', 'monthly').catch(() => null),
         fetchSignupCatalog('spark', 'monthly').catch(() => null),
         fetchSignupCatalog('stella', 'monthly').catch(() => null),
         fetchSignupCatalog('argus', 'monthly').catch(() => null),
+        fetchSignupCatalog('forge_hestia', 'monthly').catch(() => null),
       ]);
       if (cancelled) return;
       const minOf = (ns: Array<number | null | undefined> | undefined): number | null =>
@@ -331,6 +342,7 @@ export function SignupPage() {
         spark: minOf(sparkP?.volumes?.map((v) => v.monthly_usd)),
         stella: minOf(stellaP?.plans?.map((p) => p.monthly_usd)),
         argus: minOf(argusP?.plans?.map((p) => p.monthly_usd)),
+        forge_hestia: minOf(hestiaP?.plans?.map((p) => p.monthly_usd)),
       });
     })();
     return () => { cancelled = true; };
@@ -339,7 +351,7 @@ export function SignupPage() {
   // 2026: after a reload the picker said Standard while the cart said OLIVER
   // Payments (free), and Checkout silently replaced the cart's plan with the
   // picker's, sending a free sign-up to a paid Stripe Checkout).
-  const cartPlanOf = (p: 'oliver' | 'stella' | 'argus'): string | null => {
+  const cartPlanOf = (p: 'oliver' | 'stella' | 'argus' | 'forge_hestia'): string | null => {
     const it = cart.find((c) => c.product === p) as { plan?: string } | undefined;
     return it?.plan || null;
   };
@@ -355,6 +367,8 @@ export function SignupPage() {
   const [stellaPlan, setStellaPlan] = useState<string>(() => linkPlanFor('stella') || cartPlanOf('stella') || 'lite');
   // ARGUS (15 Nov 2026): lite = ARGUS Free, standard | pro | business; opens on Standard like OLIVER.
   const [argusPlan, setArgusPlan] = useState<string>(() => linkPlanFor('argus') || cartPlanOf('argus') || 'standard');
+  // HESTIA for Nonprofits (16 Nov 2026): standard | pro | premium; opens on Standard.
+  const [hestiaPlan, setHestiaPlan] = useState<string>(() => linkPlanFor('forge_hestia') || cartPlanOf('forge_hestia') || 'standard');
   // The SPARK step: the link's volume, features and Leads card when it named them (the getida.ai
   // Plan calculator), else the approved opening: 5k with Pro picked (12 Nov 2026).
   const [volume, setVolume] = useState<string>(() => params.volume || '5k');
@@ -401,15 +415,15 @@ export function SignupPage() {
       fetchSignupCatalog(product, cycle)
         .then((d) => {
           setCat(d);
-          if (product === 'oliver' || product === 'stella' || product === 'argus') {
-            const setPlan = product === 'oliver' ? setOliverPlan : product === 'stella' ? setStellaPlan : setArgusPlan;
+          if (product === 'oliver' || product === 'stella' || product === 'argus' || product === 'forge_hestia') {
+            const setPlan = product === 'oliver' ? setOliverPlan : product === 'stella' ? setStellaPlan : product === 'forge_hestia' ? setHestiaPlan : setArgusPlan;
             const asked = linkPlanFor(product);
             const valid = d.plans?.some((p) => p.key === asked);
             // STELLA opens on Free (the approved mockup); OLIVER on Standard, as before. A STELLA
             // pick already made (the cart, a click) stays when it is in the catalog.
             const opening = product === 'stella' ? 'lite' : 'standard';
             if (!valid) {
-              setPlan((prev) => ((product === 'stella' || product === 'argus') && d.plans?.some((p) => p.key === prev)) ? prev
+              setPlan((prev) => ((product === 'stella' || product === 'argus' || product === 'forge_hestia') && d.plans?.some((p) => p.key === prev)) ? prev
                 : d.plans?.some((p) => p.key === opening) ? opening : (d.plans?.some((p) => p.key === 'standard') ? 'standard' : (d.plans?.[0]?.key || '')));
             }
           } else if (product === 'spark') {
@@ -442,6 +456,8 @@ export function SignupPage() {
       setStellaPlan(existing.plan);
     } else if (existing.product === 'argus') {
       setArgusPlan(existing.plan);
+    } else if (existing.product === 'forge_hestia') {
+      setHestiaPlan(existing.plan);
     } else if (existing.product === 'spark') {
       setSparkFree(existing.plan === 'lite');
       if (existing.volume) setVolume(existing.volume);
@@ -498,6 +514,9 @@ export function SignupPage() {
     }
     if (product === 'argus') {
       return { product: 'argus', plan: argusPlan };
+    }
+    if (product === 'forge_hestia') {
+      return { product: 'forge_hestia', plan: hestiaPlan };
     }
     if (sparkFree) {
       return {
@@ -591,6 +610,7 @@ export function SignupPage() {
           if (it.product === 'oliver') return { product: 'oliver', plan: it.plan };
           if (it.product === 'stella') return { product: 'stella', plan: it.plan };
           if (it.product === 'argus') return { product: 'argus', plan: it.plan };
+          if (it.product === 'forge_hestia') return { product: 'forge_hestia', plan: it.plan };
           // SPARK Free: no volume, no tier; a Leads card picked with it is paid at Checkout.
           if (it.plan === 'lite') return {
             product: 'spark' as const, plan: 'lite' as const,
@@ -727,6 +747,7 @@ export function SignupPage() {
                     // products — they wait for the catalog). Coming-soon
                     // cards have no price and skip the block entirely.
                     const live = cardPlatform ? livePrices[cardPlatform] : null;
+                    // FORGE's card is priced by HESTIA, one of its lines: say so ("HESTIA for Nonprofits from $175.00/mo").
                     const price = live ?? card.fromUsd;
                     if (price == null) {
                       // Active products that haven't loaded yet — show
@@ -749,8 +770,8 @@ export function SignupPage() {
                       );
                     }
                     return (
-                      <div className="mt-4 text-sm text-gray-500">
-                        From <span className="text-gray-900 font-semibold">{money(price)}</span>/mo
+                      <div className="mt-4 text-sm text-gray-500" data-card-price={card.key}>
+                        {card.priceOf ? `${card.priceOf} from ` : 'From '}<span className="text-gray-900 font-semibold">{money(price)}</span>/mo
                       </div>
                     );
                   })()}
@@ -768,8 +789,14 @@ export function SignupPage() {
                     {disabled
                       ? (card.select.kind === 'disabled' ? card.select.reason : 'Unavailable')
                       : inCart ? '✓ In your plan: edit' :
-                        card.select.kind === 'external' ? (card.button || 'Request a quote →') : 'Add to your plan →'}
+                        card.select.kind === 'external' ? (card.button || 'Request a quote →') : (card.button || 'Add to your plan →')}
                   </button>
+                  {card.secondary && (
+                    <p className="mt-2 text-xs text-gray-500" data-card-secondary={card.key}>
+                      {card.secondary.lead}{' '}
+                      <a href={card.secondary.url} className="font-semibold text-gray-700 underline underline-offset-2 hover:text-gray-900">{card.secondary.label}</a>
+                    </p>
+                  )}
                 </div>
               );
             })}
@@ -993,12 +1020,12 @@ export function SignupPage() {
               onPlanChange={setStellaPlan}
             />
           </div>
-        ) : product === 'oliver' || product === 'argus' ? (
-          // OLIVER and ARGUS (15 Nov 2026): plain plan cards from oliver-api
-          // /signup/catalog?product=<oliver|argus> (Stripe-price-driven; ARGUS Free first, no price).
+        ) : product === 'oliver' || product === 'argus' || product === 'forge_hestia' ? (
+          // OLIVER and ARGUS (15 Nov 2026) and HESTIA (16 Nov 2026): plain plan cards from oliver-api
+          // /signup/catalog?product=<oliver|argus|forge_hestia> (Stripe-price-driven; ARGUS Free first, no price).
           (() => {
-            const selectedPlan = product === 'oliver' ? oliverPlan : argusPlan;
-            const setPlan = product === 'oliver' ? setOliverPlan : setArgusPlan;
+            const selectedPlan = product === 'oliver' ? oliverPlan : product === 'forge_hestia' ? hestiaPlan : argusPlan;
+            const setPlan = product === 'oliver' ? setOliverPlan : product === 'forge_hestia' ? setHestiaPlan : setArgusPlan;
             return (
               <>
                 <div className="grid gap-4 lg:grid-cols-4">
@@ -1024,6 +1051,8 @@ export function SignupPage() {
                           </p>
                         )}
                         <p className="mt-3 text-sm text-gray-600">{p.description}</p>
+                        {/* HESTIA's cards say what they build on ("Everything in Standard, plus"), as the site's do. */}
+                        {product === 'forge_hestia' && p.lead && <p className="mt-4 text-xs font-semibold text-gray-800" data-plan-lead={p.key}>{p.lead}</p>}
                         <ul className="mt-4 space-y-2 text-xs text-gray-700">
                           {p.features.map((f) => <li key={f} className="flex gap-2"><span className="text-[#EF6C33]">✓</span><span>{f}</span></li>)}
                           {/* ARGUS's outside apps are on the way (the site says Coming soon too). */}
@@ -1034,6 +1063,15 @@ export function SignupPage() {
                   })}
                   {(cat?.plans || []).length === 0 && <div className="col-span-4 text-center text-amber-600 text-sm">No plans available: Stripe prices not configured.</div>}
                 </div>
+                {product === 'forge_hestia' && (
+                  <div className="mt-6 text-center text-sm text-gray-600" data-hestia-note>
+                    {cat?.note && <p>{cat.note}</p>}
+                    <p className="mt-1 text-xs text-gray-500">
+                      Custom Data Solutions or IDA Visual Analytics?{' '}
+                      <a href={FORGE_BOOKING_URL} className="font-semibold text-gray-700 underline underline-offset-2 hover:text-gray-900" data-forge-discovery>Book a discovery call</a>
+                    </p>
+                  </div>
+                )}
               </>
             );
           })()
@@ -1169,6 +1207,7 @@ function CartBanner({
     if (it.product === 'oliver') return `${planDisplayName('oliver', it.plan)}${isFreeCartItem(it) ? ' (free)' : ''}`;
     if (it.product === 'stella') return planDisplayName('stella', it.plan);
     if (it.product === 'argus') return planDisplayName('argus', it.plan);
+    if (it.product === 'forge_hestia') return planDisplayName('forge_hestia', it.plan);
     if (it.product === 'arion')  return `ARION ${it.plan.charAt(0).toUpperCase()}${it.plan.slice(1)}${it.seo ? ` + SEO ${it.seo}` : ''}`;
     // As on the invoice (Brandon, 12 Nov 2026): "SPARK 5k Pro", "SPARK 25k Standard", "+ Leads Growth".
     const cap = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
@@ -1177,7 +1216,7 @@ function CartBanner({
     if (it.plan === 'lite') return `SPARK Free${lg}`;
     return `SPARK ${it.volume} ${tier}${lg}`;
   };
-  const accentFor: Record<string, string> = { oliver: THEME.oliver, spark: THEME.spark, arion: THEME.arion, stella: THEME.stella, argus: THEME.argus };
+  const accentFor: Record<string, string> = { oliver: THEME.oliver, spark: THEME.spark, arion: THEME.arion, stella: THEME.stella, argus: THEME.argus, forge_hestia: THEME.forge };
   return (
     <div className="mx-auto max-w-3xl mb-8 rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
       <div className="border-b border-gray-100 bg-gradient-to-r from-[#0B1C24] to-[#1a3540] px-5 py-3 text-white">

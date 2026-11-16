@@ -15,7 +15,7 @@ export const TOPIC: HelpTopic = {
   title: "Pick your plans on the pricing page",
   short: "Pick your plans",
   answer:
-    "You pick a plan for each product on the pricing page, with the full price shown before anything is charged. ARION, SPARK, OLIVER, STELLA and ARGUS are bought there, each with a Free plan where one exists, and FORGE books a discovery call. A product you already have is changed in {path}. That page shows each product's card, its plan and what it includes.",
+    "You pick a plan for each product on the pricing page, with the full price shown before anything is charged. ARION, SPARK, OLIVER, STELLA, ARGUS and FORGE's HESTIA for Nonprofits are bought there, each with a Free plan where one exists; FORGE's other lines book a discovery call. A product you already have is changed in {path}. That page shows each product's card, its plan and what it includes.",
   learn: "To learn how plans work:",
   path: ["Account menu (top right)", "Business settings", "Plan & Pricing"],
   open: { label: "Open Plan & Pricing", route: "/app/settings/plan-pricing" },
@@ -58,7 +58,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: pick a product and a plan",
       steps: [
-        "Open the pricing page. One card for each product: ARION, SPARK, OLIVER, STELLA and ARGUS. Press the one you want.",
+        "Open the pricing page. One card for each product: ARION, SPARK, OLIVER, STELLA, ARGUS and FORGE (HESTIA for Nonprofits). Press the one you want.",
         "Choose Monthly or Annual at the top. Annual takes 10% off, and each plan shows its yearly total.",
         "Pick the plan. A Free plan needs no card and says so on its button; you can move to a paid plan any time.",
         "Press the button at the bottom of the step. A paid plan goes on to the payment page, where the full price is shown first. A Free plan goes straight to setting up your account.",
@@ -72,7 +72,7 @@ export const TOPIC: HelpTopic = {
         "SPARK: Free, or two choices. First how much you send: the slider sets your contacts, emails and texts. Then the features you want, Pro or Business. A SPARK Leads card (Essentials, Growth or Authority) adds lead search. The total at the bottom updates as you move.",
         "OLIVER: plan cards side by side. OLIVER Payments is free.",
         "STELLA: STELLA Free comes first: real books, with bank data brought in by importing statements. Automatic bank sync and the paid plans are extra.",
-        "FORGE: the button says Book a discovery call and opens a booking page. Custom software is built with you, so it is not bought from a card. Consulting is not on the pricing page.",
+        "FORGE: See HESTIA plans opens HESTIA for Nonprofits: Standard, Pro or Premium, with 5, 10 or 25 staff users; volunteers are free, and more staff users can be added. Custom Data Solutions and IDA Visual Analytics are built with you, so under the button they say Book a discovery call. Consulting is not on the pricing page.",
       ],
     },
     {

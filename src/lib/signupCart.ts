@@ -9,8 +9,8 @@
 // + tier/volume/seo/etc.) — not just the platform key. The cart is the
 // payload we ship to /signup/checkout-cart on the backend.
 
-export type CartProduct = "oliver" | "spark" | "arion" | "stella" | "argus";
-const CART_PRODUCTS: readonly string[] = ["oliver", "spark", "arion", "stella", "argus"];
+export type CartProduct = "oliver" | "spark" | "arion" | "stella" | "argus" | "forge_hestia";
+const CART_PRODUCTS: readonly string[] = ["oliver", "spark", "arion", "stella", "argus", "forge_hestia"];
 
 export interface OliverItem {
   product: "oliver";
@@ -40,7 +40,12 @@ export interface ArgusItem {
   product: "argus";
   plan: string;
 }
-export type CartItem = OliverItem | SparkItem | ArionItem | StellaItem | ArgusItem;
+/** HESTIA for Nonprofits (FORGE; 16 Nov 2026, getida.ai Pricing): standard | pro | premium. No free plan. */
+export interface HestiaItem {
+  product: "forge_hestia";
+  plan: string;
+}
+export type CartItem = OliverItem | SparkItem | ArionItem | StellaItem | ArgusItem | HestiaItem;
 
 const STORAGE_KEY = "iadm.signup.cart.v1";
 const CYCLE_KEY   = "iadm.signup.cart.cycle.v1";
