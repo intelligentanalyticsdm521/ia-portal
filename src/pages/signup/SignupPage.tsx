@@ -42,7 +42,7 @@ import {
 } from '../../lib/stellaPlans';
 import { readSignupLink, SIGNUP_SEO_LEVELS, type SignupLink } from '../../lib/signupLink';
 import { PRODUCT_COLORS as THEME } from '../../config/productTheme';
-import { BRAND } from "../../config/brand";
+import { BRAND, IDA_BRAND } from "../../config/brand";
 import { LEGAL_LINKS } from "../../config/legalLinks";
 import { keepDemoVisitFromAddress } from "../../lib/demoVisit";
 import { FreeWebsiteSignup } from './FreeWebsiteSignup';
@@ -864,7 +864,7 @@ export function SignupPage() {
               <div className="text-left rounded-xl p-6 border-2 border-gray-200 bg-white flex flex-col" data-testid="arion-free-card" data-tour="arion-free-card">
                 <div className="text-sm font-semibold text-gray-500 uppercase tracking-wide">Free</div>
                 <div className="mt-3 text-3xl font-bold text-gray-900">{money(0)}<span className="ml-1 text-sm text-gray-500">/mo</span></div>
-                <p className="mt-3 text-sm text-gray-600">Your website on a free {BRAND.platformShortName} address, with a small "Built with {BRAND.platformShortName}" badge.</p>
+                <p className="mt-3 text-sm text-gray-600">Your website on a free {IDA_BRAND.platformShortName} address, with a small "Built with {IDA_BRAND.platformShortName}" badge.</p>
                 <ul className="mt-4 space-y-2 text-xs text-gray-700 flex-1">
                   {[`1 website on a free address (yourname.idasites.com)`, 'Up to 5 pages in Website Studio', 'Forms that send your leads to SPARK', 'Hosting, SSL, basic backups and site health'].map((f) => (
                     <li key={f} className="flex gap-2"><span className="text-[#EF6C33]">✓</span><span>{f}</span></li>

@@ -22,6 +22,13 @@ import { ARION_API_BASE, FREE_SITES_DOMAIN, checkFreeAddress, startFreeSite, sug
 
 type AddressState = { label: string; ok: boolean | null; words: string | null };
 
+/** Where Start free goes: the server's next address, always naming product=arion. Pure. */
+export function freeNextAddress(next: string | null | undefined, sessionId: string): string {
+  const url = new URL(next || `/pricing/onboarding?session_id=${encodeURIComponent(sessionId)}`, 'http://x');
+  url.searchParams.set('product', 'arion');
+  return `${url.pathname}${url.search}`;
+}
+
 export function FreeWebsiteSignup({ onBack }: { onBack?: () => void }) {
   const [email, setEmail] = useState('');
   const [businessName, setBusinessName] = useState('');
@@ -61,7 +68,8 @@ export function FreeWebsiteSignup({ onBack }: { onBack?: () => void }) {
     try {
       const altcha = await (answer.current || personCheck(ARION_API_BASE, 'signup'));
       const out = await startFreeSite({ email: email.trim(), businessName: businessName.trim(), label: label.trim().toLowerCase(), altcha, trap });
-      window.location.href = out.next;
+      // The ARION website steps, never OLIVER's: oliver-api does not know this session (found clicking, 16 Nov 2026).
+      window.location.href = freeNextAddress(out.next, out.sessionId);
     } catch (err) {
       setError(err instanceof FreeSiteError ? err.message : 'Something went wrong on our side. Try again in a minute.');
       // An answer is good once: a new one is worked out for the next try.

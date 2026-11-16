@@ -58,6 +58,7 @@ globalThis.fetch = dom.window.fetch = async (url, init = {}) => {
   calls.push({ path: u.pathname, search: u.search, method: init.method || "GET", body: init.body ? JSON.parse(init.body) : null });
   if (u.pathname.endsWith("/onboarding/checkout/catalog")) return reply(200, { data: ARION });
   if (u.pathname.endsWith("/public/free-sites/challenge")) return reply(204, null);
+  if (u.pathname.endsWith("/onboarding/session-info")) return u.searchParams.get("session_id") === "free_t" ? reply(200, { data: { email: "af1116-owner@example.com", plan: { name: "Lite" } } }) : reply(404, { error: { message: "not found" } });
   if (u.pathname.endsWith("/onboarding/free-site/address")) {
     const label = u.searchParams.get("label");
     return reply(200, { data: label === "taken" ? { label, available: false, problem: "Another website has that address. Try another." } : { label, address: `${label}.idasites.com`, available: true, problem: null } });
@@ -77,6 +78,8 @@ before(async () => {
         import { createRoot } from "react-dom/client";
         import { SignupPage } from "./src/pages/signup/SignupPage.tsx";
         import { ReportSitePage } from "./src/pages/public/ReportSitePage.tsx";
+        import { OnboardingFlow } from "./src/pages/signup/OnboardingFlow.tsx";
+        export { freeNextAddress } from "./src/pages/signup/FreeWebsiteSignup.tsx";
         export { readSignupLink } from "./src/lib/signupLink.ts";
         export { solveChallenge, TRAP_FIELD } from "./src/lib/robotCheck.ts";
         export { suggestLabel, siteAddressFrom } from "./src/lib/freeSitesApi.ts";
@@ -91,6 +94,7 @@ before(async () => {
         }
         export const mount = () => mountOf(SignupPage);
         export const mountReport = () => mountOf(ReportSitePage);
+        export const mountFlow = () => mountOf(OnboardingFlow);
       `,
       resolveDir: fileURLToPath(ROOT), loader: "tsx", sourcefile: "entry.tsx",
     },
@@ -214,6 +218,26 @@ test("F5 the ARION plans show Free first with Start free; it opens the free scre
   } finally { unmount(); }
 });
 
+test("F11 after Start free: the ARION website steps, never OLIVER's 'Payment received' form (oliver-api never hears of the session)", async () => {
+  assert.equal(ui.freeNextAddress("/pricing/onboarding?session_id=free_t", "free_t"), "/pricing/onboarding?session_id=free_t&product=arion");
+  assert.equal(ui.freeNextAddress("/pricing/onboarding?session_id=free_t&product=arion", "free_t"), "/pricing/onboarding?session_id=free_t&product=arion");
+  assert.equal(ui.freeNextAddress(null, "free_t"), "/pricing/onboarding?session_id=free_t&product=arion");
+  // free_u: arion-api has not answered for it yet (404 here); product=arion alone still opens the ARION steps.
+  for (const url of ["/pricing/onboarding?session_id=free_t&product=arion", "/pricing/onboarding?session_id=free_t", "/pricing/onboarding?session_id=free_u&product=arion"]) {
+    // The second is the return from sign-in (setupReturnPath carries no product): arion-api knows the session.
+    go(url);
+    calls.length = 0;
+    const { host, unmount } = ui.mountFlow();
+    try {
+      await settle(20);
+      assert.ok(!calls.some((c) => c.path.endsWith("/signup/session")), `${url}: oliver-api is not asked about an ARION free session`);
+      assert.match(host.textContent, /Your free website/);
+      assert.match(host.textContent, /ARION Free/);
+      assert.doesNotMatch(host.textContent, /Payment received|OLIVER/);
+    } finally { unmount(); }
+  }
+});
+
 /* ── Screen 3 ─────────────────────────────────────────────────────────────── */
 
 test("F6 Report this site: the badge's link fills the address; the mockup's rows; Send report; the thank-you words", async () => {
@@ -310,3 +334,4 @@ test("F10 the free website has its Tour, Self Guided and How To, and the help in
 //   a reason removed from REPORT_REASONS                       -> F6
 //   the solver's counter written little-endian                 -> F9
 //   the old paid Lite row shown again                          -> F5
+//   OnboardingFlow not reading product=arion                   -> F11

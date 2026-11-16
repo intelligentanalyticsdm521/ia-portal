@@ -290,9 +290,20 @@ export function OnboardingFlow() {
 
   useEffect(() => {
     if (!sessionId) { setKind('arion'); return; }
+    // ARION Free (16 Nov 2026): the free sign-up names product=arion. oliver-api never hears of that session
+    // (its own free_ ids are OLIVER, SPARK, STELLA and ARGUS), so asking it answered pending until the page
+    // gave up and showed OLIVER's "Payment received" form (found clicking the free sign-up on dev).
+    if (new URLSearchParams(window.location.search).get('product') === 'arion') { setKind('arion'); return; }
     let cancelled = false;
     let tries = 0;
     (async function poll() {
+      // A free_ session arion-api knows is ARION Free (the return from sign-in carries no product=arion).
+      if (sessionId.startsWith('free_')) {
+        try {
+          const a = await fetchSessionInfo(sessionId);
+          if (a?.email && !cancelled) { setKind('arion'); return; }
+        } catch { /* not an ARION session: OLIVER, SPARK, STELLA or ARGUS Free */ }
+      }
       while (!cancelled && tries < 8) {
         try {
           const s = await fetchSignupSession(sessionId);

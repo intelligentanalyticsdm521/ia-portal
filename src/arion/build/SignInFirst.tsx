@@ -100,7 +100,7 @@ export function SignInFirst({ sessionId, check, info, everyMs = 4000, go, onVeri
     <div data-testid="signin-first" className="mx-auto max-w-xl rounded-2xl bg-white p-6 shadow">
       <div data-testid="signin-paid" className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 font-semibold text-emerald-700">
         <span aria-hidden="true">&#10003;</span>
-        <span>{paidLine(who?.planName)}</span>
+        <span>{paidLine(who?.planName, sessionId)}</span>
       </div>
       <h1 className="text-2xl font-bold text-gray-900">First, create your sign-in</h1>
       <p className="mt-2 text-gray-600">
