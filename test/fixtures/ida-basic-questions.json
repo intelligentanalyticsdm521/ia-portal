@@ -176,6 +176,14 @@
     { "q": "End one product (cancel a subscription)", "intent": "account", "expect": "choose-your-plans#steps-end-one-product-cancel-a-subscription" },
     { "q": "IDA's answer didn't help, now what", "intent": "troubleshoot", "expect": "trouble:ida" },
     { "q": "how do I make a proposal by asking IDA", "intent": "howto", "expect": "quotes-proposals#make-a-proposal-by-asking-ida" },
-    { "q": "how do I start a project in ask ida", "intent": "howto", "expect": "ask-ida#steps-projects" }
+    { "q": "how do I start a project in ask ida", "intent": "howto", "expect": "ask-ida#steps-projects" },
+    { "q": "in website studio for my posts how can I update the October issue 007 so it has the tag The Intelligence Brief instead of newsletter?", "intent": "howto", "expect": "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag" },
+    { "q": "how do I change the category on a website post", "intent": "howto", "expect": "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag" },
+    { "q": "I'm having problems changing a post's category", "intent": "troubleshoot", "expect": "trouble:posts" },
+    { "q": "I have an issue with my newsletter", "intent": "troubleshoot", "expect": "trouble:email" },
+    { "q": "I can't find where to change the category on my post", "intent": "whereis", "expect": "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag" },
+    { "q": "how do I add a tag to a blog post", "intent": "howto", "expect": "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag" },
+    { "q": "the October issue of my newsletter didn't send", "intent": "troubleshoot", "expect": "trouble:email" },
+    { "q": "how can I move this month's issue to a different category on my website", "intent": "howto", "expect": "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag" }
   ]
 }

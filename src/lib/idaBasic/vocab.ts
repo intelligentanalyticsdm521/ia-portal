@@ -92,6 +92,10 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "header", kind: "object", area: "website", label: "headers and footers", words: ["header", "footer", "headers", "footers", "headers and footers", "menu bar"] },
   { id: "comments", kind: "object", area: "website", label: "comments", words: ["comment", "comments", "commenting"] },
   { id: "blog", kind: "object", area: "website", label: "blog posts", words: ["blog", "blog post", "blog posts", "article", "articles"] },
+  // A website post's categories and tags (D-ASK-IDA-POST-CATEGORY-MISROUTE, 17 Nov 2026). The words alone also
+  // mean a contact's tags or a bank line's category, so a question keeps this object only when it is about
+  // posts or the website (engine.ts understand, POST_TERM_CONTEXT).
+  { id: "postterm", kind: "object", area: "posts", label: "a post's categories and tags", words: ["post category", "post categories", "post tag", "post tags", "category", "categories", "tag", "tags", "tagged", "recategorize", "re categorize"] },
   { id: "workflow", kind: "object", area: "workflows", label: "workflows", words: ["workflow", "workflows", "journey", "journeys", "automation", "automations", "sequence", "drip", "flow"] },
   { id: "report", kind: "object", area: "reports", label: "reports", words: ["report", "reports", "profit and loss", "p and l", "pnl", "p l", "balance sheet", "cash flow", "dashboard", "insights", "numbers"] },
   { id: "tax1099", kind: "object", area: "bank", label: "1099s", words: ["1099", "w9", "tax form", "tax forms", "contractor tax", "tin", "taxpayer id", "ein"] },
@@ -158,7 +162,7 @@ const NETWORK_OBJECTS_LIST = ["linkedin", "facebook", "instagram", "tiktok", "yo
 /** When a question names several things, the one its area and answer follow: the most specific first. */
 export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
   "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "gbp", "bank", "stripe", "quickbooks", "tax1099",
-  "team", "invoice", "proposal", "quote", "payout", "payment", "worker", "job", "booking", "campaign", "sender", "textmsg", "lead", "workflow", "report",
+  "team", "invoice", "proposal", "quote", "payout", "payment", "worker", "job", "booking", "postterm", "campaign", "sender", "textmsg", "lead", "workflow", "report",
   "comments", "blog", "landing", "header", "brandkit", "website", "review", "logo", "password", "notification", "app", "idaperm", "businessgroup", "plan", "account", "social", "google",
   "expense", "company", "contact", "ticket", "project", "chat", "data",
 ]);

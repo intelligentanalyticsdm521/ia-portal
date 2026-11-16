@@ -5,6 +5,10 @@ import type { HelpTopic } from "./types";
 // src/design/postsGuide.ts (Set up with IDA: Basics, Look, Features, Review), src/design/ui/DesignBuilder.tsx
 // (Set up with IDA | All settings on a selected Posts widget) and src/design/widgets/posts.ts (the 13 looks
 // and the 14 panels). Approved mockups MOCKUP_POSTS_LANDING_FLOW_2026-11-11 and MOCKUP_BLOG_PAGE_GUIDED_2026-11-12.
+// 17 Nov 2026 (D-ASK-IDA-POST-CATEGORY-MISROUTE, Gate B+): "Change a post's category or tag" and its
+// troubleshooting, words read from PostsHub.tsx PostEditor (the title opens it; the right column's Publish,
+// Landing page, Picture, Summary, Categories and Tags cards; NamesInput's chips with x and "Add a category,
+// then Enter"; Update when the post is published) and TermsModal (Categories & tags: Rename, Delete).
 export const TOPIC: HelpTopic = {
   id: "blog-page",
   group: "arion",
@@ -30,9 +34,11 @@ export const TOPIC: HelpTopic = {
     "blog categories as tabs",
     "stats on my blog page",
     "set up with ida",
+    "change a post's category",
+    "change the tag on a post",
   ],
   minutes: 7,
-  updated: "2026-11-12",
+  updated: "2026-11-17",
   sections: [
     {
       heading: "What your blog page is",
@@ -65,6 +71,30 @@ export const TOPIC: HelpTopic = {
         "Click the posts on the page. The panel on the right shows Set up with IDA and All settings.",
         "Set up with IDA runs the guide again on the choices you have now. In Review, press Save these choices to the blog page.",
         "All settings shows every setting in 14 groups: Layout, Query, Filter bar, Colors, Post fields, Portfolio fields, Featured post, Hero (heading band), Subscribe bar, Stats strip, Footer call to action, Pagination, Card and Typography. A setting that only matters with another one on shows once that one is on.",
+      ],
+    },
+    {
+      heading: "Steps: change, add or remove a post's category or tag",
+      steps: [
+        "Open Digital Presence → Website → Posts.",
+        "Click the post's title in the list (Details on its row opens the same page). Edit opens only the post's words in Website Studio, so use the title.",
+        "In the right column, below Summary, are Categories and Tags. Each one the post has is a chip with an x.",
+        "To take one off, press the x on its chip (for example Newsletter).",
+        "To add one, type its name in the box (Add a category, then Enter, or Add a tag, then Enter) and press Enter. A name you have used before is offered as you type; a new name is made for you.",
+        "Scroll up and press Update in the Publish box (Publish when the post is not published yet; Save draft keeps it a draft).",
+        "The change reaches your website the next time you publish: the Publish bar at the top of Posts.",
+        "Landing page, in the same column, is the listing page the post belongs to (your blog or your newsletter, for example). Change it there when the post is on the wrong one.",
+        "To rename a category or tag on every post at once, press Categories & tags at the top of Posts and press Rename beside it. Delete there takes it off every post and keeps the posts.",
+        "IDA Advanced can make this change for you: on Ask IDA's full page, ask it (for example, move Issue 007 from Newsletter to The Intelligence Brief). It shows you the change and does nothing until you press Allow once.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: post categories and tags",
+      steps: [
+        "Can't find where to change the category? On Digital Presence → Website → Posts, click the post's title, not Edit. Edit opens only the post's words in Website Studio; the title opens the page with Categories and Tags in the right column, below Summary.",
+        "The new category or tag is not on the post? Type the name and press Enter so it becomes a chip, then press Update (or Publish) in the Publish box. Going back to All posts without Update keeps the old ones.",
+        "The website still shows the old category? The change reaches your website when you publish. Press Publish now on the Publish bar at the top of Posts.",
+        "Still not right? Press Open a support ticket. It is filled in with your question and your business.",
       ],
     },
     {

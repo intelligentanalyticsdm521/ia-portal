@@ -80,7 +80,7 @@ export function understand(text: string, corpus: Corpus = buildCorpus()): Parsed
   const read = correctSpelling(text, corpus.known);
   const toks = tokens(read);
   const cs = conceptsIn(read);
-  const objects = byPriority(cs.filter((c) => OBJECT_IDS.has(c)));
+  const objects = postTermsInContext(byPriority(cs.filter((c) => OBJECT_IDS.has(c))), read);
   return {
     raw: text,
     read,
@@ -89,6 +89,26 @@ export function understand(text: string, corpus: Corpus = buildCorpus()): Parsed
     objects,
     products: cs.filter((c) => PRODUCT_IDS.has(c)),
   };
+}
+
+/** What a category or a tag is on, when it is a website post's: posts, the blog, the website, a landing page. */
+export const POST_TERM_CONTEXT: ReadonlySet<string> = new Set(["social", "blog", "website", "landing"]);
+/** The same, said in words ("a post's category", "the blog's tags", "issue 7 of the newsletter"). */
+const POST_TERM_WORDS = /\b(posts?|blog|blogs|article|articles|website|site|landing page|issue)\b/;
+/** Things with categories or tags of their own (a contact's tags, a bank line's category, a hashtag on a network). */
+const OWN_TERMS: ReadonlySet<string> = new Set(["contact", "company", "bank", "expense", "tax1099", "lead", "invoice", "quote", "proposal", "job", "worker", "report", "workflow", "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet"]);
+
+/**
+ * "Category" and "tag" are a website post's only when the question is about posts or the website and
+ * names nothing else that has its own (D-ASK-IDA-POST-CATEGORY-MISROUTE, 17 Nov 2026). Otherwise the
+ * words stay plain words and the question is read as before.
+ */
+export function postTermsInContext(objects: readonly string[], text = ""): string[] {
+  if (!objects.includes("postterm")) return [...objects];
+  // "a post's category" is one phrase (the post is in it), so the words count as well as the objects.
+  const about = objects.some((o) => POST_TERM_CONTEXT.has(o)) || POST_TERM_WORDS.test(normalize(text));
+  const keep = about && !objects.some((o) => OWN_TERMS.has(o));
+  return keep ? [...objects] : objects.filter((o) => o !== "postterm");
 }
 
 /** The most specific object first (a "customer's invoice" is about the invoice). */
@@ -170,8 +190,29 @@ export function resolve(text: string, turns: readonly Turn[], corpus: Corpus = b
 // -- 3. intent ------------------------------------------------------------------------------
 
 /** Trouble words. "Can't find" is a where-is, never a trouble. */
-export const TROUBLE = /\b(not working|n'?t working|not work|doesn'?t work|does not work|don'?t work|do not work|won'?t|will not|can'?t|can not|cannot|unable|error|errors|fail|failed|fails|failing|broken|broke|problem|problems|issue|issues|trouble|stuck|wrong|not showing|not going out|not posting|not sending|not loading|not coming|not getting|declined|bounced|bouncing|rejected|denied|spam|did(n'?t| not) help|never (got|came|arrived|went|posted|sent)|keeps? (failing|saying|showing|asking|logging)|bug|glitch|weird|stopped)\b/i;
+export const TROUBLE = /\b(not working|n'?t working|not work|doesn'?t work|does not work|don'?t work|do not work|won'?t|will not|can'?t|can not|cannot|unable|error|errors|fail|failed|fails|failing|broken|broke|problem|problems|issue|issues|trouble|stuck|wrong|not showing|not going out|not posting|not sending|not loading|not coming|not getting|declined|bounced|bouncing|rejected|denied|spam|did(n'?t| not) help|never (got|came|arrived|went|posted|sent)|keeps? (failing|saying|showing|asking|logging)|bug|glitch|weird|stopped|(is|went|was|goes|keeps going) (down|offline))\b/i;
 const FIND_NOT_TROUBLE = /\b(can'?t|can not|cannot|could not|couldn'?t) (find|locate|see where)\b/i;
+
+/**
+ * "Issue" as an edition of a newsletter or a post, never a problem (D-ASK-IDA-POST-CATEGORY-MISROUTE,
+ * Brandon 17 Nov 2026: "how can I update the October issue 007 so it has the tag The Intelligence Brief
+ * instead of newsletter?" got the email Campaigns troubleshooting): "issue 007", "issue #7", "the October
+ * issue", "this month's issue", "the latest issue", "newsletter issues". Taken out before the trouble
+ * words are read; "I have an issue with my newsletter" is still a problem.
+ */
+export const EDITION_ISSUE = new RegExp(
+  "\\bissues? ?(#|no\\.?|number)? ?\\d+\\b" +
+  "|\\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|spring|summer|fall|autumn|winter|holiday" +
+  "|(this|last|next) (month|week|quarter)['’]?s?|latest|newest|upcoming|weekly|monthly|quarterly|back|special|\\d+(st|nd|rd|th)|newsletter|magazine|bulletin) issues?\\b" +
+  "|\\bissues? of (the|my|our|this) (newsletter|magazine|bulletin|brief|blog)\\b",
+  "gi",
+);
+
+/** Is this a problem (the trouble words, with an edition's "issue" taken out)? "Can't find" is a where-is. */
+export function isTrouble(text: string): boolean {
+  const t = String(text || "").replace(EDITION_ISSUE, " ");
+  return TROUBLE.test(t) && !FIND_NOT_TROUBLE.test(t);
+}
 export const DIDNT_WORK = /^(no+|nope|nah|still|it still|that did( not|n'?t) (work|help|fix)|did( not|n'?t) (work|help|fix)|not (fixed|working|yet)|same( thing| problem| issue| error)?|no luck|nothing (changed|happened)|that did nothing|still (not|broken|the same|failing|nothing)|tried (that|it)|done that|already did|i did that)\b/i;
 export const IT_WORKED = /^(yes|yep|yeah|that (worked|fixed it|did it|helped)|it worked|it'?s working|fixed|works now|all good|perfect|great|thanks?|thank you|got it)\b/i;
 
@@ -188,10 +229,11 @@ export function intentOf(text: string, turns: readonly Turn[] = [], model: NBMod
   if (lastIda?.basic?.trouble && IT_WORKED.test(t)) return { intent: "feedback_good", p: 1, by: "rule" };
   // How the business is doing ("how did my business do last month") is a question for the numbers, not a How To.
   if (INSIGHT.test(t)) return { intent: "insight", p: 1, by: "rule" };
-  if (TROUBLE.test(t) && !FIND_NOT_TROUBLE.test(t)) return { intent: "troubleshoot", p: 1, by: "rule" };
+  if (isTrouble(t)) return { intent: "troubleshoot", p: 1, by: "rule" };
   if (TODAY.test(t)) return { intent: "data", p: 1, by: "rule" };
   if (/^\s*(where|which page|which menu)\b|\b(can'?t|can not|cannot|could not|couldn'?t) (find|locate|see where)\b/i.test(t)) return { intent: "whereis", p: 1, by: "rule" };
-  const ranked = model?.classes?.length ? predict(model, t) : [];
+  // An edition's "issue" ("issue 007") is not a trouble word for the classifier either.
+  const ranked = model?.classes?.length ? predict(model, t.replace(EDITION_ISSUE, " ")) : [];
   const top = ranked[0];
   if (top) return { intent: top.intent as BasicIntent, p: top.p, by: "model" };
   return { intent: /^\s*how\b/i.test(t) ? "howto" : "whereis", p: 0.5, by: "rule" };
