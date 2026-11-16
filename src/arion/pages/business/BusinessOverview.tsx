@@ -468,7 +468,8 @@ function GbpConnectChooser({ siteId, connectedNoLocation, onDone }: {
         />
       )}
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'stretch', marginTop: 8 }}>
-        <Card title="I already have a Google Business Profile" style={{ flex: '1 1 320px', minWidth: 300 }}>
+        <div data-tour="gbp-connect-have" style={{ flex: '1 1 320px', minWidth: 300, display: 'flex' }}>
+        <Card title="I already have a Google Business Profile" style={{ flex: 1 }}>
           <p style={{ margin: 0, marginBottom: 12, fontSize: 13, color: '#334155' }}>
             Connect the Google account that manages your business listing, then pick your listing. ARION pulls in your reviews, insights, and profile so you can manage everything from here.
           </p>
@@ -476,7 +477,9 @@ function GbpConnectChooser({ siteId, connectedNoLocation, onDone }: {
             {connecting === 'have' ? 'Opening Google...' : 'Connect Google'}
           </button>
         </Card>
-        <Card title="I need one created" style={{ flex: '1 1 320px', minWidth: 300 }}>
+        </div>
+        <div data-tour="gbp-connect-create" style={{ flex: '1 1 320px', minWidth: 300, display: 'flex' }}>
+        <Card title="I need one created" style={{ flex: 1 }}>
           <p style={{ margin: 0, marginBottom: 12, fontSize: 13, color: '#334155' }}>
             Not on Google yet? Tell us about your business and we'll create your Business Profile, owned by <strong>your</strong> Google account, verified from right here.
           </p>
@@ -484,6 +487,7 @@ function GbpConnectChooser({ siteId, connectedNoLocation, onDone }: {
             Get started
           </button>
         </Card>
+        </div>
       </div>
       {createError && <div style={{ marginTop: 10, fontSize: 12, color: '#dc2626' }}>{createError}</div>}
       <GbpIntakeModal

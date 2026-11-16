@@ -134,3 +134,25 @@ describe("4. the screens", () => {
     assert.match(gbpErrorBody("gbp_quota_exceeded", "overview"), /there's nothing for you to do/);
   });
 });
+
+describe("5. Gate B: Tour, Self Guided and How To", () => {
+  test("the How To topic, its Tour and Self Guided, and the stops point at markers on the page", async () => {
+    const { topicById } = await import("../src/help/topics.ts");
+    const t = topicById("google-business-profile");
+    assert.ok(t, "the topic is listed");
+    assert.deepEqual(t.path, ["Digital Presence", "Business Profile", "Overview"]);
+    assert.ok(t.tour.includes("arion.arion_business_overview"));
+    assert.deepEqual(t.selfGuided, ["arion.arion_business_overview"]);
+    const how = t.sections.map((s) => [s.heading, ...(s.text || []), ...(s.steps || [])].join(" ")).join(" ");
+    for (const words of ["Connect Google", "Choose your business listing", "Use this listing", "I need one created", "Connect Google & Create", "Select Business", "agency"]) assert.ok(how.includes(words), words);
+    assert.doesNotMatch(how, /[\u2013\u2014]|tenant|credits|OAuth|GBP/);
+    const pages = read("src/journeys/content/arionPages.ts");
+    const screen = read("src/arion/pages/business/BusinessOverview.tsx");
+    for (const m of ["gbp-connect-have", "gbp-connect-create"]) {
+      assert.ok(pages.includes(`[data-tour="${m}"]`), m);
+      assert.ok(screen.includes(`data-tour="${m}"`), m);
+    }
+    const idx = JSON.parse(read("src/help/helpIndex.json"));
+    assert.ok(JSON.stringify(idx).includes("google-business-profile"), "the help index was rebuilt with the topic");
+  });
+});

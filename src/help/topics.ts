@@ -75,6 +75,8 @@ import { TOPIC as mediaStudioLogo } from "./howto/media-studio-logo";
 import { TOPIC as blogPage } from "./howto/blog-page";
 // 15 Nov 2026: mega menus in Website Studio's Menu widget (approved mockup MOCKUP_STUDIO_MEGA_MENU_2026-11-15).
 import { TOPIC as websiteMegaMenu } from "./howto/website-mega-menu";
+// 16 Nov 2026: Google Business Profile self-connect (Brandon: a business connects its own; an agency connects it for its clients).
+import { TOPIC as googleBusinessProfile } from "./howto/google-business-profile";
 import { TOPIC as seoBasics } from "./howto/seo-basics";
 import { TOPIC as argusBasics } from "./howto/argus-basics";
 // 11 Nov 2026: Ask IDA (approved mockup) takes in Ask ARGUS and Projects (MERGED_TOPICS below).
@@ -97,7 +99,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth, customReports,
-  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, mediaStudioLogo, blogPage, seoBasics,
+  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile,
   headersFooters,
   argusBasics, argusPermissions, howIdaLearns, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,

@@ -448,6 +448,51 @@ export const ARION_PAGES: PageContentMap = {
     title: "Google Business Profile: for a local business this outranks your website",
     body:
       "When someone searches for what you do near where they are, Google shows map listings first. That listing (hours, photos, services, reviews) does more work than your homepage. If you fix one thing this month, make it this. Google posts now live in Social Hub.",
+    // 16 Nov 2026 (Google Business Profile self-connect): a business connects its own
+    // listing here, or creates one; an agency's client is told its agency connects it.
+    onPage: [
+      {
+        title: "Connect your listing",
+        body: "Until your listing is connected, this page has two cards. I already have a Google Business Profile: press Connect Google, choose the Google account that manages your listing in Google's list (the same email you sign in here with), then press Allow. If that account manages more than one listing, pick yours under Choose your business listing and press Use this listing.",
+        targetSelector: '[data-tour="gbp-connect-have"]',
+        whenMissing: "Your listing is already connected, so the page shows it instead of the two cards.",
+        placement: "bottom",
+      },
+      {
+        title: "No listing yet",
+        body: "I need one created: press Get started, fill in your business (name, category, phone, and your address or the areas you serve), then Connect Google & Create. The listing belongs to your Google account. Google then verifies it (a call, text, email or postcard) right on this page.",
+        targetSelector: '[data-tour="gbp-connect-create"]',
+        whenMissing: "Your listing is already connected, so the page shows it instead of the two cards.",
+        placement: "bottom",
+      },
+      {
+        title: "If an agency looks after you",
+        body: "If an agency manages your business, a card at the top says it connects your Google Business Profile for you: press its button and they set it up with you. You can still connect it yourself below.",
+        placement: "bottom",
+      },
+    ],
+    // Self Guided for "Connect your Google Business Profile" (16 Nov 2026): points at
+    // both cards and never opens Google.
+    doIt: [
+      {
+        targetSelector: '[data-tour="gbp-connect-have"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Connect the listing you have",
+        body: "Connect Google here opens Google's list of accounts: you choose the one that manages your listing and press Allow. This practice doesn't open Google: press Next.",
+        whenMissing: "Your listing is already connected. Press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="gbp-connect-create"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Or create one you own",
+        body: "Get started asks for your business details, then Connect Google & Create makes the listing under your Google account. This practice changes nothing: press Next.",
+        whenMissing: "Your listing is already connected. Press Next.",
+        placement: "bottom",
+      },
+    ],
   },
   arion_business_locations: {
     body:

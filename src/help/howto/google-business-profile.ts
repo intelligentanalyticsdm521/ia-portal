@@ -1,0 +1,83 @@
+import type { HelpTopic } from "./types";
+
+// Google Business Profile self-connect (16 Nov 2026, D-ASKIDA-GBP-SAYS-NOT-OPEN).
+// Brandon: "GBP - Intelligent Analytics I'll connect it for them. IDA AI will not,
+// IDA Basic can help them get connected".
+// Words read 16 Nov 2026 from src/arion/pages/business/BusinessOverview.tsx (the two
+// cards, Connect Google, Choose your business listing, Use this listing, Get started,
+// Connect Google & Create, the verification panel), src/pages/settings/TenantSettings.tsx
+// (the Google Business Profile card: Connect, Reconnect, Select Business, Disconnect),
+// arion-api routes/oauth.js (the Google email must match; one listing is chosen for you)
+// and lib/googleCallbackPage.js (the words when it does not connect).
+export const TOPIC: HelpTopic = {
+  id: "google-business-profile",
+  group: "arion",
+  title: "Connect your Google Business Profile",
+  short: "Google Business Profile",
+  answer:
+    "Your Google Business Profile is your listing on Google Search and Maps. You connect it at {path}: press Connect Google and choose the Google account that manages your listing, or create a listing you own there. If an agency looks after your business, it connects it for you.",
+  learn: "To learn how:",
+  path: ["Digital Presence", "Business Profile", "Overview"],
+  open: { label: "Open Business Profile", route: "/app/services/arion_business_overview" },
+  tour: ["arion.arion_business_overview", "settings.settings_integrations"],
+  selfGuided: ["arion.arion_business_overview"],
+  asks: [
+    "how do I connect my google business profile",
+    "connect google business profile",
+    "connect my google listing",
+    "add my business to google maps",
+    "create a google business profile",
+    "verify my google business profile",
+    "who connects my google business profile",
+    "choose my google listing",
+    "change which google listing my website shows",
+  ],
+  minutes: 4,
+  updated: "2026-11-16",
+  sections: [
+    {
+      heading: "What it is",
+      text: [
+        "Your Google Business Profile is the listing people see when they search for you on Google or Maps: your hours, phone, photos, services and reviews. Connected, your reviews, calls, direction requests and views show on Business Profile, and your Google posts go out from Social Hub.",
+        "It uses the same Google sign-in as Google Analytics and Search Console, so one Connect covers all three.",
+        "If an agency looks after your business, it connects your Google Business Profile for you: Business Profile shows a card at the top with a button to ask them, and Ask IDA says the same. You can still connect it yourself.",
+      ],
+    },
+    {
+      heading: "Steps: connect the listing you have",
+      steps: [
+        "Open Digital Presence → Business Profile → Overview.",
+        "Under I already have a Google Business Profile, press Connect Google.",
+        "Google shows its list of accounts. Choose the Google account that is an owner or manager of your listing. It has to be the same email you sign in here with: a different Google account is refused, and the page says so.",
+        "Press Allow on Google's screen. You come back to Business Profile.",
+        "If that Google account manages one listing, or one on your website's address, it is chosen for you and the page shows it. If it manages more, pick yours under Choose your business listing and press Use this listing. Show all listings on my Google account lists the rest.",
+      ],
+    },
+    {
+      heading: "Steps: create a listing you own",
+      steps: [
+        "Open Digital Presence → Business Profile → Overview.",
+        "Under I need one created, press Get started.",
+        "Fill in Business name, Business category and Business phone, then your address, or tick I serve customers at their locations and list the areas you serve.",
+        "Press Connect Google & Create and sign in with your Google account. The listing is created under your account, so it stays yours.",
+        "Google then asks to verify the business. Choose a phone call, text, email or postcard on the same page, enter the code when it arrives, and the listing goes live once Google finishes. Creating a listing comes with ARION Standard and up.",
+      ],
+    },
+    {
+      heading: "Change, reconnect or disconnect",
+      steps: [
+        "Open Account menu (top right) → Business settings → Connected Accounts. The Google Business Profile card says Connected or Not connected.",
+        "Select Business chooses which listing this website shows. Reconnect signs in with Google again, to use a different Google account. Disconnect stops reading your listing.",
+        "To remove the access completely, also remove the app under Third-party connections in your Google Account (myaccount.google.com/connections).",
+      ],
+    },
+    {
+      heading: "Good to know",
+      text: [
+        "If you press Cancel on Google's screen, nothing is connected and the page says so, with Back to go where you were.",
+        "A just-created listing shows no reviews or numbers until Google verifies it. Postcards can take up to two weeks.",
+        "If Business Profile says it is waiting on Google, there is nothing for you to do: your listing shows as soon as Google lets it be read again.",
+      ],
+    },
+  ],
+};

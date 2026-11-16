@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 235,
-  "topics": 51
+  "topics": 52
  },
  "excluded": {
   "router_keys": {
@@ -9819,6 +9819,48 @@
    "inMenu": false,
    "parent": "arion_seo_overview",
    "topic": "seo-basics"
+  },
+  {
+   "id": "topic:google-business-profile",
+   "kind": "topic",
+   "name": "Google Business Profile",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Business Profile",
+   "path": [
+    "Digital Presence",
+    "Business Profile",
+    "Overview"
+   ],
+   "route": "/app/services/arion_business_overview",
+   "answer": "Your Google Business Profile is your listing on Google Search and Maps. You connect it at Digital Presence → Business Profile → Overview: press Connect Google and choose the Google account that manages your listing, or create a listing you own there. If an agency looks after your business, it connects it for you.",
+   "asks": [
+    "how do I connect my google business profile",
+    "connect google business profile",
+    "connect my google listing",
+    "add my business to google maps",
+    "create a google business profile",
+    "verify my google business profile",
+    "who connects my google business profile",
+    "choose my google listing",
+    "change which google listing my website shows"
+   ],
+   "synonyms": [
+    "Connect your Google Business Profile"
+   ],
+   "feature": {
+    "key": "arion_business_overview",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "arion.arion_business_overview",
+   "inMenu": false,
+   "parent": "arion_business_overview",
+   "topic": "google-business-profile"
   },
   {
    "id": "topic:headers-footers",
