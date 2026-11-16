@@ -3,8 +3,8 @@
  * MOCKUP_MEDIA_STUDIO_LOGO_2026-11-11, row "Font: your brand fonts and 8 on
  * every computer today; a logo font library to add"; built 16 Nov 2026).
  *
- * Six families whose files ship with the Portal (the @fontsource packages it
- * already depends on, SIL Open Font License): Montserrat, Playfair Display,
+ * Six families whose files ship with the Portal (copied from the @fontsource
+ * packages it already depends on, SIL Open Font License, licenses beside them): Montserrat, Playfair Display,
  * Bebas Neue, Oswald, Lora and Poppins. Once read, each one:
  *   1. joins the page's fonts (so the canvas measures and draws it);
  *   2. is carried inside every SVG that uses it (design/logoDraw.ts): a
@@ -19,26 +19,21 @@
 import { fontTables, parseFont, registerGlyphFont } from "../glyphs";
 import { registerFontFace } from "../logoDraw";
 
-import montserrat400 from "@fontsource/montserrat/files/montserrat-latin-400-normal.woff?url";
-import montserrat700 from "@fontsource/montserrat/files/montserrat-latin-700-normal.woff?url";
-import playfair400 from "@fontsource/playfair-display/files/playfair-display-latin-400-normal.woff?url";
-import playfair700 from "@fontsource/playfair-display/files/playfair-display-latin-700-normal.woff?url";
-import bebas400 from "@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff?url";
-import oswald400 from "@fontsource/oswald/files/oswald-latin-400-normal.woff?url";
-import oswald700 from "@fontsource/oswald/files/oswald-latin-700-normal.woff?url";
-import lora400 from "@fontsource/lora/files/lora-latin-400-normal.woff?url";
-import lora700 from "@fontsource/lora/files/lora-latin-700-normal.woff?url";
-import poppins400 from "@fontsource/poppins/files/poppins-latin-400-normal.woff?url";
-import poppins700 from "@fontsource/poppins/files/poppins-latin-700-normal.woff?url";
-
-/** Family, weight, file. The family names match design/widgets/logo.ts LOGO_FONT_FAMILIES. */
+/**
+ * Family, weight, file. The family names match design/widgets/logo.ts
+ * LOGO_FONT_FAMILIES. The files are copies of the @fontsource WOFF files with
+ * their licenses, in public/fonts/logo/, fetched when Media Studio opens (a
+ * module import of a font file would make every bundle that reaches the
+ * builder need a font loader).
+ */
+const DIR = "/fonts/logo/";
 export const LOGO_FONT_FILES: readonly [string, number, string][] = [
-  ["Montserrat", 400, montserrat400], ["Montserrat", 700, montserrat700],
-  ["Playfair Display", 400, playfair400], ["Playfair Display", 700, playfair700],
-  ["Bebas Neue", 400, bebas400],
-  ["Oswald", 400, oswald400], ["Oswald", 700, oswald700],
-  ["Lora", 400, lora400], ["Lora", 700, lora700],
-  ["Poppins", 400, poppins400], ["Poppins", 700, poppins700],
+  ["Montserrat", 400, "montserrat-latin-400-normal.woff"], ["Montserrat", 700, "montserrat-latin-700-normal.woff"],
+  ["Playfair Display", 400, "playfair-display-latin-400-normal.woff"], ["Playfair Display", 700, "playfair-display-latin-700-normal.woff"],
+  ["Bebas Neue", 400, "bebas-neue-latin-400-normal.woff"],
+  ["Oswald", 400, "oswald-latin-400-normal.woff"], ["Oswald", 700, "oswald-latin-700-normal.woff"],
+  ["Lora", 400, "lora-latin-400-normal.woff"], ["Lora", 700, "lora-latin-700-normal.woff"],
+  ["Poppins", 400, "poppins-latin-400-normal.woff"], ["Poppins", 700, "poppins-latin-700-normal.woff"],
 ];
 
 async function inflate(data: Uint8Array): Promise<Uint8Array> {
@@ -58,11 +53,13 @@ let loading: Promise<number> | null = null;
 /** Read the six families once (every later call answers the same promise): how many files were read. */
 export function loadLogoFonts(): Promise<number> {
   if (loading) return loading;
-  loading = Promise.all(LOGO_FONT_FILES.map(async ([family, weight, url]) => {
+  loading = Promise.all(LOGO_FONT_FILES.map(async ([family, weight, file]) => {
     try {
-      const r = await fetch(url);
+      const r = await fetch(`${DIR}${file}`);
       if (!r.ok) return 0;
       const bytes = new Uint8Array(await r.arrayBuffer());
+      // A WOFF file starts "wOFF"; anything else (a page sent in its place) is left alone.
+      if (bytes.length < 44 || String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== "wOFF") return 0;
       registerFontFace(family, weight, `@font-face{font-family:"${family}";font-style:normal;font-weight:${weight};src:url(data:font/woff;base64,${base64(bytes)}) format("woff");}`);
       try {
         const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;

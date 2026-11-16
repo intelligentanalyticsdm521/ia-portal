@@ -391,6 +391,14 @@ describe("Logo fonts travel with the SVG; guides; Download settings", () => {
     assert.doesNotMatch(svgOf([LOGO()[0]]), /<style>/);
     clearFontFaces();
   });
+  test("the logo fonts' files are in public/fonts/logo with their licenses; no font file is imported as a module", () => {
+    const src = read("src/design/ui/logoFonts.ts");
+    const files = [...src.matchAll(/"([a-z-]+-latin-\d00-normal\.woff)"/g)].map((m) => m[1]);
+    assert.equal(files.length, 11);
+    for (const f of files) assert.equal(fs.readFileSync(path.join(ROOT, "public/fonts/logo", f)).subarray(0, 4).toString("latin1"), "wOFF", f);
+    for (const p of ["montserrat", "playfair-display", "bebas-neue", "oswald", "lora", "poppins"]) assert.ok(fs.existsSync(path.join(ROOT, `public/fonts/logo/LICENSE-${p}.txt`)), p);
+    assert.doesNotMatch(src, /\.woff2?\?url/, "every bundle that reaches the builder would need a font loader");
+  });
   test("center lines and the safe zone are on the stage only", () => {
     const doc = docOf(LOGO(), undefined, { logo: { guides: true, safe: true } });
     assert.match(compileCanvas(doc, { kit: NEUTRAL_BRAND_KIT, annotate: true }).svg, /data-ds-guides/);
