@@ -17,6 +17,7 @@ import {
 } from "../../lib/sparkPlans";
 import { LEAD_GEN_TIERS, type LeadGenTier } from "../../lib/sparkLeadsTiers";
 import { BRAND } from "../../config/brand";
+import { SparkUsagePastPlan } from "../../components/spark/SparkUsagePastPlan";
 
 interface UsageResponse {
   data: {
@@ -289,6 +290,9 @@ export function SparkUsagePage() {
           </div>
         </div>
       )}
+
+      {/* Usage past the plan this month (item 3.8, MOCKUP_ADDON_PURCHASE section 5): the bill's own lines. */}
+      {usage && !owner && <SparkUsagePastPlan />}
 
       {/* ── YOUR SPARK PLAN: the approved picker (12 Nov 2026), shared with sign-up ── */}
       <div className="spark-mini-card mb-4" data-spark-manage-plan>

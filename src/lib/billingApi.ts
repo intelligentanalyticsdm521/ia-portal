@@ -15,7 +15,7 @@ const OLIVER_API_BASE =
   "https://app-oliver-api-prod-eaffhyhqgrgbcfh0.centralus-01.azurewebsites.net";
 
 export interface BillingChangeBody {
-  product: "arion" | "oliver" | "spark" | "stella" | "forge_hestia";
+  product: "arion" | "oliver" | "spark" | "stella" | "forge_hestia" | "argus"; // argus: the ARGUS card (16 Nov 2026)
   billing_cycle: "monthly" | "annual";
   plan?: string;            // oliver tier · arion base tier · spark "lite" (SPARK Free, 12 Nov 2026)
   seo?: string | null;      // arion SEO add-on

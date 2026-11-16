@@ -19,9 +19,8 @@
  */
 import { Link } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
-import { useAppState } from '../../app/AppState';
 import { safeReturn } from '../../arion/build/logoRules';
-import { OliverAddonsPanel } from '../oliver/OliverAddonsPanel';
+import { AddonsSection } from '../../components/billing/AddonsSection';
 import { GroupBillCard } from '../../components/billing/GroupBillCard';
 import {
   OrganizationTab,
@@ -72,8 +71,9 @@ export function BusinessProfileSettingsPage() {
 }
 
 export function PlanPricingSettingsPage() {
-  // 23 Oct 2026: OLIVER's add-ons are bought here too (they had a menu row of their own).
-  const { ownedProducts } = useAppState();
+  // 23 Oct 2026: OLIVER's add-ons are bought here too (they had a menu row of their own). 16 Nov 2026
+  // (item 3.8, walks/MOCKUP_ADDON_PURCHASE_2026-11-10): every product's add-ons, AddonsSection, which
+  // shows nothing for a business with none of OLIVER, ARION or SPARK.
   // Opened from setup step B's upgrade link (AI website setup, 6 Nov 2026): the way back to setup.
   const back = safeReturn(new URLSearchParams(window.location.search).get('return'));
   const backToSetup = () => {
@@ -96,11 +96,9 @@ export function PlanPricingSettingsPage() {
           nothing for a business on its own. */}
       <GroupBillCard />
       <SubscriptionBillingTab />
-      {ownedProducts.has('oliver') && (
-        <div className="mt-6 border-t pt-5">
-          <OliverAddonsPanel />
-        </div>
-      )}
+      <div className="mt-6 border-t pt-5">
+        <AddonsSection />
+      </div>
     </SettingsLayout>
   );
 }

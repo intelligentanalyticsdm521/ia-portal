@@ -15,6 +15,7 @@ import { ProductPlanStatus } from '../../components/ProductPlanStatus';
 import { CatalogPlanPicker } from '../../components/billing/CatalogPlanPicker';
 import { SparkPlanCardDetails } from '../../components/billing/SparkPlanCardDetails';
 import { StellaPlanCardDetails } from '../../components/billing/StellaPlanCardDetails';
+import { ArgusPlanCardDetails } from '../../components/billing/ArgusPlanCardDetails';
 import { STELLA_CARD_DESC } from '../../lib/stellaPlans';
 import { SubscriptionHistoryList } from '../../components/SubscriptionHistoryList';
 import { useBillingViewer } from '../../hooks/useBillingViewer';
@@ -488,7 +489,7 @@ const PLAN_HUB_PRODUCTS: ProductMeta[] = [
   // STELLA Free (13 Nov 2026): the card text without the dash the scope found.
   { key: "stella", name: "STELLA", desc: STELLA_CARD_DESC,                                      accent: THEME.stella },
   { key: "forge",  name: "FORGE",  desc: "Custom software, integrations, and platform builds",    accent: THEME.forge },
-  { key: "argus",  name: "ARGUS",  desc: "Orchestration, automation, and platform intelligence",  accent: THEME.argus },
+  { key: "argus",  name: "ARGUS",  desc: "Workflows, webhooks and your outside apps",              accent: THEME.argus },
 ];
 
 export function SubscriptionBillingTab() {
@@ -647,7 +648,9 @@ export function SubscriptionBillingTab() {
           // STELLA draws its own Free / paid / start-free states (13 Nov 2026, StellaPlanCardDetails).
           const isStella = p.key === "stella";
           const stellaFree = isStella && String(sub?.tier || "").toLowerCase() === "lite";
-          const ownCard = isSpark || isStella;
+          // ARGUS draws its own plan, the level its products include and its plans (16 Nov 2026, ArgusPlanCardDetails).
+          const isArgus = p.key === "argus";
+          const ownCard = isSpark || isStella || isArgus;
           return (
             <div
               key={p.key}
@@ -668,6 +671,9 @@ export function SubscriptionBillingTab() {
               {/* Tier + price block (SPARK: SparkPlanCardDetails below) */}
               {isSpark && !loading && (
                 <SparkPlanCardDetails sub={sub} isOwner={isOwner} canBill={canBill} onChanged={() => setReloadKey((k) => k + 1)} />
+              )}
+              {isArgus && !loading && (
+                <ArgusPlanCardDetails sub={sub} rows={(data?.subscriptions || []).filter((s) => rowIsLive(s))} isOwner={isOwner} canBill={canBill} onChanged={() => setReloadKey((k) => k + 1)} />
               )}
               {isStella && !loading && (
                 <StellaPlanCardDetails sub={sub} state={state} isOwner={isOwner} canBill={canBill} onChanged={() => setReloadKey((k) => k + 1)} />
@@ -745,7 +751,7 @@ export function SubscriptionBillingTab() {
                       >
                         Manage plan
                       </Link>
-                    ) : isStella ? null : (
+                    ) : isStella || isArgus ? null : (
                       <span className="inline-flex items-center justify-center rounded-md border border-dashed border-gray-300 px-3 py-1.5 text-xs text-gray-500">
                         Plan changes handled by us
                       </span>
@@ -762,7 +768,7 @@ export function SubscriptionBillingTab() {
                     )}
                     {portalNote?.key === p.key && <p className="text-xs text-gray-600">{portalNote.text}</p>}
                   </>
-                ) : gated ? null : p.usagePath ? (
+                ) : gated || isArgus ? null : p.usagePath ? (
                   <Link
                     to={p.usagePath}
                     className="inline-flex items-center justify-center rounded-md px-3 py-1.5 text-xs font-semibold text-white"

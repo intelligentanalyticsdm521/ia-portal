@@ -45,7 +45,7 @@ export const TOPIC: HelpTopic = {
     "book a discovery call",
   ],
   minutes: 4,
-  updated: "2026-11-16",
+  updated: "2026-11-16", // 16 Nov 2026 later: the ARGUS card on Plan & Pricing (components/billing/ArgusPlanCardDetails.tsx)
   sections: [
     {
       heading: "Where you pick a plan",
@@ -82,6 +82,7 @@ export const TOPIC: HelpTopic = {
         "Standard switches on 3 workflows and lets you build your own in the Workflow Builder. Pro switches on 10. Business switches on 50 and adds webhook connections, where another system starts a workflow or a workflow calls another system.",
         "Pro and Business are also included with any Pro or Business plan on any product, so you do not buy them twice. Outside apps for your workflows are coming soon.",
         "At your plan's number, Switch on says so and holds the next workflow back until you switch another off or move up a plan.",
+        "Already have an account? Account menu (top right) → Business settings → Plan & Pricing: the ARGUS card says your ARGUS plan, or the level your Pro or Business plan includes. See plans shows the four plans, Monthly or Yearly, and Choose ARGUS and the plan you want. A paid ARGUS plan can move to ARGUS Free at the end of its period.",
       ],
     },
     {
