@@ -11,7 +11,7 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { historyOf, type RoleKnowledge } from "../../lib/agentKnowledge";
 import { openAskArgus } from "../../lib/askArgusOpen";
 import { CHANGE_SOCIAL_PLAN_ASK, PLAN_SOCIAL_START } from "../../lib/argusDo";
-import { CHANGE_WITH_IDA, PLAN_WITH_IDA, planSections, planVersionLine } from "../../lib/socialHub";
+import { CHANGE_WITH_IDA, PLAN_WITH_IDA, planSections, planVersionLine, tableOf } from "../../lib/socialHub";
 import { RoleKnowledgeModal } from "../argus/knowledge/RoleKnowledgeModal";
 import { ContentPlanPanel } from "../argus/knowledge/ContentPlanPanel";
 import { IDA_ACCENT } from "../ida/IdaParts";
@@ -19,6 +19,24 @@ import { textOnColor } from "../../config/productTheme";
 
 const ROLE = "arion.social";
 const BTN = "inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500";
+
+/** A section's words; a table in them (the Series) is drawn as a table (mockup section 2). */
+function SectionWords({ text }: { text: string }) {
+  const t = tableOf(text);
+  if (!t) return <>{text}</>;
+  return (
+    <>
+      {t.before && <span className="block">{t.before}</span>}
+      <div className="my-1 overflow-x-auto">
+        <table className="min-w-full text-left text-xs" data-social-plan-table>
+          <thead><tr>{t.head.map((h, i) => <th key={i} className="border-b border-slate-200 px-2 py-1 font-semibold text-slate-600">{h}</th>)}</tr></thead>
+          <tbody>{t.rows.map((r, i) => <tr key={i} className="align-top">{r.map((c, j) => <td key={j} className={`border-b border-slate-100 px-2 py-1 ${j === 0 ? "font-semibold text-slate-900" : "text-slate-800"}`}>{c}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+      {t.after && <span className="block">{t.after}</span>}
+    </>
+  );
+}
 
 export function SocialPlanTab({ businessName, onOpenDrafts }: { businessName?: string | null; onOpenDrafts: () => void }) {
   const api = useAgentKnowledge();
@@ -69,7 +87,7 @@ export function SocialPlanTab({ businessName, onOpenDrafts }: { businessName?: s
             {sections.map((s) => (
               <div key={s.heading} className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr] sm:gap-3" data-social-plan-section={s.heading}>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{s.heading}</dt>
-                <dd className="min-w-0 whitespace-pre-line break-words text-sm text-slate-800">{s.text}</dd>
+                <dd className="min-w-0 whitespace-pre-line break-words text-sm text-slate-800"><SectionWords text={s.text} /></dd>
               </div>
             ))}
           </dl>

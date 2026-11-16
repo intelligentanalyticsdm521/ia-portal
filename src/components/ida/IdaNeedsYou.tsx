@@ -51,7 +51,14 @@ function QuickActions({ item, needs, busy, onReview }: { item: NeedsItem; needs:
       );
     case "permission":
       // A card with a pick (Social Media's day and time) is answered on the card itself (Review).
-      if (a.request.pick) return <>{sep}<button type="button" onClick={() => onReview(item)} className={LINK_BTN} data-ida-needs-quick="review">Review</button></>;
+      if (a.request.pick) {
+        return (
+          <>
+            {sep}<button type="button" onClick={() => onReview(item)} className={LINK_BTN} style={{ color: IDA_ACCENT }} data-ida-needs-quick="choose_day">Choose a day</button>
+            {sep}<button type="button" disabled={busy} onClick={() => needs.answer(item, "no")} className={LINK_BTN} data-ida-needs-quick="no">Not now</button>
+          </>
+        );
+      }
       return (
         <>
           {sep}<button type="button" disabled={busy} onClick={() => needs.answer(item, "allow_once")} className={LINK_BTN} style={{ color: IDA_ACCENT }} data-ida-needs-quick="allow_once">{a.request.kind === "helpers.turn_on" ? "Turn it on" : a.request.kind === "social.plan_save" ? "Save it" : "Allow once"}</button>

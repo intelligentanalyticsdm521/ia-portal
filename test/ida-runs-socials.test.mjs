@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import {
   SOCIAL_HUB_TABS, tabFrom, planSections, PLAN_HEADINGS, readWeek, approvable, approveWeekLabel, weekHead, visualWords, postItYourself,
-  usageLine, changeDraftAsk, downloadUrl, SOCIAL_WEEK_PATHS, planVersionLine,
+  usageLine, changeDraftAsk, downloadUrl, SOCIAL_WEEK_PATHS, planVersionLine, tableOf,
 } from "../src/lib/socialHub.ts";
 import { createArgusDoApi, permissionButtons, readPart, readPermissionRequest, PICK_DAYS, PICK_TIMES, PLAN_SOCIAL_START } from "../src/lib/argusDo.ts";
 import { weekItem, withoutWeek, createNeedsStore, SOCIAL_DRAFTS_ROUTE } from "../src/lib/idaNeedsYou.ts";
@@ -330,5 +330,62 @@ describe("F. Gate B: Tour, Self Guided and How To", () => {
     assert.ok(has("src/journeys/content/arionPages.ts", "social-plan-with-ida"));
     assert.ok(has("src/journeys/content/argusPages.ts", "Talk it through with IDA"));
     assert.ok(has("src/help/howto/agents-playbook-needs-you.ts", "Talk it through with IDA"));
+  });
+});
+
+// ── G. Mockup match, row for row (relaunch, 16 Nov 2026) ───────────────────────────────────────────
+// Read against walks/MOCKUP_IDA_RUNS_YOUR_SOCIALS_2026-11-16 sections 2 to 4 after the rebase onto main.
+
+describe("G. what the mockup draws that the first run left out", () => {
+  test("GUARD section 2: the Series is drawn as a table (Series, Format, How often, Where, Ends); nothing around it is dropped", () => {
+    const text = ["Five series.", "| Series | Format | How often | Where | Ends |", "|---|---|---|---|---|", "| Straight Talk in 10 Seconds | Reel, 10 s, no sound | 3 a week | Instagram, Facebook, LinkedIn | Ongoing |", "| SEO series | Post | Odd weeks | LinkedIn, Facebook | After 4 parts |", "Brandon's Take is yours to write."].join("\n");
+    const t = tableOf(text);
+    assert.equal(t.before, "Five series.");
+    assert.deepEqual(t.head, ["Series", "Format", "How often", "Where", "Ends"]);
+    assert.equal(t.rows.length, 2, "the separator row is not a row");
+    assert.deepEqual(t.rows[1], ["SEO series", "Post", "Odd weeks", "LinkedIn, Facebook", "After 4 parts"]);
+    assert.equal(t.after, "Brandon's Take is yours to write.");
+    assert.equal(tableOf("No table here."), null);
+    assert.ok(has(PLAN, "<SectionWords text={s.text} />") && has(PLAN, "data-social-plan-table"));
+  });
+
+  test("GUARD section 2: the Plan's head names the business picked at the top (Social plan · Intelligent Analytics)", () => {
+    assert.ok(has(HUB, "<SocialPlanTab businessName={businessName}"));
+    assert.ok(has(HUB, "useAppState().active?.tenant?.tenantName"));
+  });
+
+  test("GUARD sections 2 and 3: Drafts N shows on every tab, read once by the page (not only after Drafts is opened)", () => {
+    assert.ok(has(HUB, "knowledgeApi.socialWeek().then((w) => { if (!gone) setDraftCount(approvable(w).length); }"));
+  });
+
+  test("GUARD section 4: Needs you's switch-on card says Choose a day and Not now; Not now answers no, Choose a day opens the card", () => {
+    const code = read(NEEDS);
+    assert.ok(code.includes('data-ida-needs-quick="choose_day">Choose a day</button>'));
+    assert.ok(code.includes('onClick={() => needs.answer(item, "no")} className={LINK_BTN} data-ida-needs-quick="no">Not now</button>'));
+    assert.ok(!/if \(a\.request\.pick\)[^}]*allow_once/.test(code), "a card with a day to pick is never allowed from the list");
+  });
+
+  test("GUARD section 4: Home lists the week under Waiting for your OK and counts it as one", () => {
+    const code = read(HOME);
+    const head = code.indexOf("Waiting for your OK (${(summary?.waiting.length || 0) + (weekLine ? 1 : 0)})");
+    assert.ok(head > 0);
+    assert.ok(code.indexOf("data-summary-social-week") > head, "the week line sits under the heading");
+    assert.ok(code.includes("(summary?.waiting || []).map("), "a morning with only the week still draws");
+  });
+
+  test("the empty chat: Plan my social media comes before the starts, so I'm stuck stays last", () => {
+    const code = read(DOCHAT);
+    assert.ok(code.indexOf("data-do-start-social") < code.indexOf("doEmptyStarts(entry?.name || null).map"));
+  });
+
+  test("the Website Tour stays the last section of Digital Presence; the social plan's steps come before the website build", () => {
+    const ids = ARION_JOURNEY.steps.map((s) => s.id);
+    const lastSocial = ids.lastIndexOf("arion.social_approve_anywhere");
+    assert.ok(lastSocial >= 0 && lastSocial < ids.length - 5, "the Website Tour's five stops come after the social plan's");
+  });
+
+  test("Gate B words: Social Hub's tour no longer offers X (X dropped, 16 Nov 2026)", () => {
+    assert.ok(has("src/journeys/content/arionPages.ts", "Pro adds LinkedIn and 90 days."));
+    assert.ok(!has("src/journeys/content/arionPages.ts", "Pro adds X and LinkedIn"));
   });
 });

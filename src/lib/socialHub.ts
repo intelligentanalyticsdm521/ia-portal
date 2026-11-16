@@ -75,6 +75,24 @@ export function planSections(md: string): Array<{ heading: string; text: string 
   return rows;
 }
 
+/**
+ * A section's words with a table in them (the Series heading: "Series | Format | How often | Where | Ends",
+ * mockup section 2) as the words before it, the table, and the words after it; null when there is no table.
+ * Only pipe rows ("| a | b |") are a table; a separator row ("|---|") is left out. Nothing is dropped. PURE.
+ */
+export function tableOf(text: string): { before: string; head: string[]; rows: string[][]; after: string } | null {
+  const lines = String(text || "").split(/\r?\n/);
+  const isRow = (l: string) => /^\s*\|.*\|\s*$/.test(l);
+  const first = lines.findIndex(isRow);
+  if (first < 0) return null;
+  let last = first;
+  while (last + 1 < lines.length && isRow(lines[last + 1])) last++;
+  const cells = (l: string) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+  const body = lines.slice(first, last + 1).filter((l) => !/^\s*\|?\s*:?-{3,}/.test(l)).map(cells);
+  if (body.length < 2) return null;
+  return { before: lines.slice(0, first).join("\n").trim(), head: body[0], rows: body.slice(1), after: lines.slice(last + 1).join("\n").trim() };
+}
+
 /** "Version 2 · saved by Brandon, Mon 16 Nov · IDA reads it before every draft". PURE. */
 export function planVersionLine(doc: { version: number | null; created_by: string | null; created_at: string | null } | null): string | null {
   if (!doc) return null;

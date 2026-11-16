@@ -736,7 +736,7 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_calendar: {
     title: "Social Hub: the calendar, then every post",
     body:
-      "Social Hub's tabs: Calendar, Drafts (next week's posts and reels from your Social plan, waiting for your OK), Plan (your Social plan), Posts and results, and Approvals. Plan with IDA talks your social media through with IDA. What's scheduled and what's already gone out, across your connected channels. + New post opens the post builder: where it goes, the words, a picture (made right there with Create this with Canvas Studio), then Publish now or Schedule for later. Below the calendar is every post with how it did, and the Google Business posts. Click a post on the calendar to reschedule or cancel it. Social Hub is on every ARION plan: Free posts to 1 network, 10 posts a month; Standard schedules Facebook and Instagram up to 30 days ahead; Pro adds X and LinkedIn and 90 days.",
+      "Social Hub's tabs: Calendar, Drafts (next week's posts and reels from your Social plan, waiting for your OK), Plan (your Social plan), Posts and results, and Approvals. Plan with IDA talks your social media through with IDA. What's scheduled and what's already gone out, across your connected channels. + New post opens the post builder: where it goes, the words, a picture (made right there with Create this with Canvas Studio), then Publish now or Schedule for later. Below the calendar is every post with how it did, and the Google Business posts. Click a post on the calendar to reschedule or cancel it. Social Hub is on every ARION plan: Free posts to 1 network, 10 posts a month; Standard schedules Facebook and Instagram up to 30 days ahead; Pro adds LinkedIn and 90 days.",
     onPage: [
       {
         title: "New post",

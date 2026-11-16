@@ -62,22 +62,23 @@ export const TOPIC: HelpTopic = {
         "After the save, IDA asks Switch on Social Media (Ask me first)?.",
         "Under Write next week's drafts on, choose a day and a time. Both start empty; IDA never picks them.",
         "Press Turn it on. On the day you picked, IDA writes next week's drafts from your plan. Write now on ARION - Social still writes them right away.",
+        "If you leave the chat first, the card waits in Ask IDA's Needs you list: Choose a day opens it, Not now leaves Social Media off.",
       ],
     },
     {
       heading: "Steps: approve a week",
       steps: [
-        "Open Social Hub → Drafts. The top line says the week and what is in it (for example Week of Mon 23 Nov · 3 reels, 1 post) and what writing it used.",
+        "Open Digital Presence → Creative Studio → Social Hub and press the Drafts tab. The top line says the week and what is in it (for example Week of Mon 23 Nov · 3 reels, 1 post) and what writing it used.",
         "Each card plays the reel (click it to pause) or shows the picture, with the screens' words, the caption for each network, where it goes and the day and time from your plan.",
         "Press Approve on a card, or Approve the week to approve every waiting draft. Each goes out at its planned time on its planned accounts.",
         "Change something opens a chat about that one draft: say what to change (for example Make screen 2 shorter); IDA changes the words and Canvas Studio makes the reel again. Open in Canvas Studio lets you change it by hand. Skip leaves it out.",
-        "The same waiting drafts are in Ask IDA → Needs you (Approve the week, Open in Social Hub) and on Home under IDA, this morning.",
+        "The same waiting drafts are in Ask IDA's Needs you list (Approve the week, Open in Social Hub) and on Home under IDA, this morning.",
       ],
     },
     {
       heading: "Steps: change your plan later",
       steps: [
-        "Open Social Hub → Plan.",
+        "Open Digital Presence → Creative Studio → Social Hub and press the Plan tab.",
         "Press Change it with IDA and say what to change (for example Make the CRM series every other week). IDA asks Save this as your Social plan? again; it is a new version.",
         "Or press Edit to change the words yourself, or History to see every version.",
       ],

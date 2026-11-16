@@ -422,7 +422,7 @@ test("the bubble IS Ask IDA: it opens the bigger panel (or the small chat by the
   assert.match(code, /onClick=\{\(\) => \{ setOpened\(true\); chatSize\.set\(size === "closed" \? opens : "closed"\); \}\}/);
   assert.match(code, /const opens = bubbleOpens\(smallChatFirst === true\);/);
   assert.match(code, /const AskArgusPanel = lazy\(\(\) => import\("\.\/AskArgusPanel"\)\);/);
-  assert.match(code, /<AskArgusPanel size=\{size\} onSize=\{\(s\) => chatSize\.set\(s\)\} onFullPage=\{fullPage\} newChatAsk=\{newChatAsk\} needs=\{needs\} \/>/);
+  assert.match(code, /<AskArgusPanel size=\{size\} onSize=\{\(s\) => chatSize\.set\(s\)\} onFullPage=\{fullPage\} newChatAsk=\{newChatAsk\} newChatText=\{newChatText\} needs=\{needs\} \/>/);
   assert.match(code, /if \(builderOpen\) return null;/);
   // Full page (the approved mockup's button) is the one navigate: the chat page, the same chat open.
   assert.equal((code.match(/navigate\(/g) || []).length, 1, "one navigate: Full page");

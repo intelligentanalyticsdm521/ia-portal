@@ -104,20 +104,21 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
             <Lines lines={summary.done} />
           </div>
         )}
-        {weekLine && (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-800" data-summary-social-week>
-            <span>{weekLine} wait for your OK</span>
-            <Link to={SOCIAL_DRAFTS_ROUTE} className="rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800" data-summary-social-see>See them</Link>
-          </div>
-        )}
-        {summary && summary.waiting.length > 0 && (
+        {((summary && summary.waiting.length > 0) || weekLine) && (
           <div data-summary-waiting>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{`Waiting for your OK (${summary.waiting.length})`}</h3>
+              {/* The week of social drafts counts as one waiting item (mockup section 4: "Waiting for your OK (2)"). */}
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{`Waiting for your OK (${(summary?.waiting.length || 0) + (weekLine ? 1 : 0)})`}</h3>
               <Link to={`${ASK_IDA_ROUTE}?view=needs`} className="text-xs font-semibold text-slate-700 underline" data-summary-open-needs>{OPEN_NEEDS_LABEL}</Link>
             </div>
+            {weekLine && (
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-800" data-summary-social-week>
+                <span>{weekLine}</span>
+                <Link to={SOCIAL_DRAFTS_ROUTE} className="rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800" data-summary-social-see>See them</Link>
+              </div>
+            )}
             <ul className="mt-1 space-y-2">
-              {summary.waiting.map((req) => {
+              {(summary?.waiting || []).map((req) => {
                 const open = openId === req.id;
                 const answered = state.answered[req.id];
                 return (

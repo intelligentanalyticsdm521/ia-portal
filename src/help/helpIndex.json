@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 235,
-  "topics": 51
+  "topics": 52
  },
  "excluded": {
   "router_keys": {
@@ -9692,6 +9692,52 @@
    "inMenu": false,
    "parent": "my_brand_calendar",
    "topic": "creative-studio-posts"
+  },
+  {
+   "id": "topic:plan-your-social-media",
+   "kind": "topic",
+   "name": "Plan your social media with IDA",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Creative Studio",
+   "path": [
+    "Digital Presence",
+    "Creative Studio",
+    "Social Hub"
+   ],
+   "route": "/app/services/my_brand_calendar?tab=plan",
+   "answer": "Talk your social media through with IDA and it becomes your Social plan, shown in Digital Presence → Creative Studio → Social Hub > Plan. From the plan, IDA writes next week's posts and reels on the day you pick; Canvas Studio makes the reels and pictures from your templates and brand kit, and every draft waits for your OK in Social Hub > Drafts, in Ask IDA > Needs you and on Home.",
+   "asks": [
+    "plan my social media",
+    "can ida run my social media",
+    "make a social media plan",
+    "where is my social plan",
+    "change my social plan",
+    "ida writes my social posts",
+    "make reels for my business",
+    "10 second reels",
+    "approve next week's posts",
+    "approve the week",
+    "where do my social drafts wait",
+    "post a reel to tiktok",
+    "how much ai usage do my social posts use"
+   ],
+   "synonyms": [
+    "Plan your social media with IDA"
+   ],
+   "feature": {
+    "key": "my_brand_calendar",
+    "product": "my_brand",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "arion.my_brand_calendar",
+   "inMenu": false,
+   "parent": "my_brand_calendar",
+   "topic": "plan-your-social-media"
   },
   {
    "id": "topic:media-studio-logo",

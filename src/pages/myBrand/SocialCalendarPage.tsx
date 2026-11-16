@@ -56,8 +56,10 @@ import { SocialPlanTab } from "../../components/myBrand/SocialPlanTab";
 import { SocialDraftsTab } from "../../components/myBrand/SocialDraftsTab";
 import { openAskArgus } from "../../lib/askArgusOpen";
 import { PLAN_SOCIAL_START } from "../../lib/argusDo";
-import { APPROVALS_ROUTE, PLAN_WITH_IDA, SOCIAL_HUB_TABS, tabFrom } from "../../lib/socialHub";
+import { APPROVALS_ROUTE, PLAN_WITH_IDA, SOCIAL_HUB_TABS, approvable, tabFrom } from "../../lib/socialHub";
 import { useProductAccess } from "../../hooks/useProductAccess";
+import { useAgentKnowledge } from "../../hooks/useAgentKnowledge";
+import { useAppState } from "../../app/AppState";
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -214,6 +216,16 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
   const { isLockedOnRail } = useProductAccess();
   // Question 12: the plan chat and the Plan tab come with Social Hub; Plan with IDA needs ARION (where the chat's social tools are).
   const planOffered = isLockedOnRail("arion") !== true;
+  // "Drafts 4" on every tab (mockup sections 2 and 3): the week's waiting drafts, read once here too.
+  const knowledgeApi = useAgentKnowledge();
+  useEffect(() => {
+    if (!planOffered || !knowledgeApi.ready) return;
+    let gone = false;
+    knowledgeApi.socialWeek().then((w) => { if (!gone) setDraftCount(approvable(w).length); }, () => { /* the tab still reads it when opened */ });
+    return () => { gone = true; };
+  }, [planOffered, knowledgeApi]);
+  // "Social plan · Intelligent Analytics" (mockup section 2): the business picked at the top of the Portal.
+  const businessName = useAppState().active?.tenant?.tenantName || null;
   // My Brand gates, from the one feature list (2026-10-11): the list view is
   // my_brand_social_calendar_list, the month grid and drag-to-reschedule are
   // my_brand_social_calendar_grid. Both are judged on the My Brand plan by
@@ -473,7 +485,7 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
         }
       >
         {hubTabs}
-        {hubTab === "plan" ? <SocialPlanTab onOpenDrafts={() => goTab("drafts")} /> : <SocialDraftsTab onCount={setDraftCount} />}
+        {hubTab === "plan" ? <SocialPlanTab businessName={businessName} onOpenDrafts={() => goTab("drafts")} /> : <SocialDraftsTab onCount={setDraftCount} />}
         {composer && (
           <SocialComposerModal
             open

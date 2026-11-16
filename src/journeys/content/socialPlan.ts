@@ -53,7 +53,7 @@ export const SOCIAL_PLAN_STEPS: JourneyStep[] = [
     keywords: ["social plan tab", "edit my social plan", "social plan history", "change it with ida", "playbook social media"],
     explain: {
       title: "Social Hub > Plan: one document, two doors",
-      body: "Your Social plan is the same document as ARION - Social's Playbook, shown here under the same headings for every business: Who it's for, What social should do, Accounts, Voice, Series, Mix, When, Reels, Pictures, Rules, Approvals and How we judge it. The words under them are yours. IDA reads it before every draft. Change it with IDA opens the chat; Edit opens the Playbook editor; History lists every version. Under it, the month's list of topics stays: Plan next month and Write these drafts.",
+      body: "Your Social plan is the same document as ARION - Social's Playbook, shown here under the same headings for every business: Who it's for, What social should do, Accounts, Voice, Series, Mix, When, Reels, Pictures, Rules, Approvals and How we judge it. The words under them are yours. IDA reads it before every draft. Change it with IDA opens the chat; Edit opens the Playbook editor; History lists every version. A series written as a table shows as one. Under it, the month's list of topics stays: Plan next month and Write these drafts.",
       targetSelector: '[data-tour="social-plan-tab"]',
       placement: "top",
       whenMissing: "Your Social plan shows here once you save one.",
@@ -81,7 +81,7 @@ export const SOCIAL_PLAN_STEPS: JourneyStep[] = [
     keywords: ["approve social posts from my phone", "needs you social", "ida this morning posts", "approve posts in ask ida"],
     explain: {
       title: "The same drafts, in three places",
-      body: "Write and schedule posts starts at Ask me first for every business, so nothing goes out until you approve it. The week's drafts wait in Social Hub > Drafts, in Ask IDA > Needs you (From your agents: Approve the week, Open in Social Hub) and on Home under IDA, this morning. Answer in any one; the others follow. On a phone, the Ask IDA tab's Needs you does the same.",
+      body: "Write and schedule posts starts at Ask me first for every business, so nothing goes out until you approve it. The week's drafts wait in Social Hub > Drafts, in Ask IDA > Needs you (From your agents: Approve the week, Open in Social Hub) and on Home under IDA, this morning. Answer in any one; the others follow. A switch-on card you left in the chat waits there too: Choose a day opens it, Not now leaves Social Media off. On a phone, the Ask IDA tab's Needs you does the same.",
       targetSelector: '[data-tour="ida-needs"]',
       placement: "right",
     },

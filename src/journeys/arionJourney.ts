@@ -32,5 +32,5 @@ export const ARION_JOURNEY: Journey = {
   tourTitle: "Digital Presence: Tour",
   interactiveTitle: "Digital Presence: Self Guided",
   oneLiner: "Every page of your digital presence, top to bottom",
-  steps: [...buildPageSteps("arion", ARION_PAGES), ...SITE_MIGRATION_STEPS, ...HEADERS_FOOTERS_STEPS, ...MEGA_MENU_STEPS, ...FREE_WEBSITE_STEPS, ...WEBSITE_BUILD_STEPS, ...WEBSITE_TOUR_STEPS, ...SOCIAL_PLAN_STEPS],
+  steps: [...buildPageSteps("arion", ARION_PAGES), ...SITE_MIGRATION_STEPS, ...HEADERS_FOOTERS_STEPS, ...MEGA_MENU_STEPS, ...FREE_WEBSITE_STEPS, ...SOCIAL_PLAN_STEPS, ...WEBSITE_BUILD_STEPS, ...WEBSITE_TOUR_STEPS],
 };

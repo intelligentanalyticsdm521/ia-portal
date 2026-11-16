@@ -183,17 +183,17 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
             <IdaHdLogo size={variant === "small" ? 72 : 96} />
             <p className="mt-2 text-sm font-semibold text-slate-800">What can I do for you?</p>
             <p className="mx-auto mt-0.5 max-w-md text-xs text-slate-600">{DO_INTRO}</p>
+            {/* IDA runs your social media (question 1): the plan chat's starter, for a business with ARION. */}
+            {locked?.("arion") !== true && (
+              <div className="mt-3 flex justify-center" data-do-start-social>
+                <button type="button" onClick={() => void send(PLAN_SOCIAL_START)} className="rounded-full px-3 py-1 text-[11px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }} data-tour="ida-plan-social-start">{PLAN_SOCIAL_START}</button>
+              </div>
+            )}
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
               {doEmptyStarts(entry?.name || null).map((q) => (
                 <button key={q.label} type="button" onClick={() => void send(q.text)} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">{q.label}</button>
               ))}
             </div>
-            {/* IDA runs your social media (question 1): the plan chat's starter, for a business with ARION. */}
-            {locked?.("arion") !== true && (
-              <div className="mt-2 flex justify-center" data-do-start-social>
-                <button type="button" onClick={() => void send(PLAN_SOCIAL_START)} className="rounded-full px-3 py-1 text-[11px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }} data-tour="ida-plan-social-start">{PLAN_SOCIAL_START}</button>
-              </div>
-            )}
           </div>
         )}
         {state.entries.map((e) => {
