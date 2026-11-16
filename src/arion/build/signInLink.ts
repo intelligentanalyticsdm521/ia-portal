@@ -33,8 +33,9 @@ export function setupReturnFrom(search: string): string | null {
   return v && SETUP_RETURN.test(v) ? v : null;
 }
 
-/** The green line: "Payment received: ARION Business". */
-export function paidLine(planName?: string | null): string {
+/** The green line: "Payment received: ARION Business"; "ARION Free" for the free sign-up (nothing was paid). */
+export function paidLine(planName?: string | null, sessionId?: string | null): string {
+  if (String(sessionId || '').startsWith('free_')) return 'ARION Free';
   const n = String(planName || '').trim();
   if (!n) return 'Payment received';
   return `Payment received: ${/^arion\b/i.test(n) ? n : `ARION ${n}`}`;

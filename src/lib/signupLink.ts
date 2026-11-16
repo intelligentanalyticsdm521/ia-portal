@@ -32,12 +32,15 @@ export interface SignupLink {
   leads: LeadsKey | null;
   /** ARION: the SEO level, or null. */
   seo: SeoKey | null;
+  /** ARION Free asked (plan=free): the free sign-up screen opens (MOCKUP_FREE_SITES screen 1, 16 Nov 2026). */
+  arionFree: boolean;
 }
 
 const PLATFORMS: readonly LinkPlatform[] = ["arion", "spark", "oliver", "stella", "argus"];
 const LEADS: readonly string[] = ["essentials", "growth", "authority"];
 const SEO: readonly string[] = ["starter", "essentials", "growth", "authority"];
-/** The products whose free plan is the plan key lite (ARION Free is not sold through this page yet). */
+/** The products whose free plan is the plan key lite and is sold on this page's cart. ARION Free has its
+ *  own screen (pages/signup/FreeWebsiteSignup.tsx, arion-api POST /onboarding/free-site), read as arionFree. */
 const FREE_IS_LITE: readonly string[] = ["oliver", "spark", "stella", "argus"];
 
 export function readSignupLink(search: string): SignupLink {
@@ -62,7 +65,8 @@ export function readSignupLink(search: string): SignupLink {
   const leads = platform === "spark" && LEADS.includes(l) ? (l as LeadsKey) : null;
   const s = get("seo");
   const seo = platform === "arion" && SEO.includes(s) ? (s as SeoKey) : null;
-  return { platform, plan, billing, cancelled: q.get("cancelled") === "1", sparkFree, sparkFeatures, volume, leads, seo };
+  const arionFree = platform === "arion" && askedPlan === "free";
+  return { platform, plan, billing, cancelled: q.get("cancelled") === "1", sparkFree, sparkFeatures, volume, leads, seo, arionFree };
 }
 
 /** The SEO levels getida.ai sells on sign-up, in order (design.mjs SEO: Essentials, Growth, Authority). */

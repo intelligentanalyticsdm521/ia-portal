@@ -87,7 +87,8 @@ function ArionWebsiteBuildFlow() {
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto max-w-4xl px-6 py-4">
           <span className="text-xl font-bold text-gray-900">{BRAND.platformName}</span>
-          <span className="ml-3 text-sm text-gray-500">{signedUp ? <>After payment &gt; Build your website</> : 'After payment'}</span>
+          {/* ARION Free (free_ session, arion-api POST /onboarding/free-site): nothing was paid. */}
+          <span className="ml-3 text-sm text-gray-500">{sessionId.startsWith('free_') ? (signedUp ? <>Your free website &gt; Build your website</> : 'Your free website') : (signedUp ? <>After payment &gt; Build your website</> : 'After payment')}</span>
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-6 py-8">
@@ -289,9 +290,20 @@ export function OnboardingFlow() {
 
   useEffect(() => {
     if (!sessionId) { setKind('arion'); return; }
+    // ARION Free (16 Nov 2026): the free sign-up names product=arion. oliver-api never hears of that session
+    // (its own free_ ids are OLIVER, SPARK, STELLA and ARGUS), so asking it answered pending until the page
+    // gave up and showed OLIVER's "Payment received" form (found clicking the free sign-up on dev).
+    if (new URLSearchParams(window.location.search).get('product') === 'arion') { setKind('arion'); return; }
     let cancelled = false;
     let tries = 0;
     (async function poll() {
+      // A free_ session arion-api knows is ARION Free (the return from sign-in carries no product=arion).
+      if (sessionId.startsWith('free_')) {
+        try {
+          const a = await fetchSessionInfo(sessionId);
+          if (a?.email && !cancelled) { setKind('arion'); return; }
+        } catch { /* not an ARION session: OLIVER, SPARK, STELLA or ARGUS Free */ }
+      }
       while (!cancelled && tries < 8) {
         try {
           const s = await fetchSignupSession(sessionId);

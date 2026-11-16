@@ -148,6 +148,17 @@ export interface SpamSummary { week: SpamCounts; month: SpamCounts; flagged: boo
 export interface SpamMonitorSite { siteId: string; tenantId: string; domain: string | null; businessName: string | null; week: SpamCounts; month: SpamCounts; flagged: boolean }
 export interface SpamMonitorReport { overall: { week: SpamCounts; month: SpamCounts }; sites: SpamMonitorSite[]; thresholds: { maxLeaksPerMonth: number; maxLeakRate: number; minPassedForRate?: number }; flagWords: string }
 
+/** Founder > Free websites (arion-api GET /admin/free-sites/review; MOCKUP_FREE_SITES screen 4). */
+export type FreeReviewAction = 'report' | 'flagged' | 'held' | 'resting' | 'taken_down';
+export interface FreeReviewRow {
+  siteId: string; tenantId: string; label: string | null; state: 'active' | 'sleeping' | 'taken_down' | 'not_published';
+  stateSince: string | null; openReports: number; reportId: string | null; kind: string; action: FreeReviewAction; at: string | null; why: string;
+}
+export interface FreeReviewList { domain: string; rows: FreeReviewRow[] }
+export interface FreeSiteEvent { id: string; kind: string; reason: string | null; by: string | null; at: string }
+export interface FreeSiteDetail { site: { siteId: string; label: string | null; state: string; stateSince: string | null; lastVisitAt: string | null; ownerSeenAt: string | null }; events: FreeSiteEvent[] }
+export interface FreeBadHost { host: string; reason: string | null; added_by: string | null; added_at: string }
+
 /* ── Posts on the platform (piece 5) ───────────────────────────────────── */
 
 export type LandingKind = 'blog' | 'newsletter' | 'portfolio';
@@ -285,6 +296,14 @@ export function useSiteOps() {
       stagingPush: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/push`, { method: 'POST' })).data,
       spamSummary: async (siteId: string) => (await request<{ data: SpamSummary }>(`${site(siteId)}/spam-summary`)).data,
       spamMonitor: async () => (await request<{ data: SpamMonitorReport }>('/admin/spam-monitor')).data,
+      freeReview: async () => (await request<{ data: FreeReviewList }>('/admin/free-sites/review')).data,
+      freeSite: async (key: string) => (await request<{ data: FreeSiteDetail }>(`/admin/free-sites/sites/${encodeURIComponent(key)}`)).data,
+      freeTakeDown: async (siteId: string, reason: string) => (await request<{ data: unknown }>(`/admin/free-sites/sites/${encodeURIComponent(siteId)}/take-down`, { method: 'POST', body: { reason }, timeoutMs: 120_000 })).data,
+      freePutBack: async (siteId: string, note: string) => (await request<{ data: unknown }>(`/admin/free-sites/sites/${encodeURIComponent(siteId)}/put-back`, { method: 'POST', body: { note }, timeoutMs: 120_000 })).data,
+      freeLooksFine: async (siteId: string, note?: string) => (await request<{ data: unknown }>(`/admin/free-sites/sites/${encodeURIComponent(siteId)}/looks-fine`, { method: 'POST', body: { note: note || '' } })).data,
+      freeDismiss: async (reportId: string, note?: string) => (await request<{ data: { closed: number } }>(`/admin/free-sites/reports/${encodeURIComponent(reportId)}/dismiss`, { method: 'POST', body: { note: note || '' } })).data,
+      freeBadHosts: async () => (await request<{ data: FreeBadHost[] }>('/admin/free-sites/bad-hosts')).data,
+      freeAddBadHost: async (host: string, reason?: string) => (await request<{ data: { host: string } }>('/admin/free-sites/bad-hosts', { method: 'POST', body: { host, reason: reason || '' } })).data,
       postsState: async (siteId: string) => (await request<{ data: PostsState }>(`${posts(siteId)}`)).data,
       getPost: async (siteId: string, postId: string) => (await request<{ data: SitePost }>(`${posts(siteId)}/posts/${encodeURIComponent(postId)}`)).data,
       createPost: async (siteId: string, p: PostInput) => (await request<{ data: SitePost }>(`${posts(siteId)}/posts`, { method: 'POST', body: p })).data,

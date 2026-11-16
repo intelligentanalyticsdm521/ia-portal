@@ -18,6 +18,8 @@ import { AuthCallbackPage } from './pages/AuthCallbackPage';
 import { PublicRevisionPage } from './pages/public/PublicRevisionPage';
 import { PublicFormPage } from './pages/public/PublicFormPage';
 import { PublicFeesPage } from './pages/public/PublicFeesPage';
+// ARION Free: Report this site (MOCKUP_FREE_SITES screen 3, approved 16 Nov 2026). Public, no sign-in.
+import { ReportSitePage } from './pages/public/ReportSitePage';
 import { PublicProposalPage } from './pages/public/PublicProposalPage';
 import { BusinessCardPublicPage } from './pages/public/BusinessCardPublicPage';
 
@@ -150,6 +152,8 @@ const SiteRequestsPageAdmin = lazy(() => import('./pages/admin/SiteRequestsPage'
 const IlLearningPageAdmin = lazy(() => import('./pages/admin/IlLearningPage'));
 // 22 Oct 2026 — the website spam monitor (is the ALTCHA robot check enough?), founder only.
 const SpamMonitorPageAdmin = lazy(() => import('./pages/admin/SpamMonitorPage'));
+// ARION Free: Founder > Free websites (MOCKUP_FREE_SITES screen 4, approved 16 Nov 2026), founder only.
+const FreeWebsitesPageAdmin = lazy(() => import('./pages/admin/FreeWebsitesPage'));
 // Agents across businesses — the founder's rollup, and the ONLY surface that
 // shows what agent work costs us. LUMEN's /il/admin routes 403 non-founders
 // on their own, so the route gate here is belt, not braces.
@@ -215,6 +219,8 @@ export function App() {
           <Route path="/pricing/status" element={<ProvisioningStatus />} />
           {/* The payment fee numbers, no sign-in: the public pricing page's "See fees" (22 Oct 2026). */}
           <Route path="/fees" element={<PublicFeesPage />} />
+          {/* Every free website's badge links here: "Report this site" (arion-api lib/freeSites/overlay.js). */}
+          <Route path="/report-site" element={<ReportSitePage />} />
           <Route path="/welcome" element={<WelcomePage />} />
 
           {/* F3 — Public revision page.  The token is a URL-safe hex
@@ -363,6 +369,16 @@ export function App() {
             {/* IL-1 — the Intelligence Layer instrument panel. LUMEN's
                 /api/v1/il/admin routes 403 non-founders independently, so a
                 direct API call can't bypass this either. */}
+            <Route path="admin/free-websites" element={<RequireFounderRoute />}>
+              <Route
+                index
+                element={
+                  <Suspense fallback={<AdminRouteLoading />}>
+                    <FreeWebsitesPageAdmin />
+                  </Suspense>
+                }
+              />
+            </Route>
             <Route path="admin/spam-monitor" element={<RequireFounderRoute />}>
               <Route
                 index
