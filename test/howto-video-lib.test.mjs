@@ -51,3 +51,11 @@ test("the Tour fingerprint changes when the screen's words, target or route chan
   assert.notEqual(tourHash(a), tourHash([{ ...a[0], route: "/app/other" }]));
   assert.deepEqual([FORMATS.landscape.name, FORMATS.portrait.name], ["16x9", "9x16"]);
 });
+
+test("ARION is said as the IPA phoneme AIR-ee-on (second stress on 'on'), alone and as a possessive; never the plain alias", () => {
+  const s = ssmlFor("Meet ARION. ARION's job is being found.");
+  assert.ok(s.includes('<phoneme alphabet="ipa" ph="ˈɛɹiˌɑn">ARION</phoneme>'), s);
+  assert.ok(s.includes('<phoneme alphabet="ipa" ph="ˈɛɹiˌɑnz">ARION&apos;s</phoneme> job'), s);
+  assert.doesNotMatch(s, /alias="Arion"/, "16 Nov 2026: the alias and the old IPA were heard as Ryan");
+  assert.ok(!s.includes("ˈɛriɑn"), "the old spelling is gone");
+});
