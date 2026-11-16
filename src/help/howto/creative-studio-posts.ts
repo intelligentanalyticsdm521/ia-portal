@@ -192,7 +192,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: disconnect a social channel",
       steps: [
-        "Open Social Channels: ask IDA \"disconnect LinkedIn\" (or Facebook, or Instagram) and press Open Social Channels under the answer. While a network is not connected yet, the Connect link beside it under Destinations in Digital Presence → Creative Studio → Social Hub → + New post opens the same page.",
+        "Open Social Channels: in Ask IDA, press Open Social Channels under this answer (from any page, ask IDA \"disconnect LinkedIn\", or Facebook, or Instagram, to get it). While a network is not connected yet, the Connect link beside it under Destinations in Digital Presence → Creative Studio → Social Hub → + New post opens the same page.",
         "On the network's card (it says Connected as the page or account), press Disconnect.",
         "The browser asks Disconnect linkedin (with the account's name)? Press OK. The card goes back to Not connected with a Connect button.",
         "Scheduled posts for that network stop going out. Your other networks are not changed, and posts that already went out stay on the network.",

@@ -49,7 +49,8 @@ const BOOKS = [
   "src/help/howto/bank-inbox.ts", "src/help/howto/import-statement.ts", "src/journeys/content/stellaPages.ts",
 ];
 // Search keywords (what a person may type), never shown as a sentence.
-const KEYWORDS = ["src/lib/helpAnswer.ts", "src/help/helpTerms.ts", "src/components/argus/argusIntents.ts"];
+// 16 Nov 2026: IDA Basic's thesaurus (src/lib/idaBasic/vocab.ts): how people type a credit card account, never shown.
+const KEYWORDS = ["src/lib/helpAnswer.ts", "src/help/helpTerms.ts", "src/components/argus/argusIntents.ts", "src/lib/idaBasic/vocab.ts"];
 // The founder's own screens (internal: credits are our unit there).
 const FOUNDER = ["src/pages/admin/"];
 const allowed = (rel) => [...BOOKS, ...KEYWORDS, ...FOUNDER].some((p) => rel === p || (p.endsWith("/") && rel.startsWith(p)));
