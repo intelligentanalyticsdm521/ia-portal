@@ -135,7 +135,8 @@ describe("3. the plan badge is the catalog's min_tier", () => {
     // 16 until 22 Oct 2026; the Database Manager's seven retired rows and the SQL Editor went;
     // 23 Oct 2026 Tags went too (a tab of Transactions now), and the IA Insights
     // Trends / Intelligence rows became the one "Insights" row (no tier of its own).
-    assert.equal((nav.match(/planBadge: STELLA_TAG/g) || []).length, 5);
+    // 16 Nov 2026: the five Custom Reporting rows (the last with a badge) left STELLA for FORGE, IDA Visual Analytics & Custom Reports.
+    assert.equal((nav.match(/planBadge: STELLA_TAG/g) || []).length, 0);
     assert.match(nav, /\{planBadgeLabel\(item\.key, visCtx\)\}/);
     assert.doesNotMatch(nav, /gated: true|item\.gated/, "the static padlock that ignored the plan is gone");
   });
@@ -187,7 +188,7 @@ describe("5. every key an in-page gate names is a catalog key", () => {
   }
   test("the scan finds the page gates", () => {
     for (const k of ["my_brand_social_calendar_grid", "my_brand_bg_remove", "arion_analytics_pages", "oliver_multi_location",
-      "arion_seo_ai_search", "spark_campaign_suggest", "oliver_portal_domains", "stella_report_library"]) {
+      "arion_seo_ai_search", "spark_campaign_suggest", "oliver_portal_domains"]) { // stella_report_library left with STELLA's Dashboard tile (16 Nov 2026)
       assert.ok(named.has(k), `${k} is named by a page gate`);
     }
   });

@@ -5,6 +5,7 @@ import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { OLD_TEAM_PAGES, agentFromServiceKey } from '../lib/team';
 import { idaOldLinkTarget } from '../lib/idaSettings';
 import { movedWebhooksTarget } from '../lib/argusWebhooks';
+import { movedCustomReportTarget } from '../lib/customReportsHome';
 import { agentPageRedirect } from '../lib/agentNav';
 import { ARGUS_AI_KEY } from '../lib/askArgus';
 import { ARGUS_SETTINGS_KEY, ARGUS_SETTINGS_OLD_KEY, ARGUS_SETTINGS_ROUTE } from '../lib/argusSettings';
@@ -340,7 +341,6 @@ const StellaLedgerInboxPage = lazyNamed(() => import('./stella/StellaLedgerInbox
 const StellaTransactionsPage = lazyNamed(() => import('./stella/StellaTransactionsPage'), 'StellaTransactionsPage');
 const StellaCoaPage = lazyNamed(() => import('./stella/StellaCoaPage'), 'StellaCoaPage');
 const StellaVendorsPage = lazyNamed(() => import('./stella/StellaVendorsPage'), 'StellaVendorsPage');
-const StellaReportsPage = lazyNamed(() => import('./stella/StellaReportsPage'), 'StellaReportsPage');
 const StellaComingSoonPage = lazyNamed(() => import('./stella/StellaComingSoonPage'), 'StellaComingSoonPage');
 // STELLA pack 2 — what you owe, what you own, what you planned, and the tax you
 // charge. All four are real pages over real routes; none of them is a sheet.
@@ -355,12 +355,8 @@ const StellaAccountingPage = lazyNamed(() => import('./stella/accounting/Account
 const StellaReceiptsPage = lazyNamed(() => import('./stella/accounting/ReceiptsPage'), 'StellaReceiptsPage');
 const StellaMileageMaterialsRealPage = lazyNamed(() => import('./stella/accounting/MileageMaterialsPage'), 'StellaMileageMaterialsPage');
 const StellaPeriodCloseRealPage = lazyNamed(() => import('./stella/accounting/PeriodClosePage'), 'StellaPeriodClosePage');
-// M2 Custom Reporting — the six surfaces that replace the coming-soon sheet.
-const StellaReportLibraryPage = lazyNamed(() => import('./stella/reporting/ReportLibraryPage'), 'StellaReportLibraryPage');
-const StellaReportBuilderPage = lazyNamed(() => import('./stella/reporting/ReportBuilderPage'), 'StellaReportBuilderPage');
-const StellaDashboardsPage = lazyNamed(() => import('./stella/reporting/DashboardsPage'), 'StellaDashboardsPage');
-const StellaScheduledReportsPage = lazyNamed(() => import('./stella/reporting/ScheduledReportsPage'), 'StellaScheduledReportsPage');
-const StellaExportsPage = lazyNamed(() => import('./stella/reporting/ExportsPage'), 'StellaExportsPage');
+// M2 Custom Reporting's five screens are FORGE > IDA Visual Analytics & Custom Reports since 16 Nov 2026:
+// pages/forge/ForgeCustomReportsRoute renders them; their old keys redirect there (below).
 // Live Ledger shells (2026-07-30 consolidation — 8-item nav cap): Mileage &
 // Materials is one two-tab page; Bank + Period Close are Settings-hub pages.
 const StellaMileageMaterialsPage = lazyNamed(() => import('./stella/StellaLedgerShellPages'), 'StellaMileageMaterialsPage');
@@ -589,6 +585,12 @@ function ServiceRouterInner() {
   const stellaMovedTo = movedStellaTarget(serviceKey, search);
   if (stellaMovedTo) return <Navigate to={stellaMovedTo} replace />;
 
+  // 16 Nov 2026 (Brandon): STELLA's Custom Reporting moved to FORGE > IDA Visual Analytics & Custom
+  // Reports (lib/customReportsHome.ts). An old STELLA address (a bookmark, a scheduled report's email,
+  // a help answer) lands on the FORGE page, keeping its query.
+  const customReportMovedTo = movedCustomReportTarget(serviceKey, search);
+  if (customReportMovedTo) return <Navigate to={customReportMovedTo} replace />;
+
   // 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): OLIVER's Workflows row is
   // gone; its address opens the one Workflow Builder filtered to OLIVER, which
   // oliver_automations still gates (ARION's is in MOVED_ARION_KEYS above).
@@ -770,7 +772,12 @@ function ServiceRouterInner() {
       case 'stella_ledger_vendors': stellaPage = <StellaVendorsPage />; break;
       case 'stella_ledger_coa': stellaPage = <StellaCoaPage />; break;
       case 'stella_ledger_mileage_materials': stellaPage = <StellaMileageMaterialsRealPage />; break;
-      case 'stella_ledger_reports': stellaPage = <StellaReportsPage />; break;
+      // 16 Nov 2026 (Brandon: "the reports that your accountant would do like the QuickBooks reports
+      // should be folded into STELLA Insights"): Insights > Reports is the BI full table, the same page
+      // as Overview and Trends on its reports key (StellaIAInsights), with the accountant pack, budget
+      // vs actual and the link to FORGE's custom reports under More reports. It replaces the 23 Oct
+      // statements frame (StellaReportsPage, deleted; Gate D test/stella-insights-reports-parity.test.mjs).
+      case 'stella_ledger_reports': stellaPage = <StellaIAInsights />; break;
       case 'stella_ledger_receipts': stellaPage = <StellaReceiptsPage />; break;
       case 'stella_ledger_accounting': stellaPage = <StellaAccountingPage />; break;
       // STELLA pack 2 — bills (accounts payable), the asset register and the
@@ -798,13 +805,6 @@ function ServiceRouterInner() {
       case 'stella_ia_insights_trends': stellaPage = <StellaIAInsights />; break;
       case 'stella_ia_insights_intelligence':
         stellaPage = <StellaComingSoonPage service={service} minTier={features?.[service.key]?.min_tier ?? null} />; break;
-
-      // ── Custom Reporting (Layer 3b) — LIVE ───────────────────────────────
-      case 'stella_report_library': stellaPage = <StellaReportLibraryPage />; break;
-      case 'stella_report_builder': stellaPage = <StellaReportBuilderPage />; break;
-      case 'stella_report_dashboards': stellaPage = <StellaDashboardsPage />; break;
-      case 'stella_report_scheduled': stellaPage = <StellaScheduledReportsPage />; break;
-      case 'stella_report_exports': stellaPage = <StellaExportsPage />; break;
 
       // Tags — the one Database Manager page left (22 Oct 2026). The others are
       // deleted or moved to STELLA Accounting; their addresses redirect above
@@ -1218,6 +1218,12 @@ function GenericServicePage({ service, status }: { service: PortalService; statu
  */
 export function ServiceRouter() {
   const { serviceKey } = useParams<{ serviceKey: string }>();
+  const { search: movedSearch } = useLocation();
+  // 16 Nov 2026: STELLA's Custom Reporting is FORGE's IDA Visual Analytics & Custom Reports, gated by
+  // FORGE now, so an old STELLA address moves BEFORE STELLA's product gate and plan wall judge it
+  // (a business without STELLA must still reach the FORGE page and its own answer there).
+  const customReportsMoved = movedCustomReportTarget(serviceKey, movedSearch);
+  if (customReportsMoved) return <Navigate to={customReportsMoved} replace />;
   // Resolve the tier + add-ons of the PRODUCT this route belongs to. Until
   // the 2026-08-21 pricing rework only SPARK carried rules, so the guard read
   // the SPARK tier for everything; OLIVER (Invoicing) and ARION (SEO add-on)

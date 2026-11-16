@@ -59,6 +59,8 @@ import { TOPIC as stellaBasics } from "./howto/stella-basics";
 import { TOPIC as bankInbox } from "./howto/bank-inbox";
 import { TOPIC as importStatement } from "./howto/import-statement";
 import { TOPIC as reportsCloseMonth } from "./howto/reports-close-month";
+// 16 Nov 2026: STELLA's Custom Reporting moved to FORGE, IDA Visual Analytics & Custom Reports (Brandon).
+import { TOPIC as customReports } from "./howto/custom-reports";
 import { TOPIC as arionBasics } from "./howto/arion-basics";
 import { TOPIC as designStudioWebPage } from "./howto/design-studio-web-page";
 import { TOPIC as websiteSearchData } from "./howto/website-search-data";
@@ -111,7 +113,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   askIda, askArgusDoIt,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
-  stellaBasics, bankInbox, importStatement, reportsCloseMonth,
+  stellaBasics, bankInbox, importStatement, reportsCloseMonth, customReports,
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, mediaStudioLogo, blogPage, seoBasics,
   headersFooters,
   argusBasics, argusPermissions, connectYourAi, howIdaLearns, agentsPlaybookNeedsYou,

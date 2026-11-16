@@ -36,7 +36,7 @@ export const TOPIC: HelpTopic = {
     "why is this stella page locked",
   ],
   minutes: 7,
-  updated: "2026-11-13",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What STELLA is",
@@ -49,7 +49,7 @@ export const TOPIC: HelpTopic = {
       heading: "STELLA Free and the paid plans",
       text: [
         "STELLA Free costs nothing and needs no card. It keeps real books: the Dashboard and Overview, the Inbox with its learned suggestions, Transactions, the Chart of Accounts, Vendors and Customers with W-9, Receipts, Mileage and Materials, Bills, Opening Balances and Bank Reconciliation, the sales-tax rates and reminders, and every standard report: profit and loss, balance sheet, cash flow, what you're owed and owe, sales tax, 1099 and the accountant pack, with Excel and CSV export. On Free your bank data comes in by importing a statement.",
-        "STELLA Standard and up add automatic bank and card sync, paid OLIVER invoices and Stripe payouts that land in your books by themselves, recurring entries, Journal Entries, the Audit Log, Period Close, Assets, Budgets, Unit Economics, Insights Trends, Custom Reporting, Compliance Reminders and STELLA's workflow steps. STELLA Pro adds the Document Library and Insights Intelligence.",
+        "STELLA Standard and up add automatic bank and card sync, paid OLIVER invoices and Stripe payouts that land in your books by themselves, recurring entries, Journal Entries, the Audit Log, Period Close, Assets, Budgets, Unit Economics, Insights Overview and Trends, Compliance Reminders and STELLA's workflow steps. STELLA Pro adds the Document Library and Insights Intelligence.",
         "On Free, a page or tab from a paid plan stays in the menu with a small lock (Requires STELLA Standard). Opening it shows the page grayed out with a Not in your plan card and View plans.",
         "Automatic bank sync is also a monthly add-on on Free, for one bank login and every account behind it (its price shows on Plan & Pricing). Until it can be bought it reads Coming soon, and Free works fully with statement imports.",
         "When a paid STELLA plan ends, your business moves to STELLA Free, not off: every transaction, report and file stays. Bank connections disconnect then, unless you have the bank sync add-on.",
@@ -67,7 +67,7 @@ export const TOPIC: HelpTopic = {
         "Record a cash or card expense by hand: on Ledger & Reporting → Ledger → Transactions, click + Record, then Record expense. Fill in the Vendor, Account, Amount and Date, tick Paid personally: needs reimbursement if you used your own card or cash, and click Record expense.",
         "See how you're doing: Ledger & Reporting → Ledger → Overview shows the month's Money in, Money out, Net and Owed to you.",
         "Read the reports: open Ledger & Reporting → Insights → Overview (the last group of the menu). It fits on one screen: your income, expenses, net profit and cash, what your statements say, and Open an area (Profitability, for example) for its reports as full tables.",
-        "On STELLA Free, Insights is locked (Standard and up), and every report is still yours: on the Dashboard, under Go to, click Reports, then Open report on any statement.",
+        "On STELLA Free, Insights Overview and Trends are locked (Standard and up), and every report is still yours: open Ledger & Reporting → Insights → Reports, and click any statement for its full table with Export and Print.",
         "At month end, close the month: Settings (the gear) → STELLA → Period Close (STELLA Standard and up).",
         "See or change your STELLA plan: click your name at the top right, then Plan & Pricing. The STELLA card shows Free or your plan, See paid plans, and on a paid plan Move to STELLA Free.",
       ],

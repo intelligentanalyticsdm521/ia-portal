@@ -29,7 +29,7 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g
 const INDEX = JSON.parse(read("src/help/helpIndex.json"));
 const TREE = menuTree();
 
-/** The scope's topics, by id (1 Nov 2026: cold-email-setup, lead-journey and call-list became set-up-lead-gen; 2 Nov 2026: sales-addon joined; 6 Nov 2026: ai-website-build joined (ai-website-in-minutes folded into it 7 Nov), ask-argus-do-it and argus-permissions joined, the website interview scope; 9 Nov 2026: what-reaches-your-phone joined, Runs itself; 11 Nov 2026: install-the-app joined, IDA apps; 12 Nov 2026: site-migration joined, Bring your current site over; 15 Nov 2026: add-a-website joined, Add another website; website-mega-menu joined, Build a mega menu). */
+/** The scope's topics, by id (1 Nov 2026: cold-email-setup, lead-journey and call-list became set-up-lead-gen; 2 Nov 2026: sales-addon joined; 6 Nov 2026: ai-website-build joined (ai-website-in-minutes folded into it 7 Nov), ask-argus-do-it and argus-permissions joined, the website interview scope; 9 Nov 2026: what-reaches-your-phone joined, Runs itself; 11 Nov 2026: install-the-app joined, IDA apps; 12 Nov 2026: site-migration joined, Bring your current site over; 15 Nov 2026: add-a-website joined, Add another website; website-mega-menu joined, Build a mega menu; 16 Nov 2026: custom-reports joined, IDA Visual Analytics & Custom Reports in FORGE). */
 const SCOPE_TOPICS = [
   "find-your-way-around", "business-profile-brand-kit", "team-roles-agency", "agency-platform" /* 16 Nov 2026: the agency platform, behind its switch */, "hestia-plans" /* 16 Nov 2026: HESTIA on the pricing page */, "what-reaches-your-phone", "install-the-app", "choose-your-plans" /* 16 Nov 2026: the pricing page */, "buy-add-ons" /* 16 Nov 2026: add-ons bought in the app (item 3.8) */,
   // 11 Nov 2026: business groups, phase 1 (the business picker and the group bill).
@@ -38,7 +38,7 @@ const SCOPE_TOPICS = [
   "ask-ida", "ask-argus-do-it",
   "spark-basics", "contacts-companies", "group-contacts" /* 11 Nov 2026: business groups phase 2 */, "set-up-lead-gen", "first-lead-run", "website-chat" /* 15 Nov 2026: Ask your business, Phase 1 */, "email-campaign", "email-sending-limits" /* 16 Nov 2026: MOCKUP_EMAIL_SENDING_LIMITS */, "newsletter-studio", "landing-page-studio", "pipeline-deals", "sales-addon", "property-maps", "growth-scorecard" /* 16 Nov 2026: PLAN_IDA_WORK 6.2 */, "referrals" /* 16 Nov 2026: PLAN_IDA_WORK 6.4 */,
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal",
-  "stella-basics", "bank-inbox", "import-statement", "reports-close-month",
+  "stella-basics", "bank-inbox", "import-statement", "reports-close-month", "custom-reports",
   // 11 Nov 2026: website-comments, Allow comments (off by default) in Settings > ARION > Publishing.
   "arion-basics", "ai-website-build", "add-a-website", "free-website" /* 16 Nov 2026: ARION Free */, "business-mailboxes" /* 16 Nov 2026: item 7.7 */, "site-migration", "design-studio-web-page", "website-search-data" /* 16 Nov 2026: Studio search builds B1 to B6 */, "website-mega-menu" /* 15 Nov 2026: Build a mega menu */, "website-comments", "creative-studio-posts", "media-studio-logo" /* 16 Nov 2026: Make your logo in Media Studio */, "blog-page", "seo-basics",
   // 15 Nov 2026: headers-footers joined (MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15).

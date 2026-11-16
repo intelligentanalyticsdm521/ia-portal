@@ -224,11 +224,13 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // lock card (PlanWall) and the address opens the tab.
   { key: 'stella_db_tags', displayName: 'Tags', section: 'STELLA', route: '/app/services/stella_ledger_transactions?tab=tags', description: 'Labels for transactions, vendors, accounts and documents, to group and report on what your categories do not capture.' },
   // CUSTOM REPORTING (Layer 3b — LOCKED / Coming Soon)
-  { key: 'stella_report_library', displayName: 'Report Library', section: 'STELLA', route: '/app/services/stella_report_library', description: 'Saved reports you can re-run and share.' },
-  { key: 'stella_report_builder', displayName: 'Report Builder', section: 'STELLA', route: '/app/services/stella_report_builder', description: 'Field-picker report builder over the data you can report on; export any report to Excel or CSV.' },
-  { key: 'stella_report_dashboards', displayName: 'Dashboards', section: 'STELLA', route: '/app/services/stella_report_dashboards', description: 'Composable dashboard grid with view and edit modes.' },
-  { key: 'stella_report_scheduled', displayName: 'Scheduled Reports', section: 'STELLA', route: '/app/services/stella_report_scheduled', description: 'Schedule reports to run and deliver on a cadence.' },
-  { key: 'stella_report_exports', displayName: 'Exports', section: 'STELLA', route: '/app/services/stella_report_exports', description: 'Export history and downloads.' },
+  // 16 Nov 2026 (Brandon): STELLA's Custom Reporting is FORGE > IDA Visual Analytics & Custom Reports;
+  // keys kept (catalog rows are FORGE's, migration 181), the address is FORGE's (lib/customReportsHome.ts).
+  { key: 'stella_report_library', displayName: 'Report Library', section: 'FORGE', route: '/app/services/forge/reports/library', description: 'Saved reports you can re-run and share.' },
+  { key: 'stella_report_builder', displayName: 'Report Builder', section: 'FORGE', route: '/app/services/forge/reports/builder', description: 'Field-picker report builder over the data you can report on; export any report to Excel or CSV.' },
+  { key: 'stella_report_dashboards', displayName: 'Dashboards', section: 'FORGE', route: '/app/services/forge/reports/dashboards', description: 'Composable dashboard grid with view and edit modes.' },
+  { key: 'stella_report_scheduled', displayName: 'Scheduled Reports', section: 'FORGE', route: '/app/services/forge/reports/scheduled', description: 'Schedule reports to run and deliver on a cadence.' },
+  { key: 'stella_report_exports', displayName: 'Exports', section: 'FORGE', route: '/app/services/forge/reports/exports', description: 'Export history and downloads.' },
   // STELLA settings (Settings hub only — NEVER add these keys to STELLA_NAV:
   // SETTINGS_KEYS membership flips deriveProduct into Settings mode, so a key
   // listed in both navs would hijack the STELLA SubNav. Replaces the old

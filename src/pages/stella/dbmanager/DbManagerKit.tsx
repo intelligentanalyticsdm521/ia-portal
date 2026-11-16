@@ -34,13 +34,15 @@ export function DbCard({ title, actions, children, style }: {
   );
 }
 
-export function DbButton({ children, onClick, variant = "primary", disabled, type = "button", title }: {
+export function DbButton({ children, onClick, variant = "primary", disabled, type = "button", title, dataTour }: {
   children: ReactNode;
   // Receives the event so a button rendered INSIDE a clickable table row can
   // stopPropagation() — otherwise a row-level Delete also opens the row.
   onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   variant?: "primary" | "ghost" | "danger";
   disabled?: boolean; type?: "button" | "submit"; title?: string;
+  /** A tour hook (data-tour) for the Tour and Self Guided (journeys/content). */
+  dataTour?: string;
 }) {
   const styles: Record<string, React.CSSProperties> = {
     primary: { background: STELLA_RASPBERRY, color: "#fff", border: `1px solid ${STELLA_RASPBERRY}` },
@@ -49,7 +51,7 @@ export function DbButton({ children, onClick, variant = "primary", disabled, typ
   };
   return (
     <button
-      type={type} onClick={onClick} disabled={disabled} title={title}
+      type={type} onClick={onClick} disabled={disabled} title={title} data-tour={dataTour}
       style={{
         ...styles[variant], padding: "7px 13px", borderRadius: 7, fontSize: 12, fontWeight: 600,
         cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.5 : 1,

@@ -8,6 +8,7 @@ import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { stellaExportDownload } from "./exportDownload";
 import { runStatusPill } from "./scheduledDelivery";
+import { REPORTS_EYEBROW } from "./reportsHome";
 import { useMsal } from "@azure/msal-react";
 import { useActiveAccount } from "../../../auth/useAccessToken";
 import { useClientTenantIdOverride } from "../../../lib/clientTenantContext";
@@ -59,6 +60,7 @@ export function StellaExportsPage() {
   return (
     <StellaShell
       title="Exports"
+      eyebrow={REPORTS_EYEBROW}
       subtitle="Take any saved report out as a spreadsheet or a PDF, and see everything that has run."
     >
       <DbNotice text={notice} />

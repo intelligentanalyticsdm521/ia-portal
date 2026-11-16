@@ -142,8 +142,8 @@ test("the Report Builder exports to Excel and CSV through POST /reporting/export
   const dl = strip(read("src/pages/stella/reporting/exportDownload.ts"));
   assert.match(dl, /`\$\{STELLA_API_BASE\}\/reporting\/exports`/);
   assert.match(dl, /method: "POST"/);
-  // The Exports page stays.
-  assert.match(strip(read("src/pages/ServiceRouter.tsx")), /case 'stella_report_exports': stellaPage = <StellaExportsPage \/>/);
+  // The Exports page stays: FORGE > IDA Visual Analytics & Custom Reports > Exports since 16 Nov 2026.
+  assert.match(strip(read("src/pages/forge/ForgeCustomReportsRoute.tsx")), /StellaExportsPage: named\(\(\) => import\("\.\.\/stella\/reporting\/ExportsPage"\), "StellaExportsPage"\)/);
 });
 
 test("no Portal file calls a raw-SQL route or a deleted Database Manager route", () => {

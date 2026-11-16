@@ -52,7 +52,8 @@ test("the rail says Ledger & Reporting; the menu header and the tour agree; Ask 
 
 test("the help index puts every STELLA page under Ledger & Reporting, and the old name still finds STELLA", () => {
   const stella = entries.filter((e) => e.product === "stella" && e.inMenu && e.kind === "page");
-  assert.ok(stella.length > 20);
+  // 16 Nov 2026: the five Custom Reporting pages left STELLA for FORGE (IDA Visual Analytics & Custom Reports).
+  assert.ok(stella.length > 15);
   for (const e of stella) assert.equal(e.area, "Ledger & Reporting", e.id);
   const dash = entries.find((e) => e.id === "stella_dashboard");
   assert.ok(dash.synonyms.includes("Ledger & Data Management"), "the old rail name");

@@ -16,7 +16,7 @@
 // and TrendDashboardView's drill-down. Their addresses still open: see
 // analytics/insightsNav (INSIGHTS_KEYS, insightsRedirect).
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useAppState } from "../../app/AppState";
 import { useArionContext } from "../../arion/useArionContext";
 import { useArionInsightsPayload } from "../../hooks/useArionInsightsPayload";
@@ -34,7 +34,9 @@ import type { MetricsPayload } from "../../analytics/arionDashboards";
 import type { ProductInsightsModel } from "../../analytics/insightsNav";
 import { arionData, argusData, oliverData, sparkData, stellaData } from "../../analytics/insightsData";
 import { REPORT_ANSWERS } from "../../analytics/reportAnswers";
-import { ReportActions as StellaReportActions } from "../stella/StellaReportsPage";
+import { ReportActions as StellaReportActions } from "../stella/StellaReportActions";
+import { AccountantPack } from "../stella/accounting/AccountantPack";
+import { VISUAL_ANALYTICS_NAME, customReportRoute } from "../../lib/customReportsHome";
 import { StellaPrintStyles } from "../stella/StatementExportBar";
 import { STELLA_RASPBERRY, STELLA_PETAL } from "../stella/StellaShell";
 import { currentMonth } from "../stella/stellaReportExports";
@@ -195,6 +197,19 @@ function StellaPeriodControls({ month, basis, onChange }: { month: string; basis
   );
 }
 
+/**
+ * STELLA's More reports on Insights > Reports (16 Nov 2026, Brandon: "the reports that your accountant
+ * would do like the QuickBooks reports should be folded into STELLA Insights"). What the 23 Oct
+ * statements frame (StellaReportsPage, deleted) held beside the statements: the accountant pack (it
+ * opens in the table's place), budget vs actual (the Budgets page) and the custom reports, which
+ * live in FORGE now (Gate D, test/stella-insights-reports-parity.test.mjs).
+ */
+export const STELLA_EXTRA_REPORTS: ExtraReport[] = [
+  { id: "accountant_pack", label: "Accountant pack: general ledger, trial balance and every transaction for a year", render: <AccountantPack /> },
+  { id: "budget_vs_actual", label: "Budget vs actual: what you planned beside what happened", href: "/app/services/stella_budgets" },
+  { id: "custom_reports", label: `Your own reports, dashboards and schedules: ${VISUAL_ANALYTICS_NAME} in FORGE`, href: customReportRoute("stella_report_library") },
+];
+
 export function StellaIAInsights() {
   const address = useBIAddress("stella");
   const navigate = useNavigate();
@@ -216,6 +231,15 @@ export function StellaIAInsights() {
     navigate(`${pathname}?${q.toString()}`, { replace: true });
   };
 
+  // The old statements page's ?open=accountant_pack (STELLA Dashboard > Finish setup, bookmarks) opens
+  // the pack under More reports, keeping the month and the basis.
+  if (new URLSearchParams(search).get("open") === "accountant_pack") {
+    const q = new URLSearchParams(search);
+    q.delete("open");
+    q.set("report", "more:accountant_pack");
+    return <Navigate to={`/app/services/stella_ledger_reports?${q.toString()}`} replace />;
+  }
+
   return (
     <>
       <StellaPrintStyles />
@@ -226,7 +250,7 @@ export function StellaIAInsights() {
       )}
       {state.status === "loading" ? <Page><InsightsLoading /></Page> : (
         <InsightsBIView
-          data={data} address={address} answers={REPORT_ANSWERS.stella}
+          data={data} address={address} answers={REPORT_ANSWERS.stella} extraReports={STELLA_EXTRA_REPORTS}
           controls={<StellaPeriodControls month={month} basis={basis} onChange={setPeriod} />}
           reportActions={period ? (r) => <StellaReportActions report={r} period={period} /> : undefined}
         />

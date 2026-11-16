@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 237,
-  "topics": 59
+  "topics": 60
  },
  "excluded": {
   "router_keys": {
@@ -56,6 +56,7 @@
    "/app/spark/leadgen/saved": "redirects to another page",
    "/app/spark/lifecycle": "redirects to another page",
    "/app/services/consulting/tenant-workspace/:tenantId": "the consulting team's view of a client",
+   "/app/services/forge/reports/:page": "the five IDA Visual Analytics & Custom Reports pages; each has its own entry under its menu row (16 Nov 2026)",
    "/app/services/forge/:software/*": "custom software built for one business; its own menu and help",
    "/app/services/:legacyForgeKey/:id": "an old address that redirects",
    "/app/consulting": "redirects to another page",
@@ -5276,212 +5277,6 @@
    "parent": null
   },
   {
-   "id": "stella_report_library",
-   "kind": "page",
-   "name": "Report Library",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": "Custom Reporting",
-   "path": [
-    "Ledger & Reporting",
-    "Custom Reporting",
-    "Report Library"
-   ],
-   "route": "/app/services/stella_report_library",
-   "answer": "Saved reports you can re-run and share.",
-   "asks": [
-    "where is report library",
-    "how do I use report library",
-    "open report library"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "stella_report_library",
-    "product": "stella",
-    "min_tier": "standard",
-    "addon": null,
-    "availability": "live",
-    "plan": "STELLA Standard"
-   },
-   "related": [
-    "stella_report_builder",
-    "stella_report_dashboards",
-    "stella_report_scheduled",
-    "stella_report_exports"
-   ],
-   "tourStep": "stella.stella_report_library",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "stella_report_builder",
-   "kind": "page",
-   "name": "Report Builder",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": "Custom Reporting",
-   "path": [
-    "Ledger & Reporting",
-    "Custom Reporting",
-    "Report Builder"
-   ],
-   "route": "/app/services/stella_report_builder",
-   "answer": "Build a report from your own books: pick the data, click the fields, and it totals the numbers. Data you can report on lists every set of data and its fields; Export to Excel or CSV takes the rows out.",
-   "asks": [
-    "build a report",
-    "custom report",
-    "export my data",
-    "get my raw data",
-    "download my data to excel"
-   ],
-   "steps": [
-    "Open STELLA > Custom Reporting > Report Builder.",
-    "Press Data you can report on to see every set of data and its fields, and pick one.",
-    "Click fields: numbers are totaled, everything else groups the rows.",
-    "Press Export to Excel or Export to CSV to take the rows out, or Save report to keep it."
-   ],
-   "synonyms": [
-    "data export",
-    "raw data",
-    "excel export",
-    "csv export",
-    "Report Builder: pick fields, get a report"
-   ],
-   "feature": {
-    "key": "stella_report_builder",
-    "product": "stella",
-    "min_tier": "standard",
-    "addon": null,
-    "availability": "live",
-    "plan": "STELLA Standard"
-   },
-   "related": [
-    "stella_report_library",
-    "stella_report_dashboards",
-    "stella_report_scheduled",
-    "stella_report_exports"
-   ],
-   "tourStep": "stella.stella_report_builder",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "stella_report_dashboards",
-   "kind": "page",
-   "name": "Dashboards",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": "Custom Reporting",
-   "path": [
-    "Ledger & Reporting",
-    "Custom Reporting",
-    "Dashboards"
-   ],
-   "route": "/app/services/stella_report_dashboards",
-   "answer": "Composable dashboard grid with view and edit modes.",
-   "asks": [
-    "where is dashboards",
-    "how do I use dashboards",
-    "open dashboards"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "stella_report_dashboards",
-    "product": "stella",
-    "min_tier": "standard",
-    "addon": null,
-    "availability": "live",
-    "plan": "STELLA Standard"
-   },
-   "related": [
-    "stella_report_library",
-    "stella_report_builder",
-    "stella_report_scheduled",
-    "stella_report_exports"
-   ],
-   "tourStep": "stella.stella_report_dashboards",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "stella_report_scheduled",
-   "kind": "page",
-   "name": "Scheduled Reports",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": "Custom Reporting",
-   "path": [
-    "Ledger & Reporting",
-    "Custom Reporting",
-    "Scheduled Reports"
-   ],
-   "route": "/app/services/stella_report_scheduled",
-   "answer": "Schedule reports to run and deliver on a cadence.",
-   "asks": [
-    "where is scheduled reports",
-    "how do I use scheduled reports",
-    "open scheduled reports"
-   ],
-   "synonyms": [
-    "Scheduled Reports: set it, then check it worked"
-   ],
-   "feature": {
-    "key": "stella_report_scheduled",
-    "product": "stella",
-    "min_tier": "standard",
-    "addon": null,
-    "availability": "live",
-    "plan": "STELLA Standard"
-   },
-   "related": [
-    "stella_report_library",
-    "stella_report_builder",
-    "stella_report_dashboards",
-    "stella_report_exports"
-   ],
-   "tourStep": "stella.stella_report_scheduled",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "stella_report_exports",
-   "kind": "page",
-   "name": "Exports",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": "Custom Reporting",
-   "path": [
-    "Ledger & Reporting",
-    "Custom Reporting",
-    "Exports"
-   ],
-   "route": "/app/services/stella_report_exports",
-   "answer": "Export any saved report to CSV, Excel or PDF, and see everything that has run.",
-   "asks": [
-    "export a report",
-    "download a report",
-    "excel export"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "stella_report_exports",
-    "product": "stella",
-    "min_tier": "standard",
-    "addon": null,
-    "availability": "live",
-    "plan": "STELLA Standard"
-   },
-   "related": [
-    "stella_report_library",
-    "stella_report_builder",
-    "stella_report_dashboards",
-    "stella_report_scheduled"
-   ],
-   "tourStep": "stella.stella_report_exports",
-   "inMenu": true,
-   "parent": null
-  },
-  {
    "id": "stella_ia_insights_trends",
    "kind": "page",
    "name": "Insights Overview",
@@ -5516,7 +5311,9 @@
     "availability": "live",
     "plan": "STELLA Standard"
    },
-   "related": [],
+   "related": [
+    "stella_ledger_reports"
+   ],
    "tourStep": "stella.stella_ia_insights_trends",
    "inMenu": true,
    "parent": null
@@ -5551,7 +5348,8 @@
     "plan": "STELLA Pro"
    },
    "related": [
-    "stella_ia_insights_trends"
+    "stella_ia_insights_trends",
+    "stella_ledger_reports"
    ],
    "tourStep": "stella.stella_ia_insights_trends",
    "inMenu": false,
@@ -5567,7 +5365,6 @@
    "path": [
     "Ledger & Reporting",
     "Insights",
-    "Overview",
     "Reports"
    ],
    "route": "/app/services/stella_ledger_reports",
@@ -5581,7 +5378,7 @@
    "synonyms": [
     "financial reports",
     "statements",
-    "Reports: your financial statements"
+    "Reports: the statements your accountant asks for"
    ],
    "feature": {
     "key": "stella_ledger_reports",
@@ -5594,9 +5391,215 @@
    "related": [
     "stella_ia_insights_trends"
    ],
-   "tourStep": "stella.stella_ia_insights_trends",
-   "inMenu": false,
-   "parent": "stella_ia_insights_trends"
+   "tourStep": "stella.stella_ledger_reports",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "stella_report_library",
+   "kind": "page",
+   "name": "Report Library",
+   "product": "forge",
+   "area": "Custom Software",
+   "section": "IDA Visual Analytics & Custom Reports",
+   "path": [
+    "Custom Software",
+    "IDA Visual Analytics & Custom Reports",
+    "Report Library"
+   ],
+   "route": "/app/services/forge/reports/library",
+   "answer": "Saved reports you can re-run and share.",
+   "asks": [
+    "where is report library",
+    "how do I use report library",
+    "open report library"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "stella_report_library",
+    "product": "forge",
+    "min_tier": null,
+    "addon": null,
+    "availability": "coming_soon",
+    "plan": null
+   },
+   "related": [
+    "stella_report_builder",
+    "stella_report_dashboards",
+    "stella_report_scheduled",
+    "stella_report_exports"
+   ],
+   "tourStep": "forge.stella_report_library",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "stella_report_builder",
+   "kind": "page",
+   "name": "Report Builder",
+   "product": "forge",
+   "area": "Custom Software",
+   "section": "IDA Visual Analytics & Custom Reports",
+   "path": [
+    "Custom Software",
+    "IDA Visual Analytics & Custom Reports",
+    "Report Builder"
+   ],
+   "route": "/app/services/forge/reports/builder",
+   "answer": "Build a report from your own books: pick the data, click the fields, and it totals the numbers. Data you can report on lists every set of data and its fields; Export to Excel or CSV takes the rows out.",
+   "asks": [
+    "build a report",
+    "custom report",
+    "export my data",
+    "get my raw data",
+    "download my data to excel"
+   ],
+   "steps": [
+    "Open Custom Software > IDA Visual Analytics & Custom Reports > Report Builder.",
+    "Press Data you can report on to see every set of data and its fields, and pick one.",
+    "Click fields: numbers are totaled, everything else groups the rows.",
+    "Press Export to Excel or Export to CSV to take the rows out, or Save report to keep it."
+   ],
+   "synonyms": [
+    "data export",
+    "raw data",
+    "excel export",
+    "csv export",
+    "Report Builder: pick fields, get a report"
+   ],
+   "feature": {
+    "key": "stella_report_builder",
+    "product": "forge",
+    "min_tier": null,
+    "addon": null,
+    "availability": "coming_soon",
+    "plan": null
+   },
+   "related": [
+    "stella_report_library",
+    "stella_report_dashboards",
+    "stella_report_scheduled",
+    "stella_report_exports"
+   ],
+   "tourStep": "forge.stella_report_builder",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "stella_report_dashboards",
+   "kind": "page",
+   "name": "Dashboards",
+   "product": "forge",
+   "area": "Custom Software",
+   "section": "IDA Visual Analytics & Custom Reports",
+   "path": [
+    "Custom Software",
+    "IDA Visual Analytics & Custom Reports",
+    "Dashboards"
+   ],
+   "route": "/app/services/forge/reports/dashboards",
+   "answer": "Composable dashboard grid with view and edit modes.",
+   "asks": [
+    "where is dashboards",
+    "how do I use dashboards",
+    "open dashboards"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "stella_report_dashboards",
+    "product": "forge",
+    "min_tier": null,
+    "addon": null,
+    "availability": "coming_soon",
+    "plan": null
+   },
+   "related": [
+    "stella_report_library",
+    "stella_report_builder",
+    "stella_report_scheduled",
+    "stella_report_exports"
+   ],
+   "tourStep": "forge.stella_report_dashboards",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "stella_report_scheduled",
+   "kind": "page",
+   "name": "Scheduled Reports",
+   "product": "forge",
+   "area": "Custom Software",
+   "section": "IDA Visual Analytics & Custom Reports",
+   "path": [
+    "Custom Software",
+    "IDA Visual Analytics & Custom Reports",
+    "Scheduled Reports"
+   ],
+   "route": "/app/services/forge/reports/scheduled",
+   "answer": "Schedule reports to run and deliver on a cadence.",
+   "asks": [
+    "where is scheduled reports",
+    "how do I use scheduled reports",
+    "open scheduled reports"
+   ],
+   "synonyms": [
+    "Scheduled Reports: set it, then check it worked"
+   ],
+   "feature": {
+    "key": "stella_report_scheduled",
+    "product": "forge",
+    "min_tier": null,
+    "addon": null,
+    "availability": "coming_soon",
+    "plan": null
+   },
+   "related": [
+    "stella_report_library",
+    "stella_report_builder",
+    "stella_report_dashboards",
+    "stella_report_exports"
+   ],
+   "tourStep": "forge.stella_report_scheduled",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "stella_report_exports",
+   "kind": "page",
+   "name": "Exports",
+   "product": "forge",
+   "area": "Custom Software",
+   "section": "IDA Visual Analytics & Custom Reports",
+   "path": [
+    "Custom Software",
+    "IDA Visual Analytics & Custom Reports",
+    "Exports"
+   ],
+   "route": "/app/services/forge/reports/exports",
+   "answer": "Export any saved report to CSV, Excel or PDF, and see everything that has run.",
+   "asks": [
+    "export a report",
+    "download a report",
+    "excel export"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "stella_report_exports",
+    "product": "forge",
+    "min_tier": null,
+    "addon": null,
+    "availability": "coming_soon",
+    "plan": null
+   },
+   "related": [
+    "stella_report_library",
+    "stella_report_builder",
+    "stella_report_dashboards",
+    "stella_report_scheduled"
+   ],
+   "tourStep": "forge.stella_report_exports",
+   "inMenu": true,
+   "parent": null
   },
   {
    "id": "argus_workflows",
@@ -9591,6 +9594,49 @@
    "inMenu": false,
    "parent": "stella_ia_insights_trends",
    "topic": "reports-close-month"
+  },
+  {
+   "id": "topic:custom-reports",
+   "kind": "topic",
+   "name": "Custom reports",
+   "product": "forge",
+   "area": "Custom Software",
+   "section": "IDA Visual Analytics & Custom Reports",
+   "path": [
+    "Custom Software",
+    "IDA Visual Analytics & Custom Reports",
+    "Report Builder"
+   ],
+   "route": "/app/services/forge/reports/builder",
+   "answer": "Your own reports, dashboards, scheduled reports and exports live in Custom Software → IDA Visual Analytics & Custom Reports → Report Builder, part of FORGE. Pick the data from your books and the fields, and it totals the numbers; save the report, pin it to a dashboard, send it on a schedule or export it. It is coming soon: a business that had saved a report in STELLA keeps using it there. Your accounting reports (profit and loss, balance sheet and the rest) are in STELLA, under Insights, Reports.",
+   "asks": [
+    "where did custom reporting go",
+    "build a report",
+    "custom report",
+    "where is the report builder",
+    "schedule a report",
+    "email a report every month",
+    "make a dashboard",
+    "export my data to excel",
+    "get my raw data",
+    "ida visual analytics"
+   ],
+   "synonyms": [
+    "Build your own reports in IDA Visual Analytics & Custom Reports"
+   ],
+   "feature": {
+    "key": "stella_report_builder",
+    "product": "forge",
+    "min_tier": null,
+    "addon": null,
+    "availability": "coming_soon",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "forge.stella_report_builder",
+   "inMenu": false,
+   "parent": "stella_report_builder",
+   "topic": "custom-reports"
   },
   {
    "id": "topic:arion-basics",

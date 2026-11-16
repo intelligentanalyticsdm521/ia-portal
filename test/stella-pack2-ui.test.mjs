@@ -29,7 +29,11 @@ const bills = read("pages/stella/StellaBillsPage.tsx");
 const assets = read("pages/stella/StellaAssetsPage.tsx");
 const budgets = read("pages/stella/StellaBudgetsPage.tsx");
 const salesTax = read("pages/stella/StellaSalesTaxPage.tsx");
-const reportsPage = read("pages/stella/StellaReportsPage.tsx");
+// 16 Nov 2026: the 23 Oct statements page (StellaReportsPage) is replaced by STELLA Insights > Reports on the
+// BI full table (Brandon: "the reports that your accountant would do like the QuickBooks reports should be
+// folded into STELLA Insights"); its Export, Print and 1099 parts moved unchanged to StellaReportActions.tsx and
+// the month, basis and actions are StellaIAInsights's (test/stella-insights-reports-parity.test.mjs).
+const reportsPage = [read("pages/stella/StellaReportActions.tsx"), read("pages/insights/ProductInsightsPages.tsx")].join(String.fromCharCode(10));
 const ten99 = read("pages/stella/Ten99Download.tsx");
 const deposits = read("pages/stella/DepositGroupingPanel.tsx");
 const txnsPage = read("pages/stella/StellaTransactionsPage.tsx");

@@ -118,6 +118,7 @@ import { ConsultingTenantWorkspacePage } from './pages/consulting/ConsultingTena
 import { ConsultingIntakeFormPage } from './pages/consulting/ConsultingIntakeFormPage';
 import { ForgeSoftwareRouter } from './pages/forge/ForgeSoftwareRouter';
 import { LegacyForgeRedirect } from './pages/forge/LegacyForgeRedirect';
+import { ForgeCustomReportsRoute } from './pages/forge/ForgeCustomReportsRoute';
 
 // Consultant workspace entry — captures /c/:tid → sessionStorage → /app.
 import { ConsultantWorkspaceEntry } from './app/ConsultantWorkspaceEntry';
@@ -625,6 +626,12 @@ export function App() {
                 pages at .../<screen>/<id>. One route serves every screen of
                 every build — each build declares its own in forgeSoftware.ts.
                 /app/services/forge_overview stays the LINE landing page. */}
+            {/* FORGE > Custom Reports (Brandon A10-2, 12 Nov 2026: custom reports have one home in FORGE;
+                behind config/featureFlags CUSTOM_REPORTS_IN_FORGE, off by default). STELLA's five
+                Custom Reporting screens at /app/services/forge/reports/<page>, still behind STELLA's
+                product gate and their stella_report_* plan walls (pages/forge/ForgeCustomReportsRoute).
+                Declared before the software route so "reports" is never read as a FORGE build. */}
+            <Route path="services/forge/reports/:page" element={<ForgeCustomReportsRoute />} />
             <Route path="services/forge/:software/*" element={<ForgeSoftwareRouter />} />
             {/* ARGUS > Connections > Webhooks (12 Nov 2026, Brandon: SPARK's Webhooks page moves into
                 ARGUS > Connections). It is still SPARK's feature, so it keeps SPARK's gate: the

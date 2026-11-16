@@ -80,8 +80,9 @@ const WAITING = new Set([
   "spark:",
   "oliver:",
   "stella:",
-  "stella:Insights",
 ]);
+// 16 Nov 2026 (Brandon: "Insights only has overview for STELLA where are the trending and reporting?"):
+// STELLA's Insights holds Overview, Trends and Reports, so it is no longer lone.
 
 describe("1. nothing on its own", () => {
   test("no section shows one row, except the ones waiting on Brandon", () => {

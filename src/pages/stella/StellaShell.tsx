@@ -38,6 +38,7 @@ export function StellaShell({
   loading,
   showRecord,
   onRecorded,
+  eyebrow,
   children,
 }: {
   title: string;
@@ -51,6 +52,9 @@ export function StellaShell({
    *  transactionId (when the API echoes it) lets a page mark the new row —
    *  the do-it-with-me walkthrough spotlights it via that marker. */
   onRecorded?: (msg: string, transactionId?: string) => void;
+  /** The small label above the title and its color: STELLA's by default. STELLA's custom reports
+   *  shown in FORGE say FORGE (lib/customReportsHome.ts, 16 Nov 2026). */
+  eyebrow?: { label: string; color: string };
   children: ReactNode;
 }) {
   // Phone (mobile app scope, 23 Oct 2026): the page fills the width with a
@@ -74,7 +78,7 @@ export function StellaShell({
         }}
       >
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: STELLA_RASPBERRY, letterSpacing: 0.4 }}>STELLA</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: eyebrow?.color ?? STELLA_RASPBERRY, letterSpacing: 0.4 }}>{eyebrow?.label ?? "STELLA"}</div>
           <div style={{ fontSize: 18, fontWeight: 700, color: "#0B1C24", marginTop: 2 }}>{title}</div>
           {subtitle && <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2 }}>{subtitle}</div>}
         </div>
