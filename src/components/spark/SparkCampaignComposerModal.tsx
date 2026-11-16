@@ -282,7 +282,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
   // is A, a copy with Subject B is B, and the test is created already running.
   const [abOn, setAbOn] = useState(false);
   const [subjectB, setSubjectB] = useState("");
-  const [abMetric, setAbMetric] = useState<AbMetric>("open_rate");
+  const [abMetric, setAbMetric] = useState<AbMetric>("click_rate");
   const [abSplit, setAbSplit] = useState<AbSplit>(100);
   /** The B campaign's id once it exists. */
   // A ref, not state: Save then Send in one click must see the B id that the
@@ -334,7 +334,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     setName(""); setSubject(""); setFromName(""); setFromEmail(""); setReplyTo("");
     setContentHtml(""); setContentText(""); setContentSms(""); setListId("");
     setSenderId(""); setSignatureId("");
-    setAbOn(false); setSubjectB(""); setAbMetric("open_rate"); setAbSplit(100);
+    setAbOn(false); setSubjectB(""); setAbMetric("click_rate"); setAbSplit(100);
     setBCampaignId(null); setAbTest(null); setIsBHalf(false);
     setEditStatus(null);
     setError(null);
@@ -432,7 +432,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           if (!t) return;
           setAbTest(t);
           setAbOn(true);
-          setAbMetric(t.winner_metric === "click_rate" ? "click_rate" : "open_rate");
+          setAbMetric(t.winner_metric === "open_rate" ? "open_rate" : "click_rate");
           setAbSplit(Number(t.split_pct) >= 100 ? 100 : 40);
           if (Number(t.variant_a_campaign_id) === Number(editCampaignId)) {
             setBCampaignId(Number(t.variant_b_campaign_id));
@@ -1199,8 +1199,8 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                                   disabled={!!abTest}
                                   className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-sm"
                                 >
-                                  <option value="open_rate">Opens</option>
-                                  <option value="click_rate">Clicks</option>
+                                  <option value="click_rate">Clicks (recommended)</option>
+                                  <option value="open_rate">Opens (Apple Mail inflates opens)</option>
                                 </select>
                               </div>
                               <div>

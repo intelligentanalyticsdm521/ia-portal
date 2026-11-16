@@ -14972,7 +14972,7 @@
     "New campaign > A/B test the subject line"
    ],
    "route": "/app/services/spark_campaigns",
-   "answer": "Switch it on in the composer, type Subject B, pick the winner by opens or clicks, and send half and half or to a test group with the winner going to the rest. The list shows an A/B badge with Results.",
+   "answer": "Switch it on in the composer, type Subject B, pick the winner by clicks (the default) or opens (Apple Mail inflates open counts), and send half and half or to a test group with the winner going to the rest. The list shows an A/B badge with Results.",
    "asks": [
     "how do I A/B test",
     "test two subject lines",
@@ -14981,7 +14981,7 @@
    "steps": [
     "Open a campaign (or press New campaign) and switch on A/B test the subject line.",
     "Type Subject B; the body and sender stay the same.",
-    "Pick the winner by opens or by clicks.",
+    "Pick the winner by clicks (the default, and the one to trust) or by opens (Apple Mail inflates open counts).",
     "Choose Everyone, half and half, or a test group (40% to start) with the winner sent to the rest.",
     "After it sends, the A/B badge's Results shows both subjects and the winner."
    ],

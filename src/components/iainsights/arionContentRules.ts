@@ -32,7 +32,7 @@ export const CONTENT_RULES: InsightRule[] = [
       const homeViews = Number(home?.views || home?.pageviews || 0);
       const share = total > 0 ? Math.round((homeViews / total) * 100) : 0;
       if (share > 60) return `The homepage receives ${share}% of all pageviews (${fmt(homeViews)} of ${fmt(total)}). Most visitors see only this one page. The homepage is functioning as a brochure, not a funnel: visitors aren't being routed to deeper content that would extend session depth and engagement.`;
-      if (share > 40) return `Homepage is ${share}% of pageviews: concentrated traffic but a meaningful tail is reaching deeper pages. Add more "Next..." style inline CTAs from the homepage to specific service / blog destinations.`;
+      if (share > 40) return `Homepage is ${share}% of pageviews: concentrated traffic but a meaningful tail is reaching deeper pages. Add links from the homepage to the specific service and blog pages you want people to reach next.`;
       return `Homepage is ${share}% of pageviews: your content is well-distributed across the site. Visitors are entering on many different pages.`;
     },
   },
@@ -48,7 +48,7 @@ export const CONTENT_RULES: InsightRule[] = [
       const total = pages.reduce((s: number, p: any) => s + Number(p.views || p.pageviews || 0), 0);
       const top5 = pages.slice(0, 5).reduce((s: number, p: any) => s + Number(p.views || p.pageviews || 0), 0);
       const top5Pct = total > 0 ? Math.round((top5 / total) * 100) : 0;
-      if (top5Pct > 80) return `Your top 5 pages account for ${top5Pct}% of all pageviews: classic 80/20 concentration. The remaining ${pages.length - 5} pages compete for ${100 - top5Pct}% of attention. Either consolidate the long tail into the top performers, or invest in 2-3 page-2 candidates to broaden the funnel.`;
+      if (top5Pct > 80) return `Your top 5 pages account for ${top5Pct}% of all pageviews: most visits go to a handful of pages. The other ${pages.length - 5} pages share the remaining ${100 - top5Pct}%. Either fold the weakest of them into your strongest pages, or pick a few of the others to improve so more visitors have somewhere to go next.`;
       return `Top 5 pages = ${top5Pct}% of pageviews: well-distributed across the site.`;
     },
   },
@@ -67,7 +67,7 @@ export const CONTENT_RULES: InsightRule[] = [
       );
       const top = pages[0];
       if (!top) return "";
-      return `Your top page is ${top.path || top.url || "(unknown)"} with ${fmt(Number(top.views || top.pageviews || 0))} pageviews. Protect this with quarterly content refreshes and watch its bounce rate: your top page is your highest-risk single point of failure.`;
+      return `Your top page is ${top.path || top.url || "(unknown)"} with ${fmt(Number(top.views || top.pageviews || 0))} pageviews. It is worth keeping accurate: review it whenever your prices, services or contact details change, and watch its bounce rate, because so many of your visits depend on it.`;
     },
   },
   {
@@ -89,9 +89,9 @@ export const CONTENT_RULES: InsightRule[] = [
       const cv = Number(contact?.views || contact?.pageviews || 0);
       const total = Number(c.ga4?.summary?.totalSessions || 0);
       const share = total > 0 ? ((cv / total) * 100).toFixed(1) : "0";
-      return `The /contact page receives only ${cv} views from ${fmt(total)} sessions (${share}%): meaning ${(100 - Number(share)).toFixed(1)}% of visitors never see your primary conversion page. Content is not guiding visitors toward contact.`;
+      return `The /contact page receives only ${cv} views from ${fmt(total)} sessions (${share}%): so most visitors never reach your main contact page. IDA's guideline is that a page people read should point them to the next step.`;
     },
-    action: () => `Add inline "Get a quote →" links inside the top 5 service-page paragraphs (not just buttons). Content links drive ~3x higher click-through than nav links because they appear at the moment of interest.`,
+    action: () => `Add plain-language "Get a quote" links inside the text of your main service pages, in the sentence where a reader is ready to act, not only in buttons or the menu. Use clear link text that says where it goes.`,
   },
 
   // ─── 404 Detection ────────────────────────────────────────────────
@@ -109,7 +109,7 @@ export const CONTENT_RULES: InsightRule[] = [
       const pages = c.ga4?.topPages || [];
       const notFound = pages.filter((p: any) => /not found|404|page.not.found/i.test(p.title || ""));
       const sum = notFound.reduce((s: number, p: any) => s + Number(p.views || p.pageviews || 0), 0);
-      return `${sum} pageviews landed on 404 / "Page not found" pages this period. Each 404 is a visitor who clicked a link and got rejected: they're high-intent and you're losing them at the worst possible moment.`;
+      return `${sum} pageviews landed on 404 / "Page not found" pages this period. Each one is a visitor who followed a link and found nothing.`;
     },
     action: () => `Identify the 404 URL paths in GA4 and either (1) restore the page, (2) 301-redirect to the closest current page, or (3) fix the broken inbound link.`,
   },
@@ -126,10 +126,10 @@ export const CONTENT_RULES: InsightRule[] = [
       const wc = c.plugin?.wordCount;
       const avg = Number(wc?.avg_words || 0);
       const posts = Number(wc?.posts_counted || 0);
-      if (avg < 300) return `Avg post depth is ${avg} words across ${posts} posts. Most posts are under the 500-word threshold most search engines treat as "thin content." Thin posts rarely rank for competitive terms.`;
-      if (avg < 600) return `Avg post depth is ${avg} words: passable but below the 800-1500 range that performs best for service-business content. Updating shorter posts with new sections (FAQ, examples, before/after) typically lifts search performance.`;
-      if (avg < 1500) return `Avg post depth is ${avg} words: solid mid-length content. This is the proven range for service-business content; maintain it.`;
-      return `Avg post depth is ${avg} words: long-form. Strong for E-E-A-T signals and complex topics. Confirm visitor engagement (scroll depth, time on page) matches the length; if not, consider breaking into series.`;
+      if (avg < 300) return `Avg post depth is ${avg} words across ${posts} posts. Google has no preferred word count and says length alone does not affect ranking, but posts this short often do not answer the question fully. IDA's short-post line is 300 words, as a prompt to check that each one gives the reader a complete answer.`;
+      if (avg < 600) return `Avg post depth is ${avg} words: on the short side. Google has no preferred word count, so length is not the goal: check that each post fully answers the question it is about. If a post leaves questions open, add what is missing (a short FAQ, an example, a before and after).`;
+      if (avg < 1500) return `Avg post depth is ${avg} words: a reasonable length. Google does not set a word count, so keep each post as long as it takes to answer the question well and no longer.`;
+      return `Avg post depth is ${avg} words: long-form. That suits complex topics, but length alone does not help a post in search. Check that visitors actually read to the end (scroll depth, time on page); if they do not, consider splitting it into a short series.`;
     },
   },
   {
@@ -149,9 +149,9 @@ export const CONTENT_RULES: InsightRule[] = [
       const thin = Number(wc?.buckets?.thin?.count || 0);
       const total = Number(wc?.posts_counted || 1);
       const ratio = Math.round((thin / total) * 100);
-      return `${ratio}% of posts are under 500 words (${thin} of ${total}). Thin content rarely ranks for competitive terms: these posts are diluting your site's overall strength in search. Either expand them with depth (FAQs, case examples, internal links) or noindex them.`;
+      return `${ratio}% of posts are under 500 words, which is IDA's short-post line (${thin} of ${total}). Google has no minimum word count; what it warns about is pages with little original value for the reader. Review these posts, and for each one either add what is missing (FAQs, real examples from your work, links to your service pages) or, if it has no reason to exist, remove it or point it to a better page.`;
     },
-    action: () => `List all thin posts, sorted by current traffic descending. Expand the top 3 to 800+ words with FAQ sections, before/after comparisons, or service-specific examples. Noindex or consolidate the rest.`,
+    action: () => `List the short posts, busiest first. For each one, ask whether it fully answers the reader's question; if not, add the missing parts, such as an FAQ, a before and after, or an example from a real job. Remove or redirect the ones that no longer help anyone.`,
   },
 
   // ─── Content Freshness ────────────────────────────────────────────
@@ -172,9 +172,9 @@ export const CONTENT_RULES: InsightRule[] = [
       const stale = Number(age?.stale?.count || 0);
       const total = (age.fresh?.count || 0) + (age.current?.count || 0) + (age.aging?.count || 0) + stale;
       const ratio = Math.round((stale / total) * 100);
-      return `${ratio}% of your content library (${stale} of ${total} pieces) is over 1 year old. Stale content loses rankings to fresher competitors regardless of how good the original was. Refreshing top-traffic aging pages typically recovers 30-50% of lost rankings within 60 days.`;
+      return `${ratio}% of your content library (${stale} of ${total} pieces) is over 1 year old. Older posts are not penalized for their age, but facts in them (prices, codes, products, contact details) go out of date, and Google says to keep content accurate and useful. Review the busiest old posts first.`;
     },
-    action: () => `Identify the top 10 stale posts by current organic traffic. Refresh each with: updated statistics, new section, current-year date in the URL/title, and 2-3 new internal links. Re-check positions in 60 days.`,
+    action: () => `List your older posts, busiest first. For each one, fix anything that is no longer true, add what has changed, and link it to your current service pages. Show an "Updated" date only when you really changed the post, and keep its web address the same (changing it needs a redirect). Check its clicks and position again after a few weeks.`,
   },
   {
     id: "content.freshness.healthy",
@@ -194,7 +194,7 @@ export const CONTENT_RULES: InsightRule[] = [
       const total = (age.fresh?.count || 0) + (age.current?.count || 0) + (age.aging?.count || 0) + (age.stale?.count || 0);
       const fresh = (age.fresh?.count || 0) + (age.current?.count || 0);
       const ratio = Math.round((fresh / total) * 100);
-      return `${ratio}% of your library is under 90 days old: an above-average content-freshness signal to Google. Maintain the publishing cadence; freshness compounds for E-E-A-T scoring.`;
+      return `${ratio}% of your library is under 90 days old: most of your content has been published or updated recently. Google does not score freshness on its own, so what matters is that what you publish stays accurate and helpful. Keep reviewing posts when your facts change.`;
     },
   },
   {
@@ -207,8 +207,8 @@ export const CONTENT_RULES: InsightRule[] = [
       const age = c.plugin?.age;
       return age && Number(age.fresh?.count || 0) === 0;
     },
-    observation: () => `Zero posts published in the last 30 days. Search algorithms reward sites with consistent publishing cadence; a quiet content footprint signals to Google that the site may be neglected.`,
-    action: () => `Publish at least 1 post per month, ideally 2. Even a 600-word service-specific FAQ or case-study format is enough to maintain freshness signals.`,
+    observation: () => `No posts were published in the last 30 days. Google gives no publishing schedule and does not reward posting for its own sake, but a site that has gone quiet can look neglected to the people who visit it.`,
+    action: () => `Post at a pace you can keep up with real quality. IDA's guideline is about one useful post a month, such as an answer to a question customers ask you or a short job story.`,
   },
 
   // ─── SEO Health (Plugin) ──────────────────────────────────────────
@@ -222,9 +222,9 @@ export const CONTENT_RULES: InsightRule[] = [
     observation: (c) => {
       const score = Math.round(Number(c.plugin?.seoAgg?.seo?.avg_seo_score || 0));
       if (score >= 80) return `Average Rank Math SEO score across the library is ${score}/100: strong on-page SEO discipline. Posts are well-optimized for title, meta, headings, and internal linking.`;
-      if (score >= 60) return `Average Rank Math SEO score is ${score}/100: passable but with room to improve. Most lift comes from (1) ensuring every post has a focus keyword, (2) including the keyword in the first paragraph, and (3) adding 3+ internal links per post.`;
-      if (score >= 40) return `Average Rank Math SEO score is ${score}/100: significant on-page issues. Most posts are missing focus keywords, meta descriptions, or both. Fixing these systematically lifts rankings even without content changes.`;
-      return `Average Rank Math SEO score is ${score}/100: critical on-page SEO gaps. Posts are publishing without title tag optimization, meta descriptions, or focus-keyword configuration. This is a measurable headwind on every ranking.`;
+      if (score >= 60) return `Average Rank Math SEO score is ${score}/100: passable but with room to improve. Most of the gain comes from (1) giving every post a focus keyword, (2) using it in the first paragraph, and (3) linking each post to your related service pages.`;
+      if (score >= 40) return `Average Rank Math SEO score is ${score}/100: significant on-page issues. Most posts are missing focus keywords, meta descriptions, or both. Fixing these gives search engines clearer information about each page.`;
+      return `Average Rank Math SEO score is ${score}/100: critical on-page SEO gaps. Posts are going out without proper titles, descriptions or a focus keyword, which makes it harder for search engines and readers to tell what each post is about.`;
     },
   },
   {
@@ -240,9 +240,9 @@ export const CONTENT_RULES: InsightRule[] = [
     observation: (c) => {
       const detail = c.plugin?.seoDetail?.posts || [];
       const low = detail.filter((p: any) => Number(p.seo_score) > 0 && Number(p.seo_score) < 50);
-      return `${low.length} post${low.length === 1 ? " has" : "s have"} Rank Math SEO scores below 50. These are publishing without basic on-page optimization: the highest-leverage fixes are usually focus keyword + meta description + heading hierarchy.`;
+      return `${low.length} post${low.length === 1 ? " has" : "s have"} Rank Math SEO scores below 50. These are going out without the basics: the quickest fixes are usually a focus keyword, a description and a clear heading order.`;
     },
-    action: () => `Sort posts by current organic traffic descending. Fix the on-page SEO for the top 5 with low scores first: that's where the click recovery is highest.`,
+    action: () => `Sort posts by current search traffic, busiest first, and fix the low-scoring ones with the most visitors first, since they affect the most people.`,
   },
 
   // ─── Content Velocity (Pace) ──────────────────────────────────────
@@ -258,9 +258,9 @@ export const CONTENT_RULES: InsightRule[] = [
     },
     observation: (c) => {
       const pace = Number(c.plugin?.pace?.posts_per_month || 0);
-      return `Publishing pace is ${pace.toFixed(1)} posts per month. Search algorithms reward sites with consistent publishing cadence; sub-monthly cadence signals neglect. Aim for at least 2 posts per month even if shorter: consistency outranks length for freshness scoring.`;
+      return `Publishing pace is ${pace.toFixed(1)} posts per month. Google gives no publishing schedule and says not to publish a lot of content just hoping some of it ranks. Post at the pace you can keep up with real quality; IDA's guideline is about one useful post a month.`;
     },
-    action: () => `Set a recurring calendar block (e.g. first Friday of every month, 90 min) for writing one service-specific FAQ or case study. Format-fixed cadence beats writing-when-inspired by 10x.`,
+    action: () => `Set a recurring calendar block (for example the first Friday of every month) for writing one useful post, such as an answer to a question customers ask you or a short job story. A regular slot makes it easier to keep going.`,
   },
   {
     id: "content.velocity.pace_healthy",
@@ -274,7 +274,7 @@ export const CONTENT_RULES: InsightRule[] = [
     },
     observation: (c) => {
       const pace = Number(c.plugin?.pace?.posts_per_month || 0);
-      return `Publishing ${pace.toFixed(1)} posts per month: healthy cadence. Consistent monthly publishing is the single biggest content-freshness signal you control.`;
+      return `Publishing ${pace.toFixed(1)} posts per month: a steady pace. Keep each post useful and accurate; the pace itself is not a ranking factor Google has confirmed.`;
     },
   },
 
@@ -289,9 +289,9 @@ export const CONTENT_RULES: InsightRule[] = [
     observation: (c) => {
       const decay = c.seoDecay?.decaying || [];
       const biggest = decay[0];
-      return `${decay.length} page${decay.length === 1 ? "" : "s"} dropped in rankings this period. ${biggest.url || `"${biggest.keyword}"`} fell from position ${biggest.priorPosition} to ${biggest.currentPosition}: a drop of ${biggest.change} places. Content decay is typically caused by newer, fresher competitor content outranking older posts.`;
+      return `${decay.length} page${decay.length === 1 ? "" : "s"} dropped in rankings this period. ${biggest.url || `"${biggest.keyword}"`} fell from position ${biggest.priorPosition} to ${biggest.currentPosition}: a drop of ${biggest.change} places. Common reasons are that the information is out of date, that other sites now answer the question better, or that searches for the topic have changed.`;
     },
-    action: () => `Update the decaying pages with current statistics, a new section, and a publish-date refresh. Recovery typically takes 2-4 weeks; faster if you also acquire 1-2 new links to the refreshed pages.`,
+    action: () => `Review each page that dropped. Fix anything that is out of date, add what a reader would now expect, and link it to your current service pages. Show an "Updated" date only when you really changed the page. Check its position again after a few weeks.`,
   },
   {
     id: "content.decay.none",
@@ -363,7 +363,7 @@ export const CONTENT_RULES: InsightRule[] = [
       const pages = Number(c.plugin?.seoAgg?.seo?.pages || 0);
       const total = posts + pages;
       if (total === 0) return "";
-      if (posts === 0) return `Zero blog posts on the site (${pages} static pages). Static-page-only sites cap their organic-growth potential: every blog post is a new query opportunity that static pages can't replicate. Consider adding even a small blog (FAQ + case studies) to broaden search surface area.`;
+      if (posts === 0) return `Zero blog posts on the site (${pages} static pages). A site with only fixed pages has fewer ways to answer the questions customers search for. Consider a small blog with answers to common questions and short job stories.`;
       if (posts > pages * 5) return `Blog-heavy content profile (${posts} posts vs ${pages} pages). Strong for organic growth as long as posts are converting; verify the blog→contact path exists.`;
       return `${posts} blog posts + ${pages} static pages. Balanced content mix.`;
     },
@@ -382,7 +382,7 @@ export const CONTENT_RULES: InsightRule[] = [
     },
     observation: (c) => {
       const orphans = c.plugin?.risk?.orphan_pages || [];
-      return `${orphans.length} page${orphans.length === 1 ? " is" : "s are"} orphaned: no internal links point to ${orphans.length === 1 ? "it" : "them"}. Google deprioritizes orphaned pages and they accumulate no internal authority. Either link to them from related content or noindex them.`;
+      return `${orphans.length} page${orphans.length === 1 ? " is" : "s are"} orphaned: no internal links point to ${orphans.length === 1 ? "it" : "them"}. Google finds most pages by following links, so a page with no links to it is hard to find. Either link to it from related pages or, if it is not needed, remove it.`;
     },
   },
 
@@ -417,7 +417,7 @@ export const CONTENT_RULES: InsightRule[] = [
     appliesWhen: (c) => Number(c.ga4?.summary?.totalSessions || 0) < 100,
     observation: (c) => {
       const ses = Number(c.ga4?.summary?.totalSessions || 0);
-      return `${ses} sessions this period: too thin for page-level engagement analysis. Patterns called out here are directional; revisit once you're sustaining 300+ sessions/month.`;
+      return `${ses} sessions this period: too thin for page-level engagement analysis. Treat the patterns here as hints, and look again once your site has more visits.`;
     },
   },
 ];

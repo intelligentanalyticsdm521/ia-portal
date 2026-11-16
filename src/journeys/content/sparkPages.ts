@@ -214,7 +214,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "A/B test the subject line",
         body:
-          "In the composer, switch on A/B test the subject line, type Subject B, and pick the winner by opens or clicks. Send it half and half, or to a test group with the winner going to the rest. The list shows an A/B badge; its Results shows both subjects and the winner.",
+          "In the composer, switch on A/B test the subject line, type Subject B, and pick the winner by clicks (the default, because Apple Mail inflates open counts) or by opens. Send it half and half, or to a test group with the winner going to the rest. The list shows an A/B badge; its Results shows both subjects and the winner.",
         targetSelector: '[data-tour="campaign-ab-badge"], [data-tour="new-campaign"]',
         placement: "bottom",
       },

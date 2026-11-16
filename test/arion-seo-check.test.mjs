@@ -11,17 +11,17 @@ import { iaSampleSite } from "../src/design/samples/iaHome.ts";
 const words = (n) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
 
 test("a compiled page: title, description, one main heading, words, pictures, links", () => {
-  const html = `<html><head><title>Lawn care in Ankeny, Iowa | Summit Lawn</title><meta name="description" content="${"d".repeat(120)}"></head><body><main><h1>Lawn care</h1><h2>Mowing</h2><p>${words(320)}</p><img src="/a.png" alt="A lawn"><img src="/b.png" alt=""><a href="/contact/">Contact</a><a href="https://x.example">x</a></main></body></html>`;
+  const html = `<html><head><title>Lawn care in Ankeny, Iowa | Summit Lawn</title><meta name="description" content="${"d".repeat(120)}"></head><body><main><h1>Lawn care</h1><h2>Mowing</h2><p>${words(320)}</p><img src="/a.png" alt="A lawn"><img src="/b.png" alt=""><img src="/c.png"><a href="/contact/">Contact</a><a href="https://x.example">x</a></main></body></html>`;
   const f = factsFromHtml(html, "/lawn-care/");
   assert.equal(f.title, "Lawn care in Ankeny, Iowa | Summit Lawn");
   assert.equal(f.h1, 1);
   assert.equal(f.subheadings, 1);
   assert.ok(f.words >= 320);
-  assert.deepEqual([f.images, f.imagesWithoutAlt, f.internalLinks], [2, 1, 1]);
+  assert.deepEqual([f.images, f.imagesWithoutAlt, f.internalLinks], [3, 1, 1]);
   assert.equal(f.slug, "lawn-care");
   const s = scoreSeo(f);
   assert.equal(s.checks[0].id, "alt", "the worst check first");
-  assert.match(s.checks[0].words, /1 of 2 pictures have no description/);
+  assert.match(s.checks[0].words, /1 of 3 pictures have no alt text at all/);
   assert.ok(s.score >= 80 && s.score < 100);
 });
 
@@ -45,7 +45,7 @@ test("a post: the focus search in the title, description, start and address; non
   assert.match(none.checks[0].words, /Choose the search this post should be found for/);
   const wrong = scoreSeo(factsFromPost({ ...post, focusKeyword: "snow removal" }));
   assert.equal(wrong.checks.find((c) => c.id === "keyword-title").ok, false);
-  assert.equal(scoreSeo(factsFromPost({ ...post, bodyHtml: "<p>Short</p>" })).checks.find((c) => c.id === "words").words, "It has 1 words; 300 or more give search engines something to rank.");
+  assert.equal(scoreSeo(factsFromPost({ ...post, bodyHtml: "<p>Short</p>" })).checks.find((c) => c.id === "words").words, "It has 1 words; IDA's guideline is 300 or more so the page can answer the question (Google has no preferred word count).");
 });
 
 test("the Pages list: every page of the design checked; an entrance effect on the first screen is a speed warning", () => {
@@ -58,4 +58,15 @@ test("the Pages list: every page of the design checked; an entrance effect on th
   const r = checkPages(slow)[0];
   assert.equal(r.lcpMs, 1200);
   assert.ok(r.advice.some((a) => /hold the main content back 1200 ms/.test(a)));
+});
+
+test("alt: an empty alt (decorative picture) passes; only a missing alt attribute fails", () => {
+  const f = (imgs) => factsFromHtml(`<html><head><title>t</title></head><body><main><h1>x</h1>${imgs}</main></body></html>`, "/x/");
+  assert.equal(f('<img src="/a.png" alt="">').imagesWithoutAlt, 0, "empty alt is decorative, correct");
+  assert.equal(f("<img src='/a.png' alt=''>").imagesWithoutAlt, 0, "single quotes");
+  assert.equal(f('<img src="/a.png" alt="A lawn">').imagesWithoutAlt, 0);
+  assert.equal(f('<img src="/a.png">').imagesWithoutAlt, 1, "missing alt fails");
+  assert.equal(f('<img src="/a.png" data-alt="x">').imagesWithoutAlt, 1, "data-alt is not alt");
+  const s = scoreSeo(f('<img src="/a.png" alt="">'));
+  assert.equal(s.checks.find((c) => c.id === "alt").ok, true);
 });

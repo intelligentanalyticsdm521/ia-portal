@@ -45,7 +45,8 @@ function bodyFacts(html: string) {
     subheadings: (html.match(/<h[2-3]\b/gi) || []).length,
     words: wordsOf(text),
     images: imgs.length,
-    imagesWithoutAlt: imgs.filter((t) => !/\balt\s*=\s*"[^"]*\S[^"]*"/i.test(t)).length,
+    // Only a MISSING alt attribute counts. An empty alt (alt="") is the correct markup for a decorative picture (W3C WCAG H67), so it passes.
+    imagesWithoutAlt: imgs.filter((t) => !/[\s"'/]alt(?=[\s=/>])/i.test(t)).length,
     internalLinks: [...html.matchAll(/<a\b[^>]*\bhref\s*=\s*"([^"]*)"/gi)].filter((m) => /^(\/(?!\/)|\.\.?\/|#)/.test(m[1]) && m[1] !== '#').length,
     lead: text.split(' ').slice(0, 120).join(' ').toLowerCase(),
   };
@@ -91,9 +92,9 @@ export function scoreSeo(f: SeoFacts): SeoScore {
   add('description', dl > 0, 10, 'It has a description for search results.', 'Write a description for search results (one or two sentences).');
   add('description-length', dl >= 70 && dl <= 160, 10, `The description is a good length (${dl} characters).`, dl === 0 ? 'A description of 70 to 160 characters shows in full in search results.' : dl < 70 ? `The description is short (${dl} characters): aim for 70 to 160.` : `The description is long (${dl} characters): search results cut it after about 160.`);
   add('h1', f.h1 === 1, 10, 'It has one main heading.', f.h1 === 0 ? 'Give the page one main heading (Heading, level H1).' : `It has ${f.h1} main headings: keep one, make the others smaller.`);
-  add('words', f.words >= minWords, 10, `It has enough words (${f.words}).`, `It has ${f.words} words; ${minWords} or more give search engines something to rank.`);
+  add('words', f.words >= minWords, 10, `It has enough words (${f.words}).`, `It has ${f.words} words; IDA's guideline is ${minWords} or more so the page can answer the question (Google has no preferred word count).`);
   if (f.words >= 300) add('subheadings', f.subheadings > 0, 5, 'Subheadings break it up.', 'Break a long page up with subheadings.');
-  add('alt', f.imagesWithoutAlt === 0, 10, f.images ? 'Every picture is described.' : 'No pictures to describe.', `${f.imagesWithoutAlt} of ${f.images} pictures have no description (people who cannot see them, and search engines, read it).`);
+  add('alt', f.imagesWithoutAlt === 0, 10, f.images ? 'Every picture is described.' : 'No pictures to describe.', `${f.imagesWithoutAlt} of ${f.images} pictures have no alt text at all (people who cannot see them, and search engines, read it). Describe each one; for a picture that is only decoration, leave the alt text empty on purpose.`);
   add('links', f.internalLinks > 0, 5, 'It links to another page of the website.', 'Link to another page of your website (services, contact).');
   const home = f.kind === 'page' && f.slug === '';
   add('address', home || (f.slug.length > 0 && f.slug.length <= 60 && !/\d{4,}/.test(f.slug)), 5, home ? 'It is the home page.' : 'The address is short and readable.', 'Make the address short and readable (a few words, no long numbers).');
