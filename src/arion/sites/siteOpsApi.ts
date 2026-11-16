@@ -100,6 +100,8 @@ export interface CommentsState {
 export interface PublishResult {
   releaseId: string; version: number; env: PublishEnv; kind: string; status: string;
   files: number; bytes: number; uploaded: number; removed: number; unchanged: number; url: string | null;
+  /** The Hostinger CDN purge after a live publish (arion-api lib/sitePublish/cdnPurge.js); absent from an older arion-api. `note` is set only when it failed. */
+  cdn?: { status: 'purged' | 'no_cdn' | 'skipped' | 'failed'; note: string | null } | null;
 }
 
 export interface ReleaseRow {

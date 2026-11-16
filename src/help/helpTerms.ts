@@ -598,7 +598,7 @@ export const FEATURE_HOME: { byKey: Record<string, string>; byGroup: Record<stri
 export const FEATURE_TERMS: Record<string, PageTerm> = {
   spark_sms: T("Text messages: text campaigns, texts from workflows and two-way texting. Needs texting consent and a registered number.", ["can I send texts", "text my customers", "sms"]),
   spark_email_studio: T("Design custom, branded emails in Email Studio: New campaign > Email Studio, Newsletter Studio's issues, and a workflow's Send an email step. View as shows Gmail, Outlook, Apple Mail and a phone; Send me a test mails it to you; the checks keep it out of spam. Email Basic writes quick text emails on every plan.", ["how do I design an email", "make a branded email", "email template designer", "email builder", "html email"], { synonyms: ["email designer", "designed email", "email basic"] }),
-  flows_active_limit: T("How many workflows can be switched on at once on your plan.", ["how many journeys can I have", "workflow limit"]),
+  flows_active_limit: T("How many workflows can be switched on at once on your plan: 3 on ARGUS Standard, 10 on Pro and 50 on Business. Pro and Business are also included with any Pro or Business plan on any product.", ["how many journeys can I have", "workflow limit", "how many workflows do I get", "argus plans"]),
   ai_features: T("AI writing, images and answers across the platform; they use your monthly AI and agent usage.", ["ai features", "can I use ai"]),
   spark_journey_schedule_trigger: T("Starts a workflow on a schedule, like every Tuesday at 9:00.", ["run a journey on a schedule"]),
   spark_journey_rescore_weekly: T("Scores everyone again each week inside a workflow.", ["rescore weekly"]),
