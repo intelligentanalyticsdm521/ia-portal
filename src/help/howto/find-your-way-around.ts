@@ -114,5 +114,15 @@ export const TOPIC: HelpTopic = {
         "You can also press I'm stuck in the bubble at any time to open the ticket form.",
       ],
     },
+    {
+      heading: "Where to find: the consulting workspace (for a consultant or agency)",
+      asks: ["where are my consulting projects", "where do I keep documents for my clients", "where are the deliverables I made for a client"],
+      steps: [
+        "Consulting is the workspace of a consultant or agency, with its clients. Open Consulting → Projects for the project list: filter it by status, client or category, newest activity first, and click a row to open the whole project.",
+        "Open Consulting → Deliverables for the library of what was made: logos, code, copy and designs, from projects and from files uploaded on their own.",
+        "Open Consulting → Document Library for the consultant's own forms, proposals, reports and scopes of work, with an intake form builder.",
+        "Open Consulting → Clients for every client business. A click opens that client's workspace, scoped to their business.",
+      ],
+    },
   ],
 };

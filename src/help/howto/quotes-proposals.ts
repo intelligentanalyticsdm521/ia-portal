@@ -26,9 +26,10 @@ export const TOPIC: HelpTopic = {
     "make a proposal by asking argus",
     "ask argus for a proposal",
     "standard text for a service",
+    "how do I add a line to a quote",
   ],
   minutes: 5,
-  updated: "2026-11-11",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What quotes and proposals are",
@@ -90,6 +91,39 @@ export const TOPIC: HelpTopic = {
         "A proposal opens in Document Studio, the same Design Studio as Website, Email and Newsletter Studio: widgets on the left (the Basic ones, the General ones, and the Document ones: Product Cards, Product Line Items, Totals, Signature, Property Maps, Custom Field, Terms), the document in the middle, and on the right This proposal (customer, the locations it covers, Good until, the total) with nothing selected, or the selected part's settings. Print / Save as PDF prints it.",
         "What you change on a part's Style tab (size, weight, color, spacing, a section's background) is on the customer's copy and the PDF they sign too, exactly as you see it in Document Studio.",
         "Duplicate on an open quote copies it into a new draft. Delete removes a quote; a proposal already sent to a customer is archived instead, so the record of what you offered is kept.",
+      ],
+    },
+    {
+      heading: "Steps: add priced lines and payment milestones",
+      asks: ["how do I add items from my catalog to a quote", "how do I put in a custom price line", "how do I take a deposit and then payments on a proposal"],
+      steps: [
+        "Open Invoicing & Administration → Billing → Quotes & Proposals and start a quote, or open a draft.",
+        "To add a priced line, click + Add line item and pick from your catalog. Nothing in the list that fits? Use + Add custom line and type the description and price.",
+        "To take a line off, click Remove this line at the end of its row.",
+        "To split a proposal into payments, set the milestones: click + Add milestone for each one, give its share in percent, and click Save milestones. The shares must add up to 100.",
+        "The customer sees the lines and milestones when you send it.",
+      ],
+    },
+    {
+      heading: "Steps: charge the card for a finished milestone",
+      asks: ["how do I bill the next stage of a project", "what does approve this step do", "how do I collect the second payment on a proposal"],
+      steps: [
+        "When the work for a milestone is done, open the proposal in Invoicing & Administration → Billing → Quotes & Proposals and click Approve this step on that milestone.",
+        "Check the step's name and amount. Confirm + Charge sends the charge to the customer's card on file. If the card needs the customer to confirm, they get an email and the charge continues once they do.",
+        "If it fails, the box shows why and a Retry button. Cancel closes it without charging anyone.",
+        "This moves real money, so only press Confirm + Charge when the step is truly done and the amount is right.",
+      ],
+    },
+    {
+      heading: "Steps: build a proposal in Proposal Studio (customer, terms, plans and rows)",
+      asks: ["how do I add my terms to a proposal", "how do I change the customer on a proposal", "how do I put a price table in a proposal"],
+      steps: [
+        "Open Invoicing & Administration → Billing → Quotes & Proposals, start a proposal and open it in Proposal Studio. The Customer line at the top shows who it is for. Click Change (hover text: Choose a different customer) to pick someone else.",
+        "Click Add terms to pick your saved terms: tick the clauses you want and click the button that says how many (for example Add 2 terms).",
+        "A ready-made section called Choose your plan sets out your plans as a heading, a paragraph and a row of product cards. Add it from the section list.",
+        "For a table of items and prices, add the table block and click Add a row (hover text: Add another row to this list) for each extra line. Leave a row's words empty and it is dropped.",
+        "To start a new paragraph in a text block, use the New paragraph button in the text controls, or press Enter.",
+        "Check the preview, then send it. See Make and send a proposal for the sending steps.",
       ],
     },
   ],

@@ -41,7 +41,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open CRM & Marketing → Capture → Landing Pages and click + New page.",
         "Type the page's address (Slug), an Internal name only you see and the Page title the browser tab shows. Click Create it and start building.",
-        "Landing Page Studio opens on the start screen every studio has: click a template (Contact and hours, Seasonal offer, Services overview and more) and press Load, or press Start from an empty page.",
+        "Landing Page Studio opens on the start screen every studio has: click a template under Start your landing page (Contact and hours, Seasonal offer, Services overview and more) and press Load, or press Start from an empty page.",
         "Build the page in the Design Studio: widgets on the left (click one to add it, or drag it onto the page), the page in the middle, and the selected part's Content, Style and Advanced on the right. Desktop, Tablet and Phone show it at each width.",
         "Click Save draft to keep it. It is not live until you publish it.",
       ],

@@ -15,7 +15,7 @@ export const TOPIC: HelpTopic = {
   title: "Add another website",
   short: "Add a website",
   answer:
-    "Add a website adds another website to your business: for a new location, another brand or service, or a different business. It opens from + Add a website beside the website name at the top of every page in {path}. Six steps: who it is for, its brand, its domain (a new one, or one you already own), a few details filled in from your first website, the checkout with the price for your plan, and Done. The new website is built for you with AI in Website Studio. IDA Free has one website; Standard and up can add more.",
+    "Add another website adds another website to your business: for a new location, another brand or service, or a different business. It opens from + Add a website beside the website name at the top of every page in {path}. Six steps: who it is for, its brand, its domain (a new one, or one you already own), a few details filled in from your first website, the checkout with the price for your plan, and Done. The new website is built for you with AI in Website Studio. IDA Free has one website; Standard and up can add more.",
   learn: "To learn how to add another website:",
   path: ["Digital Presence", "Website", "Overview"],
   open: { label: "Open Add a website", route: "/app/sites/new" },
@@ -53,6 +53,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Brand (step 2)",
       steps: [
+        "Add another website is the page this opens, from + Add a website beside the website picker.",
         "Use our current brand: the same logo, colors and fonts.",
         "Same family, new name: the colors and fonts stay; type the new name under Business name.",
         "A new brand: type its Business name and pick its Feel (Premium and calm, or Friendly and local). The colors and fonts are suggested for its industry; add its logo in Website Studio afterwards.",

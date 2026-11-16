@@ -84,5 +84,44 @@ export const TOPIC: HelpTopic = {
         "Brand checks has Clean vector: Yes when every part is a shape or lettering; No when there is a picture, with Trace into clean shapes beside it.",
       ],
     },
+    {
+      heading: "Steps: upload a picture or video, and send it to Social",
+      asks: ["how do I add pictures to my library", "how do I use my photos in a post", "how do I remove a picture from my library"],
+      steps: [
+        "Open Digital Presence → Creative Studio → Media Studio and click Upload asset.",
+        "Drag a picture or a video onto the box, or click to pick one, then click Upload asset. A bar shows how far it has got.",
+        "To use pictures in a post, tick them in the library and click Send selected to Social. They arrive in the Social Hub composer. Clear unticks them.",
+        "To remove one, open it and delete it. A confirmation asks first (Delete asset?), so you cannot do it by accident.",
+      ],
+    },
+    {
+      heading: "Steps: start, copy or delete a Canvas design",
+      asks: ["how do I make a graphic", "how do I duplicate a design", "how do I throw away a design"],
+      steps: [
+        "Open Digital Presence → Creative Studio → Canvas Studio. To start something new, click New Canvas: start blank at the size you pick, or from a template that is already in your colors, fonts and logo.",
+        "Hover a design to see its two small buttons. The first makes a copy of this design. The second is Delete this design.",
+        "Delete this design asks Delete this design? Click Delete design to confirm. That removes it for good, so make a copy first if you may want it again.",
+        "A design that exists only in this browser (never saved to your account) has a different bin button, Remove this copy from this browser. It clears that local copy only.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: designs and pictures",
+      steps: [
+        "A picture will not upload: open Digital Presence → Creative Studio → Media Studio and click Upload asset. Check it is a picture or a video, and try a smaller file. A very large file can take a while, so watch the progress bar before trying again.",
+        "A design looks wrong: open it in Digital Presence → Creative Studio → Canvas Studio and check your colors, fonts and logo in Settings (the gear) → ARION → Brand kit. Designs take their look from there.",
+        "A design disappeared: it may have been deleted from Canvas Studio. Deleted designs cannot be recovered, so ask a teammate who may have made a copy.",
+        "A picture is not in the Social Hub composer: go back to Media Studio, tick it again and click Send selected to Social.",
+        "Still wrong? Open Ask IDA, click the I'm stuck button and send the support ticket. It carries what you tried.",
+      ],
+    },
+    {
+      heading: "Steps: add a heading, a subheading and body text to a Canvas design",
+      asks: ["how do I add a title to my graphic", "how do I add text to a design", "how do I add a subtitle in canvas"],
+      steps: [
+        "Open Digital Presence → Creative Studio → Canvas Studio and open a design, or start one with New Canvas.",
+        "To put words on it, use the text buttons: Add a heading for the big line, Add a subheading for the smaller line under it, and Add body text for the paragraph.",
+        "Click the words on the design to type your own, and use the controls beside the design to change how they look. Fonts and colors start from your brand kit.",
+      ],
+    },
   ],
 };

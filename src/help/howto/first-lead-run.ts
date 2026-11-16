@@ -25,6 +25,11 @@ export const TOPIC: HelpTopic = {
     "how do I move a lead to my contacts",
     "how do I add a lead to my call list",
     "where do my new leads go",
+    "how do I get rid of old leads",
+    "what is a cold lead",
+    "how do I stop a company showing as a lead",
+    "how do I make a territory",
+    "how do I mark new leads as seen",
   ],
   minutes: 6,
   updated: "2026-11-16",
@@ -83,6 +88,37 @@ export const TOPIC: HelpTopic = {
         "Fewer leads than you hoped: widen the area or the kinds of business, or check how many leads are left this month (ask IDA \"how many leads do I have left\").",
         "A row reads Locked: payment pending: the run has an unpaid invoice on the Billing tab. Paying it moves real money, so do that yourself.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
+      ],
+    },
+    {
+      heading: "Steps: clear out cold leads and mark new leads as seen",
+      asks: ["how do I get rid of leads nobody touched", "what does move cold leads do", "how do I clear the new leads message"],
+      steps: [
+        "Open CRM & Marketing → Leads → Lead Inbox. When new leads arrive, a pill says how many are new since your last visit. Click it (Mark as seen) and the count clears. An empty inbox says You haven't run a sweep yet: click Start a new B2B Lead Run to start one (the steps are under Start a lead run).",
+        "A lead is cold when nobody has touched it for 90 days and it never became a contact. Nothing leaves the inbox on its own. When you see the banner, click Move cold leads.",
+        "A box called Move cold leads out opens. Choose Move to Contacts to put them on a list called Cold leads (they use your contact plan), or Remove to take them out of the inbox and add nothing to Contacts. Click Close when you are done.",
+      ],
+    },
+    {
+      heading: "Steps: stop a company showing as a lead (suppress a domain)",
+      asks: ["how do I never see a company again", "how do I block a domain from my leads", "how do I bring back a suppressed company"],
+      steps: [
+        "Open CRM & Marketing → Leads → Lead Inbox. To stop a company from ever showing again, open a lead's menu and click Suppress domain. Open the Suppressed Domains tab to see them, and click the X (Remove suppression) on a row to let that company show again.",
+      ],
+    },
+    {
+      heading: "Steps: make a sales territory",
+      asks: ["how do I split my leads by area", "how do I set up a territory for a salesperson", "how do I assign leads by state"],
+      steps: [
+        "Open CRM & Marketing → Leads → Lead Inbox and click the Territories tab, then New territory. Give it a Name, a note on its Criteria, the states, cities or area codes it covers, and an Owner. Switch it Active.",
+        "Territories sits beside the Suppressed Domains and Saved searches tabs.",
+      ],
+    },
+    {
+      heading: "Steps: reply to a lead by email or text",
+      asks: ["how do I reply to a lead", "how do I text a lead from the inbox", "can I email a lead from here"],
+      steps: [
+        "To answer a lead, open it. Its chat panel has Send reply for email and Send text for a text message. Texts only go out once your phone number is approved.",
       ],
     },
   ],

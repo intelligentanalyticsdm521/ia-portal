@@ -80,7 +80,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Steps: projects",
+      heading: "Steps: start a project",
       steps: [
         "A project is a plain folder you make yourself for chats that belong together, like Winter snow routes. None are made for you.",
         "Press + New project on the left of the full page. Type a name. Instructions are optional: they go with every question asked in the project. Press Save.",

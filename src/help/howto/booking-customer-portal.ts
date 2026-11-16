@@ -23,9 +23,13 @@ export const TOPIC: HelpTopic = {
     "crew portal",
     "where do bookings go",
     "publish my customer portal",
+    "how do I put a book now button on my website",
+    "how do I embed my booking page",
+    "how do I add a question to my booking page",
+    "how do I add a category to my booking page",
   ],
   minutes: 5,
-  updated: "2026-11-03",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What they are",
@@ -37,6 +41,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Make a booking page",
+      asks: ["how do I set up a booking page", "how do I create an online booking page", "how do I let customers book online"],
       steps: [
         "Open Invoicing & Administration → Customers → Booking and click + Create new.",
         "Under What you're booking, type the Title customers will see.",
@@ -70,6 +75,60 @@ export const TOPIC: HelpTopic = {
       text: [
         "Switch off on a booking page stops it taking bookings; existing bookings keep working. With every page off, online booking is paused for the whole business until you click Switch back on.",
         "To invite customers to the portal, tick them on Invoicing & Administration → Customers → Contacts and click Invite to portal.",
+      ],
+    },
+    {
+      heading: "Steps: put a Book now button on your website",
+      asks: ["how do I let customers book from my website", "how do I get the booking link", "how do I show my booking page on my site"],
+      steps: [
+        "Open Invoicing & Administration → Customers → Booking and publish your booking page first. The copy buttons stay grey until it is live.",
+        "Under How to use it, find Add to your website. Click Copy link to point a Book now button on your site at the page, or click Copy button code and paste it into your website (on WordPress, a Custom HTML block).",
+        "To show the booking page inside your own site so customers never leave it, use the Booking Widget card: click Copy embed code and paste it where the page should appear.",
+        "Customers can also scan the QR code shown with the link.",
+      ],
+    },
+    {
+      heading: "Steps: add a question or a category to a booking page",
+      asks: ["how do I ask customers more when they book", "how do I add a type of job to my booking page", "how do I change what my booking page says"],
+      steps: [
+        "Open Invoicing & Administration → Customers → Booking and click Edit on the card for the page.",
+        "Under the questions section, click + Add a question to ask something you need before the visit, and remove one with its X.",
+        "To add a job category, type a name into New category name and click Add, or pick + Add a category from the list. A name can be up to 50 characters.",
+        "A new booking page starts with the title Book an Appointment. Change the Title to your own words.",
+        "Your opening hours and brand color come from your business profile. Click Edit business profile to change them (Settings, then your business profile), then come back and check the Live preview.",
+        "Click Publish booking page to save your changes.",
+      ],
+    },
+    {
+      heading: "Steps: turn a portal button on or off, and change the portal's words",
+      asks: ["how do I rename the buttons in my customer portal", "how do I hide request service from customers", "how do I change the greeting in the portal"],
+      steps: [
+        "Open Invoicing & Administration → Customers → Customer & Crew Portals and click Edit portal on the Customer Portal card, then open the Look tab.",
+        "Pick which buttons and functions customers get: Book a visit, Request service, Invoices & pay, Quotes & proposals, Messages, Change a visit time, Documents and Report cards & photos. My visits and Account are always on.",
+        "Under the wording fields, change the line under your business name, the Home page greeting ({time} becomes morning, afternoon or evening, and {name} the customer's first name), the Book a visit button, the Request service button and the Change of time card.",
+        "Colors and fonts come from your brand: click Change them in Brand Identity to edit them there.",
+        "On the Workflow tab, Reset to defaults puts the portal's workflow rules back to the standard ones, and Save workflow keeps your changes.",
+      ],
+    },
+    {
+      heading: "Steps: change the customer signup form",
+      asks: ["how do I ask customers for their address when they sign up", "where is the customer signup form", "how do I add a question to customer signup"],
+      steps: [
+        "Open Settings (the gear) → OLIVER → Workflow Settings and go to the Signup form part of the page. (The Invoicing & Administration Dashboard's Edit signup form button opens the same place.)",
+        "Say what you need from a customer when they sign up: their preferred contact, their service address and your key questions, instead of the defaults.",
+        "Save. The new questions show to the next customer who signs up through your portal.",
+        "You can also reach it from Invoicing & Administration → Customers → Customer & Crew Portals: click Edit portal and open the Signup form tab.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: booking and the customer portal",
+      steps: [
+        "Customers say the booking page does not load: open Invoicing & Administration → Customers → Booking and check the card says live. If it is switched off, click Switch on, then open the link yourself in a private window.",
+        "A booking came in but you cannot see it: open Invoicing & Administration → Customers → Service Requests. A new booking waits there until you click Confirm booking.",
+        "The Book now button on your website does nothing: copy the link or button code again from Add to your website and paste it over the old one. Make sure your site shows the whole code, with no characters cut off.",
+        "A customer cannot sign in to the portal: open Invoicing & Administration → Customers → Contacts, find them, and check Portal status. If it says Never invited or Invited, not signed in, use Invite to portal to send the link again.",
+        "A customer asks to change a visit time and you never saw it: open Invoicing & Administration → Jobs → Reschedule Queue.",
+        "Still wrong? Open Ask IDA, click the I'm stuck button and send the support ticket. It carries what you tried.",
       ],
     },
   ],

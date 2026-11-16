@@ -98,5 +98,79 @@ export const TOPIC: HelpTopic = {
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
+    {
+      heading: "Steps: tell another system when something happens (webhook)",
+      asks: ["how do I send data to another program", "how do I stop a webhook", "how do I check a webhook went through"],
+      steps: [
+        "Open Automations → Connections → Webhooks. The Event subscriptions tab is for sending.",
+        "Click to add one, give it a Name (for example Accounts package) so you can tell it apart later, type the full web address (it must start with https) under Where should we send it?, and tick What should we tell it about?. Save.",
+        "Copy the signing secret now: it is shown once and cannot be seen again. The receiving system uses it to check a message really came from you (the signature is in the X-IADM-Signature header).",
+        "Click Send test to check it works. Each row also has Use in a flow, to make a journey whose step sends to that address, Edit, and Turn on or Turn off.",
+        "The Webhook deliveries page lists every try: When, What happened, the Answer, the number of Tries and the Problem. Use it when something did not arrive.",
+        "To remove one for good, click the bin button (Switch it off for good) on its row. Turn off keeps it for later.",
+      ],
+    },
+    {
+      heading: "Steps: set up an inbound webhook receiver so another system can send to you",
+      asks: ["how do I get data from zapier", "how do I make a url another program can call", "how do I catch form data from another tool"],
+      steps: [
+        "Open Automations → Connections → Webhooks and open the Inbound webhooks tab, then click to add one. The box is called New inbound webhook.",
+        "Give it a Name (for example Stripe checkout completed) and what it receives. Pick the Action: Create / merge contact, Fire automation event, or Log only (to inspect what arrives).",
+        "For Create / merge contact, fill in the Field mapping so each field in what you receive lands in the right contact field (the mapping uses paths such as $.email). You can also Apply tags, comma-separated.",
+        "For Fire automation event, type an Event trigger name (for example form.submitted) so a workflow can start on it.",
+        "Click Create receiver. The Webhook ready box shows its URL and the Signing secret. Copy the secret now, then click I've saved it, hide this. You cannot see it again.",
+        "Live means it is receiving, Off means it is paused. A receiver with No events received yet has not been called: check the address in the other system.",
+      ],
+    },
+    {
+      heading: "Steps: make an API key",
+      asks: ["how do I connect zapier to my account", "how do I get a key for my developer", "how do I cancel a key I leaked"],
+      steps: [
+        "Open Settings (the gear) → SPARK → API Keys and click Create API key.",
+        "Type a Name for what will use it (for example Zapier integration), pick its Scopes (what it may do), and optionally the days until it Expires. Leave the days blank for no expiry.",
+        "Click Create key. The key shows once under Your new API key is ready. Copy it, store it somewhere safe, and click I've saved it, hide this. IDA keeps only its Prefix afterwards.",
+        "The list shows each key's Scopes, Last used, Expires and Status, so you can see which are in use. A key you no longer trust can be revoked from its row, and it stops working at once.",
+        "Never paste an API key into an email, a chat or a public page.",
+      ],
+    },
+    {
+      heading: "Steps: start a stopped agent again",
+      asks: ["my agent says it stopped itself", "how do I turn an agent job back on", "what does start it again mean"],
+      steps: [
+        "Open Settings (the gear) → IDA → Agents and open the agent whose job stopped.",
+        "A job that stopped itself shows an amber line saying why, with a Start it again button. Click it once the reason is fixed.",
+        "If a run says Nothing ran: it has stopped itself, press Start it again on its row first, and then run it.",
+        "A paused job may show Resume: click it to carry on. If it stops again, open Ask IDA, click the I'm stuck button and send the ticket. It carries what the agent said.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: webhooks and integration keys",
+      steps: [
+        "A webhook did not arrive: open Automations → Connections → Webhooks and open the deliveries. Look at the row. The Answer and Problem columns say what the other system replied. Fix the address or the other system and click Send test again.",
+        "The other system says the signature is wrong: it must use the signing secret shown when you created the webhook, and check the X-IADM-Signature header over the raw body. If you lost the secret, make a new webhook.",
+        "An inbound receiver shows No events received yet: copy its URL again from Automations → Connections → Webhooks (Inbound webhooks tab) and check it matches what the other system calls. Check it is Live, not Off.",
+        "An API key stopped working: open Settings (the gear) → SPARK → API Keys and check its Status and Expires. A revoked or expired key cannot be turned back on: click Create API key, then replace it where it was used.",
+        "Still wrong? Open Ask IDA, click the I'm stuck button and send the support ticket. It carries what you tried.",
+      ],
+    },
+    {
+      heading: "Steps: add a rule or a case to a workflow condition",
+      asks: ["how do I add an if to a workflow", "how do I take a rule out of a workflow", "how do I branch a workflow on a value"],
+      steps: [
+        "Open Automations → Workflows → Workflows, open a workflow and click a Condition step.",
+        "A condition has rules. The first reads If, the next read And or Or, depending on whether all or any must match. Pick the value to look at, how to compare it and what to compare it with. Click Remove this rule (the X beside a rule) to drop one.",
+        "A switch step looks at one value and has Cases. Add a case for each answer you want to handle, and click Remove this case (the X beside a case) to drop one. A switch with no cases says Add at least one case.",
+        "Save and switch the workflow on. Test it with one contact before you let it run.",
+        "Two links you may see: Switch paths on or off in SPARK, Lead sources (on the Workflows page) takes you to the page that turns lead paths on and off, and Change in ARGUS, Workflows (on a chat workflow card) takes you back to the workflow to change it.",
+      ],
+    },
+    {
+      heading: "Where to find: your connected apps and the cross-product reports in Automations",
+      asks: ["where are my integrations", "where do I see my connected apps", "where is the report across all my products"],
+      steps: [
+        "The apps and accounts you have connected: open Automations → Connections → Integrations. It is where you start or check a connection to another system.",
+        "Reports that look across all your products: open Automations → Insights → Insights. From there the Cross-Platform Intelligence tab has six reports: Acquisition Performance, Marketing Effectiveness, Reputation Impact, Channel Performance, Customer Lifetime Value and Business Health Trajectory.",
+      ],
+    },
   ],
 };

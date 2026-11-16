@@ -135,6 +135,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: change your card on file or download your bill from us",
+      asks: ["how do I update my card on file", "how do I change the card you charge each month", "where do I download my bill from you"],
       steps: [
         "Open Account menu (top right) → Business settings → Plan & Pricing.",
         "Press Payment method & invoices (on a product's card, or under Combined monthly subtotal). The payment page opens in a new tab.",

@@ -4,7 +4,7 @@
   "pages": 333,
   "pages_answerable": 235,
   "controls": 61,
-  "features": 194,
+  "features": 193,
   "pages_with_tour": 235,
   "topics": 51
  },
@@ -8395,7 +8395,11 @@
     "where is the row menu on contacts",
     "where are my contacts",
     "how do I upload a spreadsheet of customers",
-    "how do I see the people at a company"
+    "how do I see the people at a company",
+    "how do I make a list of contacts",
+    "how do I create a segment",
+    "how do I delete a segment",
+    "how do I delete a list"
    ],
    "synonyms": [
     "Add and manage contacts and companies"
@@ -8525,7 +8529,12 @@
     "how do I run a saved search again",
     "how do I move a lead to my contacts",
     "how do I add a lead to my call list",
-    "where do my new leads go"
+    "where do my new leads go",
+    "how do I get rid of old leads",
+    "what is a cold lead",
+    "how do I stop a company showing as a lead",
+    "how do I make a territory",
+    "how do I mark new leads as seen"
    ],
    "synonyms": [
     "Run your first lead search and work the Lead Inbox"
@@ -8613,7 +8622,11 @@
     "how do I send an email to my customers",
     "how do I email a list",
     "where are my campaigns",
-    "how do I see who opened my campaign"
+    "how do I see who opened my campaign",
+    "how do I change the address my emails come from",
+    "how do I change where replies go",
+    "how do I make an email signature",
+    "how do I add a signature to my emails"
    ],
    "synonyms": [
     "Create and send an email campaign"
@@ -8913,7 +8926,8 @@
     "proposal template",
     "make a proposal by asking argus",
     "ask argus for a proposal",
-    "standard text for a service"
+    "standard text for a service",
+    "how do I add a line to a quote"
    ],
    "synonyms": [
     "Make a quote or a proposal and send it"
@@ -8956,7 +8970,11 @@
     "send a job to my crew",
     "offer a job to a worker",
     "change a job's status",
-    "reschedule a job"
+    "reschedule a job",
+    "how do I approve a reschedule request",
+    "how do I move a job to another day",
+    "how do I add the schedule to my google calendar",
+    "how do I subscribe to the job calendar"
    ],
    "synonyms": [
     "Create, schedule and assign a job"
@@ -9001,7 +9019,9 @@
     "mark an invoice paid",
     "who owes me money",
     "record a check payment",
-    "when does my money reach my bank"
+    "when does my money reach my bank",
+    "how do I change a draft invoice",
+    "how do I add a line to an invoice"
    ],
    "synonyms": [
     "Send an invoice and get paid"
@@ -9044,7 +9064,11 @@
     "customer portal",
     "crew portal",
     "where do bookings go",
-    "publish my customer portal"
+    "publish my customer portal",
+    "how do I put a book now button on my website",
+    "how do I embed my booking page",
+    "how do I add a question to my booking page",
+    "how do I add a category to my booking page"
    ],
    "synonyms": [
     "Set up your booking page and customer portal"
@@ -9268,7 +9292,11 @@
     "make a dashboard",
     "export my data to excel",
     "get my raw data",
-    "ida visual analytics"
+    "ida visual analytics",
+    "how do I export a report",
+    "how do I download a report as a pdf",
+    "how do I make a dashboard of my reports",
+    "how do I remove a report from a dashboard"
    ],
    "synonyms": [
     "Build your own reports in IDA Visual Analytics & Custom Reports"
@@ -9391,7 +9419,7 @@
     "Overview"
    ],
    "route": "/app/sites/new",
-   "answer": "Add a website adds another website to your business: for a new location, another brand or service, or a different business. It opens from + Add a website beside the website name at the top of every page in Digital Presence → Website → Overview. Six steps: who it is for, its brand, its domain (a new one, or one you already own), a few details filled in from your first website, the checkout with the price for your plan, and Done. The new website is built for you with AI in Website Studio. IDA Free has one website; Standard and up can add more.",
+   "answer": "Add another website adds another website to your business: for a new location, another brand or service, or a different business. It opens from + Add a website beside the website name at the top of every page in Digital Presence → Website → Overview. Six steps: who it is for, its brand, its domain (a new one, or one you already own), a few details filled in from your first website, the checkout with the price for your plan, and Done. The new website is built for you with AI in Website Studio. IDA Free has one website; Standard and up can add more.",
    "asks": [
     "add another website",
     "add a second website",
@@ -9801,7 +9829,11 @@
     "fix my seo problems",
     "who outranks me",
     "broken links on my website",
-    "seo overview"
+    "seo overview",
+    "how do I add a competitor",
+    "how do I track my competitors",
+    "how do I add an ai search prompt",
+    "what is duplicate content"
    ],
    "synonyms": [
     "SEO basics: keywords, rankings and Site Audit"
@@ -20547,38 +20579,6 @@
     "addon": null,
     "availability": "live",
     "plan": null
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "my_brand_social_connect_x",
-   "kind": "feature",
-   "name": "Connect X",
-   "product": "my_brand",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Connect X.",
-   "asks": [
-    "can I use connect x",
-    "where is connect x",
-    "do I have connect x"
-   ],
-   "synonyms": [
-    "social_connect_twitter",
-    "social_connect_x"
-   ],
-   "feature": {
-    "key": "my_brand_social_connect_x",
-    "product": "my_brand",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "MY_BRAND Pro"
    },
    "related": [],
    "tourStep": null,

@@ -58,7 +58,7 @@ export const TOPIC: HelpTopic = {
       heading: "Write an issue",
       steps: [
         "Click + New issue.",
-        "Newsletter Studio opens on the start screen every studio has: pick a template and press Load (Monthly newsletter, the ready-made issues, your saved templates, or a past issue as a copy under Your templates), or press Start from an empty issue. To start from a post on your website, press + Website post on the list instead.",
+        "Newsletter Studio opens on the start screen every studio has: pick a template under Start your issue and press Load (Monthly newsletter, the ready-made issues, your saved templates, or a past issue as a copy under Your templates), or press Start from an empty issue. To start from a post on your website, press + Website post on the list instead.",
         "Write the issue in the Design Studio: widgets on the left (click one to add it, or drag it onto the issue), the issue in the middle, and the selected part's Content, Style and Advanced on the right. View as shows it in the main inboxes and on a phone.",
         "The builder is for a tablet or computer. On a phone it says Open this on a tablet or computer, with Email me the link and Or ask IDA to change it.",
         "Click Send me a test to get it in your own inbox, exactly as a subscriber would.",
@@ -69,7 +69,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Start from a website post",
       steps: [
-        "Click + Website post.",
+        "Click + Website post (its hover text says Start a new issue from a post on your website).",
         "Pick a post. It is re-formatted for email and opens in Newsletter Studio for you to check.",
         "Click Save draft or Publish.",
       ],
