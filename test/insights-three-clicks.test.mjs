@@ -306,10 +306,12 @@ describe("4. the page draws exactly the walked links", () => {
   });
 });
 
-describe("5. the menu: one Insights row per product, second under Dashboard (STELLA; ARGUS its own section)", () => {
+describe("5. the menu: ARGUS's one Insights row, its own section", () => {
   const MENUS = readMenus();
   // ARION, SPARK and OLIVER: the Insights dropdown, last (1 Nov 2026), test/insights-bi.test.mjs.
-  const want = { stella: "stella_ia_insights_trends", argus: "argus_health" };
+  // STELLA: the same dropdown, last (16 Nov 2026), test/stella-insights-menu.test.mjs; its
+  // 23 Oct row under Dashboard is gone (D-STELLA-INSIGHTS-OLD-TOP).
+  const want = { argus: "argus_health" };
   for (const [product, key] of Object.entries(want)) {
     test(product, () => {
       // ARGUS (31 Oct 2026, SCOPE_ARGUS_NAVIGATION, approved): Insights is its own
