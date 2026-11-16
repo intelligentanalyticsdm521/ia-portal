@@ -5,13 +5,18 @@
 // In the mockup's order, under the website's own row (switch, paste line: unchanged):
 //   Look (your white label)   name, icon, color, greeting, where on the screen, pages, Powered by
 //                             IDA AI (always shown, no switch on any plan)
-//   How your chat replies     IDA Intake picked; IDA Basic for websites shown and locked (SPARK Pro,
-//                             Phase 2)
+//   How your chat replies     IDA Intake or IDA Basic for websites (Phase 2, 16 Nov 2026): the second
+//                             is picked only on a plan that has it (the catalog key
+//                             spark_website_chat_answers, SPARK Pro and up); a Standard business sees it
+//                             locked (mockup A2)
 //   Your button and wording   Call / Book / My own button, and the line above it
 //   IDA Intake                what visitors can pick: the website's OWN products and services, read
 //                             from the site at publish (Brandon 15 Nov: "Their website has all of
 //                             their information"); hide or rename only, never typed in
-//   IDA Basic for websites    greyed behind the plan lock card (FeatureLocked, SPARK coral)
+//   IDA Basic for websites    Your answers (add, edit, remove: saved at once, their own routes), Answer
+//                             from my website, Never quote a price, after how many answers it goes back
+//                             to IDA Intake (3, 5, 10, No limit), this month's usage. Below Pro: greyed
+//                             behind the plan lock card (FeatureLocked, SPARK coral), as in Phase 1
 //   Cancel / Save             PUT /api/v1/chat/sites/:siteId
 // and the live preview beside it: the website's own widget file in a frame (preview mode), so it
 // cannot show anything the website would not.
@@ -31,8 +36,9 @@ import FeatureLocked from "../FeatureLocked";
 import { PRODUCT_COLORS } from "../../config/productTheme";
 import {
   cardStateFrom, savePayload, cardProblem, previewConfig, previewDocument, topicsShown,
-  DEFAULT_WORDING, OTHER_LABEL, OTHER_ANSWER,
+  DEFAULT_WORDING, OTHER_LABEL, OTHER_ANSWER, QUESTION_LIMITS,
   type CardState, type ChatLookColumns, type IntakeTopic, type NameMode, type IconMode, type Position, type PageRule, type CtaKind,
+  type ChatAnswer, type QuestionLimit,
 } from "../../lib/websiteChat";
 
 export interface WebsiteChatSite extends ChatLookColumns {
@@ -48,7 +54,14 @@ export interface WebsiteChatMeta {
   hours_line?: string | null;
   ack_preview?: string | null;
   default_wording?: string | null;
+  /** IDA Basic for websites on this plan (LUMEN GET /chat/sites meta.basic). */
+  basic?: { state: "allowed" | "refused" | "undecided"; needs?: string | null; usage_percent?: number | null; default_limit?: number } | null;
 }
+
+/** "From: Service Area": a page of the website, for one of Your answers. */
+interface SitePage { url: string; title: string }
+
+const LIMIT_WORDS: Record<QuestionLimit, string> = { 3: "3", 5: "5", 10: "10", 0: "No limit" };
 
 const SPARK = PRODUCT_COLORS.spark;
 
@@ -85,7 +98,7 @@ function Box({ title, note, pro, tour, children }: { title: string; note?: strin
 }
 
 export function WebsiteChatSettings({ site, meta, onSaved }: { site: WebsiteChatSite; meta: WebsiteChatMeta | null; onSaved?: (row: Partial<WebsiteChatSite>) => void }) {
-  const { get, put } = useSparkApi();
+  const { get, put, post, del } = useSparkApi();
   const { kit } = useBrandKit();
   const { instance } = useMsal();
   const account = useActiveAccount();
@@ -106,6 +119,15 @@ export function WebsiteChatSettings({ site, meta, onSaved }: { site: WebsiteChat
   const fileRef = useRef<HTMLInputElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const set = (patch: Partial<CardState>) => { setMessage(null); setS((x) => ({ ...x, ...patch })); };
+  // IDA Basic for websites: may this business pick it? Refused = the plan lock (Standard); a plan we
+  // could not read lets the owner set it up (every answer asks the plan again on the website).
+  const basicState = meta?.basic?.state || "undecided";
+  const basicLocked = basicState === "refused";
+  const [answers, setAnswers] = useState<ChatAnswer[] | null>(null);
+  const [pages, setPages] = useState<SitePage[]>([]);
+  const [draft, setDraft] = useState<{ id: number | null; question: string; answer: string; link: string } | null>(null);
+  const [answerBusy, setAnswerBusy] = useState(false);
+  const [answerMsg, setAnswerMsg] = useState<string | null>(null);
 
   useEffect(() => { setS(start); }, [start]);
 
@@ -115,6 +137,19 @@ export function WebsiteChatSettings({ site, meta, onSaved }: { site: WebsiteChat
     get<{ data: IntakeTopic[] }>(`/api/v1/chat/sites/${site.site_id}/intake`)
       .then((r) => { if (live) setTopics(r?.data || []); })
       .catch(() => { if (live) setTopics([]); });
+    return () => { live = false; };
+  }, [get, site.site_id]);
+
+  // Your answers and the website's pages (the link a row points at). Read for every plan: a Standard
+  // business sees its rows greyed behind the plan lock.
+  useEffect(() => {
+    let live = true;
+    get<{ data: ChatAnswer[] }>(`/api/v1/chat/sites/${site.site_id}/answers`)
+      .then((r) => { if (live) setAnswers(r?.data || []); })
+      .catch(() => { if (live) setAnswers([]); });
+    get<{ data: SitePage[] }>(`/api/v1/chat/sites/${site.site_id}/pages`)
+      .then((r) => { if (live) setPages(r?.data || []); })
+      .catch(() => { /* no pages to offer: no link, or the visitor gets the answer alone */ });
     return () => { live = false; };
   }, [get, site.site_id]);
 
@@ -138,7 +173,8 @@ export function WebsiteChatSettings({ site, meta, onSaved }: { site: WebsiteChat
   const shownTopics = useMemo(() => topicsShown(topics || [], s, businessName), [topics, s, businessName]);
   const config = useMemo(() => previewConfig(s, {
     businessName, brand, phone, domain: site.domain, hoursLine: meta?.hours_line || null, ack: meta?.ack_preview || null, topics: topics || [],
-  }), [s, businessName, brand, phone, site.domain, meta, topics]);
+    answers: answers || [],
+  }), [s, businessName, brand, phone, site.domain, meta, topics, answers]);
 
   // The preview: the frame is written once; each change re-draws the bubble inside it.
   const srcDoc = useMemo(() => previewDocument(SPARK_API_BASE, config, true, businessName), [businessName]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -161,8 +197,9 @@ export function WebsiteChatSettings({ site, meta, onSaved }: { site: WebsiteChat
       onSaved?.({
         greeting: body.greeting, name_mode: body.name_mode, custom_name: body.custom_name, icon_mode: body.icon_mode, mark_url: body.mark_url,
         color: body.color, position: body.position, page_rule: body.page_rule, page_list_json: JSON.stringify(body.page_list),
-        reply_mode: "intake", cta_kind: body.cta_kind, cta_label: body.cta_label, cta_url: body.cta_url, cta_wording: body.cta_wording,
+        reply_mode: body.reply_mode, cta_kind: body.cta_kind, cta_label: body.cta_label, cta_url: body.cta_url, cta_wording: body.cta_wording,
         intake_topics_json: JSON.stringify(body.intake_topics),
+        answer_from_site: body.answer_from_site, no_prices: body.no_prices, question_limit: body.question_limit,
       });
       setMessage({ ok: true, words: "Saved. Your website shows it on the next page load." });
     } catch (e) {
@@ -171,6 +208,44 @@ export function WebsiteChatSettings({ site, meta, onSaved }: { site: WebsiteChat
       setMessage({ ok: false, words: m ? m[1] : "Your chat settings could not be saved just now. Try again in a minute." });
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** Your answers: add or change one (saved at once), or remove one. */
+  async function saveAnswer() {
+    if (!draft) return;
+    const page = pages.find((p) => p.url === draft.link) || null;
+    const body = { question: draft.question, answer: draft.answer, link_url: page ? page.url : null, link_title: page ? page.title : null };
+    setAnswerBusy(true);
+    setAnswerMsg(null);
+    try {
+      if (draft.id == null) {
+        const r = await post<{ data: ChatAnswer }>(`/api/v1/chat/sites/${site.site_id}/answers`, body);
+        setAnswers((list) => [...(list || []), r.data]);
+      } else {
+        const r = await put<{ data: ChatAnswer }>(`/api/v1/chat/sites/${site.site_id}/answers/${draft.id}`, body);
+        setAnswers((list) => (list || []).map((a) => (a.id === draft.id ? r.data : a)));
+      }
+      setDraft(null);
+    } catch (e) {
+      const raw = e instanceof Error ? e.message : String(e);
+      const m = /"message":"([^"]+)"/.exec(raw);
+      setAnswerMsg(m ? m[1] : "Your answer could not be saved just now. Try again in a minute.");
+    } finally {
+      setAnswerBusy(false);
+    }
+  }
+
+  async function removeAnswer(id: number) {
+    setAnswerBusy(true);
+    setAnswerMsg(null);
+    try {
+      await del(`/api/v1/chat/sites/${site.site_id}/answers/${id}`);
+      setAnswers((list) => (list || []).filter((a) => a.id !== id));
+    } catch {
+      setAnswerMsg("That answer could not be removed just now.");
+    } finally {
+      setAnswerBusy(false);
     }
   }
 
@@ -294,20 +369,31 @@ export function WebsiteChatSettings({ site, meta, onSaved }: { site: WebsiteChat
         {/* ── How your chat replies ───────────────────────────────── */}
         <Box title="How your chat replies" note="You pick one" tour="chat-replies">
           <div className="grid grid-cols-1 gap-2 py-2.5 sm:grid-cols-2">
-            <label className="flex cursor-pointer flex-col gap-1 rounded-lg border-2 border-slate-900 bg-white p-2.5 text-xs text-slate-700">
+            <label className={`flex cursor-pointer flex-col gap-1 rounded-lg bg-white p-2.5 text-xs text-slate-700 ${s.replyMode === "intake" || basicLocked ? "border-2 border-slate-900" : "border border-slate-200"}`}>
               <span className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-900">
-                <input type="radio" name={`md-${site.site_id}`} checked readOnly className="h-3.5 w-3.5" /> IDA Intake
+                <input type="radio" name={`md-${site.site_id}`} checked={s.replyMode === "intake" || basicLocked} onChange={() => set({ replyMode: "intake" })} className="h-3.5 w-3.5" /> IDA Intake
                 <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600">EVERY PLAN WITH CHAT</span>
               </span>
               <span>Visitors pick or type what they need. Your chat answers with your own short line and your button. No AI, 0 usage.</span>
+              <span className="text-[11px] italic text-slate-500">&ldquo;I need {shownTopics.find((t) => !t.hidden)?.label?.toLowerCase() || "help"}&rdquo; &rarr; &ldquo;{shownTopics.find((t) => !t.hidden)?.answer || "Great, we do that."}&rdquo; [{s.ctaLabel.trim() || (s.ctaKind === "call" ? "Call" : "Your button")}]</span>
             </label>
-            <div aria-disabled="true" className="flex flex-col gap-1 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-2.5 text-xs text-slate-500">
-              <span className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-600">
-                <Lock className="h-3.5 w-3.5" aria-hidden="true" /> IDA Basic for websites
-                <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold" style={{ background: `${SPARK}1A`, color: SPARK }}>SPARK PRO</span>
-              </span>
-              <span>Answers typed questions from your answers and your pages. Pro and up · uses your AI usage.</span>
-            </div>
+            {basicLocked ? (
+              <div aria-disabled="true" className="flex flex-col gap-1 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-2.5 text-xs text-slate-500">
+                <span className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-600">
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" /> IDA Basic for websites
+                  <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold" style={{ background: `${SPARK}1A`, color: SPARK }}>SPARK PRO</span>
+                </span>
+                <span>Answers typed questions from your answers and your pages. Pro and up · uses your AI usage.</span>
+              </div>
+            ) : (
+              <label className={`flex cursor-pointer flex-col gap-1 rounded-lg bg-white p-2.5 text-xs text-slate-700 ${s.replyMode === "basic" ? "border-2 border-slate-900" : "border border-slate-200"}`}>
+                <span className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-900">
+                  <input type="radio" name={`md-${site.site_id}`} checked={s.replyMode === "basic"} onChange={() => set({ replyMode: "basic" })} className="h-3.5 w-3.5" /> IDA Basic for websites
+                  <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold" style={{ background: `${SPARK}1A`, color: SPARK }}>SPARK PRO</span>
+                </span>
+                <span>Your buttons still come first (no usage). Typed questions get answers from Your answers and your own pages, with a link to the right page. Pro and up · 1 unit of AI usage per answer.</span>
+              </label>
+            )}
           </div>
           <div className="pb-2 text-[11px] text-slate-500">IDA Basic for websites goes back to IDA Intake by itself after your question limit, and when your AI usage runs out. Your chat never stops.</div>
         </Box>
@@ -390,7 +476,78 @@ export function WebsiteChatSettings({ site, meta, onSaved }: { site: WebsiteChat
           <div className="pb-2 text-[11px] text-slate-500">Every short line is followed by your wording and your button. If you have a live chat workflow, it keeps running exactly as you built it.</div>
         </Box>
 
-        {/* ── IDA Basic for websites (locked) ─────────────────────── */}
+        {/* ── IDA Basic for websites ──────────────────────────────── */}
+        {!basicLocked ? (
+          <Box title="IDA Basic for websites" note="Pro and up · uses your AI usage" pro tour="chat-basic">
+            {s.replyMode !== "basic" && (
+              <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600" data-basic-off>
+                Off. Your chat uses IDA Intake. Pick IDA Basic for websites above to answer typed questions.
+              </div>
+            )}
+            <Field title="Your answers" help="Questions your visitors ask, in your own words. These are used first, word for word, and use no AI usage. Each one is saved as soon as you add, change or remove it.">
+              <div className="w-full space-y-1.5" data-your-answers>
+                {answers === null ? (
+                  <div className="text-xs text-slate-500">Reading your answers...</div>
+                ) : answers.length === 0 && !draft ? (
+                  <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">No answers yet. Add the questions your visitors ask most.</div>
+                ) : null}
+                {(answers || []).map((a) => (draft && draft.id === a.id ? null : (
+                  <div key={a.id} className="rounded-lg border border-slate-200 bg-white px-2.5 py-2">
+                    <div className="text-sm font-semibold text-slate-900">{a.question}</div>
+                    <div className="mt-0.5 text-xs text-slate-700">{a.answer}</div>
+                    <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+                      <span>{a.link ? <>Link: <b className="text-slate-700">{a.link.title || a.link.url}</b></> : "No link"}</span>
+                      <button type="button" className="font-semibold text-slate-700 underline" disabled={answerBusy} onClick={() => setDraft({ id: a.id, question: a.question, answer: a.answer, link: a.link?.url || "" })}>Edit</button>
+                      <button type="button" className="font-semibold text-rose-700 underline" disabled={answerBusy} aria-label={`Remove ${a.question}`} onClick={() => removeAnswer(a.id)}>Remove</button>
+                    </div>
+                  </div>
+                )))}
+                {draft ? (
+                  <div className="rounded-lg border border-slate-300 bg-white px-2.5 py-2" data-answer-form>
+                    <input value={draft.question} maxLength={300} onChange={(e) => setDraft({ ...draft, question: e.target.value })} placeholder="Do you salt sidewalks too?" aria-label="The question" className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm" />
+                    <textarea value={draft.answer} maxLength={1000} rows={2} onChange={(e) => setDraft({ ...draft, answer: e.target.value })} placeholder="Your answer, in your own words" aria-label="Your answer" className="mt-1.5 w-full rounded border border-slate-300 px-2 py-1.5 text-sm" />
+                    <label className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-700">
+                      Link
+                      <select value={draft.link} onChange={(e) => setDraft({ ...draft, link: e.target.value })} aria-label="The page this answer links to" className="rounded border border-slate-300 px-2 py-1 text-xs">
+                        <option value="">No link</option>
+                        {pages.map((p) => <option key={p.url} value={p.url}>{p.title}</option>)}
+                      </select>
+                    </label>
+                    <div className="mt-2 flex gap-2">
+                      <button type="button" onClick={saveAnswer} disabled={answerBusy || !draft.question.trim() || !draft.answer.trim()} className="rounded bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">{answerBusy ? "Saving..." : draft.id == null ? "Add" : "Save answer"}</button>
+                      <button type="button" onClick={() => { setDraft(null); setAnswerMsg(null); }} disabled={answerBusy} className="rounded border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700">Cancel</button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setDraft({ id: null, question: "", answer: "", link: "" })} className="rounded-lg border border-dashed border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700">+ Add an answer</button>
+                )}
+                {answerMsg && <div role="status" className="text-xs text-rose-700">{answerMsg}</div>}
+              </div>
+            </Field>
+            <Field title="Answer from my website" help="IDA reads your own pages and links the visitor to the right one. When your pages do not say, it says so and offers your button. It never makes up a fact.">
+              <label className="inline-flex items-center gap-2 text-xs text-slate-800">
+                <input type="checkbox" checked={s.answerFromSite} onChange={(e) => set({ answerFromSite: e.target.checked })} aria-label="Answer from my website" />
+                {s.answerFromSite ? "On" : "Off"}
+              </label>
+            </Field>
+            <Field title="Never quote a price" help="Off: prices only if you wrote them in Your answers or on your pages. On: every price question gets your button instead.">
+              <label className="inline-flex items-center gap-2 text-xs text-slate-800">
+                <input type="checkbox" checked={s.noPrices} onChange={(e) => set({ noPrices: e.target.checked })} aria-label="Never quote a price" />
+                {s.noPrices ? "On" : "Off"}
+              </label>
+            </Field>
+            <Field title="After how many answers, go back to IDA Intake" help={`After that many answers your chat shows your wording and your button, and goes on as IDA Intake: it never stops. Your button also shows any time a visitor asks for a person. A new business starts at ${meta?.basic?.default_limit || 5}.`}>
+              {QUESTION_LIMITS.map((v) => (
+                <Radio key={v} name={`ql-${site.site_id}`} value={String(v)} current={String(s.questionLimit)} onPick={() => set({ questionLimit: v })}>{LIMIT_WORDS[v]}</Radio>
+              ))}
+            </Field>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 py-2.5 text-xs">
+              <span className="font-semibold text-slate-900">1 unit of AI usage per answer. Buttons and IDA Intake use none.</span>
+              {meta?.basic?.usage_percent != null && <span className="text-slate-600" data-usage-percent>{`This month: ${meta.basic.usage_percent}% used`}</span>}
+            </div>
+            <div className="pb-2 text-[11px] text-slate-500">IDA Basic model only, on your AI usage plan. If your usage runs out, your chat goes back to IDA Intake until the 1st or a boost, and you get the usual usage notice.</div>
+          </Box>
+        ) : (
         <div className="mt-2.5">
           <FeatureLocked
             compact
@@ -400,14 +557,19 @@ export function WebsiteChatSettings({ site, meta, onSaved }: { site: WebsiteChat
             description="Your chat answers visitors' typed questions from your own answers and your website, then shows your button. Your chat keeps working as IDA Intake until then."
           >
             <Box title="IDA Basic for websites" note="Pro and up · uses your AI usage" pro>
-              <Field title="Your answers" help="Questions your visitors ask, in your own words. These are used first, word for word, and use no AI usage." />
-              <Field title="Answer from my website" help="IDA reads your own pages and links the visitor to the right one. It never makes up a fact." />
+              <Field title="Your answers" help="Questions your visitors ask, in your own words. These are used first, word for word, and use no AI usage.">
+                {(answers || []).slice(0, 2).map((a) => (
+                  <div key={a.id} className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"><b>{a.question}</b><div>{a.answer}</div></div>
+                ))}
+              </Field>
+              <Field title="Answer from my website" help="IDA reads your own pages and links the visitor to the right one." />
               <Field title="After how many answers, go back to IDA Intake">
                 {["3", "5", "10", "No limit"].map((v) => <span key={v} className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs">{v}</span>)}
               </Field>
             </Box>
           </FeatureLocked>
         </div>
+        )}
 
         <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2">
           {message && <span role="status" className={`mr-auto text-xs ${message.ok ? "text-emerald-700" : "text-rose-700"}`}>{message.words}</span>}

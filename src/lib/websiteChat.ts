@@ -1,6 +1,9 @@
 // lib/websiteChat.ts - the Website chat card's settings (SPARK > Leads > Lead sources > Website
-// chat), PURE. "Ask your business", Phase 1 (SCOPE_ASK_YOUR_BUSINESS_2026-11-15; approved mockup
-// walks/MOCKUP_ASK_YOUR_BUSINESS_2026-11-15.html, A1 and A2; LUMEN migration 317).
+// chat), PURE. "Ask your business", Phase 1 and Phase 2 (SCOPE_ASK_YOUR_BUSINESS_2026-11-15; approved
+// mockup walks/MOCKUP_ASK_YOUR_BUSINESS_2026-11-15.html, A1 and A2; LUMEN migrations 317 and 320).
+// Phase 2 adds IDA Basic for websites: How your chat replies picks it (SPARK Pro and up, the catalog
+// key spark_website_chat_answers), with Your answers, Answer from my website, Never quote a price and
+// the question limit (3, 5, 10, No limit; a new business starts at 5).
 //
 // What the card holds, what it saves (PUT /api/v1/chat/sites/:siteId) and the config its live
 // preview hands to the widget. The preview is the WEBSITE'S OWN FILE (LUMEN /api/v1/chat-widget.js
@@ -14,6 +17,11 @@ export type IconMode = "logo" | "mark" | "q";
 export type Position = "right" | "left";
 export type PageRule = "all" | "only" | "except";
 export type CtaKind = "call" | "book" | "custom";
+export type ReplyMode = "intake" | "basic";
+/** After how many answers IDA Basic for websites goes back to IDA Intake; 0 = No limit (LUMEN look.js). */
+export type QuestionLimit = 3 | 5 | 10 | 0;
+export const QUESTION_LIMITS: readonly QuestionLimit[] = [3, 5, 10, 0];
+export const DEFAULT_QUESTION_LIMIT: QuestionLimit = 5;
 
 /** A website row's chat settings as GET /chat/sites serves them (every one NULL until saved). */
 export interface ChatLookColumns {
@@ -32,6 +40,18 @@ export interface ChatLookColumns {
   cta_url?: string | null;
   cta_wording?: string | null;
   intake_topics_json?: string | null;
+  /** IDA Basic for websites (migration 320). NULL: on / off / 5. */
+  answer_from_site?: boolean | null;
+  no_prices?: boolean | null;
+  question_limit?: number | null;
+}
+
+/** One of Your answers (GET /chat/sites/:siteId/answers). */
+export interface ChatAnswer {
+  id: number;
+  question: string;
+  answer: string;
+  link: { url: string; title: string | null } | null;
 }
 
 /** One IDA Intake topic found on the website (GET /chat/sites/:siteId/intake). */
@@ -67,6 +87,11 @@ export interface CardState {
   wording: string;
   /** The owner's hide and rename, keyed by topic key. */
   topics: Record<string, { hidden?: boolean; label?: string }>;
+  /** How your chat replies: IDA Intake, or IDA Basic for websites (Pro and up). */
+  replyMode: ReplyMode;
+  answerFromSite: boolean;
+  noPrices: boolean;
+  questionLimit: QuestionLimit;
 }
 
 export const DEFAULT_WORDING = "Book your consultation here.";
@@ -78,6 +103,12 @@ export const OTHER_LABEL = "Something else";
 export const OTHER_ANSWER = "Happy to help. Type what you need below.";
 export const AFTER_LABEL = "Or pick what you need:";
 export const ALL_REPLY = "Here's everything we offer. Pick one:";
+/** IDA Basic for websites' own lines (LUMEN services/chat/basic.js). */
+export const PERSON_LINE = "Sure. Pick the easiest way:";
+export const DONT_KNOW_LINE = "I don't know that one. Here is how to reach us:";
+export const BASIC_PLACEHOLDER = "Type a question";
+/** The preview cannot read your pages: what it says for a question none of Your answers holds. */
+export const PREVIEW_PAGES_LINE = "On your website, IDA answers this from your pages and your answers.";
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const pick = <T extends string>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
@@ -124,10 +155,14 @@ export function cardStateFrom(row: ChatLookColumns, meta: { phone?: string | nul
     ctaUrl: row.cta_url || "",
     wording: row.cta_wording || DEFAULT_WORDING,
     topics: jsonObject(row.intake_topics_json),
+    replyMode: row.reply_mode === "basic" ? "basic" : "intake",
+    answerFromSite: row.answer_from_site == null ? true : !!row.answer_from_site,
+    noPrices: !!row.no_prices,
+    questionLimit: QUESTION_LIMITS.includes(Number(row.question_limit) as QuestionLimit) && row.question_limit != null ? (Number(row.question_limit) as QuestionLimit) : DEFAULT_QUESTION_LIMIT,
   };
 }
 
-/** What Save sends: every card field, IDA Intake as how the chat replies (Phase 1). */
+/** What Save sends: every card field, how the chat replies, and IDA Basic for websites' settings. */
 export function savePayload(s: CardState) {
   return {
     greeting: s.greeting.trim() || null,
@@ -139,12 +174,15 @@ export function savePayload(s: CardState) {
     position: s.position,
     page_rule: s.pageRule,
     page_list: s.pageRule === "all" ? [] : s.pages,
-    reply_mode: "intake" as const,
+    reply_mode: s.replyMode,
     cta_kind: s.ctaKind,
     cta_label: s.ctaLabel.trim() || null,
     cta_url: s.ctaUrl.trim() || null,
     cta_wording: s.wording.trim() || null,
     intake_topics: s.topics,
+    answer_from_site: s.answerFromSite,
+    no_prices: s.noPrices,
+    question_limit: s.questionLimit,
   };
 }
 
@@ -268,7 +306,7 @@ export function groupsShown(shown: Array<IntakeTopic & { hidden: boolean }>, bus
  */
 export function previewConfig(s: CardState, ctx: {
   businessName: string | null | undefined; brand: Brand; phone?: string | null; domain?: string | null;
-  hoursLine?: string | null; ack?: string | null; topics: IntakeTopic[];
+  hoursLine?: string | null; ack?: string | null; topics: IntakeTopic[]; answers?: ChatAnswer[];
 }) {
   const look = lookFrom(s, ctx.businessName, ctx.brand);
   const cta = ctaFrom(s, ctx.phone, ctx.domain);
@@ -280,6 +318,12 @@ export function previewConfig(s: CardState, ctx: {
     ? [...groups.map((g) => ({ id: g.id, label: g.label, type: "choice" as const })), ...shown.filter((t) => !grouped.has(t.id)).map((t) => ({ id: t.id, label: t.label, type: "choice" as const }))]
     : shown.map((t) => ({ id: t.id, label: t.label, type: "choice" as const }));
   if (buttons.length) buttons.push({ id: "other", label: OTHER_LABEL, type: "choice" });
+  // IDA Basic for websites: the first two of Your answers open the chat (mockup B3), else the topics.
+  const basic = s.replyMode === "basic";
+  const answers = ctx.answers || [];
+  const chips = basic && answers.length
+    ? { kind: "buttons", node_id: "ida-basic", basic: true, buttons: answers.slice(0, 2).map((a) => ({ id: `a${a.id}`, label: a.question.slice(0, 80), type: "choice" as const })) }
+    : null;
   return {
     enabled: true,
     business: { name: String(ctx.businessName || "").trim() || "us", logo_url: ctx.brand.logo_url || null, color: look.color },
@@ -291,15 +335,23 @@ export function previewConfig(s: CardState, ctx: {
     poll_ms: 600000,
     playbook: null,
     intake: {
-      placeholder: "Type what you need",
-      opening: { kind: "buttons", node_id: "ida-intake", intake: true, cta: null, buttons_label: null, ...(buttons.length > 8 ? { more_after: 6 } : {}), buttons },
+      placeholder: basic ? BASIC_PLACEHOLDER : "Type what you need",
+      opening: chips || { kind: "buttons", node_id: "ida-intake", intake: true, cta: null, buttons_label: null, ...(buttons.length > 8 ? { more_after: 6 } : {}), buttons },
       topics: shown.map((t) => ({ id: t.id, label: t.label, answer: t.answer, words: t.words || "", page: t.page, group_id: t.group_id || null })),
       groups,
       other_answer: OTHER_ANSWER,
       all_reply: ALL_REPLY,
       cta,
-
     },
+    // The widget's preview answers a chip, a question one of Your answers holds, and asking for a
+    // person the way the website does; the question limit counts its answers the same way.
+    basic: basic ? {
+      answers: answers.map((a) => ({ id: a.id, question: a.question, answer: a.answer, source: a.link })),
+      person_line: PERSON_LINE,
+      dont_know_line: DONT_KNOW_LINE,
+      preview_line: PREVIEW_PAGES_LINE,
+      limit: s.questionLimit,
+    } : null,
   };
 }
 

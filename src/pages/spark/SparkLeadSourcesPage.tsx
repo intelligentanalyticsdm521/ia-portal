@@ -207,6 +207,8 @@ interface ChatMeta {
    *  the wording a new business starts with. */
   phone?: string | null;
   default_wording?: string | null;
+  /** IDA Basic for websites on this plan (Phase 2, 16 Nov 2026) and this month's AI usage. */
+  basic?: { state: "allowed" | "refused" | "undecided"; needs?: string | null; usage_percent?: number | null; default_limit?: number } | null;
 }
 
 interface EventRow {
