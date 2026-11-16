@@ -37,7 +37,7 @@ describe("+ New Canvas and + New Media sizes, exactly as approved", () => {
   test("Canvas: social first, then print with bleed, then Presentation; Custom beside them", () => {
     assert.deepEqual(CANVAS_SIZES.map((s) => `${s.label} ${sizeText(s.size)}`), [
       "Square post 1080 x 1080", "Portrait post 1080 x 1350", "Story 1080 x 1920", "Facebook link 1200 x 630",
-      "LinkedIn 1200 x 627", "X post 1600 x 900", "Google Business 1200 x 900", "Flyer 8.5 x 11 in", "Postcard 4 x 6 in",
+      "LinkedIn 1200 x 627", "Google Business 1200 x 900", "Flyer 8.5 x 11 in", "Postcard 4 x 6 in",
       "Business card 3.5 x 2 in", "Poster 24 x 36 in", "Presentation 1920 x 1080",
     ]);
     for (const s of CANVAS_SIZES.filter((x) => x.size.unit === "in")) assert.equal(s.size.bleed, 0.125, `${s.label} keeps its bleed`);

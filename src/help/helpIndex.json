@@ -4,7 +4,7 @@
   "pages": 333,
   "pages_answerable": 235,
   "controls": 61,
-  "features": 194,
+  "features": 193,
   "pages_with_tour": 235,
   "topics": 51
  },
@@ -14396,7 +14396,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/my_brand_social_channels",
-   "answer": "Connect Facebook, Instagram, LinkedIn, X, TikTok, YouTube and Google Business. Each platform has to approve our app for your business before we can connect it, and those reviews are with them.",
+   "answer": "Connect Facebook, Instagram, LinkedIn, TikTok, YouTube and Google Business. Each platform has to approve our app for your business before we can connect it, and those reviews are with them.",
    "asks": [
     "where is social channels",
     "how do I use social channels",
@@ -20547,38 +20547,6 @@
     "addon": null,
     "availability": "live",
     "plan": null
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "my_brand_social_connect_x",
-   "kind": "feature",
-   "name": "Connect X",
-   "product": "my_brand",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Connect X.",
-   "asks": [
-    "can I use connect x",
-    "where is connect x",
-    "do I have connect x"
-   ],
-   "synonyms": [
-    "social_connect_twitter",
-    "social_connect_x"
-   ],
-   "feature": {
-    "key": "my_brand_social_connect_x",
-    "product": "my_brand",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "MY_BRAND Pro"
    },
    "related": [],
    "tourStep": null,

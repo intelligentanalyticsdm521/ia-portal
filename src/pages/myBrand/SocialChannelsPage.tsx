@@ -101,7 +101,6 @@ const PLATFORMS: Array<PlatformDef & {
 }> = [
   { key: "facebook",  name: "Facebook",  brand: "#1877F2", initials: "f",  featureKey: "my_brand_social_connect_facebook" },
   { key: "instagram", name: "Instagram", brand: "#E4405F", initials: "IG", featureKey: "my_brand_social_connect_instagram" },
-  { key: "x",         name: "X",         brand: "#0F1419", initials: "X",  featureKey: "my_brand_social_connect_x", hidden: true },
   { key: "linkedin",  name: "LinkedIn",  brand: "#0A66C2", initials: "in", featureKey: "my_brand_social_connect_linkedin" },
 ];
 

@@ -175,6 +175,9 @@ export function connectAnswer(network: Network | null, conns: SocialConnectionLi
   }
   if (network && !CONNECTABLE.includes(network)) {
     const name = NETWORK_NAMES[network];
+    if (network === "x") {
+      return { text: "X isn't offered. Social Channels connects Facebook, Instagram and LinkedIn.", pages: [connectCard(null, null, null)] };
+    }
     return {
       text: `${name} can't be connected yet. Social Channels connects Facebook, Instagram and LinkedIn today.`,
       pages: [connectCard(null, null, null)],

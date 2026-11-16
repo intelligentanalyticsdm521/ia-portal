@@ -90,10 +90,12 @@ describe("1. the connect question gets the connect steps and the live state", ()
     const i = await answerData("channel", "how can I link my instagram account", src([]), INDEX);
     assert.match(i.text, /business or creator account linked to your Facebook Page/);
     assert.match(i.text, /Choose the Page your Instagram business account is linked to/);
-    for (const [q, name] of [["how do I connect tiktok", "TikTok"], ["connect my youtube channel", "YouTube"], ["how do I connect twitter", "X"]]) {
+    for (const [q, name] of [["how do I connect tiktok", "TikTok"], ["connect my youtube channel", "YouTube"]]) {
       const a = await answerData("channel", q, src([]), INDEX);
       assert.equal(a.text, `${name} can't be connected yet. Social Channels connects Facebook, Instagram and LinkedIn today.`, q);
     }
+    const tw = await answerData("channel", "how do I connect twitter", src([]), INDEX);
+    assert.equal(tw.text, "X isn't offered. Social Channels connects Facebook, Instagram and LinkedIn.", "X is dropped (Brandon 16 Nov 2026): never offered, never promised");
     const g = await answerData("channel", "how do I connect my google business profile", src([]), INDEX);
     assert.match(g.text, /^Google Business Profile isn't connected from Social Channels/);
     assert.deepEqual(g.suggestions, ["Talk to someone"]);

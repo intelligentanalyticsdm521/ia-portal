@@ -28,7 +28,7 @@ import { flexJustify, str } from "./shared";
  * colour, and the address the browser is sent to.
  *
  * `{url}` is replaced with the encoded address being shared. Elementor ships
- * forty-odd networks; these six are the ones a small business's customers
+ * forty-odd networks; these five are the ones a small business's customers
  * actually use, and the same judgement Elementor makes when it defaults the
  * repeater to three. `email` is last because it is the one that always works.
  */
@@ -36,18 +36,19 @@ export const SHARE_NETWORKS: ReadonlyArray<{
   value: string; label: string; mark: string; colour: string; href: string;
 }> = [
   { value: "facebook", label: "Facebook", mark: "f", colour: "#1877F2", href: "https://www.facebook.com/sharer/sharer.php?u={url}" },
-  { value: "x-twitter", label: "X (Twitter)", mark: "X", colour: "#000000", href: "https://twitter.com/intent/tweet?url={url}" },
   { value: "linkedin", label: "LinkedIn", mark: "in", colour: "#0A66C2", href: "https://www.linkedin.com/sharing/share-offsite/?url={url}" },
   { value: "pinterest", label: "Pinterest", mark: "P", colour: "#E60023", href: "https://pinterest.com/pin/create/button/?url={url}" },
   { value: "whatsapp", label: "WhatsApp", mark: "W", colour: "#25D366", href: "https://api.whatsapp.com/send?text={url}" },
   { value: "email", label: "Email", mark: "@", colour: "#EA4335", href: "mailto:?body={url}" },
 ];
 
-const NETWORK_BY_VALUE = new Map(SHARE_NETWORKS.map((n) => [n.value, n]));
+/** X is no longer offered (16 Nov 2026); a stored button that names it still shares the page. */
+const LEGACY_SHARE = { value: "x-twitter", label: "X", mark: "X", colour: "#000000", href: "https://twitter.com/intent/tweet?url={url}" };
+const NETWORK_BY_VALUE = new Map([...SHARE_NETWORKS, LEGACY_SHARE].map((n) => [n.value, n]));
 
-/** Elementor's default repeater: Facebook, X, LinkedIn. */
+/** Elementor's default repeater: Facebook and LinkedIn. */
 export const DEFAULT_SHARE_BUTTONS = [
-  { button: "facebook" }, { button: "x-twitter" }, { button: "linkedin" },
+  { button: "facebook" }, { button: "linkedin" },
 ];
 
 /** A stored repeater row, whatever shape it came back in, as a network value. */
@@ -137,8 +138,8 @@ export const SHARE_BUTTONS_DEF: FamilyWidgetDef = {
   kind: "share_buttons",
   label: "Share Buttons",
   description: {
-    website: "Buttons that let a visitor post this page to Facebook, X or LinkedIn.",
-    landing: "Buttons that let a visitor post this page to Facebook, X or LinkedIn.",
+    website: "Buttons that let a visitor post this page to Facebook or LinkedIn.",
+    landing: "Buttons that let a visitor post this page to Facebook or LinkedIn.",
   },
   icon: "Share2",
   picture: pictureFrom(
@@ -171,7 +172,7 @@ export const SHARE_BUTTONS_DEF: FamilyWidgetDef = {
   },
   controls: [
     { key: "share_buttons", label: "Share Buttons", type: "list", tab: "content", section: "Share Buttons",
-      help: "One line per network: facebook, x-twitter, linkedin, pinterest, whatsapp or email." },
+      help: "One line per network: facebook, linkedin, pinterest, whatsapp or email." },
     { key: "view", label: "View", type: "select", tab: "content", section: "Share Buttons", options: [
       { value: "icon-text", label: "Icon & Text" }, { value: "icon", label: "Icon" }, { value: "text", label: "Text" }] },
     { key: "show_label", label: "Label", type: "toggle", tab: "content", section: "Share Buttons",

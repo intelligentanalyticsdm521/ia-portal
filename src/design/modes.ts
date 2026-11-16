@@ -81,7 +81,7 @@ export const MODES: Record<ModeId, ModeConfig> = {
     id: "social", label: "Social", studio: "Canvas Studio", page: "canvas", status: "built", phase: 4,
     widgets: ["heading", "text", "image", "shape", "site-logo", "button"],
     exports: ["png", "jpg"],
-    sizes: [PX(1080, 1080, "instagram-square"), PX(1080, 1350, "instagram-portrait"), PX(1080, 1920, "story"), PX(1200, 630, "facebook-link"), PX(1200, 627, "linkedin"), PX(1600, 900, "x"), PX(1200, 900, "google-business")],
+    sizes: [PX(1080, 1080, "instagram-square"), PX(1080, 1350, "instagram-portrait"), PX(1080, 1920, "story"), PX(1200, 630, "facebook-link"), PX(1200, 627, "linkedin"), PX(1200, 900, "google-business")],
   },
   // Email Studio (22 Oct 2026): the email-safe set. No forms, no effects, no
   // menus, no maps; a video is its picture linking to the video. Compiled by
