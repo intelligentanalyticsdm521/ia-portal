@@ -34,7 +34,7 @@ export const TOPIC: HelpTopic = {
     "remove access to a product",
   ],
   minutes: 5,
-  updated: "2026-10-31",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What Team Members is",
@@ -71,7 +71,8 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Good to know",
       text: [
-        "To take someone's access away from a product, press that product again in their Product access."
+        "To take someone's access away from a product, press that product again in their Product access.",
+        "On HESTIA, each plan includes staff users: Standard 5, Pro 10, Premium 25. Everyone who signs in, or has an invitation waiting, counts; volunteers never sign in, so they never count. When the plan is full, Send invite says so and holds that invitation back. Nobody on your team is switched off, and an invitation already sent can always be accepted."
       ],
     },
   ],

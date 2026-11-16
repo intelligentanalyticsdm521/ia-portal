@@ -299,7 +299,21 @@ function bannedNames() {
   } catch { /* no fixture: the safety test still scans the file */ }
   const m = /export const CLIENT_NAMES = \[([\s\S]*?)\]/.exec(existsSync(path.join(ROOT, "test", "client-names.mjs")) ? read("test/client-names.mjs") : "");
   if (m) out.push(...[...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]));
-  return [...new Set(out)];
+  // A FORGE software's own name is a product in the menu, not a client: "Hestia" is on
+  // test/client-names.mjs for the document templates (D-146), and HESTIA is sold on the pricing
+  // page (16 Nov 2026). The help names the product; the templates' denylist keeps the word.
+  const products = new Set(forgeSoftwareNames().map((n) => n.toLowerCase()));
+  return [...new Set(out)].filter((n) => !products.has(String(n).toLowerCase()));
+}
+
+/**
+ * The FORGE software names (src/pages/forge/forgeSoftware.ts FORGE_SOFTWARE, each software's `name`),
+ * read as text, never imported. rel/hestia-1119 makes the same exception from its forgeMenus().
+ */
+export function forgeSoftwareNames() {
+  const text = read("src/pages/forge/forgeSoftware.ts");
+  const list = text.slice(text.indexOf("export const FORGE_SOFTWARE"));
+  return [...new Set([...list.matchAll(/^ {4}name:\s*'([^']+)'/gm)].map((x) => x[1]))];
 }
 const NAMES = bannedNames();
 

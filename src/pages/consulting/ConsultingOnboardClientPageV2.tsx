@@ -612,6 +612,8 @@ export function ConsultingOnboardClientPageV2() {
         if (it.product === "stella") return { product: "stella" as const, plan: it.plan };
         // ARGUS joined the shared cart type 15 Nov 2026 (/pricing); same as STELLA, forwarded as-is.
         if (it.product === "argus") return { product: "argus" as const, plan: it.plan };
+        // HESTIA joined the shared cart type 16 Nov 2026 (/pricing); forwarded as-is, like STELLA and ARGUS.
+        if (it.product === "forge_hestia") return { product: "forge_hestia" as const, plan: it.plan };
         return {
           product: "spark" as const, volume: it.volume,
           featureAddon: it.featureAddon || null,
@@ -2071,6 +2073,7 @@ function Step6Review({ cart, consultingPick, cycle, profile, account, businessNa
     if (it.product === "oliver") return `OLIVER ${it.plan}`;
     if (it.product === "stella") return `STELLA ${it.plan}`;
     if (it.product === "argus")  return `ARGUS ${it.plan}`;
+    if (it.product === "forge_hestia") return `HESTIA ${it.plan}`;
     if (it.product === "arion")  return `ARION ${it.plan}${it.seo ? ` + SEO ${it.seo}` : ""}`;
     const fa = it.featureAddon ? ` + ${it.featureAddon}` : "";
     const lg = it.leads ? ` + Leads ${it.leads}${it.leadsSelected ? ` (${it.leadsSelected}/mo)` : ""}` : "";

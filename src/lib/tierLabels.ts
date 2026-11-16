@@ -59,6 +59,7 @@ export function tierDisplayName(product: TierProduct | string | null | undefined
 /** "OLIVER Payments", "SPARK Pro", "ARION Business". */
 export function planDisplayName(product: TierProduct | string | null | undefined, tier: string | null | undefined): string {
   const name = tierDisplayName(product, tier);
-  const brand = String(product || "").toUpperCase();
+  // HESTIA for Nonprofits is sold as forge_hestia (16 Nov 2026): its people read "HESTIA Standard".
+  const brand = String(product || "").toLowerCase() === "forge_hestia" ? "HESTIA" : String(product || "").toUpperCase();
   return name ? `${brand} ${name}`.trim() : brand;
 }

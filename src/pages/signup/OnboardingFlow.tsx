@@ -281,7 +281,8 @@ export function ArionOnboardingFlow() {
 // enables every purchased service, STELLA included). ARION self-serve = the
 // legacy website wizard above.
 // ARGUS (15 Nov 2026): the same flow; an ARGUS-first sign-up was sent to the ARION website wizard.
-const PRODUCT_FLOW_PRODUCTS = ['oliver', 'spark', 'stella', 'argus'];
+// HESTIA for Nonprofits (16 Nov 2026): the same flow, never the ARION website wizard.
+const PRODUCT_FLOW_PRODUCTS = ['oliver', 'spark', 'stella', 'argus', 'forge_hestia'];
 
 export function OnboardingFlow() {
   const sessionId = useMemo(() => new URLSearchParams(window.location.search).get('session_id') || '', []);
@@ -342,7 +343,7 @@ export function OnboardingFlow() {
 // `/signup/complete` payload; oliver-api stores it on core.tenants.
 type WebsiteStatus = '' | 'existing_ia' | 'migrate' | 'new';
 
-const PRODUCT_LABELS: Record<string, string> = { oliver: 'OLIVER', spark: 'SPARK', stella: 'STELLA', argus: 'ARGUS' };
+const PRODUCT_LABELS: Record<string, string> = { oliver: 'OLIVER', spark: 'SPARK', stella: 'STELLA', argus: 'ARGUS', forge_hestia: 'HESTIA' };
 
 function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId: string; email: string; product: string; plan?: string }) {
   // OLIVER Payments (21 Oct 2026) and SPARK Free (12 Nov 2026), plan key lite, are free: nothing was paid.

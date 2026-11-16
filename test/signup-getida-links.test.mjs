@@ -201,8 +201,9 @@ test("G1 the product grid: ARGUS is bought here at the catalog's price, FORGE bo
     assert.match(card("ARGUS").textContent, /Free to start\. No card needed\./);
     assert.match(card("FORGE").textContent, /Software built for you, on the same platform/);
     assert.ok(!/2027|Get notified|Proposal-based|launching/i.test(host.textContent));
-    const book = byText(card("FORGE"), "button", /Book a discovery call/);
-    assert.ok(book, "FORGE's button books a discovery call");
+    // 16 Nov 2026: FORGE's button opens HESTIA's plans; its other lines keep the discovery call (test/signup-hestia.test.mjs).
+    assert.ok(byText(card("FORGE"), "button", /See HESTIA plans/), "FORGE's button opens HESTIA's plans");
+    assert.match(card("FORGE").querySelector("[data-card-secondary=forge]").textContent, /Book a discovery call/);
     await click(byText(card("ARGUS"), "button", /Add to your plan/));
     assert.equal(new URL(dom.window.location.href).searchParams.get("platform"), "argus");
     assert.match(host.textContent, /Let ARGUS run the routine/);

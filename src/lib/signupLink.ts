@@ -6,11 +6,12 @@
 //   ARION SEO level               ?platform=arion&seo=<essentials|growth|authority>&billing=...
 //   SPARK (the Plan calculator)   ?platform=spark&plan=<free|standard|pro|business>&volume=<5k..500k>
 //                                 &leads=<essentials|growth|authority>&billing=...  (an empty one is dropped)
+//   HESTIA for Nonprofits (FORGE)  ?platform=forge_hestia (or hestia)&plan=<standard|pro|premium>&billing=... (16 Nov 2026)
 // Before this file sign-up read the product, the plan and (only when nothing was saved in the tab)
 // the period: the SPARK volume, the SPARK features, the Leads card and the ARION SEO level were
 // dropped, and the visitor had to pick them again. PURE: no window, no storage.
 
-export type LinkPlatform = "arion" | "spark" | "oliver" | "stella" | "argus";
+export type LinkPlatform = "arion" | "spark" | "oliver" | "stella" | "argus" | "forge_hestia";
 export type LeadsKey = "essentials" | "growth" | "authority";
 export type SeoKey = "starter" | "essentials" | "growth" | "authority";
 
@@ -36,7 +37,9 @@ export interface SignupLink {
   arionFree: boolean;
 }
 
-const PLATFORMS: readonly LinkPlatform[] = ["arion", "spark", "oliver", "stella", "argus"];
+const PLATFORMS: readonly LinkPlatform[] = ["arion", "spark", "oliver", "stella", "argus", "forge_hestia"];
+/** Other words a link may use for a product (?platform=hestia is HESTIA for Nonprofits). */
+const PLATFORM_ALIASES: Readonly<Record<string, LinkPlatform>> = { hestia: "forge_hestia" };
 const LEADS: readonly string[] = ["essentials", "growth", "authority"];
 const SEO: readonly string[] = ["starter", "essentials", "growth", "authority"];
 /** The products whose free plan is the plan key lite and is sold on this page's cart. ARION Free has its
@@ -46,7 +49,8 @@ const FREE_IS_LITE: readonly string[] = ["oliver", "spark", "stella", "argus"];
 export function readSignupLink(search: string): SignupLink {
   const q = new URLSearchParams(search || "");
   const get = (k: string) => (q.get(k) || "").trim().toLowerCase();
-  const raw = get("platform") || get("product");
+  const asked = get("platform") || get("product");
+  const raw = PLATFORM_ALIASES[asked] || asked;
   const platform = (PLATFORMS as readonly string[]).includes(raw) ? (raw as LinkPlatform) : null;
   const askedPlan = get("plan") || null;
   let plan: string | null = askedPlan;

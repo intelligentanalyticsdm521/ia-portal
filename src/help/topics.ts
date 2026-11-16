@@ -13,6 +13,8 @@ import type { HelpGroup, HelpTopic } from "./howto/types";
 import { TOPIC as findYourWayAround } from "./howto/find-your-way-around";
 import { TOPIC as businessProfileBrandKit } from "./howto/business-profile-brand-kit";
 import { TOPIC as teamRolesAgency } from "./howto/team-roles-agency";
+// 16 Nov 2026: HESTIA for Nonprofits bought on the pricing page (feat/hestia-selfserve-1116).
+import { TOPIC as hestiaPlans } from "./howto/hestia-plans";
 // 9 Nov 2026: Runs itself, what reaches your phone (MOCKUP_RUNS_ITSELF_NOTIFICATIONS_2026-11-09).
 import { TOPIC as whatReachesYourPhone } from "./howto/what-reaches-your-phone";
 // 11 Nov 2026: IDA apps, install on a phone or computer (SCOPE_IDA_APPS_DESKTOP_MOBILE_2026-11-10).
@@ -86,7 +88,7 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
-  findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone, installTheApp, businessGroup, groupBill,
+  findYourWayAround, businessProfileBrandKit, teamRolesAgency, hestiaPlans, whatReachesYourPhone, installTheApp, businessGroup, groupBill,
   askIda, askArgusDoIt,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,

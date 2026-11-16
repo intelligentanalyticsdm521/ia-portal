@@ -88,6 +88,9 @@ export interface SignupCatalog {
   featureAddons?: Record<string, SparkFeatureAddon>;       // spark
   leads?: Record<string, SparkLeads>;                      // spark
   seoAddons?: Record<string, ArionSeoAddon>;               // arion
+  /** HESTIA (16 Nov 2026): the line under its plans ("More staff users: $15 a month each.") and its words. */
+  note?: string | null;
+  words?: string | null;
 }
 
 async function j<T>(path: string, init?: RequestInit): Promise<T> {
@@ -174,6 +177,7 @@ export interface SignupCartCheckoutInput {
     | { product: "arion"; plan: string; seo?: string | null }
     | { product: "stella"; plan: string }
     | { product: "argus"; plan: string }      // ARGUS (15 Nov 2026): lite = ARGUS Free
+    | { product: "forge_hestia"; plan: string } // HESTIA for Nonprofits (16 Nov 2026): standard | pro | premium
   >;
   /** Founder-only: explicit Stripe coupon ID. Overrides the auto-applied
    *  MP5R bundle when present (Stripe subscription-level discounts are

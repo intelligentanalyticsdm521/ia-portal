@@ -62,6 +62,8 @@ const CATALOG = {
   stella: { product: "stella", plans: PLANS("stella") },
   // ARGUS (15 Nov 2026): ARGUS Free first, then the paid plans.
   argus: { product: "argus", plans: [{ key: "lite", name: "Free", description: "With every IDA account.", features: [], product: "argus", pricing: env(0), monthly_usd: 0, free: true }, ...PLANS("argus")] },
+  // HESTIA for Nonprofits (16 Nov 2026): getida.ai's Standard $175, Pro $275, Premium $395.
+  forge_hestia: { product: "forge_hestia", plans: [175, 275, 395].map((m, i) => ({ key: ["standard", "pro", "premium"][i], name: ["Standard", "Pro", "Premium"][i], description: "", features: [], product: "forge_hestia", pricing: env(m), monthly_usd: m })) },
 };
 const posts = [];
 globalThis.fetch = dom.window.fetch = async (url, init = {}) => {
@@ -143,10 +145,11 @@ test("/pricing: the platform cards read the catalog, say no em dash, and match g
     const card = (name) => byText(host, "div.rounded-2xl", new RegExp(`^${name[0]}${name}`));
     for (const p of ["ARION", "SPARK", "STELLA"]) assert.match(card(p).textContent, /From \$49\.99\/mo/, `${p} reads the catalog's lowest price`);
     assert.match(card("OLIVER").textContent, /Free to start/);
-    // ARGUS is bought here (15 Nov 2026); FORGE books a discovery call; nothing waits for 2027.
+    // ARGUS is bought here (15 Nov 2026); FORGE's HESTIA too (16 Nov 2026), its other lines book a discovery call; nothing waits for 2027.
     assert.match(card("ARGUS").textContent, /Free to start\. No card needed\./);
     assert.match(card("ARGUS").textContent, /Add to your plan/);
     assert.match(card("FORGE").textContent, /Book a discovery call/);
+    assert.match(card("FORGE").textContent, /HESTIA for Nonprofits from \$175\.00\/mo/, "FORGE's card reads HESTIA's lowest price from the catalog");
     assert.ok(!/2027|Get notified|Proposal-based/.test(text), "no launch waitlist words");
     assert.ok(!/\$19\.99/.test(text), "no price the catalog does not hold");
     assert.ok(!/Loading price/.test(text), "every card has finished loading (IA Consulting is a quote and never waits for a price)");
