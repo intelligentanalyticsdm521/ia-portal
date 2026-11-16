@@ -73,17 +73,17 @@ export const CHAT_CONNECTOR: CatalogConnector = {
   sort: 5,
   steps: [
     chatStep("chat_message", "start", "A visitor writes in the chat", "Starts when someone opens your website chat and writes."),
-    chatStep("say", "action", "ARGUS says", "A message the visitor reads.", [{ key: "text", label: "What ARGUS says", type: "textarea", required: true }]),
+    chatStep("say", "action", "IDA says", "A message the visitor reads.", [{ key: "text", label: "What IDA says", type: "textarea", required: true }]),
     chatStep("ask", "action", "Ask the visitor", "Asks for one thing and keeps the answer.", [
       { key: "prompt", label: "The question", type: "text", required: true },
       { key: "field", label: "What it asks for", type: "select", required: true, options: CHAT_ASK_FIELDS },
       { key: "key", label: "A name for the answer", type: "text", when: { field: "free_text" }, required: true },
     ]),
-    chatStep("choose", "split", "Offer buttons", "The visitor picks one button; each button goes its own way.", [{ key: "text", label: "What ARGUS says above the buttons", type: "text", required: true }]),
+    chatStep("choose", "split", "Offer buttons", "The visitor picks one button; each button goes its own way.", [{ key: "text", label: "What IDA says above the buttons", type: "text", required: true }]),
     chatStep("run_tool", "action", "Run one of your tools", "Calls one of your own tools with what the visitor said and waits for its answer.", [{ key: "tool_id", label: "Tool", type: "tool", required: true }]),
     chatStep("do", "action", "Do something for them", "Saves them as a lead, tells you, emails them, starts a journey or offers a call.", [{ key: "kind", label: "What to do", type: "select", required: true, options: CHAT_DO_KINDS }]),
-    chatStep("handoff", "action", "Hand it to you", "Tells the visitor someone will reply and puts it in Needs you.", [{ key: "text", label: "What ARGUS tells the visitor", type: "text", required: true }]),
-    chatStep("end", "end", "End", "ARGUS offers the opening buttons again.", [{ key: "text", label: "What ARGUS says last (optional)", type: "text" }]),
+    chatStep("handoff", "action", "Hand it to you", "Tells the visitor someone will reply and puts it in Needs you.", [{ key: "text", label: "What IDA tells the visitor", type: "text", required: true }]),
+    chatStep("end", "end", "End", "IDA offers the opening buttons again.", [{ key: "text", label: "What IDA says last (optional)", type: "text" }]),
     chatStep("rule", "end", "A built-in answer", "The chat's own answer to a price question or a complaint (set under the chat's rules)."),
   ],
 };

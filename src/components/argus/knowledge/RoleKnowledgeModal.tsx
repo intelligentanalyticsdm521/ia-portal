@@ -306,7 +306,7 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
 }) {
   const [tab, setTab] = useState<KnowledgeTab>(initialTab);
   return (
-    <IadmModal open onClose={onClose} product="argus" eyebrow={`ARGUS · ${knowledgeAgentName(role)} · ${roleName}`} title={`${roleName}: ${tab === "playbook" ? "Playbook" : "What I've learned"}`} size="info">
+    <IadmModal open onClose={onClose} product="argus" eyebrow={`IDA · ${knowledgeAgentName(role)} · ${roleName}`} title={`${roleName}: ${tab === "playbook" ? "Playbook" : "What I've learned"}`} size="info">
       <div className="space-y-4 p-1">
         <div className="flex gap-2" role="tablist">
           {(["playbook", "learnings"] as const).map((t) => (

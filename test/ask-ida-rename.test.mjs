@@ -32,7 +32,6 @@ const OLD = /Ask ARGUS|ask ARGUS|ARGUS AI|What ARGUS may do|ARGUS may\b|ARGUS, t
 const KEPT = new Map([
   ["src/lib/agentNav.ts", "AI_PROJECTS_AND_CHAT: the old section name, kept for old words only (agents-phaseB-portal pins it)"],
   ["src/pages/admin/ArgusMarginPage.tsx", "the platform admin's internal margin page, never a business's screen"],
-  ["src/pages/myBrand/VoicePage.tsx", "the website visitor chat's replies (an ARGUS workflow), not the chat with IDA"],
 ]);
 /** One string kept in one file, with why: stored data the code reads, never drawn. */
 const KEPT_STRINGS = new Map([

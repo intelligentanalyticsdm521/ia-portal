@@ -265,7 +265,7 @@ export function ChatWorkflowCard({ playbook, businessName, sites, onChanged, onZ
       const nameOf = (id: string) => sites.find((x) => x.site_id === id)?.name || "a website";
       if (!failed.length) {
         setTzSaved(tz);
-        setSaid(`Saved. ARGUS now reads your opening hours in ${tz.replace(/_/g, " ")} time.`);
+        setSaid(`Saved. IDA now reads your opening hours in ${tz.replace(/_/g, " ")} time.`);
       } else {
         setRefusal([
           ...(saved.length ? [`Saved on ${saved.map(nameOf).join(", ")}.`] : []),
@@ -470,13 +470,13 @@ export function ChatWorkflowCard({ playbook, businessName, sites, onChanged, onZ
 
       <div className="mt-3" data-chat-steps="">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">What ARGUS walks visitors through</div>
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">What IDA walks visitors through</div>
           <button type="button" onClick={() => setBuilderOpen(true)} className="spark-btn spark-btn-secondary spark-btn-sm" data-chat-open-builder="">
             <PencilRuler className="h-3.5 w-3.5" /> Open in the builder
           </button>
         </div>
         <p className="mt-0.5 text-[11px] text-slate-600">
-          The builder shows every step ARGUS takes with a visitor and lets you change the words, the buttons and where each one goes. Switch a path off here to hide its button from visitors.
+          The builder shows every step IDA takes with a visitor and lets you change the words, the buttons and where each one goes. Switch a path off here to hide its button from visitors.
         </p>
         {tree.services.map((s) => (
           <div key={s.key} className="mt-2">
@@ -734,7 +734,7 @@ export function ChatOwnTools({ actions, playbooks, businessName, onActions }: To
       </div>
       <p className="mt-0.5 text-[11px] text-slate-600">
         Software of your own that a chat step can run: a report, a quote calculator, anything with a web
-        address. ARGUS sends it what the visitor told us and passes the result back to them.
+        address. IDA sends it what the visitor told us and passes the result back to them.
       </p>
       <Said words={said} />
 
