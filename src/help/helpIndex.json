@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 235,
-  "topics": 49
+  "topics": 50
  },
  "excluded": {
   "router_keys": {
@@ -9490,6 +9490,45 @@
    "inMenu": false,
    "parent": "arion_website_pages",
    "topic": "design-studio-web-page"
+  },
+  {
+   "id": "topic:website-search-data",
+   "kind": "topic",
+   "name": "Found on Google and AI search",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Website",
+   "path": [
+    "Digital Presence",
+    "Website",
+    "Pages"
+   ],
+   "route": "/app/services/arion_website_pages",
+   "answer": "Website Studio tells search engines and AI tools what your website is: your business details on the home page, what each page is, a sitemap with dates, and an llms.txt summary for AI tools. Your pages are in Digital Presence → Website → Pages. Publish now sends it all, then sends your sitemap to Google and Bing and your changed pages to IndexNow, and says what was sent.",
+   "asks": [
+    "how do I get found on Google and AI search",
+    "add structured data or schema to a page",
+    "what is llms.txt",
+    "submit my sitemap to Google",
+    "show my phone and hours to Google",
+    "keep my email out of search results"
+   ],
+   "synonyms": [
+    "Get your website found on Google and AI search"
+   ],
+   "feature": {
+    "key": "arion_website_pages",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "arion.arion_website_pages",
+   "inMenu": false,
+   "parent": "arion_website_pages",
+   "topic": "website-search-data"
   },
   {
    "id": "topic:website-mega-menu",

@@ -162,7 +162,7 @@ export const ARION_PAGES: PageContentMap = {
       },
       {
         title: "Publish",
-        body: "Sends your website, the pages built in Website Studio and your posts, to your live website, each page with its own header and footer. Nothing goes live until you press Publish now, and it says which version went out.",
+        body: "Sends your website, the pages built in Website Studio and your posts, to your live website, each page with its own header and footer, with its sitemap, robots.txt and llms.txt (a plain summary for AI tools). Nothing goes live until you press Publish now, and it says which version went out. A line under it says whether your sitemap went to Google and Bing and how many changed pages went to IndexNow, or what was not sent and why.",
         targetSelector: '[data-tour="site-publish-bar"]',
         placement: "bottom",
       },
@@ -227,6 +227,14 @@ export const ARION_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
+        targetSelector: '[data-tour="ds-page-structured"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "What this page is, for search engines",
+        body: "With nothing selected, This page holds the page's search fields. Structured data, What this page is: Service, Software product, About, Contact, Articles or Nothing extra (a Service has its name, the area it serves and who it's for), and Show when this page was last updated. Your phone, hours and profiles for search engines are in Site settings, Business details for search. This practice changes nothing here: press Next.",
+        placement: "left",
+      },
+      {
         targetSelector: '[data-tour="ds-account-state"]',
         advance: "next",
         waitForMs: 6000,
@@ -263,7 +271,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 6000,
         title: "Publish is your step",
-        body: "When your pages are ready, Publish now sends them live. This practice stops here and does not press it.",
+        body: "When your pages are ready, Publish now sends them live and tells Google, Bing and IndexNow; the line under it says what was sent. This practice stops here and does not press it.",
         placement: "bottom",
       },
     ],

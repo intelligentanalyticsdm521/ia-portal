@@ -66,7 +66,7 @@ export function PageSearchFields({ site, page, onChange, pickImage }: { site: De
       <label style={{ ...label, display: "flex", gap: 8, alignItems: "center", fontWeight: 400 }}>
         <input type="checkbox" data-testid="ds-page-noindex" checked={!meta.noindex} onChange={(e) => setMeta({ noindex: e.target.checked ? undefined : true })} /> Show this page in search engines
       </label>
-      <div data-testid="ds-page-structured" style={{ display: "grid", gap: 6, borderTop: "1px solid #E2E8F0", paddingTop: 8 }}>
+      <div data-testid="ds-page-structured" data-tour="ds-page-structured" style={{ display: "grid", gap: 6, borderTop: "1px solid #E2E8F0", paddingTop: 8 }}>
         <strong style={{ fontSize: 13 }}>Structured data</strong>
         <label style={label}>What this page is
           {page === 0 || post
