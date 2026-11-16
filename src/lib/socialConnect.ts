@@ -121,7 +121,7 @@ export function connectSteps(network: Network): string[] {
       ? "Press Continue. Sign in to Facebook, choose the Page your Instagram business account is linked to, then allow it."
       : "Press Continue. Sign in to Facebook, choose your Page, then allow it.";
   const after = network === "linkedin"
-    ? "The window closes and the LinkedIn card says Connected. Posts go out as your company page, not as you."
+    ? "The window closes and the LinkedIn card says Connected. Posts go out as your company page, not as you. (If you manage more than one LinkedIn page, Choose LinkedIn pages opens first: tick the page this business posts to, then press Save.)"
     : network === "instagram"
       ? "The window closes and the Instagram card says Connected."
       : "The window closes and the Facebook card says Connected. Posts go out as your Facebook Page.";
