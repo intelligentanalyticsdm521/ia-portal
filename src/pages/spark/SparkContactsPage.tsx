@@ -9,6 +9,7 @@ import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkUsageCapacityBanner } from "../../components/spark/SparkCapacityBanner";
 import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkDrawer } from "../../components/spark/SparkDrawer";
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { SparkContactModal } from "../../components/spark/SparkContactModal";
 import { SparkQuickAddGrid } from "../../components/spark/SparkQuickAddGrid";
 import { SparkTagsModal } from "../../components/spark/SparkTagsModal";
@@ -74,6 +75,9 @@ export function SparkContactsPage() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState<unknown>(null);
+  // A refused "Save contact" is shown inside the New contact window, in the server's own
+  // words. It never goes to `error`: that replaces the whole list (16 Nov 2026).
+  const [addError, setAddError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   // BY NAME, ascending, to start. The server orders the mixed list by name and
   // the artboard reads that way; defaulting to "newest first" re-sorted the
@@ -402,6 +406,7 @@ export function SparkContactsPage() {
   async function handleAdd() {
     if (!form.first_name && !form.email) return;
     setSaving(true);
+    setAddError(null);
     try {
       // The company FIRST, because the contact carries its id. "Add as a new
       // company" creates it here; picking an existing one just hands over the
@@ -432,7 +437,7 @@ export function SparkContactsPage() {
       setRole("");
       setMarketing(true);
       await load();
-    } catch (err) { setError(err); }
+    } catch (err) { setAddError(apiErrorMessage(err)); }
     finally { setSaving(false); }
   }
 
@@ -863,18 +868,23 @@ export function SparkContactsPage() {
       {/* Add contact drawer */}
       <SparkDrawer
         open={drawer === "add"}
-        onClose={() => setDrawer(null)}
+        onClose={() => { setDrawer(null); setAddError(null); }}
         title="New contact"
         subtitle="A person. Pick their company below, or add a new one."
         footer={
           <>
-            <button onClick={() => setDrawer(null)} className="spark-btn spark-btn-secondary">Cancel</button>
+            <button onClick={() => { setDrawer(null); setAddError(null); }} className="spark-btn spark-btn-secondary">Cancel</button>
             <button data-tour="save-contact" onClick={handleAdd} disabled={saving || (!form.first_name && !form.email)} className="spark-btn spark-btn-primary">
               {saving ? "Saving…" : "Save contact"}
             </button>
           </>
         }
       >
+        {addError && (
+          <div role="alert" data-testid="new-contact-error" className="mb-3 rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
+            {addError}
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <div className="spark-field">
             <label className="spark-field-label">First name</label>

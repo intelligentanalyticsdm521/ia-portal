@@ -100,7 +100,8 @@ test("MUTATION guard (P2): the panel takes the agent from the role, and no word 
   assert.match(modal, /agentName=\{agentName\}/);
   assert.match(modal, /What \{agentName\} has learned/);
   assert.match(modal, /\{agentName\}&rsquo;s Playbook for this job/);
-  assert.match(modal, /eyebrow=\{`ARGUS · \$\{knowledgeAgentName\(role\)\} · \$\{roleName\}`\}/);
+  // 16 Nov 2026 (feat/ask-ida-names-1116): the agents are IDA's (Settings > IDA > Agents), so the window says IDA.
+  assert.match(modal, /eyebrow=\{`IDA · \$\{knowledgeAgentName\(role\)\} · \$\{roleName\}`\}/);
   // Outside the comments, ARION is never written into the panel.
   const code = modal.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
   assert.doesNotMatch(code, /ARION/);

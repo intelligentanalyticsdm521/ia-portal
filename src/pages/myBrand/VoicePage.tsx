@@ -337,7 +337,7 @@ export function VoicePage({ embedded = false }: { embedded?: boolean } = {}) {
       embedded={embedded}
       title={embedded ? "Voice & brand checks" : "Brand Voice"}
       subtitle="Capture your voice profile and see how on-brand recent copy has been."
-      help="Profile defines your tone, sample writing, and the brand-specific keywords / avoid-list the Intelligence Layer uses to score new text. Drift Dashboard shows how every surface (ARION pages, SPARK campaigns, social posts, ARGUS replies) has scored over the last 30 days."
+      help="Profile defines your tone, sample writing, and the brand-specific keywords / avoid-list the Intelligence Layer uses to score new text. Drift Dashboard shows how every surface (ARION pages, SPARK campaigns, social posts, website chat replies) has scored over the last 30 days."
       actions={headerActions}
       stats={stats}
       filters={filters}
@@ -491,7 +491,7 @@ function ProfileSummary({ profile, envelope, recentChecks, onEdit, onInspect, on
           <EmptyCard
             icon={<Sparkles className="h-7 w-7 text-slate-400" />}
             title="No voice checks yet"
-            guidance="Scores appear here as soon as ARION, SPARK, or ARGUS surfaces start running content through the Voice scoring endpoint."
+            guidance="Scores appear here as soon as ARION, SPARK or your website chat start running content through the Voice scoring endpoint."
             cta={
               <button
                 type="button"
@@ -528,7 +528,7 @@ function DriftTab({
       {/* Per-surface bar chart */}
       <ChartCard
         title="Average score by surface"
-        hint="ARION pages, SPARK campaigns, social posts, ARGUS chatbot replies: score is 0-100, computed from the embedding + Haiku judge."
+        hint="ARION pages, SPARK campaigns, social posts, website chat replies: score is 0-100, computed from the embedding + Haiku judge."
       >
         {surfaceBars.length === 0 ? (
           <EmptyChart label="No surface scores yet in the last 30 days." />

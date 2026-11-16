@@ -49,7 +49,7 @@ export const ARGUS_INTENTS: ArgusIntent[] = [
     tour: "arion-basics" },
   { id: "tour_argus",
     keywords: ["tour argus", "show argus", "walk argus", "how argus works", "teach argus", "tour agents"],
-    reply: "Here is ARGUS: your agents and their roles, Workflows and Insights. Press Start the tour, or pick Self Guided or Read it.",
+    reply: "Here is ARGUS, Automations in the left rail: your Workflows, automations, connections to your outside apps and Insights. Press Start the tour, or pick Self Guided or Read it.",
     tour: "argus-basics" },
 
   // ── Tickets / stuck ──────────────────────────────────────────────────────

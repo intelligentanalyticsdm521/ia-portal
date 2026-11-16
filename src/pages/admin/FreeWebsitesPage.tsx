@@ -23,6 +23,13 @@ import { useSiteOps, type FreeBadHost, type FreeReviewList, type FreeReviewRow, 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** "10 Nov 9:14 PM" (or "1 Nov" when the time does not matter), in the viewer's own clock. Pure. */
+/** The line after Take down. Says the owner was emailed only when arion-api says the email went (ownerEmailed), never on its own. */
+export function takenDownWords(where: string, out: unknown): string {
+  return (out as { ownerEmailed?: boolean } | null)?.ownerEmailed
+    ? `${where} is taken down. Its owner was emailed.`
+    : `${where} is taken down. The email to its owner did not go out: tell them yourself.`;
+}
+
 export function whenWords(iso: string | null | undefined, withTime = true): string {
   if (!iso) return '';
   const d = new Date(iso);
@@ -66,9 +73,9 @@ export default function FreeWebsitesPage() {
 
   const address = (r: FreeReviewRow) => (r.label ? `${r.label}.${list?.domain || 'idasites.com'}` : 'No address yet');
 
-  async function act(key: string, fn: () => Promise<unknown>, words: string) {
+  async function act(key: string, fn: () => Promise<unknown>, words: string | ((out: unknown) => string)) {
     setBusy(key); setError(null); setDone(null);
-    try { await fn(); setDone(words); setAsk(null); setAskText(''); await load(); }
+    try { const out = await fn(); setDone(typeof words === 'function' ? words(out) : words); setAsk(null); setAskText(''); await load(); }
     catch (e) { setError((e as Error).message); }
     finally { setBusy(null); }
   }
@@ -155,7 +162,7 @@ export default function FreeWebsitesPage() {
                           <div className="mt-2 flex flex-wrap gap-2">
                             <button type="button" className={asking.kind === 'take_down' ? danger : btn} disabled={!!busy || askText.trim().length < 3}
                               onClick={() => (asking.kind === 'take_down'
-                                ? act(`down-${r.siteId}`, () => ops.freeTakeDown(r.siteId, askText.trim()), `${address(r)} is taken down. Its owner was emailed.`)
+                                ? act(`down-${r.siteId}`, () => ops.freeTakeDown(r.siteId, askText.trim()), (out) => takenDownWords(address(r), out))
                                 : act(`back-${r.siteId}`, () => ops.freePutBack(r.siteId, askText.trim()), `${address(r)} is back up.`))}>
                               {busy ? 'Working...' : asking.kind === 'take_down' ? 'Take down' : 'Put back'}
                             </button>

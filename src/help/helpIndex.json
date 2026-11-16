@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 235,
-  "topics": 49
+  "topics": 50
  },
  "excluded": {
   "router_keys": {
@@ -8144,6 +8144,46 @@
    "inMenu": false,
    "parent": "portal_overview",
    "topic": "install-the-app"
+  },
+  {
+   "id": "topic:choose-your-plans",
+   "kind": "topic",
+   "name": "Pick your plans",
+   "product": null,
+   "area": "Account menu (top right)",
+   "section": "Business settings",
+   "path": [
+    "Account menu (top right)",
+    "Business settings",
+    "Plan & Pricing"
+   ],
+   "route": "/app/settings/plan-pricing",
+   "answer": "You pick a plan for each product on the pricing page, with the full price shown before anything is charged. ARION, SPARK, OLIVER, STELLA, ARGUS and FORGE's HESTIA for Nonprofits are bought there, each with a Free plan where one exists; FORGE's other lines book a discovery call. A product you already have is changed in Account menu (top right) → Business settings → Plan & Pricing. That page shows each product's card, its plan and what it includes.",
+   "asks": [
+    "which plan should I pick",
+    "how do I sign up",
+    "where is the pricing page",
+    "is there a free plan",
+    "how much is yearly billing",
+    "what does argus cost",
+    "what is argus free",
+    "how many workflows do I get",
+    "what is included in argus standard",
+    "what is stella free",
+    "how do I buy spark",
+    "what is spark leads",
+    "how do I get custom software",
+    "book a discovery call"
+   ],
+   "synonyms": [
+    "Pick your plans on the pricing page"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": "settings.settings_plan_pricing",
+   "inMenu": false,
+   "parent": "settings_plan_pricing",
+   "topic": "choose-your-plans"
   },
   {
    "id": "topic:business-group",
@@ -21332,13 +21372,12 @@
     "Active flows"
    ],
    "route": "/app/services/spark_journey_builder",
-   "answer": "How many workflows can be switched on at once on your plan.",
+   "answer": "How many workflows can be switched on at once on your plan: 3 on ARGUS Standard, 10 on Pro and 50 on Business. Pro and Business are also included with any Pro or Business plan on any product.",
    "asks": [
     "how many journeys can I have",
     "workflow limit",
-    "where is active flows",
-    "how do I use active flows",
-    "open active flows"
+    "how many workflows do I get",
+    "argus plans"
    ],
    "synonyms": [],
    "feature": {
@@ -23078,17 +23117,17 @@
   {
    "id": "spark_feature_journeys",
    "kind": "feature",
-   "name": "Journeys & Automations",
+   "name": "Journeys",
    "product": "spark",
    "area": null,
    "section": null,
    "path": null,
    "route": null,
-   "answer": "Journeys & Automations.",
+   "answer": "SPARK's Journeys section: Tasks, Journeys, Approvals and Audience Sync. Webhooks are in Automations > Connections > Webhooks.",
    "asks": [
-    "can I use journeys & automations",
-    "where is journeys & automations",
-    "do I have journeys & automations"
+    "can I use journeys",
+    "where is journeys",
+    "do I have journeys"
    ],
    "synonyms": [],
    "feature": {

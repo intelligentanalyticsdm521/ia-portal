@@ -75,3 +75,6 @@ export function readSignupLink(search: string): SignupLink {
 
 /** The SEO levels getida.ai sells on sign-up, in order (design.mjs SEO: Essentials, Growth, Authority). */
 export const SIGNUP_SEO_LEVELS: readonly SeoKey[] = ["essentials", "growth", "authority"];
+
+/** The address keys that carry a choice (not the product): Remove drops them so the address cannot re-add it. */
+export const SIGNUP_LINK_CHOICE_KEYS: readonly string[] = ["plan", "billing", "volume", "leads", "seo"];

@@ -598,7 +598,7 @@ export const FEATURE_HOME: { byKey: Record<string, string>; byGroup: Record<stri
 export const FEATURE_TERMS: Record<string, PageTerm> = {
   spark_sms: T("Text messages: text campaigns, texts from workflows and two-way texting. Needs texting consent and a registered number.", ["can I send texts", "text my customers", "sms"]),
   spark_email_studio: T("Design custom, branded emails in Email Studio: New campaign > Email Studio, Newsletter Studio's issues, and a workflow's Send an email step. View as shows Gmail, Outlook, Apple Mail and a phone; Send me a test mails it to you; the checks keep it out of spam. Email Basic writes quick text emails on every plan.", ["how do I design an email", "make a branded email", "email template designer", "email builder", "html email"], { synonyms: ["email designer", "designed email", "email basic"] }),
-  flows_active_limit: T("How many workflows can be switched on at once on your plan.", ["how many journeys can I have", "workflow limit"]),
+  flows_active_limit: T("How many workflows can be switched on at once on your plan: 3 on ARGUS Standard, 10 on Pro and 50 on Business. Pro and Business are also included with any Pro or Business plan on any product.", ["how many journeys can I have", "workflow limit", "how many workflows do I get", "argus plans"]),
   ai_features: T("AI writing, images and answers across the platform; they use your monthly AI and agent usage.", ["ai features", "can I use ai"]),
   spark_journey_schedule_trigger: T("Starts a workflow on a schedule, like every Tuesday at 9:00.", ["run a journey on a schedule"]),
   spark_journey_rescore_weekly: T("Scores everyone again each week inside a workflow.", ["rescore weekly"]),
@@ -611,6 +611,9 @@ export const FEATURE_TERMS: Record<string, PageTerm> = {
   spark_workflows_automations: T("Automations are workflows now: Journeys > Start from a template has the ready-made ones (welcome, re-engage, win back, birthday).", ["where are my automations", "spark automations", "automation rules"]),
   spark_automations: T("The ready-made automations are workflow templates now: Journeys > Start from a template.", ["automation switches", "turn on welcome emails"]),
   spark_workflow_triggers: T("What starts a workflow is its Trigger card; calling another system is the Call a webhook step.", ["workflow triggers", "start a workflow when something happens"]),
+  // The catalog's SPARK section row (spark_feature_journeys) still has the section's old two-word
+  // name; the section was renamed "Journeys" on 12 Nov 2026 (Brandon) and webhooks moved to ARGUS.
+  spark_feature_journeys: T("SPARK's Journeys section: Tasks, Journeys, Approvals and Audience Sync. Webhooks are in Automations > Connections > Webhooks.", ["can I use journeys", "where is journeys", "do I have journeys"], { name: "Journeys" }),
   spark_sales_quote_tracking: T("Every proposal you made and where each one stands: Draft, Needs approval, Sent, Opened, Viewed again, Gone quiet, Accepted or Declined, with its deal. Tabs: All, Needs my approval (SPARK Business), Gone quiet, Accepted, Drafts. New proposal starts one; a row opens it (SPARK Pro).", ["where are all my proposals", "proposal tracking", "did they open my proposal", "which proposals have gone quiet", "list of proposals"]),
   spark_sales_booking_links: T("Send one of your booking pages from a deal; sending it, and the person booking through it, moves the deal to the pipeline step you choose (SPARK Pro).", ["booking link on a deal", "send a booking link"]),
   spark_sales_quiet_alerts: T("When a deal has had no activity for 7 days (or the days you set), its owner is told once and the card says \"Quiet N days\" (SPARK Pro).", ["alert me when a deal goes quiet", "stale deals"]),

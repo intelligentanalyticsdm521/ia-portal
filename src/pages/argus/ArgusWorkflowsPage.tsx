@@ -565,7 +565,7 @@ export function ArgusWorkflowsPage() {
                 </div>
                 {item.lead_id == null && (
                   <p className="mt-1.5 text-[11px] text-slate-500">
-                    They haven&rsquo;t left an email or number yet, so there&rsquo;s no one to reply to. ARGUS asks for one in the chat.
+                    They haven&rsquo;t left an email or number yet, so there&rsquo;s no one to reply to. IDA asks for one in the chat.
                   </p>
                 )}
                 {words && words.lines.length > 0 && (

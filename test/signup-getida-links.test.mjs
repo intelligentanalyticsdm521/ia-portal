@@ -12,6 +12,8 @@
 // SignupPage runs in React (jsdom) at the link; only fetch is faked (the catalogs and the sign-up
 // call), and the test reads the body of the one sign-up call the Checkout button makes.
 //
+// G9 (16 Nov 2026) mutation: removeFromCart without the removedProducts line, or snapshotCurrentItem
+// without the removed check -> G9 red.
 // Mutation-checked by hand (15 Nov 2026), each turned this file red, then was put back:
 //   * SignupPage's SPARK volume / features / Leads read from the link dropped      -> G2
 //   * the link's period no longer winning over the saved one                         -> G2, G5
@@ -271,4 +273,45 @@ test("G8 after an ARGUS sign-up, set-up is the same 'Tell us about your business
       assert.match(host.textContent, words);
     } finally { unmount(); }
   }
+});
+
+test("G9 Remove clears the plan the link or the Add button put in Your plan, and the address does not bring it back (16 Nov 2026)", async () => {
+  const links = [
+    ["argus", "/pricing?platform=argus&billing=monthly"],
+    ["argus", "/pricing?platform=argus&plan=pro&billing=monthly"],
+    ["spark", "/pricing?platform=spark&plan=pro&volume=10k&billing=monthly"],
+    ["arion", "/pricing?platform=arion&plan=pro&billing=monthly"],
+    ["stella", "/pricing?platform=stella&plan=pro&billing=monthly"],
+    ["oliver", "/pricing?platform=oliver&plan=pro&billing=monthly"],
+  ];
+  for (const [product, url] of links) {
+    go(url);
+    const { host, unmount } = ui.mount();
+    try {
+      await settle();
+      const rm = () => host.querySelector(`button[aria-label="Remove ${product} from your plan"]`);
+      assert.ok(rm(), `${url}: ${product} is in Your plan`);
+      await click(rm());
+      assert.equal(rm(), null, `${url}: Remove clears ${product} from Your plan`);
+      assert.equal(JSON.parse(sessionStorage.getItem("iadm.signup.cart.v1") || "[]").length, 0, `${url}: the saved cart is empty`);
+      const q = new URL(dom.window.location.href).searchParams;
+      assert.equal(q.get("plan"), null, `${url}: the address no longer names the plan`);
+      assert.equal(q.get("volume"), null);
+      await settle();
+      assert.equal(rm(), null, `${url}: it does not come back after the page settles`);
+      // Picking again puts it back.
+      const pick = byText(host, "button", /^(Pro|Standard|Business)/) || byText(host, "div", /^Standard$/);
+      if (pick) { await click(pick); }
+    } finally { unmount(); }
+  }
+  // The grid's Add to your plan, then Remove.
+  go("/pricing");
+  const { host, unmount } = ui.mount();
+  try {
+    await settle();
+    await click(byText(byText(host, "div.rounded-2xl", /^AARGUS/), "button", /Add to your plan/));
+    assert.ok(host.querySelector('button[aria-label="Remove argus from your plan"]'), "ARGUS Standard is in Your plan");
+    await click(host.querySelector('button[aria-label="Remove argus from your plan"]'));
+    assert.equal(host.querySelector('button[aria-label="Remove argus from your plan"]'), null);
+  } finally { unmount(); }
 });

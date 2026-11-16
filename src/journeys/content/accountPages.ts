@@ -296,6 +296,35 @@ export const SPARK_PLAN_STEP: JourneyStep = {
   ],
 };
 
+// Pick your plans (Gate B for the 16 Nov 2026 launch: the pricing page sells ARGUS, STELLA Free, SPARK volume and
+// Leads, FORGE "Book a discovery call", yearly 10% off, no consulting card). Words read 16 Nov 2026 from
+// src/pages/signup/SignupPage.tsx, src/lib/stellaPlans.ts and oliver-api lib/signupPricing.js (the ARGUS plan
+// cards). The pricing page itself is public, so the Tour explains it from Plan & Pricing, where a business that
+// already has products changes plans; the Self Guided is Plan & Pricing's own practice (it never presses a button).
+const PLANS_ROUTE = "/app/settings/plan-pricing";
+const PLANS_SECTION = "Your account";
+const planStep = (id: string, label: string, title: string, body: string, keywords: string[]): JourneyStep => ({
+  id: `settings.${id}`, label, sectionLabel: PLANS_SECTION, route: PLANS_ROUTE, keywords,
+  explain: { title, body, placement: "center" },
+});
+export const PICK_PLANS_STEPS: JourneyStep[] = [
+  planStep("plans_where", "Where you pick a plan", "Pick your plans: two places",
+    "A product you do not have yet is bought on the pricing page. The Start and plan buttons on getida.ai open it with your choice already filled in. A product you already have is changed here, in Plan & Pricing. Either way you see the plan, what it includes and the full price before anything is charged.",
+    ["pricing page", "sign up", "choose a plan", "pick a plan", "buy a product", "which plan"]),
+  planStep("plans_cards", "One card for each product", "One card for each product",
+    "ARION, SPARK, OLIVER, STELLA and ARGUS are bought from their cards: pick one, then its plan. FORGE's card sells HESTIA for Nonprofits: See HESTIA plans opens Standard, Pro and Premium, each with its staff users (5, 10 or 25; volunteers are free). FORGE's other lines, Custom Data Solutions and IDA Visual Analytics, say Book a discovery call, because they are built with you. Consulting is not on the pricing page.",
+    ["forge discovery call", "book a discovery call", "custom software", "products on the pricing page", "hestia plans", "buy hestia"]),
+  planStep("plans_cycle_free", "Monthly, Annual and Free", "Monthly or Annual, and the Free plans",
+    "Monthly or Annual: Annual takes 10% off and shows the yearly total on each plan. Free plans need no card: ARION Free, SPARK Free, STELLA Free and ARGUS Free. You can move to a paid plan any time.",
+    ["annual discount", "yearly price", "10% off", "free plans", "no card"]),
+  planStep("plans_arion_spark", "ARION and SPARK plans", "ARION and SPARK: what you pick",
+    "ARION shows Free (Start free opens Start your free website) and the paid plans side by side, with the SEO levels Essentials, Growth and Authority under them. SPARK is Free, or two choices: how much you send (the slider sets contacts, emails and texts) and the features you want (Pro or Business). An optional SPARK Leads card (Essentials, Growth or Authority) adds lead search. The total updates as you move.",
+    ["arion seo level", "spark volume", "spark leads", "spark features", "start free"]),
+  planStep("plans_stella_argus", "STELLA and ARGUS plans", "STELLA and ARGUS: Free first",
+    "STELLA starts on STELLA Free: real books, and bank data by importing statements. Automatic bank sync and the paid plans are extra. ARGUS Free comes with every account: workflow templates, Automations, Needs you, a health watch over your business and the accounts your products connect. ARGUS Standard switches on 3 workflows and lets you build your own, Pro switches on 10, and Business 50 with webhook connections. ARGUS Pro and Business are also included with any Pro or Business plan on any product. Outside apps are coming soon.",
+    ["argus plans", "argus free", "argus standard", "workflow limit", "how many workflows", "stella free"]),
+];
+
 export const ACCOUNT_STEPS: JourneyStep[] = [
   step("portal_overview", "Home", "/app/overview", "Home: where every day starts", "Every product you have, and what needs you today. Until your business is set up, Finish setup sits near the top: it walks you through your profile and each product, saves as you go, and goes away when you finish. The left rail opens each product; the account menu at the top right holds your settings. The name and logo follow the web address you opened the Portal from; your account and data are the same on either."),
   step("settings_hub", "All settings", "/app/settings", "All settings: one page for your business's setup", "Every business setting in one place: your business, brand, plan, AI and agent usage, team, connected accounts, sender domain, phone and texting. Open any tile to change it."),
@@ -305,6 +334,7 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   step("settings_brand_identity", "Brand Identity", "/app/settings/brand-identity", "Brand Identity: your look everywhere", "Your logo, colors, fonts, voice and tagline. Designs, emails and images use them."),
   PLAN_PRICING_STEP,
   SPARK_PLAN_STEP,
+  ...PICK_PLANS_STEPS,
   step("settings_usage_plan", "AI and agent usage", "/app/settings/usage-plan", "AI and agent usage: this month's meter", "How much of this month's AI and agent usage you have used, what each agent used, boosts and bigger plans, and switching agents on. At 100% work waits; nothing is charged automatically."),
   step("settings_team_members", "Team Members", "/app/settings/team-members", "Team Members: invite your team", "Invite people to your business; each gets their own sign-in and a role (Admin, User or Read only). Your accountant can also get the Accountant role in Settings (the gear), OLIVER, Team Access.", "Your account", INVITE_PRACTICE),
   step("settings_integrations", "Connected Accounts", "/app/settings/integrations", "Connected Accounts: Google, Bing, Stripe", "Connect the accounts the platform reads from: Google, Bing, your payments, and your lead sources."),

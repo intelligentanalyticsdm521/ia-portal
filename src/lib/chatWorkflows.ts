@@ -846,7 +846,8 @@ function walkDefinition(tree: Rec, facts: TreeFacts): DisplayTree {
 }
 
 const STEP_KINDS = new Set(["say", "ask", "do", "handoff", "end", "goto", "more", "buttons"]);
-const PREFIX = /^ARGUS (says|asks):\s*/;
+// 16 Nov 2026: the website chat speaks as IDA ("IDA says:"); a server from before says "ARGUS says:".
+const PREFIX = /^(?:IDA|ARGUS) (says|asks):\s*/;
 
 /** Steps from an already-walked tree: the server's `{ kind, words }`, or our own shape. */
 function fromWalked(v: unknown, facts: TreeFacts, tools: Set<string>, depth = 0): TreeStep[] {

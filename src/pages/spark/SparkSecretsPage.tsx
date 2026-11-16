@@ -71,7 +71,7 @@ export function SparkSecretsPage() {
     <SparkPageShell
       title="Secrets vault"
       subtitle={`${list.filter(s => s.is_active).length} active secrets`}
-      help="Store API tokens for external services (OpenAI, your Twilio account, Stripe restricted keys, custom integrations). AES-256-GCM encrypted at rest per-business. Reveal actions are audit-logged."
+      help="Store API tokens for external services (your Twilio account, Stripe restricted keys, custom integrations). AES-256-GCM encrypted at rest per-business. Reveal actions are audit-logged."
       actions={
         <button onClick={() => setCreating(true)} className="text-sm px-3 py-1.5 rounded bg-[#EF6C33] text-white flex items-center gap-1">
           <Plus className="h-4 w-4" /> New secret
@@ -140,7 +140,7 @@ export function SparkSecretsPage() {
             <div>
               <label className="text-[10px] uppercase font-semibold text-slate-500">Name (snake_case)</label>
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="openai_api_key" className="w-full text-sm border border-slate-300 rounded p-1.5 mt-0.5 font-mono" />
+                placeholder="twilio_auth_token" className="w-full text-sm border border-slate-300 rounded p-1.5 mt-0.5 font-mono" />
               <p className="text-[10px] text-slate-500 mt-1">Lowercase letters/digits/underscores. Start with a letter.</p>
             </div>
             <div>

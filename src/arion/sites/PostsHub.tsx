@@ -20,6 +20,7 @@ import { ChevronLeft } from 'lucide-react';
 import { IadmModal } from '../../components/IadmModal';
 import { Card, Loading, ErrorBanner } from '../components/Ui';
 import { DesignMediaPicker } from '../../design/ui/DesignMediaPicker';
+import { applyLandingChange, reconcileReload, type LandingChange } from './landingList';
 import { useSiteOps, type PostInput, type PostLanding, type PostsState, type SitePost, type SiteTerm, type LandingKind } from './siteOpsApi';
 import { PostBodyEditor } from './PostBodyEditor';
 import { SitePublishBar } from './SitePublishBar';
@@ -121,9 +122,12 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
   const [importOpen, setImportOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try { setData(await ops.postsState(siteId)); setError(null); } catch (e) { setError((e as Error).message); }
+  const load = useCallback(async (keep: LandingChange | null = null) => {
+    try { setData(reconcileReload(await ops.postsState(siteId), keep)); setError(null); } catch (e) { setError((e as Error).message); }
   }, [ops, siteId]);
+  /* A landing page saved or deleted: the card (N of M used, Bring posts over) follows the save's own answer
+     at once; the reload after it only confirms (16 Nov 2026: the card kept "0 of 5 used" until a reload). */
+  const landingChanged = (change: LandingChange | null) => { if (change) setData((d) => applyLandingChange(d, change)); void load(change); };
   useEffect(() => { setData(null); void load(); }, [load]);
 
   const landingById = useMemo(() => new Map((data?.landings ?? []).map((l) => [String(l.landingId).toLowerCase(), l])), [data]);
@@ -326,7 +330,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
           </p>
         </IadmModal>
       )}
-      {landingModal && <LandingModal siteId={siteId} landing={landingModal === 'new' ? null : landingModal} onClose={(msg) => { setLandingModal(null); if (msg) setNote(msg); void load(); }} />}
+      {landingModal && <LandingModal siteId={siteId} landing={landingModal === 'new' ? null : landingModal} onClose={(msg, change) => { setLandingModal(null); if (msg) setNote(msg); landingChanged(change ?? null); }} />}
       {termsOpen && data && <TermsModal siteId={siteId} terms={data.terms} onChanged={load} onClose={() => setTermsOpen(false)} />}
       {importOpen && <ImportModal siteId={siteId} landings={landings} domain={domain} onClose={(msg) => { setImportOpen(false); if (msg) setNote(msg); void load(); }} />}
     </div>
@@ -335,7 +339,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
 
 /* ── A landing page ─────────────────────────────────────────────────────── */
 
-function LandingModal({ siteId, landing, onClose }: { siteId: string; landing: PostLanding | null; onClose: (msg?: string) => void }) {
+function LandingModal({ siteId, landing, onClose }: { siteId: string; landing: PostLanding | null; onClose: (msg?: string, change?: LandingChange) => void }) {
   const ops = useSiteOps();
   const [name, setName] = useState(landing?.name ?? '');
   const [slug, setSlug] = useState(landing?.slug ?? '');
@@ -351,14 +355,15 @@ function LandingModal({ siteId, landing, onClose }: { siteId: string; landing: P
     setBusy(true); setError(null);
     try {
       const body = { name, slug: address, kind, intro: intro || null };
-      if (landing) await ops.updateLanding(siteId, landing.landingId, body); else await ops.createLanding(siteId, body);
-      onClose(landing ? `"${name}" is saved.` : `"${name}" is ready at /${address}/. Write its first post with New post.`);
+      const made = landing ? await ops.updateLanding(siteId, landing.landingId, body) : await ops.createLanding(siteId, body);
+      const saved: PostLanding = { landingId: made?.landingId ?? landing?.landingId ?? '', name, slug: address, kind, intro: intro || null, look: landing?.look ?? null, posts: landing?.posts };
+      onClose(landing ? `"${name}" is saved.` : `"${name}" is ready at /${address}/. Write its first post with New post.`, saved.landingId ? { saved } : undefined);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   const remove = async () => {
     if (!landing) return;
     setBusy(true); setError(null);
-    try { await ops.deleteLanding(siteId, landing.landingId); onClose(`"${landing.name}" is deleted.`); } catch (e) { setError((e as Error).message); setConfirmDelete(false); } finally { setBusy(false); }
+    try { await ops.deleteLanding(siteId, landing.landingId); onClose(`"${landing.name}" is deleted.`, { deleted: landing.landingId }); } catch (e) { setError((e as Error).message); setConfirmDelete(false); } finally { setBusy(false); }
   };
 
   return (

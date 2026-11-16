@@ -128,7 +128,9 @@ export function IconRail({ activeProduct, onSelect, compact = false }: IconRailP
   // (cross-tenant ops). Tenant settings now live in the hamburger menu — see
   // AccountMenu. Hide the gear entirely for non-super-admin users so they
   // aren't tempted into a /admin page they can't use.
-  const isAdminActive = location.pathname.startsWith("/admin");
+  // The Platform admin hub is /app/admin (App.tsx); "/admin" has no route and fell through to "/" (16 Nov 2026).
+  // Founder Consulting (/app/admin/consulting/*) lights its own rail button, not this one.
+  const isAdminActive = (location.pathname === "/app/admin" || location.pathname.startsWith("/app/admin/")) && !location.pathname.startsWith("/app/admin/consulting");
   const { ownedProducts } = useAppState();
   const isSuperAdmin = useIsSuperAdmin();
   // SCOPE_ACCESS_FOLLOWS_SUBSCRIPTION_2026-10-07 §4.2 — the padlock follows
@@ -294,7 +296,7 @@ export function IconRail({ activeProduct, onSelect, compact = false }: IconRailP
           just stacks below it. */}
       {isSuperAdmin && (
         <button
-          onClick={() => navigate("/admin")}
+          onClick={() => navigate("/app/admin")}
           title="Platform Admin (SUPER_ADMIN)"
           aria-label="Platform Admin"
           className={`flex ${compact ? "min-h-[48px] w-14 justify-center" : "w-[88px]"} flex-col items-center gap-1 rounded-md px-1 py-2 transition-colors ${
