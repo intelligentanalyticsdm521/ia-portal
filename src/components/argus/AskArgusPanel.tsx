@@ -83,6 +83,8 @@ import { NeedsBadge, NeedsPanelList } from "../ida/IdaNeedsYou";
 import type { IdaNeeds } from "../../hooks/useIdaNeedsYou";
 import { useIdaWork } from "../../hooks/useIdaWork";
 import { loadedWords } from "../../lib/argusDoStore";
+// A plan chat's starter, asked at once in the new chat it opened (IDA runs your social media; IDA as your manager).
+import { takeStarter } from "../../lib/askArgusOpen";
 import type { NeedsItem } from "../../lib/idaNeedsYou";
 import type { RoutedProduct } from "../../lib/idaRouting";
 
@@ -230,7 +232,7 @@ function PhoneChatList({ state, current, needsCount, onChat, onProject, onNewCha
 /** The phone's screens: the chat, the one list, Needs you, and Show work. */
 type PhoneScreen = "chat" | "list" | "needs" | "work";
 
-export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, newChatText = null, needs }: {
+export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs }: {
   /** panel: the bigger panel; small: the small chat (the person's switch); closed: hidden (kept mounted, so a chat survives moving between pages). */
   size: ChatSize;
   onSize: (next: ChatSize) => void;
@@ -238,8 +240,6 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, newCha
   onFullPage: (view?: FullView) => void;
   /** Goes up each time something opens the bubble on a new chat (lib/askArgusOpen.ts: a phone stop's "Or ask IDA to change it"). */
   newChatAsk?: number;
-  /** That new chat's first message, sent as the owner's own (Social Hub's "Plan with IDA", 16 Nov 2026). */
-  newChatText?: string | null;
   /** Everything waiting for the owner's OK (the bubble's count reads the same list). */
   needs: IdaNeeds;
 }) {
@@ -276,17 +276,25 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, newCha
   }, [doOn, doApi, businessId, session, storage]);
 
   // Opened on a new chat from elsewhere (a phone stop's "Or ask IDA to change it").
+  const sendRef = useRef<((raw?: string) => Promise<void>) | null>(null);
+  const [autoAsk, setAutoAsk] = useState<{ n: number; text: string } | null>(null);
   const askSeen = useRef(0);
   useEffect(() => {
     if (newChatAsk === askSeen.current) return;
     askSeen.current = newChatAsk;
-    if (newChatText) setAutoAsk({ n: newChatAsk, text: newChatText });
     session.newDraft();
     setDraftProject(null);
     setTicketOpen(false);
     setPhone("chat");
-  }, [newChatAsk, newChatText, session]);
-  const [autoAsk, setAutoAsk] = useState<{ n: number; text: string } | null>(null);
+    // A plan chat's starter ("Plan my social media", "Talk it through with IDA"; lib/askArgusOpen.ts takeStarter)
+    // is asked at once, as the owner's own words. With IDA's doing chat on it goes to IDA's chat (where the plan
+    // tools are); otherwise the free chat answers it.
+    const starter = takeStarter();
+    if (starter) {
+      if (doOn) setAutoAsk({ n: newChatAsk, text: starter });
+      else void sendRef.current?.(starter);
+    }
+  }, [newChatAsk, session]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Opening the panel reads Needs you again when the last read is a minute old.
   useEffect(() => { if (open) needs.refresh(); }, [open, needs.refresh]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -358,6 +366,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, newCha
       setBusy(false);
     }
   };
+  sendRef.current = send;
 
   // Show me: the chat steps aside so the tour's spotlight can reach the page, then the tour starts here.
   const close = () => onSize("closed");

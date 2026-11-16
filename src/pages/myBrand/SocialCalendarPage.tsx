@@ -434,7 +434,7 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
   const planWithIda = planOffered ? (
     <button
       type="button"
-      onClick={() => openAskArgus({ newChat: true, ask: PLAN_SOCIAL_START })}
+      onClick={() => openAskArgus({ newChat: true, message: PLAN_SOCIAL_START })}
       data-tour="social-plan-with-ida"
       data-plan-with-ida
       className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"

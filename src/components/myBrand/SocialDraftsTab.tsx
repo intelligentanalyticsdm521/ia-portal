@@ -76,7 +76,7 @@ export function DraftCard({ d, busy, onApprove, onSkip }: { d: WeekDraft; busy: 
         {d.prompt && <p className="mt-1 text-sm text-slate-900">{d.prompt}</p>}
         <div className="mt-2 flex flex-wrap gap-1.5">
           <Link to="/app/services/my_brand_compose" className={BTN} data-draft-write>Write it</Link>
-          <button type="button" className={BTN} onClick={() => openAskArgus({ newChat: true, ask: `Give me a different prompt for ${d.series || "the post I write"}${d.whenWords ? ` on ${d.whenWords}` : ""}.` })} data-draft-other-prompt>Ask IDA for a different prompt</button>
+          <button type="button" className={BTN} onClick={() => openAskArgus({ newChat: true, message: `Give me a different prompt for ${d.series || "the post I write"}${d.whenWords ? ` on ${d.whenWords}` : ""}.` })} data-draft-other-prompt>Ask IDA for a different prompt</button>
           {d.outputId && <button type="button" className={BTN} disabled={busy} onClick={() => onSkip(d)}>Skip</button>}
         </div>
       </article>
@@ -111,7 +111,7 @@ export function DraftCard({ d, busy, onApprove, onSkip }: { d: WeekDraft; busy: 
         {d.handoffError && <p className="text-[11px] text-red-700" role="alert">{d.handoffError}</p>}
         <div className="flex flex-wrap gap-1.5">
           {waiting && <button type="button" disabled={busy} onClick={() => onApprove(d)} className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold disabled:opacity-50" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }} data-draft-approve><Check className="h-3.5 w-3.5" aria-hidden />Approve</button>}
-          {waiting && <button type="button" className={BTN} onClick={() => openAskArgus({ newChat: true, ask: changeDraftAsk(d) })} data-draft-change><MessageSquare className="h-3.5 w-3.5" aria-hidden />Change something</button>}
+          {waiting && <button type="button" className={BTN} onClick={() => openAskArgus({ newChat: true, message: changeDraftAsk(d) })} data-draft-change><MessageSquare className="h-3.5 w-3.5" aria-hidden />Change something</button>}
           {waiting && <Link to={CANVAS_ROUTE} className={BTN} data-draft-canvas><Palette className="h-3.5 w-3.5" aria-hidden />Open in Canvas Studio</Link>}
           {waiting && <button type="button" className={BTN} disabled={busy} onClick={() => onSkip(d)} data-draft-skip><SkipForward className="h-3.5 w-3.5" aria-hidden />Skip</button>}
         </div>
@@ -160,7 +160,7 @@ export function SocialDraftsTab({ onCount }: { onCount?: (n: number) => void }) 
           <button type="button" disabled={busy || n === 0} onClick={() => void act(() => api.approveWeek(week.start))} className="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }} data-drafts-approve-week data-tour="social-approve-week">
             <Check className="h-3.5 w-3.5" aria-hidden />{approveWeekLabel(week)}
           </button>
-          <button type="button" className={BTN} onClick={() => openAskArgus({ newChat: true, ask: `About my social drafts for the ${week.label.toLowerCase()}: ` })} data-drafts-change-week><MessageSquare className="h-3.5 w-3.5" aria-hidden />Change something</button>
+          <button type="button" className={BTN} onClick={() => openAskArgus({ newChat: true, message: `About my social drafts for the ${week.label.toLowerCase()}: ` })} data-drafts-change-week><MessageSquare className="h-3.5 w-3.5" aria-hidden />Change something</button>
         </div>
         {said && <p className="mt-2 text-xs text-slate-800" role="status" data-drafts-said>{said}</p>}
       </header>

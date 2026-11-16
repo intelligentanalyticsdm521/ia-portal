@@ -48,7 +48,7 @@ const PARITY = [
   [3, "no social tools in Ask IDA", "the chat's own parts: question chips and the plan card (LUMEN tools)", "New Q1 Q3",
     () => has(PARTS, 'case "question"') && has(PARTS, "SocialPlanCard")],
   [4, "no starter for social planning", "Start: Plan my social media; Social Hub Plan with IDA; ARION - Social banner Talk it through with IDA", "New Q1",
-    () => has(DOCHAT, "PLAN_SOCIAL_START") && has(PAGE, "startSocialPlan") && has(HUB, "openAskArgus({ newChat: true, ask: PLAN_SOCIAL_START })") && has(BANNER, "talkWithIda") && has(AGENT, 'roleKey === "arion.social"')],
+    () => has(DOCHAT, "PLAN_SOCIAL_START") && has(PAGE, "startSocialPlan") && has(HUB, "openAskArgus({ newChat: true, message: PLAN_SOCIAL_START })") && has(BANNER, "talkWithIda") && has(AGENT, 'roleKey === "arion.social"')],
   [5, "Set up ARION: Add your process document / Answer a few questions", "same reader and same save; the chat is a third way in", "Same",
     () => has(BANNER, 'data-setup-way="document"') && has(BANNER, 'data-setup-way="interview"') && has(BANNER, 'data-setup-way="ida"')],
   [6, "Playbook document with versions, History and Learnings", "the Social plan IS this document", "Same",
@@ -211,8 +211,8 @@ describe("C. the plan chat in Ask IDA", () => {
 
   test("the three doors open the same chat with the same words", () => {
     assert.equal(PLAN_SOCIAL_START, "Plan my social media");
-    assert.ok(has("src/lib/askArgusOpen.ts", "ask?: string;"));
-    assert.ok(has("src/components/argus/ArgusChatbot.tsx", "setNewChatText("));
+    assert.ok(has("src/lib/askArgusOpen.ts", "message?: string;") && has("src/lib/askArgusOpen.ts", "export function takeStarter()"));
+    assert.ok(has("src/components/argus/AskArgusPanel.tsx", "const starter = takeStarter();"));
     assert.ok(has(DOCHAT, "void send(autoAsk.text)"));
   });
 });
@@ -387,5 +387,30 @@ describe("G. what the mockup draws that the first run left out", () => {
   test("Gate B words: Social Hub's tour no longer offers X (X dropped, 16 Nov 2026)", () => {
     assert.ok(has("src/journeys/content/arionPages.ts", "Pro adds LinkedIn and 90 days."));
     assert.ok(!has("src/journeys/content/arionPages.ts", "Pro adds X and LinkedIn"));
+  });
+});
+
+// ── H. One way to open a plan chat (the manager engine's, feat/ida-manager-by-plan-1116 e166a0c6) ────
+describe("H. the plan chat's doors use the manager engine's openAskArgus({ newChat, message })", () => {
+  test("the starter is taken once by the new chat", async () => {
+    const { openAskArgus, takeStarter } = await import("../src/lib/askArgusOpen.ts");
+    const had = globalThis.window;
+    globalThis.window = new EventTarget();
+    try {
+      openAskArgus({ newChat: true, message: PLAN_SOCIAL_START });
+      assert.equal(takeStarter(), "Plan my social media");
+      assert.equal(takeStarter(), null, "asked once, never again");
+      openAskArgus({ message: "not a new chat" });
+      assert.equal(takeStarter(), null, "only a new chat takes a starter");
+    } finally { globalThis.window = had; }
+  });
+
+  test("GUARD with IDA's doing chat on, the starter goes to IDA's chat (where the plan tools are), never the free chat", () => {
+    const panel = read("src/components/argus/AskArgusPanel.tsx");
+    assert.ok(panel.includes("const starter = takeStarter();"));
+    assert.ok(panel.includes("if (doOn) setAutoAsk({ n: newChatAsk, text: starter });\n      else void sendRef.current?.(starter);"));
+    assert.ok(panel.includes("autoAsk={autoAsk}"));
+    for (const rel of [HUB, PLAN, DRAFTS, AGENT]) assert.ok(!read(rel).includes("newChat: true, ask:"), `${rel} uses message:`);
+    assert.ok(!read("src/components/argus/ArgusChatbot.tsx").includes("newChatText"), "the bubble passes nothing new");
   });
 });

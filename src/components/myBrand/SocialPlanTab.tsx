@@ -65,7 +65,7 @@ export function SocialPlanTab({ businessName, onOpenDrafts }: { businessName?: s
         <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700" data-social-plan-empty>
           <p className="font-semibold text-slate-900">No Social plan yet.</p>
           <p className="mt-1 text-xs">Talk it through with IDA: who your posts are for, what social should do, the series, reels and posts. IDA saves it here only when you say so.</p>
-          <button type="button" onClick={() => openAskArgus({ newChat: true, ask: PLAN_SOCIAL_START })} className="mt-3 inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }} data-social-plan-start>
+          <button type="button" onClick={() => openAskArgus({ newChat: true, message: PLAN_SOCIAL_START })} className="mt-3 inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }} data-social-plan-start>
             <MessageSquare className="h-3.5 w-3.5" aria-hidden />{PLAN_WITH_IDA}
           </button>
         </div>
@@ -78,7 +78,7 @@ export function SocialPlanTab({ businessName, onOpenDrafts }: { businessName?: s
               <p className="text-xs text-slate-600" data-social-plan-version>{planVersionLine(doc)}</p>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              <button type="button" onClick={() => openAskArgus({ newChat: true, ask: CHANGE_SOCIAL_PLAN_ASK })} className={BTN} data-social-plan-ida data-tour="social-plan-change-ida"><MessageSquare className="h-3.5 w-3.5" aria-hidden />{CHANGE_WITH_IDA}</button>
+              <button type="button" onClick={() => openAskArgus({ newChat: true, message: CHANGE_SOCIAL_PLAN_ASK })} className={BTN} data-social-plan-ida data-tour="social-plan-change-ida"><MessageSquare className="h-3.5 w-3.5" aria-hidden />{CHANGE_WITH_IDA}</button>
               <button type="button" onClick={() => setEditor("edit")} className={BTN} data-social-plan-edit data-tour="social-plan-edit"><Pencil className="h-3.5 w-3.5" aria-hidden />Edit</button>
               <button type="button" onClick={() => setEditor("history")} className={BTN} data-social-plan-history><History className="h-3.5 w-3.5" aria-hidden />History ({versions})</button>
             </div>

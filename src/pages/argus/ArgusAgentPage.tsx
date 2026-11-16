@@ -620,7 +620,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
           status={statusLines}
           onSetup={offersSetup(roleKey, standing) ? (way) => setSetup(way) : null}
           // IDA runs your social media (question 1): Social Media's plan can be talked through in Ask IDA.
-          onTalkWithIda={roleKey === "arion.social" && offersSetup(roleKey, standing) ? () => openAskArgus({ newChat: true, ask: PLAN_SOCIAL_START }) : null}
+          onTalkWithIda={roleKey === "arion.social" && offersSetup(roleKey, standing) ? () => openAskArgus({ newChat: true, message: PLAN_SOCIAL_START }) : null}
           setupLine={source || (versionLine(job?.playbook) ? `Playbook: ${versionLine(job?.playbook)}` : null)}
           isChat={isChat}
           chatRoute={chatViewRoute("chats")}

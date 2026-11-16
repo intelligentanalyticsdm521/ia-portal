@@ -78,12 +78,10 @@ export function ArgusChatbot() {
   useEffect(() => { announceAskArgusOpen(size !== "closed"); }, [size]);
   // Opened from a screen (a phone stop's "Or ask IDA to change it", lib/askArgusOpen.ts), on a new chat.
   const [newChatAsk, setNewChatAsk] = useState(0);
-  // The first message of that new chat, when the screen that opened it sent one ("Plan my social media").
-  const [newChatText, setNewChatText] = useState<string | null>(null);
   useEffect(() => onAskArgusOpen((o) => {
     setOpened(true);
     if (chatSize.get() === "closed") chatSize.set(opens);
-    if (o.newChat) { setNewChatText(o.ask && o.ask.trim() ? o.ask.trim() : null); setNewChatAsk((n) => n + 1); }
+    if (o.newChat) setNewChatAsk((n) => n + 1);
   }), [opens]);
   // The full page's Panel goes back to the page you were on.
   useEffect(() => { notePage(`${location.pathname}${location.search}`); }, [location.pathname, location.search]);
@@ -118,7 +116,7 @@ export function ArgusChatbot() {
       {/* Mounted once opened, or once a size is set elsewhere (the full page's Panel goes back with the chat docked). */}
       {(opened || size !== "closed") && !onChatPage && (
         <Suspense fallback={null}>
-          <AskArgusPanel size={size} onSize={(s) => chatSize.set(s)} onFullPage={fullPage} newChatAsk={newChatAsk} newChatText={newChatText} needs={needs} />
+          <AskArgusPanel size={size} onSize={(s) => chatSize.set(s)} onFullPage={fullPage} newChatAsk={newChatAsk} needs={needs} />
         </Suspense>
       )}
     </>
