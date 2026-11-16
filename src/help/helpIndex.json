@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 235,
-  "topics": 49
+  "topics": 50
  },
  "excluded": {
   "router_keys": {
@@ -8831,6 +8831,48 @@
    "inMenu": false,
    "parent": "spark_sales_property_measure",
    "topic": "property-maps"
+  },
+  {
+   "id": "topic:growth-scorecard",
+   "kind": "topic",
+   "name": "Growth scorecard",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Insights",
+   "path": [
+    "CRM & Marketing",
+    "Insights",
+    "Overview"
+   ],
+   "route": "/app/services/spark_ia_insights_health",
+   "answer": "The Growth scorecard shows last month's new customers by where their first inquiry came from, the money they paid, the ad spend we can see and what each new customer cost, against your plan where you have one. It is on CRM & Marketing → Insights → Overview, after your key numbers, with one recommendation from IDA under it.",
+   "asks": [
+    "what does a new customer cost me",
+    "cost per customer",
+    "cost per new customer by channel",
+    "growth scorecard",
+    "which marketing works",
+    "where do my customers come from",
+    "is my advertising worth it",
+    "where should I move my budget",
+    "plan vs actual"
+   ],
+   "synonyms": [
+    "Read your Growth scorecard"
+   ],
+   "feature": {
+    "key": "spark_ia_insights_health",
+    "product": "spark",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Standard"
+   },
+   "related": [],
+   "tourStep": "spark.spark_ia_insights_health",
+   "inMenu": false,
+   "parent": "spark_ia_insights_health",
+   "topic": "growth-scorecard"
   },
   {
    "id": "topic:oliver-basics",

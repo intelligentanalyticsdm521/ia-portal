@@ -978,7 +978,7 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
 
 // ── levels 1 and 2 ──────────────────────────────────────────────────────────
 
-function DashboardPage({ data, a, answers, mode, width, sample, controls }: { data: ProductInsightsData; a: BIAddress; answers: Record<string, string>; mode: Mode; width: number; sample?: boolean; controls?: ReactNode }) {
+function DashboardPage({ data, a, answers, mode, width, sample, controls, overviewExtra }: { data: ProductInsightsData; a: BIAddress; answers: Record<string, string>; mode: Mode; width: number; sample?: boolean; controls?: ReactNode; overviewExtra?: (compact: boolean) => ReactNode }) {
   const m = data.model;
   const navigate = useNavigate();
   const P = BI_DATA_COLORS[m.product as BIProduct];
@@ -1146,6 +1146,9 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls }: { da
 
       {/* KPI band */}
       <KpiBand tiles={tiles} a={a} color={P.line} mode={mode} />
+
+      {/* After the score band, on the Overview only: SPARK's Growth scorecard (16 Nov 2026, MOCKUP_GROWTH_SCORECARD_2026-11-10). Compact on a desk so the page still fits the window. */}
+      {level === 1 && a.view === "overview" && overviewExtra ? overviewExtra(desk) : null}
 
       {/* IDA says + visuals */}
       <div className={desk ? "grid min-h-0 flex-1 gap-2.5" : "flex flex-col gap-2.5"} style={desk ? { gridTemplateColumns: "minmax(290px, 27%) minmax(0, 1fr)" } : undefined}>
@@ -1512,7 +1515,7 @@ function RowPopup({ m, a, area, report, row, name, P, onClose }: { m: ProductIns
 
 // ── one product's Insights ──────────────────────────────────────────────────
 
-export function InsightsBIView({ data, address, answers, extraReports = [], sample, controls, reportActions }: {
+export function InsightsBIView({ data, address, answers, extraReports = [], sample, controls, reportActions, overviewExtra }: {
   data: ProductInsightsData;
   address: BIAddress;
   answers: Record<string, string>;
@@ -1524,6 +1527,8 @@ export function InsightsBIView({ data, address, answers, extraReports = [], samp
   extraReports?: ExtraReport[];
   /** The numbers are sample data (a business with nothing to measure yet). */
   sample?: boolean;
+  /** Drawn after the score band on the Overview only (SPARK: the Growth scorecard); told whether the page is the one-screen desk layout. */
+  overviewExtra?: (compact: boolean) => ReactNode;
 }) {
   const root = useRef<HTMLDivElement | null>(null);
   const level = levelOf(address);
@@ -1533,7 +1538,7 @@ export function InsightsBIView({ data, address, answers, extraReports = [], samp
       style={mode === "desk" && height ? { height, overflow: "hidden" } : undefined}>
       {level === 3
         ? <TablePage data={data} a={address} answers={answers} mode={mode} extras={extraReports} controls={controls} reportActions={reportActions} />
-        : <DashboardPage data={data} a={address} answers={answers} mode={mode} width={width} sample={sample} controls={controls} />}
+        : <DashboardPage data={data} a={address} answers={answers} mode={mode} width={width} sample={sample} controls={controls} overviewExtra={overviewExtra} />}
       <Tooltip root={root} />
     </div>
   );

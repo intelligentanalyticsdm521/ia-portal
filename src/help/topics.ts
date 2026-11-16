@@ -83,6 +83,8 @@ import { TOPIC as argusPermissions } from "./howto/argus-permissions";
 import { TOPIC as howIdaLearns } from "./howto/how-ida-learns";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
 import { TOPIC as readingInsights } from "./howto/reading-insights";
+// 16 Nov 2026 (PLAN_IDA_WORK 6.2): SPARK > Insights > Overview > Growth scorecard, behind its switch.
+import { TOPIC as growthScorecard } from "./howto/growth-scorecard";
 
 export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 
@@ -90,7 +92,7 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone, installTheApp, chooseYourPlans, businessGroup, groupBill,
   askIda, askArgusDoIt,
-  sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
+  sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, blogPage, seoBasics,

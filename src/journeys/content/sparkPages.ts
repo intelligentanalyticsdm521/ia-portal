@@ -1112,11 +1112,13 @@ export const SPARK_PAGES: PageContentMap = {
   spark_ia_insights_health: {
     title: "Insights Overview: what matters right now",
     body:
-      "Insights is the last group of the SPARK menu: Overview, Trends and Intelligence, also the tabs at the top of the page. The Overview fits on one screen: the date range and what to compare it with, a row of your key numbers (each with a small 12-month line and its change), the Doing well and Focus section (three to five of each, the most important part of the page), and six charts: Leads coming in, Score by area, Biggest changes, New leads by source, Lead to customer and Emails sent by type. Every item in Doing well and Focus opens What this means: what the number is, what the change means and, for a Focus item, what to do (Try a small change, Revisit your strategy). Every chart has What is this? and a one-line note on whether you are doing well or badly. Click a bar in Score by area to filter the page; the arrow opens that area.",
+      "Insights is the last group of the SPARK menu: Overview, Trends and Intelligence, also the tabs at the top of the page. The Overview fits on one screen: the date range and what to compare it with, a row of your key numbers (each with a small 12-month line and its change), the Doing well and Focus section (three to five of each, the most important part of the page), and six charts: Leads coming in, Score by area, Biggest changes, New leads by source, Lead to customer and Emails sent by type. When the Growth scorecard is on for your business, it sits after your key numbers: last month's new customers by channel, what they paid, the ad spend we can see and the cost per new customer, with IDA's one recommendation. Every item in Doing well and Focus opens What this means: what the number is, what the change means and, for a Focus item, what to do (Try a small change, Revisit your strategy). Every chart has What is this? and a one-line note on whether you are doing well or badly. Click a bar in Score by area to filter the page; the arrow opens that area.",
     onPage: [
       { title: "The tabs", body: "Overview, Trends and Intelligence: the same three as the menu. All reports opens every report as a full table.", targetSelector: "[data-tour=\"insights-tabs\"]", placement: "bottom" },
       { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months, and compare with the previous period or the same period last year. Every number, chart and Doing well or Focus item on the page uses this one comparison. A compare your history cannot hold yet is grayed out.", targetSelector: "[data-tour=\"insights-slicers\"]", placement: "bottom" },
       { title: "Your key numbers", body: "The SPARK score first, then the numbers that matter most, each with its last 12 months and its change. Click one for its 12-month trend: this period against the one you compare with, in plain words.", targetSelector: "[data-tour=\"insights-kpis\"]", placement: "bottom" },
+      // 16 Nov 2026 (PLAN_IDA_WORK 6.2, MOCKUP_GROWTH_SCORECARD_2026-11-10): the Growth scorecard after the key numbers, behind its switch.
+      { title: "Growth scorecard", body: "Last month's new customers by where their first inquiry came from: what they paid, the ad spend we can see and what each new customer cost, against your plan where you have one. Not tracked, Not worked out and No plan yet mean nothing is guessed. IDA recommends under it names where to move budget when one channel costs much more per customer.", targetSelector: "[data-tour=\"insights-growth-scorecard\"]", placement: "bottom", whenMissing: "The Growth scorecard shows here once it is turned on for your business." },
       { title: "Doing well and Focus", body: "Three to five of each: what is moving the right way, and what needs you, the biggest items marked Major. Click an item, or What this means, for a plain explanation; What to do gives a small change to try and a bigger rethink.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },
       { title: "The charts", body: "Six charts of your real numbers. The question mark on each says what it shows, and the line under it says how you are doing. Hover for exact numbers; Details or Full table goes deeper.", targetSelector: "[data-tour=\"insights-visuals\"]", placement: "left" },
     ],
@@ -1137,6 +1139,15 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Your key numbers",
         body: "Your SPARK score, then the numbers that matter most. Green arrows are moving the right way; red, the wrong way. Click one for its trend over the year.",
         placement: "bottom",
+      },
+      {
+        targetSelector: "[data-tour=\"insights-growth-scorecard\"]",
+        advance: "next",
+        waitForMs: 8000,
+        title: "Growth scorecard",
+        body: "Read last month's new customers by channel, then the cost per new customer where the ad spend is known. Ahead of plan and under the planned cost are green; behind and over are red.",
+        placement: "bottom",
+        whenMissing: "The Growth scorecard shows here once it is turned on for your business.",
       },
       {
         targetSelector: "[data-tour=\"insights-ida-says\"]",
