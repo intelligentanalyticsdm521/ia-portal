@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
     "what is canvas studio",
     "post to facebook",
     "connect linkedin",
-    "social media calendar",
+    "disconnect facebook",
     "where are my blog posts",
     "use a template in canvas studio",
     "how did my posts do",
@@ -88,6 +88,14 @@ export const TOPIC: HelpTopic = {
         "If that sign-in manages more than one page (or Instagram account), the window closes and Choose Facebook pages, Choose Instagram accounts or Choose LinkedIn pages opens. Each page shows its name; an Instagram account shows the Facebook Page it is linked to; a page this business already uses says Connected now.",
         "Tick the page this business posts to, then press Save. Cancel changes nothing. Your plan connects one page per network; Business connects several, and then each ticked page is its own connection.",
         "To choose again later, press Change pages on the connected card. The same window opens without signing in again. Unticking a page that is connected now removes it from this business.",
+      ],
+    },
+    {
+      heading: "Steps: disconnect a network",
+      steps: [
+        "Open Social Channels: ask IDA \"open social channels\", or on Digital Presence → Creative Studio → Social Hub press New post, then Connect → beside a channel.",
+        "On the Facebook, Instagram or LinkedIn card, press Disconnect, then OK when it asks Disconnect facebook? (or that network).",
+        "The card says Not connected, with Connect. Posts cannot go to that network until you connect it again.",
       ],
     },
     {
