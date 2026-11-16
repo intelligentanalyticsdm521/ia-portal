@@ -36,6 +36,7 @@ import {
   TeamMembersSettingsPage,
   IntegrationsSettingsPage,
   DataPrivacySettingsPage,
+  HelpImproveIdaSettingsPage,
 } from "../../pages/settings/SettingsRoutes";
 import { BrandIdentityPage } from "../../pages/settings/BrandIdentityPage";
 import { SenderDomainPage } from "../../pages/settings/SenderDomainPage";
@@ -191,6 +192,7 @@ export function ClientTenantModal({ open, tenantId, tenantName, onClose }: Props
                   <Route path="settings/tours" element={<Navigate to="/app/settings/tutorials" replace />} />
                   <Route path="settings/walkthroughs" element={<Navigate to="/app/settings/tutorials" replace />} />
                   <Route path="settings/data-privacy" element={<DataPrivacySettingsPage />} />
+                  <Route path="settings/help-improve-ida" element={<HelpImproveIdaSettingsPage />} />
                   <Route path="settings/usage-plan" element={<UsagePlanPage />} />
                   <Route path="settings/argus-data-plan" element={<Navigate to="/app/settings/usage-plan" replace />} />
                   <Route path="admin/argus-margin" element={<ArgusMarginPage />} />

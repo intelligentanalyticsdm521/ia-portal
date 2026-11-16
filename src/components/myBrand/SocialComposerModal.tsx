@@ -80,6 +80,7 @@ import { captionFor, type DraftView } from "../../lib/draftPreview";
 import { PostPictureStudio, USE_IN_POST, naturalSize, type PostPictureOpen, type StoredPicture } from "../../design/ui/PostPictureStudio";
 import { attachPicture, postCanvasSize, replacePicture } from "../../design/postPicture";
 import { sizeText } from "../../design/canvasSizes";
+import { useTextEntry, type TextEntry } from "../../lib/textEntry";
 import {
   accountsByNetwork, accountName, accountQuestion, accountWord, needsAccountChoice, resolveDestinations, unchosenSentence,
   prefillNetworks,
@@ -219,7 +220,7 @@ export interface ComposerDraft {
   view: DraftView;
   brand: MockupBrand;
   /** Save: the body, and each channel's caption when "Customize per platform" is on. */
-  onSave: (out: { body: string; perPlatform: Partial<Record<Platform, string>>; channels: Platform[] }) => Promise<void>;
+  onSave: (out: { body: string; perPlatform: Partial<Record<Platform, string>>; channels: Platform[]; textEntry?: TextEntry }) => Promise<void>;
   /** The Needs you editor's "When it goes out" and "Tell ARION what to change" (drawn where Schedule is). */
   extra?: ReactNode;
   /** Save is off: ARION has the note and this draft is being written again. */
@@ -248,6 +249,9 @@ export function SocialComposerModal({
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
   const spark = useSparkApi();
+  // How the words arrived (typed or pasted), sent with the save (lib/textEntry.ts; Terms "Help improve IDA").
+  const textEntry = useTextEntry();
+  useEffect(() => { if (open) textEntry.reset(); }, [open, textEntry]);
 
   // ── Connections (drives destination availability) ──────────────────────
   const [connections, setConnections] = useState<SocialConnection[]>([]);
@@ -792,6 +796,7 @@ export function SocialComposerModal({
           body: bodyDefault,
           perPlatform: customizePerPlatform ? perPlatform : {},
           channels: Array.from(destinations),
+          textEntry: textEntry.read(),
         });
         onClose();
       } catch (err: unknown) {
@@ -825,6 +830,7 @@ export function SocialComposerModal({
       scheduled_for: scheduledIso,
       requires_approval: approvalRequired,
       content_type: contentType,
+      text_entry: textEntry.read(),
     };
     try {
       await spark.post("/api/v1/my-brand/social/posts", payload);
@@ -885,7 +891,7 @@ export function SocialComposerModal({
         </>
       }
     >
-      <div className="p-5">
+      <div className="p-5" {...textEntry.capture}>
         {/* Inline error banner (canon AlertTriangle treatment) */}
         {error && (
           <div className="mb-4 rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 flex items-start gap-2">

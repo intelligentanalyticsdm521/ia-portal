@@ -44,6 +44,7 @@ import {
   TeamMembersSettingsPage,
   IntegrationsSettingsPage,
   DataPrivacySettingsPage,
+  HelpImproveIdaSettingsPage,
 } from './pages/settings/SettingsRoutes';
 import { BrandIdentityPage } from './pages/settings/BrandIdentityPage';
 import { YourBusinessPage } from './pages/settings/YourBusinessPage';
@@ -319,6 +320,7 @@ export function App() {
             <Route path="settings/tours" element={<Navigate to="/app/settings/tutorials" replace />} />
             <Route path="settings/walkthroughs" element={<Navigate to="/app/settings/tutorials" replace />} />
             <Route path="settings/data-privacy" element={<DataPrivacySettingsPage />} />
+            <Route path="settings/help-improve-ida" element={<HelpImproveIdaSettingsPage />} />
             <Route path="settings/usage-plan" element={<UsagePlanPage />} />
             {/* Settings → Usage plan replaced the ARGUS AI Data Plan screen (15 Oct): its old address lands there. */}
             <Route path="settings/argus-data-plan" element={<Navigate to="/app/settings/usage-plan" replace />} />
