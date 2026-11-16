@@ -1,0 +1,82 @@
+import type { HelpTopic } from "./types";
+
+// Gate B for 3.9, the plan limit screens (walks/MOCKUP_PLAN_LIMITS_2026-11-16.html, approved by
+// Brandon 16 Nov 2026 with every Recommended answer). Words read 16 Nov 2026 from:
+//   src/components/planLimit/PlanLimit.tsx   the near-limit banner (from 80%, red from 90%) and the red box
+//   src/lib/planLimit.ts                     the way-up buttons and where they go (Plan & Pricing at the product)
+//   src/pages/myBrand/SocialChannelsPage.tsx Connect past the plan answers on the page, no sign-in window
+//   src/components/myBrand/SocialComposerModal.tsx  the post window keeps the post
+//   src/pages/myBrand/AssetLibraryPage.tsx   the Upload window keeps the file
+//   platform-api lib/socialOAuth/networkCap.js, LUMEN routes/myBrand/social.js, LUMEN lib/arionStorage.js
+//                                            the sentences, word for word
+// What each plan holds is getida.ai's; prices are the sign-up catalog's and are never written here.
+// The Tour and Self Guided are Social Hub's and Media Studio's own stops (journeys/content/arionPages.ts).
+export const TOPIC: HelpTopic = {
+  id: "plan-limits",
+  group: "start",
+  title: "When you reach a plan limit",
+  short: "Plan limits",
+  answer:
+    "Some plans hold a number of things: social networks, social posts a month and storage in ARION. When you get close, an orange note on the page says how many you use and what is left; when the plan is full, a red box right where you pressed the button says the plan's number and the way up, with its price. What you typed stays. The way up opens {path} at that product.",
+  learn: "To learn what each message means and what to do:",
+  path: ["Account menu (top right)", "Business settings", "Plan & Pricing"],
+  open: { label: "Open Plan & Pricing", route: "/app/settings/plan-pricing" },
+  tour: ["arion.my_brand_calendar", "arion.my_brand_assets", "settings.settings_plan_pricing"],
+  selfGuided: ["arion.my_brand_assets"],
+  asks: [
+    "my plan is full",
+    "I reached my plan limit",
+    "why can't I connect instagram",
+    "why can't I connect another social network",
+    "why can't I post",
+    "my posts this month are used",
+    "my storage is full",
+    "why can't I upload",
+    "how do I get more storage",
+    "what does near your limit mean",
+    "orange note at the top of the page",
+  ],
+  minutes: 3,
+  updated: "2026-11-16",
+  sections: [
+    {
+      heading: "Two messages, the same on every limit",
+      text: [
+        "Near your limit: from 80% of your plan's number, an orange note shows at the top of the page you are on, after the add that got you there. It says how many you use of how many, shows a bar and how many are left, and has a button for the way up with its price. From 90%, and when full, the note turns red. Close it with the x.",
+        "At the limit: when an add would go past your plan's number, it is not made. A red box shows right where you pressed the button, with the plan's number in plain words and the way up as a button with its price. The window you were in stays open with what you typed, so after you move up you can press the same button again.",
+        "Every way-up button opens Account menu (top right) → Business settings → Plan & Pricing at that product. On a phone the note and the box are full width, the sentence on top and the buttons under it.",
+      ],
+    },
+    {
+      heading: "Social networks (ARION)",
+      text: [
+        "ARION Free connects 1 social network, Standard connects Facebook and Instagram, Pro adds LinkedIn, TikTok and YouTube, and Business connects several accounts per network.",
+        "Connect on a network your plan has no room for answers on Social Channels at once, with no sign-in window: \"Your plan connects 1 social network. Disconnect one, or upgrade to connect more.\" The button moves you up a plan. Reconnecting a network you already have is always allowed.",
+      ],
+      steps: [
+        "Go to Digital Presence → Creative Studio → Social Hub and press + New post.",
+        "Next to a channel that says Not connected, press Connect. Social Channels opens.",
+        "If your plan has room, Connect opens the network's sign-in. If not, the red box says your plan's number; press Move up to ARION Standard (or Pro) to see the plan and its price, or Dismiss.",
+      ],
+    },
+    {
+      heading: "Social posts a month (ARION Free)",
+      text: [
+        "ARION Free includes 10 social posts a month; Standard and up have no monthly number. From the 8th post an orange note on Social Hub counts them: \"This is post 8 of the 10 social posts a month your plan includes.\"",
+        "The 11th post shows a red box in the post window: \"Your plan includes 10 social posts a month, and this month's are used. Move up to ARION Standard for more, or post again next month.\" Your post stays in the window as you wrote it.",
+      ],
+    },
+    {
+      heading: "Storage (ARION)",
+      text: [
+        "Every picture, video, AI clip and saved design in Media Studio counts toward your plan's storage: Free 1 GB, Standard 10 GB, Pro 50 GB, Business 200 GB.",
+        "From 80% an orange note on Media Studio says \"You are using 8.2 GB of the 10 GB of storage your plan includes.\" When it is full, the Upload window (and Image Studio, an AI clip or a design export) shows the same red box: \"Your plan includes 10 GB of storage and it is full. Delete files you no longer need, or upgrade for more.\" The file you picked stays picked, and nothing you already have is removed.",
+      ],
+      steps: [
+        "Go to Digital Presence → Creative Studio → Media Studio and press Upload.",
+        "Pick a file and press Upload. If storage is full, the red box shows under the file.",
+        "Delete files you no longer need, or press Move up to ARION Pro (or the next plan) and come back to press Upload again.",
+      ],
+    },
+  ],
+};
