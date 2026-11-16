@@ -1,4 +1,4 @@
-// StellaPayEstimatePage - STELLA > Ledger > Pay estimate, READ ONLY.
+// StellaPayEstimatePage - STELLA > Payroll > Pay estimate, READ ONLY.
 //
 // Approved by Brandon 16 Nov 2026 (walks/MOCKUP_PAY_ESTIMATE_2026-11-16.html screen 4; question 1,
 // his answer: "Team is a shared infrastructure. It's technically OLIVER ... STELLA borrows it"). The
@@ -29,11 +29,9 @@ export function StellaPayEstimatePage() {
     setLoading(true); setError(null);
     try {
       const q = start ? `?start=${encodeURIComponent(start)}` : "";
-      const [e, c] = await Promise.all([
-        get<PayEstimate>(`/ledger/pay-estimate${q}`),
-        get<BankCheck>(`/ledger/pay-estimate/bank-check${q}`),
-      ]);
-      setEst(e); setCheck(c);
+      const e = await get<PayEstimate>(`/ledger/pay-estimate${q}`);
+      setEst(e);
+      setCheck(e?.pay_hidden ? null : await get<BankCheck>(`/ledger/pay-estimate/bank-check${q}`));
     } catch (e) { setError(isTierGateError(e) ? e : new Error(apiErrorMessage(e))); }
     finally { setLoading(false); }
   }, [get, start]);
@@ -43,17 +41,18 @@ export function StellaPayEstimatePage() {
   return (
     <StellaShell title={PAY_WORDS.title} subtitle={PAY_WORDS.stellaSub} error={error} loading={loading && !est}
       actions={<Link to={`/app/services/oliver_pay_estimate${p0 ? `?start=${p0}` : ""}`} style={btn({ stella: true, big: true })} data-tour="stella-pay-estimate-open-oliver">{PAY_WORDS.openInOliver}</Link>}>
-      {est && check && (
+      {est && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12, fontSize: 13, color: PE.ink }} data-tour="stella-pay-estimate-page">
           <PeriodBar est={est} onGo={(s) => setStart(s)}
-            right={<span style={{ color: PE.faint, fontSize: 11 }}>Bank lines dated {check.bank_period.label} (the next pay period)</span>} />
+            right={check ? <span style={{ color: PE.faint, fontSize: 11 }}>Bank lines dated {check.bank_period.label} (the next pay period)</span> : <span />} />
           {notice && <Banner tone="plain">{notice}</Banner>}
           <EstimateBanner />
           <SummaryTiles est={est} />
-          <PeopleTable side="employee" people={est.people} actions={{}} readOnly />
-          <PeopleTable side="contractor" people={est.people} actions={{}} readOnly />
-          <div style={{ fontSize: 14, fontWeight: 700, marginTop: 6 }}>Do they add up? What you recorded next to what left the bank</div>
-          <BankCheckCards check={check}
+          {est.pay_hidden && <Banner tone="plain">{PAY_WORDS.payHidden}</Banner>}
+          <PeopleTable side="employee" people={est.people} actions={{}} readOnly payHidden={est.pay_hidden} />
+          <PeopleTable side="contractor" people={est.people} actions={{}} readOnly payHidden={est.pay_hidden} />
+          {check && <div style={{ fontSize: 14, fontWeight: 700, marginTop: 6 }}>Do they add up? What you recorded next to what left the bank</div>}
+          {check && <BankCheckCards check={check}
             onExplain={async (side, note) => {
               try { await post("/ledger/pay-estimate/bank-check/explain", { start: p0, side, note }); setNotice("The note is kept with this pay period."); await load(); }
               catch (e) { setNotice(apiErrorMessage(e)); }
@@ -61,13 +60,13 @@ export function StellaPayEstimatePage() {
             onUnexplain={async (side) => {
               try { await del(`/ledger/pay-estimate/bank-check/explain?start=${p0}&side=${side}`); await load(); }
               catch (e) { setNotice(apiErrorMessage(e)); }
-            }} />
-          <div>
+            }} />}
+          {!est.pay_hidden && <div>
             <button type="button" style={btn({ big: true })}
               onClick={() => download(`/ledger/pay-estimate/export.csv?start=${p0}`, `Pay estimate ${est.period.start} to ${est.period.end} (estimate, not payroll).csv`).catch((e) => setNotice(apiErrorMessage(e)))}>
               {PAY_WORDS.exportCsv}
             </button>
-          </div>
+          </div>}
         </div>
       )}
     </StellaShell>

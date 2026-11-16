@@ -5025,10 +5025,10 @@
    "name": "Pay estimate",
    "product": "stella",
    "area": "Ledger & Reporting",
-   "section": "Ledger",
+   "section": "Payroll",
    "path": [
     "Ledger & Reporting",
-    "Ledger",
+    "Payroll",
     "Pay estimate"
    ],
    "route": "/app/services/stella_pay_estimate",
@@ -5042,12 +5042,7 @@
     "Pay estimate: does what you paid add up?"
    ],
    "feature": null,
-   "related": [
-    "stella_ledger_overview",
-    "stella_ledger_inbox",
-    "stella_ledger_transactions",
-    "stella_ledger_vendors"
-   ],
+   "related": [],
    "tourStep": "stella.stella_pay_estimate",
    "inMenu": true,
    "parent": null

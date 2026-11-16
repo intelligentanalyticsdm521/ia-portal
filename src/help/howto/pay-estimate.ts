@@ -93,10 +93,22 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Do they add up? (with STELLA)",
       steps: [
-        "Open Ledger & Reporting → Ledger → Pay estimate (or scroll to the bottom of the OLIVER page). It is read only; Open in OLIVER takes you to the one place to change anything.",
+        "Open Ledger & Reporting → Payroll → Pay estimate (or scroll to the bottom of the OLIVER page). It is read only; Open in OLIVER takes you to the one place to change anything.",
         "Each side shows what you recorded as paid next to the bank lines in Wages & Salaries (employees) or Subcontractor Labor (contractors) dated in the next pay period.",
         "Adds up means within one dollar. When it does not add up, read the likely reasons: a payroll service's one debit usually also holds the taxes it pays for you and its fee, which belong in Payroll Taxes and a fee category.",
         "Use Open the bank line in STELLA, Change what you recorded, or Mark the difference explained (it asks for a note and keeps it with the period). IDA never changes either side by itself.",
+        "On the OLIVER page, a bank line paid for another period has Not this period next to it: press it and the line is no longer counted here (it shows under Not counted in this pay period, with Undo).",
+        "For a payment made early or late, press Count a line from another date, then Count it here next to the line. It shows as moved here by hand, with Undo.",
+      ],
+    },
+    {
+      heading: "Your consultant and pay",
+      text: [
+        "A consultant working in your business sees Pay estimate read only: the hours, where they came from and who was paid, but no rates or amounts. To let them compare pay with the work, turn it on yourself. They still can never change anything, and every change of the switch is recorded.",
+      ],
+      steps: [
+        "Open Settings (the gear) → OLIVER → Team Access.",
+        "Under Your consultant and pay, tick Let my consultant see pay on Pay estimate (rates and amounts, read only). Untick it to hide pay again.",
       ],
     },
     {

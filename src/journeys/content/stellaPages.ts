@@ -532,11 +532,12 @@ export const STELLA_PAGES: PageContentMap = {
     body:
       "Snap or upload the receipt first, type the vendor, date, amount and tax, then Book it against the bank line. The file stays attached to the expense, which is what you want when your accountant asks.",
   },
-  // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16 screen 4): read only here.
+  // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16 screen 4): read only here, the first
+  // row of STELLA's Payroll section (Brandon 16 Nov 2026: "I'd add it's own section for this").
   stella_pay_estimate: {
     title: "Pay estimate: does what you paid add up?",
     body:
-      "Your OLIVER team's pay estimate, read only, with a check under it: what you recorded as paid next to the bank lines in Wages & Salaries (employees) and Subcontractor Labor (contractors) dated in the next pay period. Within one dollar counts as adding up. Hours, rates and who was paid are changed in OLIVER.",
+      "Payroll is its own section of STELLA; STELLA Payroll will live here when it is ready. Pay estimate is your OLIVER team's pay estimate, read only, with a check under it: what you recorded as paid next to the bank lines in Wages & Salaries (employees) and Subcontractor Labor (contractors) dated in the next pay period. Within one dollar counts as adding up. Hours, rates and who was paid are changed in OLIVER.",
     onPage: [
       {
         title: "Do they add up?",

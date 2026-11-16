@@ -899,9 +899,16 @@ const STELLA_NAV: SubNavConfig = {
         { key: "stella_ledger_receipts", label: "Receipts", route: "/app/services/stella_ledger_receipts" },
         { key: "stella_ledger_mileage_materials", label: "Mileage & Materials", route: "/app/services/stella_ledger_mileage_materials" },
         { key: "stella_ledger_accounting", label: "Accounting", route: "/app/services/stella_ledger_accounting" },
-        // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16 screen 4, question 1):
-        // OLIVER's Team page read only, with the "do they add up" bank check. A ninth Ledger row: the
-        // approved mockup's path is STELLA > Ledger > Pay estimate (over the 30 Jul 8-item cap; asked).
+      ],
+    },
+    {
+      // Payroll (Brandon, 16 Nov 2026: "For STELLA, I'd add it's own section for this and when we
+      // add Payroll that's where this will take over. Then we can add more to it now if needed or
+      // when integrations come."). Pay estimate first: OLIVER's Team page read only, with the "do
+      // they add up" bank check (MOCKUP_PAY_ESTIMATE_2026-11-16 screen 4). STELLA Payroll and the
+      // payroll connections' Payroll runs (feat/payroll-connections-1116) join this group.
+      label: "Payroll", icon: Wallet, collapsible: true, sectionId: "stella_payroll",
+      items: [
         { key: "stella_pay_estimate", label: "Pay estimate", route: "/app/services/stella_pay_estimate" },
       ],
     },
@@ -1358,7 +1365,7 @@ function getDefaultSection(path: string, search = ""): string | null {
   // is STELLA Insights (the last group, the Insights dropdown, since 16 Nov 2026):
   // check it BEFORE the stella_ledger_ prefix match or the Ledger group would expand.
   if (path.includes("/stella_ledger_reports") || path.includes("/stella_ia_insights_")) return "stella_insights";
-  if (path.includes("/stella_pay_estimate")) return "stella_ledger";
+  if (path.includes("/stella_pay_estimate")) return "stella_payroll";
   if (path.includes("/stella_ledger_")) return "stella_ledger";
   if (path.includes("/stella_ue_")) return "stella_ue";
   // FORGE > IDA Visual Analytics & Custom Reports (16 Nov 2026): a deep link below its rows opens the group.

@@ -1,4 +1,4 @@
-// PayEstimateParts - the pieces OLIVER > Team > Pay estimate and STELLA > Ledger > Pay estimate share.
+// PayEstimateParts - the pieces OLIVER > Team > Pay estimate and STELLA > Payroll > Pay estimate share.
 //
 // Built from the approved mockup, row for row (walks/MOCKUP_PAY_ESTIMATE_2026-11-16.html, Brandon
 // 16 Nov 2026): screen 1 (the page), screen 4 (do they add up) and screen 5 (the STELLA Payroll
@@ -7,7 +7,7 @@
 import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import { brandColor } from "../../config/brand";
 import {
-  PAY_WORDS, money, hrs, dayWords, statusWords, needsLookWords, jobLabel, onListWords, sideBySide,
+  PAY_WORDS, money, moneyOrHidden, hrs, dayWords, shortDay, statusWords, needsLookWords, jobLabel, onListWords, sideBySide,
   recordedWords, bankLineWords, cadenceShort, CADENCE_OPTIONS,
   type PayEstimate, type PayPerson, type PayLine, type BankCheck, type BankSide, type Cadence,
 } from "../../lib/payEstimate";
@@ -111,11 +111,12 @@ export function SummaryTiles({ est }: { est: PayEstimate }) {
   const big: CSSProperties = { display: "block", fontSize: 17, fontWeight: 700, fontVariantNumeric: "tabular-nums" };
   const small: CSSProperties = { color: PE.muted, fontSize: 11 };
   const t = est.totals;
+  const hide = !!est.pay_hidden;
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8 }} data-tour="pay-estimate-totals">
-      <div style={tile}><b style={big}>{money(t.all)}</b><small style={small}>estimated for everyone</small></div>
-      <div style={tile}><b style={big}>{money(t.employees.estimated)}</b><small style={small}>employees, before taxes</small></div>
-      <div style={tile}><b style={big}>{money(t.contractors.estimated)}</b><small style={small}>contractors</small></div>
+      <div style={tile}><b style={big}>{moneyOrHidden(t.all, hide)}</b><small style={small}>estimated for everyone</small></div>
+      <div style={tile}><b style={big}>{moneyOrHidden(t.employees.estimated, hide)}</b><small style={small}>employees, before taxes</small></div>
+      <div style={tile}><b style={big}>{moneyOrHidden(t.contractors.estimated, hide)}</b><small style={small}>contractors</small></div>
       <div style={tile}><b style={big}>{hrs(t.hours)} hr</b><small style={small}>counted from {t.jobs} job{t.jobs === 1 ? "" : "s"}</small></div>
       <div style={tile}><b style={{ ...big, color: t.needs_look ? PE.bad : PE.ink }}>{t.needs_look}</b><small style={small}>need a look before you pay</small></div>
     </div>
@@ -139,7 +140,7 @@ export interface RowActions {
   onEditExtra?: (p: PayPerson) => void;
 }
 
-function LinesRow({ p, a }: { p: PayPerson; a: RowActions }) {
+function LinesRow({ p, a, hide }: { p: PayPerson; a: RowActions; hide?: boolean }) {
   const can = !p.locked;
   return (
     <tr>
@@ -177,7 +178,7 @@ function LinesRow({ p, a }: { p: PayPerson; a: RowActions }) {
                     <tr key={o.week_start} style={o.removed ? { opacity: 0.55 } : undefined}>
                       <td style={td}>{o.label}{o.removed ? " (removed)" : ""}</td>
                       <td style={{ ...td, ...faint }}>{o.detail}</td>
-                      <td style={{ ...td, ...r }}>{o.removed ? money(0) : money(o.amount)}</td>
+                      <td style={{ ...td, ...r }}>{hide ? "Hidden" : o.removed ? money(0) : money(o.amount)}</td>
                       <td style={{ ...td, ...r }}>
                         {can && a.onRemoveOvertime && (
                           <button type="button" style={btn({ link: true })} onClick={() => a.onRemoveOvertime!(p, o.week_start, o.removed)}>{o.removed ? "Put back" : "Remove"}</button>
@@ -189,7 +190,7 @@ function LinesRow({ p, a }: { p: PayPerson; a: RowActions }) {
                     <tr key={e.line_id}>
                       <td style={td}>{e.label}</td>
                       <td style={{ ...td, ...faint }}>{e.note || ""}</td>
-                      <td style={{ ...td, ...r }}>{money(e.amount)}</td>
+                      <td style={{ ...td, ...r }}>{moneyOrHidden(e.amount, hide)}</td>
                       <td style={{ ...td, ...r }}>{can && a.onEditExtra && <button type="button" style={btn({ link: true })} onClick={() => a.onEditExtra!(p)}>Edit</button>}</td>
                     </tr>
                   ))}
@@ -209,9 +210,10 @@ function LinesRow({ p, a }: { p: PayPerson; a: RowActions }) {
 }
 
 /** Screen 1: one side's table (employees or contractors), rows open to "where the hours came from". */
-export function PeopleTable({ side, people, actions, readOnly }: {
-  side: "employee" | "contractor"; people: PayPerson[]; actions: RowActions; readOnly?: boolean;
+export function PeopleTable({ side, people, actions, readOnly, payHidden }: {
+  side: "employee" | "contractor"; people: PayPerson[]; actions: RowActions; readOnly?: boolean; payHidden?: boolean;
 }) {
+  const hide = !!payHidden;
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const mine = people.filter((p) => p.type === side);
   const sum = (k: "hours" | "pay_from_hours" | "extras_total" | "estimated") => mine.reduce((s, p) => s + Number(p[k] || 0), 0);
@@ -249,27 +251,27 @@ export function PeopleTable({ side, people, actions, readOnly }: {
                     </div>
                   </td>
                   <td style={{ ...td, ...r }}>{hrs(p.hours)}</td>
-                  <td style={{ ...td, ...r }}>{p.no_rate ? <span style={{ color: PE.bad, fontWeight: 600, fontSize: 11 }}>Add a rate</span> : money(p.rate)}</td>
-                  <td style={{ ...td, ...r }}>{p.pay_from_hours == null ? "" : money(p.pay_from_hours)}</td>
-                  <td style={{ ...td, ...r }}>{money(p.extras_total)}</td>
-                  <td style={{ ...td, ...r }}><b>{p.estimated == null ? "" : money(p.estimated)}</b></td>
-                  <td style={td}><span style={p.status === "paid" ? pill(PE.goodSoft, PE.good) : pill("#F1F5F9", "#334155")}>{statusWords(p)}</span></td>
+                  <td style={{ ...td, ...r }}>{hide ? "Hidden" : p.no_rate ? <span style={{ color: PE.bad, fontWeight: 600, fontSize: 11 }}>Add a rate</span> : money(p.rate)}</td>
+                  <td style={{ ...td, ...r }}>{hide ? "Hidden" : p.pay_from_hours == null ? "" : money(p.pay_from_hours)}</td>
+                  <td style={{ ...td, ...r }}>{moneyOrHidden(p.extras_total, hide)}</td>
+                  <td style={{ ...td, ...r }}><b>{hide ? "Hidden" : p.estimated == null ? "" : money(p.estimated)}</b></td>
+                  <td style={td}><span style={p.status === "paid" ? pill(PE.goodSoft, PE.good) : pill("#F1F5F9", "#334155")}>{hide && p.status === "paid" && p.payment ? `Paid, ${shortDay(p.payment.paid_on)}` : statusWords(p)}</span></td>
                   <td style={{ ...td, ...r }}>
                     {!readOnly && actions.onAdjust && (
                       <button type="button" style={btn()} onClick={() => actions.onAdjust!(p)} data-tour="pay-estimate-adjust">{p.locked ? "Open" : "Adjust"}</button>
                     )}
                   </td>
                 </tr>
-                {isOpen && <LinesRow p={p} a={readOnly ? {} : actions} />}
+                {isOpen && <LinesRow p={p} a={readOnly ? {} : actions} hide={hide} />}
               </Fragment>
             );
           })}
           <tr>
             <td style={td}><b>{side === "employee" ? "Employees total" : "Contractors total"}</b></td>
             <td style={{ ...td, ...r }}><b>{hrs(sum("hours"))}</b></td><td style={td}></td>
-            <td style={{ ...td, ...r }}><b>{money(sum("pay_from_hours"))}</b></td>
-            <td style={{ ...td, ...r }}><b>{money(sum("extras_total"))}</b></td>
-            <td style={{ ...td, ...r }}><b>{money(sum("estimated"))}</b></td><td style={td}></td><td style={td}></td>
+            <td style={{ ...td, ...r }}><b>{moneyOrHidden(sum("pay_from_hours"), hide)}</b></td>
+            <td style={{ ...td, ...r }}><b>{moneyOrHidden(sum("extras_total"), hide)}</b></td>
+            <td style={{ ...td, ...r }}><b>{moneyOrHidden(sum("estimated"), hide)}</b></td><td style={td}></td><td style={td}></td>
           </tr>
         </tbody>
       </table>
@@ -279,7 +281,15 @@ export function PeopleTable({ side, people, actions, readOnly }: {
 }
 
 // ── screen 4: do they add up ─────────────────────────────────────────────────────────────────
-function CheckCard({ title, side, sideKey, onExplain, onUnexplain, stellaLinks }: {
+export interface MoveActions {
+  /** "Not this period" on a counted line; Undo on a moved line (OLIVER page only, Brandon 16 Nov 2026). */
+  onMoveOut?: (side: "employees" | "contractors", transactionId: string) => void;
+  onUndoMove?: (side: "employees" | "contractors", transactionId: string) => void;
+  onMoveIn?: (side: "employees" | "contractors", transactionId: string) => void;
+  loadCandidates?: (side: "employees" | "contractors") => Promise<Array<{ transaction_id: string; posted_date: string; description: string; amount: number }>>;
+}
+function CheckCard({ title, side, sideKey, onExplain, onUnexplain, stellaLinks, move = {} }: {
+  move?: MoveActions;
   title: string; side: BankSide; sideKey: "employees" | "contractors";
   onExplain?: (side: "employees" | "contractors", note: string) => Promise<void> | void;
   onUnexplain?: (side: "employees" | "contractors") => void;
@@ -287,6 +297,7 @@ function CheckCard({ title, side, sideKey, onExplain, onUnexplain, stellaLinks }
 }) {
   const [noting, setNoting] = useState(false);
   const [note, setNote] = useState("");
+  const [picking, setPicking] = useState<null | Array<{ transaction_id: string; posted_date: string; description: string; amount: number }>>(null);
   const rows = sideBySide(side);
   const status = side.status === "adds_up" ? <span style={{ color: PE.good, fontWeight: 600, fontSize: 11 }}>{side.words}</span>
     : side.status === "does_not_add_up" ? <span style={{ color: PE.bad, fontWeight: 600, fontSize: 11 }}>{side.words}</span>
@@ -306,7 +317,15 @@ function CheckCard({ title, side, sideKey, onExplain, onUnexplain, stellaLinks }
             <tr key={i}>
               <td style={td}>{x.left ? recordedWords(x.left) : ""}</td>
               <td style={{ ...td, ...r }}>{x.left ? money(x.left.amount) : ""}</td>
-              <td style={td}>{x.right ? bankLineWords(x.right) : ""}</td>
+              <td style={td}>
+                {x.right ? bankLineWords(x.right) : ""}
+                {x.right && !x.right.moved_in && move.onMoveOut && (
+                  <button type="button" style={{ ...btn({ link: true }), marginLeft: 6, fontWeight: 500 }} onClick={() => move.onMoveOut!(sideKey, x.right!.transaction_id)} data-tour="pay-estimate-not-this-period">{PAY_WORDS.notThisPeriod}</button>
+                )}
+                {x.right && x.right.moved_in && move.onUndoMove && (
+                  <button type="button" style={{ ...btn({ link: true }), marginLeft: 6, fontWeight: 500 }} onClick={() => move.onUndoMove!(sideKey, x.right!.transaction_id)}>Undo</button>
+                )}
+              </td>
               <td style={{ ...td, ...r }}>{x.right ? money(x.right.amount) : ""}</td>
             </tr>
           ))}
@@ -316,6 +335,36 @@ function CheckCard({ title, side, sideKey, onExplain, onUnexplain, stellaLinks }
           </tr>
         </tbody>
       </table>
+      {(side.moved_out?.length ?? 0) > 0 && (
+        <div style={{ fontSize: 11, color: PE.muted, marginTop: 6 }}>
+          {PAY_WORDS.movedOutLead}{" "}
+          {side.moved_out!.map((l) => (
+            <span key={l.transaction_id} style={{ marginRight: 8 }}>
+              {shortDay(l.posted_date)} {l.description} {money(l.amount)}
+              {move.onUndoMove && <button type="button" style={{ ...btn({ link: true }), marginLeft: 4, fontWeight: 500 }} onClick={() => move.onUndoMove!(sideKey, l.transaction_id)}>Undo</button>}
+            </span>
+          ))}
+        </div>
+      )}
+      {move.loadCandidates && move.onMoveIn && (
+        <div style={{ marginTop: 8 }}>
+          <button type="button" style={btn()} data-tour="pay-estimate-count-another"
+            onClick={async () => setPicking(picking ? null : await move.loadCandidates!(sideKey))}>{PAY_WORDS.countAnother}</button>
+          {picking && (
+            <div style={{ border: `1px solid ${PE.line}`, borderRadius: 8, padding: 8, marginTop: 6 }} data-tour="pay-estimate-picker">
+              <div style={{ fontSize: 11, color: PE.muted, marginBottom: 6 }}>{PAY_WORDS.pickerNote}</div>
+              {picking.length === 0 && <div style={{ fontSize: 11, color: PE.faint }}>No other lines in {side.account} around this pay period.</div>}
+              {picking.map((l) => (
+                <div key={l.transaction_id} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12, padding: "4px 0", borderBottom: `1px dashed ${PE.line}` }}>
+                  <span style={{ flex: 1 }}>{shortDay(l.posted_date)} {"\u00B7"} {l.description}</span>
+                  <span style={{ fontVariantNumeric: "tabular-nums" }}>{money(l.amount)}</span>
+                  <button type="button" style={btn()} onClick={() => { move.onMoveIn!(sideKey, l.transaction_id); setPicking(null); }}>{PAY_WORDS.countItHere}</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {side.status === "does_not_add_up" && (
         <>
           <div style={{ marginTop: 10 }}>
@@ -349,8 +398,9 @@ function CheckCard({ title, side, sideKey, onExplain, onUnexplain, stellaLinks }
   );
 }
 
-export function BankCheckCards({ check, onExplain, onUnexplain }: {
+export function BankCheckCards({ check, onExplain, onUnexplain, move }: {
   check: BankCheck;
+  move?: MoveActions;
   onExplain?: (side: "employees" | "contractors", note: string) => Promise<void> | void;
   onUnexplain?: (side: "employees" | "contractors") => void;
 }) {
@@ -358,9 +408,9 @@ export function BankCheckCards({ check, onExplain, onUnexplain }: {
   const changeRecorded = `/app/services/oliver_pay_estimate?start=${check.period.start}`;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-tour="pay-estimate-bank-check">
-      <CheckCard title={PAY_WORDS.employees} side={check.sides.employees} sideKey="employees"
+      <CheckCard title={PAY_WORDS.employees} side={check.sides.employees} sideKey="employees" move={move}
         onExplain={onExplain} onUnexplain={onUnexplain} stellaLinks={{ bankLine, changeRecorded }} />
-      <CheckCard title={PAY_WORDS.contractors} side={check.sides.contractors} sideKey="contractors"
+      <CheckCard title={PAY_WORDS.contractors} side={check.sides.contractors} sideKey="contractors" move={move}
         onExplain={onExplain} onUnexplain={onUnexplain} stellaLinks={{ bankLine, changeRecorded }} />
       <Banner tone="plain">{PAY_WORDS.addsUpMeans}</Banner>
     </div>

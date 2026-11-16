@@ -4,6 +4,8 @@ import { useOliverLocations } from "../../hooks/useOliverLocations";
 import { useOliverRole } from "../../hooks/useOliverRole";
 import { membershipUpdates, parseMembers, userLocationIds, type LocationMembership, type OliverLocation, type OliverLocationMembers } from "../../lib/oliverLocations";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
+import { PAY_WORDS } from "../../lib/payEstimate";
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import {
   PageHeader,
   DataTable,
@@ -314,6 +316,9 @@ export function OliverTeamAccessPage() {
         )}
       </div>
 
+      {/* Brandon, 16 Nov 2026: a consultant sees pay only when the business turns it on (Pay estimate). */}
+      <ConsultantPayCard />
+
       {scopeUser && (
         <LocationScopeModal
           user={scopeUser}
@@ -398,6 +403,48 @@ function LocationScopeModal({ user, locations, current, onClose, onSave }: {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * "Your consultant and pay" (Brandon, 16 Nov 2026: "I'd recommend that unless they turn it on because
+ * we are doing work that we need to see that. Like this worker gets paid twice what everyone else does
+ * and produces the same work"). Off by default: a consultant working in this business sees hours on
+ * Pay estimate, never rates or amounts. On: they see pay too, read only. Owner and admins switch it
+ * (oliver-api PUT /pay-estimate/consultant-access, recorded and audit-logged). Hidden when the plan
+ * has no Pay estimate (the read is refused).
+ */
+function ConsultantPayCard() {
+  const { get, put, ready } = useOliverApi();
+  const [on, setOn] = useState<boolean | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    get<{ consultant_pay_visible: boolean }>("/pay-estimate/consultant-access")
+      .then((d) => { if (alive) setOn(!!d?.consultant_pay_visible); })
+      .catch(() => { if (alive) setOn(null); });
+    return () => { alive = false; };
+  }, [get, ready]);
+  if (on === null) return null;
+  return (
+    <div style={{ marginTop: 16, padding: 16, background: "#FFFFFF", border: "1px solid #E2E8F0", borderRadius: 8, fontSize: 13, color: "#475569", lineHeight: 1.6 }} data-tour="oliver-consultant-pay">
+      <div style={{ fontWeight: 600, color: "#1A3A4A", marginBottom: 6 }}>{PAY_WORDS.consultantTitle}</div>
+      <label style={{ display: "flex", gap: 8, alignItems: "flex-start", cursor: "pointer" }}>
+        <input type="checkbox" checked={on} disabled={busy} data-tour="oliver-consultant-pay-switch"
+          onChange={async (e) => {
+            const next = e.target.checked;
+            setBusy(true); setMsg(null);
+            try { const d = await put<{ consultant_pay_visible: boolean }>("/pay-estimate/consultant-access", { consultant_pay_visible: next }); setOn(!!d?.consultant_pay_visible); setMsg("Saved."); }
+            catch (err) { setMsg(apiErrorMessage(err)); }
+            finally { setBusy(false); }
+          }} />
+        <span style={{ color: "#0B1C24" }}>{PAY_WORDS.consultantSwitch}</span>
+      </label>
+      <div style={{ marginTop: 6 }}>{PAY_WORDS.consultantNote}</div>
+      {msg && <div style={{ marginTop: 6, fontSize: 12 }}>{msg}</div>}
     </div>
   );
 }

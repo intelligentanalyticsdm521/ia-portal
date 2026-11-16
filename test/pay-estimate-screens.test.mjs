@@ -1,4 +1,4 @@
-// test/pay-estimate-screens.test.mjs - OLIVER > Team > Pay estimate and STELLA > Ledger > Pay estimate.
+// test/pay-estimate-screens.test.mjs - OLIVER > Team > Pay estimate and STELLA > Payroll > Pay estimate.
 //
 // Approved by Brandon 16 Nov 2026 (walks/MOCKUP_PAY_ESTIMATE_2026-11-16.html, all 12 Recommended).
 // "Built screen must MATCH the approved mockup row for row": MOCKUP_ROWS below is every label,
@@ -13,7 +13,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import {
-  PAY_WORDS, statusWords, needsLookWords, onListWords, sideBySide, recordedWords, bankLineWords, defaultPaid,
+  PAY_WORDS, moneyOrHidden, statusWords, needsLookWords, onListWords, sideBySide, recordedWords, bankLineWords, defaultPaid,
   money, dayWords, cadenceShort, CADENCE_OPTIONS, METHOD_OPTIONS, HOURS_RULES,
 } from "../src/lib/payEstimate.ts";
 import { topicById } from "../src/help/topics.ts";
@@ -80,14 +80,19 @@ test("every row of the approved mockup is on the built screens", () => {
   assert.deepEqual(missing, []);
 });
 
-test("menus: Team is Workers, Pay estimate, Performance; STELLA Ledger has Pay estimate", () => {
+test("menus: Team is Workers, Pay estimate, Performance; STELLA has its own Payroll section with Pay estimate", () => {
   const nav = read("src/components/SubNav.tsx");
   const w = nav.indexOf('key: "oliver_workers"');
   const pe = nav.indexOf('key: "oliver_pay_estimate", label: "Pay estimate", route: "/app/services/oliver_pay_estimate"');
   const perf = nav.indexOf('key: "oliver_crew_performance"');
   assert.ok(w > 0 && pe > w && perf > pe, "Workers, then Pay estimate, then Performance");
-  const ledger = nav.slice(nav.indexOf('label: "Ledger", icon: CreditCard'), nav.indexOf('label: "Bills, Assets & Budgets"'));
-  assert.match(ledger, /key: "stella_pay_estimate", label: "Pay estimate", route: "\/app\/services\/stella_pay_estimate"/);
+  // Brandon, 16 Nov 2026: STELLA's Pay estimate is the first row of its own Payroll section, not in Ledger.
+  const ledger = nav.slice(nav.indexOf('label: "Ledger", icon: CreditCard'), nav.indexOf('label: "Payroll", icon: Wallet'));
+  assert.ok(nav.indexOf('label: "Payroll", icon: Wallet') > 0, "a Payroll section");
+  assert.doesNotMatch(ledger, /stella_pay_estimate/, "not in Ledger");
+  const payroll = nav.slice(nav.indexOf('label: "Payroll", icon: Wallet'), nav.indexOf('label: "Bills, Assets & Budgets"'));
+  assert.match(payroll, /sectionId: "stella_payroll",\s*items: \[\s*\{ key: "stella_pay_estimate", label: "Pay estimate", route: "\/app\/services\/stella_pay_estimate" \}/);
+  assert.match(nav, /if \(path\.includes\("\/stella_pay_estimate"\)\) return "stella_payroll";/);
   assert.match(nav, /path\.includes\("\/oliver_pay_estimate"\)[^\n]*return "oliver_team"/);
   const cat = read("src/config/serviceCatalog.ts");
   assert.match(cat, /key: 'oliver_pay_estimate', displayName: 'Pay estimate', section: 'OLIVER'/);
@@ -134,7 +139,7 @@ test("Record who was paid starts at the estimate; a person with no rate starts b
 
 test("STELLA's view is read only: no Adjust, no Record, and Open in OLIVER", () => {
   const st = read("src/pages/stella/StellaPayEstimatePage.tsx");
-  assert.match(st, /<PeopleTable side="employee" people=\{est\.people\} actions=\{\{\}\} readOnly \/>/);
+  assert.match(st, /<PeopleTable side="employee" people=\{est\.people\} actions=\{\{\}\} readOnly payHidden=\{est\.pay_hidden\} \/>/);
   assert.doesNotMatch(st, /recordPaid|RecordPaidModal|\/pay-estimate\/hours|\/pay-estimate\/payments/);
   assert.match(st, /\/app\/services\/oliver_pay_estimate/);
   assert.match(st, /\/ledger\/pay-estimate\/bank-check/);
@@ -165,4 +170,34 @@ test("the crew app gets nothing: the pages read only the owner's /pay-estimate a
   // The crew app is its own repo (oliver-employee-portal) and its API (/employee) serves no pay.
   assert.doesNotMatch(SCREENS, /["'`]\/employee\//);
   assert.match(SCREENS, /`\/pay-estimate\$\{q\}`/);
+});
+
+// ── Brandon's answers, 16 Nov 2026 ───────────────────────────────────────────────────────────
+test("Not this period, Undo and Count a line from another date: on the OLIVER page only", () => {
+  for (const w of ["Not this period", "Count a line from another date", "Count it here", "Not counted in this pay period:", "Undo"]) {
+    assert.ok(SCREENS.includes(w), w);
+  }
+  const oliver = read("src/pages/oliver/OliverPayEstimatePage.tsx");
+  assert.match(oliver, /onMoveOut: \(side, tid\) => act\(\(\) => post\("\/pay-estimate\/bank-check\/move", \{ start: p0, side, transaction_id: tid, action: "out" \}\)/);
+  assert.match(oliver, /\/pay-estimate\/bank-check\/candidates\?start=/);
+  const stella = read("src/pages/stella/StellaPayEstimatePage.tsx");
+  assert.doesNotMatch(stella, /move=|bank-check\/move|candidates/, "STELLA's view moves nothing");
+});
+
+test("a consultant without the business's yes sees Hidden, never an amount; the switch is on Team Access", () => {
+  assert.equal(moneyOrHidden(640, true), "Hidden");
+  assert.equal(moneyOrHidden(640, false), "$640.00");
+  assert.match(PAY_WORDS.payHidden, /Settings > OLIVER > Team Access/);
+  const parts = read("src/pages/oliver/PayEstimateParts.tsx");
+  assert.match(parts, /\{hide \? "Hidden" : p\.estimated == null/);
+  assert.match(parts, /\{hide \? "Hidden" : p\.no_rate/);
+  const team = read("src/pages/oliver/OliverTeamAccessPage.tsx");
+  assert.match(team, /<ConsultantPayCard \/>/);
+  assert.match(team, /put<\{ consultant_pay_visible: boolean \}>\("\/pay-estimate\/consultant-access", \{ consultant_pay_visible: next \}\)/);
+  assert.equal(PAY_WORDS.consultantSwitch, "Let my consultant see pay on Pay estimate (rates and amounts, read only)");
+  const steps = new Map(ALL_JOURNEYS.flatMap((j) => j.steps).map((s) => [s.id, s]));
+  const ta = [...steps.values()].find((s) => s.id.endsWith("oliver_team_access"));
+  assert.ok(ta?.onPage?.some((o) => o.title === "Your consultant and pay"), "Team Access tour stop");
+  assert.ok(topicById("pay-estimate").sections.some((x) => x.heading === "Your consultant and pay"));
+  assert.match(JSON.stringify(topicById("team-roles-agency")), /Let my consultant see pay on Pay estimate/);
 });

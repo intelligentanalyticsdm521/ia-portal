@@ -1,5 +1,5 @@
 // lib/payEstimate.ts - the Pay estimate's shapes and screen words (PURE; pinned by
-// test/pay-estimate-screens.test.mjs). OLIVER > Team > Pay estimate and STELLA > Ledger > Pay
+// test/pay-estimate-screens.test.mjs). OLIVER > Team > Pay estimate and STELLA > Payroll > Pay
 // estimate (approved by Brandon 16 Nov 2026, walks/MOCKUP_PAY_ESTIMATE_2026-11-16.html; scope
 // scopes-and-research/SCOPE_PAY_ESTIMATE_2026-11-16.md). The numbers come from oliver-api
 // (lib/payEstimate.js); this file only words them.
@@ -56,12 +56,16 @@ export interface PayEstimate {
   business_name?: string | null;
   can_change?: boolean;
   read_only?: boolean;
+  /** A consultant working in the business, and the business has not let them see pay: no amounts. */
+  pay_hidden?: boolean;
 }
 export interface BankSide {
   account: string;
   account_found: boolean;
   recorded: Array<{ worker_id: string; name: string; amount: number; paid_on: string; method: string; method_words: string }>;
   lines: Array<{ transaction_id: string; posted_date: string; description: string; amount: number; moved_in: boolean }>;
+  /** Lines the owner said are not this period's ("Not this period"), so they can be put back. */
+  moved_out?: Array<{ transaction_id: string; posted_date: string; description: string; amount: number }>;
   status: "nothing" | "adds_up" | "does_not_add_up";
   recorded_total: number;
   bank_total: number;
@@ -130,6 +134,16 @@ export const PAY_WORDS = {
   ten99Note: "Their 1099s count these bank lines (the real payments), never what you recorded here.",
   stellaSub: "From your OLIVER Team. Read only here: change hours and pay in OLIVER.",
   openInOliver: "Open in OLIVER",
+  // Brandon's answers, 16 Nov 2026.
+  notThisPeriod: "Not this period",
+  countAnother: "Count a line from another date",
+  countItHere: "Count it here",
+  pickerNote: "Bank lines in this account from other dates (this pay period and the one after the next). Count one here when it was paid early or late.",
+  movedOutLead: "Not counted in this pay period:",
+  payHidden: "Pay amounts are hidden. This business has not let its consultant see pay; the owner can turn it on in Settings > OLIVER > Team Access.",
+  consultantTitle: "Your consultant and pay",
+  consultantSwitch: "Let my consultant see pay on Pay estimate (rates and amounts, read only)",
+  consultantNote: "Off: your consultant sees hours and where they came from, never rates or amounts. On: they also see rates and pay so they can compare people's pay with their work. Either way they can never change anything. Every change of this switch is recorded.",
 } as const;
 
 /** The fixed rules card on Pay period settings (screen 6). */
@@ -140,6 +154,9 @@ export const HOURS_RULES: Array<[string, string]> = [
   ["A worker taken off the job", "Not counted"],
   ["A job's day", "Start day, else finish day, else scheduled day"],
 ];
+
+/** Money, or "Hidden" when the business has not let its consultant see pay. */
+export const moneyOrHidden = (n: number | null | undefined, hidden?: boolean) => (hidden ? "Hidden" : money(n));
 
 export function money(n: number | null | undefined): string {
   const v = Math.round(Number(n ?? 0) * 100) / 100;

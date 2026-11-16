@@ -450,6 +450,13 @@ export const OLIVER_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
+        title: "Not this period, and lines from another date",
+        body: "With STELLA, the bank check sits under the tables. Next to a bank line paid for another period, Not this period stops counting it here (Undo puts it back). Count a line from another date lists this account's lines from around this period: Count it here for a payment made early or late.",
+        targetSelector: '[data-tour="pay-estimate-count-another"]',
+        placement: "top",
+        whenMissing: "The bank check shows when your business also has STELLA.",
+      },
+      {
         title: "STELLA Payroll",
         body: "We're building STELLA Payroll. Let me know when it's ready puts your business on the list (one request for the business, nothing emailed now); Take me off the list undoes it.",
         targetSelector: '[data-tour="pay-estimate-let-me-know"], [data-tour="pay-estimate-leave-list"]',
@@ -619,6 +626,16 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_team_access: {
     body:
       "Who on your team can get in, and what they're allowed to do. Give people the least they need: an office admin rarely needs to change pricing, and a crew member rarely needs invoices.",
+    onPage: [
+      {
+        // Brandon, 16 Nov 2026: a consultant sees pay only when the business turns it on.
+        title: "Your consultant and pay",
+        body: "On Pay estimate your consultant sees hours, never rates or amounts. Tick Let my consultant see pay to let them compare pay with the work; they still can never change anything, and every change of this switch is recorded.",
+        targetSelector: '[data-tour="oliver-consultant-pay"]',
+        placement: "top",
+        whenMissing: "Your consultant and pay shows here on plans with Pay estimate (OLIVER Standard and up).",
+      },
+    ],
   },
   oliver_locations: {
     body:

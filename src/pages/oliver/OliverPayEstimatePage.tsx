@@ -84,10 +84,10 @@ export function OliverPayEstimatePage() {
               <div style={{ fontSize: 13, color: PE.muted }}>{PAY_WORDS.subtitle}</div>
             </div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              <button type="button" style={btn({ big: true })} data-tour="pay-estimate-export"
+              {!est.pay_hidden && <button type="button" style={btn({ big: true })} data-tour="pay-estimate-export"
                 onClick={() => act(() => download(`/pay-estimate/export.csv?start=${p0}`, `Pay estimate ${est.period.start} to ${est.period.end} (estimate, not payroll).csv`))}>
                 {PAY_WORDS.exportCsv}
-              </button>
+              </button>}
               {canChange && (
                 <button type="button" style={btn({ big: true, fill: true })} onClick={() => setRecording(true)} disabled={!people.length} data-tour="pay-estimate-record">
                   {PAY_WORDS.recordPaid}
@@ -106,10 +106,11 @@ export function OliverPayEstimatePage() {
             onSettings={canChange ? () => setSettingsOpen(true) : undefined} />
 
           {notice && <Banner tone="plain">{notice}</Banner>}
+          {est.pay_hidden && <Banner tone="plain">{PAY_WORDS.payHidden}</Banner>}
 
           <SummaryTiles est={est} />
-          <PeopleTable side="employee" people={people} actions={actions} readOnly={!canChange} />
-          <PeopleTable side="contractor" people={people} actions={actions} readOnly={!canChange} />
+          <PeopleTable side="employee" people={people} actions={actions} readOnly={!canChange} payHidden={est.pay_hidden} />
+          <PeopleTable side="contractor" people={people} actions={actions} readOnly={!canChange} payHidden={est.pay_hidden} />
 
           {check && (
             <>
@@ -117,13 +118,22 @@ export function OliverPayEstimatePage() {
               <div style={faint}>Bank lines dated {check.bank_period.label} (the next pay period), from STELLA.</div>
               <BankCheckCards check={check}
                 onExplain={canChange ? async (side, note) => { await act(() => post("/pay-estimate/bank-check/explain", { start: p0, side, note }), "The note is kept with this pay period."); } : undefined}
-                onUnexplain={canChange ? (side) => act(() => del(`/pay-estimate/bank-check/explain?start=${p0}&side=${side}`)) : undefined} />
+                onUnexplain={canChange ? (side) => act(() => del(`/pay-estimate/bank-check/explain?start=${p0}&side=${side}`)) : undefined}
+                move={canChange ? {
+                  onMoveOut: (side, tid) => act(() => post("/pay-estimate/bank-check/move", { start: p0, side, transaction_id: tid, action: "out" }), "That bank line is not counted in this pay period."),
+                  onMoveIn: (side, tid) => act(() => post("/pay-estimate/bank-check/move", { start: p0, side, transaction_id: tid, action: "in" }), "That bank line is counted in this pay period."),
+                  onUndoMove: (side, tid) => act(() => del(`/pay-estimate/bank-check/move?start=${p0}&side=${side}&transaction_id=${tid}`)),
+                  loadCandidates: async (side) => {
+                    try { return (await get<{ lines: Array<{ transaction_id: string; posted_date: string; description: string; amount: number }> }>(`/pay-estimate/bank-check/candidates?start=${p0}&side=${side}`)).lines || []; }
+                    catch (e) { setNotice(apiErrorMessage(e)); return []; }
+                  },
+                } : undefined} />
             </>
           )}
         </div>
       )}
 
-      {est && adjusting && (
+      {est && adjusting && !est.pay_hidden && (
         <AdjustDrawer est={est} person={people.find((x) => x.worker_id === adjusting.worker_id) || adjusting}
           onClose={() => setAdjusting(null)} busy={busy}
           api={{ get, post, put, patch, del }} act={act} />
