@@ -392,6 +392,9 @@ export function WebsiteChatSettings({ site, meta, onSaved }: { site: WebsiteChat
                   <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold" style={{ background: `${SPARK}1A`, color: SPARK }}>SPARK PRO</span>
                 </span>
                 <span>Your buttons still come first (no usage). Typed questions get answers from Your answers and your own pages, with a link to the right page. Pro and up · 1 unit of AI usage per answer.</span>
+                {answers && answers[0] && (
+                  <span className="text-[11px] italic text-slate-500">&ldquo;{answers[0].question}&rdquo; &rarr; &ldquo;{answers[0].answer}&rdquo;{answers[0].link ? ` From: ${answers[0].link.title || answers[0].link.url}` : ""}</span>
+                )}
               </label>
             )}
           </div>
