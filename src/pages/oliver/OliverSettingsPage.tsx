@@ -707,7 +707,7 @@ export function OliverSettingsPage() {
         </div>
         <div style={{ marginTop: 10, fontSize: 11, color: "#5A7A8A", lineHeight: 1.5 }}>
           Fields marked <SharedPill /> are inherited from your platform-wide business profile and shared with
-          every other IADM product (ARION, customer portal, etc.). Editing here updates them everywhere.
+          every other {BRAND.platformName} product (ARION, customer portal, etc.). Editing here updates them everywhere.
         </div>
       </div>
 

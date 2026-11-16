@@ -20,7 +20,7 @@ import {
   Download,
 } from "lucide-react";
 import { PRODUCT_COLORS as THEME } from "../../config/productTheme";
-import { brandColor } from "../../config/brand";
+import { BRAND, brandColor } from "../../config/brand";
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -481,7 +481,7 @@ export function SparkAuditLogPage() {
     <SparkPageShell
       title="Audit Log"
       subtitle={`${total.toLocaleString()} entr${total === 1 ? "y" : "ies"} loaded`}
-      help="Business-wide audit trail across SPARK, OLIVER, ARION, and the IADM platform. Each row records who did what, to which entity, and when. Filter by product, action prefix, entity type, or user email."
+      help={`Business-wide audit trail across SPARK, OLIVER, ARION, and the ${BRAND.platformName} platform. Each row records who did what, to which entity, and when. Filter by product, action prefix, entity type, or user email.`}
       stats={statsPanel}
       filters={filters}
       actions={

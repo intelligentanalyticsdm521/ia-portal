@@ -5,6 +5,7 @@
 // and lets the admin upload a previously exported file to restore.
 import { useState } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { BRAND } from "../../config/brand";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { Download, Upload, Check, AlertCircle, FileJson } from "lucide-react";
 
@@ -62,7 +63,7 @@ export function SparkConfigBackupPage() {
     reader.onload = (ev) => {
       try {
         const obj = JSON.parse(String(ev.target?.result || ""));
-        if (!obj.version) throw new Error("missing version, not a valid IADM SPARK export");
+        if (!obj.version) throw new Error(`missing version, not a valid ${BRAND.platformName} SPARK export`);
         setImportPreview(obj);
       } catch (err) {
         setImportError(`Could not parse file: ${(err as Error).message}`);

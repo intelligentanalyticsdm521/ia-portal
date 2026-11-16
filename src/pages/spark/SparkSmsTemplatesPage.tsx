@@ -105,7 +105,7 @@ export function SparkSmsTemplatesPage() {
       const r = await post<{ sent: boolean; body: string }>("/api/v1/sms-templates/send", {
         template_id: selectedId, to: testPhoneRaw.trim(),
         vars: {
-          "contact.first_name": "Test", "tenant.name": "IADM",
+          "contact.first_name": "Test", "tenant.name": BRAND.platformName,
           "job.title": "HVAC tune-up", "job.scheduled_time": "9:00 AM",
           "job.tech_name": "Sam", "job.eta": "15 min",
           "review_url": `${BRAND.portalUrl}/review`,

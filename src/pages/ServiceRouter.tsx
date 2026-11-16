@@ -1186,7 +1186,7 @@ function GenericServicePage({ service, status }: { service: PortalService; statu
     status === 'coming_soon'
       ? 'This surface is planned but not available yet in your portal.'
       : status === 'not_subscribed'
-        ? 'This feature is available for IADM clients but has not been added to your subscription yet.'
+        ? `This feature is available for ${BRAND.platformName} clients but has not been added to your subscription yet.`
         : 'This area will surface read-only views from the underlying service once the module is implemented.';
 
   return (

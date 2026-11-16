@@ -7,6 +7,7 @@
 // email" is SPARK-local (the campaign sending identity).
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { BRAND } from "../../config/brand";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { Check, ArrowRight, Info } from "lucide-react";
@@ -85,7 +86,7 @@ export function SparkAccountProfilePage() {
   return (
     <SparkPageShell
       title="Business profile"
-      subtitle="Shared across every IADM product: entered once"
+      subtitle={`Shared across every ${BRAND.platformName} product: entered once`}
       help="This is your one shared business profile. OLIVER invoices, ARION reports, and SPARK emails all read it. Edit it here and the change flows everywhere: you never re-enter it per product."
       loading={loading}
       error={error}

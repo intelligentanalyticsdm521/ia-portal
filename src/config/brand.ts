@@ -259,6 +259,13 @@ export function brandKeyForHost(host: unknown, env: Record<string, unknown> = {}
   return idaSwitchOn(env, prefix) ? "ida" : addressBrandKeyForHost(host, env, prefix);
 }
 
+/**
+ * Intelligent Analytics' consulting booking page. IA consulting is IA's own service (not IDA's), so
+ * the link names IA's page, but it sits on IDA's booking domain so the IDA address never shows an
+ * intelligentanalyticsdm.com link (Brandon 16 Nov 2026).
+ */
+export const IA_CONSULTING_BOOKING_URL = "https://book.getida.ai/intelligent-analytics/";
+
 /** True for a listed Portal address (the same app under either brand). */
 export function isPortalHost(host: unknown): boolean {
   return Object.prototype.hasOwnProperty.call(BRAND_HOSTS, normalizeHost(host));

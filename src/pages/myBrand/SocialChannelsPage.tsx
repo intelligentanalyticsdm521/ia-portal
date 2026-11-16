@@ -26,6 +26,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Plug, Unplug, AlertTriangle, RefreshCcw, Lock, ShieldCheck, Loader2 } from "lucide-react";
 import { useAccessToken } from "../../auth/useAccessToken";
+import { BRAND } from "../../config/brand";
 import { useAppState } from "../../app/AppState";
 import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
@@ -352,7 +353,7 @@ export function SocialChannelsPage() {
 
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
         <strong className="block text-slate-700">Where do tokens live?</strong>
-        Access tokens are stored in IADM's Key Vault: never in our SQL database. SQL only records that a connection
+        Access tokens are stored in {BRAND.platformName}'s Key Vault: never in our SQL database. SQL only records that a connection
         exists. Disconnecting revokes the token at the provider (best-effort), deletes the Key Vault secrets, and marks
         the row revoked.
       </div>

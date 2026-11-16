@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SPARK_API_BASE } from "../../lib/sparkApi";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
+import { BRAND } from "../../config/brand";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { Copy, Check, Eye, Globe } from "lucide-react";
 
@@ -52,7 +53,7 @@ export function SparkTrackingPage() {
 
   const pixelUrl = tenantId ? `${apiBase}/api/v1/tracking/pixel.js?t=${tenantId}` : "";
   const snippet = tenantId
-    ? `<!-- IADM SPARK visitor tracking -->\n<script async src="${pixelUrl}"></script>`
+    ? `<!-- ${BRAND.platformName} SPARK visitor tracking -->\n<script async src="${pixelUrl}"></script>`
     // No active business selected — say so rather than sitting on "Loading…"
     // forever, which is what this showed whenever the tenant never resolved.
     : "<!-- No business selected: pick one from the header, then reload this page. -->";

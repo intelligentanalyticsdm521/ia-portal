@@ -39,7 +39,7 @@ import PhoneInput from "../../components/PhoneInput";
 // state WITHOUT clobbering anything the founder already typed. Same semantics
 // as the unified ClientTenantModal — keep them aligned.
 import { mergeStrict } from "../../lib/mergeStrict";
-import { BRAND } from "../../config/brand";
+import { BRAND, IA_CONSULTING_BOOKING_URL } from "../../config/brand";
 import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 // ─── Types ────────────────────────────────────────────────────────────────
@@ -1047,7 +1047,7 @@ export function ConsultingOnboardClientPageV2() {
           tagline planned for self-serve onboarding so the founder wizard reads
           the same way the public-facing one will. */}
       <div className="mt-6 pt-4 border-t border-slate-200 text-center text-[11px] text-slate-500">
-        Need help? <a href="https://book.intelligentanalyticsdm.com" target="_blank" rel="noreferrer"
+        Need help? <a href={IA_CONSULTING_BOOKING_URL} target="_blank" rel="noreferrer"
           className="font-semibold underline" style={{ color: CORE_BLUE }}>
           {fillAgency("Book a consultation with {agency} today →", agencyName)}
         </a>

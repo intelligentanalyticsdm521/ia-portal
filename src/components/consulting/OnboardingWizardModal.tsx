@@ -55,7 +55,7 @@ import {
 import { fetchArionSeoAddons, fetchHostingerExistingDomains, type ArionSeoAddonEntry, type HostingerExistingDomain } from "../../lib/onboardingApi";
 import { SparkBodyEditor } from "../spark/SparkBodyEditor";
 import { useSparkApi } from "../../hooks/useSparkApi";
-import { BRAND } from "../../config/brand";
+import { BRAND, IA_CONSULTING_BOOKING_URL } from "../../config/brand";
 import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 const ARION_API_BASE_URL = (import.meta.env.VITE_ARION_API_BASE_URL as string)
@@ -4049,7 +4049,7 @@ function HelpFooter() {
   const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   return (
     <div className="mt-6 pt-4 border-t border-slate-200 text-center text-[11px] text-slate-500">
-      Need help? <a href="https://book.intelligentanalyticsdm.com" target="_blank" rel="noreferrer"
+      Need help? <a href={IA_CONSULTING_BOOKING_URL} target="_blank" rel="noreferrer"
         className="font-semibold underline" style={{ color: CORE_BLUE }}>
         {fillAgency("Book a consultation with {agency} today →", agencyName)}
       </a>

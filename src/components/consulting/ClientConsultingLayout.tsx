@@ -25,6 +25,7 @@ import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
+import { IA_CONSULTING_BOOKING_URL } from "../../config/brand";
 import { BookConsultationCTA } from "./BookConsultationCTA";
 
 interface NavVisibility {
@@ -71,7 +72,7 @@ export function ClientConsultingLayout() {
             unlock_projects: true,
             unlock_deliverables: true,
             show_book_cta: false,
-            book_cta_url: "https://book.intelligentanalyticsdm.com",
+            book_cta_url: IA_CONSULTING_BOOKING_URL,
           });
         }
       } finally {

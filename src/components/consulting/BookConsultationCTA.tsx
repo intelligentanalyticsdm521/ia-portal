@@ -12,13 +12,14 @@
 //   full      — full-page shell (NONE rule; user hit consulting URL)
 
 import { Calendar, ExternalLink } from "lucide-react";
+import { IA_CONSULTING_BOOKING_URL } from "../../config/brand";
 
 interface Props {
   variant?: "compact" | "full";
   bookUrl?: string;
 }
 
-const DEFAULT_BOOK_URL = "https://book.intelligentanalyticsdm.com";
+const DEFAULT_BOOK_URL = IA_CONSULTING_BOOKING_URL;
 
 export function BookConsultationCTA({ variant = "compact", bookUrl }: Props) {
   const href = bookUrl || DEFAULT_BOOK_URL;

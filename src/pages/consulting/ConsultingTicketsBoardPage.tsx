@@ -14,6 +14,7 @@ import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { IadmModal } from "../../components/IadmModal";
 import { iconComponentFor } from "./ConsultingCategoryBuilderModal";
 import { useAgencyName, fillAgency } from "../../lib/agencyName";
+import { IA_CONSULTING_BOOKING_URL } from "../../config/brand";
 
 type TicketStatus = "new" | "client_review" | "revision" | "client_revision_review" | "approved" | "completed";
 
@@ -281,7 +282,7 @@ export function ConsultingTicketsBoardPage() {
                 {fillAgency("Get hands-on help building your brand, foundation, clarity, or engine, direct from the {agency} team.", agencyName)}
                 Once you have an active consulting engagement, your tickets will live here.
               </p>
-              <a href="https://book.intelligentanalyticsdm.com" target="_blank" rel="noreferrer"
+              <a href={IA_CONSULTING_BOOKING_URL} target="_blank" rel="noreferrer"
                 className="inline-block px-6 py-3 rounded-lg bg-[#EF6C33] text-white font-semibold hover:bg-[#d75a25]">
                 Book a consultation →
               </a>
