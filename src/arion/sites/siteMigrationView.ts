@@ -108,6 +108,8 @@ export function partsWhy(parts: HtmlPart[] | undefined): string[] {
 /** "Header: Imported, with parts kept as HTML (Custom HTML (3))", or "Header: none found". */
 export function partLine(label: 'Header' | 'Footer', part: MigrationPart): string {
   if (!part || part.status === 'none') return `${label}: none found`;
+  // One the old site has that came over empty (0 widgets) is Not imported, and says why (D-IMPORTER-ATOMIC-EMPTY).
+  if (part.status === 'not_imported') return `${label}: ${RESULT_WORDS.not_imported}${part.why ? `. ${part.why.replace(/\.$/, '')}` : ''}`;
   const parts = partsWords(part.htmlParts);
   return `${label}: ${RESULT_WORDS[part.status]}${parts && part.status === 'imported_html' ? ` (${parts})` : ''}${part.status === 'kept' && part.why ? `. ${part.why}` : ''}`;
 }

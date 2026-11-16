@@ -31,7 +31,7 @@ export const TOPIC: HelpTopic = {
     "run the import again",
   ],
   minutes: 5,
-  updated: "2026-11-15",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What it is",
@@ -55,7 +55,7 @@ export const TOPIC: HelpTopic = {
         "The top line counts your pages: imported, imported with parts kept as HTML, kept as you have them, and not imported.",
         "Every page shows its address and its result. Imported means every part became a Website Studio widget.",
         "Imported, with parts kept as HTML names each part that is kept as HTML and why: your own custom code from the old site, or something Website Studio has no widget like yet. Those parts look as they did, with their old look kept, and you can rebuild them with widgets when you are ready.",
-        "Not imported says why, for example the page did not answer. Left out names anything that was not on the published page.",
+        "Not imported says why: for example the page did not answer, or nothing on it could be read into Website Studio widgets (it came over empty, so it was not put into Staging and nothing you have was replaced). A header or footer that came over empty says Not imported the same way. Left out names anything that was not on the published page.",
         "Above the list: how many pictures are in your Media Library, the header and footer, your menus, your forms (they now send to your contacts with their fields kept), addresses that changed (each one now redirects, in SEO, Redirects), pop-ups (their words are kept in the report; Website Studio has no pop-ups yet) and how many posts were found. Posts come over from Digital Presence → Website → Posts, with Bring posts over from WordPress.",
       ],
     },

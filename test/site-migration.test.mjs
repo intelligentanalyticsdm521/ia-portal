@@ -40,6 +40,9 @@ test("the report's words: counts, parts kept as HTML by name, pictures, header a
   assert.equal(mediaWords(report.media), "5 pictures in your Media Library; 2 could not be copied and keep their old address.");
   assert.equal(partLine("Header", report.header), "Header: Imported, with parts kept as HTML (Custom HTML (2))");
   assert.equal(partLine("Footer", { status: "none" }), "Footer: none found");
+  // An old header that came over empty (D-IMPORTER-ATOMIC-EMPTY): Not imported, with the reason, never "none found".
+  assert.equal(partLine("Header", { status: "not_imported", why: "Your old site has a header, but nothing in it could be read into Website Studio widgets (0 widgets), so it was not brought over." }),
+    "Header: Not imported. Your old site has a header, but nothing in it could be read into Website Studio widgets (0 widgets), so it was not brought over");
   assert.equal(RESULT_WORDS.not_imported, "Not imported");
 });
 
