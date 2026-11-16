@@ -38,6 +38,8 @@ import { countdownSvg, mockupSvg, pickBoxSvg, productCardSvg, reviewCardSvg } fr
 import { drawingSvg } from "./widgets/drawing";
 import { graphicSvg } from "./graphics";
 import { caseOf, listed, textShapeOf, wavePath, type TextShape } from "./canvasText";
+// Animate (approved Canvas mockup piece 14, 16 Nov 2026): a widget at a moment of its page (MP4, GIF, Present).
+import { countUpContent, motionState } from "./animate";
 
 const DPI = 96;
 
@@ -99,6 +101,8 @@ export interface SvgCtx {
   outlineText?: boolean;
   /** The clock (a Countdown's numbers); absent: dashes, so a compile stays the same every time. */
   now?: number;
+  /** Animate > Grow: how far the chart being drawn has grown (0 to 1); absent: all the way. */
+  grow?: number;
 }
 
 /** Note a family the SVG uses, so its carried font file goes with it. */
@@ -536,6 +540,7 @@ export function widgetSvg(wd: WidgetNode, f: Frame, ctx: SvgCtx): string {
         kind: String(o.kind ?? "bar") as ChartKind, rows: chartRows(c.rows), w: f.w, h: f.h, showValues: o.showValues === true,
         prefix: String(o.prefix ?? ""), suffix: String(o.suffix ?? ""),
         paint: (what, col) => `${what}="${esc(ctx.color(col, "#64748b"))}"`, font: ctx.font("body"), esc,
+        ...(typeof ctx.grow === "number" && ctx.grow < 1 ? { grow: ctx.grow } : {}),
       });
     }
     // Canvas parity (16 Nov 2026): Line, Graphic, Table and Text combination (design/widgets/canvasMore.ts).
@@ -653,6 +658,11 @@ export interface CanvasOptions {
   outlineText?: boolean;
   /** The clock, for a Countdown's numbers (the builder and the downloads pass it; Canvas parity 16 Nov 2026). */
   now?: number;
+  /**
+   * Animate (16 Nov 2026): draw the page `t` seconds into its `length`, each widget where its
+   * moves put it then (design/animate.ts). Absent: every widget where it ends up (the stills).
+   */
+  motion?: { t: number; length: number };
 }
 
 export interface CompiledCanvas {
@@ -701,18 +711,28 @@ export function compileCanvas(doc: DesignDoc, o: CanvasOptions = {}): CompiledCa
     const f = w.frame;
     // Hidden (K5): not in the exports; faint in the editor so it can be found and shown again.
     if (f.hidden && !o.annotate) return "";
-    const content = { ...w, content: JSON.parse(fill(JSON.stringify(w.content ?? {}))) } as WidgetNode;
+    // Animate (16 Nov 2026): where this widget is at this moment of its page; not there yet (or gone): nothing drawn.
+    const ms = o.motion && f.anim ? motionState(f.anim, o.motion.t, o.motion.length, box) : null;
+    if (ms && ms.opacity <= 0.001) return "";
+    let content = { ...w, content: JSON.parse(fill(JSON.stringify(w.content ?? {}))) } as WidgetNode;
+    if (ms && f.anim?.in === "count" && ms.progress < 1) content = { ...content, content: countUpContent(content.content ?? {}, ms.progress) as WidgetNode["content"] };
+    ctx.grow = ms && f.anim?.in === "grow" ? ms.progress : undefined;
     const drawn = widgetSvg(content, f, ctx);
+    ctx.grow = undefined;
     if (!drawn) return "";
     // Flip left to right, top to bottom (Canvas parity 16 Nov 2026): the drawing mirrored inside its frame.
-    const inner = f.flipH || f.flipV ? `<g transform="translate(${f.flipH ? r(f.w) : 0} ${f.flipV ? r(f.h) : 0}) scale(${f.flipH ? -1 : 1} ${f.flipV ? -1 : 1})">${drawn}</g>` : drawn;
-    const rot = f.rotate ? ` rotate(${r(f.rotate)} ${r(f.w / 2)} ${r(f.h / 2)})` : "";
-    const opv = f.hidden ? 0.25 : typeof f.opacity === "number" && f.opacity < 1 ? Math.max(0, f.opacity) : 1;
+    let inner = f.flipH || f.flipV ? `<g transform="translate(${f.flipH ? r(f.w) : 0} ${f.flipV ? r(f.h) : 0}) scale(${f.flipH ? -1 : 1} ${f.flipV ? -1 : 1})">${drawn}</g>` : drawn;
+    // Wipe: shown from the left, as far as it has come.
+    if (ms && ms.wipe < 1) inner = `<clipPath id="mw-${esc(w.id)}"><rect x="${r(-f.w)}" y="${r(-f.h)}" width="${r(f.w + f.w * ms.wipe)}" height="${r(f.h * 3)}"/></clipPath><g clip-path="url(#mw-${esc(w.id)})">${inner}</g>`;
+    const turn = (f.rotate ?? 0) + (ms?.rotate ?? 0);
+    const rot = turn ? ` rotate(${r(turn)} ${r(f.w / 2)} ${r(f.h / 2)})` : "";
+    const grow = ms && ms.scale !== 1 ? ` translate(${r(f.w / 2)} ${r(f.h / 2)}) scale(${r(Math.max(0.001, ms.scale))}) translate(${r(-f.w / 2)} ${r(-f.h / 2)})` : "";
+    const opv = (f.hidden ? 0.25 : typeof f.opacity === "number" && f.opacity < 1 ? Math.max(0, f.opacity) : 1) * (ms ? ms.opacity : 1);
     const op = opv < 1 ? ` opacity="${r(opv)}"` : "";
     const ann = o.annotate ? ` data-ds-id="${esc(w.id)}"` : "";
     // An invisible hit box so a click anywhere in the frame selects it on the canvas.
     const hit = o.annotate ? `<rect width="${r(f.w)}" height="${r(f.h)}" fill="transparent"/>` : "";
-    return `<g transform="translate(${r(f.x + bleed)} ${r(f.y + bleed)})${rot}"${op}${ann}>${hit}${inner}</g>`;
+    return `<g transform="translate(${r(f.x + bleed + (ms?.dx ?? 0))} ${r(f.y + bleed + (ms?.dy ?? 0))})${rot}${grow}"${op}${ann}>${hit}${inner}</g>`;
   }).join("");
   // The logo fonts' own files, carried for the families the words use (a font the page loaded never reaches an SVG drawn through <img>).
   const faces = fontFacesFor(ctx.families ?? []);

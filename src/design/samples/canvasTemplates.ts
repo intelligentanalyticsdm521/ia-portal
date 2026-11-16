@@ -12,6 +12,8 @@
 import { DEFAULT_THEME, type DesignDoc, type DesignSite, type PageSize, type WidgetNode } from "../schema";
 import { CANVAS_SIZES, MEDIA_SIZES } from "../canvasSizes";
 import { flyerSample, logoStartingPoints, socialSample } from "./canvas";
+// The six starter infographic reels (Animate, 16 Nov 2026): story size, three pages, 10 seconds each.
+import { REEL_TEMPLATES } from "./reelTemplates";
 
 export interface IaTemplate {
   id: string;
@@ -170,6 +172,8 @@ export const IA_CANVAS_TEMPLATES: IaTemplate[] = [
       logo("logo", 160, 3000, 700, 260),
     ], b),
   },
+  // The infographic reels (Animate, 16 Nov 2026): last, each plays for 10 seconds as MP4 or GIF.
+  ...REEL_TEMPLATES,
 ];
 
 /** Media Studio's IA templates: logo starters made from the business name, an icon and a banner. */

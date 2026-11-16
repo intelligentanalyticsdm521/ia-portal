@@ -74,7 +74,7 @@ export function TemplateWidgetPanel({ api, kit, business, mode, size, onLoad }: 
   const tile = (t: PickableTemplate) => (
     <button key={t.id} type="button" aria-pressed={picked === t.id} data-testid={`ds-tpl-${t.id}`} onClick={() => setPicked(t.id)}
       style={{ border: picked === t.id ? "2px solid #2563EB" : "1px solid #CBD5E1", borderRadius: 6, background: "#fff", padding: 4, cursor: "pointer", display: "grid", gap: 4, fontSize: 11, textAlign: "left" }}>
-      <Thumb site={t.site()} kit={kit} />{t.name}
+      <Thumb site={t.site()} kit={kit} />{t.name}{t.site().pages.length > 1 ? ` (${t.site().pages.length} pages)` : ""}
     </button>
   );
   const oursShown = list.filter((t) => !t.yours), yoursShown = list.filter((t) => t.yours);

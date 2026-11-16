@@ -146,6 +146,17 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "Steps: make a moving design and save it as a video (MP4 or GIF)",
+      steps: [
+        "Open Digital Presence → Creative Studio → Canvas Studio. For a 10 second reel, press Templates (or the Template widget inside a design), pick Stories, and choose one of the six reels: Reel: one big number, Reel: before and after, Reel: 3 steps, Reel: checklist, Reel: quote card or Reel: chart that grows. Each has three pages and already moves; change the words, the number and the pictures to yours.",
+        "Make something move: click it, open Advanced. Under Animation, When it arrives is None, Fade, Rise, Pan, Pop, Wipe, Breathe or Tumble; words with a number also have Count up (the numbers), and a Chart has Grow (bars, line and rings). When it leaves is None, Fade, Drop or Pan (it leaves at the end of its page). Speed is Slow, Normal or Fast, and Start after (s) waits before it arrives, so things can come in one after another.",
+        "Page move and length: click an empty part of the page. Under This design, Page move has When this page is shown as slides or video: None, Dissolve, Slide, Circle wipe or Match and move (the same piece on both pages glides from where it was to where it is). Page length (seconds) is how long the page stays; it starts at 3. The note under it says how long the whole design plays.",
+        "Watch it: under This design, Share and present, Present full screen plays each page's moves; the arrows, the space bar or a click go to the next page with its Page move. Esc leaves.",
+        "Save it: under This design, Download settings, MP4 and GIF size is Reel or story 1080 x 1920, Square 1080 x 1080 or Wide 1920 x 1080 (it starts at your design's own shape; a page of another shape is fit to the size, centered). Press MP4 or GIF in the top bar: the bar counts up to 100% and the file is saved to your computer. MP4 is 30 frames a second, GIF 10 a second and loops; both are silent.",
+        "Post it: upload the MP4 in Media Studio (Upload takes MP4) and pick it in Social Hub like any other video. The PNG, JPG, PDF and SVG buttons still show the design where everything ends up.",
+      ],
+    },
+    {
       heading: "Good to know",
       text: [
         "On a WordPress website, Posts looks like WordPress's own list, and Add New Post makes a draft and opens it.",

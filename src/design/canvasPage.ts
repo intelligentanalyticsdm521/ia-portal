@@ -273,6 +273,8 @@ export interface DownloadSettings {
   cropMarks?: boolean;
   /** "all", "this", or the page numbers typed ("1, 3-4"). */
   pages?: string;
+  /** MP4 and GIF (Animate, 16 Nov 2026): reel 1080 x 1920, square 1080 x 1080 or wide 1920 x 1080. Absent: the design's own shape. */
+  videoSize?: "reel" | "square" | "wide";
 }
 
 /** The page numbers (0-based) a Pages setting picks, out of `count`, `current` for "this". */
@@ -354,10 +356,13 @@ function pageIdFree(site: DesignSite, base: string): string {
 }
 
 /**
- * The Template widget's Load: the template's first page, refit to this page's
- * size, either in place of this page ("replace": its name and place kept) or
- * as a new page after it ("add"). The Template widget itself goes; every part
- * of the template stays its own widget. Undo puts it back.
+ * The Template widget's Load: the template's pages, refit to this page's
+ * size, either in place of this page ("replace": the first takes its name
+ * and place) or as new pages after it ("add"). A template of one page loads
+ * one page, as always; a template of more (the infographic reels, 16 Nov
+ * 2026) brings every page, each with its Page move and length, up to the
+ * page limit. The Template widget itself goes; every part of the template
+ * stays its own widget. Undo puts it back.
  */
 export function loadTemplateInto(site: DesignSite, page: number, tpl: DesignSite, how: "replace" | "add", templateWidgetId: string | null, maxPages = 20): { site: DesignSite; page: number } {
   const cur = site.pages[page];
@@ -365,14 +370,29 @@ export function loadTemplateInto(site: DesignSite, page: number, tpl: DesignSite
   if (!cur || !src) return { site, page };
   const taken = new Set<string>();
   const dropTpl = (d: DesignDoc): DesignDoc => (templateWidgetId ? { ...d, sections: d.sections.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, widgets: c.widgets.filter((w) => w.id !== templateWidgetId) })) })) } : d);
+  // The template's other pages, after the first, while the design has room.
+  const more = (into: DesignSite, after: number): DesignSite => {
+    let next = into;
+    let at = after;
+    for (const p of tpl.pages.slice(1)) {
+      if (next.pages.length >= maxPages) break;
+      const added = adoptPage(next, p, cur.size, pageIdFree(next, "page"), p.title || "Template", taken);
+      next = { ...next, pages: [...next.pages.slice(0, at + 1), added, ...next.pages.slice(at + 1)] };
+      at++;
+    }
+    return next;
+  };
   if (how === "replace") {
-    const next = adoptPage(site, src, cur.size, cur.id, cur.title, taken);
-    return { site: { ...site, pages: site.pages.map((p, i) => (i === page ? next : p)) }, page };
+    const fresh = adoptPage(site, src, cur.size, cur.id, cur.title, taken);
+    // This page's own settings (notes, guides, the design's Download settings on page 1) stay; the template's Page move comes in.
+    const ext = { ...(cur.ext ?? {}), ...(fresh.ext ?? {}) };
+    const first: DesignDoc = Object.keys(ext).length ? { ...fresh, ext } : fresh;
+    return { site: more({ ...site, pages: site.pages.map((p, i) => (i === page ? first : p)) }, page), page };
   }
   if (site.pages.length >= maxPages) return { site, page };
   const added = adoptPage(site, src, cur.size, pageIdFree(site, "page"), src.title || "Template", taken);
   const pages = site.pages.map((p, i) => (i === page ? dropTpl(p) : p));
-  return { site: { ...site, pages: [...pages.slice(0, page + 1), added, ...pages.slice(page + 1)] }, page: page + 1 };
+  return { site: more({ ...site, pages: [...pages.slice(0, page + 1), added, ...pages.slice(page + 1)] }, page + 1), page: page + 1 };
 }
 
 /** Your designs widget: another design's pages after this design's last page, refit to this design's size, fresh ids. */

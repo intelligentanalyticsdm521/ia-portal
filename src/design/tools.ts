@@ -23,7 +23,9 @@ export type ToolId =
   | "text-effects-glow" | "logo-tools" | "image-ai-change" | "trace"
   // Canvas parity (16 Nov 2026, the approved Canvas Studio mockup's checklist).
   | "text-shapes" | "image-filters" | "image-style" | "pattern-fill" | "flip-any" | "line" | "graphic" | "table" | "text-combo"
-  | "canvas-page" | "drawing" | "template" | "your-designs";
+  | "canvas-page" | "drawing" | "template" | "your-designs"
+  // Animate (approved Canvas mockup piece 14, 16 Nov 2026).
+  | "animate";
 
 export interface ToolDef {
   id: ToolId;
@@ -75,6 +77,9 @@ export const TOOLS: Record<ToolId, ToolDef> = {
   template: { id: "template", label: "Template widget", studios: ["canvas"] },
   "your-designs": { id: "your-designs", label: "Your designs widget", studios: ["canvas"] },
   "canvas-page": { id: "canvas-page", label: "Page settings: sizes, layouts, styles, guides, notes, downloads, present", studios: ["canvas"] },
+  // Animate (approved Canvas mockup piece 14, 16 Nov 2026): Advanced > Animation, This design > Page move and Page length,
+  // the MP4 and GIF buttons in the top bar, and the moves in Present. Its off switch: take "canvas" out of this list.
+  animate: { id: "animate", label: "Animate: moves, page moves, MP4 and GIF", studios: ["canvas"] },
 };
 
 /** Is this tool on in this studio? An unknown tool is off. */
