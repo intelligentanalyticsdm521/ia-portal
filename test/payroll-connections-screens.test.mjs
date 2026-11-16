@@ -8,9 +8,10 @@
 // every label, button and sentence screens 1 to 8 show; each must be in the built screens' code.
 // Also: the words helpers, the menus, the gates, the pay estimate columns hidden, and Gate B.
 //
-// MUTATION-TESTED 16 Nov 2026 (see the build report): dropping "Not this" from the Inbox suggestion,
-// showing the pay estimate columns without pay_estimate_ready, a green tick on needs_reconnect, and
-// bankWords counting a ready run as matched each turned a case red.
+// MUTATION-TESTED 16 Nov 2026: dropping the Not this button from the Inbox suggestion, showing the pay
+// estimate columns without pay_estimate_ready, a green tick on needs_reconnect, bankWords counting a
+// ready run as matched, hiding an unmatched tax debit, and dropping the Payroll runs menu row each
+// turned a case red.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -197,6 +198,8 @@ test("screen 7: the Inbox suggestion and the matched title", () => {
   const panel = code(read("src/pages/stella/MatchPanel.tsx"));
   assert.match(panel, /\{ payroll_run_id: runId \}/, "Match to payroll posts the run id");
   assert.match(panel, /onClick=\{\(\) => setNotThis\(true\)\}/, "Not this hides the suggestion");
+  assert.match(panel, /setNotThis\(true\)\} disabled=\{busy\}[\s\S]{0,300}\{SUGGESTION\.notThis\}/, "the Not this button is on the screen");
+  assert.match(panel, /matchPayroll\(suggestion\.payroll_run_id\)\} disabled=\{busy\}[\s\S]{0,400}SUGGESTION\.match/, "the Match to payroll button is on the screen");
   assert.match(panel, /!notThis && !isMatched && !payrollMatched \? data\?\.payroll\?\.suggestion/, "no suggestion over a line already matched");
 });
 
