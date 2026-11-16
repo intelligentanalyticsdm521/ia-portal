@@ -10,6 +10,7 @@ import { normalizeSite } from '../../design/schema';
 import { compileForPublish } from '../sites/sitePublish';
 import type { SiteFile } from '../../design/siteIcon';
 import { type InterviewState, type ProductRow, productProblems, readInterviewDraft, readProductsDraft, SHOP_PAGE } from './buildInterview';
+import { foundedYearProblem } from './templateScreens';
 
 export type StepId = 'business' | 'brand' | 'look' | 'pages' | 'address';
 export const STEPS: { id: StepId; label: string }[] = [
@@ -126,6 +127,9 @@ export function problemsFor(step: StepId, s: { business: BuildBusiness; brand: B
     if (b.websiteUrl && !URL_OK.test(b.websiteUrl.trim()) && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(b.websiteUrl.trim())) out.push('Your current website should be an address like summitlawn.com.');
     if (b.reviewsUrl && !URL_OK.test(b.reviewsUrl.trim())) out.push('The reviews link should start with https://.');
     for (const x of b.social) if (x.href && !URL_OK.test(x.href.trim())) { out.push('Each social link should start with https://.'); break; }
+    // Year you started (template library screens): optional; when typed, a real year.
+    const year = foundedYearProblem(b.foundedYear);
+    if (year) out.push(year);
     // A website that keeps its domain (Update my whole site, or already live at it) buys nothing: no registrant needed (dev click 6 Nov 2026).
     if (s.address.kind === 'buy' && !s.update) out.push(...registrantProblems(b));
     // No hours at all is fine (the website shows none; nothing is made up). A day that is half filled,
