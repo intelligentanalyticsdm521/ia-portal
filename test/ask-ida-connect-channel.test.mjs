@@ -96,9 +96,14 @@ describe("1. the connect question gets the connect steps and the live state", ()
     }
     const tw = await answerData("channel", "how do I connect twitter", src([]), INDEX);
     assert.equal(tw.text, "X isn't offered. Social Channels connects Facebook, Instagram and LinkedIn.", "X is dropped (Brandon 16 Nov 2026): never offered, never promised");
-    const g = await answerData("channel", "how do I connect my google business profile", src([]), INDEX);
-    assert.match(g.text, /^Google Business Profile isn't connected from Social Channels/);
-    assert.deepEqual(g.suggestions, ["Talk to someone"]);
+    // Google Business Profile (16 Nov 2026): a self-serve business gets the steps on Business
+    // Profile; an agency's client is told its agency connects it (test/ask-ida-google-business.test.mjs).
+    const g = await answerData("channel", "how do I connect my google business profile", src([], { googleBusiness: async () => ({ connected: false, agencyClient: false, agencyName: "Intelligent Analytics" }) }), INDEX);
+    assert.match(g.text, /^Google Business Profile isn't connected yet for Intelligent Analytics\. To connect it:\n1\. /);
+    assert.equal(g.pages[0].open, "Connect Google Business Profile");
+    const ga = await answerData("channel", "how do I connect my google business profile", src([], { googleBusiness: async () => ({ connected: false, agencyClient: true, agencyName: "Intelligent Analytics" }) }), INDEX);
+    assert.match(ga.text, /^Intelligent Analytics connects your Google Business Profile for you\. Press Talk to someone/);
+    assert.deepEqual(ga.suggestions, ["Talk to someone"]);
     assert.equal(routeLocally("Talk to someone", false, deps()).kind, "ticket", "the suggestion opens the ticket form");
     const all = await answerData("channel", "how do I connect my social accounts", src([{ platform: "facebook", status: "active", display_name: "IA" }]), INDEX);
     assert.match(all.text, /Facebook: connected \(IA\)\nInstagram: not connected\nLinkedIn: not connected/);

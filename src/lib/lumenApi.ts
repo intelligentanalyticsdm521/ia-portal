@@ -22,6 +22,7 @@ import { acquireApiToken } from "./msalToken";
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import { getCurrentTenantOverride } from "./tenantContext";
 import { planRefusalFromBody } from "./planRefusal";
+import { planLimitFromText, publishLimitNoteFromBody } from "./planLimit";
 import { requireResolvedBusiness } from "./founderTenant";
 
 const LUMEN_API_BASE =
@@ -118,12 +119,17 @@ async function lumenFetch<T>(
         if (typeof e === "object" && e !== null && "type" in e) throw e;
       }
     }
+    // A plan limit (3.9, lib/planLimit): the error's message is the server's sentence, never a code.
+    const limit = planLimitFromText(text, res.status);
+    if (limit) throw limit;
     throw new Error(`LUMEN API ${res.status}: ${text}`);
   }
 
   if (res.status === 204) return undefined as T;
 
   const json = await res.json();
+  // A "near your limit" note on the answer shows as the page's banner (lib/planLimit).
+  publishLimitNoteFromBody(json);
   // Auto-unwrap the { data: ... } envelope (matches oliverApi.ts:74). The
   // LUMEN-API My Brand routes wrap every success body in { data: <result> },
   // so callers always want the inner shape. If a non-envelope endpoint shows

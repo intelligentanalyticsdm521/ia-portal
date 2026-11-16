@@ -31,7 +31,7 @@ const TREE = menuTree();
 
 /** The scope's topics, by id (1 Nov 2026: cold-email-setup, lead-journey and call-list became set-up-lead-gen; 2 Nov 2026: sales-addon joined; 6 Nov 2026: ai-website-build joined (ai-website-in-minutes folded into it 7 Nov), ask-argus-do-it and argus-permissions joined, the website interview scope; 9 Nov 2026: what-reaches-your-phone joined, Runs itself; 11 Nov 2026: install-the-app joined, IDA apps; 12 Nov 2026: site-migration joined, Bring your current site over; 15 Nov 2026: add-a-website joined, Add another website; website-mega-menu joined, Build a mega menu; 16 Nov 2026: custom-reports joined, IDA Visual Analytics & Custom Reports in FORGE). */
 const SCOPE_TOPICS = [
-  "find-your-way-around", "business-profile-brand-kit", "team-roles-agency", "what-reaches-your-phone", "install-the-app", "choose-your-plans" /* 16 Nov 2026: the pricing page */,
+  "find-your-way-around", "business-profile-brand-kit", "team-roles-agency", "what-reaches-your-phone", "install-the-app", "choose-your-plans" /* 16 Nov 2026: the pricing page */, "plan-limits" /* 16 Nov 2026: 3.9 plan limit screens */,
   // 11 Nov 2026: business groups, phase 1 (the business picker and the group bill).
   "business-group", "group-bill",
   // 11 Nov 2026: Ask IDA's group (the approved Ask IDA chat): ask-ida took in ask-argus-projects; ask-argus-do-it moved in.
@@ -40,7 +40,7 @@ const SCOPE_TOPICS = [
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal",
   "stella-basics", "bank-inbox", "import-statement", "reports-close-month", "custom-reports",
   // 11 Nov 2026: website-comments, Allow comments (off by default) in Settings > ARION > Publishing.
-  "arion-basics", "ai-website-build", "add-a-website", "free-website" /* 16 Nov 2026: ARION Free */, "site-migration", "design-studio-web-page", "website-mega-menu" /* 15 Nov 2026: Build a mega menu */, "website-comments", "creative-studio-posts", "media-studio-logo" /* 16 Nov 2026: Make your logo in Media Studio */, "blog-page", "seo-basics",
+  "arion-basics", "ai-website-build", "add-a-website", "free-website" /* 16 Nov 2026: ARION Free */, "site-migration", "design-studio-web-page", "website-mega-menu" /* 15 Nov 2026: Build a mega menu */, "website-comments", "creative-studio-posts", "media-studio-logo" /* 16 Nov 2026: Make your logo in Media Studio */, "blog-page", "seo-basics", "google-business-profile" /* 16 Nov 2026: Google Business Profile self-connect */,
   // 15 Nov 2026: headers-footers joined (MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15).
   "headers-footers",
   "argus-basics", "argus-permissions", "how-ida-learns", "agents-playbook-needs-you",

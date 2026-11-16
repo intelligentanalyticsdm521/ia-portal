@@ -135,8 +135,10 @@ export function GetStartedCard() {
           }
           next.push({ key: "arion.ga4", product: "ARION", label: "Connect Google Analytics 4", description: "Required for traffic, audience, and conversion trend reports.", route: "/app/settings/integrations", completed: arion.ga4 });
           next.push({ key: "arion.gsc", product: "ARION", label: "Connect Google Search Console", description: "Powers the Search trend report (clicks, impressions, CTR, position).", route: "/app/settings/integrations", completed: arion.gsc });
-          // GBP connect is gated off (dead-end until Workspace migration) — no nag.
-          if (GBP_ENABLED) next.push({ key: "arion.gbp", product: "ARION", label: "Connect Google Business Profile", description: "Enables Local Presence trend (reviews, calls, direction asks).", route: "/app/settings/integrations", completed: arion.gbp });
+          // Google Business Profile (on since 16 Nov 2026): the step opens Business Profile, where
+          // a business connects its own listing or creates one; an agency's client is told
+          // there that its agency connects it.
+          if (GBP_ENABLED) next.push({ key: "arion.gbp", product: "ARION", label: "Connect Google Business Profile", description: "Brings your Google reviews, calls and direction requests into Business Profile.", route: "/app/services/arion_business_overview", completed: arion.gbp });
           next.push({ key: "arion.serviceArea", product: "ARION", label: "Configure your service area", description: "Drives the geographic relevance check in Visibility & Reach.", route: "/app/services/arion_service_area", completed: arion.serviceArea });
         } catch { /* skip ARION */ }
       }
