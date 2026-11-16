@@ -165,6 +165,9 @@ describe("the warning before any work goes automatic", () => {
     assert.match(c.slice(c.indexOf("const keep = ()"), c.indexOf("const anyway")), /finish\(false\)/);
     assert.match(c, /fetch\(`\$\{base\}\/audit\/log`/);
     assert.match(read("src/components/AppShell.tsx"), /<AutomaticWarningProvider>/);
+    // Outside the provider nothing can be recorded, so nothing goes automatic (fails closed).
+    assert.match(c, /return useContext\(Ctx\) \?\? KEEP_REVIEWING;/);
+    assert.match(c.slice(c.indexOf("const KEEP_REVIEWING"), c.indexOf("export function useConfirmAutomatic")), /return false;/);
   });
 });
 

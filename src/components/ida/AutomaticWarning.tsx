@@ -9,10 +9,11 @@
  *   const confirmAutomatic = useConfirmAutomatic();
  *   if (!(await confirmAutomatic({ what: "ARION - Social", kind: "job", id: "arion_social" }))) return;
  *
- * Outside the provider (a screen rendered on its own) the hook still asks, with the browser's own confirm
- * box and the same words, and still writes the record.
+ * Outside the provider (a screen rendered on its own, a test) nothing can write the record, so nothing goes
+ * automatic: the hook answers Keep reviewing. Every screen of the app is inside the provider (AppShell; the
+ * consultant's client window opens inside it too).
  */
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useAccessToken } from "../../auth/useAccessToken";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
@@ -104,13 +105,13 @@ export function AutomaticWarningProvider({ children }: { children: ReactNode }) 
   );
 }
 
+/** Outside the provider: no record can be written, so it stays on Ask me first (fails closed). */
+const KEEP_REVIEWING: Confirm = async (change) => {
+  console.warn(`[automatic warning] no AutomaticWarningProvider: "${change.what}" stays on Ask me first`);
+  return false;
+};
+
 /** Ask before a piece of work goes automatic. true = Turn on anyway (and it was recorded). */
 export function useConfirmAutomatic(): Confirm {
-  const ctx = useContext(Ctx);
-  const write = useAuditWriter();
-  return useMemo<Confirm>(() => ctx ?? (async (change) => {
-    const yes = typeof window !== "undefined" && window.confirm(`${AUTOMATIC_WARNING}\n\n${W.what(change.what)}\n\nOK = ${W.anyway}, Cancel = ${W.keep}`);
-    if (!yes) { void write(change, "keep").catch(() => {}); return false; }
-    try { await write(change, "anyway"); return true; } catch { window.alert(W.notRecorded); return false; }
-  }), [ctx, write]);
+  return useContext(Ctx) ?? KEEP_REVIEWING;
 }

@@ -66,6 +66,9 @@ const STUBS = {
   "hooks/useProductAccess": "export function useProductAccess() { return { payload: null, isLockedOnRail: (p) => (globalThis.__LOCKED && globalThis.__LOCKED[p]) ?? null }; }",
   "lib/tenantContext": "export function useEffectiveTenantId() { return globalThis.__BIZ === undefined ? 'biz-1' : globalThis.__BIZ; }",
   "app/AppState": "export function useAppState() { return { active: null, activeTenantId: 'biz-1', ownedProducts: new Set() }; }",
+  // IDA's warning before work goes automatic (16 Nov 2026): the answer is globalThis.__AUTO_ANSWER (default Turn on anyway),
+  // and every ask is kept in globalThis.__AUTO_ASKED so a test can read that Always asked first.
+  "components/ida/AutomaticWarning": "export function useConfirmAutomatic() { return async (c) => { (globalThis.__AUTO_ASKED ||= []).push(c); return globalThis.__AUTO_ANSWER ?? true; }; }",
 };
 
 let ui;
@@ -531,7 +534,9 @@ describe("F. Settings > IDA > What IDA may do", () => {
     await openBlock(m.host, "spark");
     const r = row(m.host, "send.campaign");
     assert.equal(r.querySelector("[data-rule-max]").getAttribute("aria-label"), "Most people per send: Schedule email campaigns");
+    globalThis.__AUTO_ASKED = [];
     await click(seg(r, "always"));
+    assert.deepEqual(globalThis.__AUTO_ASKED.map((c) => [c.kind, c.id]), [["permission", "send.campaign"]], "Always asks IDA's warning first");
     assert.match(text(row(m.host, "send.campaign").querySelector("[data-rule-problem]")), /most people/);
     assert.equal(calls.filter((c) => c.method === "PUT").length, 0, "Always without its limit is never sent");
     await type(row(m.host, "send.campaign").querySelector("[data-rule-max]"), "200");
@@ -542,6 +547,19 @@ describe("F. Settings > IDA > What IDA may do", () => {
     assert.match(text(after.querySelector("[data-rule-set]")), /^Set Nov \d+ by owner@example\.com$/);
     assert.equal(text(after.querySelector('[data-rule-said="ok"]')), "Saved.");
     assert.match(text(m.host.querySelector('[data-ida-product="spark"] [data-ida-product-words]')), /1 on Always/);
+  });
+  test("F3b Keep reviewing at IDA's warning changes nothing: no PUT, the line stays where it was", async () => {
+    server({ "GET /api/v1/argus/do/permissions": IDA_RULES, "PUT /api/v1/argus/do/permissions/send.campaign": saved("send.campaign") });
+    m = ui.mount("rules");
+    await settle();
+    await openBlock(m.host, "spark");
+    const before = picked(row(m.host, "send.campaign"));
+    globalThis.__AUTO_ANSWER = false;
+    try {
+      await click(seg(row(m.host, "send.campaign"), "always"));
+    } finally { globalThis.__AUTO_ANSWER = undefined; }
+    assert.equal(picked(row(m.host, "send.campaign")), before);
+    assert.equal(calls.filter((c) => c.method === "PUT").length, 0);
   });
   test("F4 an invoice on Always needs the most money: typed in dollars, sent in cents { maxAmountCents }", async () => {
     server({ "GET /api/v1/argus/do/permissions": IDA_RULES, "PUT /api/v1/argus/do/permissions/send.invoice": saved("send.invoice") });
