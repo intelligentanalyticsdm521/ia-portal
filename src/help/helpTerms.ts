@@ -629,8 +629,9 @@ export const FEATURE_TERMS: Record<string, PageTerm> = {
   forge_catalog: T("Custom software we can build for your business.", ["custom software", "build an app for my business"]),
   oliver_crew_portal_access: T("The crew app: schedule, job offers, status, proof of work and time clock.", ["crew app", "app for my workers"]),
 
-  // 3.9 plan limits (16 Nov 2026). Each limit is switched on by IDA one at a time; when it is on, adding
-  // past it shows a message naming the plan's number and the way up, and a note shows at 80%.
+  // 3.9 plan limits (16 Nov 2026). Storage, social networks and posts a month are on (as on production);
+  // users and SPARK contacts are switched on by IDA when ready. When a limit is on, adding past it shows a
+  // message naming the plan's number and the way up, and a note shows at 80%.
   oliver_included_users: T("How many people on your team can use OLIVER: 1 on Free and Standard, 5 on Pro, 10 on Business, plus any extra users you add. When they are all in use, adding or switching back on a crew member says so: add an extra user on Plan & Pricing (Standard and up) or upgrade. Nobody already on your team is switched off.", ["how many users does my plan have", "why can't I add a crew member", "add more users", "user limit", "extra user"], {
     synonyms: ["seats", "team size", "users included"],
     steps: ["Open Invoicing & Administration > Team > Workers to see who is active.", "Switch off someone who no longer works with you, or open Plan & Pricing.", "On Plan & Pricing, add an extra user or move up a plan, then add the crew member again."],
