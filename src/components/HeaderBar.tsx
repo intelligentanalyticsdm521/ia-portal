@@ -79,7 +79,9 @@ export function HeaderBar() {
           </button>
         )}
         <Link to="/app/overview" className="flex shrink-0 items-center gap-3">
-          <img src={BRAND.logoHorizontal} alt={BRAND.platformName} className="h-8 w-auto max-w-none max-md:h-7" />
+          {/* The brand's top-bar logo (IA: the I6 white cut, Brandon 15 Nov 2026). A phone caps its width
+              at 160 px (the IA website caps it at 168), so the wide one-line IA logo never crowds the bar. */}
+          <img src={BRAND.logoHorizontal} alt={BRAND.platformName} className="h-8 w-auto max-w-none object-contain object-left max-md:h-7 max-md:max-w-[160px]" />
         </Link>
         </div>
 

@@ -47,6 +47,7 @@ const IA_SIGN_IN = {
   primary: "#EF6C33",
   primaryHover: "#D95D27",
   look: SIGN_IN_WHITE_LABELS.ia.look,
+  contact: SIGN_IN_WHITE_LABELS.ia.contact,
 };
 // Brandon 15 Nov 2026: "It's not branded to actual IDA AI and doesn't use the HD logo": the name is IDA AI,
 // the logo the HD hologram, the page IDA AI's Midnight look.
@@ -58,6 +59,7 @@ const IDA_SIGN_IN = {
   primary: "#8B3DFF",
   primaryHover: "#7A36E0",
   look: SIGN_IN_WHITE_LABELS.ida.look,
+  contact: SIGN_IN_WHITE_LABELS.ida.contact,
 };
 
 /** Everything one page load decides, for a host and a settings bag. */
@@ -159,7 +161,7 @@ test("product colors stay product colors under both switch states on both addres
 test("the white label is data: every listed host names a record; every record has the sign-in shape", () => {
   for (const [host, key] of Object.entries(BRAND_HOSTS)) assert.ok(SIGN_IN_WHITE_LABELS[key], `${host} -> ${key} has a record`);
   for (const [key, wl] of Object.entries(SIGN_IN_WHITE_LABELS)) {
-    assert.deepEqual(Object.keys(wl).sort(), ["colors", "logo", "logoSmall", "look", "name"], key);
+    assert.deepEqual(Object.keys(wl).sort(), ["colors", "contact", "logo", "logoSmall", "look", "name"], key);
     assert.match(wl.colors.primary, /^#[0-9A-F]{6}$/, `${key} primary`);
     assert.match(wl.colors.primaryHover, /^#[0-9A-F]{6}$/, `${key} hover`);
     for (const f of ["logo", "logoSmall"]) {
@@ -217,7 +219,7 @@ const gate = read("src/app/AppGate.tsx");
 const gateSignIn = gate.slice(gate.indexOf("if (!isAuthenticated) {"), gate.indexOf("if (loading) {"));
 
 test("the welcome page takes its name, logo and colors from the address's white label", () => {
-  assert.match(landing, /import \{ BRAND, SIGN_IN \} from "\.\.\/config\/brand";/);
+  assert.match(landing, /import \{ SIGN_IN \} from "\.\.\/config\/brand";/);
   assert.match(landing, /'--signin-primary': SIGN_IN\.primary,\n\s+'--signin-primary-hover': SIGN_IN\.primaryHover,/);
   assert.equal((landing.match(/style=\{SIGN_IN_COLORS\}/g) || []).length, 2, "the splash and the page both carry the colors");
   assert.equal((landing.match(/<img src=\{SIGN_IN\.logo\} alt=\{SIGN_IN\.name\}/g) || []).length, 2, "both logos are the white label's");

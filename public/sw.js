@@ -34,7 +34,8 @@
  * worker, the version string sweeps the old caches in activate.
  */
 
-const SW_VERSION = 'v3';
+// v4 (15 Nov 2026): the IA icons were redrawn in place (I6 mark); a new cache name drops the old shell copies.
+const SW_VERSION = 'v4';
 const CACHE_PREFIX = 'iadm-portal-shell-';
 const CACHE = `${CACHE_PREFIX}${SW_VERSION}`;
 const OFFLINE_URL = '/offline.html';

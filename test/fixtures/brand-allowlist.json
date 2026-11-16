@@ -30,7 +30,9 @@
   "public/brandon-card.html": { "count": 7, "group": "b", "why": "Brandon's own business card" },
   "public/brandon-card.webmanifest": { "count": 1, "group": "b", "why": "Brandon's own business card" },
   "public/brandon.vcf": { "count": 3, "group": "b", "why": "Brandon's own contact card" },
-  "public/icon-ia.svg": { "count": 1, "group": "d", "why": "static file (aria-label): platform brand, but a static asset cannot read a setting; needs a build-time step" },
+  "public/favicon.svg": { "count": 2, "group": "d", "why": "the IA tab icon (I6 mark on Core Blue, the IA website's ia-favicon.svg; title + aria-label): IA's white label tab icon, a static asset; IDA swaps it for ida-favicon.svg" },
+  "public/icon-ia.svg": { "count": 2, "group": "d", "why": "the IA app icon (I6 mark, ia-app-icon.svg; title + aria-label): static file, platform brand, but a static asset cannot read a setting" },
+  "public/ia-logo-i6-horizontal-white.svg": { "count": 2, "group": "d", "why": "the locked I6 IA logo, white cut for the Core Blue top bar (title + aria-label): IA's top-bar logo, a static asset" },
   "public/ia-logo-i6-horizontal.svg": { "count": 2, "group": "d", "why": "the locked I6 IA logo file (title + aria-label): the IA sign-in white label's logo, a static asset" },
   "public/manifest.webmanifest": { "count": 1, "group": "d", "why": "static PWA manifest name 'Intelligent Analytics Portal': platform brand, static file" },
   "public/sw.js": { "count": 1, "group": "d", "why": "static service worker push fallback title: platform brand, static file" }

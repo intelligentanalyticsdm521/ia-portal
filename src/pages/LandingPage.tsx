@@ -3,7 +3,7 @@ import { InteractionStatus } from '@azure/msal-browser';
 import { Navigate } from 'react-router-dom';
 import { useAccessToken } from '../auth/useAccessToken';
 import { useEffect, type CSSProperties } from 'react';
-import { BRAND, SIGN_IN } from "../config/brand";
+import { SIGN_IN } from "../config/brand";
 import { LEGAL_LINKS } from "../config/legalLinks";
 
 // The sign-in white label (T18, Brandon 11 Nov 2026): this page's name, logo
@@ -20,19 +20,23 @@ const SIGN_IN_COLORS = {
   background: SIGN_IN.look.background,
 } as CSSProperties;
 // Midnight (IDA AI, Brandon 15 Nov 2026): Sora headings like getida.ai, the HD logo with a soft glow, a pill button.
+// Light (the IA white label): Manrope headings like the new IA website, the I6 logo.
 const MIDNIGHT = SIGN_IN.look.theme === 'midnight';
-const HEADING_FONT: CSSProperties = MIDNIGHT ? { fontFamily: "Sora, Inter, system-ui, sans-serif" } : {};
+const HEADING_FONT: CSSProperties = { fontFamily: SIGN_IN.look.headingFont };
 const LOGO_CLASS = MIDNIGHT ? 'w-44 h-auto drop-shadow-[0_0_36px_rgba(139,61,255,0.45)]' : 'w-60 h-auto';
 function useHeadingFont() {
   useEffect(() => {
-    if (!MIDNIGHT || document.getElementById('signin-sora')) return;
+    if (!SIGN_IN.look.headingFontHref || document.getElementById('signin-heading-font')) return;
     const l = document.createElement('link');
-    l.id = 'signin-sora';
+    l.id = 'signin-heading-font';
     l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=Sora:wght@600;700&display=swap';
+    l.href = SIGN_IN.look.headingFontHref;
     document.head.appendChild(l);
   }, []);
 }
+// How to reach this address's brand (IDA AI: getida.ai; never IA's email on the IDA address).
+const NEW_SERVICE_HREF = SIGN_IN.contact.newService;
+const NEW_SERVICE_TAB = /^https?:/i.test(NEW_SERVICE_HREF) ? { target: '_blank', rel: 'noopener' } : {};
 
 // Public welcome / sign-in page (OUR code). Sign In / Create account hand off
 // to the CIAM (Entra External ID) hosted credential page.
@@ -76,6 +80,7 @@ export function LandingPage() {
         <button
           type="button"
           onClick={() => login()}
+          style={HEADING_FONT}
           className={`mt-9 w-full ${MIDNIGHT ? 'rounded-full shadow-[0_0_24px_rgba(139,61,255,0.35)]' : 'rounded-xl shadow-sm'} bg-[var(--signin-primary)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--signin-primary-hover)]`}
         >
           Sign In
@@ -95,7 +100,8 @@ export function LandingPage() {
       <div className="mt-14 text-center text-sm text-[var(--signin-muted)] opacity-80">
         Need a new service?{' '}
         <a
-          href={`mailto:${BRAND.contactEmail}?subject=New%20service%20request`}
+          href={NEW_SERVICE_HREF}
+          {...NEW_SERVICE_TAB}
           className="font-medium text-[var(--signin-link)] underline-offset-2 hover:underline"
         >
           Contact us

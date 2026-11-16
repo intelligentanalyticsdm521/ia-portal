@@ -42,9 +42,16 @@ export const BRAND_DEFAULTS = Object.freeze({
   bookingHost: "book.ia-dm.com",
   portalUrl: "https://portal.intelligentanalyticsdm.com",
   marketingSiteUrl: "https://intelligentanalyticsdm.com",
-  logoHorizontal: "/ia-lockup-horiz-blue.svg",
-  logoHorizontalOnDark: "/ia-lockup-horiz-white.svg",
-  logoLockup: "/ia-lockup.png",
+  // The locked I6 IA logo (Brandon 13 Nov 2026), the small-size cut the new IA website uses
+  // (rv-arion scripts/dev/ia-site/images.mjs; knowledge-base sales-and-marketing/ia-brand/logo-2026-11).
+  // Brandon 15 Nov 2026: "my logo needs updated in the portal.intelligentanalyticsdm.com".
+  //   logoHorizontal        the top bar (Core Blue): the white cut, "Analytics." and the dot in orange
+  //   logoHorizontalOnDark  (named for IDA's pair) the light-page cut: Core Blue with the orange dot
+  //   logoLockup            the light-page cut (the old node lockup is IDA's mark now)
+  //   logoIcon              icon-ia.svg, the IA app icon (redrawn in place from ia-app-icon.svg)
+  logoHorizontal: "/ia-logo-i6-horizontal-white.svg",
+  logoHorizontalOnDark: "/ia-logo-i6-horizontal.svg",
+  logoLockup: "/ia-logo-i6-horizontal.svg",
   logoIcon: "/icon-ia.svg",
 });
 
@@ -401,18 +408,59 @@ export interface SignInWhiteLabel {
     text: string;
     muted: string;
     link: string;
+    /** The heading font (welcome heading and button) and the stylesheet that loads it. */
+    headingFont: string;
+    headingFontHref: string;
   }>;
+  /**
+   * How a person reaches this brand from the sign-in, error and start-up screens (Brandon 15 Nov 2026: the
+   * IDA address must never show IA's email). Optional: an agency without one shows the app brand's.
+   */
+  contact?: SignInContact;
 }
 
+/** "If this continues, {lead} {link} or {link}." and the welcome page's "Need a new service? Contact us". */
+export interface SignInContact {
+  lead: string;
+  links: readonly Readonly<{ label: string; href: string }>[];
+  /** Where "Contact us" (Need a new service?) goes. */
+  newService: string;
+}
+
+const IA_SIGN_IN_CONTACT: SignInContact = Object.freeze({
+  lead: "contact",
+  links: Object.freeze([Object.freeze({ label: IA_BRAND.contactEmail, href: `mailto:${IA_BRAND.contactEmail}` })]),
+  newService: `mailto:${IA_BRAND.contactEmail}?subject=New%20service%20request`,
+});
+
+// IDA AI's own ways in (getida.ai: the Ask IDA bubble and the About page's Contact section). No IA address.
+const IDA_SIGN_IN_CONTACT: SignInContact = Object.freeze({
+  lead: "contact us through",
+  links: Object.freeze([
+    Object.freeze({ label: "Ask IDA", href: `${IDA_BRAND.marketingSiteUrl}/#ask-ida` }),
+    Object.freeze({ label: "the Contact page", href: `${IDA_BRAND.marketingSiteUrl}/about/#contact` }),
+  ]),
+  newService: `${IDA_BRAND.marketingSiteUrl}/about/#contact`,
+});
+
 export const SIGN_IN_WHITE_LABELS: Readonly<Record<string, SignInWhiteLabel>> = Object.freeze({
-  // Intelligent Analytics, the agency: today's sign-in page exactly.
-  // The locked I6 logo (Brandon 13 Nov 2026, "Go with 6. Lock it in"), vector, on the white sign-in page.
+  // Intelligent Analytics, the agency. The locked I6 logo (Brandon 13 Nov 2026, "Go with 6. Lock it in"),
+  // the small-size cut the new IA website uses, vector, on the white sign-in page.
+  // The IA look (brands approved 15 Nov 2026: quiet confidence, straight talk; "Core Blue and Ink, one orange
+  // for the action, sand and white, Manrope"): the IA website's Ink words, its muted gray, Core Blue links,
+  // Manrope headings. Tagline: the old "Smarter software that grows with you" sold IA as software (the
+  // software is IDA AI now); the line is the approved brand's own words, "One team, start to finish."
   ia: Object.freeze({
     name: IA_BRAND.platformName,
     logo: "/ia-logo-i6-horizontal.svg",
     logoSmall: "/ia-logo-i6-horizontal.svg",
     colors: Object.freeze({ primary: "#EF6C33", primaryHover: "#D95D27" }),
-    look: Object.freeze({ theme: "light" as const, tagline: "Smarter software that grows with you", background: "#FFFFFF", text: "#111827", muted: "#6B7280", link: "#111827" }),
+    look: Object.freeze({
+      theme: "light" as const, tagline: "One team, start to finish.", background: "#FFFFFF", text: "#0B1C24", muted: "#4F5D63", link: "#0C4A60",
+      headingFont: "Manrope, Inter, system-ui, sans-serif",
+      headingFontHref: "https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&display=swap",
+    }),
+    contact: IA_SIGN_IN_CONTACT,
   }),
   // The platform itself: no white label.
   // Brand name "IDA AI" (decided 10 Nov 2026) and the HD hologram logo (the primary logo for large uses,
@@ -422,7 +470,12 @@ export const SIGN_IN_WHITE_LABELS: Readonly<Record<string, SignInWhiteLabel>> = 
     logo: "/ida-logo-hd-400.webp",
     logoSmall: "/ida-logo-hd-400.webp",
     colors: Object.freeze({ primary: IDA_COLORS.ultraviolet, primaryHover: IDA_COLORS.ultravioletHover }),
-    look: Object.freeze({ theme: "midnight" as const, tagline: "Your business, run with AI. All in one place.", background: "radial-gradient(ellipse at 50% 30%, #1B1F5A 0%, #0F1630 55%, #0B1020 100%)", text: "#FFFFFF", muted: "#B4BDD8", link: "#C9A4FF" }),
+    look: Object.freeze({
+      theme: "midnight" as const, tagline: "Your business, run with AI. All in one place.", background: "radial-gradient(ellipse at 50% 30%, #1B1F5A 0%, #0F1630 55%, #0B1020 100%)", text: "#FFFFFF", muted: "#B4BDD8", link: "#C9A4FF",
+      headingFont: "Sora, Inter, system-ui, sans-serif",
+      headingFontHref: "https://fonts.googleapis.com/css2?family=Sora:wght@600;700&display=swap",
+    }),
+    contact: IDA_SIGN_IN_CONTACT,
   }),
 });
 
@@ -435,6 +488,7 @@ export interface SignInLook {
   primary: string;
   primaryHover: string;
   look: SignInWhiteLabel["look"];
+  contact: SignInContact;
 }
 
 export function signInLookFor(whiteLabelKey: string, appBrand: Brand): SignInLook {
@@ -448,6 +502,8 @@ export function signInLookFor(whiteLabelKey: string, appBrand: Brand): SignInLoo
     primary: wl.colors.primary,
     primaryHover: wl.colors.primaryHover,
     look: wl.look,
+    // No contact of its own: the app brand's (IA's only when the app brand IS IA, never on IDA).
+    contact: wl.contact ?? (appBrand === IA_BRAND ? IA_SIGN_IN_CONTACT : IDA_SIGN_IN_CONTACT),
   });
 }
 

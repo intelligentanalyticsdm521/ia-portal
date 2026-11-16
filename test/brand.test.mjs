@@ -39,9 +39,9 @@ test("today's values are the defaults (no setting = nothing changes)", () => {
     bookingHost: "book.ia-dm.com",
     portalUrl: "https://portal.intelligentanalyticsdm.com",
     marketingSiteUrl: "https://intelligentanalyticsdm.com",
-    logoHorizontal: "/ia-lockup-horiz-blue.svg",
-    logoHorizontalOnDark: "/ia-lockup-horiz-white.svg",
-    logoLockup: "/ia-lockup.png",
+    logoHorizontal: "/ia-logo-i6-horizontal-white.svg",
+    logoHorizontalOnDark: "/ia-logo-i6-horizontal.svg",
+    logoLockup: "/ia-logo-i6-horizontal.svg",
     logoIcon: "/icon-ia.svg",
   });
   for (const f of FIELDS) {

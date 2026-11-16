@@ -14,7 +14,7 @@ import {
 } from '../lib/emergencyActAs';
 import { getActAsTenantId } from '../lib/actAsSession';
 import { setupReturnFrom } from '../arion/build/signInLink';
-import { BRAND, SIGN_IN } from "../config/brand";
+import { SIGN_IN } from "../config/brand";
 
 /**
  * Clear stale MSAL interaction-tracking flags from session/local storage.
@@ -170,7 +170,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
 
         if (v.surface !== 'iadm_portal') {
           setError(
-            'This application is the IADM Portal. Your token indicates a different portal surface.'
+            `This application is the ${SIGN_IN.name} Portal. Your token indicates a different portal surface.`
           );
           appState.setActive(null);
           bootstrapDoneRef.current = true;
@@ -180,7 +180,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         const tenants = v.tenants || [];
         if (!tenants.length) {
           setError(
-            'Your account is authenticated, but no businesses are assigned. Contact IADM support.'
+            `Your account is authenticated, but no businesses are assigned. Contact ${SIGN_IN.name} support.`
           );
           appState.setActive(null);
           bootstrapDoneRef.current = true;
@@ -663,12 +663,22 @@ export function AppGate({ children }: { children: React.ReactNode }) {
             Switch Business
           </button>
         </div>
-        <p className="mt-4 text-xs text-gray-500">
-          If this continues, contact <a href={`mailto:${BRAND.contactEmail}`}
-            className="underline"
-          >
-            {BRAND.contactEmail}
-          </a>
+        {/* The address's own contact (Brandon 15 Nov 2026): IA's mailbox on the IA address; on the IDA
+            address Ask IDA and getida.ai's Contact page, never IA's mailbox. */}
+        <p className="mt-4 text-xs text-gray-500" data-gate-contact={SIGN_IN.whiteLabelKey}>
+          If this continues, {SIGN_IN.contact.lead}{' '}
+          {SIGN_IN.contact.links.map((l, i) => (
+            <span key={l.href}>
+              {i > 0 ? ' or ' : null}
+              <a
+                href={l.href}
+                className="underline"
+                {...(/^https?:/i.test(l.href) ? { target: '_blank', rel: 'noopener' } : {})}
+              >
+                {l.label}
+              </a>
+            </span>
+          ))}
           .
         </p>
       </div>
