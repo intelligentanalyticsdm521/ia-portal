@@ -17,6 +17,8 @@
 //   * the link's period no longer winning over the saved one                         -> G2, G5
 //   * lib/signupLink.ts reading plan=free as "free" (not lite)                        -> G4, G6, U1
 //   * the ARGUS card back to the waitlist (select disabled)                           -> G1
+//   * OnboardingFlow without argus in PRODUCT_FLOW_PRODUCTS (it sent an ARGUS sign-up to the
+//     ARION website wizard)                                                           -> G8
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -79,12 +81,14 @@ const SEO = {
   authority: { key: "authority", name: "ARION SEO Authority", pricing: env(149.99, 1619.89) },
 };
 CATALOG.arion.seoAddons = SEO;
+const SESSION = { product: "argus", plan: "lite" };
 const posts = [];
 globalThis.fetch = dom.window.fetch = async (url, init = {}) => {
   const u = new URL(String(url), "http://localhost");
   let data;
   if (u.pathname.endsWith("/onboarding/checkout/catalog")) data = CATALOG[u.searchParams.get("product")];
   else if (u.pathname.endsWith("/signup/catalog")) data = CATALOG[u.searchParams.get("product")];
+  else if (u.pathname.endsWith("/signup/session")) data = { email: "owner@example.com", product: SESSION.product, plan: SESSION.plan, status: "paid", cart_products: SESSION.product, cart_tiers: `${SESSION.product}:${SESSION.plan}` };
   else if (u.pathname.endsWith("/signup/checkout-cart")) {
     const body = JSON.parse(init.body);
     posts.push(body);
@@ -104,6 +108,7 @@ before(async () => {
         import { createElement, act } from "react";
         import { createRoot } from "react-dom/client";
         import { SignupPage } from "./src/pages/signup/SignupPage.tsx";
+        import { OnboardingFlow } from "./src/pages/signup/OnboardingFlow.tsx";
         export { readSignupLink } from "./src/lib/signupLink.ts";
         export { act };
         export function mount() {
@@ -111,6 +116,13 @@ before(async () => {
           document.body.appendChild(host);
           const root = createRoot(host);
           act(() => { root.render(createElement(SignupPage)); });
+          return { host, unmount: () => { act(() => root.unmount()); host.remove(); } };
+        }
+        export function mountFlow() {
+          const host = document.createElement("div");
+          document.body.appendChild(host);
+          const root = createRoot(host);
+          act(() => { root.render(createElement(OnboardingFlow)); });
           return { host, unmount: () => { act(() => root.unmount()); host.remove(); } };
         }
       `,
@@ -244,4 +256,17 @@ test("G7 the link wins over a SPARK choice saved earlier in the tab (once), and 
   const { body } = await checkoutFrom("/pricing?platform=spark&plan=business&volume=25k&billing=annual", { keep: true });
   assert.equal(body.billing_cycle, "annual");
   assert.deepEqual(body.items, [{ product: "spark", volume: "25k", featureAddon: "business", leads: null }]);
+});
+
+test("G8 after an ARGUS sign-up, set-up is the same 'Tell us about your business' step (never the ARION website wizard)", async () => {
+  for (const [plan, words] of [["lite", /ARGUS Free · no card needed/], ["pro", /Payment received · ARGUS/]]) {
+    SESSION.product = "argus"; SESSION.plan = plan;
+    go(`/pricing/onboarding?session_id=${plan === "lite" ? "free_0123456789abcdef0123456789abcdef" : "cs_test_argus"}`);
+    const { host, unmount } = ui.mountFlow();
+    try {
+      await settle();
+      assert.match(host.textContent, /Tell us about your business/);
+      assert.match(host.textContent, words);
+    } finally { unmount(); }
+  }
 });
