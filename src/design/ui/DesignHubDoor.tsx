@@ -28,6 +28,7 @@ import { useLumenApi } from "../../hooks/useLumenApi";
 import type { ModeId, DesignSite } from "../schema";
 import { DesignBuilder } from "./DesignBuilder";
 import { svgBase64 } from "./exporters";
+import type { SaveAllPayload } from "./LogoPanels";
 import { flyerSample, logoSample, socialSample } from "../samples/canvas";
 import { canvasModeOf, designKey, newDesignKey, siteOfRow, withName, type AccountRow } from "../accountStore";
 import { blankCanvasSite } from "../canvasSizes";
@@ -61,7 +62,17 @@ export function useLogoActions() {
   const saveIcon = useCallback(async (svg: string) => {
     await lumen.post("/api/v1/my-brand/assets/upload", { data: `data:image/svg+xml;base64,${svgBase64(svg)}`, filename: "icon.svg" });
   }, [lumen]);
-  return { setBusinessLogo, saveIcon };
+  /**
+   * Save all to Brand kit (approved Media Studio mockup, 16 Nov 2026): every
+   * version to the Media Library, the primary as the business logo, then the
+   * colors and fonts the person ticked (a partial save: nothing else changes).
+   */
+  const saveAllToBrandKit = useCallback(async (p: SaveAllPayload) => {
+    for (const v of p.versions) await lumen.post("/api/v1/my-brand/assets/upload", { data: `data:image/svg+xml;base64,${svgBase64(v.svg)}`, filename: v.name });
+    if (p.primarySvg) await setBusinessLogo(p.primarySvg);
+    if (p.patch.colours || p.patch.fonts) await save(p.patch);
+  }, [lumen, setBusinessLogo, save]);
+  return { setBusinessLogo, saveIcon, saveAllToBrandKit };
 }
 
 export function DesignHubDoor({ kinds = ["flyer", "post", "logo"], onClosed }: { kinds?: Kind[]; onClosed?: () => void } = {}) {
@@ -73,7 +84,7 @@ export function DesignHubDoor({ kinds = ["flyer", "post", "logo"], onClosed }: {
   const business = active?.tenant?.tenantId ?? "business";
   const name = businessNameOf(active?.tenant);
 
-  const { setBusinessLogo, saveIcon } = useLogoActions();
+  const { setBusinessLogo, saveIcon, saveAllToBrandKit } = useLogoActions();
 
   /** A flyer or a post starts new; the logo opens the one saved last on the account, if there is one. */
   const start = useCallback(async (k: Kind) => {
@@ -113,6 +124,7 @@ export function DesignHubDoor({ kinds = ["flyer", "post", "logo"], onClosed }: {
           account={{ id: open.id }}
           onSetBusinessLogo={open.kind === "logo" ? setBusinessLogo : undefined}
           onSaveIcon={open.kind === "logo" ? saveIcon : undefined}
+          onSaveAllToBrandKit={open.kind === "logo" ? saveAllToBrandKit : undefined}
           onClose={() => { setOpen(null); onClosed?.(); }}
         />
       )}

@@ -463,6 +463,10 @@ export const ICON: WidgetDef = {
     view: { label: "View", type: "select", default: "default", choices: [{ value: "default", label: "Default" }, { value: "stacked", label: "Stacked (on a filled shape)" }, { value: "framed", label: "Framed (in an outline)" }] },
     shape: { label: "Shape", type: "select", default: "circle", choices: [{ value: "circle", label: "Circle" }, { value: "square", label: "Square" }] },
     rotate: { label: "Rotate (degrees)", type: "number", default: 0, min: -360, max: 360 },
+    // Look (approved Media Studio mockup: Icon widget > Style > Look, 16 Nov 2026): drawn by the canvas.
+    look: { label: "Outline or solid", type: "select", default: "outline", choices: [{ value: "outline", label: "Outline" }, { value: "solid", label: "Solid" }], section: "Look", tab: "style", modes: ["designhub", "logo", "social"] },
+    lineWidth: { label: "Line thickness (1 to 4)", type: "number", default: 2, min: 1, max: 4, section: "Look", tab: "style", modes: ["designhub", "logo", "social"] },
+    flip: { label: "Flip left to right", type: "bool", default: false, section: "Look", tab: "style", modes: ["designhub", "logo", "social"] },
   },
   css: ".ds-icon{display:inline-flex;color:var(--ds-action)}.ds-icon:where(.ds-framed){padding:.5em;border-radius:50%;background:var(--ds-action);color:var(--ds-on-action)}:where(.ds-col,.ds-box)>.ds-icon{width:fit-content}"
     + ".ds-icon:where(.ds-ring){padding:.45em;border-radius:50%;border:2px solid currentColor}.ds-icon:where(.ds-sq){border-radius:var(--ds-radius)}",
