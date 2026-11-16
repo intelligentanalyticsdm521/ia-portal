@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 237,
-  "topics": 60
+  "topics": 61
  },
  "excluded": {
   "router_keys": {
@@ -8540,6 +8540,47 @@
    "inMenu": false,
    "parent": "argus_chat",
    "topic": "ask-argus-do-it"
+  },
+  {
+   "id": "topic:ida-website-changes",
+   "kind": "topic",
+   "name": "Change your website by asking IDA",
+   "product": "argus",
+   "area": "Ask IDA",
+   "section": null,
+   "path": [
+    "Ask IDA"
+   ],
+   "route": "/app/services/argus_chat?view=new",
+   "answer": "Tell IDA what to change on your website, like new opening hours or a new page for a service, in Ask IDA. IDA only proposes: you see the change and can preview the page, then Approve puts it on your site through Website Studio, and Undo takes it back. It works on websites built in Website Studio, on Pro plans and up (IDA Advanced), never on a free website, and it never writes reviews or facts your business did not give.",
+   "asks": [
+    "change my website by asking ida",
+    "ask ida to change my website",
+    "change my hours on my website",
+    "add a page to my website with ida",
+    "ida add a page",
+    "approve a website change",
+    "undo a website change ida made",
+    "preview a website change",
+    "keep a new page as a draft",
+    "why can't ida change my website"
+   ],
+   "synonyms": [
+    "Change your website by asking IDA"
+   ],
+   "feature": {
+    "key": "argus_chat",
+    "product": null,
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "a Pro plan"
+   },
+   "related": [],
+   "tourStep": "askida.page",
+   "inMenu": false,
+   "parent": "argus_chat",
+   "topic": "ida-website-changes"
   },
   {
    "id": "topic:spark-basics",

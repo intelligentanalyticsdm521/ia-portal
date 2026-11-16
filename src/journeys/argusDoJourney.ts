@@ -199,4 +199,73 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
       },
     ],
   },
+  // PLAN_IDA_WORK 7.6 (16 Nov 2026, mockup walks/MOCKUP_WEBSITE_CHANGES_BY_ARGUS_2026-11-10.html): change a
+  // Website Studio website by asking IDA. Words read 16 Nov 2026 from src/components/argus/do/WebsiteChangeCard.tsx
+  // and src/lib/idaWebsiteChanges.ts. Behind IDA_WEBSITE_CHANGES (LUMEN and arion-api): off, each stop says so.
+  {
+    id: "argusdo.website",
+    label: "Change your website by asking IDA",
+    sectionLabel: ARGUS_DO_SECTION,
+    route: NEW_CHAT,
+    keywords: ["change my website by asking ida", "ask ida to change my website", "change our hours on the website", "add a page to my website", "ida website change", "approve a website change", "preview the page", "keep as a draft", "undo a website change"],
+    explain: {
+      title: "Change your website by asking IDA",
+      body: "Tell IDA what to change on your website, like Change our hours on the Contact page to 7 to 5, Monday to Saturday, or Add a page for gutter cleaning. IDA only proposes: you see the change, Preview the page, then Approve puts it on your site through Website Studio, and Undo takes it back. It works on websites built in Website Studio, on Pro plans and up (IDA Advanced), and never on a free website.",
+      targetSelector: '[data-tour="ask-argus-bubble"]',
+      placement: "left",
+    },
+    onPage: [
+      {
+        title: "The change",
+        body: "Here is the change for the page: the words now, struck out, and the new words under them. Only words change this way; pictures, forms and links stay as they are, and IDA never writes reviews or facts your business did not give.",
+        targetSelector: '[data-tour="ida-website-diff"], [data-tour="ida-website-change"], [data-tour="argus-do-chat"]',
+        placement: "left",
+        whenMissing: "The change card shows after you ask IDA to change your website. Press Next.",
+      },
+      {
+        title: "Preview the page",
+        body: "Preview the page shows the whole page with the change in it, before anything is saved.",
+        targetSelector: '[data-tour="ida-website-preview"], [data-tour="argus-do-chat"]',
+        placement: "left",
+        whenMissing: "Preview the page is on the change card. Press Next.",
+      },
+      {
+        title: "Approve, Change it or No",
+        body: "Approve saves the change in Website Studio (the earlier version is kept in Versions) and publishes your website. Change it tells IDA what to do differently. No throws the change away. On a new page the buttons are Approve and publish, Preview the page and Keep as a draft. After Approve, Undo puts the earlier words back.",
+        targetSelector: '[data-tour="ida-website-buttons"], [data-tour="argus-do-chat"]',
+        placement: "left",
+        whenMissing: "The buttons are on the change card. Press Next.",
+      },
+    ],
+    // Self Guided: ask for a change and read the card. It never presses Approve, so nothing goes on the website.
+    doIt: [
+      {
+        targetSelector: '[data-tour="argus-do-message"]',
+        advance: "input",
+        waitForMs: 8000,
+        title: "Ask for a change",
+        body: "Type what to change, for example: Change our hours on the Contact page to 7 to 5, Monday to Saturday.",
+        placement: "top",
+        whenMissing: NOT_ON,
+      },
+      {
+        targetSelector: '[data-tour="argus-do-send"]',
+        advance: "click",
+        waitForMs: 4000,
+        title: "Send it",
+        body: "Press the arrow. IDA reads the page and writes the new words. This uses a little of your AI usage this month.",
+        placement: "top",
+        whenMissing: NOT_ON,
+      },
+      {
+        targetSelector: '[data-tour="ida-website-change"], [data-tour="argus-do-chat"]',
+        advance: "next",
+        waitForMs: 30000,
+        title: "Read the change",
+        body: "The card shows the words now and the new words. This practice stops here and presses nothing, so nothing changes on your website. Press No on the card when you are done, or Approve if you want the change. Press Next to finish.",
+        placement: "left",
+        whenMissing: NOT_ON,
+      },
+    ],
+  },
 ];

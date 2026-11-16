@@ -38,6 +38,8 @@ import { IDA_ACCENT, IdaOrb, RouteBlock } from "../../ida/IdaParts";
 import { ShowWork } from "../../ida/IdaWork";
 import { routesOfTurn } from "../../../lib/idaRouting";
 import { lookedAtOfParts } from "../../../lib/idaWork";
+import type { WebsiteChangeView } from "../../../lib/idaWebsiteChanges";
+import { WebsiteChangeCard } from "./WebsiteChangeCard";
 
 const BTN = "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50";
 const PLAIN = `${BTN} border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
@@ -217,10 +219,12 @@ export interface ArgusDoPartsProps {
   onSeeAll?: (() => void) | null;
   /** The phone: Show work opens its own screen. */
   onShowWork?: (() => void) | null;
+  /** Preview the page on a website change card (PLAN_IDA_WORK 7.6). */
+  loadPreview?: (proposalId: string) => Promise<WebsiteChangeView | null>;
 }
 
 /** One IDA turn, part by part, beside IDA's orb, with where IDA routed it on top. */
-export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, onUndo, onOpen, cards = {}, onCard, chatShare, onSeeAll, onShowWork }: ArgusDoPartsProps) {
+export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, onUndo, onOpen, cards = {}, onCard, chatShare, onSeeAll, onShowWork, loadPreview }: ArgusDoPartsProps) {
   const hops = routesOfTurn(parts, answered, cards);
   const routed = new Set(hops.filter((h) => !h.lookup).map((h) => h.what));
   // The text, links, sources and suggestions sit in ARGUS's bubble; the cards stand on their own (as the mockup draws them).
@@ -237,7 +241,7 @@ export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, o
       <div className="min-w-0 flex-1 space-y-2">
         {hops.length > 0 && <RouteBlock hops={hops} onOpen={onOpen} />}
         {groups.map((g, gi) => g.card ? (
-          <div key={gi} className="space-y-2">{g.parts.map(({ p, i }) => <CardPart key={i} p={p} answered={answered} undone={undone} busy={busy} onChoose={onChoose} onUndo={onUndo} onOpen={onOpen} cards={cards} onCard={onCard} routed={routed} />)}</div>
+          <div key={gi} className="space-y-2">{g.parts.map(({ p, i }) => <CardPart key={i} p={p} answered={answered} undone={undone} busy={busy} onChoose={onChoose} onUndo={onUndo} onOpen={onOpen} cards={cards} onCard={onCard} routed={routed} loadPreview={loadPreview} />)}</div>
         ) : (
           <div key={gi} className="rounded-[14px_14px_14px_4px] border border-slate-200 bg-white px-3 py-2 text-[13px] leading-snug text-slate-800" data-chat-answer>
             <span className="sr-only">IDA: </span>
@@ -289,7 +293,7 @@ function BubblePart({ p, busy, onAsk, onOpen, chatShare, onSeeAll, onShowWork }:
   }
 }
 
-function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, onCard, routed }: {
+function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, onCard, routed, loadPreview }: {
   p: Part;
   answered: Record<string, Answered>;
   undone: Record<string, { sending: boolean; words: string | null }>;
@@ -301,6 +305,7 @@ function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, 
   onCard?: (cardId: string, answer: CardAnswer, words: string) => void;
   /** Titles a route card above already says. */
   routed: ReadonlySet<string>;
+  loadPreview?: (proposalId: string) => Promise<WebsiteChangeView | null>;
 }) {
   switch (p.type) {
     case "card":
@@ -314,6 +319,8 @@ function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, 
         />
       );
     case "permission":
+      // 7.6: a website change is the mockup's change card (the change, Approve, Preview the page, Change it, No).
+      if (p.request.website) return <WebsiteChangeCard request={p.request as typeof p.request & { website: NonNullable<typeof p.request.website> }} answered={answered[p.request.id] || null} busy={busy} onChoose={onChoose} loadPreview={loadPreview} />;
       return <PermissionCard request={p.request} answered={answered[p.request.id] || null} busy={busy} onChoose={onChoose} onOpen={onOpen} titled={!routed.has(p.request.title)} />;
     case "steps":
       return (

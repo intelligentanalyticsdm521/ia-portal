@@ -19,6 +19,7 @@
 // PURE: no React, no MSAL, no fetch of its own (the transport is handed in), so
 // test/argus-do-lib.test.mjs imports it directly.
 import { ADVICE, OUT_OF_CREDITS_WORDS, type StorageLike } from "./askArgus";
+import { readWebsiteCard, readWebsitePublish, readWebsiteChangeView, websiteChangePath, type WebsiteCard, type WebsitePublish, type WebsiteChangeView } from "./idaWebsiteChanges";
 import { asksAboutThisPage, routeBubble, CLOSEST_WORDS, NOT_HERE_WORDS, type BubbleDeps, type BubbleRoute } from "./askArgusBubble";
 import { businessYesterdayIso } from "./businessDates";
 import { connectIntentOf } from "./socialConnect";
@@ -54,6 +55,8 @@ export interface PermissionRequest {
    * null: IDA asked in this chat.
    */
   askedBy: string | null;
+  /** A website change (PLAN_IDA_WORK 7.6): drawn as the mockup's change card (lib/idaWebsiteChanges.ts). */
+  website?: WebsiteCard;
 }
 
 export type StepState = "done" | "working" | "failed";
@@ -113,7 +116,7 @@ export type Part =
   | { type: "permission"; request: PermissionRequest }
   | { type: "steps"; items: Array<{ label: string; state: StepState }> }
   /** kind (LUMEN since 16 Nov 2026): the rule it ran under ("Rules IDA followed"). */
-  | { type: "done"; summary: string; links: DoLink[]; undo: { actionId: string; until: string | null; untilText?: string | null } | null; ok: boolean; kind?: string }
+  | { type: "done"; summary: string; links: DoLink[]; undo: { actionId: string; until: string | null; untilText?: string | null } | null; ok: boolean; kind?: string; publish?: WebsitePublish }
   | { type: "refused"; text: string }
   | { type: "card"; card: PlaybookCard };
 
@@ -159,6 +162,8 @@ export interface PermissionRule {
   limitLabel?: string | null;
   note?: string | null;
   fixed?: boolean;
+  /** Ask first or Never only: each one waits for the owner's own press (website.publish, 7.6). */
+  noAlways?: boolean;
 }
 
 export interface SummaryLine { text: string; href: string | null }
@@ -244,6 +249,7 @@ export function readPermissionRequest(v: unknown): PermissionRequest | null {
     alwaysLabel: strOrNull(v.alwaysLabel),
     limit: isRec(v.limit) ? v.limit : null,
     askedBy: strOrNull(v.askedBy),
+    ...(readWebsiteCard(v.website) ? { website: readWebsiteCard(v.website)! } : {}),
   };
 }
 
@@ -339,6 +345,8 @@ export function readPart(v: unknown): Part | null {
         // A failed action is never shown as Done (dev click 6 Nov 2026); only an explicit false is a failure.
         ok: v.ok !== false,
         ...(str(v.kind) ? { kind: str(v.kind) } : {}),
+        // 7.6: an approved website change the Portal publishes now (only for an answer that just came back).
+        ...(v.ok !== false && readWebsitePublish(v.publish) ? { publish: readWebsitePublish(v.publish)! } : {}),
       };
     }
     default:
@@ -390,10 +398,11 @@ export function readEnabled(body: unknown): boolean {
   return isRec(d) && d.enabled === true;
 }
 
-export function readUndo(body: unknown): { ok: boolean; summary: string } {
+export function readUndo(body: unknown): { ok: boolean; summary: string; publish?: WebsitePublish } {
   const d = unwrap(body);
   const r = isRec(d) ? d : {};
-  return { ok: r.ok === true, summary: str(r.summary) };
+  const publish = r.ok === true ? readWebsitePublish(r.publish) : null;
+  return { ok: r.ok === true, summary: str(r.summary), ...(publish ? { publish } : {}) };
 }
 
 const MODES: readonly PermissionMode[] = ["always", "ask", "never"];
@@ -419,6 +428,7 @@ export function readRule(v: unknown): PermissionRule | null {
     limitLabel: strOrNull(v.limitLabel),
     note: strOrNull(v.note),
     ...(typeof v.fixed === "boolean" ? { fixed: v.fixed } : {}),
+    ...(v.noAlways === true ? { noAlways: true } : {}),
   };
 }
 
@@ -514,7 +524,9 @@ export interface ArgusDoApi {
   enabled: () => Promise<boolean>;
   ask: (message: string, opts?: AskOptions) => Promise<DoAnswer>;
   answer: (requestId: string, choice: PermissionChoice, change?: string) => Promise<DoAnswer>;
-  undo: (actionId: string) => Promise<{ ok: boolean; summary: string }>;
+  undo: (actionId: string) => Promise<{ ok: boolean; summary: string; publish?: WebsitePublish }>;
+  /** Preview the page on a website change card (7.6): the change with the design that would go live. */
+  websiteChange?: (proposalId: string) => Promise<WebsiteChangeView | null>;
   rules: () => Promise<PermissionRule[]>;
   setRule: (kind: string, mode: PermissionMode, limit?: Record<string, unknown> | null) => Promise<PermissionRule | null>;
   summary: (date: string) => Promise<DoSummary>;
@@ -542,6 +554,7 @@ export function createArgusDoApi(t: DoTransport): ArgusDoApi {
       return readAnswer(await t.post<unknown>(DO_PATHS.permission(requestId), words ? { choice, change: words } : { choice }));
     },
     undo: async (actionId) => readUndo(await t.post<unknown>(DO_PATHS.undo(actionId))),
+    websiteChange: async (proposalId) => readWebsiteChangeView(await t.get<unknown>(websiteChangePath(proposalId))),
     rules: async () => readRules(await t.get<unknown>(DO_PATHS.rules)),
     setRule: async (kind, mode, limit) => {
       const back = unwrap(await t.put<unknown>(DO_PATHS.rule(kind), limit ? { mode, limit } : { mode }));

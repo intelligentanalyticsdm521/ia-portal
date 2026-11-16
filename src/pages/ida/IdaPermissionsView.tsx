@@ -84,7 +84,7 @@ function LineRow({ line, first, onSave, readOnly }: { line: IdaLine; first: bool
               type="button"
               role="radio"
               aria-checked={onNow}
-              disabled={readOnly || saving || (m === "always" && !!line.guard)}
+              disabled={readOnly || saving || (m === "always" && (!!line.guard || !!line.noAlways))}
               onClick={() => pick(m)}
               className={`whitespace-nowrap px-2.5 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${onNow ? SEG_ON[m] : "bg-white text-slate-800 hover:bg-slate-50"}`}
               style={onNow && m === "ask" ? { background: IDA_ACCENT } : undefined}

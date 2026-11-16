@@ -55,6 +55,7 @@ import { topicForTourId } from "../../../help/topics";
 import { HelpAnswerParts } from "../HelpAnswerParts";
 import { TicketForm } from "../TicketForm";
 import { ArgusDoParts } from "./ArgusDoParts";
+import { useIdaWebsitePublisher } from "../../../arion/sites/useIdaWebsitePublisher";
 
 export interface FreeHelp {
   localDeps: BubbleDeps;
@@ -100,6 +101,8 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const busy = state.busy || freeBusy;
   // The panel's Show work names the chat's IDA Advanced use so far (the full page has it in its right column).
   const chatShare = variant === "page" ? undefined : chatUsage(state.entries, state.usage).ofMonth;
+  // 7.6: an approved website change is published by this chat, with the Portal's own compile.
+  useIdaWebsitePublisher();
 
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
@@ -208,6 +211,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
                 chatShare={chatShare}
                 onSeeAll={onSeeAll}
                 onShowWork={onShowWork}
+                loadPreview={api.websiteChange}
               />
             );
           }
