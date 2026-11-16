@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Plus, Play, Trash2, Pause, CircleCheck, TriangleAlert } from "lucide-react";
 import { StellaShell, STELLA_PETAL } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
+import { REPORTS_EYEBROW } from "./reportsHome";
 import {
   DbCard, DbError, DbLoading, DbButton, DbSelect, DbField, DbTable,
   DbEmpty, DbNotice, useNotice, Pill, DbModal, CapLine,
@@ -101,6 +102,7 @@ export function StellaScheduledReportsPage() {
   return (
     <StellaShell
       title="Scheduled Reports"
+      eyebrow={REPORTS_EYEBROW}
       subtitle="Reports that run on their own: daily, weekly, monthly or quarterly."
       actions={<DbButton onClick={() => setCreating(true)}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Plus size={13} /> Schedule a report</span>
@@ -118,7 +120,7 @@ export function StellaScheduledReportsPage() {
           schedule rather than waiting a month to find out it wasn't what you wanted.
         </div>
         {!rows ? <DbLoading /> : rows.length === 0 ? (
-          <DbEmpty title="Nothing scheduled" reason="Pick a saved report and a cadence, and STELLA will run it for you." />
+          <DbEmpty title="Nothing scheduled" reason="Pick a saved report and a cadence, and it runs for you." />
         ) : (
           <div style={{ display: "grid", gap: 8 }}>
             {rows.map((s) => (

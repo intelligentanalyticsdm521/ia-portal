@@ -280,6 +280,7 @@ export const ROUTE_EXCLUDED = Object.freeze({
   "/app": "the signed-in layout, not a page",
   "/app/services/:serviceKey": "the product pages; each key is checked against the router's cases",
   "/app/services/forge/:software/*": "custom software built for one business; its own menu and help",
+  "/app/services/forge/reports/:page": "the five IDA Visual Analytics & Custom Reports pages; each has its own entry under its menu row (16 Nov 2026)",
   "/app/services/:legacyForgeKey/:id": "an old address that redirects",
   "/app/services/consulting/tenant-workspace/:tenantId": "the consulting team's view of a client",
   "/app/spark/leadgen": "the layout around the lead search pages",

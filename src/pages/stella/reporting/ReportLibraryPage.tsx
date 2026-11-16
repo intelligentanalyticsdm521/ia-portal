@@ -16,6 +16,7 @@ import {
   DbCard, DbError, DbLoading, DbButton, DbSelect, DbEmpty, DbNotice, useNotice, Pill, CapLine,
 } from "../dbmanager/DbManagerKit";
 import { ReportChart, CHART_LABEL, type RunResult } from "./ReportKit";
+import { REPORTS_EYEBROW, reportRoute } from "./reportsHome";
 
 type Saved = {
   saved_report_id: string; name: string; description: string | null; folder: string | null;
@@ -85,8 +86,9 @@ export function StellaReportLibraryPage() {
   return (
     <StellaShell
       title="Report Library"
+      eyebrow={REPORTS_EYEBROW}
       subtitle="Reports you've saved: run them, share them, schedule them, or export what they show."
-      actions={<DbButton onClick={() => nav("/app/services/stella_report_builder")}>Build a new report</DbButton>}
+      actions={<DbButton onClick={() => nav(reportRoute("stella_report_builder"))}>Build a new report</DbButton>}
     >
       <DbNotice text={notice} />
       <DbError error={error} />

@@ -215,10 +215,14 @@ test("L5 the Dashboard's Month-end close tile on Free is one lock line, never 'i
   assert.match(read("src/pages/stella/StellaDashboardView.tsx"), /locked: \{ color/);
 });
 
-test("L6 Reports on Free: every report opens in place when the Insights areas are locked", () => {
-  const src = read("src/pages/stella/StellaReportsPage.tsx");
-  assert.match(src, /gate\.locked\("stella_ia_insights_trends"\)/);
-  assert.match(src, /hrefFor=\{areasLocked \? undefined : tabFor\}/);
+// 16 Nov 2026: Reports is STELLA Insights' full table on its own (Free) key, so every report opens right
+// there on Free: the list on the left is the reports themselves, never a link to a locked area page.
+test("L6 Reports on Free: every report opens in place when the Insights areas are locked", async () => {
+  assert.match(read("src/pages/ServiceRouter.tsx"), /case 'stella_ledger_reports': stellaPage = <StellaIAInsights \/>;/);
+  const BI = await import("../src/analytics/insightsBI.ts");
+  const a = BI.parseBIAddress("stella_ledger_reports", "?report=stella_balance_sheet");
+  assert.equal(a.view, "catalogue");
+  assert.ok(BI.biHref(a).startsWith("/app/services/stella_ledger_reports"), "a report stays on the Free key");
 });
 
 /* ── W: words ────────────────────────────────────────────────────────────── */

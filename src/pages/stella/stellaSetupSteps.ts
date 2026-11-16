@@ -107,7 +107,8 @@ export const STELLA_SETUP_ROUTES = {
   coa: "/app/services/stella_ledger_coa",
   salesTax: "/app/services/stella_settings_sales_tax",
   inbox: "/app/services/stella_ledger_inbox",
-  accountantPack: "/app/services/stella_ledger_reports?open=accountant_pack",
+  // Insights > Reports, More reports (16 Nov 2026; the old ?open=accountant_pack still lands there).
+  accountantPack: "/app/services/stella_ledger_reports?report=more:accountant_pack",
   // OLIVER's Team Access page is where the Accountant role is given; one
   // page serves OLIVER and STELLA (oliver-api lib/accountantRole.js).
   teamAccess: "/app/services/oliver_team_access",

@@ -109,7 +109,7 @@ export function StellaTagsTab() {
       >
         <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 12 }}>
           A tag groups money by something your categories don't: a property, a crew, a grant, a season.
-          Add one to a transaction from the transaction itself (click it, then Tags); filter and report on it in Custom Reporting.
+          Add one to a transaction from the transaction itself (click it, then Tags); filter and report on it in IDA Visual Analytics & Custom Reports (Custom Software).
         </div>
         {!tags ? (error ? null : <DbLoading />) : tags.length === 0 ? (
           <DbEmpty

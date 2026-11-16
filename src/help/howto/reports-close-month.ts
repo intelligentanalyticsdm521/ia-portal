@@ -1,4 +1,5 @@
 import type { HelpTopic } from "./types";
+import { customReportsPathText } from "../../lib/customReportsHome";
 
 export const TOPIC: HelpTopic = {
   id: "reports-close-month",
@@ -28,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "ask IDA to close the month",
   ],
   minutes: 5,
-  updated: "2026-11-13",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What they are",
@@ -45,7 +46,7 @@ export const TOPIC: HelpTopic = {
         "Under Reports in this area, click Profit & Loss. The report opens as a full table, with every report of the area on the left; click the one you want.",
         "Set Month (the reports end there) and pick Cash basis or Accrual basis. Every report follows.",
         "Use Export (CSV, Excel or PDF) or Print at the top of the report to hand it to your accountant or lender.",
-        "For every statement in one list, click All reports on Insights: profit and loss, balance sheet, cash flow, what you're owed and owe, sales tax, 1099 and the trial balance. The Accountant pack is at the bottom of that list.",
+        "For every statement in one list, open Ledger & Reporting → Insights → Reports (or click All reports on Insights): profit and loss, balance sheet, cash flow, what you're owed and owe, sales tax, 1099, the trial balance and the general ledger, each as a full table with Export and Print. Under More reports are the Accountant pack, Budget vs actual, and the link to your own custom reports.",
       ],
     },
     {
@@ -65,8 +66,8 @@ export const TOPIC: HelpTopic = {
       text: [
         "Close months in order, oldest first. The STELLA Dashboard's Month-end close tile names the next month to close.",
         "You can also ask IDA, for example Close October's books. IDA checks the month is ready first, then shows a card: it closes the month only when you press Allow once, it asks every time (there is no Always for closing a month), and Undo reopens it.",
-        "Period Close, Journal Entries, Insights and Custom Reporting are STELLA Standard and up. On STELLA Free every report above is included: open them from Ledger & Reporting → Dashboard, Go to → Reports, where Open report opens each one with its Export and Print. Period Close shows the Not in your plan card, and the Month-end close tile says Comes with STELLA Standard.",
-        "Custom reports of your own are under Ledger & Reporting → Custom Reporting → Report Builder, and can be sent on a schedule from Scheduled Reports.",
+        "Period Close, Journal Entries and Insights Overview and Trends are STELLA Standard and up. On STELLA Free every report above is included: open Ledger & Reporting → Insights → Reports, where each statement opens as a full table with its Export and Print. Period Close shows the Not in your plan card, and the Month-end close tile says Comes with STELLA Standard.",
+        `Custom reports of your own moved out of STELLA on 16 Nov 2026: they are under ${customReportsPathText("Report Builder")}, coming soon (a business that had saved one keeps using it there).`,
       ],
     },
   ],

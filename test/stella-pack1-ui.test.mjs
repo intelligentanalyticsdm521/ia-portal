@@ -22,7 +22,11 @@ const SRC = path.join(process.cwd(), "src");
 const read = (rel) => readFileSync(path.join(SRC, rel), "utf8").replace(/\r\n/g, "\n");
 
 const exportBar = read("pages/stella/StatementExportBar.tsx");
-const reportsPage = read("pages/stella/StellaReportsPage.tsx");
+// 16 Nov 2026: the 23 Oct statements page (StellaReportsPage) is replaced by STELLA Insights > Reports on the
+// BI full table (Brandon: "the reports that your accountant would do like the QuickBooks reports should be
+// folded into STELLA Insights"); its Export, Print and 1099 parts moved unchanged to StellaReportActions.tsx and
+// the month, basis and actions are StellaIAInsights's (test/stella-insights-reports-parity.test.mjs).
+const reportsPage = [read("pages/stella/StellaReportActions.tsx"), read("pages/insights/ProductInsightsPages.tsx")].join(String.fromCharCode(10));
 // D-177: the ten-tab page and AccountingReports.tsx are gone; the statements
 // are reports in the IA catalog, and the export path per report lives in ONE
 // pure map built from the period the server says the reports cover.
@@ -60,7 +64,8 @@ test("a failed download is said on the page, not only in the console", () => {
 });
 
 test("every statement carries the bar — in the report modal's header (D-177)", () => {
-  assert.match(reportsPage, /import \{ StatementExportBar, StellaPrintStyles \}/);
+  assert.match(reportsPage, /import \{ StatementExportBar \} from "\.\/StatementExportBar";/);
+  assert.match(reportsPage, /import \{ StellaPrintStyles \} from "\.\.\/stella\/StatementExportBar";/);
   assert.match(reportsPage, /<StatementExportBar path=\{target\.path\} fileBase=\{target\.fileBase\}/);
   assert.match(reportsPage, /reportActions=\{/);
   for (const p of ["/ledger/income-statement", "/ledger/cash-flow", "/ledger/balance-sheet", "/ledger/ar-aging",

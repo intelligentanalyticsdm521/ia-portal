@@ -29,6 +29,7 @@ import {
   DbNotice, useNotice, Pill, DbModal,
 } from "../dbmanager/DbManagerKit";
 import { useFieldCatalog, ReportChart, CHART_LABEL, type ReportConfig, type RunResult, type FieldCol, type FieldView } from "./ReportKit";
+import { REPORTS_EYEBROW } from "./reportsHome";
 
 /** A field's kind in a word, for the data picker. */
 function fieldKind(c: FieldCol): string {
@@ -160,13 +161,14 @@ export function StellaReportBuilderPage() {
   }
 
   if (catalogError) {
-    return <StellaShell title="Report Builder" subtitle="Build a report from your own data."><DbError error={catalogError} /></StellaShell>;
+    return <StellaShell title="Report Builder" subtitle="Build a report from your own data." eyebrow={REPORTS_EYEBROW}><DbError error={catalogError} /></StellaShell>;
   }
 
   return (
     <StellaShell
       title="Report Builder"
-      subtitle="Pick what you want to see. STELLA writes the query, shows you the answer, and saves it if it's useful."
+      eyebrow={REPORTS_EYEBROW}
+      subtitle="Pick what you want to see from your books. It writes the query, shows you the answer, and saves it if it's useful."
       actions={
         <div style={{ display: "flex", gap: 8 }}>
           {(dimensions.length > 0 || metrics.length > 0) && <DbButton variant="ghost" onClick={reset}>Start over</DbButton>}
@@ -180,7 +182,7 @@ export function StellaReportBuilderPage() {
               </span>
             </DbButton>
           ))}
-          <DbButton onClick={() => setSaveOpen(true)} disabled={!config}>
+          <DbButton onClick={() => setSaveOpen(true)} disabled={!config} dataTour="report-save">
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Save size={13} /> Save report</span>
           </DbButton>
         </div>
@@ -193,7 +195,7 @@ export function StellaReportBuilderPage() {
           <DbCard title="Fields">
             <DbField label="From">
               <div style={{ fontSize: 13, fontWeight: 600, color: "#0B1C24", marginBottom: 6 }}>{view?.display_name || "Nothing yet"}</div>
-              <DbButton variant="ghost" onClick={() => setPickerOpen(true)}>
+              <DbButton variant="ghost" onClick={() => setPickerOpen(true)} dataTour="report-data-picker">
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Database size={13} /> Data you can report on</span>
               </DbButton>
             </DbField>
@@ -206,6 +208,7 @@ export function StellaReportBuilderPage() {
                 return (
                   <button
                     key={c.key} onClick={() => addField(c)} disabled={used}
+                    data-tour={used ? undefined : "report-field"}
                     style={{
                       textAlign: "left", padding: "6px 9px", borderRadius: 6, border: 0, cursor: used ? "default" : "pointer",
                       background: used ? "#F1F5F9" : "transparent", opacity: used ? 0.55 : 1,
@@ -386,7 +389,7 @@ export function StellaReportBuilderPage() {
                     </div>
                     {current
                       ? <Pill tone="brand"><span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Check size={11} /> Building from this</span></Pill>
-                      : <DbButton onClick={() => pickView(v)}>Use this</DbButton>}
+                      : <DbButton onClick={() => pickView(v)} dataTour="report-data-use">Use this</DbButton>}
                   </div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8 }}>
                     {v.columns.map((c) => (
@@ -406,7 +409,7 @@ export function StellaReportBuilderPage() {
         <DbModal title="Save this report" onClose={() => setSaveOpen(false)} width={440}>
           <div style={{ display: "grid", gap: 12 }}>
             <DbField label="Name">
-              <DbInput autoFocus value={saveForm.name} maxLength={300} placeholder="e.g. Spend by month"
+              <DbInput autoFocus value={saveForm.name} maxLength={300} placeholder="e.g. Spend by month" data-tour="report-save-name"
                 onChange={(e) => setSaveForm({ ...saveForm, name: e.target.value })} />
             </DbField>
             <DbField label="Description" hint="Optional: what question does this answer?">

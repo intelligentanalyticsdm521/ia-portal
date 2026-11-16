@@ -198,7 +198,8 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   stella_ledger_compliance: T("The dates you can't miss: filings, renewals and licenses, with the days left on each. It keeps the list; it does not email you.", ["compliance reminders", "license renewal", "when is my annual report due", "remind me to renew"], { via: "Compliance Reminders", synonyms: ["renewals", "filing deadlines"] }),
   stella_report_builder: T("Build a report from your own books: pick the data, click the fields, and it totals the numbers. Data you can report on lists every set of data and its fields; Export to Excel or CSV takes the rows out.", ["build a report", "custom report", "export my data", "get my raw data", "download my data to excel"], {
     synonyms: ["report builder", "data export", "raw data", "excel export", "csv export"],
-    steps: ["Open STELLA > Custom Reporting > Report Builder.", "Press Data you can report on to see every set of data and its fields, and pick one.", "Click fields: numbers are totaled, everything else groups the rows.", "Press Export to Excel or Export to CSV to take the rows out, or Save report to keep it."],
+    // 16 Nov 2026: in FORGE, IDA Visual Analytics & Custom Reports (lib/customReportsHome.ts).
+    steps: ["Open Custom Software > IDA Visual Analytics & Custom Reports > Report Builder.", "Press Data you can report on to see every set of data and its fields, and pick one.", "Click fields: numbers are totaled, everything else groups the rows.", "Press Export to Excel or Export to CSV to take the rows out, or Save report to keep it."],
   }),
   stella_report_exports: T("Export any saved report to CSV, Excel or PDF, and see everything that has run.", ["export a report", "download a report", "excel export"]),
   stella_bills: T("What you owe your suppliers: record a bill, pay it, see what is overdue.", ["bills to pay", "what do I owe", "add a bill"], { synonyms: ["accounts payable", "bills to pay"] }),

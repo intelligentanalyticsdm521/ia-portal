@@ -1412,7 +1412,7 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
               : <Link key={`${e.area.group}:${e.report.id}`} to={hrefOf(e)} data-bi-list={e.report.id} className="block rounded-md px-2 py-[5px] text-[12.5px] text-slate-800 hover:bg-slate-50">{reportName(e.report)}</Link>);
           }
           if (extras.length && !words.length) {
-            out.push(<h5 key="more" className="mx-1.5 mb-0.5 mt-3 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">More reports</h5>);
+            out.push(<h5 key="more" className="mx-1.5 mb-0.5 mt-3 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500" data-tour="insights-more-reports">More reports</h5>);
             for (const x of extras) {
               const to = x.href || biHref({ ...a, report: `more:${x.id}`, item: undefined });
               out.push(<Link key={`x${x.id}`} to={to} className="block rounded-md px-2 py-[5px] text-[12.5px] text-slate-800 hover:bg-slate-50" style={extraOpen?.id === x.id ? { background: ACCENT_TINT, color: ACCENT, fontWeight: 600 } : undefined} data-bi-more={x.id}>{x.label}{x.href ? " ›" : ""}</Link>);

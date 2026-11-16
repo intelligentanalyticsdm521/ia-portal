@@ -189,7 +189,8 @@ describe("4. the moves", () => {
     // 12 Nov 2026 (Brandon): SPARK's Webhooks (and its merged Deliveries tab) moved in beside Webhook connections.
     assert.deepEqual(MENUS.argus.groups[1].items.map((i) => i.key), ["forge_integrations", "flow_custom_steps", "spark_webhooks", "spark_webhook_deliveries"]);
     const forgeKeys = MENUS.forge.groups.flatMap((g) => g.items.map((i) => i.key));
-    assert.ok(forgeKeys.every((k) => k.startsWith("forge_hestia_")), forgeKeys.join(","));
+    // 16 Nov 2026 (Brandon): STELLA's custom reports live in FORGE too, as IDA Visual Analytics & Custom Reports (keys kept).
+    assert.ok(forgeKeys.every((k) => k.startsWith("forge_hestia_") || k.startsWith("stella_report_")), forgeKeys.join(","));
     // The keys and addresses stay; the rail stays on ARGUS on those pages.
     for (const k of ["forge_integrations", "flow_custom_steps", "argus_settings", "argus_agents"]) assert.ok(SERVICE_CATALOG.some((s) => s.key === k), k);
     assert.match(read("src/components/AppShell.tsx"), /const PLATFORM_PAGE_PRODUCT: Record<string, ProductKey> = \{ flow_custom_steps: "argus", forge_integrations: "argus" \};/);

@@ -33,6 +33,8 @@ const HUB: Record<Platform, { blurb: string; bareBlurb?: string; links: ReportLi
       { label: "Activity Log", description: "Every action across jobs, quotes, invoices, and customers.", route: "/app/services/oliver_activity_log" },
     ],
   },
+  // 16 Nov 2026: STELLA's Insights > Reports is the BI full table (its More reports hold these); the
+  // custom report links point at FORGE, IDA Visual Analytics & Custom Reports.
   // D-177: STELLA's statements are the report catalog above; these are the
   // records and tools around them. Accountant pack stays one click away — it
   // used to be the tenth tab of the old Reports page.
@@ -40,10 +42,10 @@ const HUB: Record<Platform, { blurb: string; bareBlurb?: string; links: ReportLi
     blurb: "Your own reports, the schedules that send them, your downloads, and the pack your accountant asks for.",
     bareBlurb: "Your own reports and the files around your statements: build a report, schedule one, find a download, or put together the pack your accountant asks for.",
     links: [
-      { label: "Report Library", description: "Every report you or your team saved, ready to run again.", route: "/app/services/stella_report_library" },
-      { label: "Report Builder", description: "Build your own report from your books: pick the columns, filters and totals.", route: "/app/services/stella_report_builder" },
-      { label: "Scheduled Reports", description: "Reports that email themselves to you or your accountant on a schedule.", route: "/app/services/stella_report_scheduled" },
-      { label: "Exports", description: "Every file you have downloaded from your books, and when.", route: "/app/services/stella_report_exports" },
+      { label: "Report Library", description: "Every report you or your team saved, ready to run again.", route: "/app/services/forge/reports/library" },
+      { label: "Report Builder", description: "Build your own report from your books: pick the columns, filters and totals.", route: "/app/services/forge/reports/builder" },
+      { label: "Scheduled Reports", description: "Reports that email themselves to you or your accountant on a schedule.", route: "/app/services/forge/reports/scheduled" },
+      { label: "Exports", description: "Every file you have downloaded from your books, and when.", route: "/app/services/forge/reports/exports" },
       { label: "Accountant pack", description: "General ledger, trial balance and every transaction for a year: one workbook for your accountant.", action: "accountant_pack" },
     ],
   },

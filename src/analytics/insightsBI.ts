@@ -124,8 +124,10 @@ export function parseBIAddress(serviceKey: string | null | undefined, search = "
     ...(keep ? { keep } : {}),
   };
   const opt = (k: string) => p.get(k) || undefined;
-  // STELLA: the home key with an area open is that Trends area.
-  if (role.role === "home" && !(sharesHomeKey(role.product) && p.get("area"))) return { ...base, sel: opt("sel") };
+  // STELLA: the home key with an area open is that Trends area, and with ?g=trends the Trends page
+  // itself (16 Nov 2026, Brandon: "Insights only has overview for STELLA where are the trending and
+  // reporting?"; its Overview and Trends share one key).
+  if (role.role === "home" && !(sharesHomeKey(role.product) && (p.get("area") || p.get("g") === "trends"))) return { ...base, sel: opt("sel") };
   if (role.role === "reports") {
     const g = p.get("g") === "intelligence" ? "intelligence" : p.get("g") === "trends" ? "trends" : undefined;
     return { ...base, view: "catalogue", group: g, report: opt("report"), item: opt("report") ? opt("item") : undefined, q: opt("q") };
@@ -168,6 +170,8 @@ export function biHref(a: BIAddress): string {
     if (a.q) q.set("q", a.q);
   } else if (a.view === "group") {
     key = a.group === "intelligence" && k.intelligence ? k.intelligence : k.trends;
+    // A product whose Trends shares the home key (STELLA) says so in the address (parseBIAddress).
+    if (key === k.home && sharesHomeKey(a.product)) q.set("g", "trends");
     if (a.area) {
       q.set("area", a.area);
       if (a.report) q.set("report", a.report);
@@ -1482,7 +1486,8 @@ export function tabLinks(m: ProductInsightsModel, a: BIAddress): TabLink[] {
     out.push({ kind: "tab", key, label, href, current: cur === key && href === here });
   };
   add("overview", "Overview", overviewAddress(a));
-  if (!sharesHomeKey(a.product)) add("trends", "Trends", groupAddress(a, "trends"));
+  // STELLA too since 16 Nov 2026 (its Trends is the home key with ?g=trends, biHref).
+  add("trends", "Trends", groupAddress(a, "trends"));
   if (m.intelligence.length) add("intelligence", "Intelligence", groupAddress(a, "intelligence"));
   return out;
 }

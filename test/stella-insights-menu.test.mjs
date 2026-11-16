@@ -67,15 +67,18 @@ describe("1. STELLA's Insights is the dropdown, the last group of the menu, like
       assert.equal(g.collapsible, last("stella").collapsible, p);
     }
   });
-  test("Overview opens STELLA's BI page; Intelligence and Reports keep their addresses as merged rows that light it", () => {
+  // 16 Nov 2026 (Brandon, after this went live: "Insights only has overview for STELLA where are the
+  // trending and reporting?"): Overview, Trends and Reports; Intelligence stays a merged row.
+  test("Overview, Trends and Reports; Intelligence keeps its address as a merged row that lights Overview", () => {
     const g = last("stella");
-    assert.deepEqual(shown(g).map((i) => [i.label, i.key, i.route]), [["Overview", K.home, `/app/services/${K.home}`]]);
-    for (const k of ["stella_ia_insights_intelligence", K.reports]) {
-      const row = g.items.find((i) => i.key === k);
-      assert.ok(row, `${k} has no row (its gate and address would be lost)`);
-      assert.equal(row.merged, true, `${k} shows a row of its own`);
-      assert.ok(shown(g)[0].activeRoutes.includes(`/app/services/${k}`), `Overview is not lit on ${k}`);
-    }
+    assert.deepEqual(shown(g).map((i) => [i.label, i.key, i.route]), [
+      ["Overview", K.home, `/app/services/${K.home}`],
+      ["Trends", K.home, `/app/services/${K.home}?g=trends`],
+      ["Reports", K.reports, `/app/services/${K.reports}`],
+    ]);
+    const intel = g.items.find((i) => i.key === "stella_ia_insights_intelligence");
+    assert.equal(intel.merged, true);
+    assert.ok(shown(g)[0].activeRoutes.includes("/app/services/stella_ia_insights_intelligence"));
   });
 });
 
@@ -177,14 +180,13 @@ describe("5. Help says where it is now", () => {
     assert.deepEqual(e.path, ["Ledger & Reporting", "Insights", "Overview"]);
     assert.equal(e.section, "Insights");
     assert.equal(e.name, "Insights Overview");
-    // A merged row is reached through the row it lights, as OLIVER's and SPARK's Reports are.
-    assert.deepEqual(entry("stella_ledger_reports").path, ["Ledger & Reporting", "Insights", "Overview", "Reports"]);
-    assert.deepEqual(entry("oliver_ia_insights_reports").path.slice(1), entry("stella_ledger_reports").path.slice(1));
+    // 16 Nov 2026 (Brandon: "where are the trending and reporting?"): Reports is a row of its own again.
+    assert.deepEqual(entry("stella_ledger_reports").path, ["Ledger & Reporting", "Insights", "Reports"]);
   });
   test("the How To topics name the new path, never the row under Dashboard", () => {
     for (const f of ["reports-close-month", "stella-basics", "insights-basics"]) {
       const s = read(`src/help/howto/${f}.ts`);
-      assert.doesNotMatch(s, /Ledger & Reporting → Insights(?! → Overview)/, `${f} still says Ledger & Reporting → Insights`);
+      assert.doesNotMatch(s, /Ledger & Reporting → Insights(?! → (?:Overview|Trends|Reports))/, `${f} still says Ledger & Reporting → Insights`);
     }
     assert.match(read("src/help/howto/reports-close-month.ts"), /path: \["Ledger & Reporting", "Insights", "Overview"\]/);
   });
