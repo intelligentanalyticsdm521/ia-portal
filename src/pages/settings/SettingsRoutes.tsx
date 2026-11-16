@@ -78,11 +78,11 @@ export function PlanPricingSettingsPage() {
   // Opened from setup step B's upgrade link (AI website setup, 6 Nov 2026): the way back to setup.
   const back = safeReturn(new URLSearchParams(window.location.search).get('return'));
   // Opened at a product (3.9 plan limits, 16 Nov 2026: a way-up button goes to
-  // /app/settings/plan-pricing#plan-<product>, or #addons for an extra user or storage): scroll to that
-  // card once the plans have loaded (they arrive after the page draws).
+  // /app/settings/plan-pricing#plan-<product>; OLIVER's extra users and storage go to #oliver-addons, which
+  // OliverAddonsPanel scrolls to itself): scroll to that card once the plans have loaded (they arrive after the page draws).
   useEffect(() => {
     const id = window.location.hash.replace(/^#/, '');
-    if (!/^(plan-(oliver|arion|spark|stella|forge_hestia)|addons)$/.test(id)) return;
+    if (!/^plan-(oliver|arion|spark|stella|forge_hestia)$/.test(id)) return;
     let tries = 0;
     const timer = window.setInterval(() => {
       const el = document.getElementById(id);
@@ -114,7 +114,7 @@ export function PlanPricingSettingsPage() {
       <GroupBillCard />
       <SubscriptionBillingTab />
       {ownedProducts.has('oliver') && (
-        <div id="addons" className="mt-6 border-t pt-5">
+        <div className="mt-6 border-t pt-5">
           <OliverAddonsPanel />
         </div>
       )}

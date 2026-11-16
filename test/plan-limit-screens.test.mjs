@@ -119,7 +119,7 @@ test("storage: Move up to ARION Pro (50 GB, $99.99 a month), and Add 100 GB $4.9
   assert.equal(wayUpButtons(l, { tier: "lite", prices: ARION_PRICES })[0].detail, "10 GB, $49.99 a month");
   const sold = { ...l, cap: { ...l.cap, wayUp: { kind: "addon", label: "Add 100 GB", priceMonthly: 4.99 } } };
   const b = wayUpButtons(sold, { tier: "standard", prices: ARION_PRICES });
-  assert.deepEqual(b[1], { label: "Add 100 GB", detail: "$4.99 a month", href: "/app/settings/plan-pricing#addons", addon: true });
+  assert.deepEqual(b[1], { label: "Add 100 GB", detail: "$4.99 a month", href: "/app/settings/plan-pricing#plan-arion", addon: true });
   // Business: only the add-on (no plan above).
   assert.deepEqual(wayUpButtons(sold, { tier: "business", prices: ARION_PRICES }).map((x) => x.label), ["Add 100 GB"]);
   assert.deepEqual(PLAN_HOLDS.storageGb, { lite: 1, standard: 10, pro: 50, business: 200 });
@@ -128,7 +128,7 @@ test("storage: Move up to ARION Pro (50 GB, $99.99 a month), and Add 100 GB $4.9
 test("OLIVER users: Pro adds an extra user ($15 a month) or sees plans (Business: 10 users, $199.99); Free sees plans", () => {
   const l = planLimitFromBody(SEATS);
   assert.deepEqual(wayUpButtons(l, { tier: "pro", prices: OLIVER_PRICES }), [
-    { label: "Add an extra user", detail: "$15 a month", href: "/app/settings/plan-pricing#addons", addon: false },
+    { label: "Add an extra user", detail: "$15 a month", href: "/app/settings/plan-pricing#oliver-addons", addon: false },
     { label: "See OLIVER plans", detail: "Business: 10 users, $199.99 a month", href: "/app/settings/plan-pricing#plan-oliver", secondary: true }]);
   const free = { ...l, cap: { ...l.cap, wayUp: { kind: "upgrade", label: "Upgrade your plan" } } };
   assert.deepEqual(wayUpButtons(free, { tier: "lite", prices: OLIVER_PRICES }), [

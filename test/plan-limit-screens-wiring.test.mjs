@@ -68,9 +68,11 @@ test("phone: the banner and the box are tight (no height or flex size, small gap
 test("the way-up buttons go to Plan & Pricing at the product (or its add-ons)", () => {
   assert.equal(planPricingHref("arion"), "/app/settings/plan-pricing#plan-arion");
   const b = wayUpButtons({ code: "storage_limit_reached", cap: { setting: "CAP_ARION_STORAGE_ENFORCE", limit: 10, used: 10, unit: "GB", wayUp: { kind: "addon", label: "Add 100 GB", priceMonthly: 4.99 }, sentence: "x" } }, { tier: "standard", prices: null });
-  assert.deepEqual(b.map((x) => x.href), ["/app/settings/plan-pricing#plan-arion", ADDONS_HREF]);
+  assert.deepEqual(b.map((x) => x.href), ["/app/settings/plan-pricing#plan-arion", "/app/settings/plan-pricing#plan-arion"], "ARION extra storage is bought at the ARION card");
+  assert.equal(ADDONS_HREF, "/app/settings/plan-pricing#oliver-addons", "OLIVER add-ons: the panel's own anchor");
   const settings = read("src/pages/settings/SettingsRoutes.tsx");
-  assert.match(settings, /plan-\(oliver\|arion\|spark\|stella\|forge_hestia\)\|addons/);
+  assert.match(settings, /plan-\(oliver\|arion\|spark\|stella\|forge_hestia\)\$/);
+  assert.match(settings, /<div className="mt-6 border-t pt-5">\s*<OliverAddonsPanel \/>/, "the add-ons block is unchanged");
   assert.match(read("src/pages/settings/TenantSettings.tsx"), /id=\{`plan-\$\{p\.key\}`\}/);
 });
 
