@@ -854,16 +854,8 @@ const STELLA_NAV: SubNavConfig = {
       label: "",
       items: [
         { key: "stella_dashboard", label: "Dashboard", route: "/app/services/stella_dashboard" },
-        // IA Insights (23 Oct 2026, Brandon; SCOPE_INSIGHTS_DASHBOARD_REDESIGN_2026-10-23):
-        // the Health / Trends / Intelligence / Reports group is ONE row, "Insights",
-        // second under Dashboard. It opens the product's Insights home; its areas,
-        // tabs and catalogue live on the old rows' keys (analytics/insightsNav), so
-        // those rows stay here merged (no row of their own) and keep their gates.
-        // STELLA has no Health key: its Insights home is the Trends key, and
-        // its Reports are the financial statements (month, basis, export, print).
-        { key: "stella_ia_insights_trends", label: "Insights", route: "/app/services/stella_ia_insights_trends", activeRoutes: ["/app/services/stella_ia_insights_intelligence", "/app/services/stella_ledger_reports"] },
-        { key: "stella_ia_insights_intelligence", label: "Intelligence", route: "/app/services/stella_ia_insights_intelligence", merged: true },
-        { key: "stella_ledger_reports", label: "Reports", route: "/app/services/stella_ledger_reports", merged: true },
+        // The one "Insights" row that sat here from 23 Oct 2026 (c0a3f6ae) is the
+        // Insights dropdown, the LAST group of the menu, since 16 Nov 2026 (below).
       ],
     },
     {
@@ -910,8 +902,8 @@ const STELLA_NAV: SubNavConfig = {
       ],
     },
     // 2026-07-30 founder decision: STELLA reports live under the platform IA
-    // Insights pattern, NOT in the Ledger nav. Since 23 Oct 2026 that is the
-    // "Insights" row under Dashboard (see the top group).
+    // Insights pattern, NOT in the Ledger nav. Since 16 Nov 2026 that is the
+    // Insights dropdown, the last group (below).
     // 22 Oct 2026 (Brandon): the Database Manager is retired; customers never
     // add or change platform data except through the products' own screens.
     // 23 Oct 2026: its last page, Tags, is a tab of Ledger > Transactions (tags
@@ -928,6 +920,24 @@ const STELLA_NAV: SubNavConfig = {
         { key: "stella_report_dashboards", label: "Dashboards", route: "/app/services/stella_report_dashboards", planBadge: STELLA_TAG },
         { key: "stella_report_scheduled", label: "Scheduled Reports", route: "/app/services/stella_report_scheduled", planBadge: STELLA_TAG },
         { key: "stella_report_exports", label: "Exports", route: "/app/services/stella_report_exports", planBadge: STELLA_TAG },
+      ],
+    },
+    // IA Insights BI (16 Nov 2026, D-STELLA-INSIGHTS-OLD-TOP). Brandon: "the stella
+    // insights did not get pushed properly in the release, I still see the old
+    // insights at the top". STELLA's page moved onto the BI design on 11 Nov 2026
+    // (a0c31b24) but its menu kept the 23 Oct "Insights" row under Dashboard. Now it
+    // is the pattern ARION, SPARK and OLIVER have had since 1 Nov 2026 (approved,
+    // MOCKUP_*_INSIGHTS_BI_2026-11-01; "those become the pattern for STELLA"):
+    // Insights is a dropdown and the LAST group of the menu. STELLA has no Health
+    // key and no Intelligence areas (analytics/insightsNav), so its one BI page is
+    // the Overview on the Trends key; Intelligence and Reports (the statements,
+    // with the Accountant pack) keep their addresses and gates as merged rows.
+    {
+      label: "Insights", icon: BarChart2, collapsible: true, sectionId: "stella_insights",
+      items: [
+        { key: "stella_ia_insights_trends", label: "Overview", route: "/app/services/stella_ia_insights_trends", activeRoutes: ["/app/services/stella_ia_insights_intelligence", "/app/services/stella_ledger_reports"] },
+        { key: "stella_ia_insights_intelligence", label: "Intelligence", route: "/app/services/stella_ia_insights_intelligence", merged: true },
+        { key: "stella_ledger_reports", label: "Reports", route: "/app/services/stella_ledger_reports", merged: true },
       ],
     },
   ],
@@ -1318,10 +1328,10 @@ function getDefaultSection(path: string, search = ""): string | null {
       || path.includes("/stella_settings_sales_tax")) return "settings_stella";
   if (path.includes("/stella_bills") || path.includes("/stella_assets") || path.includes("/stella_budgets")) return "stella_books";
 
-  // STELLA sections (Ledger / Unit Economics / Custom Reporting). Reports is
-  // STELLA Insights (the "Insights" row under Dashboard, 23 Oct 2026): check
-  // it BEFORE the stella_ledger_ prefix match or the Ledger group would expand.
-  if (path.includes("/stella_ledger_reports") || path.includes("/stella_ia_insights_")) return null;
+  // STELLA sections (Ledger / Unit Economics / Custom Reporting / Insights). Reports
+  // is STELLA Insights (the last group, the Insights dropdown, since 16 Nov 2026):
+  // check it BEFORE the stella_ledger_ prefix match or the Ledger group would expand.
+  if (path.includes("/stella_ledger_reports") || path.includes("/stella_ia_insights_")) return "stella_insights";
   if (path.includes("/stella_ledger_")) return "stella_ledger";
   if (path.includes("/stella_ue_")) return "stella_ue";
   if (path.includes("/stella_report_")) return "stella_report";

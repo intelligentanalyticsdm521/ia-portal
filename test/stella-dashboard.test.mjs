@@ -562,11 +562,13 @@ describe("names and wiring a typecheck cannot see", () => {
     assert.equal(stellaSettings.match(/route: "([^"]+)"/)[1], "/app/services/stella_settings_bank", "Settings opens STELLA's first settings page");
   });
 
-  // 23 Oct 2026 (IA Insights redesign): the Dashboard is no longer alone; "Insights" is the second row of the group.
-  test("Dashboard is the FIRST item of the STELLA nav, in a label-less group with Insights under it, ahead of Ledger", () => {
+  // 23 Oct 2026 (IA Insights redesign): "Insights" was the second row of the group. Since 16 Nov 2026
+  // (D-STELLA-INSIGHTS-OLD-TOP) Insights is the last group, as on ARION, SPARK and OLIVER
+  // (test/stella-insights-menu.test.mjs), so the Dashboard is alone in its label-less group again.
+  test("Dashboard is the FIRST item of the STELLA nav, alone in a label-less group, ahead of Ledger", () => {
     const firstKey = stellaNav.match(/key: "([a-z_]+)"/)[1];
     assert.equal(firstKey, "stella_dashboard");
-    assert.match(stellaNav, /label: "",\s*items: \[\s*\{ key: "stella_dashboard", label: "Dashboard", route: "\/app\/services\/stella_dashboard" \},[\s\S]*?\{ key: "stella_ia_insights_trends", label: "Insights", route: "\/app\/services\/stella_ia_insights_trends"/);
+    assert.match(stellaNav, /label: "",\s*items: \[\s*\{ key: "stella_dashboard", label: "Dashboard", route: "\/app\/services\/stella_dashboard" \},\s*(?:\/\/[^\n]*\n\s*)*\],/);
     assert.ok(stellaNav.indexOf("stella_dashboard") < stellaNav.indexOf('label: "Ledger"'));
   });
 

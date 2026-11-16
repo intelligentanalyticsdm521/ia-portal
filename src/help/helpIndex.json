@@ -4650,114 +4650,6 @@
    "parent": null
   },
   {
-   "id": "stella_ia_insights_trends",
-   "kind": "page",
-   "name": "Insights",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": null,
-   "path": [
-    "Ledger & Reporting",
-    "Insights"
-   ],
-   "route": "/app/services/stella_ia_insights_trends",
-   "answer": "STELLA Insights: your financial reports by the question they answer. Open an area, then a report: each is its own tab with the month, the basis, Export and Print.",
-   "asks": [
-    "stella insights",
-    "financial reports by area",
-    "where is insights",
-    "how do I use insights",
-    "open insights"
-   ],
-   "synonyms": [
-    "Trends",
-    "Insights: your books on one screen"
-   ],
-   "feature": {
-    "key": "stella_ia_insights_trends",
-    "product": "stella",
-    "min_tier": "standard",
-    "addon": null,
-    "availability": "live",
-    "plan": "STELLA Standard"
-   },
-   "related": [],
-   "tourStep": "stella.stella_ia_insights_trends",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "stella_ia_insights_intelligence",
-   "kind": "page",
-   "name": "Intelligence",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": null,
-   "path": [
-    "Ledger & Reporting",
-    "Insights",
-    "Intelligence"
-   ],
-   "route": "/app/services/stella_ia_insights_intelligence",
-   "answer": "IL-generated financial insights: anomalies, cost variance, and cash-flow signals. Follows the platform insights redesign.",
-   "asks": [
-    "where is intelligence",
-    "how do I use intelligence",
-    "open intelligence"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "stella_ia_insights_intelligence",
-    "product": "stella",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "STELLA Pro"
-   },
-   "related": [],
-   "tourStep": "stella.stella_ia_insights_trends",
-   "inMenu": false,
-   "parent": "stella_ia_insights_trends"
-  },
-  {
-   "id": "stella_ledger_reports",
-   "kind": "page",
-   "name": "Reports",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": null,
-   "path": [
-    "Ledger & Reporting",
-    "Insights",
-    "Reports"
-   ],
-   "route": "/app/services/stella_ledger_reports",
-   "answer": "Your financial statements: profit and loss, balance sheet, cash flow, aging and sales tax.",
-   "asks": [
-    "profit and loss",
-    "p&l",
-    "balance sheet",
-    "tax report"
-   ],
-   "synonyms": [
-    "financial reports",
-    "statements",
-    "Reports: your financial statements"
-   ],
-   "feature": {
-    "key": "stella_ledger_reports",
-    "product": "stella",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "stella.stella_ia_insights_trends",
-   "inMenu": false,
-   "parent": "stella_ia_insights_trends"
-  },
-  {
    "id": "stella_ledger_overview",
    "kind": "page",
    "name": "Overview",
@@ -5521,6 +5413,123 @@
    "tourStep": "stella.stella_report_exports",
    "inMenu": true,
    "parent": null
+  },
+  {
+   "id": "stella_ia_insights_trends",
+   "kind": "page",
+   "name": "Insights Overview",
+   "product": "stella",
+   "area": "Ledger & Reporting",
+   "section": "Insights",
+   "path": [
+    "Ledger & Reporting",
+    "Insights",
+    "Overview"
+   ],
+   "route": "/app/services/stella_ia_insights_trends",
+   "answer": "STELLA Insights Overview: your books on one screen. Income, expenses, net profit and cash with their last 12 months, Doing well and Focus from your statements, six charts, the month and Cash or Accrual basis, and Open an area for its reports as full tables with Export and Print.",
+   "asks": [
+    "stella insights",
+    "financial reports by area",
+    "how are my books doing"
+   ],
+   "synonyms": [
+    "insights",
+    "overview",
+    "books dashboard",
+    "Trends",
+    "Insights Overview: your books on one screen",
+    "Overview"
+   ],
+   "feature": {
+    "key": "stella_ia_insights_trends",
+    "product": "stella",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "STELLA Standard"
+   },
+   "related": [],
+   "tourStep": "stella.stella_ia_insights_trends",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "stella_ia_insights_intelligence",
+   "kind": "page",
+   "name": "Intelligence",
+   "product": "stella",
+   "area": "Ledger & Reporting",
+   "section": "Insights",
+   "path": [
+    "Ledger & Reporting",
+    "Insights",
+    "Overview",
+    "Intelligence"
+   ],
+   "route": "/app/services/stella_ia_insights_intelligence",
+   "answer": "IL-generated financial insights: anomalies, cost variance, and cash-flow signals. Follows the platform insights redesign.",
+   "asks": [
+    "where is intelligence",
+    "how do I use intelligence",
+    "open intelligence"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "stella_ia_insights_intelligence",
+    "product": "stella",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "STELLA Pro"
+   },
+   "related": [
+    "stella_ia_insights_trends"
+   ],
+   "tourStep": "stella.stella_ia_insights_trends",
+   "inMenu": false,
+   "parent": "stella_ia_insights_trends"
+  },
+  {
+   "id": "stella_ledger_reports",
+   "kind": "page",
+   "name": "Reports",
+   "product": "stella",
+   "area": "Ledger & Reporting",
+   "section": "Insights",
+   "path": [
+    "Ledger & Reporting",
+    "Insights",
+    "Overview",
+    "Reports"
+   ],
+   "route": "/app/services/stella_ledger_reports",
+   "answer": "Your financial statements: profit and loss, balance sheet, cash flow, aging and sales tax.",
+   "asks": [
+    "profit and loss",
+    "p&l",
+    "balance sheet",
+    "tax report"
+   ],
+   "synonyms": [
+    "financial reports",
+    "statements",
+    "Reports: your financial statements"
+   ],
+   "feature": {
+    "key": "stella_ledger_reports",
+    "product": "stella",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "stella_ia_insights_trends"
+   ],
+   "tourStep": "stella.stella_ia_insights_trends",
+   "inMenu": false,
+   "parent": "stella_ia_insights_trends"
   },
   {
    "id": "argus_workflows",
@@ -9187,13 +9196,14 @@
    "name": "Reports and closing the month",
    "product": "stella",
    "area": "Ledger & Reporting",
-   "section": null,
+   "section": "Insights",
    "path": [
     "Ledger & Reporting",
-    "Insights"
+    "Insights",
+    "Overview"
    ],
    "route": "/app/services/stella_ia_insights_trends",
-   "answer": "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in Ledger & Reporting → Insights: one screen with your key numbers and what your statements say, and every report as a full table with Export and Print. Closing a month, which locks it once it's right, is on the gear under STELLA, Period Close.",
+   "answer": "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in Ledger & Reporting → Insights → Overview: one screen with your key numbers and what your statements say, and every report as a full table with Export and Print. Closing a month, which locks it once it's right, is on the gear under STELLA, Period Close.",
    "asks": [
     "how do I run a profit and loss report",
     "how do I close the month",

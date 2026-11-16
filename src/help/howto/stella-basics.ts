@@ -66,7 +66,7 @@ export const TOPIC: HelpTopic = {
         "Clear the Inbox: on Ledger & Reporting → Ledger → Inbox, pick a category on each line and click Categorize, or click Personal for a line that isn't business.",
         "Record a cash or card expense by hand: on Ledger & Reporting → Ledger → Transactions, click + Record, then Record expense. Fill in the Vendor, Account, Amount and Date, tick Paid personally: needs reimbursement if you used your own card or cash, and click Record expense.",
         "See how you're doing: Ledger & Reporting → Ledger → Overview shows the month's Money in, Money out, Net and Owed to you.",
-        "Read the reports: open Ledger & Reporting → Insights. It fits on one screen: your income, expenses, net profit and cash, what your statements say, and Open an area (Profitability, for example) for its reports as full tables.",
+        "Read the reports: open Ledger & Reporting → Insights → Overview (the last group of the menu). It fits on one screen: your income, expenses, net profit and cash, what your statements say, and Open an area (Profitability, for example) for its reports as full tables.",
         "On STELLA Free, Insights is locked (Standard and up), and every report is still yours: on the Dashboard, under Go to, click Reports, then Open report on any statement.",
         "At month end, close the month: Settings (the gear) → STELLA → Period Close (STELLA Standard and up).",
         "See or change your STELLA plan: click your name at the top right, then Plan & Pricing. The STELLA card shows Free or your plan, See paid plans, and on a paid plan Move to STELLA Free.",

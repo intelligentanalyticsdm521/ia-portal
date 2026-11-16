@@ -8,7 +8,7 @@ export const TOPIC: HelpTopic = {
   answer:
     "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in {path}: one screen with your key numbers and what your statements say, and every report as a full table with Export and Print. Closing a month, which locks it once it's right, is on the gear under STELLA, Period Close.",
   learn: "To learn how to read them and close a month:",
-  path: ["Ledger & Reporting", "Insights"],
+  path: ["Ledger & Reporting", "Insights", "Overview"],
   open: { label: "Open STELLA Insights", route: "/app/services/stella_ia_insights_trends" },
   tour: ["stella.stella_ia_insights_trends", "settings.stella_settings_period_close"],
   selfGuided: ["stella.stella_ia_insights_trends"],
@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Run a profit and loss report",
       steps: [
-        "Open Ledger & Reporting → Insights.",
+        "Open Ledger & Reporting → Insights → Overview (Insights is the last group of the menu).",
         "In Open an area at the top, pick Profitability.",
         "Under Reports in this area, click Profit & Loss. The report opens as a full table, with every report of the area on the left; click the one you want.",
         "Set Month (the reports end there) and pick Cash basis or Accrual basis. Every report follows.",
