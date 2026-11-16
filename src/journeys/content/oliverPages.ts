@@ -406,6 +406,89 @@ export const OLIVER_PAGES: PageContentMap = {
     body:
       "Your crew, their skills and availability, and their portal invitations. This is where field-service software sticks or dies: if logging a job takes under a minute, you get clean records automatically. If it's slower than a text message, you'll get a text message.",
   },
+  // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16): Tour stops and a Self Guided
+  // practice that opens one person's Adjust and leaves with Cancel (nothing saved, nothing recorded).
+  oliver_pay_estimate: {
+    body:
+      "What each person earned this pay period, from their hours on your jobs and their rate. It is an estimate: IDA does not pay anyone, hold back taxes or file anything, and employee amounts are before taxes. Check the hours here, then pay your team the way you do today.",
+    onPage: [
+      {
+        title: "The pay period",
+        body: "Opens on the last finished pay period. The arrows step back and forward. Pay period settings sets how often you pay (weekly, every two weeks, twice a month or monthly), the first day of a period and the federal overtime line.",
+        targetSelector: '[data-tour="pay-estimate-period"]',
+        placement: "bottom",
+      },
+      {
+        title: "The totals",
+        body: "Estimated for everyone, employees (before taxes), contractors, the hours counted, and how many lines need a look before you pay.",
+        targetSelector: '[data-tour="pay-estimate-totals"]',
+        placement: "bottom",
+      },
+      {
+        title: "Employees and contractors, never mixed",
+        body: "Each person's hours, rate, pay from hours, extras (overtime, bonus, reimbursement, other) and estimated pay. Click a name to see where the hours came from: logged in the crew app, entered by the office, or the job's start and finish times. A Check (over 12 hours, crossing midnight, or taken off the job) and a scheduled time are not counted until you fix them or click Use.",
+        targetSelector: '[data-tour="pay-estimate-employees"]',
+        placement: "top",
+      },
+      {
+        title: "Adjust",
+        body: "Change the hours on any job (the same hours the Job Board uses for job profit), the rate for this period only or from now on, and add a Bonus, Reimbursement or Other line. Every change is kept in the history with who made it.",
+        targetSelector: '[data-tour="pay-estimate-adjust"]',
+        placement: "left",
+        whenMissing: "Adjust shows on each person's row once someone has hours in the period.",
+      },
+      {
+        title: "Record who was paid",
+        body: "After you pay, record what each person really got, the day and how. It locks their numbers for the period (Reopen unlocks them, and that is recorded). It adds nothing to your books: the expense is the bank line that paid them.",
+        targetSelector: '[data-tour="pay-estimate-record"]',
+        placement: "bottom",
+      },
+      {
+        title: "Export CSV",
+        body: "One row per job and per extra line, for your accountant or payroll service. No taxpayer ids, no addresses.",
+        targetSelector: '[data-tour="pay-estimate-export"]',
+        placement: "bottom",
+      },
+      {
+        title: "STELLA Payroll",
+        body: "We're building STELLA Payroll. Let me know when it's ready puts your business on the list (one request for the business, nothing emailed now); Take me off the list undoes it.",
+        targetSelector: '[data-tour="pay-estimate-let-me-know"], [data-tour="pay-estimate-leave-list"]',
+        placement: "bottom",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="pay-estimate-adjust"]',
+        advance: "click",
+        title: "Open one person's Adjust",
+        body: "Click Adjust on any row. We'll look at it and leave without saving anything.",
+        placement: "left",
+        whenMissing: "No one has hours in this pay period. Step back a period with the arrow, then come back to this step.",
+      },
+      {
+        targetSelector: '[data-tour="pay-estimate-hours-input"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Hours on each job",
+        body: "Each box is one job's hours for this person. A red box is a Check: type the real hours to count it. Changing them here changes the Job Board's hours too, so job profit and the estimate agree. Click Next.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="pay-estimate-history"]',
+        advance: "next",
+        title: "The history",
+        body: "Who changed what and when, for this pay period: hours, rates, lines, the rate kept when the period started, and who was paid. Click Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="pay-estimate-drawer"]',
+        advance: "next",
+        title: "Leave without saving",
+        body: "Press Cancel at the bottom. Nothing was saved. When you do change something, Save keeps it and adds it to the history. Click Finish.",
+        placement: "auto",
+      },
+    ],
+  },
   oliver_crew_performance: {
     body:
       "Per-worker scorecards: jobs completed, on-time rate, repeat-customer rate. Use it for coaching rather than league tables; the on-time number is usually a scheduling problem, not a person problem.",

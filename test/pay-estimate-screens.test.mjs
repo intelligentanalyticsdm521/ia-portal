@@ -1,0 +1,168 @@
+// test/pay-estimate-screens.test.mjs - OLIVER > Team > Pay estimate and STELLA > Ledger > Pay estimate.
+//
+// Approved by Brandon 16 Nov 2026 (walks/MOCKUP_PAY_ESTIMATE_2026-11-16.html, all 12 Recommended).
+// "Built screen must MATCH the approved mockup row for row": MOCKUP_ROWS below is every label,
+// button and sentence the mockup's screens show; each must be in the built screens' source. Also:
+// where the rows sit in the menus, the words helpers, Gate B (Tour, Self Guided, How To, help
+// index), the Workers drawer's "Rate from now on", and that the crew app gets nothing.
+//
+// MUTATION-TESTED 16 Nov 2026: moving Pay estimate after Performance in the Team group, dropping
+// "Mark the difference explained" from PayEstimateParts, and statusWords returning "Paid" without
+// the amount each turned a case red.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import {
+  PAY_WORDS, statusWords, needsLookWords, onListWords, sideBySide, recordedWords, bankLineWords, defaultPaid,
+  money, dayWords, cadenceShort, CADENCE_OPTIONS, METHOD_OPTIONS, HOURS_RULES,
+} from "../src/lib/payEstimate.ts";
+import { topicById } from "../src/help/topics.ts";
+import { ALL_JOURNEYS } from "../src/journeys/index.ts";
+
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const SCREENS = [
+  "src/pages/oliver/OliverPayEstimatePage.tsx",
+  "src/pages/oliver/PayEstimateParts.tsx",
+  "src/pages/stella/StellaPayEstimatePage.tsx",
+  "src/lib/payEstimate.ts",
+].map(read).map((src) => src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ")).join("\n"); // code only: a word in a comment is not on the screen
+
+/** Every row of the approved mockup's screens 1 to 7 (labels, buttons, captions, sentences). */
+const MOCKUP_ROWS = [
+  // screen 1
+  "Pay estimate", "What each person earned this pay period, from their hours on your jobs and their rate.",
+  "Export CSV", "Record who was paid",
+  "This is an estimate.", "IDA does not pay anyone, hold back taxes or file anything. Employee amounts are before taxes. Check the hours, then pay your team the way you do today.",
+  "We're building STELLA Payroll.", "Paying your team, holding back and filing taxes, all in IDA. We're working on making this better.",
+  "Let me know when it's ready", "Pay period:", "Pay period settings",
+  "estimated for everyone", "employees, before taxes", "contractors", "counted from", "need a look before you pay",
+  "Employees (W-2)", "Amounts are before taxes. Taxes are not estimated.",
+  "Name", "Hours", "Rate", "Pay from hours", "Extras", "Estimated pay", "Status",
+  "Adjust", "'s hours came from", "Day", "Job", "Hours counted", "Where from", "Fix hours", "Use ",
+  "Remove", "Edit", "Employees total", "Contractors total",
+  "Contractors (1099)", "Their 1099 counts what you really paid them (your bank lines in STELLA), never this estimate.",
+  "Contractors never get overtime here. A worker with no rate shows \\\"Add a rate\\\" instead of an amount.",
+  // screen 2
+  "Hours on each job", "Why (optional, kept in the history)", "Hourly rate", "This pay period only",
+  "From now on (also changes", "rate on Workers)", "Add a line", "Kind", "Amount", "Note",
+  "Kinds: Bonus, Reimbursement, Other. Overtime is added for you (and can be removed).",
+  "Salaried: no overtime for", "Save", "Cancel", "History for this pay period",
+  "Recording who was paid locks these numbers. \\\"Reopen\\\" unlocks them, and that is recorded here too.",
+  // screen 3
+  "Who you paid for", "Person", "Estimate", "You paid", "Paid on", "How", "Total",
+  "How: Bank transfer, Zelle, Check, Cash, Payroll service, Other. Leave a person blank if you did not pay them this period.",
+  "Save who was paid",
+  // screen 4
+  "From your OLIVER Team. Read only here: change hours and pay in OLIVER.", "Open in OLIVER",
+  "Bank lines dated", "(the next pay period)", "You recorded as paid", "Bank lines in",
+  "Why it may not add up.",
+  "A payroll service's one debit usually also holds the taxes it pays for you and its fee. Those belong in Payroll Taxes and in a fee category, not in Wages & Salaries. Other reasons: a payment you did not record here, a bank line not yet categorized, or a payment that landed in another pay period.",
+  "Open the bank line in STELLA", "Change what you recorded", "Mark the difference explained",
+  "IDA never changes either side by itself. \\\"Explained\\\" asks for a note and keeps it with the period.",
+  "Their 1099s count these bank lines (the real payments), never what you recorded here.",
+  "\\\"Adds up\\\" means within $1.00. Your books and taxes come from the bank lines; what you recorded is only the list of who got what.",
+  // screen 5
+  "You're on the list.", "Take me off the list",
+  // screen 6
+  "How often you pay", "Weekly", "Every two weeks", "Twice a month (1st to 15th, 16th to end of month)", "Monthly",
+  "First day of a pay period", "Your weeks start on Sunday, on your business's clock", "The next period is",
+  "Overtime", "Add time-and-a-half for employees over 40 hours in a week. Federal rule only. Your state may differ (California also counts over 8 hours in a day).",
+  "Which hours count (fixed rules)", "1. Hours logged on the job", "Counted", "2. Else the job's start and finish times",
+  "Counted, unless over 12 hours", "3. Else the scheduled time", "Only when you click \\\"Use\\\"", "A worker taken off the job",
+  "Not counted", "A job's day", "Start day, else finish day, else scheduled day",
+  "Same rules your crew sees on their own timesheet in the crew app, so you and they see the same hours.",
+  // screen 7
+  "(estimate, not payroll).csv",
+];
+
+test("every row of the approved mockup is on the built screens", () => {
+  const missing = MOCKUP_ROWS.filter((row) => !SCREENS.includes(row));
+  assert.deepEqual(missing, []);
+});
+
+test("menus: Team is Workers, Pay estimate, Performance; STELLA Ledger has Pay estimate", () => {
+  const nav = read("src/components/SubNav.tsx");
+  const w = nav.indexOf('key: "oliver_workers"');
+  const pe = nav.indexOf('key: "oliver_pay_estimate", label: "Pay estimate", route: "/app/services/oliver_pay_estimate"');
+  const perf = nav.indexOf('key: "oliver_crew_performance"');
+  assert.ok(w > 0 && pe > w && perf > pe, "Workers, then Pay estimate, then Performance");
+  const ledger = nav.slice(nav.indexOf('label: "Ledger", icon: CreditCard'), nav.indexOf('label: "Bills, Assets & Budgets"'));
+  assert.match(ledger, /key: "stella_pay_estimate", label: "Pay estimate", route: "\/app\/services\/stella_pay_estimate"/);
+  assert.match(nav, /path\.includes\("\/oliver_pay_estimate"\)[^\n]*return "oliver_team"/);
+  const cat = read("src/config/serviceCatalog.ts");
+  assert.match(cat, /key: 'oliver_pay_estimate', displayName: 'Pay estimate', section: 'OLIVER'/);
+  assert.match(cat, /key: 'stella_pay_estimate', displayName: 'Pay estimate', section: 'STELLA'/);
+  const router = read("src/pages/ServiceRouter.tsx");
+  assert.match(router, /case 'oliver_pay_estimate': oliverPage = <OliverPayEstimatePage \/>/);
+  assert.match(router, /case 'stella_pay_estimate': stellaPage = <StellaPayEstimatePage \/>/);
+  const keys = JSON.parse(read("test/fixtures/feature-keys.json")).keys;
+  assert.ok(keys.includes("oliver_pay_estimate") && keys.includes("stella_pay_estimate"), "both are catalog keys");
+});
+
+test("the words: status, needs a look, the list, side by side", () => {
+  assert.equal(statusWords({ status: "open", payment: null }), "Open");
+  assert.equal(statusWords({ status: "paid", payment: { amount: 640, paid_on: "2026-11-18", method: "payroll_service", method_words: "Payroll service", recorded_by_name: null } }), "Paid $640.00, 18 Nov");
+  assert.equal(needsLookWords(2), "2 lines need a look");
+  assert.equal(needsLookWords(1), "1 line needs a look");
+  assert.equal(onListWords({ email: "jordan@samplehomeservices.com", asked_by: "Jordan Lee", asked_at: "2026-11-16T15:00:00" }),
+    "We'll email jordan@samplehomeservices.com when STELLA Payroll is ready. Asked 16 Nov 2026 by Jordan Lee.");
+  const side = {
+    recorded: [
+      { worker_id: "a", name: "Luis Ortega", amount: 1832.2, paid_on: "2026-11-18", method: "payroll_service", method_words: "Payroll service" },
+      { worker_id: "b", name: "Priya Shah", amount: 640, paid_on: "2026-11-18", method: "payroll_service", method_words: "Payroll service" },
+    ],
+    lines: [{ transaction_id: "t", posted_date: "2026-11-18", description: "PAYROLL SERVICE DEBIT", amount: 2681.32, moved_in: false }],
+  };
+  const rows = sideBySide(side);
+  assert.equal(rows.length, 2);
+  assert.equal(recordedWords(rows[0].left), "Luis Ortega, 18 Nov, payroll service");
+  assert.equal(bankLineWords(rows[0].right), "18 Nov · PAYROLL SERVICE DEBIT");
+  assert.equal(rows[1].right, undefined);
+  assert.equal(money(4132.2), "$4,132.20");
+  assert.equal(dayWords("2026-11-02"), "Mon 2 Nov");
+  assert.equal(cadenceShort("biweekly"), "Every two weeks");
+  assert.deepEqual(CADENCE_OPTIONS.map((o) => o.value), ["weekly", "biweekly", "semimonthly", "monthly"]);
+  assert.deepEqual(METHOD_OPTIONS.map((o) => o.label), ["Bank transfer", "Zelle", "Check", "Cash", "Payroll service", "Other"]);
+  assert.equal(HOURS_RULES.length, 5);
+});
+
+test("Record who was paid starts at the estimate; a person with no rate starts blank", () => {
+  assert.equal(defaultPaid({ estimated: 1832.2, payment: null }), "1832.20");
+  assert.equal(defaultPaid({ estimated: null, payment: null }), "");
+  assert.equal(defaultPaid({ estimated: 700, payment: { amount: 640 } }), "640.00");
+});
+
+test("STELLA's view is read only: no Adjust, no Record, and Open in OLIVER", () => {
+  const st = read("src/pages/stella/StellaPayEstimatePage.tsx");
+  assert.match(st, /<PeopleTable side="employee" people=\{est\.people\} actions=\{\{\}\} readOnly \/>/);
+  assert.doesNotMatch(st, /recordPaid|RecordPaidModal|\/pay-estimate\/hours|\/pay-estimate\/payments/);
+  assert.match(st, /\/app\/services\/oliver_pay_estimate/);
+  assert.match(st, /\/ledger\/pay-estimate\/bank-check/);
+});
+
+test("the Workers drawer's rate means from now on", () => {
+  const w = read("src/pages/oliver/OliverWorkersPage.tsx");
+  assert.match(w, /<Field label="Rate from now on \(optional\)">/);
+  assert.match(w, /A pay period that has started keeps the rate it started with\./);
+});
+
+test("Gate B: Tour, Self Guided and How To for Pay estimate, and the help index", () => {
+  const t = topicById("pay-estimate");
+  assert.ok(t, "How To topic registered");
+  assert.deepEqual(t.path, ["Invoicing & Administration", "Team", "Pay estimate"]);
+  assert.equal(t.open.route, "/app/services/oliver_pay_estimate");
+  const steps = new Map(ALL_JOURNEYS.flatMap((j) => j.steps).map((s) => [s.id, s]));
+  for (const id of t.tour) assert.ok(steps.has(id), `tour step ${id}`);
+  for (const id of t.selfGuided) assert.ok(steps.get(id)?.doIt?.length, `self guided ${id} has practice steps`);
+  assert.ok(steps.get("oliver.oliver_pay_estimate").onPage.length >= 5);
+  assert.equal(steps.get("stella.stella_pay_estimate").doIt, undefined, "STELLA's stop is read only");
+  const idx = read("src/help/helpIndex.json");
+  assert.match(idx, /oliver_pay_estimate/);
+  assert.match(idx, /pay-estimate/);
+});
+
+test("the crew app gets nothing: the pages read only the owner's /pay-estimate and /ledger routes", () => {
+  // The crew app is its own repo (oliver-employee-portal) and its API (/employee) serves no pay.
+  assert.doesNotMatch(SCREENS, /["'`]\/employee\//);
+  assert.match(SCREENS, /`\/pay-estimate\$\{q\}`/);
+});

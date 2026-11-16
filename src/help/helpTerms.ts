@@ -167,6 +167,7 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   oliver_recurring: T("Recurring services billed on a schedule.", ["recurring billing", "service plan", "monthly billing"], { synonyms: ["recurring", "subscriptions", "service plans"] }),
   oliver_payments: T("Every payment and refund through your Stripe account; + Record payment adds a check, cash or wire payment.", ["payments received", "who paid", "payment history"]),
   oliver_workers: T("Your team and contractors, and what each may do.", ["add a worker", "add an employee", "my crew"], { synonyms: ["crew", "employees", "team", "staff"] }),
+  oliver_pay_estimate: T("What each person earned this pay period from their job hours and rate: an estimate, with overtime, extras, who was paid and a CSV.", ["pay estimate", "how much do I owe my crew", "what do I pay my team", "hours times rate", "mini payroll"], { synonyms: ["payroll", "wages", "pay"] }),
   oliver_crew_performance: T("Jobs finished and assigned per team member.", ["crew performance", "who finishes the most jobs"]),
   // No menu row since 23 Oct 2026: the one Workflow Builder filtered to OLIVER, opened from the OLIVER Dashboard.
   oliver_automations: T("Your office workflows: what happens when a booking is confirmed, a job is finished or an invoice is paid. They are in the one Workflow Builder, filtered to OLIVER; the OLIVER Dashboard's Workflows for your office opens it.", ["office automations", "send a reminder automatically", "booking confirmed workflow", "where did oliver workflows go", "oliver workflows"], { via: "Workflows for your office", synonyms: ["office workflows", "oliver automations"] }),
@@ -190,6 +191,7 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   stella_ledger_coa: T("The categories your money is sorted into. Rename, add or hide any.", ["chart of accounts", "expense categories", "add a category"], { synonyms: ["categories"] }),
   stella_ledger_receipts: T("Snap or upload a receipt, then book it against the line.", ["upload a receipt", "where do receipts go", "scan a receipt"]),
   stella_ledger_mileage_materials: T("Business miles and job materials, so each job's margin is right.", ["track mileage", "log materials"]),
+  stella_pay_estimate: T("Your OLIVER team's pay estimate, read only, and whether what you recorded as paid adds up with the bank lines.", ["does payroll add up", "payroll debit does not match", "wages check"]),
   stella_ledger_accounting: T("Journal entries, bank reconciliation, a record of who changed what, your Document Library and your Compliance Reminders.", ["journal entry", "reconcile my bank", "manual entry"]),
   // A Transactions tab since 23 Oct 2026 (was a menu row of its own).
   stella_db_tags: T("Labels for money records: a transaction, a vendor, an account, a document. Group and report on what your categories don't capture, like a property, a crew or a grant. Make tags on Transactions > Tags; add one to a transaction from the transaction itself.", ["where are tags", "tag a transaction", "label transactions by property", "group expenses by job site", "where did tags go"], { via: "Tags tab", synonyms: ["tags", "labels"] }),

@@ -532,6 +532,28 @@ export const STELLA_PAGES: PageContentMap = {
     body:
       "Snap or upload the receipt first, type the vendor, date, amount and tax, then Book it against the bank line. The file stays attached to the expense, which is what you want when your accountant asks.",
   },
+  // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16 screen 4): read only here.
+  stella_pay_estimate: {
+    title: "Pay estimate: does what you paid add up?",
+    body:
+      "Your OLIVER team's pay estimate, read only, with a check under it: what you recorded as paid next to the bank lines in Wages & Salaries (employees) and Subcontractor Labor (contractors) dated in the next pay period. Within one dollar counts as adding up. Hours, rates and who was paid are changed in OLIVER.",
+    onPage: [
+      {
+        title: "Do they add up?",
+        body: "Each side shows what you recorded and the bank lines, with the totals. When they do not add up, the usual reason is a payroll service's one debit that also holds the taxes it pays and its fee (those belong in Payroll Taxes and a fee category). Open the bank line, change what you recorded in OLIVER, or mark the difference explained with a note. IDA never changes either side by itself.",
+        targetSelector: '[data-tour="pay-estimate-bank-check"]',
+        placement: "top",
+      },
+      {
+        title: "Open in OLIVER",
+        body: "The one place to change hours, rates and who was paid is OLIVER, Team, Pay estimate.",
+        targetSelector: '[data-tour="stella-pay-estimate-open-oliver"]',
+        placement: "bottom",
+      },
+    ],
+    readOnly: true,
+    readOnlyNote: "Read only: pay is changed in OLIVER, and the bank lines are your real money.",
+  },
   stella_ledger_accounting: {
     title: "Accounting: journal entries and reconciling",
     body:

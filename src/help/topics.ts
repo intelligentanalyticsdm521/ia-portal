@@ -49,6 +49,8 @@ import { TOPIC as quotesProposals } from "./howto/quotes-proposals";
 import { TOPIC as jobsScheduling } from "./howto/jobs-scheduling";
 import { TOPIC as invoicesGettingPaid } from "./howto/invoices-getting-paid";
 import { TOPIC as bookingCustomerPortal } from "./howto/booking-customer-portal";
+// 16 Nov 2026: Pay estimate, OLIVER > Team (approved mockup MOCKUP_PAY_ESTIMATE_2026-11-16).
+import { TOPIC as payEstimate } from "./howto/pay-estimate";
 import { TOPIC as stellaBasics } from "./howto/stella-basics";
 import { TOPIC as bankInbox } from "./howto/bank-inbox";
 import { TOPIC as importStatement } from "./howto/import-statement";
@@ -95,7 +97,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone, installTheApp, chooseYourPlans, businessGroup, groupBill,
   askIda, askArgusDoIt,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
-  oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
+  oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, payEstimate,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth, customReports,
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, mediaStudioLogo, blogPage, seoBasics,
   headersFooters,

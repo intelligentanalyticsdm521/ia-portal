@@ -191,6 +191,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'stella_ledger_mileage_materials', displayName: 'Mileage & Materials', section: 'STELLA', route: '/app/services/stella_ledger_mileage_materials', description: 'Job-cost capture: business miles at the IRS deduction rate, and job materials that feed per-job margin.' },
   { key: 'stella_ledger_receipts', displayName: 'Receipts', section: 'STELLA', route: '/app/services/stella_ledger_receipts', description: 'Snap or upload a receipt, type the vendor, date, amount and tax, and book it: the file stays attached to the transaction.' },
   { key: 'stella_ledger_accounting', displayName: 'Accounting', section: 'STELLA', route: '/app/services/stella_ledger_accounting', description: 'Journal entries, bank reconciliation with CSV statement import, and a record of who changed what.' },
+  { key: 'stella_pay_estimate', displayName: 'Pay estimate', section: 'STELLA', route: '/app/services/stella_pay_estimate', description: 'Your OLIVER team pay estimate, read only, and whether what you recorded as paid adds up with the bank lines.' },
   // STELLA Accounting tabs (22 Oct 2026, moved from the Database Manager). Not
   // pages of their own: the address opens the Accounting tab (stella/stellaNavMap),
   // and the rows name the lock card when a plan lacks the tab (PlanWall).
@@ -249,6 +250,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'oliver_schedule', displayName: 'Schedule', section: 'OLIVER', route: '/app/services/oliver_schedule', description: 'Calendar view of scheduled jobs and assignments.' },
   { key: 'oliver_dispatch', displayName: 'Dispatch', section: 'OLIVER', route: '/app/services/oliver_dispatch', description: 'Worker assignment, offer/accept dispatch flow.' },
   { key: 'oliver_workers', displayName: 'Team', section: 'OLIVER', route: '/app/services/oliver_workers', description: 'Manage team members and contractors.' },
+  { key: 'oliver_pay_estimate', displayName: 'Pay estimate', section: 'OLIVER', route: '/app/services/oliver_pay_estimate', description: 'What each person earned this pay period, from their hours on your jobs and their rate. An estimate: IDA pays no one.' },
   { key: 'oliver_crew_performance', displayName: 'Team Performance', section: 'OLIVER', route: '/app/services/oliver_crew_performance', description: 'Per-member job completion stats and assignment counts.' },
   { key: 'oliver_contacts', displayName: 'Contacts', section: 'OLIVER', route: '/app/services/oliver_contacts', description: 'Customer contact list from SPARK CRM cache.' },
   { key: 'oliver_service_requests', displayName: 'Service Requests', section: 'OLIVER', route: '/app/services/oliver_service_requests', description: 'Inbound job inquiries from the customer portal.' },
