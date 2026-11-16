@@ -10,6 +10,7 @@ import { BRAND } from "../../config/brand";
 // and, 16 Nov 2026, src/pages/myBrand/SocialChannelsPage.tsx (Connect on the LinkedIn card; the step
 // before the sign-in, src/lib/socialConnectAccount.ts, and the page that says why a connect was refused,
 // platform-api lib/socialOAuth/callbackHtml.js: D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR)
+// and src/lib/socialAccounts.ts with the post builder's Post to which LinkedIn page? (a channel with two or more pages)
 // and src/pages/myBrand/BrandKitPage.tsx (Brand kit). 11 Nov 2026 (the port of the older Creative Studio's
 // tools): src/design/tools.ts, src/design/widgets/toolOptions.ts and design.ts (Shape, Frame, Grid, Chart),
 // src/design/ui/StyleControls.tsx (Text gradient, Background), src/design/ui/ImageTools.tsx (Remove background)
@@ -97,6 +98,7 @@ export const TOPIC: HelpTopic = {
         "Press + New post. The post builder opens.",
         "Under Content type, pick Post, Story or Reel. Stories and Reels go to Facebook and Instagram only.",
         "Under Destinations, pick the channels it goes to. A channel that is not connected says Not connected; the Connect link beside it opens Social Channels to connect it. A channel that cannot post what you attached is greyed with the reason beside it (LinkedIn: Pictures or one video, not both; One video per post; MP4 videos only; JPG, PNG or GIF pictures only).",
+        "When a channel has two or more pages connected (Business: several accounts per network), its box says how many, and Post to which LinkedIn page? (or Facebook page, or Instagram account) appears under Destinations. Pick the page in Choose a page. Publish and Schedule wait until every such channel has its page; the line above them says which one is still to choose. A channel with one page asks nothing.",
         "Under Body, type your post in What do you want to share today?. Customize per platform lets you write a different version for each channel. The preview shows how it looks on each.",
         "Add a picture with Upload or Add from Asset Library. A Reel needs a video: Upload takes an MP4, MOV or WEBM video (up to 250 MB on Standard and 500 MB on Pro and Business), or pick one you keep in your Media Library.",
         "To make the picture for this post, press Create this with Canvas Studio. Canvas Studio opens at the post's size, said under the buttons: Square post (1080 x 1080) for a feed post, Story (1080 x 1920) for a Story or a Reel, LinkedIn (1200 x 627) or X post (1600 x 900) when the post goes only there. Make the picture, then press Use in this post: it is kept in your Media Library and attached to this post, and your words, channels and schedule are as you left them. Back to the post leaves without adding it.",

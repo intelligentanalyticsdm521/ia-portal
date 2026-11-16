@@ -732,7 +732,7 @@ export const ARION_PAGES: PageContentMap = {
     onPage: [
       {
         title: "New post",
-        body: "Write once and post to every channel you connected. Publish now, or Schedule for later with a day and time.",
+        body: "Write once and post to every channel you connected. Publish now, or Schedule for later with a day and time. When a channel has two or more pages connected, the post builder asks which page it goes to (Post to which LinkedIn page?).",
         targetSelector: '[data-tour="social-new-post"]',
         placement: "bottom",
       },
@@ -771,7 +771,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "input",
         waitForMs: 6000,
         title: "Write it",
-        body: "Type a line in What do you want to share today?. The preview shows how it looks on each channel you picked under Destinations.",
+        body: "Type a line in What do you want to share today?. The preview shows how it looks on each channel you picked under Destinations. A channel with two or more pages asks which page under Destinations (Choose a page).",
         placement: "right",
       },
       {
