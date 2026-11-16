@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 235,
-  "topics": 49
+  "topics": 50
  },
  "excluded": {
   "router_keys": {
@@ -35,6 +35,8 @@
    "/app/admin/error-log": "the platform team's own pages",
    "/app/admin/site-requests": "the platform team's own pages",
    "/app/admin/free-websites": "the platform team's own pages",
+   "/app/admin/email-senders": "the platform team's own pages",
+   "/app/admin/email-senders/:tenantId": "the platform team's own pages",
    "/app/admin/spam-monitor": "the platform team's own pages",
    "/app/admin/il-learning": "the platform team's own pages",
    "/app/admin/agents": "the platform team's own pages",
@@ -8614,6 +8616,49 @@
    "inMenu": false,
    "parent": "spark_campaigns",
    "topic": "email-campaign"
+  },
+  {
+   "id": "topic:email-sending-limits",
+   "kind": "topic",
+   "name": "Sending limits",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Outreach",
+   "path": [
+    "CRM & Marketing",
+    "Outreach",
+    "Campaigns"
+   ],
+   "route": "/app/services/spark_deliverability",
+   "answer": "Every business has its own email sending limits: marketing emails a day and an hour, and the share of emails that may bounce or be marked as spam before marketing pauses by itself. A send in CRM & Marketing → Outreach → Campaigns is checked against them, and the Sending limits card at the top of Deliverability shows them (Open Deliverability below, or What to clean on the paused line). Invoices, receipts, booking and sign-in emails are never counted or paused.",
+   "asks": [
+    "how many emails can I send a day",
+    "what are my sending limits",
+    "why is my marketing email paused",
+    "my campaigns are paused",
+    "why can't I send my campaign",
+    "send now is greyed out",
+    "turn my email back on",
+    "what is my bounce rate limit",
+    "what is a spam complaint rate",
+    "my send is bigger than what is left today"
+   ],
+   "synonyms": [
+    "Email sending limits and a paused sender"
+   ],
+   "feature": {
+    "key": "spark_deliverability",
+    "product": "spark",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Standard"
+   },
+   "related": [],
+   "tourStep": "settings.spark_senders",
+   "inMenu": false,
+   "parent": "spark_deliverability",
+   "topic": "email-sending-limits"
   },
   {
    "id": "topic:newsletter-studio",

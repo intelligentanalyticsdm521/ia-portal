@@ -9,7 +9,7 @@
  * /app/settings/*.
  */
 import { Link } from 'react-router-dom';
-import { Shield, Database, Users as UsersIcon, Settings as SettingsIcon, Target, TrendingUp, AlertTriangle, Inbox, Hammer, Brain, Bot, Phone, ShieldCheck, Globe } from 'lucide-react';
+import { Shield, Database, Users as UsersIcon, Settings as SettingsIcon, Target, TrendingUp, AlertTriangle, Inbox, Hammer, Brain, Bot, Phone, ShieldCheck, Globe, MailWarning } from 'lucide-react';
 
 export function PlatformAdminPage() {
   return (
@@ -135,6 +135,19 @@ export function PlatformAdminPage() {
           </div>
           <div className="mt-1 text-xs text-gray-500">
             Reported, flagged, held, resting and taken-down free websites: take down, dismiss, put back.
+          </div>
+        </Link>
+        <Link
+          to="/app/admin/email-senders"
+          data-tour="admin-email-senders"
+          className="rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-[#EF6C33] hover:bg-amber-50/40"
+        >
+          <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+            <MailWarning className="h-4 w-4 text-[#EF6C33]" />
+            Email senders
+          </div>
+          <div className="mt-1 text-xs text-gray-500">
+            Businesses whose marketing email is paused for bounces or complaints, and the ones near the limit: review, turn back on, set limits.
           </div>
         </Link>
         <Link

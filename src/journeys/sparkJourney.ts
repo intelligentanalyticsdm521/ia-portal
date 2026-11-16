@@ -19,6 +19,10 @@ import { buildPageSteps } from "./pageGuide";
 import { SPARK_PAGES } from "./content/sparkPages";
 import { LEADGEN_STEPS } from "./leadgenSetupJourney";
 import { SALES_ADDON_STEPS } from "./salesAddonJourney";
+// Email sending limits (16 Nov 2026, MOCKUP_EMAIL_SENDING_LIMITS_2026-11-10): the card on
+// Deliverability, the paused line and a send bigger than what is left. A section of its own,
+// after the menu's pages (Deliverability has no menu row of its own).
+import { SENDING_LIMITS_STEPS } from "./content/emailSendingLimits";
 
 /** The menu's steps with the Lead Gen sections placed after the last Sales step. */
 export function withLeadGen(pages: JourneyStep[], leadgen: JourneyStep[] = LEADGEN_STEPS): JourneyStep[] {
@@ -37,5 +41,5 @@ export const SPARK_JOURNEY: Journey = {
   tourTitle: "CRM & Marketing: Tour",
   interactiveTitle: "CRM & Marketing: Self Guided",
   oneLiner: "Every page of your CRM and marketing, top to bottom",
-  steps: withLeadGen(buildPageSteps("spark", SPARK_PAGES), [...LEADGEN_STEPS, ...SALES_ADDON_STEPS]),
+  steps: [...withLeadGen(buildPageSteps("spark", SPARK_PAGES), [...LEADGEN_STEPS, ...SALES_ADDON_STEPS]), ...SENDING_LIMITS_STEPS],
 };

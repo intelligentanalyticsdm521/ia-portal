@@ -7,6 +7,9 @@ import { UsageChip } from "./UsageChip";
 // scheduled run, and the toast when a run finishes while you are in the app.
 // Mounted once here so no page opts in (and the Lead Inbox page is untouched).
 import { NewLeadsBanner, NewLeadsToast } from "./NewLeadsBanner";
+// Item 5.6 (MOCKUP_EMAIL_SENDING_LIMITS screen 2): while the send guard holds this
+// business's marketing, every SPARK page says so under its header. Mounted here once.
+import { SendingPausedBanner } from "./SendingPausedBanner";
 
 interface SparkPageShellProps {
   title: string;
@@ -117,6 +120,7 @@ export function SparkPageShell({
       <NewLeadsBanner />
       <NewLeadsToast />
       <SparkPageHeader title={title} subtitle={subtitle} help={help} leading={leading} actions={actions} />
+      <SendingPausedBanner />
       {stats && <div className="spark-stat-strip-wrap">{stats}</div>}
       {filters && <div className="spark-filter-row">{filters}</div>}
       <div className="spark-page-body">

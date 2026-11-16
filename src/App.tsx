@@ -154,6 +154,8 @@ const IlLearningPageAdmin = lazy(() => import('./pages/admin/IlLearningPage'));
 const SpamMonitorPageAdmin = lazy(() => import('./pages/admin/SpamMonitorPage'));
 // ARION Free: Founder > Free websites (MOCKUP_FREE_SITES screen 4, approved 16 Nov 2026), founder only.
 const FreeWebsitesPageAdmin = lazy(() => import('./pages/admin/FreeWebsitesPage'));
+// Item 5.6 (MOCKUP_EMAIL_SENDING_LIMITS screens 4 and 5): IDA staff's Email senders.
+const EmailSendersPageAdmin = lazy(() => import('./pages/admin/EmailSendersPage'));
 // Agents across businesses — the founder's rollup, and the ONLY surface that
 // shows what agent work costs us. LUMEN's /il/admin routes 403 non-founders
 // on their own, so the route gate here is belt, not braces.
@@ -375,6 +377,24 @@ export function App() {
                 element={
                   <Suspense fallback={<AdminRouteLoading />}>
                     <FreeWebsitesPageAdmin />
+                  </Suspense>
+                }
+              />
+            </Route>
+            <Route path="admin/email-senders" element={<RequireFounderRoute />}>
+              <Route
+                index
+                element={
+                  <Suspense fallback={<AdminRouteLoading />}>
+                    <EmailSendersPageAdmin />
+                  </Suspense>
+                }
+              />
+              <Route
+                path=":tenantId"
+                element={
+                  <Suspense fallback={<AdminRouteLoading />}>
+                    <EmailSendersPageAdmin />
                   </Suspense>
                 }
               />

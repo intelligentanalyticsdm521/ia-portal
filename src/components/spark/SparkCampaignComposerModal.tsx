@@ -42,6 +42,11 @@ import { SparkCampaignSentPanel } from "./SparkCampaignSentPanel";
 import { SparkCampaignStatusStrip } from "./SparkCampaignWindow";
 import { textToParagraphs } from "../../lib/aiWriter";
 import { BRAND } from "../../config/brand";
+// Item 5.6 (MOCKUP_EMAIL_SENDING_LIMITS screens 2 and 3): the Send button knows when the
+// business's marketing is paused, and a send bigger than what is left offers its two ways on.
+import { useSendingHealth, forgetSendingHealth } from "../../hooks/useSendingHealth";
+import { isPaused, isSendCapError, tomorrowSameTime } from "../../lib/emailSending";
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
 
 const SPARK_COLOR = PRODUCT_COLORS.spark;
 
@@ -258,6 +263,11 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The send-limit refusal (screen 3): LUMEN's sentence, shown with Schedule for tomorrow
+  // and Pick a smaller list. Cleared by either button or the next send.
+  const [sendCap, setSendCap] = useState<string | null>(null);
+  const listRef = useRef<HTMLSelectElement | null>(null);
+  const { health: sendingHealth } = useSendingHealth();
   /** Draft delete — confirm overlay open, and the request in flight. */
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -742,6 +752,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
       : "Send this campaign now? This will go to every recipient on the list.")) return;
     setSending(true);
     setError(null);
+    setSendCap(null);
     try {
       // Save any pending edits first so the send uses the latest content,
       // then fire the send. Backend's POST /campaigns/:id/send accepts an
@@ -796,11 +807,40 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
       if (suppressed) parts.push(`${suppressed} skipped (unsubscribed or bounced)`);
       alert(`Campaign sent: ${parts.join(", ")}.`);
     } catch (err) {
-      setError(String((err as Error)?.message || err));
+      const raw = String((err as Error)?.message || err);
+      if (isSendCapError(raw)) {
+        // Bigger than what can still go out today or this hour: nothing was sent.
+        setSendCap(apiErrorMessage(err));
+      } else {
+        // A paused business's refusal: the banner should know at once, not in two minutes.
+        if (/"error"\s*:\s*"sending_paused"/.test(raw)) forgetSendingHealth();
+        setError(raw);
+      }
     } finally {
       setSending(false);
     }
   }
+
+  /** Screen 3: "Schedule for tomorrow" opens Schedule with tomorrow at this time filled in. */
+  function scheduleTomorrow() {
+    setSendCap(null);
+    setScheduleMsg(null);
+    setScheduleAt(tomorrowSameTime());
+    setScheduleOpen(true);
+  }
+
+  /** Screen 3: "Pick a smaller list" takes you to the Recipients list. */
+  function pickSmallerList() {
+    setSendCap(null);
+    setComposeTab("compose");
+    window.setTimeout(() => {
+      listRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+      listRef.current?.focus();
+    }, 0);
+  }
+
+  // Marketing email is held for this business (paused, and its email is on Amazon). SMS is not.
+  const marketingPaused = channel === "email" && isPaused(sendingHealth);
 
   if (!open) return null;
 
@@ -893,10 +933,14 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
               variant="accent"
               product="spark"
               onClick={sendNow}
-              disabled={sending || saving || scheduling || !canSave()}
+              disabled={sending || saving || scheduling || !canSave() || marketingPaused}
+              data-tour="campaign-send-now"
             >
               {sending ? "Sending…" : "Send now"}
             </IadmButton>
+          )}
+          {step === "compose" && composeTab === "compose" && (!isEditMode || editStatus === "draft") && marketingPaused && (
+            <span className="text-xs font-medium text-rose-700" data-testid="send-paused-note">Sending is paused for this business.</span>
           )}
           {/* A scheduled campaign is not editable, but the schedule panel has
               always told people they "can unschedule any time before then" and
@@ -1000,6 +1044,15 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           )}
           {error && (
             <div className="mb-3 rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">{error}</div>
+          )}
+          {sendCap && (
+            <div role="alert" data-testid="send-cap-refusal" className="mb-3 rounded border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <div>{sendCap}</div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" onClick={scheduleTomorrow} className="rounded bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white">Schedule for tomorrow</button>
+                <button type="button" onClick={pickSmallerList} className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800">Pick a smaller list</button>
+              </div>
+            </div>
           )}
 
           {step === "channel" && !studioUpsell && (
@@ -1118,6 +1171,8 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
               <div>
                 <label className="block text-[10px] uppercase font-semibold text-slate-500 mb-1">Recipients (list)</label>
                 <select
+                  ref={listRef}
+                  data-tour="campaign-recipients"
                   value={listId}
                   onChange={(e) => setListId(e.target.value === "" ? "" : Number(e.target.value))}
                   className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm bg-white focus:border-[#EF6C33] focus:outline-none focus:ring-1 focus:ring-[#EF6C33]"

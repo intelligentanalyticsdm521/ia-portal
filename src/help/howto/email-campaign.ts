@@ -6,7 +6,8 @@ import type { HelpTopic } from "./types";
 // (Email Basic / Email Studio / SMS, Campaign name, Recipients (list), Subject,
 // From, Save draft, Schedule, Send now), src/components/spark/SparkCampaignWindow.tsx
 // and src/lib/campaignWindow.ts (Totals, Sends, What went out, Revisions, the
-// status buttons), 31 Oct 2026.
+// status buttons), 31 Oct 2026. 16 Nov 2026: Send now's send-limit refusal (Schedule for
+// tomorrow, Pick a smaller list) and the paused note (MOCKUP_EMAIL_SENDING_LIMITS_2026-11-10).
 export const TOPIC: HelpTopic = {
   id: "email-campaign",
   group: "spark",
@@ -31,7 +32,7 @@ export const TOPIC: HelpTopic = {
     "how do I see who opened my campaign",
   ],
   minutes: 5,
-  updated: "2026-11-11",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What a campaign is",
@@ -52,6 +53,7 @@ export const TOPIC: HelpTopic = {
         "Write the message under Body. For Email Studio, click Open Email Studio: it opens on the start screen every studio has (pick a ready-made email or one of your templates, or start blank). Design it in the Design Studio: Send me a test mails it to you exactly as a real send would, Save draft keeps it in the campaign, and Use this email brings it back to the campaign.",
         "Click Save draft to keep it without sending.",
         "When it is ready, click Schedule, pick the day and time, and click Confirm schedule; or click Send now. An email cannot be taken back once it goes.",
+        "If the send is bigger than what can still go out today, nothing is sent and the campaign says so: click Schedule for tomorrow, or Pick a smaller list. If your marketing email is paused, Send now is off and says Sending is paused for this business (see Email sending limits and a paused sender).",
       ],
     },
     {
