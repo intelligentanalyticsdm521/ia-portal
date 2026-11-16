@@ -55,6 +55,7 @@ function topicWords(t) {
     out.push([`sections[${i}].heading`, s.heading]);
     (s.text || []).forEach((x, j) => out.push([`sections[${i}].text[${j}]`, x]));
     (s.steps || []).forEach((x, j) => out.push([`sections[${i}].steps[${j}]`, x]));
+    (s.asks || []).forEach((x, j) => out.push([`sections[${i}].asks[${j}]`, x]));
   });
   return out;
 }

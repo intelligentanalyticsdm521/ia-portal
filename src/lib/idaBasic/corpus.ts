@@ -8,7 +8,7 @@
 //   title     the topic's title and short name (1.5)
 //   path      the menu path, "Digital Presence → Creative Studio → Social Hub" (1)
 //   body      the steps and paragraphs (1; "Good to know" sections 0.6)
-//   asks      the topic's ways people ask (0.6)
+//   asks      the topic's ways people ask (0.6), and the section's own ways (HowToSection.asks, 3)
 // plus the concepts its heading and title name (actions, objects), which the engine
 // matches against the question's entities (idaBasic/engine.ts).
 //
@@ -32,6 +32,8 @@ export interface SectionDoc {
   path: string;
   steps: string[];
   text: string[];
+  /** How an owner asks for exactly this job (HowToSection.asks). */
+  asks: string[];
   /** Actions, objects and products its heading (and for objects, its title) names. */
   actions: string[];
   objects: string[];
@@ -62,7 +64,7 @@ export interface Corpus {
   known: Set<string>;
 }
 
-export const FIELD_BOOST = Object.freeze({ heading: 4, title: 1.5, path: 1, body: 1, notesBody: 0.6, asks: 0.6 });
+export const FIELD_BOOST = Object.freeze({ heading: 4, title: 1.5, path: 1, body: 1, notesBody: 0.6, asks: 0.6, sectionAsks: 3 });
 
 /** "Steps: disconnect a social channel" -> "steps-disconnect-a-social-channel". */
 export function slug(s: string): string {
@@ -83,6 +85,14 @@ export function kindOf(heading: string): SectionKind {
 
 /** "Troubleshooting: social posts (social)" names its area in the AREA table; read by idaBasic/areas.ts. */
 export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
+  // 16 Nov 2026: the more specific areas come first, so "bills, receipts" is not the bank area and "booking and the customer portal" is not jobs.
+  [/\bforms?\b|qr code|survey/i, "forms"],
+  [/product|price|coupon|shipping/i, "catalog"],
+  [/portal|booking/i, "portal"],
+  [/\bbills\b|receipt|reconcil/i, "books"],
+  [/google listing|search results/i, "listings"],
+  [/design|picture/i, "studio"],
+  [/webhook|integration key/i, "api"],
   [/social|linkedin|facebook|instagram/i, "social"],
   [/email|campaign|newsletter/i, "email"],
   [/text|sms|phone/i, "texting"],
@@ -123,6 +133,7 @@ function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionD
     path: pathWords(t.path),
     steps: s.steps || [],
     text: s.text || [],
+    asks: s.asks || [],
     actions: headConcepts.filter((c) => ACTION_IDS.has(c)),
     headObjects: headConcepts.filter((c) => OBJECT_IDS.has(c)),
     overview: /-basics$|^find-your-way-around$/.test(t.id),
@@ -154,6 +165,7 @@ export function buildCorpus(topics: readonly HelpTopic[] = HELP_TOPICS): Corpus 
         for (const tok of tokens(text)) tf.set(tok, (tf.get(tok) || 0) + w);
       };
       add(headingText(t, s), FIELD_BOOST.heading);
+      if (s.asks?.length) add(s.asks.join(" . "), FIELD_BOOST.sectionAsks);
       add(`${t.title} ${t.short}`, FIELD_BOOST.title);
       add(t.path.join(" "), FIELD_BOOST.path);
       const bodyW = base.kind === "notes" ? FIELD_BOOST.notesBody : FIELD_BOOST.body;

@@ -170,7 +170,7 @@ export function resolve(text: string, turns: readonly Turn[], corpus: Corpus = b
 // -- 3. intent ------------------------------------------------------------------------------
 
 /** Trouble words. "Can't find" is a where-is, never a trouble. */
-export const TROUBLE = /\b(not working|n'?t working|not work|doesn'?t work|does not work|don'?t work|do not work|won'?t|will not|can'?t|can not|cannot|unable|error|errors|fail|failed|fails|failing|broken|broke|problem|problems|issue|issues|trouble|stuck|wrong|not showing|not going out|not posting|not sending|not loading|not coming|not getting|declined|bounced|bouncing|rejected|denied|spam|did(n'?t| not) help|never (got|came|arrived|went|posted|sent)|keeps? (failing|saying|showing|asking|logging)|bug|glitch|weird|stopped)\b/i;
+export const TROUBLE = /\b(not working|n'?t working|not work|doesn'?t work|does not work|don'?t work|do not work|won'?t|will not|can'?t|can not|cannot|unable|error|errors|fail|failed|fails|failing|broken|broke|problem|problems|issue|issues|trouble|stuck|wrong|not showing|not going out|not posting|not sending|not loading|not coming|not getting|declined|bounced|bouncing|rejected|denied|spam|did(n'?t| not) help|never (got|came|arrived|went|posted|sent)|keeps? (failing|saying|showing|asking|logging)|bug|glitch|weird|stopped|forgot|forgotten|is down|went down|(is|are) (empty|blank)|(looks?|look) wrong|goes? to the wrong|(isn'?t|is not|not) (arriving|collecting|available)|never went out|didn'?t go out)\b/i;
 const FIND_NOT_TROUBLE = /\b(can'?t|can not|cannot|could not|couldn'?t) (find|locate|see where)\b/i;
 export const DIDNT_WORK = /^(no+|nope|nah|still|it still|that did( not|n'?t) (work|help|fix)|did( not|n'?t) (work|help|fix)|not (fixed|working|yet)|same( thing| problem| issue| error)?|no luck|nothing (changed|happened)|that did nothing|still (not|broken|the same|failing|nothing)|tried (that|it)|done that|already did|i did that)\b/i;
 export const IT_WORKED = /^(yes|yep|yeah|that (worked|fixed it|did it|helped)|it worked|it'?s working|fixed|works now|all good|perfect|great|thanks?|thank you|got it)\b/i;
@@ -215,6 +215,19 @@ export function setSemanticWeight(w: number): void { semanticWeight = Math.max(0
 
 const K1 = 1.2;
 const B = 0.6;
+
+/** Each heading word the question did not say, past two, scales a section's score by this (a narrow job fits a plain ask less). */
+export const HEAD_EXTRA_FACTOR = 0.93;
+let headExtraFactor = HEAD_EXTRA_FACTOR;
+/** For the mutation test: run with another factor (1 = the rule is off). */
+export function setHeadExtraFactor(f: number): void { headExtraFactor = Number.isFinite(f) ? f : HEAD_EXTRA_FACTOR; }
+const HEAD_WORDS = new Map<string, string[]>();
+/** A section's heading as content words (and concept tokens), cached. */
+function headWords(d: SectionDoc): string[] {
+  let w = HEAD_WORDS.get(d.id);
+  if (!w) { w = [...new Set(tokens(d.label))]; HEAD_WORDS.set(d.id, w); }
+  return w;
+}
 
 /** BM25F over the sections, then the entity matches. */
 export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { intent?: BasicIntent; limit?: number } = {}): Hit[] {
@@ -278,6 +291,11 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
       s *= 1 + 0.12 * Math.max(0, 3 - d.order) / 3;
       // A product's overview points the way; the topic's own How To holds the steps.
       if (d.overview && d.kind !== "trouble") s *= 0.8;
+      // A narrow job ("add your first contacts when the list is empty") answers a plain ask ("add a contact") a little less
+      // than the section whose heading is just that ask: every heading word the question never said counts against it.
+      const said = new Set(qt);
+      const extraHead = headWords(d).filter((w) => !said.has(w)).length;
+      if (extraHead > 2) s *= Math.pow(headExtraFactor, extraHead - 2);
     }
     // "Where is X": the topic's first sections say where it lives and what it holds.
     if (opts.intent === "whereis") s *= d.order <= 1 ? 1.4 : d.kind === "notes" ? 0.7 : 1;

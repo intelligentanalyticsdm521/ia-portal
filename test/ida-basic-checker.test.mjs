@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 import { evaluate, grade, INDEX } from "../scripts/ida-basic-eval.mjs";
 import { loadBank, trainedModel } from "../scripts/train-ida-basic.mjs";
 import { basicRoute, withLiveState, TICKET_LABEL, DIDNT_WORK_LABEL, FIXED_LABEL } from "../src/lib/idaBasic/route.ts";
-import { idaBasic, resolve, intentOf } from "../src/lib/idaBasic/engine.ts";
+import { idaBasic, resolve, intentOf, setHeadExtraFactor, HEAD_EXTRA_FACTOR } from "../src/lib/idaBasic/engine.ts";
 import { buildCorpus } from "../src/lib/idaBasic/corpus.ts";
 import { AREAS } from "../src/lib/idaBasic/areas.ts";
 import { anonymize, logBody } from "../src/lib/idaBasic/misses.ts";
@@ -38,15 +38,17 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g
 const DEPS = { index: INDEX, features: null, flowNames: [], business: "Intelligent Analytics" };
 
 /** The floors the checker holds (raise them as the bank grows; never lower one to pass). */
-const FLOOR_ALL = 0.94;
-const FLOOR_HELD_OUT = 0.9;
+const FLOOR_ALL = 0.95;
+const FLOOR_HELD_OUT = 0.95;
 
 describe("1. the question bank", () => {
   const r = evaluate(DEPS);
   test(`the bank has at least 150 real questions across every area (${r.total})`, () => {
     assert.ok(r.total >= 150, String(r.total));
     const areas = new Set(loadBank().map((q) => (q.expect.startsWith("trouble:") ? q.expect : q.expect.split("#")[0])));
-    for (const need of ["creative-studio-posts", "choose-your-plans", "team-roles-agency", "jobs-scheduling", "invoices-getting-paid", "bank-inbox", "reports-close-month", "email-campaign", "contacts-companies", "first-lead-run", "design-studio-web-page", "argus-permissions", "trouble:social", "trouble:payments", "trouble:bank", "trouble:website", "trouble:email", "trouble:jobs", "trouble:signin", "data:today", "channel"]) {
+    for (const need of ["creative-studio-posts", "choose-your-plans", "team-roles-agency", "jobs-scheduling", "invoices-getting-paid", "bank-inbox", "reports-close-month", "email-campaign", "contacts-companies", "first-lead-run", "design-studio-web-page", "argus-permissions", "trouble:social", "trouble:payments", "trouble:bank", "trouble:website", "trouble:email", "trouble:jobs", "trouble:signin", "data:today", "channel",
+      // 16 Nov 2026 (D-HELP-COVERAGE-ALL-SCREENS): the areas added with the rest of the screens
+      "trouble:forms", "trouble:catalog", "trouble:portal", "trouble:books", "trouble:listings", "trouble:studio", "trouble:api"]) {
       assert.ok(areas.has(need), `the bank asks about ${need}`);
     }
   });
@@ -57,7 +59,7 @@ describe("1. the question bank", () => {
     assert.ok(r.top1HeldOut >= FLOOR_HELD_OUT, JSON.stringify(r.misses.filter((m) => m.split === "test"), null, 1));
   });
   test("every miss is a \"Do you mean\" between two real places, or a known hard one (listed here)", () => {
-    const KNOWN_HARD = new Set(["how do I change a page on my website", "how do I make a proposal by asking IDA", "how do I start a project in ask ida", "how do I build a page on my website"]);
+    const KNOWN_HARD = new Set(["how do I make a proposal by asking IDA", "how do I build a page on my website"]);
     for (const m of r.misses) assert.ok(m.got === "choose" || KNOWN_HARD.has(m.q), `${m.q}: want ${m.expect}, got ${m.got}`);
   });
   test("the committed intent model is the one the training split makes (scripts/train-ida-basic.mjs)", () => {
@@ -213,6 +215,38 @@ describe("5. what should I work on today", () => {
   test("nothing waiting: said plainly", async () => {
     const a = await todayAnswer({ lumenGet: async () => ({ total: 0, data: [] }), flows: null, usage: null, features: null, needsYou: async () => 0 }, INDEX);
     assert.match(a.text, /^Nothing is waiting on you right now/);
+  });
+});
+
+describe("5b. every screen's How To is asked about (D-HELP-COVERAGE-ALL-SCREENS, 16 Nov 2026)", () => {
+  const bank = loadBank();
+  const corpus = buildCorpus();
+  test("every troubleshooting area (but the two that only point at the ticket) has a question worded as a problem", () => {
+    for (const key of Object.keys(AREAS).filter((k) => k !== "connections" && k !== "general")) {
+      const qs = bank.filter((b) => b.expect === `trouble:${key}`);
+      assert.ok(qs.length >= 1, `${key}: no trouble question`);
+    }
+  });
+  test("every section named by a bank question exists (a renamed heading fails here, not in production)", () => {
+    const bad = bank.filter((b) => b.expect.includes("#") && !corpus.byId.has(b.expect)).map((b) => `${b.q} -> ${b.expect}`);
+    assert.deepEqual(bad, []);
+  });
+  test("the How To sections added for every screen are each asked at least twice", () => {
+    const asked = new Map();
+    for (const b of bank) if (b.expect.includes("#")) asked.set(b.expect, (asked.get(b.expect) || 0) + 1);
+    const missing = corpus.docs
+      .filter((d) => d.kind === "steps" && /^(steps|where to find):/i.test(d.heading) && d.asks?.length)
+      .filter((d) => (asked.get(d.id) || 0) < 2)
+      .map((d) => d.id);
+    assert.deepEqual(missing, []);
+  });
+  test("the narrow-job rule matters: with it off the bank loses a question (mutation)", () => {
+    const on = evaluate(DEPS);
+    try {
+      setHeadExtraFactor(1);
+      const off = evaluate(DEPS);
+      assert.ok(off.misses.length > on.misses.length, `on ${on.misses.length}, off ${off.misses.length}`);
+    } finally { setHeadExtraFactor(HEAD_EXTRA_FACTOR); }
   });
 });
 

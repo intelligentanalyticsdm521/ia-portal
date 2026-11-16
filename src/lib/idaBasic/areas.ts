@@ -30,6 +30,14 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   account: { key: "account", label: "your plan and billing", section: "choose-your-plans#troubleshooting-your-plan-and-billing" },
   connections: { key: "connections", label: "connected accounts", section: "find-your-way-around#get-help-open-a-support-ticket" },
   ida: { key: "ida", label: "Ask IDA", section: "ask-ida#troubleshooting-when-ida-s-answer-did-not-fix-it" },
+  // 16 Nov 2026 (D-HELP-COVERAGE-ALL-SCREENS): the areas the first 16 left out.
+  forms: { key: "forms", label: "forms, QR codes and surveys", section: "spark-basics#troubleshooting-forms-qr-codes-and-surveys" },
+  catalog: { key: "catalog", label: "products, prices and coupons", section: "oliver-basics#troubleshooting-products-prices-and-coupons" },
+  portal: { key: "portal", label: "booking and the customer portal", section: "booking-customer-portal#troubleshooting-booking-and-the-customer-portal" },
+  books: { key: "books", label: "bills, receipts and reconciling", section: "stella-basics#troubleshooting-bills-receipts-and-reconciling" },
+  listings: { key: "listings", label: "your Google listing and search results", section: "arion-basics#troubleshooting-your-google-listing-and-search-results" },
+  studio: { key: "studio", label: "designs and pictures", section: "media-studio-logo#troubleshooting-designs-and-pictures" },
+  api: { key: "api", label: "webhooks and integration keys", section: "argus-basics#troubleshooting-webhooks-and-integration-keys" },
   general: { key: "general", label: "the platform", section: "find-your-way-around#get-help-open-a-support-ticket" },
 });
 
