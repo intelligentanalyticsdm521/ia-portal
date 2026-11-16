@@ -254,7 +254,7 @@ export const PLAN_PRICING_STEP: JourneyStep = {
     [
       { targetSelector: '[data-plan-card]', advance: "next", waitForMs: 8000, title: "One card for each product", body: "Each card shows the plan you are on, what it costs a month, and one line under it: when it renews, that it ends, or that it is not bought yet. Add a product from its card; Remove asks first, and the product stays on until the date its line shows.", placement: "right" },
       { targetSelector: '[data-plan-card]', advance: "next", waitForMs: 4000, title: "Manage plan is where the limits are", body: "Manage plan opens that product's own plan page. At the top, Live usage shows how much of the month you have used (users, storage, contacts and so on) and resets on the 1st. Below it are the four plans side by side with what each includes. This practice does not press it: changing a plan is your own step.", placement: "right" },
-      { targetSelector: '[data-oliver-addons]', advance: "next", waitForMs: 4000, title: "Add-ons are bought here", body: "OLIVER add-ons sit under the product cards. Each one shows its price a month, what is included, what extra use costs, and Subscribe (it opens Stripe's payment page) or Cancel at period end. This practice does not press them: subscribing charges your card.", placement: "top" },
+      { targetSelector: '[data-addons]', advance: "next", waitForMs: 4000, title: "Add-ons are bought here", body: "Add-ons sit under the product cards: one card for OLIVER, ARION and SPARK, each add-on with its price a month and one button. Add and Change show the price before anything is charged. This practice does not press them.", placement: "top", whenMissing: "Add-ons show here once your business has OLIVER, ARION or SPARK." },
     ],
   ),
   onPage: [
@@ -262,7 +262,31 @@ export const PLAN_PRICING_STEP: JourneyStep = {
     { title: "Manage plan", body: "Opens that product's own plan page: Live usage at the top (what you have used this month, reset on the 1st), then the four plans side by side. The limits that differ by plan are users, storage, contacts, emails, price book items and document designs. At a limit, the next upload, import or send says so, and what you already have stays.", targetSelector: '[data-plan-card]', placement: "right" },
     { title: "Payment method and invoices", body: "On each product's card, Payment method & invoices opens our payment page in a new tab: your card, and every invoice we have sent you. Only a business admin sees the button.", targetSelector: '[data-plan-card]', placement: "right" },
     { title: "The SPARK card", body: "SPARK shows Free, or your features and volume (for example Pro, 25k volume), what each part costs and the total a month, and this month's emails, contacts and texts. On Free it says where replies go and offers See paid plans. With no SPARK yet it offers Start SPARK Free (no card) and See plans.", targetSelector: '[data-plan-card="spark"]', placement: "right", whenMissing: "The SPARK card shows once the page has loaded your plan." },
-    { title: "Add-ons", body: "OLIVER add-ons (such as texting for your jobs) are bought here, each its own monthly subscription on top of your plan. The IDA Shop (shop and donations) comes with ARION Pro; on Free and Standard it is an add-on that is coming soon. The Client Experience add-on is retired: the customer portal look and your own domain are on Invoicing & Administration, Customers, Customer & Crew Portals, Edit portal.", targetSelector: '[data-oliver-addons]', placement: "top", whenMissing: "OLIVER add-ons show here once your business has OLIVER." },
+    { title: "Add-ons", body: "Extras for the products you have, one card each for OLIVER, ARION and SPARK: extra users, storage, Booking pages, the custom domain (one purchase covers your website and SPARK), mailboxes and senders, Digital Marketing, the IDA Shop, Newsletter Studio and texts. Each goes on your plan's monthly bill. Included in your plan, Comes with and Coming soon say why there is no button. The Client Experience add-on is retired: the customer portal look and your own domain are on Invoicing & Administration, Customers, Customer & Crew Portals, Edit portal.", targetSelector: '[data-addons]', placement: "top", whenMissing: "Add-ons show here once your business has OLIVER, ARION or SPARK." },
+  ],
+};
+
+// Add-ons (item 3.8, walks/MOCKUP_ADDON_PURCHASE_2026-11-10, built 16 Nov 2026): Plan & Pricing > Add-ons,
+// the Tour and Self Guided of the How To "Add or remove an add-on" (help/howto/buy-add-ons.ts). The practice
+// opens Add (it only shows the price) and stops before the button that buys: that is the person's own step.
+export const ADDONS_STEP: JourneyStep = {
+  ...step(
+    "settings_addons",
+    "Add-ons",
+    "/app/settings/plan-pricing#addons",
+    "Add-ons: extras for the products you have",
+    "Under your product cards on Plan & Pricing: one card for OLIVER, ARION and SPARK with every add-on, its price a month and one button. Add or Change shows what is charged today and each month before anything is charged. Remove shows what comes off your next bill, or the date it ends.",
+    "Your account",
+    [
+      { targetSelector: '[data-addons-card]', advance: "next", waitForMs: 8000, title: "One card for each product", body: "Each add-on says what it gives you and its price a month. Included in your plan: you have it already. Comes with: a higher plan has it. Coming soon: not for sale yet. Add the custom domain first: a mailbox needs your own domain.", placement: "top", whenMissing: "Add-ons show here once your business has OLIVER, ARION or SPARK." },
+      { targetSelector: '[data-addon-action="add"]', advance: "click", waitForMs: 6000, title: "Press Add", body: "Press Add on any add-on. Nothing is charged: the next window only shows the price.", placement: "left", whenMissing: "Every add-on here is on your plan or not for sale yet, so there is nothing to add." },
+      { targetSelector: '[data-addon-dialog]', advance: "next", waitForMs: 6000, title: "The price before anything is charged", body: "Today: what is charged now for the rest of this billing period, on the card on your plan. Then what it costs each month from your next bill. With no plan to add it to, you enter your card on the next page. For more than one, use the minus and plus.", placement: "left" },
+      { targetSelector: '[data-addon-confirm]', advance: "next", waitForMs: 4000, title: "The button that buys is your step", body: "It charges the amount it shows, so this practice does not press it. If the price changed, or the window sat open 15 minutes, nothing is charged and the new price shows. Press Cancel to close.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "Add-ons", body: "One card for OLIVER, ARION and SPARK: each add-on, what it gives you, its price a month and one button.", targetSelector: '[data-addons-card]', placement: "top", whenMissing: "Add-ons show here once your business has OLIVER, ARION or SPARK." },
+    { title: "Your plan changed", body: "When a new plan includes an add-on you pay for, or no longer fits it, a note says so here with Remove. Nothing is removed for you.", targetSelector: '[data-addons-notices]', placement: "top", whenMissing: "No add-on needs a look after a plan change." },
   ],
 };
 
@@ -282,12 +306,14 @@ export const SPARK_PLAN_STEP: JourneyStep = {
       { targetSelector: '[data-spark-free]', advance: "next", waitForMs: 8000, title: "Free", body: "500 contacts and 1,000 emails a month, no card. No inbox and no texts: replies go to your own email. Your plan shows on this card when you are on Free.", placement: "bottom" },
       { targetSelector: '#spark-volume-range', advance: "next", waitForMs: 4000, title: "1. How much you send", body: "The slider sets your emails, contacts and texts a month, and the price beside it. Texts send on Pro and Business.", placement: "bottom" },
       { targetSelector: '[data-spark-tier="pro"]', advance: "next", waitForMs: 4000, title: "2. Which features", body: "Standard is included. Pro and Business are a flat monthly amount on top, for features only. Your plan is marked on the card you have.", placement: "top" },
+      { targetSelector: '[data-spark-past-plan]', advance: "next", waitForMs: 4000, title: "Past your plan this month", body: "Under this month's usage: anything past what your plan includes, counted in blocks of 1,000 (postcards one by one), and what it adds to your next bill. Until billing for it starts, it says Not billed yet.", placement: "bottom", whenMissing: "This shows once your SPARK usage for the month has been read." },
       { targetSelector: '[data-spark-total]', advance: "next", waitForMs: 4000, title: "Your new price", body: "Adds the volume, the features and any Lead Generation card, and says what you pay now. Monthly or Yearly at the top switches every price.", placement: "top" },
       { targetSelector: '[data-spark-save]', advance: "next", waitForMs: 4000, title: "Save change is your step", body: "Save change (Upgrade on Free, Move to Free for Free) changes your real plan, so this practice does not press it. You see the exact amount before anything is charged.", placement: "top" },
     ],
   ),
   onPage: [
     { title: "Free", body: "500 contacts and 1,000 emails a month, no card, no inbox and no texts. Replies go to your own email address.", targetSelector: '[data-spark-free]', placement: "bottom" },
+    { title: "Past your plan", body: "What you used past your plan this month: emails and contacts in blocks of 1,000, postcards one by one, and the total for your next bill, or Not billed yet while billing for it is coming soon.", targetSelector: '[data-spark-past-plan]', placement: "bottom", whenMissing: "This shows once your SPARK usage for the month has been read." },
     { title: "1. How much you send", body: "The slider: each stop sets your emails, contacts and texts a month and its price.", targetSelector: '#spark-volume-range', placement: "bottom" },
     { title: "2. Which features", body: "Standard is included; Pro and Business are a flat monthly amount on top, for features only.", targetSelector: '[data-spark-tier="standard"]', placement: "top" },
     { title: "The total", body: "Your new price, and what you pay now. A change is prorated on your next bill; moving to Free waits for the end of the period you paid for, and your contacts stay.", targetSelector: '[data-spark-total]', placement: "top" },
@@ -331,6 +357,7 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   step("settings_business_profile", "Business Profile", "/app/settings/business-profile", "Business Profile: name, address, phone, logo", "The details that show on your emails, invoices and pages. Change them here once."),
   step("settings_brand_identity", "Brand Identity", "/app/settings/brand-identity", "Brand Identity: your look everywhere", "Your logo, colors, fonts, voice and tagline. Designs, emails and images use them."),
   PLAN_PRICING_STEP,
+  ADDONS_STEP,
   SPARK_PLAN_STEP,
   ...PICK_PLANS_STEPS,
   step("settings_usage_plan", "AI and agent usage", "/app/settings/usage-plan", "AI and agent usage: this month's meter", "How much of this month's AI and agent usage you have used, what each agent used, boosts and bigger plans, and switching agents on. At 100% work waits; nothing is charged automatically."),

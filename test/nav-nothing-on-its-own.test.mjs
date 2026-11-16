@@ -142,7 +142,9 @@ describe("3. the groups say what they hold", () => {
     assert.match(router, /if \(serviceKey === 'oliver_addons'\) \{\s*return <Navigate to="\/app\/settings\/plan-pricing#oliver-addons" replace \/>;/);
     assert.doesNotMatch(router, /case 'oliver_addons'/);
     const plan = strip(read("src/pages/settings/SettingsRoutes.tsx"));
-    assert.match(plan, /\{ownedProducts\.has\('oliver'\) && \(\s*<div className="mt-6 border-t pt-5">\s*<OliverAddonsPanel \/>/);
+    // 16 Nov 2026 (item 3.8): every product's add-ons, AddonsSection, which keeps the #oliver-addons address.
+    assert.match(plan, /<div className="mt-6 border-t pt-5">\s*<AddonsSection \/>/);
+    assert.match(read("src/components/billing/AddonsSection.tsx"), /id="oliver-addons"/);
     assert.equal(existsSync(path.join(ROOT, "src/pages/oliver/OliverAddonsPage.tsx")), false);
   });
   test("ARGUS (11 Nov 2026, approved Settings > IDA): Workflows first, then Connections and Insights; the agents are Settings > IDA's; the chat is Ask IDA's own rail entry", () => {
