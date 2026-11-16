@@ -13,7 +13,7 @@ import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { IadmModal } from "../../components/IadmModal";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import {
-  PAY_WORDS, CADENCE_OPTIONS, METHOD_OPTIONS, EXTRA_KIND_OPTIONS, HOURS_RULES, money, hrs, jobLabel, defaultPaid, dateWords,
+  PAY_WORDS, CADENCE_OPTIONS, METHOD_OPTIONS, EXTRA_KIND_OPTIONS, HOURS_RULES, money, hrs, jobLabel, defaultPaid, dateWords, payAmountField,
   type PayEstimate, type PayPerson, type PayLine, type BankCheck, type Cadence,
 } from "../../lib/payEstimate";
 import {
@@ -167,7 +167,9 @@ function AdjustDrawer({ est, person, onClose, busy, api, act }: {
   const [hours, setHours] = useState<Record<string, string>>(() =>
     Object.fromEntries(editable.map((l) => [l.assignment_id, l.counted || l.source !== "scheduled" && l.source !== "none" && l.source !== "check" ? String(l.hours) : ""])));
   const [why, setWhy] = useState("");
-  const [rate, setRate] = useState(person.rate != null ? person.rate.toFixed(2) : "");
+  // The amount the person's pay type uses (hourly rate, per job, percent or salary; Brandon 16 Nov 2026).
+  const amountField = payAmountField(person as Parameters<typeof payAmountField>[0]);
+  const [rate, setRate] = useState(amountField.value);
   const [scope, setScope] = useState<"period" | "from_now_on">("period");
   const [kind, setKind] = useState<"bonus" | "reimbursement" | "other">("bonus");
   const [amount, setAmount] = useState("");
@@ -189,8 +191,8 @@ function AdjustDrawer({ est, person, onClose, busy, api, act }: {
       .map((l) => ({ assignment_id: l.assignment_id, hours: hours[l.assignment_id] === "" ? null : hours[l.assignment_id] }));
     const ok = await act(async () => {
       if (changes.length) await api.patch("/pay-estimate/hours", { start: p0, worker_id: person.worker_id, changes, note: why || null });
-      if (rate && (person.rate == null || Number(rate) !== person.rate || scope === "from_now_on")) {
-        await api.put("/pay-estimate/rate", { start: p0, worker_id: person.worker_id, rate, scope, note: why || null });
+      if (rate && (rate !== amountField.value || scope === "from_now_on")) {
+        await api.put("/pay-estimate/rate", { start: p0, worker_id: person.worker_id, amount: rate, scope, note: why || null });
       }
       if (amount.trim()) await api.post("/pay-estimate/lines", { start: p0, worker_id: person.worker_id, kind, amount, note: note || null });
       if (person.type === "employee" && salaried !== person.salaried) await api.put("/pay-estimate/salaried", { start: p0, worker_id: person.worker_id, salaried });
@@ -237,15 +239,16 @@ function AdjustDrawer({ est, person, onClose, busy, api, act }: {
             <span style={label}>Why (optional, kept in the history)</span>
             <input style={input} value={why} disabled={locked} onChange={(e) => setWhy(e.target.value)} />
           </label>
-          <h5 style={h5}>Rate</h5>
+          <h5 style={h5}>{person.pay_type && person.pay_type !== "hourly" ? `Pay: ${person.pay_type_words}` : "Rate"}</h5>
           <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-            <span style={label}>Hourly rate</span>
+            <span style={label}>{amountField.label}</span>
             <input style={input} inputMode="decimal" value={rate} disabled={locked} onChange={(e) => setRate(e.target.value)} data-tour="pay-estimate-rate" />
           </label>
           <div style={{ display: "flex", flexDirection: "column", gap: 5, fontSize: 12 }}>
             <label><input type="radio" name="pe-scope" checked={scope === "period"} disabled={locked} onChange={() => setScope("period")} /> This pay period only</label>
             <label><input type="radio" name="pe-scope" checked={scope === "from_now_on"} disabled={locked} onChange={() => setScope("from_now_on")} /> From now on (also changes {person.first_name}'s rate on Workers)</label>
           </div>
+          <div style={faint}>Pay type: {person.pay_type_words || "Hourly"}. The pay type is set on Team &gt; Workers.</div>
           <h5 style={h5}>Add a line</h5>
           <div style={rowf}>
             <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -274,7 +277,7 @@ function AdjustDrawer({ est, person, onClose, busy, api, act }: {
               ))}
             </div>
           )}
-          {person.type === "employee" && (
+          {person.type === "employee" && (person.pay_type || "hourly") === "hourly" && (
             <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12 }}>
               <input type="checkbox" checked={salaried} disabled={locked} onChange={(e) => setSalaried(e.target.checked)} data-tour="pay-estimate-salaried" />
               <span>Salaried: no overtime for {person.first_name}</span>

@@ -44,6 +44,17 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "How each person is paid (pay type)",
+      text: [
+        "You set each person's pay type on their row in Workers: Hourly (hours on your jobs x the rate, the default), Per job (a flat amount for each finished job, or a percent of the job's invoice total) or Salary (a fixed amount each pay period, no overtime). Contractors can be Hourly or Per job, not Salary.",
+        "Pay estimate pays each person by their type and shows it under their name. A per-job person's jobs each show what they pay; a job pays once it is finished, and a percent needs the job's invoice. A pay period keeps the pay type and amount it started with; in Adjust you change the amount for this pay period only, or from now on.",
+      ],
+      steps: [
+        "Open Invoicing & Administration → Team → Workers and click a person.",
+        "Pick their Pay type. For Per job choose a flat amount or a percent and enter it; for Salary enter the amount for a pay period. Press Save.",
+      ],
+    },
+    {
       heading: "Which hours count",
       text: [
         "1. Hours logged on the job count first: logged by the worker in the crew app, or entered by the office on the job. 2. Else the job's start and finish times, unless that is over 12 hours, or a one-day job that crosses midnight: those show Check and are not counted until you fix them. 3. Else the scheduled time, which is never counted until you click Use. A worker taken off the job is not counted.",

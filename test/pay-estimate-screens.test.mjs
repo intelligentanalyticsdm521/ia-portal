@@ -201,3 +201,36 @@ test("a consultant without the business's yes sees Hidden, never an amount; the 
   assert.ok(topicById("pay-estimate").sections.some((x) => x.heading === "Your consultant and pay"));
   assert.match(JSON.stringify(topicById("team-roles-agency")), /Let my consultant see pay on Pay estimate/);
 });
+
+// ── Pay type per worker (Brandon 16 Nov 2026: "set per employee by the client") ───────────────
+import { PAY_TYPE_OPTIONS, payTypesFor, workerPayWords, payAmountField } from "../src/lib/payEstimate.ts";
+
+test("Workers: Pay type is set per person; contractors are Hourly or Per job; the list shows the pay", () => {
+  assert.deepEqual(PAY_TYPE_OPTIONS.map((o) => o.label), ["Hourly", "Per job", "Salary"]);
+  assert.deepEqual(payTypesFor("contractor").map((o) => o.value), ["hourly", "per_job"]);
+  assert.deepEqual(payTypesFor("employee").map((o) => o.value), ["hourly", "per_job", "salary"]);
+  assert.equal(workerPayWords({ hourly_rate: 28 }), "$28.00/hr");
+  assert.equal(workerPayWords({ pay_type: "per_job", pay_per_job_mode: "flat", pay_per_job_amount: 150 }), "$150.00 per job");
+  assert.equal(workerPayWords({ pay_type: "per_job", pay_per_job_mode: "percent", pay_per_job_percent: 10 }), "10% of the invoice");
+  assert.equal(workerPayWords({ pay_type: "salary", pay_salary_amount: 1800 }), "$1,800.00 a pay period");
+  assert.equal(workerPayWords({ pay_type: "salary" }), null);
+  const w = read("src/pages/oliver/OliverWorkersPage.tsx");
+  assert.match(w, /<Field label="Pay type">/);
+  assert.match(w, /payTypesFor\(worker\.type\)\.map/);
+  assert.match(w, /\.\.\.payChanges\(worker!, loadedPay\),/, "an edit sends pay only when it changed (only an admin may set pay)");
+});
+
+test("Pay estimate: the type on the row, per-job line pay, and Adjust edits the amount the type uses", () => {
+  const parts = read("src/pages/oliver/PayEstimateParts.tsx");
+  assert.match(parts, /\{p\.pay_type_words \|\| "Hourly"\}/);
+  assert.match(parts, /This job pays/);
+  assert.equal(payAmountField({ pay_type: "salary", rate: null, pay: { salary_amount: 1800 } }).label, "Salary for a pay period");
+  assert.equal(payAmountField({ pay_type: "per_job", rate: null, pay: { per_job_mode: "percent", per_job_percent: 10 } }).value, "10");
+  assert.equal(payAmountField({ pay_type: "hourly", rate: 28 }).value, "28.00");
+  const page = read("src/pages/oliver/OliverPayEstimatePage.tsx");
+  assert.match(page, /api\.put\("\/pay-estimate\/rate", \{ start: p0, worker_id: person\.worker_id, amount: rate, scope/);
+  assert.match(page, /\(person\.pay_type \|\| "hourly"\) === "hourly" && \(/, "the salaried switch is for hourly pay only");
+  const steps = new Map(ALL_JOURNEYS.flatMap((j) => j.steps).map((s) => [s.id, s]));
+  assert.ok(steps.get("oliver.oliver_workers").onPage.some((o) => o.title === "How each person is paid"));
+  assert.ok(topicById("pay-estimate").sections.some((x) => x.heading === "How each person is paid (pay type)"));
+});
