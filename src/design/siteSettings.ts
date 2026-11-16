@@ -80,9 +80,71 @@ export function siteBrandKit(kit: BrandKit, site: { settings?: SiteSettings } | 
   return { ...kit, colours, fonts, ...(logo ? { logo_url: logo } : {}) };
 }
 
+/** One row of opening hours (B3): days of the week, opening and closing time (24 hour, "09:00"). */
+export interface SiteSearchHours {
+  days: string[];
+  opens: string;
+  closes: string;
+}
+
+/**
+ * Site settings > Business details for search (studio build B3, approved 15 Nov 2026): what the home page tells
+ * search engines about the business, beyond its name and logo (arion-api lib/sitePublish/structuredData.js). Never a
+ * street address. The email goes only with showEmail on AND a page of the website showing it; the phone only when
+ * a page shows it.
+ */
+export interface SiteSearchBusiness {
+  phone?: string;
+  hours?: SiteSearchHours[];
+  areaServed?: string;
+  city?: string;
+  state?: string;
+  /** Social profiles (sameAs): https links the business gives, first filled from the website's Social icons. */
+  sameAs?: string[];
+  showEmail?: boolean;
+}
+
+export interface SiteSearch {
+  /** About this business, for AI tools (B1): two to four sentences at the top of llms.txt. */
+  about?: string;
+  business?: SiteSearchBusiness;
+}
+
+export const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+
+/** The day choices for a row of opening hours. */
+export const DAY_CHOICES: readonly { label: string; days: readonly string[] }[] = [
+  { label: "Monday to Friday", days: DAY_NAMES.slice(0, 5) },
+  { label: "Monday to Saturday", days: DAY_NAMES.slice(0, 6) },
+  { label: "Every day", days: DAY_NAMES },
+  { label: "Saturday and Sunday", days: DAY_NAMES.slice(5) },
+  ...DAY_NAMES.map((d) => ({ label: d, days: [d] })),
+];
+
+/** The website's Social icons links (https only, in page order): what Social profiles starts from. */
+export function socialLinksOf(site: Pick<DesignSite, "header" | "footer" | "pages"> & { parts?: { sections?: unknown }[] }): string[] {
+  const out: string[] = [];
+  const walk = (v: unknown) => {
+    if (Array.isArray(v)) { v.forEach(walk); return; }
+    if (!v || typeof v !== "object") return;
+    const w = v as { type?: unknown; content?: { links?: unknown }; children?: unknown; sections?: unknown; columns?: unknown; widgets?: unknown };
+    if (w.type === "social-icons" && Array.isArray(w.content?.links)) {
+      for (const l of w.content!.links as { link?: { href?: unknown } }[]) {
+        const h = typeof l?.link?.href === "string" ? l.link.href.trim() : "";
+        if (/^https:\/\/[^\s"<>]+$/i.test(h) && !out.includes(h)) out.push(h);
+      }
+    }
+    for (const k of ["children", "sections", "columns", "widgets"] as const) if (w[k]) walk(w[k]);
+  };
+  walk(site.footer); walk(site.header); walk(site.parts ?? []); walk(site.pages);
+  return out;
+}
+
 export interface SiteSettings {
   /** This website's own Brand kit (G2). Absent = the business's. */
   brand?: SiteBrand;
+  /** Search engines and AI tools (studio builds B1 and B3). Absent = nothing extra. */
+  search?: SiteSearch;
   /**
    * Site icon (the browser tab's icon, the phone's home-screen icon; design/siteIcon.ts). Absent = the
    * business's Brand kit icon when there is one, else none.

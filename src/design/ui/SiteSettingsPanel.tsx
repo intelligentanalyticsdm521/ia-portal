@@ -7,7 +7,7 @@ import { useState } from "react";
 import { FONT_CHOICES, fontChoice } from "../fonts";
 import type { SiteIcon } from "../siteIcon";
 import { drawSiteIcon } from "./siteIconDraw";
-import { GLOBAL_COLOR_TOKENS, SITE_BRAND_COLORS, type SiteBrand, type SiteSettings } from "../siteSettings";
+import { DAY_CHOICES, GLOBAL_COLOR_TOKENS, SITE_BRAND_COLORS, type SiteBrand, type SiteSearch, type SiteSearchBusiness, type SiteSearchHours, type SiteSettings } from "../siteSettings";
 import type { BrandKit } from "../../lib/brandKit";
 import { ColorPick, Group, NumberIn, h4 } from "./StyleControls";
 import { field, label, smallBtn, type PickImage } from "./SlotEditors";
@@ -81,6 +81,85 @@ export function SiteBrandFields({ brand, kit, onChange, pickImage }: { brand: Si
   );
 }
 
+const hoursLabel = (days: string[]) => DAY_CHOICES.find((c) => c.days.length === days.length && c.days.every((d, i) => d === days[i]))?.label ?? "";
+
+/**
+ * Site settings > Business details for search (studio build B3) and About this business, for AI tools (B1),
+ * MOCKUP_IA_SEO_PAGE_2026-11-15 approved 15 Nov 2026. What the home page tells search engines about the business,
+ * and the words at the top of the website's llms.txt. Empty = nothing extra.
+ */
+export function SiteSearchFields({ search, siteLinks = [], onChange }: { search: SiteSearch | undefined; siteLinks?: string[]; onChange: (s: SiteSearch | undefined) => void }) {
+  const biz = search?.business ?? {};
+  const hours = biz.hours ?? [];
+  const put = (patch: Partial<SiteSearch>) => {
+    const next: Record<string, unknown> = { ...(search ?? {}), ...patch };
+    for (const k of Object.keys(next)) if (next[k] === undefined || next[k] === "") delete next[k];
+    onChange(Object.keys(next).length ? (next as SiteSearch) : undefined);
+  };
+  const putBiz = (patch: Partial<SiteSearchBusiness>) => {
+    // The first detail typed brings the website's own social links with it (only links the business gave).
+    const start: SiteSearchBusiness = search?.business ? {} : siteLinks.length ? { sameAs: siteLinks } : {};
+    const next: Record<string, unknown> = { ...start, ...biz, ...patch };
+    for (const k of Object.keys(next)) {
+      const v = next[k];
+      if (v === undefined || v === "" || v === false || (Array.isArray(v) && !v.length)) delete next[k];
+    }
+    put({ business: Object.keys(next).length ? (next as SiteSearchBusiness) : undefined });
+  };
+  const setRow = (i: number, patch: Partial<SiteSearchHours>) => putBiz({ hours: hours.map((h, j) => (j === i ? { ...h, ...patch } : h)) });
+  const links = (biz.sameAs ?? []).join("\n");
+  const newLinks = siteLinks.filter((l) => !(biz.sameAs ?? []).includes(l));
+  return (
+    <>
+      <Group title="Business details for search" testId="ds-site-search-business">
+        <span style={{ fontSize: 12, color: "#475569" }}>Search engines and AI tools read these on your home page. Only what you fill in is used. Your street address is never sent. Your phone and email are sent only when a page of your website shows them.</span>
+        <label style={label}>Phone
+          <input style={field} data-testid="ds-search-phone" value={biz.phone ?? ""} placeholder="515-200-2100" onChange={(e) => putBiz({ phone: e.target.value })} />
+        </label>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+          <label style={label}>City
+            <input style={field} data-testid="ds-search-city" value={biz.city ?? ""} onChange={(e) => putBiz({ city: e.target.value })} />
+          </label>
+          <label style={label}>State
+            <input style={field} data-testid="ds-search-state" value={biz.state ?? ""} onChange={(e) => putBiz({ state: e.target.value })} />
+          </label>
+        </div>
+        <label style={label}>Area served
+          <input style={field} data-testid="ds-search-area" value={biz.areaServed ?? ""} placeholder="As your business profile" onChange={(e) => putBiz({ areaServed: e.target.value })} />
+        </label>
+        <div style={label}>Opening hours
+          {hours.map((h, i) => (
+            <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr auto auto auto", gap: 4, alignItems: "center" }}>
+              <select style={field} aria-label="Days" value={hoursLabel(h.days)} onChange={(e) => setRow(i, { days: [...(DAY_CHOICES.find((c) => c.label === e.target.value)?.days ?? [])] })}>
+                {!hoursLabel(h.days) && <option value="">{h.days.join(", ")}</option>}
+                {DAY_CHOICES.map((c) => <option key={c.label} value={c.label}>{c.label}</option>)}
+              </select>
+              <input type="time" style={field} aria-label="Opens" value={h.opens} onChange={(e) => setRow(i, { opens: e.target.value })} />
+              <input type="time" style={field} aria-label="Closes" value={h.closes} onChange={(e) => setRow(i, { closes: e.target.value })} />
+              <button type="button" style={{ ...smallBtn, color: "#B91C1C" }} aria-label="Remove these hours" onClick={() => putBiz({ hours: hours.filter((_, j) => j !== i) })}>Remove</button>
+            </div>
+          ))}
+          <button type="button" style={{ ...smallBtn, justifySelf: "start" }} data-testid="ds-search-add-hours" onClick={() => putBiz({ hours: [...hours, { days: [...DAY_CHOICES[0].days], opens: "09:00", closes: "17:00" }] })}>+ Add hours</button>
+        </div>
+        <label style={label}>Social profiles (one link per line)
+          <textarea style={{ ...field, minHeight: 56 }} data-testid="ds-search-sameas" value={links} placeholder="https://www.linkedin.com/company/..." onChange={(e) => putBiz({ sameAs: e.target.value.split(/\n/).map((x) => x.trim()).filter(Boolean) })} />
+          <span style={{ fontSize: 11, color: "#64748B", fontWeight: 400 }}>Only your own profiles. Links that do not start with https:// are left out.</span>
+        </label>
+        {newLinks.length > 0 && <button type="button" style={{ ...smallBtn, justifySelf: "start" }} data-testid="ds-search-use-site-links" onClick={() => putBiz({ sameAs: [...(biz.sameAs ?? []), ...newLinks] })}>Add the {newLinks.length === 1 ? "link" : `${newLinks.length} links`} from your Social icons</button>}
+        <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13 }}>
+          <input type="checkbox" data-testid="ds-search-show-email" checked={biz.showEmail === true} onChange={(e) => putBiz({ showEmail: e.target.checked || undefined })} />
+          Show our email to search engines
+        </label>
+        <span style={{ fontSize: 11, color: "#64748B" }}>Off: search engines never get your email from here. On: they get it only when a page of your website shows it.</span>
+      </Group>
+      <Group title="About this business, for AI tools" testId="ds-site-search-about">
+        <span style={{ fontSize: 12, color: "#475569" }}>Two to four sentences: who you are, what you do and where. They open the summary of your website that AI tools read (llms.txt), followed by your pages and your newest posts.</span>
+        <textarea style={{ ...field, minHeight: 72 }} data-testid="ds-search-about" value={search?.about ?? ""} onChange={(e) => put({ about: e.target.value })} />
+      </Group>
+    </>
+  );
+}
+
 /** The icon at 16 and 32 px, as a browser tab shows it, on a light and a dark tab. */
 function IconSizes({ icon, label: what }: { icon: SiteIcon; label: string }) {
   const at = (size: 16 | 32) => icon.png?.[String(size) as "16" | "32"];
@@ -138,7 +217,7 @@ export function SiteIconFields({ icon, brandIcon, onChange, pickImage }: { icon:
   );
 }
 
-export function SiteSettingsPanel({ settings, onChange, onClose, kit, pickImage, brandIcon }: { settings: SiteSettings | undefined; onChange: (s: SiteSettings | undefined) => void; onClose: () => void; kit?: BrandKit; pickImage?: PickImage; brandIcon?: SiteIcon | null }) {
+export function SiteSettingsPanel({ settings, onChange, onClose, kit, pickImage, brandIcon, siteLinks }: { settings: SiteSettings | undefined; onChange: (s: SiteSettings | undefined) => void; onClose: () => void; kit?: BrandKit; pickImage?: PickImage; brandIcon?: SiteIcon | null; siteLinks?: string[] }) {
   const s = settings ?? {};
   const colors = s.colors ?? [];
   const t = s.typography ?? {};
@@ -171,6 +250,11 @@ export function SiteSettingsPanel({ settings, onChange, onClose, kit, pickImage,
       <SiteIconFields icon={s.icon} brandIcon={s.brand?.logo ? null : brandIcon} pickImage={pickImage} onChange={(i) => {
         const next: Record<string, unknown> = { ...(settings ?? {}) };
         if (i) next.icon = i; else delete next.icon;
+        onChange(Object.keys(next).length ? (next as SiteSettings) : undefined);
+      }} />
+      <SiteSearchFields search={s.search} siteLinks={siteLinks} onChange={(x) => {
+        const next: Record<string, unknown> = { ...(settings ?? {}) };
+        if (x) next.search = x; else delete next.search;
         onChange(Object.keys(next).length ? (next as SiteSettings) : undefined);
       }} />
       <Group title="Colors" testId="ds-site-colors">

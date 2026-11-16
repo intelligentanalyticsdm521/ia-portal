@@ -30,6 +30,7 @@ import { fill } from "../builder/merge";
 import type { HeaderFacts, RenderCtx } from "./widgets/types";
 import { headerFactsOf } from "./widgets/site";
 import { regionsFor, type PartSettings } from "./siteParts";
+import { jsonLdScript, llmsTxt, mergeFaq, pageGraph, updatedLine } from "./searchData";
 
 export interface CompileOptions {
   kit?: BrandKit;
@@ -61,6 +62,8 @@ export interface CompileOptions {
    * a website's pages carry it when the site has no Site icon of its own (design/siteIcon.ts).
    */
   brandIcon?: SiteIcon | null;
+  /** The day the dated line shows ("2026-11-16"; This page > Page > Show when this page was last updated). Default today (UTC). */
+  today?: string;
 }
 
 export interface CompileNote {
@@ -505,7 +508,11 @@ export class PageCompiler {
     const inHeader = (on: boolean, fn: () => string) => { this.inHeader = on; try { return fn(); } finally { this.inHeader = false; } };
     this.headerFacts = headerDoc ? headerFactsOf(this.doc.sections) : headerSecs.length ? headerFactsOf(headerSecs) : undefined;
     const header = greyed(this.band(locked(() => inHeader(true, () => headerSecs.map((s) => this.section(s, true, "header")).join("")), lock), regions.header?.settings), lock, "header");
-    const main = inHeader(headerDoc, () => this.doc.sections.map((s, i) => this.section(s, i < fold, "main")).join(""));
+    // Every FAQ Accordion on the page becomes one FAQPage block in the head (studio build B2, design/searchData.ts).
+    const faq = mergeFaq(inHeader(headerDoc, () => this.doc.sections.map((s, i) => this.section(s, i < fold, "main")).join("")));
+    const main = faq.html;
+    // This page > Page > Show when this page was last updated (B4): arion-api writes the real date at publish.
+    const updated = this.doc.mode === "website" && this.doc.meta?.showUpdated ? updatedLine(this.o.today ?? new Date().toISOString()) : "";
     const after = this.o.around?.after?.length ? greyed(locked(() => this.o.around!.after!.map((s) => this.section(s, false, "main")).join(""), true), true, "page") : "";
     const footer = greyed(this.band(locked(() => footerSecs.map((s) => this.section(s, false, "footer")).join(""), lock), regions.footer?.settings), lock, "footer");
     const bandCss = this.bandCss + (lock || this.o.around ? ".ds-locked{opacity:.55;filter:grayscale(.6);pointer-events:none;user-select:none}" : "");
@@ -568,6 +575,9 @@ export class PageCompiler {
     const canonical = meta.canonical ?? (origin ? origin + path : "");
     const icon = site ? siteIconOf(site, this.o.brandIcon) : null;
     const iconHead = siteIconHead(icon, up);
+    // This page > Page > Structured data (B2): what the page is and its breadcrumbs, for search engines.
+    const at = site ? site.pages.findIndex((p) => p.id === this.doc.id) : -1;
+    const graph = site && at >= 0 ? pageGraph(site, this.doc, at, path, site.pages.map((d, i) => pagePathOf(d, i))) : null;
     const head = [
       `<meta charset="utf-8">`,
       `<meta name="viewport" content="width=device-width,initial-scale=1">`,
@@ -575,6 +585,8 @@ export class PageCompiler {
       meta.description ? `<meta name="description" content="${esc(meta.description)}">` : "",
       canonical ? `<link rel="canonical" href="${esc(canonical)}">` : "",
       meta.noindex ? `<meta name="robots" content="noindex">` : "",
+      graph ? jsonLdScript(graph) : "",
+      faq.faq ? jsonLdScript(faq.faq) : "",
       `<meta property="og:title" content="${esc(meta.title?.trim() || this.doc.title)}">`,
       meta.description ? `<meta property="og:description" content="${esc(meta.description)}">` : "",
       meta.image ? `<meta property="og:image" content="${esc(meta.image)}">` : "",
@@ -586,7 +598,7 @@ export class PageCompiler {
       `<style>${criticalCss}</style>`,
     ].filter(Boolean).join("");
     const tail = (cssFile ? `<link rel="stylesheet" href="${up}${cssFile}">` : "") + (jsFile ? `<script src="${up}${jsFile}" defer></script>` : "");
-    const html = `<!doctype html><html lang="${esc(lang)}"><head>${head}</head><body><a class="ds-skip" href="#main">Skip to content</a>${header}<main id="main">${before}${main}${after}</main>${footer}${tail}</body></html>`;
+    const html = `<!doctype html><html lang="${esc(lang)}"><head>${head}</head><body><a class="ds-skip" href="#main">Skip to content</a>${header}<main id="main">${before}${main}${updated}${after}</main>${footer}${tail}</body></html>`;
 
     this.images = (html.match(/<img\b/g) || []).length;
     const weight: PageWeight = {
@@ -700,6 +712,8 @@ export function compileSite(site: DesignSite, o: Omit<CompileOptions, "site" | "
     const urls = pages.filter((p, i) => !site.pages[i].meta?.noindex).map((p) => `<url><loc>${esc(origin + p.path)}</loc></url>`).join("");
     files["sitemap.xml"] = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
     files["robots.txt"] = `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`;
+    // A plain summary of the website for AI tools (studio build B1, llmstxt.org).
+    files["llms.txt"] = llmsTxt(site, site.pages.map((doc, i) => ({ path: pagePathOf(doc, i), doc })), settingsOf(site)?.search?.about ?? "");
   } else {
     files["robots.txt"] = "User-agent: *\nAllow: /\n";
   }

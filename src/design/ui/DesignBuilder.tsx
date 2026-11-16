@@ -57,7 +57,7 @@ import { logoStartingPoints } from "../samples/canvas";
 import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
 import { barName, browserCopyId, keepInLibrary, listTemplates as listAccountTemplates, removeTemplate as removeAccountTemplate, saveDesign, saveStateLabel, saveTemplate as saveAccountTemplate, saveWithFallbackUsing, sectionTemplateSite, TEMPLATE_KIND, type AccountTemplate, type BrowserStore, type LibraryFormat } from "../accountStore";
 import { SiteSettingsPanel } from "./SiteSettingsPanel";
-import { siteBrandKit } from "../siteSettings";
+import { siteBrandKit, socialLinksOf } from "../siteSettings";
 import { holdsWidgets, panelFor } from "../tabPanels";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
 import { editTargetFor, editedValue, editedPathValue, startEditing } from "./inlineEdit";
@@ -1673,7 +1673,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             </>
           )}
           {!hit && multi.length < 2 && mode === "website" && siteSettingsOpen && (
-            <SiteSettingsPanel settings={site.settings} onClose={() => setSiteSettingsOpen(false)} kit={props.kit} pickImage={pickImage} brandIcon={brandIcon}
+            <SiteSettingsPanel settings={site.settings} onClose={() => setSiteSettingsOpen(false)} kit={props.kit} pickImage={pickImage} brandIcon={brandIcon} siteLinks={socialLinksOf(site)}
               onChange={(next) => { const { settings: _old, ...rest } = site; void _old; commit(next ? { ...rest, settings: next } : rest); }} />
           )}
           {!hit && props.part && doc && !siteSettingsOpen && (() => {

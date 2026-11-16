@@ -450,6 +450,26 @@ export interface PageMeta {
   image?: string;
   /** The page this one sits under (New page > Parent page): its id. Its address starts with the parent's. */
   parent?: string;
+  /** This page > Page > Structured data (studio build B2, design/searchData.ts): what this page is, for search engines. */
+  schema?: PageSearchData;
+  /** This page > Page > Show when this page was last updated (studio build B4): a small dated line at the end. */
+  showUpdated?: boolean;
+}
+
+/** What a page is, for search engines (B2). The home page is automatic (the business, arion-api). */
+export type PageKind = "service" | "software" | "about" | "contact" | "articles";
+
+export interface PageSearchData {
+  /** Absent = Nothing extra. */
+  kind?: PageKind;
+  /** Service or Software product: its name (default the page's name). */
+  name?: string;
+  /** Service: the area it is offered in (default the business's). */
+  area?: string;
+  /** Service: who it is for. */
+  audience?: string;
+  /** Software product: its category (default BusinessApplication). */
+  category?: string;
 }
 
 /** Page-sized modes (documents, print, social) carry a size. */
