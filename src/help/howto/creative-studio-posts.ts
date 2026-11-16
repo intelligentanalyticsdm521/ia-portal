@@ -11,6 +11,7 @@ import { BRAND } from "../../config/brand";
 // before the sign-in, src/lib/socialConnectAccount.ts, and the page that says why a connect was refused,
 // platform-api lib/socialOAuth/callbackHtml.js: D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR)
 // and src/lib/socialAccounts.ts with the post builder's Post to which LinkedIn page? (a channel with two or more pages)
+// and Edit in composer (the post's window in SocialCalendarPage.tsx) opening the post with its own words and pictures
 // and src/pages/myBrand/BrandKitPage.tsx (Brand kit). 11 Nov 2026 (the port of the older Creative Studio's
 // tools): src/design/tools.ts, src/design/widgets/toolOptions.ts and design.ts (Shape, Frame, Grid, Chart),
 // src/design/ui/StyleControls.tsx (Text gradient, Background), src/design/ui/ImageTools.tsx (Remove background)
@@ -112,6 +113,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "Social Hub shows the calendar first (Month or Week, Today, Prev and Next), or List. Filter by All, Scheduled, Published or Drafts, or by platform, or search your posts.",
         "Click a post on the calendar to see it, reschedule it (Reschedule to:) or cancel it. Below the calendar, Every post shows how each one did, and Google Business posts holds the posts on your Google profile.",
+        "Edit in composer, in the post's window, opens it in the post builder as it is: its words, its own words for each channel (under Customize per platform), its pictures and its channels. A draft opens with the channels it has words for. Saving makes a new post; the first one stays on the calendar until you cancel it.",
       ],
     },
     {

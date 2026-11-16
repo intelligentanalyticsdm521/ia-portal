@@ -20,11 +20,19 @@
 //   M1 resolveDestinations: 2+ pages -> the first page (the old silent pick)   -> test 2 RED
 //   M2 accountsByNetwork: drop the status === "active" check                   -> test 1 RED
 //   M3 SocialComposerModal canSubmit: drop resolved.unchosen.length === 0      -> test 4 RED
+//   M4 SocialCalendarPage normalizePost: drop asset_ids                         -> test 5 RED
+//   M5 prefillNetworks: ignore per_platform_body                                -> test 5 RED
+//
+// 5. (a FIX found on the way, D-SOCIAL-EDIT-IN-COMPOSER-DROPS-WORDS-AND-PICTURE):
+//    Edit in composer opened a post with its main text only: its words per
+//    network and its pictures were dropped (and a Social Hub draft, which has
+//    no targets, opened with no network ticked). Now they come with it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
   accountsByNetwork, accountName, accountQuestion, accountWord, needsAccountChoice, resolveDestinations, unchosenSentence,
+  prefillNetworks,
 } from "../src/lib/socialAccounts.ts";
 
 const IA_LI = { connection_id: "11111111-1111-1111-1111-111111111111", platform: "linkedin", status: "active", display_name: "Intelligent Analytics" };
@@ -99,4 +107,22 @@ test("4. the builder: destinations from resolveDestinations, Post waits for the 
   assert.match(src, /data-account-choice=\{def\.key\}/);
   assert.match(src, /<option value="">Choose a \{accountWord\(def\.key\)\}<\/option>/, "no page is chosen for the person");
   assert.match(src, /unchosenSentence\(resolved\.unchosen, platformName\)/, "the reminder under the builder");
+});
+
+test("5. Edit in composer opens the post as it is: its words per network, its pictures, its networks", () => {
+  // A Social Hub draft has no targets: its networks are the ones it has words for.
+  assert.deepEqual(prefillNetworks({ platforms: [], per_platform_body: { linkedin: "Long", instagram: "Short", tiktok: "" } }), ["linkedin", "instagram"]);
+  assert.deepEqual(prefillNetworks({ platforms: ["facebook"], per_platform_body: { linkedin: "Long" } }), ["facebook"], "a scheduled post keeps its own targets");
+  assert.deepEqual(prefillNetworks(null), []);
+
+  const cal = fs.readFileSync(new URL("../src/pages/myBrand/SocialCalendarPage.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const norm = /function normalizePost[\s\S]*?\n}\n/.exec(cal)?.[0] || "";
+  assert.match(norm, /per_platform_body:/, "the calendar keeps the words per network");
+  assert.match(norm, /asset_ids:/, "and the pictures");
+
+  const src = fs.readFileSync(new URL("../src/components/myBrand/SocialComposerModal.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.match(src, /per_platform_body\?: Record<string, string> \| null;\n  asset_ids\?: string\[\];/, "the prefill carries both");
+  assert.match(src, /prefillNetworks\(initialPost\)/, "the networks are ticked from the post");
+  assert.match(src, /const own = draft\?\.captions \|\| initialPost\?\.per_platform_body \|\| \{\};/, "the words per network open in Customize per platform");
+  assert.match(src, /\.\.\.\(initialPost\?\.asset_ids \|\| \[\]\)/, "the pictures are attached");
 });

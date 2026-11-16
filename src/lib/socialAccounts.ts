@@ -93,3 +93,16 @@ export function unchosenSentence(unchosen: readonly string[], nameOf: (p: string
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
   return `Choose which ${list} this goes to.`;
 }
+
+/**
+ * The networks a post opened with Edit in composer is ticked for: its targets,
+ * else (a Social Hub draft has none) the networks it has its own words for
+ * (16 Nov 2026: IDA AI's drafted posts load as drafts with words per network). PURE.
+ */
+export function prefillNetworks(post: { platforms?: string[] | null; per_platform_body?: Record<string, string> | null } | null | undefined): string[] {
+  if (!post) return [];
+  if (post.platforms && post.platforms.length) return post.platforms;
+  return Object.entries(post.per_platform_body || {})
+    .filter(([, text]) => typeof text === "string" && text.trim() !== "")
+    .map(([p]) => p);
+}
