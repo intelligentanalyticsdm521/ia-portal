@@ -29,8 +29,8 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, ArrowRight, Check, ExternalLink, Loader2, Undo2, X } from "lucide-react";
 import { TONE, textOnColor } from "../../../config/productTheme";
 import {
-  answeredWords, permissionButtons, showMeFirstAsk, undoLabel,
-  type CardAnswer, type DoLink, type Part, type PermissionChoice, type PermissionRequest,
+  answeredWords, permissionButtons, showMeFirstAsk, undoLabel, PICK_DAYS, PICK_TIMES,
+  type CardAnswer, type DoLink, type Part, type PermissionChoice, type PermissionRequest, type SchedulePicked,
 } from "../../../lib/argusDo";
 import type { Answered, DoState } from "../../../lib/argusDoStore";
 import { PlaybookCardView } from "./ArgusDoCards";
@@ -84,7 +84,7 @@ export interface PermissionCardProps {
   request: PermissionRequest;
   answered?: Answered | null;
   busy?: boolean;
-  onChoose: (requestId: string, choice: PermissionChoice, change?: string) => void;
+  onChoose: (requestId: string, choice: PermissionChoice, change?: string, pick?: SchedulePicked) => void;
   onOpen?: (href: string) => void;
   /** false: a route card above already says what it is (the title stays for screen readers). */
   titled?: boolean;
@@ -97,6 +97,11 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
   const [changing, setChanging] = useState(false);
   const [change, setChange] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
+  // Social Media's switch-on card: the day and the time start EMPTY; Turn it on waits for both (scope 4.1).
+  const [day, setDay] = useState("");
+  const [time, setTime] = useState("");
+  const needsPick = !!request.pick;
+  const picked: SchedulePicked | undefined = needsPick && day && time ? { run_day: day, run_time: time } : undefined;
   useEffect(() => { if (changing) box.current?.focus(); }, [changing]);
   const done = !!answered && !answered.sending;
   const sendChange = () => {
@@ -125,6 +130,20 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
           {request.previews.map((p) => <PortalLink key={p.href + p.label} link={p} onOpen={onOpen} />)}
         </p>
       )}
+      {needsPick && !done && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]" data-do-pick>
+          <label htmlFor={`${boxId}-day`} className="font-semibold text-slate-700">{request.pick!.label}</label>
+          <select id={`${boxId}-day`} value={day} onChange={(e) => setDay(e.target.value)} className="rounded-md border border-slate-300 bg-white px-1.5 py-0.5" data-do-pick-day>
+            <option value="">Choose a day</option>
+            {PICK_DAYS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+          </select>
+          <label htmlFor={`${boxId}-time`} className="text-slate-700">at</label>
+          <select id={`${boxId}-time`} value={time} onChange={(e) => setTime(e.target.value)} className="rounded-md border border-slate-300 bg-white px-1.5 py-0.5" data-do-pick-time>
+            <option value="">Choose a time</option>
+            {PICK_TIMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </select>
+        </div>
+      )}
       {(request.askedBy || request.usageText || request.undoText) && (
         <p className="mt-1.5 text-[11px] text-slate-600" data-do-usage>{[request.askedBy, request.usageText, request.undoText].filter(Boolean).join(" ")}</p>
       )}
@@ -137,7 +156,7 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
           <div className="mt-2 flex flex-wrap gap-1.5" aria-busy={busy || undefined}>
             {permissionButtons(request).map((b) => {
               const disabled = busy || !!answered?.sending;
-              if (b.key === "allow_once") return <button key={b.key} type="button" disabled={disabled} onClick={() => onChoose(request.id, "allow_once")} className={BTN} style={OK_STYLE} data-do-choice="allow_once">{b.label}</button>;
+              if (b.key === "allow_once") return <button key={b.key} type="button" disabled={disabled || (needsPick && !picked)} title={needsPick && !picked ? "Choose the day and the time first" : undefined} onClick={() => onChoose(request.id, "allow_once", undefined, picked)} className={BTN} style={OK_STYLE} data-do-choice="allow_once">{b.label}</button>;
               if (b.key === "change") return <button key={b.key} type="button" disabled={disabled} aria-expanded={changing} aria-controls={boxId} onClick={() => setChanging((c) => !c)} className={PLAIN} data-do-choice="change">{b.label}</button>;
               return <button key={b.key} type="button" disabled={disabled} onClick={() => onChoose(request.id, b.key as PermissionChoice)} className={PLAIN} data-do-choice={b.key}>{b.label}</button>;
             })}
@@ -207,7 +226,7 @@ export interface ArgusDoPartsProps {
   undone: Record<string, { sending: boolean; words: string | null }>;
   busy: boolean;
   onAsk: (text: string) => void;
-  onChoose: (requestId: string, choice: PermissionChoice, change?: string) => void;
+  onChoose: (requestId: string, choice: PermissionChoice, change?: string, pick?: SchedulePicked) => void;
   onUndo: (actionId: string) => void;
   onOpen?: (href: string) => void;
   /** The playbook cards answered (by card id) and the answer handler; without onCard a card is shown, not answerable. */
@@ -230,7 +249,7 @@ export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, o
   // The text, links, sources and suggestions sit in ARGUS's bubble; the cards stand on their own (as the mockup draws them).
   const groups: Array<{ card: boolean; parts: Array<{ p: Part; i: number }> }> = [];
   parts.forEach((p, i) => {
-    const card = p.type === "permission" || p.type === "done" || p.type === "steps" || p.type === "refused" || p.type === "card";
+    const card = p.type === "permission" || p.type === "done" || p.type === "steps" || p.type === "refused" || p.type === "card" || p.type === "social_plan";
     const last = groups[groups.length - 1];
     if (!card && last && !last.card) last.parts.push({ p, i });
     else groups.push({ card, parts: [{ p, i }] });
@@ -288,9 +307,40 @@ function BubblePart({ p, busy, onAsk, onOpen, chatShare, onSeeAll, onShowWork }:
           ))}
         </div>
       );
+    case "question":
+      // One question at a time with answer chips from the business's own pages (the plan chat, scope 4.1).
+      return (
+        <div className="mt-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2" data-do-part="question" data-tour="ida-plan-question">
+          {p.step && p.total ? <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Question {p.step} of {p.total}</span> : null}
+          <b className="block text-slate-900">{p.question}</b>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {p.chips.map((c) => <button key={c} type="button" disabled={busy} onClick={() => onAsk(c)} className={PLAIN} data-do-chip={c}>{c}</button>)}
+            {p.skip && <button type="button" disabled={busy} onClick={() => onAsk("Skip this one.")} className={`${PLAIN} text-slate-600`} data-do-chip-skip>Skip</button>}
+          </div>
+          {p.note && <span className="mt-1 block text-[11px] text-slate-600">{p.note}</span>}
+        </div>
+      );
     default:
       return null;
   }
+}
+
+/** The draft Social plan as a card in the chat (mockup section 1): its headings, and the plan's page. */
+export function SocialPlanCard({ part, onOpen }: { part: Extract<Part, { type: "social_plan" }>; onOpen?: (href: string) => void }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] text-slate-800" data-do-part="social_plan" data-tour="ida-social-plan-card">
+      <h4 className="text-[13px] font-bold text-slate-900">Your Social plan{part.saved ? "" : " · draft"}</h4>
+      <dl className="mt-1.5 space-y-1">
+        {part.sections.map((s) => (
+          <div key={s.heading} className="grid grid-cols-[7.5rem_1fr] gap-2 text-[12px]">
+            <dt className="font-semibold text-slate-700">{s.heading}</dt>
+            <dd className="min-w-0 whitespace-pre-line break-words text-slate-800">{s.text}</dd>
+          </div>
+        ))}
+      </dl>
+      {part.link && <p className="mt-2 text-[12px]"><PortalLink link={{ ...part.link, label: "Open the full plan" }} onOpen={onOpen} /></p>}
+    </div>
+  );
 }
 
 function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, onCard, routed, loadPreview }: {
@@ -298,7 +348,7 @@ function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, 
   answered: Record<string, Answered>;
   undone: Record<string, { sending: boolean; words: string | null }>;
   busy: boolean;
-  onChoose: (requestId: string, choice: PermissionChoice, change?: string) => void;
+  onChoose: (requestId: string, choice: PermissionChoice, change?: string, pick?: SchedulePicked) => void;
   onUndo: (actionId: string) => void;
   onOpen?: (href: string) => void;
   cards: DoState["cards"];
@@ -318,6 +368,8 @@ function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, 
           onOpen={onOpen}
         />
       );
+    case "social_plan":
+      return <SocialPlanCard part={p} onOpen={onOpen} />;
     case "permission":
       // 7.6: a website change is the mockup's change card (the change, Approve, Preview the page, Change it, No).
       if (p.request.website) return <WebsiteChangeCard request={p.request as typeof p.request & { website: NonNullable<typeof p.request.website> }} answered={answered[p.request.id] || null} busy={busy} onChoose={onChoose} loadPreview={loadPreview} />;

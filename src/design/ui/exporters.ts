@@ -9,7 +9,8 @@
  */
 import type { CompiledCanvas } from "../canvas";
 
-async function toDataUrl(src: string): Promise<string | null> {
+/** A picture as data (so a canvas drawing it is not tainted); null when it cannot be read. */
+export async function toDataUrl(src: string): Promise<string | null> {
   if (src.startsWith("data:")) return src;
   try {
     const r = await fetch(src, { mode: "cors" });

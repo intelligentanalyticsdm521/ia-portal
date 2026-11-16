@@ -34,7 +34,9 @@ export type NeedsAction =
   | { kind: "approval"; flowId: string; approvalId: string }
   | { kind: "decision"; flowId: string; runId: string }
   | { kind: "held"; runId: string }
-  | { kind: "open"; href: string };
+  | { kind: "open"; href: string }
+  /** IDA runs your social media (question 8): a week of social drafts, approved as one (Approve the week). */
+  | { kind: "week"; start: string; outputIds: string[]; href: string };
 
 export interface NeedsItem {
   /** Unique in the list. */
@@ -169,6 +171,39 @@ export function workflowItems(flows: readonly FlowNeedsYouItem[], chatWorkflows:
   return out;
 }
 
+/** A week of social drafts as Needs you reads it (arion-api GET /arion/social-week). */
+export interface WeekNeeds { start: string; label: string; countsWords: string; usageWords: string; ids: string[]; titles: string[] }
+
+/** Social Hub > Drafts, where the week is approved one by one (and Approve the week). */
+export const SOCIAL_DRAFTS_ROUTE = "/app/services/my_brand_calendar?tab=drafts";
+
+/**
+ * From your agents: the week's social drafts as ONE item (mockup section 4: "4 posts for the week of 23 Nov
+ * are drafted ... Approve the week · Open in Social Hub"), and the same drafts left out of the agent rows so
+ * nothing is listed twice. A week that could not be read leaves the rows as they are (nothing is lost). PURE.
+ */
+export function weekItem(w: WeekNeeds | null): NeedsItem | null {
+  if (!w || !w.ids.length) return null;
+  const n = w.ids.length;
+  const shown = w.titles.filter(Boolean).slice(0, 2).map((t) => `"${t}"`);
+  const more = n - shown.length;
+  return {
+    key: `week:${w.start}`, from: "agent", product: "arion",
+    title: `${n} ${n === 1 ? "post" : "posts"} for the ${w.label.replace(/^Week of /, "week of ")} ${n === 1 ? "is" : "are"} drafted`,
+    sub: [shown.length ? `${shown.join(", ")}${more > 0 ? `, and ${more} more` : ""}.` : null, w.usageWords || null].filter(Boolean).join(" ") || null,
+    source: "ARION Social Media",
+    at: null,
+    action: { kind: "week", start: w.start, outputIds: [...w.ids], href: SOCIAL_DRAFTS_ROUTE },
+  };
+}
+
+/** The agent rows without the week's drafts (they are in the week's item). PURE. */
+export function withoutWeek(rows: readonly NeedsYouRow[], w: WeekNeeds | null): NeedsYouRow[] {
+  if (!w || !w.ids.length) return [...rows];
+  const ids = new Set(w.ids.map((x) => x.toLowerCase()));
+  return rows.filter((r) => !(agentOfRow(r) === "arion" && ids.has(String(r.id || "").toLowerCase())));
+}
+
 export interface NeedsCounts { all: number; chat: number; agent: number; workflow: number }
 
 export function countsOf(items: readonly NeedsItem[]): NeedsCounts {
@@ -192,6 +227,8 @@ export interface NeedsReaders {
   /** failed: how many flows could not be read (said in one line; the rest are listed). */
   flows: (() => Promise<{ items: FlowNeedsYouItem[]; failed: number }>) | null;
   chatWorkflows: () => Promise<ChatWorkflowItem[]>;
+  /** Next week's social drafts (IDA runs your social media); null: not offered (no ARION). */
+  socialWeek?: (() => Promise<WeekNeeds | null>) | null;
   chats: () => readonly ChatLike[];
   now?: () => Date;
 }
@@ -242,12 +279,15 @@ export function createNeedsStore(): NeedsStore {
       set({ loading: true });
       const now = (r.now || (() => new Date()))();
       reading = (async () => {
-        const [w, a, f, c] = await Promise.allSettled([
+        const [w, a, f, c, sw] = await Promise.allSettled([
           r.waiting ? r.waiting() : Promise.resolve([] as WaitingCard[]),
           r.agents(),
           r.flows ? r.flows() : Promise.resolve({ items: [] as FlowNeedsYouItem[], failed: 0 }),
           r.chatWorkflows(),
+          r.socialWeek ? r.socialWeek() : Promise.resolve(null),
         ]);
+        const week = sw.status === "fulfilled" ? sw.value : null;
+        const wItem = weekItem(week);
         const failures: string[] = [];
         if (w.status === "rejected") failures.push(NEEDS_FAILED.chats);
         if (a.status === "fulfilled") failures.push(...a.value.failures); else failures.push("What your agents left for you could not be read just now.");
@@ -256,7 +296,8 @@ export function createNeedsStore(): NeedsStore {
         if (c.status === "rejected") failures.push(NEEDS_FAILED.chatWorkflows);
         const items = [
           ...chatItems(w.status === "fulfilled" ? w.value : [], r.chats(), now),
-          ...agentItems(a.status === "fulfilled" ? a.value.rows : [], now),
+          ...(wItem ? [wItem] : []),
+          ...agentItems(a.status === "fulfilled" ? withoutWeek(a.value.rows, week) : [], now),
           ...workflowItems(f.status === "fulfilled" ? f.value.items : [], c.status === "fulfilled" ? c.value : [], now),
         ];
         set({ items, counts: countsOf(items), failures, loading: false, loaded: true, readAt: Date.now() });

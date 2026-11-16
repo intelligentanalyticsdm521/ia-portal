@@ -33,6 +33,8 @@ export const BANNER_WORDS = Object.freeze({
   when: "When it writes",
   addDocument: "Add your process document",
   answerQuestions: "Answer a few questions",
+  // IDA runs your social media (approved 16 Nov 2026, question 1): the plan chat in Ask IDA, a third way in.
+  talkWithIda: "Talk it through with IDA",
   schedule: "Schedule",
   writeNow: "Write now",
   runNow: "Run it now",

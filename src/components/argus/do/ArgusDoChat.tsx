@@ -52,8 +52,8 @@ import { warmIdaBasic, type Turn } from "../../../lib/idaBasic/engine";
 import type { ChatMessage } from "../../../lib/askArgus";
 import { helpExcerptsFor } from "../../../lib/idaHelpContext";
 import {
-  DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, DO_INTRO, DO_PAGE_STARTS, doEmptyStarts, doRoute, typedCardAnswer,
-  type ArgusDoApi, type PermissionChoice,
+  DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, DO_INTRO, DO_PAGE_STARTS, PLAN_SOCIAL_START, doEmptyStarts, doRoute, typedCardAnswer,
+  type ArgusDoApi, type PermissionChoice, type SchedulePicked,
 } from "../../../lib/argusDo";
 import { launchHelpTopic, launchJourneyStep, type HelpMode, type TopicMode } from "../../walkthroughs/walkthroughLaunchBus";
 import { topicForTourId } from "../../../help/topics";
@@ -94,9 +94,11 @@ export interface ArgusDoChatProps {
   onSeeAll?: (() => void) | null;
   /** The phone: Show work opens its own screen. */
   onShowWork?: (() => void) | null;
+  /** A first message to send once, as the owner's own (n goes up each time a screen asks; 16 Nov 2026). */
+  autoAsk?: { n: number; text: string } | null;
 }
 
-export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onStepAside, locked, foot, onSeeAll, onShowWork }: ArgusDoChatProps) {
+export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onStepAside, locked, foot, onSeeAll, onShowWork, autoAsk = null }: ArgusDoChatProps) {
   const { pathname } = useLocation();
   const { store, state } = useArgusDoConversation(businessId, chat, api);
   const [input, setInput] = useState("");
@@ -127,7 +129,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
 
   // The help that fits the question goes with it, so IDA's AI answers a how-to from the real screens (16 Nov 2026).
   const ask = (text: string) => void store.ask(api, text, { path: pathname, ...(entry?.name ? { title: entry.name } : {}) }, helpExcerptsFor(text, HELP_INDEX));
-  const choose = (requestId: string, choice: PermissionChoice, change?: string) => void store.answer(api, requestId, choice, change);
+  const choose = (requestId: string, choice: PermissionChoice, change?: string, pick?: SchedulePicked) => void store.answer(api, requestId, choice, change, pick);
 
   const send = async (raw?: string) => {
     const text = (raw ?? input).trim();
@@ -183,6 +185,14 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     }
   };
 
+  // A screen asked for this chat with its first message ("Plan my social media"): sent once, when the chat is ready.
+  const autoSeen = useRef(0);
+  useEffect(() => {
+    if (!autoAsk || autoAsk.n === autoSeen.current || state.loading || busy) return;
+    autoSeen.current = autoAsk.n;
+    void send(autoAsk.text);
+  }, [autoAsk, state.loading, busy]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const stepAside = (go: () => void) => {
     if (!onStepAside) { go(); return; }
     onStepAside();
@@ -209,6 +219,12 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
             <IdaHdLogo size={variant === "small" ? 72 : 96} />
             <p className="mt-2 text-sm font-semibold text-slate-800">What can I do for you?</p>
             <p className="mx-auto mt-0.5 max-w-md text-xs text-slate-600">{DO_INTRO}</p>
+            {/* IDA runs your social media (question 1): the plan chat's starter, for a business with ARION. */}
+            {locked?.("arion") !== true && (
+              <div className="mt-3 flex justify-center" data-do-start-social>
+                <button type="button" onClick={() => void send(PLAN_SOCIAL_START)} className="rounded-full px-3 py-1 text-[11px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }} data-tour="ida-plan-social-start">{PLAN_SOCIAL_START}</button>
+              </div>
+            )}
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
               {doEmptyStarts(entry?.name || null).map((q) => (
                 <button key={q.label} type="button" onClick={() => void send(q.text)} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">{q.label}</button>

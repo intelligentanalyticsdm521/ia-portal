@@ -114,6 +114,10 @@ test("Home: one line per manager, from the same Needs you list (question 13)", (
 test("the plan chat: Talk it through with IDA opens Ask IDA with the product's starter", () => {
   const page = read("src/pages/insights/ManagerPlanPage.tsx");
   assert.match(page, /openAskArgus\(\{ newChat: true, message: m\.starter \}\)/);
-  assert.ok(read("src/components/argus/AskArgusPanel.tsx").includes("const starter = takeStarter();\n    if (starter) void sendRef.current?.(starter);"));
+  // review/1117 (16 Nov 2026): the socials branch's starter effect (D-MANAGER-STARTER-GOES-FREE-PATH): with IDA's doing chat
+  // on, the starter goes to IDA's chat (where the plan tools are); else the free chat answers it.
+  const panel = read("src/components/argus/AskArgusPanel.tsx");
+  assert.ok(panel.includes("const starter = takeStarter();"));
+  assert.ok(panel.includes("if (doOn) setAutoAsk({ n: newChatAsk, text: starter });"));
   assert.ok(read("src/lib/askArgusOpen.ts").includes("export function takeStarter(): string | null {"));
 });

@@ -101,6 +101,8 @@ import { TOPIC as idaWebsiteChanges } from "./howto/ida-website-changes";
 import { TOPIC as argusPermissions } from "./howto/argus-permissions";
 // 16 Nov 2026: Connect your AI (walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html).
 import { TOPIC as connectYourAi } from "./howto/connect-your-ai";
+// 16 Nov 2026: IDA runs your social media (walks/MOCKUP_IDA_RUNS_YOUR_SOCIALS_2026-11-16.html).
+import { TOPIC as planYourSocialMedia } from "./howto/plan-your-social-media";
 // 13 Nov 2026 (Brandon): how IDA's models use a business's data, and the opt-out row (Settings > IDA > How IDA works for you since 14 Nov).
 import { TOPIC as howIdaLearns } from "./howto/how-ida-learns";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
@@ -123,7 +125,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, payEstimate, manageOffice,
   stellaBasics, bankInbox, importStatement, payrollRuns, reportsCloseMonth, customReports,
-  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, mediaStudioLogo, blogPage, seoBasics, manageDigitalPresence,
+  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, planYourSocialMedia, mediaStudioLogo, blogPage, seoBasics, manageDigitalPresence,
   headersFooters,
   argusBasics, argusPermissions, connectYourAi, howIdaLearns, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,

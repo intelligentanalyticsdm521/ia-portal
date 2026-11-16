@@ -41,7 +41,7 @@ const SCOPE_TOPICS = [
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal", "pay-estimate" /* 16 Nov 2026: Pay estimate, OLIVER > Team */, "manage-office",
   "stella-basics", "bank-inbox", "import-statement", "payroll-runs", "reports-close-month", "custom-reports",
   // 11 Nov 2026: website-comments, Allow comments (off by default) in Settings > ARION > Publishing.
-  "arion-basics", "ai-website-build", "add-a-website", "free-website" /* 16 Nov 2026: ARION Free */, "business-mailboxes" /* 16 Nov 2026: item 7.7 */, "site-migration", "design-studio-web-page", "website-search-data" /* 16 Nov 2026: Studio search builds B1 to B6 */, "website-mega-menu" /* 15 Nov 2026: Build a mega menu */, "website-comments", "creative-studio-posts", "media-studio-logo" /* 16 Nov 2026: Make your logo in Media Studio */, "blog-page", "seo-basics", "manage-digital-presence",
+  "arion-basics", "ai-website-build", "add-a-website", "free-website" /* 16 Nov 2026: ARION Free */, "business-mailboxes" /* 16 Nov 2026: item 7.7 */, "site-migration", "design-studio-web-page", "website-search-data" /* 16 Nov 2026: Studio search builds B1 to B6 */, "website-mega-menu" /* 15 Nov 2026: Build a mega menu */, "website-comments", "creative-studio-posts", "plan-your-social-media" /* 16 Nov 2026: IDA runs your social media */, "media-studio-logo" /* 16 Nov 2026: Make your logo in Media Studio */, "blog-page", "seo-basics", "manage-digital-presence",
   // 15 Nov 2026: headers-footers joined (MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15).
   "headers-footers",
   "argus-basics", "argus-permissions", "connect-your-ai", "how-ida-learns", "agents-playbook-needs-you",

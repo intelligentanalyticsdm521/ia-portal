@@ -58,7 +58,18 @@ export interface PermissionRequest {
   askedBy: string | null;
   /** A website change (PLAN_IDA_WORK 7.6): drawn as the mockup's change card (lib/idaWebsiteChanges.ts). */
   website?: WebsiteCard;
+  /**
+   * A choice the owner makes on the card itself (IDA runs your social media, approved 16 Nov 2026):
+   * Social Media's switch-on card asks "Write next week's drafts on ___ at ___". Both start EMPTY and
+   * the owner picks them; IDA never fills them in (memory feedback_never_set_agent_cadence).
+   */
+  pick?: SchedulePick | null;
 }
+
+/** The day-and-time pick on a switch-on card. */
+export interface SchedulePick { kind: "schedule"; label: string; day: null; time: null }
+/** What the owner picked: run_day sun..sat, run_time HH:MM (the role's own settings). */
+export interface SchedulePicked { run_day: string; run_time: string }
 
 export type StepState = "done" | "working" | "failed";
 
@@ -119,7 +130,11 @@ export type Part =
   /** kind (LUMEN since 16 Nov 2026): the rule it ran under ("Rules IDA followed"). */
   | { type: "done"; summary: string; links: DoLink[]; undo: { actionId: string; until: string | null; untilText?: string | null } | null; ok: boolean; kind?: string; publish?: WebsitePublish }
   | { type: "refused"; text: string }
-  | { type: "card"; card: PlaybookCard };
+  | { type: "card"; card: PlaybookCard }
+  /** One question with answer chips (the Social plan chat, 16 Nov 2026): a chip sends its words; Skip says skip. */
+  | { type: "question"; question: string; step: number | null; total: number | null; chips: string[]; skip: boolean; note: string | null }
+  /** The draft Social plan, under its headings (mockup section 1, "Your Social plan · draft"). */
+  | { type: "social_plan"; saved: boolean; sections: Array<{ heading: string; text: string }>; link: DoLink | null };
 
 export interface Turn { parts: Part[] }
 
@@ -251,6 +266,8 @@ export function readPermissionRequest(v: unknown): PermissionRequest | null {
     limit: isRec(v.limit) ? v.limit : null,
     askedBy: strOrNull(v.askedBy),
     ...(readWebsiteCard(v.website) ? { website: readWebsiteCard(v.website)! } : {}),
+    // Only an EMPTY schedule pick is read: a day or time sent already filled in is never shown as chosen.
+    ...(isRec(v.pick) && v.pick.kind === "schedule" ? { pick: { kind: "schedule" as const, label: str(v.pick.label) || "Write next week's drafts on", day: null, time: null } } : {}),
   };
 }
 
@@ -324,6 +341,17 @@ export function readPart(v: unknown): Part | null {
     }
     case "permission": { const request = readPermissionRequest(v.request); return request ? { type: "permission", request } : null; }
     case "card": { const card = readCard(v.card); return card ? { type: "card", card } : null; }
+    case "question": {
+      const question = str(v.question);
+      if (!question) return null;
+      const n = (x: unknown) => (typeof x === "number" && Number.isInteger(x) && x > 0 ? x : null);
+      const chips = arr(v.chips).map(str).filter((c) => c && !/https?:|www\./i.test(c)).slice(0, 6);
+      return { type: "question", question, step: n(v.step), total: n(v.total), chips, skip: v.skip !== false, note: strOrNull(v.note) };
+    }
+    case "social_plan": {
+      const sections = arr(v.sections).map((x) => (isRec(x) && str(x.heading) && str(x.text) ? { heading: str(x.heading), text: str(x.text) } : null)).filter((x): x is { heading: string; text: string } => !!x);
+      return sections.length ? { type: "social_plan", saved: v.saved === true, sections, link: readLink(v.link) } : null;
+    }
     case "steps": {
       const items = arr(v.items).map((x) => {
         if (!isRec(x)) return null;
@@ -524,7 +552,7 @@ export interface AskOptions { conversationId?: string | null; page?: { path: str
 export interface ArgusDoApi {
   enabled: () => Promise<boolean>;
   ask: (message: string, opts?: AskOptions) => Promise<DoAnswer>;
-  answer: (requestId: string, choice: PermissionChoice, change?: string) => Promise<DoAnswer>;
+  answer: (requestId: string, choice: PermissionChoice, change?: string, pick?: SchedulePicked) => Promise<DoAnswer>;
   undo: (actionId: string) => Promise<{ ok: boolean; summary: string; publish?: WebsitePublish }>;
   /** Preview the page on a website change card (7.6): the change with the design that would go live. */
   websiteChange?: (proposalId: string) => Promise<WebsiteChangeView | null>;
@@ -550,9 +578,9 @@ export function createArgusDoApi(t: DoTransport): ArgusDoApi {
       if (opts.help?.length) body.help = opts.help;
       return readAnswer(await t.post<unknown>(DO_PATHS.ask, body));
     },
-    answer: async (requestId, choice, change) => {
+    answer: async (requestId, choice, change, pick) => {
       const words = (change || "").trim();
-      return readAnswer(await t.post<unknown>(DO_PATHS.permission(requestId), words ? { choice, change: words } : { choice }));
+      return readAnswer(await t.post<unknown>(DO_PATHS.permission(requestId), words ? { choice, change: words } : pick ? { choice, pick } : { choice }));
     },
     undo: async (actionId) => readUndo(await t.post<unknown>(DO_PATHS.undo(actionId))),
     websiteChange: async (proposalId) => readWebsiteChangeView(await t.get<unknown>(websiteChangePath(proposalId))),
@@ -674,13 +702,28 @@ export function answeredWords(choice: PermissionChoice, change: string | null, a
 /** The permission card's buttons, in order. A helper being turned on reads Turn it on / Not now (mockup tab 4). */
 export function permissionButtons(req: Pick<PermissionRequest, "kind" | "alwaysLabel">): Array<{ key: "allow_once" | "always" | "change" | "no"; label: string }> {
   const turnOn = req.kind === "helpers.turn_on";
+  // Saving the Social plan (IDA runs your social media, question 3): Save it / Change something / Not now, no Always.
+  const save = req.kind === "social.plan_save";
   return [
-    { key: "allow_once", label: turnOn ? "Turn it on" : "Allow once" },
-    ...(req.alwaysLabel ? [{ key: "always" as const, label: req.alwaysLabel }] : []),
+    { key: "allow_once", label: turnOn ? "Turn it on" : save ? "Save it" : "Allow once" },
+    ...(req.alwaysLabel && !save ? [{ key: "always" as const, label: req.alwaysLabel }] : []),
     { key: "change", label: "Change something" },
-    { key: "no", label: turnOn ? "Not now" : "No" },
+    { key: "no", label: turnOn || save ? "Not now" : "No" },
   ];
 }
+
+/** The days and times a switch-on card offers (empty until the owner picks). PURE. */
+export const PICK_DAYS: ReadonlyArray<{ value: string; label: string }> = Object.freeze([
+  { value: "mon", label: "Monday" }, { value: "tue", label: "Tuesday" }, { value: "wed", label: "Wednesday" }, { value: "thu", label: "Thursday" },
+  { value: "fri", label: "Friday" }, { value: "sat", label: "Saturday" }, { value: "sun", label: "Sunday" },
+]);
+export const PICK_TIMES: ReadonlyArray<{ value: string; label: string }> = Object.freeze(
+  Array.from({ length: 24 }, (_, h) => ({ value: `${String(h).padStart(2, "0")}:00`, label: `${((h + 11) % 12) + 1}:00 ${h < 12 ? "AM" : "PM"}` })),
+);
+/** The plan chat's starter (Ask IDA, Social Hub's Plan with IDA, ARION - Social's banner: question 1). */
+export const PLAN_SOCIAL_START = "Plan my social media";
+/** What Social Hub's "Change it with IDA" asks. */
+export const CHANGE_SOCIAL_PLAN_ASK = "I want to change my Social plan.";
 
 /** The message "Show me first" sends: the suggestion's own ask, with the owner wanting to see it before anything is done. */
 export function showMeFirstAsk(ask: string): string {

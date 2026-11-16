@@ -205,7 +205,9 @@ export function routeBubble(text: string, pathname: string, deps: BubbleDeps): B
   if (b.kind === "answer") {
     // Nothing fit: smalltalk and tours are the old step's; a page it finds by name is better than a question back.
     // A thing named with no job ("how do I use Social Hub") is the page's own answer: what it is and where.
-    const noJob = b.result.kind === "answer" && !b.result.meta.action && !turns.length && /\b(use|using|what is|what's|what are|tell me about|explain)\b/i.test(t);
+    // review/1117 (16 Nov 2026): also when IDA Basic would ask "Do you mean ... or ...?" between two jobs the question
+    // never named (the socials How To gave Social Hub a second job, and "how do I use Social Hub" became a choice).
+    const noJob = (b.result.kind === "answer" || b.result.kind === "choose") && !b.result.meta.action && !turns.length && /\b(use|using|what is|what's|what are|tell me about|explain)\b/i.test(t);
     if (b.result.kind === "clarify" || noJob) {
       const old = freeOnly(routeLocally(t, false, deps), t, deps);
       if (old.kind !== "answer" || realAnswer(old)) return old;

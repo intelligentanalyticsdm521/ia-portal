@@ -16,6 +16,9 @@ import { WIDGETS } from "../widgets";
 import { browserMeasure, useFontsLoaded } from "./textMeasure";
 import { downloadIconPack, downloadVersionsZip, VERSION_LABEL, versionSvg } from "./logoFiles";
 import { inlineImages, printHtml, rasterize, saveBlob, svgBase64 } from "./exporters";
+// Animate (16 Nov 2026): Present plays each page's moves and its Page move.
+import { anythingMoves, timeline as motionTimeline } from "../animate";
+import { frameSvg } from "../animateFrames";
 import { cropMarksSvg, downloadSettingsOf, marginOf, pagesPicked, readyGuideLines, type PageGuides, type TidyHow } from "../canvasPage";
 import { imagePdfFromPngDataUrl } from "../../builder/adapters/mybrand/pdf";
 
@@ -422,15 +425,48 @@ function GuidesOverlay({ doc, guides, scale, off, offY, box }: { doc: DesignDoc;
   );
 }
 
+/** Present's pages: each widget's arrival plays, its leave does not (a slide waits for the next click). */
+export function presentPages(pages: DesignDoc[]): DesignDoc[] {
+  return pages.map((d) => ({
+    ...d,
+    sections: d.sections.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, widgets: c.widgets.map((w) => {
+      if (!w.frame?.anim?.out) return w;
+      const { out: _o, ...anim } = w.frame.anim;
+      void _o;
+      return { ...w, frame: { ...w.frame, anim } };
+    }) })) })),
+  }));
+}
+
 /**
  * Present full screen (This design > Share and present; Canvas parity 16 Nov
  * 2026): every page in turn, as big as the screen allows. The arrows, the
- * space bar or a click go on; Esc leaves.
+ * space bar or a click go on; Esc leaves. With Animate on (16 Nov 2026), each
+ * page plays its widgets' arrivals and comes in with its Page move, then holds.
  */
-export function CanvasPresent({ pages, kit, start = 0, onClose }: { pages: DesignDoc[]; kit: BrandKit; start?: number; onClose: () => void }) {
+export function CanvasPresent({ pages, kit, start = 0, onClose, animate = false }: { pages: DesignDoc[]; kit: BrandKit; start?: number; onClose: () => void; animate?: boolean }) {
   const [i, setI] = useState(Math.max(0, Math.min(start, pages.length - 1)));
   const svgs = useMemo(() => pages.map((d) => compileCanvas(d, { kit, withBleed: false, measure: browserMeasure(), now: Date.now() }).svg), [pages, kit]);
   const ref = useRef<HTMLDivElement | null>(null);
+  const stage = useRef<HTMLDivElement | null>(null);
+  const moving = useMemo(() => animate && anythingMoves(pages), [animate, pages]);
+  const shown = useMemo(() => presentPages(pages), [pages]);
+  const tl = useMemo(() => motionTimeline(shown), [shown]);
+  useEffect(() => {
+    if (!moving) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const end = Math.max(0, tl.lengths[i] - 0.001);
+    const measure = browserMeasure();
+    const tick = () => {
+      const local = Math.min((performance.now() - t0) / 1000, end);
+      const f = frameSvg(shown, tl.starts[i] + local, { kit, measure, now: Date.now(), tl });
+      if (stage.current) stage.current.innerHTML = f.svg.replace("<svg ", `<svg style="width:100vw;height:100vh" `);
+      if (local < end) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [moving, i, shown, tl, kit]);
   useEffect(() => {
     const el = ref.current;
     try { void el?.requestFullscreen?.(); } catch { /* the overlay still covers the window */ }
@@ -452,7 +488,9 @@ export function CanvasPresent({ pages, kit, start = 0, onClose }: { pages: Desig
   return (
     <div ref={ref} role="dialog" aria-label="Present" data-testid="ds-present" onClick={() => setI((x) => Math.min(svgs.length - 1, x + 1))}
       style={{ position: "fixed", inset: 0, zIndex: 1000, background: "#000", display: "grid", placeItems: "center" }}>
-      <div style={{ width: "100vw", height: "100vh", display: "grid", placeItems: "center" }} dangerouslySetInnerHTML={{ __html: (svgs[i] ?? "").replace("<svg ", `<svg style="width:100vw;height:100vh" `) }} />
+      {moving
+        ? <div ref={stage} data-testid="ds-present-moving" style={{ width: "100vw", height: "100vh", display: "grid", placeItems: "center" }} />
+        : <div style={{ width: "100vw", height: "100vh", display: "grid", placeItems: "center" }} dangerouslySetInnerHTML={{ __html: (svgs[i] ?? "").replace("<svg ", `<svg style="width:100vw;height:100vh" `) }} />}
       <div style={{ position: "fixed", bottom: 14, left: "50%", transform: "translateX(-50%)", display: "flex", gap: 8, alignItems: "center", background: "rgba(15,31,42,.8)", color: "#fff", padding: "6px 12px", borderRadius: 8, fontSize: 13 }} onClick={(e) => e.stopPropagation()}>
         <button type="button" style={navBtn} aria-label="Back a page" disabled={i === 0} onClick={() => setI(i - 1)}>←</button>
         <span data-testid="ds-present-page">Page {i + 1} of {svgs.length}</span>

@@ -87,10 +87,10 @@ import { NeedsBadge, NeedsPanelList } from "../ida/IdaNeedsYou";
 import type { IdaNeeds } from "../../hooks/useIdaNeedsYou";
 import { useIdaWork } from "../../hooks/useIdaWork";
 import { loadedWords } from "../../lib/argusDoStore";
+// A plan chat's starter, asked at once in the new chat it opened (IDA runs your social media; IDA as your manager).
+import { takeStarter } from "../../lib/askArgusOpen";
 import type { NeedsItem } from "../../lib/idaNeedsYou";
 import type { RoutedProduct } from "../../lib/idaRouting";
-// IDA as your manager (16 Nov 2026): a plan chat's starter, asked at once in the new chat it opened.
-import { takeStarter } from "../../lib/askArgusOpen";
 
 function browserStorage(): StorageLike | null {
   try {
@@ -292,6 +292,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
 
   // Opened on a new chat from elsewhere (a phone stop's "Or ask IDA to change it").
   const sendRef = useRef<((raw?: string) => Promise<void>) | null>(null);
+  const [autoAsk, setAutoAsk] = useState<{ n: number; text: string } | null>(null);
   const askSeen = useRef(0);
   useEffect(() => {
     if (newChatAsk === askSeen.current) return;
@@ -300,9 +301,14 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
     setDraftProject(null);
     setTicketOpen(false);
     setPhone("chat");
-    // A plan chat's starter ("Talk it through with IDA" on a plan page) is asked at once.
+    // A plan chat's starter ("Plan my social media", "Talk it through with IDA"; lib/askArgusOpen.ts takeStarter)
+    // is asked at once, as the owner's own words. With IDA's doing chat on it goes to IDA's chat (where the plan
+    // tools are); otherwise the free chat answers it.
     const starter = takeStarter();
-    if (starter) void sendRef.current?.(starter);
+    if (starter) {
+      if (doOn) setAutoAsk({ n: newChatAsk, text: starter });
+      else void sendRef.current?.(starter);
+    }
   }, [newChatAsk, session]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Opening the panel reads Needs you again when the last read is a minute old.
@@ -436,6 +442,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
 
   const chatBody = doChat ? (
     <ArgusDoChat
+      autoAsk={autoAsk}
       variant={docked ? "panel" : "small"}
       businessId={businessId}
       chat={{ id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation }}

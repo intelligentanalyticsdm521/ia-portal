@@ -84,7 +84,7 @@ export const ARGUS_PAGES: PageContentMap = {
 
   "role_arion.social": {
     body:
-      "ARION's social posts, on their own page. The banner card at the top says How it works (Off, Ask me first or Automatic), How it learns your business (Add your process document or Answer a few questions) and When it writes (its schedule, with Schedule and Write now). Below it: Needs you (drafts to approve, edit or skip), Plan (next month's posts), History, Playbook, Learnings and Settings. ARION - Blog works the same way.",
+      "ARION's social posts, on their own page. The banner card at the top says How it works (Off, Ask me first or Automatic), How it learns your business (Add your process document, Answer a few questions, or Talk it through with IDA, which opens the plan chat in Ask IDA) and When it writes (its schedule, with Schedule and Write now). Below it: Needs you (drafts to approve, edit or skip), Plan (next month's posts), History, Playbook, Learnings and Settings. ARION - Blog works the same way.",
     onPage: [
       {
         title: "How it works",
@@ -94,7 +94,7 @@ export const ARGUS_PAGES: PageContentMap = {
       },
       {
         title: "How it learns your business",
-        body: "Add your process document (a .md or .txt file, or paste the words) or Answer a few questions. ARION shows Here's what I understood, and nothing is saved until you press Save and switch on. Under the buttons: where its Playbook came from.",
+        body: "Add your process document (a .md or .txt file, or paste the words) or Answer a few questions. ARION shows Here's what I understood, and nothing is saved until you press Save and switch on. On Social Media, Talk it through with IDA opens the same plan chat as Social Hub's Plan with IDA; the plan it saves is this Playbook (Social Hub > Plan shows it too). Under the buttons: where its Playbook came from.",
         targetSelector: '[data-banner-part="learns"]',
         placement: "bottom",
       },

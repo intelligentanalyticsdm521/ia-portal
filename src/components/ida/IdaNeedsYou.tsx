@@ -42,10 +42,26 @@ function QuickActions({ item, needs, busy, onReview }: { item: NeedsItem; needs:
   const a = item.action;
   const sep = <span aria-hidden> &middot; </span>;
   switch (a.kind) {
-    case "permission":
+    case "week":
       return (
         <>
-          {sep}<button type="button" disabled={busy} onClick={() => needs.answer(item, "allow_once")} className={LINK_BTN} style={{ color: IDA_ACCENT }} data-ida-needs-quick="allow_once">{a.request.kind === "helpers.turn_on" ? "Turn it on" : "Allow once"}</button>
+          {sep}<button type="button" disabled={busy} onClick={() => needs.approveWeek(item)} className={LINK_BTN} style={{ color: IDA_ACCENT }} data-ida-needs-quick="approve_week">Approve the week</button>
+          {sep}<Link to={a.href} className={LINK_BTN} data-ida-needs-quick="open_social">Open in Social Hub</Link>
+        </>
+      );
+    case "permission":
+      // A card with a pick (Social Media's day and time) is answered on the card itself (Review).
+      if (a.request.pick) {
+        return (
+          <>
+            {sep}<button type="button" onClick={() => onReview(item)} className={LINK_BTN} style={{ color: IDA_ACCENT }} data-ida-needs-quick="choose_day">Choose a day</button>
+            {sep}<button type="button" disabled={busy} onClick={() => needs.answer(item, "no")} className={LINK_BTN} data-ida-needs-quick="no">Not now</button>
+          </>
+        );
+      }
+      return (
+        <>
+          {sep}<button type="button" disabled={busy} onClick={() => needs.answer(item, "allow_once")} className={LINK_BTN} style={{ color: IDA_ACCENT }} data-ida-needs-quick="allow_once">{a.request.kind === "helpers.turn_on" ? "Turn it on" : a.request.kind === "social.plan_save" ? "Save it" : "Allow once"}</button>
           {sep}<button type="button" onClick={() => onReview(item)} className={LINK_BTN} data-ida-needs-quick="review">Review</button>
         </>
       );
@@ -138,9 +154,15 @@ function NeedsCard({ item, needs, onOpenChat }: { item: NeedsItem; needs: IdaNee
       {item.sub && a.kind !== "permission" && <span className="text-[12px] text-slate-600">{item.sub}</span>}
       {a.kind === "permission" && (
         <>
-          <PermissionCard request={a.request} busy={busy} titled={false} onChoose={(_id, choice, change) => needs.answer(item, choice, change)} />
+          <PermissionCard request={a.request} busy={busy} titled={false} onChoose={(_id, choice, change, pick) => needs.answer(item, choice, change, pick)} />
           <div><button type="button" onClick={() => onOpenChat(item)} className={PLAIN} data-ida-needs-open-chat>Open the chat</button></div>
         </>
+      )}
+      {a.kind === "week" && (
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" disabled={busy} onClick={() => needs.approveWeek(item)} className={BTN} style={GO} data-ida-needs-approve-week>Approve the week</button>
+          <Link to={a.href} className={PLAIN} data-ida-needs-open-social>Open in Social Hub</Link>
+        </div>
       )}
       {(a.kind === "review" || a.kind === "open") && (
         <div className="flex flex-wrap gap-1.5">

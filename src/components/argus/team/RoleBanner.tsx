@@ -56,6 +56,11 @@ export interface RoleBannerProps {
   onSetup?: ((way: "document" | "interview") => void) | null;
   /** Where its Playbook came from ("Playbook version 4, from your document, Oct 28, 2026"). */
   setupLine?: string | null;
+  /**
+   * A third way in: talk it through in Ask IDA (IDA runs your social media, approved 16 Nov 2026,
+   * question 1: ARION - Social's banner opens the same plan chat). null: not offered for this role.
+   */
+  onTalkWithIda?: (() => void) | null;
   /** Research is the chat: its banner points there. */
   isChat?: boolean;
   chatRoute?: string;
@@ -141,6 +146,11 @@ export function RoleBanner(p: RoleBannerProps) {
               <button type="button" onClick={() => p.onSetup!("interview")} className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100" data-setup-way="interview">
                 <MessageSquare className="h-3.5 w-3.5" />{BANNER_WORDS.answerQuestions}
               </button>
+              {p.onTalkWithIda && (
+                <button type="button" onClick={p.onTalkWithIda} className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100" data-setup-way="ida" data-tour="arion-social-talk-ida">
+                  <MessageSquare className="h-3.5 w-3.5" />{BANNER_WORDS.talkWithIda}
+                </button>
+              )}
             </div>
           ) : !p.isChat && (
             <p className="text-xs text-slate-600" data-setup-later>{BANNER_WORDS.noSetupYet}</p>

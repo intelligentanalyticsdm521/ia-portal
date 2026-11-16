@@ -2,6 +2,7 @@ import { emergencyActAsHeaders } from './emergencyActAs';
 import { getCurrentTenantOverride } from './tenantContext';
 import { decidePathOk } from './team';
 import { ARION_PLAN_PATHS, ARION_SCOPE_PREFIX, SLOW_MODEL_MS } from './agentKnowledge';
+import { SOCIAL_WEEK_PATHS } from './socialHub';
 import type {
   AgentActivityPayload, AgentRunsPayload, AgentSettingsResponse,
 } from '../components/agents/types';
@@ -4259,6 +4260,19 @@ export function patchArionContentPlanItem(params: ArionCallParams & {
 
 export function postArionContentPlanWrite(params: ArionCallParams & { itemIds: string[] }) {
   return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.write, method: 'POST', body: { itemIds: params.itemIds }, timeoutMs: 60_000 });
+}
+
+/** Social Hub > Drafts: a week of social drafts (IDA runs your social media, 16 Nov 2026). */
+export function getArionSocialWeek(params: ArionCallParams & { start?: string | null }) {
+  return arionPlanRequest<unknown>({ ...params, path: SOCIAL_WEEK_PATHS.week(params.start) });
+}
+/** Approve the week (or some of it): each goes out at its planned time on its planned accounts. */
+export function postArionSocialWeekApprove(params: ArionCallParams & { start?: string | null; outputIds?: string[] }) {
+  return arionPlanRequest<unknown>({ ...params, path: SOCIAL_WEEK_PATHS.approve, method: 'POST', body: { ...(params.start ? { start: params.start } : {}), ...(params.outputIds ? { outputIds: params.outputIds } : {}) }, timeoutMs: 120_000 });
+}
+/** Skip one draft (Needs you's Skip). */
+export function postArionSocialWeekSkip(params: ArionCallParams & { outputId: string }) {
+  return arionPlanRequest<unknown>({ ...params, path: SOCIAL_WEEK_PATHS.skip(params.outputId), method: 'POST', body: {} });
 }
 
 /** Make a planned blog draft's picture again (it can take a minute). */

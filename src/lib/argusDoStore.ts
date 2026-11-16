@@ -21,7 +21,7 @@
 import type { ChatMessage } from "./askArgus";
 import {
   DO_GONE_WORDS, doFailure,
-  type ArgusDoApi, type AskOptions, type CardAnswer, type ConversationUsage, type DoFailure, type DoUsage, type Part, type PermissionChoice,
+  type ArgusDoApi, type AskOptions, type CardAnswer, type ConversationUsage, type DoFailure, type DoUsage, type Part, type PermissionChoice, type SchedulePicked,
 } from "./argusDo";
 import { publishWebsite, type WebsitePublish } from "./idaWebsiteChanges";
 
@@ -87,7 +87,7 @@ export interface DoStore {
   /** Sends a message to /argus/do (a typed question, or a suggestion's ask). */
   ask: (api: ArgusDoApi, text: string, page?: { path: string; title?: string } | null, help?: AskOptions["help"]) => Promise<void>;
   /** The owner's answer on a permission card: Allow once, Always, No, or a change (sent as No with the change). */
-  answer: (api: ArgusDoApi, requestId: string, choice: PermissionChoice, change?: string | null) => Promise<void>;
+  answer: (api: ArgusDoApi, requestId: string, choice: PermissionChoice, change?: string | null, pick?: SchedulePicked) => Promise<void>;
   undo: (api: ArgusDoApi, actionId: string) => Promise<void>;
   /** A playbook card's answer (a pick, a form, Use these words, Review and send): its words show as the owner's. */
   answerCard: (api: ArgusDoApi, cardId: string, answer: CardAnswer, words: string) => Promise<void>;
@@ -185,14 +185,14 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
         set({ busy: false });
       }
     },
-    answer: async (api, requestId, choice, change) => {
+    answer: async (api, requestId, choice, change, pick) => {
       const words = (change || "").trim() || null;
       const was = state.answered[requestId];
       if (state.busy || (was && !was.sending && !words)) return;
       if (words) push({ from: "you", text: words });
       set((s) => ({ busy: true, answered: { ...s.answered, [requestId]: { choice, change: words, sending: true } } }));
       try {
-        const a = await api.answer(requestId, choice, words || undefined);
+        const a = await api.answer(requestId, choice, words || undefined, pick);
         keepId(a.conversationId);
         set((s) => ({ answered: { ...s.answered, [requestId]: { choice, change: words, sending: false } }, usage: addUsage(s.usage, a.usage) }));
         if (a.turn.parts.length) push({ from: "argus", parts: a.turn.parts });

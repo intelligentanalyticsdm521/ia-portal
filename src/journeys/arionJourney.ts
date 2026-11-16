@@ -21,6 +21,7 @@ import { HEADERS_FOOTERS_STEPS } from "./content/headersFooters";
 import { MEGA_MENU_STEPS } from "./content/megaMenu";
 // ARION Free (16 Nov 2026, MOCKUP_FREE_SITES_2026-11-10): the free website from Start free to resting.
 import { FREE_WEBSITE_STEPS } from "./content/freeWebsite";
+import { SOCIAL_PLAN_STEPS } from "./content/socialPlan";
 
 export const ARION_JOURNEY: Journey = {
   product: "arion",
@@ -31,5 +32,5 @@ export const ARION_JOURNEY: Journey = {
   tourTitle: "Digital Presence: Tour",
   interactiveTitle: "Digital Presence: Self Guided",
   oneLiner: "Every page of your digital presence, top to bottom",
-  steps: [...buildPageSteps("arion", ARION_PAGES), ...SITE_MIGRATION_STEPS, ...HEADERS_FOOTERS_STEPS, ...MEGA_MENU_STEPS, ...FREE_WEBSITE_STEPS, ...WEBSITE_BUILD_STEPS, ...WEBSITE_TOUR_STEPS],
+  steps: [...buildPageSteps("arion", ARION_PAGES), ...SITE_MIGRATION_STEPS, ...HEADERS_FOOTERS_STEPS, ...MEGA_MENU_STEPS, ...FREE_WEBSITE_STEPS, ...SOCIAL_PLAN_STEPS, ...WEBSITE_BUILD_STEPS, ...WEBSITE_TOUR_STEPS],
 };

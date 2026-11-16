@@ -52,6 +52,14 @@ import {
   type Platform,
 } from "../../components/myBrand/SocialComposerModal";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { SocialPlanTab } from "../../components/myBrand/SocialPlanTab";
+import { SocialDraftsTab } from "../../components/myBrand/SocialDraftsTab";
+import { openAskArgus } from "../../lib/askArgusOpen";
+import { PLAN_SOCIAL_START } from "../../lib/argusDo";
+import { APPROVALS_ROUTE, PLAN_WITH_IDA, SOCIAL_HUB_TABS, approvable, tabFrom } from "../../lib/socialHub";
+import { useProductAccess } from "../../hooks/useProductAccess";
+import { useAgentKnowledge } from "../../hooks/useAgentKnowledge";
+import { useAppState } from "../../app/AppState";
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -199,6 +207,25 @@ interface SocialCalendarPageProps {
 // ── Page ──────────────────────────────────────────────────────────────────
 export function SocialCalendarPage({ initialComposerOpen = false, composerDefaults }: SocialCalendarPageProps = {}) {
   const { get, patch, del, ready } = useSparkApi();
+  // IDA runs your social media (approved by Brandon 16 Nov 2026, mockup sections 2 and 3): Social Hub's
+  // tabs. Calendar is today's page, unchanged; Drafts and Plan are new; Posts and results and Approvals go
+  // where today's page already has them (Gate D: nothing dropped).
+  const [hubParams, setHubParams] = useSearchParams();
+  const hubTab = tabFrom(hubParams);
+  const [draftCount, setDraftCount] = useState<number | null>(null);
+  const { isLockedOnRail } = useProductAccess();
+  // Question 12: the plan chat and the Plan tab come with Social Hub; Plan with IDA needs ARION (where the chat's social tools are).
+  const planOffered = isLockedOnRail("arion") !== true;
+  // "Drafts 4" on every tab (mockup sections 2 and 3): the week's waiting drafts, read once here too.
+  const knowledgeApi = useAgentKnowledge();
+  useEffect(() => {
+    if (!planOffered || !knowledgeApi.ready) return;
+    let gone = false;
+    knowledgeApi.socialWeek().then((w) => { if (!gone) setDraftCount(approvable(w).length); }, () => { /* the tab still reads it when opened */ });
+    return () => { gone = true; };
+  }, [planOffered, knowledgeApi]);
+  // "Social plan · Intelligent Analytics" (mockup section 2): the business picked at the top of the Portal.
+  const businessName = useAppState().active?.tenant?.tenantName || null;
   // My Brand gates, from the one feature list (2026-10-11): the list view is
   // my_brand_social_calendar_list, the month grid and drag-to-reschedule are
   // my_brand_social_calendar_grid. Both are judged on the My Brand plan by
@@ -399,6 +426,80 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
     );
   }
 
+  const goTab = (t: string) => {
+    const next = new URLSearchParams(hubParams);
+    if (t === "calendar") next.delete("tab"); else next.set("tab", t);
+    setHubParams(next);
+  };
+  const planWithIda = planOffered ? (
+    <button
+      type="button"
+      onClick={() => openAskArgus({ newChat: true, message: PLAN_SOCIAL_START })}
+      data-tour="social-plan-with-ida"
+      data-plan-with-ida
+      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+    >
+      {PLAN_WITH_IDA}
+    </button>
+  ) : null;
+  const hubTabs = (
+    <div role="tablist" aria-label="Social Hub" className="mb-3 flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1" data-social-hub-tabs data-tour="social-hub-tabs">
+      {SOCIAL_HUB_TABS.map((t) => {
+        if (t.key === "approvals") {
+          return <Link key={t.key} to={APPROVALS_ROUTE} className="rounded-md px-3 py-1 text-xs font-medium text-slate-500 hover:text-slate-700" data-hub-tab={t.key}>{t.label}</Link>;
+        }
+        const on = t.key === "posts" ? false : hubTab === t.key;
+        return (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => {
+              if (t.key === "posts") { goTab("calendar"); window.setTimeout(() => document.getElementById("every-post")?.scrollIntoView({ behavior: "smooth" }), 50); return; }
+              goTab(t.key);
+            }}
+            className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${on ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+            data-hub-tab={t.key}
+          >
+            {t.label}{t.key === "drafts" && draftCount ? <span className="ml-1 rounded-full bg-amber-200 px-1.5 text-[10px] font-bold text-amber-900">{draftCount}</span> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  // Drafts and Plan (mockup sections 3 and 2): their own body under the same head.
+  if (hubTab === "drafts" || hubTab === "plan") {
+    return (
+      <SparkPageShell
+        title={pageTitle}
+        subtitle={hubTab === "plan" ? "Your Social plan: the document IDA reads before every draft" : "Next week's drafts: IDA writes, Canvas Studio draws, you approve"}
+        actions={
+          <>
+            <button type="button" onClick={() => setComposer({})} className="rounded-lg bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#d75a25] inline-flex items-center gap-1">
+              <Plus className="h-3.5 w-3.5" /> New post
+            </button>
+            {planWithIda}
+          </>
+        }
+      >
+        {hubTabs}
+        {hubTab === "plan" ? <SocialPlanTab businessName={businessName} onOpenDrafts={() => goTab("drafts")} /> : <SocialDraftsTab onCount={setDraftCount} />}
+        {composer && (
+          <SocialComposerModal
+            open
+            onClose={() => setComposer(null)}
+            onChanged={() => { setComposer(null); load(); }}
+            initialDestinations={composer.destinations}
+            initialAssetIds={composer.assetIds}
+            initialPost={composer.post || null}
+          />
+        )}
+      </SparkPageShell>
+    );
+  }
+
   return (
     <SparkPageShell
       title={pageTitle}
@@ -420,6 +521,7 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
           >
             <Plus className="h-3.5 w-3.5" /> New post
           </button>
+          {planWithIda}
         </>
       }
       filters={
@@ -463,6 +565,7 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
       loading={loading}
       error={error}
     >
+      {hubTabs}
       {dragError && (
         <div className="mb-3 rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 flex items-start gap-2">
           <AlertTriangle className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
