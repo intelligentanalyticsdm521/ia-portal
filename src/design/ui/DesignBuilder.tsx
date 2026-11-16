@@ -2206,6 +2206,14 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                   <>
                     {deviceSwitch}
                     {w && def && <TabOptions w={w} def={def} mode={mode} studio={studioId} tab="advanced" onPut={(k, v) => commit(setOption(site, page, w.id, k, v))} />}
+                    {/* Advanced > This widget: a name only you see (approved Media Studio mockup; the Layers list shows it). */}
+                    {w && mode === "logo" && (
+                      <Group title="This widget" testId="ds-adv-this-widget">
+                        <label style={label}>Name (only you see it)
+                          <input style={field} data-testid="ds-widget-name" value={w.label ?? ""} placeholder={WIDGETS[w.type]?.label ?? w.type} onChange={(e) => commit(renameWidget(site, page, w.id, e.target.value))} />
+                        </label>
+                      </Group>
+                    )}
                     {w && (w.type === "text-mark" || w.type === "curved-text") && toolOn(studioId, "logo-tools") && (
                       <WordsToShapesField site={site} page={page} w={w} kit={kit} commit={commit} select={(id) => setSelected(id)} toast={(t) => setToast(t)} />
                     )}
