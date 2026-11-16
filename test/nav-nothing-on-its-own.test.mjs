@@ -80,10 +80,8 @@ const WAITING = new Set([
   "spark:",
   "oliver:",
   "stella:",
-  // 16 Nov 2026 (Brandon: "For STELLA, I'd add it's own section for this and when we add Payroll
-  // that's where this will take over"): STELLA > Payroll holds Pay estimate alone until Payroll runs
-  // (feat/payroll-connections-1116) moves in; this line then fails and comes off.
-  "stella:Payroll",
+  // 16 Nov 2026: STELLA > Payroll held Pay estimate alone until Payroll runs (feat/payroll-connections-1116)
+  // moved in; it holds both now, so it is off this list.
 ]);
 // 16 Nov 2026 (Brandon: "Insights only has overview for STELLA where are the trending and reporting?"):
 // STELLA's Insights holds Overview, Trends and Reports, so it is no longer lone.

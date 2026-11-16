@@ -92,7 +92,8 @@ test("menus: Team is Workers, Pay estimate, Performance; STELLA has its own Payr
   assert.doesNotMatch(ledger, /stella_pay_estimate/, "not in Ledger");
   const payroll = nav.slice(nav.indexOf('label: "Payroll", icon: Wallet'), nav.indexOf('label: "Bills, Assets & Budgets"'));
   assert.match(payroll, /sectionId: "stella_payroll",\s*items: \[\s*\{ key: "stella_pay_estimate", label: "Pay estimate", route: "\/app\/services\/stella_pay_estimate" \}/);
-  assert.match(nav, /if \(path\.includes\("\/stella_pay_estimate"\)\) return "stella_payroll";/);
+  // 16 Nov 2026 (feat/payroll-connections-1116): the same line also sends Payroll runs to the Payroll section.
+  assert.match(nav, /if \(path\.includes\("\/stella_pay_estimate"\)[^\n]*\) return "stella_payroll";/);
   assert.match(nav, /path\.includes\("\/oliver_pay_estimate"\)[^\n]*return "oliver_team"/);
   const cat = read("src/config/serviceCatalog.ts");
   assert.match(cat, /key: 'oliver_pay_estimate', displayName: 'Pay estimate', section: 'OLIVER'/);

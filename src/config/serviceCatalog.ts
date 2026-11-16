@@ -192,6 +192,8 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'stella_ledger_receipts', displayName: 'Receipts', section: 'STELLA', route: '/app/services/stella_ledger_receipts', description: 'Snap or upload a receipt, type the vendor, date, amount and tax, and book it: the file stays attached to the transaction.' },
   { key: 'stella_ledger_accounting', displayName: 'Accounting', section: 'STELLA', route: '/app/services/stella_ledger_accounting', description: 'Journal entries, bank reconciliation with CSV statement import, and a record of who changed what.' },
   { key: 'stella_pay_estimate', displayName: 'Pay estimate', section: 'STELLA', route: '/app/services/stella_pay_estimate', description: 'Your OLIVER team pay estimate, read only, and whether what you recorded as paid adds up with the bank lines.' },
+  // 16 Nov 2026 (ARGUS payroll connections, approved): STELLA > Payroll > Payroll runs.
+  { key: 'stella_payroll_runs', displayName: 'Payroll runs', section: 'STELLA', route: '/app/services/stella_payroll_runs', description: 'Each payroll run from your payroll service, posted to your books as one entry, with the bank debits matched to it so wages count once.' },
   // STELLA Accounting tabs (22 Oct 2026, moved from the Database Manager). Not
   // pages of their own: the address opens the Accounting tab (stella/stellaNavMap),
   // and the rows name the lock card when a plan lacks the tab (PlanWall).

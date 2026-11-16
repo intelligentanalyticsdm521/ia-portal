@@ -910,6 +910,10 @@ const STELLA_NAV: SubNavConfig = {
       label: "Payroll", icon: Wallet, collapsible: true, sectionId: "stella_payroll",
       items: [
         { key: "stella_pay_estimate", label: "Pay estimate", route: "/app/services/stella_pay_estimate" },
+        // Payroll runs (ARGUS payroll connections, approved 16 Nov 2026; Brandon's later change: here in
+        // STELLA's Payroll section, not Ledger): each run from the payroll service, posted as one entry,
+        // the bank debits matched to it (pages/stella/StellaPayrollRunsPage). Any STELLA plan.
+        { key: "stella_payroll_runs", label: "Payroll runs", route: "/app/services/stella_payroll_runs" },
       ],
     },
     {
@@ -1210,7 +1214,8 @@ const ARGUS_NAV: SubNavConfig = {
       // and addresses are FORGE's as before (catalog rows forge_integrations, flow_custom_steps).
       label: "Connections", icon: Server, collapsible: true, sectionId: "argus_connections",
       items: [
-        { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations" },
+        // Its Payroll page (ARGUS payroll connections, 16 Nov 2026) is a page below Integrations, not a row.
+        { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations", activeRoutes: ["/app/services/argus/payroll"] },
         // Process-flow phase 3 (2026-10-15): webhook connections in and out, made once and used in
         // any flow. Gated by the platform's Custom flow steps (flow_custom_steps, a Business plan).
         { key: "flow_custom_steps", label: "Webhook connections", route: "/app/services/flow_custom_steps" },
@@ -1365,7 +1370,7 @@ function getDefaultSection(path: string, search = ""): string | null {
   // is STELLA Insights (the last group, the Insights dropdown, since 16 Nov 2026):
   // check it BEFORE the stella_ledger_ prefix match or the Ledger group would expand.
   if (path.includes("/stella_ledger_reports") || path.includes("/stella_ia_insights_")) return "stella_insights";
-  if (path.includes("/stella_pay_estimate")) return "stella_payroll";
+  if (path.includes("/stella_pay_estimate") || path.includes("/stella_payroll_runs")) return "stella_payroll";
   if (path.includes("/stella_ledger_")) return "stella_ledger";
   if (path.includes("/stella_ue_")) return "stella_ue";
   // FORGE > IDA Visual Analytics & Custom Reports (16 Nov 2026): a deep link below its rows opens the group.

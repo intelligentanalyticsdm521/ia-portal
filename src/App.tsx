@@ -137,6 +137,8 @@ import { lazy, Suspense } from 'react';
 const ConsultingClientsPageAdmin = lazy(() => import('./pages/consulting/ConsultingClientsPage'));
 // ARGUS > Connections > Webhooks (12 Nov 2026): SPARK's Webhooks and Webhook deliveries, moved.
 const ArgusWebhooksPage = lazy(() => import('./pages/argus/ArgusWebhooksPage'));
+// 16 Nov 2026: ARGUS > Connections > Integrations > Payroll (ARGUS payroll connections, approved mockup).
+const ArgusPayrollPage = lazy(() => import('./pages/argus/ArgusPayrollPage'));
 // 2026-07-24 — Service Requests rewired onto consulting.service_request (the
 // 7-stage pipeline + OLIVER bridge). ConsultingTicketsBoardPage read the
 // abandoned lumen.consulting_ticket fork (0 rows in prod) and is retired.
@@ -564,6 +566,14 @@ export function App() {
                   </PlanWall>
                 </ProductGate>
               }
+            />
+            {/* ARGUS > Connections > Integrations > Payroll (16 Nov 2026, approved MOCKUP_ARGUS_PAYROLL_CONNECTIONS
+                screens 2 and 3). Payroll runs post to STELLA, so the page reads STELLA's payroll API and says so
+                in words when the business has no STELLA; the Gusto connection's own gate is the catalog's
+                stella_payroll_connection (Standard and up), read inside the page. */}
+            <Route
+              path="services/argus/payroll"
+              element={<Suspense fallback={<AdminRouteLoading />}><ArgusPayrollPage /></Suspense>}
             />
             {/* The old flat URLs were live only briefly; redirect them rather
                 than 404 a bookmark. Non-FORGE keys fall through untouched. */}

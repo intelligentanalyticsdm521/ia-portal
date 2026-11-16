@@ -38,7 +38,7 @@ const SCOPE_TOPICS = [
   "ask-ida", "ask-argus-do-it",
   "spark-basics", "contacts-companies", "group-contacts" /* 11 Nov 2026: business groups phase 2 */, "set-up-lead-gen", "first-lead-run", "website-chat" /* 15 Nov 2026: Ask your business, Phase 1 */, "email-campaign", "newsletter-studio", "landing-page-studio", "pipeline-deals", "sales-addon", "property-maps",
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal", "pay-estimate" /* 16 Nov 2026: Pay estimate, OLIVER > Team */,
-  "stella-basics", "bank-inbox", "import-statement", "reports-close-month", "custom-reports",
+  "stella-basics", "bank-inbox", "import-statement", "payroll-runs", "reports-close-month", "custom-reports",
   // 11 Nov 2026: website-comments, Allow comments (off by default) in Settings > ARION > Publishing.
   "arion-basics", "ai-website-build", "add-a-website", "free-website" /* 16 Nov 2026: ARION Free */, "site-migration", "design-studio-web-page", "website-mega-menu" /* 15 Nov 2026: Build a mega menu */, "website-comments", "creative-studio-posts", "media-studio-logo" /* 16 Nov 2026: Make your logo in Media Studio */, "blog-page", "seo-basics",
   // 15 Nov 2026: headers-footers joined (MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15).
