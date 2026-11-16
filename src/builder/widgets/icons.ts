@@ -162,7 +162,6 @@ export const SOCIAL_NETWORKS: ReadonlyArray<{ value: string; label: string; mark
   { value: "facebook", label: "Facebook", mark: "f" },
   { value: "instagram", label: "Instagram", mark: "in" },
   { value: "linkedin", label: "LinkedIn", mark: "in" },
-  { value: "x", label: "X", mark: "X" },
   { value: "youtube", label: "YouTube", mark: "▶" },
   { value: "website", label: "Website", mark: "⌂" },
 ];
@@ -192,7 +191,7 @@ export function renderSocialIcons(w: Widget, ctx: RenderContext): string {
   const round = str(p.shape || "rounded") !== "square";
   const size = Number(p.icon_size) || 18;
   const cells = shown.map((r) => {
-    const net = SOCIAL_NETWORKS.find((n) => n.value === str(r?.social)) || SOCIAL_NETWORKS[0];
+    const net = [...SOCIAL_NETWORKS, { value: "x", label: "X", mark: "X" }].find((n) => n.value === str(r?.social)) || SOCIAL_NETWORKS[0];
     return `<a class="bx-social-i" href="${esc(str(r.link))}" style="display:inline-flex;align-items:center;justify-content:center;width:${size * 2}px;height:${size * 2}px;border-radius:${round ? "999px" : "6px"};background:${esc(str(p.icon_primary_color) || ctx.accent)};color:#FFFFFF;font-size:${size}px;font-weight:700;text-decoration:none">${esc(net.mark)}</a>`;
   }).join("");
   return `<div class="bx-social" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:${str(p.align) === "center" ? "center" : str(p.align) === "right" ? "flex-end" : "flex-start"}">${cells}</div>`;

@@ -286,7 +286,6 @@ function lookPostSections(site: DesignSite, l: PostLanding, p: PublishedPost, mi
     after.push({ id: next(), type: 'social-icons', content: { links: [
       { network: 'facebook', link: { href: `https://www.facebook.com/sharer/sharer.php?u=${url}`, newTab: true } },
       { network: 'linkedin', link: { href: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`, newTab: true } },
-      { network: 'x-social', link: { href: `https://x.com/intent/post?url=${url}`, newTab: true } },
     ] } });
   }
   // The author box and the side column.

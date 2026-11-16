@@ -50,7 +50,7 @@ export const TOPIC: HelpTopic = {
     "write next month now",
   ],
   minutes: 7,
-  updated: "2026-11-12",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What a role's page is",
@@ -106,6 +106,7 @@ export const TOPIC: HelpTopic = {
         "Under Learnings, What it changed: a role can change one of its own settings from its results, like posts a week. Each change has Undo, and Lock keeps a setting from ever being changed by the role.",
         "A role never changes its own day, time or schedule. When other days or times did better, it suggests them under Learnings and waits for your Approve or Not now.",
         "Your rules on Your business (what never to say, names that stay private, work you won't take) never change by themselves.",
+        "IDA never writes your own memories, opinions or stories. In a piece written as you (like a Take or a post signed with your name), every line in your voice comes from what you told it: your answers to its questions, your note, or what you said in the chat. Where your own story belongs and you have not given it, the draft says [Your name: add your story here] and waits in Needs you; Approve stays refused until you write your words there or take that line out.",
         "Every agent's work counts in your AI and agent usage: Account menu (top right) → Business settings → AI and agent usage.",
       ],
     },

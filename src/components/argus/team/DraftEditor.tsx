@@ -39,6 +39,7 @@ import {
 import { formatInZone, isoToZoneInput, zoneInputToIso } from "../../../lib/agentKnowledge";
 import { localToIso } from "../../../lib/team";
 import { TellArion } from "./TellArion";
+import { useTextEntry } from "../../../lib/textEntry";
 import type { MockupBrand } from "./DraftPreview";
 
 export interface DraftSaved {
@@ -74,6 +75,8 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
 }) {
   const arion = useArionTeam();
   const spark = useSparkApi();
+  // How the words of the agent email draft arrived (typed or pasted), sent with its save (lib/textEntry.ts).
+  const emailEntry = useTextEntry();
 
   // "When it goes out": a planned post on the business's clock, an unplanned social post on the card's.
   const box = useMemo(() => (row && canTellArion(row, kind) ? whenBoxOf(row, kind) : null), [row, kind]);
@@ -148,12 +151,13 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
           imageUrl: view.imageUrl,
           view,
           brand,
-          onSave: async ({ body, perPlatform, channels }) => {
+          onSave: async ({ body, perPlatform, channels, textEntry }) => {
             const list = channels.length ? channels : (view.channels as Platform[]);
             const patch = socialPatchBody({ body, perPlatform, channels: list });
             // A channel the composer has no tab for (a Google profile post) keeps its own caption.
             const captions = { ...(view.captions || {}), ...patch.captions };
-            const body2 = { body_markdown: patch.body_markdown, captions };
+            // text_entry: how the owner's words arrived (typed or pasted), noted on the draft's origin row.
+            const body2 = { body_markdown: patch.body_markdown, captions, ...(textEntry ? { text_entry: textEntry } : {}) };
             await save(() => arion.patch(arionEditPath(view.id), body2), { body: patch.body_markdown, captions });
           },
         }}
@@ -163,6 +167,7 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
   if (kind === "blog") return <BlogDraftEditor view={view} onClose={close} extra={extra} locked={!!done} onSave={(b) => save(() => arion.patch(arionEditPath(view.id), b), { title: b.title, body_html: b.body_html })} />;
   if (kind === "email") {
     return (
+      <div className="contents" {...emailEntry.capture}>
       <EmailStudio
         kind="email"
         initial={emailDesignFromDraft(view, brand.name)}
@@ -171,12 +176,14 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
         applyLabel="Save the draft"
         onClose={onClose}
         onUse={async (f) => {
-          const body = emailPatchBody(f);
+          const typedOrPasted = emailEntry.read();
+          const body = { ...emailPatchBody(f), ...(typedOrPasted ? { text_entry: typedOrPasted } : {}) };
           // EmailStudio says a refusal in its own notice line.
           await save(view.editPath ? () => spark.patch(view.editPath!, body) : null, { subject: f.subject, body: f.html });
           onClose();
         }}
       />
+      </div>
     );
   }
   return null;
@@ -186,7 +193,7 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, s
 function BlogDraftEditor({ view, onClose, onSave, extra = null, locked = false }: {
   view: DraftView;
   onClose: () => void;
-  onSave: (b: { title: string; body_html: string; meta_description: string }) => Promise<void>;
+  onSave: (b: { title: string; body_html: string; meta_description: string; text_entry?: import("../../../lib/textEntry").TextEntry }) => Promise<void>;
   /** "When it goes out" and "Tell ARION what to change", under the post. */
   extra?: ReactNode;
   /** Save is off: ARION has the note and this draft is being written again. */
@@ -197,11 +204,14 @@ function BlogDraftEditor({ view, onClose, onSave, extra = null, locked = false }
   const [meta, setMeta] = useState(view.metaDescription || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // How the words arrived (typed or pasted), sent with the save (lib/textEntry.ts; Terms "Help improve IDA").
+  const textEntry = useTextEntry();
   const go = async () => {
     setBusy(true);
     setError(null);
     try {
-      await onSave(blogPatchBody({ title, bodyHtml: html, metaDescription: meta }));
+      const typedOrPasted = textEntry.read();
+      await onSave({ ...blogPatchBody({ title, bodyHtml: html, metaDescription: meta }), ...(typedOrPasted ? { text_entry: typedOrPasted } : {}) });
       onClose();
     } catch (err) {
       setError((err as Error)?.message || "It wasn't saved. Try again.");
@@ -229,7 +239,7 @@ function BlogDraftEditor({ view, onClose, onSave, extra = null, locked = false }
         </>
       }
     >
-      <div className="space-y-4 p-5" data-blog-draft-editor>
+      <div className="space-y-4 p-5" data-blog-draft-editor {...textEntry.capture}>
         {error && <p className="rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700" role="alert">{error}</p>}
         <label className="block text-xs font-semibold text-slate-700">Title
           <input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm font-normal" />

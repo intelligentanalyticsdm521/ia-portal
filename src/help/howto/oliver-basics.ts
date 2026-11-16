@@ -122,7 +122,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Steps: add a category for your services",
+      heading: "Steps: add a service category for your crew skills and your catalog",
       asks: ["how do I group my services", "how do I make a category for what I sell", "where do I add skills for my crew"],
       steps: [
         "Open Invoicing & Administration → Products & Services → Categories (or click Manage categories on the Products & Services page).",

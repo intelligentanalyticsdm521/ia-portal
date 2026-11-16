@@ -36,7 +36,6 @@ const SIZE = (id: string): NamedSize => {
  * The canvas size for the post as it is set up now:
  *   a Story or a Reel           Story, 1080 x 1920 (tall);
  *   a feed post on LinkedIn only LinkedIn, 1200 x 627;
- *   a feed post on X only        X post, 1600 x 900;
  *   any other feed post          Square post, 1080 x 1080 (Facebook and
  *                                Instagram, or a mix: square shows whole
  *                                on every network).
@@ -45,7 +44,6 @@ export function postCanvasSize(format: PostFormat | string | null | undefined, n
   if (format === "story" || format === "reel") return SIZE("story");
   const set = new Set([...networks].map((n) => String(n).toLowerCase()));
   if (set.size === 1 && set.has("linkedin")) return SIZE("linkedin");
-  if (set.size === 1 && set.has("x")) return SIZE("x");
   return SIZE("square");
 }
 

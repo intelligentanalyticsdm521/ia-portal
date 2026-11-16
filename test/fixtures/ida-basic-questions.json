@@ -240,7 +240,7 @@
     { "q": "how do I put a new service in my catalog", "intent": "howto", "expect": "oliver-basics#steps-put-a-new-service-or-product-in-your-catalog-with-its-prices" },
     { "q": "how do I add a new service with a price", "intent": "howto", "expect": "oliver-basics#steps-put-a-new-service-or-product-in-your-catalog-with-its-prices" },
     { "q": "how do I delete a service from my catalog", "intent": "howto", "expect": "oliver-basics#steps-archive-or-delete-a-product-or-service" },
-    { "q": "how do I add a service category", "intent": "howto", "expect": "oliver-basics#steps-add-a-category-for-your-services" },
+    { "q": "how do I add a service category", "intent": "howto", "expect": "oliver-basics#steps-add-a-service-category-for-your-crew-skills-and-your-catalog" },
     { "q": "how do I make a coupon", "intent": "howto", "expect": "oliver-basics#steps-make-a-coupon-or-a-shipping-rate" },
     { "q": "how do I add a shipping rate", "intent": "howto", "expect": "oliver-basics#steps-make-a-coupon-or-a-shipping-rate" },
     { "q": "how do I add a customer in invoicing and administration", "intent": "howto", "expect": "oliver-basics#steps-add-or-fix-a-customer-and-their-service-addresses" },
@@ -267,8 +267,7 @@
     { "q": "my reconciliation won't balance", "intent": "troubleshoot", "expect": "trouble:books" },
     { "q": "a bill I entered is wrong", "intent": "troubleshoot", "expect": "trouble:books" },
     { "q": "how do I connect my google business profile", "intent": "howto", "expect": "channel" },
-    { "q": "how do I create a google business profile", "intent": "howto", "expect": "arion-basics#steps-connect-or-create-your-google-business-profile" },
-    { "q": "how do I add a custom service to my google listing", "intent": "howto", "expect": "arion-basics#steps-connect-or-create-your-google-business-profile" },
+    { "q": "how do I add a custom service to my google listing", "intent": "howto", "expect": "arion-basics#steps-see-your-google-locations-and-add-a-custom-service" },
     { "q": "how do I connect google search console", "intent": "howto", "expect": "arion-basics#steps-connect-google-search-console-and-finish-the-setup-hints" },
     { "q": "where is plugin provisioning", "intent": "howto", "expect": "arion-basics#steps-connect-google-search-console-and-finish-the-setup-hints" },
     { "q": "how do I go back to an earlier version of my website", "intent": "howto", "expect": "arion-basics#steps-go-back-to-an-earlier-version-of-your-website" },
@@ -299,7 +298,7 @@
     { "q": "how do I text a lead from the lead inbox", "intent": "howto", "expect": "first-lead-run#steps-reply-to-a-lead-by-email-or-text" },
     { "q": "how do I reply to a lead", "intent": "howto", "expect": "first-lead-run#steps-reply-to-a-lead-by-email-or-text" },
     { "q": "how do I archive a service I no longer sell", "intent": "howto", "expect": "oliver-basics#steps-archive-or-delete-a-product-or-service" },
-    { "q": "how do I make categories for my services", "intent": "howto", "expect": "oliver-basics#steps-add-a-category-for-your-services" },
+    { "q": "how do I make categories for my services", "intent": "howto", "expect": "oliver-basics#steps-add-a-service-category-for-your-crew-skills-and-your-catalog" },
     { "q": "what should I set up first in oliver", "intent": "howto", "expect": "jobs-scheduling#steps-finish-the-setup-hints-on-the-invoicing-administration-dashboard" },
     { "q": "how do I ask customers for their address when they sign up", "intent": "howto", "expect": "booking-customer-portal#steps-change-the-customer-signup-form" },
     { "q": "where is the customer signup form", "intent": "howto", "expect": "booking-customer-portal#steps-change-the-customer-signup-form" },
@@ -316,7 +315,7 @@
     { "q": "how do I set up an inbound webhook", "intent": "howto", "expect": "argus-basics#steps-set-up-an-inbound-webhook-receiver-so-another-system-can-send-to-you" },
     { "q": "how do I get a key for my developer", "intent": "howto", "expect": "argus-basics#steps-make-an-api-key" },
     { "q": "how do I charge a milestone to the customer's card", "intent": "howto", "expect": "quotes-proposals#steps-charge-the-card-for-a-finished-milestone" },
-    { "q": "how do I post an update to my google business profile", "intent": "howto", "expect": "arion-basics#steps-post-to-your-google-listing" },
+    { "q": "how do I put an offer on my google listing", "intent": "howto", "expect": "arion-basics#steps-post-to-your-google-listing" },
     { "q": "how do I update my wordpress core software", "intent": "howto", "expect": "arion-basics#steps-see-what-changed-on-your-website-and-update-it" },
     { "q": "how do I turn an agent job back on after it halted", "intent": "howto", "expect": "argus-basics#steps-start-a-stopped-agent-again" },
     { "q": "how do I add my saved terms to a proposal", "intent": "howto", "expect": "quotes-proposals#steps-build-a-proposal-in-proposal-studio-customer-terms-plans-and-rows" },
@@ -357,6 +356,7 @@
     { "q": "how do I add rows to a price table in a proposal", "intent": "howto", "expect": "quotes-proposals#steps-build-a-proposal-in-proposal-studio-customer-terms-plans-and-rows" },
     { "q": "how do I check a webhook went through", "intent": "howto", "expect": "argus-basics#steps-tell-another-system-when-something-happens-webhook" },
     { "q": "how do I stop a webhook", "intent": "howto", "expect": "argus-basics#steps-tell-another-system-when-something-happens-webhook" },
-    { "q": "how do I turn an agent job back on", "intent": "howto", "expect": "argus-basics#steps-start-a-stopped-agent-again" }
+    { "q": "how do I turn an agent job back on", "intent": "howto", "expect": "argus-basics#steps-start-a-stopped-agent-again" },
+    { "q": "where do I see all my google locations", "intent": "howto", "expect": "arion-basics#steps-see-your-google-locations-and-add-a-custom-service" }
   ]
 }

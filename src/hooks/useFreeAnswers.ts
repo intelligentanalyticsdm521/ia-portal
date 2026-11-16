@@ -11,6 +11,7 @@ import { useFlowsApi } from "./useFlows";
 import { useCredits } from "./useCredits";
 import { useAppState } from "../app/AppState";
 import { useSocialConnectionsReader } from "./useSocialConnectionsReader";
+import { useGoogleBusinessReader } from "./useGoogleBusinessReader";
 import { featuresOf, type EntitlementPayload } from "../lib/entitlements";
 import { WAITING_PATHS, isWaitingItem } from "../lib/team";
 import { CHAT_WF } from "../lib/chatWorkflows";
@@ -34,6 +35,8 @@ export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
   const { active } = useAppState();
   // 16 Nov 2026: "how do I connect my LinkedIn page" says whether it is connected (one GET, hooks/useSocialConnectionsReader.ts).
   const socialConnections = useSocialConnectionsReader();
+  // 16 Nov 2026: "how do I connect my Google Business Profile" says whether it is, and who connects it (hooks/useGoogleBusinessReader.ts).
+  const googleBusiness = useGoogleBusinessReader();
   const business = active?.tenant?.tenantFullName || active?.tenant?.tenantName || null;
   // The business's workflow names, so "what does <workflow> do" is read as that workflow (one read per visit).
   const [flowNames, setFlowNames] = useState<string[]>([]);
@@ -63,6 +66,7 @@ export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
     products: (payload?.products as DataSources["products"]) || null,
     usagePlan: payload?.usage_plan || null,
     socialConnections,
+    googleBusiness,
     business,
     // 16 Nov 2026 (IDA Basic): "what should I work on today" reads OLIVER's invoices and jobs.
     oliverGet: oliver.ready ? (path) => oliver.get(path) : null,
@@ -81,7 +85,7 @@ export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {
       }
       return out.slice(0, 8);
     },
-  }), [spark, oliver, flowsApi, usageApi, features, payload, socialConnections, business]);
+  }), [spark, oliver, flowsApi, usageApi, features, payload, socialConnections, googleBusiness, business]);
 
   return { features, flowNames, localDeps, sources, business };
 }

@@ -408,6 +408,8 @@ export const EXTRA_PAGES: Array<{ id: string; name: string; path: string[]; rout
   { id: "settings_integrations", tourStep: "settings.settings_integrations", name: "Connected Accounts", kind: "setting", path: ["Account menu (top right)", "Business settings", "Connected Accounts"], route: "/app/settings/integrations", answer: "Connect Google, Bing, Stripe and your lead sources.", asks: ["connect google", "connect my google analytics", "connected accounts", "link stripe"], synonyms: ["integrations", "connections"] },
   { id: "settings_sender_domain", tourStep: "settings.settings_sender_domain", name: "Email Sender Domain", kind: "setting", path: ["Account menu (top right)", "Business settings", "Email Sender Domain"], route: "/app/settings/sender-domain", answer: "Send email from your own domain: the records to add and the check that they are right.", asks: ["send email from my own domain", "verify my domain", "dns for email"] },
   { id: "settings_phone_texting", tourStep: "settings.settings_phone_texting", name: "Phone & texting", kind: "setting", path: ["Account menu (top right)", "All settings", "Phone & texting"], route: "/app/settings/phone-texting", routes: ["/app/settings/phone-texting", "/app/settings/phone-texting/registration"], answer: "Your business numbers, texts used this month, the texting registration, and who asked you to stop texting them.", asks: ["get a business phone number", "texting number", "how many texts have I used", "register for texting"], synonyms: ["phone number", "texting"] },
+  // 16 Nov 2026: Help improve IDA (Terms "Help improve IDA"; help/howto/help-improve-ida.ts).
+  { id: "settings_help_improve_ida", tourStep: "settings.settings_help_improve_ida", name: "Help improve IDA", kind: "setting", path: ["Account menu (top right)", "Business settings", "Help improve IDA"], route: "/app/settings/help-improve-ida", answer: "Your yes to let IDA's own AI learn from your business's writing. Off unless an owner or admin turns it on; never pasted text or AI drafts nobody changed.", asks: ["help improve ida", "train ida on my posts", "use my writing to train", "ai training opt in", "stop training on my content", "turn off ai training", "does ida train on my content"] },
   { id: "settings_data_privacy", tourStep: "settings.settings_data_privacy", name: "Data & Privacy", kind: "setting", path: ["Account menu (top right)", "Platform", "Data & Privacy"], route: "/app/settings/data-privacy", answer: "Ask for a copy of your data, and how long we keep it.", asks: ["download my data", "data privacy", "delete my data"] },
   { id: "help", tourStep: "settings.help", name: "Help", kind: "setting", path: ["Help (the ? at the top)", "Every How To, to read"], route: "/app/help", routes: ["/app/help", "/app/help/docs", "/app/help/docs/:group", "/app/help/docs/:group/:section", "/app/help/:topicId"], answer: "The How To guides: every walkthrough, and every section of one, written out as numbered steps, the same steps the Tour shows. Help (the ? at the top of every page) opens a list of the left rail's groups; open one for its full walkthrough or a section, as a Tour or Self Guided, or Read it.", asks: ["where is help", "where are the walkthroughs", "how do I learn the platform", "where are the how to guides", "take a tour", "read the steps"], synonyms: ["how to", "walkthroughs", "tours", "self guided", "guide"] },
   { id: "settings_tutorials", tourStep: "settings.settings_tutorials", name: "Tutorials", kind: "setting", path: ["Account menu (top right)", "Tutorials"], route: "/app/settings/tutorials", routes: ["/app/settings/tutorials", "/app/settings/tours", "/app/settings/walkthroughs"], answer: "Your switches for the built-in help: the welcome walk-through and builder tips, Get started on Home and the next step strip (for this business), Run onboarding again, and when you last took each walkthrough.", asks: ["show me the tutorials", "turn off the tours", "turn off builder tips", "run onboarding again", "when did I last take a tour", "bring back get started", "hide get started", "get started keeps coming back"], synonyms: ["tutorials", "tips", "onboarding", "welcome walk-through", "get started"] },
@@ -583,6 +585,9 @@ export const FEATURE_HOME: { byKey: Record<string, string>; byGroup: Record<stri
     spark_sales_sequences: "spark_deals", spark_sales_click_to_call: "spark_deals", spark_sales_account_growth: "spark_deals",
     spark_sales_forecast_reasons: "spark_sales_forecast", spark_sales_proposal_approval: "spark_deals", spark_sales_ai_assistant: "spark_deals", spark_sales_round_robin: "spark_deals",
     forge_catalog: "forge_integrations",
+    // 3.9 plan limits (16 Nov 2026): where each limit's message is seen.
+    arion_storage: "my_brand_assets", my_brand_social_networks: "my_brand_calendar", my_brand_social_posts_month: "my_brand_calendar",
+    spark_contacts_included: "spark_contacts", spark_emails_month: "spark_campaigns",
     oliver_automations_engine: "oliver_automations", oliver_automations_custom_rules: "oliver_automations", oliver_auto_assign_worker: "oliver_workflow_settings", oliver_auto_invoice_on_complete: "oliver_workflow_settings", oliver_fcfs_contractor_broadcast: "oliver_dispatch",
   },
   byGroup: {
@@ -629,6 +634,31 @@ export const FEATURE_TERMS: Record<string, PageTerm> = {
   spark_sales_forecast_by_rep: T("The revenue forecast split by who owns each deal (SPARK Business).", ["forecast by salesperson", "forecast by rep"]),
   forge_catalog: T("Custom software we can build for your business.", ["custom software", "build an app for my business"]),
   oliver_crew_portal_access: T("The crew app: schedule, job offers, status, proof of work and time clock.", ["crew app", "app for my workers"]),
+
+  // 3.9 plan limits (16 Nov 2026). Storage, social networks and posts a month are on (as on production);
+  // users and SPARK contacts are switched on by IDA when ready. When a limit is on, adding past it shows a
+  // message naming the plan's number and the way up, and a note shows at 80%.
+  oliver_included_users: T("How many people on your team can use OLIVER: 1 on Free and Standard, 5 on Pro, 10 on Business, plus any extra users you add. When they are all in use, adding or switching back on a crew member says so: add an extra user on Plan & Pricing (Standard and up) or upgrade. Nobody already on your team is switched off.", ["how many users does my plan have", "why can't I add a crew member", "add more users", "user limit", "extra user"], {
+    synonyms: ["seats", "team size", "users included"],
+    steps: ["Open Invoicing & Administration > Team > Workers to see who is active.", "Switch off someone who no longer works with you, or open Plan & Pricing.", "On Plan & Pricing, add an extra user or move up a plan, then add the crew member again."],
+  }),
+  arion_storage: T("How much your website, its pictures and your Media Library may hold: 1 GB on Free, 10 GB on Standard, 50 GB on Pro, 200 GB on Business. When it is full, a new upload says so; delete files you no longer need or upgrade. Nothing you already have is removed, and a note shows when you reach 80%.", ["how much storage do I have", "my storage is full", "why can't I upload a picture", "storage limit", "media library full"], {
+    synonyms: ["storage", "space", "file space"],
+    steps: ["Open Digital Presence > Creative Studio > Media Studio and delete pictures or videos you no longer use.", "Try the upload again.", "Still full: open Plan & Pricing and move up a plan."],
+  }),
+  my_brand_social_networks: T("How many social networks you can connect: 1 on Free, Facebook and Instagram on Standard, every network on Pro and Business. Connecting one more than your plan allows says so on Social Channels, with the plan that connects more. Reconnecting a network you already have is always allowed.", ["how many social accounts can I connect", "why can't I connect instagram", "social network limit", "connect another network"], {
+    synonyms: ["social channels", "connected accounts"],
+  }),
+  my_brand_social_posts_month: T("How many social posts you can make a month: 10 on Free, no limit on Standard and up. After the 10th, a new post waits for next month or for ARION Standard; a note shows from the 8th.", ["how many posts can I make", "why can't I post", "post limit", "posts a month"], {
+    synonyms: ["monthly posts", "social post limit"],
+  }),
+  spark_contacts_included: T("How many contacts your SPARK plan holds: 500 on Free; on a paid plan, the contact volume you picked. When they are all in use, adding a contact says so, and an import keeps the rows that fit and tells you how many were not added. Someone already in your contacts is always updated. Free: upgrade to a paid plan; paid: choose a bigger contact volume on Plan & Pricing.", ["how many contacts can I have", "contact limit", "why were some contacts not imported", "my contacts are full", "add more contacts"], {
+    synonyms: ["contact volume", "contacts included", "list size"],
+    steps: ["Open CRM & Marketing > CRM > Contacts and delete people you no longer need.", "Or open Plan & Pricing and choose a bigger contact volume (Free: a paid plan).", "Import again: people already there are updated, the rest are added."],
+  }),
+  spark_emails_month: T("How many emails you can send a month: 1,000 on Free; on a paid plan, the email volume you picked. A send that goes past it says how many are left this month: move up a volume or send the rest next month.", ["how many emails can I send", "email limit", "monthly email allowance", "why did my campaign not send"], {
+    synonyms: ["email volume", "emails a month"],
+  }),
 };
 
 /** Router cases that render a page with no catalog row and no menu row, and where they open from. */

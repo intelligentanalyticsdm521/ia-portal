@@ -119,9 +119,9 @@ describe("3. the size Canvas Studio opens at, per network and format", () => {
     assert.equal(dims(postCanvasSize("reel", ["facebook", "instagram"])), "story 1080x1920");
     assert.equal(dims(postCanvasSize("story", [])), "story 1080x1920");
   });
-  test("a post only for LinkedIn or only for X takes that network's size; a mix stays square", () => {
+  test("a post only for LinkedIn takes that network's size; a mix stays square; X is dropped (16 Nov 2026) and has no size of its own", () => {
     assert.equal(dims(postCanvasSize("post", ["linkedin"])), "linkedin 1200x627");
-    assert.equal(dims(postCanvasSize("post", new Set(["x"]))), "x 1600x900");
+    assert.equal(dims(postCanvasSize("post", new Set(["x"]))), "square 1080x1080");
     assert.equal(dims(postCanvasSize("post", ["linkedin", "x"])), "square 1080x1080");
     assert.equal(dims(postCanvasSize("post", ["x", "facebook"])), "square 1080x1080");
   });

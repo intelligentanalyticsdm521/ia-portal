@@ -185,6 +185,8 @@ export interface PostInput {
   landingId: string; title: string; slug?: string; excerpt?: string | null; bodyHtml: string; image?: PostImage | null;
   status: 'draft' | 'published'; publishedAt?: string | null; authorName?: string | null; seoTitle?: string | null; seoDescription?: string | null;
   focusKeyword?: string | null; noindex?: boolean; categories: string[]; tags: string[];
+  /** How the words arrived, typed or pasted (lib/textEntry.ts): the origin ledger's paste signal, never shown. */
+  textEntry?: import('../../lib/textEntry').TextEntry;
 }
 /** A post's body built in Website Studio (arion-api arion.site_post.design_json, migration 111). */
 export interface PostDesign { sections: import('../../design/schema').Section[]; parts?: import('../../design/schema').PartChoice }
