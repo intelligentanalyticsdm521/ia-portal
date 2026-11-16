@@ -23042,17 +23042,17 @@
   {
    "id": "spark_feature_journeys",
    "kind": "feature",
-   "name": "Journeys & Automations",
+   "name": "Journeys",
    "product": "spark",
    "area": null,
    "section": null,
    "path": null,
    "route": null,
-   "answer": "Journeys & Automations.",
+   "answer": "SPARK's Journeys section: Tasks, Journeys, Approvals and Audience Sync. Webhooks are in Automations > Connections > Webhooks.",
    "asks": [
-    "can I use journeys & automations",
-    "where is journeys & automations",
-    "do I have journeys & automations"
+    "can I use journeys",
+    "where is journeys",
+    "do I have journeys"
    ],
    "synonyms": [],
    "feature": {
