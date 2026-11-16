@@ -43,7 +43,7 @@ const NOT_ON_SCREEN = /^(?:[\w]*_[\w]*|[\w./-]*[./][\w./-]*|[a-z]+[A-Z]\w*)$/;
 // Where "credit" is money in the books, a card, a referral reward, a chargeback reason or marketing attribution.
 const BOOKS = [
   "src/pages/stella/", "src/analytics/reportNotes.ts", "src/analytics/stellaDashboards.ts", "src/analytics/sparkDashboards.ts",
-  "src/lib/quickbooksConnection.ts", "src/pages/oliver/OliverDisputesPage.tsx", "src/pages/spark/SparkReferralsPage.tsx",
+  "src/lib/quickbooksConnection.ts", "src/pages/oliver/OliverDisputesPage.tsx", "src/pages/spark/SparkReferralsPage.tsx", "src/lib/referrals.ts" /* 16 Nov 2026: the new Referrals page's reward kinds */,
   "src/journeys/content/sparkPages.ts", "src/builder/widgets/",
   // 31 Oct 2026: a credit card in the bank and statement How Tos; debits and credits in STELLA's tour.
   "src/help/howto/bank-inbox.ts", "src/help/howto/import-statement.ts", "src/journeys/content/stellaPages.ts",

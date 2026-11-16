@@ -36,7 +36,7 @@ const SCOPE_TOPICS = [
   "business-group", "group-bill",
   // 11 Nov 2026: Ask IDA's group (the approved Ask IDA chat): ask-ida took in ask-argus-projects; ask-argus-do-it moved in.
   "ask-ida", "ask-argus-do-it",
-  "spark-basics", "contacts-companies", "group-contacts" /* 11 Nov 2026: business groups phase 2 */, "set-up-lead-gen", "first-lead-run", "website-chat" /* 15 Nov 2026: Ask your business, Phase 1 */, "email-campaign", "email-sending-limits" /* 16 Nov 2026: MOCKUP_EMAIL_SENDING_LIMITS */, "newsletter-studio", "landing-page-studio", "pipeline-deals", "sales-addon", "property-maps",
+  "spark-basics", "contacts-companies", "group-contacts" /* 11 Nov 2026: business groups phase 2 */, "set-up-lead-gen", "first-lead-run", "website-chat" /* 15 Nov 2026: Ask your business, Phase 1 */, "email-campaign", "email-sending-limits" /* 16 Nov 2026: MOCKUP_EMAIL_SENDING_LIMITS */, "newsletter-studio", "landing-page-studio", "pipeline-deals", "sales-addon", "property-maps", "growth-scorecard" /* 16 Nov 2026: PLAN_IDA_WORK 6.2 */, "referrals" /* 16 Nov 2026: PLAN_IDA_WORK 6.4 */,
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal",
   "stella-basics", "bank-inbox", "import-statement", "reports-close-month",
   // 11 Nov 2026: website-comments, Allow comments (off by default) in Settings > ARION > Publishing.

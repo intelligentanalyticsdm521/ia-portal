@@ -637,7 +637,8 @@ describe("9. the pages draw the mockup's rows and Brandon's five changes", () =>
     assert.doesNotMatch(draw("oliver", at("oliver", "home")), /Sample data, not your numbers/);
   });
   test("the tour hooks the journeys point at are on the pages", () => {
-    const src = read("src/components/insights/InsightsBI.tsx");
+    // SPARK's Overview also draws the Growth scorecard card (16 Nov 2026, overviewExtra).
+    const src = read("src/components/insights/InsightsBI.tsx") + read("src/components/insights/GrowthScorecardCard.tsx");
     const journeys = ["arion", "spark", "oliver", "stella", "argus"].map((p) => read(`src/journeys/content/${p}Pages.ts`)).join("\n");
     const used = new Set([...journeys.matchAll(/data-tour=\\"(insights-[a-z-]+)\\"/g)].map((m) => m[1]));
     assert.ok(used.size >= 8, `only ${used.size} Insights hooks in the journeys`);

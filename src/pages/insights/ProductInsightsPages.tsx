@@ -29,6 +29,7 @@ import { InsightsEmpty, InsightsError, InsightsLoading } from "../../components/
 import { insightsDemoAllowed } from "../../components/insights/insightsDemo";
 import { SPARK_INSIGHT_SOURCES } from "../../components/insights/sparkInsightSources";
 import { SparkLeadPoolCard } from "../../components/spark/SparkLeadPoolCard";
+import { GrowthScorecardCard } from "../../components/insights/GrowthScorecardCard";
 import type { MetricsPayload } from "../../analytics/arionDashboards";
 import type { ProductInsightsModel } from "../../analytics/insightsNav";
 import { arionData, argusData, oliverData, sparkData, stellaData } from "../../analytics/insightsData";
@@ -139,7 +140,10 @@ export function SparkIAInsights() {
     { id: "activity_stream", label: "Activity stream: every event", href: "/app/services/spark_activity_stream" },
     { id: "alerts", label: "Alerts: when something moves sharply", href: "/app/services/spark_anomaly_alerts" },
   ];
-  return <InsightsBIView data={data} address={address} answers={REPORT_ANSWERS.spark} extraReports={extras} sample={demo && !state.payload} />;
+  // The Growth scorecard after the score band on the Overview (16 Nov 2026, PLAN_IDA_WORK 6.2): it draws only
+  // when LUMEN's GROWTH_SCORECARD_ENABLED is on (off by default); this page's key gates it (spark_ia_insights_health).
+  return <InsightsBIView data={data} address={address} answers={REPORT_ANSWERS.spark} extraReports={extras} sample={demo && !state.payload}
+    overviewExtra={(compact) => <GrowthScorecardCard compact={compact} />} />;
 }
 
 // ── OLIVER ──────────────────────────────────────────────────────────────────

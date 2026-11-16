@@ -5,12 +5,36 @@ import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkDrawer } from "../../components/spark/SparkDrawer";
 import { SparkTable } from "../../components/spark/SparkTable";
 import { Plus, Gift, Users, Trophy } from "lucide-react";
+import { SparkReferralsTabs } from "./SparkReferralsTabs";
 
 interface Program { id: number; name: string; reward_type: string; reward_value: string | null; is_active: boolean; }
 interface Referral { id: number; program_id: number; referrer_contact_id: number; referred_email: string | null; referral_code: string; status: string; created_at: string; referrer_first_name?: string; referrer_last_name?: string; }
 interface LeaderRow { referrer_contact_id: number; first_name: string | null; last_name: string | null; total_referrals: number; rewarded_count: number; }
 
+// SPARK > Customer Success > Referrals (16 Nov 2026, PLAN_IDA_WORK 6.4). The new page
+// (SparkReferralsTabs, walks/MOCKUP_SPARK_REFERRALS_2026-11-10.html) shows only while
+// LUMEN's SPARK_REFERRAL_LINKS_ENABLED is on and its migration 271 is in
+// (GET /api/v1/referrals/settings). Otherwise, or while that answer is not in, this page is
+// the one it was (SparkReferralsClassic below, unchanged): Gate D, nothing is retired until
+// Brandon has walked both (test/spark-referrals-parity.test.mjs).
 export function SparkReferralsPage() {
+  const { get, ready } = useSparkApi();
+  const [mode, setMode] = useState<"asking" | "new" | "classic">("asking");
+  useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+    get<{ data: { enabled: boolean; ready: boolean } }>("/api/v1/referrals/settings")
+      .then((r) => { if (!cancelled) setMode(r?.data?.enabled === true && r?.data?.ready === true ? "new" : "classic"); })
+      .catch(() => { if (!cancelled) setMode("classic"); });
+    return () => { cancelled = true; };
+  }, [get, ready]);
+  if (mode === "asking") return <SparkPageShell title="Referrals" loading>{null}</SparkPageShell>;
+  if (mode === "new") return <SparkReferralsTabs />;
+  return <SparkReferralsClassic />;
+}
+
+/** The Referrals page before 16 Nov 2026, kept whole while the new page is behind its switch. */
+export function SparkReferralsClassic() {
   const { get, post, ready } = useSparkApi();
   const [programs, setPrograms] = useState<Program[]>([]);
   const [referrals, setReferrals] = useState<Referral[]>([]);

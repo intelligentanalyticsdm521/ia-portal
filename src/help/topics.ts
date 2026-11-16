@@ -96,6 +96,10 @@ import { TOPIC as connectYourAi } from "./howto/connect-your-ai";
 import { TOPIC as howIdaLearns } from "./howto/how-ida-learns";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
 import { TOPIC as readingInsights } from "./howto/reading-insights";
+// 16 Nov 2026 (PLAN_IDA_WORK 6.2): SPARK > Insights > Overview > Growth scorecard, behind its switch.
+import { TOPIC as growthScorecard } from "./howto/growth-scorecard";
+// 16 Nov 2026 (PLAN_IDA_WORK 6.4): SPARK > Customer Success > Referrals, the new page behind its switch.
+import { TOPIC as referrals } from "./howto/referrals";
 
 export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 
@@ -103,7 +107,7 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, buyAddOns, businessGroup, groupBill,
   askIda, askArgusDoIt,
-  sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
+  sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, mediaStudioLogo, blogPage, seoBasics,

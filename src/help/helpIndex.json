@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 237,
-  "topics": 56
+  "topics": 58
  },
  "excluded": {
   "router_keys": {
@@ -9054,6 +9054,90 @@
    "inMenu": false,
    "parent": "spark_sales_property_measure",
    "topic": "property-maps"
+  },
+  {
+   "id": "topic:growth-scorecard",
+   "kind": "topic",
+   "name": "Growth scorecard",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Insights",
+   "path": [
+    "CRM & Marketing",
+    "Insights",
+    "Overview"
+   ],
+   "route": "/app/services/spark_ia_insights_health",
+   "answer": "The Growth scorecard shows last month's new customers by where their first inquiry came from, the money they paid, the ad spend we can see and what each new customer cost, against your plan where you have one. It is on CRM & Marketing → Insights → Overview, after your key numbers, with one recommendation from IDA under it.",
+   "asks": [
+    "what does a new customer cost me",
+    "cost per customer",
+    "cost per new customer by channel",
+    "growth scorecard",
+    "which marketing works",
+    "where do my customers come from",
+    "is my advertising worth it",
+    "where should I move my budget",
+    "plan vs actual"
+   ],
+   "synonyms": [
+    "Read your Growth scorecard"
+   ],
+   "feature": {
+    "key": "spark_ia_insights_health",
+    "product": "spark",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Standard"
+   },
+   "related": [],
+   "tourStep": "spark.spark_ia_insights_health",
+   "inMenu": false,
+   "parent": "spark_ia_insights_health",
+   "topic": "growth-scorecard"
+  },
+  {
+   "id": "topic:referrals",
+   "kind": "topic",
+   "name": "Referrals",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Customer Success",
+   "path": [
+    "CRM & Marketing",
+    "Customer Success",
+    "Referrals"
+   ],
+   "route": "/app/services/spark_referrals",
+   "answer": "Referrals turns happy customers and partners into introductions. It lives in CRM & Marketing → Customer Success → Referrals: Referrals lists every friend sent your way and where each stands, Partners holds the accountants, suppliers and others who send you work, and Programs sets the form the link opens and the thank-you. Each customer's own link is in their contact window.",
+   "asks": [
+    "referral program",
+    "set up referrals",
+    "referral link",
+    "how do customers refer friends",
+    "referral partners",
+    "add an accountant who sends me work",
+    "thank a customer for a referral",
+    "mark a referral rewarded",
+    "who referred this customer"
+   ],
+   "synonyms": [
+    "Run a referral program with customers and partners"
+   ],
+   "feature": {
+    "key": "spark_referrals",
+    "product": "spark",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Pro"
+   },
+   "related": [],
+   "tourStep": "spark.spark_referrals",
+   "inMenu": false,
+   "parent": "spark_referrals",
+   "topic": "referrals"
   },
   {
    "id": "topic:oliver-basics",
