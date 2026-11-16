@@ -1345,7 +1345,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
         <div style={{ background: '#FFF8E1', borderLeft: '3px solid #D4A800', borderRadius: 4, padding: '14px 18px', marginBottom: 18 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 4 }}>{GBP_ENABLED ? 'Report locked: connect Google Business Profile' : 'Report not available'}</div>
           <p style={{ fontSize: 12, color: '#5A7A8A', lineHeight: 1.6, margin: 0 }}>
-            {GBP_ENABLED ? 'Connect Google in Settings → Connected Accounts to generate this report from live GBP data.' : 'This report isn’t available for your account yet.'}
+            {GBP_ENABLED ? 'Connect Google Business Profile on Digital Presence → Business Profile → Overview to build this report from your listing.' : 'This report isn’t available for your account yet.'}
           </p>
         </div>
       </div>

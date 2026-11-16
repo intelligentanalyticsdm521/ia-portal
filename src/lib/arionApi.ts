@@ -1373,7 +1373,9 @@ export async function getAgencySeoDataCost(p: { baseUrl: string; bearerToken: st
 // words a client reads ("Talk to <agency>"). Nothing is hardcoded for any agency:
 // `name` is null when the agency has no recorded name, and the words fall back
 // to "your service provider".
-export type AgencyIdentityResponse = { agencyTenantId: string | null; name: string | null; phone: string | null; website: string | null; logoUrl: string | null };
+// `agencyClient` (16 Nov 2026): true when an agency serves this business (it connects Google
+// Business Profile for it), false for a self-serve business or an agency, null when unknown.
+export type AgencyIdentityResponse = { agencyTenantId: string | null; name: string | null; phone: string | null; website: string | null; logoUrl: string | null; agencyClient?: boolean | null };
 
 export async function getAgencyIdentity(p: { baseUrl: string; bearerToken: string; tenantId: string }) {
   return requestJson<AgencyIdentityResponse>({ ...p, path: '/arion/agency/identity' });
