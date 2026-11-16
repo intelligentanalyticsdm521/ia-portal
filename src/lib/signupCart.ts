@@ -9,8 +9,8 @@
 // + tier/volume/seo/etc.) — not just the platform key. The cart is the
 // payload we ship to /signup/checkout-cart on the backend.
 
-export type CartProduct = "oliver" | "spark" | "arion" | "stella";
-const CART_PRODUCTS: readonly string[] = ["oliver", "spark", "arion", "stella"];
+export type CartProduct = "oliver" | "spark" | "arion" | "stella" | "argus";
+const CART_PRODUCTS: readonly string[] = ["oliver", "spark", "arion", "stella", "argus"];
 
 export interface OliverItem {
   product: "oliver";
@@ -35,7 +35,12 @@ export interface ArionItem {
   plan: string;                 // lite | essentials | growth | authority
   seo?: "" | "starter" | "essentials" | "growth" | "authority";
 }
-export type CartItem = OliverItem | SparkItem | ArionItem | StellaItem;
+/** ARGUS (getida.ai Pricing, 15 Nov 2026): one plan, lite (ARGUS Free, every account) | standard | pro | business. */
+export interface ArgusItem {
+  product: "argus";
+  plan: string;
+}
+export type CartItem = OliverItem | SparkItem | ArionItem | StellaItem | ArgusItem;
 
 const STORAGE_KEY = "iadm.signup.cart.v1";
 const CYCLE_KEY   = "iadm.signup.cart.cycle.v1";
@@ -127,10 +132,10 @@ export function bundleDiscountPercent(items: CartItem[]): number {
   return distinct.size >= 2 ? 5 : 0;
 }
 
-/** True for a free PLAN: OLIVER Payments, SPARK Free or STELLA Free (plan key lite). PURE. */
+/** True for a free PLAN: OLIVER Payments, SPARK Free, STELLA Free or ARGUS Free (plan key lite). PURE. */
 export function isFreePlanItem(it: { product: string; plan?: string | null }): boolean {
   const p = String(it.product).toLowerCase();
-  return (p === "oliver" || p === "spark" || p === "stella") && String((it as { plan?: string }).plan || "").toLowerCase() === "lite";
+  return (p === "oliver" || p === "spark" || p === "stella" || p === "argus") && String((it as { plan?: string }).plan || "").toLowerCase() === "lite";
 }
 
 /** True when nothing in this item is paid for: OLIVER Payments, or SPARK Free with no Leads

@@ -51,8 +51,8 @@ export function tierDisplayName(product: TierProduct | string | null | undefined
   const key = String(tier || "").toLowerCase();
   if (!key) return "";
   const p = String(product || "").toLowerCase();
-  // SPARK and STELLA both call their free `lite` plan "Free".
-  const table = p === "oliver" ? OLIVER_TIER_NAMES : p === "spark" || p === "stella" ? SPARK_TIER_NAMES : GENERIC_TIER_NAMES;
+  // SPARK, STELLA and ARGUS (15 Nov 2026, getida.ai Pricing) call their free `lite` plan "Free".
+  const table = p === "oliver" ? OLIVER_TIER_NAMES : p === "spark" || p === "stella" || p === "argus" ? SPARK_TIER_NAMES : GENERIC_TIER_NAMES;
   return table[key] || capitalise(key);
 }
 

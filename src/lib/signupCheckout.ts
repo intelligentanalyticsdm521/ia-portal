@@ -10,7 +10,7 @@ const OLIVER_API_BASE =
   (import.meta.env.VITE_OLIVER_API_BASE as string) ||
   "https://app-oliver-api-prod-eaffhyhqgrgbcfh0.centralus-01.azurewebsites.net";
 
-export type SignupProductU = "oliver" | "spark" | "stella" | "forge_hestia";
+export type SignupProductU = "oliver" | "spark" | "stella" | "forge_hestia" | "argus";
 export type BillingCycleU = "monthly" | "annual";
 
 // 2026-06-20 — every catalog row now ships with a `pricing` envelope so
@@ -173,6 +173,7 @@ export interface SignupCartCheckoutInput {
     | { product: "spark"; plan: "lite"; leads?: string | null; leadsSelected?: number }   // SPARK Free
     | { product: "arion"; plan: string; seo?: string | null }
     | { product: "stella"; plan: string }
+    | { product: "argus"; plan: string }      // ARGUS (15 Nov 2026): lite = ARGUS Free
   >;
   /** Founder-only: explicit Stripe coupon ID. Overrides the auto-applied
    *  MP5R bundle when present (Stripe subscription-level discounts are

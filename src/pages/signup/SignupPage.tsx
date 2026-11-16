@@ -19,7 +19,7 @@
  * IA Portal: Get Started & Plan Management spec.
  */
 import { planDisplayName } from '../../lib/tierLabels';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchPlanCatalog, fetchArionSeoAddons,
   type PlanCatalogEntry, type ArionSeoAddonEntry, type BillingCycle, type SignupProduct,
@@ -40,7 +40,7 @@ import { StellaPlanPicker } from '../../components/stella/StellaPlanPicker';
 import {
   STELLA_SIGNUP_SUB, STELLA_FREE_BUTTON, STELLA_PAID_BUTTON, STELLA_FREE_NOTE, STELLA_PAID_NOTE,
 } from '../../lib/stellaPlans';
-import { WaitlistModal } from '../../components/signup/WaitlistModal';
+import { readSignupLink, SIGNUP_SEO_LEVELS, type SignupLink } from '../../lib/signupLink';
 import { PRODUCT_COLORS as THEME } from '../../config/productTheme';
 import { BRAND } from "../../config/brand";
 import { LEGAL_LINKS } from "../../config/legalLinks";
@@ -53,11 +53,13 @@ const PRODUCT_COPY: Record<SignupProduct, { title: string; sub: string }> = {
   spark:  { title: 'Grow with SPARK', sub: 'Your customer list, email and text campaigns, and journeys that follow up for you. Start free, or pick how much you send and the features you want. Change either any time.' },
   // STELLA Free (SCOPE_STELLA_FREE_2026-11-13, approved 12 Nov 2026): Free first, or a paid plan.
   stella: { title: 'Keep your books next to your jobs with STELLA', sub: STELLA_SIGNUP_SUB },
+  // ARGUS (getida.ai Pricing, 15 Nov 2026): the site's ARGUS words (design.mjs ARGUS.intro and its note).
+  argus:  { title: 'Let ARGUS run the routine', sub: 'ARGUS runs the routine for you and connects your outside apps, so IDA and your products can reach them. ARGUS Free comes with every account; Pro and Business come with any product\'s Pro or Business plan.' },
 };
 
-/** Every platform that appears on State 1 (the selector grid). Only the
- *  four purchasable platforms (arion/oliver/spark/stella) flow through to
- *  State 2 checkout — the rest are waitlisted (forge/argus). */
+/** Every platform that appears on State 1 (the selector grid). The five
+ *  purchasable platforms (arion/oliver/spark/stella/argus) flow through to
+ *  State 2 checkout; FORGE is booked by a discovery call. */
 type PlatformKey = 'arion' | 'spark' | 'oliver' | 'stella' | 'forge' | 'argus';
 
 interface PlatformCardSpec {
@@ -75,7 +77,13 @@ interface PlatformCardSpec {
     | { kind: 'state2'; platform: SignupProduct }
     | { kind: 'external'; url: string }
     | { kind: 'disabled'; reason: string };
+  /** The button's words when they are not the default (an external card's). */
+  button?: string;
 }
+
+/** FORGE's lines are booked with Intelligent Analytics (getida.ai Pricing, 15 Nov 2026: "Book a
+ *  discovery call"); HESTIA's self-serve set-up is not built yet (see the 15 Nov 2026 register line). */
+const FORGE_BOOKING_URL = 'https://book.getida.ai/intelligent-analytics/';
 
 // fromUsd is null on every active platform card — the live "From $X/mo"
 // price is computed from the catalog API on State 1 mount (per
@@ -123,22 +131,26 @@ const PLATFORM_CARDS: PlatformCardSpec[] = [
     select: { kind: 'state2', platform: 'stella' },
   },
   {
-    key: 'forge',
-    name: 'FORGE',
-    tagline: 'Enterprise build platform, proposal-based, launching 2027.',
-    fromUsd: null,
-    accent: THEME.forge,
-    status: 'proposal-only',
-    select: { kind: 'disabled', reason: 'Proposal-based engagement.' },
-  },
-  {
+    // getida.ai Pricing (15 Nov 2026): ARGUS Free, Standard, Pro, Business, bought here like the
+    // others. The tagline is the site's (design.mjs ARGUS.tag); the price is the catalog's.
     key: 'argus',
     name: 'ARGUS',
-    tagline: 'Cross-platform intelligence, proposal-based, launching 2027.',
+    tagline: 'Workflows, webhooks and your outside apps',
     fromUsd: null,
-    accent: '#475569',
-    status: 'proposal-only',
-    select: { kind: 'disabled', reason: 'Proposal-based engagement.' },
+    accent: THEME.argus,
+    status: 'active',
+    select: { kind: 'state2', platform: 'argus' },
+  },
+  {
+    // FORGE (design.mjs FORGE.tag): HESTIA for Nonprofits, Custom Data Solutions and IDA Visual
+    // Analytics are set up with our sister company, so the button books a discovery call.
+    key: 'forge',
+    name: 'FORGE',
+    tagline: 'Software built for you, on the same platform',
+    fromUsd: null,
+    accent: THEME.forge,
+    select: { kind: 'external', url: FORGE_BOOKING_URL },
+    button: 'Book a discovery call',
   },
   // IA Consulting is not an IDA AI product (Brandon, 15 Nov 2026: "IA Consulting that isn't a product we sell");
   // the card is gone from Pricing. IA's consulting is booked from intelligentanalyticsdm.com.
@@ -149,16 +161,14 @@ const PLATFORM_CARDS: PlatformCardSpec[] = [
  *  Returns null = render State 1 selector. Returns a SignupProduct =
  *  render State 2 for that product. */
 function readSelectedPlatform(): SignupProduct | null {
-  const q = new URLSearchParams(window.location.search);
-  const raw = (q.get('platform') || q.get('product') || '').toLowerCase();
-  if (raw === 'arion' || raw === 'spark' || raw === 'oliver' || raw === 'stella') return raw;
-  return null;
+  return readSignupLink(window.location.search).platform;
 }
 
-function readParams(): { plan: string | null; billing: BillingCycle; cancelled: boolean } {
-  const q = new URLSearchParams(window.location.search);
-  const billing = q.get('billing') === 'annual' ? 'annual' : 'monthly';
-  return { plan: q.get('plan'), billing, cancelled: q.get('cancelled') === '1' };
+/** What the getida.ai button asked for (lib/signupLink.ts): the product, the plan ("free" read as
+ *  the product's free plan), the period, and SPARK's volume, features and Leads card or ARION's SEO
+ *  level. Read once; the visitor's own picks take over from there. */
+function readParams(): SignupLink {
+  return readSignupLink(window.location.search);
 }
 
 const money = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -267,10 +277,9 @@ export function SignupPage() {
   // expired. Contact Intelligent Analytics and we'll send you a fresh one." /
   // "This code has already been used." / not valid), shown under the field.
   const [couponError, setCouponError] = useState<string | null>(null);
-  const [cycle, setCycle] = useState<BillingCycle>(() => {
-    const stored = cartReadCycle();
-    return stored || params.billing;
-  });
+  // The period the getida.ai button named wins (15 Nov 2026: readCycle answers "monthly" when nothing
+  // is saved, so a Yearly button opened sign-up on Monthly); else the tab's saved one.
+  const [cycle, setCycle] = useState<BillingCycle>(() => params.billing || cartReadCycle());
   // Persist buyer + cycle on change so the cart survives full-page navigations.
   useEffect(() => { cartWriteBuyer({ email, name }); }, [email, name]);
   useEffect(() => { cartWriteCycle(cycle); }, [cycle]);
@@ -278,16 +287,13 @@ export function SignupPage() {
   // ARION (existing arion-api catalog)
   const [arionPlans, setArionPlans] = useState<PlanCatalogEntry[]>([]);
   const [arionSeoAddons, setArionSeoAddons] = useState<Record<string, ArionSeoAddonEntry> | null>(null);
-  const [arionPlan, setArionPlan] = useState<string>(params.plan || '');
+  const [arionPlan, setArionPlan] = useState<string>(() => (params.platform === 'arion' ? params.plan || '' : ''));
   // F-109 — optional ARION SEO add-on selected at signup. Auth'd
   // ArionUsagePage has its own picker; this is the public mirror so new
   // tenants can buy ARION + SEO in one go instead of post-signup upsell.
   // Starter is sold from 2026-08-21 ($24.99 — the tier already existed in code).
-  const [arionSeo, setArionSeo] = useState<'' | 'starter' | 'essentials' | 'growth' | 'authority'>('');
-
-  // F-110 — waitlist modal state. FORGE/ARGUS cards open this in place of
-  // being disabled (STELLA did too until it went self-serve 2026-08-22).
-  const [waitlist, setWaitlist] = useState<{ key: string; name: string } | null>(null);
+  // The SEO level a getida.ai SEO button named (?seo=) opens picked.
+  const [arionSeo, setArionSeo] = useState<'' | 'starter' | 'essentials' | 'growth' | 'authority'>(() => params.seo || '');
 
   // OLIVER / SPARK / STELLA (unified oliver-api catalog)
   const [cat, setCat] = useState<SignupCatalog | null>(null);
@@ -298,16 +304,17 @@ export function SignupPage() {
   // resulting prices are the MIN monthly across each product's catalog,
   // applied to PLATFORM_CARDS.fromUsd at render time.
   const [livePrices, setLivePrices] = useState<Record<SignupProduct, number | null>>({
-    arion: null, oliver: null, spark: null, stella: null,
+    arion: null, oliver: null, spark: null, stella: null, argus: null,
   });
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [arionP, oliverP, sparkP, stellaP] = await Promise.all([
+      const [arionP, oliverP, sparkP, stellaP, argusP] = await Promise.all([
         fetchPlanCatalog('arion').catch(() => []),
         fetchSignupCatalog('oliver', 'monthly').catch(() => null),
         fetchSignupCatalog('spark', 'monthly').catch(() => null),
         fetchSignupCatalog('stella', 'monthly').catch(() => null),
+        fetchSignupCatalog('argus', 'monthly').catch(() => null),
       ]);
       if (cancelled) return;
       const minOf = (ns: Array<number | null | undefined> | undefined): number | null =>
@@ -317,6 +324,7 @@ export function SignupPage() {
         oliver: minOf(oliverP?.plans?.map((p) => p.monthly_usd)),
         spark: minOf(sparkP?.volumes?.map((v) => v.monthly_usd)),
         stella: minOf(stellaP?.plans?.map((p) => p.monthly_usd)),
+        argus: minOf(argusP?.plans?.map((p) => p.monthly_usd)),
       });
     })();
     return () => { cancelled = true; };
@@ -325,25 +333,37 @@ export function SignupPage() {
   // 2026: after a reload the picker said Standard while the cart said OLIVER
   // Payments (free), and Checkout silently replaced the cart's plan with the
   // picker's, sending a free sign-up to a paid Stripe Checkout).
-  const cartPlanOf = (p: 'oliver' | 'stella'): string | null => {
+  const cartPlanOf = (p: 'oliver' | 'stella' | 'argus'): string | null => {
     const it = cart.find((c) => c.product === p) as { plan?: string } | undefined;
     return it?.plan || null;
   };
-  const [oliverPlan, setOliverPlan] = useState<string>(() => params.plan || cartPlanOf('oliver') || 'standard');
+  // The plan the link named, for the product it opened (a SPARK link's plan=pro is not OLIVER's).
+  const linkPlanFor = (p: SignupProduct): string | null => (params.platform === p ? params.plan : null);
+  // Did the getida.ai button carry a choice for this product? Then it wins over a choice saved
+  // earlier in this tab, once, when the page opens on that product.
+  const linkChose = (p: SignupProduct): boolean => params.platform === p
+    && !!(params.plan || params.volume || params.leads || params.seo);
+  const [oliverPlan, setOliverPlan] = useState<string>(() => linkPlanFor('oliver') || cartPlanOf('oliver') || 'standard');
   // STELLA: one plan (lite = STELLA Free, standard | pro | business), no add-ons. The approved
   // mockup opens the step on Free (13 Nov 2026); ?plan=free is Free too.
-  const [stellaPlan, setStellaPlan] = useState<string>(() => (params.plan === 'free' ? 'lite' : params.plan) || cartPlanOf('stella') || 'lite');
-  const [volume, setVolume] = useState<string>('5k');
-  // The approved mockup opens the SPARK step on 5k with Pro picked (12 Nov 2026).
-  const [featureAddon, setFeatureAddon] = useState<'' | 'pro' | 'business'>('pro');
+  const [stellaPlan, setStellaPlan] = useState<string>(() => linkPlanFor('stella') || cartPlanOf('stella') || 'lite');
+  // ARGUS (15 Nov 2026): lite = ARGUS Free, standard | pro | business; opens on Standard like OLIVER.
+  const [argusPlan, setArgusPlan] = useState<string>(() => linkPlanFor('argus') || cartPlanOf('argus') || 'standard');
+  // The SPARK step: the link's volume, features and Leads card when it named them (the getida.ai
+  // Plan calculator), else the approved opening: 5k with Pro picked (12 Nov 2026).
+  const [volume, setVolume] = useState<string>(() => params.volume || '5k');
+  const [featureAddon, setFeatureAddon] = useState<'' | 'pro' | 'business'>(() => (params.sparkFeatures ?? 'pro'));
   // SPARK Free (plan key lite, 12 Nov 2026): $0, no card, no volume, no tier.
   // ?plan=free (or lite) on a SPARK link opens the step on Free.
   const [sparkFree, setSparkFree] = useState<boolean>(() => {
+    if (linkChose('spark')) return params.sparkFree;
     const sp = cart.find((c) => c.product === 'spark') as { plan?: string } | undefined;
     if (sp) return sp.plan === 'lite';
-    return product === 'spark' && (params.plan === 'free' || params.plan === 'lite');
+    return params.sparkFree;
   });
-  const [leadsPkg, setLeadsPkg] = useState<'' | 'essentials' | 'growth' | 'authority'>('');
+  const [leadsPkg, setLeadsPkg] = useState<'' | 'essentials' | 'growth' | 'authority'>(() => params.leads || '');
+  // The hydrate-from-cart step below skips the product the link chose for, once.
+  const linkHonored = useRef(false);
   const [leadsCount, setLeadsCount] = useState<number>(0);
 
   useEffect(() => {
@@ -358,27 +378,32 @@ export function SignupPage() {
         .then(([d, seo]) => {
           setArionPlans(d);
           setArionSeoAddons(seo);
-          if (!d.some((x) => x.key === params.plan)) setArionPlan(d.find((x) => x.key === 'standard') ? 'standard' : (d[0]?.key || ''));
+          // An SEO link names no plan: Standard is picked under it, as before. A level this page does
+          // not sell (or that has no price) is let go.
+          if (!d.some((x) => x.key === linkPlanFor('arion'))) setArionPlan((prev) => (d.some((x) => x.key === prev) ? prev : (d.find((x) => x.key === 'standard') ? 'standard' : (d[0]?.key || ''))));
+          setArionSeo((prev) => (prev && seo && (seo as Record<string, unknown>)[prev] ? prev : ''));
         })
         .catch((e) => setError(e.message)).finally(() => setLoading(false));
     } else {
       fetchSignupCatalog(product, cycle)
         .then((d) => {
           setCat(d);
-          if (product === 'oliver' || product === 'stella') {
-            const setPlan = product === 'oliver' ? setOliverPlan : setStellaPlan;
-            const asked = product === 'stella' && params.plan === 'free' ? 'lite' : params.plan;
+          if (product === 'oliver' || product === 'stella' || product === 'argus') {
+            const setPlan = product === 'oliver' ? setOliverPlan : product === 'stella' ? setStellaPlan : setArgusPlan;
+            const asked = linkPlanFor(product);
             const valid = d.plans?.some((p) => p.key === asked);
             // STELLA opens on Free (the approved mockup); OLIVER on Standard, as before. A STELLA
             // pick already made (the cart, a click) stays when it is in the catalog.
             const opening = product === 'stella' ? 'lite' : 'standard';
             if (!valid) {
-              setPlan((prev) => (product === 'stella' && d.plans?.some((p) => p.key === prev)) ? prev
+              setPlan((prev) => ((product === 'stella' || product === 'argus') && d.plans?.some((p) => p.key === prev)) ? prev
                 : d.plans?.some((p) => p.key === opening) ? opening : (d.plans?.some((p) => p.key === 'standard') ? 'standard' : (d.plans?.[0]?.key || '')));
             }
           } else if (product === 'spark') {
+            // The volume picked (the link's, the cart's or a click) stays when the catalog sells it;
+            // else 5k, else the first step, as before.
             const v = d.volumes?.[0]?.volume || '5k';
-            setVolume(d.volumes?.some((x) => x.volume === '5k') ? '5k' : v);
+            setVolume((prev) => (d.volumes?.some((x) => x.volume === prev) ? prev : (d.volumes?.some((x) => x.volume === '5k') ? '5k' : v)));
           }
         })
         .catch((e) => setError(e.message)).finally(() => setLoading(false));
@@ -390,6 +415,9 @@ export function SignupPage() {
   // sees what they previously chose. New picks overwrite on save.
   useEffect(() => {
     if (!selectedPlatform) return;
+    // The getida.ai button's choice for this product wins over a saved one, the first time only.
+    if (!linkHonored.current && linkChose(product)) { linkHonored.current = true; return; }
+    linkHonored.current = true;
     const existing = cart.find((it) => it.product === product);
     if (!existing) return;
     if (existing.product === 'arion') {
@@ -399,6 +427,8 @@ export function SignupPage() {
       setOliverPlan(existing.plan);
     } else if (existing.product === 'stella') {
       setStellaPlan(existing.plan);
+    } else if (existing.product === 'argus') {
+      setArgusPlan(existing.plan);
     } else if (existing.product === 'spark') {
       setSparkFree(existing.plan === 'lite');
       if (existing.volume) setVolume(existing.volume);
@@ -417,6 +447,11 @@ export function SignupPage() {
     if (leadsMeta) setLeadsCount(leadsMeta.included);
     else setLeadsCount(0);
   }, [leadsPkg]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A Leads card the link picked is known before the catalog is: once it loads, start at what the
+  // card includes (never below it).
+  useEffect(() => {
+    if (leadsMeta && leadsCount < leadsMeta.included) setLeadsCount(leadsMeta.included);
+  }, [leadsMeta]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The Leads card picked (if any) as one line of the SPARK total: the package
   // plus any extra leads, monthly and yearly (yearly = the full yearly amount).
@@ -445,6 +480,9 @@ export function SignupPage() {
     }
     if (product === 'stella') {
       return { product: 'stella', plan: stellaPlan };
+    }
+    if (product === 'argus') {
+      return { product: 'argus', plan: argusPlan };
     }
     if (sparkFree) {
       return {
@@ -531,6 +569,7 @@ export function SignupPage() {
           if (it.product === 'arion') return { product: 'arion', plan: it.plan, seo: it.seo || null };
           if (it.product === 'oliver') return { product: 'oliver', plan: it.plan };
           if (it.product === 'stella') return { product: 'stella', plan: it.plan };
+          if (it.product === 'argus') return { product: 'argus', plan: it.plan };
           // SPARK Free: no volume, no tier; a Leads card picked with it is paid at Checkout.
           if (it.plan === 'lite') return {
             product: 'spark' as const, plan: 'lite' as const,
@@ -605,16 +644,12 @@ export function SignupPage() {
               const cardPlatform = card.select.kind === 'state2' ? card.select.platform : null;
               const inCart = cardPlatform != null
                 && cart.some((it) => it.product === cardPlatform);
-              // F-110 — proposal-only cards (FORGE, ARGUS) open the waitlist
-              // modal instead of being dead.
-              const waitlistKeys: Record<string, string> = {
-                forge: 'FORGE', argus: 'ARGUS',
-              };
-              const isWaitlist = disabled && waitlistKeys[card.key];
+              // 15 Nov 2026: no card waits for a launch any more. ARGUS is bought here; FORGE's
+              // button books a discovery call (card.select external, its own words).
+              const isWaitlist = false;
               const onSelect = () => {
                 if (card.select.kind === 'state2') gotoPlatform(card.select.platform);
                 else if (card.select.kind === 'external') window.location.href = card.select.url;
-                else if (isWaitlist) setWaitlist({ key: card.key, name: waitlistKeys[card.key] });
               };
               return (
                 <div
@@ -667,7 +702,7 @@ export function SignupPage() {
                       return (
                         <div className="mt-4 text-sm text-gray-500" data-free-plan>
                           <span className="text-gray-900 font-semibold">Free</span>
-                          {cardPlatform === 'stella' ? ' to start. No card needed.' : ' to start. Fees apply on payments received.'}
+                          {cardPlatform === 'stella' || cardPlatform === 'argus' ? ' to start. No card needed.' : ' to start. Fees apply on payments received.'}
                         </div>
                       );
                     }
@@ -689,9 +724,9 @@ export function SignupPage() {
                     title={disabled && !isWaitlist ? (card.select.kind === 'disabled' ? card.select.reason : '') : ''}
                   >
                     {disabled
-                      ? (isWaitlist ? '🔔 Get notified at launch' : (card.select.kind === 'disabled' ? card.select.reason : 'Unavailable'))
+                      ? (card.select.kind === 'disabled' ? card.select.reason : 'Unavailable')
                       : inCart ? '✓ In your plan: edit' :
-                        card.select.kind === 'external' ? 'Request a quote →' : 'Add to your plan →'}
+                        card.select.kind === 'external' ? (card.button || 'Request a quote →') : 'Add to your plan →'}
                   </button>
                 </div>
               );
@@ -702,16 +737,6 @@ export function SignupPage() {
             Already a customer? <a href="/" className="underline">Sign in</a> to manage your plan from the portal.
           </p>
         </main>
-
-        {/* F-110 — waitlist capture for FORGE/ARGUS */}
-        <WaitlistModal
-          open={waitlist !== null}
-          onClose={() => setWaitlist(null)}
-          productKey={waitlist?.key || ''}
-          productName={waitlist?.name || ''}
-          defaultEmail={email}
-          defaultName={name}
-        />
       </div>
     );
   }
@@ -859,12 +884,12 @@ export function SignupPage() {
                   starter: 'Starter', essentials: 'Essentials', growth: 'Growth', authority: 'Authority',
                 };
                 const seoCat = arionSeoAddons;
-                const tiers = seoCat && Object.keys(seoCat).length > 0
-                  ? Object.keys(seoCat)
-                  : ['starter', 'essentials', 'growth', 'authority'];
+                // The three levels getida.ai sells (Essentials, Growth, Authority; 15 Nov 2026), in order,
+                // each priced by the catalog. Starter is not on the site, so it is not offered here.
+                const tiers: string[] = [...SIGNUP_SEO_LEVELS];
                 return (
                   <>
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       {tiers.map((key) => {
                         const row = seoCat?.[key] || null;
                         const perMo = row ? (cycle === 'annual'
@@ -911,12 +936,12 @@ export function SignupPage() {
               onPlanChange={setStellaPlan}
             />
           </div>
-        ) : product === 'oliver' ? (
-          // OLIVER: plain plan cards from oliver-api
-          // /signup/catalog?product=<oliver|stella> (Stripe-price-driven).
+        ) : product === 'oliver' || product === 'argus' ? (
+          // OLIVER and ARGUS (15 Nov 2026): plain plan cards from oliver-api
+          // /signup/catalog?product=<oliver|argus> (Stripe-price-driven; ARGUS Free first, no price).
           (() => {
-            const selectedPlan = product === 'oliver' ? oliverPlan : stellaPlan;
-            const setPlan = product === 'oliver' ? setOliverPlan : setStellaPlan;
+            const selectedPlan = product === 'oliver' ? oliverPlan : argusPlan;
+            const setPlan = product === 'oliver' ? setOliverPlan : setArgusPlan;
             return (
               <>
                 <div className="grid gap-4 lg:grid-cols-4">
@@ -942,7 +967,11 @@ export function SignupPage() {
                           </p>
                         )}
                         <p className="mt-3 text-sm text-gray-600">{p.description}</p>
-                        <ul className="mt-4 space-y-2 text-xs text-gray-700">{p.features.map((f) => <li key={f} className="flex gap-2"><span className="text-[#EF6C33]">✓</span><span>{f}</span></li>)}</ul>
+                        <ul className="mt-4 space-y-2 text-xs text-gray-700">
+                          {p.features.map((f) => <li key={f} className="flex gap-2"><span className="text-[#EF6C33]">✓</span><span>{f}</span></li>)}
+                          {/* ARGUS's outside apps are on the way (the site says Coming soon too). */}
+                          {((p as { coming_soon?: string[] }).coming_soon || []).map((f) => <li key={f} className="flex gap-2" data-coming-soon><span className="text-[#EF6C33]">✓</span><span>{f} (coming soon)</span></li>)}
+                        </ul>
                       </button>
                     );
                   })}
@@ -1082,6 +1111,7 @@ function CartBanner({
   const labelFor = (it: CartItem): string => {
     if (it.product === 'oliver') return `${planDisplayName('oliver', it.plan)}${isFreeCartItem(it) ? ' (free)' : ''}`;
     if (it.product === 'stella') return planDisplayName('stella', it.plan);
+    if (it.product === 'argus') return planDisplayName('argus', it.plan);
     if (it.product === 'arion')  return `ARION ${it.plan.charAt(0).toUpperCase()}${it.plan.slice(1)}${it.seo ? ` + SEO ${it.seo}` : ''}`;
     // As on the invoice (Brandon, 12 Nov 2026): "SPARK 5k Pro", "SPARK 25k Standard", "+ Leads Growth".
     const cap = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
@@ -1090,7 +1120,7 @@ function CartBanner({
     if (it.plan === 'lite') return `SPARK Free${lg}`;
     return `SPARK ${it.volume} ${tier}${lg}`;
   };
-  const accentFor: Record<string, string> = { oliver: THEME.oliver, spark: THEME.spark, arion: THEME.arion, stella: THEME.stella };
+  const accentFor: Record<string, string> = { oliver: THEME.oliver, spark: THEME.spark, arion: THEME.arion, stella: THEME.stella, argus: THEME.argus };
   return (
     <div className="mx-auto max-w-3xl mb-8 rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
       <div className="border-b border-gray-100 bg-gradient-to-r from-[#0B1C24] to-[#1a3540] px-5 py-3 text-white">

@@ -13,7 +13,8 @@ export type BillingCycle = 'monthly' | 'annual';
 export type DomainMode = 'purchase' | 'byod';
 // Self-serve platforms. STELLA joined 2026-08-22 (Phase B3): its plan catalog
 // is served by oliver-api `/signup/catalog?product=stella` like OLIVER/SPARK.
-export type SignupProduct = 'arion' | 'oliver' | 'spark' | 'stella';
+// ARGUS joined 15 Nov 2026 (getida.ai Pricing): oliver-api `/signup/catalog?product=argus`.
+export type SignupProduct = 'arion' | 'oliver' | 'spark' | 'stella' | 'argus';
 
 export interface PlanCatalogEntry {
   key: string; // arion: lite|standard|pro|business · oliver: lite|standard|pro|business · spark: standard|pro|business · stella: standard|pro|business · (SEO addon, separate: starter|essentials|growth|authority)

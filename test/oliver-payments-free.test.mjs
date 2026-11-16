@@ -93,7 +93,8 @@ test("help answers name no fee numbers", () => {
 
 test("public pricing: the plan picked starts from the cart, and the buttons read from what Checkout will send (a free pick never says Checkout, never sends Standard)", () => {
   const src = read("src/pages/signup/SignupPage.tsx");
-  assert.match(src, /useState<string>\(\(\) => params\.plan \|\| cartPlanOf\('oliver'\) \|\| 'standard'\)/);
+  // 15 Nov 2026: the plan the getida.ai link named for OLIVER (linkPlanFor), else the cart's, else Standard.
+  assert.match(src, /useState<string>\(\(\) => linkPlanFor\('oliver'\) \|\| cartPlanOf\('oliver'\) \|\| 'standard'\)/);
   assert.match(src, /const pendingAllFree = pendingCart\.length > 0 && pendingCart\.every\(\(c\) => isFreeCartItem\(c\)\)/);
   assert.match(src, /cart=\{pendingCart\}/);
   assert.match(src, /planDisplayName\('oliver', it\.plan\)/, "the cart line says OLIVER Payments, not OLIVER Lite");
