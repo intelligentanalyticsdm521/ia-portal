@@ -215,13 +215,13 @@ export const ADDONS_HREF = `${PLAN_PRICING}#addons`;
  *   ARION and OLIVER storage: Free 1 GB, Standard 10 GB, Pro 50 GB, Business 200 GB
  *   OLIVER users: Free 1, Standard 1, Pro 5, Business 10 (more users $15 a month each, Standard and up)
  *   ARION social: Free 1 network and 10 posts a month; Standard Facebook and Instagram, no monthly
- *     number; Pro adds X, LinkedIn, TikTok and YouTube; Business several accounts per network
+ *     number; Pro adds LinkedIn, TikTok and YouTube (X dropped 16 Nov 2026); Business several accounts per network
  *   SPARK: Free 500 contacts and 1,000 emails a month; paid plans from the volume slider
  */
 export const PLAN_HOLDS = Object.freeze({
   storageGb: Object.freeze({ lite: 1, standard: 10, pro: 50, business: 200 } as Record<string, number>),
   users: Object.freeze({ lite: 1, standard: 1, pro: 5, business: 10 } as Record<string, number>),
-  networks: Object.freeze({ standard: "Facebook and Instagram", pro: "adds X, LinkedIn, TikTok and YouTube", business: "several accounts per network" } as Record<string, string>),
+  networks: Object.freeze({ standard: "Facebook and Instagram", pro: "adds LinkedIn, TikTok and YouTube", business: "several accounts per network" } as Record<string, string>),
   sparkFree: Object.freeze({ contacts: 500, emails: 1000 }),
 });
 

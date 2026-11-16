@@ -102,7 +102,7 @@ test("social networks: ARION Free moves up to Standard (Facebook and Instagram, 
   assert.deepEqual(wayUpButtons(l, { tier: "lite", prices: ARION_PRICES }), [
     { label: "Move up to ARION Standard", detail: "Facebook and Instagram, $49.99 a month", href: "/app/settings/plan-pricing#plan-arion" }]);
   assert.deepEqual(wayUpButtons(l, { tier: "standard", prices: ARION_PRICES }), [
-    { label: "Move up to ARION Pro", detail: "adds X, LinkedIn, TikTok and YouTube, $99.99 a month", href: "/app/settings/plan-pricing#plan-arion" }]);
+    { label: "Move up to ARION Pro", detail: "adds LinkedIn, TikTok and YouTube, $99.99 a month", href: "/app/settings/plan-pricing#plan-arion" }]);
   // No price read: the button shows without one (never a typed price).
   assert.deepEqual(wayUpButtons(l, { tier: "lite", prices: null })[0].detail, "Facebook and Instagram");
 });
@@ -183,7 +183,8 @@ test("near-limit notes: read off an answer, kept per limit, closed with the x", 
 });
 
 test("the API clients throw the limit (its sentence) before the raw error, and pass notes on", () => {
-  for (const f of ["src/lib/lumenApi.ts", "src/lib/sparkApi.ts", "src/lib/oliverApi.ts"]) {
+  // oliverApi (users, OLIVER storage) is checked in test/plan-limit-team-contacts.test.mjs.
+  for (const f of ["src/lib/lumenApi.ts", "src/lib/sparkApi.ts"]) {
     const src = read(f);
     const at = src.indexOf("const limit = planLimitFromText(text, res.status);");
     assert.ok(at > 0, f);

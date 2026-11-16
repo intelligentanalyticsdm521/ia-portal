@@ -10,7 +10,10 @@
 //   (b) PlanLimitBox - at the limit: the screen's own red box, right where the button was pressed,
 //       the plan's number in plain words, then the way up as a button with its price. What was
 //       typed stays (the drawer or window stays open).
-//   (c) On a phone both are full width; the sentence on top, the buttons stacked one per row.
+//   (c) On a phone both are full width; the sentence on top, the buttons stacked one per row, and
+//       the sentence, bar and buttons sit tight together (Brandon, 16 Nov 2026: the phone mockup had
+//       "tons of whitespace between the upgrade for more and the meter"; nothing here is given a
+//       height or a flex size, every gap is 6px or less on a phone).
 // Buttons are the product's own color and go to Plan & Pricing at that product (or its add-ons).
 import { useSyncExternalStore } from "react";
 import { useLocation } from "react-router-dom";
@@ -39,7 +42,7 @@ function WayUpButtons({ buttons, product, testid }: { buttons: WayUpButton[]; pr
   const color = product ? PRODUCT_COLORS[product] : "#0C4A60";
   const ink = product === "oliver" ? "#1A3A4A" : "#FFFFFF";
   return (
-    <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center" data-testid={`${testid}-buttons`}>
+    <div className="mt-1.5 flex flex-col gap-1.5 sm:mt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2" data-testid={`${testid}-buttons`}>
       {buttons.map((b) => {
         const style = b.addon
           ? { border: `1.5px dashed ${color}`, color: product === "oliver" ? "#1A3A4A" : color, background: "#FFFFFF" }
@@ -48,7 +51,7 @@ function WayUpButtons({ buttons, product, testid }: { buttons: WayUpButton[]; pr
             : { background: color, color: ink, border: `1px solid ${color}` };
         return (
           <a key={b.label} href={b.href} data-testid={`${testid}-wayup`}
-            className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold sm:w-auto sm:min-h-0"
+            className="inline-flex min-h-[36px] w-full flex-wrap items-center justify-center gap-x-1.5 rounded-lg px-3 py-1.5 text-center text-xs font-semibold sm:w-auto sm:min-h-0"
             style={style}>
             <span>{b.label}</span>
             {b.detail && <span className="font-normal opacity-90">{b.detail}</span>}
@@ -71,7 +74,7 @@ export function PlanLimitBox({ limit, onDismiss, className = "", testid = "plan-
 }) {
   const { product, buttons } = useWayUp(limit);
   return (
-    <div role="alert" data-testid={testid} className={`rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-900 ${className}`}>
+    <div role="alert" data-testid={testid} className={`rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900 sm:py-2.5 ${className}`}>
       <div className="flex items-start gap-2">
         <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-rose-600" aria-hidden="true" />
         <div className="min-w-0 flex-1">{limit.sentence}</div>
@@ -79,7 +82,7 @@ export function PlanLimitBox({ limit, onDismiss, className = "", testid = "plan-
       <div className="sm:flex sm:items-end sm:justify-between sm:gap-3">
         <WayUpButtons buttons={buttons} product={product} testid={testid} />
         {onDismiss && (
-          <button type="button" onClick={onDismiss} className="mt-2 text-xs font-semibold text-rose-700 hover:underline">Dismiss</button>
+          <button type="button" onClick={onDismiss} className="mt-1.5 text-xs font-semibold text-rose-700 hover:underline sm:mt-2">Dismiss</button>
         )}
       </div>
     </div>
@@ -103,7 +106,7 @@ export function PlanLimitBanner({ cap, onClose, className = "", testid = "plan-l
   const Icon = pct >= 100 ? AlertTriangle : Info;
   const left = leftWords(cap, { tier });
   return (
-    <div role="status" data-testid={testid} data-band={band} className={`rounded-xl border px-4 py-3 ${s.wrap} ${className}`}>
+    <div role="status" data-testid={testid} data-band={band} className={`rounded-xl border px-3 py-2 sm:px-4 sm:py-3 ${s.wrap} ${className}`}>
       <div className="flex items-start gap-2.5">
         <Icon className={`mt-0.5 h-4 w-4 flex-shrink-0 ${s.icon}`} aria-hidden="true" />
         <div className="min-w-0 flex-1 text-sm">{cap.sentence}</div>
@@ -114,12 +117,12 @@ export function PlanLimitBanner({ cap, onClose, className = "", testid = "plan-l
         )}
       </div>
       {cap.limit != null && (
-        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/70">
+        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/70 sm:mt-2.5">
           <div className={`h-full ${s.bar}`} style={{ width: `${Math.max(2, pct)}%` }} />
         </div>
       )}
       <div className="mt-1 sm:flex sm:items-center sm:justify-between sm:gap-3">
-        {left && <div className="mt-1 text-xs font-semibold" data-testid={`${testid}-left`}>{left}</div>}
+        {left && <div className="text-xs font-semibold" data-testid={`${testid}-left`}>{left}</div>}
         <WayUpButtons buttons={buttons} product={product} testid={testid} />
       </div>
     </div>
