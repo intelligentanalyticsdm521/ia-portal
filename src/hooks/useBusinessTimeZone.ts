@@ -12,7 +12,7 @@ import { useMsal } from '@azure/msal-react';
 import { useActiveAccount } from '../auth/useAccessToken';
 import { useEffectiveTenantId } from '../lib/tenantContext';
 import { acquireApiToken } from '../lib/msalToken';
-import { getBusinessProfile } from '../lib/platformApi';
+import { getBusinessTimeZone } from '../lib/platformApi';
 import { businessTimeZone, setBusinessTimeZone, subscribeBusinessTimeZone } from '../lib/businessDates';
 
 // Per business (an agency opening a client's portal switches business): its zone once read.
@@ -32,7 +32,9 @@ export function useLoadBusinessTimeZone(): string | undefined {
     let read = reading.get(tenantId);
     if (!read) {
       read = (async () => {
-        const res = await getBusinessProfile({
+        // The clock only (?view=timezone): the full profile read the services
+        // database three times on every page (15 Nov 2026 load review).
+        const res = await getBusinessTimeZone({
           baseUrl: import.meta.env.VITE_PLATFORM_API_BASE_URL,
           bearerToken: await acquireApiToken(instance, account),
           tenantId,

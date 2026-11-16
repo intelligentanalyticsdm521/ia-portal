@@ -93,3 +93,45 @@ export function arionDoneAcrossSites(overviews: Array<ArionOverviewSignals | nul
     serviceArea: ovs.some((o) => !!o.serviceArea?.city || !!o.serviceArea?.state),
   };
 }
+
+/**
+ * Does this product's probe still have anything to tell? Not when every one of
+ * its steps is already remembered done for this business: applyDoneSteps ticks
+ * them whatever the probe says, so asking would change nothing on screen
+ * (Command Center load review, 15 Nov 2026: the probes were the heaviest reads
+ * on the page). An unreadable remembered list skips nothing.
+ */
+export function probeNeeded(keys: readonly string[], doneSteps: readonly string[] | null | undefined): boolean {
+  const done = new Set(doneSteps || []);
+  return keys.some((k) => !done.has(k));
+}
+
+/** SPARK's and OLIVER's answers in the shape LUMEN /ia-insights/setup-signals returns. */
+export interface SparkSetupSignals { contacts: boolean; leads: boolean; campaign: boolean; segment: boolean }
+export interface OliverSetupSignals { job: boolean; invoice: boolean; quote: boolean; crew: boolean }
+
+/**
+ * The same answers read from the older /ia-insights/inputs bundle (the fallback
+ * while a LUMEN without /setup-signals is still running). These are the rules
+ * the card always applied.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function sparkSignalsFromInputs(d: any): SparkSetupSignals {
+  return {
+    contacts: (d?.contact_totals?.active ?? 0) > 0,
+    leads: (d?.lead_funnel?.length ?? 0) > 0,
+    campaign: (d?.campaign_recent?.sent ?? 0) > 0,
+    segment: (d?.segments?.length ?? 0) > 0,
+  };
+}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function oliverSignalsFromInputs(d: any): OliverSetupSignals {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const jobCount = (d?.job_status || []).reduce((s: number, r: any) => s + (r.n || 0), 0);
+  return {
+    job: jobCount > 0,
+    invoice: (d?.revenue_recent?.invoices ?? 0) > 0,
+    quote: (d?.quote_funnel?.total ?? 0) > 0,
+    crew: (d?.crew?.workers_with_assignments ?? 0) > 0,
+  };
+}

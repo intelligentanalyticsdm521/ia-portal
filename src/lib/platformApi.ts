@@ -1023,6 +1023,18 @@ export function getBusinessProfile(params: BusinessProfileCallParams) {
   return businessProfileRequest<BusinessProfileResponse>(params, '/me/business-profile');
 }
 
+/**
+ * The business's clock only (Command Center load review, 15 Nov 2026): the same
+ * profile.timeZone and timeZoneFromAddress the full answer carries, without the
+ * services-database reads behind the rest of it. AppShell asks this on every page.
+ */
+export function getBusinessTimeZone(params: BusinessProfileCallParams) {
+  return businessProfileRequest<Pick<BusinessProfileResponse, 'timeZoneFromAddress'> & { profile?: { timeZone?: string | null } | null }>(
+    params,
+    '/me/business-profile?view=timezone',
+  );
+}
+
 /** Partial: send only what changed. Anything owned elsewhere is refused, loudly. */
 export function updateBusinessProfile(
   params: BusinessProfileCallParams & { payload: Partial<BusinessProfileFields> },

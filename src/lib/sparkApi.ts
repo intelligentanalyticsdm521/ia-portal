@@ -9,6 +9,7 @@ import { emergencyActAsHeaders } from "./emergencyActAs";
 import { getCurrentTenantOverride } from "./tenantContext";
 import { planRefusalFromBody } from "./planRefusal";
 import { requireResolvedBusiness } from "./founderTenant";
+import { sharedGet, type RawResponse } from "./sharedGet";
 
 // Exported (2026-09-01): pages that hand the USER a LUMEN-API URL to paste
 // elsewhere — the tracking snippet, the iCal share link — used to re-derive
@@ -83,17 +84,29 @@ async function sparkFetch<T>(
   init?: RequestInit,
   tenantOverride?: string | null
 ): Promise<T> {
-  const res = await fetch(`${SPARK_API_BASE}${path}`, {
-    ...init,
-    headers: {
-      ...(await sparkHeaders(msal, account, tenantOverride)),
-      "Content-Type": "application/json",
-      ...(init?.headers as Record<string, string>),
-    },
-  });
+  const url = `${SPARK_API_BASE}${path}`;
+  const headers: Record<string, string> = {
+    ...(await sparkHeaders(msal, account, tenantOverride)),
+    "Content-Type": "application/json",
+    ...(init?.headers as Record<string, string>),
+  };
+  const read = async (): Promise<RawResponse> => {
+    const res = await fetch(url, { ...init, headers });
+    return { ok: res.ok, status: res.status, text: res.status === 204 ? "" : await res.text() };
+  };
+  // A GET asked again while the same GET (same business, same headers) is still
+  // on its way joins it instead of asking LUMEN twice (lib/sharedGet.ts).
+  const method = String(init?.method || "GET").toUpperCase();
+  const raw = method === "GET"
+    ? await sharedGet(`${url}\n${JSON.stringify(headers)}`, read)
+    : await read();
+  return readSparkResponse<T>(raw);
+}
 
+/** The answer (or the error) one caller gets from a raw LUMEN response. */
+export function readSparkResponse<T>(res: RawResponse): T {
   if (!res.ok) {
-    const text = await res.text();
+    const text = res.text;
     if (res.status === 403) {
       try {
         const body = JSON.parse(text);
@@ -109,7 +122,7 @@ async function sparkFetch<T>(
   }
 
   if (res.status === 204) return undefined as T;
-  const json = await res.json();
+  const json = JSON.parse(res.text);
   // Never unwrap — return the full API response so pages can access both data and meta
   return json as T;
 }

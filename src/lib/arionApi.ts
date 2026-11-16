@@ -539,6 +539,20 @@ export async function getArionOverview(params: { baseUrl: string; bearerToken: s
   return requestJson<OverviewResponse>({ ...params, path: `/arion/overview${qs}` });
 }
 
+/**
+ * The Get started card's four ARION answers for the business's newest five sites
+ * (GA4, Search Console, Business Profile, service area), from one read of
+ * arion.site (Command Center load review, 15 Nov 2026). Same rules as /overview.
+ */
+export interface ArionSetupSignalsSite {
+  siteId: string;
+  integrations: { googleAnalytics: boolean; googleSearchConsole: boolean; googleBusinessProfile: boolean };
+  serviceArea: { city?: string | null; state?: string | null } | null;
+}
+export async function getArionSetupSignals(params: { baseUrl: string; bearerToken: string; tenantId: string }) {
+  return requestJson<{ sites: ArionSetupSignalsSite[] }>({ ...params, path: '/arion/setup-signals' });
+}
+
 export async function getWebsiteAnalytics(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; provider: 'google' | 'bing'; periodCode?: string }) {
   const qp = new URLSearchParams({ siteId: params.siteId });
   if (params.periodCode) qp.set('periodCode', params.periodCode);

@@ -9,15 +9,19 @@ import { readFileSync } from "node:fs";
 const src = readFileSync(new URL("../src/components/command/GetStartedCard.tsx", import.meta.url), "utf8");
 
 test("OLIVER's inputs are read from LUMEN (the spark client), never oliver-api", () => {
-  assert.match(src, /await spark\s*\.get<any>\("\/api\/v1\/ia-insights\/inputs\?product=oliver&days=365"\)/);
+  // 15 Nov 2026 (Command Center load review): the light answer first, the inputs bundle as the
+  // fallback; both through the spark (LUMEN) client.
+  assert.match(src, /await spark\s*\.get<[^>]*>\(`\/api\/v1\/ia-insights\/setup-signals\?products=\$\{products\}&days=365`\)/);
+  assert.match(src, /spark\.get<any>\("\/api\/v1\/ia-insights\/inputs\?product=oliver&days=365"\)/);
   assert.doesNotMatch(src, /await oliver\s*\.get/);
   assert.match(src, /if \(hasOliver && spark\.ready\)/);
 });
 
 test("both branches take the bundle with or without a { data } wrapper", () => {
-  const takes = src.match(/const d = inputsRes\?\.data \?\? inputsRes \?\? null;/g) || [];
-  assert.equal(takes.length, 2);
-  assert.doesNotMatch(src, /const d = inputsRes\?\.data \|\| null;/);
+  // 15 Nov 2026: the fallback reads the bundle through sparkSignalsFromInputs / oliverSignalsFromInputs.
+  assert.match(src, /sparkSignalsFromInputs\(sp\?\.data \?\? sp \?\? null\)/);
+  assert.match(src, /oliverSignalsFromInputs\(ol\?\.data \?\? ol \?\? null\)/);
+  assert.doesNotMatch(src, /\?\.data \|\| null/);
 });
 
 test("'first' steps look back a year (the route's longest), not 30 days", () => {

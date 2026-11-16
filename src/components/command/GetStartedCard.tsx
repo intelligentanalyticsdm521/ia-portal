@@ -14,7 +14,7 @@
 // platform-api core.user_preference). A step seen done once stays done, a
 // person can tick a step or hide the list, and ARION reads every site. The
 // rules are getStartedModel.ts; this file draws them.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { GBP_ENABLED } from "../../config/featureFlags";
 import { Link } from "react-router-dom";
 import { Check, CheckCircle, Circle, ArrowRight, Sparkles, X, ChevronRight, ChevronLeft } from "lucide-react";
@@ -24,20 +24,33 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { useAccessToken } from "../../auth/useAccessToken";
 import { PRODUCT_COLORS as THEME } from "../../config/productTheme";
 import { useBusinessPreference } from "../../prefs/preferencesContext";
-import { getArionOverview, listArionSites } from "../../lib/arionApi";
+import { getArionOverview, getArionSetupSignals, listArionSites } from "../../lib/arionApi";
 import {
   applyDoneSteps,
   arionDoneAcrossSites,
   getStartedVisible,
+  oliverSignalsFromInputs,
+  probeNeeded,
+  sparkSignalsFromInputs,
   stepsToRemember,
   withStepDone,
   type ArionOverviewSignals,
   type GetStartedProduct as Product,
   type GetStartedStep as Step,
+  type OliverSetupSignals,
+  type SparkSetupSignals,
 } from "./getStartedModel";
 
 /** At most this many sites are asked about (a business with more is rare; each ask is one call). */
 const MAX_ARION_SITES = 5;
+
+/** Each product's step keys (stored in home.getStarted.doneSteps; never reword them). */
+const ARION_KEYS = ["arion.ga4", "arion.gsc", ...(GBP_ENABLED ? ["arion.gbp"] : []), "arion.serviceArea"];
+const SPARK_KEYS = ["spark.contacts", "spark.leads", "spark.campaign", "spark.segment"];
+const OLIVER_KEYS = ["oliver.job", "oliver.invoice", "oliver.quote", "oliver.crew"];
+
+const sameBusinessId = (a: string | null | undefined, b: string | null | undefined) =>
+  !!a && !!b && a.toLowerCase() === b.toLowerCase();
 
 const PRODUCT_COLOR: Record<Product, string> = {
   ARION: THEME.arion,
@@ -64,12 +77,32 @@ export function GetStartedCard() {
   const hiddenPref = useBusinessPreference("home.getStarted.hidden");
   const donePref = useBusinessPreference("home.getStarted.doneSteps");
 
+  // The remembered answers decide what still needs probing (15 Nov 2026 load
+  // review: these probes were the heaviest reads on the Command Center). Read
+  // through refs so remembering a step (below) never re-runs the probes.
+  const prefsSettled =
+    sameBusinessId(donePref.businessId, activeTenantId) &&
+    (donePref.loaded || !!donePref.error) &&
+    (hiddenPref.loaded || !!hiddenPref.error);
+  const hiddenNow = hiddenPref.loaded ? hiddenPref.value : false;
+  const doneAtProbe = useRef<readonly string[]>([]);
+  doneAtProbe.current = donePref.loaded ? donePref.value : [];
+
   // Probe each product's known endpoints to derive completion flags. A failed
   // probe says "not done" for NOW only: a step seen done once is remembered on
   // the server (below), so a slow or failed probe can no longer bring it back.
+  //
+  // 15 Nov 2026 (Command Center load review): no probe while the list is hidden
+  // (nothing on screen reads it), none for a product whose steps are all
+  // remembered done already (applyDoneSteps ticks them anyway), and each probe
+  // asks the light answer: ARION /arion/setup-signals (one read; was /arion/sites
+  // plus one /arion/overview per site), LUMEN /ia-insights/setup-signals (one call
+  // of EXISTS reads; was two /ia-insights/inputs bundles over 365 days). Either
+  // falls back to the old calls when the server does not have the light route yet.
   useEffect(() => {
-    if (!activeTenantId) return;
+    if (!activeTenantId || !prefsSettled || hiddenNow) return;
     let cancelled = false;
+    const done = doneAtProbe.current;
 
     (async () => {
       const next: Step[] = [];
@@ -77,22 +110,29 @@ export function GetStartedCard() {
       // ── ARION ──
       if (hasArion) {
         try {
-          const token = await getToken();
-          const baseUrl = (import.meta.env.VITE_ARION_API_BASE_URL as string) || "";
-          const call = { baseUrl, bearerToken: token.accessToken, tenantId: activeTenantId };
-          // EVERY site's overview, not only the oldest one (/arion/overview with
-          // no siteId): GA4, Search Console and the service area are saved
-          // against whichever site was selected, and that is often not the first.
-          let overviews: Array<ArionOverviewSignals | null> = [];
-          if (baseUrl) {
-            const list = await listArionSites(call).catch(() => null);
-            const siteIds = (list?.sites || []).map((x) => x.siteId).filter(Boolean).slice(0, MAX_ARION_SITES);
-            overviews = siteIds.length
-              ? await Promise.all(siteIds.map((siteId) =>
-                  getArionOverview({ ...call, siteId }).then((o) => o as unknown as ArionOverviewSignals).catch(() => null)))
-              : [await getArionOverview(call).then((o) => o as unknown as ArionOverviewSignals).catch(() => null)];
+          let arion = { ga4: false, gsc: false, gbp: false, serviceArea: false };
+          if (probeNeeded(ARION_KEYS, done)) {
+            const token = await getToken();
+            const baseUrl = (import.meta.env.VITE_ARION_API_BASE_URL as string) || "";
+            const call = { baseUrl, bearerToken: token.accessToken, tenantId: activeTenantId };
+            if (baseUrl) {
+              const light = await getArionSetupSignals(call).catch(() => null);
+              if (light && Array.isArray(light.sites)) {
+                arion = arionDoneAcrossSites(light.sites);
+              } else {
+                // EVERY site's overview, not only the oldest one (/arion/overview with
+                // no siteId): GA4, Search Console and the service area are saved
+                // against whichever site was selected, and that is often not the first.
+                const list = await listArionSites(call).catch(() => null);
+                const siteIds = (list?.sites || []).map((x) => x.siteId).filter(Boolean).slice(0, MAX_ARION_SITES);
+                const overviews: Array<ArionOverviewSignals | null> = siteIds.length
+                  ? await Promise.all(siteIds.map((siteId) =>
+                      getArionOverview({ ...call, siteId }).then((o) => o as unknown as ArionOverviewSignals).catch(() => null)))
+                  : [await getArionOverview(call).then((o) => o as unknown as ArionOverviewSignals).catch(() => null)];
+                arion = arionDoneAcrossSites(overviews);
+              }
+            }
           }
-          const arion = arionDoneAcrossSites(overviews);
           next.push({ key: "arion.ga4", product: "ARION", label: "Connect Google Analytics 4", description: "Required for traffic, audience, and conversion trend reports.", route: "/app/settings/integrations", completed: arion.ga4 });
           next.push({ key: "arion.gsc", product: "ARION", label: "Connect Google Search Console", description: "Powers the Search trend report (clicks, impressions, CTR, position).", route: "/app/settings/integrations", completed: arion.gsc });
           // GBP connect is gated off (dead-end until Workspace migration) — no nag.
@@ -101,40 +141,50 @@ export function GetStartedCard() {
         } catch { /* skip ARION */ }
       }
 
-      // ── SPARK ──
-      if (hasSpark && spark.ready) {
-        try {
-          const inputsRes = await spark
-            .get<any>("/api/v1/ia-insights/inputs?product=spark&days=365")
-            .catch(() => null);
-          // days=365 (9 Nov 2026): these are "your FIRST quote / campaign / crew member" steps; a 30-day
-          // window un-ticked them for a business whose last quote was 39 days ago. 365 is the route's longest.
-          // 9 Nov 2026: LUMEN answers with the bundle itself (no { data } wrapper), so reading
-          // `.data` left every SPARK step "not done" for ever. Take either shape.
-          const d = inputsRes?.data ?? inputsRes ?? null;
-          next.push({ key: "spark.contacts", product: "SPARK", label: "Import or capture your first contacts", description: "Use the CSV import wizard or wire a form to start the contact base.", route: "/app/services/spark_contact_import", completed: (d?.contact_totals?.active ?? 0) > 0 });
-          next.push({ key: "spark.leads", product: "SPARK", label: "Capture your first leads", description: "Lead funnel powers conversion + revenue attribution reports.", route: "/app/services/spark_leads", completed: (d?.lead_funnel?.length ?? 0) > 0 });
-          next.push({ key: "spark.campaign", product: "SPARK", label: "Send your first campaign", description: "Email + SMS engagement signals feed Campaign Performance.", route: "/app/services/spark_campaigns", completed: (d?.campaign_recent?.sent ?? 0) > 0 });
-          next.push({ key: "spark.segment", product: "SPARK", label: "Define your first segment", description: "Segmentation report compares engagement across cohorts.", route: "/app/services/spark_segments", completed: (d?.segments?.length ?? 0) > 0 });
-        } catch { /* skip SPARK */ }
-      }
-
-      // ── OLIVER ──
+      // ── SPARK + OLIVER: one LUMEN call for both ──
       // 9 Nov 2026: OLIVER's inputs live in LUMEN (routes/iaInsightsInputs.js, product=oliver), the
       // same place the OLIVER dashboard reads them. The card asked oliver-api, which has no such
       // route (404 on every Command Center load), so "Create your first job" etc. never ticked.
+      // days=365 (9 Nov 2026): these are "your FIRST quote / campaign / crew member" steps; a 30-day
+      // window un-ticked them for a business whose last quote was 39 days ago. 365 is the route's longest.
+      const askSpark = hasSpark && spark.ready && probeNeeded(SPARK_KEYS, done);
+      const askOliver = hasOliver && spark.ready && probeNeeded(OLIVER_KEYS, done);
+      let sparkSig: SparkSetupSignals = { contacts: false, leads: false, campaign: false, segment: false };
+      let oliverSig: OliverSetupSignals = { job: false, invoice: false, quote: false, crew: false };
+      if (askSpark || askOliver) {
+        const products = [askSpark ? "spark" : "", askOliver ? "oliver" : ""].filter(Boolean).join(",");
+        const light = await spark
+          .get<{ spark?: SparkSetupSignals | null; oliver?: OliverSetupSignals | null }>(`/api/v1/ia-insights/setup-signals?products=${products}&days=365`)
+          .catch(() => null);
+        if (light) {
+          if (light.spark) sparkSig = light.spark;
+          if (light.oliver) oliverSig = light.oliver;
+        } else {
+          // 9 Nov 2026: LUMEN answers with the bundle itself (no { data } wrapper), so reading
+          // `.data` left every SPARK step "not done" for ever. Take either shape.
+          const [sp, ol] = await Promise.all([
+            askSpark ? spark.get<any>("/api/v1/ia-insights/inputs?product=spark&days=365").catch(() => null) : Promise.resolve(null),
+            askOliver ? spark.get<any>("/api/v1/ia-insights/inputs?product=oliver&days=365").catch(() => null) : Promise.resolve(null),
+          ]);
+          if (askSpark) sparkSig = sparkSignalsFromInputs(sp?.data ?? sp ?? null);
+          if (askOliver) oliverSig = oliverSignalsFromInputs(ol?.data ?? ol ?? null);
+        }
+      }
+
+      // ── SPARK ──
+      if (hasSpark && spark.ready) {
+        next.push({ key: "spark.contacts", product: "SPARK", label: "Import or capture your first contacts", description: "Use the CSV import wizard or wire a form to start the contact base.", route: "/app/services/spark_contact_import", completed: sparkSig.contacts });
+        next.push({ key: "spark.leads", product: "SPARK", label: "Capture your first leads", description: "Lead funnel powers conversion + revenue attribution reports.", route: "/app/services/spark_leads", completed: sparkSig.leads });
+        next.push({ key: "spark.campaign", product: "SPARK", label: "Send your first campaign", description: "Email + SMS engagement signals feed Campaign Performance.", route: "/app/services/spark_campaigns", completed: sparkSig.campaign });
+        next.push({ key: "spark.segment", product: "SPARK", label: "Define your first segment", description: "Segmentation report compares engagement across cohorts.", route: "/app/services/spark_segments", completed: sparkSig.segment });
+      }
+
+      // ── OLIVER ──
       if (hasOliver && spark.ready) {
-        try {
-          const inputsRes = await spark
-            .get<any>("/api/v1/ia-insights/inputs?product=oliver&days=365")
-            .catch(() => null);
-          const d = inputsRes?.data ?? inputsRes ?? null;
-          const jobCount = (d?.job_status || []).reduce((s: number, r: any) => s + (r.n || 0), 0);
-          next.push({ key: "oliver.job", product: "OLIVER", label: "Create your first job", description: "Drives Operations Health + Crew Capacity reports.", route: "/app/services/oliver_job_board", completed: jobCount > 0 });
-          next.push({ key: "oliver.invoice", product: "OLIVER", label: "Send your first invoice", description: "Revenue Performance + Cash Flow report inputs.", route: "/app/services/oliver_invoices", completed: (d?.revenue_recent?.invoices ?? 0) > 0 });
-          next.push({ key: "oliver.quote", product: "OLIVER", label: "Send your first quote", description: "Quote Win Rate report tracks conversion + cycle time.", route: "/app/services/oliver_proposals", completed: (d?.quote_funnel?.total ?? 0) > 0 });
-          next.push({ key: "oliver.crew", product: "OLIVER", label: "Assign at least one crew member", description: "Crew Utilization + Capacity reports need worker assignments.", route: "/app/services/oliver_workers", completed: (d?.crew?.workers_with_assignments ?? 0) > 0 });
-        } catch { /* skip OLIVER */ }
+        next.push({ key: "oliver.job", product: "OLIVER", label: "Create your first job", description: "Drives Operations Health + Crew Capacity reports.", route: "/app/services/oliver_job_board", completed: oliverSig.job });
+        next.push({ key: "oliver.invoice", product: "OLIVER", label: "Send your first invoice", description: "Revenue Performance + Cash Flow report inputs.", route: "/app/services/oliver_invoices", completed: oliverSig.invoice });
+        next.push({ key: "oliver.quote", product: "OLIVER", label: "Send your first quote", description: "Quote Win Rate report tracks conversion + cycle time.", route: "/app/services/oliver_proposals", completed: oliverSig.quote });
+        next.push({ key: "oliver.crew", product: "OLIVER", label: "Assign at least one crew member", description: "Crew Utilization + Capacity reports need worker assignments.", route: "/app/services/oliver_workers", completed: oliverSig.crew });
       }
 
       if (!cancelled) setProbedFor({ tenantId: activeTenantId, steps: next });
@@ -142,7 +192,7 @@ export function GetStartedCard() {
 
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTenantId, hasArion, hasSpark, hasOliver, spark.ready]);
+  }, [activeTenantId, hasArion, hasSpark, hasOliver, spark.ready, prefsSettled, hiddenNow]);
 
   // Remember every step the probes saw done, once, on the server, so a later
   // failed probe cannot un-tick it. Writes only when something new was seen,

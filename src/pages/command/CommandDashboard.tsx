@@ -99,7 +99,11 @@ export function CommandDashboard() {
     };
   }, [activeTenantId, arionPayload, sparkPayload, oliverPayload]);
 
+  // 15 Nov 2026 (Command Center load review): the four figure calls run side by
+  // side instead of one after another (they waited on each other: about 3 s for
+  // /dashboard/today before the rest even started). Same calls, same cards.
   const load = useCallback(async () => {
+    const jobs: Promise<void>[] = [];
     if (hasOliver && oliver.ready) {
       // 2026-09-01 — DOUBLE UNWRAP. lib/oliverApi already strips the
       // { data: ... } envelope, so reading `.data` on the result was always
@@ -109,21 +113,30 @@ export function CommandDashboard() {
       // be null — with spark loading and oliver undefined, neither branch
       // matched). That is the "there are no focus items" report.
       // sparkApi below deliberately does NOT unwrap, so `.data` is correct there.
-      try { setOliverToday(await oliver.get<OliverDashboardToday>("/dashboard/today")); }
-      catch (e) { console.warn("[CommandDashboard] /dashboard/today failed:", e); setOliverFailed(true); }
-      try { setOliverStats(await oliver.get<OliverDashboardStats>("/dashboard/stats")); }
-      catch (e) { console.warn("[CommandDashboard] /dashboard/stats failed:", e); }
+      jobs.push((async () => {
+        try { setOliverToday(await oliver.get<OliverDashboardToday>("/dashboard/today")); }
+        catch (e) { console.warn("[CommandDashboard] /dashboard/today failed:", e); setOliverFailed(true); }
+      })());
+      jobs.push((async () => {
+        try { setOliverStats(await oliver.get<OliverDashboardStats>("/dashboard/stats")); }
+        catch (e) { console.warn("[CommandDashboard] /dashboard/stats failed:", e); }
+      })());
     }
     if (hasSpark && spark.ready) {
-      try {
-        const r = await spark.get<{ data: { nps: number; total: number } }>("/api/v1/nps/summary?days=30");
-        setSparkNps(r.data);
-      } catch { /* skip */ }
-      try {
-        const r = await spark.get<{ data: SparkGrowth }>("/api/v1/insights/growth-velocity?days=30");
-        setSparkGrowth(r.data);
-      } catch { /* skip */ }
+      jobs.push((async () => {
+        try {
+          const r = await spark.get<{ data: { nps: number; total: number } }>("/api/v1/nps/summary?days=30");
+          setSparkNps(r.data);
+        } catch { /* skip */ }
+      })());
+      jobs.push((async () => {
+        try {
+          const r = await spark.get<{ data: SparkGrowth }>("/api/v1/insights/growth-velocity?days=30");
+          setSparkGrowth(r.data);
+        } catch { /* skip */ }
+      })());
     }
+    await Promise.all(jobs);
   }, [oliver, spark, hasOliver, hasSpark]);
 
   useEffect(() => { load(); }, [load]);

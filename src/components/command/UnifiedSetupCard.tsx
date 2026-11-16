@@ -94,7 +94,11 @@ export function UnifiedSetupCard() {
       // down to ClientTenantModal was always empty. Now we receive the
       // already-unwrapped OnboardingProgress object directly.
       // 9 Nov 2026: an owner reads their own setup (/setup/*); the founder keeps his routes.
-      const r = await setupCalls({ get, post, getFounder, postFounder }, isFounder, activeTenantId).load<OnboardingProgress | null>();
+      // 15 Nov 2026 load review: the card reads finished_at, last_saved_at and
+      // prefill.cart only, so it asks for the card view (two primary-key reads),
+      // not the full prefill (about ten reads, 6-9 s on production). The wizard
+      // still loads the full answer itself when it opens.
+      const r = await setupCalls({ get, post, getFounder, postFounder }, isFounder, activeTenantId).status<OnboardingProgress | null>();
       setProgress(r || null);
       setReachable(true);
     } catch {
