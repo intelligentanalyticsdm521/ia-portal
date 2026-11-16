@@ -20,8 +20,11 @@ test("ARION tiers: Free 0 / Standard 49.99 / Pro 99.99 / Business 199.99", () =>
 test("ARION numbers on the page: 5 pages on Free, storage 1/10/50/200 GB, 3 websites, Google profile view on Free", () => {
   assert.match(tiers, /Up to 5 pages/);
   for (const gb of ["1 GB storage", "10 GB storage", "50 GB storage", "200 GB storage"]) assert.ok(tiers.includes(gb), gb);
-  // Add a website (15 Nov 2026): Business's extra website is $19.99 (Standard $29.99, Pro $24.99).
-  assert.match(tiers, /3 websites included, \$19\.99 a month each extra/);
+  // The extra website (Brandon, 16 Nov 2026: the IDA retail prices are correct; getida.ai "Add to Business any time
+  // for $29.99/mo each."): $29.99 on Business only; the retired $24.99 / $19.99 never come back.
+  assert.match(tiers, /3 websites included, \$29\.99 a month each extra/);
+  assert.match(page, /Websites: 1 \/ 1 \/ 1 \/ 3 \(another on Business: \$29\.99 a month\)/);
+  assert.doesNotMatch(page, /\$(24|19)\.99 a month each extra|another: \$29\.99 \/ \$24\.99/);
   assert.match(tiers, /Google Business Profile: connect and view/);
   assert.match(tiers, /1 social network, 10 posts a month/);
   assert.doesNotMatch(tiers, /—|tenant|credits/i);
