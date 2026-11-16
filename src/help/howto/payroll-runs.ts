@@ -41,6 +41,7 @@ export const TOPIC: HelpTopic = {
       heading: "What it is, and what it is not",
       text: [
         "Your payroll service (Gusto, ADP, Paychex or another) runs payroll and pays your people. IDA only reads what it did: each payroll run, posted to STELLA so your books match your bank. IDA never runs payroll, pays anyone, files taxes or changes anything in your payroll service.",
+        "A consultant working in your business sees payroll runs read only, and sees the amounts only when you switch on Let my consultant see pay (Settings (the gear) → OLIVER → Team Access, the same switch as the Pay estimate). With it off every amount reads Hidden.",
         "Each run is one entry dated the pay date: gross pay to Wages & Salaries (7100), employer taxes to Payroll Taxes (8000), employer benefits to Wages & Salaries, reimbursements to Other Expense (9900), and the whole run owed on Payroll Liabilities (2300). The payroll service's bank debits then clear 2300. What it did not pay for you (a 401(k) deduction you send yourself) stays owed until you record paying it.",
       ],
     },

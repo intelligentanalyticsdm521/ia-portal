@@ -17,6 +17,19 @@
  */
 
 export type ConnectionState = "not_set_up" | "not_connected" | "connected" | "needs_reconnect";
+
+/**
+ * Who is looking (oliver-api lib/stellaPayroll.js payrollViewer). A consultant working in the business
+ * follows the Pay estimate's rule (Brandon 16 Nov 2026), through the SAME switch, "Let my consultant
+ * see pay" (Settings > OLIVER > Team Access): always read only; with it off every amount arrives as
+ * null and shows "Hidden", with PAY_HIDDEN_NOTE.
+ */
+export interface PayrollViewer { consultant: boolean; pay_hidden: boolean; can_write: boolean }
+export const OWNER_VIEWER: PayrollViewer = Object.freeze({ consultant: false, pay_hidden: false, can_write: true });
+/** The Pay estimate's own words (lib/payEstimate.ts PAY_WORDS.payHidden), so the switch reads the same everywhere. */
+export const PAY_HIDDEN_NOTE = "Pay amounts are hidden. This business has not let its consultant see pay; the owner can turn it on in Settings > OLIVER > Team Access.";
+export const CONSULTANT_READ_ONLY_NOTE = "Read only: you are working in this business as its consultant. Importing, posting and matching payroll is for the business's own team.";
+export const HIDDEN = "Hidden";
 export type RunStatus = "ready" | "posted" | "reversed" | "skipped";
 export type PayrollPart = "net" | "tax" | "net_and_tax" | "deductions" | "other";
 
@@ -46,6 +59,7 @@ export interface PayrollOverview {
   totals: { gross_pay: number; employer_taxes: number; still_owed: number; waiting: number; runs_this_year: number };
   waiting: { payroll_run_id: string; pay_date: string; hand_booked: number }[];
   last_source: string | null;
+  viewer?: PayrollViewer;
 }
 
 export interface RunTotals {
@@ -92,6 +106,7 @@ export interface RunDetail {
   hand_booked: { transaction_id: string; posted_date: string; description: string | null; amount: number; account_code: string | null; account_name: string | null }[];
   people: RunPerson[];
   pay_estimate_ready: boolean;
+  viewer?: PayrollViewer;
 }
 
 export interface PayrollPerson {
@@ -119,6 +134,8 @@ export const runRoute = (id: string) => `${PAYROLL_RUNS_ROUTE}?run=${encodeURICo
 // -- numbers and dates ----------------------------------------------------------------------------
 
 export function money(n: number | null | undefined): string {
+  // null is an amount the server took out (a consultant without "Let my consultant see pay").
+  if (n === null) return HIDDEN;
   const v = Number(n || 0);
   const s = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return `${v < 0 ? "-" : ""}$${s}`;

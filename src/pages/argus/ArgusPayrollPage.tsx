@@ -24,7 +24,7 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { PayrollImportModal } from "../stella/PayrollImportModal";
 import {
   PAYROLL_PAGE, SLOT_ORDER, SLOT_LABEL, PAYROLL_RUNS_ROUTE, PAYROLL_CONNECTION_FEATURE, PAYROLL_RUNS_FEATURE,
-  readsList, reconnectWords, linkWords, checkedWords,
+  readsList, reconnectWords, linkWords, checkedWords, OWNER_VIEWER, PAY_HIDDEN_NOTE, CONSULTANT_READ_ONLY_NOTE,
   type PayrollOverview, type PayrollPerson, type PayrollConnection, type AccountSlot,
 } from "../../lib/payrollRuns";
 
@@ -80,6 +80,8 @@ export function ArgusPayrollPage() {
     finally { setBusy(false); }
   }
 
+  const viewer = o?.viewer || OWNER_VIEWER;
+  const ro = !viewer.can_write;
   const gusto: PayrollConnection | undefined = o?.connections.find((c) => c.provider === "gusto");
   const live = gusto && (gusto.state === "connected" || gusto.state === "needs_reconnect") ? gusto : null;
   const connectLocked = gate.ready && gate.locked(PAYROLL_CONNECTION_FEATURE);
@@ -118,7 +120,7 @@ export function ArgusPayrollPage() {
         return (
           <div key={slot} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "5px 0", fontSize: 12 }}>
             <span style={{ color: MUTED }}>{SLOT_LABEL[slot]}</span>
-            <select style={sel} value={pick.coa_account_id || ""} disabled={busy}
+            <select style={sel} value={pick.coa_account_id || ""} disabled={busy || ro}
               onChange={(e) => run(() => stella.put<{ message?: string }>("/ledger/payroll/settings", { [slot]: e.target.value || null }))}>
               {!pick.coa_account_id && <option value="">{`Pick an account (${pick.default_code})`}</option>}
               {accountOptions.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} {a.name}</option>)}
@@ -151,6 +153,8 @@ export function ArgusPayrollPage() {
                   <td style={{ padding: "8px 4px", borderBottom: `1px solid ${LINE}`, fontSize: 12 }}>
                     {linked ? (
                       <span><span style={{ color: OK, fontWeight: 600 }}>{"✓"} {linked.name}</span>{linked.how && <span style={{ fontSize: 11, color: MUTED }}> {linked.how}</span>}</span>
+                    ) : ro ? (
+                      <span style={{ fontSize: 11, color: MUTED }}>{PAYROLL_PAGE.officeStaff}</span>
                     ) : (
                       <>
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -186,6 +190,7 @@ export function ArgusPayrollPage() {
       {header}
       {error && <div style={{ fontSize: 12, color: "#B91C1C" }}>{error}</div>}
       {notice && <div style={{ fontSize: 12, color: INK, background: "#F1F5F9", borderRadius: 6, padding: "8px 10px" }}>{notice}</div>}
+      {viewer.consultant && <div data-testid="payroll-consultant-note" style={{ fontSize: 12, color: INK, background: "#F1F5F9", borderRadius: 8, padding: "10px 12px" }}>{viewer.pay_hidden ? PAY_HIDDEN_NOTE : CONSULTANT_READ_ONLY_NOTE}</div>}
 
       {o && !live && (
         <div style={card} data-tour="argus-payroll-services">
@@ -203,7 +208,7 @@ export function ArgusPayrollPage() {
                   </div>
                 </div>
               </div>
-              <button type="button" style={btn("primary", gusto.state === "not_set_up" || connectLocked || busy)} disabled={gusto.state === "not_set_up" || connectLocked || busy}
+              <button type="button" style={btn("primary", gusto.state === "not_set_up" || connectLocked || busy || ro)} disabled={gusto.state === "not_set_up" || connectLocked || busy || ro}
                 title={gusto.state === "not_set_up" ? (gusto.not_set_up_reason || PAYROLL_PAGE.notSetUpFallback) : undefined}
                 onClick={() => run(() => stella.post<{ message?: string }>("/ledger/payroll/connection/gusto/start", {}))}>
                 {PAYROLL_PAGE.connect(gusto.label)}
@@ -218,7 +223,7 @@ export function ArgusPayrollPage() {
                 <div style={{ fontSize: 12, color: MUTED }}>{PAYROLL_PAGE.importSentence}</div>
               </div>
             </div>
-            <button type="button" style={btn()} onClick={() => setImporting(true)}>{PAYROLL_PAGE.importButton}</button>
+            {!ro && <button type="button" style={btn()} onClick={() => setImporting(true)}>{PAYROLL_PAGE.importButton}</button>}
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "10px 0", borderTop: `1px solid ${LINE}`, flexWrap: "wrap" }} data-tour="argus-payroll-others">
             <div style={{ display: "flex", alignItems: "center", flex: 1, minWidth: 220 }}>
@@ -235,7 +240,7 @@ export function ArgusPayrollPage() {
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, alignItems: "center" }}>
             {o.other_services.find((s) => s.key === other)?.asked
               ? <span style={{ fontSize: 12, color: OK }}>{PAYROLL_PAGE.told(o.other_services.find((s) => s.key === other)!.label)}</span>
-              : <button type="button" style={btn("plain", busy)} disabled={busy} onClick={() => run(() => stella.post<{ message?: string }>("/ledger/payroll/interest", { service: other }))}>{PAYROLL_PAGE.tellUs}</button>}
+              : !ro && <button type="button" style={btn("plain", busy)} disabled={busy} onClick={() => run(() => stella.post<{ message?: string }>("/ledger/payroll/interest", { service: other }))}>{PAYROLL_PAGE.tellUs}</button>}
           </div>
         </div>
       )}
@@ -266,7 +271,7 @@ export function ArgusPayrollPage() {
               ].map(([k, v]) => <div key={k} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}><span style={{ color: MUTED }}>{k}</span><b>{v}</b></div>)}
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 0" }}>
                 <span style={{ color: MUTED }}>{PAYROLL_PAGE.paidFrom}</span>
-                <select style={sel} value={o.bank?.coa_account_id || ""} disabled={busy}
+                <select style={sel} value={o.bank?.coa_account_id || ""} disabled={busy || ro}
                   onChange={(e) => run(() => stella.put<{ message?: string }>("/ledger/payroll/settings", { bank: e.target.value || null }))}>
                   <option value="">Cash: Operating (1000)</option>
                   {bankOptions.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} {a.name}</option>)}

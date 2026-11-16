@@ -214,7 +214,7 @@ test("screens 1 to 3: the card, the four states, never a green tick over a dead 
   assert.equal(reconnectWords({ label: "Gusto", company_name: "Ridgeline Plumbing LLC", last_sync_at: "2026-11-14T10:00:00Z", last_error: "the sign-in expired" }),
     "Gusto stopped answering for Ridgeline Plumbing LLC on 14 Nov: the sign-in expired. Reconnect to keep runs coming in. Nothing already in your books changes.");
   const page = code(read("src/pages/argus/ArgusPayrollPage.tsx"));
-  assert.match(page, /disabled=\{gusto\.state === "not_set_up" \|\| connectLocked \|\| busy\}/, "Connect is greyed while not set up");
+  assert.match(page, /disabled=\{gusto\.state === "not_set_up" \|\| connectLocked \|\| busy \|\| ro\}/, "Connect is greyed while not set up (and for a consultant)");
   assert.match(page, /live\.state === "connected" \? PAYROLL_PAGE\.connectedPill : PAYROLL_PAGE\.reconnectPill/, "the pill is green only when connected");
   assert.deepEqual(SLOT_ORDER.map((s) => SLOT_LABEL[s]), ["Gross pay", "Employer taxes", "Employer benefits", "Reimbursements", "Owed until paid"]);
   assert.deepEqual(linkWords({ worker_name: "Luis Ortega", matched_by: "email", oliver_worker_id: "W" }), { name: "Luis Ortega", how: "by email" });
@@ -295,4 +295,35 @@ test("Gate B: Tour stops, Self Guided and the How To", () => {
   const index = JSON.parse(read("src/help/helpIndex.json"));
   const flat = JSON.stringify(index);
   assert.match(flat, /"id": ?"stella_payroll_runs"/, "the help index has the page");
+});
+
+// -- a consultant in the business: the Pay estimate's switch (Brandon 16 Nov 2026) --------------
+import { PAY_HIDDEN_NOTE, CONSULTANT_READ_ONLY_NOTE, HIDDEN, OWNER_VIEWER } from "../src/lib/payrollRuns.ts";
+import { PAY_WORDS } from "../src/lib/payEstimate.ts";
+
+test("consultant: amounts read Hidden, the note names the same switch as the Pay estimate", () => {
+  assert.equal(PAY_HIDDEN_NOTE, PAY_WORDS.payHidden, "one switch, one sentence");
+  assert.equal(money(null), HIDDEN);
+  assert.equal(HIDDEN, "Hidden");
+  assert.equal(money(0), "$0.00", "a real zero is still a zero");
+  assert.deepEqual({ ...OWNER_VIEWER }, { consultant: false, pay_hidden: false, can_write: true }, "no viewer answer = the business's own team");
+  assert.match(CONSULTANT_READ_ONLY_NOTE, /^Read only: /);
+});
+
+test("consultant: every write control is off the screen, and nothing is worked out from hidden amounts", () => {
+  const runs = code(read("src/pages/stella/StellaPayrollRunsPage.tsx"));
+  assert.match(runs, /actions=\{viewer\.can_write \? <button[\s\S]{0,200}?data-tour="stella-payroll-import"/, "no Import a report");
+  assert.match(runs, /\{viewer\.can_write && <div style=\{\{ display: "flex", gap: 8, flexWrap: "wrap" \}\} data-tour="stella-payroll-post">/, "no Post and match / Post / Leave it out");
+  assert.match(runs, /\{viewer\.can_write && owedDeductions > 0 && \(/, "no Record the payment");
+  assert.match(runs, /\{!hidden && <div[^>]*>\{formulaWords\(run\.totals\)\}/, "no formula over hidden amounts");
+  assert.match(runs, /\{!hidden && <div[^>]*>\{RUN_PAGE\.handBookedWarn\(run\.totals\.gross\)\}/);
+  assert.match(runs, /\{hidden \? HIDDEN : money\(debits\)\}/);
+  assert.match(runs, /payHidden \? PAY_HIDDEN_NOTE : CONSULTANT_READ_ONLY_NOTE/);
+  const page = code(read("src/pages/argus/ArgusPayrollPage.tsx"));
+  assert.match(page, /const ro = !viewer\.can_write;/);
+  assert.match(page, /\{!ro && <button type="button" style=\{btn\(\)\} onClick=\{\(\) => setImporting\(true\)\}>/, "no Import a report");
+  assert.match(page, /: !ro && <button[\s\S]{0,200}?"\/ledger\/payroll\/interest"/, "no Tell us I use this");
+  assert.match(page, /\) : ro \? \(\s*<span[^>]*>\{PAYROLL_PAGE\.officeStaff\}<\/span>/, "no Link to a worker or Add to OLIVER Team");
+  assert.match(page, /disabled=\{busy \|\| ro\}/, "account picks locked");
+  assert.match(page, /viewer\.pay_hidden \? PAY_HIDDEN_NOTE : CONSULTANT_READ_ONLY_NOTE/);
 });

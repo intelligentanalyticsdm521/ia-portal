@@ -27,6 +27,7 @@ import {
   RUNS_PAGE, RUN_PAGE, PAYROLL_CONNECTION_ROUTE, money, signedMoney, dayMonthYear, periodWords,
   runsSubtitle, runsWords, waitingNote, booksWords, bankWords, phoneLine, runSubtitle, readySubtitle, formulaWords,
   bankRows, bankLineLabel, deductionLabel, afterPostWords, estimateDifference,
+  OWNER_VIEWER, PAY_HIDDEN_NOTE, CONSULTANT_READ_ONLY_NOTE, HIDDEN,
   type PayrollOverview, type PayrollRun, type RunDetail,
 } from "../../lib/payrollRuns";
 
@@ -72,6 +73,7 @@ export function StellaPayrollRunsPage() {
   }, [get, filter]);
   useEffect(() => { if (ready) void load(); }, [ready, load]);
 
+  const viewer = overview?.viewer || OWNER_VIEWER;
   const connected = (overview?.connections || []).some((c) => c.state === "connected" || c.state === "needs_reconnect");
   const note = overview ? waitingNote(overview.waiting, connected) : null;
   const firstWaiting = overview?.waiting[0]?.payroll_run_id || null;
@@ -87,12 +89,13 @@ export function StellaPayrollRunsPage() {
       subtitle={overview ? runsSubtitle(overview.connections, overview.last_source) : undefined}
       error={error}
       loading={!overview && !error}
-      actions={<button type="button" style={btn("primary")} onClick={() => setImporting(true)} data-tour="stella-payroll-import">{RUNS_PAGE.importButton}</button>}
+      actions={viewer.can_write ? <button type="button" style={btn("primary")} onClick={() => setImporting(true)} data-tour="stella-payroll-import">{RUNS_PAGE.importButton}</button> : undefined}
     >
       {overview && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-tour="stella-payroll-runs-page">
           <div style={{ fontSize: 12 }}><Link to={PAYROLL_CONNECTION_ROUTE} style={{ color: STELLA_RASPBERRY, textDecoration: "underline" }} data-tour="stella-payroll-connection-link">{RUNS_PAGE.connectionLink}</Link></div>
           {notice && <div style={{ fontSize: 12, color: OK }}>{"✓"} {notice}</div>}
+          {viewer.consultant && <ConsultantNote payHidden={viewer.pay_hidden} />}
           <div style={{ display: "grid", gridTemplateColumns: isPhone ? "1fr 1fr" : "repeat(4, 1fr)", gap: 10 }} data-tour="stella-payroll-totals">
             {[
               [RUNS_PAGE.grossTile(year), money(overview.totals.gross_pay)],
@@ -195,8 +198,11 @@ function RunView({ runId, onBack, onChanged, notice }: { runId: string; onBack: 
   }
 
   const run = d?.run;
+  const viewer = d?.viewer || OWNER_VIEWER;
+  const hidden = viewer.pay_hidden;
   const books = run ? booksWords(run) : null;
-  const rows = useMemo(() => (run && d ? bankRows(run, d.bank_lines) : []), [run, d]);
+  // Hidden pay: the matched lines are listed by date and name only; nothing is worked out from amounts.
+  const rows = useMemo(() => (run && d ? (hidden ? d.bank_lines.map((l) => ({ label: bankLineLabel(l), amount: null as unknown as number, state: "matched" as const })) : bankRows(run, d.bank_lines)) : []), [run, d, hidden]);
   const owedDeductions = rows.find((x) => x.state === "owed")?.amount || 0;
   const showEstimate = !!d?.pay_estimate_ready;
   const debits = (d?.entry || []).reduce((s, l) => s + l.debit, 0);
@@ -205,7 +211,7 @@ function RunView({ runId, onBack, onChanged, notice }: { runId: string; onBack: 
   return (
     <StellaShell
       title={run ? RUN_PAGE.title(run.pay_date) : RUNS_PAGE.title}
-      subtitle={run ? (run.status === "ready" ? readySubtitle(run.totals) : runSubtitle(run)) : undefined}
+      subtitle={run ? (run.status === "ready" ? (hidden ? RUN_PAGE.notInBooks : readySubtitle(run.totals)) : runSubtitle(run)) : undefined}
       error={error}
       loading={!d && !error}
       actions={<button type="button" style={btn()} onClick={onBack}>{"‹"} {RUN_PAGE.back}</button>}
@@ -213,13 +219,14 @@ function RunView({ runId, onBack, onChanged, notice }: { runId: string; onBack: 
       {run && d && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-tour="stella-payroll-run">
           <div><span style={pill(books!.tone)}>{books!.text}</span></div>
+          {viewer.consultant && <ConsultantNote payHidden={hidden} />}
           {msg && <div style={{ fontSize: 12, color: INK, background: "#F1F5F9", borderRadius: 6, padding: "8px 10px" }}>{msg}</div>}
 
           {run.status === "ready" && (
             <>
               {d.hand_booked.length > 0 && (
                 <>
-                  <div style={{ fontSize: 12, color: "#92400E", background: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: 8, padding: "10px 12px" }}>{RUN_PAGE.handBookedWarn(run.totals.gross)}</div>
+                  {!hidden && <div style={{ fontSize: 12, color: "#92400E", background: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: 8, padding: "10px 12px" }}>{RUN_PAGE.handBookedWarn(run.totals.gross)}</div>}
                   <div style={{ ...card, overflowX: "auto" }} data-tour="stella-payroll-hand-booked">
                     <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 560 }}>
                       <thead><tr>{RUN_PAGE.handColumns.map((c, i) => <th key={c} style={{ ...th, ...(i === 2 ? r : {}) }}>{c}</th>)}</tr></thead>
@@ -237,14 +244,14 @@ function RunView({ runId, onBack, onChanged, notice }: { runId: string; onBack: 
                   </div>
                 </>
               )}
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} data-tour="stella-payroll-post">
+              {viewer.can_write && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} data-tour="stella-payroll-post">
                 {d.hand_booked.length > 0
                   ? <button type="button" style={btn("primary")} disabled={busy} onClick={() => act(`/ledger/payroll/runs/${run.payroll_run_id}/post`, { match: true })}>{RUN_PAGE.postAndMatch}</button>
                   : <button type="button" style={btn("primary")} disabled={busy} onClick={() => act(`/ledger/payroll/runs/${run.payroll_run_id}/post`, { match: false })}>{RUN_PAGE.post}</button>}
                 {d.hand_booked.length > 0 && <button type="button" style={btn()} disabled={busy} onClick={() => act(`/ledger/payroll/runs/${run.payroll_run_id}/post`, { match: false })}>{RUN_PAGE.postWithout}</button>}
                 <button type="button" style={btn("ghost")} disabled={busy} onClick={() => act(`/ledger/payroll/runs/${run.payroll_run_id}/skip`, {})}>{RUN_PAGE.leaveOut}</button>
-              </div>
-              {d.hand_booked.length > 0 && <div style={{ fontSize: 12, color: MUTED }}>{afterPostWords(run.totals, d.hand_booked)}</div>}
+              </div>}
+              {viewer.can_write && !hidden && d.hand_booked.length > 0 && <div style={{ fontSize: 12, color: MUTED }}>{afterPostWords(run.totals, d.hand_booked)}</div>}
             </>
           )}
 
@@ -257,16 +264,16 @@ function RunView({ runId, onBack, onChanged, notice }: { runId: string; onBack: 
                   {d.entry.map((l, i) => (
                     <tr key={i} style={l.void ? { textDecoration: "line-through", color: MUTED } : undefined}>
                       <td style={td}>{[l.code, l.name].filter(Boolean).join(" ")}</td>
-                      <td style={{ ...td, ...r }}>{l.debit ? money(l.debit) : ""}</td>
-                      <td style={{ ...td, ...r }}>{l.credit ? money(l.credit) : ""}</td>
+                      <td style={{ ...td, ...r }}>{hidden ? HIDDEN : l.debit ? money(l.debit) : ""}</td>
+                      <td style={{ ...td, ...r }}>{hidden ? HIDDEN : l.credit ? money(l.credit) : ""}</td>
                     </tr>
                   ))}
                   {d.entry.length > 0 && (
-                    <tr><td style={{ ...td, fontWeight: 700 }}>{RUN_PAGE.balanced}</td><td style={{ ...td, ...r, fontWeight: 700 }}>{money(debits)}</td><td style={{ ...td, ...r, fontWeight: 700 }}>{money(credits)}</td></tr>
+                    <tr><td style={{ ...td, fontWeight: 700 }}>{RUN_PAGE.balanced}</td><td style={{ ...td, ...r, fontWeight: 700 }}>{hidden ? HIDDEN : money(debits)}</td><td style={{ ...td, ...r, fontWeight: 700 }}>{hidden ? HIDDEN : money(credits)}</td></tr>
                   )}
                 </tbody>
               </table>
-              <div style={{ fontSize: 12, color: MUTED, marginTop: 8 }}>{formulaWords(run.totals)}</div>
+              {!hidden && <div style={{ fontSize: 12, color: MUTED, marginTop: 8 }}>{formulaWords(run.totals)}</div>}
             </div>
 
             {run.status === "posted" && (
@@ -278,8 +285,8 @@ function RunView({ runId, onBack, onChanged, notice }: { runId: string; onBack: 
                     <b style={{ color: x.state === "matched" ? OK : WAIT }}>{money(x.amount)} {x.state === "matched" ? RUN_PAGE.matched : x.state === "owed" ? RUN_PAGE.stillOwed : RUN_PAGE.notMatchedYet}</b>
                   </div>
                 ))}
-                <div style={{ fontSize: 12, color: MUTED, marginTop: 8 }}>{RUN_PAGE.matchedNote(owedDeductions)}</div>
-                {owedDeductions > 0 && (
+                {!hidden && <div style={{ fontSize: 12, color: MUTED, marginTop: 8 }}>{RUN_PAGE.matchedNote(owedDeductions)}</div>}
+                {viewer.can_write && owedDeductions > 0 && (
                   <div style={{ marginTop: 8 }}>
                     {!recording
                       ? <button type="button" style={btn()} onClick={() => setRecording(true)} data-tour="stella-payroll-record">{RUN_PAGE.recordPayment(deductionLabel(run.deduction_label))}</button>
@@ -326,6 +333,15 @@ function RunView({ runId, onBack, onChanged, notice }: { runId: string; onBack: 
         </div>
       )}
     </StellaShell>
+  );
+}
+
+/** A consultant working in the business: read only, and the switch's words when pay is hidden. */
+function ConsultantNote({ payHidden }: { payHidden: boolean }) {
+  return (
+    <div data-testid="payroll-consultant-note" style={{ fontSize: 12, color: INK, background: "#F1F5F9", borderRadius: 8, padding: "10px 12px" }}>
+      {payHidden ? PAY_HIDDEN_NOTE : CONSULTANT_READ_ONLY_NOTE}
+    </div>
   );
 }
 
