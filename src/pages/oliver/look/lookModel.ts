@@ -60,8 +60,16 @@ export interface FeatureRow {
   locked: boolean;
 }
 
+/**
+ * Functions the customer portal has no screen for yet. They stay in the stored
+ * look (the key is kept as saved) but get no switch, so nobody turns on a button
+ * that shows nothing (D-CP-DOCUMENTS-SWITCH-NO-SCREEN). Remove Documents from
+ * this list when the Documents block ships.
+ */
+export const HIDDEN_FEATURES: readonly FeatureKey[] = ["documents"];
+
 /** In the customer portal's nav order, in the shared file's words. */
-export const FEATURES: FeatureRow[] = FEATURE_KEYS.map((key) => ({
+export const FEATURES: FeatureRow[] = FEATURE_KEYS.filter((key) => !HIDDEN_FEATURES.includes(key)).map((key) => ({
   key,
   label: FEATURE_INFO[key].label,
   what: FEATURE_INFO[key].help,

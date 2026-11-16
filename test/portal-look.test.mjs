@@ -31,6 +31,7 @@ import {
 } from "../src/pages/oliver/look/presets.ts";
 import {
   FEATURES,
+  HIDDEN_FEATURES,
   FEATURE_KEYS,
   LOOK_MESSAGE,
   LOOK_READY_MESSAGE,
@@ -189,7 +190,10 @@ describe("contrast arithmetic (WCAG 2 relative luminance)", () => {
 describe("buttons and functions (D-CP8)", () => {
   test("the ten keys, in the contract's nav order, each with a label and a line", () => {
     assert.deepEqual([...FEATURE_KEYS], ["book", "request", "visits", "invoices", "quotes", "messages", "reschedule", "documents", "photos", "account"]);
-    assert.deepEqual(FEATURES.map((f) => f.key), [...FEATURE_KEYS]);
+    // Documents has no customer screen yet, so it gets no switch (D-CP-DOCUMENTS-SWITCH-NO-SCREEN).
+    assert.deepEqual(FEATURES.map((f) => f.key), FEATURE_KEYS.filter((k) => k !== "documents"));
+    assert.ok(!FEATURES.some((f) => f.key === "documents"), "no Documents switch until the portal has a Documents screen");
+    assert.deepEqual([...HIDDEN_FEATURES], ["documents"]);
     for (const f of FEATURES) {
       assert.equal(f.label, FEATURE_INFO[f.key].label, `${f.key}: the picker uses the shared words`);
       assert.equal(f.what, FEATURE_INFO[f.key].help);
