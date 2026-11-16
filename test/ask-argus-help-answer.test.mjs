@@ -143,12 +143,14 @@ const DEF = {
     { id: "end", step_key: "global.end", config: {} },
   ],
 };
+// The answerer runs on a fixed clock; the fake rows must hang off the SAME clock or they rot as the real date moves on (16 Nov 2026).
+const NOW = Date.parse("2026-10-21T15:00:00Z");
 function fakeSources(over = {}) {
   const paths = [];
   const lumen = {
     "/api/v1/call-tasks?status=open": { data: [
-      { task_id: 1, contact_id: 5, name: "Dana Fox", business: "Fox Plumbing", score: 91, due_at: new Date().toISOString(), priority: "high", why_now: { kind: "opened", at: new Date(Date.now() - 3600e3).toISOString(), what: "Spring offer" } },
-      { task_id: 2, contact_id: 6, name: "Lee Park", business: null, score: 40, due_at: new Date(Date.now() - 2 * 86400e3).toISOString(), priority: "normal" },
+      { task_id: 1, contact_id: 5, name: "Dana Fox", business: "Fox Plumbing", score: 91, due_at: new Date(NOW).toISOString(), priority: "high", why_now: { kind: "opened", at: new Date(NOW - 3600e3).toISOString(), what: "Spring offer" } },
+      { task_id: 2, contact_id: 6, name: "Lee Park", business: null, score: 40, due_at: new Date(NOW - 2 * 86400e3).toISOString(), priority: "normal" },
     ] },
     "/api/v1/campaigns": { data: [{ id: 7, name: "Spring offer", status: "scheduled", scheduled_at: "2026-10-27T14:00:00Z" }, { id: 8, name: "Fall draft", status: "draft" }] },
     "/api/v1/leads?status=new&limit=1": { data: [{}], total: 12 },
@@ -167,7 +169,7 @@ function fakeSources(over = {}) {
     features: {},
     products: { spark: { owned: true, tier: "pro" }, oliver: { owned: true, tier: "pro" } },
     usagePlan: null,
-    now: Date.parse("2026-10-21T15:00:00Z"),
+    now: NOW,
     ...over,
   };
   return { src, paths };

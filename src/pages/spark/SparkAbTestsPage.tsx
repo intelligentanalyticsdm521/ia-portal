@@ -114,7 +114,7 @@ export function SparkAbTestsPage() {
       await fetchTests();
     } catch (err) {
       const m = (err as Error).message;
-      if (m.includes("ai_writer_not_configured") || m.includes("503")) alert("AI Writer not configured. Set ANTHROPIC_API_KEY on LUMEN-API.");
+      if (m.includes("ai_writer_not_configured") || m.includes("503")) alert("The AI writer isn't switched on yet. Please try again later.");
       else alert(`Failed: ${m}`);
     } finally { setAiBusy(false); }
   }

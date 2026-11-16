@@ -33,7 +33,7 @@
 //   · closeTile — skip the lastMonthCount === null branch      → "last month's count unreadable …" RED
 //   · StellaDashboardView — draw the shortcuts above the tiles → "the order on the page" RED
 //   · SubNav STELLA_NAV — move the Dashboard group after Ledger → "Dashboard is the FIRST item" RED
-//   · STELLA_SHORTCUTS — rename "Custom Reporting" to "Reporting" → "every shortcut label …" RED
+//   · STELLA_SHORTCUTS — rename "Unit Economics" to "Economics" → "every shortcut label …" RED
 //   · needsSummary — drop the unknown count                   → "a mix of clear and couldn't-check …" RED
 //   · railRouteFor — use the unfiltered config                → "the accountant's rail target …" RED
 //   · setupStepsFor — return steps unfiltered                 → "an accountant's Dashboard …" RED
@@ -376,17 +376,18 @@ describe("StellaDashboardView — the order on the page", () => {
     assert.ok(html.includes('href="/app/services/stella_settings_sales_tax"'), "sales tax");
   });
 
-  test("eight shortcuts, one per main feature area, each a link; the plan badge where the nav shows one", () => {
+  // 16 Nov 2026 (Brandon: "Custom Reporting is also still there that should be removed"): seven shortcuts;
+  // Custom Reporting is FORGE's IDA Visual Analytics & Custom Reports, linked from Insights > Reports.
+  test("seven shortcuts, one per main feature area, each a link; no plan letter of their own", () => {
     // The badge is the catalog's min_tier from the answer (2026-10-11), never
     // a letter written on the shortcut: with no answer there is no badge.
     const features = {
       stella_report_library: { allowed: true, reason: "", needs: null, product: "stella", min_tier: "standard", addon: null, kind: "page", availability: "live" },
     };
     const html = render(null, NEEDS, null, features);
-    assert.equal((html.match(/data-shortcut="/g) || []).length, 8);
+    assert.equal((html.match(/data-shortcut="/g) || []).length, 7);
     for (const s of STELLA_SHORTCUTS) assert.ok(html.includes(`href="${s.route}"`), s.label);
-    assert.equal((html.match(/data-shortcut-tag="S"/g) || []).length, 1, "Custom Reporting (the Database Manager is retired, 22 Oct 2026)");
-    assert.match(html, /title="Comes with the Standard plan"/);
+    assert.equal((html.match(/data-shortcut-tag="S"/g) || []).length, 0, "Custom Reporting's badge left with it (16 Nov 2026)");
     assert.equal((render(null, NEEDS).match(/data-shortcut-tag=/g) || []).length, 0, "no answer: no badge");
     assert.match(html, /The main parts of STELLA, one click away\./);
     assert.doesNotMatch(html, /Every part of STELLA/);
@@ -536,7 +537,7 @@ describe("names and wiring a typecheck cannot see", () => {
       assert.ok(fromCatalog || fromNav, `${s.label} is not a name the catalog or the nav uses`);
     }
     assert.deepEqual(STELLA_SHORTCUTS.map((s) => s.label),
-      ["Ledger", "Bills", "Assets", "Budgets", "Unit Economics", "Reports", "Custom Reporting", "Settings"]);
+      ["Ledger", "Bills", "Assets", "Budgets", "Unit Economics", "Reports", "Settings"]);
   });
 
   test("a gated shortcut carries the badge the nav shows on that area's first item", () => {
@@ -552,7 +553,7 @@ describe("names and wiring a typecheck cannot see", () => {
   });
 
   test("a group shortcut opens what clicking that group's header opens — its first item", () => {
-    for (const [label, route] of [["Ledger", "stella_ledger_overview"], ["Unit Economics", "stella_ue_margins"], ["Custom Reporting", "stella_report_library"]]) {
+    for (const [label, route] of [["Ledger", "stella_ledger_overview"], ["Unit Economics", "stella_ue_margins"]]) {
       const at = stellaNav.indexOf(`label: "${label}", icon:`);
       const firstRoute = stellaNav.slice(at).match(/route: "\/app\/services\/([a-z_]+)"/)[1];
       assert.equal(firstRoute, route, label);
@@ -562,11 +563,13 @@ describe("names and wiring a typecheck cannot see", () => {
     assert.equal(stellaSettings.match(/route: "([^"]+)"/)[1], "/app/services/stella_settings_bank", "Settings opens STELLA's first settings page");
   });
 
-  // 23 Oct 2026 (IA Insights redesign): the Dashboard is no longer alone; "Insights" is the second row of the group.
-  test("Dashboard is the FIRST item of the STELLA nav, in a label-less group with Insights under it, ahead of Ledger", () => {
+  // 23 Oct 2026 (IA Insights redesign): "Insights" was the second row of the group. Since 16 Nov 2026
+  // (D-STELLA-INSIGHTS-OLD-TOP) Insights is the last group, as on ARION, SPARK and OLIVER
+  // (test/stella-insights-menu.test.mjs), so the Dashboard is alone in its label-less group again.
+  test("Dashboard is the FIRST item of the STELLA nav, alone in a label-less group, ahead of Ledger", () => {
     const firstKey = stellaNav.match(/key: "([a-z_]+)"/)[1];
     assert.equal(firstKey, "stella_dashboard");
-    assert.match(stellaNav, /label: "",\s*items: \[\s*\{ key: "stella_dashboard", label: "Dashboard", route: "\/app\/services\/stella_dashboard" \},[\s\S]*?\{ key: "stella_ia_insights_trends", label: "Insights", route: "\/app\/services\/stella_ia_insights_trends"/);
+    assert.match(stellaNav, /label: "",\s*items: \[\s*\{ key: "stella_dashboard", label: "Dashboard", route: "\/app\/services\/stella_dashboard" \},\s*(?:\/\/[^\n]*\n\s*)*\],/);
     assert.ok(stellaNav.indexOf("stella_dashboard") < stellaNav.indexOf('label: "Ledger"'));
   });
 

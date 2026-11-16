@@ -409,7 +409,9 @@ export const STELLA_SHORTCUTS: StellaShortcut[] = [
   { key: "budgets", label: "Budgets", route: "/app/services/stella_budgets", detail: "What you planned, beside what happened." },
   { key: "unit_economics", label: "Unit Economics", route: "/app/services/stella_ue_margins", detail: "Profit per job, per customer and per service." },
   { key: "reports", label: "Reports", route: "/app/services/stella_ledger_reports", detail: "Profit and loss, balance sheet, cash flow and more." },
-  { key: "custom_reporting", label: "Custom Reporting", route: "/app/services/stella_report_library", detail: "Build, schedule and export reports of your own.", badgeKey: "stella_report_library" },
+  // Custom Reporting's tile is gone (16 Nov 2026, Brandon: "Custom Reporting is also still there that
+  // should be removed"): it is FORGE's IDA Visual Analytics & Custom Reports now, linked from
+  // Insights > Reports, More reports (A10-2: STELLA "links to FORGE").
   { key: "settings", label: "Settings", route: "/app/services/stella_settings_bank", detail: "Bank and card accounts, sales tax and period close." },
 ];
 

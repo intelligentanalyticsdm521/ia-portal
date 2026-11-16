@@ -106,6 +106,7 @@ import { openBuilder } from "../../builder/builderOpen";
 import { PhoneStop } from "../mobile/PhoneStop";
 import { useIsPhone } from "../../hooks/useBreakpoint";
 import { loadAllCampaigns } from "../../lib/campaignListRow";
+import { customReportsPath } from "../../lib/customReportsHome";
 
 type Banner = { kind: "error" | "info"; text: string } | null;
 /** What the right-hand pane shows. Nothing selected = the journey's own settings. */
@@ -1307,7 +1308,7 @@ function FieldInput({ field, value, lookups, connectorKey, onChange, dynamic }: 
         </select>
         <span className="mt-0.5 block text-[11px] text-slate-500">
           {field.type === "webhook_in" ? "Make or change incoming web addresses in Integrations, Webhook connections."
-            : field.type === "stella_report" ? "Save a report in STELLA, Custom Reporting, Report Builder to pick it here."
+            : field.type === "stella_report" ? `Save a report in ${customReportsPath("Report Builder").join(", ")} to pick it here.`
             : "Add or test your tools in SPARK, Sales, Lead sources, Website chat, Your own tools."}
         </span>
       </label>
@@ -1851,7 +1852,7 @@ function ChatSettingsPanel({ name, onName }: { name: string; onName: (v: string)
   return (
     <div className="space-y-4 p-4 text-sm text-slate-700" data-flow-chat-settings>
       <div className="font-semibold text-slate-900">Build the chat</div>
-      <p className="text-xs text-slate-600">Pick what ARGUS says or asks next from the list on the left; it lands at the <strong>+</strong> you clicked last, else after the selected step. <strong>Offer buttons</strong> splits the chat: each button goes its own way. Click a step to change its words. <strong>Save</strong> keeps your changes; visitors get them from their next message.</p>
+      <p className="text-xs text-slate-600">Pick what IDA says or asks next from the list on the left; it lands at the <strong>+</strong> you clicked last, else after the selected step. <strong>Offer buttons</strong> splits the chat: each button goes its own way. Click a step to change its words. <strong>Save</strong> keeps your changes; visitors get them from their next message.</p>
       <label className="block">
         <span className="spark-field-label">Name</span>
         <input className="spark-field-input w-full" value={name} onChange={(e) => onName(e.target.value)} />

@@ -239,11 +239,17 @@ export interface SignupProfileInput {
    */
   brandIntake?: Record<string, unknown>;
 }
+// 202 (the payment or the website set-up is still landing) is not an error to fetch, but nothing was made:
+// say so, so the form's retry asks again instead of telling the person "You're all set" (16 Nov 2026).
+function madeOrPending<T extends { tenant_id?: string }>(out: T): T {
+  if (!out || !out.tenant_id) throw new Error(String((out as unknown as { error?: string } | null)?.error || "pending"));
+  return out;
+}
 export async function createSignupComplete(sessionId: string, profile: SignupProfileInput) {
   const out = await j<{ tenant_id: string; product: string; email?: string; already?: boolean }>(
     "/signup/complete",
     { method: "POST", body: JSON.stringify(withSignupBrand({ session_id: sessionId, profile })) },
-  );
+  ).then(madeOrPending);
   // The business exists and carries its demo visit: one visit, one sign-up.
   clearDemoVisit();
   return out;

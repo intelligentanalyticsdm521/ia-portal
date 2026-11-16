@@ -346,7 +346,7 @@ describe("(b) the website chat in the one builder, through the as-flow route", (
     const r = localCheck(def, idx);
     const msgs = r.errors.map((e) => `${e.node_id}: ${e.message}`);
     assert.ok(msgs.includes('n1: "Call" goes nowhere yet.'), "a button that goes nowhere");
-    assert.ok(msgs.includes("n2: Still needed: What ARGUS says."));
+    assert.ok(msgs.includes("n2: Still needed: What IDA says."));
     assert.ok(msgs.some((m) => m.startsWith("n4: This step is not in the list any more")));
     assert.ok(msgs.includes("n5: Add at least one button."));
     assert.deepEqual(r.warnings.map((w) => w.node_id), ["n4", "n5"], "unreachable steps are named");

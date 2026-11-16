@@ -23,6 +23,7 @@ import { useArgusDoEnabled } from "../hooks/useArgusDo";
 import { FORGE_SOFTWARE, screenRoute, softwareRoot, visibleScreens } from "../pages/forge/forgeSoftware";
 import { ARGUS_RAIL_LABEL, FORGE_RAIL_LABEL } from "../config/railLabels";
 import { FEATURE_GATING_ENABLED } from "../config/featureFlags";
+import { forgeReportsSection, pageForKey } from "../lib/customReportsHome";
 import { productColor } from "../config/productTheme";
 import { useProductAccess } from "../hooks/useProductAccess";
 import { ProductEndedNotice } from "./ProductEndedNotice";
@@ -813,6 +814,25 @@ const FORGE_NAV: SubNavConfig = {
     // 11 Nov 2026 (Brandon: integrations, webhooks "and whatnot" move from FORGE to ARGUS): the
     // Integrations section (Integrations, Webhook connections) is ARGUS > Connections now; its
     // keys and addresses are unchanged (AppShell PLATFORM_PAGE_PRODUCT keeps the rail on ARGUS).
+    // IDA Visual Analytics & Custom Reports (16 Nov 2026, Brandon: STELLA's custom reporting "goes into
+    // IDA Visual Analytics & Custom Reports or whatever we're naming that software"; A10-2 12 Nov 2026).
+    // STELLA's five Custom Reporting screens, the same screens and data, keyed as they were
+    // (stella_report_*; platform-api 181 makes them FORGE rows, coming soon). The label lives in ONE
+    // place, lib/customReportsHome.ts VISUAL_ANALYTICS_NAME; the help index reads this literal, so
+    // test/custom-reports-forge-parity.test.mjs holds the two equal. No softwareKey: it is not one
+    // client's bespoke build, so FORGE's "only your own software" rule never hides it. Who may open
+    // the pages while the line is coming soon is oliver-api's answer (GET /reporting/access).
+    {
+      label: "IDA Visual Analytics & Custom Reports", icon: BarChart2, collapsible: true, sectionId: "forge_reports",
+      landingRoute: "/app/services/forge/reports/library",
+      items: [
+        { key: "stella_report_library", label: "Report Library", route: "/app/services/forge/reports/library" },
+        { key: "stella_report_builder", label: "Report Builder", route: "/app/services/forge/reports/builder" },
+        { key: "stella_report_dashboards", label: "Dashboards", route: "/app/services/forge/reports/dashboards" },
+        { key: "stella_report_scheduled", label: "Scheduled Reports", route: "/app/services/forge/reports/scheduled" },
+        { key: "stella_report_exports", label: "Exports", route: "/app/services/forge/reports/exports" },
+      ],
+    },
   ],
 };
 
@@ -831,14 +851,11 @@ const PLACEHOLDER_NAV = (name: string, tagline: string): SubNavConfig => ({
 // (Ledger, Unit Economics) + two locked/coming-soon layers (Database Manager,
 // Custom Reporting) that show the catalog's plan badge. Supersedes the parked
 // 0.1.0 MLP (Overview P&L + Expenses over oliver.expense).
-// STELLA Raspberry (PRODUCT_COLORS.stella, #C2367F since 10 Nov 2026) drives the plan badges.
 //
 // PLANS (2026-10-11, the feature catalog): every STELLA row names its key and
-// nothing else. The plan badge on the Database Manager / Custom Reporting /
-// IA Insights rows is the catalog's min_tier, read from the answer
-// (planBadge), and a row the plan does not include gets the lock with the
-// catalog's `needs`, like every other product.
-const STELLA_TAG = productColor("stella");
+// nothing else; a row the plan does not include gets the lock with the
+// catalog's `needs`, like every other product. The plan badges (STELLA_TAG) were
+// on the Custom Reporting rows, which left STELLA for FORGE on 16 Nov 2026.
 const STELLA_NAV: SubNavConfig = {
   productName: "STELLA",
   // 23 Oct 2026: the rail says "Ledger & Reporting"; the menu header says the same.
@@ -854,16 +871,8 @@ const STELLA_NAV: SubNavConfig = {
       label: "",
       items: [
         { key: "stella_dashboard", label: "Dashboard", route: "/app/services/stella_dashboard" },
-        // IA Insights (23 Oct 2026, Brandon; SCOPE_INSIGHTS_DASHBOARD_REDESIGN_2026-10-23):
-        // the Health / Trends / Intelligence / Reports group is ONE row, "Insights",
-        // second under Dashboard. It opens the product's Insights home; its areas,
-        // tabs and catalogue live on the old rows' keys (analytics/insightsNav), so
-        // those rows stay here merged (no row of their own) and keep their gates.
-        // STELLA has no Health key: its Insights home is the Trends key, and
-        // its Reports are the financial statements (month, basis, export, print).
-        { key: "stella_ia_insights_trends", label: "Insights", route: "/app/services/stella_ia_insights_trends", activeRoutes: ["/app/services/stella_ia_insights_intelligence", "/app/services/stella_ledger_reports"] },
-        { key: "stella_ia_insights_intelligence", label: "Intelligence", route: "/app/services/stella_ia_insights_intelligence", merged: true },
-        { key: "stella_ledger_reports", label: "Reports", route: "/app/services/stella_ledger_reports", merged: true },
+        // The one "Insights" row that sat here from 23 Oct 2026 (c0a3f6ae) is the
+        // Insights dropdown, the LAST group of the menu, since 16 Nov 2026 (below).
       ],
     },
     {
@@ -910,8 +919,8 @@ const STELLA_NAV: SubNavConfig = {
       ],
     },
     // 2026-07-30 founder decision: STELLA reports live under the platform IA
-    // Insights pattern, NOT in the Ledger nav. Since 23 Oct 2026 that is the
-    // "Insights" row under Dashboard (see the top group).
+    // Insights pattern, NOT in the Ledger nav. Since 16 Nov 2026 that is the
+    // Insights dropdown, the last group (below).
     // 22 Oct 2026 (Brandon): the Database Manager is retired; customers never
     // add or change platform data except through the products' own screens.
     // 23 Oct 2026: its last page, Tags, is a tab of Ledger > Transactions (tags
@@ -919,15 +928,34 @@ const STELLA_NAV: SubNavConfig = {
     // workflows are the one Workflow Builder (ARGUS > Workflows) filtered to
     // STELLA, linked from the STELLA Dashboard. Both old addresses redirect
     // (stella/stellaNavMap).
+    // Custom Reporting LEFT STELLA on 16 Nov 2026 (Brandon: "Custom Reporting is also still there that
+    // should be removed ... the rest goes into IDA Visual Analytics & Custom Reports"; A10-2, 12 Nov 2026).
+    // Its five screens are FORGE > IDA Visual Analytics & Custom Reports (FORGE_NAV below, same keys);
+    // their old addresses land there (lib/customReportsHome.ts). STELLA's accounting reports are
+    // Insights > Reports.
+    // IA Insights BI (16 Nov 2026, D-STELLA-INSIGHTS-OLD-TOP). Brandon: "the stella
+    // insights did not get pushed properly in the release, I still see the old
+    // insights at the top". STELLA's page moved onto the BI design on 11 Nov 2026
+    // (a0c31b24) but its menu kept the 23 Oct "Insights" row under Dashboard. Now it
+    // is the pattern ARION, SPARK and OLIVER have had since 1 Nov 2026 (approved,
+    // MOCKUP_*_INSIGHTS_BI_2026-11-01; "those become the pattern for STELLA"):
+    // Insights is a dropdown and the LAST group of the menu. STELLA has no Health
+    // key and no Intelligence areas (analytics/insightsNav), so its one BI page is
+    // the Overview on the Trends key; Intelligence and Reports (the statements,
+    // with the Accountant pack) keep their addresses and gates as merged rows.
     {
-      // Layer 3b — LOCKED.
-      label: "Custom Reporting", icon: BarChart2, collapsible: true, sectionId: "stella_report",
+      label: "Insights", icon: BarChart2, collapsible: true, sectionId: "stella_insights",
       items: [
-        { key: "stella_report_library", label: "Report Library", route: "/app/services/stella_report_library", planBadge: STELLA_TAG },
-        { key: "stella_report_builder", label: "Report Builder", route: "/app/services/stella_report_builder", planBadge: STELLA_TAG },
-        { key: "stella_report_dashboards", label: "Dashboards", route: "/app/services/stella_report_dashboards", planBadge: STELLA_TAG },
-        { key: "stella_report_scheduled", label: "Scheduled Reports", route: "/app/services/stella_report_scheduled", planBadge: STELLA_TAG },
-        { key: "stella_report_exports", label: "Exports", route: "/app/services/stella_report_exports", planBadge: STELLA_TAG },
+        // 16 Nov 2026 (Brandon, after 418385ba went live: "Insights only has overview for STELLA where are
+        // the trending and reporting?"): Overview, Trends and Reports, like ARION, SPARK and OLIVER.
+        // STELLA's Overview and Trends share one key (analytics/insightsNav), so Trends is the same page
+        // with ?g=trends (analytics/insightsBI parseBIAddress); Reports is the accountant's statements on
+        // the BI full table (P&L, balance sheet, cash flow, trial balance, general ledger, aging, sales
+        // tax, 1099, budget vs actual, the accountant pack), a menu row of its own again.
+        { key: "stella_ia_insights_trends", label: "Overview", route: "/app/services/stella_ia_insights_trends", activeRoutes: ["/app/services/stella_ia_insights_intelligence"] },
+        { key: "stella_ia_insights_trends", id: "stella_insights_trends_view", label: "Trends", route: "/app/services/stella_ia_insights_trends?g=trends" },
+        { key: "stella_ia_insights_intelligence", label: "Intelligence", route: "/app/services/stella_ia_insights_intelligence", merged: true },
+        { key: "stella_ledger_reports", label: "Reports", route: "/app/services/stella_ledger_reports" },
       ],
     },
   ],
@@ -1318,13 +1346,15 @@ function getDefaultSection(path: string, search = ""): string | null {
       || path.includes("/stella_settings_sales_tax")) return "settings_stella";
   if (path.includes("/stella_bills") || path.includes("/stella_assets") || path.includes("/stella_budgets")) return "stella_books";
 
-  // STELLA sections (Ledger / Unit Economics / Custom Reporting). Reports is
-  // STELLA Insights (the "Insights" row under Dashboard, 23 Oct 2026): check
-  // it BEFORE the stella_ledger_ prefix match or the Ledger group would expand.
-  if (path.includes("/stella_ledger_reports") || path.includes("/stella_ia_insights_")) return null;
+  // STELLA sections (Ledger / Unit Economics / Custom Reporting / Insights). Reports
+  // is STELLA Insights (the last group, the Insights dropdown, since 16 Nov 2026):
+  // check it BEFORE the stella_ledger_ prefix match or the Ledger group would expand.
+  if (path.includes("/stella_ledger_reports") || path.includes("/stella_ia_insights_")) return "stella_insights";
   if (path.includes("/stella_ledger_")) return "stella_ledger";
   if (path.includes("/stella_ue_")) return "stella_ue";
-  if (path.includes("/stella_report_")) return "stella_report";
+  // FORGE > IDA Visual Analytics & Custom Reports (16 Nov 2026): a deep link below its rows opens the group.
+  const forgeReports = forgeReportsSection(path);
+  if (forgeReports) return forgeReports;
 
   // ARION sections (the 22 Oct 2026 navigation: Security is under Hosting,
   // Site speed under Website Analytics, Media under Website, the Search
@@ -1505,7 +1535,9 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
         .map((it) =>
           // menuRowLocked: the page's own gate's answer, so a page that opens never wears a lock (13 Nov 2026).
           // A row moved under ARGUS keeps its own product's lock (MOVED_ROW_PRODUCT, 12 Nov 2026).
-          FEATURE_GATING_ENABLED && (MOVED_ROW_PRODUCT[it.key] ? movedRowLocked(it.key) : menuRowLocked(it.key, visCtx, it.key.startsWith("my_brand_") ? myBrandLocked : productLocked))
+          // IDA Visual Analytics & Custom Reports (FORGE, 16 Nov 2026) is a line every business may see, not
+          // one client's software: its rows lock on their own plan answer only, never on FORGE being off.
+          (productKey === "forge" && pageForKey(it.key) ? FEATURE_GATING_ENABLED && !pageEntitled(it.key, visCtx) : FEATURE_GATING_ENABLED && (MOVED_ROW_PRODUCT[it.key] ? movedRowLocked(it.key) : menuRowLocked(it.key, visCtx, it.key.startsWith("my_brand_") ? myBrandLocked : productLocked)))
             ? { ...it, locked: true as const }
             : it
         ),

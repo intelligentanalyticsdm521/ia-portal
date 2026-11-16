@@ -47,7 +47,7 @@ export const SITE_MIGRATION_STEPS: JourneyStep[] = [
     keywords: ["what came over", "pages kept as html", "import report", "not imported"],
     explain: {
       title: "What came over",
-      body: "The report lists every page: Imported, Imported with parts kept as HTML (each part named, and why), Kept as you have it, or Not imported (and why). Above it: your pictures in the Media Library, the header and footer, menus, forms (now sending to your contacts), addresses that changed (they redirect), pop-ups and posts. Bring it over again replaces only pages still as they were imported; tick a page to replace your own changes.",
+      body: "The report lists every page: Imported, Imported with parts kept as HTML (each part named, and why), Kept as you have it, or Not imported (and why: the page did not answer, or nothing on it could be read, so it was not put into Staging). Above it: your pictures in the Media Library, the header and footer, menus, forms (now sending to your contacts), addresses that changed (they redirect), pop-ups and posts. Bring it over again replaces only pages still as they were imported; tick a page to replace your own changes.",
       placement: "center",
     },
   },

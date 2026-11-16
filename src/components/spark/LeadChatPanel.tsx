@@ -71,12 +71,23 @@ const STATUS_CHIP: Record<ChatConversationRow["status"], { label: string; cls: s
   spam: { label: "Marked as spam", cls: "bg-rose-100 text-rose-800 ring-rose-200" },
 };
 
+/**
+ * Who wrote an agent line, as the bubble says it. The website chat's own lines are
+ * stored as sent_by "ARGUS" (LUMEN chatWorkflows executor AGENT_SENDER); the chat
+ * speaks as IDA (PLAN_IDA_WORK_2026-11-10 rows 1.9, 2.1: IDA is the AI), so they read
+ * IDA. The Responder's replies keep the Responder's name. Stored values are unchanged.
+ */
+export function agentName(sentBy: string | null | undefined): string {
+  if (!sentBy) return "ARGUS Responder";
+  return sentBy === "ARGUS" ? "IDA" : sentBy;
+}
+
 function Bubble({ m }: { m: ChatMessageRow }) {
   const mine = m.direction !== "visitor";
   const agent = m.direction === "agent";
   const who = m.direction === "visitor"
     ? "Them"
-    : agent ? (m.sent_by || "ARGUS Responder") : (m.sent_by || "You");
+    : agent ? agentName(m.sent_by) : (m.sent_by || "You");
   return (
     <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
       <div className={`max-w-[85%] rounded-lg px-3 py-2 ${

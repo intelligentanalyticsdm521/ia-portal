@@ -17,6 +17,8 @@ import { TOPIC as teamRolesAgency } from "./howto/team-roles-agency";
 import { TOPIC as whatReachesYourPhone } from "./howto/what-reaches-your-phone";
 // 11 Nov 2026: IDA apps, install on a phone or computer (SCOPE_IDA_APPS_DESKTOP_MOBILE_2026-11-10).
 import { TOPIC as installTheApp } from "./howto/install-the-app";
+// 16 Nov 2026: Pick your plans (the pricing page sells ARGUS, STELLA Free, SPARK volume and Leads; FORGE books a call).
+import { TOPIC as chooseYourPlans } from "./howto/choose-your-plans";
 // 11 Nov 2026: business groups, phase 1 (MOCKUP_BUSINESS_GROUP_2026-11-11): the business picker and the group bill.
 import { TOPIC as businessGroup } from "./howto/business-group";
 import { TOPIC as groupBill } from "./howto/group-bill";
@@ -51,6 +53,8 @@ import { TOPIC as stellaBasics } from "./howto/stella-basics";
 import { TOPIC as bankInbox } from "./howto/bank-inbox";
 import { TOPIC as importStatement } from "./howto/import-statement";
 import { TOPIC as reportsCloseMonth } from "./howto/reports-close-month";
+// 16 Nov 2026: STELLA's Custom Reporting moved to FORGE, IDA Visual Analytics & Custom Reports (Brandon).
+import { TOPIC as customReports } from "./howto/custom-reports";
 import { TOPIC as arionBasics } from "./howto/arion-basics";
 import { TOPIC as designStudioWebPage } from "./howto/design-studio-web-page";
 // 15 Nov 2026: headers and footers, the four new footer starts and "Build your header and footer" (MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15).
@@ -86,11 +90,11 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
-  findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone, installTheApp, businessGroup, groupBill,
+  findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone, installTheApp, chooseYourPlans, businessGroup, groupBill,
   askIda, askArgusDoIt,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
-  stellaBasics, bankInbox, importStatement, reportsCloseMonth,
+  stellaBasics, bankInbox, importStatement, reportsCloseMonth, customReports,
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, blogPage, seoBasics,
   headersFooters,
   argusBasics, argusPermissions, howIdaLearns, agentsPlaybookNeedsYou,

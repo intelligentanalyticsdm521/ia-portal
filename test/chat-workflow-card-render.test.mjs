@@ -314,7 +314,7 @@ describe("Z: the time zone is saved only where none is set", () => {
     assert.deepEqual(puts.map((c) => [c.path, c.body]), [["/api/v1/chat/sites/S-NONE", { timezone: "America/New_York" }]],
       "only the website with no zone is written");
     assert.deepEqual(state.zones, [{ ids: ["S-NONE"], tz: "America/New_York" }]);
-    assert.equal(text(host.querySelector('[role="status"]')), "Saved. ARGUS now reads your opening hours in America/New York time.");
+    assert.equal(text(host.querySelector('[role="status"]')), "Saved. IDA now reads your opening hours in America/New York time.");
     unmount();
   });
 

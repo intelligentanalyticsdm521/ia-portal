@@ -34,7 +34,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Locked pages, explained once",
         body:
-          "On STELLA Free, the parts that come with STELLA Standard and up stay in the menu with a small lock (Requires STELLA Standard): automatic bank sync, recurring and journal entries, the Audit Log, Period Close, Assets, Budgets, Unit Economics, Insights, Custom Reporting and Compliance Reminders. Open one and you see the real page grayed out with a Not in your plan card, View plans and Ask a question. Every standard report stays yours: Go to > Reports opens them.",
+          "On STELLA Free, the parts that come with STELLA Standard and up stay in the menu with a small lock (Requires STELLA Standard): automatic bank sync, recurring and journal entries, the Audit Log, Period Close, Assets, Budgets, Unit Economics, Insights Overview and Trends, and Compliance Reminders. Open one and you see the real page grayed out with a Not in your plan card, View plans and Ask a question. Every standard report stays yours: Insights > Reports opens them.",
         targetSelector: '[data-tour="stella-dashboard-shortcuts"]',
         placement: "top",
       },
@@ -48,7 +48,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Go to",
         body:
-          "One tile for each main part of STELLA, the Ledger, Bills, Assets, Budgets, Unit Economics, Reports, Custom Reporting and Settings, named exactly as they are in the menu on the left. A plan badge names the plan the part comes with, the same badge the menu shows.",
+          "One tile for each main part of STELLA, the Ledger, Bills, Assets, Budgets, Unit Economics, Reports and Settings, named exactly as they are in the menu on the left, and Custom reports, which open in FORGE (IDA Visual Analytics & Custom Reports). A plan badge names the plan the part comes with, the same badge the menu shows.",
         targetSelector: '[data-tour="stella-dashboard-shortcuts"]',
         placement: "top",
       },
@@ -390,12 +390,29 @@ export const STELLA_PAGES: PageContentMap = {
   },
 
   // ── IA Insights group (Reports lives here per the 2026-07-30 decision) ──
+  // Insights > Reports (16 Nov 2026, Brandon: "the reports that your accountant would do like the
+  // QuickBooks reports should be folded into STELLA Insights"): a menu row again, on the BI full table.
   stella_ledger_reports: {
-    title: "Reports: your financial statements",
+    title: "Reports: the statements your accountant asks for",
     body:
-      "All reports: every STELLA statement an accountant or lender asks for, generated live from your ledger and grouped by the question it answers, with one month and one basis for all of them. Each row opens the report in its own tab on its Insights area. Categorize in the Inbox and these stay current.",
-    // Reports is a merged row (no menu entry of its own since 23 Oct 2026), so
-    // buildPageSteps skips it; the Insights step below teaches its tabs.
+      "Every statement an accountant or lender asks for, generated live from your ledger, each as a full table: profit and loss, balance sheet, cash flow, what you're owed and owe, sales tax, 1099, the trial balance and the general ledger. Pick a report on the left; one month and one basis apply to all of them, and Export (CSV, Excel, PDF) and Print are at the top of each. On STELLA Free every one of them is yours.",
+    onPage: [
+      { title: "Every report, one click each", body: "The list on the left holds every statement, grouped by the question it answers. Search and sort the table; click a row for its detail.", targetSelector: '[data-tour="insights-report-list"]', placement: "right", whenMissing: "Pick a report from the list on the left." },
+      { title: "More reports", body: "At the bottom of the list: the Accountant pack (one workbook for your accountant), Budget vs actual, and your own custom reports, which live in FORGE as IDA Visual Analytics & Custom Reports.", targetSelector: '[data-tour="insights-more-reports"]', placement: "right", whenMissing: "More reports are at the bottom of the list on the left." },
+    ],
+    // Self Guided: look and download only; nothing in the books changes.
+    doIt: [
+      { targetSelector: '[data-tour="stella-report-period"]', advance: "next", waitForMs: 8000, title: "Pick the month and the basis", body: "Every report ends on Month and follows Cash basis or Accrual basis. Change them and click Next.", placement: "bottom" },
+      { targetSelector: '[data-tour="insights-report-list"]', advance: "next", waitForMs: 8000, title: "Open a statement", body: "Click Balance sheet (or any report) in the list on the left. It opens as a full table. Click Next.", placement: "right" },
+      { targetSelector: '[data-tour="insights-more-reports"]', advance: "next", waitForMs: 8000, title: "The Accountant pack", body: "Under More reports, Accountant pack opens the workbook your accountant asks for. Click Finish.", placement: "right" },
+    ],
+  },
+  // Insights > Trends (16 Nov 2026): every area of the books on one page, the same page as the Overview
+  // with ?g=trends (its row's own id, so it has its own Tour stop).
+  stella_insights_trends_view: {
+    title: "Trends: every area of your books over time",
+    body:
+      "Trends puts each area of your books on one page with a small chart of its months: Profitability, Cash Flow, Unit Economics, Expenses, Revenue Quality and The books, from the same statements as the Overview. Pick the date range and what to compare with; click an area for its numbers and its reports. Nothing here is scored or invented: every line is your statements' own monthly numbers.",
   },
 
   // ── Unit Economics ───────────────────────────────────────────────────────
@@ -418,11 +435,12 @@ export const STELLA_PAGES: PageContentMap = {
     body:
       "Checks allocated costs back against the source systems: the jobs in OLIVER, the sends in SPARK, the sites in ARION. It answers one question: does what the books say match what actually happened? A difference here is a signal to look, not a number to edit.",
   },
-  // Insights (one row under Dashboard since 23 Oct 2026; on the Insights BI pages, in Raspberry, since 11 Nov 2026).
+  // Insights (one row under Dashboard from 23 Oct 2026; on the Insights BI pages, in Raspberry, since 11 Nov 2026;
+  // the last group of the menu, Insights > Overview, like ARION, SPARK and OLIVER, since 16 Nov 2026).
   stella_ia_insights_trends: {
-    title: "Insights: your books on one screen",
+    title: "Insights Overview: your books on one screen",
     body:
-      "STELLA Insights fits on one screen, like the other products' Insights. At the top: Open an area, the date range and what to compare it with, and under them the month your reports end on and Cash or Accrual basis. Then your key numbers from the books (Income, Expenses, Net profit, Change in cash and Cash from operations), each with its last 12 months: click one for its trend over the year against the months you compare with. Doing well and Focus are what your statements themselves say (the books balance, what you are owed and how much of it is late); a Focus item says what to do about it. Then six charts: Income and expenses, Net profit, Biggest changes, Expenses by account, Income by account and Cash. Full table opens any report with its Export (CSV, Excel, PDF) and Print. STELLA has no score yet; that needs monthly snapshots of the books.",
+      "Insights is the last group of the STELLA menu: Insights, then Overview. STELLA Insights fits on one screen, like the other products' Insights. At the top: Open an area, the date range and what to compare it with, and under them the month your reports end on and Cash or Accrual basis. Then your key numbers from the books (Income, Expenses, Net profit, Change in cash and Cash from operations), each with its last 12 months: click one for its trend over the year against the months you compare with. Doing well and Focus are what your statements themselves say (the books balance, what you are owed and how much of it is late); a Focus item says what to do about it. Then six charts: Income and expenses, Net profit, Biggest changes, Expenses by account, Income by account and Cash. Full table opens any report with its Export (CSV, Excel, PDF) and Print. STELLA has no score yet; that needs monthly snapshots of the books.",
     onPage: [
       { title: "Your month and basis", body: "Month sets where the reports end; Cash basis counts money when it moves, Accrual basis when you invoice or are billed. Every number, chart and report follows, and the links keep them.", targetSelector: '[data-tour="stella-report-period"]', placement: "bottom" },
       { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months, and compare with the months before or the same months last year. Every change on the page uses this one comparison.", targetSelector: '[data-tour="insights-slicers"]', placement: "bottom" },
@@ -479,41 +497,8 @@ export const STELLA_PAGES: PageContentMap = {
   // Editor are gone. Tags (23 Oct 2026) are a Transactions tab; their copy is
   // on stella_ledger_transactions above.
 
-  // ── Custom Reporting ─────────────────────────────────────────────────────
-  stella_report_library: {
-    body:
-      "Your saved reports, in folders. Run one, change its chart, or export it straight from the row. This is where a report you built last quarter is still waiting.",
-  },
-  stella_report_builder: {
-    title: "Report Builder: pick fields, get a report",
-    body:
-      "Choose the fields you care about and it works out the rest: numbers get totaled, everything else becomes a grouping. Change the date bucket, switch the chart, add a filter, save it. The preview runs the same engine a saved or scheduled report uses, so what you see is genuinely what you'll get.",
-    onPage: [
-      {
-        title: "Data you can report on",
-        body:
-          "The button beside From lists every set of data STELLA publishes for reports, what each one holds and its fields. It is read-only: pick one to build from. Your data changes only on STELLA's own pages, never here.",
-      },
-      {
-        title: "Take the data out",
-        body:
-          "Export to Excel or CSV gives you the rows behind the preview as a spreadsheet. That is how you get your raw data: any report, any time.",
-      },
-    ],
-  },
-  stella_report_dashboards: {
-    body:
-      "Several reports on one screen, each tile running its own query. The thing to have open on a Monday morning rather than clicking through five separate reports.",
-  },
-  stella_report_scheduled: {
-    title: "Scheduled Reports: set it, then check it worked",
-    body:
-      "Have a report built and delivered on a schedule. Run it once by hand first: a schedule that quietly fails for a month is worse than no schedule, and the row shows failures in red with the reason.",
-  },
-  stella_report_exports: {
-    body:
-      "CSV, Excel and PDF copies of any saved report, with one history covering both manual exports and scheduled runs. This, and the Report Builder's own export, is how you take your raw data out.",
-  },
+  // Custom Reporting left STELLA on 16 Nov 2026: its five screens are FORGE > IDA Visual Analytics &
+  // Custom Reports, and their copy is forgePages.ts (customReportsPages.ts).
 
   // ── STELLA settings ──────────────────────────────────────────────────────
   stella_settings_bank: {

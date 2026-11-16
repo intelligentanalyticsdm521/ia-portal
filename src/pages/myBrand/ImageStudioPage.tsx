@@ -33,6 +33,7 @@ import { useNavigate } from "react-router-dom";
 import { Sparkles, Trash2, Pencil, Save, Send, ImagePlus, RefreshCw, AlertTriangle } from "lucide-react";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { isImageStudioNotConfiguredError } from "../../lib/lumenApi";
+import { friendlyImageError } from "./imageStudioWords";
 import { ArgusBalanceBadge } from "../../components/ArgusBalanceBadge";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
@@ -133,40 +134,10 @@ function fmtCredits(n: number | null | undefined): string {
   return "Counted in your usage";
 }
 
-// Map error → user-facing message + tone. The OpenAI errors we care about
-// are policy / rate-limit / timeout; everything else falls through to a
-// generic "try again" message. Keeps the user from seeing raw OpenAI text.
+// Map error → user-facing message + tone. The words live in imageStudioWords.ts
+// (no vendor name ever reaches a customer).
 function friendlyError(err: unknown): { tone: "warn" | "error"; message: string } {
-  if (isImageStudioNotConfiguredError(err)) {
-    return {
-      tone: "warn",
-      message: err.message || "Image Studio isn't configured for this environment yet.",
-    };
-  }
-  const msg = err instanceof Error ? err.message : String(err ?? "");
-  const lower = msg.toLowerCase();
-  if (lower.includes("content_policy") || lower.includes("safety")) {
-    return {
-      tone: "warn",
-      message: "Your prompt was flagged by OpenAI's content policy. Try rewording it without anything that could be interpreted as a real person, brand logo, or sensitive imagery.",
-    };
-  }
-  if (lower.includes("rate limit") || lower.includes("429")) {
-    return {
-      tone: "warn",
-      message: "OpenAI rate-limited the request. Wait ~30 seconds and try again.",
-    };
-  }
-  if (lower.includes("timeout") || lower.includes("aborted")) {
-    return {
-      tone: "warn",
-      message: "Generation took too long and was canceled. Try again with a simpler prompt or fewer variations.",
-    };
-  }
-  return {
-    tone: "error",
-    message: msg || "Something went wrong generating images.",
-  };
+  return friendlyImageError(err, isImageStudioNotConfiguredError);
 }
 
 // ─── Main page ──────────────────────────────────────────────────────────────
@@ -726,7 +697,7 @@ function VariationsPane({
           ))}
         </div>
         <p className="mt-1 text-[11px] text-slate-500">
-          gpt-image-1 typically takes 15–30 seconds for 4 variations. Hang tight: we'll never time out without telling you.
+          IDA typically takes 15–30 seconds for 4 variations. Hang tight: we'll never time out without telling you.
         </p>
       </div>
     );

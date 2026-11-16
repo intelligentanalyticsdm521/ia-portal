@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 194,
   "pages_with_tour": 235,
-  "topics": 48
+  "topics": 50
  },
  "excluded": {
   "router_keys": {
@@ -51,6 +51,7 @@
    "/app/spark/leadgen/saved": "redirects to another page",
    "/app/spark/lifecycle": "redirects to another page",
    "/app/services/consulting/tenant-workspace/:tenantId": "the consulting team's view of a client",
+   "/app/services/forge/reports/:page": "the five IDA Visual Analytics & Custom Reports pages; each has its own entry under its menu row (16 Nov 2026)",
    "/app/services/forge/:software/*": "custom software built for one business; its own menu and help",
    "/app/services/:legacyForgeKey/:id": "an old address that redirects",
    "/app/consulting": "redirects to another page",
@@ -4650,114 +4651,6 @@
    "parent": null
   },
   {
-   "id": "stella_ia_insights_trends",
-   "kind": "page",
-   "name": "Insights",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": null,
-   "path": [
-    "Ledger & Reporting",
-    "Insights"
-   ],
-   "route": "/app/services/stella_ia_insights_trends",
-   "answer": "STELLA Insights: your financial reports by the question they answer. Open an area, then a report: each is its own tab with the month, the basis, Export and Print.",
-   "asks": [
-    "stella insights",
-    "financial reports by area",
-    "where is insights",
-    "how do I use insights",
-    "open insights"
-   ],
-   "synonyms": [
-    "Trends",
-    "Insights: your books on one screen"
-   ],
-   "feature": {
-    "key": "stella_ia_insights_trends",
-    "product": "stella",
-    "min_tier": "standard",
-    "addon": null,
-    "availability": "live",
-    "plan": "STELLA Standard"
-   },
-   "related": [],
-   "tourStep": "stella.stella_ia_insights_trends",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "stella_ia_insights_intelligence",
-   "kind": "page",
-   "name": "Intelligence",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": null,
-   "path": [
-    "Ledger & Reporting",
-    "Insights",
-    "Intelligence"
-   ],
-   "route": "/app/services/stella_ia_insights_intelligence",
-   "answer": "IL-generated financial insights: anomalies, cost variance, and cash-flow signals. Follows the platform insights redesign.",
-   "asks": [
-    "where is intelligence",
-    "how do I use intelligence",
-    "open intelligence"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "stella_ia_insights_intelligence",
-    "product": "stella",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "STELLA Pro"
-   },
-   "related": [],
-   "tourStep": "stella.stella_ia_insights_trends",
-   "inMenu": false,
-   "parent": "stella_ia_insights_trends"
-  },
-  {
-   "id": "stella_ledger_reports",
-   "kind": "page",
-   "name": "Reports",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": null,
-   "path": [
-    "Ledger & Reporting",
-    "Insights",
-    "Reports"
-   ],
-   "route": "/app/services/stella_ledger_reports",
-   "answer": "Your financial statements: profit and loss, balance sheet, cash flow, aging and sales tax.",
-   "asks": [
-    "profit and loss",
-    "p&l",
-    "balance sheet",
-    "tax report"
-   ],
-   "synonyms": [
-    "financial reports",
-    "statements",
-    "Reports: your financial statements"
-   ],
-   "feature": {
-    "key": "stella_ledger_reports",
-    "product": "stella",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "stella.stella_ia_insights_trends",
-   "inMenu": false,
-   "parent": "stella_ia_insights_trends"
-  },
-  {
    "id": "stella_ledger_overview",
    "kind": "page",
    "name": "Overview",
@@ -5317,18 +5210,137 @@
    "parent": null
   },
   {
+   "id": "stella_ia_insights_trends",
+   "kind": "page",
+   "name": "Insights Overview",
+   "product": "stella",
+   "area": "Ledger & Reporting",
+   "section": "Insights",
+   "path": [
+    "Ledger & Reporting",
+    "Insights",
+    "Overview"
+   ],
+   "route": "/app/services/stella_ia_insights_trends",
+   "answer": "STELLA Insights Overview: your books on one screen. Income, expenses, net profit and cash with their last 12 months, Doing well and Focus from your statements, six charts, the month and Cash or Accrual basis, and Open an area for its reports as full tables with Export and Print.",
+   "asks": [
+    "stella insights",
+    "financial reports by area",
+    "how are my books doing"
+   ],
+   "synonyms": [
+    "insights",
+    "overview",
+    "books dashboard",
+    "Trends",
+    "Insights Overview: your books on one screen",
+    "Overview"
+   ],
+   "feature": {
+    "key": "stella_ia_insights_trends",
+    "product": "stella",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "STELLA Standard"
+   },
+   "related": [
+    "stella_ledger_reports"
+   ],
+   "tourStep": "stella.stella_ia_insights_trends",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "stella_ia_insights_intelligence",
+   "kind": "page",
+   "name": "Intelligence",
+   "product": "stella",
+   "area": "Ledger & Reporting",
+   "section": "Insights",
+   "path": [
+    "Ledger & Reporting",
+    "Insights",
+    "Overview",
+    "Intelligence"
+   ],
+   "route": "/app/services/stella_ia_insights_intelligence",
+   "answer": "IL-generated financial insights: anomalies, cost variance, and cash-flow signals. Follows the platform insights redesign.",
+   "asks": [
+    "where is intelligence",
+    "how do I use intelligence",
+    "open intelligence"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "stella_ia_insights_intelligence",
+    "product": "stella",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "STELLA Pro"
+   },
+   "related": [
+    "stella_ia_insights_trends",
+    "stella_ledger_reports"
+   ],
+   "tourStep": "stella.stella_ia_insights_trends",
+   "inMenu": false,
+   "parent": "stella_ia_insights_trends"
+  },
+  {
+   "id": "stella_ledger_reports",
+   "kind": "page",
+   "name": "Reports",
+   "product": "stella",
+   "area": "Ledger & Reporting",
+   "section": "Insights",
+   "path": [
+    "Ledger & Reporting",
+    "Insights",
+    "Reports"
+   ],
+   "route": "/app/services/stella_ledger_reports",
+   "answer": "Your financial statements: profit and loss, balance sheet, cash flow, aging and sales tax.",
+   "asks": [
+    "profit and loss",
+    "p&l",
+    "balance sheet",
+    "tax report"
+   ],
+   "synonyms": [
+    "financial reports",
+    "statements",
+    "Reports: the statements your accountant asks for"
+   ],
+   "feature": {
+    "key": "stella_ledger_reports",
+    "product": "stella",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "stella_ia_insights_trends"
+   ],
+   "tourStep": "stella.stella_ledger_reports",
+   "inMenu": true,
+   "parent": null
+  },
+  {
    "id": "stella_report_library",
    "kind": "page",
    "name": "Report Library",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": "Custom Reporting",
+   "product": "forge",
+   "area": "Custom Software",
+   "section": "IDA Visual Analytics & Custom Reports",
    "path": [
-    "Ledger & Reporting",
-    "Custom Reporting",
+    "Custom Software",
+    "IDA Visual Analytics & Custom Reports",
     "Report Library"
    ],
-   "route": "/app/services/stella_report_library",
+   "route": "/app/services/forge/reports/library",
    "answer": "Saved reports you can re-run and share.",
    "asks": [
     "where is report library",
@@ -5338,11 +5350,11 @@
    "synonyms": [],
    "feature": {
     "key": "stella_report_library",
-    "product": "stella",
-    "min_tier": "standard",
+    "product": "forge",
+    "min_tier": null,
     "addon": null,
-    "availability": "live",
-    "plan": "STELLA Standard"
+    "availability": "coming_soon",
+    "plan": null
    },
    "related": [
     "stella_report_builder",
@@ -5350,7 +5362,7 @@
     "stella_report_scheduled",
     "stella_report_exports"
    ],
-   "tourStep": "stella.stella_report_library",
+   "tourStep": "forge.stella_report_library",
    "inMenu": true,
    "parent": null
   },
@@ -5358,15 +5370,15 @@
    "id": "stella_report_builder",
    "kind": "page",
    "name": "Report Builder",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": "Custom Reporting",
+   "product": "forge",
+   "area": "Custom Software",
+   "section": "IDA Visual Analytics & Custom Reports",
    "path": [
-    "Ledger & Reporting",
-    "Custom Reporting",
+    "Custom Software",
+    "IDA Visual Analytics & Custom Reports",
     "Report Builder"
    ],
-   "route": "/app/services/stella_report_builder",
+   "route": "/app/services/forge/reports/builder",
    "answer": "Build a report from your own books: pick the data, click the fields, and it totals the numbers. Data you can report on lists every set of data and its fields; Export to Excel or CSV takes the rows out.",
    "asks": [
     "build a report",
@@ -5376,7 +5388,7 @@
     "download my data to excel"
    ],
    "steps": [
-    "Open STELLA > Custom Reporting > Report Builder.",
+    "Open Custom Software > IDA Visual Analytics & Custom Reports > Report Builder.",
     "Press Data you can report on to see every set of data and its fields, and pick one.",
     "Click fields: numbers are totaled, everything else groups the rows.",
     "Press Export to Excel or Export to CSV to take the rows out, or Save report to keep it."
@@ -5390,11 +5402,11 @@
    ],
    "feature": {
     "key": "stella_report_builder",
-    "product": "stella",
-    "min_tier": "standard",
+    "product": "forge",
+    "min_tier": null,
     "addon": null,
-    "availability": "live",
-    "plan": "STELLA Standard"
+    "availability": "coming_soon",
+    "plan": null
    },
    "related": [
     "stella_report_library",
@@ -5402,7 +5414,7 @@
     "stella_report_scheduled",
     "stella_report_exports"
    ],
-   "tourStep": "stella.stella_report_builder",
+   "tourStep": "forge.stella_report_builder",
    "inMenu": true,
    "parent": null
   },
@@ -5410,15 +5422,15 @@
    "id": "stella_report_dashboards",
    "kind": "page",
    "name": "Dashboards",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": "Custom Reporting",
+   "product": "forge",
+   "area": "Custom Software",
+   "section": "IDA Visual Analytics & Custom Reports",
    "path": [
-    "Ledger & Reporting",
-    "Custom Reporting",
+    "Custom Software",
+    "IDA Visual Analytics & Custom Reports",
     "Dashboards"
    ],
-   "route": "/app/services/stella_report_dashboards",
+   "route": "/app/services/forge/reports/dashboards",
    "answer": "Composable dashboard grid with view and edit modes.",
    "asks": [
     "where is dashboards",
@@ -5428,11 +5440,11 @@
    "synonyms": [],
    "feature": {
     "key": "stella_report_dashboards",
-    "product": "stella",
-    "min_tier": "standard",
+    "product": "forge",
+    "min_tier": null,
     "addon": null,
-    "availability": "live",
-    "plan": "STELLA Standard"
+    "availability": "coming_soon",
+    "plan": null
    },
    "related": [
     "stella_report_library",
@@ -5440,7 +5452,7 @@
     "stella_report_scheduled",
     "stella_report_exports"
    ],
-   "tourStep": "stella.stella_report_dashboards",
+   "tourStep": "forge.stella_report_dashboards",
    "inMenu": true,
    "parent": null
   },
@@ -5448,15 +5460,15 @@
    "id": "stella_report_scheduled",
    "kind": "page",
    "name": "Scheduled Reports",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": "Custom Reporting",
+   "product": "forge",
+   "area": "Custom Software",
+   "section": "IDA Visual Analytics & Custom Reports",
    "path": [
-    "Ledger & Reporting",
-    "Custom Reporting",
+    "Custom Software",
+    "IDA Visual Analytics & Custom Reports",
     "Scheduled Reports"
    ],
-   "route": "/app/services/stella_report_scheduled",
+   "route": "/app/services/forge/reports/scheduled",
    "answer": "Schedule reports to run and deliver on a cadence.",
    "asks": [
     "where is scheduled reports",
@@ -5468,11 +5480,11 @@
    ],
    "feature": {
     "key": "stella_report_scheduled",
-    "product": "stella",
-    "min_tier": "standard",
+    "product": "forge",
+    "min_tier": null,
     "addon": null,
-    "availability": "live",
-    "plan": "STELLA Standard"
+    "availability": "coming_soon",
+    "plan": null
    },
    "related": [
     "stella_report_library",
@@ -5480,7 +5492,7 @@
     "stella_report_dashboards",
     "stella_report_exports"
    ],
-   "tourStep": "stella.stella_report_scheduled",
+   "tourStep": "forge.stella_report_scheduled",
    "inMenu": true,
    "parent": null
   },
@@ -5488,15 +5500,15 @@
    "id": "stella_report_exports",
    "kind": "page",
    "name": "Exports",
-   "product": "stella",
-   "area": "Ledger & Reporting",
-   "section": "Custom Reporting",
+   "product": "forge",
+   "area": "Custom Software",
+   "section": "IDA Visual Analytics & Custom Reports",
    "path": [
-    "Ledger & Reporting",
-    "Custom Reporting",
+    "Custom Software",
+    "IDA Visual Analytics & Custom Reports",
     "Exports"
    ],
-   "route": "/app/services/stella_report_exports",
+   "route": "/app/services/forge/reports/exports",
    "answer": "Export any saved report to CSV, Excel or PDF, and see everything that has run.",
    "asks": [
     "export a report",
@@ -5506,11 +5518,11 @@
    "synonyms": [],
    "feature": {
     "key": "stella_report_exports",
-    "product": "stella",
-    "min_tier": "standard",
+    "product": "forge",
+    "min_tier": null,
     "addon": null,
-    "availability": "live",
-    "plan": "STELLA Standard"
+    "availability": "coming_soon",
+    "plan": null
    },
    "related": [
     "stella_report_library",
@@ -5518,7 +5530,7 @@
     "stella_report_dashboards",
     "stella_report_scheduled"
    ],
-   "tourStep": "stella.stella_report_exports",
+   "tourStep": "forge.stella_report_exports",
    "inMenu": true,
    "parent": null
   },
@@ -8110,6 +8122,46 @@
    "topic": "install-the-app"
   },
   {
+   "id": "topic:choose-your-plans",
+   "kind": "topic",
+   "name": "Pick your plans",
+   "product": null,
+   "area": "Account menu (top right)",
+   "section": "Business settings",
+   "path": [
+    "Account menu (top right)",
+    "Business settings",
+    "Plan & Pricing"
+   ],
+   "route": "/app/settings/plan-pricing",
+   "answer": "You pick a plan for each product on the pricing page, with the full price shown before anything is charged. ARION, SPARK, OLIVER, STELLA and ARGUS are bought there, each with a Free plan where one exists, and FORGE books a discovery call. A product you already have is changed in Account menu (top right) → Business settings → Plan & Pricing. That page shows each product's card, its plan and what it includes.",
+   "asks": [
+    "which plan should I pick",
+    "how do I sign up",
+    "where is the pricing page",
+    "is there a free plan",
+    "how much is yearly billing",
+    "what does argus cost",
+    "what is argus free",
+    "how many workflows do I get",
+    "what is included in argus standard",
+    "what is stella free",
+    "how do I buy spark",
+    "what is spark leads",
+    "how do I get custom software",
+    "book a discovery call"
+   ],
+   "synonyms": [
+    "Pick your plans on the pricing page"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": "settings.settings_plan_pricing",
+   "inMenu": false,
+   "parent": "settings_plan_pricing",
+   "topic": "choose-your-plans"
+  },
+  {
    "id": "topic:business-group",
    "kind": "topic",
    "name": "Your businesses",
@@ -9147,13 +9199,14 @@
    "name": "Reports and closing the month",
    "product": "stella",
    "area": "Ledger & Reporting",
-   "section": null,
+   "section": "Insights",
    "path": [
     "Ledger & Reporting",
-    "Insights"
+    "Insights",
+    "Overview"
    ],
    "route": "/app/services/stella_ia_insights_trends",
-   "answer": "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in Ledger & Reporting → Insights: one screen with your key numbers and what your statements say, and every report as a full table with Export and Print. Closing a month, which locks it once it's right, is on the gear under STELLA, Period Close.",
+   "answer": "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in Ledger & Reporting → Insights → Overview: one screen with your key numbers and what your statements say, and every report as a full table with Export and Print. Closing a month, which locks it once it's right, is on the gear under STELLA, Period Close.",
    "asks": [
     "how do I run a profit and loss report",
     "how do I close the month",
@@ -9185,6 +9238,49 @@
    "inMenu": false,
    "parent": "stella_ia_insights_trends",
    "topic": "reports-close-month"
+  },
+  {
+   "id": "topic:custom-reports",
+   "kind": "topic",
+   "name": "Custom reports",
+   "product": "forge",
+   "area": "Custom Software",
+   "section": "IDA Visual Analytics & Custom Reports",
+   "path": [
+    "Custom Software",
+    "IDA Visual Analytics & Custom Reports",
+    "Report Builder"
+   ],
+   "route": "/app/services/forge/reports/builder",
+   "answer": "Your own reports, dashboards, scheduled reports and exports live in Custom Software → IDA Visual Analytics & Custom Reports → Report Builder, part of FORGE. Pick the data from your books and the fields, and it totals the numbers; save the report, pin it to a dashboard, send it on a schedule or export it. It is coming soon: a business that had saved a report in STELLA keeps using it there. Your accounting reports (profit and loss, balance sheet and the rest) are in STELLA, under Insights, Reports.",
+   "asks": [
+    "where did custom reporting go",
+    "build a report",
+    "custom report",
+    "where is the report builder",
+    "schedule a report",
+    "email a report every month",
+    "make a dashboard",
+    "export my data to excel",
+    "get my raw data",
+    "ida visual analytics"
+   ],
+   "synonyms": [
+    "Build your own reports in IDA Visual Analytics & Custom Reports"
+   ],
+   "feature": {
+    "key": "stella_report_builder",
+    "product": "forge",
+    "min_tier": null,
+    "addon": null,
+    "availability": "coming_soon",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "forge.stella_report_builder",
+   "inMenu": false,
+   "parent": "stella_report_builder",
+   "topic": "custom-reports"
   },
   {
    "id": "topic:arion-basics",
@@ -9559,9 +9655,9 @@
     "how do I schedule social posts",
     "what is canvas studio",
     "post to facebook",
+    "connect linkedin",
     "social media calendar",
     "where are my blog posts",
-    "schedule a post for later",
     "use a template in canvas studio",
     "how did my posts do",
     "where are my designs saved",
@@ -16946,7 +17042,7 @@
   {
    "id": "my_brand_write_assist",
    "kind": "feature",
-   "name": "Ask ARGUS: write words",
+   "name": "Ask IDA: write words",
    "product": "my_brand",
    "area": "Digital Presence",
    "section": "Creative Studio",
@@ -16954,14 +17050,14 @@
     "Digital Presence",
     "Creative Studio",
     "Social Hub",
-    "Ask ARGUS: write words"
+    "Ask IDA: write words"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Ask ARGUS: write words, on Social Hub.",
+   "answer": "Ask IDA: write words, on Social Hub.",
    "asks": [
-    "can I use ask argus: write words",
-    "where is ask argus: write words",
-    "do I have ask argus: write words"
+    "can I use ask ida: write words",
+    "where is ask ida: write words",
+    "do I have ask ida: write words"
    ],
    "synonyms": [],
    "feature": {
@@ -21298,13 +21394,12 @@
     "Active flows"
    ],
    "route": "/app/services/spark_journey_builder",
-   "answer": "How many workflows can be switched on at once on your plan.",
+   "answer": "How many workflows can be switched on at once on your plan: 3 on ARGUS Standard, 10 on Pro and 50 on Business. Pro and Business are also included with any Pro or Business plan on any product.",
    "asks": [
     "how many journeys can I have",
     "workflow limit",
-    "where is active flows",
-    "how do I use active flows",
-    "open active flows"
+    "how many workflows do I get",
+    "argus plans"
    ],
    "synonyms": [],
    "feature": {
@@ -23069,17 +23164,17 @@
   {
    "id": "spark_feature_journeys",
    "kind": "feature",
-   "name": "Journeys & Automations",
+   "name": "Journeys",
    "product": "spark",
    "area": null,
    "section": null,
    "path": null,
    "route": null,
-   "answer": "Journeys & Automations.",
+   "answer": "SPARK's Journeys section: Tasks, Journeys, Approvals and Audience Sync. Webhooks are in Automations > Connections > Webhooks.",
    "asks": [
-    "can I use journeys & automations",
-    "where is journeys & automations",
-    "do I have journeys & automations"
+    "can I use journeys",
+    "where is journeys",
+    "do I have journeys"
    ],
    "synonyms": [],
    "feature": {

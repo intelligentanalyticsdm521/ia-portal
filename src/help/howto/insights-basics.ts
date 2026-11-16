@@ -38,7 +38,7 @@ export const TOPIC: HelpTopic = {
     "where are my reports",
   ],
   minutes: 4,
-  updated: "2026-11-11",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What Insights are",
@@ -54,8 +54,8 @@ export const TOPIC: HelpTopic = {
         "For your website and search, open Digital Presence → Insights → Overview: one screen with your ARION score and key numbers, Doing well and Focus (three to five of each), and six charts. Click any item for What this means.",
         "For marketing, open CRM & Marketing → Insights → Overview.",
         "For jobs and billing, open Invoicing & Administration → Insights → Overview.",
-        "Insights is the last group of those three menus: Overview, then Trends and Intelligence, each a one-screen dashboard with a small chart per area. Click an area to open it, and All reports for every report as a full table.",
-        "For your books, open Ledger & Reporting → Insights: the same one-screen page, with your income, expenses, net profit and cash, the month and Cash or Accrual basis, and Open an area. All reports lists every statement, with the Accountant pack.",
+        "Insights is the last group of those three menus: Overview, then Trends and Intelligence (STELLA's, the last group of Ledger & Reporting, holds Overview, Trends and Reports), each a one-screen dashboard with a small chart per area. Click an area to open it, and All reports for every report as a full table.",
+        "For your books, open Ledger & Reporting → Insights → Overview: the same one-screen page, with your income, expenses, net profit and cash, the month and Cash or Accrual basis, and Open an area. Trends shows every area of your books on one page, and Reports lists every statement as a full table, with the Accountant pack under More reports.",
       ],
     },
     {

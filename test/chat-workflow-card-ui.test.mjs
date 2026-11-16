@@ -190,7 +190,7 @@ describe("the tree LUMEN walks (definition.tree) reads the same way", () => {
     const audit = lines(tree.services[0].paths[0].steps);
     assert.ok(audit.includes("Runs your tool: Website audit"));
     assert.ok(audit.includes("Saves them as a lead"));
-    assert.ok(!audit.some((l) => /^ARGUS (says|asks):/.test(l)), "the renderer adds 'ARGUS says:' once");
+    assert.ok(!audit.some((l) => /^(?:IDA|ARGUS) (says|asks):/.test(l)), "the renderer adds 'IDA says:' once");
   });
 
   test("a button into another path is a chip, answers to the same place share a line", () => {

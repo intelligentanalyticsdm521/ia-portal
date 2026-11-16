@@ -70,10 +70,11 @@ interface PlatformDef {
 //                         Pages/IG accounts its own admins own, so IA's
 //                         channels work before App Review; CLIENT channels
 //                         need Business Verification + App Review.
-//   linkedin              COMING SOON — LinkedIn has no usable sandbox. Even
-//                         their Development tier needs an approved application
-//                         (registered company, verified Page, two-tier review,
-//                         screencast), so it cannot be connected at all yet.
+//   linkedin              LIVE (16 Nov 2026). LinkedIn approved Community
+//                         Management API (Development Tier) for app 266666528;
+//                         the connect asks only the scopes the app holds
+//                         (platform-api lib/socialOAuth/providers.js) and posts
+//                         as the company page the person administers.
 //   x                     HIDDEN — deprioritised. Write access is a paid API
 //                         tier, and it's behind TikTok in value. Revisit with
 //                         TikTok later.
@@ -88,8 +89,7 @@ const PLATFORMS: Array<PlatformDef & {
   { key: "facebook",  name: "Facebook",  brand: "#1877F2", initials: "f",  featureKey: "my_brand_social_connect_facebook" },
   { key: "instagram", name: "Instagram", brand: "#E4405F", initials: "IG", featureKey: "my_brand_social_connect_instagram" },
   { key: "x",         name: "X",         brand: "#0F1419", initials: "X",  featureKey: "my_brand_social_connect_x", hidden: true },
-  { key: "linkedin",  name: "LinkedIn",  brand: "#0A66C2", initials: "in", featureKey: "my_brand_social_connect_linkedin",
-    comingSoon: "Coming soon: we're completing LinkedIn's partner approval." },
+  { key: "linkedin",  name: "LinkedIn",  brand: "#0A66C2", initials: "in", featureKey: "my_brand_social_connect_linkedin" },
 ];
 
 function PlatformGlyph({ def, size = 20 }: { def: PlatformDef; size?: number }) {

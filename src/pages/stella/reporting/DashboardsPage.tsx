@@ -12,6 +12,7 @@ import {
   DbEmpty, DbNotice, useNotice, Pill, DbModal, CapLine,
 } from "../dbmanager/DbManagerKit";
 import { ReportChart, CHART_LABEL, type RunResult } from "./ReportKit";
+import { REPORTS_EYEBROW } from "./reportsHome";
 
 type Tile = { dashboard_tile_id: string; saved_report_id: string; chart_type: string | null; report_name: string | null };
 type Board = { dashboard_id: string; name: string; tiles: Tile[] };
@@ -85,6 +86,7 @@ export function StellaDashboardsPage() {
   return (
     <StellaShell
       title="Dashboards"
+      eyebrow={REPORTS_EYEBROW}
       subtitle="Put the reports you check often on one page."
       actions={
         <div style={{ display: "flex", gap: 8 }}>

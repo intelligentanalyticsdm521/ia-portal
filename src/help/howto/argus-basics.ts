@@ -47,7 +47,7 @@ export const TOPIC: HelpTopic = {
     "webhook deliveries",
   ],
   minutes: 4,
-  updated: "2026-11-12",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What ARGUS is",
@@ -69,6 +69,14 @@ export const TOPIC: HelpTopic = {
         "Open Automations → Connections → Webhook connections: the web addresses your workflows use to reach other systems.",
         "Open Automations → Connections → Webhooks: one page for your web addresses. Workflow webhook connections opens the page above; SPARK events has two tabs, Event subscriptions (New webhook, Use in a flow, Send test, Edit, Turn off) and Deliveries (every message sent, with Retry). Inbound webhooks, the third box, is the other direction: New receiver gives you a web address (and a signing secret, shown once) that another system, like Stripe, Typeform or Zapier, sends leads to. It needs SPARK.",
         "Open Automations → Insights → Insights: the Business Pulse and every product's scores.",
+      ],
+    },
+    {
+      heading: "ARGUS plans",
+      text: [
+        "ARGUS Free comes with every account: workflow templates, Automations, Needs you, a health watch over your whole business and the accounts your products connect.",
+        "Standard switches on 3 workflows and lets you build your own in the Workflow Builder. Pro switches on 10. Business switches on 50 and adds webhook connections. Pro and Business are also included with any Pro or Business plan on any product. Outside apps are coming soon.",
+        "At your plan's number, Switch on says so and holds the next workflow back. Buy a plan on the pricing page, or change it in Account menu (top right) → Business settings → Plan & Pricing. The How To Pick your plans shows how.",
       ],
     },
     {

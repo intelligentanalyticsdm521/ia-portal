@@ -68,13 +68,21 @@ const visible = (g) => g.items.filter((i) => !i.merged && !i.argusDo);
 // ARION's top section was not lone for part of 11 Nov 2026 (Social Hub sat under Dashboard);
 // Brandon moved Social Hub back into Creative Studio the same day ("nothing is on its own
 // under dashboard"), so ARION's Dashboard stands alone again like SPARK's and OLIVER's.
+// STELLA (16 Nov 2026, D-STELLA-INSIGHTS-OLD-TOP): its menu now has the same approved shape, so
+// its Dashboard stands alone in the top section like the other three. Its Insights dropdown
+// shows one row, Overview: STELLA has no Health key and no Intelligence areas, so there is no
+// Trends or Intelligence page to list (both are its Overview). Lone like ARGUS > Insights;
+// whether Reports (the statements) gets a row of its own there is the open question for Brandon.
 const WAITING = new Set([
   "settings:ARGUS",
   "argus:Insights",
   "arion:",
   "spark:",
   "oliver:",
+  "stella:",
 ]);
+// 16 Nov 2026 (Brandon: "Insights only has overview for STELLA where are the trending and reporting?"):
+// STELLA's Insights holds Overview, Trends and Reports, so it is no longer lone.
 
 describe("1. nothing on its own", () => {
   test("no section shows one row, except the ones waiting on Brandon", () => {

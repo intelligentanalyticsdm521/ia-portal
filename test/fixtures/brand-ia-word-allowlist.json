@@ -79,11 +79,6 @@
     "group": "d",
     "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
   },
-  "src/components/propertyMeasure/MeasureWorkspace.tsx": {
-    "count": 1,
-    "group": "c",
-    "why": "Iowa, the US state abbreviation"
-  },
   "src/design/samples/iaHome.ts": {
     "count": 1,
     "group": "b",
@@ -168,11 +163,6 @@
     "count": 1,
     "group": "d",
     "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
-  },
-  "src/pages/spark/SparkQrCodesPage.tsx": {
-    "count": 1,
-    "group": "c",
-    "why": "Iowa, the US state abbreviation"
   },
   "public/manifest.webmanifest": {
     "count": 1,
