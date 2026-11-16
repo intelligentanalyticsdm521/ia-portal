@@ -502,7 +502,7 @@ export const REPORT_NOTES: Record<string, ReportNote> = {
     "Cash basis counts tax on money that actually arrived; accrual counts every invoice you issued. File on the basis your state asks for. If it says you have no rates set up, add them under Settings → Sales tax first.",
   ),
   stella_1099: N(
-    "Vendors and subcontractors you paid $600 or more this year, plus anyone you marked as needing a 1099.",
+    "Vendors and subcontractors you paid enough this year to need a 1099, plus anyone you marked as needing one. The amount for the year (set by the IRS) is in the note on this report.",
     "Each one needs a 1099-NEC in January, and you need their W-9 to file it: chase the ones marked Missing now. The forms and the filing file are the downloads at the top of this report.",
   ),
   stella_trial_balance: N(

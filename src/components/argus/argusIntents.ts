@@ -252,7 +252,7 @@ export const ARGUS_INTENTS: ArgusIntent[] = [
     cta: { label: "Open Chart of Accounts", to: "/app/services/stella_ledger_coa" } },
   { id: "stella_1099",
     keywords: ["1099", "w-9", "w9", "contractor tax", "vendor tax forms", "tax worksheet"],
-    reply: "Vendors & Customers tracks W-9s, 1099 flags, and TINs per counterparty, and the 1099 worksheet in Reports totals what you've paid each vendor against the $600 threshold, so January isn't a scramble.",
+    reply: "Vendors & Customers tracks W-9s, 1099 flags, and TINs per counterparty, and the 1099 worksheet in Reports totals what you've paid each vendor against that year's IRS 1099 threshold, so January isn't a scramble.",
     cta: { label: "Open the 1099 worksheet", to: "/app/services/stella_ledger_reports" } },
   { id: "stella_reports_general",
     keywords: ["balance sheet", "cash flow report", "ar aging", "accounts receivable", "sales tax report", "financial statements", "income statement"],

@@ -552,7 +552,7 @@ function CounterpartyDetailModal({
             </div>
             {!form.is_1099 && (
               <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2, lineHeight: 1.45 }}>
-                Flag as a 1099 contractor if you pay them $600+ per year for services: they'll appear in the year-end 1099 report.
+                Flag as a 1099 contractor if you pay them for services: flagged vendors always appear in the year-end 1099 report, and anyone you pay over the year's IRS 1099 threshold appears there too.
               </div>
             )}
           </div>
