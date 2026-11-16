@@ -40,7 +40,7 @@ import { StellaPlanPicker } from '../../components/stella/StellaPlanPicker';
 import {
   STELLA_SIGNUP_SUB, STELLA_FREE_BUTTON, STELLA_PAID_BUTTON, STELLA_FREE_NOTE, STELLA_PAID_NOTE,
 } from '../../lib/stellaPlans';
-import { readSignupLink, SIGNUP_SEO_LEVELS, type SignupLink } from '../../lib/signupLink';
+import { readSignupLink, SIGNUP_LINK_CHOICE_KEYS, SIGNUP_SEO_LEVELS, type SignupLink } from '../../lib/signupLink';
 import { PRODUCT_COLORS as THEME } from '../../config/productTheme';
 import { BRAND, IDA_BRAND } from "../../config/brand";
 import { LEGAL_LINKS } from "../../config/legalLinks";
@@ -238,6 +238,7 @@ export function SignupPage() {
     url.searchParams.set('platform', p);
     url.searchParams.delete('product'); // legacy alias
     window.history.replaceState(null, '', url.toString());
+    setRemovedProducts((prev) => prev.filter((x) => x !== p));
     setSelectedPlatform(p);
   }
 
@@ -369,7 +370,12 @@ export function SignupPage() {
   const [leadsPkg, setLeadsPkg] = useState<'' | 'essentials' | 'growth' | 'authority'>(() => params.leads || '');
   // The hydrate-from-cart step below skips the product the link chose for, once.
   const linkHonored = useRef(false);
+  // Products the visitor pressed Remove on; cleared when they pick again or open the product again.
+  const [removedProducts, setRemovedProducts] = useState<CartProduct[]>([]);
   const [leadsCount, setLeadsCount] = useState<number>(0);
+  useEffect(() => {
+    setRemovedProducts((prev) => (prev.length ? [] : prev));
+  }, [oliverPlan, stellaPlan, argusPlan, arionPlan, arionSeo, volume, featureAddon, sparkFree, leadsPkg, leadsCount]);
 
   useEffect(() => {
     // Don't fetch catalogs while we're on State 1 — the selector is static.
@@ -479,6 +485,8 @@ export function SignupPage() {
   // F-108 — build the cart item for the currently-configured State 2 platform.
   function snapshotCurrentItem(): CartItem | null {
     if (!selectedPlatform) return null;
+    // Remove was pressed on this product: it stays out until the visitor picks again (16 Nov 2026).
+    if (removedProducts.includes(selectedPlatform)) return null;
     if (product === 'arion') {
       return { product: 'arion', plan: arionPlan, seo: arionSeo || '' };
     }
@@ -531,6 +539,12 @@ export function SignupPage() {
   function removeFromCart(p: CartProduct) {
     const next = cartRemove(p);
     setCart(next);
+    // The pick on this screen is part of "Your plan" too (pendingCart), and the getida.ai address
+    // still names it: Remove must clear both, and the address must not bring it back (16 Nov 2026).
+    setRemovedProducts((prev) => (prev.includes(p) ? prev : [...prev, p]));
+    const url = new URL(window.location.href);
+    for (const k of SIGNUP_LINK_CHOICE_KEYS) url.searchParams.delete(k);
+    window.history.replaceState(null, '', url.toString());
   }
 
   // Drop the current item into the cart and return to State 1 so the user
