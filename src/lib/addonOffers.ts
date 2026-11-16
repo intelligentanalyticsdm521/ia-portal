@@ -120,6 +120,11 @@ export function plural(name: string): string {
   return `${n}s`;
 }
 
+/** "Booking pages" and "Texts" read as more than one ("are", "stay"); "Extra storage" as one. PURE. */
+export function isPlural(name: string): boolean {
+  return /[^s]s$/i.test(String(name || "").trim());
+}
+
 /** The unit a price is "per": "each", "per 100 GB", "per pack". PURE. */
 export function perWords(unitWords: string | null | undefined): string {
   const u = String(unitWords || "");
@@ -154,7 +159,8 @@ export interface AddonRow {
 function refusedView(o: AddonOffer, product: { tier: string | null } | undefined): { pill: RowPill | null; action: RowAction | null; showPrice: boolean } {
   const code = o.refused?.code || "";
   if (code === "included") return { pill: { text: `Included in ${tierName(product?.tier) || PRODUCT_NAMES[o.product]}`, tone: "on" }, action: null, showPrice: false };
-  if (code === "needs_tier") return { pill: { text: `Comes with ${PRODUCT_NAMES[o.product]} ${tierName(o.buyable_tiers[0]) || ""}`.trim(), tone: "off" }, action: null, showPrice: false };
+  // The mockup (updated 16 Nov 2026): "Not on Free" for the plan the business is on.
+  if (code === "needs_tier") return { pill: { text: tierName(product?.tier) ? `Not on ${tierName(product?.tier)}` : `Comes with ${PRODUCT_NAMES[o.product]} ${tierName(o.buyable_tiers[0]) || ""}`.trim(), tone: "off" }, action: null, showPrice: false };
   if (code === "needs_domain") return { pill: null, action: { kind: "disabled", label: "Add the custom domain first", primary: false }, showPrice: true };
   if (code === "coming_soon") return { pill: { text: "Coming soon", tone: "off" }, action: null, showPrice: true };
   if (code === "held") return { pill: { text: "On your plan", tone: "on" }, action: null, showPrice: false };
@@ -257,7 +263,7 @@ export function fitNotice(f: AddonFit, offers: AddonOffers): { key: string; text
   const prodName = PRODUCT_NAMES[o.product];
   const tier = offers.products?.[o.product]?.tier || null;
   const monthly = o.held && Number.isInteger(o.held.unit_cents) ? money((o.held.unit_cents as number) * (o.held.quantity || 1)) : "";
-  const are = /[^s]s$/i.test(name) ? "are" : "is";
+  const are = isPlural(name) ? "are" : "is";
   if (f.problem === "included") {
     return {
       key: f.key,
@@ -333,7 +339,10 @@ export function quoteLines(q: AddonQuote, replacesName: string | null = null): A
 /** The line above the table. PURE. */
 export function quoteLead(q: AddonQuote): string {
   if (q.action === "remove") {
-    if (q.ends === "period_end") return `${cardName(q)} stays on until ${shortDate(q.ends_at) || "the end of this billing period"}, then ends. Nothing more is charged.`;
+    if (q.ends === "period_end") {
+      const many = isPlural(cardName(q));
+      return `${cardName(q)} ${many ? "stay" : "stays"} on until ${shortDate(q.ends_at) || "the end of this billing period"}, then ${many ? "end" : "ends"}. Nothing more is charged.`;
+    }
     return "";
   }
   const each = q.sale === "quantity" ? ` ${perWords(q.unit_words)}` : "";

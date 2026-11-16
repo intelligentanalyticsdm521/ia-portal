@@ -217,7 +217,7 @@ test("A2 each row says what the mockup says: price, Change / Add / Choose, Inclu
     assert.match(text(dm), /Essentials 1 campaign, Growth 3, Authority 10\. Your ad budget stays on your own ad account\./);
     assert.equal(text(dm.querySelector("[data-addon-price]")), "$49.99 / $99.99 / $149.99 a month");
     assert.equal(text(dm.querySelector("button")), "Choose");
-    assert.equal(text(rowOf(m.host, "arion_extra_website").querySelector("[data-addon-pill]")), "Comes with ARION Standard");
+    assert.equal(text(rowOf(m.host, "arion_extra_website").querySelector("[data-addon-pill]")), "Not on Free", "the mockup, updated 16 Nov");
     const shop = rowOf(m.host, "arion_online_store");
     assert.deepEqual([text(shop.querySelector("[data-addon-pill]")), text(shop.querySelector("[data-addon-price]"))], ["Coming soon", "$9.99 a month"], "pricing v5: Coming soon shows its price");
     assert.equal(text(rowOf(m.host, "spark_texting_addon").querySelector("[data-addon-price]")), "$30.00 a month per pack");
@@ -320,7 +320,7 @@ test("A7 removing Booking pages from the notice: on until Dec 10, then ends", as
     await click(byText(m.host.querySelector('[data-addon-notice="oliver_booking_pages_addon"]'), "button", /Remove the add-on/));
     const d = m.host.querySelector("[data-addon-dialog]");
     assert.equal(text(d.querySelector("[data-addon-dialog-title]")), "Remove Booking pages");
-    assert.equal(text(d.querySelector("[data-addon-lead]")), "Booking pages stays on until Dec 10, then ends. Nothing more is charged.");
+    assert.equal(text(d.querySelector("[data-addon-lead]")), "Booking pages stay on until Dec 10, then end. Nothing more is charged.");
     assert.equal(text(d.querySelector("[data-addon-confirm]")), "Remove on Dec 10");
     await click(d.querySelector("[data-addon-confirm]"));
     assert.deepEqual(calls.find((c) => c.p === "/addons/remove").body, { key: "oliver_booking_pages_addon", quantity: 1, proration_date: NOW, expected: { monthly_after_cents: 0, next_bill_credit_cents: 0 } });
