@@ -1,0 +1,180 @@
+// useIdaNeedsYou - Ask IDA's Needs you for React (lib/idaNeedsYou.ts is the list and its store).
+//
+// One list per business for the page load: the bubble's amber count, the bigger panel, the full chat and
+// the phone all read it. The first one mounted reads it; opening the list reads it again when the last
+// read is a minute old (refresh); every answer given here reads it again. No polling.
+//
+// Each answer goes through the route the item's own page uses:
+//   a chat's card     POST /argus/do/permissions/:id (through the chat's own conversation when that chat
+//                     is already open on this page, so the chat shows the answer and what IDA did next)
+//   a send-day card   POST /me/flows/:id/approvals/:approvalId/approve|decline (Automations > Workflows)
+//   a decision step   POST /me/flows/:id/runs/:runId/decide
+//   a held chat step  POST /argus/workflows/runs/:runId/approve|skip (LUMEN)
+// An agent's draft is reviewed and approved on its role's Needs you (Review), never here.
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
+import { useSparkApi } from "./useSparkApi";
+import { useOliverApi } from "./useOliverApi";
+import { useArionTeam } from "./useTeam";
+import { useFlowsApi } from "./useFlows";
+import { useArgusDoApi, useArgusDoEnabled } from "./useArgusDo";
+import { apiErrorMessage } from "../lib/apiErrorMessage";
+import { runDecisionWords } from "../lib/flowsApi";
+import { flowNeedsYou, valueWords, type FlowRef } from "../lib/flowDefinition";
+import { CHAT_WF, type NeedsYouItem as ChatWorkflowItem } from "../lib/chatWorkflows";
+import { WAITING_PATHS, mergeNeedsYou, sourceResult, statusOfError, type NeedsSource } from "../lib/team";
+import type { AgentActivityPayload, AgentActivityRow } from "../components/agents/types";
+import { answeredWords, type Part, type PermissionChoice, type WaitingCard } from "../lib/argusDo";
+import { storeForConversation } from "../lib/argusDoStore";
+import { needsStoreFor, type ChatLike, type NeedsItem, type NeedsReaders, type NeedsState } from "../lib/idaNeedsYou";
+
+/** How old a read may be before opening the list reads it again. */
+export const NEEDS_FRESH_MS = 60_000;
+
+/** The "Done." line IDA wrote after an answer, if any. */
+function nextWords(parts: readonly Part[]): string | null {
+  const done = parts.find((p) => p.type === "done");
+  if (done && done.type === "done") return done.summary;
+  const refused = parts.find((p) => p.type === "refused");
+  return refused && refused.type === "refused" ? refused.text : null;
+}
+
+export interface IdaNeeds {
+  state: NeedsState;
+  /** Read again when the last read is a minute old (opening the list). */
+  refresh: () => void;
+  /** A chat's card: Allow once, Always, No, or a change (sent as No with the words). */
+  answer: (item: NeedsItem, choice: PermissionChoice, change?: string | null) => void;
+  /** A send-day card: Send them / Don't send. */
+  decideApproval: (item: NeedsItem, d: "approve" | "decline") => void;
+  /** A run held at an agent's decision step: Approve / Skip. */
+  decideRun: (item: NeedsItem, d: "approve" | "skip") => void;
+  /** A website chat step held for the owner: Send it now / Don't send. */
+  decideHeld: (item: NeedsItem, d: "approve" | "skip") => void;
+}
+
+/**
+ * `chats` reads the chats document (a waiting card names the chat it was asked in); `chatsReady` says it has
+ * been read, so the first read of the list waits for it.
+ */
+export function useIdaNeedsYou(businessId: string | null, chats: () => readonly ChatLike[], chatsReady = true): IdaNeeds {
+  const spark = useSparkApi();
+  const oliver = useOliverApi();
+  const arion = useArionTeam();
+  const flows = useFlowsApi();
+  const doApi = useArgusDoApi();
+  const doOn = useArgusDoEnabled(businessId);
+  const store = useMemo(() => needsStoreFor(businessId), [businessId]);
+  const state = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const ready = !!businessId && spark.ready && oliver.ready && arion.ready && doOn !== null && chatsReady;
+
+  const readers = useMemo<NeedsReaders>(() => ({
+    waiting: doOn === true ? async (): Promise<WaitingCard[]> => {
+      try {
+        return await doApi.waiting();
+      } catch (err) {
+        // An older LUMEN without the list: the summary's waiting cards (no chat named).
+        if (statusOfError(err) !== 404) throw err;
+        const s = await doApi.summary(new Date().toISOString().slice(0, 10));
+        return s.waiting.map((request) => ({ id: request.id, conversationId: null, createdAt: null, product: null, kind: request.kind, request }));
+      }
+    } : null,
+    agents: async () => {
+      const list: NeedsSource[] = ["arion", "spark", "oliver"];
+      const fetchOne = async (s: NeedsSource): Promise<AgentActivityRow[]> => {
+        if (s === "arion") return arion.waiting();
+        if (s === "spark") return (await spark.get<{ data: AgentActivityPayload }>(WAITING_PATHS.spark)).data?.rows || [];
+        return (await oliver.get<AgentActivityPayload>(WAITING_PATHS.oliver))?.rows || [];
+      };
+      const settled = await Promise.allSettled(list.map(fetchOne));
+      const merged = mergeNeedsYou(list.map((s, i) => sourceResult(s, settled[i])));
+      return { rows: merged.rows, failures: merged.failures.map((f) => f.words) };
+    },
+    flows: flows.ready ? async () => {
+      const all = await flows.list(null);
+      const reads = await Promise.allSettled(all.map(async (f) => {
+        const ref: FlowRef = { flow_id: f.flow_id, name: f.name, tags: f.tags };
+        const [approvals, heldRuns] = await Promise.all([flows.approvals(f.flow_id), flows.runs(f.flow_id, { status: "held", limit: 50 })]);
+        return { flow: ref, approvals, heldRuns };
+      }));
+      const ok = reads.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+      return { items: flowNeedsYou(ok, (k) => (k ? valueWords(k.split(".").pop() || k) : "A step")), failed: reads.length - ok.length };
+    } : null,
+    chatWorkflows: async (): Promise<ChatWorkflowItem[]> => {
+      try {
+        return (await spark.get<{ data: ChatWorkflowItem[] }>(CHAT_WF.needsYou))?.data || [];
+      } catch (err) {
+        // A business without SPARK has no website chat: nothing waits there.
+        if (statusOfError(err) === 403) return [];
+        throw err;
+      }
+    },
+    chats,
+  }), [doOn, doApi, arion, spark, oliver, flows, chats]);
+
+  useEffect(() => {
+    if (!ready) return;
+    void store.load(readers, Number.POSITIVE_INFINITY);
+  }, [ready, store, readers]);
+
+  const refresh = useCallback(() => { if (ready) void store.load(readers, NEEDS_FRESH_MS); }, [ready, store, readers]);
+
+  const answer = useCallback((item: NeedsItem, choice: PermissionChoice, change: string | null = null) => {
+    if (item.action.kind !== "permission") return;
+    const { request, conversationId } = item.action;
+    void store.act(readers, item.key, async () => {
+      const words = (change || "").trim() || null;
+      const chat = conversationId ? storeForConversation(businessId, conversationId) : null;
+      if (chat && chat.get().loaded) {
+        // The chat is open on this page: answered through it, so the chat shows the answer too.
+        await chat.answer(doApi, request.id, choice, words);
+        const s = chat.get();
+        if (!s.answered[request.id]) {
+          const note = [...s.entries].reverse().find((e) => e.from === "note");
+          return { ok: false, words: note && note.from === "note" ? note.words : "That did not go through. Nothing was done." };
+        }
+        const last = [...s.entries].reverse().find((e) => e.from === "argus");
+        const next = last && last.from === "argus" ? nextWords(last.parts) : null;
+        return { ok: true, words: [answeredWords(choice, words, request.alwaysLabel), next].filter(Boolean).join(" ") };
+      }
+      const out = await doApi.answer(request.id, choice, words || undefined);
+      // The chat's own conversation reads the answer back from the server when it is opened.
+      return { ok: true, words: [answeredWords(choice, words, request.alwaysLabel), nextWords(out.turn.parts)].filter(Boolean).join(" ") };
+    });
+  }, [store, readers, businessId, doApi]);
+
+  const decideApproval = useCallback((item: NeedsItem, d: "approve" | "decline") => {
+    if (item.action.kind !== "approval") return;
+    const { flowId, approvalId } = item.action;
+    void store.act(readers, item.key, async () => {
+      try {
+        await flows.decide(flowId, approvalId, d);
+        return { ok: true, words: d === "approve" ? "Sent. They go out now." : "Not sent. Nothing goes out for that day." };
+      } catch (err) { return { ok: false, words: `That did not work. ${apiErrorMessage(err)}` }; }
+    });
+  }, [store, readers, flows]);
+
+  const decideRun = useCallback((item: NeedsItem, d: "approve" | "skip") => {
+    if (item.action.kind !== "decision") return;
+    const { flowId, runId } = item.action;
+    const name = item.source.replace(/^Workflow "(.*)".*$/, "$1");
+    void store.act(readers, item.key, async () => {
+      try {
+        const a = await flows.decideRun(flowId, runId, d);
+        return { ok: a.ok, words: runDecisionWords(a, name) };
+      } catch (err) { return { ok: false, words: `That did not work. ${apiErrorMessage(err)}` }; }
+    });
+  }, [store, readers, flows]);
+
+  const decideHeld = useCallback((item: NeedsItem, d: "approve" | "skip") => {
+    if (item.action.kind !== "held") return;
+    const { runId } = item.action;
+    void store.act(readers, item.key, async () => {
+      try {
+        const r = await spark.post<{ words?: string; plain?: string }>(d === "approve" ? CHAT_WF.approve(runId) : CHAT_WF.skip(runId), {});
+        return { ok: true, words: r?.words || r?.plain || (d === "approve" ? "Sent on its way." : "Not sent. The visitor's details stay on the lead.") };
+      } catch (err) { return { ok: false, words: `That did not work. ${apiErrorMessage(err)}` }; }
+    });
+  }, [store, readers, spark]);
+
+  return useMemo(() => ({ state, refresh, answer, decideApproval, decideRun, decideHeld }), [state, refresh, answer, decideApproval, decideRun, decideHeld]);
+}

@@ -416,15 +416,17 @@ test("ARGUS's Research role works in Ask IDA: its page's banner opens it, the Ov
   assert.match(read("src/lib/idaSettings.ts"), /export const IN_ASK_IDA_WORDS = "In Ask IDA";/);
 });
 
-test("the bubble IS Ask IDA: it opens its small chat in place, lazy-loaded, out of a builder's way; only Full page navigates", () => {
+test("the bubble IS Ask IDA: it opens the bigger panel (or the small chat by the person's switch) in place, lazy-loaded, out of a builder's way; only Open full chat navigates", () => {
   const code = stripComments(launcher);
-  assert.match(code, /onClick=\{\(\) => \{ setOpened\(true\); chatSize\.set\(size === "small" \? "closed" : "small"\); \}\}/);
+  // v2 (16 Nov 2026, question 1): one press opens the bigger panel; the small chat only by askIda.smallChatFirst.
+  assert.match(code, /onClick=\{\(\) => \{ setOpened\(true\); chatSize\.set\(size === "closed" \? opens : "closed"\); \}\}/);
+  assert.match(code, /const opens = bubbleOpens\(smallChatFirst === true\);/);
   assert.match(code, /const AskArgusPanel = lazy\(\(\) => import\("\.\/AskArgusPanel"\)\);/);
-  assert.match(code, /<AskArgusPanel size=\{size\} onSize=\{\(s\) => chatSize\.set\(s\)\} onFullPage=\{fullPage\} newChatAsk=\{newChatAsk\} \/>/);
+  assert.match(code, /<AskArgusPanel size=\{size\} onSize=\{\(s\) => chatSize\.set\(s\)\} onFullPage=\{fullPage\} newChatAsk=\{newChatAsk\} needs=\{needs\} \/>/);
   assert.match(code, /if \(builderOpen\) return null;/);
   // Full page (the approved mockup's button) is the one navigate: the chat page, the same chat open.
   assert.equal((code.match(/navigate\(/g) || []).length, 1, "one navigate: Full page");
-  assert.match(code, /const fullPage = \(\) => \{ chatSize\.set\("closed"\); navigate\(`\$\{ASK_IDA_ROUTE\}\?view=chats`\); \};/);
+  assert.match(code, /const fullPage = \(view: FullView = "chats"\) => \{ chatSize\.set\("closed"\); navigate\(`\$\{ASK_IDA_ROUTE\}\?view=\$\{view\}`\); \};/);
   for (const gone of ["ARGUS_AI_ROUTE", "ASK_ARGUS_ROUTE", "mailto:"]) {
     assert.equal(code.includes(gone), false, `${gone} is not in the bubble`);
   }

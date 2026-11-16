@@ -24,6 +24,11 @@
 // docked side panel (state B, "Reply to IDA"), page = the full chat page (state C: the quick
 // asks above the box and "IDA asks before it sends, posts or charges anything." under it).
 // Your words sit on the right in the action color; IDA's answers beside its orb.
+// Ask IDA v2 (MOCKUP_IDA_CHAT_2026-11-16, 16 Nov 2026): the empty chat shows the HD IDA AI logo and its
+// starts name the page you are on (lib/argusDo.ts doEmptyStarts); each answer that read something carries
+// "Looked at: ... Show work" (components/ida/IdaWork.tsx); in the panel Show work adds the chat's IDA
+// Advanced use so far and "See it all in the full chat" (onSeeAll); on a phone it opens its own screen
+// (onShowWork).
 //   Not owned    a request whose words are only for products the business does not have
 //                (lib/idaRouting.ts missingProductFor) is answered here, plainly, with a link
 //                to that product's plans: nothing is sent, nothing is used, nothing is bought.
@@ -34,14 +39,15 @@ import { TONE, textOnColor } from "../../../config/productTheme";
 import { planPagePath } from "../../../lib/productAccess";
 import { missingProductFor, notOwnedMessage, type RoutedProduct } from "../../../lib/idaRouting";
 import { ASK_IDA_FOOT, ASK_IDA_PLACEHOLDER, ASK_IDA_REPLY_PLACEHOLDER, IDA_NAME } from "../../../lib/askIda";
-import { IDA_ACCENT } from "../../ida/IdaParts";
+import { IDA_ACCENT, IdaHdLogo } from "../../ida/IdaParts";
+import { chatUsage } from "../../../lib/idaWork";
 import { HELP_INDEX } from "../../../hooks/useFreeAnswers";
 import { useArgusDoConversation } from "../../../hooks/useArgusDo";
 import { answerData, type DataSources } from "../../../lib/askArgusData";
 import { pageEntryFor, type BubbleDeps } from "../../../lib/askArgusBubble";
 import { helpExcerptsFor } from "../../../lib/idaHelpContext";
 import {
-  DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, DO_INTRO, DO_PAGE_STARTS, DO_STARTS, doRoute, typedCardAnswer,
+  DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, DO_INTRO, DO_PAGE_STARTS, doEmptyStarts, doRoute, typedCardAnswer,
   type ArgusDoApi, type PermissionChoice,
 } from "../../../lib/argusDo";
 import { launchHelpTopic, launchJourneyStep, type HelpMode, type TopicMode } from "../../walkthroughs/walkthroughLaunchBus";
@@ -76,9 +82,13 @@ export interface ArgusDoChatProps {
   locked?: (product: RoutedProduct) => boolean | null;
   /** The full page's line under the box (the usage line). */
   foot?: ReactNode;
+  /** The panel: Show work's "See it all in the full chat". */
+  onSeeAll?: (() => void) | null;
+  /** The phone: Show work opens its own screen. */
+  onShowWork?: (() => void) | null;
 }
 
-export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onStepAside, locked, foot }: ArgusDoChatProps) {
+export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onStepAside, locked, foot, onSeeAll, onShowWork }: ArgusDoChatProps) {
   const { pathname } = useLocation();
   const { store, state } = useArgusDoConversation(businessId, chat, api);
   const [input, setInput] = useState("");
@@ -88,6 +98,8 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const entry = useMemo(() => pageEntryFor(pathname, HELP_INDEX), [pathname]);
   const pending = store.pendingRequestId();
   const busy = state.busy || freeBusy;
+  // The panel's Show work names the chat's IDA Advanced use so far (the full page has it in its right column).
+  const chatShare = variant === "page" ? undefined : chatUsage(state.entries, state.usage).ofMonth;
 
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
@@ -158,11 +170,12 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
         {state.loading && <p className="text-xs text-slate-500" role="status">Loading your conversation...</p>}
         {!state.loading && state.entries.length === 0 && (
           <div className="py-3 text-center" data-do-empty>
-            <p className="text-sm font-semibold text-slate-800">What can I do for you?</p>
+            <IdaHdLogo size={variant === "small" ? 72 : 96} />
+            <p className="mt-2 text-sm font-semibold text-slate-800">What can I do for you?</p>
             <p className="mx-auto mt-0.5 max-w-md text-xs text-slate-600">{DO_INTRO}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-              {DO_STARTS.map((q) => (
-                <button key={q} type="button" onClick={() => void send(q)} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">{q}</button>
+              {doEmptyStarts(entry?.name || null).map((q) => (
+                <button key={q.label} type="button" onClick={() => void send(q.text)} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">{q.label}</button>
               ))}
             </div>
           </div>
@@ -192,6 +205,9 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
                 // A playbook card (the proposal job): its answer is the owner's next turn.
                 cards={state.cards}
                 onCard={(cardId, a, words) => { if (!busy) void store.answerCard(api, cardId, a, words); }}
+                chatShare={chatShare}
+                onSeeAll={onSeeAll}
+                onShowWork={onShowWork}
               />
             );
           }

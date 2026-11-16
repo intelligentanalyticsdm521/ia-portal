@@ -332,7 +332,8 @@ describe("7. the ARGUS navigation (SCOPE_ARGUS_NAVIGATION_2026-10-31): the help 
   test("the ARGUS topics' Tours and Self Guided walks open the new rows", () => {
     const routes = (t) => [...new Set(topicTour(t).steps.map((s) => s.route))];
     // 11 Nov 2026: Ask ARGUS and Projects is Ask IDA's How To; its Tour opens anywhere (the bubble), then the full page and Projects.
-    assert.deepEqual(routes(topicById("ask-argus-projects")), [undefined, "/app/services/argus_chat?view=chats", "/app/services/argus_chat?view=projects"]);
+    // v2 (16 Nov 2026): then Needs you (?view=needs) and How IDA did this (the chats view) before Projects.
+    assert.deepEqual(routes(topicById("ask-argus-projects")), [undefined, "/app/services/argus_chat?view=chats", "/app/services/argus_chat?view=needs", "/app/services/argus_chat?view=projects"]);
     assert.deepEqual(routes(topicById("agents-playbook-needs-you")), // 11 Nov 2026: Settings > IDA > Agents, then the role page.
     ["/app/services/argus_settings?view=ida&tab=agents", "/app/services/argus_agent_arion?role=arion.social"]);
     assert.ok(topicSelfGuided(topicById("ask-argus-projects")).steps.some((s) => s.route === "/app/services/argus_chat?view=projects"), "its Self Guided ends on Projects");

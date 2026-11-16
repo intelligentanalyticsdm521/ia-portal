@@ -101,17 +101,29 @@ export type CardAnswer = Record<string, unknown>;
 export type Part =
   | { type: "text"; text: string }
   | { type: "link"; label: string; href: string }
-  | { type: "sources"; text: string }
+  /** items (LUMEN since 16 Nov 2026): each source with the page it is on, for Ask IDA's "What IDA looked at". */
+  | { type: "sources"; text: string; items?: SourceItem[] }
   | { type: "suggestions"; items: DoSuggestion[] }
   | { type: "permission"; request: PermissionRequest }
   | { type: "steps"; items: Array<{ label: string; state: StepState }> }
-  | { type: "done"; summary: string; links: DoLink[]; undo: { actionId: string; until: string | null; untilText?: string | null } | null; ok: boolean }
+  /** kind (LUMEN since 16 Nov 2026): the rule it ran under ("Rules IDA followed"). */
+  | { type: "done"; summary: string; links: DoLink[]; undo: { actionId: string; until: string | null; untilText?: string | null } | null; ok: boolean; kind?: string }
   | { type: "refused"; text: string }
   | { type: "card"; card: PlaybookCard };
 
 export interface Turn { parts: Part[] }
 
-export interface DoUsage { percentOfMonth: number | null; costUsd: number }
+/** One thing IDA read to answer: its name ("SPARK > Sales forecast") and its page, when it has one. */
+export interface SourceItem { source: string; href: string | null; label: string | null }
+
+/** ofMonth (LUMEN since 16 Nov 2026): this answer's own share of the month's AI usage, when the month is known. */
+export interface DoUsage { percentOfMonth: number | null; costUsd: number; ofMonth?: number }
+
+/** What one chat used (GET /argus/do/conversations/:id usage, LUMEN since 16 Nov 2026). Never credits. */
+export interface ConversationUsage { freeAnswers: number; advancedAnswers: number; ofMonth: number | null }
+
+/** One card still waiting for the owner's OK (GET /argus/do/waiting, LUMEN since 16 Nov 2026: Ask IDA's Needs you). */
+export interface WaitingCard { id: string; conversationId: string | null; createdAt: string | null; product: string | null; kind: string; request: PermissionRequest }
 
 export interface DoAnswer { conversationId: string | null; turn: Turn; usage: DoUsage }
 
@@ -157,7 +169,7 @@ export type ConversationTurn = ({ from: "you"; text: string } | { from: "argus";
 
 /** What a card in the conversation became (GET /argus/do/conversations/:id "decisions"), by request/action id. */
 export interface ConversationDecision { answer: PermissionChoice | "change" | "expired"; change: string | null; undone: string | null }
-export interface DoConversation { conversationId: string | null; turns: ConversationTurn[]; decisions: Record<string, ConversationDecision>; cards: Record<string, string> }
+export interface DoConversation { conversationId: string | null; turns: ConversationTurn[]; decisions: Record<string, ConversationDecision>; cards: Record<string, string>; usage?: ConversationUsage | null }
 
 // -- the addresses -----------------------------------------------------------------------------------
 
@@ -175,6 +187,8 @@ export const DO_PATHS = Object.freeze({
   card: (cardId: string) => `${DO_BASE}/cards/${enc(cardId)}`,
   /** Settings > IDA > What IDA did (11 Nov 2026). */
   history: `${DO_BASE}/actions?limit=50`,
+  /** Ask IDA's Needs you (16 Nov 2026): every card still waiting for the owner's OK, with its chat. */
+  waiting: `${DO_BASE}/waiting`,
 });
 
 // -- reading the answers -----------------------------------------------------------------------------
@@ -267,7 +281,17 @@ export function readPart(v: unknown): Part | null {
   if (!isRec(v)) return null;
   switch (v.type) {
     case "text": { const text = str(v.text); return text ? { type: "text", text } : null; }
-    case "sources": { const text = str(v.text); return text ? { type: "sources", text } : null; }
+    case "sources": {
+      const text = str(v.text);
+      if (!text) return null;
+      // Each source's page only when it is a Portal path (never another site); a source without one has no Open.
+      const items = arr(v.items).map((x): SourceItem | null => {
+        if (!isRec(x) || !str(x.source)) return null;
+        const href = isPortalPath(x.href) ? x.href : null;
+        return { source: str(x.source), href, label: href ? strOrNull(x.label) : null };
+      }).filter((x): x is SourceItem => !!x);
+      return items.length ? { type: "sources", text, items } : { type: "sources", text };
+    }
     case "refused": { const text = str(v.text); return text ? { type: "refused", text } : null; }
     case "link": { const l = readLink(v); return l ? { type: "link", ...l } : null; }
     case "suggestions": {
@@ -303,6 +327,7 @@ export function readPart(v: unknown): Part | null {
         undo: actionId ? { actionId, until: strOrNull(u!.until), ...(strOrNull(u!.untilText) ? { untilText: strOrNull(u!.untilText) } : {}) } : null,
         // A failed action is never shown as Done (dev click 6 Nov 2026); only an explicit false is a failure.
         ok: v.ok !== false,
+        ...(str(v.kind) ? { kind: str(v.kind) } : {}),
       };
     }
     default:
@@ -322,8 +347,31 @@ export function readAnswer(body: unknown): DoAnswer {
   return {
     conversationId: strOrNull(r.conversationId),
     turn: readTurn(r.turn),
-    usage: { percentOfMonth: num(u.percentOfMonth), costUsd: num(u.costUsd) ?? 0 },
+    usage: { percentOfMonth: num(u.percentOfMonth), costUsd: num(u.costUsd) ?? 0, ...(num(u.ofMonth) !== null ? { ofMonth: num(u.ofMonth)! } : {}) },
   };
+}
+
+/** GET /argus/do/waiting: { data: { rows } }; a row without a card the Portal can draw is left out. */
+export function readWaiting(body: unknown): WaitingCard[] {
+  const d = unwrap(body);
+  const rows = isRec(d) ? arr(d.rows) : arr(d);
+  const out: WaitingCard[] = [];
+  for (const r of rows) {
+    if (!isRec(r)) continue;
+    const request = readPermissionRequest(r.request);
+    if (!request) continue;
+    out.push({ id: str(r.id) || request.id, conversationId: strOrNull(r.conversationId), createdAt: strOrNull(r.createdAt), product: strOrNull(r.product), kind: str(r.kind) || request.kind, request });
+  }
+  return out;
+}
+
+/** A conversation's usage (GET /argus/do/conversations/:id usage), or null from an older server. */
+export function readConversationUsage(v: unknown): ConversationUsage | null {
+  if (!isRec(v)) return null;
+  const free = num(v.freeAnswers);
+  const adv = num(v.advancedAnswers);
+  if (free === null || adv === null) return null;
+  return { freeAnswers: free, advancedAnswers: adv, ofMonth: num(v.ofMonth) };
 }
 
 export function readEnabled(body: unknown): boolean {
@@ -433,7 +481,7 @@ export function readConversation(body: unknown): DoConversation {
   // What each playbook card was answered with (ARGUS runs the business, 9 Nov 2026).
   const cards: Record<string, string> = {};
   if (isRec(r.cards)) for (const [id, w] of Object.entries(r.cards)) if (typeof w === "string" && w.trim()) cards[id.toLowerCase()] = w.trim();
-  return { conversationId: strOrNull(r.conversationId) || strOrNull(r.id), turns, decisions, cards };
+  return { conversationId: strOrNull(r.conversationId) || strOrNull(r.id), turns, decisions, cards, usage: readConversationUsage(r.usage) };
 }
 
 // -- the client --------------------------------------------------------------------------------------
@@ -464,6 +512,8 @@ export interface ArgusDoApi {
   answerCard: (cardId: string, answer: CardAnswer) => Promise<DoAnswer>;
   /** Settings > IDA > What IDA did: GET /argus/do/actions, the raw answer (lib/idaSettings.ts readHistory reads it). */
   history: () => Promise<unknown>;
+  /** Ask IDA's Needs you: every card still waiting for the owner's OK (GET /argus/do/waiting). */
+  waiting: () => Promise<WaitingCard[]>;
 }
 
 export function createArgusDoApi(t: DoTransport): ArgusDoApi {
@@ -490,6 +540,7 @@ export function createArgusDoApi(t: DoTransport): ArgusDoApi {
     conversation: async (id) => readConversation(await t.get<unknown>(DO_PATHS.conversation(id))),
     answerCard: async (cardId, answer) => readAnswer(await t.post<unknown>(DO_PATHS.card(cardId), { answer })),
     history: async () => t.get<unknown>(DO_PATHS.history),
+    waiting: async () => readWaiting(await t.get<unknown>(DO_PATHS.waiting)),
   };
 }
 
@@ -565,6 +616,20 @@ export const DO_STARTS: ReadonlyArray<string> = Object.freeze([
   "How can we increase sales?",
   "Chase my late invoices",
 ]);
+/**
+ * The empty chat's starts (Ask IDA v2, MOCKUP_IDA_CHAT_2026-11-16 section 1B): the first names the page you
+ * are on (as the free chat's always has), then two of IDA's examples, then I'm stuck (free: a ticket).
+ */
+export function doEmptyStarts(pageName: string | null | undefined): ReadonlyArray<{ label: string; text: string }> {
+  return [
+    ...(pageName ? [{ label: `How does ${pageName} work?`, text: "How does this page work?" }] : []),
+    { label: DO_STARTS[0], text: DO_STARTS[0] },
+    ...(pageName ? [] : [{ label: DO_STARTS[1], text: DO_STARTS[1] }]),
+    { label: DO_STARTS[2], text: DO_STARTS[2] },
+    { label: "I'm stuck", text: "I'm stuck" },
+  ];
+}
+
 /** The full chat page's quick asks above the box (the approved Ask IDA mockup, state C). */
 export const DO_PAGE_STARTS: ReadonlyArray<string> = Object.freeze([
   "Who owes me money?",

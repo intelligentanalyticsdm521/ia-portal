@@ -1,0 +1,291 @@
+// idaNeedsYou.ts - Ask IDA's "Needs you" (MOCKUP_IDA_CHAT_2026-11-16 question 3, built 16 Nov 2026 with its
+// Recommended answer (b): EVERYTHING waiting for the owner's OK, one list to clear from anywhere, matching
+// plan row 2.4 "approvals surface in IDA and the Command Center"; Brandon may change it to (a) chats only).
+//
+// Three sources, read together, each failing on its own line (never a silent empty list):
+//   From your chats    the permission cards still waiting (LUMEN GET /argus/do/waiting, 16 Nov 2026),
+//                      each with the chat it was asked in (the chats document's do_conversation_id)
+//   From your agents   each product's waiting drafts (ARION, SPARK, OLIVER ?waiting=1, the same reads as
+//                      Automations > Workflows > Needs you: lib/team.ts mergeNeedsYou)
+//   From workflows     each flow's send-day approvals and runs held at an agent's decision step
+//                      (platform /me/flows, lib/flowDefinition.ts flowNeedsYou) and the website chat
+//                      workflow's held steps (LUMEN /argus/workflows/needs-you)
+// Automations > Workflows > Needs you and Home's "IDA, this morning" are unchanged; this list reads the
+// same waiting items. An answer given here goes through the same route the item's own page uses.
+//
+// The store is one per business for the page load (the bubble's count, the panel and the full chat draw
+// the same list): read once when something first asks for it, again on reload (after an answer, or when
+// the list is opened and the last read is a minute old). No polling.
+//
+// PURE but for the store's promises (no React, no DOM): hooks/useIdaNeedsYou.ts gives it the API clients.
+import type { NeedsYouRow, AgentKey } from "./team";
+import { agentOfRow, agentRoute } from "./team";
+import type { FlowNeedsYouItem } from "./flowDefinition";
+import type { NeedsYouItem as ChatWorkflowItem } from "./chatWorkflows";
+import { NEEDS_YOU_ROUTE, heldSentence } from "./chatWorkflows";
+import type { PermissionRequest, WaitingCard } from "./argusDo";
+import { ROUTED_PRODUCTS, productOfTool, type RoutedProduct } from "./idaRouting";
+
+export type NeedsFrom = "chat" | "agent" | "workflow";
+
+export type NeedsAction =
+  | { kind: "permission"; request: PermissionRequest; conversationId: string | null; chatId: string | null }
+  | { kind: "review"; href: string; openHref: string | null; openLabel: string | null }
+  | { kind: "approval"; flowId: string; approvalId: string }
+  | { kind: "decision"; flowId: string; runId: string }
+  | { kind: "held"; runId: string }
+  | { kind: "open"; href: string };
+
+export interface NeedsItem {
+  /** Unique in the list. */
+  key: string;
+  from: NeedsFrom;
+  /** The product the work is in (its color), when it can be told. */
+  product: RoutedProduct | null;
+  /** What waits ("Send "Snow routes are open" to 42 people"). */
+  title: string;
+  /** One more line, when there is one ("Okafor, Brandt, Lee, Ruiz"). */
+  sub: string | null;
+  /** Where it came from and when ("Chat "Open snow season" · 2 h ago"). */
+  source: string;
+  at: string | null;
+  action: NeedsAction;
+}
+
+export const NEEDS_FILTERS: ReadonlyArray<{ key: "all" | NeedsFrom; label: string }> = Object.freeze([
+  { key: "all", label: "All" },
+  { key: "chat", label: "From your chats" },
+  { key: "agent", label: "From your agents" },
+  { key: "workflow", label: "From workflows" },
+] as Array<{ key: "all" | NeedsFrom; label: string }>);
+
+/** "just now", "12 min ago", "2 h ago", "yesterday", "3 days ago". PURE. */
+export function agoWords(iso: string | null | undefined, now: Date = new Date()): string {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return "";
+  const min = Math.max(0, Math.round((now.getTime() - t) / 60_000));
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? "yesterday" : `${d} days ago`;
+}
+
+const withWhen = (words: string, when: string) => (when ? `${words} · ${when}` : words);
+const isProduct = (v: unknown): v is RoutedProduct => typeof v === "string" && (ROUTED_PRODUCTS as readonly string[]).includes(v);
+
+/** The chats document's chats, as the list reads them (lib/askArgus.ts Chat). */
+export interface ChatLike { id: string; title: string; do_conversation_id?: string | null }
+
+/** From your chats: each waiting card, with the chat it was asked in (newest first). PURE. */
+export function chatItems(cards: readonly WaitingCard[], chats: readonly ChatLike[], now: Date = new Date()): NeedsItem[] {
+  return [...cards]
+    .sort((a, b) => (Date.parse(b.createdAt || "") || 0) - (Date.parse(a.createdAt || "") || 0))
+    .map((c) => {
+      const chat = c.conversationId ? chats.find((x) => x.do_conversation_id === c.conversationId) || null : null;
+      const product = isProduct(c.product) ? c.product : productOfTool(c.request.tool, c.kind);
+      return {
+        key: `chat:${c.request.id}`,
+        from: "chat" as const,
+        product,
+        title: c.request.title.replace(/\?$/, ""),
+        sub: c.request.usageText || null,
+        source: withWhen(chat ? `Chat "${chat.title}"` : "Asked of IDA", agoWords(c.createdAt, now)),
+        at: c.createdAt,
+        action: { kind: "permission" as const, request: c.request, conversationId: c.conversationId, chatId: chat?.id || null },
+      };
+    });
+}
+
+const AGENT_PRODUCT: Readonly<Record<AgentKey, RoutedProduct>> = Object.freeze({ arion: "arion", spark: "spark", oliver: "oliver", stella: "stella", argus: "argus" });
+
+/** From your agents: each waiting draft, with Review (its role's Needs you, where it is approved) and its own page. PURE. */
+export function agentItems(rows: readonly NeedsYouRow[], now: Date = new Date()): NeedsItem[] {
+  return rows.map((r) => {
+    const agent = agentOfRow(r);
+    const first = (r.links || []).find((l) => l && typeof l.href === "string" && l.href.startsWith("/")) || null;
+    const subject = (r.detail?.subject || "").trim();
+    return {
+      key: `agent:${r.source}:${r.id}`,
+      from: "agent" as const,
+      product: agent ? AGENT_PRODUCT[agent] : isProduct(r.product) ? r.product : null,
+      title: r.summary,
+      sub: subject ? `"${subject}"` : null,
+      source: withWhen(r.agent_label || (agent ? `${agent.toUpperCase()} agent` : "An agent"), agoWords(r.proposed_at, now)),
+      at: r.proposed_at,
+      action: { kind: "review" as const, href: agent ? agentRoute(agent, "needs-you", r.job_key || null) : NEEDS_YOU_ROUTE, openHref: first?.href || null, openLabel: first?.label || null },
+    };
+  });
+}
+
+/** A flow's product: its first tag that names one, else ARGUS (automations). PURE. */
+export function productOfFlow(tags: readonly string[]): RoutedProduct {
+  const t = tags.map((x) => String(x).toLowerCase()).find(isProduct);
+  return (t as RoutedProduct | undefined) || "argus";
+}
+
+/** From workflows: send-day approvals, runs held at an agent's decision step, other held drafts, and the website chat's held steps. PURE. */
+export function workflowItems(flows: readonly FlowNeedsYouItem[], chatWorkflows: readonly ChatWorkflowItem[], now: Date = new Date()): NeedsItem[] {
+  const out: NeedsItem[] = [];
+  for (const f of flows) {
+    if (f.kind === "approval") {
+      const names = f.people.map((p) => p.name || [p.first_name, p.last_name].filter(Boolean).join(" ") || p.company || "").filter(Boolean);
+      out.push({
+        key: `flow:${f.approval_id}`, from: "workflow", product: productOfFlow(f.flow.tags),
+        title: `${f.held_runs} ${f.held_runs === 1 ? "email is" : "emails are"} held for your OK (${f.send_day})`,
+        sub: names.length ? names.slice(0, 6).join(", ") + (names.length > 6 ? `, and ${names.length - 6} more` : "") : null,
+        source: `Workflow "${f.flow.name}" · send day`, at: null,
+        action: { kind: "approval", flowId: f.flow.flow_id, approvalId: f.approval_id },
+      });
+    } else {
+      out.push({
+        key: `run:${f.run_id}`, from: "workflow", product: productOfFlow(f.flow.tags),
+        title: `${f.person || f.flow.name} is waiting on ${f.step}`,
+        sub: f.sentence,
+        source: withWhen(`Workflow "${f.flow.name}"`, agoWords(f.since, now)), at: f.since,
+        action: f.decision ? { kind: "decision", flowId: f.flow.flow_id, runId: f.run_id } : { kind: "open", href: NEEDS_YOU_ROUTE },
+      });
+    }
+  }
+  for (const c of chatWorkflows) {
+    if (c.kind === "held") {
+      out.push({
+        key: `held:${c.run_id}`, from: "workflow", product: "spark",
+        title: heldSentence(c), sub: c.summary_plain,
+        source: withWhen(`Workflow "${c.workflow_name}"`, agoWords(c.waiting_since, now)), at: c.waiting_since,
+        action: { kind: "held", runId: c.run_id },
+      });
+    } else {
+      const text = String(c.text || "").replace(/\s+/g, " ").trim();
+      out.push({
+        key: `unmatched:${c.unmatched_id}`, from: "workflow", product: "spark",
+        title: "A website chat message needs you", sub: text ? `"${text.length > 120 ? `${text.slice(0, 117)}...` : text}"` : null,
+        source: withWhen("Website chat", agoWords(c.at, now)), at: c.at,
+        action: { kind: "open", href: NEEDS_YOU_ROUTE },
+      });
+    }
+  }
+  return out;
+}
+
+export interface NeedsCounts { all: number; chat: number; agent: number; workflow: number }
+
+export function countsOf(items: readonly NeedsItem[]): NeedsCounts {
+  const n = (f: NeedsFrom) => items.filter((i) => i.from === f).length;
+  return { all: items.length, chat: n("chat"), agent: n("agent"), workflow: n("workflow") };
+}
+
+/** "All 4", "From your chats 2". */
+export function filterLabel(key: "all" | NeedsFrom, counts: NeedsCounts): string {
+  const f = NEEDS_FILTERS.find((x) => x.key === key)!;
+  return `${f.label} ${counts[key]}`;
+}
+
+// -- the shared list --------------------------------------------------------------------------------------
+
+/** What the store reads with (hooks/useIdaNeedsYou.ts makes it from the API clients; a test hands fakes in). */
+export interface NeedsReaders {
+  /** null: IDA can't do work for this business (no chat cards to read). */
+  waiting: (() => Promise<WaitingCard[]>) | null;
+  agents: () => Promise<{ rows: NeedsYouRow[]; failures: string[] }>;
+  /** failed: how many flows could not be read (said in one line; the rest are listed). */
+  flows: (() => Promise<{ items: FlowNeedsYouItem[]; failed: number }>) | null;
+  chatWorkflows: () => Promise<ChatWorkflowItem[]>;
+  chats: () => readonly ChatLike[];
+  now?: () => Date;
+}
+
+export interface NeedsState {
+  items: NeedsItem[];
+  counts: NeedsCounts;
+  loading: boolean;
+  loaded: boolean;
+  /** One plain line per source that could not be read. */
+  failures: string[];
+  /** What an answer given here did, by item key (shown on the row until the next read). */
+  said: Record<string, { ok: boolean; words: string }>;
+  busy: string | null;
+  readAt: number;
+}
+
+export const EMPTY_NEEDS: NeedsState = Object.freeze({
+  items: [], counts: { all: 0, chat: 0, agent: 0, workflow: 0 }, loading: false, loaded: false, failures: [], said: {}, busy: null, readAt: 0,
+}) as NeedsState;
+
+export const NEEDS_FAILED = {
+  chats: "What your chats are waiting on could not be read just now.",
+  flows: "Your workflows could not be read just now.",
+  chatWorkflows: "The website chat's held steps could not be read just now.",
+} as const;
+
+export interface NeedsStore {
+  get: () => NeedsState;
+  subscribe: (fn: () => void) => () => void;
+  /** Reads every source (once at a time); `ifOlderThanMs` skips a read newer than that. */
+  load: (r: NeedsReaders, ifOlderThanMs?: number) => Promise<void>;
+  /** Runs one answer: busy while it goes, its words kept on the row, then the list read again. */
+  act: (r: NeedsReaders, key: string, run: () => Promise<{ ok: boolean; words: string }>) => Promise<void>;
+}
+
+export function createNeedsStore(): NeedsStore {
+  let state: NeedsState = { ...EMPTY_NEEDS };
+  const subs = new Set<() => void>();
+  const set = (patch: Partial<NeedsState>) => { state = { ...state, ...patch }; subs.forEach((f) => f()); };
+  let reading: Promise<void> | null = null;
+  const store: NeedsStore = {
+    get: () => state,
+    subscribe: (fn) => { subs.add(fn); return () => { subs.delete(fn); }; },
+    load: (r, ifOlderThanMs) => {
+      if (reading) return reading;
+      if (ifOlderThanMs !== undefined && state.loaded && Date.now() - state.readAt < ifOlderThanMs) return Promise.resolve();
+      set({ loading: true });
+      const now = (r.now || (() => new Date()))();
+      reading = (async () => {
+        const [w, a, f, c] = await Promise.allSettled([
+          r.waiting ? r.waiting() : Promise.resolve([] as WaitingCard[]),
+          r.agents(),
+          r.flows ? r.flows() : Promise.resolve({ items: [] as FlowNeedsYouItem[], failed: 0 }),
+          r.chatWorkflows(),
+        ]);
+        const failures: string[] = [];
+        if (w.status === "rejected") failures.push(NEEDS_FAILED.chats);
+        if (a.status === "fulfilled") failures.push(...a.value.failures); else failures.push("What your agents left for you could not be read just now.");
+        if (f.status === "rejected") failures.push(NEEDS_FAILED.flows);
+        else if (f.value.failed > 0) failures.push(`${f.value.failed} ${f.value.failed === 1 ? "workflow" : "workflows"} could not be read, so ${f.value.failed === 1 ? "it is" : "they are"} not in this list.`);
+        if (c.status === "rejected") failures.push(NEEDS_FAILED.chatWorkflows);
+        const items = [
+          ...chatItems(w.status === "fulfilled" ? w.value : [], r.chats(), now),
+          ...agentItems(a.status === "fulfilled" ? a.value.rows : [], now),
+          ...workflowItems(f.status === "fulfilled" ? f.value.items : [], c.status === "fulfilled" ? c.value : [], now),
+        ];
+        set({ items, counts: countsOf(items), failures, loading: false, loaded: true, readAt: Date.now() });
+      })().finally(() => { reading = null; });
+      return reading;
+    },
+    act: async (r, key, run) => {
+      if (state.busy) return;
+      set({ busy: key });
+      let out: { ok: boolean; words: string };
+      try { out = await run(); } catch (err) { out = { ok: false, words: err instanceof Error && err.message ? err.message : "That did not go through. Nothing was changed." }; }
+      set({ busy: null, said: { ...state.said, [key]: out } });
+      await store.load(r);
+    },
+  };
+  return store;
+}
+
+const STORES = new Map<string, NeedsStore>();
+
+/** The business's list for this page load (the bubble, the panel and the full chat share it). */
+export function needsStoreFor(businessId: string | null): NeedsStore {
+  const k = businessId || "";
+  let s = STORES.get(k);
+  if (!s) { s = createNeedsStore(); STORES.set(k, s); }
+  return s;
+}
+
+/** Tests only. */
+export function forgetNeedsStores(): void {
+  STORES.clear();
+}

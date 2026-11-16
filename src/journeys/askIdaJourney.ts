@@ -15,6 +15,13 @@
 //     askida.projects  Projects: plain folders you make; Self Guided makes one, leaves Save to you
 //   Section "Ask IDA to do it" (journeys/argusDoJourney.ts; its step ids are unchanged)
 //
+// v2 (MOCKUP_IDA_CHAT_2026-11-16, built 16 Nov 2026; words read from the built src/lib/askIda.ts,
+// src/components/argus/ArgusChatbot.tsx, AskArgusPanel.tsx, src/components/ida/IdaNeedsYou.tsx,
+// IdaWork.tsx and src/pages/argus/AskArgusPage.tsx): the bubble opens the bigger panel (askida.bubble),
+// the panel's Recent | Chats | Projects | Needs you and Hide the list (askida.panel), the full chat's
+// Search chats, Needs you and the project strip (askida.page), Needs you (askida.needs, new) and How IDA
+// did this (askida.work, new).
+//
 // The old step ids (argus.argus_chat_new, argus.argus_chat_chats, argus.argus_chat_projects)
 // went with the ARGUS menu's AI Projects and Chat rows; help/topics.ts LEGACY points them here.
 import type { Journey, JourneyStep } from "./types";
@@ -24,27 +31,28 @@ import { ARGUS_DO_STEPS } from "./argusDoJourney";
 const PAGE = "/app/services/argus_chat?view=chats";
 const NEW_CHAT = "/app/services/argus_chat?view=new";
 const PROJECTS = "/app/services/argus_chat?view=projects";
-export const ASK_IDA_SECTION = "Ask IDA: bubble, side panel, full page";
+const NEEDS = "/app/services/argus_chat?view=needs";
+export const ASK_IDA_SECTION = "Ask IDA: bubble, panel, full chat";
 
 export const ASK_IDA_STEPS: JourneyStep[] = [
   {
     id: "askida.bubble",
     label: "The Ask IDA bubble",
     sectionLabel: ASK_IDA_SECTION,
-    keywords: ["ask ida", "chat bubble", "ask a question", "ask argus", "where is the chat", "open the chat"],
+    keywords: ["ask ida", "chat bubble", "ask a question", "ask argus", "where is the chat", "open the chat", "amber number on ask ida", "small chat"],
     explain: {
       title: "Ask IDA: the bubble at the bottom right",
-      body: "Ask IDA is on every page, in a corner the page keeps clear. Press it and a small chat opens above it. Ask where something is or how it works, in your own words, or ask IDA to do something. IDA Basic answers and guides for free; IDA Advanced does the work and uses your AI usage, and IDA asks before it sends, posts or charges anything. Press the bubble again to close the small chat. On a phone the chat opens as the whole screen.",
+      body: "Ask IDA is on every page, in a corner the page keeps clear. The amber number on it counts everything waiting for your OK. Press it and the bigger panel opens on the right; the page narrows beside it, so nothing is covered. Ask where something is or how it works, in your own words, or ask IDA to do something. IDA Basic answers and guides for free; IDA Advanced does the work and uses your AI usage, and IDA asks before it sends, posts or charges anything. On a phone, the Ask IDA tab at the bottom opens the chat as the whole screen, with the same number.",
       targetSelector: '[data-tour="ask-argus-bubble"]',
       placement: "left",
     },
     onPage: [
       {
-        title: "The small chat",
-        body: "Its dark top says Ask IDA, with three buttons: Panel docks the chat on the right, Full page opens the full chat page, and Close puts it away. Each answer says where IDA sent the work, like IDA asked OLIVER, in that product's color.",
+        title: "The panel's top",
+        body: "Its dark top says Ask IDA and the name of the chat that is open. Open full chat opens the full chat page with the same chat; Close puts the panel away and the bubble comes back. Each answer says where IDA sent the work, like IDA asked OLIVER, in that product's color. If you would rather have a small chat above the bubble first, turn on Open a small chat first in Settings > IDA > How IDA works for you.",
         targetSelector: '[data-tour="ask-argus-panel"], [data-tour="ask-argus-bubble"]',
         placement: "left",
-        whenMissing: "Press the Ask IDA bubble at the bottom right to open the small chat. Press Next.",
+        whenMissing: "Press the Ask IDA bubble at the bottom right to open the panel. Press Next.",
       },
     ],
     doIt: [
@@ -67,22 +75,22 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
   },
   {
     id: "askida.panel",
-    label: "The side panel",
+    label: "The bigger panel",
     sectionLabel: ASK_IDA_SECTION,
-    keywords: ["ask ida panel", "side panel", "dock the chat", "see my chats", "chat beside the page"],
+    keywords: ["ask ida panel", "side panel", "bigger panel", "dock the chat", "see my chats", "chat beside the page", "recent chats", "hide the list"],
     explain: {
-      title: "Panel: see a bit more",
-      body: "Press Panel at the top of the small chat. The same chat docks on the right and the page narrows beside it, so nothing is covered and you can keep working. At the top, This chat, Chats and Projects switch what the panel lists: This chat shows your projects and recent chats, Chats every chat, Projects every project with its chats. + New chat starts another. Full page opens the full chat page; Close puts the chat back in the bubble. On a phone the panel takes the whole screen.",
-      targetSelector: '[data-tour="ida-panel-button"], [data-tour="ask-argus-panel"], [data-tour="ask-argus-bubble"]',
+      title: "The bigger panel: the chat, recent chats and projects",
+      body: "The panel sits on the right and the page narrows beside it, so you can keep working. Under its top, Recent, Chats, Projects and Needs you switch what it lists: Recent shows two projects and your three newest chats (All chats opens the full chat page), Chats every chat, Projects every project with its chats, and Needs you everything waiting for your OK. + New chat starts another. Hide the list gives the chat the full height; Show the list brings it back. On a phone the chat is the whole screen and Chats at its top left opens the list.",
+      targetSelector: '[data-tour="ask-argus-panel"], [data-tour="ask-argus-bubble"]',
       placement: "left",
     },
     onPage: [
       {
-        title: "This chat, Chats, Projects",
-        body: "Click a chat to open it here. Click a project to open its newest chat; under Projects, + New chat here starts a chat in that project, and + New project makes a new folder.",
+        title: "Recent, Chats, Projects, Needs you",
+        body: "Click a chat to open it here. Click a project to open its newest chat; under Projects, + New chat here starts a chat in that project, and + New project makes a new folder. Under Needs you, each thing waiting has its quick answers, like Allow once or Send them, and Review opens it.",
         targetSelector: '[data-tour="ida-panel-lists"], [data-tour="ask-argus-panel"]',
         placement: "left",
-        whenMissing: "Open Ask IDA and press Panel to see the lists. Press Next.",
+        whenMissing: "Open Ask IDA with the bubble at the bottom right to see the lists. Press Next.",
       },
     ],
     doIt: [
@@ -95,19 +103,19 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
         placement: "left",
       },
       {
-        targetSelector: '[data-tour="ida-panel-button"]',
-        advance: "click",
+        targetSelector: '[data-tour="ida-panel-lists"], [data-tour="ask-argus-panel"]',
+        advance: "next",
         waitForMs: 6000,
-        title: "Dock it",
-        body: "Press Panel. The chat moves to the right side and the page narrows beside it.",
+        title: "Switch the list",
+        body: "Press Chats, then Projects, then Needs you, to see what each lists. Press Hide the list, then Show the list. Press Next.",
         placement: "left",
       },
       {
-        targetSelector: '[data-tour="ida-panel-lists"], [data-tour="ask-argus-panel"]',
+        targetSelector: '[data-tour="ida-full-chat"], [data-tour="ask-argus-panel"]',
         advance: "next",
         waitForMs: 4000,
-        title: "Switch the list",
-        body: "Press Chats, then Projects, to see what each lists. Press Close at the top to put the chat back in the bubble. Press Finish when you're done.",
+        title: "Open full chat, or Close",
+        body: "Open full chat at the top opens the full chat page with this chat. Close puts the panel away and the bubble comes back. Press Finish when you're done.",
         placement: "left",
       },
     ],
@@ -117,17 +125,23 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
     label: "The full chat page",
     sectionLabel: ASK_IDA_SECTION,
     route: PAGE,
-    keywords: ["ask ida full page", "full chat page", "all my chats", "where this went", "which product did the work", "ai assistant", "ai projects and chat", "argus ai"],
+    keywords: ["ask ida full page", "full chat page", "open full chat", "all my chats", "search chats", "find a chat", "which product did the work", "ai assistant", "ai projects and chat", "argus ai", "project strip"],
     explain: {
       title: "Ask IDA's full page",
-      body: "Ask IDA at the top of the left rail opens the full chat page, the same chat as the bubble and the panel. On the left, + New chat, your projects and your chats; in the middle, the conversation; on the right, Where this went: IDA, then each product it sent part of your request to, in that product's color, with where it stands. On a smaller screen the three parts stack.",
+      body: "Ask IDA at the top of the left rail, or Open full chat in the panel, opens the full chat page, the same chat as the bubble and the panel. On the left, + New chat, Search chats, Needs you, your projects and your chats; in the middle, the conversation; on the right, How IDA did this. On a smaller screen the three parts stack.",
       targetSelector: '[data-tour="rail-ask-ida"]',
       placement: "right",
     },
     onPage: [
       {
+        title: "Search chats",
+        body: "Type a few words to find a chat by its name or by what was asked in it. It searches your own chats on this device, so it uses no AI usage.",
+        targetSelector: '[data-tour="ida-search"], [data-tour="argus-chats"]',
+        placement: "right",
+      },
+      {
         title: "Your chats and projects",
-        body: "+ New chat starts a chat. Projects are folders you make for chats that belong together; click one to see Chats in it. Other chats are the rest, newest first.",
+        body: "+ New chat starts a chat. Projects are folders you make for chats that belong together; click one to see Chats in it. Other chats are the rest, newest first. In a project's chat, the line under its name shows the project's Instructions, Documents and Pinned things, with Edit the project.",
         targetSelector: '[data-tour="argus-chats"]',
         placement: "right",
       },
@@ -138,8 +152,8 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
         placement: "top",
       },
       {
-        title: "Where this went",
-        body: "Each product IDA sent work to, like SPARK for an email or ARION for a post, with Waiting for your OK, Done or Not done. Each line opens that item in its own product. If a request needs a product your business doesn't have, IDA says so plainly and links to that product's plans; nothing is bought in the chat.",
+        title: "How IDA did this",
+        body: "Where this went: each product IDA sent work to, like SPARK for an email or ARION for a post, with Waiting for your OK, Done or Not done; each line opens that item in its own product. Under it, what IDA looked at, what this chat used and the rules IDA followed. If a request needs a product your business doesn't have, IDA says so plainly and links to that product's plans; nothing is bought in the chat.",
         targetSelector: '[data-tour="ida-routing"]',
         placement: "left",
       },
@@ -182,8 +196,100 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 4000,
         title: "Read it, change it, then say yes",
-        body: "The draft comes back in the chat, and Where this went shows ARION. Ask for any change in your own words. Nothing is posted until you say yes; then it goes to Social Hub, where you pick when it goes out.",
+        body: "The draft comes back in the chat, and How IDA did this shows ARION under Where this went. Ask for any change in your own words. Nothing is posted until you say yes; then it goes to Social Hub, where you pick when it goes out.",
         placement: "left",
+      },
+    ],
+  },
+  {
+    id: "askida.needs",
+    label: "Needs you",
+    sectionLabel: ASK_IDA_SECTION,
+    route: NEEDS,
+    keywords: ["needs you", "waiting for my ok", "approvals", "what is waiting for me", "approve", "held emails", "drafts to approve", "amber number"],
+    explain: {
+      title: "Needs you: everything waiting for your OK",
+      body: "Needs you, at the top of the full chat's left column (and in the panel), lists everything waiting for your OK in one place: what IDA asked in your chats, your agents' drafts and the workflow sends held for you. The amber number on the bubble counts them. Answer each one here; the chat it came from shows your answer too. The same items are on Home (IDA, this morning) and in Automations > Workflows > Needs you.",
+      targetSelector: '[data-tour="ida-needs"], [data-tour="rail-ask-ida"]',
+      placement: "right",
+    },
+    onPage: [
+      {
+        title: "Who it came from",
+        body: "All, From your chats, From your agents and From workflows narrow the list. Each card says its product, where it came from and when.",
+        targetSelector: '[data-ida-needs-filters], [data-tour="ida-needs"]',
+        placement: "bottom",
+      },
+      {
+        title: "Answer it here",
+        body: "A chat's request has Allow once, Always allow (when it can), Change something and No, and Open the chat. An agent's draft has Review and approve, which opens it where you approve or change it. A workflow's held emails have Send them and Don't send. Back to the chat at the top goes back to your chat.",
+        targetSelector: '[data-ida-needs="page"], [data-tour="ida-needs"]',
+        placement: "top",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="ida-needs"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Open Needs you",
+        body: "Press Needs you on the left.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-ida-needs-filters], [data-ida-needs="page"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Read what is waiting",
+        body: "Press From your chats, then All. Read each card; nothing is sent until you press one of its buttons. This practice leaves them as they are. Press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-ida-back-to-chat], [data-ida-needs="page"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Back to the chat",
+        body: "Back to the chat at the top goes back to your chat. Press Finish when you're done.",
+        placement: "left",
+      },
+    ],
+  },
+  {
+    id: "askida.work",
+    label: "How IDA did this",
+    sectionLabel: ASK_IDA_SECTION,
+    route: PAGE,
+    keywords: ["how ida did this", "show work", "looked at", "what did ida read", "what did it cost", "what did this chat use", "rules ida followed", "where this went", "why did it ask me"],
+    explain: {
+      title: "How IDA did this: IDA shows its work",
+      body: "On the right of the full chat, How IDA did this answers what IDA did, what it read, what it used and why it asked you. Where this went: each product IDA sent work to, with where it stands. What IDA looked at: each page, report or list IDA read, with Open. What this chat used: IDA Basic answers (free) and IDA Advanced jobs with their share of this month's AI usage. Rules IDA followed: the What IDA may do lines this chat touched, with a link to Settings > IDA. Each answer that read something also says Looked at, with Show work to open the list under it.",
+      targetSelector: '[data-tour="ida-routing"]',
+      placement: "left",
+    },
+    onPage: [
+      {
+        title: "Show work on an answer",
+        body: "Under an answer, Looked at says what IDA read. Show work opens the list, each with Open; Hide work closes it. On a phone, Show work opens its own screen with Back.",
+        targetSelector: '[data-ida-looked], [data-tour="argus-do-message"], [data-tour="argus-message"]',
+        placement: "top",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="ida-routing"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Read How IDA did this",
+        body: "Open a chat where IDA did something, then read the four parts on the right: Where this went, What IDA looked at, What this chat used and Rules IDA followed. Press Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-ida-show-work], [data-tour="ida-routing"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Show work",
+        body: "Press Show work under an answer to see what it read, then Hide work. Press Finish when you're done.",
+        placement: "top",
       },
     ],
   },
@@ -268,6 +374,6 @@ export const ASK_IDA_JOURNEY: Journey = {
   interactiveId: "journey_ask_ida_interactive_v1",
   tourTitle: "Ask IDA: Tour",
   interactiveTitle: "Ask IDA: Self Guided",
-  oneLiner: "The bubble, the side panel, the full page, projects, and asking IDA to do it",
+  oneLiner: "The bubble, the bigger panel, the full chat, Needs you, how IDA did it, projects, and asking IDA to do it",
   steps: [...ASK_IDA_STEPS, ...ARGUS_DO_STEPS],
 };

@@ -220,6 +220,23 @@ export interface Chat {
    * Absent on a chat whose messages are kept in this document.
    */
   do_conversation_id?: string | null;
+  /**
+   * The questions asked in a doer chat, newest last (at most ASKS_KEPT, each clipped to ASK_KEPT_CHARS): its
+   * words live on the server, so Search chats (Ask IDA v2 question 5) finds the chat by them on this
+   * device without asking the server or a model. Absent on older chats (their name still matches).
+   */
+  asks?: string[];
+}
+
+/** How many of a doer chat's questions are kept for Search chats, and how long each may be. */
+export const ASKS_KEPT = 12;
+export const ASK_KEPT_CHARS = 200;
+
+/** A doer chat's kept questions with one more (the newest last, the oldest dropped). PURE. */
+export function keepAsk(asks: readonly string[] | undefined, asked: string | null | undefined): string[] | undefined {
+  const q = String(asked || "").trim().replace(/\s+/g, " ").slice(0, ASK_KEPT_CHARS);
+  if (!q) return asks ? [...asks] : undefined;
+  return [...(asks || []).filter((a) => a !== q), q].slice(-ASKS_KEPT);
 }
 
 export interface PinnedThing { kind: ContextKind | "link"; id: string; title: string; route: string | null }
@@ -339,6 +356,7 @@ export function newChat(state: AskArgusState, opts: { id: string; now: string; c
     context: opts.context || null, messages: [], created_at: opts.now, updated_at: opts.now,
     ...(opts.via ? { via: opts.via } : {}),
     ...(opts.doer ? { do_conversation_id: null } : {}),
+    ...(opts.doer && opts.title ? { asks: keepAsk(undefined, opts.title) } : {}),
   };
   return { ...state, chats: [chat, ...state.chats] };
 }
@@ -360,7 +378,10 @@ export function touchChat(state: AskArgusState, chatId: string, now: string = is
   if (!state.chats.some((x) => x.id === chatId)) return state;
   return {
     ...state,
-    chats: state.chats.map((x) => (x.id !== chatId ? x : { ...x, updated_at: now, ...(x.title === "New chat" && asked ? { title: chatTitleFrom(null, asked) } : {}) })),
+    chats: state.chats.map((x) => (x.id !== chatId ? x : {
+      ...x, updated_at: now, ...(x.title === "New chat" && asked ? { title: chatTitleFrom(null, asked) } : {}),
+      ...(asked && isDoChat(x) ? { asks: keepAsk(x.asks, asked) } : {}),
+    })),
   };
 }
 

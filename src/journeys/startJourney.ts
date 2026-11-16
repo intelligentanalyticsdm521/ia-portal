@@ -169,7 +169,7 @@ const STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 3000,
         title: "Ask it anything about where things are",
-        body: "Type a question, like how do I create an email campaign, and press the arrow. It starts a new chat. Close puts it away; Panel and Full page make it bigger. Press Finish when you're done.",
+        body: "Type a question, like how do I create an email campaign, and press the arrow. It starts a new chat in the panel beside the page. Close puts it away; Open full chat opens the full chat page. Press Finish when you're done.",
         placement: "left",
       },
     ],

@@ -1,0 +1,177 @@
+// idaWork.ts - "How IDA did this" (Ask IDA v2, MOCKUP_IDA_CHAT_2026-11-16 question 4, built with its
+// Recommended answer "All of it" on 16 Nov 2026; Brandon may change it).
+//
+//   Where this went     lib/idaRouting.ts (unchanged), the column's first part
+//   What IDA looked at  every page, report or list IDA read to answer, with Open when IDA named its page
+//                       (LUMEN's sources part `items` since 16 Nov 2026; an older answer's "From: a, b"
+//                       line is read name by name, with no Open); "No web pages were used in this chat."
+//   What this chat used IDA Basic answers (free: the help answers given on this device and the server's
+//                       answers that used none of the month) and IDA Advanced jobs with their share of the
+//                       month. Never credits.
+//   Rules IDA followed  the What IDA may do lines this chat touched (a card's kind, a done part's kind),
+//                       with each line's mode: Always, Ask first or Never on its own
+//   The answer's line   "Looked at: ... Show work" on each answer that read something
+//
+// Nothing here asks a server or a model: it reads the turns the chat already has. PURE.
+import type { Part, PermissionMode, PermissionRule, SourceItem } from "./argusDo";
+import { DEFAULT_MODES, KIND_LABELS } from "./argusDo";
+import { PRODUCT_NAMES, ROUTED_PRODUCTS, productOfHref, type RoutedProduct } from "./idaRouting";
+
+export interface LookedItem {
+  /** The thing read, as IDA names it ("SPARK > Sales forecast"). */
+  source: string;
+  /** Its page in the Portal, when IDA said which one. */
+  href: string | null;
+  label: string | null;
+  /** The product it belongs to (its dot's color), when it can be told. */
+  product: RoutedProduct | null;
+  /** A web page (only the full page's kept answers can have one). */
+  web?: boolean;
+}
+
+/** The product a source name or its page belongs to: the page first, then a product named in the words. PURE. */
+export function productOfSource(source: string, href: string | null = null): RoutedProduct | null {
+  const byHref = productOfHref(href);
+  if (byHref) return byHref;
+  const s = String(source || "");
+  const first = s.split(/[\s>]+/)[0]?.toLowerCase() || "";
+  if ((ROUTED_PRODUCTS as readonly string[]).includes(first)) return first as RoutedProduct;
+  const named = /\((ARION|SPARK|OLIVER|STELLA|ARGUS|FORGE)\)/.exec(s);
+  return named ? (named[1].toLowerCase() as RoutedProduct) : null;
+}
+
+/** What one IDA turn read: its sources part's items, or the names on its "From: ..." line. PURE. */
+export function lookedAtOfParts(parts: readonly Part[]): LookedItem[] {
+  const out: LookedItem[] = [];
+  for (const p of parts) {
+    if (p.type !== "sources") continue;
+    const items: SourceItem[] = p.items && p.items.length
+      ? p.items
+      : p.text.replace(/^From:\s*/i, "").split(/,\s+/).map((x) => x.trim()).filter(Boolean).map((source) => ({ source, href: null, label: null }));
+    for (const it of items) {
+      const have = out.find((x) => x.source === it.source);
+      if (have) { if (!have.href && it.href) Object.assign(have, { href: it.href, label: it.label, product: have.product || productOfSource(it.source, it.href) }); continue; }
+      out.push({ source: it.source, href: it.href, label: it.label, product: productOfSource(it.source, it.href) });
+    }
+  }
+  return out;
+}
+
+/** A kept answer's "Sources" (the full page's research answers) as looked-at items. PURE. */
+export function lookedAtOfSources(sources: ReadonlyArray<{ title: string; url: string | null; route: string | null; kind: string }> | null | undefined): LookedItem[] {
+  return (sources || []).filter((s) => s && s.title).map((s) => ({
+    source: s.title, href: s.route || null, label: null, product: productOfSource(s.title, s.route || null), ...(s.kind === "web" ? { web: true } : {}),
+  }));
+}
+
+/** Every thing a chat read, once each, in the order first read (a later turn naming a page fills it in). PURE. */
+export function chatLookedAt(turns: ReadonlyArray<{ from: string; parts?: readonly Part[] }>): LookedItem[] {
+  const out: LookedItem[] = [];
+  for (const t of turns) {
+    if (t.from !== "argus" || !t.parts) continue;
+    for (const it of lookedAtOfParts(t.parts)) {
+      const have = out.find((x) => x.source === it.source);
+      if (!have) out.push({ ...it });
+      else if (!have.href && it.href) Object.assign(have, { href: it.href, label: it.label });
+    }
+  }
+  return out;
+}
+
+/** "A, B and C". */
+function andList(words: readonly string[]): string {
+  if (words.length <= 1) return words.join("");
+  return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+}
+
+/**
+ * The line on an answer: "Looked at: SPARK > Sales forecast, OLIVER > Invoices" (up to three things), else
+ * "Looked at: 4 things in STELLA, OLIVER, SPARK and ARION" (the mockup's two forms). null: it read nothing. PURE.
+ */
+export function lookedLine(items: readonly LookedItem[]): string | null {
+  if (!items.length) return null;
+  if (items.length <= 3) return `Looked at: ${items.map((i) => i.source).join(", ")}`;
+  const products = [...new Set(items.map((i) => i.product).filter((p): p is RoutedProduct => !!p))].map((p) => PRODUCT_NAMES[p]);
+  return products.length ? `Looked at: ${items.length} things in ${andList(products)}` : `Looked at: ${items.length} things`;
+}
+
+// -- What this chat used ---------------------------------------------------------------------------------
+
+export interface ChatUsage {
+  /** IDA Basic answers: free. */
+  freeAnswers: number;
+  /** IDA Advanced: answers that used some of the month. */
+  advancedAnswers: number;
+  /** Their share of this month's AI usage, in percent; null when it can't be told. */
+  ofMonth: number | null;
+}
+
+/**
+ * A doer chat's use: the server's count (the conversation's usage, kept up by lib/argusDoStore.ts addUsage)
+ * plus the free help answers given on this device. null server count (an older server): the help answers
+ * only, and the share not known. PURE.
+ */
+export function chatUsage(entries: ReadonlyArray<{ from: string }>, server: ChatUsage | null): ChatUsage {
+  const help = entries.filter((e) => e.from === "help").length;
+  if (!server) return { freeAnswers: help, advancedAnswers: 0, ofMonth: null };
+  return { freeAnswers: server.freeAnswers + help, advancedAnswers: server.advancedAnswers, ofMonth: server.ofMonth };
+}
+
+/** A chat whose answers are kept in the chats document: an answer with credits is IDA Advanced. PURE. */
+export function keptChatUsage(messages: ReadonlyArray<{ from: string; credits?: number | null }>): ChatUsage {
+  const answers = messages.filter((m) => m.from === "argus");
+  const paid = answers.filter((m) => Number(m.credits) > 0).length;
+  return { freeAnswers: answers.length - paid, advancedAnswers: paid, ofMonth: paid ? null : 0 };
+}
+
+/** "about 0.4%", "less than 0.1%", or "some" when the share can't be told. PURE. */
+export function shareWordsOf(ofMonth: number | null): string {
+  if (ofMonth === null || !Number.isFinite(ofMonth)) return "some";
+  if (ofMonth <= 0) return "none";
+  if (ofMonth < 0.1) return "less than 0.1%";
+  return `about ${Math.round(ofMonth * 10) / 10}%`;
+}
+
+/** The two lines: "IDA Basic · 2 answers, free" and "IDA Advanced · 3 jobs, about 0.4% of this month's AI usage". PURE. */
+export function usageLines(u: ChatUsage): { basic: string; advanced: string } {
+  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  const share = shareWordsOf(u.ofMonth);
+  return {
+    basic: `IDA Basic · ${n(u.freeAnswers, "answer", "answers")}, free`,
+    advanced: u.advancedAnswers === 0
+      ? "IDA Advanced · no jobs yet, nothing used"
+      : `IDA Advanced · ${n(u.advancedAnswers, "job", "jobs")}, ${share === "some" ? "some" : share} of this month's AI usage`,
+  };
+}
+
+// -- Rules IDA followed ----------------------------------------------------------------------------------
+
+/** The mode in the column's words (the mockup's "Never on its own"). */
+export const RULE_MODE_WORDS: Readonly<Record<PermissionMode, string>> = Object.freeze({ always: "Always", ask: "Ask first", never: "Never on its own" });
+
+export interface RuleLine { kind: string; label: string; mode: PermissionMode; words: string }
+
+/** The What IDA may do kinds a chat touched (its cards and its done work), once each, in order. PURE. */
+export function kindsOfTurns(turns: ReadonlyArray<{ from: string; parts?: readonly Part[] }>): string[] {
+  const out: string[] = [];
+  for (const t of turns) {
+    if (t.from !== "argus" || !t.parts) continue;
+    for (const p of t.parts) {
+      const k = p.type === "permission" ? p.request.kind : p.type === "done" ? p.kind || "" : "";
+      if (k && !out.includes(k)) out.push(k);
+    }
+  }
+  return out;
+}
+
+/** Each kind with its rule as the business has it (GET /argus/do/permissions), else the default. PURE. */
+export function rulesFollowed(kinds: readonly string[], rules: readonly PermissionRule[] | null): RuleLine[] {
+  return kinds.map((kind) => {
+    const r = (rules || []).find((x) => x.kind === kind) || null;
+    const mode: PermissionMode = r?.mode || DEFAULT_MODES[kind] || "ask";
+    const label = r?.label || KIND_LABELS[kind] || kind;
+    // "Turn helpers on or off (follow-ups, reminders)" reads as its first part in the column.
+    const short = label.replace(/\s*\([^)]*\)\s*$/, "");
+    return { kind, label: short, mode, words: `${short}: ${RULE_MODE_WORDS[mode]}` };
+  });
+}

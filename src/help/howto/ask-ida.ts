@@ -1,89 +1,105 @@
 import type { HelpTopic } from "./types";
 
-// Words read 11 Nov 2026 from the built Ask IDA chat (approved mockup
-// walks/MOCKUP_ASK_IDA_CHAT_2026-11-10.html; Brandon 11 Nov 2026: "Approved"):
-// src/lib/askIda.ts (the names, the buttons, the lists, IDA Basic and IDA Advanced),
-// src/lib/idaRouting.ts (IDA asked / IDA sent this to, the statuses, a product the business
-// does not have), src/components/argus/ArgusChatbot.tsx and AskArgusPanel.tsx (the bubble,
-// the small chat, the side panel), src/components/ida/IdaParts.tsx (Where this went) and
-// src/pages/argus/AskArgusPage.tsx (the full page). Its Tour and Self Guided are Ask IDA's
-// walkthrough (journeys/askIdaJourney.ts). It takes in the old "Ask ARGUS and Projects"
+// Words read 16 Nov 2026 from the built Ask IDA v2 (MOCKUP_IDA_CHAT_2026-11-16, built with each question's
+// Recommended answer): src/lib/askIda.ts (the names, the buttons, the lists, IDA Basic and IDA Advanced,
+// Needs you, How IDA did this, Search chats, the small chat switch), src/lib/idaRouting.ts (IDA asked /
+// IDA sent this to, the statuses, a product the business does not have), src/components/argus/ArgusChatbot.tsx
+// and AskArgusPanel.tsx (the bubble, the bigger panel, the phone), src/components/ida/IdaNeedsYou.tsx and
+// IdaWork.tsx (Needs you, Show work, How IDA did this) and src/pages/argus/AskArgusPage.tsx (the full chat).
+// v1's words (11 Nov 2026) are replaced: the small chat, Panel and Full page. Its Tour and Self Guided are
+// Ask IDA's walkthrough (journeys/askIdaJourney.ts). It takes in the old "Ask ARGUS and Projects"
 // (ask-argus-projects, help/topics.ts MERGED_TOPICS).
 export const TOPIC: HelpTopic = {
   id: "ask-ida",
   group: "ida",
-  title: "Ask IDA: the bubble, the side panel and the full page",
-  short: "Ask IDA, chats and projects",
+  title: "Ask IDA: the bubble, the bigger panel and the full chat",
+  short: "Ask IDA, chats, projects and Needs you",
   answer:
-    "Ask IDA is one chat in three sizes: the bubble at the bottom right of every page opens a small chat, Panel docks it on the right beside the page, and Full page opens the full chat page ({path}, at the top of the left rail) with your projects and chats on the left and Where this went on the right. IDA Basic answers and guides for free; IDA Advanced does the work and uses your AI usage. Projects are folders you make for chats that belong together.",
-  learn: "To learn the three sizes of the chat, projects and Where this went:",
+    "Ask IDA is one chat in every size: the bubble at the bottom right of every page opens the bigger panel beside the page, and Open full chat opens the full chat page ({path}, at the top of the left rail) with Search chats, Needs you, your projects and chats on the left and How IDA did this on the right. Needs you lists everything waiting for your OK. IDA Basic answers and guides for free; IDA Advanced does the work and uses your AI usage. Projects are folders you make for chats that belong together.",
+  learn: "To learn the bubble, the bigger panel, the full chat, Needs you, How IDA did this and projects:",
   path: ["Ask IDA"],
   open: { label: "Open Ask IDA", route: "/app/services/argus_chat?view=chats" },
-  tour: ["askida.bubble", "askida.panel", "askida.page", "askida.projects"],
-  selfGuided: ["askida.bubble", "askida.panel", "askida.page", "askida.projects"],
+  tour: ["askida.bubble", "askida.panel", "askida.page", "askida.needs", "askida.work", "askida.projects"],
+  selfGuided: ["askida.bubble", "askida.panel", "askida.page", "askida.needs", "askida.work", "askida.projects"],
+  // Fourteen ways to ask at most (test/ask-argus-help-index.test.mjs); "where is ai projects and chat" and
+  // "full chat page" are the full chat page's own entry's (help/helpTerms.ts argus_chat).
   asks: [
     "what is ask ida",
     "how do I ask ida a question",
-    "open the side panel",
-    "full chat page",
+    "open full chat",
     "where are my chats",
-    "make a project",
+    "search my chats",
+    "what is needs you",
+    "what is waiting for my ok",
+    "how did ida do this",
     "how do I start a project",
+    "make a project",
     "where are my documents in a project",
     "archive a project",
-    "what does where this went mean",
     "which product did the work",
-    "what is ida basic",
-    "where is ai projects and chat",
     "what is ask argus",
   ],
-  minutes: 5,
-  updated: "2026-11-11",
+  minutes: 6,
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What it is",
       text: [
         "IDA is the AI you talk to. It reads what you ask, sends each part to the product that does that kind of work, and shows you where it went: ARION for the website, social posts, SEO, your Google profile, reviews and ads; SPARK for customers, email and text campaigns, journeys and leads; OLIVER for quotes and proposals, jobs, invoices, payments and booking; STELLA for your books, bank activity, expenses and reports; ARGUS for automations, watches and alerts.",
-        "It is one chat in three sizes, and the same chat follows you from the bubble to the panel to the full page.",
+        "It is one chat in every size, and the same chat follows you from the panel to the full chat and to your phone.",
         "IDA Basic answers where things are and how they work, and questions about your own setup, for free. IDA Advanced does the work (drafts, sends, schedules) and uses your AI usage. IDA asks before it sends, posts or charges anything.",
       ],
     },
     {
-      heading: "Steps: the bubble and the small chat",
+      heading: "Steps: the bubble and the bigger panel",
       steps: [
-        "Press Ask IDA at the bottom right of any page. A small chat opens above it. The bubble sits in a corner the page keeps clear, so it never covers a list or a button, and it steps aside while a window is open.",
-        "Type your question and press the arrow (or Enter). Your first question starts a new chat, named from it.",
+        "Press Ask IDA at the bottom right of any page. The bigger panel opens on the right and the page narrows beside it; nothing is covered, so you can keep working. The bubble sits in a corner the page keeps clear and steps aside while a window is open.",
+        "The amber number on the bubble counts everything waiting for your OK.",
+        "Type your question and press the arrow (or Enter). Your first question starts a new chat, named from it. The panel's top shows the chat's name.",
         "Each answer says where IDA sent the work, in that product's color: IDA asked OLIVER when it only looked something up, or IDA sent this to with a card for each product and where it stands, like Waiting for your OK.",
         "When IDA is about to do something, its card has Allow once, Always allow, Change something and No. Nothing happens until you press one.",
-        "Press the bubble again, or Close at the top, to put the small chat away. On a phone the small chat is the whole screen; Close puts it away.",
+        "An answer that read something says Looked at, with Show work: it opens what IDA read, each with Open, and how much of this month's AI usage the chat has used so far.",
+        "Recent, Chats, Projects and Needs you under the top switch what the panel lists. Recent shows two projects and your three newest chats, with All chats to open the full chat page; Chats shows every chat; Projects every project with its chats (+ New chat here starts one in it, + New project makes a folder); Needs you everything waiting for your OK.",
+        "Hide the list gives the chat the full height of the panel; Show the list brings it back. + New chat starts another chat.",
+        "Open full chat opens the full chat page with this chat. Close puts the panel away and the bubble comes back.",
+        "Would you rather have a small chat above the bubble first, as it was before? Turn on Open a small chat first in Settings > IDA > How IDA works for you. Its top has Panel, Open full chat and Close.",
       ],
     },
     {
-      heading: "Steps: the side panel",
+      heading: "Steps: the full chat",
       steps: [
-        "In the small chat, press Panel at the top. The chat docks on the right and the page narrows beside it; nothing is covered, so you can keep working on the page.",
-        "This chat, Chats and Projects at the top of the panel switch what it lists. This chat shows your projects and your recent chats; Chats shows every chat, newest first; Projects shows every project with how many chats it holds.",
-        "Click a chat to open it in the panel. Under Projects, click a project to see its chats, and + New chat here to start a chat in it. + New project makes a new folder.",
-        "+ New chat at the top right of the panel starts another chat.",
-        "Full page opens the full chat page with this chat. Close puts the chat back in the bubble.",
-      ],
-    },
-    {
-      heading: "Steps: the full chat page",
-      steps: [
-        "Press Ask IDA at the top of the left rail, or Full page in the small chat or the panel.",
-        "On the left: + New chat, your Projects, + New project, Chats in the project you have open, and Other chats.",
-        "In the middle: the conversation. The quick asks above the box, like Who owes me money?, send their words. The line under the box says how much of this month's IDA Advanced usage is used.",
-        "On the right: Where this went. IDA, then each product it sent part of your request to, in that product's color, with Waiting for your OK, Done or Not done. Each line opens that item in its own product.",
+        "Press Ask IDA at the top of the left rail, or Open full chat in the panel.",
+        "On the left: + New chat, Search chats, Needs you with its number, your Projects, + New project, Chats in the project you have open, and Other chats.",
+        "Search chats finds a chat by its name or by what was asked in it. It searches your own chats on this device, so it uses no AI usage.",
+        "In the middle: the conversation. In a project's chat, the line under its name shows the project's Instructions, Documents and Pinned things, with Edit the project. The quick asks above the box, like Who owes me money?, send their words. The line under the box says how much of this month's IDA Advanced usage is used.",
+        "On the right: How IDA did this. Where this went lists IDA, then each product it sent part of your request to, in that product's color, with Waiting for your OK, Done or Not done; each line opens that item in its own product. What IDA looked at lists each page, report or list it read, with Open. What this chat used shows IDA Basic answers (free) and IDA Advanced jobs with their share of the month. Rules IDA followed lists the What IDA may do lines this chat touched, with a link to Settings > IDA.",
         "Panel at the top of the chat goes back to the page you were on with this chat docked beside it.",
-        "On a smaller screen the three parts stack in one column: the chats, the conversation, then Where this went.",
+        "On a smaller screen the three parts stack in one column: the chats, the conversation, then How IDA did this.",
+      ],
+    },
+    {
+      heading: "Steps: Needs you",
+      steps: [
+        "Needs you lists everything waiting for your OK: what IDA asked in your chats, your agents' drafts, and workflow sends held for you. It is in the panel, on the full chat's left, and on your phone.",
+        "On the full chat, All, From your chats, From your agents and From workflows narrow the list.",
+        "A chat's request has Allow once, Always allow (when it can), Change something and No, and Open the chat. The chat it came from shows your answer too.",
+        "An agent's draft has Review and approve, which opens it where you approve or change it. A workflow's held emails have Send them and Don't send, and Open the workflow.",
+        "Back to the chat goes back to your chat. The same items are on Home (IDA, this morning, with Open Needs you) and in Automations > Workflows > Needs you.",
+      ],
+    },
+    {
+      heading: "Steps: on a phone",
+      steps: [
+        "There is no floating bubble on a phone: the Ask IDA tab at the bottom opens the chat as the whole screen, and carries the same amber number.",
+        "Chats at the top left opens one list: + New chat, Search chats, Needs you, your projects and your chats. Tap a chat to open it.",
+        "Show work under an answer opens How IDA did this on its own screen; Back returns to the chat.",
       ],
     },
     {
       heading: "Steps: projects",
       steps: [
         "A project is a plain folder you make yourself for chats that belong together, like Winter snow routes. None are made for you.",
-        "Press + New project on the left of the full page. Type a name. Instructions are optional: they go with every question asked in the project. Press Save.",
+        "Press + New project on the left of the full chat. Type a name. Instructions are optional: they go with every question asked in the project. Press Save.",
         "Once it is saved, Edit adds documents (a PDF, a Word document (.docx), or a text, Markdown or CSV file, up to 10 MB) that IDA reads whenever you work in the project.",
         "To put a chat in a project, open the chat and pick the project in the Project box at its top, or No project to take it out.",
         "Edit, archive or delete projects opens the list: Archive puts a project away (Restore brings it back) and Delete removes it; its chats stay, under Other chats.",
@@ -98,7 +114,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Your chats on every device",
       text: [
-        "Your chats are kept with your account, so a chat started on your phone is in the list on your computer. The bubble, the panel and the full page open the chat you were last in.",
+        "Your chats are kept with your account, so a chat started on your phone is in the list on your computer. The panel and the full chat open the chat you were last in.",
       ],
     },
   ],

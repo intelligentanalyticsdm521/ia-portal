@@ -27,7 +27,7 @@
  * case somebody is shown three sentences one more time.
  *
  * ── ONE LIST, TWO REPOS ───────────────────────────────────────────────────
- * platform-api/lib/userPreferences.js holds the same two keys and the same two
+ * platform-api/lib/userPreferences.js holds the same keys and the same
  * defaults, and a test in each repo asserts the lists match. A key added on one
  * side only would save nothing, quietly, forever.
  */
@@ -40,6 +40,12 @@ export const PREFERENCE_DEFAULTS = {
   "tutorials.welcomeWalkthrough": true,
   /** The builder's welcome box, on every builder open. */
   "tutorials.builderTips": true,
+  /**
+   * Ask IDA (MOCKUP_IDA_CHAT_2026-11-16, question 1): the bubble opens the bigger panel. ON keeps the small
+   * chat (380 x 600) as the first step, as it was until 16 Nov 2026; retiring it needs Brandon's yes, so it
+   * stays behind this switch (Settings > IDA > How IDA works for you). Off unless the person turns it on.
+   */
+  "askIda.smallChatFirst": false,
 } as const;
 
 export type PreferenceKey = keyof typeof PREFERENCE_DEFAULTS;

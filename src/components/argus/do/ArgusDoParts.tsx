@@ -5,7 +5,8 @@
 //
 //   text         the answer's words, plain text as LUMEN sends it (numbered or bulleted lines laid out)
 //   link         "Open the forecast in Insights": opens the Portal page; the bubble stays open
-//   sources      "From: Insights > Sales forecast, ..."
+//   sources      "Looked at: Insights > Sales forecast, ... Show work" (Ask IDA v2, 16 Nov 2026, question 4:
+//                the "From: ..." line became this line; Show work opens each thing read, with Open)
 //   suggestions  a card each: Do it and Show me first, or Turn it on (each sends the item's ask)
 //   permission   the card: title, bullets, See it links, the usage and undo words, then
 //                Allow once | Always allow ... | Change something (opens a box) | No
@@ -34,7 +35,9 @@ import {
 import type { Answered, DoState } from "../../../lib/argusDoStore";
 import { PlaybookCardView } from "./ArgusDoCards";
 import { IDA_ACCENT, IdaOrb, RouteBlock } from "../../ida/IdaParts";
+import { ShowWork } from "../../ida/IdaWork";
 import { routesOfTurn } from "../../../lib/idaRouting";
+import { lookedAtOfParts } from "../../../lib/idaWork";
 
 const BTN = "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50";
 const PLAIN = `${BTN} border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
@@ -208,10 +211,16 @@ export interface ArgusDoPartsProps {
   /** The playbook cards answered (by card id) and the answer handler; without onCard a card is shown, not answerable. */
   cards?: DoState["cards"];
   onCard?: (cardId: string, answer: CardAnswer, words: string) => void;
+  /** The panel's Show work adds the chat's IDA Advanced use so far (percent of the month; null: not known). */
+  chatShare?: number | null;
+  /** The panel's Show work: "See it all in the full chat". */
+  onSeeAll?: (() => void) | null;
+  /** The phone: Show work opens its own screen. */
+  onShowWork?: (() => void) | null;
 }
 
 /** One IDA turn, part by part, beside IDA's orb, with where IDA routed it on top. */
-export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, onUndo, onOpen, cards = {}, onCard }: ArgusDoPartsProps) {
+export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, onUndo, onOpen, cards = {}, onCard, chatShare, onSeeAll, onShowWork }: ArgusDoPartsProps) {
   const hops = routesOfTurn(parts, answered, cards);
   const routed = new Set(hops.filter((h) => !h.lookup).map((h) => h.what));
   // The text, links, sources and suggestions sit in ARGUS's bubble; the cards stand on their own (as the mockup draws them).
@@ -232,7 +241,7 @@ export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, o
         ) : (
           <div key={gi} className="rounded-[14px_14px_14px_4px] border border-slate-200 bg-white px-3 py-2 text-[13px] leading-snug text-slate-800" data-chat-answer>
             <span className="sr-only">IDA: </span>
-            {g.parts.map(({ p, i }) => <BubblePart key={i} p={p} busy={busy} onAsk={onAsk} onOpen={onOpen} />)}
+            {g.parts.map(({ p, i }) => <BubblePart key={i} p={p} busy={busy} onAsk={onAsk} onOpen={onOpen} chatShare={chatShare} onSeeAll={onSeeAll} onShowWork={onShowWork} />)}
           </div>
         ))}
       </div>
@@ -240,7 +249,7 @@ export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, o
   );
 }
 
-function BubblePart({ p, busy, onAsk, onOpen }: { p: Part; busy: boolean; onAsk: (text: string) => void; onOpen?: (href: string) => void }) {
+function BubblePart({ p, busy, onAsk, onOpen, chatShare, onSeeAll, onShowWork }: { p: Part; busy: boolean; onAsk: (text: string) => void; onOpen?: (href: string) => void; chatShare?: number | null; onSeeAll?: (() => void) | null; onShowWork?: (() => void) | null }) {
   switch (p.type) {
     case "text":
       return <div className="mt-0.5" data-do-part="text"><DoText text={p.text} /></div>;
@@ -253,7 +262,7 @@ function BubblePart({ p, busy, onAsk, onOpen }: { p: Part; busy: boolean; onAsk:
         </div>
       );
     case "sources":
-      return <p className="mt-1 text-[11px] text-slate-500" data-do-part="sources">{p.text}</p>;
+      return <div data-do-part="sources"><ShowWork items={lookedAtOfParts([p])} chatShare={chatShare} onSeeAll={onSeeAll} onShow={onShowWork} /></div>;
     case "suggestions":
       return (
         <div className="mt-1 space-y-1.5" data-do-part="suggestions">

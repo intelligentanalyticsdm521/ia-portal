@@ -125,11 +125,13 @@ export function agentPageRedirect(agent: AgentKey, search: string): string | nul
 
 // ── AI Projects and Chat: /app/services/argus_chat?view= ─────────────────────
 
-export type ChatView = "new" | "chats" | "projects";
+// needs (Ask IDA v2, MOCKUP_IDA_CHAT_2026-11-16 question 3): everything waiting for your OK, in the middle.
+export type ChatView = "new" | "chats" | "projects" | "needs";
 export const CHAT_VIEWS: ReadonlyArray<{ key: ChatView; label: string }> = Object.freeze([
   { key: "new", label: "New chat" },
   { key: "chats", label: "Chats" },
   { key: "projects", label: "Projects" },
+  { key: "needs", label: "Needs you" },
 ] as Array<{ key: ChatView; label: string }>);
 
 export const ARGUS_CHAT_KEY = "argus_chat";

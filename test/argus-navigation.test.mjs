@@ -66,6 +66,8 @@ describe("1. the sections", () => {
     assert.equal(MENU.groups.flatMap((g) => g.items).some((i) => i.key === "argus_chat"), false);
     assert.deepEqual(CHAT_VIEWS.map((v) => chatViewRoute(v.key)), [
       "/app/services/argus_chat?view=new", "/app/services/argus_chat?view=chats", "/app/services/argus_chat?view=projects",
+      // Ask IDA v2 (16 Nov 2026, question 3): Needs you, everything waiting for your OK.
+      "/app/services/argus_chat?view=needs",
     ]);
     assert.match(read("src/components/IconRail.tsx"), /\{ key: "ida", label: "Ask IDA", tagline: "IDA", icon: PRODUCT_ICONS\.ida \}/);
     assert.match(read("src/components/AppShell.tsx"), /if \(key === "ida"\) return `\$\{ASK_IDA_ROUTE\}\?view=chats`;/);
@@ -222,7 +224,7 @@ describe("5. Projects: create, archive, restore, delete", () => {
   test("the page: New chat, Chats and Projects views; Projects lists archived ones apart with Restore; the picker hides them", () => {
     const page = read("src/pages/argus/AskArgusPage.tsx");
     assert.match(page, /const view = chatViewFrom\(params\.get\("view"\)\);/);
-    assert.match(page, /\{view === "projects" \? \(\s*<div className="min-h-0 flex-1 overflow-y-auto p-4">\s*<ProjectsView/);
+    assert.match(page, /\) : view === "projects" \? \(\s*<div className="min-h-0 flex-1 overflow-y-auto p-4">\s*<ProjectsView/);
     assert.match(page, /onArchive=\{\(p, archived\) => setState\(\(s\) => archiveProject\(s, p\.id, archived\)\)\}/);
     assert.match(page, /data-projects-archived/);
     assert.match(page, /\{activeProjects\(state\)\.map\(\(p\) => \(\s*<ListItem key=\{p\.id\} folder/, "the chat list shows projects in use");
