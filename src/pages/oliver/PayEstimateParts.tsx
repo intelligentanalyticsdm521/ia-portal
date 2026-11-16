@@ -147,8 +147,10 @@ function LinesRow({ p, a, hide }: { p: PayPerson; a: RowActions; hide?: boolean 
       <td colSpan={8} style={{ padding: "0 8px 10px 22px", background: "#F8FBFF" }}>
         <div style={{ borderLeft: `3px solid ${PE.oliver}`, padding: "6px 0 0 10px" }} data-tour="pay-estimate-lines">
           <div style={{ fontSize: 11, fontWeight: 700, color: PE.muted, textTransform: "uppercase", letterSpacing: ".04em", margin: "4px 0" }}>Where {p.first_name}'s hours came from</div>
+          {p.pay_type === "salary" && <div style={{ fontSize: 11, color: PE.muted, margin: "0 0 4px" }}>Paid a salary: {hide ? "the amount is hidden" : p.pay_basis || "no amount yet"}. Hours are shown for your records; they do not change the pay.</div>}
+          {p.pay_type === "per_job" && <div style={{ fontSize: 11, color: PE.muted, margin: "0 0 4px" }}>Paid per job: {hide ? "the amount is hidden" : p.pay_basis || "no amount yet"}. A job pays once it is finished.</div>}
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead><tr><th style={th}>Day</th><th style={th}>Job</th><th style={{ ...th, ...r }}>Hours counted</th><th style={th}>Where from</th></tr></thead>
+            <thead><tr><th style={th}>Day</th><th style={th}>Job</th><th style={{ ...th, ...r }}>Hours counted</th><th style={th}>Where from</th>{p.pay_type === "per_job" && <th style={{ ...th, ...r }}>This job pays</th>}</tr></thead>
             <tbody>
               {p.lines.map((l) => (
                 <tr key={l.assignment_id}>
@@ -165,6 +167,12 @@ function LinesRow({ p, a, hide }: { p: PayPerson; a: RowActions; hide?: boolean 
                     )}
                     {l.why && <div style={{ fontSize: 10, color: PE.muted, marginTop: 2 }}>{l.why}</div>}
                   </td>
+                  {p.pay_type === "per_job" && (
+                    <td style={{ ...td, ...r }}>
+                      {hide ? "Hidden" : money(l.job_pay)}
+                      {l.job_why && <div style={{ fontSize: 10, color: l.finished ? PE.muted : PE.bad, marginTop: 2 }}>{l.job_why}</div>}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -247,11 +255,11 @@ export function PeopleTable({ side, people, actions, readOnly, payHidden }: {
                       {isOpen ? "▾" : "▸"} {p.name}
                     </button>
                     <div style={{ fontSize: 10, color: PE.faint }}>
-                      <TypePill type={p.type} small /> {p.needs_look > 0 && <span style={{ color: PE.bad, fontWeight: 600, fontSize: 10 }}>{needsLookWords(p.needs_look)}</span>}
+                      <TypePill type={p.type} small /> <span style={{ fontSize: 10, color: PE.muted, fontWeight: 600 }} data-tour="pay-estimate-pay-type">{p.pay_type_words || "Hourly"}</span> {p.needs_look > 0 && <span style={{ color: PE.bad, fontWeight: 600, fontSize: 10 }}>{needsLookWords(p.needs_look)}</span>}
                     </div>
                   </td>
                   <td style={{ ...td, ...r }}>{hrs(p.hours)}</td>
-                  <td style={{ ...td, ...r }}>{hide ? "Hidden" : p.no_rate ? <span style={{ color: PE.bad, fontWeight: 600, fontSize: 11 }}>Add a rate</span> : money(p.rate)}</td>
+                  <td style={{ ...td, ...r }}>{hide ? "Hidden" : p.no_rate ? <span style={{ color: PE.bad, fontWeight: 600, fontSize: 11 }}>{p.missing_pay_words || "Add a rate"}</span> : p.pay_type && p.pay_type !== "hourly" ? <span style={{ fontSize: 11 }}>{p.pay_basis}</span> : money(p.rate)}</td>
                   <td style={{ ...td, ...r }}>{hide ? "Hidden" : p.pay_from_hours == null ? "" : money(p.pay_from_hours)}</td>
                   <td style={{ ...td, ...r }}>{moneyOrHidden(p.extras_total, hide)}</td>
                   <td style={{ ...td, ...r }}><b>{hide ? "Hidden" : p.estimated == null ? "" : money(p.estimated)}</b></td>

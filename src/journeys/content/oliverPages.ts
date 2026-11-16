@@ -419,6 +419,16 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_workers: {
     body:
       "Your crew, their skills and availability, and their portal invitations. This is where field-service software sticks or dies: if logging a job takes under a minute, you get clean records automatically. If it's slower than a text message, you'll get a text message.",
+    onPage: [
+      {
+        // Brandon, 16 Nov 2026: "for the pay type it would be set per employee by the client".
+        title: "How each person is paid",
+        body: "Open a person and pick their Pay type: Hourly (hours on your jobs x the rate), Per job (a flat amount for each finished job, or a percent of the job's invoice total) or Salary (a fixed amount each pay period, no overtime, employees only). Pay estimate pays each person by theirs; a pay period keeps the pay type it started with.",
+        targetSelector: '[data-tour="oliver-worker-pay-type"]',
+        placement: "left",
+        whenMissing: "Open a person (or + Add) to see Pay type in their drawer.",
+      },
+    ],
   },
   // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16): Tour stops and a Self Guided
   // practice that opens one person's Adjust and leaves with Cancel (nothing saved, nothing recorded).
@@ -440,7 +450,7 @@ export const OLIVER_PAGES: PageContentMap = {
       },
       {
         title: "Employees and contractors, never mixed",
-        body: "Each person's hours, rate, pay from hours, extras (overtime, bonus, reimbursement, other) and estimated pay. Click a name to see where the hours came from: logged in the crew app, entered by the office, or the job's start and finish times. A Check (over 12 hours, crossing midnight, or taken off the job) and a scheduled time are not counted until you fix them or click Use.",
+        body: "Each person's pay type (Hourly, Per job or Salary, set on Workers), hours, rate, pay, extras (overtime for hourly employees, bonus, reimbursement, other) and estimated pay. Click a name to see where the hours came from: logged in the crew app, entered by the office, or the job's start and finish times. A Check (over 12 hours, crossing midnight, or taken off the job) and a scheduled time are not counted until you fix them or click Use.",
         targetSelector: '[data-tour="pay-estimate-employees"]',
         placement: "top",
       },

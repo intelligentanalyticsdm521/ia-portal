@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PAY_TYPE_OPTIONS, payTypesFor, workerPayWords, type PayType } from "../../lib/payEstimate";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import PhoneInput from "../../components/PhoneInput";
@@ -25,6 +26,12 @@ interface Worker {
   type: string; // employee | contractor
   status: string;
   hourly_rate?: number | null;
+  // Pay type (migration 335; Brandon 16 Nov 2026: "set per employee by the client").
+  pay_type?: PayType | null;
+  pay_per_job_mode?: "flat" | "percent" | null;
+  pay_per_job_amount?: number | null;
+  pay_per_job_percent?: number | null;
+  pay_salary_amount?: number | null;
   // F-46 — JSON array of free-text strings the tenant uses to tag regions
   // (e.g. ["North Side","Downtown","SF Peninsula"]) and skills (e.g.
   // ["Drain cleaning","Tankless install"]). Free-form on purpose so the
@@ -187,8 +194,9 @@ export function OliverWorkersPage() {
       key: "hourly_rate", header: "Rate", align: "right",
       sortable: true,
       sortAccessor: (w) => Number(w.hourly_rate ?? 0),
-      render: (w) => (w.hourly_rate ?? 0) > 0
-        ? <span style={{ fontFamily: "monospace", fontSize: 12 }}>${Number(w.hourly_rate).toFixed(2)}/hr</span>
+      // The pay the business set (Hourly, Per job, Salary), e.g. "$28.00/hr" or "$150.00 per job".
+      render: (w) => workerPayWords(w)
+        ? <span style={{ fontFamily: "monospace", fontSize: 12 }}>{workerPayWords(w)}</span>
         : <span style={{ color: "#94A3B8", fontSize: 12 }}>—</span>,
     },
     { key: "status", header: "Status", render: (w) => <StatusBadge status={w.status} /> },
@@ -334,6 +342,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
   defaultLocationId: string | null;
 }) {
   const isNew = workerId === "new";
+  const [loadedPay, setLoadedPay] = useState<Partial<Worker> | null>(null);
   const [worker, setWorker] = useState<Worker | null>(isNew ? { id: "", first_name: "", last_name: "", email: "", phone: "", type: "employee", status: "active", regions: [], skills: [] } : null);
   const [slots, setSlots] = useState<AvailabilitySlot[]>([]);
   const [loading, setLoading] = useState(!isNew);
@@ -360,6 +369,8 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
         const list = await api.get<Worker[]>("/workers");
         const w = list.find((x) => x.id === workerId) ?? null;
         setWorker(w);
+        setLoadedPay({ pay_type: w?.pay_type ?? null, pay_per_job_mode: w?.pay_per_job_mode ?? null, pay_per_job_amount: w?.pay_per_job_amount ?? null,
+          pay_per_job_percent: w?.pay_per_job_percent ?? null, pay_salary_amount: w?.pay_salary_amount ?? null });
         if (w) {
           setRegions(parseStringArray(w.regions));
           setSkills(parseStringArray(w.skills));
@@ -385,6 +396,17 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
     setSelectedCategoryIds((cur) => cur.includes(catId) ? cur.filter((x) => x !== catId) : [...cur, catId]);
   }
 
+  /** The pay fields that changed since the drawer opened (all of them for a new worker). */
+  function payChanges(w: Worker, was: Partial<Worker> | null): Partial<Worker> {
+    const out: Partial<Worker> = {};
+    for (const k of ["pay_type", "pay_per_job_mode", "pay_per_job_amount", "pay_per_job_percent", "pay_salary_amount"] as const) {
+      const now = (w[k] ?? null) as never;
+      if (!was ? now != null : (was[k] ?? null) !== now) out[k] = now;
+    }
+    if (out.pay_type === "per_job" && !w.pay_per_job_mode) out.pay_per_job_mode = "flat";
+    return out;
+  }
+
   async function save() {
     setBusy(true); setErr(null);
     try {
@@ -397,6 +419,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
           phone: worker!.phone,
           type: worker!.type,
           hourly_rate: worker!.hourly_rate,
+          ...payChanges(worker!, null),
         });
         workerIdForSync = created.id;
         // Sync specialties + availability on the freshly created row.
@@ -419,6 +442,7 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
           type: worker!.type,
           status: worker!.status,
           hourly_rate: worker!.hourly_rate ?? null,
+          ...payChanges(worker!, loadedPay),
           regions,
           skills,
           ...(multi ? { location_ids: locationIds } : {}),
@@ -495,6 +519,46 @@ function WorkerDrawer({ workerId, onClose, onSaved, api, locations, defaultLocat
             </div>
             <p className="text-[10px] text-slate-400 mt-1">Used for labor cost, job profit and new pay periods on Team &gt; Pay estimate. A pay period that has started keeps the rate it started with.</p>
           </Field>
+          {/* Pay type (Brandon, 16 Nov 2026: "for the pay type it would be set per employee by the client"). */}
+          <Field label="Pay type">
+            <select value={worker.pay_type || "hourly"} data-tour="oliver-worker-pay-type"
+              onChange={(e) => setField("pay_type", e.target.value as PayType)}
+              className="block w-full rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm">
+              {payTypesFor(worker.type).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+            <p className="text-[10px] text-slate-400 mt-1">{PAY_TYPE_OPTIONS.find((o) => o.value === (worker.pay_type || "hourly"))?.help} {worker.type === "contractor" ? "Contractors can be Hourly or Per job." : ""}</p>
+          </Field>
+          {worker.pay_type === "per_job" && (
+            <Field label="Per job pays">
+              <div className="flex items-center gap-2 flex-wrap">
+                <select value={worker.pay_per_job_mode || "flat"} onChange={(e) => setField("pay_per_job_mode", e.target.value as "flat" | "percent")}
+                  className="rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm">
+                  <option value="flat">A flat amount per finished job</option>
+                  <option value="percent">A percent of the job's invoice total</option>
+                </select>
+                {(worker.pay_per_job_mode || "flat") === "flat" ? (
+                  <><span className="text-sm text-slate-500">$</span>
+                    <input type="number" step="0.01" min="0" value={worker.pay_per_job_amount ?? ""} placeholder="e.g. 150.00"
+                      onChange={(e) => setField("pay_per_job_amount", e.target.value === "" ? null : Number(e.target.value))}
+                      className="w-32 rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm" /></>
+                ) : (
+                  <><input type="number" step="0.5" min="0" max="100" value={worker.pay_per_job_percent ?? ""} placeholder="e.g. 10"
+                      onChange={(e) => setField("pay_per_job_percent", e.target.value === "" ? null : Number(e.target.value))}
+                      className="w-24 rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm" /><span className="text-sm text-slate-500">%</span></>
+                )}
+              </div>
+            </Field>
+          )}
+          {worker.pay_type === "salary" && (
+            <Field label="Salary for a pay period">
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-slate-500">$</span>
+                <input type="number" step="0.01" min="0" value={worker.pay_salary_amount ?? ""} placeholder="e.g. 1800.00"
+                  onChange={(e) => setField("pay_salary_amount", e.target.value === "" ? null : Number(e.target.value))}
+                  className="block w-full rounded-lg ring-1 ring-gray-300 px-3 py-2 text-sm" />
+              </div>
+            </Field>
+          )}
         </div>
       </section>
 

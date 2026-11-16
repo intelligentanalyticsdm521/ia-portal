@@ -6,6 +6,10 @@
 
 export type LineSource = "crew" | "office" | "logged" | "span" | "scheduled" | "none" | "check";
 export interface PayLine {
+  /** Per job only: the job is finished (completed, invoiced or paid), what it pays, and why. */
+  finished?: boolean;
+  job_pay?: number;
+  job_why?: string | null;
   assignment_id: string;
   job_id: string;
   job_number: string | null;
@@ -22,8 +26,14 @@ export interface PayLine {
 }
 export interface OvertimeLine { week_start: string; week_hours: number; over_hours: number; premium_rate: number; amount: number; removed: boolean; label: string; detail: string }
 export interface ExtraLine { line_id: string; kind: "bonus" | "reimbursement" | "other"; amount: number; note: string | null; label: string; created_at?: string }
+export type PayType = "hourly" | "per_job" | "salary";
 export interface PayPerson {
   worker_id: string;
+  /** Brandon 16 Nov 2026: "for the pay type it would be set per employee by the client". */
+  pay_type?: PayType;
+  pay_type_words?: string;
+  pay_basis?: string | null;
+  missing_pay_words?: string | null;
   name: string;
   first_name: string;
   type: "employee" | "contractor";
@@ -145,6 +155,37 @@ export const PAY_WORDS = {
   consultantSwitch: "Let my consultant see pay on Pay estimate (rates and amounts, read only)",
   consultantNote: "Off: your consultant sees hours and where they came from, never rates or amounts. On: they also see rates and pay so they can compare people's pay with their work. Either way they can never change anything. Every change of this switch is recorded.",
 } as const;
+
+/** Pay type (Brandon, 16 Nov 2026: "set per employee by the client"). A contractor is never on a salary. */
+export const PAY_TYPE_OPTIONS: Array<{ value: PayType; label: string; help: string }> = [
+  { value: "hourly", label: "Hourly", help: "Hours on your jobs x the rate. Overtime for employees." },
+  { value: "per_job", label: "Per job", help: "A flat amount for each finished job, or a percent of the job's invoice total." },
+  { value: "salary", label: "Salary", help: "A fixed amount each pay period. No overtime. Employees only." },
+];
+/** The pay type a worker of this type may have (contractors: Hourly or Per job). */
+export const payTypesFor = (workerType: string) => PAY_TYPE_OPTIONS.filter((o) => !(workerType === "contractor" && o.value === "salary"));
+/** The Workers list's pay cell: "$28.00/hr", "$150.00 per job", "10% of the invoice", "$1,800.00 a pay period". */
+export function workerPayWords(w: { pay_type?: string | null; hourly_rate?: number | null; pay_per_job_mode?: string | null;
+  pay_per_job_amount?: number | null; pay_per_job_percent?: number | null; pay_salary_amount?: number | null }): string | null {
+  const t = w.pay_type || "hourly";
+  if (t === "salary") return Number(w.pay_salary_amount) > 0 ? `${money(Number(w.pay_salary_amount))} a pay period` : null;
+  if (t === "per_job") {
+    if (w.pay_per_job_mode === "percent") return Number(w.pay_per_job_percent) > 0 ? `${Number(w.pay_per_job_percent)}% of the invoice` : null;
+    return Number(w.pay_per_job_amount) > 0 ? `${money(Number(w.pay_per_job_amount))} per job` : null;
+  }
+  return Number(w.hourly_rate) > 0 ? `${money(Number(w.hourly_rate))}/hr` : null;
+}
+/** The Adjust drawer's amount field for the person's pay type. */
+export function payAmountField(p: Pick<PayPerson, "pay_type" | "rate"> & { pay?: { per_job_mode?: string; per_job_amount?: number | null; per_job_percent?: number | null; salary_amount?: number | null } }): { label: string; value: string } {
+  const pay = p.pay || {};
+  if (p.pay_type === "salary") return { label: "Salary for a pay period", value: pay.salary_amount != null ? Number(pay.salary_amount).toFixed(2) : "" };
+  if (p.pay_type === "per_job") {
+    return pay.per_job_mode === "percent"
+      ? { label: "Percent of each job's invoice", value: pay.per_job_percent != null ? String(Number(pay.per_job_percent)) : "" }
+      : { label: "Amount per finished job", value: pay.per_job_amount != null ? Number(pay.per_job_amount).toFixed(2) : "" };
+  }
+  return { label: "Hourly rate", value: p.rate != null ? p.rate.toFixed(2) : "" };
+}
 
 /** The fixed rules card on Pay period settings (screen 6). */
 export const HOURS_RULES: Array<[string, string]> = [
