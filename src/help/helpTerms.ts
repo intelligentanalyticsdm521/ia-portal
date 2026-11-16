@@ -224,6 +224,11 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   arion_hosting_overview: T("Your hosting: whether the site is up and how hard the server is working.", ["is my site down", "hosting"]),
   arion_hosting_domain_dns: T("Your domain name, its records and the security certificate.", ["my domain", "dns records", "ssl certificate"]),
   arion_hosting_backups: T("Your website's backups and restore points.", ["restore my website", "backups"]),
+  // 16 Nov 2026: Hosting > Mailboxes (item 7.7, MOCKUP_BUSINESS_MAILBOXES_2026-11-10).
+  arion_mailboxes: T("Business email on your own domain (info@, sales@): Add mailbox makes one and shows its password once, New password sets another, and the email records your domain needs are listed below.", ["make an email address", "business email", "set up info@ my domain", "email on my own domain", "reset my email password", "add a mailbox", "how many mailboxes do i get"], {
+    synonyms: ["business email", "email account", "mailbox", "email address on my domain"],
+    steps: ["Open Digital Presence > Hosting > Mailboxes.", "Press Add mailbox, type the name before the @ (for example info) and, if you like, the name people see.", "Press Make mailbox and write the password down: it is shown once.", "Mail goes somewhere else today? Press Switch my mail here under Email records when you are ready to move it."],
+  }),
   arion_website_security_overview: T("Your website's security scans and sign-in protection, under Hosting. On a WordPress site, Vulnerabilities and Plugins are tabs here.", ["is my website secure", "security scan", "website security"], { name: "Security" }),
   arion_website_security_vulnerabilities: T("Known weak spots in your website's plugins and theme, and whether they are fixed. A tab on Hosting > Security.", ["website vulnerabilities"], { via: "Vulnerabilities tab" }),
   arion_website_performance_cache: T("How fast your pages load, from Google's speed data, with the cache controls.", ["website speed", "page speed", "core web vitals", "site speed"], { name: "Site speed" }),

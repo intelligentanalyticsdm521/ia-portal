@@ -102,6 +102,8 @@ const WebsiteSupport = lazyNamed(() => import('../arion/pages/website/WebsiteSup
 const HostingOverview = lazyNamed(() => import('../arion/pages/hosting/HostingOverview'), 'HostingOverview');
 const HostingDomainDns = lazyNamed(() => import('../arion/pages/hosting/HostingDomainDns'), 'HostingDomainDns');
 const HostingBackups = lazyNamed(() => import('../arion/pages/hosting/HostingBackups'), 'HostingBackups');
+// Hosting > Mailboxes (item 7.7, MOCKUP_BUSINESS_MAILBOXES_2026-11-10, built 16 Nov 2026).
+const HostingMailboxes = lazyNamed(() => import('../arion/pages/hosting/HostingMailboxes'), 'HostingMailboxes');
 const HostingPerformance = lazyNamed(() => import('../arion/pages/hosting/HostingPerformance'), 'HostingPerformance');
 // Analytics
 const AnalyticsOverview = lazyNamed(() => import('../arion/pages/analytics/AnalyticsOverview'), 'AnalyticsOverview');
@@ -652,6 +654,8 @@ function ServiceRouterInner() {
       case 'arion_hosting_overview': arionPage = <HostingOverview />; break;
       case 'arion_hosting_domain_dns': arionPage = <HostingDomainDns />; break;
       case 'arion_hosting_backups': arionPage = <HostingBackups />; break;
+      // Business mailboxes: the catalog row arion_mailboxes (its coming-soon banner follows the catalog).
+      case 'arion_mailboxes': arionPage = <HostingMailboxes status={status} />; break;
       case 'arion_hosting_performance': arionPage = <HostingPerformance />; break;
       case 'arion_analytics_overview': arionPage = <AnalyticsOverview />; break;
       case 'arion_analytics_traffic': arionPage = <AnalyticsTraffic />; break;

@@ -350,6 +350,9 @@ const ARION_NAV: SubNavConfig = {
         // are its WordPress-only tabs (arionNavMap.ARION_TABBED_PAGES).
         { key: "arion_website_security_overview", label: "Security", route: "/app/services/arion_website_security_overview" },
         { key: "arion_hosting_backups", label: "Backups", route: "/app/services/arion_hosting_backups" },
+        // Business mailboxes on the business's own domain (item 7.7, MOCKUP_BUSINESS_MAILBOXES_2026-11-10,
+        // 16 Nov 2026). Its key is the catalog's mailbox row; Free sees it too (its own domain brings one).
+        { key: "arion_mailboxes", label: "Mailboxes", route: "/app/services/arion_mailboxes" },
       ],
     },
     {
@@ -1334,6 +1337,7 @@ function getDefaultSection(path: string, search = ""): string | null {
   if (path.includes("arion_website_performance_cache")) return "analytics";
   if (path.includes("arion_website_")) return "website";
   if (path.includes("arion_hosting_")) return "hosting";
+  if (path.includes("/arion_mailboxes")) return "hosting";
   if (path.includes("arion_analytics_")) return "analytics";
   // The SEO report opens from Insights > All reports (22 Oct 2026); no group to open.
   if (path.includes("arion_seo_reports")) return null;

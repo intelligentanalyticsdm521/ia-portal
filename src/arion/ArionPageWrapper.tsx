@@ -50,6 +50,8 @@ const MOVED_TITLES: Record<string, { section: string; page: string }> = {
   arion_ia_insights_intelligence: { section: 'Insights', page: 'Intelligence' },
   arion_ia_insights_reports: { section: 'Insights', page: 'All reports' },
   arion_publishing: { section: 'Settings', page: 'Publishing' },
+  // Hosting > Mailboxes (16 Nov 2026): its key is the catalog's mailbox row, not arion_hosting_*.
+  arion_mailboxes: { section: 'Hosting', page: 'Mailboxes' },
 };
 
 function deriveNames(pathname: string): { section: string; page: string } {

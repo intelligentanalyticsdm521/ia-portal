@@ -65,6 +65,8 @@ import { TOPIC as aiWebsiteBuild } from "./howto/ai-website-build";
 import { TOPIC as addAWebsite } from "./howto/add-a-website";
 // 16 Nov 2026: ARION Free, the free website on idasites.com (MOCKUP_FREE_SITES_2026-11-10).
 import { TOPIC as freeWebsite } from "./howto/free-website";
+// 16 Nov 2026: business mailboxes on your own domain (MOCKUP_BUSINESS_MAILBOXES_2026-11-10, item 7.7).
+import { TOPIC as businessMailboxes } from "./howto/business-mailboxes";
 import { TOPIC as siteMigration } from "./howto/site-migration";
 import { TOPIC as creativeStudioPosts } from "./howto/creative-studio-posts";
 // 12 Nov 2026: the blog page and IDA's guide in Website Studio (approved mockups 11 and 12 Nov).
@@ -93,7 +95,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
-  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, blogPage, seoBasics,
+  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, blogPage, seoBasics,
   headersFooters,
   argusBasics, argusPermissions, howIdaLearns, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,

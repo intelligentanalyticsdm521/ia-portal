@@ -9,7 +9,7 @@
  * /app/settings/*.
  */
 import { Link } from 'react-router-dom';
-import { Shield, Database, Users as UsersIcon, Settings as SettingsIcon, Target, TrendingUp, AlertTriangle, Inbox, Hammer, Brain, Bot, Phone, ShieldCheck, Globe } from 'lucide-react';
+import { Shield, Database, Users as UsersIcon, Settings as SettingsIcon, Target, TrendingUp, AlertTriangle, Inbox, Hammer, Brain, Bot, Phone, ShieldCheck, Globe, Mail } from 'lucide-react';
 
 export function PlatformAdminPage() {
   return (
@@ -135,6 +135,19 @@ export function PlatformAdminPage() {
           </div>
           <div className="mt-1 text-xs text-gray-500">
             Reported, flagged, held, resting and taken-down free websites: take down, dismiss, put back.
+          </div>
+        </Link>
+        <Link
+          to="/app/admin/mailboxes-waiting"
+          data-tour="admin-mailboxes-waiting"
+          className="rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-[#EF6C33] hover:bg-amber-50/40"
+        >
+          <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+            <Mail className="h-4 w-4 text-[#EF6C33]" />
+            Mailboxes waiting
+          </div>
+          <div className="mt-1 text-xs text-gray-500">
+            Business mailboxes waiting for a Hostinger step in hPanel: buy the email, finish its setup or add a seat, then Try again.
           </div>
         </Link>
         <Link
