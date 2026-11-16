@@ -38,7 +38,6 @@ export const TOPIC: HelpTopic = {
     "archive a chat or a project",
     "what does where this went mean",
     "which product did the work",
-    "what is ask argus",
   ],
   minutes: 6,
   updated: "2026-11-16",

@@ -22,6 +22,7 @@ import { useProductAccess } from "../../hooks/useProductAccess";
 import { usePlanPrices } from "../../hooks/usePlanPrices";
 import { tierOf } from "../../lib/entitlements";
 import { PRODUCT_COLORS } from "../../config/productTheme";
+import { brandColor } from "../../config/brand";
 import {
   PRODUCT_OF, dismissLimitNote, leftWords, limitBand, limitKindOf, limitNotes, subscribeLimitNotes, wayUpButtons,
   type LimitKind, type LimitProduct, type PlanCap, type PlanLimit, type WayUpButton,
@@ -39,7 +40,7 @@ function useWayUp(limit: Pick<PlanLimit, "code" | "cap"> | PlanCap) {
 }
 
 function WayUpButtons({ buttons, product, testid }: { buttons: WayUpButton[]; product: LimitProduct | null; testid: string }) {
-  const color = product ? PRODUCT_COLORS[product] : "#0C4A60";
+  const color = product ? PRODUCT_COLORS[product] : brandColor("#0C4A60");
   const ink = product === "oliver" ? "#1A3A4A" : "#FFFFFF";
   return (
     <div className="mt-1.5 flex flex-col gap-1.5 sm:mt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2" data-testid={`${testid}-buttons`}>

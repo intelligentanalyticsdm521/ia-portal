@@ -206,7 +206,8 @@ function PhoneChatList({ state, current, needsCount, onChat, onProject, onNewCha
 }) {
   const [q, setQ] = useState("");
   const now = new Date();
-  const chats = searchChats([...state.chats].sort(byNewest), q, (id) => loadedWords(businessId, id));
+  // Never an archived chat or a chat of an archived project (D-ASKIDA-ARCHIVED-PROJECT-CHATS-STILL-LISTED), on the phone too.
+  const chats = searchChats(listedChats(state), q, (id) => loadedWords(businessId, id));
   const projects = activeProjects(state);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto bg-white px-3 py-3" data-ida-phone="list">

@@ -94,7 +94,10 @@ test("words: no dash, plain", () => {
 
 test("screens read the list: the full page's Chats and the panel's lists use listedChats, and the open chat has Archive", () => {
   const page = readFileSync(new URL("../src/pages/argus/AskArgusPage.tsx", import.meta.url), "utf8");
-  assert.match(page, /const others = listedChats\(state\)\.filter\(/);
+  // review/1117: Search chats (Ask IDA v2) wraps the list in found(...).
+  assert.match(page, /const others = (found\()?listedChats\(state\)\.filter\(/);
+  // review/1117: the phone's chat list (Ask IDA v2) reads the listed chats too.
+  assert.doesNotMatch(readFileSync(new URL("../src/components/argus/AskArgusPanel.tsx", import.meta.url), "utf8"), /searchChats\(\[\.\.\.state\.chats\]/);
   assert.doesNotMatch(page, /const others = \[\.\.\.state\.chats\]/);
   assert.match(page, /aria-label=\{c\.archived_at \? "Restore this chat" : "Archive this chat"\}/);
   assert.match(page, /data-chats-archived/);
