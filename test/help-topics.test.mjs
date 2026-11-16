@@ -40,7 +40,7 @@ const SCOPE_TOPICS = [
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal",
   "stella-basics", "bank-inbox", "import-statement", "reports-close-month",
   // 11 Nov 2026: website-comments, Allow comments (off by default) in Settings > ARION > Publishing.
-  "arion-basics", "ai-website-build", "add-a-website", "free-website" /* 16 Nov 2026: ARION Free */, "site-migration", "design-studio-web-page", "website-mega-menu" /* 15 Nov 2026: Build a mega menu */, "website-comments", "creative-studio-posts", "blog-page", "seo-basics",
+  "arion-basics", "ai-website-build", "add-a-website", "free-website" /* 16 Nov 2026: ARION Free */, "site-migration", "design-studio-web-page", "website-search-data" /* 16 Nov 2026: Studio search builds B1 to B6 */, "website-mega-menu" /* 15 Nov 2026: Build a mega menu */, "website-comments", "creative-studio-posts", "blog-page", "seo-basics",
   // 15 Nov 2026: headers-footers joined (MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15).
   "headers-footers",
   "argus-basics", "argus-permissions", "how-ida-learns", "agents-playbook-needs-you",
@@ -202,6 +202,7 @@ describe("4. Ask ARGUS answers each topic at a high level, with the three ways i
       "where are my scores": "insights-basics",
       "how do I read my insights": "reading-insights",
       "how do I build a web page": "design-studio-web-page",
+      "what is llms.txt": "website-search-data",
       "how do I improve my seo": "seo-basics",
       "upload a statement pdf": "import-statement",
       "how do I give my agency access": "team-roles-agency",

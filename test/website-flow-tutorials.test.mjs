@@ -27,6 +27,8 @@ function anchors() {
     "src/arion/pages/website/WebsitePages.tsx", "src/arion/sites/PlatformPages.tsx", "src/arion/sites/PostsHub.tsx",
     "src/arion/sites/HeadersFooters.tsx", "src/arion/pages/website/WebsiteDesign.tsx", "src/design/ui/DesignBuilder.tsx",
     "src/arion/sites/SitePublishBar.tsx", "src/design/ui/NewPageDialog.tsx", "src/design/ui/WidgetPanel.tsx",
+    // 16 Nov 2026: This page's search fields (Structured data, studio search build B2).
+    "src/design/ui/PageSearchFields.tsx",
   ];
   const out = new Set();
   for (const f of files) {
@@ -93,6 +95,8 @@ describe("the words", () => {
     // 12 Nov 2026: the getida.ai design calls (G2, G5, G7, G10, G15) add their steps.
     // 15 Nov 2026: Ambient effects (Motion effects > Ambient effect) adds its section.
     assert.match(h, /Ambient effects/);
-    assert.equal(WEB.updated, "2026-11-15");
+    // 16 Nov 2026: the Studio search builds (B1 to B6) point Site settings at their own How To.
+    assert.match(h, /Business details for search and About this business, for AI tools \(the How To Get your website found on Google and AI search\)/);
+    assert.equal(WEB.updated, "2026-11-16");
   });
 });

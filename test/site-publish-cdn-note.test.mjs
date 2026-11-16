@@ -16,3 +16,12 @@ test("the result type carries the purge answer, and the Publish bar shows its no
 test("Push to production says it too", () => {
   assert.match(read("src/arion/sites/StagingControls.tsx"), /\$\{r\.cdn\?\.note \? ` \$\{r\.cdn\.note\}` : ''\}/);
 });
+
+// Studio search build B5 (MOCKUP_IA_SEO_PAGE_2026-11-15, approved 15 Nov 2026): what the search engines were told
+// after Publish now (arion-api lib/sitePublish/searchNotice.js) is one line under the result, amber when something
+// was not sent; Push to production says it too.
+test("Publish now shows the search engine line; Push to production says it too", () => {
+  assert.match(read("src/arion/sites/siteOpsApi.ts"), /search\?: \{ line: string; google: \{ status: string; note\?: string \}; bing: \{ status: string; note\?: string \}; indexNow: \{ status: string; count: number; note\?: string \} \} \| null;/);
+  assert.match(read("src/arion/sites/SitePublishBar.tsx"), /\{result\?\.search\?\.line && <div role="status" data-testid="publish-search-note" style=\{\{ fontSize: 13, marginTop: 4, color: \/not sent\/i\.test\(result\.search\.line\) \? '#B45309' : '#475569' \}\}>\{result\.search\.line\}<\/div>\}/);
+  assert.match(read("src/arion/sites/StagingControls.tsx"), /\$\{r\.search\?\.line \? ` \$\{r\.search\.line\}` : ''\}/);
+});

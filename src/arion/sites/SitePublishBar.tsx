@@ -86,6 +86,7 @@ export function SitePublishBar({ siteId, env = 'production', loadSite, origin, o
             : `Sends your website (the pages built in Website Studio and your posts) to ${where}. Only the files that changed are sent.`}
         </div>
         {result?.cdn?.note && <div role="status" data-testid="publish-cdn-note" style={{ fontSize: 13, color: '#B45309', marginTop: 4 }}>{result.cdn.note}</div>}
+        {result?.search?.line && <div role="status" data-testid="publish-search-note" style={{ fontSize: 13, marginTop: 4, color: /not sent/i.test(result.search.line) ? '#B45309' : '#475569' }}>{result.search.line}</div>}
         {error && <div role="alert" style={{ fontSize: 13, color: '#B91C1C', marginTop: 4 }}>{error}</div>}
       </div>
       <button type="button" disabled={busy} onClick={publish} style={{ background: env === 'staging' ? '#EA7A1A' : '#0F6CBD', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 14px', fontWeight: 700, cursor: busy ? 'wait' : 'pointer' }}>
