@@ -378,6 +378,23 @@ export interface Frame {
   /** Flipped words and shapes (Canvas parity 16 Nov 2026; a picture flips with its own Flip). */
   flipH?: boolean;
   flipV?: boolean;
+  /**
+   * Advanced > Animation (Canvas Studio, approved Canvas mockup row 14, 16 Nov 2026): how it arrives and
+   * leaves when the page is shown as slides or saved as MP4 or GIF (design/animate.ts). Absent = still.
+   */
+  anim?: CanvasMotion;
+}
+
+/** A canvas widget's moves (design/animate.ts holds the rules). */
+export interface CanvasMotion {
+  /** When it arrives; count = the numbers count up, grow = a chart's bars and line grow. */
+  in?: "fade" | "rise" | "pan" | "pop" | "wipe" | "breathe" | "tumble" | "count" | "grow";
+  /** When it leaves (at the end of its page). */
+  out?: "fade" | "drop" | "pan";
+  /** Absent = normal. */
+  speed?: "slow" | "normal" | "fast";
+  /** Start after this many seconds of its page (0-30). Absent = at once. */
+  after?: number;
 }
 
 /** How deep boxes may nest (Briarwood's deepest page is 7 with its section and column). */

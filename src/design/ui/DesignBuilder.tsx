@@ -98,8 +98,13 @@ import { DocumentFields, field, label, ListRowOpen, PagesForLinks, smallBtn, Slo
 import { BUILTIN_TAGS } from "../../builder/merge";
 import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports, framesOf, CanvasLayers, MultiPanel, CanvasPageStrip, CanvasPresent, CanvasPageGrid } from "./CanvasParts";
 import { CanvasPagePanel } from "./CanvasPagePanel";
+// Animate (approved Canvas mockup piece 14, 16 Nov 2026): Advanced > Animation, the MP4 and GIF buttons.
+import { ARRIVE_MOVES, COUNT_TYPES, COUNT_UP, GROW, LEAVE_MOVES, SPEEDS, cleanMotion, countableWords, defaultVideoSize, hasNumber, motionOf, timeline as motionTimeline } from "../animate";
+import { makeVideo } from "./videoExport";
+import { saveBlob } from "./exporters";
+import { browserMeasure as videoMeasure } from "./textMeasure";
 import { TemplateWidgetPanel, YourDesignsPanel } from "./CanvasPickers";
-import { addDesignPages, documentColors, fixContrast, guidesOf, loadTemplateInto, tidyFrames } from "../canvasPage";
+import { addDesignPages, documentColors, downloadSettingsOf, fixContrast, guidesOf, loadTemplateInto, tidyFrames } from "../canvasPage";
 import { eraseStrokes, makeStroke, penOf, strokesOf } from "../widgets/drawing";
 import { DocumentColors } from "./StyleControls";
 import { addCanvasPage, deleteCanvasPage, duplicateCanvasPage, MAX_CANVAS_PAGES, moveCanvasPage } from "../canvasPages";
@@ -1211,6 +1216,29 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     try { setMessage(await saveTemplateFn(site, name)); } catch (e) { setMessage(`The template did not save: ${(e as Error).message || "try again"}.`); }
   };
 
+  /**
+   * MP4 and GIF (Animate, approved Canvas mockup piece 14, 16 Nov 2026): every page with its moves, at
+   * This design > Download settings > MP4 and GIF size, made in this browser (our code), silent.
+   */
+  const [videoBusy, setVideoBusy] = useState(false);
+  const makeVideoFile = async (kind: "mp4" | "gif") => {
+    if (!site || !doc || videoBusy) return;
+    const pages = site.pages.map((p) => ({ ...p, theme: site.theme }));
+    const size = downloadSettingsOf(pages[0]).videoSize ?? defaultVideoSize(pages[0]);
+    const label = kind.toUpperCase();
+    setVideoBusy(true);
+    setMessage(`Making the ${label} (${Math.round(motionTimeline(pages).total * 10) / 10} seconds)…`);
+    try {
+      let last = -1;
+      const v = await makeVideo({ kind, pages, kit, size, measure: videoMeasure(), onProgress: (x) => { const pct = Math.floor(x * 10) * 10; if (pct !== last) { last = pct; setMessage(`Making the ${label}: ${pct}%`); } } });
+      const name = (site.pages[0]?.title || "design").replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "design";
+      saveBlob(`${name}.${kind}`, v.blob);
+      setMessage(`${label} made: ${v.width} x ${v.height}, ${Math.round(v.seconds * 10) / 10} seconds, silent${v.missing ? `; ${v.missing} picture(s) could not be read and are left out` : ""}.`);
+    } catch (e) {
+      setMessage(`The ${label} was not made: ${(e as Error).message || "try again"}.`);
+    } finally { setVideoBusy(false); }
+  };
+
   /** Save to Media Library (canvas): the file the canvas draws (our code), kept on the account beside the design. */
   const toLibrary = async (format: LibraryFormat) => {
     if (!exportsFor || !props.account) return;
@@ -1511,6 +1539,13 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             <button type="button" style={ghost} onClick={exportsFor.jpg}>JPG</button>
             <button type="button" style={ghost} onClick={exportsFor.pdf}>PDF</button>
             <button type="button" style={ghost} onClick={exportsFor.svg}>SVG</button>
+            {/* MP4 and GIF (Animate, approved Canvas mockup piece 14, 16 Nov 2026): every page with its moves, silent. */}
+            {toolOn(studioId, "animate") && (
+              <>
+                <button type="button" style={ghost} data-testid="ds-video-mp4" data-tour="ds-video-mp4" disabled={videoBusy} title="A silent video of every page with its moves (size in This design > Download settings)" onClick={() => void makeVideoFile("mp4")}>MP4</button>
+                <button type="button" style={ghost} data-testid="ds-video-gif" data-tour="ds-video-gif" disabled={videoBusy} title="A moving picture of every page with its moves, looping (size in This design > Download settings)" onClick={() => void makeVideoFile("gif")}>GIF</button>
+              </>
+            )}
             {/* Media Studio: the website icon pack in one click (approved mockup, 16 Nov 2026). */}
             {mode === "logo" && doc && site && <button type="button" style={ghost} data-testid="ds-favicon-set" data-tour="ds-favicon-set" title="favicon.ico, PNG 16 to 512, the site file and a read-me, in one zip" onClick={() => { void downloadIconPack({ ...doc, theme: site.theme }, kit).catch((e) => setMessage((e as Error).message)); }}>Favicon set</button>}
             {props.account && (
@@ -1589,7 +1624,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
             return (
             <>
             {pageGrid && <CanvasPageGrid pages={site.pages.map((pg) => ({ ...pg, theme: site.theme }))} kit={kit} current={page} onOpen={(i) => { setPage(i); setSelected(null); setMulti([]); setPageGrid(false); }} onClose={() => setPageGrid(false)} />}
-            {presenting && <CanvasPresent pages={site.pages.map((pg) => ({ ...pg, theme: site.theme }))} kit={kit} start={page} onClose={() => setPresenting(false)} />}
+            {presenting && <CanvasPresent pages={site.pages.map((pg) => ({ ...pg, theme: site.theme }))} kit={kit} start={page} onClose={() => setPresenting(false)} animate={toolOn(studioId, "animate")} />}
             <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: strip ? 48 : 0 }}>
             <CanvasStage doc={{ ...doc, theme: site.theme }} kit={kit} selected={selected} onSelect={setSelected} box={canvasBox} guides={toolOn(studioId, "canvas-page") ? guidesOf(doc) : undefined}
               draw={(() => {
@@ -1698,7 +1733,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
               {toolOn(studioId, "canvas-page") && (
                 <CanvasPagePanel site={site} page={page} kit={kit} commit={commit} pickImage={pickImage}
                   canCopy={!!props.account} saveCopy={(s) => saveDesign(lumen, null, s)}
-                  setMessage={setMessage} setToast={setToast} onPresent={() => setPresenting(true)} />
+                  setMessage={setMessage} setToast={setToast} onPresent={() => setPresenting(true)} animate={toolOn(studioId, "animate")} />
               )}
               {mode === "logo" && doc && (
                 // Start from, Layout, Versions, Small-size preview, Guides and Download settings (approved Media Studio mockup, 16 Nov 2026).
@@ -2359,6 +2394,42 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                       <WordsToShapesField site={site} page={page} w={w} kit={kit} commit={commit} select={(id) => setSelected(id)} toast={(t) => setToast(t)} />
                     )}
                     {w?.type === "logo-template" && <LogoTemplateAdvanced />}
+                    {/* Animate (approved Canvas mockup piece 14, 16 Nov 2026): the Advanced tab's first group, as the mockup has it. */}
+                    {isCanvas && w && w.frame && toolOn(studioId, "animate") && (() => {
+                      const mo = motionOf(w.frame) ?? {};
+                      const put = (patch: Partial<NonNullable<NonNullable<typeof w.frame>["anim"]>>) => commit(setFrame(site, page, w.id, { anim: cleanMotion({ ...mo, ...patch }) }));
+                      const counts = COUNT_TYPES.has(w.type) && hasNumber(countableWords(w.content));
+                      const arrive = [...ARRIVE_MOVES, ...(counts || mo.in === "count" ? [COUNT_UP] : []), ...(w.type === "chart" || mo.in === "grow" ? [GROW] : [])];
+                      return (
+                        <Group title="Animation" testId="ds-animation">
+                          <div data-tour="ds-animation" style={{ display: "grid", gap: 6 }}>
+                            <label style={label}>When it arrives
+                              <select style={field} data-testid="ds-anim-in" value={mo.in ?? ""} onChange={(e) => put({ in: (e.target.value || undefined) as typeof mo.in })}>
+                                <option value="">None</option>
+                                {arrive.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+                              </select>
+                            </label>
+                            <label style={label}>When it leaves
+                              <select style={field} data-testid="ds-anim-out" value={mo.out ?? ""} onChange={(e) => put({ out: (e.target.value || undefined) as typeof mo.out })}>
+                                <option value="">None</option>
+                                {LEAVE_MOVES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+                              </select>
+                            </label>
+                            {(mo.in || mo.out) && (
+                              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                                <label style={label}>Speed
+                                  <select style={field} data-testid="ds-anim-speed" value={mo.speed ?? "normal"} onChange={(e) => put({ speed: e.target.value === "normal" ? undefined : (e.target.value as typeof mo.speed) })}>
+                                    {SPEEDS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+                                  </select>
+                                </label>
+                                {mo.in && <NumberIn label="Start after (s)" value={mo.after} min={0} max={30} step={0.1} placeholder="0" onChange={(v) => put({ after: v })} />}
+                              </div>
+                            )}
+                            <span style={{ fontSize: 11, color: "#64748B" }} data-testid="ds-anim-note">Plays when the page is shown as slides or saved as MP4 or GIF. PNG, JPG, PDF and SVG show it where it ends up.</span>
+                          </div>
+                        </Group>
+                      );
+                    })()}
                     {/* Canvas parity (16 Nov 2026, the approved Canvas mockup's Advanced tab): Copy the look, and the widget's own name. */}
                     {isCanvas && w && toolOn(studioId, "canvas-page") && (
                       <>

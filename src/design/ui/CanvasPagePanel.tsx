@@ -15,12 +15,13 @@ import { arrangeWidget } from "../editOps";
 import { CANVAS_SIZES, matchSize } from "../canvasSizes";
 import { DESIGN_STYLES, PAGE_LAYOUTS, applyDesignStyle, copyToSize, downloadSettingsOf, guidesOf, layoutPage, notesOf, withPageExt, type DownloadSettings, type PageGuides } from "../canvasPage";
 import { field, label, smallBtn, type PickImage } from "./SlotEditors";
+import { PAGE_MOVES, PAGE_SECONDS, MAX_PAGE_SECONDS, MIN_PAGE_SECONDS, VIDEO_SIZES, defaultVideoSize, pageMotionOf, setPageMotion, timeline, type PageMove } from "../animate";
 import { ColorPick, h4 } from "./StyleControls";
 
 const note: React.CSSProperties = { fontSize: 11, color: "#64748B", margin: 0 };
 const check: React.CSSProperties = { ...label, display: "flex", gap: 8, alignItems: "center", fontWeight: 500 };
 
-export function CanvasPagePanel({ site, page, kit, commit, pickImage, canCopy, saveCopy, setMessage, setToast, onPresent }: {
+export function CanvasPagePanel({ site, page, kit, commit, pickImage, canCopy, saveCopy, setMessage, setToast, onPresent, animate = false }: {
   site: DesignSite;
   page: number;
   kit: BrandKit;
@@ -32,6 +33,8 @@ export function CanvasPagePanel({ site, page, kit, commit, pickImage, canCopy, s
   setMessage: (m: string) => void;
   setToast: (t: { text: string; undo?: boolean }) => void;
   onPresent: () => void;
+  /** Animate is on in this studio (tools.ts "animate"): Page move, Page length and the MP4 and GIF size. */
+  animate?: boolean;
 }) {
   void kit;
   const doc = site.pages[page];
@@ -152,6 +155,30 @@ export function CanvasPagePanel({ site, page, kit, commit, pickImage, canCopy, s
         <textarea style={{ ...field, minHeight: 56 }} data-testid="ds-page-notes" placeholder="Use the matte stock" value={notesOf(doc)} onChange={(e) => commit(withPageExt(site, page, "notes", e.target.value))} />
       </label>
 
+      {/* Animate (approved Canvas mockup piece 14, 16 Nov 2026): Page move, between Page notes and Download settings. */}
+      {animate && (() => {
+        const pm = pageMotionOf(doc);
+        const total = timeline(site.pages).total;
+        return (
+          <>
+            <h4 style={h4}>Page move</h4>
+            <div data-testid="ds-page-move" data-tour="ds-page-move" style={{ display: "grid", gap: 4 }}>
+              <label style={label}>When this page is shown as slides or video
+                <select style={field} data-testid="ds-page-move-kind" value={pm.move ?? ""} onChange={(e) => commit(setPageMotion(site, page, { move: (e.target.value || undefined) as PageMove | undefined }))}>
+                  <option value="">None</option>
+                  {PAGE_MOVES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+                </select>
+              </label>
+              <label style={label}>Page length (seconds)
+                <input type="number" min={MIN_PAGE_SECONDS} max={MAX_PAGE_SECONDS} step={0.5} style={field} data-testid="ds-page-seconds" value={pm.seconds ?? PAGE_SECONDS}
+                  onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v) && v > 0) commit(setPageMotion(site, page, { seconds: v })); }} />
+              </label>
+              <p style={note} data-testid="ds-page-move-note">{page === 0 && pm.move ? "This is the first page: its move plays when it comes after another page. " : ""}How this page comes in after the page before it. The whole design plays for {Math.round(total * 10) / 10} seconds ({site.pages.length} page{site.pages.length === 1 ? "" : "s"}).</p>
+            </div>
+          </>
+        );
+      })()}
+
       <h4 style={h4}>Download settings</h4>
       <div data-testid="ds-download-settings" style={{ display: "grid", gap: 4 }}>
         <label style={check}><input type="checkbox" data-testid="ds-dl-transparent" checked={!!dl.transparent} onChange={(e) => setDl({ transparent: e.target.checked || undefined })} />See-through background (PNG)</label>
@@ -169,7 +196,14 @@ export function CanvasPagePanel({ site, page, kit, commit, pickImage, canCopy, s
           </select>
         </label>
         {pagesMode === "pick" && <label style={label}>Page numbers (for example 1, 3-4)<input style={field} data-testid="ds-dl-pick" value={dl.pages ?? ""} onChange={(e) => setDl({ pages: e.target.value || "1" })} /></label>}
-        <p style={note}>The PNG, JPG and PDF buttons in the top bar use these. Print sizes are always made at 300 dots per inch.</p>
+        {animate && (
+          <label style={label}>MP4 and GIF size
+            <select style={field} data-testid="ds-dl-video-size" value={dl.videoSize ?? defaultVideoSize(first)} onChange={(e) => setDl({ videoSize: e.target.value as "reel" | "square" | "wide" })}>
+              {VIDEO_SIZES.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+            </select>
+          </label>
+        )}
+        <p style={note}>The PNG, JPG and PDF buttons in the top bar use these. Print sizes are always made at 300 dots per inch.{animate ? " MP4 and GIF are silent and play every page; a page of another shape is fit to the video's size, centered." : ""}</p>
       </div>
 
       <h4 style={h4}>Share and present</h4>

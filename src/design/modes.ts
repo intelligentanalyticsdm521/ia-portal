@@ -23,7 +23,7 @@ export interface ModeConfig {
   /** Widget types the panel offers, in panel order. Types not yet built are listed in `planned`. */
   widgets: string[];
   /** Exports the mode offers. */
-  exports: ("html" | "folder" | "pdf" | "png" | "jpg" | "svg" | "email")[];
+  exports: ("html" | "folder" | "pdf" | "png" | "jpg" | "svg" | "email" | "mp4" | "gif")[];
   /** Named sizes (page-sized modes). */
   sizes?: PageSize[];
   /** Built now, or declared for a later phase. */
@@ -64,7 +64,8 @@ export const MODES: Record<ModeId, ModeConfig> = {
     widgets: ["heading", "text", "image", "shape", "icon", "qr-code", "button", "icon-list", "divider", "site-logo", "text-combo", "line", "graphic", "frame", "photo-grid", "chart", "table",
       // The mockup's Apps (16 Nov 2026): Review card, Product card, Countdown, Mockup.
       "review-card", "product-card", "countdown", "mockup", "drawing", "template", "your-designs"],
-    exports: ["png", "jpg", "pdf"],
+    // MP4 and GIF: Animate (approved Canvas mockup piece 14, 16 Nov 2026).
+    exports: ["png", "jpg", "pdf", "mp4", "gif"],
     sizes: [PX(1080, 1080, "square"), PX(1920, 1080, "presentation"), IN(8.5, 11, "flyer-letter", 0.125), IN(3.5, 2, "business-card", 0.125), IN(4, 6, "postcard", 0.125), IN(24, 36, "poster", 0.125)],
   },
   logo: {
