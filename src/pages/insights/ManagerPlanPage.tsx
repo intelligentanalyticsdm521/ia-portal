@@ -1,0 +1,366 @@
+// ManagerPlanPage - each product's plan page in its Insights (IDA as your manager, approved by Brandon
+// 16 Nov 2026: walks/MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16 section 3b and questions 15 to 18, built as drawn).
+//
+//   SPARK > Insights > Growth plan             (the Growth Strategist's plan, by calendar quarter)
+//   ARION > Insights > Digital presence plan   (the Digital presence manager's Playbook)
+//   OLIVER > Insights > Office plan            (the Office manager's Playbook)
+//   STELLA > Insights > Books plan             (coming soon, with the STELLA agent)
+//
+// The house look of the Insights BI pages: breadcrumb, the title with its question, the pill tab row, the
+// slicer bar with Year and Quarter in place of Date range. Four buttons across the top: Plan | Results |
+// Adjustments | Needs you (question 17: nothing more). Year and Quarter: last, this and next quarter; later
+// quarters are disabled. Needs you ignores the filter (always this week). "Talk it through with IDA" opens
+// the plan chat with the product's starter.
+//
+// The page key is a catalog row (min_tier business): PlanWall shows Pro the plan card instead of this page.
+// LUMEN answers { enabled: false } until IDA_MANAGERS_ENABLED is on; then the page says so and draws nothing.
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { useSparkApi } from "../../hooks/useSparkApi";
+import { openAskArgus } from "../../lib/askArgusOpen";
+import {
+  MANAGER_WORDS, PLAN_QUESTION, PLAN_TABS, dollars, planSections, planTabFrom, quarterLine, sourceTag, waitingCount,
+  type ManagerDef, type PlanTab,
+} from "../../lib/managers";
+
+const LINE = "#E2E6EF";
+const INK = "#0B1020";
+const MUTED = "#7A8397";
+const CHROME = "#0B1020";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+
+interface PagePayload {
+  enabled: boolean;
+  soon?: boolean;
+  message?: string;
+  manager?: { kind: string; name: string; plan: string; starter: string };
+  choices?: { options: Array<{ year: number; quarter: number; label: string; when: string; enabled: boolean }>; this: { year: number; quarter: number } };
+  plan?: Any;
+  results?: Any;
+  adjustments?: Any;
+  needsYou?: Any;
+}
+
+function Tag({ source }: { source?: string | null }) {
+  const t = sourceTag(source);
+  if (!t) return null;
+  return <span className="ml-1 rounded-full border px-1.5 text-[10.5px]" style={{ borderColor: LINE, color: MUTED }} data-source={source}>{t}</span>;
+}
+
+function Card({ title, children, tour, right }: { title: string; children: React.ReactNode; tour?: string; right?: React.ReactNode }) {
+  return (
+    <section className="rounded-[10px] border bg-white p-3" style={{ borderColor: LINE }} data-tour={tour}>
+      <div className="mb-2 flex flex-wrap items-baseline gap-2"><h2 className="m-0 text-[13px] font-bold" style={{ color: INK }}>{title}</h2>{right}</div>
+      {children}
+    </section>
+  );
+}
+
+function Btn({ children, onClick, primary, disabled, data }: { children: React.ReactNode; onClick?: () => void; primary?: boolean; disabled?: boolean; data?: string }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} data-action={data}
+      className={`rounded-lg border px-3 py-1.5 text-[12.5px] font-semibold disabled:opacity-50 ${primary ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-800"}`}>
+      {children}
+    </button>
+  );
+}
+
+function WasNow({ was, now, why }: { was?: string | null; now?: string | null; why?: string | null }) {
+  return (
+    <div className="mt-1.5 grid gap-1 text-[12.5px]" data-was-now>
+      <div><span className="font-semibold" style={{ color: MUTED }}>Was </span>{was || "not said"}</div>
+      <div><span className="font-semibold" style={{ color: MUTED }}>Now </span>{now || "not said"}</div>
+      {why && <div className="text-[12px]" style={{ color: MUTED }}>Why: {why}</div>}
+    </div>
+  );
+}
+
+export function ManagerPlanPage({ m }: { m: ManagerDef }) {
+  const { get, post, ready } = useSparkApi() as Any;
+  const [params, setParams] = useSearchParams();
+  const tab = planTabFrom(params.get("tab"));
+  const year = params.get("year");
+  const quarter = params.get("quarter");
+  const [data, setData] = useState<PagePayload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    if (!ready) return;
+    const q = new URLSearchParams();
+    if (year) q.set("year", year);
+    if (quarter) q.set("quarter", quarter);
+    get(`/api/v1/il/managers/${m.kind}/page${q.toString() ? `?${q}` : ""}`)
+      .then((r: PagePayload) => { setData(r); setError(null); })
+      .catch((e: Any) => { setData(null); setError(e?.body?.message || e?.message || "Your plan could not be read just now."); });
+  }, [get, ready, m.kind, year, quarter]);
+  useEffect(() => { load(); }, [load]);
+
+  const go = (next: Record<string, string | null>) => {
+    const p = new URLSearchParams(params);
+    for (const [k, v] of Object.entries(next)) { if (v === null) p.delete(k); else p.set(k, v); }
+    setParams(p, { replace: true });
+  };
+  const act = async (path: string, body: Record<string, unknown>) => {
+    setBusy(true);
+    try {
+      const r = await post(`/api/v1/il/managers/${m.kind}/${path}`, body);
+      setNotice(r?.message || "Saved.");
+      load();
+    } catch (e: Any) {
+      setNotice(e?.body?.message || "That did not go through. Nothing was changed.");
+    } finally { setBusy(false); }
+  };
+  const talk = () => openAskArgus({ newChat: true, message: m.starter });
+
+  const crumbs = `${m.agent.toUpperCase()} Insights`;
+  const ny = data?.needsYou;
+  const waiting = waitingCount(ny?.items) + (ny?.planAsks?.length || 0);
+  const adjWaiting = data?.adjustments?.waiting?.length || 0;
+  const q = data?.plan?.quarter;
+  const sel = useMemo(() => (q ? { year: q.year, quarter: q.quarter } : null), [q]);
+  const years = [...new Set((data?.choices?.options || []).map((o) => o.year))];
+
+  return (
+    <div className="flex flex-col gap-2.5 p-3" data-manager-plan={m.kind} data-tour="manager-plan-page">
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-1 basis-full sm:basis-auto">
+          <nav aria-label="Breadcrumb" className="truncate text-[11.5px] text-slate-500">
+            <span>{crumbs}</span><span className="mx-1.5 text-slate-300">›</span><b className="font-semibold text-slate-700">{m.plan}</b>
+          </nav>
+          <h1 className="m-0 mt-px truncate text-[19px] font-semibold leading-6 tracking-tight text-slate-900">
+            {m.plan}<em className="ml-2.5 text-[12.5px] font-normal not-italic text-slate-500">{PLAN_QUESTION}</em>
+          </h1>
+        </div>
+        <div role="tablist" aria-label={m.plan} data-tour="manager-plan-tabs" className="flex flex-shrink-0 gap-0.5 rounded-[9px] border bg-white p-[3px]" style={{ borderColor: LINE }}>
+          {PLAN_TABS.map((t) => {
+            const on = tab === t.key;
+            const count = t.key === "adjustments" ? adjWaiting : t.key === "needs-you" ? waiting : 0;
+            return (
+              <button key={t.key} type="button" role="tab" aria-selected={on} data-plan-tab={t.key} onClick={() => go({ tab: t.key })}
+                className="inline-flex items-center gap-1 rounded-md px-3 py-[5px] text-[13px] font-medium" style={on ? { background: CHROME, color: "#fff" } : { color: "#475569" }}>
+                {t.label}{count > 0 && <span className="rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-800">{count}</span>}
+              </button>
+            );
+          })}
+        </div>
+        <Btn onClick={talk} data="talk">{MANAGER_WORDS.talk}</Btn>
+      </div>
+
+      {data?.enabled && data.choices && tab !== "needs-you" && (
+        <div className="flex h-[42px] items-center gap-3 overflow-x-auto rounded-[10px] border bg-white px-2.5" style={{ borderColor: LINE }} data-tour="manager-plan-slicers">
+          <div className="flex items-center gap-1.5"><span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Year</span>
+            {years.map((y) => <button key={y} type="button" aria-pressed={sel?.year === y} onClick={() => { const o = data.choices!.options.find((x) => x.year === y && x.enabled); if (o) go({ year: String(o.year), quarter: String(o.quarter) }); }} className="rounded-md border px-2 text-[12px]" style={{ borderColor: LINE, fontWeight: sel?.year === y ? 600 : 400 }}>{y}</button>)}
+          </div>
+          <div className="flex items-center gap-1.5"><span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Quarter</span>
+            {data.choices.options.map((o) => (
+              <button key={o.label} type="button" disabled={!o.enabled} aria-pressed={sel?.year === o.year && sel?.quarter === o.quarter}
+                title={o.enabled ? undefined : "Not planned yet"} data-quarter={o.label}
+                onClick={() => go({ year: String(o.year), quarter: String(o.quarter) })}
+                className="rounded-md border px-2 text-[12px] disabled:cursor-not-allowed disabled:text-slate-300" style={{ borderColor: LINE, fontWeight: sel?.year === o.year && sel?.quarter === o.quarter ? 600 : 400 }}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+          {q && <span className="whitespace-nowrap text-[12px]" style={{ color: MUTED }} data-quarter-line>{quarterLine(q, { weekOf: data.plan?.approved?.weekOfQuarter ?? null, version: data.plan?.approved?.version ?? data.plan?.active?.version ?? null })}</span>}
+        </div>
+      )}
+
+      {notice && <div role="status" className="rounded-lg bg-slate-50 px-3 py-2 text-[12.5px] ring-1 ring-slate-200" data-notice>{notice}</div>}
+      {error && <div role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-800 ring-1 ring-rose-200">{error}</div>}
+      {data && !data.enabled && <p className="text-[13px]" style={{ color: MUTED }} data-managers-off>{data.message || "This page is not switched on yet."}</p>}
+      {data?.soon && <p className="text-[13px]" style={{ color: MUTED }} data-manager-soon>{data.message || MANAGER_WORDS.soon(m)}</p>}
+
+      {data?.enabled && !data.soon && tab === "plan" && (m.kind === "spark" ? <GrowthPlanTab data={data} busy={busy} act={act} talk={talk} /> : <PlaybookPlanTab data={data} m={m} talk={talk} />)}
+      {data?.enabled && !data.soon && tab === "results" && (m.kind === "spark" ? <GrowthResultsTab data={data} go={go} /> : <PlaybookResultsTab data={data} />)}
+      {data?.enabled && !data.soon && tab === "adjustments" && <AdjustmentsTab data={data} busy={busy} act={act} />}
+      {data?.enabled && !data.soon && tab === "needs-you" && <NeedsYouTab data={data} busy={busy} act={act} go={go} />}
+    </div>
+  );
+}
+
+/* ── Plan ─────────────────────────────────────────────────────────────────── */
+
+const JOB = (words: Record<string, string>, s: string) => words?.[s] || s;
+
+function GrowthPlanBlock({ p, jobWords, head, actions }: { p: Any; jobWords: Record<string, string>; head: React.ReactNode; actions?: React.ReactNode }) {
+  const g = p.goal || {};
+  const pick = (k: string) => g.inputs?.[k] || null;
+  return (
+    <Card title={p.status === "draft" ? "Next quarter's plan" : p.when === "last" ? "Last quarter's plan" : "This quarter's plan"} tour="growth-plan-card" right={head}>
+      {actions}
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4" data-tour="growth-plan-goal">
+        <div className="rounded-lg border px-2.5 py-1.5" style={{ borderColor: LINE }}><div className="text-[11.5px]" style={{ color: MUTED }}>New revenue needed, 12 months</div><div className="text-[17px] font-semibold">{dollars(g.newRevenueCents)}</div><Tag source={pick("goalCents")?.source} /></div>
+        <div className="rounded-lg border px-2.5 py-1.5" style={{ borderColor: LINE }}><div className="text-[11.5px]" style={{ color: MUTED }}>New customers needed</div><div className="text-[17px] font-semibold">{g.customersNeeded ?? "not worked out"}</div><Tag source={pick("valuePerCustomerCents")?.source} /></div>
+        <div className="rounded-lg border px-2.5 py-1.5" style={{ borderColor: LINE }}><div className="text-[11.5px]" style={{ color: MUTED }}>Leads needed</div><div className="text-[17px] font-semibold">{g.leadsNeeded ?? "not worked out"}</div><Tag source={pick("closeRate")?.source} /></div>
+        <div className="rounded-lg border px-2.5 py-1.5" style={{ borderColor: LINE }}><div className="text-[11.5px]" style={{ color: MUTED }}>Budget a month</div><div className="text-[17px] font-semibold">{dollars(p.budget?.monthlyCents?.value)}</div><Tag source={p.budget?.monthlyCents?.source} />{p.budget?.gapMonthlyCents ? <div className="text-[11px]" style={{ color: MUTED }}>The goal would need about {dollars(p.budget?.neededMonthlyCents?.value)}: a {dollars(p.budget.gapMonthlyCents)} gap, never spent.</div> : null}</div>
+      </div>
+      {(p.channels || []).length > 0 && (
+        <table className="mt-3 w-full text-[12.5px]" data-tour="growth-plan-channels"><thead><tr className="text-left" style={{ color: MUTED }}><th>Channel</th><th>Home</th><th>A month</th><th>How it is measured</th></tr></thead>
+          <tbody>{p.channels.map((c: Any) => <tr key={c.channel} className="border-t" style={{ borderColor: LINE }}><td>{String(c.channel).replace(/_/g, " ")}</td><td>{String(c.home || "").toUpperCase()}</td><td>{dollars(c.monthlyCents)}</td><td>{c.kpi || "not set"}</td></tr>)}</tbody></table>
+      )}
+      {(p.refusedChannels || []).length > 0 && <p className="mt-1 text-[12px]" style={{ color: MUTED }}>Left out because you said no: {p.refusedChannels.join(", ")}.</p>}
+      <table className="mt-3 w-full text-[12.5px]" data-tour="growth-plan-calendar"><thead><tr className="text-left" style={{ color: MUTED }}><th>Weeks</th><th>Line</th><th>Home</th><th>Budget, quarter</th><th>Target</th><th>Job</th></tr></thead>
+        <tbody>{(p.lines || []).map((l: Any) => <tr key={l.id} className="border-t" style={{ borderColor: LINE }} data-plan-line={l.id}><td>{l.weeks}</td><td>{l.title}</td><td>{String(l.home || "").toUpperCase()}</td><td>{dollars(l.budgetCents)}</td><td>{l.target?.target ?? l.target?.name ?? "not set"}<Tag source={l.target?.source} /></td><td>{JOB(jobWords, l.job)}</td></tr>)}</tbody></table>
+      {(p.bestCustomers || []).length > 0 && <p className="mt-2 text-[12.5px]"><b>Best customers</b> {p.bestCustomers.slice(0, 5).map((b: Any) => b.customerName).filter(Boolean).join(", ")} <Tag source="your_data" /></p>}
+      {p.positioning && <p className="mt-1 text-[12.5px]"><b>Positioning and offer</b> {String(p.positioning)} {p.offer ? String(p.offer) : ""}</p>}
+      {(p.notRead || []).length > 0 && <p className="mt-1 text-[12px]" style={{ color: MUTED }}><b>Not read</b> {p.notRead.map((n: Any) => `${n.source}: ${n.reason}`).join("; ")}</p>}
+    </Card>
+  );
+}
+
+function GrowthPlanTab({ data, busy, act, talk }: { data: Any; busy: boolean; act: (p: string, b: Record<string, unknown>) => void; talk: () => void }) {
+  const p = data.plan;
+  if (p.empty) {
+    return <Card title={p.emptyWords} tour="growth-plan-empty"><p className="text-[12.5px]" style={{ color: MUTED }}>Pick another quarter, or talk it through with IDA to write one.</p><div className="mt-2"><Btn onClick={talk} primary>{MANAGER_WORDS.talk}</Btn></div></Card>;
+  }
+  return (
+    <div className="flex flex-col gap-2.5">
+      {p.approved && (
+        <GrowthPlanBlock p={p.approved} jobWords={p.jobWords} head={<span className="text-[12px]" style={{ color: MUTED }}>version {p.approved.version} &middot; {p.approved.when === "last" ? "Ended" : "Approved"} &middot; runs {p.approved.runs}</span>} />
+      )}
+      {p.draft && (
+        <GrowthPlanBlock p={{ ...p.draft, status: "draft" }} jobWords={p.jobWords}
+          head={<span className="text-[12px]" style={{ color: MUTED }}>Draft, waits for your OK &middot; would run {p.draft.runs}</span>}
+          actions={<div className="mb-2 flex flex-wrap gap-2" data-tour="growth-plan-approve">
+            <Btn primary disabled={busy} data="approve-plan" onClick={() => act(`plans/${p.draft.id}/approve`, {})}>{MANAGER_WORDS.approvePlan}</Btn>
+            <Btn onClick={talk} data="change-plan">{MANAGER_WORDS.change}</Btn>
+            <Btn data="not-now">{MANAGER_WORDS.notNow}</Btn>
+            <span className="self-center text-[12px]" style={{ color: MUTED }}>Approve it now and it starts on its first Monday; the plan running now keeps running until then.</span>
+          </div>} />
+      )}
+      {(p.versions || []).length > 1 && <p className="text-[12px]" style={{ color: MUTED }} data-version-history>Version history: {p.versions.map((v: Any) => `version ${v.version} (${v.status})`).join(", ")}.</p>}
+    </div>
+  );
+}
+
+function PlaybookPlanTab({ data, m, talk }: { data: Any; m: ManagerDef; talk: () => void }) {
+  const p = data.plan;
+  if (p.empty) return <Card title={p.emptyWords} tour="manager-plan-empty"><div className="mt-1"><Btn onClick={talk} primary>{MANAGER_WORDS.talk}</Btn></div></Card>;
+  return (
+    <Card title={`The plan (${m.name}'s Playbook, v${p.active.version})`} tour="manager-plan-document" right={<Btn onClick={talk} data="change-with-ida">Change it with IDA</Btn>}>
+      {p.nextNote && <p className="mb-2 text-[12px]" style={{ color: MUTED }}>{p.nextNote}</p>}
+      <dl className="grid gap-2 text-[12.5px]">
+        {planSections(p.active.bodyMd).map((s, i) => <div key={i} data-plan-section={s.heading}><dt className="font-semibold">{s.heading}</dt><dd className="m-0 whitespace-pre-wrap">{s.text}</dd></div>)}
+      </dl>
+      {(p.versions || []).length > 1 && <p className="mt-2 text-[12px]" style={{ color: MUTED }} data-version-history>History: {p.versions.map((v: Any) => `version ${v.version}`).join(", ")}.</p>}
+    </Card>
+  );
+}
+
+/* ── Results ──────────────────────────────────────────────────────────────── */
+
+function GrowthResultsTab({ data, go }: { data: Any; go: (n: Record<string, string | null>) => void }) {
+  const r = data.results;
+  if (r.empty) return <Card title={data.plan?.quarter?.when === "next" ? `${data.plan.quarter.label} has not started.` : "No Growth plan for this quarter, so nothing to judge."} tour="growth-results-empty"><p className="text-[12.5px]" style={{ color: MUTED }}>The Growth scorecard without a plan stays on SPARK Insights &gt; Overview.</p></Card>;
+  const sc = r.scorecard;
+  return (
+    <div className="flex flex-col gap-2.5">
+      {sc && sc.enabled !== false && (
+        <Card title={`Growth scorecard, ${sc.label || ""}`} tour="growth-results-scorecard">
+          <table className="w-full text-[12.5px]"><thead><tr className="text-left" style={{ color: MUTED }}><th>Channel</th><th>New customers</th><th>Plan by now</th><th>Revenue</th><th>Spend</th><th>Cost per customer</th><th>Plan cost</th></tr></thead>
+            <tbody>{(sc.rows || []).map((row: Any) => <tr key={row.channel} className="border-t" style={{ borderColor: LINE }}><td>{row.channel}</td><td>{row.customers}</td><td>{row.plan_customers ?? "no plan"}</td><td>${Math.round(row.revenue || 0).toLocaleString("en-US")}</td><td>{row.spend === null || row.spend === undefined ? "not seen" : `$${row.spend}`}</td><td>{row.cost_per_customer === null || row.cost_per_customer === undefined ? "n/a" : `$${row.cost_per_customer}`}</td><td>{row.plan_cost_per_customer === null || row.plan_cost_per_customer === undefined ? "n/a" : `$${row.plan_cost_per_customer}`}</td></tr>)}</tbody></table>
+          <p className="mt-1 text-[12px]" style={{ color: MUTED }}>A new customer is a first paid invoice this quarter; spend is only what we can see. Nothing is guessed.</p>
+        </Card>
+      )}
+      {(r.notRead || []).length > 0 && <p className="text-[12px]" style={{ color: MUTED }}>Not read: {r.notRead.join(", ")}.</p>}
+      <Card title="Each line against its target" tour="growth-results-lines">
+        <table className="w-full text-[12.5px]"><thead><tr className="text-left" style={{ color: MUTED }}><th>Line</th><th>Target</th><th>So far</th></tr></thead>
+          <tbody>{(r.lines || []).map((l: Any, i: number) => <tr key={i} className="border-t" style={{ borderColor: LINE }}><td>{l.title}</td><td>{l.target?.target ?? l.target?.name ?? "not set"}</td><td>{l.soFar ?? "not read yet"}</td></tr>)}</tbody></table>
+        {r.linesNote && <p className="mt-1 text-[12px]" style={{ color: MUTED }}>{r.linesNote}</p>}
+      </Card>
+      <Card title="Monthly reviews this quarter" tour="growth-results-reviews">
+        {(r.reviews || []).length === 0 ? <p className="text-[12.5px]" style={{ color: MUTED }}>No monthly review yet this quarter.</p>
+          : (r.reviews || []).map((v: Any) => <p key={v.label} className="text-[12.5px]">{v.label}: {v.approved} approved, {v.declined} declined, {v.waiting} waiting. <button type="button" className="underline" onClick={() => go({ tab: "adjustments" })}>Adjustments</button></p>)}
+      </Card>
+    </div>
+  );
+}
+
+function PlaybookResultsTab({ data }: { data: Any }) {
+  const r = data.results;
+  if (r.empty) return <Card title={r.emptyWords || "Nothing to judge yet."}><span /></Card>;
+  return (
+    <Card title={`Weeks of ${r.quarter.label}`} tour="manager-results-weeks">
+      {(r.weeks || []).length === 0 ? <p className="text-[12.5px]" style={{ color: MUTED }}>No week planned yet in this quarter.</p>
+        : r.weeks.map((w: Any) => <div key={w.weekStart} className="border-t py-1.5 text-[12.5px]" style={{ borderColor: LINE }}><b>{w.title}</b> {(w.happened || []).join(" ")} <span style={{ color: MUTED }}>({w.status === "approved" ? "approved" : w.status === "skipped" ? "skipped" : "waits for you"})</span></div>)}
+    </Card>
+  );
+}
+
+/* ── Adjustments ──────────────────────────────────────────────────────────── */
+
+function AdjustmentsTab({ data, busy, act }: { data: Any; busy: boolean; act: (p: string, b: Record<string, unknown>) => void }) {
+  const a = data.adjustments;
+  const [note, setNote] = useState<Record<string, string>>({});
+  return (
+    <div className="flex flex-col gap-2.5">
+      <Card title={a.waiting.length ? `${a.waiting.length} change${a.waiting.length === 1 ? "" : "s"} wait for you` : "Nothing waits for you."} tour="manager-adjustments-waiting">
+        {a.endedNote && <p className="text-[12.5px]" style={{ color: MUTED }}>{a.endedNote}</p>}
+        {a.waiting.map((c: Any) => (
+          <div key={c.id} className="mt-2 rounded-lg border p-2.5" style={{ borderColor: LINE }} data-change={c.id}>
+            <div className="text-[13px] font-semibold">{c.title} <span className="ml-1 text-[11.5px] font-normal" style={{ color: MUTED }}>Waits for you{c.review ? `, ${c.review}` : ""}</span></div>
+            <WasNow was={c.was} now={c.now} why={c.why} />
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Btn primary disabled={busy} data="approve-change" onClick={() => act(`changes/${c.id}/decide`, { decision: "approve" })}>{MANAGER_WORDS.approve}</Btn>
+              <Btn data="change-change" onClick={() => openAskArgus({ newChat: true, message: `Change this plan change: ${c.title}` })}>{MANAGER_WORDS.change}</Btn>
+              <input aria-label="Your note" placeholder="Your note (optional)" value={note[c.id] || ""} onChange={(e) => setNote({ ...note, [c.id]: e.target.value })} className="rounded-lg border px-2 py-1 text-[12.5px]" style={{ borderColor: LINE }} />
+              <Btn disabled={busy} data="decline-change" onClick={() => act(`changes/${c.id}/decide`, { decision: "decline", note: note[c.id] || null })}>{MANAGER_WORDS.decline}</Btn>
+            </div>
+          </div>
+        ))}
+      </Card>
+      <Card title={`History, ${a.quarter.label}`} tour="manager-adjustments-history">
+        {(a.history || []).length === 0 ? <p className="text-[12.5px]" style={{ color: MUTED }}>No changes yet.</p>
+          : a.history.map((h: Any) => <div key={h.id} className="border-t py-1.5 text-[12.5px]" style={{ borderColor: LINE }} data-history={h.status}>{h.review ? `${h.review} · ` : ""}{h.status === "approved" ? "Approved" : "Declined"}: {h.title || h.now || "a change"}{h.madeVersion ? ` → version ${h.madeVersion}` : ""}{h.note ? `. Your note: "${h.note}"` : ""}</div>)}
+      </Card>
+    </div>
+  );
+}
+
+/* ── Needs you ────────────────────────────────────────────────────────────── */
+
+function NeedsYouTab({ data, busy, act, go }: { data: Any; busy: boolean; act: (p: string, b: Record<string, unknown>) => void; go: (n: Record<string, string | null>) => void }) {
+  const n = data.needsYou;
+  const waiting = waitingCount(n.items);
+  return (
+    <div className="flex flex-col gap-2.5">
+      <Card title={n.title || "No week planned yet"} tour="manager-needs-you-week"
+        right={n.weekId && waiting > 0 ? <Btn primary disabled={busy} data="approve-week" onClick={() => act(`weeks/${n.weekId}/answer`, { answer: "approve_week" })}>{MANAGER_WORDS.approveWeek}</Btn> : null}>
+        {(n.happened || []).length > 0 && <p className="text-[12.5px]">{n.happened.join(" ")}</p>}
+        {n.usage?.estimatePct !== null && n.usage?.estimatePct !== undefined && <p className="text-[12px]" style={{ color: MUTED }} data-usage-line>{n.usage.actualPct !== null && n.usage.actualPct !== undefined ? MANAGER_WORDS.usage(n.usage.actualPct) : MANAGER_WORDS.usageEstimate(n.usage.estimatePct)}</p>}
+        {n.argus && <p className="text-[12.5px] text-amber-800" data-argus-line>{n.argus.words}{n.argus.fix ? ` ${n.argus.fix}` : ""}</p>}
+        {(n.items || []).map((x: Any) => (
+          <div key={x.key} className="mt-2 flex flex-wrap items-center gap-2 border-t pt-2" style={{ borderColor: LINE }} data-week-line={x.key}>
+            <div className="min-w-0 flex-1 text-[12.5px]"><b>{x.title}</b> <span className="ml-1 rounded-full border px-1.5 text-[11px]" style={{ borderColor: LINE }}>{x.stateWords}</span>{x.detail && <div style={{ color: MUTED }}>{x.detail}</div>}</div>
+            {x.answerable && !x.answer && n.status === "pending" && (
+              <div className="flex gap-1.5">
+                <Btn disabled={busy} data="approve-line" onClick={() => act(`weeks/${n.weekId}/answer`, { key: x.key, answer: "approve" })}>{MANAGER_WORDS.approve}</Btn>
+                <Btn disabled={busy} data="change-line" onClick={() => act(`weeks/${n.weekId}/answer`, { key: x.key, answer: "change" })}>{MANAGER_WORDS.change}</Btn>
+                <Btn disabled={busy} data="skip-line" onClick={() => act(`weeks/${n.weekId}/answer`, { key: x.key, answer: "skip" })}>{MANAGER_WORDS.skip}</Btn>
+              </div>
+            )}
+            {x.answer && <span className="text-[12px]" style={{ color: MUTED }}>{x.answer === "approved" ? "Approved" : x.answer === "changed" ? "Change asked" : "Skipped"}</span>}
+          </div>
+        ))}
+        {(n.notes || []).map((t: string, i: number) => <p key={i} className="mt-1 text-[12px]" style={{ color: MUTED }}>{t}</p>)}
+      </Card>
+      {n.suggestion && (
+        <Card title="IDA suggests, this week" tour="manager-needs-you-suggests"><WasNow was={n.suggestion.was} now={n.suggestion.now} why={n.suggestion.why} /></Card>
+      )}
+      {(n.planAsks || []).map((a: Any, i: number) => (
+        <div key={i} className="flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-[12.5px]" style={{ borderColor: LINE }} data-plan-ask={a.kind}>
+          <span className="flex-1">{a.words}</span>
+          <Btn onClick={() => go({ tab: a.open, ...(a.year ? { year: String(a.year), quarter: String(a.quarter) } : {}) })}>{a.open === "adjustments" ? "Open Adjustments" : "Open the draft"}</Btn>
+        </div>
+      ))}
+      <p className="text-[12px]" style={{ color: MUTED }} data-filter-note>{n.filterNote || MANAGER_WORDS.filterNote}</p>
+      <p className="text-[12px]" style={{ color: MUTED }}>The same list is in Ask IDA &gt; Needs you and on Home under IDA, this morning. <Link to="/app" className="underline">Home</Link></p>
+    </div>
+  );
+}
+
+export default ManagerPlanPage;

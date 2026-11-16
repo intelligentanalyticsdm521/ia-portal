@@ -291,6 +291,8 @@ const OLIVER_NAV: SubNavConfig = {
         { key: "oliver_ia_insights_health", label: "Overview", route: "/app/services/oliver_ia_insights_health", activeRoutes: ["/app/services/oliver_ia_insights_reports"] },
         { key: "oliver_ia_insights_trends", label: "Trends", route: "/app/services/oliver_ia_insights_trends" },
         { key: "oliver_ia_insights_intelligence", label: "Intelligence", route: "/app/services/oliver_ia_insights_intelligence" },
+        // IDA as your manager (question 18): the Office plan, Business.
+        { key: "oliver_ia_insights_office_plan", label: "Office plan", route: "/app/services/oliver_ia_insights_office_plan" },
         { key: "oliver_ia_insights_reports", label: "Reports", route: "/app/services/oliver_ia_insights_reports", merged: true },
       ],
     },
@@ -483,6 +485,8 @@ const ARION_NAV: SubNavConfig = {
         { key: "arion_ia_insights_health", label: "Overview", route: "/app/services/arion_ia_insights_health", activeRoutes: ["/app/services/arion_ia_insights_reports"] },
         { key: "arion_ia_insights_trends", label: "Trends", route: "/app/services/arion_ia_insights_trends" },
         { key: "arion_ia_insights_intelligence", label: "Intelligence", route: "/app/services/arion_ia_insights_intelligence" },
+        // IDA as your manager (question 18): the Digital presence plan, Business.
+        { key: "arion_ia_insights_presence_plan", label: "Digital presence plan", route: "/app/services/arion_ia_insights_presence_plan" },
         { key: "arion_ia_insights_reports", label: "Reports", route: "/app/services/arion_ia_insights_reports", merged: true },
       ],
     },
@@ -736,6 +740,9 @@ const SPARK_NAV: SubNavConfig = {
         { key: "spark_ia_insights_health", label: "Overview", route: "/app/services/spark_ia_insights_health", activeRoutes: ["/app/services/spark_ia_insights_reports", "/app/services/spark_anomaly_alerts", "/app/services/spark_intelligence", "/app/services/spark_activity_stream"] },
         { key: "spark_ia_insights_trends", label: "Trends", route: "/app/services/spark_ia_insights_trends" },
         { key: "spark_ia_insights_intelligence", label: "Intelligence", route: "/app/services/spark_ia_insights_intelligence" },
+        // IDA as your manager (MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16 section 3b, question 15): the Growth plan, Business (its catalog row locks it on Pro;
+        // until LUMEN's IDA_MANAGERS_ENABLED is on the page says it is not switched on yet).
+        { key: "spark_ia_insights_growth_plan", label: "Growth plan", route: "/app/services/spark_ia_insights_growth_plan" },
         { key: "spark_ia_insights_reports", label: "Reports", route: "/app/services/spark_ia_insights_reports", merged: true },
         // Opened from the SPARK Insights Overview, merged (no row of their own):
         // Alerts (moved from Journeys & Automations 2026-10-13: an alert is a
@@ -964,6 +971,7 @@ const STELLA_NAV: SubNavConfig = {
         { key: "stella_ia_insights_trends", label: "Overview", route: "/app/services/stella_ia_insights_trends", activeRoutes: ["/app/services/stella_ia_insights_intelligence"] },
         { key: "stella_ia_insights_trends", id: "stella_insights_trends_view", label: "Trends", route: "/app/services/stella_ia_insights_trends?g=trends" },
         { key: "stella_ia_insights_intelligence", label: "Intelligence", route: "/app/services/stella_ia_insights_intelligence", merged: true },
+        // IDA as your manager (question 11): the Books plan row ships with the STELLA agent (its page is routed already).
         { key: "stella_ledger_reports", label: "Reports", route: "/app/services/stella_ledger_reports" },
       ],
     },

@@ -89,7 +89,8 @@ describe("1. the rail is the scope's ARION navigation", () => {
     ]);
     // 11 Nov 2026 (Brandon): "Social Hub still belongs in Creative Studio"; nothing sits on its own under Dashboard.
     assert.deepEqual(ARION.groups[0].items.filter((i) => !i.merged).map((i) => i.label), ["Dashboard"]);
-    assert.deepEqual(ARION.groups.at(-1).items.filter((i) => !i.merged).map((i) => i.label), ["Overview", "Trends", "Intelligence"]);
+    // 16 Nov 2026 (IDA as your manager, question 18): the Digital presence plan after Intelligence.
+    assert.deepEqual(ARION.groups.at(-1).items.filter((i) => !i.merged).map((i) => i.label), ["Overview", "Trends", "Intelligence", "Digital presence plan"]);
   });
   test("Website: Overview, Pages, Posts, Media, Menus, Brand & Layout, Shop, Staging", () => {
     assert.deepEqual(labels("Website"), ["Overview", "Pages", "Posts", "Media", "Menus", "Brand & Layout", "Shop", "Staging"]);

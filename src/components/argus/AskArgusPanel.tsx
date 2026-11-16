@@ -85,6 +85,8 @@ import { useIdaWork } from "../../hooks/useIdaWork";
 import { loadedWords } from "../../lib/argusDoStore";
 import type { NeedsItem } from "../../lib/idaNeedsYou";
 import type { RoutedProduct } from "../../lib/idaRouting";
+// IDA as your manager (16 Nov 2026): a plan chat's starter, asked at once in the new chat it opened.
+import { takeStarter } from "../../lib/askArgusOpen";
 
 function browserStorage(): StorageLike | null {
   try {
@@ -274,6 +276,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
   }, [doOn, doApi, businessId, session, storage]);
 
   // Opened on a new chat from elsewhere (a phone stop's "Or ask IDA to change it").
+  const sendRef = useRef<((raw?: string) => Promise<void>) | null>(null);
   const askSeen = useRef(0);
   useEffect(() => {
     if (newChatAsk === askSeen.current) return;
@@ -282,7 +285,10 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
     setDraftProject(null);
     setTicketOpen(false);
     setPhone("chat");
-  }, [newChatAsk, session]);
+    // A plan chat's starter ("Talk it through with IDA" on a plan page) is asked at once.
+    const starter = takeStarter();
+    if (starter) void sendRef.current?.(starter);
+  }, [newChatAsk, session]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Opening the panel reads Needs you again when the last read is a minute old.
   useEffect(() => { if (open) needs.refresh(); }, [open, needs.refresh]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -354,6 +360,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
       setBusy(false);
     }
   };
+  sendRef.current = send;
 
   // Show me: the chat steps aside so the tour's spotlight can reach the page, then the tour starts here.
   const close = () => onSize("closed");

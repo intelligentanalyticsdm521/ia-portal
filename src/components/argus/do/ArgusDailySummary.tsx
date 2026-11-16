@@ -21,6 +21,8 @@ import { createDoStore } from "../../../lib/argusDoStore";
 import { ArgusDoParts, PermissionCard } from "./ArgusDoParts";
 import { useBusinessTimeZone } from "../../../hooks/useBusinessTimeZone";
 import { ASK_IDA_ROUTE, OPEN_NEEDS_LABEL } from "../../../lib/askIda";
+// IDA as your manager (16 Nov 2026, question 13): one line per manager, from the same Needs you list.
+import { ManagerMorningLines } from "./ManagerMorningLines";
 
 export const SUMMARY_TITLE = "IDA, this morning";
 export const SUMMARY_EMPTY = "Nothing yet. Ask IDA to do something with the Ask IDA button, and what it did shows here each morning.";
@@ -71,6 +73,7 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
         {!summary && !failed && <p className="text-sm text-slate-500" role="status">Loading...</p>}
         {failed && <p className={`text-sm ${TONE.warn.text}`} role="status" data-summary-failed>{failed}</p>}
         {empty && <p className="text-sm text-slate-600" data-summary-empty>{SUMMARY_EMPTY}</p>}
+        <ManagerMorningLines />
         {summary && summary.done.length > 0 && (
           <div data-summary-done>
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Done yesterday</h3>

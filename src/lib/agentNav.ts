@@ -47,6 +47,18 @@ export const ROLE_NAV: ReadonlyArray<RoleNav> = Object.freeze([
   { role: "argus.research", agent: "argus", short: "Research" },
 ] as RoleNav[]);
 
+/**
+ * IDA as your manager (MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16 question 3, approved 16 Nov 2026): each manager's
+ * page is opened from its card on Agents (first on its agent's card), never a menu row, so the menu, its rows
+ * and their Tour stops are exactly as before. Its page keeps only its banner; its plan is on Insights.
+ */
+export const MANAGER_NAV: ReadonlyArray<RoleNav> = Object.freeze([
+  { role: "arion.manager", agent: "arion", short: "Digital presence manager" },
+  { role: "spark.manager", agent: "spark", short: "Growth manager" },
+  { role: "oliver.manager", agent: "oliver", short: "Office manager" },
+  { role: "stella.manager", agent: "stella", short: "Books manager" },
+] as RoleNav[]);
+
 /** "ARION - Social". */
 export function roleNavLabel(r: Pick<RoleNav, "agent" | "short">): string {
   return `${AGENT_NAME[r.agent]} - ${r.short}`;
@@ -55,7 +67,7 @@ export function roleNavLabel(r: Pick<RoleNav, "agent" | "short">): string {
 /** The menu row of a role (any job key, new or old), or null. */
 export function roleNavOf(jobKey: string | null | undefined): RoleNav | null {
   const k = roleKeyOf(jobKey);
-  return ROLE_NAV.find((r) => r.role === k) || null;
+  return ROLE_NAV.find((r) => r.role === k) || MANAGER_NAV.find((r) => r.role === k) || null;
 }
 
 /** The roles of one agent, in the menu's order. */

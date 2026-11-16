@@ -105,6 +105,10 @@ import { TOPIC as readingInsights } from "./howto/reading-insights";
 import { TOPIC as growthScorecard } from "./howto/growth-scorecard";
 // 16 Nov 2026 (PLAN_IDA_WORK 6.4): SPARK > Customer Success > Referrals, the new page behind its switch.
 import { TOPIC as referrals } from "./howto/referrals";
+// 16 Nov 2026 (MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16, approved): Let IDA manage your <area>, one per manager (Business).
+import { TOPIC as manageGrowth } from "./howto/manage-growth";
+import { TOPIC as manageOffice } from "./howto/manage-office";
+import { TOPIC as manageDigitalPresence } from "./howto/manage-digital-presence";
 
 export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 
@@ -112,10 +116,10 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency, agencyPlatform, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, buyAddOns, businessGroup, groupBill,
   askIda, askArgusDoIt, idaWebsiteChanges,
-  sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals,
-  oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
+  sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,
+  oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, manageOffice,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth, customReports,
-  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, mediaStudioLogo, blogPage, seoBasics,
+  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, mediaStudioLogo, blogPage, seoBasics, manageDigitalPresence,
   headersFooters,
   argusBasics, argusPermissions, connectYourAi, howIdaLearns, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
