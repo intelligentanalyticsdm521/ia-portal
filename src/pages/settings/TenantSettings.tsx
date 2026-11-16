@@ -631,9 +631,13 @@ export function SubscriptionBillingTab() {
           const sub = subByProduct.get(p.key);
           const isActive = !!sub;
           const isOwner = !!data?.owner;
+          // FORGE's card is HESTIA's when the business has it (16 Nov 2026, HESTIA sold on the pricing page): the
+          // badge said Not subscribed beside "HESTIA Standard is on your plan" (seen on dev). Only the badge reads it.
+          const hestiaLive = p.key === "forge" ? subByProduct.get("forge_hestia") : undefined;
           const state: CardState = gated
             ? planCardLine(p.key as GatedProduct, row).state
-            : isActive ? (sub?.cancel_at_period_end ? "ending" : "active") : "never";
+            : isActive ? (sub?.cancel_at_period_end ? "ending" : "active")
+            : hestiaLive ? (hestiaLive.cancel_at_period_end ? "ending" : "active") : "never";
           const badge = loading ? null : BADGE[state];
           // Product-aware: OLIVER "lite" is sold as "Payments" (free, 21 Oct 2026).
           const tierLabel = sub?.tier ? tierDisplayName(p.key, sub.tier) : null;
