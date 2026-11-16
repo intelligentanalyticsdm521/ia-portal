@@ -19,6 +19,7 @@ import { TOPIC as whatReachesYourPhone } from "./howto/what-reaches-your-phone";
 import { TOPIC as installTheApp } from "./howto/install-the-app";
 // 16 Nov 2026: Pick your plans (the pricing page sells ARGUS, STELLA Free, SPARK volume and Leads; FORGE books a call).
 import { TOPIC as chooseYourPlans } from "./howto/choose-your-plans";
+import { TOPIC as planLimits } from "./howto/plan-limits";
 // 11 Nov 2026: business groups, phase 1 (MOCKUP_BUSINESS_GROUP_2026-11-11): the business picker and the group bill.
 import { TOPIC as businessGroup } from "./howto/business-group";
 import { TOPIC as groupBill } from "./howto/group-bill";
@@ -75,6 +76,8 @@ import { TOPIC as mediaStudioLogo } from "./howto/media-studio-logo";
 import { TOPIC as blogPage } from "./howto/blog-page";
 // 15 Nov 2026: mega menus in Website Studio's Menu widget (approved mockup MOCKUP_STUDIO_MEGA_MENU_2026-11-15).
 import { TOPIC as websiteMegaMenu } from "./howto/website-mega-menu";
+// 16 Nov 2026: Google Business Profile self-connect (Brandon: a business connects its own; an agency connects it for its clients).
+import { TOPIC as googleBusinessProfile } from "./howto/google-business-profile";
 import { TOPIC as seoBasics } from "./howto/seo-basics";
 import { TOPIC as argusBasics } from "./howto/argus-basics";
 // 11 Nov 2026: Ask IDA (approved mockup) takes in Ask ARGUS and Projects (MERGED_TOPICS below).
@@ -85,6 +88,8 @@ import { TOPIC as askArgusDoIt } from "./howto/ask-argus-do-it";
 import { TOPIC as argusPermissions } from "./howto/argus-permissions";
 // 13 Nov 2026 (Brandon): how IDA's models use a business's data, and the opt-out row (Settings > IDA > How IDA works for you since 14 Nov).
 import { TOPIC as howIdaLearns } from "./howto/how-ida-learns";
+// 16 Nov 2026 (Brandon): the business's yes to let IDA's own AI learn from its writing (Terms "Help improve IDA").
+import { TOPIC as helpImproveIda } from "./howto/help-improve-ida";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
 import { TOPIC as readingInsights } from "./howto/reading-insights";
 
@@ -92,14 +97,14 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
-  findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone, installTheApp, chooseYourPlans, businessGroup, groupBill,
+  findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone, installTheApp, chooseYourPlans, planLimits, businessGroup, groupBill,
   askIda, askArgusDoIt,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth, customReports,
-  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, mediaStudioLogo, blogPage, seoBasics,
+  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, siteMigration, designStudioWebPage, websiteMegaMenu, websiteComments, creativeStudioPosts, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile,
   headersFooters,
-  argusBasics, argusPermissions, howIdaLearns, agentsPlaybookNeedsYou,
+  argusBasics, argusPermissions, howIdaLearns, helpImproveIda, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);
 

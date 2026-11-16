@@ -23,13 +23,15 @@
 // different LinkedIn account" / "Use a different Facebook account" offers the sign-out), and
 // platform-api lib/socialOAuth/providers.js (LinkedIn: the company pages the person
 // is an ADMINISTRATOR of; Instagram: the business account linked to the Facebook
-// Page, through the Facebook sign-in). src/config/featureFlags.ts GBP_ENABLED is
-// false: Google Business Profile is not connected by the business itself yet.
+// Page, through the Facebook sign-in). Google Business Profile is answered by
+// lib/googleBusinessConnect.ts (16 Nov 2026): its own screen, and an agency's client
+// is connected by its agency.
 //
 // PURE: no React, no fetch, no import.meta (test/ask-ida-connect-channel.test.mjs).
 
 import type { FeatureAnswerLike, HelpCard } from "./helpAnswer";
 import { ACCOUNT_STEP, type AccountStepNetwork } from "./socialConnectAccount";
+import { googleBusinessAnswer, type GoogleBusinessState } from "./googleBusinessConnect";
 
 export type Network = "facebook" | "instagram" | "linkedin" | "x" | "tiktok" | "youtube" | "google";
 
@@ -164,17 +166,18 @@ const whose = (business: string | null | undefined) => (business ? ` for ${busin
  * `conns` null: the list could not be read (the steps are still given).
  * `features`: the plan answer; a network the plan lacks says which plan has it.
  */
-export function connectAnswer(network: Network | null, conns: SocialConnectionLike[] | null, opts: { business?: string | null; features?: Record<string, FeatureAnswerLike> | null } = {}): ConnectAnswer {
+export function connectAnswer(network: Network | null, conns: SocialConnectionLike[] | null, opts: { business?: string | null; features?: Record<string, FeatureAnswerLike> | null; google?: GoogleBusinessState | null } = {}): ConnectAnswer {
   const who = whose(opts.business);
   if (network === "google") {
-    return {
-      text: `Google Business Profile isn't connected from Social Channels, and connecting it yourself isn't open yet. Press Talk to someone and the team will connect it with you. Your Google posts then show in ${CONNECT_PATH_WORDS} → Google Business posts.`,
-      pages: [],
-      suggestions: ["Talk to someone"],
-    };
+    // Google Business Profile is connected on Business Profile, not Social Channels; an
+    // agency's client is connected by its agency (lib/googleBusinessConnect.ts, 16 Nov 2026).
+    return googleBusinessAnswer(opts.google ?? null, { business: opts.business, features: opts.features });
   }
   if (network && !CONNECTABLE.includes(network)) {
     const name = NETWORK_NAMES[network];
+    if (network === "x") {
+      return { text: "X isn't offered. Social Channels connects Facebook, Instagram and LinkedIn.", pages: [connectCard(null, null, null)] };
+    }
     return {
       text: `${name} can't be connected yet. Social Channels connects Facebook, Instagram and LinkedIn today.`,
       pages: [connectCard(null, null, null)],

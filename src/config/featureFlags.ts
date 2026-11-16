@@ -5,21 +5,23 @@
 
 // Google Business Profile.
 //
-// OFF in prod (Brandon 2026-07-24): tenants were being nagged to "Connect
-// Google Business Profile" everywhere, but per-tenant GBP connect is a
-// dead-end until the Google Workspace migration (personal-Gmail service
-// account can't own the Clients group — see the GBP-picker-gated notes).
+// ON since 16 Nov 2026 (Brandon: "Intelligent Analytics I'll connect it for them
+// ... IDA Basic can help them get connected"). A business connects its OWN
+// Google account (arion-api POST /arion/integrations/google/connect, the same
+// sign-in as Analytics and Search Console) and picks its listing, or creates one
+// it owns, on Digital Presence > Business Profile > Overview (walked by Brandon
+// 22 Jul 2026). An agency's client is told its agency connects it (arion-api
+// GET /arion/agency/identity agencyClient).
 //
-// This flag suppresses the proactive CONNECT nags (Get Started checklist,
-// ARION overview hint, IA Insights locked-report message, and the
-// "connect GBP" insight rules). It does NOT tear down GBP data: the tenants
-// already connected via OAuth (Briarwood, MWAG, IA) keep their live review /
-// insight panels — those read the connection status, not this flag.
+// It was OFF from 24 Jul 2026 because the IA master SERVICE ACCOUNT auto-provision
+// (Workspace + domain-wide delegation) is a dead end on a personal Gmail; that
+// path stays off (the Settings card never offers it). The business-owned sign-in
+// never used it.
 //
-// Re-enable plan when Workspace lands: flip to true; the picker
-// (GBP_PICKER_ENABLED in TenantSettings) is a separate switch for the
-// auto-provision UI.
-export const GBP_ENABLED = false;
+// The flag drives the connect prompts: the Get Started step, the ARION overview
+// hint, the IA Insights locked-report message and the "connect GBP" insight
+// rules. GBP data for businesses already connected never depended on it.
+export const GBP_ENABLED = true;
 
 // SPARK Lead Gen (B2B Lead Search / "New B2B Lead Run").
 //

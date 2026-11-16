@@ -26,6 +26,8 @@ import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { useClientTenantIdOverride } from "../../lib/tenantContext";
 import { uploadBrandAsset } from "../../lib/mediaUploadTransport";
+import { planLimitFromError, type PlanLimit } from "../../lib/planLimit";
+import { PlanLimitBox, PlanLimitNotes } from "../../components/planLimit/PlanLimit";
 import { useActiveAccount } from "../../auth/useAccessToken";
 import { DesignHubDoor } from "../../design/ui/DesignHubDoor";
 import { MediaStudioNew } from "../../design/ui/MediaStudioNew";
@@ -338,6 +340,8 @@ export function AssetLibraryPage() {
       loading={loading}
       error={error}
     >
+      {/* 3.9: "You are using 8.2 GB of the 10 GB of storage your plan includes." after the upload that reached 80%. */}
+      <PlanLimitNotes kinds={["arion_storage"]} className="mb-3" />
       {/* Media Studio (names decided 27 Oct 2026): logos and icons are made here. */}
       <DesignHubDoor kinds={["logo"]} />
       {/* Brand kit is a setting (Brandon, 1 Nov 2026), not part of this page: a small link to it. */}
@@ -1005,6 +1009,9 @@ function UploadAssetModal(props: { onClose: () => void; onUploaded: () => void }
   const [tags, setTags] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 3.9 plan limits (MOCKUP_PLAN_LIMITS_2026-11-16 section 4b): storage full shows the one storage
+  // sentence and the way up in the window; the picked file stays.
+  const [limit, setLimit] = useState<PlanLimit | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -1037,11 +1044,14 @@ function UploadAssetModal(props: { onClose: () => void; onUploaded: () => void }
     if (!file || !account) return;
     setBusy(true);
     setError(null);
+    setLimit(null);
     try {
       await uploadBrandAsset(instance, account, { file, tags, onProgress: setProgress }, tenantOverride);
       onUploaded();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      const lim = planLimitFromError(err);
+      if (lim) setLimit(lim);
+      else setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
       setProgress(null);
@@ -1126,6 +1136,7 @@ function UploadAssetModal(props: { onClose: () => void; onUploaded: () => void }
             <span>{error}</span>
           </div>
         )}
+        {limit && <PlanLimitBox limit={limit} testid="upload-limit" />}
       </div>
     </IadmModal>
   );

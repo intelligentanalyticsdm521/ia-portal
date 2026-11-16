@@ -26,6 +26,15 @@ const INVITE_PRACTICE: JourneyStep["doIt"] = [
   { targetSelector: '[data-tour="team-remove"]', advance: "next", waitForMs: 4000, title: "Remove someone", body: "Remove at the end of a person's row takes them off the business. It asks first (Yes, remove or Keep); they lose access right away and their work stays under their name. You can't remove yourself or the last admin. This practice changes nothing: press Next.", whenMissing: "Remove shows on every row but your own, once someone else is on the team.", placement: "left" },
 ];
 
+// Help improve IDA (16 Nov 2026; Terms "Help improve IDA"; help/howto/help-improve-ida.ts): the Self Guided
+// shows the switch, the Terms link and what is never used, and never ticks the switch: turning it on is the
+// business's own yes under the Terms, so every practice step is Next.
+const HELP_IMPROVE_PRACTICE: JourneyStep["doIt"] = [
+  { targetSelector: '[data-help-improve-switch]', advance: "next", waitForMs: 6000, title: "The switch", body: "Off until an owner or admin of your business turns it on. Ticking it saves at once and means you agree to the Help improve IDA part of the Terms, so tick it only when you mean to. Press Next.", placement: "bottom" },
+  { targetSelector: '[data-help-improve-terms]', advance: "next", waitForMs: 4000, title: "The Terms", body: "Read the full terms opens the Help improve IDA section of the Terms in a new tab. Press Next.", placement: "bottom" },
+  { targetSelector: '[data-help-improve-ida]', advance: "next", waitForMs: 4000, title: "What it means", body: "What is used, what is never used (AI drafts nobody changed, pasted text), and that turning it off works from then on. The line under the switch says who changed it last and when.", placement: "top" },
+];
+
 // Close account (D-MISSING-CLOSE-ACCOUNT, 16 Nov 2026): the Tour and Self Guided of the How To
 // "Steps: close your account" (help/howto/choose-your-plans.ts). The practice points at each part and
 // never types the name or presses Close account.
@@ -370,6 +379,7 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   step("settings_integrations", "Connected Accounts", "/app/settings/integrations", "Connected Accounts: Google, Bing, Stripe", "Connect the accounts the platform reads from: Google, Bing, your payments, and your lead sources."),
   step("settings_sender_domain", "Email Sender Domain", "/app/settings/sender-domain", "Email Sender Domain: send as your business", "The records that prove your email domain is yours, and the check that they are right. Until it is verified, email can't go out from your own address."),
   step("settings_phone_texting", "Phone & texting", "/app/settings/phone-texting", "Phone & texting: your numbers", "Your business numbers, texts used this month, the texting registration, and who asked you to stop texting them."),
+  step("settings_help_improve_ida", "Help improve IDA", "/app/settings/help-improve-ida", "Help improve IDA: your yes, off until you give it", "Let IDA's own AI learn from your business's writing: posts, articles, emails and website text that someone on your team wrote, or edited and approved, with names, emails and phone numbers taken out first. Never AI drafts nobody changed or text pasted in as one block. Off unless an owner or admin turns it on; a consultant or agency can't. Turn it off any time.", "Your account", HELP_IMPROVE_PRACTICE),
   step("settings_data_privacy", "Data & Privacy", "/app/settings/data-privacy", "Data & Privacy", "Ask for a copy of your data, and how long we keep it."),
   CLOSE_ACCOUNT_STEP,
   step("help", "Help", "/app/help", "Help: the How To guides", "Every walkthrough written out as numbered steps, the same steps the Tour shows, listed by the left rail's groups and their sections. To take a Tour or do it Self Guided, press Help (the ? at the top of every page)."),

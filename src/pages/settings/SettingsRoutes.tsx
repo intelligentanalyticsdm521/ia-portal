@@ -18,11 +18,14 @@
  * don't duplicate the UI.
  */
 import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { useAppState } from '../../app/AppState';
 import { safeReturn } from '../../arion/build/logoRules';
 import { OliverAddonsPanel } from '../oliver/OliverAddonsPanel';
 import { GroupBillCard } from '../../components/billing/GroupBillCard';
+import { HelpImproveIdaPanel } from '../../components/ida/HelpImproveIdaPanel';
+import { HELP_IMPROVE_WORDS } from '../../lib/idaTraining';
 import {
   OrganizationTab,
   SubscriptionBillingTab,
@@ -77,6 +80,22 @@ export function PlanPricingSettingsPage() {
   const { ownedProducts } = useAppState();
   // Opened from setup step B's upgrade link (AI website setup, 6 Nov 2026): the way back to setup.
   const back = safeReturn(new URLSearchParams(window.location.search).get('return'));
+  // Opened at a product (3.9 plan limits, 16 Nov 2026: a way-up button goes to
+  // /app/settings/plan-pricing#plan-<product>; OLIVER's extra users and storage go to #oliver-addons, which
+  // OliverAddonsPanel scrolls to itself): scroll to that card once the plans have loaded (they arrive after the page draws).
+  useEffect(() => {
+    const id = window.location.hash.replace(/^#/, '');
+    if (!/^plan-(oliver|arion|spark|stella|forge_hestia)$/.test(id)) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const el = document.getElementById(id);
+      if (el || ++tries > 40) {
+        window.clearInterval(timer);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, []);
   const backToSetup = () => {
     // The setup tab opened this one: close it and the owner is back where they were (setup asks the plan again).
     if (window.opener && !window.opener.closed) { try { window.opener.focus(); window.close(); return; } catch { /* fall through */ } }
@@ -163,6 +182,15 @@ export function CloseAccountSettingsPage() {
   );
 }
 
+/** Account menu > Business settings > Help improve IDA (16 Nov 2026; lib/idaTraining.ts). */
+export function HelpImproveIdaSettingsPage() {
+  return (
+    <SettingsLayout title={HELP_IMPROVE_WORDS.title} description={HELP_IMPROVE_WORDS.description}>
+      <HelpImproveIdaPanel />
+    </SettingsLayout>
+  );
+}
+
 export function DataPrivacySettingsPage() {
   return (
     <SettingsLayout
@@ -199,6 +227,7 @@ const SETTINGS_TILES: Array<{
       { to: '/app/services/my_brand_social_channels', label: 'Social Channels', description: 'Connect, change pages or disconnect LinkedIn, Facebook and Instagram' },
       { to: '/app/settings/sender-domain', label: 'Email Sender Domain', description: 'Send from your own domain: DNS records + verification' },
       { to: '/app/settings/phone-texting', label: 'Phone & texting', description: 'Your numbers, texts used this month, and who has asked you to stop' },
+      { to: '/app/settings/help-improve-ida', label: 'Help improve IDA', description: "Let IDA's own AI learn from your business's writing. Off unless you turn it on." },
     ],
   },
   {

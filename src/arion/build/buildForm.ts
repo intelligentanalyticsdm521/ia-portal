@@ -27,7 +27,7 @@ export const DAYS: { key: string; label: string }[] = [
 
 export const NETWORKS: { value: string; label: string }[] = [
   { value: 'facebook', label: 'Facebook' }, { value: 'instagram', label: 'Instagram' }, { value: 'linkedin', label: 'LinkedIn' },
-  { value: 'x-social', label: 'X' }, { value: 'youtube', label: 'YouTube' }, { value: 'tiktok', label: 'TikTok' }, { value: 'google', label: 'Google' },
+  { value: 'youtube', label: 'YouTube' }, { value: 'tiktok', label: 'TikTok' }, { value: 'google', label: 'Google' },
 ];
 
 /** The brand kit's fonts (platform-api FONT_CATALOG), for a business whose kit sent no list. */

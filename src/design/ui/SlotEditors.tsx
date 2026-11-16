@@ -211,7 +211,7 @@ export const DocumentFields = createContext<{ key: string; label: string }[] | n
 /** The networks Social icons can show, with their logos. */
 export const NETWORKS: { value: string; label: string }[] = [
   { value: "facebook", label: "Facebook" }, { value: "instagram", label: "Instagram" }, { value: "linkedin", label: "LinkedIn" },
-  { value: "x-social", label: "X (Twitter)" }, { value: "youtube", label: "YouTube" }, { value: "tiktok", label: "TikTok" },
+  { value: "youtube", label: "YouTube" }, { value: "tiktok", label: "TikTok" },
   { value: "google", label: "Google" }, { value: "website", label: "Website (any other address)" },
 ];
 

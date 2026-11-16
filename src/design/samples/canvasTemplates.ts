@@ -194,7 +194,7 @@ export function iaMediaTemplates(): IaTemplate[] {
     {
       id: "ia-banner-cover", name: "Cover banner", categories: ["Banners"],
       useCase: "A 1500 x 500 cover or header picture with your name and one line about what you do.",
-      bestFor: "Facebook and X cover pictures, a page header.",
+      bestFor: "Facebook cover pictures, a page header.",
       site: (b) => one("banner", `${b || "Your Business"} banner`, sizeOf("banner"), [
         box("band", "@action", 0, 0, 1500, 500),
         heading("name", b || "Your Business", 120, 150, 1260, 140, 96, "@on-action"),
