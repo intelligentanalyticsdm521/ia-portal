@@ -23,9 +23,13 @@ export const TOPIC: HelpTopic = {
     "crew portal",
     "where do bookings go",
     "publish my customer portal",
+    "add bookings to my google calendar",
+    "add bookings to my outlook calendar",
+    "sync bookings with my calendar",
+    "stop double booking",
   ],
   minutes: 5,
-  updated: "2026-11-03",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What they are",
@@ -52,6 +56,17 @@ export const TOPIC: HelpTopic = {
       steps: [
         "A new booking waits on Invoicing & Administration → Customers → Service Requests. Open it, click Confirm booking, then Yes, confirm it: it becomes a job and the customer gets the confirmation.",
         "Booked times also show on Invoicing & Administration → Jobs → Schedule.",
+      ],
+    },
+    {
+      heading: "Connect your own calendar",
+      steps: [
+        "On Invoicing & Administration → Customers → Booking, find Calendar sync and click Connect Microsoft 365 or Connect Google Calendar. Sign in and allow it.",
+        "From then on, times you are busy on that calendar are hidden from your booking pages. On Google, Choose calendars picks which of your calendars count as busy.",
+        "To put your bookings and jobs on that calendar too, switch on Add bookings to my calendar under the connected calendar. It is off until you switch it on. The first time, you are sent to Microsoft or Google once more to allow it to add events; allow it and you come back with the switch on.",
+        "With it on: a booking request shows as Requested on your calendar, and becomes the job when you confirm it. A booking or job moved or cancelled here moves or goes there within a few minutes.",
+        "Move one of those events on your own calendar and it moves here too, if the new time is one of your start times and is free. If it is not, it goes back to its booked time and Calendar sync says why. Deleting it on your calendar does not cancel it here; cancel it here.",
+        "Switch it off and the events already on your calendar stay where they are; they just stop being kept in step.",
       ],
     },
     {
