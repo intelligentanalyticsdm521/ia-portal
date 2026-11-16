@@ -131,8 +131,9 @@ export const IDA_BRAND: Brand = Object.freeze({
   platformName: "IDA",
   platformShortName: "IDA",
   legalEntityName: BRAND_DEFAULTS.legalEntityName, // TODO(Brandon): IDA's legal entity name
-  supportEmail: BRAND_DEFAULTS.supportEmail, // TODO(Brandon): IDA support address
-  contactEmail: BRAND_DEFAULTS.contactEmail, // TODO(Brandon): IDA contact address
+  // IDA AI's own mailboxes (shared mailboxes in the IA Microsoft 365, made 11 Nov 2026; Brandon 16 Nov: "get some easy mailboxes set up for IDA").
+  supportEmail: "support@getida.ai",
+  contactEmail: "info@getida.ai",
   senderName: BRAND_DEFAULTS.senderName, // TODO(Brandon): IDA sender name (mail still sends as IA)
   senderDomain: BRAND_DEFAULTS.senderDomain, // TODO(Brandon): IDA sending domain
   noReplyAddress: BRAND_DEFAULTS.noReplyAddress, // TODO(Brandon)

@@ -126,8 +126,11 @@ test("the IDA brand: approved name and addresses; mail and app hosts stay IA's u
   assert.equal(IDA_BRAND.platformShortName, "IDA");
   assert.equal(IDA_BRAND.portalUrl, "https://app.getida.ai");
   assert.equal(IDA_BRAND.marketingSiteUrl, "https://getida.ai");
+  // IDA AI's own mailboxes (Brandon 16 Nov 2026).
+  assert.equal(IDA_BRAND.supportEmail, "support@getida.ai");
+  assert.equal(IDA_BRAND.contactEmail, "info@getida.ai");
   assert.deepEqual([...IDA_PENDING_FIELDS], [
-    "legalEntityName", "supportEmail", "contactEmail", "senderName", "senderDomain", "noReplyAddress",
+    "legalEntityName", "senderName", "senderDomain", "noReplyAddress",
     "unsubscribeAddress", "appDomain", "customerAppHost", "crewAppHost", "bookingHost",
   ]);
   for (const f of IDA_PENDING_FIELDS) assert.equal(IDA_BRAND[f], TODAY[f], `${f} keeps IA's working value`);
