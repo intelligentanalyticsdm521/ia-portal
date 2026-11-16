@@ -20,11 +20,11 @@ test("ARION tiers: Free 0 / Standard 49.99 / Pro 99.99 / Business 199.99", () =>
 test("ARION numbers on the page: 5 pages on Free, storage 1/10/50/200 GB, 3 websites, Google profile view on Free", () => {
   assert.match(tiers, /Up to 5 pages/);
   for (const gb of ["1 GB storage", "10 GB storage", "50 GB storage", "200 GB storage"]) assert.ok(tiers.includes(gb), gb);
-  // The extra website (Brandon, 16 Nov 2026: the IDA retail prices are correct; getida.ai "Add to Business any time
-  // for $29.99/mo each."): $29.99 on Business only; the retired $24.99 / $19.99 never come back.
-  assert.match(tiers, /3 websites included, \$29\.99 a month each extra/);
-  assert.match(page, /Websites: 1 \/ 1 \/ 1 \/ 3 \(another on Business: \$29\.99 a month\)/);
-  assert.doesNotMatch(page, /\$(24|19)\.99 a month each extra|another: \$29\.99 \/ \$24\.99/);
+  // The extra website by plan (Brandon approved the add-on purchase mockup 16 Nov 2026, question 7: Standard $29.99,
+  // Pro $24.99, Business 3 included then $19.99; catalog row arion_extra_website, platform migration 177).
+  assert.match(tiers, /3 websites included, \$19\.99 a month each extra/);
+  assert.match(page, /Websites: 1 \/ 1 \/ 1 \/ 3 \(another: Standard \$29\.99, Pro \$24\.99, Business \$19\.99 a month\)/);
+  assert.doesNotMatch(page, /another on Business: \$29\.99/);
   // SEO add-on (getida.ai Pricing, the IDA retail prices, 16 Nov 2026): Essentials $49.99, Growth $99.99, Authority
   // $149.99; SEO Starter ($24.99) is retired in Stripe and IA's catalog, so no card and no upsell offers it.
   const seo = page.slice(page.indexOf("const SEO_TIERS"), page.indexOf("];", page.indexOf("const SEO_TIERS")));
