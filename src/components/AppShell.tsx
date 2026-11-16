@@ -7,7 +7,7 @@ import { MobileTabBar, TABBAR_HEIGHT } from "./mobile/MobileTabBar";
 import { QuickAddSheet } from "./mobile/QuickAddSheet";
 import { ReportsSheet } from "./mobile/ReportsSheet";
 import { isReportRoute } from "./mobile/phoneReports";
-import { onAskArgusState, openAskArgus } from "../lib/askArgusOpen";
+import { onAskArgusState, onNeedsCount, openAskArgus } from "../lib/askArgusOpen";
 import { HomeScreenCard } from "./mobile/HomeScreenCard";
 import { OfflineBanner } from "./mobile/OfflineBanner";
 import { UpdateToast } from "./mobile/UpdateToast";
@@ -218,6 +218,9 @@ export function AppShell() {
   const [reportsOpen, setReportsOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
   useEffect(() => onAskArgusState(setAskOpen), []);
+  // Ask IDA v2 (16 Nov 2026): the Ask IDA tab carries the count of things waiting for your OK (the bubble reads it).
+  const [askWaiting, setAskWaiting] = useState(0);
+  useEffect(() => onNeedsCount(setAskWaiting), []);
   // The tab bar's product slot: the product in use, or the last one used
   // (Home, Settings and Consulting are not products you work in).
   const [lastProduct, setLastProduct] = useState<ProductKey | null>(() => {
@@ -549,6 +552,7 @@ export function AppShell() {
             homeActive={activeProduct === "overview" && !mobileNavOpen && !reportsOpen && !askOpen}
             reportsActive={!mobileNavOpen && !askOpen && (reportsOpen || isReportRoute(location.pathname))}
             askOpen={askOpen && !mobileNavOpen}
+            askCount={askWaiting}
             onHome={() => { setMobileNavOpen(false); setReportsOpen(false); navigate("/app/overview"); }}
             onReports={() => { setMobileNavOpen(false); setQuickAddOpen(false); setReportsOpen(true); }}
             onQuickAdd={() => { setMobileNavOpen(false); setReportsOpen(false); setQuickAddOpen(true); }}

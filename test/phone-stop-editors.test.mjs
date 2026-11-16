@@ -303,7 +303,7 @@ describe("D. the two buttons", () => {
     off();
     assert.deepEqual(seen, [{ newChat: true }]);
     const bot = read("src/components/argus/ArgusChatbot.tsx");
-    assert.match(bot, /useEffect\(\(\) => onAskArgusOpen\(\(o\) => \{\s*setOpened\(true\);\s*if \(chatSize\.get\(\) === "closed"\) chatSize\.set\("small"\);\s*if \(o\.newChat\) setNewChatAsk\(\(n\) => n \+ 1\);/);
+    assert.match(bot, /useEffect\(\(\) => onAskArgusOpen\(\(o\) => \{\s*setOpened\(true\);\s*if \(chatSize\.get\(\) === "closed"\) chatSize\.set\(opens\);\s*if \(o\.newChat\) setNewChatAsk\(\(n\) => n \+ 1\);/);
   });
 });
 

@@ -39,6 +39,8 @@ import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { DO_OFF_WORDS, doFailure, type ArgusDoApi } from "../../lib/argusDo";
 import { IdaPermissionsView } from "./IdaPermissionsView";
 import { ModelLearningRow } from "../../components/ida/ModelLearningRow";
+import { usePreference } from "../../prefs/preferencesContext";
+import { SMALL_CHAT_HELP, SMALL_CHAT_LABEL, SMALL_CHAT_TITLE } from "../../lib/askIda";
 import {
   AGENTS_PAGE_INTRO, BRIEF_LINE, BRIEF_OPEN_WORDS, BRIEF_TITLE, COMING_WORDS, HISTORY_EMPTY_WORDS, IDA_AGENTS, IDA_AGENT_LINE, IDA_AGENT_NAME,
   IDA_PLAN_WORDS, IDA_PRODUCT_NAME, IDA_SEES_WORDS, IDA_SETTINGS_CRUMB, IDA_TALKS_WORDS, IDA_VOICE_WORDS, IN_ASK_IDA_WORDS,
@@ -228,7 +230,46 @@ function IdaAboutPage() {
         <p className="text-sm text-slate-700">{IDA_SEES_WORDS}</p>
       </section>
       <ModelLearningRow />
+      <SmallChatRow />
     </div>
+  );
+}
+
+/**
+ * How Ask IDA opens (Ask IDA v2, MOCKUP_IDA_CHAT_2026-11-16 question 1, 16 Nov 2026): the bubble opens the
+ * bigger panel. The small chat as the first step is the parity table's one drop (row 6), which needs
+ * Brandon's yes, so a person can keep it here (askIda.smallChatFirst, per person, off by default).
+ */
+function SmallChatRow() {
+  const { value, set, available, error } = usePreference("askIda.smallChatFirst");
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const toggle = async () => {
+    setBusy(true);
+    setSaveError(null);
+    try { await set(!value); } catch (e) { setSaveError((e as Error).message || "That did not save."); } finally { setBusy(false); }
+  };
+  return (
+    <section className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 bg-white p-4" data-ida-small-chat-setting data-tour="ida-small-chat-setting">
+      <div>
+        <h3 className="font-semibold text-slate-900">{SMALL_CHAT_TITLE}</h3>
+        <p className="mt-1 text-sm text-slate-700">{SMALL_CHAT_HELP}</p>
+        {(saveError || error) && <p className={`mt-1 text-xs ${TONE.bad.text}`}>{saveError || error}</p>}
+        {!available && !saveError && <p className={`mt-1 text-xs ${TONE.warn.text}`}>This cannot be saved yet on this environment.</p>}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={value}
+        aria-label={SMALL_CHAT_LABEL}
+        data-pref="askIda.smallChatFirst"
+        disabled={busy}
+        onClick={() => void toggle()}
+        className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 after:absolute after:-top-2 after:-bottom-2 after:left-0 after:right-0 after:content-[''] ${value ? "bg-black" : "bg-gray-300"}`}
+      >
+        <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${value ? "translate-x-5" : "translate-x-0.5"}`} />
+      </button>
+    </section>
   );
 }
 

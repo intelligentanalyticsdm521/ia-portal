@@ -43,7 +43,7 @@ export const TOPIC: HelpTopic = {
     "how much did we invoice this month",
   ],
   minutes: 5,
-  updated: "2026-11-11",
+  updated: "2026-11-16",
   sections: [
     {
       heading: "What it is",
@@ -56,10 +56,10 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: ask a question",
       steps: [
-        "Press Ask IDA at the bottom right of any page; a small chat opens above it. Or press Ask IDA at the top of the left rail for the full chat page, then + New chat.",
+        "Press Ask IDA at the bottom right of any page; the bigger panel opens beside the page. Or press Ask IDA at the top of the left rail for the full chat page, then + New chat.",
         "A question asked with no chat open starts a new chat, named from your question. It is listed under Chats (newest first) in the side panel and on the full page. Each chat has its own conversation with IDA.",
         "Type a question about your business, like What are my projected sales next quarter?, and press the arrow (or Enter). IDA is working on it shows while it reads your data.",
-        "The answer is in your own numbers, with a link that opens where it lives, like Open the forecast in Insights, and a From line that says where it came from. The link opens that page and the chat stays open.",
+        "The answer is in your own numbers, with a link that opens where it lives, like Open the forecast in Insights, and a Looked at line that says what IDA read; Show work opens each of them, with Open. The link opens that page and the chat stays open.",
         "How do I and where is questions are answered from Help, free, with Tour, Self Guided and Read it.",
         "Ask how to do better, like How can we increase sales?, and IDA answers with suggestion cards from your own numbers. Do it asks IDA to do that one. Show me first shows you before anything is done. Turn it on turns on a helper.",
       ],

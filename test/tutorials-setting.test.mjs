@@ -88,10 +88,14 @@ describe("a preference resolves server first", () => {
     assert.equal(resolvePreference("tutorials.builderTips", {}, {}), true);
     assert.equal(resolvePreference("tutorials.welcomeWalkthrough", null, null), true);
     assert.deepEqual([...PREFERENCE_KEYS].sort(), [
+      "askIda.smallChatFirst",
       "tutorials.builderTips",
       "tutorials.welcomeWalkthrough",
     ]);
-    for (const k of PREFERENCE_KEYS) assert.equal(PREFERENCE_DEFAULTS[k], true);
+    for (const k of PREFERENCE_KEYS) if (k.startsWith("tutorials.")) assert.equal(PREFERENCE_DEFAULTS[k], true);
+    // Ask IDA v2 (16 Nov 2026): the small chat first is off unless the person turns it on.
+    assert.equal(PREFERENCE_DEFAULTS["askIda.smallChatFirst"], false);
+    assert.equal(resolvePreference("askIda.smallChatFirst", {}, {}), false);
   });
 
   test("rubbish in the cache cannot poison a switch", () => {
@@ -133,7 +137,8 @@ describe("Settings > Tutorials is ONE page", () => {
 
   test("both switches are wired to the two real keys", () => {
     const src = page();
-    for (const key of PREFERENCE_KEYS) {
+    // The tutorial keys only: Ask IDA's small chat switch lives on Settings > IDA (16 Nov 2026).
+    for (const key of PREFERENCE_KEYS.filter((k) => k.startsWith("tutorials."))) {
       assert.ok(src.includes(`prefKey="${key}"`), `no switch for ${key}`);
     }
     assert.match(src, /usePreference\(prefKey\)/);
@@ -235,25 +240,32 @@ describe("the pages it replaced are GONE", () => {
    ══════════════════════════════════════════════════════════════════════════ */
 
 describe("the Portal and platform-api agree on the keys", () => {
-  test("same two keys, same two defaults", () => {
+  test("same keys, same defaults", () => {
     // The API repo sits beside this one. If it is not checked out here there is
     // nothing to compare and the parity is asserted by platform-api's own suite.
+    // The twin worktree first (ic2-portal -> ic2-platform, the same branch name in both repos); an older
+    // checkout that does not have a key added since (askIda.smallChatFirst, 16 Nov 2026) is not compared.
+    const here = path.basename(process.cwd());
+    const twin = /-portal$/.test(here) ? path.join(process.cwd(), "..", here.replace(/-portal$/, "-platform"), "lib", "userPreferences.js") : null;
     const candidates = [
+      ...(twin ? [twin] : []),
       path.join(process.cwd(), "..", "platform-api-septa-tutorials", "lib", "userPreferences.js"),
       path.join(process.cwd(), "..", "platform-api-septa", "lib", "userPreferences.js"),
       path.join(process.cwd(), "..", "platform-api", "lib", "userPreferences.js"),
     ];
     let api = null;
     for (const c of candidates) {
-      try { api = readFileSync(c, "utf8"); break; } catch { /* next */ }
+      let text = null;
+      try { text = readFileSync(c, "utf8"); } catch { continue; }
+      if (c === twin || PREFERENCE_KEYS.every((k) => text.includes(`"${k}":`))) { api = text; break; }
     }
     if (!api) return; // nothing to compare against on this machine
     for (const key of PREFERENCE_KEYS) {
-      assert.ok(api.includes(`"${key}": true`),
-        `platform-api does not default ${key} to true — a key spelt differently `
+      assert.ok(api.includes(`"${key}": ${PREFERENCE_DEFAULTS[key]}`),
+        `platform-api does not default ${key} to ${PREFERENCE_DEFAULTS[key]} — a key spelt differently `
         + "on one side saves nothing, quietly, forever");
     }
-    const apiKeys = [...api.matchAll(/"(tutorials\.[A-Za-z]+)":/g)].map((m) => m[1]).sort();
+    const apiKeys = [...api.matchAll(/"((?:tutorials|askIda)\.[A-Za-z]+)":/g)].map((m) => m[1]).sort();
     assert.deepEqual(apiKeys, [...PREFERENCE_KEYS].sort());
   });
 });

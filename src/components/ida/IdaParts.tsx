@@ -25,6 +25,14 @@ export const IDA_GLOW = "#22C3D6";
 /** The approved HD IDA node (IDA_brand/icons/transparent/icon-192-transparent.png). */
 export const IDA_NODE_SRC = "/ida-node.png";
 
+/** The HD IDA AI logo (the hologram), for anything over 64 px (Brandon, 15 Nov 2026; config/brand.ts logo). */
+export const IDA_HD_LOGO_SRC = "/ida-logo-hd-400.webp";
+
+/** The empty chat's HD IDA AI logo (Ask IDA v2: bigger than 64 px, so the HD logo, never the flat node). */
+export function IdaHdLogo({ size = 96 }: { size?: number }) {
+  return <img src={IDA_HD_LOGO_SRC} alt="IDA AI logo" width={size} height={size} className="mx-auto block" style={{ width: size, height: size, objectFit: "contain" }} data-ida-hd-logo />;
+}
+
 /** IDA's icon: the HD node (center node and six product nodes), never a plain dot. */
 export function IdaOrb({ size = 22, glow = false }: { size?: number; glow?: boolean }) {
   return (
@@ -45,12 +53,21 @@ export function IdaOrb({ size = 22, glow = false }: { size?: number; glow?: bool
   );
 }
 
-export interface HeadButton { label: string; title: string; onClick: () => void; data: string; tour?: string }
+/** accent: the way forward, in Ultraviolet (Ask IDA v2 question 2: "Open full chat"). */
+export interface HeadButton { label: string; title: string; onClick: () => void; data: string; tour?: string; accent?: boolean }
 
-/** The dark head: the orb, Ask IDA, then the size buttons (Panel, Full page, Close). */
-export function IdaHead({ title, buttons, sub }: { title: string; buttons: HeadButton[]; sub?: string | null }) {
+/**
+ * The dark head: the orb, Ask IDA (and the open chat's name under it), then the buttons (Open full chat,
+ * Close; the small chat also Panel). `lead`: a button before the orb (the phone's "‹ Chats" or "‹ Back").
+ */
+export function IdaHead({ title, buttons, sub, lead }: { title: string; buttons: HeadButton[]; sub?: string | null; lead?: HeadButton | null }) {
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2.5 text-white" style={{ background: IDA_DARK }} data-ida-head>
+      {lead && (
+        <button type="button" onClick={lead.onClick} title={lead.title} className="whitespace-nowrap rounded-lg px-1.5 py-0.5 text-xs font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white" data-ida-size={lead.data} data-tour={lead.tour}>
+          <span aria-hidden>&lsaquo; </span>{lead.label}
+        </button>
+      )}
       <IdaOrb />
       <span className="min-w-0">
         <span className="block whitespace-nowrap text-sm font-bold">{title}</span>
@@ -63,7 +80,8 @@ export function IdaHead({ title, buttons, sub }: { title: string; buttons: HeadB
           type="button"
           onClick={b.onClick}
           title={b.title}
-          className="whitespace-nowrap rounded-lg border border-white/20 bg-white/10 px-2 py-0.5 text-xs font-semibold text-white hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className={`whitespace-nowrap rounded-lg border px-2 py-0.5 text-xs font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${b.accent ? "hover:brightness-110" : "border-white/20 bg-white/10 hover:bg-white/20"}`}
+          style={b.accent ? { background: IDA_ACCENT, borderColor: IDA_ACCENT } : undefined}
           data-ida-size={b.data}
           data-tour={b.tour}
         >

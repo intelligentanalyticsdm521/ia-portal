@@ -28,7 +28,7 @@
 // put back in chatsIn turns B red; setDoConversation made a no-op turns D red; the
 // phone toggle forced side by side turns E red; the current chat not written to
 // this browser turns C3 red.
-import { test, describe, before, after, beforeEach } from "node:test";
+import { test, describe, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -164,6 +164,8 @@ const STUBS = {
   "hooks/useFlows": "const api = { ready: false }; export function useFlowsApi() { return api; }",
   "hooks/useCredits": "const api = { ready: false }; export function useCredits() { return api; }",
   "hooks/useTeam": "const none = { ready: false }; export function useArgusChatsApi() { return globalThis.__CHATS || none; } export function useArgusDocumentsApi() { return none; }",
+  // Ask IDA v2 (16 Nov 2026): Needs you reads four products; the page's list is faked here (test/ask-ida-v2.test.mjs draws it).
+  "hooks/useIdaNeedsYou": "export function useIdaNeedsYou() { return globalThis.__NEEDS || { state: { items: [], counts: { all: 0, chat: 0, agent: 0, workflow: 0 }, loading: false, loaded: true, failures: [], said: {}, busy: null, readAt: 0 }, refresh() {}, answer() {}, decideApproval() {}, decideRun() {}, decideHeld() {} }; }",
   "hooks/useAgentKnowledge": "const api = { ready: false }; export function useAgentKnowledge() { return api; }",
   "hooks/useProductAccess": "export function useProductAccess() { return { payload: null, isLockedOnRail: () => null }; }",
   "lib/tenantContext": "export function useEffectiveTenantId() { return 'biz-1'; }",
@@ -185,12 +187,13 @@ before(async () => {
         import { forgetChatSessions } from "./src/lib/askArgusSession.ts";
         import { forgetImports } from "./src/lib/argusDoChats.ts";
         export { act, forgetArgusDoEnabled, forgetDoStores, forgetChatSessions, forgetImports };
+        const NO_NEEDS = { state: { items: [], counts: { all: 0, chat: 0, agent: 0, workflow: 0 }, loading: false, loaded: true, failures: [], said: {}, busy: null, readAt: 0 }, refresh() {}, answer() {}, decideApproval() {}, decideRun() {}, decideHeld() {} };
         export function mount(props = {}) {
           const host = document.createElement("div");
           document.body.appendChild(host);
           const root = createRoot(host);
           const kids = [];
-          if (props.bubble !== false) kids.push(createElement("div", { key: "b", "data-side": "bubble" }, createElement(AskArgusPanel, { size: "panel", onSize: () => {}, onFullPage: () => {} })));
+          if (props.bubble !== false) kids.push(createElement("div", { key: "b", "data-side": "bubble" }, createElement(AskArgusPanel, { size: "panel", onSize: () => {}, onFullPage: () => {}, needs: globalThis.__NEEDS || NO_NEEDS })));
           if (props.page !== false) kids.push(createElement("div", { key: "p", "data-side": "page" }, createElement(AskArgusPage)));
           act(() => { root.render(createElement(MemoryRouter, { initialEntries: [props.at || "/app/services/argus_chat?view=chats"] }, ...kids)); });
           return { host, unmount: () => { act(() => root.unmount()); host.remove(); } };
@@ -323,7 +326,7 @@ describe("B. a question in the bubble starts a new chat, listed on the full page
     assert.equal(rows(m.host)[0].getAttribute("aria-current"), "true", "the page shows the chat the bubble is in");
     const head = side(m.host, "page").querySelector("[data-chat-head]");
     assert.match(text(head), /^Where is my call list\?/);
-    assert.equal(side(m.host, "bubble").querySelector('[data-ida-lists="this"] [data-chat-row][aria-current]').getAttribute("data-chat-row"), rows(m.host)[0].getAttribute("data-chat-row"), "the panel marks the same chat");
+    assert.equal(side(m.host, "bubble").querySelector('[data-ida-lists="recent"] [data-chat-row][aria-current]').getAttribute("data-chat-row"), rows(m.host)[0].getAttribute("data-chat-row"), "the panel marks the same chat");
     await ui.act(async () => { await new Promise((r) => setTimeout(r, 1200)); await ticks(); });
     const saved = chatsServer.doc.chats.find((c) => c.title === "Where is my call list?");
     assert.ok(saved, "saved to the server: a phone and a computer read the same list");
@@ -345,7 +348,7 @@ describe("C. the bubble and the page show the same chat", () => {
     { id: "a", title: "Overdue invoices this week", project_id: null, context: null, messages: [{ id: "ma", from: "you", text: "Overdue invoices this week", at: "2026-11-08T10:00:00Z" }], created_at: "2026-11-08T10:00:00Z", updated_at: "2026-11-08T10:00:00Z", via: "bubble" },
     { id: "b", title: "Spring cleanup email", project_id: null, context: null, messages: [{ id: "mb", from: "you", text: "Spring cleanup email", at: "2026-11-06T10:00:00Z" }], created_at: "2026-11-06T10:00:00Z", updated_at: "2026-11-06T10:00:00Z" },
   ], projects: [] };
-  const panelOpen = (h) => side(h, "bubble").querySelector('[data-ida-lists="this"] [data-chat-row][aria-current]')?.getAttribute("data-chat-row") || null;
+  const panelOpen = (h) => side(h, "bubble").querySelector('[data-ida-lists="recent"] [data-chat-row][aria-current]')?.getAttribute("data-chat-row") || null;
   test("C1 open a chat on the page: the panel shows it; a question in the panel goes into that chat", async () => {
     lumen(OFF);
     chatsDoc(two);
@@ -467,9 +470,10 @@ describe("E. the full page: three columns on a wide screen, stacked in one colum
     await settle();
     const page = side(m.host, "page");
     assert.equal(page.querySelector("[data-chats-layout]").getAttribute("data-chats-layout"), "three-columns");
-    assert.deepEqual(order(page), ["Your chats", "Chat", "Where this went"]);
+    // v2 (16 Nov 2026, question 4): the right column is "How IDA did this"; Where this went is its first part.
+    assert.deepEqual(order(page), ["Your chats", "Chat", "How IDA did this"]);
     assert.match(read("src/pages/argus/AskArgusPage.tsx"), /min-\[1000px\]:grid-cols-\[250px_minmax\(0,1fr\)_270px\]/, "the mockup's columns from 1000 wide");
-    assert.match(text(page.querySelector('[aria-label="Where this went"]')), /^Where this went IDA's routing for this chat/);
+    assert.match(text(page.querySelector('[aria-label="How IDA did this"]')), /^Shows its work How IDA did this Where this went /);
   });
   test("E2 at 800 (a tablet) and 390 (a phone): the same three parts, stacked in one column, chats first", async () => {
     for (const w of [800, 390]) {
@@ -480,7 +484,7 @@ describe("E. the full page: three columns on a wide screen, stacked in one colum
       await settle();
       const page = side(m.host, "page");
       assert.equal(page.querySelector("[data-chats-layout]").getAttribute("data-chats-layout"), "stacked", `${w}`);
-      assert.deepEqual(order(page), ["Your chats", "Chat", "Where this went"], `${w}`);
+      assert.deepEqual(order(page), ["Your chats", "Chat", "How IDA did this"], `${w}`);
       await click(page.querySelector('[data-chat-row="a"]'));
       assert.match(text(page.querySelector('[aria-label="Chat"]')), /Overdue invoices this week/);
       m.unmount();
@@ -520,5 +524,118 @@ describe("F. words", () => {
       }
     }
     for (const w of [STARTED_IN_ASK_ARGUS, SHARED_HISTORY_TITLE, "Back to chats"]) assert.doesNotMatch(w, /—|tenant/i);
+  });
+});
+
+// Ask IDA v2 (MOCKUP_IDA_CHAT_2026-11-16, built 16 Nov 2026): the full chat's new parts, rendered and clicked.
+describe("K. Ask IDA v2, the full chat: Search chats, Needs you, the project strip, How IDA did this", () => {
+  const PROJ = { id: "proj-1", name: "Winter snow routes", instructions: "Routes start Dec 1.", pinned: [{ kind: "link", id: "/app/services/oliver_invoices", title: "Invoices", route: "/app/services/oliver_invoices" }], created_at: "2026-11-01T10:00:00Z", updated_at: "2026-11-01T10:00:00Z" };
+  const DOC = { chats: [
+    { id: "a", title: "Open snow season", project_id: "proj-1", context: null, messages: [{ id: "ma", from: "you", text: "Tell last year's snow customers", at: "2026-11-08T10:00:00Z" }, { id: "mb", from: "argus", text: "Snow brought in $31,860.", at: "2026-11-08T10:01:00Z", sources: [{ title: "STELLA > Income by service", url: null, route: "/app/services/stella_reports", kind: "yours" }, { title: "OLIVER > Invoices", url: null, route: null, kind: "yours" }], credits: 3 }], created_at: "2026-11-08T10:00:00Z", updated_at: "2026-11-08T10:00:00Z" },
+    { id: "b", title: "Who owes me money?", project_id: null, context: null, messages: [{ id: "mc", from: "you", text: "Okafor aeration", at: "2026-11-06T10:00:00Z" }], created_at: "2026-11-06T10:00:00Z", updated_at: "2026-11-06T10:00:00Z" },
+  ], projects: [PROJ] };
+  const REQ = { id: "req-k", kind: "send.campaign", tool: "schedule_campaign", title: "Send \"Snow routes are open\" to 42 people?", bullets: [], previews: [], usageText: "Uses about 0.1% of this month's AI usage.", undoText: "", alwaysLabel: "Always allow up to 50 people", limit: null };
+  function fakeNeeds() {
+    const seen = [];
+    const items = [
+      { key: "chat:req-k", from: "chat", product: "spark", title: "Send \"Snow routes are open\" to 42 people", sub: null, source: "Chat \"Open snow season\" · 2 h ago", at: null, action: { kind: "permission", request: REQ, conversationId: "conv-a", chatId: "a" } },
+      { key: "agent:arion:d1", from: "agent", product: "arion", title: "3 posts for next week are drafted", sub: "\"Frost is coming\"", source: "Social Marketing agent · 3 h ago", at: null, action: { kind: "review", href: "/app/services/argus_agent_arion?role=arion.social", openHref: "/app/services/arion_social", openLabel: "Open in Social Content" } },
+      { key: "flow:a1", from: "workflow", product: "oliver", title: "4 emails are held for your OK (2026-11-17)", sub: "Okafor, Brandt, Lee, Ruiz", source: "Workflow \"Late invoices\" · send day", at: null, action: { kind: "approval", flowId: "f1", approvalId: "a1" } },
+    ];
+    return {
+      seen,
+      state: { items, counts: { all: 3, chat: 1, agent: 1, workflow: 1 }, loading: false, loaded: true, failures: [], said: {}, busy: null, readAt: 1 },
+      refresh() { seen.push(["refresh"]); },
+      answer(item, choice, change) { seen.push(["answer", item.key, choice, change ?? null]); },
+      decideApproval(item, d) { seen.push(["approval", item.key, d]); },
+      decideRun(item, d) { seen.push(["run", item.key, d]); },
+      decideHeld(item, d) { seen.push(["held", item.key, d]); },
+    };
+  }
+  afterEach(() => { globalThis.__NEEDS = undefined; });
+  test("K1 GUARD Search chats finds a chat by its name or its words, on this device; no match says so", async () => {
+    lumen(OFF);
+    chatsDoc(DOC);
+    m = ui.mount({ bubble: false });
+    await settle();
+    const page = side(m.host, "page");
+    assert.equal(rows(m.host).length, 2);
+    await type(page.querySelector("[data-ida-search]"), "okafor");
+    assert.deepEqual(rows(m.host).map((r) => r.getAttribute("data-chat-row")), ["b"]);
+    await type(page.querySelector("[data-ida-search]"), "snow customers");
+    assert.deepEqual(rows(m.host).map((r) => r.getAttribute("data-chat-row")), ["a"]);
+    await type(page.querySelector("[data-ida-search]"), "plow");
+    assert.equal(rows(m.host).length, 0);
+    assert.equal(text(page.querySelector("[data-ida-search-empty]")), "No chat has those words.");
+    assert.deepEqual(calls.filter((c) => c.method !== "GET"), [], "nothing was asked of a server");
+  });
+  test("K2 GUARD Needs you on the left opens the approvals view: the words, the filters, a card per item with its answers; Open the chat and Back to the chat", async () => {
+    lumen(OFF);
+    chatsDoc(DOC);
+    const needs = fakeNeeds();
+    globalThis.__NEEDS = needs;
+    m = ui.mount({ bubble: false });
+    await settle();
+    const page = side(m.host, "page");
+    assert.equal(text(page.querySelector("[data-ida-needs-head]")), "Needs you 3");
+    await click(page.querySelector("[data-ida-needs-head]"));
+    const view = page.querySelector('[data-ida-needs="page"]');
+    assert.ok(view, "the approvals view in the middle");
+    assert.match(text(view), /^Needs you 3 Back to the chat Everything waiting for your OK, from every chat, agent and workflow\./);
+    assert.equal(text(view.querySelector("[data-ida-needs-filters]")), "All 3 From your chats 1 From your agents 1 From workflows 1");
+    const chatCard = view.querySelector('[data-ida-needs-card="chat"]');
+    assert.deepEqual([...chatCard.querySelectorAll("[data-do-choice]")].map(text), ["Allow once", "Always allow up to 50 people", "Change something", "No"]);
+    await click(chatCard.querySelector('[data-do-choice="always"]'));
+    assert.deepEqual(needs.seen.at(-1), ["answer", "chat:req-k", "always", null]);
+    const agentCard = view.querySelector('[data-ida-needs-card="agent"]');
+    assert.equal(agentCard.querySelector("[data-ida-needs-review]").getAttribute("href"), "/app/services/argus_agent_arion?role=arion.social");
+    assert.match(text(agentCard), /Review and approve Open in Social Content$/);
+    await click(view.querySelector("[data-ida-needs-send]"));
+    assert.deepEqual(needs.seen.at(-1), ["approval", "flow:a1", "approve"]);
+    await click(view.querySelector('[data-ida-needs-filter="workflow"]'));
+    assert.deepEqual([...view.querySelectorAll("[data-ida-needs-card]")].map((c) => c.getAttribute("data-ida-needs-card")), ["workflow"]);
+    await click(view.querySelector('[data-ida-needs-filter="all"]'));
+    await click(view.querySelector("[data-ida-needs-open-chat]"));
+    assert.equal(page.querySelector('[data-ida-needs="page"]'), null, "back on the chat");
+    assert.match(text(page.querySelector("[data-chat-head]")), /^Open snow season/);
+    await click(page.querySelector("[data-ida-needs-head]"));
+    await click(page.querySelector("[data-ida-back-to-chat]"));
+    assert.equal(page.querySelector('[data-ida-needs="page"]'), null);
+  });
+  test("K3 the project strip on a chat in a project: Instructions, Pinned, Edit the project (the pop-up); none on a chat in no project", async () => {
+    lumen(OFF);
+    chatsDoc(DOC);
+    m = ui.mount({ bubble: false });
+    await settle();
+    const page = side(m.host, "page");
+    await click(page.querySelector('[data-chat-row="a"]'));
+    const strip = page.querySelector("[data-ida-project-strip]");
+    assert.equal(text(strip), "Instructions: Routes start Dec 1. Pinned: 1 Edit the project", "documents are left out when they can't be read here");
+    await click(strip.querySelector("[data-ida-edit-project]"));
+    assert.ok(m.host.querySelector('[role="dialog"][aria-label="Edit the project"]'), "the project's pop-up");
+    await click(m.host.querySelector('[role="dialog"] button[aria-label="Close"]'));
+    await click(page.querySelector('[data-chat-row="b"]'));
+    assert.equal(page.querySelector("[data-ida-project-strip]"), null);
+  });
+  test("K4 How IDA did this: Where this went, What IDA looked at (with Open), What this chat used, Rules IDA followed; the answer's Looked at line with its Show work", async () => {
+    lumen(OFF);
+    chatsDoc(DOC);
+    m = ui.mount({ bubble: false });
+    await settle();
+    const page = side(m.host, "page");
+    await click(page.querySelector('[data-chat-row="a"]'));
+    const col = page.querySelector('[aria-label="How IDA did this"]');
+    assert.deepEqual([...col.querySelectorAll("[data-ida-work-block]")].map((b) => b.getAttribute("data-ida-work-block")), ["where", "looked", "used", "rules"]);
+    assert.equal(text(col.querySelector('[data-ida-work-looked="stella"]')), "STELLA: Income by service Open");
+    assert.equal(text(col.querySelector('[data-ida-work-looked="oliver"]')), "OLIVER: Invoices", "no page, no Open");
+    assert.equal(text(col.querySelector("[data-ida-no-web]")), "No web pages were used in this chat.");
+    assert.equal(text(col.querySelector('[data-ida-used="basic"]')), "IDA Basic · 0 answers, free");
+    assert.equal(text(col.querySelector('[data-ida-used="advanced"]')), "IDA Advanced · 1 job, some of this month's AI usage");
+    assert.equal(col.querySelector("[data-ida-rules-link]").getAttribute("href"), "/app/services/argus_settings?view=ida&tab=do");
+    const answer = page.querySelector("[data-chat-sources]");
+    assert.equal(text(answer.querySelector("[data-ida-looked-line]")), "Looked at: STELLA > Income by service, OLIVER > Invoices");
+    assert.equal(answer.querySelector("[data-ida-work-inline]"), null, "the list waits for Show work");
+    await click(answer.querySelector("[data-ida-show-work]"));
+    assert.match(text(answer.querySelector("[data-ida-work-inline]")), /^STELLA > Income by service · your data OLIVER > Invoices · your data$/);
   });
 });

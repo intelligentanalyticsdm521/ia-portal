@@ -1,23 +1,25 @@
-// AskArgusPanel - Ask IDA's chat in its two sizes beside the page (approved
-// mockup walks/MOCKUP_ASK_IDA_CHAT_2026-11-10.html; Brandon 11 Nov 2026:
-// "Approved"). Until 11 Nov 2026 this was the Ask ARGUS bubble's panel (Brandon,
-// 21 Oct 2026: "it's the bottom right chat bubble"). It never navigates on its own.
+// AskArgusPanel - Ask IDA's chat beside the page. v2: the bigger panel (MOCKUP_IDA_CHAT_2026-11-16, built
+// 16 Nov 2026 with each question's Recommended answer; Brandon may change any). v1 was the approved
+// mockup walks/MOCKUP_ASK_IDA_CHAT_2026-11-10.html (Brandon 11 Nov 2026: "Approved"); until 11 Nov 2026
+// this was the Ask ARGUS bubble's panel (Brandon, 21 Oct 2026: "it's the bottom right chat bubble").
+// It never navigates on its own: "Open full chat", "All chats" and "Open the full list" call onFullPage.
 //
-//   State A  small   above the bubble, bottom right (380 x 600). Its dark head:
-//                    the orb, Ask IDA, Panel, Full page, Close. On a phone it is
-//                    the whole screen (and Panel is not offered: it is the same).
-//   State B  panel   docked on the right, 420 wide, IN the page's row
-//                    (components/AppShell.tsx renders the chat after <main>), so
-//                    the page narrows beside it and nothing is covered. Head: Full
-//                    page, Close (back to the bubble). Under it: This chat | Chats |
-//                    Projects | + New chat, which switch what the top of the panel
-//                    lists (This chat: the projects and the recent chats; Chats:
-//                    every chat; Projects: every project, its chats under it, and
-//                    + New project). Projects are plain folders the owner makes; a
-//                    chat lives in one when it was started there. On a phone: the
-//                    whole screen.
-//   Full page        components/argus/ArgusChatbot.tsx goes to the chat page
-//                    (pages/argus/AskArgusPage.tsx); the same chat is open there.
+//   Panel    the bigger panel, docked on the right, 460 wide (was 420), IN the page's row
+//            (components/AppShell.tsx renders the chat after <main>), so the page narrows beside it and
+//            nothing is covered. The bubble opens it straight away (question 1). Its dark head: Ask IDA
+//            with the open chat's name (and its project), "Open full chat" in Ultraviolet (question 2),
+//            Close (back to the bubble). Under it: Recent | Chats | Projects | Needs you (n) | + New chat
+//            (question 8: Recent was "This chat"; question 3: Needs you is new), switching what the top
+//            of the panel lists: Recent (2 projects, 3 recent chats and All chats), every chat, every
+//            project with its chats (+ New chat here, + New project), or everything waiting for your OK.
+//            A strong line sets the lists apart from the chat (walk 11 Nov 2026, step 1.3), and "Hide the
+//            list" under them gives the chat the full height.
+//   Small    the small chat above the bubble (380 x 600: Panel, Open full chat, Close). The parity
+//            table's one drop (row 6) needs Brandon's yes, so it stays, behind the person's switch
+//            askIda.smallChatFirst (Settings > IDA > How IDA works for you); off, the bubble opens the panel.
+//   Phone    the chat is the whole screen. "‹ Chats" opens one list (+ New chat, Search chats, Needs you,
+//            projects, chats); Show work opens its own screen with Back (How IDA did this). No floating
+//            bubble on a phone: the tab bar's Ask IDA tab opens it, with the count.
 //
 //   Answers    IDA Basic, free, from our own help index and the business's own data
 //              (lib/askArgusBubble.ts routeBubble, hooks/useFreeAnswers.ts): no
@@ -63,18 +65,25 @@ import {
 import { importSharedConversation } from "../../lib/argusDoChats";
 import { BUBBLE_INTRO, BUBBLE_TITLE, assertFree, bubbleStarts, pageEntryFor, routeBubble } from "../../lib/askArgusBubble";
 import {
-  ASK_IDA_PLACEHOLDER, ASK_IDA_REPLY_PLACEHOLDER, CLOSE_LABEL, CLOSE_PANEL_TITLE, CLOSE_SMALL_TITLE, FULL_PAGE_LABEL, FULL_PAGE_TITLE,
-  NEW_CHAT_LABEL, NEW_PROJECT_LABEL, PANEL_LABEL, PANEL_LISTS, PANEL_TITLE, PROJECTS_HEAD, RECENT_HEAD, THIS_CHAT_PROJECTS, THIS_CHAT_RECENT,
-  shortWhen, type ChatSize, type PanelList,
+  ALL_CHATS_LABEL, ASK_IDA_PLACEHOLDER, ASK_IDA_REPLY_PLACEHOLDER, CLOSE_LABEL, CLOSE_PANEL_TITLE, CLOSE_SMALL_TITLE, FULL_PAGE_LABEL, FULL_PAGE_TITLE,
+  HIDE_LIST_LABEL, NEEDS_LABEL, NEW_CHAT_LABEL, NEW_PROJECT_LABEL, PANEL_LABEL, PANEL_LISTS, PANEL_TITLE, PANEL_WIDTH, PHONE_BACK_LABEL,
+  PHONE_CHATS_LABEL, PHONE_CHATS_TITLE, PROJECTS_HEAD, RECENT_HEAD, SEARCH_EMPTY, SEARCH_LABEL, SHOW_LIST_LABEL, THIS_CHAT_PROJECTS, THIS_CHAT_RECENT,
+  WORK_TITLE, searchChats, shortWhen, type ChatSize, type PanelList,
 } from "../../lib/askIda";
 import { launchHelpTopic, launchJourneyStep, type HelpMode, type TopicMode } from "../walkthroughs/walkthroughLaunchBus";
 import { topicForTourId } from "../../help/topics";
 import { TicketForm } from "./TicketForm";
 import { HelpAnswerParts } from "./HelpAnswerParts";
 import { TONE, textOnColor } from "../../config/productTheme";
-import { useArgusDoApi, useArgusDoEnabled } from "../../hooks/useArgusDo";
+import { useArgusDoApi, useArgusDoConversation, useArgusDoEnabled } from "../../hooks/useArgusDo";
 import { ArgusDoChat } from "./do/ArgusDoChat";
-import { IDA_ACCENT, IDA_DARK, IdaHead, IdaOrb, ListHead, ListItem, type HeadButton } from "../ida/IdaParts";
+import { IDA_ACCENT, IDA_DARK, IdaHdLogo, IdaHead, IdaOrb, ListHead, ListItem, type HeadButton } from "../ida/IdaParts";
+import { HowIdaColumn } from "../ida/IdaWork";
+import { NeedsBadge, NeedsPanelList } from "../ida/IdaNeedsYou";
+import type { IdaNeeds } from "../../hooks/useIdaNeedsYou";
+import { useIdaWork } from "../../hooks/useIdaWork";
+import { loadedWords } from "../../lib/argusDoStore";
+import type { NeedsItem } from "../../lib/idaNeedsYou";
 import type { RoutedProduct } from "../../lib/idaRouting";
 
 function browserStorage(): StorageLike | null {
@@ -88,24 +97,33 @@ function browserStorage(): StorageLike | null {
 const nowIso = () => new Date().toISOString();
 const byNewest = (a: Chat, b: Chat) => (a.updated_at < b.updated_at ? 1 : -1);
 
-/** The newest time a project's chats were used (for "This chat"'s two projects). */
+/** The newest time a project's chats were used (for Recent's two projects). */
 function projectLastUsed(state: AskArgusState, projectId: string): string {
   return chatsIn(state, projectId).map((c) => c.updated_at).sort().pop() || "";
 }
 
 /** The strong line under the panel's lists: IDA Midnight at 60%. */
 const LISTS_EDGE = { borderBottomColor: `${IDA_DARK}99` };
+const LISTS_BOX = "flex flex-col gap-1 border-b-2 bg-slate-100 px-3 py-2.5 shadow-[0_3px_6px_-3px_rgba(15,22,48,0.25)]";
 
-/** State B's lists: what "This chat", "Chats" or "Projects" shows at the top of the panel.
- *  A strong line under the lists sets them apart from the chat (Brandon, walk 11 Nov 2026,
- *  step 1.3: "make the border between the projects/chat more prominent"). */
-function PanelLists({ list, state, current, onChat, onProject, onNewProject }: {
+/** Where the full chat opens: its chats, or its Needs you list. */
+export type FullView = "chats" | "needs";
+
+/**
+ * The bigger panel's lists: what Recent, Chats, Projects or Needs you shows at the top of the panel.
+ * A strong line under the lists sets them apart from the chat (Brandon, walk 11 Nov 2026, step 1.3:
+ * "make the border between the projects/chat more prominent").
+ */
+function PanelLists({ list, state, current, onChat, onProject, onNewProject, onFull, needs, onReview }: {
   list: PanelList;
   state: AskArgusState;
   current: Chat | null;
   onChat: (id: string) => void;
   onProject: (projectId: string) => void;
   onNewProject: () => void;
+  onFull: (view: FullView) => void;
+  needs: IdaNeeds;
+  onReview: (item: NeedsItem) => void;
 }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const projects = activeProjects(state);
@@ -116,15 +134,18 @@ function PanelLists({ list, state, current, onChat, onProject, onNewProject }: {
     <ListItem key={c.id} on={c.id === current?.id} label={chatTitle(c)} small={shortWhen(c.updated_at, now)} onClick={() => onChat(c.id)} data={{ "data-chat-row": c.id }} />
   );
 
-  if (list === "this") {
+  if (list === "recent") {
     const mine = current?.project_id || null;
     const two = [...projects].sort((a, b) => (a.id === mine ? -1 : b.id === mine ? 1 : projectLastUsed(state, a.id) < projectLastUsed(state, b.id) ? 1 : -1)).slice(0, THIS_CHAT_PROJECTS);
     return (
-      <div className="flex flex-col gap-1 border-b-2 bg-slate-100 px-3 py-2.5 shadow-[0_3px_6px_-3px_rgba(15,22,48,0.25)]" style={LISTS_EDGE} data-ida-lists="this" data-tour="ida-panel-lists">
+      <div className={LISTS_BOX} style={LISTS_EDGE} data-ida-lists="recent" data-tour="ida-panel-lists">
         {two.length > 0 && <ListHead>{PROJECTS_HEAD}</ListHead>}
         {two.map((p) => <ListItem key={p.id} folder on={p.id === mine} label={p.name} small={countWords(p.id)} onClick={() => onProject(p.id)} data={{ "data-project-row": p.id }} />)}
         {two.length > 0 && <hr className="my-1 border-t" style={{ borderTopColor: `${IDA_DARK}33` }} data-ida-lists-divider />}
-        <ListHead>{RECENT_HEAD}</ListHead>
+        <span className="mt-1 flex items-center justify-between gap-2">
+          <ListHead>{RECENT_HEAD}</ListHead>
+          <button type="button" onClick={() => onFull("chats")} className="text-[11px] font-semibold underline" style={{ color: IDA_ACCENT }} data-ida-all-chats>{ALL_CHATS_LABEL}</button>
+        </span>
         {chats.length === 0 && <p className="px-2 text-xs text-slate-500">No chats yet. Your first question starts one.</p>}
         {chats.slice(0, THIS_CHAT_RECENT).map(chatRow)}
       </div>
@@ -132,14 +153,21 @@ function PanelLists({ list, state, current, onChat, onProject, onNewProject }: {
   }
   if (list === "chats") {
     return (
-      <div className="flex max-h-[40%] flex-col gap-1 overflow-y-auto border-b-2 bg-slate-100 px-3 py-2.5 shadow-[0_3px_6px_-3px_rgba(15,22,48,0.25)]" style={LISTS_EDGE} data-ida-lists="chats" data-tour="ida-panel-lists">
+      <div className={`${LISTS_BOX} max-h-[40%] overflow-y-auto`} style={LISTS_EDGE} data-ida-lists="chats" data-tour="ida-panel-lists">
         {chats.length === 0 && <p className="px-2 text-xs text-slate-500">No chats yet. Your first question starts one.</p>}
         {chats.map(chatRow)}
       </div>
     );
   }
+  if (list === "needs") {
+    return (
+      <div className={`${LISTS_BOX} max-h-[45%] overflow-y-auto`} style={LISTS_EDGE} data-ida-lists="needs" data-tour="ida-panel-lists">
+        <NeedsPanelList needs={needs} currentChatId={current?.id || null} onReview={onReview} onFullList={() => onFull("needs")} />
+      </div>
+    );
+  }
   return (
-    <div className="flex max-h-[40%] flex-col gap-1 overflow-y-auto border-b-2 bg-slate-100 px-3 py-2.5 shadow-[0_3px_6px_-3px_rgba(15,22,48,0.25)]" style={LISTS_EDGE} data-ida-lists="projects" data-tour="ida-panel-lists">
+    <div className={`${LISTS_BOX} max-h-[40%] overflow-y-auto`} style={LISTS_EDGE} data-ida-lists="projects" data-tour="ida-panel-lists">
       {projects.length === 0 && <p className="px-2 text-xs text-slate-500">No projects yet. A project is a folder you make for chats that belong together.</p>}
       {projects.map((p) => (
         <div key={p.id} className="flex flex-col gap-0.5">
@@ -157,14 +185,61 @@ function PanelLists({ list, state, current, onChat, onProject, onNewProject }: {
   );
 }
 
-export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0 }: {
-  /** small: state A; panel: state B; closed: hidden (kept mounted, so a chat survives moving between pages). */
+/** The phone's one list ("‹ Chats"): + New chat, Search chats, Needs you, projects and chats (mockup P3). */
+function PhoneChatList({ state, current, needsCount, onChat, onProject, onNewChat, onNeeds, onFull, businessId }: {
+  state: AskArgusState;
+  current: Chat | null;
+  needsCount: number;
+  onChat: (id: string) => void;
+  onProject: (projectId: string) => void;
+  onNewChat: () => void;
+  onNeeds: () => void;
+  onFull: () => void;
+  businessId: string | null;
+}) {
+  const [q, setQ] = useState("");
+  const now = new Date();
+  const chats = searchChats([...state.chats].sort(byNewest), q, (id) => loadedWords(businessId, id));
+  const projects = activeProjects(state);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto bg-white px-3 py-3" data-ida-phone="list">
+      <button type="button" onClick={onNewChat} className="inline-flex w-full items-center justify-center rounded-[10px] px-3.5 py-2 text-[13px] font-semibold" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }} data-ask-argus-new>
+        {NEW_CHAT_LABEL}
+      </button>
+      <label className="mt-1 block">
+        <span className="sr-only">{SEARCH_LABEL}</span>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={SEARCH_LABEL} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" data-ida-search />
+      </label>
+      <button type="button" onClick={onNeeds} className="flex min-h-[40px] items-center justify-between rounded-lg px-2 text-left text-[13px] font-semibold text-slate-900 hover:bg-slate-100" data-ida-needs-head>
+        <span>{NEEDS_LABEL}</span><NeedsBadge n={needsCount} />
+      </button>
+      {!q && projects.length > 0 && <ListHead>{PROJECTS_HEAD}</ListHead>}
+      {!q && projects.map((p) => {
+        const n = chatsIn(state, p.id).length;
+        return <ListItem key={p.id} folder on={p.id === current?.project_id} label={p.name} small={String(n)} onClick={() => onProject(p.id)} data={{ "data-project-row": p.id }} />;
+      })}
+      <ListHead>{RECENT_HEAD}</ListHead>
+      {q && chats.length === 0 && <p className="px-2 text-xs text-slate-500" data-ida-search-empty>{SEARCH_EMPTY}</p>}
+      {!q && chats.length === 0 && <p className="px-2 text-xs text-slate-500">No chats yet. Your first question starts one.</p>}
+      {chats.map((c) => <ListItem key={c.id} on={c.id === current?.id} label={chatTitle(c)} small={shortWhen(c.updated_at, now)} onClick={() => onChat(c.id)} data={{ "data-chat-row": c.id }} />)}
+      <button type="button" onClick={onFull} className="mt-2 self-start px-2 text-[12px] font-semibold underline" style={{ color: IDA_ACCENT }} data-ida-size="page">{FULL_PAGE_LABEL}</button>
+    </div>
+  );
+}
+
+/** The phone's screens: the chat, the one list, Needs you, and Show work. */
+type PhoneScreen = "chat" | "list" | "needs" | "work";
+
+export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs }: {
+  /** panel: the bigger panel; small: the small chat (the person's switch); closed: hidden (kept mounted, so a chat survives moving between pages). */
   size: ChatSize;
   onSize: (next: ChatSize) => void;
-  /** Full page: the chat page, with this chat open. */
-  onFullPage: () => void;
+  /** Open full chat: the full chat page, with this chat open (or its Needs you list). */
+  onFullPage: (view?: FullView) => void;
   /** Goes up each time something opens the bubble on a new chat (lib/askArgusOpen.ts: a phone stop's "Or ask IDA to change it"). */
   newChatAsk?: number;
+  /** Everything waiting for the owner's OK (the bubble's count reads the same list). */
+  needs: IdaNeeds;
 }) {
   const open = size !== "closed";
   const docked = size === "panel";
@@ -180,7 +255,10 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0 }: {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
-  const [list, setList] = useState<PanelList>("this");
+  const [list, setList] = useState<PanelList>("recent");
+  // "Hide the list": the chat takes the full height of the panel.
+  const [listHidden, setListHidden] = useState(false);
+  const [phone, setPhone] = useState<PhoneScreen>("chat");
   // A new chat started from a project ("+ New chat here"): its first question makes it in that project.
   const [draftProject, setDraftProject] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -203,10 +281,15 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0 }: {
     session.newDraft();
     setDraftProject(null);
     setTicketOpen(false);
+    setPhone("chat");
   }, [newChatAsk, session]);
+
+  // Opening the panel reads Needs you again when the last read is a minute old.
+  useEffect(() => { if (open) needs.refresh(); }, [open, needs.refresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The chat you were last in (here or on the full page); none: an empty new chat.
   const chat = snap.currentId ? state.chats.find((c) => c.id === snap.currentId) || null : null;
+  const project = chat?.project_id ? state.projects.find((p) => p.id === chat.project_id) || null : null;
   const entry = useMemo(() => pageEntryFor(pathname, HELP_INDEX), [pathname]);
 
   useEffect(() => {
@@ -215,17 +298,25 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0 }: {
 
   // A question with no chat open: the new chat, started in Ask IDA (in the project it was started from); its first question names it.
   const startChat = () => session.claimDraft((s, id) => newChat(s, { id, now: nowIso(), via: "bubble", projectId: draftProject }));
-  const newChatHere = (projectId: string | null = null) => { session.newDraft(); setDraftProject(projectId); setTicketOpen(false); };
-  const openChat = (id: string) => { session.setCurrent(id); setDraftProject(null); setTicketOpen(false); };
+  const newChatHere = (projectId: string | null = null) => { session.newDraft(); setDraftProject(projectId); setTicketOpen(false); setPhone("chat"); };
+  const openChat = (id: string) => { session.setCurrent(id); setDraftProject(null); setTicketOpen(false); setPhone("chat"); };
   const openProject = (projectId: string) => {
     const newest = [...chatsIn(state, projectId)].sort(byNewest)[0];
-    if (newest && list === "this") openChat(newest.id); else newChatHere(projectId);
+    if (newest && list !== "projects") openChat(newest.id); else newChatHere(projectId);
   };
   const newProject = () => {
     const name = window.prompt("Name the project (a folder for chats that belong together)", "");
     if (!name || !name.trim()) return;
     session.update((s) => createProject(s, { id: newId("proj"), now: nowIso(), name }));
     setList("projects");
+  };
+  // Review on a chat's waiting card: open its chat here; a card from a chat not in the list opens the full list.
+  const reviewNeed = (item: NeedsItem) => {
+    if (item.action.kind === "permission" && item.action.chatId && state.chats.some((c) => c.id === (item.action as { chatId: string }).chatId)) {
+      openChat(item.action.chatId);
+      return;
+    }
+    onFullPage("needs");
   };
 
   const say = (chatId: string, msg: Omit<ChatMessage, "id" | "at" | "from">) => {
@@ -276,152 +367,198 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0 }: {
     window.setTimeout(() => launchHelpTopic(topicId, mode), 250);
   };
 
-  // The head's buttons, as the mockup draws them for each size.
-  const buttons: HeadButton[] = docked
-    ? [
-      { label: FULL_PAGE_LABEL, title: FULL_PAGE_TITLE, onClick: onFullPage, data: "page" },
-      { label: CLOSE_LABEL, title: CLOSE_PANEL_TITLE, onClick: close, data: "close" },
-    ]
-    : [
-      ...(isPhone ? [] : [{ label: PANEL_LABEL, title: PANEL_TITLE, onClick: () => onSize("panel"), data: "panel", tour: "ida-panel-button" }]),
-      { label: FULL_PAGE_LABEL, title: FULL_PAGE_TITLE, onClick: onFullPage, data: "page" },
-      { label: CLOSE_LABEL, title: CLOSE_SMALL_TITLE, onClick: close, data: "close" },
-    ];
+  const doChat = doOn && (!chat || isDoChat(chat));
+  // The phone's Show work screen: the same How IDA did this as the full chat's right column.
+  const { state: doState } = useArgusDoConversation(businessId, { id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation }, doApi);
+  const work = useIdaWork({ doChat, doState, kept: chat?.messages || [], api: doApi, show: isPhone && phone === "work" });
 
-  // A: above the bubble (a phone: the whole screen). B: in the page's row, the page narrows beside it (a phone: the whole screen).
-  const full = isPhone;
-  const frame = full
+  // The head's sub line: the open chat's name and its project (mockup: "Open snow season · Winter snow routes").
+  const sub = chat ? [chatTitle(chat), project?.name].filter(Boolean).join(" · ") : "New chat";
+  const fullButton: HeadButton = { label: FULL_PAGE_LABEL, title: FULL_PAGE_TITLE, onClick: () => onFullPage("chats"), data: "page", accent: true, tour: "ida-full-chat" };
+  const closeButton: HeadButton = { label: CLOSE_LABEL, title: docked ? CLOSE_PANEL_TITLE : CLOSE_SMALL_TITLE, onClick: close, data: "close" };
+  // The head's buttons: the panel (Open full chat, Close); the small chat (Panel, Open full chat, Close); a phone (‹ Chats ... Close).
+  const buttons: HeadButton[] = isPhone
+    ? [closeButton]
+    : docked
+      ? [fullButton, closeButton]
+      : [{ label: PANEL_LABEL, title: PANEL_TITLE, onClick: () => onSize("panel"), data: "panel", tour: "ida-panel-button" }, fullButton, closeButton];
+  const phoneLead: HeadButton | null = !isPhone ? null
+    : phone === "chat" ? { label: PHONE_CHATS_LABEL, title: PHONE_CHATS_TITLE, onClick: () => setPhone("list"), data: "chats", tour: "ida-phone-chats" }
+      : { label: PHONE_BACK_LABEL, title: PHONE_BACK_LABEL, onClick: () => setPhone(phone === "needs" ? "list" : "chat"), data: "back" };
+  const headTitle = !isPhone || phone === "chat" ? BUBBLE_TITLE : phone === "work" ? WORK_TITLE : phone === "needs" ? NEEDS_LABEL : BUBBLE_TITLE;
+  const headSub = !isPhone || phone === "chat" || phone === "work" ? sub : phone === "list" ? PHONE_CHATS_TITLE : null;
+
+  // The panel: in the page's row, the page narrows beside it. The small chat: above the bubble. A phone: the whole screen.
+  const frame = isPhone
     ? "fixed inset-0 z-[9000] flex flex-col overflow-hidden bg-white"
     : docked
-      ? "relative z-[45] flex h-full w-[420px] flex-none flex-col overflow-hidden border-l border-slate-200 bg-white"
+      ? "relative z-[45] flex h-full flex-none flex-col overflow-hidden border-l border-slate-200 bg-white"
       : "fixed right-5 z-[9000] flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl";
-  const frameStyle: React.CSSProperties = full
+  const frameStyle: React.CSSProperties = isPhone
     ? { paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)", display: open ? undefined : "none" }
     : docked
-      ? { display: open ? undefined : "none" }
+      ? { width: PANEL_WIDTH, display: open ? undefined : "none" }
       // Above the bubble, which stays under it (ArgusChatbot): 1.25rem + the bubble's 46px + a 12px gap.
       : { bottom: "calc(1.25rem + var(--iadm-tabbar-h, 0px) + 58px)", width: 380, height: 600, maxHeight: "calc(100vh - 140px)", maxWidth: "calc(100vw - 32px)", display: open ? undefined : "none" };
 
-  const doChat = doOn && (!chat || isDoChat(chat));
+  const chatBody = doChat ? (
+    <ArgusDoChat
+      variant={docked ? "panel" : "small"}
+      businessId={businessId}
+      chat={{ id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation }}
+      onAsked={onDoAsked}
+      api={doApi}
+      free={free}
+      onStepAside={close}
+      locked={locked}
+      onSeeAll={isPhone ? null : () => onFullPage("chats")}
+      onShowWork={isPhone ? () => setPhone("work") : null}
+    />
+  ) : (
+    <>
+      <div ref={scroller} className="flex-1 space-y-2.5 overflow-y-auto bg-slate-50 px-3 py-3">
+        {!loaded && <p className="text-xs text-slate-500" role="status">Loading your chats...</p>}
+        {notSaved && <p className={`rounded px-2 py-1 text-[11px] ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{notSaved}</p>}
+        {loaded && (!chat || chat.messages.length === 0) && (
+          <div className="py-3 text-center">
+            <IdaHdLogo size={docked || isPhone ? 96 : 72} />
+            <p className="mt-2 text-sm font-semibold text-slate-800">What can I help you find?</p>
+            <p className="mt-0.5 text-xs text-slate-600">{BUBBLE_INTRO}</p>
+            <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+              {bubbleStarts(entry).map((q) => (
+                <button key={q.label} type="button" onClick={() => void send(q.text)} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100">{q.label}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        {chat?.messages.map((m) => (
+          m.from === "you" ? (
+            <div key={m.id} className="flex justify-end">
+              <div className="max-w-[88%] whitespace-pre-line rounded-[14px_14px_4px_14px] px-3 py-2 text-[13px]" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }}>{m.text}</div>
+            </div>
+          ) : (
+            <div key={m.id} className="flex items-start gap-2" data-chat-answer>
+              <span className="pt-1"><IdaOrb /></span>
+              <div
+                className={`min-w-0 flex-1 rounded-[14px_14px_14px_4px] px-3 py-2 text-[13px] leading-snug ${m.tone === "warn" ? `${TONE.warn.box} ring-1 ${TONE.warn.ring}` : m.tone === "bad" ? `${TONE.bad.box} ring-1 ${TONE.bad.ring}` : "border border-slate-200 bg-white text-slate-800"}`}
+                role={m.tone ? (m.tone === "bad" ? "alert" : "status") : undefined}
+              >
+                {m.tone && <AlertTriangle className="mb-1 inline h-3.5 w-3.5" />} <span className="whitespace-pre-line">{m.text}</span>
+                <HelpAnswerParts
+                  m={m}
+                  onAsk={(q) => void send(q)}
+                  onTour={(id) => { const t = topicForTourId(id); if (t) runTopic(t.id, "tour"); }}
+                  onTicket={() => setTicketOpen(true)}
+                  onShowMe={showMe}
+                  onTopic={runTopic}
+                />
+              </div>
+            </div>
+          )
+        ))}
+        {busy && <p className="text-xs text-slate-500" role="status">Looking that up...</p>}
+        {ticketOpen && (
+          <TicketForm
+            onClose={() => setTicketOpen(false)}
+            onSubmitted={(ref) => { if (chat) say(chat.id, { text: ref ? `Your ticket #${ref} is in. We'll reply at your account email; keep that number if you follow up.` : "Your ticket is in. We'll reply at your account email." }); }}
+          />
+        )}
+      </div>
+
+      <div className="border-t border-slate-200 bg-white px-3 py-2.5">
+        <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex items-end gap-2 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-sky-500">
+          <textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
+            rows={1}
+            placeholder={docked && chat?.messages.length ? ASK_IDA_REPLY_PLACEHOLDER : ASK_IDA_PLACEHOLDER}
+            className="min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-1 text-sm focus:outline-none"
+            aria-label="Message Ask IDA"
+          />
+          <button type="submit" disabled={busy || !input.trim()} aria-label="Send" title="Send" className="grid h-[30px] w-[30px] flex-none place-items-center rounded-lg disabled:opacity-40" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }}>
+            <ArrowUp className="h-4 w-4" aria-hidden />
+          </button>
+        </form>
+      </div>
+    </>
+  );
 
   return (
     <div
       data-app-chrome
       data-ask-argus-panel
       data-ask-ida={size}
+      {...(isPhone ? { "data-ida-phone-screen": phone } : {})}
       {...(doChat ? { "data-ask-argus-does-it": "" } : {})}
       data-tour="ask-argus-panel"
-      role={docked && !full ? "complementary" : "dialog"}
+      role={docked && !isPhone ? "complementary" : "dialog"}
       aria-label={BUBBLE_TITLE}
       hidden={!open}
       className={frame}
       style={frameStyle}
     >
-      <IdaHead title={BUBBLE_TITLE} buttons={buttons} />
+      <IdaHead title={headTitle} sub={headSub} buttons={buttons} lead={phoneLead} />
 
-      {docked && (
+      {docked && !isPhone && (
         <>
           <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 px-3 py-2.5" role="group" aria-label="What the panel lists" data-ida-seg>
             {PANEL_LISTS.map((s) => (
               <button
                 key={s.key}
                 type="button"
-                onClick={() => setList(s.key)}
+                onClick={() => { setList(s.key); setListHidden(false); }}
                 aria-pressed={list === s.key}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${list === s.key ? "text-white" : "border-slate-300 text-slate-900 hover:bg-slate-50"}`}
+                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${list === s.key ? "text-white" : "border-slate-300 text-slate-900 hover:bg-slate-50"}`}
                 style={list === s.key ? { background: IDA_DARK, borderColor: IDA_DARK } : undefined}
                 data-ida-list={s.key}
+                {...(s.key === "needs" ? { "data-tour": "ida-panel-needs" } : {})}
               >
-                {s.label}
+                {s.label}{s.key === "needs" && <NeedsBadge n={needs.state.counts.all} />}
               </button>
             ))}
             <button type="button" onClick={() => newChatHere()} className="ml-auto rounded-full border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" data-ask-argus-new data-tour="argus-do-new">
               {NEW_CHAT_LABEL}
             </button>
           </div>
-          <PanelLists list={list} state={state} current={chat} onChat={openChat} onProject={openProject} onNewProject={newProject} />
+          {!listHidden && (
+            <PanelLists list={list} state={state} current={chat} onChat={openChat} onProject={openProject} onNewProject={newProject} onFull={onFullPage} needs={needs} onReview={reviewNeed} />
+          )}
+          <div className="flex justify-center border-b border-slate-200 bg-white py-1" data-ida-hidebar>
+            <button type="button" onClick={() => setListHidden((h) => !h)} aria-expanded={!listHidden} className="text-[11px] font-semibold text-slate-600 underline focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" data-ida-hide-list>
+              {listHidden ? SHOW_LIST_LABEL : HIDE_LIST_LABEL}
+            </button>
+          </div>
         </>
       )}
 
-      {doChat ? (
-        <ArgusDoChat
-          variant={docked ? "panel" : "small"}
+      {isPhone && phone === "list" && (
+        <PhoneChatList
+          state={state}
+          current={chat}
+          needsCount={needs.state.counts.all}
+          onChat={openChat}
+          onProject={(id) => { const newest = [...chatsIn(state, id)].sort(byNewest)[0]; if (newest) openChat(newest.id); else newChatHere(id); }}
+          onNewChat={() => newChatHere()}
+          onNeeds={() => setPhone("needs")}
+          onFull={() => onFullPage("chats")}
           businessId={businessId}
-          chat={{ id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation }}
-          onAsked={onDoAsked}
-          api={doApi}
-          free={free}
-          onStepAside={close}
-          locked={locked}
         />
-      ) : (
-        <>
-          <div ref={scroller} className="flex-1 space-y-2.5 overflow-y-auto bg-slate-50 px-3 py-3">
-            {!loaded && <p className="text-xs text-slate-500" role="status">Loading your chats...</p>}
-            {notSaved && <p className={`rounded px-2 py-1 text-[11px] ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{notSaved}</p>}
-            {loaded && (!chat || chat.messages.length === 0) && (
-              <div className="py-3 text-center">
-                <p className="text-sm font-semibold text-slate-800">What can I help you find?</p>
-                <p className="mt-0.5 text-xs text-slate-600">{BUBBLE_INTRO}</p>
-                <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                  {bubbleStarts(entry).map((q) => (
-                    <button key={q.label} type="button" onClick={() => void send(q.text)} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100">{q.label}</button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {chat?.messages.map((m) => (
-              m.from === "you" ? (
-                <div key={m.id} className="flex justify-end">
-                  <div className="max-w-[88%] whitespace-pre-line rounded-[14px_14px_4px_14px] px-3 py-2 text-[13px]" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }}>{m.text}</div>
-                </div>
-              ) : (
-                <div key={m.id} className="flex items-start gap-2" data-chat-answer>
-                  <span className="pt-1"><IdaOrb /></span>
-                  <div
-                    className={`min-w-0 flex-1 rounded-[14px_14px_14px_4px] px-3 py-2 text-[13px] leading-snug ${m.tone === "warn" ? `${TONE.warn.box} ring-1 ${TONE.warn.ring}` : m.tone === "bad" ? `${TONE.bad.box} ring-1 ${TONE.bad.ring}` : "border border-slate-200 bg-white text-slate-800"}`}
-                    role={m.tone ? (m.tone === "bad" ? "alert" : "status") : undefined}
-                  >
-                    {m.tone && <AlertTriangle className="mb-1 inline h-3.5 w-3.5" />} <span className="whitespace-pre-line">{m.text}</span>
-                    <HelpAnswerParts
-                      m={m}
-                      onAsk={(q) => void send(q)}
-                      onTour={(id) => { const t = topicForTourId(id); if (t) runTopic(t.id, "tour"); }}
-                      onTicket={() => setTicketOpen(true)}
-                      onShowMe={showMe}
-                      onTopic={runTopic}
-                    />
-                  </div>
-                </div>
-              )
-            ))}
-            {busy && <p className="text-xs text-slate-500" role="status">Looking that up...</p>}
-            {ticketOpen && (
-              <TicketForm
-                onClose={() => setTicketOpen(false)}
-                onSubmitted={(ref) => { if (chat) say(chat.id, { text: ref ? `Your ticket #${ref} is in. We'll reply at your account email; keep that number if you follow up.` : "Your ticket is in. We'll reply at your account email." }); }}
-              />
-            )}
-          </div>
-
-          <div className="border-t border-slate-200 bg-white px-3 py-2.5">
-            <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex items-end gap-2 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-sky-500">
-              <textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
-                rows={1}
-                placeholder={docked && chat?.messages.length ? ASK_IDA_REPLY_PLACEHOLDER : ASK_IDA_PLACEHOLDER}
-                className="min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-1 text-sm focus:outline-none"
-                aria-label="Message Ask IDA"
-              />
-              <button type="submit" disabled={busy || !input.trim()} aria-label="Send" title="Send" className="grid h-[30px] w-[30px] flex-none place-items-center rounded-lg disabled:opacity-40" style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }}>
-                <ArrowUp className="h-4 w-4" aria-hidden />
-              </button>
-            </form>
-          </div>
-        </>
       )}
+      {isPhone && phone === "needs" && (
+        <div className="min-h-0 flex-1 overflow-y-auto bg-white px-3 py-3" data-ida-phone="needs">
+          <NeedsPanelList needs={needs} currentChatId={chat?.id || null} onReview={reviewNeed} onFullList={() => onFullPage("needs")} />
+        </div>
+      )}
+      {isPhone && phone === "work" && (
+        <div className="min-h-0 flex-1 overflow-y-auto" data-ida-phone="work">
+          <HowIdaColumn routing={work.routing} looked={work.looked} web={work.web} usage={work.usage} rules={work.rules} month={work.month} screen />
+        </div>
+      )}
+      {/* The chat stays mounted on a phone while another screen shows, so a reply in progress is kept. */}
+      <div className={`flex min-h-0 flex-1 flex-col ${isPhone && phone !== "chat" ? "hidden" : ""}`} data-ida-chat-area>
+        {chatBody}
+      </div>
     </div>
   );
 }

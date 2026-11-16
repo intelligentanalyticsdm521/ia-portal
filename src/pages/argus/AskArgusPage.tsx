@@ -14,6 +14,16 @@
 // A request for a product the business does not have gets a plain answer and a link
 // to that product's plans (lib/idaRouting.ts missingProductFor), nothing bought here.
 // The address and the catalog key are unchanged (/app/services/argus_chat?view=).
+//
+// v2 (MOCKUP_IDA_CHAT_2026-11-16, built 16 Nov 2026 with each question's Recommended answer; Brandon may
+// change any): "Open full chat" from the panel lands here. Left: + New chat, Search chats (names and words
+// of your own chats, on this device: question 5), Needs you with its count (question 3; ?view=needs opens
+// the approvals view in the middle, with Back to the chat), projects and chats. Middle: the conversation,
+// with the project strip under the chat's name on every chat in a project (Instructions, Documents,
+// Pinned, Edit the project: question 6) and "Looked at: ... Show work" on each answer that read something
+// (question 4; a kept answer's Sources list is opened by Show work, its thumbs on the same line). Right:
+// "How IDA did this" (question 4): Where this went, What IDA looked at, What this chat used, Rules IDA
+// followed (components/ida/IdaWork.tsx, hooks/useIdaWork.ts). Light only (question 7).
 // Until 11 Nov 2026 this was ARGUS -> AI Projects and Chat; what follows is its history.
 //
 // AskArgusPage - ARGUS -> AI Projects and Chat (31 Oct 2026,
@@ -115,16 +125,24 @@ import { TONE, textOnColor } from "../../config/productTheme";
 import { useArgusDoApi, useArgusDoConversation, useArgusDoEnabled } from "../../hooks/useArgusDo";
 import { ArgusDoChat } from "../../components/argus/do/ArgusDoChat";
 import {
-  ASK_IDA_FOOT, ASK_IDA_PLACEHOLDER, ASK_IDA_TITLE, IDA_ADVANCED, NEW_CHAT_LABEL, NEW_PROJECT_LABEL, OTHER_CHATS_HEAD, PANEL_LABEL, PROJECTS_HEAD, SHRINK_TITLE,
-  chatSize, chatsInHead, pageBeforeChat, shortWhen,
+  ASK_IDA_FOOT, ASK_IDA_PLACEHOLDER, ASK_IDA_TITLE, EDIT_PROJECT_LABEL, HIDE_WORK_LABEL, IDA_ADVANCED, NEEDS_LABEL, NEW_CHAT_LABEL, NEW_PROJECT_LABEL,
+  OTHER_CHATS_HEAD, PANEL_LABEL, PROJECTS_HEAD, SEARCH_EMPTY, SEARCH_LABEL, SHOW_WORK_LABEL, SHRINK_TITLE,
+  chatSize, chatsInHead, pageBeforeChat, searchChats, shortWhen,
 } from "../../lib/askIda";
-import { chatRouting, keptChatRouting, type RoutedEntry, type RoutedProduct } from "../../lib/idaRouting";
-import { FoldIcon, IDA_ACCENT, IdaOrb, ListHead, ListItem, RoutingColumn } from "../../components/ida/IdaParts";
+import type { RoutedProduct } from "../../lib/idaRouting";
+import { FoldIcon, IDA_ACCENT, IdaHdLogo, IdaOrb, ListHead, ListItem } from "../../components/ida/IdaParts";
+import { HowIdaColumn } from "../../components/ida/IdaWork";
+import { NeedsBadge, NeedsPageView } from "../../components/ida/IdaNeedsYou";
+import { useIdaNeedsYou } from "../../hooks/useIdaNeedsYou";
+import { useIdaWork } from "../../hooks/useIdaWork";
+import { lookedAtOfSources, lookedLine } from "../../lib/idaWork";
+import { loadedWords } from "../../lib/argusDoStore";
+import type { NeedsItem } from "../../lib/idaNeedsYou";
 import { useAskArgusChats } from "../../hooks/useAskArgusChats";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { importSharedConversation } from "../../lib/argusDoChats";
 import {
-  EMPTY_STATE, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH, STARTED_IN_ASK_ARGUS,
+  EMPTY_STATE, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, normalizeDocuments, PRUNED_WORDS, RESEARCH_PATH, STARTED_IN_ASK_ARGUS,
   PLAYBOOK_NOT_NOW_WORDS, PLAYBOOK_OPEN_LABEL, isPlaybookAction, playbookUpdatedWords,
   actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveProject, archivedProjects, argusIsOff, offersProject, quickStartsFor, addMessage, chatListLine, chatsIn, chatTitle, contextFromState, contextLine, contextQuestion, createProject,
   deleteChat, deleteProject, isDoChat, moveChat, newChat, newId, normalizeAnswer, pinThing, ratingPath, renameChat, researchBody,
@@ -291,21 +309,7 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onA
             ))}
           </ul>
         )}
-        {m.sources && m.sources.length > 0 && (
-          <div className="mt-2 border-t border-slate-100 pt-1.5" data-chat-sources>
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Sources</div>
-            <ol className="mt-0.5 list-decimal space-y-0.5 pl-4 text-xs">
-              {m.sources.map((s, i) => (
-                <li key={`${s.title}-${i}`}>
-                  {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline">{s.title}<ExternalLink className="ml-0.5 inline h-3 w-3" /></a>
-                    : s.route ? <Link to={s.route} className="underline">{s.title}</Link>
-                      : <span>{s.title}</span>}
-                  <span className="text-slate-500"> · {s.kind === "web" ? "the web" : "your data"}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
+        {m.sources && m.sources.length > 0 && <SourcesWork m={m} rating={onRate && ratingPath(m.callId) ? <Thumbs m={m} onRate={onRate} /> : null} />}
         {a && !m.draft && (
           <div className={`mt-2 rounded border p-2 text-xs ${a.state === "asking" ? `${TONE.warn.border} ${TONE.warn.box}` : "border-slate-200 bg-slate-50"}`} data-post-it={a.state}>
             {a.state === "asking" && (
@@ -328,26 +332,90 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onA
           </div>
         )}
         <HelpAnswerParts m={m} onAsk={onAsk} onTour={onTour} onTicket={onTicket} />
-        {(m.by || (onRate && ratingPath(m.callId))) && (
+        {/* Who answered; the thumbs here only when the answer has no Looked at line to sit on (v2: they sit on that line). */}
+        {(m.by || (onRate && ratingPath(m.callId) && !(m.sources && m.sources.length))) && (
           <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-slate-500">
             <span>{m.by || ""}</span>
-            {onRate && ratingPath(m.callId) && (
-              <span className="inline-flex items-center gap-1" data-chat-rating={m.rating || "none"}>
-                <span>{m.rating ? "Thanks for saying." : "Was this helpful?"}</span>
-                <button type="button" aria-label="Helpful" aria-pressed={m.rating === "up"} onClick={() => onRate(m, "up")}
-                  className={`rounded p-1 hover:bg-slate-100 ${m.rating === "up" ? "text-emerald-700" : "text-slate-500"}`}>
-                  <ThumbsUp className="h-3.5 w-3.5" />
-                </button>
-                <button type="button" aria-label="Not helpful" aria-pressed={m.rating === "down"} onClick={() => onRate(m, "down")}
-                  className={`rounded p-1 hover:bg-slate-100 ${m.rating === "down" ? "text-rose-700" : "text-slate-500"}`}>
-                  <ThumbsDown className="h-3.5 w-3.5" />
-                </button>
-              </span>
-            )}
+            {onRate && ratingPath(m.callId) && !(m.sources && m.sources.length) && <Thumbs m={m} onRate={onRate} />}
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+/** "Was this helpful?" and the thumbs on a model's answer (saved on its logged call). */
+function Thumbs({ m, onRate }: { m: ChatMessage; onRate: (m: ChatMessage, rating: "up" | "down") => void }) {
+  return (
+    <span className="inline-flex items-center gap-1 text-[10px] text-slate-500" data-chat-rating={m.rating || "none"}>
+      <span>{m.rating ? "Thanks for saying." : "Was this helpful?"}</span>
+      <button type="button" aria-label="Helpful" aria-pressed={m.rating === "up"} onClick={() => onRate(m, "up")}
+        className={`rounded p-1 hover:bg-slate-100 ${m.rating === "up" ? "text-emerald-700" : "text-slate-500"}`}>
+        <ThumbsUp className="h-3.5 w-3.5" />
+      </button>
+      <button type="button" aria-label="Not helpful" aria-pressed={m.rating === "down"} onClick={() => onRate(m, "down")}
+        className={`rounded p-1 hover:bg-slate-100 ${m.rating === "down" ? "text-rose-700" : "text-slate-500"}`}>
+        <ThumbsDown className="h-3.5 w-3.5" />
+      </button>
+    </span>
+  );
+}
+
+/**
+ * A kept answer's sources (v2 question 4): one line "Looked at: ... Show work" with the thumbs on it; Show
+ * work opens the Sources list as before, each with its link (a web page in a new tab) and "your data" or "the web".
+ */
+function SourcesWork({ m, rating }: { m: ChatMessage; rating: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const line = lookedLine(lookedAtOfSources(m.sources));
+  return (
+    <div className="mt-2 border-t border-slate-100 pt-1.5" data-chat-sources>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500" data-ida-looked>
+        <span data-ida-looked-line>{line}</span>
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="font-semibold underline" style={{ color: IDA_ACCENT }} data-ida-show-work>
+          {open ? HIDE_WORK_LABEL : SHOW_WORK_LABEL}
+        </button>
+        {rating && <span className="ml-auto">{rating}</span>}
+      </div>
+      {open && (
+        <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-xs" data-ida-work-inline>
+          {(m.sources || []).map((s, i) => (
+            <li key={`${s.title}-${i}`}>
+              {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline">{s.title}<ExternalLink className="ml-0.5 inline h-3 w-3" /></a>
+                : s.route ? <Link to={s.route} className="underline">{s.title}</Link>
+                  : <span>{s.title}</span>}
+              <span className="text-slate-500"> · {s.kind === "web" ? "the web" : "your data"}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The project strip under a chat's name (v2 question 6): what IDA reads with every question asked in the
+ * project, in one line. Editing stays in the project's pop-up (Edit the project).
+ */
+function ProjectStrip({ project, docsApi, onEdit }: { project: Project; docsApi: ArgusDocumentsApi; onEdit: () => void }) {
+  // null: being read; "unread": the documents can't be read here (the count is left out, never a wrong 0).
+  const [docs, setDocs] = useState<string[] | null | "unread">(docsApi.ready ? null : "unread");
+  useEffect(() => {
+    if (!docsApi.ready) { setDocs("unread"); return; }
+    let gone = false;
+    setDocs(null);
+    docsApi.list(project.id).then((b) => { if (!gone) setDocs(normalizeDocuments(b).documents.map((d) => d.filename)); }).catch(() => { if (!gone) setDocs("unread"); });
+    return () => { gone = true; };
+  }, [docsApi, project.id]);
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-b border-slate-100 bg-slate-50 px-4 py-1.5 text-[11px] text-slate-600" data-ida-project-strip>
+      <span><b className="font-semibold text-slate-800">Instructions:</b> {project.instructions ? project.instructions : "none yet"}</span>
+      {docs !== "unread" && (
+        <span data-ida-strip-docs><b className="font-semibold text-slate-800">Documents:</b> {docs === null ? "..." : docs.length ? `${docs.length} (${docs.slice(0, 3).join(", ")}${docs.length > 3 ? ", ..." : ""})` : "0"}</span>
+      )}
+      <span><b className="font-semibold text-slate-800">Pinned:</b> {project.pinned.length}</span>
+      <button type="button" onClick={onEdit} className="font-semibold underline" style={{ color: IDA_ACCENT }} data-ida-edit-project>{EDIT_PROJECT_LABEL}</button>
+    </p>
   );
 }
 
@@ -648,17 +716,28 @@ export function AskArgusPage() {
   const doChat = doOn && (!chat || isDoChat(chat));
   // The same store ArgusDoChat draws (keyed by the chat and its conversation), so the column follows it.
   const { state: doState } = useArgusDoConversation(businessId, { id: doChatId, conversationId: chat?.do_conversation_id ?? null, onConversation }, doApi);
-  const routing = doChat
-    ? chatRouting(doState.entries as RoutedEntry[], doState.answered, doState.cards)
-    : keptChatRouting(chat?.messages || []);
+  // How IDA did this (v2 question 4): Where this went, What IDA looked at, What this chat used, Rules IDA followed.
+  const work = useIdaWork({ doChat, doState, kept: chat?.messages || [], api: doApi, show: view !== "projects" && view !== "needs" });
+  // Needs you (v2 question 3): everything waiting for your OK; the bubble and the panel read the same list.
+  const chatsNow = useCallback(() => session.get().state.chats, [session]);
+  const needs = useIdaNeedsYou(businessId, chatsNow, loaded);
+  useEffect(() => { if (view === "needs") needs.refresh(); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Open the chat a waiting card was asked in (Needs you's Open the chat); a card from no chat in the list stays put.
+  const openNeedChat = (item: NeedsItem) => {
+    const id = item.action.kind === "permission" ? item.action.chatId : null;
+    if (id && state.chats.some((c) => c.id === id)) { setActiveId(id); navigate(chatViewRoute("chats")); }
+  };
+  // Search chats (v2 question 5): names and words of your own chats, on this device.
+  const [query, setQuery] = useState("");
 
   // The project the left column opens: the one picked there, else the open chat's.
   const focusId = selProject && state.projects.some((p) => p.id === selProject && !p.archived_at) ? selProject : chat?.project_id || null;
   const focus = focusId ? state.projects.find((p) => p.id === focusId) || null : null;
   const now = new Date();
   const byNewest = (a: Chat, b: Chat) => (a.updated_at < b.updated_at ? 1 : -1);
-  const inFocus = focus ? [...chatsIn(state, focus.id)].sort(byNewest) : [];
-  const others = [...state.chats].filter((c) => !focus || c.project_id !== focus.id).sort(byNewest);
+  const found = (cs: Chat[]) => searchChats(cs, query, (id) => loadedWords(businessId, id));
+  const inFocus = found(focus ? [...chatsIn(state, focus.id)].sort(byNewest) : []);
+  const others = found([...state.chats].filter((c) => !focus || c.project_id !== focus.id).sort(byNewest));
 
   // A row: the title and when; the open one in the action color's tint.
   const chatButton = (c: Chat) => (
@@ -679,6 +758,10 @@ export function AskArgusPage() {
     if (newest) setActiveId(newest.id); else startChat({ projectId: p.id });
     if (view !== "chats") navigate(chatViewRoute("chats"));
   };
+
+  // The project strip (v2 question 6): every chat in a project (a new chat started in one, too).
+  const stripProject = chat ? project : focus;
+  const projectStrip = stripProject ? <ProjectStrip project={stripProject} docsApi={docsApi} onEdit={() => setEditing(stripProject)} /> : null;
 
   // Panel: the same chat, docked beside the page you were on.
   const shrink = () => { chatSize.set("panel"); navigate(pageBeforeChat()); };
@@ -750,6 +833,21 @@ export function AskArgusPage() {
           >
             {NEW_CHAT_LABEL}
           </button>
+          <label className="mt-1 block">
+            <span className="sr-only">{SEARCH_LABEL}</span>
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={SEARCH_LABEL} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-[13px]" data-ida-search data-tour="ida-search" />
+          </label>
+          <button
+            type="button"
+            onClick={() => navigate(chatViewRoute("needs"))}
+            aria-current={view === "needs" ? "page" : undefined}
+            className="flex min-h-[36px] items-center justify-between rounded-lg px-2 text-left text-[13px] font-semibold text-slate-900 hover:bg-slate-100"
+            style={view === "needs" ? { background: `${IDA_ACCENT}1A`, boxShadow: `inset 3px 0 0 ${IDA_ACCENT}` } : undefined}
+            data-ida-needs-head
+            data-tour="ida-needs"
+          >
+            <span>{NEEDS_LABEL}</span><NeedsBadge n={needs.state.counts.all} />
+          </button>
           <ListHead>{PROJECTS_HEAD}</ListHead>
           {activeProjects(state).map((p) => (
             <ListItem key={p.id} folder on={p.id === focusId} label={p.name} onClick={() => pickProject(p)} data={{ "data-project": p.id }} />
@@ -769,13 +867,15 @@ export function AskArgusPage() {
           )}
           <div className="flex flex-col gap-1" data-tour="argus-chats">
             <ListHead>{focus ? OTHER_CHATS_HEAD : "Chats"}</ListHead>
-            {others.length === 0 && <p className="px-2 text-[11px] text-slate-500">No chats yet.</p>}
+            {others.length === 0 && <p className="px-2 text-[11px] text-slate-500" {...(query ? { "data-ida-search-empty": "" } : {})}>{query ? SEARCH_EMPTY : "No chats yet."}</p>}
             {others.map(chatButton)}
           </div>
         </nav>
 
-        <section className="flex min-h-[520px] min-w-0 flex-col bg-slate-50 min-[1000px]:min-h-0" aria-label="Chat" {...(doChat && view !== "projects" ? { "data-argus-do-page": "" } : {})}>
-          {view === "projects" ? (
+        <section className="flex min-h-[520px] min-w-0 flex-col bg-slate-50 min-[1000px]:min-h-0" aria-label="Chat" {...(doChat && view !== "projects" && view !== "needs" ? { "data-argus-do-page": "" } : {})}>
+          {view === "needs" ? (
+            <NeedsPageView needs={needs} onOpenChat={openNeedChat} onBack={() => navigate(chatViewRoute("chats"))} />
+          ) : view === "projects" ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               <ProjectsView
                 state={state}
@@ -792,6 +892,7 @@ export function AskArgusPage() {
           ) : doChat ? (
             <>
               {chatHead(chat)}
+              {projectStrip}
               <ArgusDoChat
                 variant="page"
                 businessId={businessId}
@@ -806,14 +907,12 @@ export function AskArgusPage() {
           ) : (
             <>
               {chatHead(chat)}
-              {project?.instructions && (
-                <p className="border-b border-slate-100 bg-slate-50 px-4 py-1.5 text-[11px] text-slate-600">{project.name}&rsquo;s instructions go with every question: {project.instructions}</p>
-              )}
+              {projectStrip}
 
               <div ref={scroller} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
                 {(!chat || chat.messages.length === 0) && (
                   <div className="py-6 text-center">
-                    <span className="inline-block"><IdaOrb size={30} glow /></span>
+                    <IdaHdLogo size={96} />
                     <p className="mt-2 text-sm font-semibold text-slate-800">What can I do for you?</p>
                     <p className="text-xs text-slate-600">Ask about your business, or have IDA do the work. Nothing is posted or sent until you say yes.</p>
                   </div>
@@ -882,7 +981,7 @@ export function AskArgusPage() {
           )}
         </section>
 
-        <RoutingColumn routing={view === "projects" ? null : routing} />
+        <HowIdaColumn routing={view === "projects" || view === "needs" ? null : work.routing} looked={view === "projects" || view === "needs" ? [] : work.looked} web={work.web} usage={work.usage} rules={view === "projects" || view === "needs" ? [] : work.rules} month={work.month} />
       </div>
 
       {editing && (

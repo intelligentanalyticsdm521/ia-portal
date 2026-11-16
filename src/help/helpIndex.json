@@ -6949,7 +6949,7 @@
     "Ask IDA"
    ],
    "route": "/app/services/argus_chat",
-   "answer": "Ask IDA, the full chat page: your projects and chats on the left, the conversation in the middle, and Where this went on the right. IDA Basic answers for free; IDA Advanced does the work and uses your AI usage.",
+   "answer": "Ask IDA, the full chat page: Search chats, Needs you, your projects and chats on the left, the conversation in the middle, and How IDA did this on the right. IDA Basic answers for free; IDA Advanced does the work and uses your AI usage.",
    "asks": [
     "where is ask ida",
     "open the full chat page",
@@ -6967,7 +6967,10 @@
     "assistant",
     "ai projects",
     "ai projects and chat",
-    "full chat page"
+    "full chat page",
+    "open full chat",
+    "needs you",
+    "how ida did this"
    ],
    "feature": {
     "key": "argus_chat",
@@ -8221,7 +8224,7 @@
   {
    "id": "topic:ask-ida",
    "kind": "topic",
-   "name": "Ask IDA, chats and projects",
+   "name": "Ask IDA, chats, projects and Needs you",
    "product": "argus",
    "area": "Ask IDA",
    "section": null,
@@ -8229,25 +8232,25 @@
     "Ask IDA"
    ],
    "route": "/app/services/argus_chat?view=chats",
-   "answer": "Ask IDA is one chat in three sizes: the bubble at the bottom right of every page opens a small chat, Panel docks it on the right beside the page, and Full page opens the full chat page (Ask IDA, at the top of the left rail) with your projects and chats on the left and Where this went on the right. IDA Basic answers and guides for free; IDA Advanced does the work and uses your AI usage. Projects are folders you make for chats that belong together.",
+   "answer": "Ask IDA is one chat in every size: the bubble at the bottom right of every page opens the bigger panel beside the page, and Open full chat opens the full chat page (Ask IDA, at the top of the left rail) with Search chats, Needs you, your projects and chats on the left and How IDA did this on the right. Needs you lists everything waiting for your OK. IDA Basic answers and guides for free; IDA Advanced does the work and uses your AI usage. Projects are folders you make for chats that belong together.",
    "asks": [
     "what is ask ida",
     "how do I ask ida a question",
-    "open the side panel",
-    "full chat page",
+    "open full chat",
     "where are my chats",
-    "make a project",
+    "search my chats",
+    "what is needs you",
+    "what is waiting for my ok",
+    "how did ida do this",
     "how do I start a project",
+    "make a project",
     "where are my documents in a project",
     "archive a project",
-    "what does where this went mean",
     "which product did the work",
-    "what is ida basic",
-    "where is ai projects and chat",
     "what is ask argus"
    ],
    "synonyms": [
-    "Ask IDA: the bubble, the side panel and the full page"
+    "Ask IDA: the bubble, the bigger panel and the full chat"
    ],
    "feature": {
     "key": "argus_chat",

@@ -142,8 +142,8 @@ describe("2. Lead Gen and Agents live in their walkthroughs", () => {
   // 12 Nov 2026 (approved simple menu): five rows (What IDA may do ... What IDA did); each job's stop starts on Agents.
   test("Ask IDA: the bubble, panel and full page, then Ask IDA to do it; Automations: Workflows, Connections, Insights; Settings > IDA: the agents", () => {
     const ida = TREE.find((g) => g.label === "Ask IDA");
-    assert.deepEqual(ida.sections.map((s) => s.label), ["Ask IDA: bubble, side panel, full page", "Ask IDA to do it"]);
-    assert.deepEqual(ida.sections[0].pages, ["The Ask IDA bubble", "The side panel", "The full chat page", "Projects"]);
+    assert.deepEqual(ida.sections.map((s) => s.label), ["Ask IDA: bubble, panel, full chat", "Ask IDA to do it"]);
+    assert.deepEqual(ida.sections[0].pages, ["The Ask IDA bubble", "The bigger panel", "The full chat page", "Needs you", "How IDA did this", "Projects"]);
     assert.deepEqual(ida.sections.flatMap((s) => s.howTos.map((t) => t.id)), ["ask-ida", "ask-argus-do-it"]);
     const argus = TREE.find((g) => g.label === "Automations");
     // 11 Nov 2026: the chat and Ask IDA to do it moved to Ask IDA's group.

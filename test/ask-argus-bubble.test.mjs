@@ -252,7 +252,8 @@ describe("5. the names", () => {
     assert.equal(entry.name, "Ask IDA");
     assert.deepEqual(entry.path, ["Ask IDA"], "the top of the left rail");
     for (const old of ["argus ai", "ai projects and chat"]) assert.ok(entry.synonyms.includes(old), `asking for ${old} still finds it`);
-    assert.match(entry.answer, /^Ask IDA, the full chat page: your projects and chats on the left, the conversation in the middle, and Where this went on the right\./);
+    // v2 (16 Nov 2026): Search chats and Needs you on the left, How IDA did this on the right.
+    assert.match(entry.answer, /^Ask IDA, the full chat page: Search chats, Needs you, your projects and chats on the left, the conversation in the middle, and How IDA did this on the right\./);
     assert.equal(entry.tourStep, "askida.page", "Show me starts on Ask IDA's full page");
     assert.match(entry.answer, /IDA Basic answers for free; IDA Advanced does the work and uses your AI usage\./);
     assert.equal(INDEX.entries.some((e) => e.kind === "page" && /^Ask ARGUS$/i.test(e.name)), false, "no page is called Ask ARGUS");
