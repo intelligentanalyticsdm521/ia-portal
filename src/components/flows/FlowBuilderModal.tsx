@@ -106,6 +106,7 @@ import { openBuilder } from "../../builder/builderOpen";
 import { PhoneStop } from "../mobile/PhoneStop";
 import { useIsPhone } from "../../hooks/useBreakpoint";
 import { loadAllCampaigns } from "../../lib/campaignListRow";
+import { customReportsPath } from "../../lib/customReportsHome";
 
 type Banner = { kind: "error" | "info"; text: string } | null;
 /** What the right-hand pane shows. Nothing selected = the journey's own settings. */
@@ -1307,7 +1308,7 @@ function FieldInput({ field, value, lookups, connectorKey, onChange, dynamic }: 
         </select>
         <span className="mt-0.5 block text-[11px] text-slate-500">
           {field.type === "webhook_in" ? "Make or change incoming web addresses in Integrations, Webhook connections."
-            : field.type === "stella_report" ? "Save a report in STELLA, Custom Reporting, Report Builder to pick it here."
+            : field.type === "stella_report" ? `Save a report in ${customReportsPath("Report Builder").join(", ")} to pick it here.`
             : "Add or test your tools in SPARK, Sales, Lead sources, Website chat, Your own tools."}
         </span>
       </label>
