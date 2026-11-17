@@ -152,3 +152,50 @@ test("the live set-up since 17 Nov: the blog page itself is /articles/ (the owne
   const all = (f["articles/category/brandons-take/index.html"] ?? "") + (f["articles/category/brandons-take/page/2/index.html"] ?? "");
   assert.deepEqual([...new Set([...all.matchAll(/href="\/articles\/(post-\d+)\/"/g)].map((m) => m[1]))].sort(), [...takeSlugs].sort());
 });
+
+// Brandon, 17 Nov 2026 (the acceptance words): "if I click a category it should just switch to the multiple page
+// view and then just show that [category] ... then I hit older articles it takes me to /articles/page/2/ and then
+// I have to reselect the brandon's take ... the category picker only finds articles on that page", and "when you
+// click on older articles there is no like back to page one or anything or even a way to get to page three it's
+// just stuck on page two". The live /articles/ block: More posts None, Link to all posts "Older articles".
+test("his walk, link by link: All 1 -> Older -> 2 -> 3 -> back to 1, and the same inside Brandon's Take, the tab lit on every page", () => {
+  const ART = { ...INS, slug: "articles", name: "Articles" };
+  const s = iaSampleSite();
+  s.pages.push({ ...s.pages[0], id: "art", title: "Articles", meta: { slug: "articles" }, sections: [{ id: "s", columns: [{ id: "c", widgets: [{ id: "posts-4066", type: "posts", content: { posts: [], source: "landing:articles" }, options: articlesOptions({ archive_link: "/articles/page/2/" }) }] }] }] });
+  // 37 Brandon's Take posts this time, so the topic has three pages (the featured post and 12, then 12 and 12).
+  const many = [...posts(), ...Array.from({ length: 21 }, (_, i) => post(100 + i, TAKE))];
+  const f = compileForPublish(s, { extraPages: (x) => withPostPages(x, { ...content(), posts: many, landings: [ART, OTHER] }) });
+  const open = (href) => { const k = href === "/" ? "index.html" : `${href.replace(/^\/+|\/+$/g, "")}/index.html`; assert.ok(f[k], `${href} opens`); return f[k]; };
+  const older = (html) => /<div class="ia-archive-link"><a href="([^"]*)">Older articles<\/a>/.exec(html)?.[1];
+  const num = (html, n) => new RegExp(String.raw`<nav class="ia-pagination"[\s\S]*?<a href="([^"]*)">` + n + "</a>").exec(html)?.[1];
+  const newer = (html) => /<nav class="ia-pagination"[\s\S]*?<a href="([^"]*)" aria-label="Newer">/.exec(html)?.[1];
+  const tab = (html) => /<nav class="ia-filter-bar[\s\S]*?<\/nav>/.exec(html)[0];
+  const lit = (html) => /<a href="[^"]*" class="active" aria-current="page">([^<]*)<\/a>/.exec(tab(html))?.[1];
+
+  // All: 1 -> Older articles -> 2 -> page 3 -> Newer -> 2 -> page 1.
+  const a1 = open("/articles/");
+  const a2 = open(older(a1));
+  assert.equal(lit(a2), "All");
+  assert.ok(num(a2, 3), "page 2 shows the page numbers");
+  const a3 = open(num(a2, 3));
+  assert.match(a3, /<span class="current" aria-current="page">3<\/span>/);
+  assert.equal(open(newer(a3)), a2, "Newer goes back a page");
+  assert.equal(num(a2, 1), "/articles/", "and 1 goes back to the first page");
+
+  // Brandon's Take: the tab -> its page 1 -> Older -> 2 -> 3 -> back to 1, the tab lit and every post of it.
+  const href = /<a href="([^"]*)">Brandon's Take<\/a>/.exec(tab(a1))?.[1];
+  const t1 = open(href);
+  assert.equal(lit(t1), "Brandon's Take");
+  const t2 = open(older(t1));
+  assert.equal(t2, open(num(t1, 2)), "Older and 2 are the same page");
+  assert.equal(lit(t2), "Brandon's Take", "no need to pick the tab again");
+  const t3 = open(num(t2, 3));
+  assert.equal(lit(t3), "Brandon's Take");
+  assert.equal(older(t3), undefined, "the last page");
+  assert.equal(num(t3, 1), href, "back to the topic's first page");
+  assert.equal(/<a href="([^"]*)"[^>]*>All<\/a>/.exec(tab(t3))?.[1], "/articles/", "All goes back to every article");
+  const seen = new Set([...[t1, t2, t3].join("").matchAll(/href="\/articles\/(post-\d+)\/"/g)].map((m) => m[1]));
+  const take = many.filter((p) => p.landingId === "L1" && p.categories[0] === TAKE).map((p) => p.slug);
+  assert.equal(take.length, 37);
+  assert.deepEqual([...seen].sort(), [...take].sort(), "all 37, only Brandon's Take");
+});

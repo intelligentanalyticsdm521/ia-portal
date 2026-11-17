@@ -74,7 +74,7 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       text: [
         "The Stats strip counts its numbers when you publish (posts, posts this month, topics, days publishing). A number that is not counted yet, like subscribers or views, is left out; it is never made up.",
-        "Posts per page sets how many show on the blog page; page 2 and on are made for you at publish, in the same look. Load more shows the next ones on the same page.",
+        "Posts per page sets how many show on the blog page; page 2 and on are made for you at publish, in the same look, on any page whose posts show page numbers or Load more. Load more shows the next ones on the same page.",
         "A Posts widget on any other page (your home page, for example) can use a look too: click it and pick one under Look (skin), or use Set up with IDA.",
       ],
     },
@@ -107,7 +107,7 @@ export const TOPIC: HelpTopic = {
       heading: "Filter bar: your posts by topic",
       text: [
         "The filter bar is the row of category tabs over your posts: All, then one tab for each category that has posts. Turn it on in Website Studio: click the posts on the page, open All settings, and in the Filter bar group turn on Show the filter bar. Most tabs shown sets how many sit in the row; the rest go under the More topics button (Words on the button for the rest sets its words).",
-        "On your published website each tab opens that topic's own pages: every post in that category, Posts per page at a time, with page 1, 2 and on (for example /news/category/tips/). The tab you are on is lit, and All takes you back to the first page. Page 2 and on, and every topic page, keep the same look and the same filter bar.",
+        "On your published website each tab opens that topic's own pages: every post in that category, Posts per page at a time, with page 1, 2 and on (for example /news/category/tips/). The tab you are on is lit, and All takes you back to the first page. Page 2 and on, and every topic page, keep the same look and the same filter bar, with the page numbers (back to page 1, each page, and on to the next) even when More posts is None.",
         "A tab only holds the posts the block's Query lets through (Show posts from, Include and Leave out): a block on one landing page shows that landing page's posts, never another one's.",
         "A Link to all posts (in the Pagination group of All settings) that points at a blog page, like Older articles going to /blog/page/2/, takes you to the next page of the list you are on, so you stay on the same look and topic. It is left off the last page.",
         "In Website Studio the tabs show and hide the posts on the page, so you can try them; the topic pages are made when you publish. They are kept out of search; your site's own category pages (/category/...) are the ones search shows.",

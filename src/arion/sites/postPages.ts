@@ -226,11 +226,16 @@ function listingOf(base: string, posts: PublishedPost[], cards: SlotRecord[], op
 /** The filter bar's links for one page of a list, and its Older link moved along the list (or gone on the last page). */
 function listingPatch(l: Listing | null, listingPaths: Set<string>, options: Record<string, unknown>, active: string, n: number, of: number, at: string): { content: Record<string, unknown>; options: Record<string, string | number | boolean> } {
   const content = l ? { filterLinks: { all: dirOf(l.base), active, tabs: l.tabs } } : {};
+  // Page numbers on every page publish makes (page 2 on, and every topic page) even when the block's More posts
+  // is None, so no page is a dead end (Brandon 17 Nov 2026: "there is no like back to page one or anything or
+  // even a way to get to page three it's just stuck on page two"). The owner's own page 1 stays as set.
+  const own = n === 1 && (!l || at === l.base);
+  const nav: Record<string, string> = !own && of > 1 && String(options.pagination_type ?? 'numbers') === 'none' ? { pagination_type: 'numbers' } : {};
   const link = String(options.archive_link ?? '').trim();
   const m = /^\/([^?#]+?)\/(?:page\/\d+\/?)?$/.exec(link);
   // An Older link into a blog list (this one, or the blog page it is filled from) goes to the next page of the list you are on.
-  if (!m || !listingPaths.has(m[1].toLowerCase())) return { content, options: {} };
-  return { content, options: { archive_link: n < of ? `${dirOf(at)}page/${n + 1}/` : '' } };
+  if (!m || !listingPaths.has(m[1].toLowerCase())) return { content, options: nav };
+  return { content, options: { ...nav, archive_link: n < of ? `${dirOf(at)}page/${n + 1}/` : '' } };
 }
 
 /** A page's address as a folder ("" is the home page). */
