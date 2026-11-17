@@ -241,7 +241,7 @@ export const DEV_BUSINESSES: readonly DevBusiness[] = Object.freeze([
   },
   {
     tenantId: 'da7a0000-0000-4000-8000-000000000012',
-    name: 'Greenfield (Profit Analyst locked)',
+    name: 'Greenfield Auto Repair',
     kind: 'client',
     note: 'Profit Analyst: below Ultra, so the Profit plan shows the lock',
   },
