@@ -48,6 +48,7 @@ import { FilesCard } from "../../customers/FilesCard";
 import { LocationPanel } from "../../customers/LocationPanel";
 import type { PersonRole, BillingProfile } from "../../../lib/customerModel";
 import { brandColor } from "../../../config/brand";
+import { ProposalFlow } from "../../proposalFlow/ProposalFlow";
 
 type Tab = "overview" | "jobs" | "quotes" | "proposals" | "invoices" | "payments" | "subscriptions";
 
@@ -245,6 +246,9 @@ export function CustomerModal({
   const [creating, setCreating] = useState<null | "job" | "quote" | "invoice" | "subscription">(
     initialCreating || null,
   );
+  /** Proposal flow (17 Nov 2026): + New proposal, with this customer already picked. */
+  const [proposalFlowOpen, setProposalFlowOpen] = useState(false);
+  const [proposalFlowSaid, setProposalFlowSaid] = useState("");
 
   const [detail, setDetail] = useState<ContactDetail | null>(null);
   const [activity, setActivity] = useState<Activity | null>(null);
@@ -421,6 +425,14 @@ export function CustomerModal({
           {/* Primary CTA — most common path is "skip the quote, create a job"
               per founder spec 2026-05-25. Quote/Invoice/Subscription creation
               are exposed inside their sections. */}
+          {/* Proposal flow (approved 17 Nov 2026): the customer is already
+              answered, so this opens on the template step. */}
+          {customerId && (
+            <button type="button" data-tour="customer-new-proposal" data-customer-new-proposal onClick={() => setProposalFlowOpen(true)}
+              style={{ border: "1px solid #CBD5E1", background: "#fff", borderRadius: 6, padding: "7px 13px", fontWeight: 600, fontSize: 13, cursor: "pointer", color: "#0B1C24" }}>
+              + New proposal
+            </button>
+          )}
           {customerId && (
             <Button variant="primary" onClick={() => { setTab("jobs"); setFocusedJobId(null); setCreating("job"); }}>
               + New job
@@ -941,6 +953,14 @@ export function CustomerModal({
             )
           )}
         </>
+      )}
+      {proposalFlowSaid && (
+        <div role="status" data-customer-proposal-said style={{ position: "sticky", bottom: 0, background: "#E9F7EF", color: "#15803D", borderRadius: 6, padding: "8px 10px", fontSize: 13, marginTop: 10 }}>
+          {proposalFlowSaid} It is under Invoicing &amp; Administration &gt; Billing &gt; Quotes &amp; Proposals.
+        </div>
+      )}
+      {proposalFlowOpen && customerId && (
+        <ProposalFlow customerId={customerId} onClose={(msg) => { setProposalFlowOpen(false); if (msg) setProposalFlowSaid(msg); }} />
       )}
     </DetailDrawer>
   );

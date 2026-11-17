@@ -361,8 +361,17 @@ function readNode(raw: any): Node | null {
   if (raw.kind === CONTAINER_KIND) {
     const children = (Array.isArray(raw.children) ? raw.children : [])
       .map(readNode).filter((n: Node | null): n is Node => !!n);
+    /* A BOX'S OWN PROPS ARE CARRIED (proposal flow, 17 Nov 2026). They were
+       dropped here (`props: {}`) while the server's reader carried them, so a
+       box marked "Repeat for each location" (`props.repeat`) lost its mark the
+       first time the template was opened and saved, and the next proposal made
+       from it did not repeat. Same rule as an unknown widget kind: this side
+       must not delete what another reader wrote. A box nobody marked still has
+       `{}`, so every stored document serialises exactly as it did. */
     const out: Container = {
-      id: String(raw.id || newId("b")), kind: CONTAINER_KIND, props: {}, children,
+      id: String(raw.id || newId("b")), kind: CONTAINER_KIND,
+      props: raw.props && typeof raw.props === "object" && !Array.isArray(raw.props) ? { ...raw.props } : {},
+      children,
     };
     const style = readStyle(raw.style);
     if (style) out.style = style;
