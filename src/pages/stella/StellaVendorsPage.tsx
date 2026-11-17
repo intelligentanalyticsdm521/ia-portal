@@ -33,6 +33,11 @@ interface Counterparty {
   email: string | null;
   phone: string | null;
   source?: string | null;
+  // Q8 (Move from QuickBooks, approved 18 Nov 2026): the address the 1099-NEC prints.
+  address_street?: string | null;
+  address_city?: string | null;
+  address_state?: string | null;
+  address_postal_code?: string | null;
 }
 
 const KIND_PILL: Record<string, { bg: string; color: string; label: string }> = {
@@ -239,6 +244,10 @@ function AddCounterpartyModal({ onClose, onCreated }: { onClose: () => void; onC
   const [w9, setW9] = useState(false);
   const [is1099, setIs1099] = useState(false);
   const [tin, setTin] = useState("");
+  const [street, setStreet] = useState("");
+  const [city, setCity] = useState("");
+  const [state, setState] = useState("");
+  const [zip, setZip] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -257,6 +266,10 @@ function AddCounterpartyModal({ onClose, onCreated }: { onClose: () => void; onC
         w9_on_file: w9,
         is_1099: is1099,
         tin: tin.trim() || null,
+        address_street: street.trim() || null,
+        address_city: city.trim() || null,
+        address_state: state.trim() || null,
+        address_postal_code: zip.trim() || null,
       });
       onCreated();
     } catch (e) {
@@ -310,6 +323,25 @@ function AddCounterpartyModal({ onClose, onCreated }: { onClose: () => void; onC
             <span style={mLabel}>TIN</span>
             <input style={mInput} placeholder="Optional: EIN or SSN for 1099 filing" value={tin} onChange={(e) => setTin(e.target.value)} />
           </label>
+          {/* Q8: the address the year-end 1099-NEC prints. */}
+          <label>
+            <span style={mLabel}>Street</span>
+            <input style={mInput} placeholder="Optional: the address on their 1099" value={street} onChange={(e) => setStreet(e.target.value)} data-tour="vendor-street" />
+          </label>
+          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 12 }}>
+            <label>
+              <span style={mLabel}>City</span>
+              <input style={mInput} value={city} onChange={(e) => setCity(e.target.value)} />
+            </label>
+            <label>
+              <span style={mLabel}>State</span>
+              <input style={mInput} value={state} onChange={(e) => setState(e.target.value)} />
+            </label>
+            <label>
+              <span style={mLabel}>ZIP</span>
+              <input style={mInput} value={zip} onChange={(e) => setZip(e.target.value)} />
+            </label>
+          </div>
           {err && (
             <div style={{ padding: 10, fontSize: 12, background: "#FEF2F2", color: "#991B1B", border: "1px solid #FECACA", borderRadius: 6 }}>
               {err}
@@ -336,7 +368,8 @@ function AddCounterpartyModal({ onClose, onCreated }: { onClose: () => void; onC
 /** GET /ledger/vendors/:id/summary payload (after the {data} unwrap). */
 interface CounterpartySummary {
   counterparty: Counterparty;
-  totals: { ytd_paid: number; ytd_received: number; txn_count: number };
+  // paid_before: paid in QuickBooks this year before the move (Q8; absent on an older API).
+  totals: { ytd_paid: number; ytd_received: number; txn_count: number; paid_before?: number; paid_before_label?: string | null };
   recent: RecentTxn[];
 }
 
@@ -370,6 +403,10 @@ function editableOf(c: Counterparty) {
     w9_on_file: !!c.w9_on_file,
     is_1099: !!c.is_1099,
     tin: c.tin || "",
+    address_street: c.address_street || "",
+    address_city: c.address_city || "",
+    address_state: c.address_state || "",
+    address_postal_code: c.address_postal_code || "",
   };
 }
 
@@ -430,6 +467,10 @@ function CounterpartyDetailModal({
         w9_on_file: form.w9_on_file,
         is_1099: form.is_1099,
         tin: form.tin.trim() || null,
+        address_street: form.address_street.trim() || null,
+        address_city: form.address_city.trim() || null,
+        address_state: form.address_state.trim() || null,
+        address_postal_code: form.address_postal_code.trim() || null,
       });
       changedRef.current = true;
       setBase({ ...form });
@@ -531,6 +572,25 @@ function CounterpartyDetailModal({
               <span style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>1099 contractor</span>
             </label>
           </div>
+          {/* Q8 (Move from QuickBooks, approved 18 Nov 2026): the address the 1099-NEC prints. */}
+          <label style={{ gridColumn: "1 / -1" }}>
+            <span style={fLabel}>Street</span>
+            <input style={fInput} value={form.address_street} onChange={(e) => edit("address_street", e.target.value)} data-tour="vendor-detail-street" />
+          </label>
+          <label>
+            <span style={fLabel}>City</span>
+            <input style={fInput} value={form.address_city} onChange={(e) => edit("address_city", e.target.value)} />
+          </label>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+            <label>
+              <span style={fLabel}>State</span>
+              <input style={fInput} value={form.address_state} onChange={(e) => edit("address_state", e.target.value)} />
+            </label>
+            <label>
+              <span style={fLabel}>ZIP</span>
+              <input style={fInput} value={form.address_postal_code} onChange={(e) => edit("address_postal_code", e.target.value)} />
+            </label>
+          </div>
         </div>
 
         {/* 1099 status strip — vendors and subcontractors only */}
@@ -550,6 +610,12 @@ function CounterpartyDetailModal({
                   : `1099 contractor: still missing ${[!form.w9_on_file && "a W-9", !form.tin.trim() && "a TIN"].filter(Boolean).join(" and ")}. Collect before year-end filing.`
                 : "Not flagged for 1099."}
             </div>
+            {totals?.paid_before_label && (
+              <div data-paid-before style={{ fontSize: 12, color: "#0B1C24", marginTop: 4 }}>
+                {totals.paid_before_label}
+                <span style={{ fontSize: 11, color: "#5A7A8A" }}> (before you moved to IDA; the year-end 1099 counts it with what you pay in IDA)</span>
+              </div>
+            )}
             {!form.is_1099 && (
               <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2, lineHeight: 1.45 }}>
                 Flag as a 1099 contractor if you pay them for services: flagged vendors always appear in the year-end 1099 report, and anyone you pay over the year's IRS 1099 threshold appears there too.

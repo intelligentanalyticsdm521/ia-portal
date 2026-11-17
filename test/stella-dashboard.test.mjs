@@ -490,7 +490,8 @@ describe("an accountant sees only what their own nav holds (2 Oct 2026 review)",
   test("the page hands the person's nav allowlist to the view", () => {
     const page = read("pages/stella/StellaDashboardPage.tsx");
     assert.match(page, /const \{ roleInfo \} = useOliverRole\(\);/);
-    assert.match(page, /<StellaDashboardView setupSteps=\{setupSteps\} needs=\{needs\} allowedServiceKeys=\{roleInfo\.allowedServiceKeys\} features=\{featureGate\.features\} \/>/);
+    // 18 Nov 2026: plus showMoveLine (Move from QuickBooks, test/move-from-quickbooks.test.mjs).
+    assert.match(page, /<StellaDashboardView setupSteps=\{setupSteps\} needs=\{needs\} allowedServiceKeys=\{roleInfo\.allowedServiceKeys\} features=\{featureGate\.features\} showMoveLine=\{moveDone === false\} \/>/);
   });
 });
 

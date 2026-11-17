@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMsal } from "@azure/msal-react";
 import { useActiveAccount } from "../../auth/useAccessToken";
 import { useOliverApi } from "../../hooks/useOliverApi";
@@ -465,6 +465,9 @@ export function OliverContactsPage() {
             <Button variant="secondary" onClick={exportFiltered} disabled={exporting || !total}>
               {exporting ? "Exporting…" : "Export CSV"}
             </Button>
+            {/* Move from QuickBooks Q2 (approved 18 Nov 2026): the way into Import from another
+                system, top right beside Add. Help has named this button since the page was built. */}
+            <Link to="/app/services/oliver_customer_import" data-tour="contacts-import"><Button variant="secondary">Import</Button></Link>
             <Button variant="primary" data-tour="new-customer" onClick={() => setShowCreate(true)}>+ New customer</Button>
           </>
         }

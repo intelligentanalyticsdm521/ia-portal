@@ -196,7 +196,8 @@ test("both entry routes exist — type it, or import a trial balance", () => {
   assert.match(opening, /readAsText/);
   assert.match(opening, /Add a line/);
   // And the file's required shape is stated BEFORE the upload fails.
-  assert.match(opening, /header row with an account <strong>Code<\/strong> column/);
+  // 18 Nov 2026 (D-QBO-TB-BY-NAME): the file is matched by account name too.
+  assert.match(opening, /header row with an account <strong>Code<\/strong> or account <strong>Name<\/strong> column/);
 });
 
 test("BOTH halves of the carry-in are offered — what you are owed and what you owe", () => {

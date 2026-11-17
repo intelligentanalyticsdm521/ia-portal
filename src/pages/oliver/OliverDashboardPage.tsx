@@ -16,6 +16,8 @@ import { Sparkline } from "../../components/iainsights/Sparkline";
 // OliverSetupCard removed 2026-06-17 — single onboarding nag lives on
 // Command Center (UnifiedSetupCard). Don't add it back here.
 import { SetupHints, type SetupHint } from "../../components/SetupHints";
+import { MoveFromQuickBooksLine } from "../../components/MoveFromQuickBooksLine";
+import { useHasStella } from "../../hooks/useHasStella";
 import { ProductWorkflowsLink } from "../../components/flows/ProductWorkflowsLink";
 import { PRODUCT_WORKFLOWS_LINKS } from "../../components/flows/productWorkflowsLinks";
 import { Sparkles, ArrowUpRight, Calendar as CalendarIcon, Users as UsersIcon, Globe, Zap, MessageSquare } from "lucide-react";
@@ -173,6 +175,18 @@ export function OliverDashboardPage() {
   const [stripeStatus, setStripeStatus] = useState<StripeStatus | null>(null);
   const [onboarding, setOnboarding] = useState<OnboardingStatus | null>(null);
   const [today, setToday] = useState<TodaySummary | null>(null);
+  // "Moving from QuickBooks?" (approved 18 Nov 2026, Q1): the same line as STELLA's Finish
+  // setting up, until a move has come over. GET /imports/move answers for every business.
+  const hasStella = useHasStella();
+  const [moveDone, setMoveDone] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+    get<{ move_id: string } | null>("/imports/move")
+      .then((m) => { if (!cancelled) setMoveDone(!!m); })
+      .catch(() => { if (!cancelled) setMoveDone(null); });
+    return () => { cancelled = true; };
+  }, [ready, get]);
   // FIX B4 (2026-06-22) — real signals for the two SetupHints that were
   // previously hardcoded `show: true`. `activeAutomationsCount` counts the
   // switched-on OLIVER workflows (GET /me/flows?tag=oliver, process-flow
@@ -356,6 +370,11 @@ export function OliverDashboardPage() {
 
   const topBanner: React.ReactNode = (
     <>
+      {moveDone === false && (
+        <div className="mb-4" aria-label="Finish setting up">
+          <MoveFromQuickBooksLine hasStella={hasStella} />
+        </div>
+      )}
       <SetupHints hints={oliverHints} />
       {stripeRegressed && (
       <div className="card" style={{
