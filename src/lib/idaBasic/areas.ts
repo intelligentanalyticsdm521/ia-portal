@@ -21,6 +21,8 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   texting: { key: "texting", label: "texts", section: "spark-basics#troubleshooting-texts" },
   website: { key: "website", label: "your website", section: "arion-basics#troubleshooting-your-website" },
   // A website post's categories and tags (D-ASK-IDA-POST-CATEGORY-MISROUTE, 17 Nov 2026).
+  // A website's newsletter sign-up form (the Posts block's Subscribe bar), D-SUBSCRIBE-REDIRECT-API-HOST 17 Nov 2026.
+  signup: { key: "signup", label: "your website sign-up form", section: "blog-page#troubleshooting-i-m-having-problems-with-my-website-sign-up-form" },
   posts: { key: "posts", label: "post categories and tags", section: "blog-page#troubleshooting-post-categories-and-tags" },
   postquery: { key: "postquery", label: "which posts a page shows", section: "blog-page#troubleshooting-the-wrong-posts-on-a-page" },
   filterbar: { key: "filterbar", label: "your blog's filter bar", section: "blog-page#troubleshooting-the-filter-bar" },

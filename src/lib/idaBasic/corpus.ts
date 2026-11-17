@@ -109,6 +109,7 @@ export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   // 16 Nov 2026: the more specific areas come first, so "bills, receipts" is not the bank area and "booking and the customer portal" is not jobs.
   [/ida learning/i, "learning"],
   [/turning on automatic|\bautomatic\b/i, "automatic"],
+  [/sign-up form|subscribe/i, "signup"],
   [/\bforms?\b|qr code|survey/i, "forms"],
   [/product|price|coupon|shipping/i, "catalog"],
   [/portal|booking/i, "portal"],

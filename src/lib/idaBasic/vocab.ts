@@ -121,6 +121,8 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   // -- 16 Nov 2026 (D-HELP-COVERAGE-ALL-SCREENS): the things on the screens the first vocabulary left out --------------
   { id: "list", kind: "object", area: "crm", label: "lists", words: ["list", "lists", "mailing list", "email list", "static list", "lists of contacts"] },
   { id: "segment", kind: "object", area: "crm", label: "segments", words: ["segment", "segments", "smart list", "dynamic list", "audience rule"] },
+  // A website's newsletter sign-up (the Posts block's Subscribe bar), D-SUBSCRIBE-REDIRECT-API-HOST 17 Nov 2026.
+  { id: "signupform", kind: "object", area: "signup", label: "website sign-up forms", words: ["website sign up form", "website signup form", "website sign up", "subscribe box", "subscribe bar", "subscribe form", "subscribe button", "newsletter sign up", "newsletter sign ups", "newsletter signup", "newsletter signups", "signed up for my newsletter", "sign ups", "signups"] },
   { id: "form", kind: "object", area: "forms", label: "forms", words: ["form", "forms", "web form", "lead form", "contact form", "sign up form", "signup form"] },
   { id: "qrcode", kind: "object", area: "forms", label: "QR codes", words: ["qr code", "qr codes", "qr", "scan code"] },
   { id: "survey", kind: "object", area: "forms", label: "surveys", words: ["survey", "surveys", "nps", "csat", "net promoter", "customer feedback", "how did we do"] },
@@ -211,7 +213,7 @@ const NETWORK_OBJECTS_LIST = ["linkedin", "facebook", "instagram", "tiktok", "yo
 /** When a question names several things, the one its area and answer follow: the most specific first. */
 export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
   "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "gbp", "bank", "stripe", "quickbooks", "tax1099",
-  "webhook", "apiaccess", "qrcode", "survey", "referral", "anomaly", "customfield", "signature", "emailtemplate", "territory", "segment", "list", "form", "task",
+  "webhook", "apiaccess", "qrcode", "survey", "referral", "anomaly", "customfield", "signature", "emailtemplate", "territory", "segment", "list", "signupform", "form", "task",
   "reschedule", "calendar", "writeoff", "lineitem", "coupon", "shipping", "servicecategory", "address", "location", "product",
   "reconcile", "journal", "txtag", "coa", "salestax", "bill", "asset", "budget", "reminder",
   "competitor", "plugin", "staging", "trash", "voice", "design", "picture", "agent",
