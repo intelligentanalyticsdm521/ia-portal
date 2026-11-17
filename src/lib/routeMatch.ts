@@ -13,7 +13,9 @@
 
 /** Does the open address (pathname + search) show the route's page? */
 export function atRoute(route: string, pathname: string, search = ""): boolean {
-  const [path, query] = route.split("?");
+  // 17 Nov 2026 (add-ons walk, step 1): a route can end in a section anchor (/app/settings/plan-pricing#addons).
+  // The anchor only scrolls; it is never part of the path, so the Tour stopped with the page dimmed and no card.
+  const [path, query] = route.split("#")[0].split("?");
   if (path !== pathname) return false;
   if (!query) return true;
   const want = new URLSearchParams(query);
