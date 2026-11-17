@@ -340,3 +340,13 @@ test("MUTATION guard: the People table fits its card (no fixed minimum width; lo
   assert.match(people, /tableLayout: "fixed"/);
   assert.match(people, /overflowWrap: "anywhere" }}>\{p\.email\}/);
 });
+
+// Walk 18 Nov 2026: a run's People row said only "OLIVER worker" for "Test Crew One", linked to Marcus Webb.
+test("a run's People row names the linked worker when the payroll service calls the person something else", async () => {
+  const { RUN_PAGE } = await import("../src/lib/payrollRuns.ts");
+  assert.equal(RUN_PAGE.linkedTo("Test Crew One", "Marcus Webb"), "OLIVER worker: Marcus Webb");
+  assert.equal(RUN_PAGE.linkedTo("Luis Ortega", "Luis Ortega"), "OLIVER worker", "the mockup's words when the names match");
+  assert.equal(RUN_PAGE.linkedTo("Ana Ruiz", null), "OLIVER worker");
+  const page = (await import("node:fs")).readFileSync(new URL("../src/pages/stella/StellaPayrollRunsPage.tsx", import.meta.url), "utf8");
+  assert.match(page, /RUN_PAGE\.linkedTo\(p\.display_name, p\.worker_name\)/);
+});
