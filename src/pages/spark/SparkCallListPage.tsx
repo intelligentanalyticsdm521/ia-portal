@@ -1,4 +1,4 @@
-// SparkCallListPage - SPARK -> Sales -> Call list.
+// SparkCallListPage - CRM & Marketing -> Outreach -> Call list.
 //
 // Process-flow phase 1 (2026-10-14); the call day build (21 Oct 2026).
 // A workflow's "Create a call task" step, or "Add to call list" (the Lead Inbox
@@ -7,8 +7,12 @@
 // the Lead Inbox. Hottest first (lib/callList.ts): highest score, then the
 // latest open or click, then priority, then the earliest due; Sort by changes
 // that to Due date or Last engagement. The filters (workflow, source or saved
-// search, score, lifecycle status, due, priority, tag) combine, show a count
+// search, score, lifecycle status, due, priority, tag, fit) combine, show a count
 // each, and stay in the address so a refresh keeps them.
+//
+// 18 Nov 2026 (lead fit check, approved mockup screen 4): the Fit pill beside
+// Score, the Fit filter, and "Open the call with" + the opener under the phone
+// number when the row has one (Pro and up; the server sends fit null otherwise).
 //
 // Clicking a row opens the person's own window (SparkContactModal for a
 // contact, SparkLeadModal for a Lead Inbox lead): notes, tags, lifecycle status
@@ -32,6 +36,7 @@ import {
   writeFilters, type CallFilters, type CallOutcome, type CallSort, type CallTask, type FacetOption,
 } from "../../lib/callList";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { type FitVerdict, fitPill } from "../../lib/leadFit";
 import { Phone } from "lucide-react";
 
 const HEAT_CLASS: Record<string, string> = {
@@ -60,6 +65,29 @@ function FilterSelect({ label, value, all, options, onChange, testId }: {
         {opts.map((o) => <option key={o.value} value={o.value}>{o.label} ({o.count})</option>)}
       </select>
     </label>
+  );
+}
+
+/** The Fit pill beside Score; hover = the reasons. Nothing when the row has no fit. */
+function FitPill({ fit }: { fit: CallTask["fit"] }) {
+  const p = fit ? fitPill(fit.verdict) : null;
+  if (!p || !fit) return null;
+  return (
+    <span title={fit.reasons.join(" ") || undefined} data-call-fit={p.verdict}
+      className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${p.className}`}>
+      {p.label}
+    </span>
+  );
+}
+
+/** "Open the call with" + the line, under the phone number, when the row has one. */
+function Opener({ fit }: { fit: CallTask["fit"] }) {
+  if (!fit?.opener) return null;
+  return (
+    <div className="mt-1.5 max-w-[22rem] rounded border border-slate-200 border-l-4 border-l-orange-500 bg-slate-50 px-2 py-1.5 text-[12px] text-slate-800 whitespace-normal" data-call-opener>
+      <div className="text-[10px] font-bold uppercase tracking-wider text-orange-800">Open the call with</div>
+      {fit.opener}
+    </div>
   );
 }
 
@@ -154,6 +182,10 @@ export function SparkCallListPage() {
           <FilterSelect label="Due" testId="due" value={filters.due} all={facets.totals.due} options={facets.due} onChange={(v) => setFilters({ due: v as CallFilters["due"] })} />
           <FilterSelect label="Priority" testId="priority" value={filters.priority} all={facets.totals.priority} options={facets.priority} onChange={(v) => setFilters({ priority: v })} />
           <FilterSelect label="Tag" testId="tag" value={filters.tag} all={facets.totals.tag} options={facets.tag} onChange={(v) => setFilters({ tag: v })} />
+          {/* 18 Nov 2026: Fit, shown once a row carries one (Pro and up). */}
+          {(facets.fit.length > 0 || filters.fit) && (
+            <FilterSelect label="Fit" testId="fit" value={filters.fit} all={facets.totals.fit} options={facets.fit} onChange={(v) => setFilters({ fit: (v as FitVerdict | null) })} />
+          )}
           <label className="flex flex-col text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             Sort by
             <select value={sort} onChange={(e) => setFilters({}, e.target.value as CallSort)} data-call-sort
@@ -196,10 +228,14 @@ export function SparkCallListPage() {
                       <span className="min-w-0 text-[15px] font-semibold text-slate-900 [overflow-wrap:anywhere]">
                         {t.name || (t.kind === "lead" ? `Lead ${t.lead_id}` : `Contact ${t.contact_id}`)}
                       </span>
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${HEAT_CLASS[heat.key]}`}>{heat.label}</span>
+                      <span className="flex shrink-0 items-center gap-1">
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${HEAT_CLASS[heat.key]}`}>{heat.label}</span>
+                        <FitPill fit={t.fit} />
+                      </span>
                     </div>
                     {t.business && <div className="text-xs text-slate-500">{t.business}</div>}
                     <div className="mt-1 text-xs text-slate-600" data-call-why>{whyNowWords(t.why_now, now)} · {dueWords(t.due_at, now)}</div>
+                    <Opener fit={t.fit} />
                     {t.last_note && <div className="mt-1 text-[12px] italic text-slate-600" data-call-note>Note: {t.last_note.text}</div>}
                   </button>
                   <div className="px-3 pb-3 pt-2">
@@ -273,10 +309,12 @@ export function SparkCallListPage() {
                         <a href={tel} onClick={(e) => e.stopPropagation()} className="whitespace-nowrap font-medium text-sky-700 hover:underline" data-call-phone>{t.phone}</a>
                       ) : <span className="text-slate-400">{t.locked ? "Hidden until the run is paid" : "No phone"}</span>}
                       {t.email && <div className="mt-0.5 break-all text-slate-600">{t.email}</div>}
+                      <Opener fit={t.fit} />
                     </td>
                     <td className="whitespace-nowrap px-3 py-2">
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${HEAT_CLASS[heat.key]}`}>{heat.label}</span>
                       {t.score != null && <span className="ml-1 text-xs text-slate-600">{t.score}</span>}
+                      {t.fit && <span className="ml-1"><FitPill fit={t.fit} /></span>}
                     </td>
                     <td className="px-3 py-2 text-xs text-slate-700">{t.lifecycle_stage ? stageLabel(t.lifecycle_stage) : ""}</td>
                     <td className="px-3 py-2 text-xs text-slate-600" data-call-why>{whyNowWords(t.why_now, now)}</td>

@@ -46,6 +46,9 @@ import {
   ROLE_CHOICES, IDEAL_QUESTION_EXAMPLE, LOCAL_ONLY_HELP,
   idealQuestionsPayload, rolesPayload, splitTopics,
 } from "../../lib/leadSearchOptions";
+// 18 Nov 2026 — the strong fit questions (lead fit check, approved mockup screen 3).
+import { type FitQuestionRow, fitQuestionsPayload } from "../../lib/leadFit";
+import { LeadFitQuestions } from "../../components/spark/LeadFitQuestions";
 import {
   Search, MapPin, Sparkles, Target, Clock, Play, Save,
   X, ChevronDown, Check, Tag, Snowflake, Building2, Info, CalendarClock,
@@ -171,6 +174,10 @@ interface FormState {
   idealQuestions: [string, string];
   targetRoles: string[];
   rolesOther: string;
+  // 18 Nov 2026 — up to five strong fit questions, the opener's closing ask, the preset.
+  fitRows: FitQuestionRow[];
+  fitAsk: string;
+  fitPreset: string | null;
 }
 
 const EMPTY_FORM: FormState = {
@@ -188,6 +195,9 @@ const EMPTY_FORM: FormState = {
   idealQuestions: ["", ""],
   targetRoles: [],
   rolesOther: "",
+  fitRows: [],
+  fitAsk: "",
+  fitPreset: null,
 };
 
 const SEARCH_MODES: Array<{ value: SearchMode; label: string; help: string }> = [
@@ -915,6 +925,8 @@ export function SparkLeadGenNewPage({ embedded = false }: { embedded?: boolean }
     local_only: form.localOnly,
     ideal_questions: idealQuestionsPayload(form.idealQuestions),
     target_roles: rolesPayload(form.targetRoles, form.rolesOther),
+    // 18 Nov 2026 — the strong fit questions in use (five at most), saved with the search.
+    fit_questions: fitQuestionsPayload(form.fitRows, form.fitAsk, form.fitPreset),
     // 2 Oct 2026 — a run started from an opened saved search says which one, so
     // its leads read Found by "Quick search … · from Home Trades - Des Moines".
     from_saved_search: editing ? editing.name : null,
@@ -1213,6 +1225,17 @@ export function SparkLeadGenNewPage({ embedded = false }: { embedded?: boolean }
               ))}
               <p className="text-[11px] text-slate-500">A yes/no question about the business. Its website is checked for the answer before a lead is kept; a clear &quot;no&quot; is left out.</p>
             </div>
+
+            {/* 18 Nov 2026 — Strong fit questions (up to five), under the ideal
+                customer questions, which stay exactly as they are. */}
+            <LeadFitQuestions
+              fitRows={form.fitRows}
+              fitAsk={form.fitAsk}
+              fitPreset={form.fitPreset}
+              onChange={(next) => setForm((f) => ({ ...f, ...next }))}
+              profileId={editing ? editing.id : null}
+              get={get}
+            />
           </Section>
 
           {/* Search Mode */}

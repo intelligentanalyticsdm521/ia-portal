@@ -65,6 +65,13 @@ import { runLabel, runLabelOr } from "../../lib/leadgenRunLabel";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { ContactActions } from "../../components/mobile/ContactActions";
 import { RowActions } from "../../components/mobile/Sheet";
+// 18 Nov 2026 — the lead fit check (scope SCOPE_LEAD_FIT_CHECK, mockup screen 1):
+// the Fit column, the Fit chips, the Fit sort and Check fit (picked rows and the row menu).
+import {
+  type FitCounts, type FitCheckMeta, type FitFilter, type FitBulkChunkResult,
+  FIT_FILTERS, fitChipLabel, fitQueryValue, fitPill, fitTip, bulkCostLine, chunkIds,
+  bulkResultLine, singleResultLine, canCheckFit,
+} from "../../lib/leadFit";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tab plumbing
@@ -547,6 +554,12 @@ interface Lead {
   search_job_id?: number | null;
   // 2 Oct 2026 — the run's place for the business (relevance_json.place): the City column.
   relevance_json?: string | null;
+  // 18 Nov 2026 — the lead fit check. fit_verdict / fit_json are null for
+  // Standard (the server strips them); fit_shows_json is every plan.
+  fit_verdict?: string | null;
+  fit_json?: string | null;
+  fit_shows_json?: string | null;
+  fit_checked_at?: string | null;
 }
 
 function firstRefusalReason(json: string | null | undefined): string | null {
@@ -601,6 +614,10 @@ interface LeadListResponse {
     // 20 Oct 2026: people still in the Lead Inbox at each stage (the stage chips).
     stage_counts?: Record<string, number> | null;
     last_rescored_at?: string | null;
+    // 18 Nov 2026 — the Fit chips' counts (null for Standard) and the deeper
+    // read's price and daily cap (the bulk bar's cost line).
+    fit_counts?: FitCounts | null;
+    fit_check?: FitCheckMeta | null;
   };
 }
 
@@ -627,7 +644,7 @@ function LeadInboxTab() {
     return v === "true" || v === "false" ? v : "all";
   });
   // 2026-09-04 (Brandon): newest first by default, then score; Score and Found headers toggle.
-  const [sortMode, setSortMode] = useState<"newest" | "score" | "verification">("newest");
+  const [sortMode, setSortMode] = useState<"newest" | "score" | "verification" | "fit">("newest");
   const [search, setSearch] = useState("");
   // Source facet (G-2): leads now arrive from connected platforms as well as
   // from B2B search, so "show me only the Google Ads ones" is a real question.
@@ -640,6 +657,8 @@ function LeadInboxTab() {
   const [stageFilter, setStageFilter] = useState<string>("all");
   // 28 Oct 2026 (D5): only the leads a journey flagged for review (flagged=1).
   const [flaggedOnly, setFlaggedOnly] = useState(false);
+  // 18 Nov 2026: Fit: All · Strong fit · Maybe · Not a fit · Not checked (?fit=).
+  const [fitFilter, setFitFilter] = useState<FitFilter>("all");
   const ladder = useLifecycleLadder();
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [moveFor, setMoveFor] = useState<StageLead[] | null>(null);
@@ -714,8 +733,10 @@ function LeadInboxTab() {
     }
     if (stageFilter !== "all") qs.set("stage", stageFilter);
     if (flaggedOnly) qs.set("flagged", "1");
+    const fit = fitQueryValue(fitFilter);
+    if (fit) qs.set("fit", fit);
     return qs;
-  }, [tierFilter, verifiedFilter, sourceFilter, sourceKeysByLabel, stageFilter, flaggedOnly]);
+  }, [tierFilter, verifiedFilter, sourceFilter, sourceKeysByLabel, stageFilter, flaggedOnly, fitFilter]);
 
   const load = useCallback(async () => {
     if (!ready) return;
@@ -904,6 +925,47 @@ function LeadInboxTab() {
       setStageNotice(`Nobody was added to your call list. ${apiErrorMessage(err)}`);
     } finally { setBusyId(null); }
   };
+
+  // 18 Nov 2026 — Check fit: reads up to 3 more pages of the business's own
+  // website (About, Team, Careers) and answers the search's strong fit
+  // questions. IA's cost, capped per day; the server's sentence says when the
+  // cap is reached. One row (the row menu), or the picked rows, 25 ids a call.
+  const checkFitOne = async (lead: Lead) => {
+    setActionMenuOpen(null);
+    setStageNotice(null);
+    setBusyId(lead.id);
+    try {
+      const r = await post<{ data?: { fit_verdict?: string | null } }>(`/api/v1/leads/${lead.id}/fit-check`, {});
+      setStageNotice(singleResultLine(r?.data?.fit_verdict));
+      void load();
+    } catch (err) {
+      setStageNotice(apiErrorMessage(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+  const checkFitPicked = async (list: Lead[]) => {
+    if (!list.length) return;
+    setStageNotice(null);
+    setBusyId(-1);
+    const results: FitBulkChunkResult[] = [];
+    try {
+      for (const ids of chunkIds(list.map((l) => l.id))) {
+        const r = await post<FitBulkChunkResult>("/api/v1/leads/fit-check", { ids });
+        results.push(r || {});
+        // The daily cap: the server says so in `message`, and later chunks would be refused too.
+        if (r?.message) break;
+      }
+      setStageNotice(bulkResultLine(results));
+      setPicked(new Set());
+    } catch (err) {
+      setStageNotice(results.length ? `${bulkResultLine(results)} ${apiErrorMessage(err)}` : apiErrorMessage(err));
+    } finally {
+      setBusyId(null);
+      void load();
+    }
+  };
+  const fitCostPerLead = meta?.fit_check?.cost_per_lead ?? 0.005;
 
   const onDismiss = async (lead: Lead) => {
     setBusyId(lead.id);
@@ -1247,6 +1309,27 @@ function LeadInboxTab() {
         </a>
       </div>
 
+      {/* 18 Nov 2026 — the Fit chips (approved mockup screen 1), Pro and up,
+          exactly like Hot / Warm / Cold. The counts are the server's, over the
+          whole inbox; no count is drawn rather than a made-up one. */}
+      {showIntel && (
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2" data-lead-fit-chips>
+          <FilterChipRow>
+            <span className="shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Fit:</span>
+            {FIT_FILTERS.map((k) => (
+              <FilterChip
+                key={k}
+                active={fitFilter === k}
+                onClick={() => { setFitFilter(k); setPage(1); }}
+                title={k === "all" ? "Every lead, whatever its fit" : `Only the leads whose fit is ${fitChipLabel(k, null)}`}
+              >
+                {fitChipLabel(k, meta?.fit_counts)}
+              </FilterChip>
+            ))}
+          </FilterChipRow>
+        </div>
+      )}
+
       {/* PHONE PASS 2026-09-06: was `overflow-hidden`, which is not "the table
           scrolls inside its own container" — it is "the table is cut off".
           Measured at 375px: wrapper clientWidth 274, table scrollWidth 1055, so
@@ -1261,7 +1344,8 @@ function LeadInboxTab() {
       )}
       {picked.size > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-sm text-white" data-lead-bulk-bar>
-          <span className="font-semibold">{picked.size} picked</span>
+          {/* 18 Nov 2026: with Check fit on offer the count says what it costs first (paid by IA). */}
+          <span className="font-semibold" data-lead-fit-cost>{showIntel ? bulkCostLine(picked.size, fitCostPerLead) : `${picked.size} picked`}</span>
           <button type="button" disabled={busyId === -1} onClick={() => void startMove(pickedLeads)} className="rounded-md bg-[#EF6C33] px-3 py-1 text-xs font-semibold text-white hover:bg-[#D85F2A] disabled:opacity-50" data-bulk-move>
             {busyId === -1 ? "Moving..." : "Move to contacts"}
           </button>
@@ -1271,6 +1355,11 @@ function LeadInboxTab() {
           <button type="button" disabled={busyId === -1} onClick={() => void addToCallList(pickedLeads, true)} className="rounded-md bg-white/10 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-white/20 disabled:opacity-50" data-bulk-call-list>
             Add to call list
           </button>
+          {showIntel && (
+            <button type="button" disabled={busyId === -1} onClick={() => void checkFitPicked(pickedLeads)} className="rounded-md bg-white/10 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-white/20 disabled:opacity-50" data-bulk-fit-check>
+              {busyId === -1 ? "Working..." : `Check fit (${picked.size})`}
+            </button>
+          )}
           <button type="button" onClick={() => setPicked(new Set())} className="ml-auto text-xs text-slate-300 hover:text-white">Clear</button>
         </div>
       )}
@@ -1299,6 +1388,11 @@ function LeadInboxTab() {
                         </span>
                       )}
                     </div>
+                    {showIntel && fitPill(l.fit_verdict) && (
+                      <span title={fitTip(l.fit_json) || undefined} data-lead-fit-pill className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${fitPill(l.fit_verdict)!.className}`}>
+                        {fitPill(l.fit_verdict)!.label}
+                      </span>
+                    )}
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
                       <StageChip lead={asStageLead(l)} />
                       {cityLine(parsePlace(l.relevance_json)) && <span>{cityLine(parsePlace(l.relevance_json))}</span>}
@@ -1316,6 +1410,7 @@ function LeadInboxTab() {
                         { label: l.contact_id ? "In your contacts" : "Move to contacts", disabled: !!l.contact_id || !!l.locked, onSelect: () => void startMove([l]) },
                         { label: "Make a deal", onSelect: () => navigateToDeal(`/app/services/spark_deals?lead_id=${l.id}`) },
                         { label: "Add to call list", onSelect: () => void addToCallList([l]) },
+                        ...(showIntel ? [{ label: "Check fit", disabled: !canCheckFit(l), onSelect: () => void checkFitOne(l) }] : []),
                         { label: "Modify lifecycle", onSelect: () => startSetStage([l]) },
                         { label: "Suppress domain", danger: true, onSelect: () => onSuppress(l) },
                         { label: "Dismiss", onSelect: () => onDismiss(l) },
@@ -1354,6 +1449,19 @@ function LeadInboxTab() {
                   title={sortMode === "score" ? "Highest score first. Click to go back to newest first." : "Click to sort by score (highest first)."}
                 >
                   Score
+                  <ArrowUpDown className="h-3 w-3" />
+                </button>
+              </th>}
+              {/* 18 Nov 2026 — Fit, right after Score; the Fit sort is Strong fit first, then score. */}
+              {showIntel && <th className="px-4 py-3">
+                <button
+                  type="button"
+                  onClick={() => { setSortMode((s) => (s === "fit" ? "newest" : "fit")); setPage(1); }}
+                  className={`inline-flex items-center gap-1 uppercase tracking-wider hover:text-slate-700 ${sortMode === "fit" ? "text-slate-900" : ""}`}
+                  title={sortMode === "fit" ? "Strong fit first, then score. Click to go back to newest first." : "Click to sort by fit: Strong fit first, then score."}
+                  data-lead-fit-sort
+                >
+                  Fit
                   <ArrowUpDown className="h-3 w-3" />
                 </button>
               </th>}
@@ -1450,6 +1558,20 @@ function LeadInboxTab() {
                         {score}
                         <span className="ml-1 opacity-70">{tier ? tier[0].toUpperCase() : "—"}</span>
                       </span>
+                    </td>
+                  )}
+                  {/* 18 Nov 2026 — the Fit pill; hover = the reasons. Nothing for a homeowner or a lead with no website. */}
+                  {showIntel && (
+                    <td className="px-4 py-3 whitespace-nowrap" data-lead-fit-cell>
+                      {fitPill(l.fit_verdict) ? (
+                        <span
+                          title={fitTip(l.fit_json) || undefined}
+                          data-lead-fit-pill
+                          className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${fitPill(l.fit_verdict)!.className}`}
+                        >
+                          {fitPill(l.fit_verdict)!.label}
+                        </span>
+                      ) : <span className="text-slate-400 text-xs">—</span>}
                     </td>
                   )}
                   {/* Locked (unpaid run): the server masks email/phone — "j•••@example.com" — until the invoice is paid. */}
@@ -1551,6 +1673,19 @@ function LeadInboxTab() {
                           >
                             Add to call list
                           </button>
+                          {showIntel && (
+                            <button
+                              onClick={() => void checkFitOne(l)}
+                              disabled={!canCheckFit(l)}
+                              title={canCheckFit(l)
+                                ? "Reads up to 3 more pages of their website (About, Team, Careers) and answers your strong fit questions: about half a cent, paid by IA."
+                                : "Fit is checked for business leads with a website. Homeowner leads get no verdict."}
+                              className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                              data-row-fit-check
+                            >
+                              Check fit
+                            </button>
+                          )}
                           <button
                             onClick={() => startSetStage([l])}
                             title="Changes their lifecycle status only. They stay where they are."
@@ -1574,8 +1709,8 @@ function LeadInboxTab() {
             })}
             {!loading && filteredLeads.length === 0 && (
               <tr>
-                <td colSpan={showIntel ? 11 : 10} className="px-4 py-12 text-center text-sm text-slate-500">
-                  {leads.length === 0 && (tierFilter !== "all" || verifiedFilter !== "all" || sourceFilter !== "all" || stageFilter !== "all")
+                <td colSpan={showIntel ? 12 : 10} className="px-4 py-12 text-center text-sm text-slate-500">
+                  {leads.length === 0 && (tierFilter !== "all" || verifiedFilter !== "all" || sourceFilter !== "all" || stageFilter !== "all" || fitFilter !== "all")
                     ? "Nobody in your Lead Inbox matches these filters."
                     : leads.length === 0
                     ? <>You haven't run a sweep yet. <a href="/app/spark/leadgen/b2b_new" className="text-[#EF6C33] font-semibold underline">Start a new B2B Lead Run →</a></>
