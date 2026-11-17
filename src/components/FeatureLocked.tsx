@@ -21,6 +21,7 @@
 import type { ReactNode } from "react";
 import { Lock } from "lucide-react";
 import { PLATFORM_ACCENT } from "../config/productTheme";
+import { FeatureLockedContext } from "./featureLockedContext";
 
 export interface FeatureLockedProps {
   /** Human name of the surface, e.g. "Newsletter Studio". */
@@ -60,7 +61,8 @@ export default function FeatureLocked({
         inert=""
         className="pointer-events-none select-none opacity-40 grayscale"
       >
-        {children}
+        {/* The page knows it is under the lock: a phone stop inside it stands aside (featureLockedContext). */}
+        <FeatureLockedContext.Provider value={true}>{children}</FeatureLockedContext.Provider>
       </div>
 
       {/* Scrim keeps the card legible over busy pages without hiding them. */}

@@ -21,6 +21,7 @@ import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Monitor } from "lucide-react";
 import { useIsPhone } from "../../hooks/useBreakpoint";
+import { useInsideFeatureLock } from "../featureLockedContext";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { openAskArgus } from "../../lib/askArgusOpen";
 import {
@@ -150,7 +151,9 @@ export function PhoneGate({ stop, children }: { stop: PhoneStopProps; children: 
  */
 export function PhonePageGate({ title, subtitle, noun, children }: { title: string; subtitle?: string | null; noun: StopNoun; children: ReactNode }) {
   const isPhone = useIsPhone();
-  if (!isPhone) return <>{children}</>;
+  // Not in the plan: only the plan lock shows, never the stop as well (D-PHONE-STOP-PLUS-PLAN-LOCK, 17 Nov 2026).
+  const underPlanLock = useInsideFeatureLock();
+  if (!isPhone || underPlanLock) return <>{children}</>;
   return (
     <div className="px-4 pb-4 pt-2" data-phone-page-stop>
       <PhoneStop variant="inline" title={title} subtitle={subtitle} noun={noun} />
