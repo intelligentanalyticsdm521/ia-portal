@@ -42,6 +42,15 @@ export const OLIVER_PAGES: PageContentMap = {
           "Until card payments are set up, a card here says Set up payments to start invoicing, with Set one up for me or I already have a Stripe account. Either button opens Stripe's own pages, where your business and bank details go. Your money goes from your customers to your bank, never through us.",
       },
       {
+        // Move from QuickBooks Q1 (approved 18 Nov 2026): the same line as STELLA's Finish setting up.
+        title: "Moving from QuickBooks?",
+        body:
+          "Until something has come over from QuickBooks, this line opens Move from QuickBooks: your customers, products and open invoices (and, with Ledger & Reporting, your vendors, unpaid bills and balances) in one go, with a check that the totals match.",
+        targetSelector: '[data-tour="move-qbo-line"]',
+        placement: "bottom",
+        whenMissing: "Moving from QuickBooks? Once something has come over, the line is gone; Move from QuickBooks is under Ledger & Reporting, Ledger, Accounting, or Contacts, Import. Press Next.",
+      },
+      {
         title: "Workflows for your office",
         body: "\"When this happens, do that\": a booking is confirmed, a job is finished, an invoice is paid, and the next steps run on their own. They are built in the one Workflow Builder, and this opens it showing OLIVER's, with OLIVER's ready-made ones (the booking and invoice emails, the quote follow-up, the overdue invoice reminders, the review request). Switch each on or off, open History to see what it sent, and change a message's wording in its step.",
         targetSelector: '[data-tour="oliver-dashboard-workflows"]',
@@ -55,6 +64,16 @@ export const OLIVER_PAGES: PageContentMap = {
     title: "Contacts: everyone you do business with",
     body:
       "Step one of the flow: every quote, job and invoice belongs to a customer record. Get the email right: that's how they receive quotes, invoices and payment links, and it's what ties their whole history together in one window.",
+    // Move from QuickBooks Q2 (approved 18 Nov 2026): the Import button opens Import from another system.
+    onPage: [
+      {
+        title: "Import",
+        body:
+          "Bring your customers, jobs and invoices across from Wave, Jobber, Housecall Pro or any spreadsheet. Choosing QuickBooks Online there points you to Move from QuickBooks, which brings everything in the right order and checks the totals.",
+        targetSelector: '[data-tour="contacts-import"]',
+        placement: "bottom",
+      },
+    ],
     doIt: [
       {
         targetSelector: 'button[data-tour="new-customer"]',

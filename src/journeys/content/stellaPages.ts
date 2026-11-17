@@ -20,7 +20,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Finish setting up",
         body:
-          "Six steps that check themselves off from your own books: Connect your bank and card, Mark your personal card, Confirm your chart of accounts, Set your sales-tax rate, Review your first statement, and Give your accountant access. Each row takes you straight to the page where it's done, and the card folds away once all six are finished.",
+          "Six steps that check themselves off from your own books: Connect your bank and card, Mark your personal card, Confirm your chart of accounts, Set your sales-tax rate, Review your first statement, and Give your accountant access. Each row takes you straight to the page where it's done, and the card folds away once all six are finished. Moving from QuickBooks? The line on top opens Move from QuickBooks, which brings your customers, vendors, products, open invoices, unpaid bills and balances over in one go.",
         targetSelector: '[data-tour="stella-finish-setup"]',
         placement: "bottom",
       },
@@ -327,12 +327,12 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ledger_vendors: {
     title: "Vendors & Customers: everyone money moves with",
     body:
-      "One list of everyone you pay and everyone who pays you, built from your transactions. This is also where 1099 season stops being a scramble: W-9 status and tax IDs live on each vendor.",
+      "One list of everyone you pay and everyone who pays you, built from your transactions. This is also where 1099 season stops being a scramble: W-9 status, tax IDs and the address the 1099 prints live on each vendor.",
     onPage: [
       {
         title: "Click a name for the 360 view",
         body:
-          "Each row opens the full picture: every transaction with that counterparty, totals over time, and the W-9 / 1099 / TIN details you'll want filled in before January.",
+          "Each row opens the full picture: every transaction with that counterparty, totals over time, the W-9, 1099 and TIN details, and the Street, City, State and ZIP the 1099 prints. A vendor brought over from QuickBooks shows what you paid them there this year on its own line, Paid in QuickBooks this year.",
         targetSelector: ".tbl",
         placement: "top",
       },
@@ -608,11 +608,60 @@ export const STELLA_PAGES: PageContentMap = {
       },
     ],
   },
+  // Move from QuickBooks (approved 18 Nov 2026, MOCKUP_QUICKBOOKS_SWITCH_2026-11-17): the new first tab.
+  // Tour: the stops below. Self Guided: opens the tab, reads the steps and leaves before Bring it all in.
   stella_ledger_accounting: {
-    title: "Accounting: journal entries and reconciling",
+    title: "Accounting: moving from QuickBooks, journal entries and reconciling",
     body:
-      "The bookkeeper's drawer: Opening Balances, Journal Entries, Bank Reconciliation, Audit Log, Document Library and Compliance Reminders. Journal entries cover what a bank line can't explain, and every change records who made it. On STELLA Free, Opening Balances and Bank Reconciliation are yours; Journal Entries and the Audit Log come with STELLA Standard (their tabs show Not in your plan), so the page opens on Opening Balances.",
+      "The bookkeeper's drawer: Move from QuickBooks, Opening Balances, Journal Entries, Bank Reconciliation, Audit Log, Document Library and Compliance Reminders. Journal entries cover what a bank line can't explain, and every change records who made it. On STELLA Free, Move from QuickBooks, Opening Balances and Bank Reconciliation are yours; Journal Entries and the Audit Log come with STELLA Standard (their tabs show Not in your plan), so the page opens on Opening Balances.",
     onPage: [
+      {
+        title: "Move from QuickBooks",
+        body:
+          "The first tab. Moving from QuickBooks Online? It brings your accounts, customers, vendors, products, open invoices, unpaid bills and balances over in one pass, in the right order, then checks that your books in IDA match QuickBooks. Every plan, Free included.",
+        targetSelector: '[data-tour="stella-accounting-tabs-move"]',
+        placement: "bottom",
+      },
+      {
+        title: "Four steps",
+        body:
+          "1 Start date and files, 2 Check, 3 Bring it in, 4 Do the totals match? Nothing comes over until you press Bring it all in, and you can come back to this tab any time.",
+        targetSelector: '[data-tour="move-qbo-steps"]',
+        placement: "bottom",
+        whenMissing: "Open the Move from QuickBooks tab to see its four steps: Start date and files, Check, Bring it in, Do the totals match? Press Next.",
+      },
+      {
+        title: "One date drives everything",
+        body:
+          "Books start on: pick the first day of the month after the last month you reconciled in QuickBooks. Everything before it comes over as opening balances or history; everything on or after it is a normal IDA record. Run each QuickBooks report as of the day before.",
+        targetSelector: '[data-tour="move-qbo-start"]',
+        placement: "bottom",
+        whenMissing: "Once a move has come over, the tab shows its totals instead of the start date. Press Next.",
+      },
+      {
+        title: "Get these files from QuickBooks Online",
+        body:
+          "Nine reports, each with the clicks in QuickBooks to export it to Excel: Account List, Customer Contact List, Vendor Contact List, Product/Service List, Open Invoices, Unpaid Bills, Trial Balance, the 1099 Transactions detail report (only if you pay contractors) and the Invoice List (optional). Copy steps puts the list on your clipboard.",
+        targetSelector: '[data-tour="move-qbo-files"]',
+        placement: "top",
+        whenMissing: "The list of QuickBooks files shows before anything has come over. Press Next.",
+      },
+      {
+        title: "Drop them all at once",
+        body:
+          "Excel or CSV, in any order: we work out which is which, then check every file at once and show what will happen. A file opens only when it needs you, and the bank card takes your statement's ending balance and any checks or deposits that had not cleared.",
+        targetSelector: '[data-tour="move-qbo-drop"]',
+        placement: "top",
+        whenMissing: "The drop shows before anything has come over. Press Next.",
+      },
+      {
+        title: "Do the totals match?",
+        body:
+          "After Bring it all in: what customers owe, what you owe suppliers, every account, the bank and the lists, each checked against your QuickBooks files to the cent. A difference you can explain gets a note. The carried-over invoices have their reminders off until you press Start reminders, and Undo the move takes back what nothing uses yet.",
+        targetSelector: '[data-tour="move-qbo-totals"]',
+        placement: "top",
+        whenMissing: "The totals show once your files have come over. Press Next.",
+      },
       {
         title: "Bank Reconciliation",
         body:
@@ -629,6 +678,42 @@ export const STELLA_PAGES: PageContentMap = {
         title: "Compliance Reminders",
         body:
           "The dates a business can't afford to miss: filings, renewals, licenses. This tab keeps the list and counts the days; it does not email you, so check it rather than wait for a message.",
+      },
+    ],
+    doIt: [
+      {
+        route: "/app/services/stella_ledger_accounting",
+        targetSelector: '[data-tour="stella-accounting-tabs-move"]',
+        advance: "click",
+        title: "Open Move from QuickBooks",
+        body: "Click the Move from QuickBooks tab. We'll look at it and leave before anything comes over.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="move-qbo-steps"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "The four steps",
+        body: "Start date and files, Check, Bring it in, Do the totals match? Checking your files writes nothing; only Bring it all in does. Click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="move-qbo-start"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "When do your books start in IDA?",
+        body: "Change Books start on if you like: the list below changes its as-of dates to the day before. Nothing is saved by changing it. Click Next.",
+        placement: "bottom",
+        whenMissing: "This business has already moved from QuickBooks, so the tab shows the totals. Click Next.",
+      },
+      {
+        targetSelector: '[data-tour="move-qbo-copy"]',
+        advance: "click",
+        waitForMs: 2000,
+        title: "Copy the steps",
+        body: "Click Copy steps: the QuickBooks clicks for every file go on your clipboard, to follow in QuickBooks. That is all for practice: drop the real files when you are ready.",
+        placement: "left",
+        whenMissing: "This business has already moved from QuickBooks. That is the whole tour of this tab.",
       },
     ],
   },

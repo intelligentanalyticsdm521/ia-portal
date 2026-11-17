@@ -3,10 +3,10 @@
  "counts": {
   "pages": 344,
   "pages_answerable": 245,
-  "controls": 61,
+  "controls": 63,
   "features": 193,
   "pages_with_tour": 245,
-  "topics": 70
+  "topics": 71
  },
  "excluded": {
   "router_keys": {
@@ -5171,14 +5171,17 @@
     "Accounting"
    ],
    "route": "/app/services/stella_ledger_accounting",
-   "answer": "Journal entries, bank reconciliation, a record of who changed what, your Document Library and your Compliance Reminders.",
+   "answer": "Move from QuickBooks (bring your QuickBooks Online books over in one pass and check the totals), opening balances, journal entries, bank reconciliation, a record of who changed what, your Document Library and your Compliance Reminders.",
    "asks": [
     "journal entry",
     "reconcile my bank",
-    "manual entry"
+    "manual entry",
+    "move from quickbooks",
+    "switch from quickbooks",
+    "opening balances"
    ],
    "synonyms": [
-    "Accounting: journal entries and reconciling"
+    "Accounting: moving from QuickBooks, journal entries and reconciling"
    ],
    "feature": {
     "key": "stella_ledger_accounting",
@@ -9993,6 +9996,53 @@
    "inMenu": false,
    "parent": "stella_dashboard",
    "topic": "stella-basics"
+  },
+  {
+   "id": "topic:move-from-quickbooks",
+   "kind": "topic",
+   "name": "Move from QuickBooks",
+   "product": "stella",
+   "area": "Ledger & Reporting",
+   "section": "Ledger",
+   "path": [
+    "Ledger & Reporting",
+    "Ledger",
+    "Accounting"
+   ],
+   "route": "/app/services/stella_ledger_accounting?tab=move",
+   "answer": "Move from QuickBooks brings your accounts, customers, vendors, products, open invoices, unpaid bills and balances over from QuickBooks Online in one pass, then checks that your books in IDA match QuickBooks. It lives in Ledger & Reporting → Ledger → Accounting, the first tab. You pick the day your books start in IDA, drop the reports QuickBooks gives you, check what will happen, press Bring it all in, and see whether the totals match. Every plan, Free included. A business with Invoicing & Administration and no Ledger & Reporting moves its customers, products and open invoices from Contacts, Import.",
+   "asks": [
+    "move from quickbooks",
+    "switch from quickbooks",
+    "import from quickbooks",
+    "bring my quickbooks data over",
+    "can I bring my data from quickbooks",
+    "leave quickbooks",
+    "quickbooks online export",
+    "import my chart of accounts from quickbooks",
+    "import my customers from quickbooks",
+    "import open invoices",
+    "import unpaid bills",
+    "do my books match quickbooks",
+    "undo the quickbooks import",
+    "start reminders on carried over invoices"
+   ],
+   "synonyms": [
+    "Move your books from QuickBooks Online"
+   ],
+   "feature": {
+    "key": "stella_ledger_accounting",
+    "product": "stella",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "stella.stella_ledger_accounting",
+   "inMenu": false,
+   "parent": "stella_ledger_accounting",
+   "topic": "move-from-quickbooks"
   },
   {
    "id": "topic:bank-inbox",
@@ -15721,7 +15771,7 @@
   {
    "id": "oliver_customer_import",
    "kind": "page",
-   "name": "Import customers",
+   "name": "Import from another system",
    "product": "oliver",
    "area": "Invoicing & Administration",
    "section": "Customers",
@@ -15732,15 +15782,19 @@
     "Import"
    ],
    "route": "/app/services/oliver_customer_import",
-   "answer": "Brings a spreadsheet of customers into your office contacts.",
+   "answer": "Brings your customers, jobs and invoices across from Wave, Jobber, Housecall Pro or any spreadsheet, with a check before anything is imported. Coming from QuickBooks Online? Its choice there opens Move from QuickBooks, which brings everything in the right order.",
    "asks": [
     "import my customers",
     "upload a customer spreadsheet",
-    "where is import customers",
-    "how do I use import customers",
-    "open import customers"
+    "import invoices from another system",
+    "import from wave",
+    "import from jobber",
+    "import from housecall pro"
    ],
-   "synonyms": [],
+   "synonyms": [
+    "import customers",
+    "import from another system"
+   ],
    "feature": {
     "key": "oliver_customer_import",
     "product": "oliver",
@@ -15835,6 +15889,47 @@
    "tourStep": "settings.spark_senders",
    "inMenu": false,
    "parent": "spark_senders"
+  },
+  {
+   "id": "oliver_contacts#import",
+   "kind": "control",
+   "name": "Import",
+   "product": "oliver",
+   "area": "Invoicing & Administration",
+   "section": "Customers",
+   "path": [
+    "Invoicing & Administration",
+    "Customers",
+    "Contacts",
+    "Import (top right, beside + New customer)"
+   ],
+   "route": "/app/services/oliver_customer_import",
+   "answer": "Opens Import from another system: customers, jobs and invoices from Wave, Jobber, Housecall Pro or any spreadsheet, checked before anything is imported. Choosing QuickBooks Online there points to Move from QuickBooks.",
+   "asks": [
+    "import customers",
+    "where is import on contacts",
+    "import from another system",
+    "import invoices from my old system"
+   ],
+   "synonyms": [
+    "import button",
+    "bring customers in"
+   ],
+   "feature": {
+    "key": "oliver_contacts",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "oliver_contacts"
+   ],
+   "tourStep": "oliver.oliver_contacts",
+   "inMenu": true,
+   "parent": "oliver_contacts",
+   "selector": "[data-tour=\"contacts-import\"]"
   },
   {
    "id": "spark_contacts#tags",
@@ -17990,6 +18085,57 @@
    "inMenu": true,
    "parent": "stella_ledger_coa",
    "selector": null
+  },
+  {
+   "id": "stella_ledger_accounting#move-from-quickbooks",
+   "kind": "control",
+   "name": "Move from QuickBooks",
+   "product": "stella",
+   "area": "Ledger & Reporting",
+   "section": "Ledger",
+   "path": [
+    "Ledger & Reporting",
+    "Ledger",
+    "Accounting",
+    "the Move from QuickBooks tab (first)"
+   ],
+   "route": "/app/services/stella_ledger_accounting?tab=move",
+   "answer": "Bring your QuickBooks Online books over in one pass: pick the day your books start in IDA, drop the reports QuickBooks gives you (Excel or CSV, any order), check what will happen, press Bring it all in, then see whether the totals match. Every plan, Free included; Undo the move takes back what nothing uses yet.",
+   "asks": [
+    "move from quickbooks",
+    "switch from quickbooks",
+    "import everything from quickbooks",
+    "bring my quickbooks books over",
+    "do my books match quickbooks",
+    "undo the quickbooks move"
+   ],
+   "steps": [
+    "Open Ledger & Reporting > Ledger > Accounting and click Move from QuickBooks.",
+    "Set Books start on (the first day of the month after your last reconciled month).",
+    "Export each report on the list from QuickBooks Online to Excel, then drop them all on Drop all your files here.",
+    "Check each file's What will happen; fix any marked Look; type your bank statement's ending balance and any checks or deposits that had not cleared.",
+    "Press Bring it all in, then read Do the totals match?"
+   ],
+   "synonyms": [
+    "quickbooks import",
+    "switch from qbo",
+    "qbo migration"
+   ],
+   "feature": {
+    "key": "stella_ledger_accounting",
+    "product": "stella",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "stella_ledger_accounting"
+   ],
+   "tourStep": "stella.stella_ledger_accounting",
+   "inMenu": true,
+   "parent": "stella_ledger_accounting",
+   "selector": "[data-tour=\"stella-accounting-tabs-move\"]"
   },
   {
    "id": "argus_workflows#needs-you",
