@@ -30,7 +30,7 @@ import { PRICED_KINDS } from "./totals";
 import { upgradeDocument } from "./upgrade";
 /* D-167 — the shipped templates place the fields themselves, not a block
    widget the upgrade would unpack a line later. */
-import { customFields } from "./proposal/upgradeRecordBlocks";
+import { brandLogo, customFields } from "./proposal/upgradeRecordBlocks";
 import { snowAgreementDocument } from "./snowAgreement";
 import { snowRemovalStandardDocument, SNOW_REMOVAL_STANDARD } from "./starters/snowRemovalStandard";
 import type { WidgetLock } from "./tier";
@@ -129,7 +129,7 @@ const PREMADE_RAW: PremadeSection[] = [
        lines of text. Every part is selectable and deletable. */
     build: () => sec([
       makeContainer({ direction: "row", gap: 16, alignItems: "center" }, [
-        makeWidget("image", { src: "", alt: "", caption: "" }),
+        brandLogo(),
         makeContainer(undefined, [
           makeWidget("heading", { text: "Commercial Service Agreement", level: 1 }),
           makeWidget("paragraph", {
@@ -156,7 +156,7 @@ const PREMADE_RAW: PremadeSection[] = [
     tags: ["Title pages"],
     build: () => sec([
       makeContainer({ direction: "row", gap: 16, alignItems: "center" }, [
-        makeWidget("image", { src: "", alt: "", caption: "" }),
+        brandLogo(),
         makeContainer(undefined, [
           makeWidget("heading", { text: "Your Platform Proposal", level: 1 }),
           makeWidget("paragraph", { text: "Prepared for {{customer.name}}" }),
@@ -416,7 +416,7 @@ export function documentHeaderSections(): Section[] {
   return [
     sec([
       makeContainer({ direction: "row", gap: 16, alignItems: "center" }, [
-        makeWidget("image", { src: "", alt: "", caption: "" }),
+        brandLogo(),
         makeContainer(undefined, [
           makeWidget("heading", { text: "Commercial Service Agreement", level: 1 }),
           makeWidget("paragraph", { text: "Prepared for {{customer.name}}" }),
@@ -1103,13 +1103,16 @@ export function pricingBasisOf(doc: BuilderDocument): string | null {
  * from blank sections still has no total above its signature until the
  * renderer itself grows the rule — B-A-2 in REBUILD_HANDOFF_2026-09-16.md.
  *
- * And NOT when the lines are charged on different bases — see
- * `pricedOnOneBasis`. A number that is true of no invoice is not a total.
+ * Lines charged on different bases (a snow agreement: per push, per visit,
+ * per month) used to get NO total here (`pricedOnOneBasis`), and the agreement
+ * printed "no single total" forever (D-SNOW-TEMPLATE-NEVER-TOTALS). The totals
+ * widget now totals within each basis and never across them (totals.ts
+ * `basisGroups`), so every shipped template gets its total.
  */
 export function withTotalBeforeSignature(doc: BuilderDocument): BuilderDocument {
   const has = (kind: string) =>
     doc.sections.some((s) => s.columns.some((c) => c.widgets.some((w) => w.kind === kind)));
-  if (has("totals") || !has("signature") || !pricedOnOneBasis(doc)) return doc;
+  if (has("totals") || !has("signature")) return doc;
   return {
     ...doc,
     sections: doc.sections.map((s) => ({

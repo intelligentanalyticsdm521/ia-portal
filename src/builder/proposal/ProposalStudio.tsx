@@ -77,7 +77,7 @@ import {
 import { isPropertyMapsTile, propertyMapsTileLock, PROPERTY_MAPS_TILE_KIND } from "./propertyMapsTile";
 import { PROPOSAL_ANCHORS, requestItemAnchor } from "./refusalAnchors";
 import { makeContext, type LocationLite, type RenderContext } from "../render";
-import { documentTotals, money } from "../totals";
+import { documentBasisGroups, documentTotals, money } from "../totals";
 import { diffDocuments, diffSummary } from "../diff";
 import { locationsUsedBy, openProposalDocument, toWire } from "../proposalDoc";
 import {
@@ -966,6 +966,8 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
    * total at all.
    */
   const perEventBasis = useMemo(() => pricingBasisOf(doc), [doc]);
+  /** Per storm $X · Once a season $Y — one total per basis (D-SNOW-TEMPLATE-NEVER-TOTALS). */
+  const basisRows = useMemo(() => (perEventBasis ? documentBasisGroups(doc) : null), [doc, perEventBasis]);
 
   /* ── Starting points: Document Studio's start screen ─────────────────── */
   /** A shipped template, built, its clauses filled from the library, in the business's brand. */
@@ -1441,10 +1443,11 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
       {/* SPARK Sales Authority: where this proposal stands with a manager's approval. */}
       <ProposalApprovalChip api={api} proposalId={revision ? revision.proposalId : liveId} revisionId={revision ? revision.revisionId : null}
         refreshKey={approvalTick} onDecided={(m) => setSaved(m)} />
-      {/* ONE RULE FOR THE TOTAL (D-164): no total on a document priced per event. */}
+      {/* ONE RULE FOR THE TOTAL (D-164): never one sum across billing bases;
+          a total per basis instead (D-SNOW-TEMPLATE-NEVER-TOTALS). */}
       <div data-doc-total={perEventBasis ? "" : totals.total} data-pricing-basis={perEventBasis || ""} style={{ fontWeight: 700 }}>
         {perEventBasis
-          ? PER_EVENT_SENTENCE
+          ? (basisRows ? basisRows.map((g) => `${g.label} ${money(g.amount, ctx.currency)}`).join(" · ") : PER_EVENT_SENTENCE)
           : totals.total > 0 ? `Total ${money(totals.total, ctx.currency)}` : "No priced lines yet"}
       </div>
       <SmartPricePanel smart={smart} doc={doc} noTotal={!!perEventBasis} />
