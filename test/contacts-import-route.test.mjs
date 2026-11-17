@@ -31,3 +31,13 @@ test("the Invoicing-only Move from QuickBooks route is the same page", () => {
   const router = read("src/pages/ServiceRouter.tsx");
   assert.match(router, /case 'oliver_customer_import': oliverPage = <OliverCustomerImportPage \/>/);
 });
+
+// D-IMPORT-HISTORY-SHOWS-BANK-STATEMENTS (walk 17 Nov 2026): Past imports on this page lists only
+// customer, job and invoice imports; a STELLA bank statement import ("bank_statement") is not one.
+test("Past imports keeps only this page's own imports", async () => {
+  const { isOwnImport } = await import("../src/components/shared/csvPresets.ts");
+  assert.equal(typeof isOwnImport, "function");
+  assert.deepEqual(["contacts", "jobs", "invoices", "bank_statement", "payroll"].filter(isOwnImport), ["contacts", "jobs", "invoices"]);
+  const page = read("src/pages/oliver/OliverCustomerImportPage.tsx");
+  assert.match(page, /rows\.filter\(\(r\) => isOwnImport\(r\.entity\)\)/, "the history is filtered before it is shown");
+});

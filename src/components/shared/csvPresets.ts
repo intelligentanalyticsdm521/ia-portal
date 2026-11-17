@@ -42,6 +42,12 @@
 
 export type ImportEntity = 'contacts' | 'jobs' | 'invoices';
 
+/** A customer, job or invoice import (Contacts > Import's own); the shared import table also
+ * holds STELLA bank statements, which are not shown there (D-IMPORT-HISTORY-SHOWS-BANK-STATEMENTS). */
+export function isOwnImport(entity: string): entity is ImportEntity {
+  return entity === 'contacts' || entity === 'jobs' || entity === 'invoices';
+}
+
 export type VendorKey =
   | 'quickbooks_online'
   | 'wave'

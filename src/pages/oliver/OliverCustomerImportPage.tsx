@@ -34,7 +34,7 @@ import { useHasStella } from '../../hooks/useHasStella';
 import { MoveFromQuickBooks } from '../stella/accounting/MoveFromQuickBooks';
 import { MOVE_LINE, MOVE_ROUTES, IMPORT_POINTER, usDate } from '../stella/accounting/moveQboWords';
 import {
-  CSV_PRESETS, TARGET_FIELDS, buildMapping, detectPreset, getPreset,
+  CSV_PRESETS, TARGET_FIELDS, buildMapping, detectPreset, getPreset, isOwnImport,
   missingRequired, presetsFor, presetWarning, projectRow,
   type CsvPreset, type CsvRow, type ImportEntity, type Mapping,
 } from '../../components/shared/csvPresets';
@@ -172,7 +172,7 @@ function ImportFromAnotherSystem({ hasStella }: { hasStella: boolean | null }) {
     setLoadingHistory(true);
     try {
       const rows = await api.get<BatchRow[]>('/imports');
-      setHistory(Array.isArray(rows) ? rows : []);
+      setHistory(Array.isArray(rows) ? rows.filter((r) => isOwnImport(r.entity)) : []);
       setHistoryError(null);
     } catch (e) {
       setHistoryError(e instanceof Error ? e.message : String(e));
