@@ -47,6 +47,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps",
+      asks: ["send an email blast to my customers", "send a mass email", "how do I send a campaign"],
       steps: [
         "Open CRM & Marketing → Outreach → Campaigns, then click + New campaign.",
         "Pick Email Basic or Email Studio. (You can't switch between email and text later.)",

@@ -50,6 +50,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: start a logo",
+      asks: ["how do I make a logo", "design a logo"],
       steps: [
         "Open Digital Presence → Creative Studio → Media Studio and press + New Media, then Logo (800 x 800) and Create. Or press Make or edit your logo to open the logo saved on your account.",
         "To start from a template, click Logo template in the left list. A dashed frame goes around the logo and its settings open on the right: pick a Kind (Icon and name, Wordmark, Monogram, Badge, Emblem, App icon) and a Trade, then click an option. Shuffle 8 new options shows eight more. Each part stays its own widget; Undo puts the design back.",

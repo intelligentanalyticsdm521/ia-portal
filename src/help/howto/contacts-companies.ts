@@ -44,6 +44,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Add one person",
+      asks: ["how do I add a contact", "add a contact to my crm", "new contact"],
       steps: [
         "Open CRM & Marketing → CRM → Contacts.",
         "Click New contact (top right).",
@@ -55,6 +56,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Import a spreadsheet",
+      asks: ["upload my customer list", "import contacts from a spreadsheet"],
       steps: [
         "On CRM & Marketing → CRM → Contacts, click Import.",
         "Under Upload a file, choose an Excel (.xlsx) or .csv file. Your column names are matched for you; First Name, Given Name and E-mail all work.",
@@ -107,6 +109,7 @@ export const TOPIC: HelpTopic = {
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
     {
       heading: "Steps: delete a contact",
+      asks: ["remove a customer from my crm", "delete a person from my contacts"],
       steps: [
         "Open CRM & Marketing → CRM → Contacts.",
         "Tick the person (or several people), then press Delete. To keep their history but stop them showing as active, press Mark inactive instead.",

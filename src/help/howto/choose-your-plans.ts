@@ -99,7 +99,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: change your plan",
       // 18 Nov 2026: the payment fees section (invoices-getting-paid) pulled "switch to a bigger plan" toward the card-on-file steps.
-      asks: ["move up to a bigger plan", "upgrade or downgrade my plan"],
+      asks: ["move up to a bigger plan", "upgrade or downgrade my plan", "how do I change my plan", "move to the free plan"],
       steps: [
         "Open Account menu (top right) → Business settings → Plan & Pricing.",
         "On the product's card, press Manage plan. The product's plan page opens with every plan side by side.",
@@ -110,6 +110,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: end one product (cancel a subscription)",
+      asks: ["stop paying for one product", "remove a product from my plan", "cancel one product"],
       steps: [
         "Open Account menu (top right) → Business settings → Plan & Pricing.",
         "On the product's card, press Remove (it names the product, for example Remove SPARK).",
@@ -120,6 +121,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: close your account",
+      asks: ["cancel my whole account", "shut down my account", "delete my account"],
       steps: [
         "There is no single Close my account button: an account closes when every paid product is removed. First, if you want a copy of your data, open Account menu (top right) → Data & Privacy and press Request data export (a person prepares it and emails you).",
         "Open Account menu (top right) → Business settings → Plan & Pricing and press Remove on each paid product's card, then Yes, remove. Each one runs to the end of the period you paid for. Free plans cost nothing and need no removing.",

@@ -69,6 +69,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: change a page",
+      asks: ["change a page on my website", "edit a web page"],
       steps: [
         "Open Digital Presence → Website → Pages.",
         "To change a page, press Edit on its row. Website Studio opens on that page. To make a new page, press + New page (the steps are in New page, below).",
@@ -204,6 +205,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: New page",
+      asks: ["build a page on my website", "add a new page to my website"],
       steps: [
         "Open Digital Presence → Website → Pages and press + New page.",
         "Set up the page. Type the Page name: the Address, Search title and Search description fill in from it, from your page name and business name; change any of them. The Search title counts to 60 and the Search description to 160, and turn amber past that (the lengths Google shows); How it can look on Google shows the result. The first page of a new website is its home page, at /.",

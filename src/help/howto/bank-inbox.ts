@@ -37,6 +37,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Connect a bank or card",
+      asks: ["connect my bank", "link my credit card account", "where do I find my bank accounts"],
       steps: [
         "Open Settings (the gear) → STELLA → Bank and card accounts.",
         "Click Connect a bank or card. Your bank's own secure sign-in opens; sign in there. Your sign-in details go to your bank, never to STELLA.",
@@ -75,6 +76,7 @@ export const TOPIC: HelpTopic = {
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
     {
       heading: "Steps: disconnect a bank or card",
+      asks: ["remove a bank account", "unlink my bank"],
       steps: [
         "Open Settings (the gear) → STELLA → Bank and card accounts.",
         "Under Connected accounts, find the bank and press Disconnect. New lines stop coming in from it.",

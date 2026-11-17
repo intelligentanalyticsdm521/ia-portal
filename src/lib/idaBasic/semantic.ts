@@ -45,6 +45,8 @@ function unitRows(corpus: Corpus): { rows: Array<Map<string, number>>; idf: Map<
     const r = new Map<string, number>();
     let norm = 0;
     for (const [t, f] of d.tf) {
+      // Word pairs (text.ts pairs) are for the word search only: the meaning space is words and concepts.
+      if (t.startsWith("~")) continue;
       const w = (1 + Math.log(f)) * (idf.get(t) || 0);
       if (w <= 0) continue;
       r.set(t, w);

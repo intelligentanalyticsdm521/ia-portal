@@ -50,6 +50,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: change a line",
+      asks: ["change what ida may do", "let ida do more on her own"],
       steps: [
         "Open Settings (the gear) → IDA → What IDA may do.",
         "Each heading is one agent, with how many things IDA can do there, how many are on Always, and how many are coming. Every product is first; press ARION, SPARK, OLIVER, STELLA, FORGE or ARGUS to open it. The table has Area, What IDA can do, Allowed and Limit.",

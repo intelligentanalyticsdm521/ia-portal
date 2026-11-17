@@ -46,6 +46,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Start a lead run",
+      asks: ["how do I find new leads", "start a lead search", "run a lead search"],
       steps: [
         "Open CRM & Marketing → Leads → Lead Inbox.",
         "Click New B2B Lead Run (top right). The New B2B Lead Search page opens.",

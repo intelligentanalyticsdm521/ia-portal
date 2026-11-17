@@ -15,7 +15,7 @@
 // PURE: no React, no fetch.
 
 import { HELP_TOPICS, pathWords, type HelpTopic, type HowToSection } from "../../help/topics";
-import { conceptsIn, normalize, tokens, wordsOf } from "./text";
+import { analyze, conceptsIn, normalize, wordsOf } from "./text";
 import { ACTION_IDS, CONCEPTS, OBJECT_IDS, PRODUCT_IDS } from "./vocab";
 
 /** What a category or a tag is on, when it is a website post's: posts, the blog, the website, a landing page. */
@@ -86,6 +86,9 @@ export interface Corpus {
   /** Every word the corpus and the vocabulary know (for spelling). */
   known: Set<string>;
 }
+
+/** What a pair of neighboring words counts beside a word, in a section and in a question (text.ts pairs). */
+export const PAIR_WEIGHT = 0.5;
 
 export const FIELD_BOOST = Object.freeze({ heading: 4, title: 1.5, path: 1, body: 1, notesBody: 0.6, asks: 0.6, sectionAsks: 3 });
 
@@ -190,13 +193,18 @@ export function buildCorpus(topics: readonly HelpTopic[] = HELP_TOPICS): Corpus 
   const df = new Map<string, number>();
   const known = new Set<string>();
   for (const c of CONCEPTS) for (const w of c.words) for (const x of wordsOf(w)) known.add(x);
+  const read = new Map<string, { tokens: string[]; pairs: string[] }>();
   for (const t of topics) {
     for (const [order, s] of t.sections.entries()) {
       const base = sectionDoc(t, s, order);
       const tf = new Map<string, number>();
       const add = (text: string, w: number) => {
-        for (const x of wordsOf(text)) known.add(x);
-        for (const tok of tokens(text)) tf.set(tok, (tf.get(tok) || 0) + w);
+        // A topic's title, path and asks are the same text for each of its sections: read once.
+        let a = read.get(text);
+        if (!a) { for (const x of wordsOf(text)) known.add(x); a = analyze(text); read.set(text, a); }
+        for (const tok of a.tokens) tf.set(tok, (tf.get(tok) || 0) + w);
+        // Neighboring words as pairs, at half a word's weight (text.ts pairs).
+        for (const p of a.pairs) tf.set(p, (tf.get(p) || 0) + w * PAIR_WEIGHT);
       };
       add(headingText(t, s), FIELD_BOOST.heading);
       if (s.asks?.length) add(s.asks.join(" . "), FIELD_BOOST.sectionAsks);

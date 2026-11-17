@@ -35,7 +35,7 @@
 // question bank checker (test/ida-basic-checker.test.mjs).
 
 import { buildCorpus, POST_TERM_CONTEXT, postTermsInContext, type Corpus, type SectionDoc } from "./corpus";
-import { conceptsIn, correctSpelling, normalize, tokens } from "./text";
+import { conceptsIn, correctSpelling, normalize, pairs, tokens } from "./text";
 import { ACTION_IDS, CONCEPT_BY_ID, NETWORK_OBJECTS, OBJECT_IDS, OBJECT_PRIORITY, PRODUCT_IDS, canonicalAction, familyOf } from "./vocab";
 import { predict, type NBModel } from "./classifier";
 import { semanticScores, semanticSpace } from "./semantic";
@@ -193,10 +193,33 @@ export const EDITION_ISSUE = new RegExp(
   "gi",
 );
 
-/** Is this a problem (the trouble words, with an edition's "issue" taken out)? "Can't find" is a where-is. */
+/**
+ * Something is not happening, typed the way owners type it (no apostrophes): "my campaign didnt send", "cold emails
+ * arent going out", "the bank isnt syncing", "texts never arrive". A negation next to a verb of work is a problem.
+ */
+export const SLOPPY_TROUBLE = /\b(isn'?t|aren'?t|wasn'?t|weren'?t|didn'?t|doesn'?t|don'?t|won'?t|can'?t|couldn'?t|never|not|no longer|stopped) (work|working|send|sending|sent|show|showing|shown|go|going|sync|syncing|synced|load|loading|post|posting|posted|come|coming|came|get|getting|got|arrive|arriving|arrived|receive|receiving|received|match|matching|open|opening|save|saving|saved|upload|uploading|connect|connecting|appear|appearing|fire|firing|fired|run|running|update|updating|deliver|delivering|delivered|collect|collecting|pull|pulling|import|importing|publish|publishing|print|printing|count|counting|charge|charging|let|do|doing|respond|responding|turn|start|starting|finish|finishing)\b/i;
+/** Words that can make the intent model's "troubleshoot" guess believable. */
+export const NOT_HAPPENING = /\b(not|never|no|nothing|nobody|none|\w+n'?t|cant|wont|dont|didnt|doesnt|isnt|arent|wasnt|werent|couldnt|still|zero|forever|missing|stuck|expired?|blank|empty|failed|failing|wrong|error|errors|weird|broken)\b/i;
+
+/** The question asks how or where to do something ("how do I ...", "... how do I change it", "can I ..."). */
+export const HOW_ASK = /^\s*(how (do|can|should|would) (i|we)|how to|where (do|can|should) (i|we)|can (i|we)|is there a way|what (does|is|are|do)|which)\b|\bhow (do|can) i\b|\bwhere do i\b/i;
+/** Words that say something is not working, whatever else the question says. */
+export const HARD_TROUBLE = /\b(not working|n'?t working|not work|doesn'?t work|does not work|don'?t work|do not work|won'?t|will not|can'?t|can not|cannot|unable|problem|problems|trouble|stuck|bug|glitch|not showing|not going out|not posting|not sending|not loading|not coming|not getting|never (got|came|arrived|went|posted|sent)|keeps? (failing|saying|showing|asking|logging)|did(n'?t| not) help|never went out|didn'?t go out|(is|are) (empty|blank|missing)|(isn'?t|is not|not) (arriving|collecting|available)|(is|went|was|goes|keeps going) (down|offline))\b/i;
+
+/**
+ * Is this a problem (the trouble words, with an edition's "issue" taken out)? "Can't find" is a where-is.
+ *
+ * 17 Nov 2026: a how-do-I that only NAMES something wrong ("I picked the wrong plan, how do I change it", "how do I
+ * stop spam comments", "where do I see 404 errors", "can I email someone who bounced") is a how-to, not a problem:
+ * the word says what the thing is, not that the platform is failing. The hard words (not working, can't, won't,
+ * problem, stuck ...) still make it a problem however it is asked.
+ */
 export function isTrouble(text: string): boolean {
   const t = String(text || "").replace(EDITION_ISSUE, " ");
-  return TROUBLE.test(t) && !FIND_NOT_TROUBLE.test(t);
+  if (FIND_NOT_TROUBLE.test(t)) return false;
+  const sloppy = SLOPPY_TROUBLE.test(t);
+  if (!TROUBLE.test(t) && !sloppy) return false;
+  return !(HOW_ASK.test(t) && !HARD_TROUBLE.test(t) && !sloppy);
 }
 export const DIDNT_WORK = /^(no+|nope|nah|still|it still|that did( not|n'?t) (work|help|fix)|did( not|n'?t) (work|help|fix)|not (fixed|working|yet)|same( thing| problem| issue| error)?|no luck|nothing (changed|happened)|that did nothing|still (not|broken|the same|failing|nothing)|tried (that|it)|done that|already did|i did that)\b/i;
 export const IT_WORKED = /^(yes|yep|yeah|that (worked|fixed it|did it|helped)|it worked|it'?s working|fixed|works now|all good|perfect|great|thanks?|thank you|got it)\b/i;
@@ -219,75 +242,163 @@ export function intentOf(text: string, turns: readonly Turn[] = [], model: NBMod
   if (/^\s*(where|which page|which menu)\b|\b(can'?t|can not|cannot|could not|couldn'?t) (find|locate|see where)\b/i.test(t)) return { intent: "whereis", p: 1, by: "rule" };
   // An edition's "issue" ("issue 007") is not a trouble word for the classifier either.
   const ranked = model?.classes?.length ? predict(model, t.replace(EDITION_ISSUE, " ")) : [];
-  const top = ranked[0];
+  // The model may call it a problem only when the question says something is NOT happening (17 Nov 2026: trained on
+  // the bigger bank it read "connect my instagram" and "what about facebook?" as problems, because the networks turn up
+  // in so many problem questions). No "not", "never", "still", "stuck" ...: its next guess.
+  const top = ranked[0]?.intent === "troubleshoot" && !NOT_HAPPENING.test(t) ? ranked[1] || ranked[0] : ranked[0];
   if (top) return { intent: top.intent as BasicIntent, p: top.p, by: "model" };
   return { intent: /^\s*how\b/i.test(t) ? "howto" : "whereis", p: 0.5, by: "rule" };
 }
 
-/** "What should I work on today", "who owes me money": the business's own records (lib/askArgusData.ts today). */
-export const TODAY = /\bwhat (should|do|can|must) (i|we) (need to )?(work on|do|focus on|tackle|start with|look at)\b|\b(need to do|to do|working on) today\b|\bwhat('?s| is) (on my plate|on deck|next|my day|today)\b|\bwhere (should|do) i start\b|\bwhat needs (my attention|attention|doing)\b|\bmy (to ?do|todo) list\b|\bwho owes (me|us)\b|\bwhat am i owed\b|\bwhat('?s| is) (overdue|late)\b|\bunpaid invoices\b|\boverdue invoices\b|\bwhat('?s| is) (due|happening) today\b|\bplan my day\b/i;
+/**
+ * "What should I work on today", "who owes me money": the business's own records (lib/askArgusData.ts today).
+ *
+ * 17 Nov 2026: the question has to BE that ask, start to end. The words used to match anywhere, so "it says no GA4
+ * property selected, what do I do", "where do I start with SEO", "what should I do next for my SEO" and "show only
+ * customers with overdue invoices" were answered with today's work list instead of their own How To.
+ */
+const TODAY_END = "( (today|first|next|now|right now|this (morning|week)))?[?.! ]*$";
+const TODAY_START = "^\\s*(so |ok |okay |and |hey |hi |ida,? )*";
+export const TODAY = new RegExp(
+  `${TODAY_START}what (should|do|can|must) (i|we) (need to )?(work on|do|focus on|tackle|start with|look at)${TODAY_END}` +
+  `|\\b(need to do|to do|working on) today\\b` +
+  `|${TODAY_START}what('?s| is) (on my plate|on deck|next|my day|today)[?.! ]*$` +
+  `|${TODAY_START}where (should|do) i start${TODAY_END}` +
+  `|${TODAY_START}what needs (my attention|attention|doing)\\b` +
+  `|\\bmy (to ?do|todo) list\\b` +
+  `|${TODAY_START}who owes (me|us)( money)?${TODAY_END}` +
+  `|${TODAY_START}what am i owed\\b` +
+  `|${TODAY_START}what('?s| is) (overdue|late)${TODAY_END}` +
+  `|${TODAY_START}(what are my |what are the |my |any |show me my |show me the )?(unpaid|overdue) invoices[?.! ]*$` +
+  `|${TODAY_START}what('?s| is) (due|happening) today\\b` +
+  `|${TODAY_START}plan my day\\b`,
+  "i",
+);
 
 // -- 4. retrieve ----------------------------------------------------------------------------
 
 export interface Hit { doc: SectionDoc; score: number; why: string[] }
 
+/**
+ * The weights of the search, in one place (17 Nov 2026, D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER). They used to be numbers
+ * written into the scoring by hand against a small bank; "where do I set up my cold sending domain for leads" then
+ * landed on "clear out cold leads" because an action match (x2.1) and an object match (x1.9) on the wrong words
+ * outweighed every word of the question. Now: the word search (BM25F over words, concepts and word pairs) leads, and
+ * each weight below is FITTED on the tuned split of the bank written from the code (scripts/ida-basic-tune.mjs: one
+ * weight at a time, a change kept only when more of the tuned split's questions land on their own section). The
+ * held-out third is never read while fitting; scripts/ida-basic-eval.mjs reports it apart.
+ *
+ *   semantic        the meaning layer's cosine, beside the word search
+ *   pair            a pair of neighboring words in the question that the section also has
+ *   act*            the section's heading names the action asked (exact / same family / a different one)
+ *   obj*            the section names the thing asked about (in its heading / by its topic / another thing / none)
+ *   product, software, trouble*, steps*, notes, about, order, overview, headExtra, where*, label*   as before
+ *   whatAbout       "what is X", "what does X do": a section that says what the thing is ("What it is")
+ *   compareWhich    "X vs Y", "is X the same as Y", "difference between": a "Which is which" section
+ */
+export const TUNE_DEFAULT = Object.freeze({
+  // The fit's result, rounded (17 Nov 2026; the hand-set value it replaced is in the comment). Rank 1 on the tuned split's
+  // section questions: hand-set weights 53.4%, every rule off 65.9%, these 67.9% (the half the fit never saw: 66.4%).
+  // Most rules fitted to "off" (1): the words carry the answer, the rules only break ties.
+  semantic: 0 /* 0.5: the meaning layer added nothing on 2,747 questions (67.5% with it, 67.9% without) and took 3.4 s to build at 800 sections */,
+  pair: 0.5,
+  actExact: 1.1 /* 2.1 */, actFamily: 1 /* 1.7 */, actOther: 1 /* 0.5 */,
+  objLeadHead: 1 /* 1.9 */, objLead: 1 /* 1.45 */, objNamed: 1 /* 1.3 */, objEach: 0 /* 0.2 */, objNetSocial: 1.15 /* 1.5 */, objOther: 0.85 /* 0.6 */, objNone: 1 /* 0.8 */, objMore: 1 /* 0.85 */,
+  product: 1 /* 1.15 */, software: 0.8,
+  troubleWant: 2.2, troubleNotWant: 0.7, troubleElse: 0.7 /* 0.75 */,
+  stepsHeading: 1 /* 1.3 */, steps: 1 /* 1.15 */, notes: 0.5 /* 0.75 */, about: 1 /* 0.9 */, order: 0 /* 0.12 */, overview: 1 /* 0.8 */, headExtra: 0.97 /* 0.93 */,
+  whereFirst: 1.15 /* 1.4 */, whereNotes: 0.5 /* 0.7 */, label: 4, labelInQuestion: 1.8,
+  whatAbout: 1, compareWhich: 1.3,
+});
+export type Tune = { -readonly [K in keyof typeof TUNE_DEFAULT]: number };
+let T: Tune = { ...TUNE_DEFAULT };
+/** For the fitting script and the mutation tests: run with other weights (null = the fitted ones). */
+export function setTune(p: Partial<Tune> | null): void { T = { ...TUNE_DEFAULT, ...(p || {}) }; }
+export function getTune(): Tune { return { ...T }; }
+
 /** How much the meaning layer counts beside BM25 (0 = BM25 only). Measured on the question bank (scripts/ida-basic-eval.mjs --compare). */
-export const SEMANTIC_DEFAULT = 0.5;
-let semanticWeight = SEMANTIC_DEFAULT;
+export const SEMANTIC_DEFAULT = TUNE_DEFAULT.semantic;
 /** The scale a cosine is put on (a strong BM25 match scores about 10 before the entity matches). */
 const SEMANTIC_SCALE = 10;
 const SEMANTIC_FLOOR = 0.15;
 /** For the evaluation: run with another weight (0 = BM25 only). */
-export function setSemanticWeight(w: number): void { semanticWeight = Math.max(0, Number(w) || 0); }
+export function setSemanticWeight(w: number): void { T.semantic = Math.max(0, Number(w) || 0); }
 
 const K1 = 1.2;
 const B = 0.6;
 
 /** Each heading word the question did not say, past two, scales a section's score by this (a narrow job fits a plain ask less). */
-export const HEAD_EXTRA_FACTOR = 0.93;
-let headExtraFactor = HEAD_EXTRA_FACTOR;
+export const HEAD_EXTRA_FACTOR = TUNE_DEFAULT.headExtra;
 /** For the mutation test: run with another factor (1 = the rule is off). */
-export function setHeadExtraFactor(f: number): void { headExtraFactor = Number.isFinite(f) ? f : HEAD_EXTRA_FACTOR; }
-const HEAD_WORDS = new Map<string, string[]>();
-/** A section's heading as content words (and concept tokens), cached. */
-function headWords(d: SectionDoc): string[] {
+export function setHeadExtraFactor(f: number): void { T.headExtra = Number.isFinite(f) ? f : HEAD_EXTRA_FACTOR; }
+const HEAD_WORDS = new Map<string, { words: string[]; concepts: string[] }>();
+/** A section's heading as content words and as the concepts it names, cached. */
+function headWords(d: SectionDoc): { words: string[]; concepts: string[] } {
   let w = HEAD_WORDS.get(d.id);
-  if (!w) { w = [...new Set(tokens(d.label))]; HEAD_WORDS.set(d.id, w); }
+  if (!w) {
+    const all = [...new Set(tokens(d.label))];
+    w = { words: all.filter((x) => !x.startsWith("§")), concepts: all.filter((x) => x.startsWith("§")) };
+    HEAD_WORDS.set(d.id, w);
+  }
   return w;
 }
 
-/** BM25F over the sections, then the entity matches. */
+const LABELS = new Map<string, string>();
+/** A section's label as the question is read (normalized), cached: it is compared with every question. */
+function labelOf(d: SectionDoc): string {
+  let l = LABELS.get(d.id);
+  if (l === undefined) { l = normalize(d.label); LABELS.set(d.id, l); }
+  return l;
+}
+
+/** "What is the Strategic Business Plan", "what does Sync now do": asks what a thing is, not how to do a job. */
+export const WHAT_IS = /^\s*(what('?s| is| are| does| do)|whats)\b/i;
+/** "Pay estimate vs payroll runs", "is my profile the same as the business profile": asks to tell two things apart. */
+export const COMPARE = /\b(vs\.?|versus|difference between|differences? (between|of)|the same (thing )?as|same as|which is which|or is (it|that)|which one (do|should) i)\b/i;
+
+/** BM25F over the sections (words, concepts and word pairs), the meaning layer, then the entity matches. */
 export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { intent?: BasicIntent; limit?: number } = {}): Hit[] {
   const N = corpus.docs.length;
   const idf = (t: string) => { const n = corpus.df.get(t) || 0; return Math.log(1 + (N - n + 0.5) / (n + 0.5)); };
   // The resolved subject joins the words (a follow-up's "it" is LinkedIn).
   const extra = q.objects.filter((o) => !q.tokens.includes(`§${o}`)).map((o) => `§${o}`).concat(q.actions.filter((a) => !q.tokens.includes(`§${a}`)).map((a) => `§${a}`));
   const qt = [...new Set([...q.tokens, ...extra])];
+  const qp = T.pair > 0 ? [...new Set(pairs(q.read))] : [];
   const exactLabel = normalize(q.raw).replace(/^(steps )/, "");
+  const rawLine = ` ${normalize(q.raw)} `;
   const hits: Hit[] = [];
   // Hybrid retrieval: BM25F for the words, LSA (semantic.ts) for the meaning.
-  const w = semanticWeight;
+  const w = T.semantic;
   const sem = w > 0 ? semanticScores(semanticSpace(corpus), qt) : null;
+  const said = new Set(qt);
+  const whatIs = WHAT_IS.test(q.raw);
+  const compare = COMPARE.test(q.raw);
   for (const [di, d] of corpus.docs.entries()) {
     let s = 0;
     const why: string[] = [];
+    const norm = K1 * (1 - B + B * (d.len / corpus.avgLen));
     for (const t of qt) {
       const f = d.tf.get(t);
       if (!f) continue;
-      s += idf(t) * ((f * (K1 + 1)) / (f + K1 * (1 - B + B * (d.len / corpus.avgLen))));
+      s += idf(t) * ((f * (K1 + 1)) / (f + norm));
+    }
+    for (const p of qp) {
+      const f = d.tf.get(p);
+      if (!f) continue;
+      s += T.pair * idf(p) * ((f * (K1 + 1)) / (f + norm));
     }
     if (sem) {
       const c = sem[di];
       if (c > SEMANTIC_FLOOR) { s += w * SEMANTIC_SCALE * c; if (c > 0.5) why.push(`meaning:${c.toFixed(2)}`); }
     }
     if (s <= 0) continue;
-    // The heading names the action asked about: the strongest sign it is THE section.
+    // The heading names the action asked about: a sign it is THE section.
     const act = q.actions.find((a) => a !== "find") || null;
     const fam = familyOf(act);
     if (act) {
-      if (d.actions.includes(act)) { s *= 2.1; why.push(`action:${act}`); }
-      else if (d.actions.some((a) => familyOf(a) === fam)) { s *= 1.7; why.push(`family:${fam}`); }
-      else if (d.actions.length && !d.actions.some((a) => q.actions.includes(a))) { s *= 0.5; why.push("other-action"); }
+      if (d.actions.includes(act)) { s *= T.actExact; why.push(`action:${act}`); }
+      else if (d.actions.some((a) => familyOf(a) === fam)) { s *= T.actFamily; why.push(`family:${fam}`); }
+      else if (d.actions.length && !d.actions.some((a) => q.actions.includes(a))) { s *= T.actOther; why.push("other-action"); }
     }
     if (q.objects.length) {
       const named = q.objects.filter((o) => d.objects.includes(o));
@@ -296,45 +407,48 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
         // Named in the section's own heading counts most; named only by its How To's title, less.
         const inHead = named.filter((o) => d.headObjects.includes(o));
         const lead = named.includes(q.objects[0]);
-        s *= (lead ? (inHead.includes(q.objects[0]) ? 1.9 : 1.45) : 1.3) + 0.2 * (named.length - 1);
+        s *= (lead ? (inHead.includes(q.objects[0]) ? T.objLeadHead : T.objLead) : T.objNamed) + T.objEach * (named.length - 1);
         why.push(`object:${named.join(",")}`);
       }
       // A network asked about, a section about the social channels in general: still the right place.
-      else if (q.objects.some((o) => NETWORK_OBJECTS.has(o)) && d.objects.includes("social")) { s *= 1.5; why.push("object:social"); }
+      else if (q.objects.some((o) => NETWORK_OBJECTS.has(o)) && d.objects.includes("social")) { s *= T.objNetSocial; why.push("object:social"); }
       // A section about something else entirely.
-      else if (d.objects.length) { s *= 0.6; why.push("other-object"); }
-      else s *= 0.8;
+      else if (d.objects.length) { s *= T.objOther; why.push("other-object"); }
+      else s *= T.objNone;
       // A section about more than was asked ("... by asking IDA" when IDA wasn't named) fits a little less.
       const more = d.objects.filter((o) => !q.objects.includes(o) && o !== "social" && !(o === "quote" && q.objects.includes("proposal"))).length;
-      if (named.length && more) s *= Math.pow(0.85, Math.min(2, more));
+      if (named.length && more) s *= Math.pow(T.objMore, Math.min(2, more));
     }
-    if (q.products.length && d.products.some((p) => q.products.includes(p))) { s *= 1.15; why.push("product"); }
+    if (q.products.length && d.products.some((p) => q.products.includes(p))) { s *= T.product; why.push("product"); }
     // A FORGE software's How To (HESTIA) is one kind of business's own software: a question that names neither it nor
     // FORGE fits it a little less than the main products' sections (17 Nov 2026, HESTIA merged onto the 19 Nov line:
     // "where do I back up my crm settings" landed on HESTIA's People steps, whose heading says client).
-    if (d.software && !q.products.includes("forge") && !/hestia/i.test(q.raw)) { s *= 0.8; why.push("other-software"); }
+    if (d.software && !q.products.includes("forge") && !/hestia/i.test(q.raw)) { s *= T.software; why.push("other-software"); }
     // What kind of section the intent wants.
-    if (opts.intent === "troubleshoot") s *= d.kind === "trouble" ? 2.2 : 0.7;
-    else if (d.kind === "trouble") s *= 0.75;
+    if (opts.intent === "troubleshoot") s *= d.kind === "trouble" ? T.troubleWant : T.troubleNotWant;
+    else if (d.kind === "trouble") s *= T.troubleElse;
     if (opts.intent === "howto" || opts.intent === "account" || opts.intent === "followup") {
-      s *= d.kind === "steps" ? (/^steps\b/i.test(d.heading) ? 1.3 : 1.15) : d.kind === "notes" ? 0.75 : 0.9;
+      s *= d.kind === "steps" ? (/^steps\b/i.test(d.heading) ? T.stepsHeading : T.steps) : d.kind === "notes" ? T.notes : T.about;
       // A How To's first steps are its main job; later ones are its side roads.
-      s *= 1 + 0.12 * Math.max(0, 3 - d.order) / 3;
+      s *= 1 + T.order * Math.max(0, 3 - d.order) / 3;
       // A product's overview points the way; the topic's own How To holds the steps.
-      if (d.overview && d.kind !== "trouble") s *= 0.8;
+      if (d.overview && d.kind !== "trouble") s *= T.overview;
       // A narrow job ("add your first contacts when the list is empty") answers a plain ask ("add a contact") a little less
-      // than the section whose heading is just that ask: every heading word the question never said counts against it.
-      const said = new Set(qt);
-      const extraHead = headWords(d).filter((w) => !said.has(w)).length;
-      if (extraHead > 2) s *= Math.pow(headExtraFactor, extraHead - 2);
+      // than the section whose heading is just that ask: every heading word the question never said counts against it
+      // (a heading word said another way, "worker" for "crew member", is a shared concept and does not count).
+      const h = headWords(d);
+      const extraHead = h.words.filter((x) => !said.has(x)).length - h.concepts.filter((x) => said.has(x)).length;
+      if (extraHead > 2) s *= Math.pow(T.headExtra, extraHead - 2);
     }
+    if (whatIs && d.kind === "about") { s *= T.whatAbout; }
+    if (compare && /^which\b/i.test(d.heading)) { s *= T.compareWhich; why.push("which-is-which"); }
     // "Where is X": the topic's first sections say where it lives and what it holds.
-    if (opts.intent === "whereis") s *= d.order <= 1 ? 1.4 : d.kind === "notes" ? 0.7 : 1;
+    if (opts.intent === "whereis") s *= d.order <= 1 ? T.whereFirst : d.kind === "notes" ? T.whereNotes : 1;
     // A button IDA offered ("Disconnect a social channel"): the label says which section it is.
-    const lab = normalize(d.label);
-    if (lab === exactLabel) { s *= 4; why.push("label"); }
+    const lab = labelOf(d);
+    if (lab === exactLabel) { s *= T.label; why.push("label"); }
     // The question says the section's job in its words ("how do I switch business"): a strong sign.
-    else if (lab.split(" ").length >= 2 && ` ${normalize(q.raw)} `.includes(` ${lab} `)) { s *= 1.8; why.push("label-in-question"); }
+    else if (lab.includes(" ") && rawLine.includes(` ${lab} `)) { s *= T.labelInQuestion; why.push("label-in-question"); }
     hits.push({ doc: d, score: s, why });
   }
   hits.sort((a, b) => b.score - a.score || a.doc.id.localeCompare(b.doc.id));
@@ -343,8 +457,39 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
 
 // -- 5. decide ------------------------------------------------------------------------------
 
-export const MIN_SCORE = 6;
-export const CLOSE = 0.9;
+/**
+ * The decision's numbers (17 Nov 2026), read off the tuned split of the code-written bank (never the held-out third):
+ * how often the top section is the right one, by how close the runner-up scores (labels checked by a blind judge).
+ *   runner-up at 97%+ of the top: top right 47%, runner-up right 24%      94%: 49% / 25%      90%: 61% / 22%
+ *   85%: 74% / 14%      80%: 71% / 16%      70%: 86% / 8%      50%: 93% / 4%      under 50%: 99%
+ * So a runner-up at 94% or more of the top is "genuinely close": the top section is then right less than half the time,
+ * and IDA asks "Do you mean X or Y?" (two sections of one How To included: "connect a bank" or "reconnect a bank that
+ * stopped syncing" is a real question). Below that she answers. On the tuned split: 0.94 gives 63% answered right, 11%
+ * asked with the right one offered, 11% answered wrong; never asking gives 71% right and 18% wrong; asking from 0.90
+ * gives 58% right, 18% asked, 8% wrong. A top score under MIN_SCORE (nothing in the How Tos shares the question's
+ * words: "how do I fly to mars") was right a quarter of the time: one question back, never steps.
+ */
+export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6 });
+export type Decide = { -readonly [K in keyof typeof DECIDE_DEFAULT]: number };
+let D: Decide = { ...DECIDE_DEFAULT };
+/** For the measurements and the mutation tests: decide with other numbers (null = the measured ones). */
+export function setDecide(p: Partial<Decide> | null): void { D = { ...DECIDE_DEFAULT, ...(p || {}) }; }
+export const MIN_SCORE = DECIDE_DEFAULT.minScore;
+export const CLOSE = DECIDE_DEFAULT.close;
+
+/**
+ * The jobs a different heading can never stand in for: asked to DISCONNECT, CLOSE, BUY, SCHEDULE or REFUND, a section
+ * whose heading names another job is not the answer. Measured on the tuned split: for these, when the top section's
+ * heading named a different job it was wrong 58% to 100% of the time; for the other verbs ("add", "change", "send",
+ * "set up" ...) the top section was right more often than not (owners say "add" for connect, "set" for change), and
+ * the old guard, which fired for every verb, threw away 238 right answers out of 393.
+ */
+export const STRICT_ACTIONS: ReadonlySet<string> = new Set(["disconnect", "close", "buy", "schedule", "refund"]);
+/** The connection jobs: a heading that names only these is about a connection and nothing else. */
+export const CONNECTION_ACTIONS: ReadonlySet<string> = new Set(["connect", "disconnect", "reconnect"]);
+let strictGuard = true;
+/** For the mutation test: the guard switched off. */
+export function setStrictGuard(on: boolean): void { strictGuard = on; }
 
 /** Does a hit match the question's action / object (the "why" the retriever wrote)? */
 const actsMatch = (h: Hit) => h.why.some((w) => w.startsWith("action:") || w.startsWith("family:"));
@@ -459,17 +604,31 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
 
   const hits = retrieve(q, corpus, { intent: it.intent, limit: 8 });
   const top = hits[0];
-  const second = hits.slice(1).find((h) => !sameJob(h.doc, top.doc));
+  // The runner-up: another job, and never a troubleshooting section (those are reached by saying something is wrong;
+  // "Do you mean change a post's category, or troubleshooting post categories?" is not a question to ask a how-to).
+  const second = hits.slice(1).find((h) => !sameJob(h.doc, top.doc) && h.doc.kind !== "trouble");
   const confidence = top ? (second ? 1 - second.score / top.score : 1) : 0;
   const meta: BasicMeta = { objects: remember(q, top?.doc || null), action: q.actions[0] ?? null, section: top?.doc.id || null };
 
-  // THE GUARD: a section whose heading names a different job is never passed off as the answer
-  // ("export my LinkedIn posts" is not "connect your LinkedIn company page").
+  // THE GUARD: asked for one of the strict jobs (STRICT_ACTIONS), a section whose heading names a different job is
+  // never passed off as the answer ("disconnect my bank" is not "connect a bank or card"). And a section whose heading
+  // is only about a CONNECTION (connect, disconnect, reconnect) never answers another job ("export my LinkedIn posts"
+  // and "pick which LinkedIn page it posts to" are not "connect your LinkedIn company page").
   const asked = q.actions.find((a) => a !== "find") || null;
-  const conflict = !!(top && asked && top.doc.actions.length && !actsMatch(top) && !top.why.includes("label"));
-  if (!top || conflict || (top.score < MIN_SCORE && !top.why.includes("label-in-question"))) {
+  const connectionOnly = !!top && top.doc.actions.length > 0 && top.doc.actions.every((a) => CONNECTION_ACTIONS.has(a));
+  const conflict = !!(strictGuard && top && asked && top.doc.actions.length && !actsMatch(top) && !top.why.includes("label")
+    && (STRICT_ACTIONS.has(asked) || (connectionOnly && !CONNECTION_ACTIONS.has(asked))));
+  if (conflict) {
+    // The best section that DOES name the job, when it is in reach of the top one: that is the answer.
+    const alt = hits.find((h) => actsMatch(h));
+    if (alt && alt.score >= top.score * D.strictAlt && alt.score >= D.minScore) return answerOf(alt.doc, q, { ...meta, section: alt.doc.id }, 1 - alt.score / top.score, top.doc);
+  }
+  if (!top || conflict || (top.score < D.minScore && !top.why.includes("label-in-question") && !top.why.includes("label"))) {
     // Nothing clear. A thing named: the jobs IDA knows for it. Nothing named: one question back.
-    const known = q.objects.length ? corpus.docs.filter((d) => d.kind === "steps" && d.objects.some((x) => q.objects.includes(x))).slice(0, 4) : [];
+    // The jobs offered are the best matches that are about the thing named (17 Nov 2026: they used to be the first four
+    // sections in the How To files that named it, so "contacts" offered the agency pages), then any others.
+    const about = (d: SectionDoc) => d.kind === "steps" && d.objects.some((x) => q.objects.includes(x));
+    const known = q.objects.length ? [...new Set([...hits.map((h) => h.doc).filter(about), ...corpus.docs.filter(about)])].slice(0, 4) : [];
     if (known.length >= 2) {
       const name = CONCEPT_BY_ID.get(q.objects[0])?.label || q.objects[0];
       return { kind: "choose", options: known, text: `What would you like to do with ${name}?`, suggestions: known.map((d) => d.label), meta, confidence: 0 };
@@ -484,8 +643,9 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
   }
   // Two good sections about different jobs: ask which.
   // Not when the top one names the asked job and the other doesn't, and not two parts of one How To.
-  const genuinelyTwo = second && second.doc.topicId !== top.doc.topicId && !(actsMatch(top) && !actsMatch(second)) && !(objMatch(top) && !objMatch(second));
-  if (second && genuinelyTwo && second.score >= top.score * CLOSE && second.score >= MIN_SCORE && !q.followUp && !top.why.includes("label")) {
+  const genuinelyTwo = second && (D.sameTopic || second.doc.topicId !== top.doc.topicId)
+    && !(D.entityExclusions && ((actsMatch(top) && !actsMatch(second)) || (objMatch(top) && !objMatch(second))));
+  if (second && genuinelyTwo && second.score >= top.score * D.close && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question")) {
     const options = [top.doc, second.doc];
     return { kind: "choose", options, text: `Do you mean ${lower(top.doc.label)}, or ${lower(second.doc.label)}?`, suggestions: options.map((d) => d.label), meta, confidence };
   }
@@ -521,5 +681,5 @@ export function triedSteps(turns: readonly Turn[], area: string, corpus: Corpus 
  * calls it when it opens, at an idle moment.
  */
 export function warmIdaBasic(): void {
-  try { semanticSpace(buildCorpus()); } catch { /* the first question builds it instead */ }
+  try { const corpus = buildCorpus(); if (T.semantic > 0) semanticSpace(corpus); } catch { /* the first question builds it instead */ }
 }

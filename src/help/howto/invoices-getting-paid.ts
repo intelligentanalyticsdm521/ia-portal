@@ -49,6 +49,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Create and send an invoice",
+      asks: ["how do I send an invoice", "how do I bill a customer", "invoice a customer for a job"],
       steps: [
         "Open Invoicing & Administration → Billing → Invoices and click + Create invoice.",
         "Keep Bill a customer and find the customer, or click From a completed job and pick the job.",

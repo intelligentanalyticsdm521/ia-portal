@@ -105,6 +105,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: write and schedule a social post",
+      asks: ["how do I schedule a social post", "post to facebook and linkedin at the same time", "write a post for my social channels"],
       steps: [
         "Open Digital Presence → Creative Studio → Social Hub.",
         "Press + New post. The post builder opens.",

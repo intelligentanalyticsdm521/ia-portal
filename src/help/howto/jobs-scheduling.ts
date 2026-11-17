@@ -60,6 +60,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Assign a worker",
+      asks: ["assign a job to a worker", "put a worker on a job"],
       steps: [
         "In the open job, click the Workers & Time tab.",
         "Click + Add worker and pick the person under Assign a worker.",
@@ -77,6 +78,7 @@ export const TOPIC: HelpTopic = {
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
     {
       heading: "Steps: add a worker",
+      asks: ["how do I add a technician", "add a crew member", "where are my workers"],
       steps: [
         "Open Invoicing & Administration → Team → Workers.",
         "Press + Add worker. (To put yourself on the crew, press Add yourself as a crew member.)",

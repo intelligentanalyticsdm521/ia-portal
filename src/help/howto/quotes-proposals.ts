@@ -39,6 +39,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Make and send a quote",
+      asks: ["how do I make a quote", "send an estimate to a customer"],
       steps: [
         "Open Invoicing & Administration → Billing → Quotes & Proposals and click Create a quote.",
         "Keep Quote a customer and pick the customer, or click From an existing job and pick the job.",
@@ -66,6 +67,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Make and send a proposal",
+      asks: ["how do I make a proposal", "write a proposal for a customer"],
       steps: [
         "On Invoicing & Administration → Billing → Quotes & Proposals, click Create a proposal.",
         "Document Studio opens on the start screen every studio has: your saved proposal templates and the ready-made ones, each with its picture. Click the one closest to the job and press Load, or press Start from an empty page.",

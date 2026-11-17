@@ -64,6 +64,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: set your brand colors and fonts",
+      asks: ["change my brand colors", "change my brand fonts"],
       steps: [
         "Open Account menu (top right) → Business settings → Brand Identity, or Settings (the gear) → ARION → Brand kit (its Logo, colors & text tab).",
         "Under Logo, pick your logo and press Save logo.",

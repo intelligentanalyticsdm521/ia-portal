@@ -76,7 +76,7 @@ export function lemma(w: string): string {
   return lightStem(w);
 }
 
-interface PhraseRule { re: RegExp; token: string }
+interface PhraseRule { re: RegExp; token: string; first: string }
 let PHRASES: PhraseRule[] | null = null;
 
 /** The concept phrases, longest first (so "close my account" wins over "account"). */
@@ -88,6 +88,7 @@ function phraseRules(): PhraseRule[] {
   PHRASES = out.filter((x) => x.phrase).map(({ phrase, token }) => ({
     re: new RegExp(`(^| )${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?= |$)`, "g"),
     token,
+    first: phrase.split(" ")[0],
   }));
   return PHRASES;
 }
@@ -100,14 +101,53 @@ export function lemmaLine(text: string): string {
 /** The lemma line with every concept phrase replaced by its token (the words stay readable around them). */
 export function withConcepts(line: string): string {
   let t = ` ${line} `;
-  for (const p of phraseRules()) t = t.replace(p.re, `$1${p.token} `);
+  // Only the phrases whose first word is in the line are tried (17 Nov 2026: 1,100 phrases against every heading,
+  // step and question took 6 s to build the 800 sections). The order, longest phrase first, is unchanged.
+  const have = new Set(line.split(" "));
+  for (const p of phraseRules()) { if (!have.has(p.first)) continue; t = t.replace(p.re, `$1${p.token} `); }
   return t.replace(/\s+/g, " ").trim();
 }
 
-/** Every token of a text: concepts, then the content words' lemmas (stop words out). */
+/**
+ * Every token of a text: the concepts it names AND its content words' lemmas (stop words out).
+ *
+ * 17 Nov 2026 (D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER): a concept used to REPLACE its words, so "cold sending domain"
+ * was read as §send §website and "cold leads" as §lead: the words that told them apart were gone before the search
+ * began. The words now stay beside the concept ("domain" and §website), so a concept widens a match and never
+ * narrows one. Measured on the tuned split of the code-written bank: top-1 of the plain search 54.8% -> 62.6%.
+ */
 export function tokens(text: string, opts: { keepStop?: boolean } = {}): string[] {
-  const t = withConcepts(lemmaLine(text));
-  return t.split(" ").filter((w) => w && (opts.keepStop || !STOP.has(w)) && (w.length > 1 || /\d/.test(w)));
+  const line = lemmaLine(text);
+  const keep = (w: string) => !!w && (opts.keepStop || !STOP.has(w)) && (w.length > 1 || /\d/.test(w));
+  const concepts = withConcepts(line).split(" ").filter((w) => w.startsWith("§"));
+  return [...concepts, ...line.split(" ").filter(keep)];
+}
+
+/** A pair's mark: never a word, never a concept. */
+export const PAIR = "~";
+
+/**
+ * The pairs of neighboring content words ("~cold_send", "~send_domain", "~business_profile"): two words side by
+ * side say more than the two apart ("cold sender" is not "cold leads"; "business profile" is not "my profile").
+ * Counted at half a word's weight on both sides (corpus.ts PAIR_WEIGHT, engine.ts retrieve). Top-1 62.6% -> 65.2%.
+ */
+export function pairs(text: string): string[] {
+  return pairsOfLine(lemmaLine(text));
+}
+
+/** A text's tokens and pairs in one reading (the How To sections are read once each, 800 of them). */
+export function analyze(text: string): { tokens: string[]; pairs: string[] } {
+  const line = lemmaLine(text);
+  const keep = (w: string) => !!w && !STOP.has(w) && (w.length > 1 || /\d/.test(w));
+  const concepts = withConcepts(line).split(" ").filter((w) => w.startsWith("§"));
+  return { tokens: [...concepts, ...line.split(" ").filter(keep)], pairs: pairsOfLine(line) };
+}
+
+function pairsOfLine(line: string): string[] {
+  const w = line.split(" ").filter((x) => x && !STOP.has(x) && (x.length > 1 || /\d/.test(x)));
+  const out: string[] = [];
+  for (let i = 0; i + 1 < w.length; i++) out.push(`${PAIR}${w[i]}_${w[i + 1]}`);
+  return out;
 }
 
 /** The concept tokens in a text ("§linkedin", "§disconnect"). */
