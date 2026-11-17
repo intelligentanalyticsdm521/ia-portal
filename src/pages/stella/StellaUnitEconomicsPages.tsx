@@ -23,6 +23,8 @@ import {
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { DataTable, EmptyState, Button, type Column } from "../../components/oliver/ui";
 import { StellaShell, StellaTabs, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
+import { ProfitPlanLine } from "../../components/insights/ProfitPlanLine";
+import { PP_WORDS } from "../../lib/profitPlan";
 
 // ── Margin color coding (design pass): teal positive / coral negative ────────
 const MARGIN_TEAL = "#0D9488";
@@ -871,6 +873,9 @@ export function StellaMarginsPage() {
           </span>
         )}
       </div>
+
+      {/* IDA Ultra's Profit Analyst (17 Nov 2026, question 7): one line saying what Margins counts; Ultra gets the link. */}
+      <ProfitPlanLine where="margins" line={PP_WORDS.marginsLine} color={STELLA_RASPBERRY} border={STELLA_PETAL} />
 
       {jobs.length === 0 ? (
         <EmptyState

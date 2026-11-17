@@ -42,6 +42,28 @@ import { STELLA_RASPBERRY, STELLA_PETAL } from "../stella/StellaShell";
 import { currentMonth } from "../stella/stellaReportExports";
 import { useSettledInput } from "../../hooks/useSettledInput";
 import { isCompleteMonth } from "../../lib/settledInput";
+import { useStellaApi } from "../../hooks/useStellaApi";
+import { IDA_MANAGERS_ENABLED } from "../../config/featureFlags";
+import { trendReport, type TrendPayload } from "../../lib/profitPlan";
+import type { DetailReport } from "../../analytics/detail";
+
+/**
+ * GET /profit-plan/trend as STELLA's report stella_profit_per_hour (Unit Economics > Profit per hour of work by
+ * kind of job), read once per visit; null unless the business has IDA Ultra (and VITE_IDA_MANAGERS is on).
+ */
+function useProfitTrendReport(): DetailReport | null {
+  const { get, ready } = useStellaApi();
+  const [r, setR] = useState<DetailReport | null>(null);
+  useEffect(() => {
+    if (!IDA_MANAGERS_ENABLED || !ready) return;
+    let gone = false;
+    get<TrendPayload>("/profit-plan/trend")
+      .then((t) => { if (!gone) setR(trendReport(t) as DetailReport | null); })
+      .catch(() => { if (!gone) setR(null); });
+    return () => { gone = true; };
+  }, [get, ready]);
+  return r;
+}
 
 /** The address as the BI pages read it (every product's Insights; the page parameters, siteId, month and basis, are kept). */
 function useBIAddress(product: BIProduct): BIAddress {
@@ -226,11 +248,14 @@ export function StellaIAInsights() {
   const basis: Basis = address.keep?.basis === "accrual" ? "accrual" : "cash";
   const state = useProductInsightsPayload("stella", { month, basis });
   const period = state.status === "ready" ? state.payload.period : undefined;
+  // Unit Economics' first section: the Profit Analyst's profit per hour of work by kind of job (Ultra only, 17 Nov 2026).
+  const profitTrend = useProfitTrendReport();
   // The statements' monthly series are STELLA's numbers on the BI page (withReportDataPoints); nothing is scored.
   const data = useMemo(() => {
-    const d = stellaData(state.payload?.detail);
+    const detail = profitTrend ? { ...(state.payload?.detail || {}), [profitTrend.id]: profitTrend } : state.payload?.detail;
+    const d = stellaData(detail);
     return { ...d, model: withReportDataPoints(d.model) };
-  }, [state.payload]);
+  }, [state.payload, profitTrend]);
 
   const setPeriod = (m: string, b: Basis) => {
     const q = new URLSearchParams(search);

@@ -1,3 +1,4 @@
+import { MANAGER_NAMES } from "../managerNames";
 // idaBasic/areas.ts - the troubleshooting areas: which How To section holds each
 // area's "what to try, in order", what live state goes with it, and the words for
 // the support ticket (Brandon, 16 Nov 2026: "we would suggest a disconnect and
@@ -51,6 +52,8 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   // 16 Nov 2026 (IDA Learning, one switch, on by default; the warning before work goes automatic).
   learning: { key: "learning", label: "IDA Learning", section: "ida-learning#troubleshooting-i-m-having-problems-with-ida-learning" },
   automatic: { key: "automatic", label: "turning on automatic", section: "agents-playbook-needs-you#troubleshooting-i-m-having-problems-turning-on-automatic" },
+  // 17 Nov 2026: IDA Ultra's Profit Analyst, "I'm having problems with my profit plan".
+  profitplan: { key: "profitplan", label: `your ${MANAGER_NAMES.stella.plan}`, section: `profit-plan#troubleshooting-i-m-having-problems-with-my-${MANAGER_NAMES.stella.plan.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` },
 });
 
 /** A product named without a thing: the area its troubles usually are. */

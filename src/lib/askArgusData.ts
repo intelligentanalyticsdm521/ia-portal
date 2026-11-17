@@ -152,6 +152,8 @@ export interface DataSources {
   oliverGet?: (<T = unknown>(path: string) => Promise<T>) | null;
   /** The last 30 days' failed social posts, as "LinkedIn: token_expired" (for a support ticket, never on screen). */
   recentSocialErrors?: (() => Promise<string[]>) | null;
+  /** IDA Ultra's Profit plan (oliver-api GET /profit-plan), for "what's my profit per hour on <kind of job>"; null when it can't be read here. */
+  profitPlan?: (() => Promise<import("./profitPlan").ProfitPayload>) | null;
   /** Google Business Profile: connected, and whether an agency connects it for this business (hooks/useGoogleBusinessReader.ts); null when it can't be read here. */
   googleBusiness?: (() => Promise<GoogleBusinessState>) | null;
   now?: number;

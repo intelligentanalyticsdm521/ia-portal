@@ -8,7 +8,8 @@
 //   ARION > Insights > <ARION's plan>     arion_ia_insights_presence_plan
 //   SPARK > Insights > <SPARK's plan>     spark_ia_insights_growth_plan
 //   OLIVER > Insights > <OLIVER's plan>   oliver_ia_insights_office_plan
-//   STELLA > Insights > <STELLA's plan>   stella_ia_insights_books_plan (coming soon)
+//   STELLA > Insights > <STELLA's plan>   stella_ia_insights_books_plan (IDA Ultra's Profit Analyst engine: its own page,
+//                                         pages/stella/ProfitPlanPage; the Team role stays soon)
 // RE-GATED 17 Nov 2026 (Brandon: the managers are IDA Ultra only, the four move together): each page key is a
 // catalog row platform-api decides by the IDA level Ultra (lib/idaTier.js IDA_GATED_FEATURES), so the menu's
 // lock and PlanWall judge it like any page ("IDA Ultra"): no tier is written here. The names and plan titles
@@ -42,7 +43,8 @@ export const MANAGERS: ReadonlyArray<ManagerDef> = Object.freeze([
   { kind: "arion", role: "arion.manager", agent: "arion", feature: "arion_manager", page: "arion_ia_insights_presence_plan", name: N.arion.name, plan: N.arion.plan, area: "digital presence", starter: "Plan my digital presence", howTo: "Let IDA manage your digital presence", path: ["Digital Presence", "Insights", N.arion.plan], state: "live" },
   { kind: "spark", role: "spark.manager", agent: "spark", feature: "spark_manager", page: "spark_ia_insights_growth_plan", name: N.spark.name, plan: N.spark.plan, area: "growth", starter: "Plan my growth", howTo: "Let IDA manage your growth", path: ["CRM & Marketing", "Insights", N.spark.plan], state: "live" },
   { kind: "oliver", role: "oliver.manager", agent: "oliver", feature: "oliver_manager", page: "oliver_ia_insights_office_plan", name: N.oliver.name, plan: N.oliver.plan, area: "office", starter: "Plan my office week", howTo: "Let IDA manage your office", path: ["Invoicing & Administration", "Insights", N.oliver.plan], state: "live" },
-  // STELLA's manager is IDA Ultra's Profit Analyst (approved 17 Nov 2026); its page is not on this line, so it stays soon.
+  // STELLA's manager does IDA Ultra's Profit Analyst work (approved 17 Nov 2026): its plan page is pages/stella/ProfitPlanPage
+  // (review/1125); the Team role stays soon (platform 201/205 keep it planned).
   { kind: "stella", role: "stella.manager", agent: "stella", feature: "stella_manager", page: "stella_ia_insights_books_plan", name: N.stella.name, plan: N.stella.plan, area: "profit", starter: "Plan my profit", howTo: "Let IDA manage your profit", path: ["Ledger & Reporting", "Insights", N.stella.plan], state: "soon" },
 ] as ManagerDef[]);
 

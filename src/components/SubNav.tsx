@@ -991,7 +991,11 @@ const STELLA_NAV: SubNavConfig = {
         { key: "stella_ia_insights_trends", label: "Overview", route: "/app/services/stella_ia_insights_trends", activeRoutes: ["/app/services/stella_ia_insights_intelligence"] },
         { key: "stella_ia_insights_trends", id: "stella_insights_trends_view", label: "Trends", route: "/app/services/stella_ia_insights_trends?g=trends" },
         { key: "stella_ia_insights_intelligence", label: "Intelligence", route: "/app/services/stella_ia_insights_intelligence", merged: true },
-        // IDA as your manager (question 11): STELLA's plan row (the Profit Analyst's) is not on this line (its page is routed already).
+        // IDA Ultra's Profit Analyst (approved by Brandon 17 Nov 2026, MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17, question 2):
+        // STELLA's plan page, in place of the planned row of 191 and on its catalog key, like the other three managers'
+        // plan rows (its catalog row locks it; until oliver-api's switch is on the page says it is not switched on yet).
+        // review/1125 (18 Nov 2026): its label is the one table's (src/lib/managerNames.ts), not a copy typed on its branch.
+        { key: "stella_ia_insights_books_plan", label: MANAGER_NAMES.stella.plan, route: "/app/services/stella_ia_insights_books_plan" },
         { key: "stella_ledger_reports", label: "Reports", route: "/app/services/stella_ledger_reports" },
       ],
     },

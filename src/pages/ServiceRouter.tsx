@@ -374,6 +374,8 @@ const StellaPeriodClosePage = lazyNamed(() => import('./stella/StellaLedgerShell
 // two-tab Allocations page.
 const StellaAllocationsPage = lazyNamed(() => import('./stella/StellaUnitEconomicsPages'), 'StellaAllocationsPage');
 const StellaMarginsPage = lazyNamed(() => import('./stella/StellaUnitEconomicsPages'), 'StellaMarginsPage');
+// IDA Ultra's Profit Analyst (approved 17 Nov 2026, MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17): Insights > Profit plan.
+const ProfitPlanPage = lazyNamed(() => import('./stella/ProfitPlanPage'), 'ProfitPlanPage');
 const StellaReconciliationPage = lazyNamed(() => import('./stella/StellaUnitEconomicsPages'), 'StellaReconciliationPage');
 const OliverRescheduleRequestsPage = lazyNamed(() => import('./oliver/OliverRescheduleRequestsPage'), 'OliverRescheduleRequestsPage');
 const OliverQuoteOptionsPage = lazyNamed(() => import('./oliver/OliverQuoteOptionsPage'), 'OliverQuoteOptionsPage');
@@ -816,7 +818,8 @@ function ServiceRouterInner() {
       case 'stella_ia_insights_trends': stellaPage = <StellaIAInsights />; break;
       case 'stella_ia_insights_intelligence':
         stellaPage = <StellaComingSoonPage service={service} minTier={features?.[service.key]?.min_tier ?? null} />; break;
-      case 'stella_ia_insights_books_plan': stellaPage = <ManagerPlanPage m={managerOfPage(serviceKey)!} />; break;
+      // The planned Books plan row is the Profit plan (IDA Ultra's Profit Analyst, approved 17 Nov 2026): same key.
+      case 'stella_ia_insights_books_plan': stellaPage = <ProfitPlanPage />; break;
 
       // Tags — the one Database Manager page left (22 Oct 2026). The others are
       // deleted or moved to STELLA Accounting; their addresses redirect above

@@ -61,11 +61,13 @@ test("the switch: VITE_IDA_MANAGERS off by default; each Insights menu has its p
   assert.equal(idaManagersFlag({}), false);
   assert.equal(idaManagersFlag({ VITE_IDA_MANAGERS: "1" }), true);
   const nav = read("src/components/SubNav.tsx");
-  // STELLA's plan row is not on this line (question 11); its page is routed already. The labels are the table's.
-  for (const m of MANAGERS.filter((x) => x.state === "live")) assert.ok(nav.includes(`{ key: "${m.page}", label: MANAGER_NAMES.${m.kind}.plan, route: "/app/services/${m.page}" }`), `${m.page} row`);
-  assert.ok(!nav.includes(`{ key: "stella_ia_insights_books_plan"`), "no STELLA row before its agent");
+  // review/1125 (18 Nov 2026): STELLA's row is the Profit Analyst's page (approved 17 Nov 2026) on the Books plan's key.
+  // Every label is the one table's (src/lib/managerNames.ts).
+  for (const m of MANAGERS) assert.ok(nav.includes(`{ key: "${m.page}", label: MANAGER_NAMES.${m.kind}.plan, route: "/app/services/${m.page}" }`), `${m.page} row`);
+  assert.ok(!/label: "Profit plan"/.test(nav), "no copy of STELLA's plan name");
   const router = read("src/pages/ServiceRouter.tsx");
-  for (const m of MANAGERS) assert.match(router, new RegExp(`case '${m.page}': [a-z]+Page = <ManagerPlanPage`), `${m.page} has its page`);
+  for (const m of MANAGERS.filter((x) => x.kind !== "stella")) assert.match(router, new RegExp(`case '${m.page}': [a-z]+Page = <ManagerPlanPage`), `${m.page} has its page`);
+  assert.match(router, /case 'stella_ia_insights_books_plan': stellaPage = <ProfitPlanPage \/>;/, "the Profit plan has its page");
 });
 
 test("Gate D parity: every role and menu row is as before; the manager's card is first once the server has its role, never before (M3)", () => {
