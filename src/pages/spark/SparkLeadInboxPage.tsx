@@ -69,7 +69,7 @@ import { RowActions } from "../../components/mobile/Sheet";
 // the Fit column, the Fit chips, the Fit sort and Check fit (picked rows and the row menu).
 import {
   type FitCounts, type FitCheckMeta, type FitFilter, type FitBulkChunkResult,
-  FIT_FILTERS, fitChipLabel, fitQueryValue, fitPill, fitTip, bulkCostLine, chunkIds,
+  FIT_FILTERS, fitChipLabel, fitQueryValue, fitPill, listFitVerdict, fitTip, bulkCostLine, chunkIds,
   bulkResultLine, singleResultLine, canCheckFit, FIT_PAYER,
 } from "../../lib/leadFit";
 
@@ -1395,9 +1395,9 @@ function LeadInboxTab() {
                         </span>
                       )}
                     </div>
-                    {showIntel && fitPill(l.fit_verdict) && (
-                      <span title={fitTip(l.fit_json) || undefined} data-lead-fit-pill className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${fitPill(l.fit_verdict)!.className}`}>
-                        {fitPill(l.fit_verdict)!.label}
+                    {showIntel && fitPill(listFitVerdict(l)) && (
+                      <span title={fitTip(l.fit_json) || undefined} data-lead-fit-pill className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${fitPill(listFitVerdict(l))!.className}`}>
+                        {fitPill(listFitVerdict(l))!.label}
                       </span>
                     )}
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
@@ -1570,13 +1570,13 @@ function LeadInboxTab() {
                   {/* 18 Nov 2026 — the Fit pill; hover = the reasons. Nothing for a homeowner or a lead with no website. */}
                   {showIntel && (
                     <td className="px-4 py-3 whitespace-nowrap" data-lead-fit-cell>
-                      {fitPill(l.fit_verdict) ? (
+                      {fitPill(listFitVerdict(l)) ? (
                         <span
                           title={fitTip(l.fit_json) || undefined}
                           data-lead-fit-pill
-                          className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${fitPill(l.fit_verdict)!.className}`}
+                          className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${fitPill(listFitVerdict(l))!.className}`}
                         >
-                          {fitPill(l.fit_verdict)!.label}
+                          {fitPill(listFitVerdict(l))!.label}
                         </span>
                       ) : null}
                     </td>

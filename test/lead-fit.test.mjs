@@ -15,6 +15,7 @@
 //   M4 chunkIds: 50 a call (FIT_BULK_CHUNK = 50) -> "the bulk check sends 25 ids a call" RED
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import * as fit from "../src/lib/leadFit.ts";
 import * as calls from "../src/lib/callList.ts";
 
@@ -239,4 +240,18 @@ test("the Fit All chip counts every lead the list shows (the server's all), not 
   assert.equal(fit.fitChipLabel("all", counts), "All (250)");
   assert.equal(fit.fitChipCount({ strong: 1, maybe: 2, not_a_fit: 3, not_checked: 4 }, "all"), 10, "an older server: the four added up");
   assert.equal(fit.fitChipCount(null, "all"), null);
+});
+
+// D-LEAD-FIT-PILL-BLANK-NEVER-CHECKED (walk 17 Nov 2026): the "Not checked (240)" chip counted 240 leads and the
+// list under it showed an empty Fit cell on 239 of them. A business lead with a website that the check has never
+// reached shows the Not checked pill, the same rule LUMEN counts and filters by; no website or a homeowner stays empty.
+test("a never-checked business lead with a website shows Not checked, like the chip counts it", () => {
+  assert.equal(fit.listFitVerdict({ fit_verdict: null, domain: "b9-mvii8rl4.example", kind: null }), "not_checked");
+  assert.equal(fit.listFitVerdict({ fit_verdict: null, domain: "b9-mvii8rl4.example", kind: "business" }), "not_checked");
+  assert.equal(fit.listFitVerdict({ fit_verdict: "strong", domain: "a.example", kind: null }), "strong", "a stored verdict wins");
+  assert.equal(fit.listFitVerdict({ fit_verdict: null, domain: "", kind: null }), null, "no website: nothing");
+  assert.equal(fit.listFitVerdict({ fit_verdict: null, domain: "a.example", kind: "person" }), null, "a homeowner: nothing");
+  const page = readFileSync(new URL("../src/pages/spark/SparkLeadInboxPage.tsx", import.meta.url), "utf8");
+  assert.equal((page.match(/fitPill\(l\.fit_verdict\)/g) || []).length, 0, "the list never draws the pill from the stored verdict alone");
+  assert.ok((page.match(/fitPill\(listFitVerdict\(l\)\)/g) || []).length >= 2, "the table and the phone card both use the list verdict");
 });

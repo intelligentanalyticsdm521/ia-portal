@@ -215,6 +215,14 @@ export function canCheckFit(l: FitLeadFields): boolean {
   return !isHomeownerLead(l) && String(l.domain ?? "").trim() !== "";
 }
 
+/** The verdict a list row shows: the stored one, else Not checked for a business lead with a website the check
+ * has never reached (LUMEN counts and filters it as Not checked), else nothing (D-LEAD-FIT-PILL-BLANK-NEVER-CHECKED). */
+export function listFitVerdict(l: FitLeadFields & { fit_verdict?: string | null }): FitVerdict | null {
+  const v = verdictOf(l.fit_verdict);
+  if (v) return v;
+  return canCheckFit(l) ? "not_checked" : null;
+}
+
 // ── The footer and the cost words ──────────────────────────────────────────
 
 /** "about $0.13": the cost of n deeper reads at the server's per-lead estimate, 2 decimals. */
