@@ -86,7 +86,7 @@ export const TOPIC: HelpTopic = {
       heading: "Users (OLIVER)",
       text: [
         "OLIVER Free and Standard include 1 user, Pro 5 and Business 10; on Standard and up you can add extra users on Plan & Pricing. This limit is switched on from 1 January 2027.",
-        "Near the number an orange note on Team says \"You are using 4 of the 5 users your Pro plan includes. Add an extra user on Plan & Pricing, or upgrade for more.\" At the number, Add worker shows the red box in the drawer with Add an extra user and See OLIVER plans, and what you typed stays. Nobody already on the team is switched off.",
+        "Near the number an orange note on Team says \"You are using 4 of the 5 users your Pro plan includes. Add an extra user on Plan & Pricing, or upgrade for more.\" At the number, Add worker shows the red box in the drawer with Add an extra user and See OLIVER plans, and what you typed stays. Nobody already on the team is switched off. On Free the red box says \"Your Free plan allows 1 user. Upgrade to a paid plan to add more.\" with one button, See OLIVER plans, which names Standard and its price, then the price of each extra user.",
       ],
       steps: [
         "Go to Invoicing & Administration → Team → Workers and press + Add worker.",
