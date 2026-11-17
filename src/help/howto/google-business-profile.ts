@@ -79,5 +79,29 @@ export const TOPIC: HelpTopic = {
         "If Business Profile says it is waiting on Google, there is nothing for you to do: your listing shows as soon as Google lets it be read again.",
       ],
     },
+    // 17 Nov 2026 (the bank written from the screens): words read from src/pages/settings/TenantSettings.tsx (the Google
+    // Business Profile card: Select Business, Reconnect, Disconnect) and src/arion/pages/business/*.tsx.
+    {
+      heading: "Steps: disconnect your Google Business Profile",
+      asks: ["how do I disconnect google business profile", "how do I unlink my google listing", "how do I remove google business from my account"],
+      steps: [
+        "Open Account menu (top right) → Business settings → Connected Accounts and find the Google Business Profile card.",
+        "Press Disconnect. It asks Disconnect Google Business Profile? and says that to use it again you press Connect and sign in with Google. Press OK.",
+        "The card says Not connected. Your reviews, numbers and Google posts stop showing in the Portal. Nothing is changed or deleted on Google: your listing stays live there.",
+        "To remove the access on Google's side too, remove the app under Third-party connections in your Google Account (myaccount.google.com/connections).",
+        "To connect it again, press Connect on the same card and sign in with the Google account that owns or manages the listing.",
+      ],
+    },
+    {
+      heading: "Steps: reconnect Google or pick a different listing",
+      asks: ["how do I reconnect google business profile", "the wrong business shows on my google profile page", "how do I switch to a different google listing"],
+      steps: [
+        "Open Account menu (top right) → Business settings → Connected Accounts and find the Google Business Profile card.",
+        "To show a different listing from the same Google account, press Select Business and pick the listing this website shows.",
+        "When a page says Google Business Profile: Reconnect Needed, Google wants you to sign in again: press Reconnect on the card and sign in. Reconnect is also how you change to a different Google account.",
+        "Digital Presence → Business Profile → Overview has the same choice: Choose your business listing lists the listings on your Google account, and Use this listing picks one.",
+        "If a page says Google Business Profile: waiting on Google, there is nothing to do: your listing shows again when Google lets it be read.",
+      ],
+    },
   ],
 };

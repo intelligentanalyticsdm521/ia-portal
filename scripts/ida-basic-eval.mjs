@@ -14,7 +14,9 @@ import { basicRoute } from "../src/lib/idaBasic/route.ts";
 import { intentOf, setSemanticWeight, SEMANTIC_DEFAULT } from "../src/lib/idaBasic/engine.ts";
 import { semanticSpace } from "../src/lib/idaBasic/semantic.ts";
 import { buildCorpus } from "../src/lib/idaBasic/corpus.ts";
-import { loadBank } from "./train-ida-basic.mjs";
+import { loadBank, equivalents } from "./train-ida-basic.mjs";
+
+const EQUIV = equivalents();
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const INDEX = JSON.parse(readFileSync(path.join(ROOT, "src", "help", "helpIndex.json"), "utf8"));
@@ -34,18 +36,27 @@ export function grade(item, deps = { index: INDEX, features: null, flowNames: []
   const options = res && res.kind === "choose" ? res.options.map((d) => d.id) : [];
   // "Where is X" asks for a place: any section of the right How To gives its path and its Open button.
   const topicOf = (id) => String(id || "").split("#")[0];
-  let ok = got === item.expect || (item.intent === "whereis" && item.expect.includes("#") && res?.kind === "answer" && topicOf(got) === topicOf(item.expect));
+  // The answers that are right: the expected one, the ones written beside it (`also`), and a section that gives the same
+  // answer (ida-basic-equivalents.json). The code-written bank (`strict`) is graded on the exact section, "where is" too.
+  const right = new Set([item.expect, ...(item.also || [])]);
+  for (const id of [...right]) for (const e of EQUIV.get(id) || []) right.add(e);
+  let ok = right.has(got) || (!item.strict && item.intent === "whereis" && item.expect.includes("#") && res?.kind === "answer" && topicOf(got) === topicOf(item.expect));
   if (ok && item.step && res?.kind === "trouble") ok = res.step === item.step && !res.ticket;
   if (ok && item.ticket) ok = res?.kind === "trouble" && res.ticket === true && r.message.basic?.ticket != null;
   // A "Do you mean" that offers the right section counts as a disambiguation, not a hit.
-  const disambiguated = got === "choose" && options.includes(item.expect);
-  return { q: item.q, expect: item.expect, got, ok, disambiguated, options, split: item.split, route: r };
+  const disambiguated = got === "choose" && options.some((o) => right.has(o));
+  return { q: item.q, expect: item.expect, got, ok, disambiguated, options, split: item.split, bank: item.bank, route: r };
 }
 
 export function evaluate(deps) {
   const bank = loadBank();
   const rows = bank.map((b) => grade(b, deps));
   const acc = (xs) => (xs.length ? xs.filter((x) => x.ok).length / xs.length : 1);
+  const part = (xs) => {
+    const t = xs.filter((x) => x.split === "test");
+    const tr = xs.filter((x) => x.split !== "test");
+    return { total: xs.length, top1: acc(xs), train: tr.length, top1Train: acc(tr), heldOut: t.length, top1HeldOut: acc(t), choose: xs.filter((x) => x.got === "choose").length, chooseRight: xs.filter((x) => x.disambiguated).length };
+  };
   const test = rows.filter((x) => x.split === "test");
   const intentTest = bank.filter((b) => b.split === "test");
   const intentHits = intentTest.filter((b) => {
@@ -61,7 +72,11 @@ export function evaluate(deps) {
     disambiguation: rows.filter((x) => x.got === "choose").length / rows.length,
     disambiguatedRight: rows.filter((x) => x.disambiguated).length,
     intentHeldOut: intentTest.length ? intentHits / intentTest.length : 1,
-    misses: rows.filter((x) => !x.ok).map(({ q, expect, got, options, split }) => ({ q, expect, got, options, split })),
+    // The first bank (16 Nov, hand-tuned) and the bank written from the code (17 Nov), each with its held-out split.
+    first: part(rows.filter((x) => x.bank === "first")),
+    code: part(rows.filter((x) => x.bank !== "first")),
+    byBank: Object.fromEntries([...new Set(rows.map((x) => x.bank))].map((b) => [b, part(rows.filter((x) => x.bank === b))])),
+    misses: rows.filter((x) => !x.ok).map(({ q, expect, got, options, split, bank, disambiguated }) => ({ q, expect, got, options, split, bank, disambiguated })),
   };
 }
 
@@ -85,5 +100,11 @@ if (isMain) {
   if (process.argv.includes("--json")) { console.log(JSON.stringify({ ...r, msPerQuestion: ms }, null, 2)); process.exit(0); }
   const pct = (x) => `${(100 * x).toFixed(1)}%`;
   console.log(`questions ${r.total}; top-1 ${pct(r.top1)}; held-out top-1 ${pct(r.top1HeldOut)} (${r.heldOut}); intent held-out ${pct(r.intentHeldOut)}; "Do you mean" ${pct(r.disambiguation)}; ${ms.toFixed(1)} ms a question`);
-  for (const m of r.misses) console.log(`MISS [${m.split}] ${m.q}\n   want ${m.expect}\n   got  ${m.got}${m.options.length ? ` (${m.options.join(" | ")})` : ""}`);
+  for (const [name, p] of [["first bank (16 Nov)", r.first], ["bank from the code (17 Nov)", r.code], ...Object.entries(r.byBank).filter(([b]) => b !== "first")]) {
+    if (p.total) console.log(`  ${name}: ${p.total} questions, top-1 ${pct(p.top1)}; tuned split ${pct(p.top1Train)} (${p.train}); held-out ${pct(p.top1HeldOut)} (${p.heldOut}); "Do you mean" ${p.choose} (${p.chooseRight} offering a right one)`);
+  }
+  // The held-out misses are never read while tuning: by default only the first bank's and the tuned split's are listed.
+  const show = process.argv.includes("--misses") ? r.misses : r.misses.filter((m) => m.split !== "test" || m.bank === "first");
+  if (show.length < r.misses.length) console.log(`(${r.misses.length} misses; the ${r.misses.length - show.length} held-out ones of the code-written bank are listed only with --misses)`);
+  for (const m of show) console.log(`MISS [${m.split}] ${m.q}\n   want ${m.expect}\n   got  ${m.got}${m.options.length ? ` (${m.options.join(" | ")})` : ""}`);
 }

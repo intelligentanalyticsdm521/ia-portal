@@ -69,6 +69,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: change a page",
+      asks: ["change a page on my website", "edit a web page"],
       steps: [
         "Open Digital Presence → Website → Pages.",
         "To change a page, press Edit on its row. Website Studio opens on that page. To make a new page, press + New page (the steps are in New page, below).",
@@ -204,6 +205,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: New page",
+      asks: ["build a page on my website", "add a new page to my website"],
       steps: [
         "Open Digital Presence → Website → Pages and press + New page.",
         "Set up the page. Type the Page name: the Address, Search title and Search description fill in from it, from your page name and business name; change any of them. The Search title counts to 60 and the Search description to 160, and turn amber past that (the lengths Google shows); How it can look on Google shows the result. The first page of a new website is its home page, at /.",
@@ -282,6 +284,55 @@ export const TOPIC: HelpTopic = {
         "Open Digital Presence → Website → Pages, press Edit on a page, and click the picture or box you want to change. The panel on the right opens on Content.",
         "For one picture, click Choose Image and pick it from your library or upload a new one.",
         "For a gallery or a carousel, use Add Images and pick several pictures at once. Drag them to put them in order.",
+      ],
+    },
+    // 17 Nov 2026 (the bank written from the screens): the jobs owners ask for by name, each with its own steps.
+    // Words read from src/arion/sites/SitePublishBar.tsx, PlatformPages.tsx and src/arion/pages/website/WebsiteStaging.tsx.
+    {
+      heading: "Steps: publish your website",
+      asks: ["how do I make my changes go live", "how do I publish my site", "where is the publish button"],
+      steps: [
+        "Open Digital Presence → Website → Pages. The Publish card is at the top of the page.",
+        "Press Publish now. It sends your website (the pages built in Website Studio and your posts) to your live website. Only the files that changed are sent.",
+        "When it is done it says how many files were sent and how many were unchanged, and which version is live, with Open it to see it.",
+        "If it says There is nothing to publish yet, build a page in Website Studio first: press + New page.",
+        "While you are building in Staging, the same card reads Publish to staging and its Publish now button sends your changes to the staging address only. Push to production, on Digital Presence → Website → Staging, puts them on your live website.",
+        "Nothing you change in Website Studio is on your live website until you publish. To take a publish back, open Digital Presence → Website → Staging and press Restore beside an earlier one under Publish history.",
+      ],
+    },
+    {
+      heading: "Steps: delete, rename, duplicate or reorder a page, or set the home page",
+      asks: ["how do I delete a page from my website", "how do I rename a page", "how do I change which page is my home page"],
+      steps: [
+        "Open Digital Presence → Website → Pages and press Edit on any page. Website Studio opens.",
+        "Press Pages, next to the Page box at the top left. It lists every page of your website.",
+        "Rename changes the page's name: its address and every menu link and button that pointed to it follow. Duplicate makes a copy. Move up and Move down change the order.",
+        "Set as home makes that page the one that opens at your website's address.",
+        "Delete removes the page; it asks first. Deleted the wrong one? Press Versions (next to Save) and Restore the save from before.",
+        "Press Back, then Publish now on Digital Presence → Website → Pages, to send the change to your live website.",
+        "On a WordPress website not built in Website Studio, the Pages list has Move to Trash under Bulk actions, and a Trash list with Restore.",
+      ],
+    },
+    {
+      heading: "Steps: undo a change or go back to an earlier save in Website Studio (Versions)",
+      asks: ["how do I undo something in the website builder", "how do I get an older version of my page back", "where are my saved versions"],
+      steps: [
+        "For the change you just made, press Undo at the top of Website Studio (Redo brings it back), or Ctrl+Z.",
+        "For an earlier save, press Versions, next to Save. It lists your last saves, newest first: when, Saved or Autosave, how many pages and who. The last 30 are kept.",
+        "Press Restore on one to put your website's design back to how it was then. Current marks the one you have now, and the one you left stays in the list, so a restore can be undone too.",
+        "Versions is the design you are working on. What is on your live website changes only when you press Publish now; every publish is kept under Publish history on Digital Presence → Website → Staging, with its own Restore.",
+      ],
+    },
+    {
+      heading: "Steps: start staging over from your live website, and see what is in staging",
+      asks: ["how do I reset staging to match my live site", "how do I sync staging", "how do I know if staging is different from live"],
+      steps: [
+        "Open Digital Presence → Website → Staging. The card shows when staging was Created, when Production and Staging were each last updated, and Compared with production: it says when staging Has its own changes.",
+        "You are building in says Production or Staging. Switch to staging turns the banner orange (Building in Staging); Switch to production goes back to working on your live website's pages.",
+        "To throw away what is only in staging and start again from your live website, press the Sync production button (its label has an arrow pointing to staging). Copy production over staging? warns that staging becomes a copy of production and changes made only in staging are replaced. Press Copy production, or Cancel.",
+        "To put staging on your live website, press Push to production.",
+        "Publish history, lower on the page, has two lists, Production and Staging: each publish with its Version, When, What happened and Changes, and Restore to put an earlier one back.",
+        "If the page says See plans, staging is not on your plan: it comes with ARION Pro and Business.",
       ],
     },
   ],

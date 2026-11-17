@@ -37,6 +37,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Connect a bank or card",
+      asks: ["connect my bank", "link my credit card account", "where do I find my bank accounts"],
       steps: [
         "Open Settings (the gear) → STELLA → Bank and card accounts.",
         "Click Connect a bank or card. Your bank's own secure sign-in opens; sign in there. Your sign-in details go to your bank, never to STELLA.",
@@ -75,6 +76,7 @@ export const TOPIC: HelpTopic = {
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
     {
       heading: "Steps: disconnect a bank or card",
+      asks: ["remove a bank account", "unlink my bank"],
       steps: [
         "Open Settings (the gear) → STELLA → Bank and card accounts.",
         "Under Connected accounts, find the bank and press Disconnect. New lines stop coming in from it.",
@@ -90,6 +92,126 @@ export const TOPIC: HelpTopic = {
         "Check that the account's In your books switch is on: an account switched off brings nothing in.",
         "Missing a stretch of lines? Bring them in from a statement: Ledger & Reporting → Ledger → Inbox → + Record → Import a statement.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
+      ],
+    },
+    // 17 Nov 2026 (the bank written from the code): every control on Bank and card accounts and the Inbox.
+    // Words read from pages/stella/StellaBankPage.tsx, StripeMoneyCard.tsx, StellaLedgerInboxPage.tsx,
+    // InboxBulkBar.tsx, MatchPanel.tsx, matchWords.ts and TransactionDetailModal.tsx.
+    {
+      heading: "Steps: reconnect a bank or card that stopped syncing",
+      asks: ["how do I reconnect my bank", "my bank connection expired", "relink my bank account"],
+      steps: [
+        "Open Settings (the gear) → STELLA → Bank and card accounts.",
+        "Under Connected accounts, press Sync now on the bank first. If new lines come in, the link is fine.",
+        "There is no Reconnect button for a bank. To link it again, press Disconnect on that bank and confirm (Keep it connected backs out). Everything already in your books stays.",
+        "Press Connect a bank or card and sign in at your bank again. The accounts behind the login show after the first sync.",
+        "If the page says The bank sent you back, but the connection had expired, press Connect a bank or card and start again.",
+      ],
+    },
+    {
+      heading: "Steps: pull the latest bank lines now (Sync now)",
+      asks: ["how do I refresh my bank transactions", "re-sync my bank", "force a bank sync"],
+      steps: [
+        "Open Settings (the gear) → STELLA → Bank and card accounts.",
+        "Under Connected accounts, find the bank and press Sync now. The line under the bank's name says Last synced and when, or Not synced yet: balances land after first sync.",
+        "New lines land in Ledger & Reporting → Ledger → Inbox, waiting for a category.",
+        "A connected bank syncs by itself; Sync now is for when you want today's lines right away.",
+      ],
+    },
+    {
+      heading: "Steps: choose which accounts come into your books (In your books)",
+      asks: ["how do I leave one bank account out of my books", "stop a personal account coming in", "pick which accounts to bring in"],
+      steps: [
+        "Open Settings (the gear) → STELLA → Bank and card accounts.",
+        "Under Connected accounts, each bank lists the accounts behind that login. Each account has its own In your books switch.",
+        "Switch In your books off to leave that account out. Its uncategorized lines leave the Inbox, lines you already categorized stay, and nothing new comes in from it. The account then reads out of your books.",
+        "Switch it back on to bring the account in again. Its new lines come in from the next sync.",
+        "The bank stays connected either way. To stop the whole bank, press Disconnect instead.",
+      ],
+    },
+    {
+      heading: "Steps: mark a personal card you also use for business",
+      asks: ["I use my own credit card for business", "turn on personal card business use", "how do I get paid back for charges on my personal card"],
+      steps: [
+        "Open Settings (the gear) → STELLA → Bank and card accounts.",
+        "Under Connected accounts, find the card and switch on Personal card: business use. The switch saves at once.",
+        "From then on its new charges arrive marked needs reimbursement and add up in Owed to you on Ledger & Reporting → Ledger → Overview. Lines already imported are not changed.",
+        "A charge on that card that was purely personal: open Ledger & Reporting → Ledger → Inbox and press Personal on the line, so it leaves your books.",
+        "When you pay yourself back, open the line on Ledger & Reporting → Ledger → Transactions and press Mark reimbursed.",
+      ],
+    },
+    {
+      heading: "Steps: mark a bank line personal, or put it back in your books",
+      asks: ["how do I mark a transaction as personal", "take a personal charge out of my books", "I marked something personal by mistake"],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Inbox.",
+        "Press Personal on the line. It comes out of your business books and every report, and the note at the top has Undo to put it straight back in the Inbox.",
+        "For many lines, press Bulk assign, tick them, and press Mark personal. Money-in lines are left as they are.",
+        "For a line that is already categorized, open Ledger & Reporting → Ledger → Transactions, click the line and press This is a personal expense.",
+        "To bring one back later, open Ledger & Reporting → Ledger → Transactions, click the Personal chip above the list to show the lines you took out, click the line and press Add back to business books.",
+      ],
+    },
+    {
+      heading: "Steps: categorize many bank lines at once (Bulk assign and Approve all suggestions)",
+      asks: ["how do I categorize a lot of transactions at once", "bulk categorize my bank lines", "approve all the suggested categories"],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Inbox.",
+        "To accept every guess in the What we think column in one press, click Approve all suggestions.",
+        "To give many lines one category, click Bulk assign. Tick the lines, or click a line and shift-click another to pick everything between. The bar says how many are selected.",
+        "Pick the category in the bar and press Assign to this category (it names how many). Clear unticks everything and Done leaves bulk mode.",
+        "If some lines did not go through, the bar says how many and why, with Try again.",
+      ],
+    },
+    {
+      heading: "Steps: match a bank deposit to an invoice payment already in your books",
+      asks: ["how do I match a deposit to an invoice", "my deposit is counted twice as income", "match a bank line to a customer payment"],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Inbox and click the deposit to open it.",
+        "Under Already in your books? press Find the payments. It lists the customer payments booked in the 45 days before the deposit that are not matched yet. Payments taken through Invoicing & Administration land in your books by themselves, so the deposit is only the bank's side of them.",
+        "Tick the payments this deposit banked. The line under the list says when the ticked total matches the deposit; a small shortfall is booked as card processing fees.",
+        "Press Match. The income is counted once. Undo match puts the line back.",
+        "Nothing listed? The invoice has no payment recorded yet. Mark the invoice paid in Invoicing & Administration → Billing → Invoices first, then come back and match.",
+        "Stripe payouts are matched to their payments by themselves: see Stripe: fees and payouts on Settings (the gear) → STELLA → Bank and card accounts.",
+      ],
+    },
+    {
+      heading: "Steps: match a bank line to a bill you paid (what exists today)",
+      asks: ["how do I match a bank line to a bill", "link a payment to a vendor bill", "my bill payment shows twice"],
+      steps: [
+        "Open Ledger & Reporting → Bills, Assets & Budgets → Bills, open the bill and use Pay this bill: the Amount, Paid on, the account under From and a Check / reference. That is how a bill is cleared. The Inbox has no Match to a bill button today.",
+        "The Inbox only matches three things: a deposit to customer payments (Already in your books?), a transfer that paid you back (A reimbursement to you?) and a payroll service's debit (Match to payroll).",
+        "To check that the bank's lines and your books agree, open Ledger & Reporting → Ledger → Accounting → Bank Reconciliation, import the statement and press Match automatically. It pairs each statement line with a transaction of the same amount within three days, and leaves anything it is unsure of for you.",
+      ],
+    },
+    {
+      heading: "Steps: rules and suggestions for bank lines (what exists today)",
+      asks: ["how do I make a rule for bank transactions", "auto categorize a vendor every time", "where are my bank rules"],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Inbox. There is no page of bank rules to write or edit today. STELLA learns from what you do instead.",
+        "Each time you categorize a line or mark it Personal, STELLA remembers it. The next line like it arrives with a guess in the What we think column, and the reason under it.",
+        "Press Categorize to accept a guess on one line, or Approve all suggestions to accept every guess at once. To teach it something different, pick another category on the line and press Categorize.",
+        "For money that moves on a schedule (rent, software, insurance), use a recurring template: Ledger & Reporting → Ledger → Transactions, the Recurring tab.",
+      ],
+    },
+    {
+      heading: "Steps: search and filter the Inbox",
+      asks: ["how do I find a line in the inbox", "show only uncategorized lines", "what does flagged mean in the inbox"],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Inbox.",
+        "Type in Search by counterparty or description to find a line by who it was or what the bank called it.",
+        "The tabs above the list are All, Uncategorized and Flagged. Click one to see only those lines; All shows everything again.",
+        "No inbox rows match your search means nothing fits what you typed: clear the search box. Inbox zero means there is nothing left to review.",
+      ],
+    },
+    {
+      heading: "Steps: bring Stripe fees and payouts into your books",
+      asks: ["where are my stripe fees in my books", "match a stripe payout to my bank", "pull fees and payouts from stripe"],
+      steps: [
+        "Open Settings (the gear) → STELLA → Bank and card accounts and scroll to the Stripe: fees and payouts card. It is for the card payments your customers make through Invoicing & Administration; it is not a bank connection and it is not where you connect Stripe.",
+        "Press Pull fees and payouts from Stripe once. It brings in the year so far; after that new payments and payouts arrive on their own (the card says Syncs by itself).",
+        "Each payment stays in your books at the full amount, Stripe's fee is booked to Bank & Merchant Fees, and when the payout reaches your bank the deposit line is matched to those payments by itself.",
+        "Payouts waiting for their bank line lists payouts Stripe has sent that your bank feed has not shown yet.",
+        "To connect Stripe itself, open Settings (the gear) → OLIVER → Business Setup and use Connect Stripe under Payments: Stripe Connect. How often Stripe pays out to your bank is on Account menu (top right) → Business settings → Plan & Pricing, under Payments & payouts.",
       ],
     },
   ],

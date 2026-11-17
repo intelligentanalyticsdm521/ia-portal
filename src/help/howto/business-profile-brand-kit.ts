@@ -52,10 +52,11 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: change your address, phone or logo",
+      asks: ["update my business profile", "change my business info", "change my business address"],
       steps: [
         "Open Account menu (top right) → Business settings → Business Profile.",
         "Change Business name (your legal name, used on invoices and contracts) or Preferred business name (the shorter name on booking pages, the customer portal and emails).",
-        "Fill Website, Contact email and Phone. Billing email and Support email are optional; empty, they use the contact email.",
+        "Fill Website, Contact email and Phone. Billing email and Support email are optional; empty, they use the contact email. EIN (employer identification number) is only needed for your 1099 filing file.",
         "Type your Address: street, the second line, City, State and ZIP. It is printed on invoices, quotes and the 1099 payer block. When your business has no time zone yet, saving the address sets it from your state and ZIP; Account menu (top right) → Business settings → Your business → What time zone is your business in? shows it, and you can pick another there. Every date your screens, emails and PDFs show (a quote accepted, an invoice issued, IDA's today and yesterday) is a day on that time zone.",
         "Set your Business hours, or Closed for a day you don't work.",
         "Change the Logo, and Brand Colors if you want.",
@@ -64,6 +65,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: set your brand colors and fonts",
+      asks: ["change my brand colors", "change my brand fonts"],
       steps: [
         "Open Account menu (top right) → Business settings → Brand Identity, or Settings (the gear) → ARION → Brand kit (its Logo, colors & text tab).",
         "Under Logo, pick your logo and press Save logo.",
@@ -106,6 +108,31 @@ export const TOPIC: HelpTopic = {
         "Click Edit voice profile. Pick up to 5 tone words that sound like you (for example friendly or straight-talking).",
         "Save. IDA uses it when it writes posts, emails and pages for you, so what it drafts sounds like your business.",
         "Your colors, fonts and logo are on the other tabs of the same Brand kit page.",
+      ],
+    },
+    // 17 Nov 2026 (the question bank written from the screens): Your business, read from
+    // src/pages/settings/YourBusinessPage.tsx (the questions, the borrowed blocks, one Save, What changed, and when).
+    {
+      heading: "Steps: fill in Your business (what your agents know) and set your time zone",
+      asks: ["change my business time zone", "where do I describe my business for ida", "tell the agents what I sell"],
+      steps: [
+        "Open Account menu (top right) → Business settings → Your business.",
+        "Answer the questions a new hire would ask: What kind of business are you, What do you do and for whom, What do you sell, Where do you work, When are you open, How do you talk, When a message comes in what happens, What rules should your agents always follow, and Which languages do you serve customers in.",
+        "What time zone is your business in is near the bottom. Pick it there. Every date your screens, emails and PDFs show is a day on that time zone.",
+        "Three blocks are shown here but changed elsewhere, each with its link: your opening hours and your business name, address and contact details are edited on Business Profile, and your full voice profile on Brand Identity.",
+        "Press Save at the bottom. Nothing is saved until you press it. It answers Saved with a version number, or Nothing had changed.",
+        "What changed, and when lists each saved version. Every agent reads this page before it works for you.",
+      ],
+    },
+    {
+      heading: "Which is which: Business Profile, Your business, Brand Identity and your Google Business Profile",
+      asks: ["where do I update my business info", "is business profile the same as google business profile", "business profile or your business"],
+      steps: [
+        "The facts printed on your paperwork (business name, address, phone, contact email, business hours, logo, EIN): Account menu (top right) → Business settings → Business Profile, then Save business profile.",
+        "What your agents should know (what you sell, where you work, how you talk, your rules, your time zone): Account menu (top right) → Business settings → Your business, then Save.",
+        "Your look (logo, colors, fonts, brand voice, tagline): Account menu (top right) → Business settings → Brand Identity. Each part has its own Save button.",
+        "Your listing on Google Search and Maps is Google's own record of you: Digital Presence → Business Profile → Overview. Changing the address on Business Profile does not change it on Google.",
+        "You, the person who signs in (your own name and sign-in): Account menu (top right) → Account Settings.",
       ],
     },
   ],

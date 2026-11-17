@@ -104,5 +104,27 @@ export const TOPIC: HelpTopic = {
         "A business admin. IDA Free includes one website on a free IDA address: the page says another website is on paid plans, with See plans.",
       ],
     },
+    // 17 Nov 2026 (the bank written from the screens): words read from src/arion/components/ArionPageHeader.tsx
+    // (the website picker and + Add a website); no screen deletes a website.
+    {
+      heading: "Steps: switch between your websites",
+      asks: ["how do I change which website I am working on", "where is my other website", "how do I pick a different site"],
+      steps: [
+        "Open any Digital Presence page, for example Digital Presence → Dashboard.",
+        "At the top left, beside the website's name, is the website picker. With more than one website it is a list: pick the one you want. With one website it shows that website's address as a link.",
+        "Every Digital Presence page then shows that website: its pages, posts, hosting, analytics, SEO and Google listing. The same goes for Settings (the gear) → ARION → Publishing and Settings (the gear) → ARION → Service Area.",
+        "This switches websites inside one business. To switch to another business you own, use the business picker at the top of the Portal.",
+      ],
+    },
+    {
+      heading: "Steps: remove or cancel a website (what exists today)",
+      asks: ["how do I delete a website", "how do I take my website down", "how do I cancel my extra website"],
+      steps: [
+        "There is no Delete website button in the Portal, so a website cannot be removed by accident.",
+        "To stop paying for ARION, or for an extra website add-on, open Account menu (top right) → Business settings → Plan & Pricing: the ARION card has Manage plan, and add-ons are changed or removed in the add-ons list.",
+        "To take a website down or remove one website while keeping the rest, ask IDA (the bubble at the bottom right) and press Open a support ticket under its answer. Say which website; a person does it with you.",
+        "To take a single page off, see the steps for deleting a page. To keep a copy of your website before it goes, open Settings (the gear) → ARION → Publishing and press Download your site.",
+      ],
+    },
   ],
 };

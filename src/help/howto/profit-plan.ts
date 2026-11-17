@@ -139,5 +139,30 @@ export const TOPIC: HelpTopic = {
         "Only your business's numbers. IDA never uses another business's prices, promotions or results to tell you anything, and never uses yours to tell anyone else.",
       ],
     },
+    // 17 Nov 2026 (the bank written from the code). Words read from pages/insights/ManagerPlanPage.tsx and
+    // lib/managers.ts (PLAN_TABS Report / Strategy / Adjustments / Needs you; MANAGER_WORDS).
+    {
+      heading: `Steps: the four tabs of the ${MANAGER_NAMES.stella.plan} page`,
+      asks: ["what are the tabs on financial strategy", "where do I approve a change to my financial strategy", "see last quarter's financial strategy"],
+      steps: [
+        `Open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. The tabs are Report, Strategy, Adjustments and Needs you.`,
+        "Report opens first: the findings from the last run, What your jobs earn under them, and how the quarter is going. Run again writes the reports again from one set of numbers.",
+        "Strategy shows the strategy for the quarter and its version. Use Year and Quarter to look at last quarter, this quarter or next quarter. A draft has Approve the plan, Change something and Not now.",
+        "Adjustments lists each change IDA proposes, with Was, Now and Why. Press Approve, Change something or Decline (with a note if you like). History under it shows what was decided this quarter.",
+        "Needs you shows this week's card: Approve the week, or Approve, Change something or Skip on each line. It is always this week, so Year and Quarter do not apply there.",
+        "Talk it through with IDA opens the chat to write or change the strategy.",
+      ],
+    },
+    {
+      heading: `Steps: ${MANAGER_NAMES.stella.plan}, Strategic Business Plan, budget or subscription plan: which is which`,
+      asks: ["where is my plan", "is the profit plan the same as my business plan", "which plan page do I want"],
+      steps: [
+        `What each kind of job earns, and the finance side of IDA's plan: open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. It used to be called the Profit plan.`,
+        "The one plan across your whole business, with the steps you approve: open Ask IDA at the top of the left rail and click Strategic Business Plan.",
+        "What you plan to earn and spend per account per month, beside what happened: open Ledger & Reporting → Bills, Assets & Budgets → Budgets.",
+        "The plan you pay us for (Free, Standard, Pro, Business) and your add-ons: open Account menu (top right) → Business settings → Plan & Pricing.",
+        "The other products' strategy pages are under their own Insights groups: Growth Strategy in CRM & Marketing, Operations Strategy in Invoicing & Administration and Digital Brand Strategy in Digital Presence.",
+      ],
+    },
   ],
 };

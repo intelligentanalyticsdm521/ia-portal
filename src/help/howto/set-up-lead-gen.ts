@@ -116,5 +116,66 @@ export const TOPIC: HelpTopic = {
         "New B2B Lead Run starts a new search; the Saved Searches tab keeps the ones you saved, ready to run again.",
       ],
     },
+    // 17 Nov 2026 (D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER): read from SendingDomainCard.tsx, lib/sendingDomain.ts,
+    // LeadJourneyWalkthrough.tsx, SparkSenderDomainsPage.tsx and pages/settings/SenderDomainPage.tsx.
+    {
+      heading: "Steps: use a domain you already own for cold email (what exists today)",
+      asks: ["how do I connect a cold sending domain I already own", "can I use my own domain for cold email", "bring my own domain for cold emails"],
+      steps: [
+        "Open Settings (the gear) → SPARK → Senders and find the card Sending domain for Cold Emails.",
+        "A domain you already own cannot be connected as your cold sending domain. The card has no box for a domain you own and no records to add: cold emails always go out from a separate, new domain that is set up for you through this card, never from your everyday address.",
+        "To choose the name yourself, click Pick your own sending domain, type a name (for example acmeplumbing) and click Search. It only lists .com and .net names that are free to use, so a name that is already registered, yours included, is not offered. If nothing comes up it says Nothing available with that name. Try another one.",
+        "Use this one shows its monthly price and adds that charge to your plan as soon as you press it. Real money moves, so press it only when you mean to.",
+        "The domain you already own is for your normal marketing email (campaigns, newsletters and journeys). Verify it under Account menu (top right) → Business settings → Email Sender Domain, or click Add sender on the Senders page and pick Send from my own business email.",
+        "Your website's own domain is a third thing. It lives in Digital Presence → Hosting → Domain & DNS.",
+      ],
+    },
+    {
+      heading: "Which is which: cold sending domain, Email Sender Domain, website domain and mailboxes",
+      asks: ["what is the difference between the sending domain and the sender domain", "which domain do my emails come from", "is the cold email domain the same as my website domain"],
+      steps: [
+        "Cold sending domain: a separate, new domain with its own sending mailboxes, used only for the first emails your Lead Journey sends to new leads. Set it up in Settings (the gear) → SPARK → Senders, on the card Sending domain for Cold Emails. You do not add any records for it.",
+        "Email Sender Domain: your own business domain, proved with 4 DNS records, so your normal emails (campaigns, newsletters, journeys) show your name in the From line. Add and verify it in Account menu (top right) → Business settings → Email Sender Domain.",
+        "Your sending addresses: the From address a campaign goes out as, with its reply address and the name people see. Add one with Add sender in Settings (the gear) → SPARK → Senders, lower on the same page as the cold email card.",
+        "Website domain: the address people type to reach your website. It lives in Digital Presence → Hosting → Domain & DNS.",
+        "Business mailboxes: real inboxes on your own domain, like info@ your domain, that you read mail in. Make them in Digital Presence → Hosting → Mailboxes. The sending mailboxes on the cold email card are not these: they only send your cold emails, and replies come to your inbox.",
+        "Cold leads are something else again: leads nobody has touched for 90 days, cleared out in CRM & Marketing → Leads → Lead Inbox with Move cold leads.",
+      ],
+    },
+    {
+      heading: "Steps: see your sending mailboxes, the warm-up and your sends left today",
+      asks: ["how many cold emails can I still send today", "where are my sending mailboxes", "how long does the warm up take"],
+      steps: [
+        "Open Settings (the gear) → SPARK → Senders and find the card Sending domain for Cold Emails. Its top right corner names your Leads plan and how many sending mailboxes it comes with.",
+        "Once it is set up, the card shows your sending domain's name with its status beside it: Success! We're setting up your new domain and mailboxes. This can take up to 48 hours, then Ready to send. Something went wrong; we've been told means our team already has it.",
+        "Sends left today across your mailboxes is how many cold emails can still go out today, all your mailboxes added together.",
+        "Under it, each sending mailbox has its own row: its address, and its day, for example Day 2 of warming up: 3 of 25 sent today. A mailbox that has finished warming up reads like 8 of 50 sent today. Paused means that mailbox is not sending.",
+        "The warm-up runs by itself: a new mailbox sends 20 cold emails on its first day, then 5 more each day, up to 50 a day. The card has no switch to turn it off or speed it up.",
+        "A lead run starts only as many new leads as your mailboxes can still send today; the rest wait for the next send day.",
+        "Replies to a cold email come to your inbox, not to the sending mailbox.",
+      ],
+    },
+    {
+      heading: "Steps: change or remove your cold sending domain or a sending mailbox (what exists today)",
+      asks: ["how do I change my cold sending domain", "how do I rename a sending mailbox", "how do I cancel my cold email domain"],
+      steps: [
+        "Open Settings (the gear) → SPARK → Senders and find the card Sending domain for Cold Emails.",
+        "Before it is set up you can change everything. Under Your sending mailboxes (change any of them), click a name and type the part before the @ (letters, numbers, dots, dashes and underscores). For another domain name, click Pick your own sending domain and Search.",
+        "After you press OK, set up, the card only shows the domain and its mailboxes. There is no Change, Remove or Add button on it, and Pick your own sending domain is gone: the domain cannot be swapped, and a mailbox cannot be renamed, added or deleted from the screen.",
+        "How many sending mailboxes you get comes with your Leads package, named at the top right of the card.",
+        "To have the domain or a mailbox changed or stopped, ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer. Our team does it for you.",
+      ],
+    },
+    {
+      heading: "Steps: switch your Lead Journey off, or change its emails, days and time",
+      asks: ["how do I stop the cold emails going out", "how do I pause my lead journey", "how do I edit email 1 of my lead journey"],
+      steps: [
+        "Open Settings (the gear) → SPARK → Senders. Under the cold email card is Set up your Lead Journey. When the journey is on it reads Your Lead Journey is on. To switch it off or change it, use Edit.",
+        "Click Edit on Your Lead Journey. It opens in the journey builder: press Pause to stop it sending, or Switch on to start it again. Change its days, time or steps there; changes to a journey that is on stay a draft until you press Apply changes.",
+        "The same journey is listed on CRM & Marketing → Journeys → Journeys, marked Active or Paused. Click its row to open it.",
+        "To change the words of Email 1, Email 2A or Email 2B, open Review your emails in Set up your Lead Journey and click Edit on the email. Publish makes it Ready to send; Save & decide later keeps it a draft, and a draft is never sent.",
+        "A person leaves the journey by themselves the moment they reply, unsubscribe, bounce, book or become a customer.",
+      ],
+    },
   ],
 };

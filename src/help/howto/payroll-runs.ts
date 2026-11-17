@@ -90,5 +90,39 @@ export const TOPIC: HelpTopic = {
         "People are linked to your OLIVER workers by matching email. For anyone else, pick Link to a worker, or click Add to OLIVER Team to add them as an employee (it asks first; nobody is ever added on their own). Office staff can stay unlinked.",
       ],
     },
+    // 17 Nov 2026 (the bank written from the code). Words read from lib/payrollRuns.ts (RUNS_PAGE, RUN_PAGE,
+    // PAYROLL_PAGE), pages/stella/StellaPayrollRunsPage.tsx and StellaPayEstimatePage.tsx.
+    {
+      heading: "Steps: run payroll or pay your team (what exists today)",
+      asks: ["how do I run payroll", "can I pay my employees from here", "does ida do payroll taxes"],
+      steps: [
+        "Open Ledger & Reporting → Payroll → Payroll runs. This page reads the payrolls your payroll service already ran and puts them in your books. IDA does not run payroll: it never pays anyone, holds back taxes, files anything or changes anything in your payroll service.",
+        "Keep paying your team the way you do today (Gusto, ADP, Paychex, a check). Then bring each run in with Import a report, or connect Gusto once it is available.",
+        "To see roughly what each person is owed before you pay them, open Ledger & Reporting → Payroll → Pay estimate. It is an estimate from the hours on your jobs, not payroll.",
+      ],
+    },
+    {
+      heading: "Steps: read the Payroll runs page and open a run",
+      asks: ["what does bank not matched mean on payroll runs", "what does still owed 2300 mean", "open a payroll run"],
+      steps: [
+        "Open Ledger & Reporting → Payroll → Payroll runs.",
+        "The tiles at the top include Still owed (2300), which is what Payroll Liabilities still holds, and Waiting for you, with Review for the first run that needs you.",
+        "The tabs are All, Posted, Ready to post and Bank not matched. Each row shows the Pay date, Pay period, People, Gross pay, Employer taxes and Total cost, and where it stands under Books and Bank.",
+        "Click a run to open it. In your books shows the entry it posted, Paid from the bank shows each bank line matched to it and what is still owed or not matched yet, and People on this run lists each person's Hours, Gross, Taxes withheld, Deductions and Net pay.",
+        "Bank not matched means the payroll service's debit has not been matched to the run yet: match it from Ledger & Reporting → Ledger → Inbox with Match to payroll.",
+        "Payroll connection at the top opens the Payroll card on Automations → Connections → Integrations.",
+      ],
+    },
+    {
+      heading: "Steps: check, reconnect or disconnect the Gusto connection",
+      asks: ["how do I disconnect gusto", "gusto says needs reconnect", "payroll runs stopped coming in from gusto"],
+      steps: [
+        "Open Automations → Connections → Integrations and click the Payroll card.",
+        "A working connection shows Connected, with Runs read and Last checked. Click Check now to look for new runs right away.",
+        "If it says Needs reconnect, click Reconnect Gusto and sign in to Gusto again. Nothing already in your books changes.",
+        "Click Disconnect to stop reading new runs. The runs already posted stay in your books, and you can still bring runs in with Import a report.",
+        "While the page says IDA is waiting on Gusto's approval, nobody can connect yet: import the report instead. The Gusto connection is on STELLA Standard and up; importing a report works on every plan.",
+      ],
+    },
   ],
 };

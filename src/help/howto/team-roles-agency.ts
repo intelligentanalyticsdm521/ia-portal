@@ -45,6 +45,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: invite someone",
+      asks: ["invite my office manager", "add a user to my account", "give someone a login", "how do I add a team member", "add someone to my team"],
       steps: [
         "Open Account menu (top right) → Business settings → Team Members.",
         "Press Invite teammate.",
@@ -85,6 +86,28 @@ export const TOPIC: HelpTopic = {
         "Under Product access, press a product to take it away (press it again to give it back).",
         "There is no button to delete a person from the team yet. To stop someone using your account, set them to Read only and take away every product, then ask IDA \"remove a team member\" and press Open a support ticket under the answer: our team removes them for you.",
         "You can't change your own role.",
+      ],
+    },
+    // 17 Nov 2026 (the question bank written from the screens): src/pages/settings/PlatformTeamAccess.tsx has
+    // Invite teammate, Send invite, Pending invitations, Role and Product access, and no cancel, resend or delete.
+    {
+      heading: "Which is which: a team member, a worker and a contact",
+      asks: ["team member or worker", "do my crew need a login", "is a worker a user"],
+      steps: [
+        "A team member is someone who signs in to your business with their own email: an office manager, a partner, your accountant. Invite them in Account menu (top right) → Business settings → Team Members.",
+        "A worker is someone on your crew who is given jobs and shows on the schedule and pay estimate. Add them in Invoicing & Administration → Team → Workers. A worker does not need to be a team member.",
+        "A contact is a customer or a lead you know, never someone who works for you. They are in CRM & Marketing → CRM → Contacts.",
+        "What a team member can open in invoicing (Admin or Accountant) is one more setting: Settings (the gear) → OLIVER → Team Access.",
+      ],
+    },
+    {
+      heading: "Steps: an invitation that is still pending (what exists today)",
+      asks: ["cancel an invite I sent", "resend a team invitation", "my teammate never got the invite"],
+      steps: [
+        "Open Account menu (top right) → Business settings → Team Members. Pending invitations lists each email you invited, with Waiting for the invitee to sign in for the first time.",
+        "There is no button to resend or to cancel an invitation. The person joins the first time they sign in to the Portal with exactly that email address, so send them the Portal's address and tell them which email you invited.",
+        "Wrong email? Invite the right one with Invite teammate. To have the wrong invitation taken off, ask IDA \"remove a team member\" and press Open a support ticket under the answer.",
+        "An invited person who signed in with a different email is not matched. Have them sign in with the invited email, or invite the one they use.",
       ],
     },
   ],

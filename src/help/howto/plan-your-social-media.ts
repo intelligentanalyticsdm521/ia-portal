@@ -90,6 +90,7 @@ export const TOPIC: HelpTopic = {
         "A post you write yourself (for example an owner's monthly take) arrives as IDA's prompt, Yours to write, never as words IDA made up for you.",
         "LinkedIn takes the reel as a video. TikTok drafts say Post it yourself, with the MP4 to download, until TikTok can be connected.",
         "Each business has its own plan, voice, accounts, templates and media. IDA never reads one business from inside another.",
+        "Four things are called a plan. Your Social plan is this one: Digital Presence → Creative Studio → Social Hub, the Plan tab. Your subscription plan (what you pay for) is Account menu (top right) → Business settings → Plan & Pricing. The Digital Brand Strategy is IDA managing all of your digital presence: Digital Presence → Insights → Digital Brand Strategy. The Strategic Business Plan covers the whole business and is under Ask IDA.",
         "The plan chat and the Plan tab come with Social Hub (ARION Pro and up). Writing the week uses IDA Advanced; the line on Drafts says about how much of this month's IDA Advanced usage, and your plan's Approvals can ask you first when a week would use more than a number you type.",
       ],
     },

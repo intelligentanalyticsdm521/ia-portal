@@ -88,5 +88,63 @@ export const TOPIC: HelpTopic = {
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
+    // 17 Nov 2026 (the bank written from the code): each statement, Export and Print, the basis, reopening a
+    // month. Words read from pages/insights/ProductInsightsPages.tsx (StellaIAInsights, STELLA_EXTRA_REPORTS),
+    // analytics/stellaDashboards.ts, pages/stella/StatementExportBar.tsx, StellaBasisSwitch.tsx,
+    // accounting/PeriodClosePage.tsx and accounting/AccountantPack.tsx.
+    {
+      heading: "Steps: reopen a closed month",
+      asks: ["how do I reopen a closed period", "unlock last month so I can fix something", "undo closing the month"],
+      steps: [
+        "Open Settings (the gear) → STELLA → Period Close (STELLA Standard and up).",
+        "Under Closed periods, find the month and click Reopen. Confirm: everything dated in it can be edited again, and the reopening is recorded in the audit log.",
+        "Fix what you came for, then close it again with Close a period.",
+        "For a small correction you do not have to reopen: post an adjusting entry on Ledger & Reporting → Ledger → Accounting → Journal Entries, so the change stays visible.",
+        "Closing a month only locks your books for those dates. Closing your whole account is different: that is done by removing your paid products on Account menu (top right) → Business settings → Plan & Pricing.",
+      ],
+    },
+    {
+      heading: "Steps: open the balance sheet, cash flow and every other statement",
+      asks: ["where is my balance sheet", "who owes me money report", "where is the general ledger"],
+      steps: [
+        "Open Ledger & Reporting → Insights → Reports. Every statement is in the list on the left; click one and it opens as a full table.",
+        "The statements: Profit & Loss, income by account and expenses by account, cash flow, the balance sheet, what you're owed (who owes you, by how late), what you owe (the same for your suppliers), sales tax, the 1099 report, the trial balance and the general ledger.",
+        "Type in Find a report to search the list, or click a category chip above it (Tax reports or Money owed, for example) to narrow it. All brings everything back.",
+        "Under More reports are the Accountant pack, Budget vs actual and the link to your own custom reports.",
+        "Set Month and Cash basis or Accrual basis at the top. Every statement follows.",
+        "On a statement, Search this table finds a row, a click on a column sorts it, and a click on a row opens its detail.",
+      ],
+    },
+    {
+      heading: "Steps: export or print a statement",
+      asks: ["download my profit and loss as a pdf", "export the balance sheet to excel", "print a report for my bank"],
+      steps: [
+        "Open Ledger & Reporting → Insights → Reports and click the statement you want.",
+        "Set the Month it ends on and Cash basis or Accrual basis first: the file holds what is on screen.",
+        "Beside Export at the top of the statement, click CSV, Excel or PDF. The file downloads with the statement's name and today's date.",
+        "Click Print to print the statement itself, without the menu.",
+        "For a whole year in one workbook for your accountant, use the Accountant pack under More reports. To send a report by email on a schedule, that is a custom report: Custom Software → IDA Visual Analytics & Custom Reports → Scheduled Reports.",
+      ],
+    },
+    {
+      heading: "Steps: switch your reports between cash and accrual",
+      asks: ["change my books to accrual basis", "what is cash basis vs accrual", "why is my profit different on accrual"],
+      steps: [
+        "Open Ledger & Reporting → Insights → Overview (or Reports). At the top, beside Month, are two buttons: Cash basis and Accrual basis.",
+        "Click Cash basis to count income when the money arrives and costs when you pay them.",
+        "Click Accrual basis to count income when you invoice and costs when you are billed. A bill you recorded but have not paid shows as an expense here and not on cash basis.",
+        "The choice applies to every number and statement on the page and stays in the address as you move between reports. It changes how the reports are read, not what is in your books.",
+      ],
+    },
+    {
+      heading: "Steps: see how much sales tax you owe (the Sales Tax report)",
+      asks: ["how much sales tax do I owe", "sales tax report for filing", "what sales tax did I collect"],
+      steps: [
+        "Open Ledger & Reporting → Insights → Reports and click the sales tax statement (How much sales tax do I file?).",
+        "Set the Month it ends on. It shows what you collected for each place you file to.",
+        "Export it as CSV, Excel or PDF, or Print it, to file from.",
+        "The rates themselves, and which services are taxable, are on Settings (the gear) → STELLA → Sales tax. STELLA gives you the figure; you file the return yourself or with your accountant.",
+      ],
+    },
   ],
 };

@@ -50,6 +50,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: change a line",
+      asks: ["change what ida may do", "let ida do more on her own"],
       steps: [
         "Open Settings (the gear) → IDA → What IDA may do.",
         "Each heading is one agent, with how many things IDA can do there, how many are on Always, and how many are coming. Every product is first; press ARION, SPARK, OLIVER, STELLA, FORGE or ARGUS to open it. The table has Area, What IDA can do, Allowed and Limit.",
@@ -69,6 +70,30 @@ export const TOPIC: HelpTopic = {
         "Publish website changes (ARION, Website) is how IDA puts a change on a website built in Website Studio: each change waits for your Approve in Ask IDA, after you see it and can preview the page. It can be Ask first (the default) or Never, never Always. It says Coming until it is switched on for your business. The How To Change your website by asking IDA has every step.",
         "Change a post's categories and tags (ARION, Website) is Ask first: IDA shows the post with its categories and tags before and after, and changes nothing until you press Allow once. Undo puts the old ones back. Your website shows the change the next time you publish.",
         "Switch on an agent's job is Ask first, so IDA never switches one on until you allow it. The jobs themselves are on Settings (the gear) → IDA → Agents.",
+      ],
+    },
+    // 17 Nov 2026 (the question bank written from the screens): src/pages/ida/IdaSettingsPage.tsx IdaHistoryPage
+    // (When, What IDA did, Allowed by) and src/lib/idaSettings.ts (the registry's lines and limits).
+    {
+      heading: "Steps: see everything IDA did and who allowed it (What IDA did)",
+      asks: ["what did ida do", "where is ida's history", "who allowed ida to send that"],
+      steps: [
+        "Open Settings (the gear) → IDA → What IDA did.",
+        "The table has When, What IDA did and Allowed by: the last 50 pieces of work IDA did for your business, each with the product it was in and what allowed it.",
+        "Work that was taken back says Undone, and work that could not be done says Not done.",
+        "Empty? It says Nothing yet. When IDA does work for you, it shows here with what allowed it.",
+        "To take one back while it still can be, open the chat it happened in and press Undo on its card. What each agent's job did is on that job's History tab.",
+      ],
+    },
+    {
+      heading: "Steps: stop IDA doing something, or make her always ask",
+      asks: ["stop ida sending emails on her own", "make ida ask me first", "turn off always allow"],
+      steps: [
+        "Open Settings (the gear) → IDA → What IDA may do and press the product (ARION, SPARK, OLIVER, STELLA, FORGE or ARGUS).",
+        "Find the line, for example Send invoices, Send proposals, Send payment reminders, Schedule email campaigns or Answer new inquiries.",
+        "In Allowed, press Ask first to have her show a card and wait each time, or Never to have her refuse and say so. It says Saved.",
+        "This is also how to undo an Always allow you pressed on one of her cards: that line shows Always here, set by you on that day.",
+        "An agent's job that posts or sends by itself is switched on its own page: Settings (the gear) → IDA → Agents, open the job, and set How it works to Ask me first or Off.",
       ],
     },
   ],

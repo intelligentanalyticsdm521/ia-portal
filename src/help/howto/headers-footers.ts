@@ -103,5 +103,31 @@ export const TOPIC: HelpTopic = {
         "Mega menus: a menu link can open a big panel instead of a short list. Select the Menu, open a link (Services) and set Opens to a mega menu: two panels (groups on the left, the chosen group's services on the right) or columns (sections side by side, each with a picture or icon, a heading and links).",
       ],
     },
+    // 17 Nov 2026 (the bank written from the screens): words read from src/arion/pages/website/WebsiteDesign.tsx
+    // (the tabs Colors, Text and Headers & footers) and src/arion/sites/HeadersFooters.tsx.
+    {
+      heading: "Steps: change your website's colors and fonts (Brand & Layout)",
+      asks: ["how do I change the colors on my website", "how do I change my website font", "what is brand and layout"],
+      steps: [
+        "Open Digital Presence → Website → Brand & Layout. The strip at the top shows this website's Site name, Tagline and Address. The page has three tabs: Colors, Text and Headers & footers.",
+        "Colors: Your colors are used everywhere on your website at once. Pick the Main color, Second color, Highlight color and Words (click the color box, or type its code), then press Save colors.",
+        "Text: Your text styles are the fonts every page uses. Type the font for Headings and for Body text, then press Save text styles.",
+        "Use my brand, on either tab, copies in the colors and fonts from your Brand kit, so you do not type them again.",
+        "This sets the look of one website. Your brand itself (the logo, colors, fonts and voice every builder and every website starts from) is Settings (the gear) → ARION → Brand kit. Your business's name, address and phone are Account menu (top right) → Business settings → Business Profile.",
+        "On a website built in Website Studio you can also change the look inside the builder: press Edit on a page, then Theme at the top, or Site settings for colors, typography and buttons.",
+      ],
+    },
+    {
+      heading: "Steps: change, copy the rules of, or delete a header or footer",
+      asks: ["how do I edit my website footer", "how do I delete a header", "how do I put a different header on one page"],
+      steps: [
+        "Open Digital Presence → Website → Brand & Layout and press Headers & footers. The list shows every header and footer with its Name, Type, Shows on and Last changed.",
+        "To change what is on one (the logo, the menu, the phone number, the footer's links), press Edit on its row. It opens in Website Studio: click anything and change it on the right. Press Back when you are done.",
+        "To change which pages it shows on, press Where it shows on its row, change the rules (Show on or Not on, and a place such as Entire site or Chosen pages) and press Save.",
+        "To give one page a different header, either add a Show on rule for Chosen pages to that header, or open the page's own settings (New page, Header and Footer) and pick it there; No header means none.",
+        "To delete one, press Delete on its row, then Yes, delete. Pages that had chosen it go back to the rules.",
+        "Publish now, on Digital Presence → Website → Pages, sends the change to your live website.",
+      ],
+    },
   ],
 };

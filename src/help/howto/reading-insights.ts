@@ -89,5 +89,67 @@ export const TOPIC: HelpTopic = {
         "Numbers such as New contacts by source, New leads by source and Change in cash are measures on the charts, not buttons: click a bar or a row to filter to it.",
       ],
     },
+    // 17 Nov 2026 (the bank written from the code). Words read from components/insights/InsightsBI.tsx: the
+    // score tiles and their tips, Date range and Compare to, Reset, the trend popup, the full table (Search this
+    // table, Filter the rows, Table / Full analysis, Export CSV), All reports (Find a report, the category chips,
+    // More reports) and the row popup (Show only ... on the dashboard, The records are on ...).
+    {
+      heading: "Steps: read a score and see what moved it",
+      asks: ["what does my score out of 100 mean", "why did my score drop this month", "how is my score worked out"],
+      steps: [
+        "Open Invoicing & Administration → Insights → Overview (or the same page in another product's menu). The first tile is the product's score out of 100, with an arrow and how many points it moved since last month.",
+        "Hover the score for the detail. No change since last month and First month: nothing to compare mean what they say.",
+        "Read Doing well and Focus beside it: they are the numbers that moved the score up and down. The biggest Focus item is marked Major. Click What this means on one for a plain explanation, and What to do on a Focus item.",
+        "In Score by area, each bar is one area's score. Click a bar to filter the page to that area, or its arrow to open the area. The lowest area is named in the note under the chart.",
+        "Open the Trends tab to see every area's score and how it is moving. Inside an area, each number shows its change against the period you compare with.",
+        "A score is a reading of your own numbers, this month against last month.",
+      ],
+    },
+    {
+      heading: "Steps: change the date range and what you compare with, and reset them",
+      asks: ["change the dates on my insights", "compare this month to last year", "reset the insights page"],
+      steps: [
+        "Open CRM & Marketing → Insights → Overview (or the same page in another product's menu).",
+        "Under Date range at the top, click 1 mo, 3 mo, 6 mo or 12 mo. The data is monthly, so ranges are whole months.",
+        "Under Compare to, pick Previous period or Last year (the same period last year). A choice your history cannot fill yet is grayed out.",
+        "Every number, chart and Doing well and Focus item on the page follows, and the choice stays as you open an area or a report.",
+        "Click Reset on the bar to go back to 3 months against the previous period, with any filter cleared.",
+        "On your books (Ledger & Reporting → Insights → Overview) the controls are Month and Cash basis or Accrual basis as well.",
+      ],
+    },
+    {
+      heading: "Steps: search, sort and filter a report's full table",
+      asks: ["sort a report by biggest first", "search inside an insights report", "see the detail of one row"],
+      steps: [
+        "Open CRM & Marketing → Insights → Overview (or the same page in another product's menu), click All reports and pick a report from the list on the left. It opens as a full table.",
+        "Type in Search this table to find a row. The line above the table says how many of the rows are showing.",
+        "Use the box beside the search (All rows) to show only one kind of row.",
+        "Click a column heading to sort by it; click again to turn the order around.",
+        "Click a row for its detail: its numbers for this period and the one you compare with, the change, and its own trend. Show only (the row's name) on the dashboard filters the area page to it, and The records are on opens the page where those records live.",
+        "Table and Full analysis switch between the rows and the report's longer reading. The question mark opens What is this? for the report.",
+      ],
+    },
+    {
+      heading: "Steps: export an Insights report",
+      asks: ["download an insights report", "export my marketing report to a spreadsheet", "can I print an insights report"],
+      steps: [
+        "Open Invoicing & Administration → Insights → Overview (or the same page in another product's menu), click All reports and pick the report. It opens as a full table.",
+        "Search, filter and sort it to what you want first, then click Export CSV at the top of the report. The file opens in Excel or any spreadsheet.",
+        "Insights reports for your website, marketing and jobs export as CSV only; there is no PDF or Print button on them.",
+        "The statements for your books are different: on Ledger & Reporting → Insights → Reports each one has Export as CSV, Excel or PDF, and Print.",
+        "To build a report of your own and have it emailed on a schedule, that is Custom Software → IDA Visual Analytics & Custom Reports → Report Builder.",
+      ],
+    },
+    {
+      heading: "Steps: find a report in All reports",
+      asks: ["where is the list of all my reports", "find a report by name", "what are the chips above the report list"],
+      steps: [
+        "Open Digital Presence → Insights → Overview (or the same page in another product's menu) and click All reports at the top.",
+        "The list on the left holds every report of that product, grouped by area. Type in Find a report to search it by name.",
+        "Click a category chip above the list (SEO or Website, for example, or Tax reports for your books) to narrow it. You can pick more than one, and All brings everything back.",
+        "Under More reports at the bottom of the list are the product's extra reports, such as your SEO report and its schedule, or the Accountant pack for your books.",
+        "When you opened the list from one area, Show reports from every area widens it.",
+      ],
+    },
   ],
 };
