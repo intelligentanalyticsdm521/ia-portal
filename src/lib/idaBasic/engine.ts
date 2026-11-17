@@ -16,13 +16,20 @@
 //                   takes its action from the last question
 //   3. intent       the certain rules first (trouble words, "that didn't work", a data
 //                   question), then the trained naive Bayes classifier (classifier.ts)
-//   4. retrieve     BM25F over the How To SECTIONS (corpus.ts) with field boosts, plus
-//                   entity matches: the section's heading names the action and the
-//                   object asked about; a different action in the heading costs it
-//   5. decide       one clear section: its steps. Two close sections about different
-//                   jobs: "Do you mean X or Y?" with a button each. Nothing clear: one
-//                   clarifying question (with the jobs it knows for that thing), and the
-//                   question goes on the miss log (anonymized, misses.ts)
+//   4. retrieve     BM25F over the How To SECTIONS (corpus.ts) with field boosts: the
+//                   question's words, the concepts they name and its pairs of neighboring
+//                   words. The entity matches (the heading names the action and the object
+//                   asked about) only break ties: their weights are FITTED on the tuned
+//                   split of the question bank (TUNE_DEFAULT, scripts/ida-basic-tune.mjs)
+//   5. decide       one clear section: its steps. A runner-up within 6% of it: "Do you
+//                   mean X or Y?" with a button each (DECIDE_DEFAULT, measured). Nothing
+//                   clear: one clarifying question (with the jobs it knows for that
+//                   thing), and the question goes on the miss log (anonymized, misses.ts)
+//
+// 17 Nov 2026 (D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER): how good is it? scripts/ida-basic-eval.mjs
+// grades it on a bank written from the code (test/fixtures/ida-basic-bank, 4,092 questions, a
+// third held out by hash and never tuned against). The numbers are in the checker's header;
+// they are the truth about this engine, and they are not yet good enough.
 //   6. trouble      the area's "Troubleshooting" steps, ONE at a time; "that didn't
 //                   work" gives the next; after two tries (or the last step) it offers
 //                   Open a support ticket, filled in with the question, the business,
@@ -606,7 +613,11 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
   const top = hits[0];
   // The runner-up: another job, and never a troubleshooting section (those are reached by saying something is wrong;
   // "Do you mean change a post's category, or troubleshooting post categories?" is not a question to ask a how-to).
-  const second = hits.slice(1).find((h) => !sameJob(h.doc, top.doc) && h.doc.kind !== "trouble");
+  // Nor, for a how-do-I whose top section is steps, a section that only says what a thing is or which is which
+  // ("how do I update my business profile" is the steps, not "Which is which: Business Profile, Your business ...").
+  const explains = WHAT_IS.test(t) || COMPARE.test(t) || it.intent === "whereis";
+  const second = hits.slice(1).find((h) => !sameJob(h.doc, top.doc) && h.doc.kind !== "trouble"
+    && (explains || top.doc.kind !== "steps" || (h.doc.kind === "steps" && !/^which\b/i.test(h.doc.heading))));
   const confidence = top ? (second ? 1 - second.score / top.score : 1) : 0;
   const meta: BasicMeta = { objects: remember(q, top?.doc || null), action: q.actions[0] ?? null, section: top?.doc.id || null };
 
@@ -641,8 +652,8 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
       meta, confidence: 0,
     };
   }
-  // Two good sections about different jobs: ask which.
-  // Not when the top one names the asked job and the other doesn't, and not two parts of one How To.
+  // Two sections that score within CLOSE of each other: ask which (DECIDE_DEFAULT says why 0.94, and why two
+  // sections of one How To count). Never on a follow-up, and never when the question said a section's own label.
   const genuinelyTwo = second && (D.sameTopic || second.doc.topicId !== top.doc.topicId)
     && !(D.entityExclusions && ((actsMatch(top) && !actsMatch(second)) || (objMatch(top) && !objMatch(second))));
   if (second && genuinelyTwo && second.score >= top.score * D.close && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question")) {

@@ -249,7 +249,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Social Channels has three cards: Facebook, Instagram and LinkedIn. Those are the networks you can connect and post to today. Your Google Business Profile takes Google posts as well.",
         "X (Twitter) is not offered: there is no X card, so it cannot be connected, and posts are not sent there.",
-        "TikTok and YouTube cannot be connected yet. For TikTok, a reel IDA drafts for you says Post it yourself, with the MP4 to download: post that file in the TikTok app.",
+        "TikTok and YouTube cannot be connected yet. For TikTok, a reel IDA drafts for you (Social Hub, the Drafts tab) says TikTok is not connected yet, so post this one yourself: press Download the MP4 on that draft and upload the file in the TikTok app.",
         "To see the three cards, open Digital Presence → Creative Studio → Social Hub, press + New post and press the Connect link beside a network that says Not connected. Social Channels opens.",
         "To reach another network anyway, make the picture or video here and post it there yourself: in Digital Presence → Creative Studio → Canvas Studio, open the design and download it with PNG, JPG or MP4 in the top bar.",
       ],

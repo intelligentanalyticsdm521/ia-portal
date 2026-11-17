@@ -174,8 +174,15 @@ function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionD
     headObjects: headConcepts.filter((c) => OBJECT_IDS.has(c)),
     overview: /-basics$|^find-your-way-around$/.test(t.id),
     software: t.group === "forge",
-    // A section names its object in its heading; the topic's title only when the heading names none.
-    objects: (() => { const h = headConcepts.filter((c) => OBJECT_IDS.has(c)); return h.length ? h : titleConcepts.filter((c) => OBJECT_IDS.has(c)); })(),
+    // A section names its object in its heading; the topic's title only when the heading names none. Its own asks are
+    // its heading said other ways (17 Nov 2026: "Steps: change your address, phone or logo" is asked "update my business
+    // profile"; read from the heading alone it was a section about a logo), so the things they name count too.
+    objects: (() => {
+      const h = headConcepts.filter((c) => OBJECT_IDS.has(c));
+      const own = h.length ? h : titleConcepts.filter((c) => OBJECT_IDS.has(c));
+      const asked = (s.asks || []).flatMap((a) => postTermsInContext(conceptsIn(a), a)).filter((c) => OBJECT_IDS.has(c));
+      return [...new Set([...own, ...asked])];
+    })(),
     products: [...new Set([...headConcepts, ...titleConcepts, ...conceptsIn(t.path.join(" "))].filter((c) => PRODUCT_IDS.has(c)))],
     area,
     order,

@@ -351,7 +351,7 @@ export const TOPIC: HelpTopic = {
       asks: ["how do I post an adjusting entry", "make a journal entry", "delete a journal entry"],
       steps: [
         "Open Ledger & Reporting → Ledger → Accounting and click the Journal Entries tab (STELLA Standard and up).",
-        "Click New entry. Pick the Date, type a Memo, and on each line pick an account and type its debit or its credit. Add line adds another.",
+        "Click New entry (the New journal entry box opens). Pick the Date, type a Memo, and on each line pick an account and type its debit or its credit. Add line adds another.",
         "The entry can be posted only when it shows Balanced; otherwise it says Out by and the amount. Tick This is an adjusting entry for a correction to a month you already reported.",
         "Click Post entry. It joins the Journal with every entry behind your reports. Most entries there are made for you from your transactions and change when the transaction changes. Rebuild from register makes those entries again from your transactions; it does not touch the ones you wrote by hand.",
         "An entry you wrote by hand has a bin on its row in the Journal: click it and confirm to delete the entry. An entry in a closed month shows locked and has no bin.",
@@ -362,7 +362,7 @@ export const TOPIC: HelpTopic = {
       asks: ["how do I reconcile my bank account", "do a bank reconciliation", "tick off what cleared the bank"],
       steps: [
         "Open Ledger & Reporting → Ledger → Accounting and click the Bank Reconciliation tab.",
-        "Under Reconciliations, click Start one. Pick the Account, the Statement from and to dates, and type the Opening balance and the Closing balance from your statement. Click Start.",
+        "Under Reconciliations, click Start one (the Start a reconciliation box opens). Pick the Account, the Statement from and to dates, and type the Opening balance and the Closing balance from your statement. Click Start.",
         "Tick each line that cleared the bank. Statement movement, Cleared so far and Difference show at the top.",
         "When the Difference is zero, click Finish. STELLA will not let you finish one that does not balance. An unfinished one can be deleted; nothing in your ledger changes.",
         "To let the page do the matching, use Import a bank statement (CSV) on the same tab, then Match automatically under What the bank says. A line marked not in your books has Book it (pick a Category and click Book and clear), and Unmatch undoes a match.",
@@ -393,7 +393,7 @@ export const TOPIC: HelpTopic = {
       asks: ["where do I store a w-9", "upload a contract to my books", "delete a document"],
       steps: [
         "Open Ledger & Reporting → Ledger → Accounting and click the Document Library tab (STELLA Pro).",
-        "Click Add document. Choose the File, type a Title, pick the Type, and set Expires if it has a renewal date. Save it.",
+        "Click Add document (the Add a document box opens). Choose the File, type a Title, pick the Type, and set Expires if it has a renewal date. Save it.",
         "The list shows each Document with its Type, Size, Expires and Added. The box at the top (All types) filters by type.",
         "To remove one, click the bin on its row and confirm.",
       ],

@@ -26,7 +26,7 @@ export function bankFiles() {
   return readdirSync(BANK_DIR).filter((f) => f.endsWith(".json")).sort().map((f) => path.join(BANK_DIR, f));
 }
 
-export function problemsIn(files = bankFiles()) {
+export function problemsIn(files = bankFiles(), stamping = false) {
   const corpus = buildCorpus();
   const problems = [];
   const seen = new Map();
@@ -51,7 +51,7 @@ export function problemsIn(files = bankFiles()) {
       for (const a of q.also || []) if (!real(String(a))) problems.push(`${at}: also "${a}" is not a How To section, an area or an answer kind`);
       const k = key(q.q);
       if (seen.has(k)) problems.push(`${at}: asked twice (also ${seen.get(k)})`); else seen.set(k, name);
-      if (q.split && q.split !== splitOf(q.q)) problems.push(`${at}: split "${q.split}" is not the stamped one (${splitOf(q.q)})`);
+      if (!stamping && q.split !== splitOf(q.q)) problems.push(`${at}: split "${q.split}" is not the one its words give (${splitOf(q.q)}): run this script with --stamp`);
       if (splitOf(q.q) === "test") test += 1;
     }
     counts.push(`${name}: ${qs.length} questions (${test} held out)`);

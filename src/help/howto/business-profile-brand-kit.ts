@@ -52,6 +52,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: change your address, phone or logo",
+      asks: ["update my business profile", "change my business info", "change my business address"],
       steps: [
         "Open Account menu (top right) → Business settings → Business Profile.",
         "Change Business name (your legal name, used on invoices and contracts) or Preferred business name (the shorter name on booking pages, the customer portal and emails).",

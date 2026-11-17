@@ -78,6 +78,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: change, add or remove a post's category or tag",
+      asks: ["change the category on a post", "where do I change the category on my post", "add a tag to a blog post"],
       steps: [
         "Open Digital Presence → Website → Posts.",
         "Click the post's title in the list (Details on its row opens the same page). Edit opens only the post's words in Website Studio, so use the title.",
