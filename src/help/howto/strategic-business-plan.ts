@@ -98,9 +98,7 @@ export const TOPIC: HelpTopic = {
       asks: ["set my focus", "focus watch off", "what does watch mean", "why is off grayed out"],
       steps: [
         "Under Your focus, pick Focus, Watch or Off for each strategy. IDA never picks it for you.",
-        "On a Business plan, when you pick Focus for a strategy whose manager is switched off, IDA offers to switch it on, because Focus includes that manager's weekly work. Press Switch the manager on (it starts on Ask me first) or Not now. Nothing is switched unless you press it, and your focus is saved either way.",
-        "IDA comments on an expense account only when it is 5% or more of your spending for the quarter. Smaller accounts get no verdict and no comment; their numbers are on your Financial Strategy's Report under Detailed report.",
-        "On a Business plan, when you pick Focus for a strategy whose manager is switched off, IDA offers to switch it on, because Focus includes that manager's weekly work. Press Switch the manager on (it starts on Ask me first) or Not now. Nothing is switched unless you press it, and your focus is saved either way.",
+        "On a Business plan, when you pick Focus for a strategy whose manager is switched off, IDA offers to switch it on, because Focus includes that manager's weekly work. Press Switch the manager on (it starts on Ask me first) or Not now. Nothing is switched unless you press it, and your focus is saved either way. If the manager still needs the day and time it plans your week, the box says so and gives you Open the manager on Agents.",
         "IDA comments on an expense account only when it is 5% or more of your spending for the quarter. Smaller accounts get no verdict and no comment; their numbers are on your Financial Strategy's Report under Detailed report.",
         "Focus: the full strategy, the manager's weekly work, and changes proposed.",
         "Watch: the report only. The numbers are read and the verdicts shown, with no weekly work and no changes proposed.",

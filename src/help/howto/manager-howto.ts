@@ -52,7 +52,7 @@ export function managerTopic(h: ManagerHowTo): HelpTopic {
         heading: "What it is",
         text: [
           `The ${h.name} is IDA managing your ${h.area} for you. It comes with IDA Ultra: a Business plan, or the IDA Ultra upgrade. Without it, IDA does the jobs you switch on, in the amounts you set, and the plan page says it comes with IDA Ultra.`,
-          `You talk it through with IDA once. IDA says what it read first, then asks the plan's headings one at a time. Press Skip on a question you do not want to answer: IDA keeps the list of the questions she asked and the ones you skipped, so a skipped question is not asked again in that chat, in the same or other words. Press Skip on a question you do not want to answer: IDA keeps the list of the questions she asked and the ones you skipped, so a skipped question is not asked again in that chat, in the same or other words. When you are happy, IDA asks "Save this as your ${h.plan}?" every time: nothing is posted and nothing is switched on when you save.`,
+          `You talk it through with IDA once. IDA says what it read first, then asks the plan's headings one at a time. Press Skip on a question you do not want to answer: IDA keeps the list of the questions she asked and the ones you skipped, so a skipped question is not asked again in that chat, in the same or other words. When you are happy, IDA asks "Save this as your ${h.plan}?" every time: nothing is posted and nothing is switched on when you save.`,
           ...h.week,
           "Once a month IDA judges the month against the plan's How we judge it and proposes changes as Was and Now cards on Adjustments. A change makes a new version only when you approve it.",
         ],
