@@ -260,7 +260,8 @@ test("M9 Mailboxes waiting: Business, Mailbox, What IA does in hPanel, Try again
   const { host, unmount } = ui.mountWaiting(api);
   await settle();
   const heads = [...tid(host, "mailboxes-waiting-table").querySelectorAll("th")].map((t) => t.textContent);
-  assert.match(heads.join(" / "), /^Business \/ Mailbox \/ What (IA|IDA) does in hPanel \/ $/);
+  // 17 Nov 2026: Waiting since joined the columns (state M of MOCKUP_COLD_SENDER_CARD_2026-11-17; test/mailboxes-waiting.test.mjs).
+  assert.match(heads.join(" / "), /^Business \/ Mailbox \/ Waiting since \/ What (IA|IDA) does in hPanel \/ $/);
   let trs = [...host.querySelectorAll('[data-testid="mailbox-waiting-row"]')];
   assert.match(trs[0].textContent, /Acme Plumbing.*sales@acmeplumbing\.com.*Buy Hostinger Email \(Business Starter\).*Try again/);
   await click(byText(trs[1], "button", /Try again/));

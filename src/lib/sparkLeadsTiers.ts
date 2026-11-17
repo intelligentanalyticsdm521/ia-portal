@@ -8,6 +8,7 @@
 // these amounts are the fallback and the Plan & Pricing page's figures.
 // PURE (test/spark-plans-picker.test.mjs).
 import { BRAND } from "../config/brand";
+import { leadsIncludesLine } from "./sendingDomain";
 
 export type LeadGenKey = "essentials" | "growth" | "authority";
 
@@ -36,6 +37,7 @@ export const LEAD_GEN_TIERS: LeadGenTier[] = [
           "Auto-injected to SPARK CRM with tags",
           "Lead inbox: accept / reject / assign",
           "Basic funnel tracking",
+          leadsIncludesLine(1),
         ],
       },
       {
@@ -58,6 +60,7 @@ export const LEAD_GEN_TIERS: LeadGenTier[] = [
           "Hot / Warm / Cold confidence tiers",
           "Territory routing + suppression list",
           "Monthly lead performance digest",
+          leadsIncludesLine(2),
         ],
       },
       {
@@ -80,6 +83,7 @@ export const LEAD_GEN_TIERS: LeadGenTier[] = [
           "Custom scoring model tuning, quarterly",
           "Competitor domain monitoring: 3 domains/mo",
           "Quarterly strategy session (30 min)",
+          leadsIncludesLine(3),
         ],
       },
       {
