@@ -204,3 +204,65 @@ test("Trends: Unit Economics' first section is profit per hour of work by kind o
   const pages = read("src/pages/insights/ProductInsightsPages.tsx");
   assert.match(pages, /if \(!IDA_MANAGERS_ENABLED \|\| !ready\) return;\n\s*let gone = false;\n\s*get<TrendPayload>\("\/profit-plan\/trend"\)/);
 });
+
+// -- Gate B: the Tour, the Self Guided and the How To, in the same change (scope section 9) --------------------------
+//   B1 the profitplan concept taken out of IDA Basic's vocabulary   -> "IDA Basic answers the three questions" RED
+//   B2 the Profit plan stop loses its Self Guided practice          -> "Gate B: the Tour and the Self Guided" RED
+//   B3 a How To heading renamed                                     -> "Gate B: the How To sections" RED
+import { HELP_TOPICS } from "../src/help/topics.ts";
+import { resolveSteps, topicTour, topicSelfGuided } from "../src/journeys/helpTopics.ts";
+import { grade } from "../scripts/ida-basic-eval.mjs";
+
+test("Gate B: the How To sections, each with the real path and the page's words (B3)", () => {
+  const t = HELP_TOPICS.find((x) => x.id === "profit-plan");
+  assert.ok(t, "the Profit plan How To");
+  assert.equal(t.group, "stella");
+  assert.deepEqual(t.path, ["Ledger & Reporting", "Insights", "Profit plan"]);
+  assert.equal(t.open.route, PROFIT_PLAN_ROUTE);
+  assert.deepEqual(t.sections.map((s) => s.heading), [
+    "See what each kind of job really earns", "Set how long things take you", "Approve, skip or change a plan step", "Where an approved step goes",
+    "Troubleshooting: A job type says Too few to judge", "Troubleshooting: Hours are missing on some jobs", "Troubleshooting: A job type shows Not set", "Troubleshooting: Drive time says estimated",
+    "Troubleshooting: I'm having problems with my Profit plan", "Good to know",
+  ]);
+  const steps = t.sections.flatMap((s) => s.steps || []).join("\n");
+  for (const p of ["Ledger & Reporting → Insights → Profit plan.", "Ledger & Reporting → Insights → Profit plan → How it's counted.", "Ledger & Reporting → Insights → Profit plan → Your plan."]) assert.ok(steps.includes(p), p);
+  for (const w of ["What IDA found", "Show the math for", "Which jobs pay best for the work they take", "Too few to judge", "How sure IDA is", "pick one for each", "A sales call", "Scheduling one job", "By hours of work (recommended)", "Estimate it (recommended)", "Leave it out", "Approve", "Skip it", "Cancel", "Change", "Undo", "Approved: on"]) {
+    assert.ok(JSON.stringify(t.sections).includes(w), `the How To says ${w}`);
+  }
+});
+
+test("Gate B: the Tour and the Self Guided are the Profit plan stop of the Ledger & Reporting walkthrough (B2)", () => {
+  const t = HELP_TOPICS.find((x) => x.id === "profit-plan");
+  assert.deepEqual(t.tour, ["stella.stella_ia_insights_books_plan"]);
+  const [hit] = resolveSteps(t.tour);
+  assert.ok(hit, "a journey step");
+  assert.equal(hit.step.label, "Profit plan");
+  assert.equal(hit.step.sectionLabel, "Insights");
+  assert.ok(topicTour(t)?.steps.length >= 6, "the tour: the ranking, a job type, the plan, How it's counted");
+  const sg = topicSelfGuided(t);
+  assert.ok(sg?.steps.length >= 8, "the Self Guided");
+  const page = read("src/pages/stella/ProfitPlanPage.tsx");
+  for (const s of [...hit.step.onPage, ...hit.step.doIt]) {
+    const m = /\[(data-[a-z-]+)(?:="([^"]+)")?\]/.exec(s.targetSelector);
+    assert.ok(m, s.targetSelector);
+    // data-tour hooks are literal; the page's own data-pp-* hooks are attributes ({...} values or the Btn data map).
+    const ok = m[1] === "data-tour" ? page.includes(`data-tour="${m[2]}"`) : page.includes(`${m[1]}=`) || page.includes(`"${m[1]}"`) || page.includes(` ${m[1]}\n`) || page.includes(` ${m[1]} `);
+    assert.ok(ok, `${s.targetSelector} is on the page`);
+  }
+  const sel = hit.step.doIt.map((s) => s.targetSelector);
+  for (const want of ['[data-pp-minute="call"]', "[data-pp-type-link]", "[data-pp-approve]", "[data-pp-skip]", "[data-pp-skip-reason]", "[data-pp-skip-ok]"]) assert.ok(sel.includes(want), want);
+});
+
+test("IDA Basic answers the three questions with the Profit plan (B1)", () => {
+  const want = [
+    { q: "what's my most profitable kind of job", intent: "howto", expect: "profit-plan#see-what-each-kind-of-job-really-earns" },
+    { q: "which jobs lose money after all the work", intent: "howto", expect: "profit-plan#see-what-each-kind-of-job-really-earns" },
+    { q: "I'm having problems with my profit plan", intent: "troubleshoot", expect: "trouble:profitplan" },
+  ];
+  for (const w of want) { const g = grade(w); assert.ok(g.ok, `${w.q}: got ${g.got}`); }
+  const bank = JSON.parse(read("test/fixtures/ida-basic-questions.json")).questions.map((x) => x.q);
+  for (const w of want) assert.ok(bank.includes(w.q), `the bank asks "${w.q}"`);
+  const index = JSON.parse(read("src/help/helpIndex.json"));
+  assert.ok(index.entries.some((e) => e.id === "topic:profit-plan"), "the help index has the topic");
+  assert.ok(index.entries.some((e) => e.id === "stella_ia_insights_books_plan" && e.name === "Profit plan"), "and the page");
+});

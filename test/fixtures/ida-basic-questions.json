@@ -399,6 +399,9 @@
     { "q": "how do I buy an add-on", "intent": "howto", "expect": "buy-add-ons#steps-buy-an-add-on" },
     { "q": "buy an add-on", "intent": "howto", "expect": "buy-add-ons#steps-buy-an-add-on" },
     { "q": "how do I remove an add-on", "intent": "howto", "expect": "buy-add-ons#steps-change-or-remove-an-add-on" },
-    { "q": "where do I add an extra website", "intent": "whereis", "expect": "buy-add-ons#where-add-ons-are" }
+    { "q": "where do I add an extra website", "intent": "whereis", "expect": "buy-add-ons#where-add-ons-are" },
+    { "q": "I'm having problems with my profit plan", "intent": "troubleshoot", "expect": "trouble:profitplan" },
+    { "q": "which jobs lose money after all the work", "intent": "howto", "expect": "profit-plan#see-what-each-kind-of-job-really-earns" },
+    { "q": "what's my most profitable kind of job", "intent": "howto", "expect": "profit-plan#see-what-each-kind-of-job-really-earns" }
   ]
 }

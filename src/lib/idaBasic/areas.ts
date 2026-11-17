@@ -51,6 +51,8 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   // 16 Nov 2026 (IDA Learning, one switch, on by default; the warning before work goes automatic).
   learning: { key: "learning", label: "IDA Learning", section: "ida-learning#troubleshooting-i-m-having-problems-with-ida-learning" },
   automatic: { key: "automatic", label: "turning on automatic", section: "agents-playbook-needs-you#troubleshooting-i-m-having-problems-turning-on-automatic" },
+  // 17 Nov 2026: IDA Ultra's Profit Analyst, "I'm having problems with my profit plan".
+  profitplan: { key: "profitplan", label: "your Profit plan", section: "profit-plan#troubleshooting-i-m-having-problems-with-my-profit-plan" },
 });
 
 /** A product named without a thing: the area its troubles usually are. */

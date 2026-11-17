@@ -172,8 +172,9 @@ export function resolve(text: string, turns: readonly Turn[], corpus: Corpus = b
 
 // -- 3. intent ------------------------------------------------------------------------------
 
-/** Trouble words. "Can't find" is a where-is, never a trouble. */
-export const TROUBLE = /\b(not working|n'?t working|not work|doesn'?t work|does not work|don'?t work|do not work|won'?t|will not|can'?t|can not|cannot|unable|error|errors|fail|failed|fails|failing|broken|broke|problem|problems|issue|issues|trouble|stuck|wrong|not showing|not going out|not posting|not sending|not loading|not coming|not getting|declined|bounced|bouncing|rejected|denied|spam|did(n'?t| not) help|never (got|came|arrived|went|posted|sent)|keeps? (failing|saying|showing|asking|logging)|bug|glitch|weird|stopped|forgot|forgotten|is down|went down|(is|are) (empty|blank)|(looks?|look) wrong|goes? to the wrong|(isn'?t|is not|not) (arriving|collecting|available)|never went out|didn'?t go out|(is|went|was|goes|keeps going) (down|offline))\b/i;
+/** Trouble words. "Can't find" is a where-is, never a trouble. "Is missing" / "are missing" is a problem (17 Nov 2026: "a job is missing
+ * from the schedule" read as a How To once the Profit plan's questions joined the bank; the rule no longer leaves it to the model). */
+export const TROUBLE = /\b(not working|n'?t working|not work|doesn'?t work|does not work|don'?t work|do not work|won'?t|will not|can'?t|can not|cannot|unable|error|errors|fail|failed|fails|failing|broken|broke|problem|problems|issue|issues|trouble|stuck|wrong|not showing|not going out|not posting|not sending|not loading|not coming|not getting|declined|bounced|bouncing|rejected|denied|spam|did(n'?t| not) help|never (got|came|arrived|went|posted|sent)|keeps? (failing|saying|showing|asking|logging)|bug|glitch|weird|stopped|forgot|forgotten|is down|went down|(is|are) (empty|blank|missing)|(looks?|look) wrong|goes? to the wrong|(isn'?t|is not|not) (arriving|collecting|available)|never went out|didn'?t go out|(is|went|was|goes|keeps going) (down|offline))\b/i;
 const FIND_NOT_TROUBLE = /\b(can'?t|can not|cannot|could not|couldn'?t) (find|locate|see where)\b/i;
 
 /**

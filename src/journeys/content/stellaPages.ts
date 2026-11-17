@@ -417,6 +417,36 @@ export const STELLA_PAGES: PageContentMap = {
       "Trends puts each area of your books on one page with a small chart of its months: Profitability, Cash Flow, Unit Economics, Expenses, Revenue Quality and The books, from the same statements as the Overview. Pick the date range and what to compare with; click an area for its numbers and its reports. Nothing here is scored or invented: every line is your statements' own monthly numbers.",
   },
 
+  // Insights > Profit plan (17 Nov 2026): IDA Ultra's Profit Analyst (MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17, Gate B).
+  // The Tour stops point at the four tabs (each tab's contents show only while it is open); the Self Guided sets one
+  // minute, opens one job type, approves one step and skips another with a reason (both can be undone with Undo).
+  stella_ia_insights_books_plan: {
+    title: "Profit plan: what each kind of job really earns",
+    body:
+      "Your Profit Analyst, part of IDA Ultra. It ranks each kind of job by the profit it makes for every hour of work it takes: the crew's time, the drive, the calls, emails and quote visits it takes to win it (on quotes won and lost), the office time and the return visits. Then it brings a plan you approve step by step. Four tabs: What your jobs earn, One job type, Your plan and How it's counted. Only your business's numbers, never another business's. Without IDA Ultra the page says Comes with IDA Ultra and See IDA Ultra opens Plan & Pricing.",
+    onPage: [
+      { title: "Four tabs", body: "What your jobs earn opens first: the ranking. One job type is one kind of job's money and hours. Your plan is the month's steps with Approve, Skip and Change. How it's counted is your minutes per call, email and visit, how overhead is shared, drive time and the Too few to judge number.", targetSelector: '[data-tour="profit-plan-tabs"]', placement: "bottom", whenMissing: "The tabs show once the Profit plan is switched on for your business and it has IDA Ultra." },
+      { title: "What IDA found", body: "One or two sentences: the kinds of job that earn the most and the least for every hour of work. Show the math for opens the one that earns least on One job type; See the plan opens Your plan.", targetSelector: '[data-tour="profit-plan-headline"]', placement: "bottom", whenMissing: "What IDA found is at the top of What your jobs earn." },
+      { title: "Which jobs pay best for the work they take", body: "Each kind of job, ranked by Profit per hour of work, with its Jobs, Profit per job, Work per job, Calls and emails per job won and Margin after everything. A gray row says Too few to judge: it has fewer finished jobs than the number on How it's counted. Click a kind of job to open it.", targetSelector: '[data-tour="profit-plan-ranking"]', placement: "top", whenMissing: "The ranking is on What your jobs earn." },
+      { title: "How sure IDA is", body: "How many finished jobs have hours logged, how much drive time the crew recorded (the rest estimated or left out, as you chose), and how many jobs have no service set: pick one for each opens them, one pick each.", targetSelector: '[data-tour="profit-plan-sure"]', placement: "top", whenMissing: "How sure IDA is is at the bottom of What your jobs earn." },
+      { title: "One job type", body: "Pick a kind of job: six cards (profit per hour of work, jobs and average price, work per job, quotes won, calls and emails per job won, first contact to paid), Where the money goes from Money collected down to Profit, Where the hours go, and What the numbers are made of, each line naming its source.", targetSelector: '[data-pp-tab="type"]', placement: "bottom", whenMissing: "Open One job type from the tabs." },
+      { title: "Your plan: Approve, Skip, Change", body: "Each step says Why, Worth, Your effort, Who does it and How we'll know. Approve sends it to the manager who does it and shows it on Home under Needs you; Skip asks why (IDA keeps your reason for next month); Change opens Ask IDA on that step. Undo brings the buttons back. A price, discount or ad spend step asks you once more at the moment it changes.", targetSelector: '[data-pp-tab="plan"]', placement: "bottom", whenMissing: "Open Your plan from the tabs." },
+      { title: "How it's counted", body: "How long things take you (a sales call, a sales email, a quote visit, a payment reminder, scheduling one job), Sharing overhead (by hours of work, recommended, or by money collected), Drive time when the crew did not tap On my way (estimate it, recommended, or leave it out), and Too few to judge. Each change saves and the ranking is worked out again.", targetSelector: '[data-pp-tab="counted"]', placement: "bottom", whenMissing: "Open How it's counted from the tabs." },
+    ],
+    // Self Guided: one minute set, one job type opened, one step approved and one skipped with a reason (Undo reverses both).
+    doIt: [
+      { targetSelector: '[data-pp-tab="counted"]', advance: "click", title: "Open How it's counted", body: "Click How it's counted.", placement: "bottom" },
+      { targetSelector: '[data-pp-minute="call"]', advance: "next", waitForMs: 8000, title: "Set your minutes", body: "Type how many minutes A sales call takes you, then click outside the box. It saves and the ranking is worked out again. Click Next.", placement: "right", whenMissing: "How long things take you shows once the Profit plan is on for your business." },
+      { targetSelector: '[data-pp-tab="earn"]', advance: "click", title: "Back to the ranking", body: "Click What your jobs earn.", placement: "bottom" },
+      { targetSelector: "[data-pp-type-link]", advance: "click", waitForMs: 8000, title: "Open one job type", body: "Click a kind of job in Which jobs pay best for the work they take. It opens on One job type: read Where the money goes and Where the hours go.", placement: "right", whenMissing: "A kind of job shows here once it has enough finished jobs to be ranked." },
+      { targetSelector: '[data-pp-tab="plan"]', advance: "click", title: "Open Your plan", body: "Click Your plan.", placement: "bottom" },
+      { targetSelector: "[data-pp-approve]", advance: "click", waitForMs: 8000, title: "Approve one step", body: "Click Approve on a step you want done. It goes to the manager who does it and shows on Home under Needs you. Undo takes it back.", placement: "top", whenMissing: "The plan's steps show once IDA has made this month's plan." },
+      { targetSelector: "[data-pp-skip]", advance: "click", waitForMs: 8000, title: "Skip another", body: "Click Skip on a step you do not want.", placement: "top" },
+      { targetSelector: "[data-pp-skip-reason]", advance: "next", waitForMs: 8000, title: "Say why", body: "Pick why: Not for us, Not now, ask me next month, The numbers look wrong or Something else. Click Next.", placement: "top" },
+      { targetSelector: "[data-pp-skip-ok]", advance: "click", title: "Skip it", body: "Click Skip it. IDA keeps your reason for next month; Undo brings the step back. Click Finish when you are done.", placement: "top" },
+    ],
+  },
+
   // ── Unit Economics ───────────────────────────────────────────────────────
   // Added 2026-09-01: 20 of STELLA's 28 nav pages had no teaching copy, the
   // worst coverage of any product.
