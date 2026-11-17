@@ -108,6 +108,8 @@ export function kindOf(heading: string): SectionKind {
 export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   // 16 Nov 2026: the more specific areas come first, so "bills, receipts" is not the bank area and "booking and the customer portal" is not jobs.
   // 17 Nov 2026: IDA Ultra's Profit Analyst (Ledger & Reporting > Insights > Profit plan), before jobs and plan.
+  // 18 Nov 2026: the Strategic Business Plan (Ask IDA), before the Profit Analyst's and plan.
+  [/strategic business plan/i, "businessplan"],
   [/profit plan|too few to judge|a job type|drive time says|hours are missing on some jobs/i, "profitplan"],
   [/ida learning/i, "learning"],
   [/turning on automatic|\bautomatic\b/i, "automatic"],

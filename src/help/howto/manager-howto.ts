@@ -10,6 +10,9 @@ import type { HelpGroup, HelpTopic } from "./types";
 // IDA_MANAGERS_ENABLED (both off): until they are on, the Tour stops say the page shows once it is switched on.
 // 17 Nov 2026 (Brandon): the managers are IDA Ultra only (a Business plan, or the IDA Ultra upgrade); the names
 // and plan titles come from src/lib/managerNames.ts through each manage-*.ts.
+// 18 Nov 2026 (the Strategic Business Plan, approved 17 Nov 2026, question 6 A): the four buttons are Report, Strategy,
+// Adjustments and Needs you, Report first; the Report is the same run as the Strategic Business Plan; an Adjustments card
+// says where the change came from. Words read from the rebuilt ManagerPlanPage.tsx and lib/managers.ts.
 
 export interface ManagerHowTo {
   id: string;
@@ -35,7 +38,7 @@ export function managerTopic(h: ManagerHowTo): HelpTopic {
     title: `Let IDA manage your ${h.area}`,
     short: `${h.name} (IDA Ultra)`,
     answer:
-      `With IDA Ultra (every Business plan has it), IDA can manage your ${h.area} for you from a plan you build with it. The ${h.plan} lives on {path}, with four buttons across the top: Plan, Results, Adjustments and Needs you. Every week on the day you pick, IDA reads your results, decides the week's work and brings one week card with Approve the week. Without IDA Ultra, IDA does the jobs you switch on.`,
+      `With IDA Ultra (every Business plan has it), IDA can manage your ${h.area} for you from a plan you build with it. The ${h.plan} lives on {path}, with four buttons across the top: Report, Strategy, Adjustments and Needs you. Its Report is the same run as your Strategic Business Plan, so the two never disagree. Every week on the day you pick, IDA reads your results, decides the week's work and brings one week card with Approve the week. Without IDA Ultra, IDA does the jobs you switch on.`,
     learn: `To learn how the ${h.name} works:`,
     path: h.path,
     open: { label: `Open the ${h.plan}`, route: h.route },
@@ -43,7 +46,7 @@ export function managerTopic(h: ManagerHowTo): HelpTopic {
     selfGuided: [`${h.journey}.${h.pageKey}`],
     asks: h.asks,
     minutes: 4,
-    updated: "2026-11-17",
+    updated: "2026-11-18",
     sections: [
       {
         heading: "What it is",
@@ -60,9 +63,9 @@ export function managerTopic(h: ManagerHowTo): HelpTopic {
           `Open ${h.path.join(" → ")}.`,
           `Press Talk it through with IDA. Ask IDA opens with "${h.starter}". Answer IDA's questions, then press Save it on "Save this as your ${h.plan}?".`,
           `Switch the manager on in Settings (the gear) → IDA → Agents: it is first on ${h.agent}'s card. Choose Ask me first, and pick the day and time IDA plans your week. IDA never picks them for you, and nothing runs until you do.`,
-          "Plan: read your plan for the quarter. Use Year and Quarter to see last quarter, this quarter or next quarter.",
-          "Results: read how the quarter is going against the plan.",
-          "Adjustments: read each change IDA proposes, its Was, Now and Why, then press Approve, Change something or Decline (add a note if you like).",
+          "Report (it opens first): read the run's findings. Each has one verdict, Doing well, Watch or Focus here, the same one your Strategic Business Plan shows, and IDA's note under it when looking downstream changed it. The line at the top says Same run as your Strategic Business Plan with the day; Open the plan opens it and Run again runs all five. Below the findings is how the quarter is going against the strategy.",
+          "Strategy: read your strategy for the quarter. Use Year and Quarter to see last quarter, this quarter or next quarter. Change it with IDA opens the plan chat.",
+          "Adjustments: read each change IDA proposes, its Was, Now and Why, and where it came from (From: this page, or From: your Strategic Business Plan), then press Approve, Change something or Decline (add a note if you like).",
           "Needs you: read this week's card. Press Approve the week, or Approve, Change something or Skip on each line. Needs you is always this week: the Year and Quarter do not apply there.",
         ],
       },
@@ -72,7 +75,7 @@ export function managerTopic(h: ManagerHowTo): HelpTopic {
           "Ask me first is the default: everything waits for your yes. On Business you may set Automatic, but IDA never spends on ads, refunds, pays a bill or closes a month on its own, whatever is set.",
           "Each week card says how much of this month's IDA usage the week uses. You can tell IDA to ask you before a week would use more than a number you choose.",
           "Home shows one line per manager under IDA, this morning; it opens this list.",
-          "A draft plan has Approve the plan, Change something and Not now. Not now leaves the draft as it is: it keeps waiting for your OK on the Plan tab and on Needs you, and Decide now brings the buttons back. A draft is titled by its quarter: Next quarter's plan, or This quarter's plan for a first plan that starts this quarter.",
+          "A draft plan has Approve the plan, Change something and Not now. Not now leaves the draft as it is: it keeps waiting for your OK on the Strategy tab and on Needs you, and Decide now brings the buttons back. A draft is titled by its quarter: Next quarter's plan, or This quarter's plan for a first plan that starts this quarter.",
           ...(h.extra || []),
         ],
       },

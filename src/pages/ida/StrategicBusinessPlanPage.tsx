@@ -476,6 +476,7 @@ export function UpdatesBox({ updates, busy, onDecide, onChange }: {
               <span className="font-semibold" style={{ color: MUTED }}>Now</span><span>{u.now}</span>
             </div>
             {u.why && <span className="text-[12px]" style={{ color: MUTED }}>Why: {u.why}</span>}
+            {u.asksOnceMore === true && <span className="self-start"><Pill tone="warn" data={{ "data-sbp-update-asks-once-more": u.id }}>{BP_WORDS.updateAsksOnceMore}</Pill></span>}
             {u.status === "waiting" ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Btn small primary disabled={isBusy} onClick={() => onDecide(u, { action: "approve" })} data={{ "data-sbp-update-approve": u.id }}>{BP_WORDS.updateApprove}</Btn>

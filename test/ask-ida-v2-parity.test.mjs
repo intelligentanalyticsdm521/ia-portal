@@ -66,7 +66,8 @@ const ROWS = [
   [18, "(none)", "Needs you: everything waiting for your OK, answered in the panel", "new", () => has(PANEL, 'list === "needs"') && has(NEEDS, "export function NeedsPanelList") && has(NEEDS, "data-ida-needs-quick")],
   // The full chat page
   [19, "Its own entry at the top of the left rail: Ask IDA", "same", "same", () => has(RAIL, '{ key: "ida", label: "Ask IDA", tagline: "IDA", icon: PRODUCT_ICONS.ida }')],
-  [20, "Address /app/services/argus_chat (?view=new, chats, projects)", "same, adds ?view=needs", "same", () => ASK_IDA_ROUTE === "/app/services/argus_chat" && CHAT_VIEWS.map((v) => v.key).join(",") === "new,chats,projects,needs"],
+  [20, "Address /app/services/argus_chat (?view=new, chats, projects)", "same, adds ?view=needs", "same", () => ASK_IDA_ROUTE === "/app/services/argus_chat" && CHAT_VIEWS.map((v) => v.key).join(",").startsWith("new,chats,projects,needs")],
+  // (18 Nov 2026) the Strategic Business Plan (approved 17 Nov 2026, question 2 A) adds ?view=plan after these; row 20 keeps its four.
   [21, "Three columns on a wide screen, stacked under 1000 px", "same", "same", () => has(PAGE, "min-[1000px]:grid-cols-[250px_minmax(0,1fr)_270px]") && has(PAGE, 'width >= 1000 ? "three-columns" : "stacked"')],
   [22, "+ New chat (Ultraviolet button)", "same", "same", () => has(PAGE, 'data-tour="argus-new-chat"') && has(PAGE, "style={{ background: IDA_ACCENT, color: textOnColor(IDA_ACCENT) }}")],
   [23, "(none)", "Search chats (titles and words of your chats)", "new", () => has(PAGE, "data-ida-search") && has(PAGE, "searchChats(cs, query, (id) => loadedWords(businessId, id))")],

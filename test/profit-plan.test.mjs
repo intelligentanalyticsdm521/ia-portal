@@ -157,7 +157,9 @@ test("the menu: Ledger & Reporting > Insights > Profit plan, between Trends and 
   const j = nav.indexOf(`{ key: "stella_ia_insights_books_plan", label: MANAGER_NAMES.stella.plan, route: "/app/services/stella_ia_insights_books_plan" }`);
   const k = nav.indexOf(`{ key: "stella_ledger_reports", label: "Reports"`);
   assert.ok(i > 0 && j > i && k > j, "Overview, Trends, Financial Strategy, Reports");
-  assert.match(read("src/pages/ServiceRouter.tsx"), /case 'stella_ia_insights_books_plan': stellaPage = <ProfitPlanPage \/>;/);
+  // The Strategic Business Plan (approved 17 Nov 2026, question 5 A): the key is the Financial Strategy, the managers' page,
+  // whose Report holds What your jobs earn and One job type; Your plan and How it's counted moved to Ask IDA.
+  assert.match(read("src/pages/ServiceRouter.tsx"), /case 'stella_ia_insights_books_plan': stellaPage = <ManagerPlanPage m=\{managerOfPage\(serviceKey\)!\} \/>;/);
   assert.match(read("src/config/serviceCatalog.ts"), /key: 'stella_ia_insights_books_plan', displayName: MANAGER_NAMES\.stella\.plan/);
 });
 
@@ -170,9 +172,10 @@ test("Margins and Service profitability: one line each; the link only for Ultra 
   assert.match(ol, /<ProfitPlanLine where="service-profitability" line=\{PP_WORDS\.serviceLine\}/);
   assert.equal(PP_WORDS.marginsLine, "Counts costs marked for a job and overhead. Crew pay counts only when payroll is marked for the job.");
   assert.equal(PP_WORDS.serviceLine, "Counts crew pay at the hourly rate only.");
-  assert.equal(PP_WORDS.fullPicture, "See the full picture in Financial Strategy");
+  // Scope row 21 (the Strategic Business Plan, approved 17 Nov 2026): the link's target is the whole business's plan.
+  assert.equal(PP_WORDS.fullPicture, "See the full picture in your Strategic Business Plan");
   const line = read("src/components/insights/ProfitPlanLine.tsx");
-  assert.match(line, /\{ultra && <> <Link to=\{PROFIT_PLAN_ROUTE\}/);
+  assert.match(line, /\{ultra && <> <Link to=\{BUSINESS_PLAN_ROUTE\}/);
   const hook = read("src/hooks/useProfitPlanOpen.ts");
   assert.match(hook, /if \(!IDA_MANAGERS_ENABLED \|\| !ready\) return;/);
   assert.match(hook, /setOpen\(isUltraOpen\(r\)\)/);
@@ -186,7 +189,8 @@ test("Home: Needs you lines beside the managers' lines, behind the managers swit
   assert.match(ny, /"\/profit-plan\/needs-you"/);
   assert.match(ny, /if \(!data \|\| !data\.enabled \|\| data\.locked\) return null;/);
   assert.match(ny, /<b>\{i\.who\}:<\/b> \{i\.title\}/);
-  assert.equal(PP_WORDS.needsYouEmpty, "Nothing approved yet. Approve a step on Ledger & Reporting > Insights > Financial Strategy > Your plan and it shows here.");
+  // The plan's steps moved to Ask IDA > Strategic Business Plan (question 5 A).
+  assert.equal(PP_WORDS.needsYouEmpty, "Nothing approved yet. Approve a step on Ask IDA > Strategic Business Plan > Your actionable plan and it shows here.");
 });
 
 test("Trends: Unit Economics' first section is profit per hour of work by kind of job, Ultra only", () => {
@@ -228,8 +232,9 @@ test("Gate B: the How To sections, each with the real path and the page's words 
     "Troubleshooting: I'm having problems with my Financial Strategy", "Good to know",
   ]);
   const steps = t.sections.flatMap((s) => s.steps || []).join("\n");
-  for (const p of ["Ledger & Reporting → Insights → Financial Strategy.", "Ledger & Reporting → Insights → Financial Strategy → How it's counted.", "Ledger & Reporting → Insights → Financial Strategy → Your plan."]) assert.ok(steps.includes(p), p);
-  for (const w of ["What IDA found", "Show the math for", "Which jobs pay best for the work they take", "Too few to judge", "How sure IDA is", "pick one for each", "A sales call", "Scheduling one job", "By hours of work (recommended)", "Estimate it (recommended)", "Leave it out", "Approve", "Skip it", "Cancel", "Change", "Undo", "Approved: on"]) {
+  // 18 Nov 2026 (the Strategic Business Plan, question 5 A): How it's counted and the plan's steps moved to Ask IDA.
+  for (const p of ["Ledger & Reporting → Insights → Financial Strategy. It opens on Report", "click Strategic Business Plan, then How it's counted", "Open Ask IDA at the top of the left rail, then click Strategic Business Plan."]) assert.ok(steps.includes(p), p);
+  for (const w of ["What IDA found", "Show the math for", "Which jobs pay best for the work they take", "Too few to judge", "How sure IDA is", "pick one for each", "A sales call", "Scheduling one job", "By hours of work (recommended)", "Estimate it (recommended)", "Leave it out", "Approve", "Skip it", "Cancel", "Change", "Undo", "Mark it done", "Back to the report"]) {
     assert.ok(JSON.stringify(t.sections).includes(w), `the How To says ${w}`);
   }
 });
@@ -241,19 +246,20 @@ test("Gate B: the Tour and the Self Guided are the Profit plan stop of the Ledge
   assert.ok(hit, "a journey step");
   assert.equal(hit.step.label, "Financial Strategy");
   assert.equal(hit.step.sectionLabel, "Insights");
-  assert.ok(topicTour(t)?.steps.length >= 6, "the tour: the ranking, a job type, the plan, How it's counted");
+  // 18 Nov 2026: the Financial Strategy page (ManagerPlanPage, Report first) holds the Profit Analyst's Earn and OneType.
+  assert.ok(topicTour(t)?.steps.length >= 6, "the tour: the buttons, the Report, What IDA found, the ranking, How sure");
   const sg = topicSelfGuided(t);
-  assert.ok(sg?.steps.length >= 8, "the Self Guided");
-  const page = read("src/pages/stella/ProfitPlanPage.tsx");
+  assert.ok(sg?.steps.length >= 3, "the Self Guided: open one job type and come back");
+  const page = read("src/pages/stella/ProfitPlanPage.tsx") + read("src/pages/insights/ManagerPlanPage.tsx");
   for (const s of [...hit.step.onPage, ...hit.step.doIt]) {
     const m = /\[(data-[a-z-]+)(?:="([^"]+)")?\]/.exec(s.targetSelector);
     assert.ok(m, s.targetSelector);
     // data-tour hooks are literal; the page's own data-pp-* hooks are attributes ({...} values or the Btn data map).
-    const ok = m[1] === "data-tour" ? page.includes(`data-tour="${m[2]}"`) : page.includes(`${m[1]}=`) || page.includes(`"${m[1]}"`) || page.includes(` ${m[1]}\n`) || page.includes(` ${m[1]} `);
+    const ok = m[1] === "data-tour" ? page.includes(`data-tour="${m[2]}"`) : page.includes(`${m[1]}=`) || page.includes(`"${m[1]}"`) || page.includes(` ${m[1]}\n`) || page.includes(` ${m[1]} `) || page.includes(` ${m[1]}>`);
     assert.ok(ok, `${s.targetSelector} is on the page`);
   }
   const sel = hit.step.doIt.map((s) => s.targetSelector);
-  for (const want of ['[data-pp-minute="call"]', "[data-pp-type-link]", "[data-pp-approve]", "[data-pp-skip]", "[data-pp-skip-reason]", "[data-pp-skip-ok]"]) assert.ok(sel.includes(want), want);
+  for (const want of ['[data-plan-tab="report"]', "[data-pp-type-link]", "[data-back-to-report]"]) assert.ok(sel.includes(want), want);
 });
 
 test("IDA Basic answers the three questions with the Profit plan (B1)", () => {

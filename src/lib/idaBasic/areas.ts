@@ -1,4 +1,4 @@
-import { MANAGER_NAMES } from "../managerNames";
+import { BUSINESS_PLAN_NAMES, MANAGER_NAMES } from "../managerNames";
 // idaBasic/areas.ts - the troubleshooting areas: which How To section holds each
 // area's "what to try, in order", what live state goes with it, and the words for
 // the support ticket (Brandon, 16 Nov 2026: "we would suggest a disconnect and
@@ -53,6 +53,8 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   learning: { key: "learning", label: "IDA Learning", section: "ida-learning#troubleshooting-i-m-having-problems-with-ida-learning" },
   automatic: { key: "automatic", label: "turning on automatic", section: "agents-playbook-needs-you#troubleshooting-i-m-having-problems-turning-on-automatic" },
   // 17 Nov 2026: IDA Ultra's Profit Analyst, "I'm having problems with my profit plan".
+  // 18 Nov 2026: the Strategic Business Plan (Ask IDA > Strategic Business Plan), "I'm having problems with my strategic business plan".
+  businessplan: { key: "businessplan", label: `your ${BUSINESS_PLAN_NAMES.plan}`, section: "strategic-business-plan#troubleshooting-i-m-having-problems-with-my-strategic-business-plan" },
   profitplan: { key: "profitplan", label: `your ${MANAGER_NAMES.stella.plan}`, section: `profit-plan#troubleshooting-i-m-having-problems-with-my-${MANAGER_NAMES.stella.plan.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` },
 });
 

@@ -29,7 +29,13 @@ export interface PlanStep {
   id: string; rank: number; title: string; why: string; worthLow: number | null; worthHigh: number | null; who: Piece | "ida"; howWeKnow: string;
   status: "waiting" | "approved" | "skipped" | "done"; asksOnceMore: boolean; reason: string | null; decidedAt: string | null;
 }
-export interface PlatformUpdate { id: string; piece: Piece; was: string; now: string; why: string; status: "waiting" | "approved" | "declined"; note: string | null }
+export interface PlatformUpdate {
+  id: string; piece: Piece; was: string; now: string; why: string; status: "waiting" | "approved" | "declined"; note: string | null;
+  /** Contract addition (18 Nov 2026): the "now" changes a price, a discount or ad spend, so approving it still asks once
+   *  more when the change happens. A missing field is false. Cards from her chat (review_label "Business Manager chat")
+   *  are the same shape. */
+  asksOnceMore?: boolean;
+}
 export interface PlanDecision { at: string; piece: Piece | "ida"; words: string; kind: "approved" | "declined" | "skipped" }
 export interface BusinessPlanPage {
   gate: { ultra: boolean; lockedWords: string | null };
@@ -176,7 +182,9 @@ export const BP_WORDS = Object.freeze({
   chatTitle: `Your ${BUSINESS_PLAN_NAMES.name}`,
   chatSub: "Talk it through here. She can propose updates to any strategy.",
   chatPlaceholder: "Ask about your plan",
-  starter: "Talk me through my Strategic Business Plan",
+  // The Business Manager chat's starter (LUMEN feat/sbp-chat-1125 matches it).
+  starter: "Talk through my Strategic Business Plan",
+  updateAsksOnceMore: "Asks you once more when it happens: it changes a price, a discount or ad spend.",
   readFailed: `Your ${BUSINESS_PLAN_NAMES.plan} could not be read just now.`,
   failed: "That did not go through. Nothing was changed.",
   saved: "Saved.",
