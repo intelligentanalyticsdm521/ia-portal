@@ -51,10 +51,27 @@ import { ChoosePagesModal } from "../../components/myBrand/ChoosePagesModal";
 import { PAGE_PICKER_NETWORKS, connectedPagesLabel } from "../../lib/socialPagePicker";
 import { needsPostNumbersReconnect } from "./socialGrant";
 import { PlanLimitBox, PlanLimitNotes } from "../../components/planLimit/PlanLimit";
-import { capFrom, publishLimitNote, type PlanCap, type PlanLimit } from "../../lib/planLimit";
+import { capFrom, networkPlanLimit, planPricingHref, publishLimitNote, type PlanCap, type PlanLimit } from "../../lib/planLimit";
 
 /** The room for one more social network (platform-api GET /social-oauth/connections network_cap). */
 interface NetworkRoom { limit: number; used: number; networks: string[]; full: boolean; refusal: PlanCap | null }
+
+/**
+ * What a network's card offers (D-LINKEDIN-STANDARD-LOCK-NOT-NETWORK-BOX, 17 Nov 2026). PURE.
+ *   "connect"      the plan connects it: Connect (the networks cap answers on the page when full)
+ *   "plan_box"     the plan does not connect this network and its number is known: Connect shows, and
+ *                  pressing it draws the approved red box ("Your plan connects 2 social networks. Disconnect
+ *                  one, or upgrade to connect more." with Move up to ARION Pro), never a sign-in window
+ *   "upgrade"      the plan does not connect it and no number is known: Upgrade to <plan>, to Plan & Pricing
+ *   "coming_soon"  not connectable yet, with its reason
+ * Before: LinkedIn on ARION Standard was always "Upgrade to ARION Pro" to the public /pricing page, so the
+ * mockup's box could never show (MOCKUP_PLAN_LIMITS_2026-11-16 section 2).
+ */
+export function channelConnectView(o: { comingSoon?: string; planLocked: boolean; room: NetworkRoom | null }): "connect" | "plan_box" | "upgrade" | "coming_soon" {
+  if (o.comingSoon) return "coming_soon";
+  if (!o.planLocked) return "connect";
+  return o.room && Number.isFinite(o.room.limit) ? "plan_box" : "upgrade";
+}
 
 type Platform = "facebook" | "instagram" | "x" | "linkedin";
 type ConnectionStatus = "active" | "expired" | "revoked";
@@ -278,6 +295,14 @@ export function SocialChannelsPage() {
   // 2026: "it still tried to force my login ... its super annoying").
   function openOAuthPopup(platform: Platform) {
     if (!activeTenantId || !platformBase) return;
+    // D-LINKEDIN-STANDARD-LOCK-NOT-NETWORK-BOX (17 Nov 2026): a network this plan does not connect (LinkedIn on
+    // Standard) answers on the page with the approved red box and the plan that has it, no sign-in window.
+    const def = PLATFORMS.find((d) => d.key === platform);
+    if (def && networkRoom && channelConnectView({ comingSoon: def.comingSoon, planLocked: gate.locked(def.featureKey), room: networkRoom }) === "plan_box") {
+      setError(null);
+      setLimit(networkPlanLimit({ limit: networkRoom.limit, used: networkRoom.used, toTier: gate.entry(def.featureKey)?.min_tier }));
+      return;
+    }
     // 3.9 (Question 4, Recommended A): no network left on the plan and this is a new network: the
     // answer shows on the page at once, no sign-in window that only says no. A reconnect, or a
     // second account on a network already connected, always opens the window.
@@ -450,7 +475,8 @@ export function SocialChannelsPage() {
             const conn = byPlatform.get(def.key) ?? null;
             // Coming-soon networks render the card (so people can see it's
             // planned) but can't be connected — the OAuth would fail anyway.
-            const locked = !!def.comingSoon || gate.locked(def.featureKey);
+            const view = channelConnectView({ comingSoon: def.comingSoon, planLocked: gate.locked(def.featureKey), room: networkRoom });
+            const locked = view === "coming_soon" || view === "upgrade";
             const needs = gate.needs(def.featureKey);
             // Every page of this network connected now (several only with the picker).
             const activePages = connections.filter((c) => c.platform === def.key && c.status === "active");
@@ -705,7 +731,7 @@ export function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, 
         )}
         {!comingSoon && locked && state === "none" && (
           <a
-            href="/pricing?platform=my_brand"
+            href={planPricingHref("arion")}
             className="inline-flex items-center gap-1.5 rounded-md bg-[#1A3A4A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0B1C24]"
           >
             <Lock className="h-3.5 w-3.5" />

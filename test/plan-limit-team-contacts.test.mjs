@@ -84,7 +84,10 @@ test("Gate B: the How To covers users and contacts, and the Team and Contacts st
 // button -> red here.
 test("SPARK banner: the way-up button wraps on a phone and never runs off the screen", () => {
   const src = read("src/components/spark/SparkCapacityBanner.tsx");
-  assert.match(src, /\{action && <div className="w-full min-w-0 sm:w-auto sm:flex-shrink-0">\{action\}<\/div>\}/);
-  assert.doesNotMatch(src, /\{action && <div className="flex-shrink-0">/);
+  // Beside the sentence (no "N left" line): its own full-width line below sm.
+  assert.match(src, /\{action && !left && <div className="w-full min-w-0 sm:w-auto sm:flex-shrink-0">\{action\}<\/div>\}/);
+  assert.doesNotMatch(src, /\{action && !left && <div className="flex-shrink-0">/);
+  // Under the "N left" line (17 Nov parity fix): a column on a phone, a row from sm.
+  assert.match(src, /flex flex-col gap-1\.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">\s*<div className="text-xs font-semibold" data-testid="spark-capacity-left">/);
   assert.match(src, /data-testid="spark-capacity-wayup"\s*className="inline-flex max-w-full flex-wrap /);
 });

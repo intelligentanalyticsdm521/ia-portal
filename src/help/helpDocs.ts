@@ -16,11 +16,12 @@
 //
 // PURE: no React. Addresses: /app/help (the list of every guide; /app/help/docs
 // redirects there), /app/help/docs/<group> (a full walkthrough),
-// /app/help/docs/<group>/<section> (one section).
+// /app/help/docs/<group>/<section> (one section), and /app/help/<topic id> (a Help topic's own
+// How To, written by hand in help/howto/<id>.ts; Read it on a topic opens it, 17 Nov 2026).
 import { SUB_NAV_CONFIGS } from "../components/SubNav";
 import type { JourneyStep } from "../journeys/types";
-import { MERGED_TOPICS } from "./topics";
-import { GEAR_LABEL, buildHelpTree, railGroups, type HelpTreeGroup, type HelpTreeSection } from "./helpTree";
+import { MERGED_TOPICS, howToRoute, topicById } from "./topics";
+import { GEAR_LABEL, railGroups, type HelpTreeGroup, type HelpTreeSection } from "./helpTree";
 
 /** "Create your cold email sender" -> "create-your-cold-email-sender". */
 export function sectionSlug(label: string): string {
@@ -129,9 +130,25 @@ export function docRouteForTopic(tree: HelpTreeGroup[], topicId: string): string
   return null;
 }
 
-let wholeTree: HelpTreeGroup[] | null = null;
-/** The How To page Ask ARGUS's "Read it" opens for a topic (the whole tree; the page itself checks what is shown). */
+/**
+ * The How To page Read it opens for a Help topic: the topic's OWN How To (its `sections`, drawn by
+ * pages/help/TopicHowTo.tsx at /app/help/<topic id>), never the generated page of the section it sits in.
+ * D-HOWTO-TOPIC-SECTIONS-NOT-SHOWN (17 Nov 2026): Read it on "When you reach a plan limit" opened
+ * Invoicing & Administration > Team, so the topic's own How To (the approved plan limits mockup's "a How To
+ * 'When you reach a plan limit'") was shown nowhere. A folded id (MERGED_TOPICS) reads its new topic. An id
+ * that is no topic opens the list of every How To.
+ */
 export function readRouteForTopic(topicId: string): string {
-  wholeTree = wholeTree || buildHelpTree();
-  return docRouteForTopic(wholeTree, topicId) || DOCS_ROUTE;
+  const topic = topicById(topicId);
+  return topic ? howToRoute(topic.id) : DOCS_ROUTE;
+}
+
+/** Where a topic's How To sits in the walkthroughs: its group, its section and that section's guide. PURE. */
+export function topicWalk(tree: HelpTreeGroup[], topicId: string): { group: HelpTreeGroup; section: HelpTreeSection; route: string } | null {
+  for (const group of tree) {
+    for (const section of group.sections) {
+      if (section.howTos.some((t) => t.id === topicId)) return { group, section, route: docRoute(group.key, section.label) };
+    }
+  }
+  return null;
 }

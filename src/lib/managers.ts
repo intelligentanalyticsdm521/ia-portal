@@ -85,6 +85,11 @@ export const MANAGER_WORDS = Object.freeze({
   notNow: "Not now",
   approvePlan: "Approve the plan",
   filterNote: "Needs you is always now: the Year and Quarter do not apply here.",
+  // D-MANAGER-PAGE-WORDS (17 Nov 2026): Not now leaves the draft as it is and says where it waits.
+  notNowNote: "Not now: the draft stays as it is and waits for your OK here and on Needs you. Nothing was changed.",
+  decideNow: "Decide now",
+  // Ask IDA > Needs you does not list a manager's week yet, so the page names only Home (built).
+  alsoOnHome: "Home shows a line for this list under IDA, this morning.",
   agentsCard: (m: ManagerDef) => `The ${m.plan}, its results, its changes and what needs you are on ${m.path.join(" > ")}.`,
   agentsOpen: (m: ManagerDef) => `Open the ${m.plan}`,
   proLine: (m: ManagerDef) => `The ${m.name} comes with ${m.agent.toUpperCase()} Business. On Pro, IDA does the jobs you switch on.`,
@@ -92,6 +97,18 @@ export const MANAGER_WORDS = Object.freeze({
   usage: (pct: number) => `This week used about ${pct}% of this month's IDA usage.`,
   usageEstimate: (pct: number) => `This week should use about ${pct}% of this month's IDA usage.`,
 });
+
+/**
+ * A plan card's title by the quarter it is for (D-MANAGER-PAGE-WORDS, 17 Nov 2026): every draft was titled
+ * "Next quarter's plan", also a first draft for this quarter. `when` is LUMEN's (services/il/managers/page.js:
+ * this / last / next / other). PURE.
+ */
+export function planCardTitle(p: { when?: string | null; quarterLabel?: string | null }): string {
+  if (p.when === "next") return "Next quarter's plan";
+  if (p.when === "last") return "Last quarter's plan";
+  if (p.when === "this") return "This quarter's plan";
+  return p.quarterLabel ? `The plan for ${p.quarterLabel}` : "The plan";
+}
 
 /** "Q4 2026 · this quarter · Mon 5 Oct to Sun 3 Jan · week 8 of 13 · plan version 4". PURE. */
 export function quarterLine(q: { label: string; when: string; start: string; end: string; weeks: number }, opts: { weekOf?: number | null; version?: number | null } = {}): string {

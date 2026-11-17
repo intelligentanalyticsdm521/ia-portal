@@ -20,9 +20,9 @@
 //              each under the section its menu path names (path[0] the rail label,
 //              path[1] the section or a page in it; one whose path does not start at
 //              a rail group, Home, the account menu or the gear, sits where its Tour
-//              starts; one that names a walkthrough's own `section` sits there). Not shown as documents (Brandon 1 Nov 2026: not what he
-//              approved): Search matches their asks, and their old addresses
-//              (/app/help/<id>) open that section's Documentation (help/helpDocs.ts)
+//              starts; one that names a walkthrough's own `section` sits there). Search matches their asks;
+//              since 17 Nov 2026 (D-HOWTO-TOPIC-SECTIONS-NOT-SHOWN) each is also its own How To
+//              at /app/help/<id> (pages/help/TopicHowTo.tsx), listed under its section
 //
 // PURE: no hooks. HelpPage and GlobalSearch pass in the journeys the business can see
 // (navVisibility stepsShown), the same list the tour runner uses.

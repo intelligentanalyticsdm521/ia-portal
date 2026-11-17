@@ -34,7 +34,7 @@ import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload
 // The MIXED list (customer model spec, section 7 point 1) and the one place
 // its two decisions live: which rows are a group, and what "People only" means.
 import {
-  type MixedCustomerRow, groupMixedList, peopleOnly, customerKey, hasMoney,
+  type MixedCustomerRow, type MixedListMeta, contactsCounts, groupMixedList, peopleOnly, customerKey, hasMoney,
   type CustomerRole, ROLE_LABEL, ROLE_HELP, type PersonRole, personName,
 } from "../../lib/customerModel";
 import { CompanyTypeahead, NO_COMPANY, resolveCompanyChoice, type CompanyChoice } from "../../components/customers/CompanyTypeahead";
@@ -43,6 +43,7 @@ import { marketingAfterRoleChange } from "../../lib/contactCompany";
 import { planLimitFromError, type PlanLimit } from "../../lib/planLimit";
 import { PlanLimitBox } from "../../components/planLimit/PlanLimit";
 import { importAnswer, type ImportAnswer } from "../../lib/contactImportAnswer";
+import { refreshSparkUsage } from "../../lib/sparkUsageRefresh";
 
 /** Initials for a person row on the mixed list. */
 function rowInitials(row: { name: string }): string {
@@ -77,6 +78,8 @@ export function SparkContactsPage() {
   const [filter, setFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  /** The list's meta: the three counts (D-CONTACTS-ALL-COUNT-OFF). */
+  const [listMeta, setListMeta] = useState<MixedListMeta | null>(null);
   const [error, setError] = useState<unknown>(null);
   // A refused "Save contact" is shown inside the New contact window, in the server's own
   // words. It never goes to `error`: that replaces the whole list (16 Nov 2026).
@@ -171,13 +174,21 @@ export function SparkContactsPage() {
       // The server's search matches a LOCATION's name, street, city and
       // postcode as well as the person's own fields, so typing a street finds
       // the customer it belongs to.
-      const raw = await get<{ data: MixedCustomerRow[]; meta: { total: number } }>(`/api/v1/customers?${params}`);
+      const raw = await get<{ data: MixedCustomerRow[]; meta: MixedListMeta }>(`/api/v1/customers?${params}`);
       setRows(raw.data || []);
       setTotal(raw.meta?.total || 0);
+      setListMeta(raw.meta || null);
     } catch (err) { setError(err); }
     finally { setLoading(false); }
   }, [get, ready, page, search]);
   useEffect(() => { load(); }, [load]);
+  // After a save, an import, a bulk add or a delete: the list, and the usage strip and the contacts
+  // banner at the top (D-USAGE-STRIP-STALE-AFTER-SAVE, 17 Nov 2026: "CONTACTS n / 500" kept the old
+  // number until a reload).
+  const reload = useCallback(async () => {
+    await load();
+    refreshSparkUsage();
+  }, [load]);
 
   // ─ Filter + sort ────────────────────────────────────────────────────────
   //
@@ -230,13 +241,13 @@ export function SparkContactsPage() {
 
   // ─ Stats ────────────────────────────────────────────────────────────────
   const stats = useMemo(() => {
-    const companies = rows.filter(r => r.customer_kind === "company").length;
+    const counts = contactsCounts(listMeta, rows);
     const people = rows.filter(r => r.customer_kind === "person");
     const tierX = people.filter(c => c.contact_intelligence_tier === "X").length;
     const unsubscribed = people.filter(c => c.email_unsubscribed).length;
     const invalid = people.filter(c => c.email_invalid).length;
-    return { total, companies, notAtACompany: people.length, tierX, unsubscribed, invalid };
-  }, [rows, total]);
+    return { total, all: counts.all, companies: counts.companies, notAtACompany: counts.notAtACompany, tierX, unsubscribed, invalid };
+  }, [rows, total, listMeta]);
 
   // ─ Actions ──────────────────────────────────────────────────────────────
   /**
@@ -298,7 +309,7 @@ export function SparkContactsPage() {
     try {
       await post("/api/v1/contacts/bulk/tag", { contact_ids: Array.from(selected), tag_id: tagId });
       clearSelection();
-      await load();
+      await reload();
       // eslint-disable-next-line no-console
       console.log(`[bulk] tagged ${selected.size} contacts with "${tagName}"`);
     } catch (e) {
@@ -321,7 +332,7 @@ export function SparkContactsPage() {
       setTagMenuOpen(false);
       setAvailableTags((tags) => [...tags, { id: tagId, name }]);
       clearSelection();
-      await load();
+      await reload();
     } catch (e) {
       alert(`Tag create failed: ${(e as Error)?.message || "unknown"}`);
     } finally { setBulkBusy(null); }
@@ -344,7 +355,7 @@ export function SparkContactsPage() {
       }
       await post("/api/v1/contacts/bulk/tag", { contact_ids: Array.from(selected), tag_id: inactiveTag.id });
       clearSelection();
-      await load();
+      await reload();
     } catch (e) {
       alert(`Mark inactive failed: ${(e as Error)?.message || "unknown"}`);
     } finally { setBulkBusy(null); }
@@ -404,7 +415,7 @@ export function SparkContactsPage() {
       setBulkCascadeOpen(false);
       setSelected(prev => { const next = new Set(prev); deleteIds.forEach(id => next.delete(id)); return next; });
       setDeleteIds([]);
-      await load();
+      await reload();
     } catch (e) {
       alert(`Delete failed: ${(e as Error)?.message || "unknown"}`);
     } finally { setBulkBusy(null); }
@@ -445,7 +456,7 @@ export function SparkContactsPage() {
       setCompany(NO_COMPANY);
       setRole("");
       setMarketing(true);
-      await load();
+      await reload();
     } catch (err) {
       const lim = planLimitFromError(err);
       if (lim) setAddLimit(lim); else setAddError(apiErrorMessage(err));
@@ -515,7 +526,7 @@ export function SparkContactsPage() {
       setImportText("");
       setImportFileRows(null);
       setImportFileName("");
-      await load();
+      await reload();
       // The answer stays in the Import drawer (no browser pop-up); Done closes it.
       setImportResult(importAnswer({ count, total: rows.length, held, failures, limit }));
     } catch (err) { setError(err); }
@@ -717,7 +728,7 @@ export function SparkContactsPage() {
           active={filter}
           onChange={f => { setFilter(f); setPage(1); clearSelection(); }}
           pills={[
-            { key: "all", label: "All", count: total },
+            { key: "all", label: "All", count: stats.all },
             // The flatten (spec section 7 point 1). Its own pill, carrying no
             // other predicate: folding it into "Active" would have made "show
             // me the people" quietly also mean "and hide the unsubscribed
@@ -1091,20 +1102,20 @@ export function SparkContactsPage() {
         put={put}
         del={del}
         ready={ready}
-        onChanged={() => { loadTags(); load(); }}
+        onChanged={() => { loadTags(); reload(); }}
       />
 
       <SparkQuickAddGrid
         open={quickAdd}
-        onClose={() => { setQuickAdd(false); load(); }}
-        onSaved={() => { load(); }}
+        onClose={() => { setQuickAdd(false); reload(); }}
+        onSaved={() => { reload(); }}
       />
 
       <SparkContactModal
         contactId={drawer === "detail" ? detailId : null}
         open={drawer === "detail" && detailId !== null}
-        onClose={() => { setDrawer(null); setDetailId(null); load(); }}
-        onChanged={() => { load(); }}
+        onClose={() => { setDrawer(null); setDetailId(null); reload(); }}
+        onChanged={() => { reload(); }}
       />
 
       {/* #355 — Bulk cascade delete confirm modal. Same UX pattern as the
@@ -1119,7 +1130,7 @@ export function SparkContactsPage() {
           post={post}
           del={del}
           onClose={() => setDeleteCompany(null)}
-          onDeleted={() => { setDeleteCompany(null); load(); }}
+          onDeleted={() => { setDeleteCompany(null); reload(); }}
         />
       )}
 

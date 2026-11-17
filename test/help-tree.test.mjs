@@ -186,7 +186,9 @@ describe("3. How To: every walkthrough and section has its own page, in the walk
     for (const t of HELP_TOPICS) assert.ok(docRouteForTopic(TREE, t.id), t.id);
     assert.equal(docRouteForTopic(TREE, "lead-journey"), docRoute("spark", "Approve your Lead Journey"));
     assert.equal(docRouteForTopic(TREE, "call-list"), docRoute("spark", "Your Call list"));
-    assert.match(read("src/pages/help/HowToPage.tsx"), /<Navigate to=\{to\} replace \/>/);
+    // 17 Nov 2026 (D-HOWTO-TOPIC-SECTIONS-NOT-SHOWN): a topic's own address draws its own How To
+    // (help-topic-howto.test.mjs); a folded old id still opens its section's guide.
+    assert.match(read("src/pages/help/HowToPage.tsx"), /<Navigate to=\{docRouteForTopic\(tree, topicId\) \|\| DOCS_ROUTE\} replace \/>/);
     const app = read("src/App.tsx");
     for (const r of ['path="help/docs"', 'path="help/docs/:group"', 'path="help/docs/:group/:section"', 'path="help/:topicId"']) assert.ok(app.includes(r), r);
   });
@@ -238,8 +240,9 @@ describe("4. the dropdown, the Help page, Search and Ask ARGUS read the same tre
     const nodes = expand(HowToIndex({ tree: TREE }));
     assert.equal(nodes.filter((n) => n.type === "button" || n.props.onClick).length, 0, "nothing on it launches");
     const links = nodes.filter((n) => n.type === Link).map((n) => n.props.to);
-    const want = TREE.flatMap((g) => [docRoute(g.key), ...g.sections.map((s) => docRoute(g.key, s.label))]);
-    assert.deepEqual(links, want, "every group, then each of its sections, in order, each a How To");
+    // 17 Nov 2026 (D-HOWTO-TOPIC-SECTIONS-NOT-SHOWN): after each group's sections, its topics' own How Tos.
+    const want = TREE.flatMap((g) => [docRoute(g.key), ...g.sections.map((s) => docRoute(g.key, s.label)), ...g.sections.flatMap((s) => s.howTos.map((t) => `/app/help/${t.id}`))]);
+    assert.deepEqual(links, want, "every group, then each of its sections, in order, each a How To, then its topics' How Tos");
     assert.deepEqual(nodes.filter((n) => n.props["data-doc-group"]).map((n) => n.props["data-doc-group"]), TREE.map((g) => g.key));
   });
   test("/app/help/docs lands on Help; the How To pages keep their addresses", () => {

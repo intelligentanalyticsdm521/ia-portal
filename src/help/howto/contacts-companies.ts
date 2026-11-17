@@ -29,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "how do I see the people at a company",
   ],
   minutes: 6,
-  updated: "2026-11-16",
+  updated: "2026-11-17",
   sections: [
     {
       heading: "What they are",
@@ -92,6 +92,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "List, Kanban and Companies sit together at the top of the Contacts page. Kanban shows your people by lifecycle status; drag a card to move someone.",
         "Tick several people to Tag, Mark inactive or Delete them all at once.",
+        "The All count above the list is every contact you have, people at a company included, the same number as CONTACTS in the strip at the top of the page and the number your SPARK plan counts. People only counts the people who are not at a company. Both update as soon as you save, import or delete.",
       ],
     },
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
@@ -108,6 +109,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "An import brought in fewer people than the file has: people already in your contacts are merged, not doubled, and rows with no name, email or phone are left out.",
         "Columns came in wrong: check the first row the green line read before pressing Import. Name your columns plainly (First Name, Last Name, Email, Phone) and import again; people already in are merged.",
+        "The All count or CONTACTS at the top looks wrong: someone added at a company shows inside that company's row (open the company to see them), not as a row of their own, but they are counted in All and in CONTACTS. Both numbers update right after Save contact; if they still look old, reload the page.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },

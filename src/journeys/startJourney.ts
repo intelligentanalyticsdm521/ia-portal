@@ -123,7 +123,7 @@ const STEPS: JourneyStep[] = [
     keywords: ["help page", "the help button"],
     explain: {
       title: "Help: every walkthrough, by the menu",
-      body: "Help (the ? at the top) opens a list of the left rail's groups, from Digital Presence to Settings. Open one for its full walkthrough or one of its sections, as a Tour (boxes that say what each thing is) or Self Guided (the same walk, pausing while you do it yourself). Read it opens the same steps written out. Your switches for the built-in help are in the account menu, Tutorials.",
+      body: "Help (the ? at the top) opens a list of the left rail's groups, from Digital Presence to Settings. Open one for its full walkthrough or one of its sections, as a Tour (boxes that say what each thing is) or Self Guided (the same walk, pausing while you do it yourself). Read it opens the same steps written out. Every How To, to read, at the foot of the list, opens Help: every walkthrough and section, then each How To, such as When you reach a plan limit. Your switches for the built-in help are in the account menu, Tutorials.",
       targetSelector: '[data-tour="header-help"]',
       placement: "bottom",
     },

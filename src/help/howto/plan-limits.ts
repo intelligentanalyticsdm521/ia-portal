@@ -38,7 +38,7 @@ export const TOPIC: HelpTopic = {
     "why did my campaign not send",
   ],
   minutes: 3,
-  updated: "2026-11-16",
+  updated: "2026-11-17",
   sections: [
     {
       heading: "Two messages, the same on every limit",
@@ -83,7 +83,7 @@ export const TOPIC: HelpTopic = {
       heading: "Users (OLIVER)",
       text: [
         "OLIVER Free and Standard include 1 user, Pro 5 and Business 10; on Standard and up you can add extra users on Plan & Pricing. This limit is switched on from 1 January 2027.",
-        "Near the number an orange note on Team says \"You are using 4 of the 5 users your Pro plan includes. Add an extra user on Plan & Pricing, or upgrade for more.\" At the number, Add worker shows the red box in the drawer with Add an extra user and See OLIVER plans, and what you typed stays. Nobody already on the team is switched off.",
+        "Near the number an orange note on Team says \"You are using 4 of the 5 users your Pro plan includes. Add an extra user on Plan & Pricing, or upgrade for more.\" At the number, Add worker shows the red box in the drawer with Add an extra user and See OLIVER plans, and what you typed stays. Nobody already on the team is switched off. On Free the red box says \"Your Free plan allows 1 user. Upgrade to a paid plan to add more.\" with one button, See OLIVER plans, which names Standard and its price, then the price of each extra user.",
       ],
       steps: [
         "Go to Invoicing & Administration → Team → Workers and press + Add worker.",
@@ -95,7 +95,7 @@ export const TOPIC: HelpTopic = {
       heading: "Contacts and emails (SPARK)",
       text: [
         "SPARK Free includes 500 contacts and 1,000 emails a month. On a paid plan the volume you pick on the slider sets both, from 1,000 contacts and 5,000 emails up to 200,000 contacts and 500,000 emails.",
-        "From 80% the orange note on Contacts and Campaigns says how many you have, with the next plan or volume and its price. When contacts are full, Save contact shows the red box in the New contact drawer and the list stays. An import keeps the rows that fit and says so in the Import drawer, for example \"Imported 400 of 500. Kept 400, held 100.\" Held rows are not stored: after you move up, import the same file again and the ones already in are matched, not added twice. Someone already in your contacts is updated, never held, and website forms and the Lead Inbox are never held.",
+        "From 80% the orange note on Contacts and Campaigns says how many you have (\"You have 400 contacts of the 500 your SPARK plan includes.\"), how many are left (\"100 contacts left\"), and has the next plan or volume as a button with its price; close it with the x. Below 80% there is no note: 398 of 500 shows none. When contacts are full, Save contact shows the red box in the New contact drawer and the list stays. An import keeps the rows that fit and says so in the Import drawer, for example \"Imported 400 of 500. Kept 400, held 100.\" Held rows are not stored: after you move up, import the same file again and the ones already in are matched, not added twice. Someone already in your contacts is updated, never held, and website forms and the Lead Inbox are never held.",
         "A campaign send that goes past the month's emails waits whole, with the red box in the campaign window and the way up: a bigger volume, or send the rest next month.",
       ],
       steps: [

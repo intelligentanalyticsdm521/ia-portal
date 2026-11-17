@@ -831,7 +831,7 @@ export const ARION_PAGES: PageContentMap = {
       {
         // 16 Nov 2026 (3.9 plan limit screens, MOCKUP_PLAN_LIMITS_2026-11-16 sections 2 and 3): the plan's networks and posts.
         title: "Your plan's networks and posts",
-        body: "ARION Free connects 1 social network and includes 10 social posts a month; Standard connects Facebook and Instagram with no monthly number; Pro adds LinkedIn, TikTok and YouTube. From 80% an orange note on this page counts them, with the way up and its price. At the number, Connect answers on Social Channels at once with a red box (no sign-in window), and an 11th post on Free shows the red box in the post window, with your post kept as you wrote it.",
+        body: "ARION Free connects 1 social network and includes 10 social posts a month; Standard connects Facebook and Instagram with no monthly number; Pro adds LinkedIn, TikTok and YouTube. From 80% an orange note on this page counts them, with the way up and its price. At the number, Connect answers on Social Channels at once with a red box (no sign-in window); on Standard the LinkedIn card shows Connect too, and its red box says your plan connects 2 social networks with Move up to ARION Pro and its price. An 11th post on Free shows the red box in the post window, with your post kept as you wrote it.",
         placement: "bottom",
       },
       {

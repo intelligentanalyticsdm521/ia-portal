@@ -36,13 +36,13 @@ export const TOPIC: HelpTopic = {
     "extra emails charge",
   ],
   minutes: 4,
-  updated: "2026-11-16",
+  updated: "2026-11-17",
   sections: [
     {
       heading: "Where add-ons are",
       text: [
         "Open Account menu (top right) → Business settings → Plan & Pricing. Add-ons are under your product cards: one card for OLIVER, one for ARION and one for SPARK, for the products you have.",
-        "Each add-on says what it gives you and its price a month. Instead of a button, some say why: Included in your plan (you have it already), Not on your plan (a higher plan has it), Coming soon (not for sale yet), or Add the custom domain first (a mailbox needs your own domain).",
+        "Each add-on says what it gives you and its price a month. Instead of a button, some say why, with your plan's name in it: Included in Business (your plan has it already; it names your plan, for example Included in Standard), Not on Pro (a higher plan has it; for example Not on Free), On your plan (you added it), Coming soon (not for sale yet), or Add the custom domain first (a mailbox needs your own domain).",
         "The custom domain is one purchase for your website and your SPARK sending domain. An extra mailbox in ARION and an extra sender in SPARK are the same mailbox.",
         "Automatic bank sync for STELLA Free is on the STELLA card at the top of the page.",
       ],

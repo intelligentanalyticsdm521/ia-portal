@@ -22,7 +22,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_contacts: {
     title: "Contacts: the foundation everything keys off",
     body:
-      "One row per human. Every campaign, automation, deal and score points back to a contact. CRMs don't die from missing features: they die when people stop trusting the data. Fifty contacts you trust beat five thousand you don't. From 80% of your plan's contacts an orange note here says how many you have, with the next plan or volume and its price; when they are all in use, Save contact shows a red box in the New contact drawer and the list stays.",
+      "One row per human. Every campaign, automation, deal and score points back to a contact. CRMs don't die from missing features: they die when people stop trusting the data. Fifty contacts you trust beat five thousand you don't. From 80% of your plan's contacts an orange note here says how many you have and how many are left, with the next plan or volume and its price, and an x to close it. All counts every contact, people at a company included; when they are all in use, Save contact shows a red box in the New contact drawer and the list stays.",
     onPage: [
       {
         // D4 (Brandon 2026-07-30): "Make sure the tours walk through the
@@ -1253,7 +1253,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_ia_insights_growth_plan: {
     title: "Growth plan: is the plan working, and what comes next?",
     body:
-      "Your Growth plan in one place, by quarter. Four buttons across the top: Plan, Results, Adjustments and Needs you. Year and Quarter show last quarter, this quarter or next quarter. Plan shows the goal math (each number says Your data, You said or Playbook), the channel mix and budget, and the 90-day calendar with each line's job; next quarter's draft has Approve the plan, Change something and Not now. Results is the Growth scorecard against the plan by now. Talk it through with IDA opens the plan chat. On Pro, IDA does the jobs you switch on and this page is part of SPARK Business.",
+      "Your Growth plan in one place, by quarter. Four buttons across the top: Plan, Results, Adjustments and Needs you. Year and Quarter show last quarter, this quarter or next quarter. Plan shows the goal math (each number says Your data, You said or Playbook), the channel mix and budget, and the 90-day calendar with each line's job; a draft (titled by its quarter: Next quarter's plan, or This quarter's plan for a first plan) has Approve the plan, Change something and Not now, which leaves the draft waiting. Results is the Growth scorecard against the plan by now. Talk it through with IDA opens the plan chat. On Pro, IDA does the jobs you switch on and this page is part of SPARK Business.",
     onPage: [
       { title: "Four buttons", body: "Plan is the plan for the quarter; Results is how the quarter is going against it; Adjustments is each change IDA proposes at a monthly review, with Approve, Change something or Decline; Needs you is this week's card.", targetSelector: "[data-tour=\"manager-plan-tabs\"]", placement: "bottom", whenMissing: "This page shows once IDA as your manager is switched on for your business." },
       { title: "Year and Quarter", body: "Pick last quarter, this quarter or next quarter. Quarters after next are not offered yet.", targetSelector: "[data-tour=\"manager-plan-slicers\"]", placement: "bottom", whenMissing: "The Year and Quarter show once the page is switched on." },
