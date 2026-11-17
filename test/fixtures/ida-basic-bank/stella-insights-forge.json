@@ -529,7 +529,7 @@
     {"q":"a job type says too few to judge","intent":"troubleshoot","expect":"profit-plan#troubleshooting-a-job-type-says-too-few-to-judge","page":"Ledger & Reporting > Insights > Financial Strategy","split":"train"},
     {"q":"hours are missing on some jobs in the profit numbers","intent":"troubleshoot","expect":"profit-plan#troubleshooting-hours-are-missing-on-some-jobs","page":"Ledger & Reporting > Insights > Financial Strategy","split":"train"},
     {"q":"ranking says estimated","intent":"troubleshoot","expect":"profit-plan#troubleshooting-hours-are-missing-on-some-jobs","page":"Ledger & Reporting > Insights > Financial Strategy","split":"test"},
-    {"q":"theres a row called not set","intent":"troubleshoot","expect":"profit-plan#troubleshooting-a-job-type-shows-not-set","page":"Ledger & Reporting > Insights > Financial Strategy","split":"test"},
+    {"q":"theres a row called not set","intent":"troubleshoot","expect":"profit-plan#troubleshooting-some-jobs-have-no-service-set","page":"Ledger & Reporting > Insights > Financial Strategy","split":"test"},
     {"q":"drive time says estimated","intent":"troubleshoot","expect":"profit-plan#troubleshooting-drive-time-says-estimated","page":"Ledger & Reporting > Insights > Financial Strategy","split":"train"},
     {"q":"my financial strategy isnt working","intent":"troubleshoot","expect":"trouble:profitplan","page":"Ledger & Reporting > Insights > Financial Strategy","split":"train"},
     {"q":"financial strategy says comes with ida ultra","intent":"troubleshoot","expect":"trouble:profitplan","page":"Ledger & Reporting > Insights > Financial Strategy","split":"train"},
