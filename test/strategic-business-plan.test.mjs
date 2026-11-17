@@ -223,7 +223,8 @@ test("phase 2 seams: the fit check and the strategy's what render when LUMEN sen
   assert.equal(fitWords({ fits: false, words: "Works against step 2 of your plan: aeration first" }), "Works against step 2 of your plan: aeration first");
   const mp = read("src/pages/insights/ManagerPlanPage.tsx");
   assert.match(mp, /data-fit-check=/);
-  assert.match(mp, /\(data\.plan\?\.strategy as StrategyWhat \| undefined\)\?\.sections\) \|\| planSections\(p\.active\.bodyMd\)/);
+  // 18 Nov: the strategy's sections first, the Playbook plan's otherwise (the empty check no longer hides it).
+  assert.match(mp, /\(strategy\?\.sections \|\| planSections\(p\.active\?\.bodyMd \|\| ""\)\)/);
 });
 
 // Walk 18 Nov 2026: "Not read this run" read "gross profit.; Your 2026 budget ..." and "(2 billed of 3)..".
