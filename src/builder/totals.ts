@@ -345,6 +345,34 @@ function groupOfCadence(cadence: unknown): { key: string; label: string; order: 
  * storm; a group of visits and events alone says "Per visit or event", so a
  * lawn proposal never reads "Per storm".
  */
+/**
+ * THE SEASON ESTIMATE (proposal flow, approved answer 6, 17 Nov 2026).
+ *
+ * Per storm x the number of storms + Once a season. Printed ONLY when the
+ * business field "Storms to plan for" is set (it arrives in the merge values
+ * as `storms_to_plan_for`) and the totals have a Per storm row. It is a
+ * planning figure, and the words beside it say so: it is never a total and is
+ * never stored as one. Null = no estimate row.
+ * Mirrored in oliver-api lib/documentModel.js `seasonEstimate`.
+ */
+export const SEASON_ESTIMATE_NOTE = "A planning figure, not a price.";
+export function seasonEstimate(
+  groups: readonly BasisGroup[] | null | undefined,
+  stormsValue: unknown,
+): { storms: number; amount: number; label: string } | null {
+  const storms = Number.parseFloat(String(stormsValue ?? "").replace(/,/g, ""));
+  if (!Array.isArray(groups) || !Number.isFinite(storms) || storms <= 0) return null;
+  const storm = groups.find((g) => g.key === "per_storm");
+  if (!storm) return null;
+  const season = groups.find((g) => g.key === "per_season");
+  const amount = round2(storm.amount * storms + (season ? season.amount : 0));
+  const count = Number.isInteger(storms) ? String(storms) : String(Math.round(storms * 100) / 100);
+  return {
+    storms, amount,
+    label: `Season estimate: ${count} storm${storms === 1 ? "" : "s"}${season ? " + once a season" : ""}. ${SEASON_ESTIMATE_NOTE}`,
+  };
+}
+
 export function basisGroups(lines: readonly LineTotal[]): BasisGroup[] | null {
   const raw = new Set(lines.map((l) => String(l.cadence ?? "").trim()));
   if (raw.size <= 1) return null;

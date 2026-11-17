@@ -36,6 +36,8 @@ export function MeasurePropertyDialog({ z = OVER_DESIGN_BUILDER_Z, ...props }: {
   /** The deal the measurement belongs to (deal card, or a proposal made from one). */
   deal?: { dealId: number; contactId?: string | null; title?: string | null } | null;
   proposalId?: string | null;
+  /** The customer the map is saved for (proposal flow: Measure on the map, for one of their locations). */
+  contactId?: string | null;
   /** The address to start from (the proposal's location, the deal's person). */
   startAddress?: string | null;
   /** A saved map to open at once (a map added from Property Maps). */
@@ -61,10 +63,10 @@ export function MeasurePropertyDialog({ z = OVER_DESIGN_BUILDER_Z, ...props }: {
   return <MeasureBody {...props} z={z} />;
 }
 
-function MeasureBody({ onClose, deal, proposalId, startAddress, startMeasureId, offerings, onAdd, onSaved, z }: Parameters<typeof MeasurePropertyDialog>[0]) {
+function MeasureBody({ onClose, deal, proposalId, contactId, startAddress, startMeasureId, offerings, onAdd, onSaved, z }: Parameters<typeof MeasurePropertyDialog>[0]) {
   const api = useOliverApi();
   const { ownedProducts } = useAppState();
-  const w = useMeasureWork({ api, deal, proposalId, startAddress, startMeasureId, offerings, mode: pricingModeOf(ownedProducts) });
+  const w = useMeasureWork({ api, deal, proposalId, contactId, startAddress, startMeasureId, offerings, mode: pricingModeOf(ownedProducts) });
 
   async function onSave() {
     const id = await w.save();

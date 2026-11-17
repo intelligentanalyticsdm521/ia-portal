@@ -34,11 +34,12 @@
                 "children": [
                   {
                     "id": "srs-w1",
-                    "kind": "image",
+                    "kind": "custom_field",
                     "props": {
-                      "src": "",
-                      "alt": "",
-                      "caption": ""
+                      "_ia_source": "document",
+                      "field": "business_info.logo",
+                      "show_label": false,
+                      "locationId": ""
                     }
                   },
                   {

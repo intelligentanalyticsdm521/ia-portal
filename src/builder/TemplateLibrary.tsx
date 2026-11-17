@@ -89,6 +89,14 @@ export interface TemplateLibraryProps {
   emptyText?: (source: string | null) => ReactNode;
   /** Raise it above a full-screen builder (IadmModal `z`). */
   z?: number;
+  /**
+   * The proposal flow's start box (17 Nov 2026) uses this same selector as its
+   * step 2, with its own words on the three footer buttons: "Use <template>",
+   * "Start blank" and "Back". Absent, every other library reads as before.
+   */
+  loadVerb?: string;
+  blankLabel?: string;
+  cancelLabel?: string;
 }
 
 export function TemplateLibrary(p: TemplateLibraryProps) {
@@ -108,8 +116,8 @@ export function TemplateLibrary(p: TemplateLibraryProps) {
   // footer would otherwise offer to load something nobody can see.
   const selected = keepSelection(shown, selectedId);
   const chosen = selectedEntry(shown, selected);
-  const loadLabel = loadButtonLabel(chosen);
-  const blankLabel = blankButtonLabel(p.entries);
+  const loadLabel = p.loadVerb && chosen ? `${p.loadVerb} ${chosen.title}` : loadButtonLabel(chosen);
+  const blankLabel = blankButtonLabel(p.entries) ? (p.blankLabel ?? blankButtonLabel(p.entries)) : null;
   const blankId = blankEntryOf(p.entries)?.id ?? null;
 
   const gesture = useCallback((kind: Parameters<typeof cardGesture>[0], id: string) => {
@@ -150,7 +158,7 @@ export function TemplateLibrary(p: TemplateLibraryProps) {
             >{blankLabel}</button>
           )}
           {p.footerExtra}
-          <button type="button" style={ghost} onClick={p.onClose} title="Close without starting anything">Cancel</button>
+          <button type="button" style={ghost} onClick={p.onClose} title={p.cancelLabel ? "Go back a step" : "Close without starting anything"}>{p.cancelLabel ?? "Cancel"}</button>
           {/* THE load button. It names the template so the author can see what
               they are about to open without looking back up at the grid. */}
           <IadmButton
@@ -161,7 +169,7 @@ export function TemplateLibrary(p: TemplateLibraryProps) {
             title={chosen
               ? `Open “${chosen.title}” in the builder. You can change anything on it afterwards.`
               : "Choose a template above first: one click selects it, this button opens it."}
-          >{loadLabel || "Load template"}</IadmButton>
+          >{loadLabel || (p.loadVerb ? `${p.loadVerb} a template` : "Load template")}</IadmButton>
         </>
       }
     >

@@ -159,6 +159,11 @@ export interface ProposalStudioProps {
    * (deal_id), so signing it marks the deal Won and the person a Customer.
    */
   deal?: { dealId: number; contactId: string; name: string; email?: string | null; title?: string | null } | null;
+  /**
+   * Proposal flow (17 Nov 2026): "Start blank" from the start box opens
+   * Document Studio with the customer already loaded (a one-off design).
+   */
+  startContactId?: string | null;
   /** SPARK Sales: the new proposal's id, once it is first saved, so the deal card keeps it (LUMEN POST /deals/:id/proposal). */
   onCreated?: (proposalId: string) => void;
   /**
@@ -236,7 +241,7 @@ function withDocument(site: DesignSite, bd: BuilderDocument): DesignSite {
   return { ...site, pages: [{ ...page, sections: fresh.sections, ext: { ...(page.ext ?? {}), ...fresh.ext } }, ...site.pages.slice(1)] };
 }
 
-function ProposalDocument({ api, proposalId = null, revision = null, projectId = null, deal = null, onCreated, arriving = null, onClose, onSaved }: ProposalStudioProps) {
+function ProposalDocument({ api, proposalId = null, revision = null, projectId = null, deal = null, startContactId = null, onCreated, arriving = null, onClose, onSaved }: ProposalStudioProps) {
   const { kit } = useBrandKit();
   // §9/D-121 — the ONE custom-field mechanism. The property's own fields live
   // in lumen.custom_field, which already accepts entity_kind "property", so the
@@ -247,7 +252,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
   /* ── What the document is about ──────────────────────────────────────── */
   const [contacts, setContacts] = useState<ContactRow[]>([]);
   const [contactSearch, setContactSearch] = useState("");
-  const [contactId, setContactId] = useState("");
+  const [contactId, setContactId] = useState(startContactId || "");
   // The chosen customer is REMEMBERED, not looked up in the current search
   // results: searching again must not blank the name at the top of the page.
   const [pickedContact, setPickedContact] = useState<ContactRow | null>(null);

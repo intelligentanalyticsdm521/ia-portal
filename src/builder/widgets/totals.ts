@@ -20,7 +20,7 @@ import { esc } from "../esc";
 import type { RenderContext } from "../render";
 import type { WidgetDef } from "../registry";
 import { bar, pictureFrom } from "../pictures";
-import { basisGroups as basisGroupsOf, money, widgetTotals } from "../totals";
+import { basisGroups as basisGroupsOf, money, seasonEstimate, widgetTotals } from "../totals";
 import { editRun } from "./text";
 import { BINDING_CONTROLS, bindingDefaults } from "./binding";
 
@@ -131,6 +131,10 @@ export function renderTotals(w: Widget, ctx: RenderContext): string {
       s.coupon?.percentOff ? `discount ${s.coupon.code}` : "",
     ].filter(Boolean);
     const note = adj.length ? `<div class="bx-card-note">Each total includes ${esc(adj.join(" and "))}.</div>` : "";
+    // The season estimate, only when "Storms to plan for" is set (a business
+    // field). A plain row, not a grand total: its own words say it is not a price.
+    const est = seasonEstimate(groups, (ctx.merge || {}).storms_to_plan_for);
+    const estimateRow = est ? `<div class="bx-total-row" data-season-estimate="${esc(String(est.storms))}"><span>${esc(est.label)}</span><span>${esc(money(est.amount, ctx.currency))}</span></div>` : "";
     const flatWarn = t.flatDiscountSkipped && ctx.mode === "edit"
       ? `<div class="bx-total-warn" data-flat-discount-skipped="1">${esc(FLAT_DISCOUNT_ACROSS_BASES_SENTENCE)}</div>`
       : "";
@@ -138,6 +142,7 @@ export function renderTotals(w: Widget, ctx: RenderContext): string {
     ${editRun("heading", p.heading, "bx-h bx-h2", "Your total", ctx)}
     ${siteGroupRows}
     ${groups.map((g) => row(g.label, money(g.amount, ctx.currency), "bx-total-grand", ctx.accent)).join("")}
+    ${estimateRow}
     ${note}
     ${flatWarn}
     ${unresolved}
