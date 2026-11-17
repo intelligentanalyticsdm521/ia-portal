@@ -32,6 +32,8 @@
 // e-signature on every plan; recurring invoices from
 // Standard; Booking pages an add-on on Payments and Standard, included from Pro. The numbers are
 // oliver-api lib/tierFeatures.js (read from the feature catalog); the fallbacks below mirror them.
+// 18 Nov 2026 (Brandon, pricing v12.75): Business $279.99 a month (was $199.99); the Payments card
+// says card payment links (the code takes no bank payments yet).
 import { useEffect, useMemo, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useAccessToken } from "../../auth/useAccessToken";
@@ -97,7 +99,7 @@ const TIERS: TierDef[] = [
     bullets: [
       "Free: no monthly fee. Fees apply on payments received",
       "Quotes, proposals and e-signature",
-      "Invoices with card and bank payment links",
+      "Invoices with card payment links",
       "Deposits, partial payments and automatic reminders",
       "25 price book items · 1 document design",
       "1 GB storage",
@@ -141,7 +143,7 @@ const TIERS: TierDef[] = [
   {
     key: "business",
     name: "Business",
-    monthly: 199.99,
+    monthly: 279.99,
     oneLiner: "Dispatch, costing + control",
     caps: { seats: 10, active_jobs: 9999, jobs_per_month: 9999, active_recurring: 500, pricebook_items: 9999, workflow_templates: 9999 },
     bullets: [

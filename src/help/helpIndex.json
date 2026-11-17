@@ -13052,7 +13052,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/oliver_fees",
-   "answer": "The full fee terms, plan by plan: our fee per payment and its cap, and Stripe's own processing, charged by Stripe.",
+   "answer": "What each card payment costs in all, plan by plan, and how it splits between our fee and Stripe's own processing, charged by Stripe.",
    "asks": [
     "where is fees",
     "how do I use fees",

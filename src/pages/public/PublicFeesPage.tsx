@@ -7,6 +7,8 @@
 // (SCOPE_ARION_REDESIGN step 1 defect, 22 Oct 2026). Same numbers, one
 // source: oliver-api GET /public/fees (lib/iaFee.js feeBreakdown). Our fee is
 // shown as ours with its cap, Stripe's processing as Stripe's, never blended.
+// 18 Nov 2026 (pricing v12.75): the rates are marketed ALL-IN, so each plan's
+// row leads with the all-in rate per card payment, then the split. No caps.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { tierDisplayName } from "../../lib/tierLabels";
@@ -46,8 +48,8 @@ export function PublicFeesPage() {
         </div>
         <h1 style={{ fontSize: 26, fontWeight: 700, color: INK, margin: "0 0 6px" }}>Payment fees</h1>
         <p style={{ fontSize: 14, color: MUTED, margin: "0 0 20px", lineHeight: 1.5 }}>
-          Two separate fees on each payment you collect: our fee, with its cap, and Stripe&apos;s own card
-          processing, charged by Stripe. Plan prices are on the pricing page.
+          What each card payment you collect costs in all, plan by plan, and how it splits between our fee and
+          Stripe&apos;s own card processing, charged by Stripe. No caps. Plan prices are on the pricing page.
         </p>
 
         {failed && (
@@ -67,6 +69,7 @@ export function PublicFeesPage() {
                 <thead>
                   <tr style={{ textAlign: "left", color: MUTED, borderBottom: "1px solid #E5E7EB" }}>
                     <th style={{ padding: "10px 12px" }}>Plan</th>
+                    <th style={{ padding: "10px 12px" }}>Per card payment, in all</th>
                     <th style={{ padding: "10px 12px" }}>Our fee per payment</th>
                     <th style={{ padding: "10px 12px" }}>Stripe&apos;s processing (charged by Stripe)</th>
                   </tr>
@@ -75,6 +78,7 @@ export function PublicFeesPage() {
                   {rows.map((r) => (
                     <tr key={r.tier} data-fee-row={r.tier} style={{ borderBottom: "1px solid #F1F5F9", verticalAlign: "top" }}>
                       <td style={{ padding: "12px", fontWeight: 600, color: INK }}>{tierDisplayName("oliver", r.tier) || r.tier}</td>
+                      <td style={{ padding: "12px", color: INK, fontWeight: 600 }} data-fee-all-in>{r.allIn}</td>
                       <td style={{ padding: "12px", color: INK }}>{r.ours}</td>
                       <td style={{ padding: "12px", color: INK }}>{r.stripe}</td>
                     </tr>

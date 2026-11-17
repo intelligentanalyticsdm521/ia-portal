@@ -418,6 +418,16 @@
     { "q": "I only have invoicing, can I bring my quickbooks customers over", "intent": "howto", "expect": "move-from-quickbooks#invoicing-only-bring-your-quickbooks-customers-over" },
     { "q": "how do I import invoices from jobber", "intent": "howto", "expect": "move-from-quickbooks#import-from-wave-jobber-or-housecall-pro-one-list-at-a-time" },
     { "q": "how do I check if a lead is a good fit", "intent": "howto", "expect": "first-lead-run#steps-check-if-a-lead-is-a-fit" },
-    { "q": "what does check fit cost on my leads", "intent": "howto", "expect": "first-lead-run#steps-check-if-a-lead-is-a-fit" }
+    { "q": "what does check fit cost on my leads", "intent": "howto", "expect": "first-lead-run#steps-check-if-a-lead-is-a-fit" },
+    { "q": "what are the fees when a customer pays by card", "intent": "howto", "expect": "invoices-getting-paid#payment-fees-what-each-card-payment-costs" },
+    { "q": "how much do you take from each payment", "intent": "howto", "expect": "invoices-getting-paid#payment-fees-what-each-card-payment-costs" },
+    { "q": "what does it cost me to get paid by card", "intent": "howto", "expect": "invoices-getting-paid#payment-fees-what-each-card-payment-costs" },
+    { "q": "do you charge a fee on payments", "intent": "howto", "expect": "invoices-getting-paid#payment-fees-what-each-card-payment-costs" },
+    { "q": "is there a cap on the payment fee", "intent": "howto", "expect": "invoices-getting-paid#payment-fees-what-each-card-payment-costs" },
+    { "q": "what is the fee on the business plan", "intent": "howto", "expect": "invoices-getting-paid#payment-fees-what-each-card-payment-costs" },
+    { "q": "how much are the card processing fees", "intent": "howto", "expect": "invoices-getting-paid#payment-fees-what-each-card-payment-costs" },
+    { "q": "what fees come out of an invoice payment", "intent": "howto", "expect": "invoices-getting-paid#payment-fees-what-each-card-payment-costs" },
+    { "q": "how much does stripe charge me", "intent": "howto", "expect": "invoices-getting-paid#payment-fees-what-each-card-payment-costs" },
+    { "q": "what percent do you take on payments", "intent": "howto", "expect": "invoices-getting-paid#payment-fees-what-each-card-payment-costs" }
   ]
 }

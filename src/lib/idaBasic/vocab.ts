@@ -88,6 +88,8 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "proposal", kind: "object", area: "payments", label: "proposals", words: ["proposal", "proposals"] },
   { id: "job", kind: "object", area: "jobs", label: "jobs", words: ["job", "jobs", "work order", "work orders", "appointment", "appointments", "visit", "visits", "service call", "schedule board", "job board", "dispatch"] },
   { id: "payment", kind: "object", area: "payments", label: "payments", words: ["payment link", "card payment", "money coming in", "get paid"] },
+  // 18 Nov 2026 (pricing v12.75): the payment fee questions land on the How To's "What each card payment costs".
+  { id: "fee", kind: "object", area: "payments", label: "payment fees", words: ["fee", "fees", "processing fee", "processing fees", "payment fee", "payment fees", "card fee", "card fees", "how much do you take", "percent do you take", "stripe charge", "stripe's fee"] },
   { id: "payout", kind: "object", area: "payments", label: "payouts", words: ["payout", "payouts", "deposit to my bank", "paid out", "money to my bank", "transfer to my bank"] },
   { id: "contact", kind: "object", area: "crm", label: "contacts", words: ["contact", "contacts", "customer", "customers", "client", "clients", "crm", "person", "people", "customer list"] },
   { id: "company", kind: "object", area: "crm", label: "companies", words: ["company", "companies", "organization", "organisation", "account record"] },
@@ -221,7 +223,7 @@ const NETWORK_OBJECTS_LIST = ["linkedin", "facebook", "instagram", "tiktok", "yo
 
 /** When a question names several things, the one its area and answer follow: the most specific first. */
 export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
-  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "gbp", "bank", "stripe", "quickbooks", "tax1099", "profitplan",
+  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "bank", "stripe", "quickbooks", "tax1099", "profitplan",
   "webhook", "apiaccess", "qrcode", "survey", "referral", "anomaly", "customfield", "signature", "emailtemplate", "territory", "segment", "list", "signupform", "form", "task",
   "reschedule", "calendar", "writeoff", "lineitem", "coupon", "shipping", "servicecategory", "address", "location", "product",
   "reconcile", "journal", "txtag", "coa", "salestax", "bill", "asset", "budget", "reminder",
