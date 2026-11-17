@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { PropsWithChildren, ReactNode } from 'react';
 import type { PortalService, ServiceStatus } from '../../config/serviceCatalog';
+import { useInsideFeatureLock } from '../../components/featureLockedContext';
 
 export function ForgeLayout({
   title, subtitle, back, actions, error, loading, loadingLabel = 'Loading…', children,
@@ -15,6 +16,11 @@ export function ForgeLayout({
   loading?: boolean;
   loadingLabel?: string;
 }>) {
+  /* Under the "Not in your plan" card (17 Nov 2026, the HESTIA plan ladder)
+     the page is the greyed picture of itself: forge-api refuses its calls, and
+     that refusal is what the card above already says, so it is not repeated
+     here as a red error behind it. */
+  const underPlanLock = useInsideFeatureLock();
   return (
     <div className="space-y-6">
       <section className="iadm-card">
@@ -37,7 +43,7 @@ export function ForgeLayout({
         </div>
       </section>
 
-      {error && (
+      {error && !underPlanLock && (
         <section className="iadm-card border-red-200">
           <div className="iadm-card-body text-sm text-red-600">{error}</div>
         </section>

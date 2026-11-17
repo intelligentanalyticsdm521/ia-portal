@@ -104,5 +104,31 @@ export const TOPIC: HelpTopic = {
         "If some were held, press the way-up button, choose a bigger volume on Plan & Pricing, then import the same file again.",
       ],
     },
+    // 17 Nov 2026 (the question bank written from the screens): src/pages/settings/UsagePlanPage.tsx (This month,
+    // Used this month, Plans, Boosts, Agents, How usage works) and pages/ida/IdaSettingsPage.tsx (Usage and limits).
+    {
+      heading: "Steps: see your AI and agent usage, and get more (a boost or a bigger usage plan)",
+      asks: ["how much ai usage do I have left", "I ran out of ai usage", "buy more ai usage"],
+      steps: [
+        "Open Account menu (top right) → Business settings → AI and agent usage.",
+        "This month shows how much of the month's usage is used, your usage Plan and the day it starts again. Used this month lists how much each agent and tool used since the 1st.",
+        "Plans lists the usage plans (Standard, Extra and Max), with Your plan on the one you have. Move to and the plan's name opens the payment page for a bigger one. A bigger plan replaces the one you have.",
+        "Boosts adds usage for this month only: press Buy and the boost's name. It also opens the payment page, where the price is shown before anything is charged.",
+        "Agents shows each agent as Switched on, Included, On trial, Coming soon or Not switched on, with the button that switches one on for your business.",
+        "How usage works: plans renew on the 1st of each month, and usage left over does not carry over.",
+        "When the month's usage is used up, IDA stops and asks: work waits until the month starts again or you add a boost. Nothing is charged automatically. IDA Basic answers are free and never count.",
+        "The same meter is on Settings (the gear) → IDA → Usage and limits, with Open AI and agent usage.",
+      ],
+    },
+    {
+      heading: "Which usage is which: AI usage, plan limits and email sending limits",
+      asks: ["what usage do you mean", "where do I see my usage", "usage and limits"],
+      steps: [
+        "AI and agent usage is how much work IDA and your agents did this month: Account menu (top right) → Business settings → AI and agent usage.",
+        "Plan limits are the numbers your product plan includes (contacts, emails, users, storage, social networks, workflows). Open Account menu (top right) → Business settings → Plan & Pricing and press Manage plan on a product's card: this month's usage is at the top.",
+        "Email sending limits are how many marketing emails you may send a day and an hour, with your bounce and spam rates. They are on the Sending limits card at the top of Deliverability, which has no menu row: open Help (the ? at the top), open the How To called Email sending limits and a paused sender, and press Open Deliverability.",
+        "Texts used this month are on Account menu (top right) → All settings → Phone & texting.",
+      ],
+    },
   ],
 };

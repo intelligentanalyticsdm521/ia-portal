@@ -247,7 +247,10 @@ test("Gate D: everything the page did before is still in it", () => {
   has(rules, "Receipt numbers need a prefix.");
   has(rules, "Keep the receipt prefix to 12 letters or numbers, then save again.");
   // Intake requests and the website form key (its own file, drawn in its panel)
-  has(src, '{intakeReleased && <SetupPanel id="intake" active={section}><ForgeIntakeSetup /></SetupPanel>}');
+  /* 17 Nov 2026 (the plan ladder): the same panel and the same component; on a plan without Intake the
+     section shows the "Not in your plan" card over it (test/forge-plan-ladder.test.mjs). */
+  has(src, '{intakeReleased && (\n        <SetupPanel id="intake" active={section}>');
+  has(src, ': <ForgeIntakeSetup />}\n        </SetupPanel>');
   for (const n of [
     '<Card title="Intake requests">', "'Turn intake off' : 'Turn intake on'", "Website form key", "{KEY_PURPOSE}",
     "{KEY_SHOWN_ONCE}", "{KEY_REPLACE_WARNING}", "'Replace the key…' : 'Make a key'", ">Copy</Button>",

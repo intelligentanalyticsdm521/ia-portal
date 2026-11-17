@@ -50,6 +50,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: start a logo",
+      asks: ["how do I make a logo", "design a logo"],
       steps: [
         "Open Digital Presence → Creative Studio → Media Studio and press + New Media, then Logo (800 x 800) and Create. Or press Make or edit your logo to open the logo saved on your account.",
         "To start from a template, click Logo template in the left list. A dashed frame goes around the logo and its settings open on the right: pick a Kind (Icon and name, Wordmark, Monogram, Badge, Emblem, App icon) and a Trade, then click an option. Shuffle 8 new options shows eight more. Each part stays its own widget; Undo puts the design back.",
@@ -121,6 +122,18 @@ export const TOPIC: HelpTopic = {
         "Open Digital Presence → Creative Studio → Canvas Studio and open a design, or start one with New Canvas.",
         "To put words on it, use the text buttons: Add a heading for the big line, Add a subheading for the smaller line under it, and Add body text for the paragraph.",
         "Click the words on the design to type your own, and use the controls beside the design to change how they look. Fonts and colors start from your brand kit.",
+      ],
+    },
+    // 17 Nov 2026 (the bank written from the screens): three pages with "media" or "studio" in the name.
+    {
+      heading: "Which is which: Media, Media Studio and Canvas Studio",
+      asks: ["where is my media library", "what is the difference between media studio and canvas studio", "where do I keep my photos"],
+      steps: [
+        "Your pictures and videos (your Media Library: upload, keep, pick for a post or a page) and your logo editor are in Digital Presence → Creative Studio → Media Studio. Upload asset adds a file; + New Media and Make or edit your logo make a logo, icon or banner.",
+        "Designs you lay out yourself (a social post, a flyer, a reel, a business card) are made in Digital Presence → Creative Studio → Canvas Studio. + New Canvas starts one; Templates starts from a ready design in your brand.",
+        "Digital Presence → Website → Media is not a library: it shows how many of your website's pictures are optimized so they load fast, with Run bulk optimization.",
+        "Social posts are written in Digital Presence → Creative Studio → Social Hub. A picture made in Canvas Studio or kept in Media Studio is attached there.",
+        "Your logo, colors and fonts as settings are in Settings (the gear) → ARION → Brand kit.",
       ],
     },
   ],

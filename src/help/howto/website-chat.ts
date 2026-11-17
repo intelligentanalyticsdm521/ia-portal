@@ -111,5 +111,19 @@ export const TOPIC: HelpTopic = {
         "Every question and answer lands in the lead and in your Conversations inbox.",
       ],
     },
+    // 17 Nov 2026 (question bank from the screens): the Website chat card on SparkLeadSourcesPage.tsx.
+    {
+      heading: "Steps: turn the website chat on or off, add a website, or remove it",
+      asks: ["how do I turn off the chat on my website", "how do I add the chat bubble to my site", "how do I remove the chat widget"],
+      steps: [
+        "Open CRM & Marketing → Leads → Lead sources and find Website chat, under Inbound: your own website.",
+        "Each website has its own row that reads The bubble is on or The bubble is off. Tick or untick the On switch on the row: the bubble appears, or stops appearing, on the next page load.",
+        "A website we host (marked We host this) needs nothing pasted.",
+        "For any other website, click + Add a website we do not host. Under Add a website, type what you call it (for example Main website) and its address, and click Add it. Then copy the one line shown and paste it into your website just before the closing body tag.",
+        "Remove, on a website we do not host, stops the bubble showing there, after asking. The conversations you already had are kept.",
+        "Chat look and replies on a row opens that website's settings (name, color, greeting, replies); Hide chat settings closes them.",
+        "Chats are answered from CRM & Marketing → Outreach → Conversations, and each one is also a lead in CRM & Marketing → Leads → Lead Inbox.",
+      ],
+    },
   ],
 };

@@ -99,7 +99,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: change your plan",
       // 18 Nov 2026: the payment fees section (invoices-getting-paid) pulled "switch to a bigger plan" toward the card-on-file steps.
-      asks: ["move up to a bigger plan", "upgrade or downgrade my plan"],
+      asks: ["move up to a bigger plan", "upgrade or downgrade my plan", "how do I change my plan", "move to the free plan"],
       steps: [
         "Open Account menu (top right) → Business settings → Plan & Pricing.",
         "On the product's card, press Manage plan. The product's plan page opens with every plan side by side.",
@@ -110,6 +110,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: end one product (cancel a subscription)",
+      asks: ["stop paying for one product", "remove a product from my plan", "cancel one product"],
       steps: [
         "Open Account menu (top right) → Business settings → Plan & Pricing.",
         "On the product's card, press Remove (it names the product, for example Remove SPARK).",
@@ -120,6 +121,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: close your account",
+      asks: ["cancel my whole account", "shut down my account", "delete my account"],
       steps: [
         "There is no single Close my account button: an account closes when every paid product is removed. First, if you want a copy of your data, open Account menu (top right) → Data & Privacy and press Request data export (a person prepares it and emails you).",
         "Open Account menu (top right) → Business settings → Plan & Pricing and press Remove on each paid product's card, then Yes, remove. Each one runs to the end of the period you paid for. Free plans cost nothing and need no removing.",
@@ -153,6 +155,43 @@ export const TOPIC: HelpTopic = {
         "To see or download an invoice, or change the card on file, press Payment method & invoices on Plan & Pricing. The payment page opens in a new tab.",
         "A button you need is not there: billing buttons show only for an admin of the business. Ask an admin, or have one change your role in Account menu (top right) → Business settings → Team Members.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
+      ],
+    },
+    // 17 Nov 2026 (the question bank written from the screens): the words that sit next to "plan" and "cancel".
+    {
+      heading: "Which plan is which: your subscription, your AI usage plan, your Strategic Business Plan and your Social plan",
+      asks: ["which plan do you mean", "is my plan the same as my business plan", "where is my plan"],
+      steps: [
+        "The plan you pay for on each product (ARION, SPARK, OLIVER, STELLA, ARGUS, HESTIA): Account menu (top right) → Business settings → Plan & Pricing. Changing a plan, ending one and your bill from us are all there.",
+        "Your AI usage plan (Standard, Extra or Max: how much AI and agent work a month): Account menu (top right) → Business settings → AI and agent usage.",
+        "Your Strategic Business Plan is the plan IDA writes for the whole business. Press Ask IDA at the top of the left rail, then Strategic Business Plan at the top of the left list.",
+        "Your Social plan is what you post and when, made with IDA. Open Digital Presence → Creative Studio → Social Hub and press the Plan tab.",
+        "Your Financial Strategy (what each kind of job really earns, with its plan steps): Ledger & Reporting → Insights → Financial Strategy.",
+        "Add-ons are extras on top of a plan (extra users, storage, mailboxes, texts). They are under the product cards on Plan & Pricing.",
+      ],
+    },
+    {
+      heading: "Which cancel is which: a plan, an add-on, the whole account, an invoice or a job",
+      asks: ["what am I canceling", "cancel my subscription or close my account", "does canceling my plan delete my data"],
+      steps: [
+        "One product's plan: Account menu (top right) → Business settings → Plan & Pricing, then Remove on that product's card. It runs to the end of the period you paid for, and your other products are not changed.",
+        "An add-on: on the same page, press Remove on the add-on's row.",
+        "The whole account: there is no single button. Remove every paid product, and ask for your data first in Account menu (top right) → Data & Privacy. Your data is kept for 90 days after the last subscription ends.",
+        "An invoice you sent a customer is not your plan: open it in Invoicing & Administration → Billing → Invoices and click Void.",
+        "A job for a customer: open it from Invoicing & Administration → Jobs → Job Board. A canceled job moves to the Canceled tile.",
+        "A subscription you bill a customer for (their recurring service, not yours with us): Invoicing & Administration → Billing → Subscriptions.",
+      ],
+    },
+    {
+      heading: "Steps: see which plans you have and what you pay",
+      asks: ["what plan am I on", "how much am I paying a month", "when does my plan renew"],
+      steps: [
+        "Open Account menu (top right) → Business settings → Plan & Pricing.",
+        "Each product you have has a card with its plan, its monthly price and a line saying when it renews (or the day it ends, if you removed it).",
+        "Combined monthly subtotal adds the cards up. Payment method & invoices under it opens the payment page in a new tab, with the card on file and every bill we sent you.",
+        "Manage plan on a card opens that product's plan page: this month's usage at the top, then every plan side by side with Your plan on the one you have.",
+        "Add-ons you pay for are under the product cards, marked On your plan.",
+        "A business in a group has One bill for your group at the top, with each business's plans and the group discount.",
       ],
     },
   ],

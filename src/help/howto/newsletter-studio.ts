@@ -60,6 +60,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Write an issue",
+      asks: ["how do I write a newsletter", "write a newsletter issue"],
       steps: [
         "Click + New issue.",
         "Newsletter Studio opens on the start screen every studio has: pick a template under Start your issue and press Load (Monthly newsletter, the ready-made issues, your saved templates, or a past issue as a copy under Your templates), or press Start from an empty issue. To start from a post on your website, press + Website post on the list instead.",

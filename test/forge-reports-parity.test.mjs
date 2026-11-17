@@ -144,7 +144,9 @@ test("F1-F6: every filter kind, typed words, older reports' dropdowns, the words
 
 test("T1-T11: running, refusal, count, limit, notes, summary, empty, table, totals, basis, scrolling", () => {
   assert.match(page, />Running…<\/div>/);
-  assert.match(page, /runError \? \(\s*<div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">\{runError\}<\/div>/);
+  /* 17 Nov 2026 (D-HESTIA-OFF-FEATURE-RED-ALERT): a refusal keeps its amber box in the report's own card;
+     "this feature is turned off" and "not in your plan" are said in the same place in ordinary ink. */
+  assert.match(page, /runError \? \(\s*<div data-report-notice=\{runInfo \? 'information' : 'refused'\}[\s\S]{0,260}: 'rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800'\}>\{runError\}<\/div>/);
   assert.match(page, /title=\{!running && result && result\.rowCount > 0 \? `\$\{result\.rowCount\.toLocaleString\(\)\} row/);
   assert.match(page, /Generated \{new Date\(result\.generatedAt\)\.toLocaleString\(\)\}/);
   assert.match(page, /This report hit the row limit and is showing a partial result\. Narrow it with a filter\./);

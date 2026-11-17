@@ -137,5 +137,40 @@ export const TOPIC: HelpTopic = {
         "After two tries, IDA offers Open a support ticket, filled in with your question, your business and what you tried. Press Send the ticket; the ticket number shows in the chat.",
       ],
     },
+    // 17 Nov 2026 (the question bank written from the screens): Settings > IDA, read from src/lib/idaSettings.ts,
+    // src/lib/askIda.ts (How Ask IDA opens) and src/pages/ida/IdaSettingsPage.tsx (How IDA works for you, Usage and limits).
+    {
+      heading: "Steps: How IDA works for you (your IDA plan, how she talks, what she can see, how the bubble opens)",
+      asks: ["where are ida's settings", "make the ask ida bubble open small", "what can ida see"],
+      steps: [
+        "Open Settings (the gear) → IDA → How IDA works for you.",
+        "Your IDA plan says what you have: IDA Basic on every plan (answers, guides and drafts, free) and IDA Advanced (IDA does the work and uses your AI usage, after she says roughly how much and you say OK). Open AI and agent usage goes to the meter.",
+        "How IDA talks: she writes in your business's voice, from your Brand kit. Open Brand kit goes there to change it. Talking to IDA out loud says coming soon.",
+        "What IDA can see: every product you have, for answers and work. Bank details and passwords never.",
+        "How Ask IDA opens: the bubble opens the bigger panel beside the page. Turn on Open a small chat first to get the small chat above the bubble instead; Panel at its top docks it.",
+        "The IDA Learning switch is on this page too. What IDA is allowed to do on her own is a different page: Settings (the gear) → IDA → What IDA may do.",
+      ],
+    },
+    {
+      heading: "Steps: see how much AI usage IDA has used (Usage and limits)",
+      asks: ["how much has ida used this month", "what happens when ida runs out", "ida usage and limits"],
+      steps: [
+        "Open Settings (the gear) → IDA → Usage and limits.",
+        "AI usage this month shows the bar and how much of the month is used. IDA Basic answers are free and do not count.",
+        "When this month's usage is used up, IDA stops and asks: work waits until the month starts again or you add a boost. Nothing is charged automatically.",
+        "Press Open AI and agent usage for what each agent used, the usage plans and the boosts.",
+        "In a chat, the line under the box says how much of this month's IDA Advanced usage is used, and Show work under an answer says what that chat used.",
+      ],
+    },
+    {
+      heading: "Which is which: Ask IDA, an agent, a workflow and the Help page",
+      asks: ["what is the difference between ida and argus", "is ida the same as an agent", "ask ida or help"],
+      steps: [
+        "Ask IDA is the chat: the bubble at the bottom right of every page, and the full page at the top of the left rail. You ask, she answers or does the work after you allow it.",
+        "An agent's job is steady work IDA hands off, like writing your posts each week. Jobs are switched on in Settings (the gear) → IDA → Agents.",
+        "A workflow is a set of steps that runs for each person who enters it, like a follow-up after a booking. Workflows are in Automations → Workflows → Workflows.",
+        "Help (the ? at the top) lists every Tour, Self Guided walk and How To. Ask IDA answers from the same How Tos.",
+      ],
+    },
   ],
 };

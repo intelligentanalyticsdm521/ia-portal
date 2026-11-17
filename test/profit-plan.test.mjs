@@ -103,7 +103,7 @@ test("One job type: the money rows and the hours rows in the mockup's order, the
 test("How sure IDA is", () => {
   const s = sureLine({ hoursLogged: { n: 648, of: 688 }, driveRecorded: { n: 444, of: 688 }, driveMode: "estimate", notSet: { n: 12 } });
   assert.equal(s.text, "Hours logged on 648 of 688 finished jobs (94%). Drive time recorded on 444 of 688 (65%); the rest estimated from the distance between the day's jobs.");
-  assert.equal(s.notSet, "12 jobs have no service set:");
+  assert.equal(s.notSet, "12 jobs have no service set, so they are left out of the ranking:"); // 17 Nov 2026, item 7
   assert.equal(sureLine({ hoursLogged: { n: 1, of: 1 }, driveRecorded: { n: 0, of: 1 }, driveMode: "leave", notSet: { n: 0 } }).notSet, null);
 });
 
@@ -231,8 +231,11 @@ test("Gate B: the How To sections, each with the real path and the page's words 
   assert.equal(t.open.route, PROFIT_PLAN_ROUTE);
   assert.deepEqual(t.sections.map((s) => s.heading), [
     "See what each kind of job really earns", "Set how long things take you", "Approve, skip or change a plan step", "Where an approved step goes",
-    "Troubleshooting: A job type says Too few to judge", "Troubleshooting: Hours are missing on some jobs", "Troubleshooting: A job type shows Not set", "Troubleshooting: Drive time says estimated",
+    "Troubleshooting: A job type says Too few to judge", "Troubleshooting: Hours are missing on some jobs", "Troubleshooting: Some jobs have no service set", "Troubleshooting: Drive time says estimated",
     "Troubleshooting: I'm having problems with my Financial Strategy", "Good to know",
+    // 17 Nov 2026 (D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER, the How To gaps read from FinancialStrategyPage): the page's four
+    // tabs, and which "plan" is which (Financial Strategy, Strategic Business Plan, a budget, the subscription).
+    "Steps: the four tabs of the Financial Strategy page", "Steps: Financial Strategy, Strategic Business Plan, budget or subscription plan: which is which",
   ]);
   const steps = t.sections.flatMap((s) => s.steps || []).join("\n");
   // 18 Nov 2026 (the Strategic Business Plan, question 5 A): How it's counted and the plan's steps moved to Ask IDA.

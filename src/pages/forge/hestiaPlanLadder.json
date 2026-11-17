@@ -1,0 +1,53 @@
+{
+  "about": "THE HESTIA PLAN LADDER: which plan has which feature. This file is the one place the answer is written. forge-api (lib/hestiaPlanLadder.json) and the Portal (src/pages/forge/hestiaPlanLadder.json) each carry this same file and a test in each repo fails when the two differ. Change BOTH files and the pinned fingerprint in both tests together.",
+  "approved": "Brandon, 17 Nov 2026: 'Go with your recommendations' (the plan cards for Fundraising, People, Intake and finer Roles; the recommended plan for every other row).",
+  "service": "forge_hestia",
+  "annualDiscountPercent": 10,
+  "plans": [
+    { "key": "standard", "label": "HESTIA Standard", "monthly": 175 },
+    { "key": "pro", "label": "HESTIA Pro", "monthly": 275 },
+    { "key": "premium", "label": "HESTIA Premium", "monthly": 395 }
+  ],
+  "features": [
+    {
+      "key": "fundraising", "plan": "pro", "label": "Fundraising", "what": "Donations, campaigns, pledges, recurring gifts, funds and acknowledgement letters, with the fundraising reports.",
+      "where": "Fundraising > Donations, Campaigns, Pledges, Recurring Gifts, Funds, Acknowledgements; the fundraising reports and dashboard under Home > Reports; taking donations online under Settings > Organization Setup",
+      "screens": ["donations", "campaigns", "pledges", "recurring", "funds", "acknowledgements"],
+      "reports": ["giving-summary", "donor-summary", "lybunt-sybunt", "campaign-performance", "fund-activity", "gift-size", "recurring-health", "pledge-status", "receipts-due"],
+      "reportAreas": ["fundraising"]
+    },
+    {
+      "key": "people", "plan": "pro", "label": "People", "what": "One record per person or organization: donor, volunteer, board member, or someone you serve.",
+      "where": "Contacts > People",
+      "screens": ["people"]
+    },
+    {
+      "key": "person_merge", "plan": "pro", "label": "Merging people", "what": "Join two records of the same person into one.",
+      "where": "Contacts > People > Merge"
+    },
+    {
+      "key": "intake", "plan": "premium", "label": "Intake", "what": "Take requests for help before anyone is a client, from your team or from your website form.",
+      "where": "Programs > Intake; the Intake section of Settings > Organization Setup",
+      "screens": ["intake"]
+    },
+    {
+      "key": "roles", "plan": "premium", "label": "Roles", "what": "Give each member a role, limit staff to their own clients, and choose what board members see in Reports.",
+      "where": "Settings > Roles (a role for each member, limiting staff to their own clients, what board members see in Reports)",
+      "screens": ["roles"]
+    },
+    { "key": "reports", "plan": "standard", "label": "Reports", "where": "Home > Reports (dashboards, every report that is not a fundraising report, downloads)", "screens": ["reports"] },
+    { "key": "board_summary", "plan": "standard", "label": "Board summary", "where": "Home > Reports > Board summary", "screens": ["board-summary"] },
+    { "key": "organization_setup", "plan": "standard", "label": "Organization Setup", "where": "Settings > Organization Setup", "screens": ["setup"] },
+    { "key": "customize", "plan": "standard", "label": "Customize", "where": "Settings > Customize (dropdown lists, your own fields, record names, Features)", "screens": ["customize"] },
+    { "key": "menu", "plan": "standard", "label": "The menu", "where": "The software picker and the six sections: Home, Programs, Fundraising, Grants, Contacts, Settings" },
+    { "key": "assigned_to", "plan": "standard", "label": "Assigned to and My clients", "where": "Programs > Clients: the Assigned to column and field, the My clients box" },
+    { "key": "people_to_review", "plan": "standard", "label": "People to review", "where": "Home > Overview: the People to review tile" },
+    { "key": "switch_documents", "plan": "standard", "label": "Documents", "where": "Settings > Customize > Features", "switch": "documents" },
+    { "key": "switch_volunteer_hours", "plan": "standard", "label": "Volunteer hours", "where": "Settings > Customize > Features", "switch": "volunteer_hours" },
+    { "key": "switch_outcomes", "plan": "standard", "label": "Outcomes", "where": "Settings > Customize > Features", "switch": "outcomes" },
+    { "key": "switch_assistance_payments", "plan": "standard", "label": "Payments on assistance", "where": "Settings > Customize > Features", "switch": "assistance_payments" },
+    { "key": "switch_board_review", "plan": "pro", "label": "Board review", "what": "Put a batch of assistance awards in front of your board, record its decisions, and apply them in one step.", "where": "Settings > Customize > Features; Programs > Board review", "switch": "board_review", "screens": ["board-review"] },
+    { "key": "switch_report_email", "plan": "pro", "label": "Scheduled report emails", "what": "Email a report every week, month or quarter to people in your organization.", "where": "Settings > Customize > Features; Home > Reports > Scheduled emails", "switch": "report_email" },
+    { "key": "switch_donor_email", "plan": "pro", "label": "Email acknowledgements to donors", "what": "Email acknowledgements to donors, each one sent only when a staff member presses Send.", "where": "Settings > Customize > Features; Fundraising > Acknowledgements > Waiting to send", "switch": "donor_email" }
+  ]
+}

@@ -68,5 +68,42 @@ export const TOPIC: HelpTopic = {
         "Lines in a month you already closed are skipped; reopen the month under Settings (the gear) → STELLA → Period Close first if you need them.",
       ],
     },
+    // 17 Nov 2026 (the bank written from the code). Words read from pages/stella/ImportStatementModal.tsx,
+    // importStatementWords.ts and accounting/BankStatementImport.tsx.
+    {
+      heading: "Steps: when a statement will not import or reads wrong",
+      asks: ["my statement says nothing to import", "the import has money in and money out backwards", "the statement file could not be read"],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Inbox, click + Record, then Import a statement, and choose the file again to see the preview.",
+        "Every line in this file is already in your books: the file was imported before, so there is nothing to add. Importing the same file twice never doubles anything.",
+        "Every line falls in a closed month: reopen the month on Settings (the gear) → STELLA → Period Close, then import again.",
+        "No line could be read, or Money in and Money out are the wrong way round: change Layout from Auto to the one that fits your bank and look at the preview again. Pick another file starts over.",
+        "The preview counts Lines, Would import, Already there, In a closed month and Could not read. Nothing is written until you press Import.",
+        "A scanned PDF that will not read: download the statement from your bank as CSV or OFX/QFX instead and import that.",
+      ],
+    },
+    {
+      heading: "Steps: import a statement for a personal card you use for business",
+      asks: ["import my personal credit card statement", "upload a statement for my own card", "bring in business charges from my personal card"],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Inbox, click + Record, then Import a statement.",
+        "Under Which account is this file from?, click A personal card I use for business.",
+        "Click Choose the file, pick the statement and check the preview. Lines marked pay back will arrive as needs reimbursement.",
+        "Click Import. In the Inbox, give each business charge a category, and press Personal on the charges that were your own so they leave your books.",
+        "The business charges add up under Owed to you until you mark them reimbursed on Ledger & Reporting → Ledger → Transactions.",
+      ],
+    },
+    {
+      heading: "Steps: which import do you need (bank statement, QuickBooks, chart of accounts, payroll, contacts)",
+      asks: ["how do I import my data", "where do I import a file", "import a spreadsheet into my books"],
+      steps: [
+        "A bank or card statement (PDF, CSV, OFX or QFX): open Ledger & Reporting → Ledger → Inbox, click + Record, then Import a statement.",
+        "Everything from QuickBooks Online at once (accounts, customers, vendors, products, open invoices, unpaid bills and balances): open Ledger & Reporting → Ledger → Accounting and click the Move from QuickBooks tab.",
+        "Only a list of accounts from QuickBooks, Xero or a spreadsheet: open Ledger & Reporting → Ledger → Chart of Accounts and click Import.",
+        "Starting balances from a trial balance file: on Ledger & Reporting → Ledger → Accounting, the Opening Balances tab has Import a trial balance.",
+        "A payroll report from Gusto, ADP or another service: open Ledger & Reporting → Payroll → Payroll runs and click Import a report.",
+        "A list of people to market to is not a books import: that is CRM & Marketing → CRM → Contacts. Customers, jobs or invoices from Wave, Jobber or Housecall Pro come in on Invoicing & Administration → Customers → Contacts, with Import.",
+      ],
+    },
   ],
 };

@@ -64,6 +64,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Install it on your phone",
+      asks: ["install the app on my phone", "put the app on my iphone or android"],
       steps: [
         "Open the Portal in your phone's web browser (Safari on an iPhone, Chrome on Android) and sign in.",
         "iPhone: press the Share button (the square with an arrow), then Add to Home Screen, then Add. Android: on Home, press Add to home screen on the card at the top, or open the browser's menu (three dots) and press Install app.",

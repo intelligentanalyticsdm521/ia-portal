@@ -35,6 +35,8 @@ import { FORM_SWITCHES, switchSavedText, type FormSwitchKey } from './forgePeopl
 import { capChanged, capDraftFrom, capPayload, capSavedText, type CapDraft } from './forgeProgram';
 import { TIME_ZONES } from './forgeEmail';
 import { useForgeIntake } from './forgeIntake';
+import { ForgePlanLocked, useForgePlan } from './ForgePlanLock';
+import { featureLock, type PlanLock } from './forgePlan';
 import {
   UNSAVED_STATUS, offeredGroups, pickSection, sectionBody, sectionDirty, sectionLabel, sectionStatus,
   type SetupSectionId, type TypedSection,
@@ -86,6 +88,12 @@ function Field({ label, value, onChange, hint, problem, wide, type = 'text' }: {
 }
 
 /** One section on the right. All stay mounted; only the chosen one is shown. */
+/** A section under the "Not in your plan" card when the plan does not have it; itself otherwise. */
+function PlanLockedSection({ lock, description, children }: { lock: PlanLock | null; description?: string; children: ReactNode }) {
+  if (!lock) return <>{children}</>;
+  return <ForgePlanLocked lock={lock} description={description} compact>{children}</ForgePlanLocked>;
+}
+
 function SetupPanel({ id, active, children }: { id: SetupSectionId; active: SetupSectionId; children: ReactNode }) {
   return <div data-setup-section={id} hidden={id !== active}>{children}</div>;
 }
@@ -115,7 +123,16 @@ export function ForgeSetupPage() {
   const choose = useCallback((id: SetupSectionId) => {
     setParams((cur) => { const next = new URLSearchParams(cur); next.set('section', id); return next; }, { replace: true });
   }, [setParams]);
-  const { settings: intakeSettings, loaded: intakeLoaded } = useForgeIntake();
+  /* The plan ladder (17 Nov 2026): Organization Setup is on every plan, and
+     the sections that belong to a higher plan (Intake requests, Taking
+     donations, and Receipt wording, which is Fundraising's: acknowledgements
+     are issued for gifts) stay in the list and show the "Not in your plan"
+     card over themselves. forge-api refuses their saves either way. */
+  const plan = useForgePlan();
+  const intakeLock = featureLock('intake', plan);
+  const donateLock = featureLock('fundraising', plan);
+  // Not asked while the plan is unknown or has no Intake: forge-api would refuse it.
+  const { settings: intakeSettings, loaded: intakeLoaded } = useForgeIntake(plan !== null && !intakeLock);
 
   useEffect(() => {
     if (!ready) return;
@@ -198,6 +215,9 @@ export function ForgeSetupPage() {
   );
 
   const statusOf = (id: SetupSectionId) => {
+    /* A section the plan does not have says the plan that has it, where its status would be. */
+    if (id === 'intake' && intakeLock) return { text: intakeLock.planLabel, tone: 'slate' as const };
+    if ((id === 'donate' || id === 'receipt') && donateLock) return { text: donateLock.planLabel, tone: 'slate' as const };
     if ((id === 'legal' || id === 'fiscal' || id === 'receipt') && sectionDirty(id, settings, savedSettings)) return UNSAVED_STATUS;
     if (id === 'limit' && limitDirty) return UNSAVED_STATUS;
     return sectionStatus(id, {
@@ -371,6 +391,7 @@ export function ForgeSetupPage() {
       </SetupPanel>
 
       <SetupPanel id="receipt" active={section}>
+      <PlanLockedSection lock={donateLock} description="Who signs your gift acknowledgements, how they are numbered, and the statement printed on every one.">
       <Card title={sectionLabel('receipt')} action={saveButton('receipt')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Signed by" value={settings.receipt_signer_name ?? ''} onChange={(v) => set('receipt_signer_name', v)} />
@@ -393,14 +414,22 @@ export function ForgeSetupPage() {
           </span>
         </label>
       </Card>
+      </PlanLockedSection>
       </SetupPanel>
 
       {/* Phase 3 (D6): the intake switch and the website form's key. Saved on
           their own buttons, not by Save above — turning intake on is a
           decision, not a field. */}
-      {intakeReleased && <SetupPanel id="intake" active={section}><ForgeIntakeSetup /></SetupPanel>}
+      {intakeReleased && (
+        <SetupPanel id="intake" active={section}>
+          {intakeLock
+            ? <ForgePlanLocked lock={intakeLock} compact><ForgeIntakeSetup locked /></ForgePlanLocked>
+            : <ForgeIntakeSetup />}
+        </SetupPanel>
+      )}
 
       <SetupPanel id="donate" active={section}>
+      <PlanLockedSection lock={donateLock} description="Take gifts online through OLIVER Payments, at the charity rate once your organization is approved for it.">
       <Card title="Taking donations">
         {payment && (
           <>
@@ -468,6 +497,7 @@ export function ForgeSetupPage() {
           </>
         )}
       </Card>
+      </PlanLockedSection>
       </SetupPanel>
 
       <SetupPanel id="fin" active={section}>

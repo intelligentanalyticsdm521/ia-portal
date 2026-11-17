@@ -166,6 +166,26 @@ function firstTroubleQuestion(turns: readonly Turn[], fallback: string): string 
   return fallback;
 }
 
+/** "What plan am I on", "how much usage is left": the business's plan as it stands, never what a plan includes or how to change it. */
+export const PLAN_STATE = /\b(what|which) plan (am i|are we|do i have|is (this|mine|my business))\b|\bwhat('?s| is) my (plan|subscription)\b|\bhow much (ai |agent )?usage\b|\busage (do i have )?left\b|\bam i (out of|running out of|near)\b|\bhow much (have|did) i use\b|\b(invoices?|receipts?|bills?) from you\b/i;
+/** "What campaigns are scheduled", "what's going out": what is lined up to send, never how a campaign is set up. */
+export const CAMPAIGN_STATE = /\b(scheduled|queued|upcoming|planned|lined up|next)\b|\bwhat('?s| is| am i) (going out|sending)\b/i;
+
+/**
+ * Is a question the data reader matched really about the business's own records right now (17 Nov 2026)?
+ * Until now any question with no action verb went to the reader its words matched, so "which plan has the crew
+ * app", "does the website chat use my AI usage" and "where do replies to my campaigns go" were answered with the
+ * plan card or the list of scheduled campaigns. A reader answers when the question asks about the records (it
+ * starts with what / which / how many / who ..., or the intent is a data question), or it is a few words naming
+ * the list ("my call list"); the plan and the campaigns readers also need the words that ask for their state.
+ */
+export function readerFits(intent: DataIntent, text: string, f: { job: number; data: boolean; aboutRecords: boolean }): boolean {
+  if (intent === "plan") return PLAN_STATE.test(text);
+  if (intent === "campaigns" && !CAMPAIGN_STATE.test(text)) return false;
+  const words = text.trim().split(/\s+/).length;
+  return f.aboutRecords || f.data || (!f.job && words <= 6);
+}
+
 /**
  * The one door. `turns`: the conversation before this question (oldest first).
  * `pass` when IDA Basic is not the one to answer (the bubble's own routing goes on).
@@ -185,7 +205,7 @@ export function basicRoute(text: string, turns: readonly Turn[], deps: RouteDeps
     const job = q.actions.filter((a) => a !== "find" && a !== "approve");
     const data = dataIntentOf(t, deps.flowNames || []);
     const aboutRecords = /^\s*(what|which|how many|how much|who|whom|is|are|am|do i have|did|any)\b/i.test(t);
-    if (data && (data.intent === "channel" ? !q.actions.includes("reconnect") && !q.actions.includes("disconnect") : !job.length || it.intent === "data" || aboutRecords)) {
+    if (data && (data.intent === "channel" ? !q.actions.includes("reconnect") && !q.actions.includes("disconnect") : readerFits(data.intent, t, { job: job.length, data: it.intent === "data", aboutRecords }))) {
       return { kind: "data", intent: data.intent, asked: t, ...(data.flowName ? { flowName: data.flowName } : {}) };
     }
     // "And Facebook?" after a connect question: the connect answer for Facebook, with its live state.

@@ -47,7 +47,21 @@ export interface BusinessPlanPage {
   decisions: PlanDecision[]; // last 10
   howCounted: { minutesPerTouch: number; overheadShare: string; tooFewJobs: number; period: string; privacy: string } | null;
   notRead: string[]; // sources not read this run, plain words
+  /** The Financial Strategy's small-account rule and its plain list (17 Nov 2026); null when the run has none. */
+  smallAccounts?: SmallAccounts | null;
 }
+/**
+ * THE SMALL-ACCOUNT RULE (Brandon, 17 Nov 2026, approvals item 4): an expense account gets a finding only when it is
+ * 5% or more of the quarter's spending. The accounts under that are listed with their numbers and NOTHING else: no
+ * verdict, no praise, no recommendation. `rule` is the one plain line the page says.
+ */
+export interface SmallAccount { key: string; code: string | null; name: string; amount: number; before: number; budget: number | null }
+export interface SmallAccounts { rule: string; sharePct: number | null; period: string; before: string; accounts: SmallAccount[] }
+/**
+ * The offer LUMEN answers on PUT /focus when the owner chose Focus for a strategy whose manager is switched off
+ * (17 Nov 2026, item 6). Business plans only: LUMEN decides that, the Portal only shows what it is sent.
+ */
+export interface ManagerOffer { piece: Piece; role: string; managerName: string; strategyName: string; words: string; yes: string; no: string }
 // -- seams for the server's phase 2 (contract file, "Contract changes"; not sent yet on 18 Nov 2026) -------------
 /**
  * The strategy's "what" on GET /il/managers/:kind/page (scope row 9: il.strategy's Goal, What IDA runs, Seasons, How we
@@ -63,7 +77,7 @@ export function fitWords(f: FitCheck | null | undefined): string | null {
 }
 
 /** GET /il/managers/:kind/report: that piece's findings from the SAME run as the plan (never a fresher solo run). */
-export interface ManagerReport { runId: string | null; runAt: string | null; findings: Finding[]; notRead: string[] }
+export interface ManagerReport { runId: string | null; runAt: string | null; findings: Finding[]; notRead: string[]; smallAccounts?: SmallAccounts | null }
 
 export type StepAction = "approve" | "skip" | "undo" | "done";
 export interface StepDecideBody { action: StepAction; reason?: string; secondYes?: boolean }
@@ -86,8 +100,8 @@ export function getBusinessPlan(api: Pick<PlanApi, "get">, year?: number | null)
 export function runBusinessPlan(api: Pick<PlanApi, "post">): Promise<{ runId: string; runAt: string }> {
   return api.post<{ runId: string; runAt: string }>(`${BP_BASE}/run`, {});
 }
-export function setPieceFocus(api: Pick<PlanApi, "put">, piece: Piece, focus: Focus): Promise<{ focus: Focus }> {
-  return api.put<{ focus: Focus }>(`${BP_BASE}/focus`, { piece, focus });
+export function setPieceFocus(api: Pick<PlanApi, "put">, piece: Piece, focus: Focus): Promise<{ focus: Record<Piece, Focus>; managerOffer?: ManagerOffer | null }> {
+  return api.put<{ focus: Record<Piece, Focus>; managerOffer?: ManagerOffer | null }>(`${BP_BASE}/focus`, { piece, focus });
 }
 export function approveBusinessPlan(api: Pick<PlanApi, "post">, planId: string): Promise<BusinessPlanPage> {
   return api.post<BusinessPlanPage>(`${BP_BASE}/approve`, { planId });
@@ -276,7 +290,11 @@ export function notReadWords(lines: readonly string[] | null | undefined): strin
     .map((s) => (/[.!?]$/.test(s) ? s : `${s}.`)).join(" ");
 }
 
-export const VERDICT_WORDS: Readonly<Record<Verdict, string>> = Object.freeze({ doing_well: "Doing well", watch: "Watch", focus: "Focus here" });
+/**
+ * A verdict in the owner's words (Brandon, 17 Nov 2026, approvals item 5): On track / Keep an eye on / Needs
+ * attention. Watch and Focus are the FOCUS SETTING (FOCUS_WORDS), so a verdict never uses those words.
+ */
+export const VERDICT_WORDS: Readonly<Record<Verdict, string>> = Object.freeze({ doing_well: "On track", watch: "Keep an eye on", focus: "Needs attention" });
 /** The verdict pill: the shared verdict; ", set by IDA" when her downstream note changed the product's own reading. PURE. */
 export function verdictPill(f: Pick<Finding, "verdict" | "downstreamNote">): string {
   return `${VERDICT_WORDS[f.verdict] || f.verdict}${f.downstreamNote ? ", set by IDA" : ""}`;
@@ -295,10 +313,43 @@ export function movementLine(f: Pick<Finding, "movement">): string | null {
   if (!f.movement) return null;
   return `Movement: ${f.movement}. That is a fact. Whether it is good for the business is the shared verdict.`;
 }
-/** A product report's two columns: Doing well, and Focus here (watch and focus). PURE. */
+/** A product report's two columns: On track, and the rest with Needs attention ahead of Keep an eye on. PURE. */
 export function splitFindings(fs: Finding[] | null | undefined): { well: Finding[]; focus: Finding[] } {
   const list = fs || [];
-  return { well: list.filter((f) => f.verdict === "doing_well"), focus: list.filter((f) => f.verdict !== "doing_well") };
+  const rest = list.filter((f) => f.verdict !== "doing_well");
+  return { well: list.filter((f) => f.verdict === "doing_well"), focus: [...rest.filter((f) => f.verdict === "focus"), ...rest.filter((f) => f.verdict !== "focus")] };
+}
+
+// -- the small accounts (plain numbers, nothing said about them) and the manager offer -------------------------
+
+export const SMALL_WORDS = Object.freeze({
+  open: (n: number) => `Detailed report: ${n} small ${n === 1 ? "account" : "accounts"}, numbers only`,
+  account: "Account",
+  budget: "Budget for the quarter",
+  noBudget: "No budget",
+  onReport: "Smaller accounts are listed with their numbers and no comment on your Financial Strategy's Report.",
+});
+/** The detailed report's rows: the account, this quarter, the quarter before, its budget. Numbers only. PURE. */
+export function smallAccountRows(s: SmallAccounts | null | undefined): Array<{ key: string; name: string; amount: string; before: string; budget: string }> {
+  const usd = (n: number) => `${n < 0 ? "-" : ""}${dollars(n)}`;
+  return (s?.accounts || []).map((a) => ({
+    key: a.key, name: `${a.name}${a.code ? ` (${a.code})` : ""}`, amount: usd(Number(a.amount) || 0), before: usd(Number(a.before) || 0),
+    budget: a.budget === null || a.budget === undefined ? SMALL_WORDS.noBudget : usd(Number(a.budget) || 0),
+  }));
+}
+/** The plan page's line: the rule's first sentence, and where the list is (the list itself is on the Report). PURE. */
+export function smallRuleShort(s: Pick<SmallAccounts, "rule" | "accounts">): string {
+  const first = String(s.rule || "").split(/(?<=\.)\s+/)[0] || "";
+  return `${first}${(s.accounts || []).length > 0 ? ` ${SMALL_WORDS.onReport}` : ""}`.trim();
+}
+export const OFFER_WORDS = Object.freeze({
+  openAgents: (managerName: string) => `Open the ${managerName} on Agents`,
+  switched: (managerName: string) => `Switched on: ${managerName}, on Ask me first. Its day and time are on Settings > IDA > Agents.`,
+  kept: (managerName: string) => `The ${managerName} stays off. Your focus is saved.`,
+});
+/** What the offer's yes writes on the manager's own role: on, at Ask me first. Never Automatic. PURE. */
+export function offerPatch(): { enabled: true; mode: "review" } {
+  return { enabled: true, mode: "review" };
 }
 /** The cards across a report's top: each finding with a number, at most five. PURE. */
 export function findingCards(fs: Finding[] | null | undefined, max = 5): Array<{ key: string; label: string; big: string; sub: string; movement: Finding["movement"] }> {
@@ -322,7 +373,7 @@ export function fromWords(c: { proposedFrom?: string | null; proposed_from?: str
 
 // -- strategies and focus -------------------------------------------------------------------------------------
 
-export const STATUS_WORDS: Readonly<Record<Strategy["status"], string>> = Object.freeze({ on_track: "On track", watch: "Watch", focus: "Focus here", not_started: "Not started" });
+export const STATUS_WORDS: Readonly<Record<Strategy["status"], string>> = Object.freeze({ on_track: VERDICT_WORDS.doing_well, watch: VERDICT_WORDS.watch, focus: VERDICT_WORDS.focus, not_started: "Not started" });
 export function statusTone(s: Strategy["status"]): "ok" | "warn" | "bad" | "gray" {
   return s === "on_track" ? "ok" : s === "watch" ? "warn" : s === "focus" ? "bad" : "gray";
 }

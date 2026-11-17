@@ -46,6 +46,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Start a lead run",
+      asks: ["how do I find new leads", "start a lead search", "run a lead search"],
       steps: [
         "Open CRM & Marketing → Leads → Lead Inbox.",
         "Click New B2B Lead Run (top right). The New B2B Lead Search page opens.",
@@ -105,6 +106,8 @@ export const TOPIC: HelpTopic = {
         "A run shows no leads yet: lead runs take a few minutes. Open CRM & Marketing → Leads → Find leads to see it running; the leads then land in CRM & Marketing → Leads → Lead Inbox.",
         "Fewer leads than you hoped: widen the area or the kinds of business, or check how many leads are left this month (ask IDA \"how many leads do I have left\").",
         "A row reads Locked: payment pending: the run has an unpaid invoice on the Billing tab. Paying it moves real money, so do that yourself.",
+        "Cold emails are not going out to your new leads: open Settings (the gear) → SPARK → Senders. On the card Sending domain for Cold Emails the status must read Ready to send (a new domain can take up to 48 hours) and Sends left today across your mailboxes must be above 0. Under it, in Set up your Lead Journey, each email must be Published and Your Lead Journey must be on.",
+        "The Sending domain for Cold Emails card has nothing to set up: it appears once your business has a Leads package. If it reads Something went wrong; we've been told, our team already has it and nothing was lost.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
@@ -137,6 +140,87 @@ export const TOPIC: HelpTopic = {
       asks: ["how do I reply to a lead", "how do I text a lead from the inbox", "can I email a lead from here"],
       steps: [
         "To answer a lead, open it. Its chat panel has Send reply for email and Send text for a text message. Texts only go out once your phone number is approved.",
+      ],
+    },
+    // 17 Nov 2026 (question bank from the screens): SparkLeadInboxPage.tsx, SparkLeadModal.tsx, SavedSearchesList.tsx,
+    // SparkFindLeadsPage.tsx, LeadsBalancePanel.tsx, SparkLeadSourcesPage.tsx.
+    {
+      heading: "Steps: move a lead to your contacts, make a deal from it, or dismiss it",
+      asks: ["how do I turn a lead into a contact", "how do I get rid of one lead", "how do I make a deal from a lead"],
+      steps: [
+        "Open CRM & Marketing → Leads → Lead Inbox and find the lead. Its menu (the dots at the right of the row) has every action; the same buttons are under Actions when you open the lead.",
+        "Move to contacts moves them from your Lead Inbox to your contacts, and their lifecycle status comes with them. Only a contact can get your campaigns and journeys. A row that already moved reads In your contacts.",
+        "Make a deal starts a deal for this person on your Sales pipeline. They stay in your Lead Inbox.",
+        "Add to call list puts a call to them on your Call list, due today. Modify lifecycle changes their lifecycle status only.",
+        "Dismiss takes the lead out of your inbox without blocking the business, and frees up inbox space. Suppress domain is the stronger one: it blocks that business from every future search and every send.",
+        "Opening a business lead also lists everyone found there. Tick the people you want and click Move the business + selected to contacts, or move just one person.",
+        "For several leads at once, tick their rows and use Move to contacts, Modify lifecycle or Add to call list in the bar above the list.",
+      ],
+    },
+    {
+      heading: "Steps: filter, sort and download your leads",
+      asks: ["how do I export my leads to a spreadsheet", "how do I see only leads from one source", "how do I sort leads by score"],
+      steps: [
+        "Open CRM & Marketing → Leads → Lead Inbox. Type in Search business, domain, email to find one lead.",
+        "Show narrows the list to All, Verified only or Failed verification. Source narrows it to one place your leads come from, Lifecycle status to one status, and Flagged for review to the leads your Lead Journey flagged.",
+        "Click the Score heading to put the highest score first, the Fit heading for Strong fit first, or the Verified heading for verified first. Click again to go back to newest first.",
+        "Click Export to download the leads you are looking at as a spreadsheet (CSV), with the filters above applied. With nothing matching it says Nothing to export yet.",
+      ],
+    },
+    {
+      heading: "Steps: see what a lead run cost and pay its invoice (Billing tab)",
+      asks: ["where is the invoice for my lead run", "why are my leads locked", "how do I unlock my leads"],
+      steps: [
+        "Open CRM & Marketing → Leads → Lead Inbox and click the Billing tab. Each run has a row: Run, Date, Requested, Delivered, Included, Charged, Amount, Status and Invoice.",
+        "With a SPARK Leads package a search uses the leads you have and is never charged. A run that has an invoice shows Paid or Payment due.",
+        "Click PDF on a row to open or download that invoice for your records.",
+        "Leads from a run whose invoice is unpaid read Locked: payment pending, with the email and phone hidden. Pay invoice on the run's row unlocks them. Paying moves real money, so that press is yours.",
+      ],
+    },
+    {
+      heading: "Steps: get more leads (a Leads package or one-time leads)",
+      asks: ["how do I buy more leads", "how many leads do I have left", "how do I upgrade my leads package"],
+      steps: [
+        "Open CRM & Marketing → Leads → Find leads. With no Leads package the page says Find leads comes with a SPARK Leads package, with the lowest price a month and a button to see the plans.",
+        "With a package, the New search tab shows Your leads on the right: how many you have left of your total, and where they come from.",
+        "Searches use the leads you have and are never charged per search. When a search asks for more than you have, the panel says how many leads it is past what you have.",
+        "Upgrade to (the next package, with its leads a month) moves you up a package. Buy one-time leads lets you type How many one-time leads (they are good for 12 months) and shows the total; Go to checkout opens the payment page and Not now closes it. Both move real money, so they are your press. Only a business admin sees them.",
+        "To pick or change a package from your plan page instead, open Account menu (top right) → Business settings → Plan & Pricing and click Manage plan on the SPARK card: the Leads cards are Essentials, Growth and Authority.",
+      ],
+    },
+    {
+      heading: "Steps: change, save a copy of or delete a saved search (and Search profiles)",
+      asks: ["how do I delete a saved search", "how do I change a saved lead search", "what are search profiles"],
+      steps: [
+        "Open CRM & Marketing → Leads → Lead Inbox and click the Saved Searches tab. A saved search remembers the categories, the search mode, the state, cities, radius and ZIP codes, and how many leads you want.",
+        "Click a search to open it filled in. Change anything, then click Save to keep the changes or Save as new search to keep the original as it was.",
+        "Run again runs it exactly as saved. Hide searches you ran without saving tidies the list.",
+        "To delete one, click the delete button on its row (Delete this saved search) and confirm with Delete; Keep it backs out. The leads it already found stay in your Lead Inbox.",
+        "Search profiles are on CRM & Marketing → Leads → Find leads, in the Search profiles tab: Create Profile takes a Profile name, Cities and Categories (each separated by commas).",
+      ],
+    },
+    {
+      heading: "Steps: connect or disconnect a lead source (Google Ads lead form)",
+      asks: ["how do I get my google ads leads in here", "how do I disconnect a lead source", "how do I test that a lead source works"],
+      steps: [
+        "Open CRM & Marketing → Leads → Lead sources and find Intake: platforms you connect. A lead source is a platform that already collects inquiries for you. The Google Ads lead form connects today; the ones marked Coming cannot be connected yet.",
+        "Click Connect on the platform and give it a Name you will recognize in your inbox (for example Spring tune-up lead form): every lead from it says it came from that name.",
+        "Click Create and show me the key. Under Your webhook details, copy the Webhook URL and the Key into the platform now: the key is not shown again. Then click I have copied them. A source that arrives by email shows Your forwarding address instead.",
+        "Click Send a sample lead to check it: a test lead lands in your Lead Inbox tagged test. Recent activity lists the last 50 deliveries and what happened to each (New lead, Existing contact or Already had it).",
+        "Rotate key issues a new key; the old one stops working at once, so paste the new one into the platform.",
+        "Disconnect stops new leads arriving from that platform. The leads you already have are untouched.",
+        "Connecting a lead source is part of a SPARK Leads package. If the page says you have used all of your lead sources, disconnect one or move up a plan.",
+      ],
+    },
+    {
+      heading: "Steps: set up your phone line for calls on Lead sources",
+      asks: ["how do I get calls to ring my cell", "what do callers hear if I miss the call", "how do I get a business phone number for leads"],
+      steps: [
+        "Open CRM & Marketing → Leads → Lead sources and find the phone card under Inbound: your own website. A phone line is an add-on: with none yet, click Ask for a number and we set one up.",
+        "Once it reads Calls live, the card shows Your number and Texts this month.",
+        "Under Ring this phone when somebody calls, type your mobile. Under What the caller hears if nobody answers, type your greeting (leave it blank and we use your business name). Click Save: calls to your number ring that phone from now on.",
+        "Calls are working. Texting is still with the carrier means texts wait for the carrier to approve your number; we file that for you. The full phone page is Account menu (top right) → All settings → Phone & texting.",
+        "Calls, voicemails and texts land in CRM & Marketing → Outreach → Conversations and in your Lead Inbox.",
       ],
     },
   ],

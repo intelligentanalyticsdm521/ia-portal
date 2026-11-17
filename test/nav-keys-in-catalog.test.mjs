@@ -267,7 +267,9 @@ describe("4. the menu, the page and the label read the one answer", () => {
     const map = read("src/arion/arionNavMap.ts");
     assert.match(map, /if \(productLocked && !exemptWhenOff\) return true;\n  if \(pageEntitled\(key, ctx\)\) return false;/);
     assert.match(map, /if \(!tabs\) return isEntitled\(key, ctx\);/);
-    assert.match(nav, /title=\{`Requires \$\{requirementLabel\(item\.key, visCtx\)\}`\}/);
+    /* 17 Nov 2026 (HESTIA's plan ladder): the catalog's answer still labels every row; a HESTIA row, which the
+       catalog has no row for, carries its own plan from the plan table (lockedNeeds; test/forge-plan-ladder.test.mjs). */
+    assert.match(nav, /title=\{`Requires \$\{item\.lockedNeeds \?\? requirementLabel\(item\.key, visCtx\)\}`\}/);
     assert.match(nav, /myBrandLockedOnRail\(lockKnown\("arion"\), lockKnown\("spark"\)\)/);
   });
   test("PlanWall: the page's key decides, the card says the catalog's needs", () => {

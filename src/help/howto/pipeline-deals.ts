@@ -112,5 +112,27 @@ export const TOPIC: HelpTopic = {
         "Everything Sales adds, plan by plan, and where each part is: read Sell with Sales in SPARK Pro and Business, or take its Tour or Self Guided walk (Help, under CRM & Marketing).",
       ],
     },
+    // 17 Nov 2026 (question bank from the screens): SparkDealsPage.tsx and SparkPipelinesPage.tsx have no delete call.
+    {
+      heading: "Steps: close or change a deal (deleting a deal, a stage or a pipeline: what exists today)",
+      asks: ["how do I delete a deal", "how do I remove a pipeline stage", "how do I get a dead deal off my board"],
+      steps: [
+        "Open CRM & Marketing → Sales → Deals. Each deal is a card (or a row with Deal, Person, Stage, Value, Proposal and Activity).",
+        "A deal has no Delete button. To take a dead deal off your open board, click Lost on it; a deal you won, click Won. Both leave the open deals and stay in your Won and Lost totals and reports.",
+        "To move a deal, click the name of another stage on its card. History shows what happened on it.",
+        "Stages and pipelines are added on CRM & Marketing → Sales → Pipelines with Add stage and New pipeline. That page has no button to delete a stage or a pipeline.",
+        "Need a deal, a stage or a pipeline removed for good? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer.",
+      ],
+    },
+    {
+      heading: "Which is which: a deal, a proposal in Sales, and a quote in Invoicing",
+      asks: ["what is the difference between a deal and a quote", "where do I write a proposal", "is a proposal the same as a quote"],
+      steps: [
+        "A deal is one sale you are chasing, with a value and a stage. It lives on CRM & Marketing → Sales → Deals.",
+        "A proposal is the document you send for a deal. Click Make a proposal on a deal card: Document Studio opens with that person picked. Every proposal and where it stands (Sent, Opened, Viewed again, Gone quiet, Accepted or Declined) is listed on CRM & Marketing → Sales → Proposals.",
+        "A quote is a short priced offer with no deal behind it. Quotes are made and kept in Invoicing & Administration → Billing → Quotes & Proposals, where an accepted one turns into an invoice.",
+        "A lead is a person who is not a deal yet: CRM & Marketing → Leads → Lead Inbox, where a row's menu has Make a deal.",
+      ],
+    },
   ],
 };

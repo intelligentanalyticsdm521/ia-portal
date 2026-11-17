@@ -47,7 +47,7 @@ export const TOPIC: HelpTopic = {
         `Open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. It opens on Report; What your jobs earn is under the findings.`,
         "Read What IDA found: the kinds of job that earn the most and the least for every hour of work. Show the math for opens the one that earns least; See the plan opens your Strategic Business Plan on Ask IDA.",
         "Read the four cards: Money collected, Profit after everything, Hours of work, all in, and Profit per hour of work.",
-        "Read Which jobs pay best for the work they take. Each row is a kind of job, ranked by Profit per hour of work, with its Jobs, Profit per job, Work per job, Calls and emails per job won and Margin after everything. A gray row says Too few to judge.",
+        "Read Which jobs pay best for the work they take. Each row is a kind of job, ranked by Profit per hour of work, with its Jobs, Profit per job, Work per job, Calls and emails per job won and Margin after everything. A gray row says Too few to judge. Jobs with no service are left out of the ranking; How sure IDA is says how many there are.",
         "Click a kind of job to open One job type. Pick another from Kind of job at the top; Back to the report returns.",
         "On One job type read the six cards, then Where the money goes (from Money collected down to Profit), Where the hours go (crew, driving, selling, office, return visits) and What the numbers are made of. The line under Where the money goes says what the Service profitability card (Invoicing & Administration, OLIVER's Insights) says today for the same service, and that it counts crew pay at the hourly rate only, so you can see why the two differ.",
         "Read How sure IDA is at the bottom of What your jobs earn: where each finished job's crew hours came from, how much drive time was recorded, and how many jobs have no service set.",
@@ -106,10 +106,10 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Troubleshooting: A job type shows Not set",
-      asks: ["a job type shows not set", "jobs have no service set", "pick a service for each job"],
+      heading: "Troubleshooting: Some jobs have no service set",
+      asks: ["a job type shows not set", "jobs have no service set", "pick a service for each job", "jobs are missing from the ranking"],
       steps: [
-        "Not set holds the finished jobs that have no service picked, so IDA cannot say what kind of job they are.",
+        "Finished jobs with no service picked are left out of the ranking, because IDA cannot say what kind of job they are. How sure IDA is says how many there are.",
         `Open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. In How sure IDA is, press pick one for each.`,
         "Pick a service for each job in the list, one pick each. Nothing else on the job changes. Press Done when you are finished.",
       ],
@@ -137,6 +137,31 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       text: [
         "Only your business's numbers. IDA never uses another business's prices, promotions or results to tell you anything, and never uses yours to tell anyone else.",
+      ],
+    },
+    // 17 Nov 2026 (the bank written from the code). Words read from pages/insights/ManagerPlanPage.tsx and
+    // lib/managers.ts (PLAN_TABS Report / Strategy / Adjustments / Needs you; MANAGER_WORDS).
+    {
+      heading: `Steps: the four tabs of the ${MANAGER_NAMES.stella.plan} page`,
+      asks: ["what are the tabs on financial strategy", "where do I approve a change to my financial strategy", "see last quarter's financial strategy"],
+      steps: [
+        `Open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. The tabs are Report, Strategy, Adjustments and Needs you.`,
+        "Report opens first: the findings from the last run, What your jobs earn under them, and how the quarter is going. Run again writes the reports again from one set of numbers.",
+        "Strategy shows the strategy for the quarter and its version. Use Year and Quarter to look at last quarter, this quarter or next quarter. A draft has Approve the plan, Change something and Not now.",
+        "Adjustments lists each change IDA proposes, with Was, Now and Why. Press Approve, Change something or Decline (with a note if you like). History under it shows what was decided this quarter.",
+        "Needs you shows this week's card: Approve the week, or Approve, Change something or Skip on each line. It is always this week, so Year and Quarter do not apply there.",
+        "Talk it through with IDA opens the chat to write or change the strategy.",
+      ],
+    },
+    {
+      heading: `Steps: ${MANAGER_NAMES.stella.plan}, Strategic Business Plan, budget or subscription plan: which is which`,
+      asks: ["where is my plan", "is the profit plan the same as my business plan", "which plan page do I want"],
+      steps: [
+        `What each kind of job earns, and the finance side of IDA's plan: open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. It used to be called the Profit plan.`,
+        "The one plan across your whole business, with the steps you approve: open Ask IDA at the top of the left rail and click Strategic Business Plan.",
+        "What you plan to earn and spend per account per month, beside what happened: open Ledger & Reporting → Bills, Assets & Budgets → Budgets.",
+        "The plan you pay us for (Free, Standard, Pro, Business) and your add-ons: open Account menu (top right) → Business settings → Plan & Pricing.",
+        "The other products' strategy pages are under their own Insights groups: Growth Strategy in CRM & Marketing, Operations Strategy in Invoicing & Administration and Digital Brand Strategy in Digital Presence.",
       ],
     },
   ],

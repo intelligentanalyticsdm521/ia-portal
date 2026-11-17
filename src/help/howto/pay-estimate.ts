@@ -130,5 +130,18 @@ export const TOPIC: HelpTopic = {
         "Press Export CSV for one row per job and per extra line, for your accountant or payroll service. It has no taxpayer ids and no addresses.",
       ],
     },
+    // 17 Nov 2026 (D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER): the neighbors owners mix this page up with.
+    {
+      heading: "Which is which: Pay estimate, payroll runs, Performance and a customer's estimate",
+      asks: ["is pay estimate the same as payroll", "where do I run payroll", "where do I pay my employees"],
+      steps: [
+        "Pay estimate is what each person earned in a pay period, from their hours and rate. Open Invoicing & Administration → Team → Pay estimate. It does not pay anyone.",
+        "Paying your people is done the way you do it today: your bank, a check, or your payroll service. Afterwards, press Record who was paid on Pay estimate so the period is marked Paid.",
+        "Payroll runs are what your payroll service (for example Gusto or ADP) already ran, read into your books. Open Ledger & Reporting → Payroll → Payroll runs and click Import a report.",
+        "Performance is how much work each person did, not what they are owed: Invoicing & Administration → Team → Performance.",
+        "A price for a customer is a quote, not a pay estimate: Invoicing & Administration → Billing → Quotes & Proposals.",
+        "A person's rate and pay type are set on Invoicing & Administration → Team → Workers.",
+      ],
+    },
   ],
 };

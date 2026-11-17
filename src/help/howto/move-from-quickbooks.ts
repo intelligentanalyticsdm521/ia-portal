@@ -141,5 +141,30 @@ export const TOPIC: HelpTopic = {
       ],
       asks: ["how do I import invoices from jobber", "import from wave", "import from housecall pro", "bring past invoices into my books"],
     },
+    // 17 Nov 2026 (D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER, the bank written from the code): "how do I disconnect
+    // quickbooks" was answered with "Do the totals match QuickBooks?". Read from MoveFromQuickBooks.tsx (files only,
+    // Undo the move) and pages/oliver/QuickBooksCard.tsx + lib/quickbooksConnection.ts (the one live connection:
+    // Settings > OLIVER > Business Setup, one direction, Connect / Reconnect QuickBooks, Sync now, Disconnect).
+    {
+      heading: "Steps: is QuickBooks connected to your books? (what exists today)",
+      asks: ["is quickbooks connected to my books", "does ida sync with quickbooks", "do I need to disconnect quickbooks after the move"],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Accounting and click the Move from QuickBooks tab. That tab is the only QuickBooks thing in your books, and it is not a connection: you export reports from QuickBooks Online as files and bring them in one time. Ledger & Reporting never signs in to QuickBooks, so in your books there is nothing to connect, disconnect, reconnect or sync.",
+        "To take the move back, click Undo the move on that tab and confirm. It removes what came over that nothing else uses yet (the opening balances, the carried-over invoices and bills nobody has paid in IDA, and the customers, vendors, products and accounts nothing uses) and lists what it kept and why. It is there until the start date's month is closed.",
+        "To stop using it, there is nothing to switch off: once the files are in, nothing runs again, and the move never changes or closes anything in QuickBooks.",
+        "The one live QuickBooks connection is on the invoicing side, for a business that keeps its accountant on QuickBooks. Open Settings (the gear) → OLIVER → Business Setup and find the Accounting: QuickBooks Online card. It sends your customers, invoices, payments and refunds to QuickBooks, one direction only: nothing in QuickBooks comes back, and estimates, your chart of accounts and your bank feed are never sent.",
+        "On that card, Connect QuickBooks signs you in to QuickBooks to choose the company. While the card says Not available yet, the button is grayed out and nobody can connect yet. Once it says Connected: Sync now sends what is waiting, Reconnect QuickBooks shows when the card says Needs reconnect, and Disconnect stops new customers, invoices, payments and refunds going to QuickBooks. Nothing already in QuickBooks is removed.",
+      ],
+    },
+    {
+      heading: "Steps: see what came over from QuickBooks, and where it lives now",
+      asks: ["where did my quickbooks customers go", "what came over from quickbooks", "where are the invoices I moved from quickbooks"],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Accounting and click the Move from QuickBooks tab. After Bring it all in, the page opens on 4 Do the totals match?",
+        "Read What came over: one row per file, with how many were Added, Matched and Left out, and a link under Where to see it.",
+        "The links go to where each thing lives now: Chart of Accounts for accounts, Contacts for customers, Vendors & Customers for vendors, Products & Services for products, Invoices for the open invoices that were carried over, Bills for the unpaid bills, and Opening Balances for the balances.",
+        "Click The (number) left out on a row to see which rows did not come over, each with its reason.",
+      ],
+    },
   ],
 };

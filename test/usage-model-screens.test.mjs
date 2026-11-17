@@ -47,6 +47,9 @@ const BOOKS = [
   "src/journeys/content/sparkPages.ts", "src/builder/widgets/",
   // 31 Oct 2026: a credit card in the bank and statement How Tos; debits and credits in STELLA's tour.
   "src/help/howto/bank-inbox.ts", "src/help/howto/import-statement.ts", "src/journeys/content/stellaPages.ts",
+  // 17 Nov 2026 (the How To gaps, D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER): a journal entry's debit and credit and a credit card's
+  // opening balance in the books How To; a refund sent to QuickBooks "as a credit note" in the QuickBooks card's own words.
+  "src/help/howto/stella-basics.ts", "src/help/howto/oliver-basics.ts",
   // 16 Nov 2026: the Debit and Credit columns of a payroll run's entry (ARGUS payroll connections).
   "src/lib/payrollRuns.ts",
 ];
