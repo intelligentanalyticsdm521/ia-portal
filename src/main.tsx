@@ -8,6 +8,7 @@ import { initMsal } from './auth/pca';
 import { installDevAuthFetch } from './lib/devAuth';
 import { registerShellWorker } from './lib/shellWorker';
 import { applyBrandChrome } from './lib/brandChrome';
+import { consumeBusinessHandoff } from './lib/businessAddress';
 
 // LOCAL DEV ONLY — attach x-dev-tenant to loopback API calls so the Portal can
 // run without CIAM. No-op unless VITE_DEV_AUTH=1, and Vite compiles it out of a
@@ -19,6 +20,12 @@ installDevAuthFetch();
 // stylesheet already are IA); for the IDA address it swaps the tab title and
 // icons and recolors the platform chrome before the first render.
 applyBrandChrome();
+
+// Your businesses (17 Nov 2026): a business picked on the other address arrives as
+// ?open_business=<id>. Remember it for this tab and take it off the address before
+// sign-in runs (lib/businessAddress.ts); AppGate honors it only for the person's own
+// businesses.
+consumeBusinessHandoff();
 
 // 2026-06-13 — Stale-chunk recovery. When the Portal redeploys, the JS chunk
 // hashes in the new build don't match the chunks the user's already-loaded

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AGENCY_PLATFORM_ENABLED } from '../config/featureFlags';
 import { AGENCY_START_KEY, AGENCY_START_PATH } from '../lib/agencyWorkspace';
 import { useIsAuthenticated, useMsal } from '@azure/msal-react';
-import { BrowserAuthError } from '@azure/msal-browser';
+import { BrowserAuthError, InteractionStatus } from '@azure/msal-browser';
 import { useAccessToken } from '../auth/useAccessToken';
 import { useAppState } from './AppState';
 import { PlatformApiError, selectTenant, sessionVerify } from '../lib/platformApi';
@@ -15,6 +15,7 @@ import {
   getEmergencyActAsState,
 } from '../lib/emergencyActAs';
 import { getActAsTenantId } from '../lib/actAsSession';
+import { finishHandoff, takeHandoffSignIn } from '../lib/businessAddress';
 import { setupReturnFrom } from '../arion/build/signInLink';
 import { SIGN_IN } from "../config/brand";
 
@@ -84,7 +85,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
   // time, so DEV_AUTH is the literal `false` there.
   const msalAuthenticated = useIsAuthenticated();
   const isAuthenticated = DEV_AUTH || msalAuthenticated;
-  const { instance: msal } = useMsal();
+  const { instance: msal, inProgress } = useMsal();
   const { activeAccount, login, getToken } = useAccessToken();
   const appState = useAppState();
 
@@ -134,6 +135,17 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     sessionStorage.setItem('welcome_create_redirect', '1');
     login({ create: true, loginHint: params.get('prefill_email') || undefined });
   }, [isAuthenticated, login]);
+
+  // Your businesses (17 Nov 2026): a business picked on the other address arrives here
+  // (main.tsx consumeBusinessHandoff). This address has its own sign-in cache, so sign in once,
+  // automatically: the sign-in directory is the same and already knows the person, so it passes
+  // straight through, and the pick is waiting in this tab. Once per handoff (takeHandoffSignIn),
+  // so a cancelled sign-in shows the normal Sign in button instead of looping.
+  useEffect(() => {
+    if (isAuthenticated || inProgress !== InteractionStatus.None) return;
+    if (!takeHandoffSignIn()) return;
+    login();
+  }, [isAuthenticated, inProgress, login]);
 
   // Bootstrap effect — depends ONLY on auth identity, not on state it writes to
   useEffect(() => {
@@ -362,6 +374,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         // CONTACT_INSERT_NOT_ALLOWED_AS_CONSULTANT on writes).
         appState.setActiveTenantId(tenantToSelect, !isConsultantWorkspace);
         bootstrapDoneRef.current = true;
+        finishHandoff();
         // Clear any leftover auto-recovery flag from a prior broken session
         try { sessionStorage.removeItem('iadm.portal.auth_auto_recovery'); } catch {}
 

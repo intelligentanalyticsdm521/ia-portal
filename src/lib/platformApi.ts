@@ -49,6 +49,12 @@ export interface SessionVerifyResponse {
     tenantName: string;
     tenantFullName: string | null;
     status?: string | null;
+    /** core.tenants.tenant_kind (agency | platform_owner | agency_client | direct), 17 Nov 2026:
+     *  the business picker's "Agency" / "Platform" line. */
+    tenantKind?: string | null;
+    /** core.tenants.signup_brand ('ia' | 'ida'): the address the business opens at
+     *  (lib/businessAddress.ts). */
+    signupBrand?: string | null;
     subscriptions?: Array<{
       serviceKey: string;
       planKey: string;

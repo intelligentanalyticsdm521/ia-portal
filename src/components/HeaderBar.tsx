@@ -9,6 +9,7 @@ import { ArgusBalanceBadge } from './ArgusBalanceBadge';
 import { BusinessPicker } from './BusinessPicker';
 import { DevBusinessPicker } from './DevBusinessPicker';
 import { FounderTenantPicker } from './FounderTenantPicker';
+import { OwnBusinessPicker } from './OwnBusinessPicker';
 import { GlobalSearch } from './GlobalSearch';
 import { GuidedTourLauncher } from './GuidedTourLauncher';
 import { LocationPicker } from './oliver/LocationPicker';
@@ -16,6 +17,7 @@ import { DEV_AUTH } from '../lib/devAuth';
 import { getEmergencyActAsState } from '../lib/emergencyActAs';
 import { BRAND } from "../config/brand";
 import { useBusinessBrand } from "../hooks/useBusinessBrand";
+import { ownPickerApplies, type VerifyTenant } from '../lib/businessAddress';
 
 /** A per-tab flag AppGate writes ('true'), read without throwing. */
 function readSessionFlag(key: string): boolean {
@@ -23,15 +25,27 @@ function readSessionFlag(key: string): boolean {
 }
 
 export function HeaderBar() {
-  const { active, bootstrap } = useAppState();
+  const { active, bootstrap, activeTenantId } = useAppState();
   const agencyBrand = useBusinessBrand();
   const { activeAccount, logout } = useAccessToken();
   const isSuperUser = !!bootstrap?.user?.isSuperUser;
   // Business groups (11 Nov 2026): the client business picker. Never for IA staff: a super user
   // (the founder picker is theirs), a founder or agency team member, a consultant workspace tab,
   // or an emergency session. The API refuses anyone acting inside a client's business as well.
+  const inClientBusiness = readSessionFlag('iadm.portal.consultantWorkspace.v1') || !!getEmergencyActAsState();
   const isStaff = isSuperUser || !!bootstrap?.user?.isFounder || !!bootstrap?.user?.agencyGrant
-    || readSessionFlag('iadm.portal.consultantWorkspace.v1') || !!getEmergencyActAsState();
+    || inClientBusiness;
+  // Your businesses (17 Nov 2026, mockup MOCKUP_FOUNDER_BUSINESS_PICKER_2026-11-17, approved): staff
+  // in their OWN business with two or more of them (Intelligent Analytics and IDA) get the
+  // business picker of their own businesses. Never a super user, a consultant tab or an emergency
+  // session; with one business, the greeting as before.
+  const showOwnPicker = ownPickerApplies({
+    isSuperUser,
+    isStaff,
+    inClientBusiness,
+    tenants: (bootstrap?.tenants || []) as VerifyTenant[],
+    activeTenantId: activeTenantId || active?.tenant?.tenantId || null,
+  });
   const [searchOpen, setSearchOpen] = useState(false);
   // In-app Back (phone-width audit, 23 Oct 2026): an installed app has no
   // browser Back button. Phone and tablet, and only when there is somewhere to
@@ -134,6 +148,11 @@ export function HeaderBar() {
             // header (it truncates) so the logo and account menu keep theirs.
             <div className="hidden min-w-0 overflow-hidden md:block max-desk:max-w-[170px]">
               <FounderTenantPicker />
+            </div>
+          ) : showOwnPicker ? (
+            // Your businesses (approved 17 Nov 2026): the same place and width as the business picker.
+            <div className="min-w-0 max-md:max-w-[150px] max-desk:max-w-[220px]">
+              <OwnBusinessPicker />
             </div>
           ) : isStaff ? (
             // The greeting needs a desktop's width; on a tablet it wrapped to

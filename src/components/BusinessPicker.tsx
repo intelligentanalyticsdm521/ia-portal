@@ -27,6 +27,7 @@ import { useAppState } from '../app/AppState';
 import {
   ADD_BUSINESS_ROUTE, CHIP_INK, GROUP_CHANGED_EVENT, GROUP_HOME_ROUTE, onGroupRoute, seedPickerAnswer, switchToBusiness, type PickerAnswer,
 } from '../lib/businessGroup';
+import { addressForBusiness, addressLabel, openBusiness, type VerifyTenant } from '../lib/businessAddress';
 
 // The last answer, kept for this browser tab. Switching business reloads the page, and the picker
 // used to show the "Welcome, <business>" greeting for about a second until /business-group
@@ -46,7 +47,7 @@ function keepLastAnswer(a: PickerAnswer | null) {
 
 export function BusinessPicker({ fallback = null }: { fallback?: ReactNode }) {
   const oliver = useOliverApi();
-  const { activeTenantId } = useAppState();
+  const { activeTenantId, bootstrap } = useAppState();
   const location = useLocation();
   const navigate = useNavigate();
   const [data, setData] = useState<PickerAnswer | null>(() => seedPickerAnswer(readLastAnswer(), activeTenantId));
@@ -99,9 +100,15 @@ export function BusinessPicker({ fallback = null }: { fallback?: ReactNode }) {
     setOpen(false);
     navigate(GROUP_HOME_ROUTE);
   }
+  // Each business opens at its own address (approved 17 Nov 2026, lib/businessAddress.ts): its brand
+  // comes from the person's own list (session/verify tenants[]).
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+  const brandOf = (tenantId: string) =>
+    ((bootstrap?.tenants || []) as VerifyTenant[]).find((t) => String(t.tenantId).toUpperCase() === tenantId.toUpperCase())?.signupBrand;
   function pickBusiness(tenantId: string) {
     setOpen(false);
     if (tenantId.toUpperCase() === activeId) { navigate('/app/overview'); return; }
+    if (addressForBusiness(brandOf(tenantId), host)) { openBusiness({ tenantId, signupBrand: brandOf(tenantId) }); return; }
     switchToBusiness(tenantId, '/app/overview');
   }
   function pickAdd() {
@@ -179,6 +186,11 @@ export function BusinessPicker({ fallback = null }: { fallback?: ReactNode }) {
                     )}
                     {!b.in_group && data.group && (
                       <span className="mt-1 block text-[11px] text-slate-500">Not in your group</span>
+                    )}
+                    {!isActive && addressForBusiness(brandOf(b.tenant_id), host) && (
+                      <span className="mt-1 block text-[11px] text-slate-500" data-opens-at>
+                        Opens at {addressLabel(addressForBusiness(brandOf(b.tenant_id), host))}
+                      </span>
                     )}
                   </span>
                 </button>
