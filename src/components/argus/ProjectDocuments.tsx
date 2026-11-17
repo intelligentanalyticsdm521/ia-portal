@@ -19,7 +19,7 @@ import { useEffect, useRef, useState } from "react";
 import { FileText, Upload } from "lucide-react";
 import { TONE } from "../../config/productTheme";
 import {
-  DOC_ACCEPT, DOC_HELP_WORDS, DOC_SAVE_FIRST_WORDS, docContentType, docFileProblem, docRefusal, documentLine,
+  DOC_ACCEPT, DOC_HELP_WORDS, DOC_READS_WORDS, docsTooLongLine, DOC_SAVE_FIRST_WORDS, docContentType, docFileProblem, docRefusal, documentLine,
   normalizeAdded, normalizeDocuments, storageLine, usageOf,
   type ProjectDocument, type StorageUsage,
 } from "../../lib/askArgus";
@@ -123,6 +123,7 @@ export function ProjectDocuments({ projectId, api, ensureSaved, onRequestStorage
         )}
       </div>
       <p className="mt-0.5 text-[11px] text-slate-600">{DOC_HELP_WORDS}</p>
+      <p className="mt-0.5 text-[11px] text-slate-600" data-documents-reads>{DOC_READS_WORDS}</p>
       {!projectId ? (
         <p className="mt-1 text-slate-500" data-documents-save-first>{DOC_SAVE_FIRST_WORDS}</p>
       ) : (
@@ -170,6 +171,7 @@ export function ProjectDocuments({ projectId, api, ensureSaved, onRequestStorage
               ))}
             </ul>
           )}
+          {docs && docsTooLongLine(docs) && <p className={`mt-1 rounded px-2 py-1 ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status" data-documents-too-long>{docsTooLongLine(docs)}</p>}
         </>
       )}
       {usage && (
