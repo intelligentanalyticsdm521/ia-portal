@@ -348,7 +348,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
         advance: "input",
         waitForMs: 4000,
         title: "Tell it how to work (if you like)",
-        body: "Instructions are optional. They go with every question in this project, like: Keep it friendly. Mention the spring discount. Then press Next.",
+        body: "Instructions are optional, up to 2,000 characters. They go with every question in this project, like: Keep it friendly. Mention the spring discount. Then press Next.",
         placement: "bottom",
       },
       {
@@ -356,7 +356,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 4000,
         title: "Documents",
-        body: "Once the project is saved, Add a document takes a PDF, a Word document (.docx), or a text, Markdown or CSV file, up to 10 MB. IDA reads them whenever you work in this project.",
+        body: "Once the project is saved, Add a document takes a PDF, a Word document (.docx), or a text, Markdown or CSV file, up to 10 MB. IDA reads them whenever you work in this project: the first 20,000 characters of each and 60,000 across them, so split a long one into parts.",
         placement: "top",
       },
       {
