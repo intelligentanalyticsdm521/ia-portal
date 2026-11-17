@@ -19,6 +19,7 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   email: { key: "email", label: "emails and campaigns", section: "email-campaign#troubleshooting-emails-and-campaigns" },
   texting: { key: "texting", label: "texts", section: "spark-basics#troubleshooting-texts" },
   website: { key: "website", label: "your website", section: "arion-basics#troubleshooting-your-website" },
+  postquery: { key: "postquery", label: "which posts a page shows", section: "blog-page#troubleshooting-the-wrong-posts-on-a-page" },
   filterbar: { key: "filterbar", label: "your blog's filter bar", section: "blog-page#troubleshooting-the-filter-bar" },
   payments: { key: "payments", label: "invoices and payments", section: "invoices-getting-paid#troubleshooting-invoices-and-payments" },
   jobs: { key: "jobs", label: "jobs and the schedule", section: "jobs-scheduling#troubleshooting-jobs-the-schedule-and-the-crew-app" },
