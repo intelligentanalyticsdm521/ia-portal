@@ -69,7 +69,7 @@ import { useMsal } from "@azure/msal-react";
 import { useClientTenantIdOverride } from "../../lib/tenantContext";
 import { uploadBrandAsset } from "../../lib/mediaUploadTransport";
 import { ACCEPTED_MEDIA_MIME, mediaFileProblem, videoTypeOf } from "../../lib/mediaUpload";
-import { mediaProblem } from "../../lib/socialNetworkMedia";
+import { mediaProblem, networksShown } from "../../lib/socialNetworkMedia";
 import { AiWriteAssist } from "../spark/AiWriteAssist";
 import { isTierGateError, type TierGateError } from "../../hooks/useOliverApi";
 import { planRefusalSentence } from "../../lib/planRefusal";
@@ -1074,7 +1074,7 @@ export function SocialComposerModal({
               {customizePerPlatform && (
                 <div className="flex flex-col gap-2">
                   <div className="flex gap-1 border-b border-slate-200">
-                    {PLATFORMS.map((def) => {
+                    {networksShown(PLATFORMS, destinations).map((def) => {
                       const overflowing = !!overflowByPlatform[def.key] && destinations.has(def.key);
                       const isActive = activeTab === def.key;
                       return (
@@ -1301,7 +1301,8 @@ export function SocialComposerModal({
               </div>
             ))}
             {draft && <p className="text-[11px] text-slate-400">{CLOSE_PREVIEW_WORDS}</p>}
-            {!draft && PLATFORMS.map((def) => {
+            {/* X is retired (17 Nov 2026, D-COMPOSER-X-PREVIEW): no card unless the post already names it. */}
+            {!draft && networksShown(PLATFORMS, destinations).map((def) => {
               const active = destinations.has(def.key);
               return (
                 <PreviewCard
