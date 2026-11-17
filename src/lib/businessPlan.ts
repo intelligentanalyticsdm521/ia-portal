@@ -258,6 +258,17 @@ export function runDay(iso: string | null | undefined): string {
 
 // -- verdicts and notes (the never-conflict rule, question 7) --------------------------------------------------
 
+/**
+ * The chat starters that always go to IDA's AI (the manager plan chats and the Business Manager), never to IDA
+ * Basic's local answers. Walk 18 Nov 2026: "Talk through my Strategic Business Plan" got IDA Basic's trouble answer
+ * ("The page says it comes with IDA Ultra ...") on an Ultra business. PURE.
+ */
+export function isAiStarter(text: string, managerStarters: readonly string[] = []): boolean {
+  const t = String(text || "").trim().toLowerCase();
+  if (!t) return false;
+  return [BP_WORDS.starter, ...managerStarters].some((s) => String(s || "").trim().toLowerCase() === t);
+}
+
 /** "Not read this run" lines as one paragraph: each line a sentence, joined by spaces (walk 18 Nov 2026: they were
  *  joined with "; " and a closing ".", so the screen read "gross profit.; Your 2026 budget" and "(2 billed of 3).."). PURE. */
 export function notReadWords(lines: readonly string[] | null | undefined): string {

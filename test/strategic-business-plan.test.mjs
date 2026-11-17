@@ -251,3 +251,17 @@ test("fromWords reads LUMEN's `from` too", async () => {
   assert.equal(fromWords({ from: "product" }), "From: this page");
   assert.equal(fromWords({ proposedFrom: "business_plan" }), "From: your Strategic Business Plan");
 });
+
+// Walk 18 Nov 2026: "Talk through my Strategic Business Plan" got IDA Basic's trouble answer on an Ultra business.
+test("the Business Manager's and the managers' starters always go to IDA's AI", async () => {
+  const { isAiStarter } = await import("../src/lib/businessPlan.ts");
+  const { MANAGERS } = await import("../src/lib/managers.ts");
+  const starters = MANAGERS.map((m) => m.starter);
+  assert.equal(isAiStarter("Talk through my Strategic Business Plan", starters), true);
+  assert.equal(isAiStarter("  talk through my strategic business plan ", starters), true);
+  for (const s of starters) assert.equal(isAiStarter(s, starters), true, s);
+  assert.equal(isAiStarter("how do I approve my plan", starters), false, "a typed how-to still goes to IDA Basic first");
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../src/pages/argus/AskArgusPage.tsx", import.meta.url), "utf8");
+  assert.match(page, /isAiStarter\(text, MANAGERS\.map\(\(m\) => m\.starter\)\) \? \(\{ kind: "research" \} as const\) : routeLocally/);
+});

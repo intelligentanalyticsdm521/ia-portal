@@ -155,7 +155,8 @@ import {
   type AskArgusState, type Chat, type ChatMessage, type Draft, type PinnedThing, type Project, type StorageLike,
 } from "../../lib/askArgus";
 import { StrategicBusinessPlanPage } from "../ida/StrategicBusinessPlanPage";
-import { BP_WORDS } from "../../lib/businessPlan";
+import { BP_WORDS, isAiStarter } from "../../lib/businessPlan";
+import { MANAGERS } from "../../lib/managers";
 import { IDA_MANAGERS_ENABLED } from "../../config/featureFlags";
 import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE, daysThisMonth, shareWords, usageByAgent, usageFullWords, usedWords, type CreditBalance, type UsageByAction } from "../../lib/usagePlan";
 
@@ -684,7 +685,7 @@ export function AskArgusPage() {
     const userMsg: ChatMessage = { id: newId("m"), at: nowIso(), from: "you", text };
     setState((s) => addMessage(s, chatId, userMsg));
     const pending = [...(current?.messages || [])].reverse().find((x) => x.action?.state === "asking") || null;
-    const route = routeLocally(text, !!pending, localDeps);
+    const route = !pending && isAiStarter(text, MANAGERS.map((m) => m.starter)) ? ({ kind: "research" } as const) : routeLocally(text, !!pending, localDeps);
     const proj = current?.project_id ? state.projects.find((p) => p.id === current.project_id) || null : null;
     const lastQuestion = [...(current?.messages || [])].reverse().find((x) => x.from === "you")?.text || null;
     if (route.kind === "confirm" && pending) { await confirm(chatId, pending, lastQuestion, proj?.id || null); return; }
