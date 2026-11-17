@@ -14,6 +14,7 @@
  */
 import { useCallback, useMemo } from 'react';
 import { useLumenApi } from '../../hooks/useLumenApi';
+import { useSparkApi } from '../../hooks/useSparkApi';
 import { useBrandKit } from '../../brand/BrandKitProvider';
 import { isSvgLogo, type BusinessDetails } from '../../design/email/newsletterStart';
 import { loadBrandIcon } from '../../design/ui/useBrandIcon';
@@ -22,7 +23,7 @@ import { accountDesign } from './siteEnv';
 import { compileAndPublish } from './sitePublish';
 import { useBuilderBusinessId } from './SitePublishBar';
 import {
-  buildPostEmail, fromPostBody, postAssetIds, postBodyHtml, postHash, postInputOf, postUrl, publishedWords, type ForPost,
+  buildPostEmail, fromPostBody, postAssetIds, postBodyHtml, postHash, postInputOf, postUrl, publishedWords, readFromPost, type ForPost,
 } from './newsletterPost';
 
 /** arion-api's public media address for a site's kept pictures (the post editor shows them from there). */
@@ -30,10 +31,11 @@ export function mediaBaseOf(siteId: string): string {
   return `${String(import.meta.env.VITE_ARION_API_BASE_URL || '').replace(/\/$/, '')}/public/site-media/${siteId}`;
 }
 
-interface IssueRow { id: number; issue_number: number; status?: string; created?: boolean }
-
 export function useNewsletterPost() {
   const lumen = useLumenApi();
+  /* Newsletter Studio's own client (the envelope kept): from-post answers { data, created, followed, skipped }
+     and the LUMEN client's unwrap would drop the siblings (test/no-double-unwrap.test.mjs). */
+  const spark = useSparkApi();
   const ops = useSiteOps();
   const { kit } = useBrandKit();
   const businessId = useBuilderBusinessId();
@@ -44,8 +46,8 @@ export function useNewsletterPost() {
     const q = new URLSearchParams();
     if (post?.postId) q.set('site_post_id', String(post.postId));
     if (post?.source === 'wordpress' && post.sourceRef) q.set('source_ref', String(post.sourceRef));
-    return unwrap<ForPost>(await lumen.get(`/api/v1/newsletters/for-post${q.toString() ? `?${q}` : ''}`));
-  }, [lumen]);
+    return unwrap<ForPost>(await spark.get(`/api/v1/newsletters/for-post${q.toString() ? `?${q}` : ''}`));
+  }, [spark]);
 
   /** The post as the issue's email (code: webFormat.postToEmail + finishEmail), with its version. */
   const emailOf = useCallback(async (siteId: string, post: SitePost, url: string | null, issue: number) => {
@@ -65,10 +67,10 @@ export function useNewsletterPost() {
       const png = r?.data?.url ?? r?.url ?? null;
       if (png) k = { ...kit, logo_url: png };
     }
-    const business = await lumen.get('/api/v1/newsletters/business').then((r) => unwrap<BusinessDetails>(r)).catch(() => null);
+    const business = await spark.get('/api/v1/newsletters/business').then((r) => unwrap<BusinessDetails>(r)).catch(() => null);
     const email = await buildPostEmail({ post, html, url, businessName: business?.business_name || '', issue, kit: k, business, mediaBase, resolve });
     return { email, hash: postHash(post.title, post.excerpt, html) };
-  }, [kit, lumen]);
+  }, [kit, lumen, spark]);
 
   /** Every save of a post on the Newsletters page: its issue made or updated (the email follows the post until edited). */
   const sync = useCallback(async (siteId: string, domain: string | null, post: SitePost, landing: PostLanding, live = false) => {
@@ -76,10 +78,9 @@ export function useNewsletterPost() {
     const n = before.issue?.issue_number ?? before.number;
     const url = postUrl(domain, landing.slug, post.slug);
     const { email, hash } = await emailOf(siteId, post, url, n);
-    const r = await lumen.post<{ data?: IssueRow; created?: boolean; followed?: boolean; skipped?: string | null }>('/api/v1/newsletters/from-post', fromPostBody({ siteId, post, url, hash, email, live }));
-    const row = unwrap<IssueRow>(r);
-    return { row, created: !!r?.created, followed: r?.followed !== false, skipped: r?.skipped ?? null, box: await box(post).catch(() => before) };
-  }, [box, emailOf, lumen]);
+    const out = readFromPost(await spark.post('/api/v1/newsletters/from-post', fromPostBody({ siteId, post, url, hash, email, live })));
+    return { ...out, box: await box(post).catch(() => before) };
+  }, [box, emailOf, spark]);
 
   /** Put the website live with this post on it (question 3 (b)): the account's design and the posts, as Publish now does. */
   const publishWebsite = useCallback(async (siteId: string) => {
@@ -109,14 +110,14 @@ export function useNewsletterPost() {
   const refresh = useCallback(async (issue: { id: number; issue_number: number; site_id: string; site_post_id: string; wp_post_url?: string | null }) => {
     const post = await ops.getPost(issue.site_id, issue.site_post_id);
     const { email, hash } = await emailOf(issue.site_id, post, issue.wp_post_url ?? null, issue.issue_number);
-    await lumen.post(`/api/v1/newsletters/${issue.id}/refresh-from-post`, fromPostBody({ siteId: issue.site_id, post, url: issue.wp_post_url ?? null, hash, email }));
+    await spark.post(`/api/v1/newsletters/${issue.id}/refresh-from-post`, fromPostBody({ siteId: issue.site_id, post, url: issue.wp_post_url ?? null, hash, email }));
     return `Issue #${issue.issue_number}'s email is made from its post again, and follows the post from now on.`;
-  }, [ops, emailOf, lumen]);
+  }, [ops, emailOf, spark]);
 
   const sendTest = useCallback(async (issueId: number) => {
-    const r = await lumen.post<{ data?: { message?: string } }>(`/api/v1/newsletters/${issueId}/test-send`, {});
+    const r = await spark.post<{ data?: { message?: string } }>(`/api/v1/newsletters/${issueId}/test-send`, {});
     return r?.data?.message || 'Sent to your inbox.';
-  }, [lumen]);
+  }, [spark]);
 
   return useMemo(() => ({ box, sync, publishWithNewsletter, refresh, sendTest }), [box, sync, publishWithNewsletter, refresh, sendTest]);
 }

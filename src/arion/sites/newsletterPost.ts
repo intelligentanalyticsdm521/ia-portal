@@ -128,6 +128,15 @@ export function fromPostBody(o: { siteId: string; post: SitePost & { sourceRef?:
   };
 }
 
+/**
+ * LUMEN's answer to a post's save, read whole: { data: the issue, created, followed, skipped } (Newsletter
+ * Studio's own client keeps the envelope; an unwrapping client would lose created/followed/skipped). PURE.
+ */
+export function readFromPost(r: unknown): { row: { id: number; issue_number: number; status?: string } | null; created: boolean; followed: boolean; skipped: string | null } {
+  const o = (r && typeof r === 'object' ? r : {}) as { data?: { id: number; issue_number: number; status?: string } | null; created?: boolean; followed?: boolean; skipped?: string | null };
+  return { row: o.data ?? null, created: o.created === true, followed: o.followed !== false, skipped: o.skipped ?? null };
+}
+
 /** The post's fields as a save sends them, with this status and date (categories and tags by name). PURE. */
 export function postInputOf(p: SitePost, terms: SiteTerm[], status: 'draft' | 'published', publishedAt: string | null): PostInput {
   const byId = new Map(terms.map((t) => [low(t.termId), t]));

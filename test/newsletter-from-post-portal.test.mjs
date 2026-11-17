@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
   SERVER_PUBLISH, newsletterLandingOf, postBodyHtml, postHash, postUrl, buildPostEmail, fromPostBody, postInputOf,
-  newsletterBox, startingTerms, publishedWords, savedWords, withLastingPictures, postAssetIds,
+  newsletterBox, startingTerms, publishedWords, savedWords, withLastingPictures, postAssetIds, readFromPost,
 } from "../src/arion/sites/newsletterPost.ts";
 import { NEUTRAL_BRAND_KIT } from "../src/lib/brandKit.ts";
 
@@ -97,6 +97,15 @@ test("what LUMEN is sent: the post, its version, its status; live only when publ
   assert.equal(imported.source_ref, "4990", "IA's 001 to 007 find their issue");
   assert.equal(imported.status, "published");
   assert.equal(imported.live, true);
+});
+
+test("LUMEN's answer is read whole (created, followed, skipped beside data), through the client that keeps the envelope", () => {
+  assert.deepEqual(readFromPost({ data: { id: 9, issue_number: 8 }, created: true, followed: false, skipped: null }), { row: { id: 9, issue_number: 8 }, created: true, followed: false, skipped: null });
+  assert.deepEqual(readFromPost({ data: { id: 7, issue_number: 7 }, skipped: "sent" }), { row: { id: 7, issue_number: 7 }, created: false, followed: true, skipped: "sent" });
+  assert.deepEqual(readFromPost(null), { row: null, created: false, followed: true, skipped: null });
+  const hook = read("src/arion/sites/useNewsletterPost.ts");
+  assert.match(hook, /readFromPost\(await spark\.post\('\/api\/v1\/newsletters\/from-post'/, "useSparkApi keeps the envelope; useLumenApi would drop followed and skipped");
+  assert.doesNotMatch(hook, /lumen\.(get|post)\([^)]*\/api\/v1\/newsletters\//, "no newsletter call on the unwrapping client");
 });
 
 test("Publish with the newsletter saves the post as it is, published, its categories and tags by name", () => {
