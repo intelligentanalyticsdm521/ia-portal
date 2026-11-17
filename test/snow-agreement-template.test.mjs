@@ -106,8 +106,12 @@ describe("the agreement is ONE shipped template, on the key a saved draft names"
     // D-146's rule, and the brief's: one template, not two near-duplicates.
     const snowy = SHIPPED_TEMPLATES.filter((t) =>
       /(^| )(snow|plow|de-?ic|gritting)/i.test(`${t.name} ${t.useCase}`));
-    assert.deepEqual(snowy.map((t) => t.key), [KEY],
+    // 17 Nov 2026 (proposal flow, approved): the generic "Snow removal (standard)"
+    // starter is a PROPOSAL that repeats one block per location, not a second
+    // agreement. One agreement, one proposal starter, and nothing else.
+    assert.deepEqual(snowy.map((t) => t.key), [KEY, "snow_removal_standard"],
       `${snowy.length} templates are about snow`);
+    assert.equal(snowy.filter((t) => /agreement/i.test(t.name)).length, 1, "still ONE agreement");
   });
 
   test("the old seasonal agreement is GONE, not hidden beside it", () => {
@@ -677,6 +681,9 @@ describe("priced on one basis, or not at all", () => {
     assert.equal(pricingBasisOf(doc()), "per_event");
     for (const t of SHIPPED_TEMPLATES) {
       if (t.key === KEY) continue;
+      // The snow removal starter prices per storm and once a season on purpose
+      // (totals by billing basis, 17 Nov 2026); it prints one total per basis.
+      if (t.key === "snow_removal_standard") { assert.equal(pricingBasisOf(t.build()), "per_event"); continue; }
       assert.equal(pricingBasisOf(t.build()), null,
         `"${t.name}" lost its total — its lines are charged on different bases`);
     }
@@ -714,7 +721,10 @@ describe("priced on one basis, or not at all", () => {
     for (const [name, src] of [["Quotes & Proposals", UNIFIED], ["Proposals", LIST]]) {
       assert.ok(src.includes('pricing_basis === "per_event"'),
         `the ${name} list does not know about the rule`);
-      assert.ok(src.includes("Per event"), `the ${name} amount column has nothing to print instead`);
+      // 17 Nov 2026: the column prints the totals by billing basis the server sends
+      // ("$2,918 per storm · $840 once a season"), and "Per event" only when it
+      // sends none. One helper decides (lib/proposalFlow/amountWords.ts).
+      assert.ok(src.includes("amountWords("), `the ${name} amount column has nothing to print instead`);
       assert.ok(src.includes('data-per-event="1"'), `the ${name} list cannot be driven for it`);
     }
     // …and a per-event agreement is left out of the pipeline headline, rather

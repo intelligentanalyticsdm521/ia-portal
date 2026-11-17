@@ -20,8 +20,9 @@ import { esc } from "../esc";
 import type { RenderContext } from "../render";
 import type { WidgetDef } from "../registry";
 import { bar, pictureFrom } from "../pictures";
-import { basisGroups as basisGroupsOf, money, widgetTotals } from "../totals";
+import { basisGroups as basisGroupsOf, money, seasonEstimate, widgetTotals } from "../totals";
 import { editRun } from "./text";
+import { fill } from "../merge";
 import { BINDING_CONTROLS, bindingDefaults } from "./binding";
 
 /**
@@ -95,7 +96,12 @@ export function renderTotals(w: Widget, ctx: RenderContext): string {
   }
   const s = t.settings;
 
-  const siteRows = t.sites.map((site) => row(site.name, money(site.subtotal, ctx.currency))).join("");
+  /* A site's name is the heading of its box, and a heading can carry a merge
+     tag (a location block's "Location {{location.number}}"). It is filled
+     here like any other words on the page, so a totals row never prints a
+     raw tag. */
+  const siteName = (name: string) => fill(name, ctx.merge || {}, "view");
+  const siteRows = t.sites.map((site) => row(siteName(site.name), money(site.subtotal, ctx.currency))).join("");
   const taxLabel = s.taxRatePercent != null
     ? `Tax${s.taxRatePercent ? ` ${trimPct(s.taxRatePercent)}%` : ""}${s.taxLabel ? ` · ${s.taxLabel}` : ""}`
     : "";
@@ -124,13 +130,17 @@ export function renderTotals(w: Widget, ctx: RenderContext): string {
   if (t.groups) {
     const groups = t.groups;
     const siteGroupRows = t.sites.map((site) => (basisGroupsOf(site.lines) || [{ key: "", label: "", amount: site.subtotal }])
-      .map((g) => row(g.label ? `${site.name}: ${g.label}` : site.name, money(g.amount, ctx.currency))).join("")).join("");
+      .map((g) => row(g.label ? `${siteName(site.name)}: ${g.label}` : siteName(site.name), money(g.amount, ctx.currency))).join("")).join("");
     const adj = [
       s.taxRatePercent ? `tax ${trimPct(s.taxRatePercent)}%` : "",
       s.discountPercent ? `discount ${trimPct(s.discountPercent)}%` : "",
       s.coupon?.percentOff ? `discount ${s.coupon.code}` : "",
     ].filter(Boolean);
     const note = adj.length ? `<div class="bx-card-note">Each total includes ${esc(adj.join(" and "))}.</div>` : "";
+    // The season estimate, only when "Storms to plan for" is set (a business
+    // field). A plain row, not a grand total: its own words say it is not a price.
+    const est = seasonEstimate(groups, (ctx.merge || {}).storms_to_plan_for);
+    const estimateRow = est ? `<div class="bx-total-row" data-season-estimate="${esc(String(est.storms))}"><span>${esc(est.label)}</span><span>${esc(money(est.amount, ctx.currency))}</span></div>` : "";
     const flatWarn = t.flatDiscountSkipped && ctx.mode === "edit"
       ? `<div class="bx-total-warn" data-flat-discount-skipped="1">${esc(FLAT_DISCOUNT_ACROSS_BASES_SENTENCE)}</div>`
       : "";
@@ -138,6 +148,7 @@ export function renderTotals(w: Widget, ctx: RenderContext): string {
     ${editRun("heading", p.heading, "bx-h bx-h2", "Your total", ctx)}
     ${siteGroupRows}
     ${groups.map((g) => row(g.label, money(g.amount, ctx.currency), "bx-total-grand", ctx.accent)).join("")}
+    ${estimateRow}
     ${note}
     ${flatWarn}
     ${unresolved}

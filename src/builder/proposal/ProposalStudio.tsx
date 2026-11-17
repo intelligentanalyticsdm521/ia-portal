@@ -28,6 +28,8 @@
  * The old proposal editor shell (BuilderShell) is deleted. Replace means delete.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { REPEAT_RIBBON, businessFieldValues, hasLocationBlock, isLocationBlock, setLocationBlock } from "../repeatLocation";
+import { findNode } from "../treeOps";
 import { UserRound, Building2, MapPin, Plus, X } from "lucide-react";
 import { IDA_ACTION } from "../AskIdaButton";
 import { IadmModal } from "../../components/IadmModal";
@@ -157,6 +159,11 @@ export interface ProposalStudioProps {
    * (deal_id), so signing it marks the deal Won and the person a Customer.
    */
   deal?: { dealId: number; contactId: string; name: string; email?: string | null; title?: string | null } | null;
+  /**
+   * Proposal flow (17 Nov 2026): "Start blank" from the start box opens
+   * Document Studio with the customer already loaded (a one-off design).
+   */
+  startContactId?: string | null;
   /** SPARK Sales: the new proposal's id, once it is first saved, so the deal card keeps it (LUMEN POST /deals/:id/proposal). */
   onCreated?: (proposalId: string) => void;
   /**
@@ -234,7 +241,7 @@ function withDocument(site: DesignSite, bd: BuilderDocument): DesignSite {
   return { ...site, pages: [{ ...page, sections: fresh.sections, ext: { ...(page.ext ?? {}), ...fresh.ext } }, ...site.pages.slice(1)] };
 }
 
-function ProposalDocument({ api, proposalId = null, revision = null, projectId = null, deal = null, onCreated, arriving = null, onClose, onSaved }: ProposalStudioProps) {
+function ProposalDocument({ api, proposalId = null, revision = null, projectId = null, deal = null, startContactId = null, onCreated, arriving = null, onClose, onSaved }: ProposalStudioProps) {
   const { kit } = useBrandKit();
   // §9/D-121 — the ONE custom-field mechanism. The property's own fields live
   // in lumen.custom_field, which already accepts entity_kind "property", so the
@@ -245,7 +252,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
   /* ── What the document is about ──────────────────────────────────────── */
   const [contacts, setContacts] = useState<ContactRow[]>([]);
   const [contactSearch, setContactSearch] = useState("");
-  const [contactId, setContactId] = useState("");
+  const [contactId, setContactId] = useState(startContactId || "");
   // The chosen customer is REMEMBERED, not looked up in the current search
   // results: searching again must not blank the name at the top of the page.
   const [pickedContact, setPickedContact] = useState<ContactRow | null>(null);
@@ -405,6 +412,14 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
   const [catalogueLoading, setCatalogueLoading] = useState(true);
   const [savedTemplates, setSavedTemplates] = useState<Array<{ id: string; name: string; description?: string | null; document?: any; body?: any }>>([]);
   const [askOpen, setAskOpen] = useState(false);
+  /** The business's proposal fields that have a value: token -> value (Settings > Your business > Proposal fields). */
+  const [businessFields, setBusinessFields] = useState<Record<string, string>>({});
+  useEffect(() => {
+    api.get<any>("/proposal-flow/fields")
+      .then((r) => setBusinessFields(businessFieldValues((r?.data ?? r)?.fields)))
+      // Said, not hidden: without them a field shows as a blank to fill on the page, as it always did.
+      .catch((e) => console.warn("[Document Studio] proposal fields not read:", apiErrorMessage(e)));
+  }, [api]);
   // The business's own identity for the document header, resolved exactly the
   // way DocumentBrandFrame resolves it (the document template's logo/accent
   // beats the brand kit's — §2 step 0 says that override stays).
@@ -898,7 +913,12 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
     // customer's own name is authoritative and is never something to type
     // twice. `settings.merge` is still the ONE store (11.13.2) — only the
     // control that writes it moved onto the page.
-    const merge: Record<string, string> = { ...mergeValues(doc), ...autoMerge };
+    // BUSINESS FIELDS UNDER BOTH (proposal flow, 17 Nov 2026): set once in
+    // Settings > Your business > Proposal fields, they fill every proposal. A
+    // value typed on this one document still wins, and the customer over that:
+    // the same order the server renders the customer's page in
+    // (oliver-api lib/proposalContext.js).
+    const merge: Record<string, string> = { ...businessFields, ...mergeValues(doc), ...autoMerge };
 
     const locationMap: Record<string, LocationLite> = {};
     for (const l of locations) locationMap[String(l.location_id).toLowerCase()] = l;
@@ -939,7 +959,7 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
       // different sections.
       ...(revision ? { changed: diff.sections } : {}),
     });
-  }, [doc, autoMerge, locations, kit, identity, docMoney, offerings, revision, diff, recordBook]);
+  }, [doc, autoMerge, locations, kit, identity, docMoney, offerings, revision, diff, recordBook, businessFields]);
 
   const totals = ctx.totals;
 
@@ -1328,6 +1348,31 @@ function ProposalDocument({ api, proposalId = null, revision = null, projectId =
 
   /** A proposal part's own settings: its controls from the proposal widget's definition, and its panels. */
   const partSettings = (n: WidgetNode) => {
+    /* A BOX: "Repeat for each location" (proposal flow, approved 17 Nov 2026,
+       design 6.1). The box becomes the template's LOCATION BLOCK: when a
+       proposal is made from the template, it is copied once per location
+       ticked, each copy bound to its location. The mark lives on the box
+       itself (`props.repeat`), so it is saved with the template. */
+    if (n.type === "group") {
+      const box = findNode(doc, n.id)?.node ?? ((n.ext?.source ?? null) as Widget | null);
+      const on = isLocationBlock(box);
+      const other = !on && hasLocationBlock(doc);
+      return (
+        <div data-proposal-part="box" data-repeat-location={on ? "1" : "0"} style={{ display: "grid", gap: 6, fontSize: 12 }}>
+          {on && <div data-repeat-ribbon="1" style={{ justifySelf: "start", background: "#E8F3F8", color: "#1A7DB5", fontWeight: 700, fontSize: 12, padding: "4px 10px", borderRadius: 6 }}>{REPEAT_RIBBON}</div>}
+          <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 600, cursor: other ? "not-allowed" : "pointer" }}>
+            <input type="checkbox" data-repeat-toggle="1" checked={on} disabled={other}
+              onChange={(e) => editDoc((d) => setLocationBlock(d, n.id, e.target.checked))} />
+            Repeat for each location
+          </label>
+          <div style={{ color: "#5A7A8A" }}>
+            {other
+              ? "Another box in this template already repeats for each location. A template has one."
+              : "One copy per location ticked when a proposal is made. Put the service address, the lines and a Totals block inside it."}
+          </div>
+        </div>
+      );
+    }
     if (n.type !== "proposal-block") return null;
     const hit = walkWidgets(doc).find((x) => x.widget.id === n.id);
     const w = hit?.widget ?? ((n.ext?.source ?? null) as Widget | null);

@@ -504,7 +504,8 @@ describe("templates and pre-made sections (§7)", () => {
   test("every shipped template builds a document, and says what it is FOR", () => {
     // §11.9 / D-146: three templates named after clients became eight named
     // after jobs, and `description` (what it LOOKS like) became `useCase`.
-    assert.equal(SHIPPED_TEMPLATES.length, 8);
+    // 9 since 17 Nov 2026: the generic "Snow removal (standard)" starter (proposal flow).
+    assert.equal(SHIPPED_TEMPLATES.length, 9);
     for (const t of SHIPPED_TEMPLATES) {
       const doc = t.build();
       assert.ok(doc.sections.length >= 4, `${t.key} built ${doc.sections.length} sections`);

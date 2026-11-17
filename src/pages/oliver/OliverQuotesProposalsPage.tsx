@@ -13,6 +13,8 @@ import { QuoteDetailDrawer } from "./OliverQuotesPage";
 import { CreateProposalDrawer, ProposalDetailDrawer, type Proposal } from "./OliverProposalsPage";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { quoteNumberOf, loadAllQuotes } from "../../lib/quoteNumber";
+import { amountWords } from "../../lib/proposalFlow/amountWords";
+import { ProposalFlow } from "../../components/proposalFlow/ProposalFlow";
 
 // ONE list for quotes and proposals — the whole point of combining the pages.
 //
@@ -52,6 +54,8 @@ interface Row {
    * true of no invoice is worse in a total than it is on a line.
    */
   perEvent: boolean;
+  /** The totals by billing basis in words, for a proposal with no single total. */
+  amountWords?: string | null;
   status: string;
   createdAt: string;
 }
@@ -115,6 +119,8 @@ export function OliverQuotesProposalsPage() {
   const [flash, setFlash] = useState<string | null>(null);
   /** D-04 — the builder, opened straight off the row. */
   const [editProposalId, setEditProposalId] = useState<string | null>(null);
+  /** Proposal flow: a draft opened on its review screen ("Preview as <customer>"). */
+  const [reviewProposalId, setReviewProposalId] = useState<string | null>(null);
   // ?edit=<proposal id>: Ask ARGUS's "Open in the proposal builder" (ARGUS runs the business, 9 Nov 2026).
   // Read once and cleared, so Back does not open the builder again.
   const [linkParams, setLinkParams] = useSearchParams();
@@ -173,6 +179,7 @@ export function OliverQuotesProposalsPage() {
       total: Number(p.total) || 0,
       // D-164 — the server's own word, from the document's own rule.
       perEvent: p.pricing_basis === "per_event",
+      amountWords: amountWords(p),
       status: p.status,
       createdAt: p.created_at,
     }));
@@ -274,9 +281,10 @@ export function OliverQuotesProposalsPage() {
          owner reads their pipeline off. The document decides, the server sends
          the word, and the column prints the word. */
       render: (r) => (r.perEvent ? (
-        <span data-per-event="1" style={{ fontSize: 11, color: "#5A7A8A" }}
-          title="The lines on this document are charged on different bases, per push, per application, per month, so there is no one total">
-          {PER_EVENT_AMOUNT}
+        <span data-per-event="1" data-basis-totals={r.amountWords && r.amountWords !== PER_EVENT_AMOUNT ? "1" : "0"}
+          style={r.amountWords && r.amountWords !== PER_EVENT_AMOUNT ? { fontSize: 12, fontWeight: 600, color: "#0B1C24" } : { fontSize: 11, color: "#5A7A8A" }}
+          title="The lines on this document are charged on different bases, so each basis has its own total and they are never added together">
+          {r.amountWords || PER_EVENT_AMOUNT}
         </span>
       ) : (
         <span style={{ fontFamily: "monospace", fontWeight: 600 }}>{fmtMoney(r.total)}</span>
@@ -319,6 +327,20 @@ export function OliverQuotesProposalsPage() {
       render: (r) => (
         <span style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end" }}
           onClick={(e) => e.stopPropagation()}>
+          {/* Proposal flow (17 Nov 2026): a draft opens on the customer's view,
+              with What's wrong and Send. Edit still opens Document Studio. */}
+          {r.kind === "proposal" && r.status === "draft" && (
+            <button
+              type="button"
+              data-tour="oliver-proposal-preview"
+              data-preview-proposal={r.id}
+              style={rowBtn(false)}
+              title="See it as the customer will, with what is missing before it can be sent"
+              onClick={() => setReviewProposalId(r.id)}
+            >
+              Preview
+            </button>
+          )}
           {r.kind === "proposal" && (r.status === "draft" || r.status === "sent" || r.status === "viewed") && (
             <button
               type="button"
@@ -529,12 +551,15 @@ export function OliverQuotesProposalsPage() {
         </IadmModal>
       )}
 
+      {/* PROPOSAL FLOW (approved 17 Nov 2026): Create a proposal starts with the
+          customer, then the template, then the locations, and opens the filled
+          draft on the review screen. Document Studio is reached from inside it
+          ("No customer yet: make or edit a template", "Start blank"). */}
       {createOpen === "proposal" && (
-        <CreateProposalDrawer
-          onClose={() => setCreateOpen(null)}
-          onCreated={(msg) => { setCreateOpen(null); setFlash(msg); reload(); }}
-          api={api}
-        />
+        <ProposalFlow onClose={(msg) => { setCreateOpen(null); if (msg) setFlash(msg); reload(); }} />
+      )}
+      {reviewProposalId && (
+        <ProposalFlow reviewProposalId={reviewProposalId} onClose={(msg) => { setReviewProposalId(null); if (msg) setFlash(msg); reload(); }} />
       )}
 
       {/* D-04 — Edit on the row opens the SAME builder the document was

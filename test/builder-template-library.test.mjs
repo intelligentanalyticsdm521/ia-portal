@@ -156,7 +156,8 @@ describe("no client is named on a template (D-146, ask 1)", () => {
 
 describe("the catalogue grew, and every entry says what it is for (asks 2 and 3)", () => {
   test("the counts D-146 asked for", () => {
-    assert.equal(SHIPPED_TEMPLATES.length, 8, "eight proposal templates");
+    // Nine since 17 Nov 2026: the generic "Snow removal (standard)" starter (proposal flow).
+    assert.equal(SHIPPED_TEMPLATES.length, 9, "nine proposal templates");
     assert.equal(SITE_PAGE_TEMPLATES.length, 10, "ten website page templates");
   });
 

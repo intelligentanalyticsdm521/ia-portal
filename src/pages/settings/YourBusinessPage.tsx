@@ -59,6 +59,7 @@ import {
   type BusinessProfileFields,
 } from '../../lib/platformApi';
 import { RulesAppliedCard } from '../../components/spark/RulesAppliedCard';
+import { ProposalFieldsCard } from './ProposalFieldsCard';
 import {
   BUSINESS_KINDS,
   NEVER_ALONE_DEFAULTS,
@@ -711,6 +712,9 @@ export function YourBusinessPage() {
       </Question>
 
       {/* What your agents may use. One Save, as above. */}
+      {/* Proposal fields (proposal flow, approved 17 Nov 2026): set once, every proposal fills from here. */}
+      <ProposalFieldsCard />
+
       <section className="rounded-lg border bg-white p-4 sm:p-5" id="team-knows">
         <h2 className="text-base font-semibold text-gray-900">What your agents may use</h2>
         <p className="mt-0.5 text-xs text-gray-500">
