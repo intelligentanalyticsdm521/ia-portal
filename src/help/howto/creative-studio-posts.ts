@@ -709,7 +709,7 @@ export const TOPIC: HelpTopic = {
         "disconnect a social account",
         "remove my facebook from social",
         "disconnect button on a network card",
-        "stop posting to linkedin for good",
+        "take linkedin off this business for good",
         "what happens to scheduled posts when i disconnect",
         "take a network off my account",
       ],

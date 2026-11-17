@@ -252,7 +252,7 @@ export const TOPIC: HelpTopic = {
         "how do I change the card you charge each month",
         "where do I download my bill from you",
         "my card expired",
-        "use a different credit card for my plan",
+        "use a different card for my plan",
         "payment method & invoices button",
         "where are my receipts for the subscription",
         "receipt for what i pay you",

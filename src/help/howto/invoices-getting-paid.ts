@@ -56,7 +56,7 @@ export const TOPIC: HelpTopic = {
         "i already have a stripe account",
         "link my stripe to invoicing",
         "what does stripe ask for ein bank id photo",
-        "start accepting credit cards",
+        "start accepting cards from customers",
         "connect stripe button",
         "where do my bank details go",
         "first time payment setup",

@@ -71,17 +71,23 @@ const DEPS = { index: INDEX, features: null, flowNames: [], business: "Intellige
  *   HELD-OUT, all 1,549 (the 160 new ones score 56%: the sections nobody had asked about are the hardest to tell
  *     apart): right 66.2%; right or offered 75.3%; another section 15.6%.
  *   Tuned split 78.2% (the writers saw half of it, so it flatters; the half they never saw: 70.9%). First bank 89.1%.
+ *   THE LABELS: a blind judge then read every held-out answer that was not the bank's section (273: the question and the
+ *     two or three sections in random order, unlabeled; it found the bank's own section answers the question in 90%).
+ *     It found the engine's section also answers the question in 84 of 210 (40%), and an offered section in 22 of 63
+ *     "Do you mean"s. Those 106 are written on the questions as `also` with a `judged` note, so the numbers this file
+ *     prints are AFTER the judge: held-out right 71.7%, right or offered 82.2%, another section 10.2% (round 1's
+ *     1,389: 71.7% / 82.5% / 9.7%). Before the judge they are the ones above. Both are short of 85 / 93 / 4.
  * What stands between this and 85%: the search puts the right section first for 76% of held-out section questions, in
  * the top three for 91%, in the top eight for 96%. The words are found; telling the nearest two or three sections apart
  * is what is left, and no weight, field boost, per-ask score or fitted confidence model moved rank 1 past 81% on the
  * unseen half. "Do you mean" trades right answers for wrong ones about one for one (0.94: 72% / 12%; 0.85: 65% / 7%).
  */
 const FLOOR_CODE_TUNED = 0.77;
-const FLOOR_CODE_HELD_OUT = 0.65;
+const FLOOR_CODE_HELD_OUT = 0.70;
 const FLOOR_FIRST = 0.88;
-const WRONG_ANSWER_CEILING = 0.16;
-/** Held-out: right, or a "Do you mean" that offers the right section (round 2; 75.3% today). */
-const FLOOR_HELD_OUT_RIGHT_OR_OFFERED = 0.74;
+const WRONG_ANSWER_CEILING = 0.105;
+/** Held-out: right, or a "Do you mean" that offers the right section (round 2; 82.2% today, after the blind judge). */
+const FLOOR_HELD_OUT_RIGHT_OR_OFFERED = 0.81;
 
 describe("1. the question bank", () => {
   const r = evaluate(DEPS);

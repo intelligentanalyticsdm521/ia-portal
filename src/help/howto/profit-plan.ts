@@ -211,7 +211,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         `What each kind of job earns, and the finance side of IDA's plan: open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. It used to be called the Profit plan.`,
-        "The one plan across your whole business, with the steps you approve: open Ask IDA at the top of the left rail and click Strategic Business Plan. The Profit plan's steps are its Your actionable plan now (one plan, one set of steps): Approve, Skip, Change, Undo and Mark it done are there.",
+        "The one plan across your whole business, with the steps you approve: Open Ask IDA at the top of the left rail, then click Strategic Business Plan. The plan steps that used to be on this page are its Your actionable plan now (one plan, one set of steps): Approve, Skip, Change, Undo and Mark it done are there.",
         "What you plan to earn and spend per account per month, beside what happened: open Ledger & Reporting → Bills, Assets & Budgets → Budgets.",
         "The plan you pay us for (Free, Standard, Pro, Business) and your add-ons: open Account menu (top right) → Business settings → Plan & Pricing.",
         "The other products' strategy pages are under their own Insights groups: Growth Strategy in CRM & Marketing, Operations Strategy in Invoicing & Administration and Digital Brand Strategy in Digital Presence.",

@@ -515,7 +515,7 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
  *     0.85 65% / 7% (and one question in four becomes a "Do you mean"). A fitted confidence model (12 features, 5-fold)
  *     moved that curve by about two points and was not kept: the simple rule can be read.
  */
-export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6, troubleSection: 30, troubleMargin: 0.9, troubleAsk: 0.4, askAnswers: 1 });
+export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6, troubleSection: 30, troubleMargin: 0.9, troubleAsk: 0.4, askAnswers: 1, otherJobExclusion: 0 });
 export type Decide = { -readonly [K in keyof typeof DECIDE_DEFAULT]: number };
 let D: Decide = { ...DECIDE_DEFAULT };
 /** For the measurements and the mutation tests: decide with other numbers (null = the measured ones). */
@@ -707,7 +707,12 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
   // Two sections that score within CLOSE of each other: ask which (DECIDE_DEFAULT says why 0.94, and why two
   // sections of one How To count). Never on a follow-up, and never when the question said a section's own label.
   const genuinelyTwo = second && (D.sameTopic || second.doc.topicId !== top.doc.topicId)
-    && !(D.entityExclusions && ((actsMatch(top) && !actsMatch(second)) || (objMatch(top) && !objMatch(second))));
+    && !(D.entityExclusions && ((actsMatch(top) && !actsMatch(second)) || (objMatch(top) && !objMatch(second))))
+    // Round 2: the top section's heading names the job asked and the runner-up's names a DIFFERENT job ("how do I post to
+    // LinkedIn": write and schedule a post, never "or disconnect a social channel?"). Those two are not close, whatever
+    // their scores. Measured and left OFF (0): on the unseen half of the tuned split it gave 0.6 points fewer "Do you mean" and
+    // right 70.9% -> 71.1%, but on the held-out third it turned more of them into wrong answers (10.1% -> 11.0%).
+    && !(D.otherJobExclusion && actsMatch(top) && second.why.includes("other-action"));
   if (second && genuinelyTwo && second.score >= top.score * D.close && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question")) {
     const options = [top.doc, second.doc];
     return { kind: "choose", options, text: `Do you mean ${lower(top.doc.label)}, or ${lower(second.doc.label)}?`, suggestions: options.map((d) => d.label), meta, confidence };
