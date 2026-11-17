@@ -24,8 +24,8 @@ import { fileURLToPath } from "node:url";
 
 import { evaluate, grade, INDEX } from "../scripts/ida-basic-eval.mjs";
 import { loadBank, trainedModel } from "../scripts/train-ida-basic.mjs";
-import { basicRoute, withLiveState, TICKET_LABEL, DIDNT_WORK_LABEL, FIXED_LABEL } from "../src/lib/idaBasic/route.ts";
-import { idaBasic, resolve, intentOf, setHeadExtraFactor, HEAD_EXTRA_FACTOR } from "../src/lib/idaBasic/engine.ts";
+import { basicRoute, withLiveState, TICKET_LABEL, DIDNT_WORK_LABEL, FIXED_LABEL, ADVANCED_CAN_DO, ADVANCED_ROUTE } from "../src/lib/idaBasic/route.ts";
+import { idaBasic, resolve, intentOf, setHeadExtraFactor, HEAD_EXTRA_FACTOR, isTrouble, understand, postTermsInContext, TROUBLE, EDITION_ISSUE } from "../src/lib/idaBasic/engine.ts";
 import { buildCorpus } from "../src/lib/idaBasic/corpus.ts";
 import { AREAS } from "../src/lib/idaBasic/areas.ts";
 import { anonymize, logBody } from "../src/lib/idaBasic/misses.ts";
@@ -261,7 +261,8 @@ describe("6. MUTATIONS: each part, switched off, turns a passing question red", 
     const item = { q: "I'm having problems getting my linked in posts to work", intent: "troubleshoot", expect: "trouble:social" };
     assert.equal(grade(item, DEPS).ok, true);
     const src = read("src/lib/idaBasic/engine.ts");
-    assert.match(src, /if \(TROUBLE\.test\(t\) && !FIND_NOT_TROUBLE\.test\(t\)\) return \{ intent: "troubleshoot"/, "the rule is where the mutation removes it");
+    assert.match(src, /if \(isTrouble\(t\)\) return \{ intent: "troubleshoot"/, "the rule is where the mutation removes it");
+    assert.match(src, /return TROUBLE\.test\(t\) && !FIND_NOT_TROUBLE\.test\(t\);/, "the trouble words, with an edition's issue taken out");
     // The same question routed as a plain how-to (the rule removed) is the connect answer: red.
     const asHowTo = basicRoute("how do I get my linked in posts to work", [], DEPS);
     assert.notEqual(asHowTo.kind === "answer" && asHowTo.result.kind, "trouble");
@@ -272,5 +273,89 @@ describe("6. MUTATIONS: each part, switched off, turns a passing question red", 
     const src = read("src/lib/idaBasic/engine.ts");
     assert.match(src, /const conflict = !!\(top && asked && top\.doc\.actions\.length && !actsMatch\(top\) && !top\.why\.includes\("label"\)\);/);
     assert.ok(q.actions.includes("export"));
+  });
+});
+
+// D-ASK-IDA-POST-CATEGORY-MISROUTE (Brandon, IA production, 17 Nov 2026): "in website studio for my posts how can I
+// update the October issue 007 so it has the tag The Intelligence Brief instead of newsletter?" got the email
+// Campaigns troubleshooting ("issue" read as a problem, "newsletter" as a campaign). His words: "it should A) be
+// able to understand what I'm talking about and B) ask if I want IDA to update the category."
+describe("7. a website post's category or tag (D-ASK-IDA-POST-CATEGORY-MISROUTE)", () => {
+  const BRANDON = "in website studio for my posts how can I update the October issue 007 so it has the tag The Intelligence Brief instead of newsletter?";
+  const STEPS = "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag";
+  test("his question, as he asked it: the Posts steps (click the title, Categories and Tags, Update), never Campaigns", () => {
+    const r = basicRoute(BRANDON, [], DEPS);
+    assert.equal(r.kind, "answer");
+    assert.equal(r.result.kind, "answer", "a how-to, not troubleshooting");
+    assert.equal(r.result.doc.id, STEPS);
+    assert.match(r.message.text, /^Change, add or remove a post's category or tag\n1\. Open Digital Presence → Website → Posts\./);
+    assert.match(r.message.text, /Click the post's title in the list/);
+    assert.match(r.message.text, /Edit opens only the post's words in Website Studio/);
+    assert.match(r.message.text, /below Summary, are Categories and Tags/);
+    assert.match(r.message.text, /press Update in the Publish box/);
+    assert.doesNotMatch(r.message.text, /Campaigns|emails and campaigns|bounce/);
+    assert.equal(r.message.suggestions, undefined, "no That didn't work / That fixed it");
+    assert.equal(r.message.pages[0]?.id, "topic:blog-page", "Tour | Self Guided | Read it | Open Posts");
+  });
+  test("B) IDA Basic says IDA Advanced can make the change and offers the button; it never changes the post itself", () => {
+    const r = basicRoute(BRANDON, [], DEPS);
+    assert.match(r.message.text, /IDA Advanced can make this change for you: on Ask IDA's full page, ask it \(for example, move Issue 007 from Newsletter to The Intelligence Brief\)\. It shows you the change and does nothing until you press Allow once\./);
+    assert.deepEqual(r.message.cta, { label: ADVANCED_CAN_DO[STEPS], to: ADVANCED_ROUTE });
+    assert.equal(ADVANCED_ROUTE, "/app/services/argus_chat?view=new");
+    assert.equal(r.message.action, undefined, "no action on a Basic answer: Basic never changes a record");
+  });
+  test("the bubble gives the same steps; where IDA does work, IDA Advanced answers it (it can make the change)", () => {
+    const b = routeBubble(BRANDON, "/app", { ...bubbleDeps(), turns: [] });
+    assert.match(b.message.text, /^Change, add or remove a post's category or tag\n/);
+    const d = doRoute(BRANDON, "/app", { ...bubbleDeps(), turns: [] });
+    assert.equal(d.kind, "do", "not the free troubleshooting it got on 17 Nov");
+  });
+  test("an edition's \"issue\" is not a problem; a real issue still is", () => {
+    for (const q of [BRANDON, "how do I add issue #7 to the newsletter page", "move the October issue to another category", "where is this month's issue", "tag the latest issue", "the newsletter issues page"]) {
+      assert.equal(isTrouble(q), false, q);
+    }
+    for (const q of ["I have an issue with my newsletter", "my newsletter campaign has issues", "there's an issue with my invoice", "issues sending my campaign", "the October issue of my newsletter bounced"]) {
+      assert.equal(isTrouble(q), true, q);
+    }
+  });
+  test("real campaign and newsletter trouble still goes to the email troubleshooting", () => {
+    for (const q of ["I have an issue with my newsletter", "my newsletter campaign has issues", "the October issue of my newsletter bounced", "my newsletter is not sending"]) {
+      const r = basicRoute(q, [], DEPS);
+      assert.equal(r.result.kind, "trouble", q);
+      assert.equal(r.result.area, "email", q);
+    }
+  });
+  test("\"I'm having problems changing a post's category\": click the title, not Edit; then Update; then the ticket", () => {
+    const q = "I'm having problems changing a post's category";
+    const r1 = basicRoute(q, [], DEPS);
+    assert.equal(r1.result.kind, "trouble");
+    assert.equal(r1.result.area, "posts");
+    assert.match(r1.message.text, /^Let's get post categories and tags working\. Try this first:\nCan't find where to change the category\? On Digital Presence → Website → Posts, click the post's title, not Edit\./);
+    assert.deepEqual(r1.message.suggestions, [DIDNT_WORK_LABEL, FIXED_LABEL]);
+    const turns = [{ from: "you", text: q }, { from: "ida", text: r1.message.text, basic: r1.message.basic }];
+    const r2 = basicRoute(DIDNT_WORK_LABEL, turns, DEPS);
+    assert.equal(r2.result.step, 2);
+    assert.match(r2.message.text, /press Update \(or Publish\) in the Publish box/);
+    const turns2 = [...turns, { from: "you", text: DIDNT_WORK_LABEL }, { from: "ida", text: r2.message.text, basic: r2.message.basic }];
+    const r3 = basicRoute("still not working", turns2, DEPS);
+    assert.equal(r3.message.ticket, true);
+    assert.match(r3.message.basic.ticket.description, /Area: post categories and tags/);
+  });
+  test("\"I can't find where to change the category on my post\" is a where-is: the steps", () => {
+    const r = basicRoute("I can't find where to change the category on my post", [], DEPS);
+    assert.equal(r.result.kind, "answer");
+    assert.equal(r.result.doc.id, STEPS);
+  });
+  test("a contact's tag, a bank line's category or a hashtag is never a website post's", () => {
+    assert.ok(!understand("how do I add a tag to a contact").objects.includes("postterm"));
+    assert.ok(!understand("change the category of a bank line").objects.includes("postterm"));
+    assert.ok(!understand("tag someone in my facebook post").objects.includes("postterm"));
+    assert.ok(understand("change the category on my blog post").objects.includes("postterm"));
+    assert.ok(understand("I'm having problems changing a post's category").objects.includes("postterm"), "the post is in the phrase");
+    assert.deepEqual(postTermsInContext(["postterm", "contact"], "tag a contact"), ["contact"]);
+  });
+  test("MUTATION: without the edition rule his question is troubleshooting again (the 17 Nov answer)", () => {
+    assert.equal(TROUBLE.test(BRANDON), true, "the raw trouble words see \"issue\"");
+    assert.equal(TROUBLE.test(BRANDON.replace(EDITION_ISSUE, " ")), false, "the edition rule is what takes it out");
   });
 });

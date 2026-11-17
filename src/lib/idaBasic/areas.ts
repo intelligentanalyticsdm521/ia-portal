@@ -19,6 +19,8 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   email: { key: "email", label: "emails and campaigns", section: "email-campaign#troubleshooting-emails-and-campaigns" },
   texting: { key: "texting", label: "texts", section: "spark-basics#troubleshooting-texts" },
   website: { key: "website", label: "your website", section: "arion-basics#troubleshooting-your-website" },
+  // A website post's categories and tags (D-ASK-IDA-POST-CATEGORY-MISROUTE, 17 Nov 2026).
+  posts: { key: "posts", label: "post categories and tags", section: "blog-page#troubleshooting-post-categories-and-tags" },
   payments: { key: "payments", label: "invoices and payments", section: "invoices-getting-paid#troubleshooting-invoices-and-payments" },
   jobs: { key: "jobs", label: "jobs and the schedule", section: "jobs-scheduling#troubleshooting-jobs-the-schedule-and-the-crew-app" },
   bank: { key: "bank", label: "your bank lines", section: "bank-inbox#troubleshooting-bank-lines-not-coming-in" },

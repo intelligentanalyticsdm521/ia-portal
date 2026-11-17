@@ -304,6 +304,15 @@ export const ARGUS_PAGES: PageContentMap = {
         body: "IDA can propose changes to your pages; nothing changes on your website until you press Approve. It is Always by default. Leave it as it is for this practice. Press Next on this tip.",
         placement: "bottom",
       },
+      // 17 Nov 2026 (D-ASK-IDA-POST-CATEGORY-MISROUTE): IDA Advanced changes a post's categories and tags on Allow once.
+      {
+        targetSelector: '[data-rule="website.post_terms"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Change a post's categories and tags",
+        body: "IDA can move a post to another category or change its tags. It is Ask first by default: she shows you the post before and after and waits for Allow once. Undo puts the old ones back. Press Next on this tip.",
+        placement: "bottom",
+      },
       {
         targetSelector: '[data-rule="arion.social_post"]',
         advance: "next",

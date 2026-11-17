@@ -228,7 +228,9 @@ describe("4. the rules the screens keep", () => {
     assert.equal(DEFAULT_MODES["send.invoice_reminder"], "always");
     // 11 Nov 2026 (Settings > IDA): the website proposals' own kind, Always as when they were drafts.
     assert.equal(DEFAULT_MODES["website.edit"], "always");
-    assert.equal(KIND_ORDER.length, 12);
+    // 17 Nov 2026 (D-ASK-IDA-POST-CATEGORY-MISROUTE): a post's categories and tags, Ask first.
+    assert.equal(DEFAULT_MODES["website.post_terms"], "ask");
+    assert.equal(KIND_ORDER.length, 13);
   });
   test("the words: limits, who set it, the buttons, the answered line, Undo until", () => {
     assert.equal(limitWords({ kind: "send.campaign", limit: { maxRecipients: 200 } }), "Up to 200 people");

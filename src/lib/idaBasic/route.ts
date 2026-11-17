@@ -82,6 +82,19 @@ function topicCard(doc: SectionDoc, deps: RouteDeps): HelpCard | null {
 
 const SOCIAL_SECTIONS = new Set(["creative-studio-posts#steps-disconnect-a-social-channel", "creative-studio-posts#steps-reconnect-a-channel-that-expired", "creative-studio-posts#troubleshooting-social-posts"]);
 
+/**
+ * Answers whose job IDA Advanced can do for the owner (D-ASK-IDA-POST-CATEGORY-MISROUTE, Brandon 17 Nov 2026:
+ * "ask if I want IDA to update the category"). IDA Basic never changes a record: it gives the steps, says
+ * IDA Advanced can do it (the How To's own last step) and offers the button to Ask IDA's full page, where
+ * IDA Advanced shows the change on a card and does nothing until the owner presses Allow once
+ * (LUMEN doer: change_post_terms, What IDA may do > ARION > Website).
+ */
+export const ADVANCED_CAN_DO: Readonly<Record<string, string>> = Object.freeze({
+  "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag": "Ask IDA Advanced to change it",
+});
+/** Where IDA Advanced works: a new chat on Ask IDA's full page (help/howto/ask-argus-do-it.ts open). */
+export const ADVANCED_ROUTE = "/app/services/argus_chat?view=new";
+
 /** The cards under an answer: Social Channels first for a channel job, then the topic. */
 function cardsFor(doc: SectionDoc | null, network: string | null, deps: RouteDeps): HelpCard[] {
   const out: HelpCard[] = [];
@@ -114,7 +127,8 @@ export function messageOf(r: BasicResult, question: string, deps: RouteDeps): Me
   switch (r.kind) {
     case "answer": {
       const pages = cardsFor(r.doc, r.network, deps);
-      return { text: r.text, pages, basic: { ...r.meta, state: r.state, network: r.network } } as Message;
+      const can = ADVANCED_CAN_DO[r.doc.id];
+      return { text: r.text, pages, ...(can ? { cta: { label: can, to: ADVANCED_ROUTE } } : {}), basic: { ...r.meta, state: r.state, network: r.network } } as Message;
     }
     case "choose":
       return { text: r.text, suggestions: r.suggestions, basic: { ...r.meta } } as Message;

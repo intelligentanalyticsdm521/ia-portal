@@ -363,6 +363,14 @@
     { "q": "how do I check a webhook went through", "intent": "howto", "expect": "argus-basics#steps-tell-another-system-when-something-happens-webhook" },
     { "q": "how do I stop a webhook", "intent": "howto", "expect": "argus-basics#steps-tell-another-system-when-something-happens-webhook" },
     { "q": "how do I turn an agent job back on", "intent": "howto", "expect": "argus-basics#steps-start-a-stopped-agent-again" },
-    { "q": "where do I see all my google locations", "intent": "howto", "expect": "arion-basics#steps-see-your-google-locations-and-add-a-custom-service" }
+    { "q": "where do I see all my google locations", "intent": "howto", "expect": "arion-basics#steps-see-your-google-locations-and-add-a-custom-service" },
+    { "q": "in website studio for my posts how can I update the October issue 007 so it has the tag The Intelligence Brief instead of newsletter?", "intent": "howto", "expect": "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag" },
+    { "q": "how do I change the category on a website post", "intent": "howto", "expect": "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag" },
+    { "q": "I'm having problems changing a post's category", "intent": "troubleshoot", "expect": "trouble:posts" },
+    { "q": "I have an issue with my newsletter", "intent": "troubleshoot", "expect": "trouble:email" },
+    { "q": "I can't find where to change the category on my post", "intent": "whereis", "expect": "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag" },
+    { "q": "how do I add a tag to a blog post", "intent": "howto", "expect": "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag" },
+    { "q": "the October issue of my newsletter didn't send", "intent": "troubleshoot", "expect": "trouble:email" },
+    { "q": "how can I move this month's issue to a different category on my website", "intent": "howto", "expect": "blog-page#steps-change-add-or-remove-a-post-s-category-or-tag" }
   ]
 }

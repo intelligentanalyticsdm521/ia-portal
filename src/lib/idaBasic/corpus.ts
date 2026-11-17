@@ -15,8 +15,29 @@
 // PURE: no React, no fetch.
 
 import { HELP_TOPICS, pathWords, type HelpTopic, type HowToSection } from "../../help/topics";
-import { conceptsIn, tokens, wordsOf } from "./text";
+import { conceptsIn, normalize, tokens, wordsOf } from "./text";
 import { ACTION_IDS, CONCEPTS, OBJECT_IDS, PRODUCT_IDS } from "./vocab";
+
+/** What a category or a tag is on, when it is a website post's: posts, the blog, the website, a landing page. */
+export const POST_TERM_CONTEXT: ReadonlySet<string> = new Set(["social", "blog", "website", "landing"]);
+/** The same, said in words ("a post's category", "the blog's tags", "issue 7 of the newsletter"). */
+const POST_TERM_WORDS = /\b(posts?|blog|blogs|article|articles|website|site|landing page|issue)\b/;
+/** Things with categories or tags of their own (a contact's tags, a bank line's category, a hashtag on a network). */
+const OWN_TERMS: ReadonlySet<string> = new Set(["contact", "company", "bank", "expense", "tax1099", "lead", "invoice", "quote", "proposal", "job", "worker", "report", "workflow", "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet"]);
+
+/**
+ * "Category" and "tag" are a website post's only when the question is about posts or the website and
+ * names nothing else that has its own (D-ASK-IDA-POST-CATEGORY-MISROUTE, 17 Nov 2026). Otherwise the
+ * words stay plain words and the question is read as before. A section's heading is read the same way,
+ * so "Add a question or a category to a booking page" is about a booking page only.
+ */
+export function postTermsInContext(objects: readonly string[], text = ""): string[] {
+  if (!objects.includes("postterm")) return [...objects];
+  // "a post's category" is one phrase (the post is in it), so the words count as well as the objects.
+  const about = objects.some((o) => POST_TERM_CONTEXT.has(o)) || POST_TERM_WORDS.test(normalize(text));
+  const keep = about && !objects.some((o) => OWN_TERMS.has(o));
+  return keep ? [...objects] : objects.filter((o) => o !== "postterm");
+}
 
 export type SectionKind = "steps" | "trouble" | "about" | "notes";
 
@@ -95,6 +116,7 @@ export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   [/google listing|search results/i, "listings"],
   [/design|picture/i, "studio"],
   [/webhook|integration key/i, "api"],
+  [/categor|\btags?\b/i, "posts"],
   [/social|linkedin|facebook|instagram/i, "social"],
   [/email|campaign|newsletter/i, "email"],
   [/text|sms|phone/i, "texting"],
@@ -122,8 +144,8 @@ export function headingText(t: HelpTopic, s: HowToSection): string {
 function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionDoc, "tf" | "len"> {
   const heading = headingText(t, s);
   const kind = kindOf(heading);
-  const headConcepts = conceptsIn(heading);
-  const titleConcepts = conceptsIn(`${t.title} ${t.short}`);
+  const headConcepts = postTermsInContext(conceptsIn(heading), heading);
+  const titleConcepts = postTermsInContext(conceptsIn(`${t.title} ${t.short}`), `${t.title} ${t.short}`);
   const area = kind === "trouble" ? (TROUBLE_AREA_OF_HEADING.find(([re]) => re.test(heading))?.[1] ?? null) : null;
   return {
     id: `${t.id}#${slug(s.heading)}`,

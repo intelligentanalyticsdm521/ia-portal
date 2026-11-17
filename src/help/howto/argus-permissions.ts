@@ -37,7 +37,7 @@ export const TOPIC: HelpTopic = {
     "what did ida do",
   ],
   minutes: 4,
-  updated: "2026-11-12",
+  updated: "2026-11-17",
   sections: [
     {
       heading: "What it is",
@@ -66,6 +66,7 @@ export const TOPIC: HelpTopic = {
         "Whatever is set, IDA always asks you first before anything to do with users and sign-in, deleting data, paying out of the bank, or plans and billing. Always can't be chosen for those.",
         "Looking at your data to answer is always on and can't change: that is how IDA answers your questions.",
         "Refunds are Coming: IDA doesn't refund anything. You can refund a payment yourself in OLIVER under Invoices.",
+        "Change a post's categories and tags (ARION, Website) is Ask first: IDA shows the post with its categories and tags before and after, and changes nothing until you press Allow once. Undo puts the old ones back. Your website shows the change the next time you publish.",
         "Switch on an agent's job is Ask first, so IDA never switches one on until you allow it. The jobs themselves are on Settings (the gear) → IDA → Agents.",
       ],
     },
