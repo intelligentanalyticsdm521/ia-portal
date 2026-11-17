@@ -307,6 +307,10 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
       if (named.length && more) s *= Math.pow(0.85, Math.min(2, more));
     }
     if (q.products.length && d.products.some((p) => q.products.includes(p))) { s *= 1.15; why.push("product"); }
+    // A FORGE software's How To (HESTIA) is one kind of business's own software: a question that names neither it nor
+    // FORGE fits it a little less than the main products' sections (17 Nov 2026, HESTIA merged onto the 19 Nov line:
+    // "where do I back up my crm settings" landed on HESTIA's People steps, whose heading says client).
+    if (d.software && !q.products.includes("forge") && !/hestia/i.test(q.raw)) { s *= 0.8; why.push("other-software"); }
     // What kind of section the intent wants.
     if (opts.intent === "troubleshoot") s *= d.kind === "trouble" ? 2.2 : 0.7;
     else if (d.kind === "trouble") s *= 0.75;

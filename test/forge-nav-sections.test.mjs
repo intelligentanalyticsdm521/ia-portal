@@ -62,5 +62,6 @@ test("the menu shows only the picked software's sections, with a picker of owned
   assert.match(nav, /const ownedSoftware = productKey === "forge" \? FORGE_SOFTWARE\.filter\(\(sw\) => ownedProducts\.has\(sw\.serviceKey\)\)/);
   // 11 Nov 2026: Integrations and Webhook connections moved from FORGE to ARGUS > Connections.
   assert.doesNotMatch(nav, /sectionId: "forge_line_integrations"/);
-  assert.match(nav, /\{ key: "forge_integrations", label: "Integrations", route: "\/app\/services\/forge_integrations" \}/);
+  // 17 Nov 2026 (review/1117): the row also lights up on ARGUS > Payroll (activeRoutes), so it may carry more fields.
+  assert.match(nav, /\{ key: "forge_integrations", label: "Integrations", route: "\/app\/services\/forge_integrations"[ ,}]/);
 });

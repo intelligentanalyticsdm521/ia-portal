@@ -62,6 +62,8 @@ export interface SectionDoc {
   headObjects: string[];
   /** A product's overview How To ("SPARK basics"): its sections point the way, the topic How Tos hold the steps. */
   overview: boolean;
+  /** A FORGE software's own How To (help group "forge": HESTIA), not one of the main products'. */
+  software: boolean;
   products: string[];
   /** The troubleshooting area, for a "Troubleshooting: ..." section. */
   area: string | null;
@@ -164,6 +166,7 @@ function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionD
     actions: headConcepts.filter((c) => ACTION_IDS.has(c)),
     headObjects: headConcepts.filter((c) => OBJECT_IDS.has(c)),
     overview: /-basics$|^find-your-way-around$/.test(t.id),
+    software: t.group === "forge",
     // A section names its object in its heading; the topic's title only when the heading names none.
     objects: (() => { const h = headConcepts.filter((c) => OBJECT_IDS.has(c)); return h.length ? h : titleConcepts.filter((c) => OBJECT_IDS.has(c)); })(),
     products: [...new Set([...headConcepts, ...titleConcepts, ...conceptsIn(t.path.join(" "))].filter((c) => PRODUCT_IDS.has(c)))],
