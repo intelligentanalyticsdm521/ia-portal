@@ -30,6 +30,8 @@ export const AREAS: Readonly<Record<string, TroubleArea>> = Object.freeze({
   account: { key: "account", label: "your plan and billing", section: "choose-your-plans#troubleshooting-your-plan-and-billing" },
   connections: { key: "connections", label: "connected accounts", section: "find-your-way-around#get-help-open-a-support-ticket" },
   ida: { key: "ida", label: "Ask IDA", section: "ask-ida#troubleshooting-when-ida-s-answer-did-not-fix-it" },
+  // A client's Consulting (approved client mockup, 17 Nov 2026): approving, requests, files, forms, access.
+  consulting: { key: "consulting", label: "your consulting work", section: "consulting-approve#troubleshooting-i-m-having-problems-approving-consulting-work" },
   general: { key: "general", label: "the platform", section: "find-your-way-around#get-help-open-a-support-ticket" },
 });
 

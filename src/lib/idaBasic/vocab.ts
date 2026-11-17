@@ -100,6 +100,9 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "review", kind: "object", area: "website", label: "reviews", words: ["review", "reviews", "rating", "ratings", "reputation"] },
   { id: "password", kind: "object", area: "signin", label: "signing in", words: ["password", "sign in", "signin", "log in", "login", "logging in", "signing in", "two factor", "2fa", "verification code", "locked out"] },
   { id: "notification", kind: "object", area: "account", label: "notifications", words: ["notification", "notifications", "alerts", "push", "phone alerts", "app notifications"] },
+  // A client's Consulting (17 Nov 2026, the approved client mockup): the work an agency does for them. Before
+  // "project" (Ask IDA's chat projects), so "my consulting project" troubles are consulting's.
+  { id: "consulting", kind: "object", area: "consulting", label: "your consulting work", words: ["consulting", "my agency", "service request", "service requests", "deliverable", "deliverables", "intake form", "questionnaire", "change request", "managed consulting"] },
   { id: "project", kind: "object", area: "ida", label: "projects", words: ["project", "projects", "chat folder", "folder for chats"] },
   { id: "ticket", kind: "object", area: "general", label: "a support ticket", words: ["support ticket", "ticket", "support", "help desk", "talk to someone", "talk to a person", "contact support", "customer service"] },
   { id: "data", kind: "object", area: "account", label: "your data", words: ["my data", "all my data", "data export", "data", "information", "copy of my data", "everything i have"] },
@@ -160,5 +163,5 @@ export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
   "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "gbp", "bank", "stripe", "quickbooks", "tax1099",
   "team", "invoice", "proposal", "quote", "payout", "payment", "worker", "job", "booking", "campaign", "sender", "textmsg", "lead", "workflow", "report",
   "comments", "blog", "landing", "header", "brandkit", "website", "review", "logo", "password", "notification", "app", "idaperm", "businessgroup", "plan", "account", "social", "google",
-  "expense", "company", "contact", "ticket", "project", "chat", "data",
+  "expense", "company", "contact", "ticket", "consulting", "project", "chat", "data",
 ]);

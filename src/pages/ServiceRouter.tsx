@@ -10,7 +10,8 @@ import { agentPageRedirect } from '../lib/agentNav';
 import { ARGUS_AI_KEY } from '../lib/askArgus';
 import { ARGUS_SETTINGS_KEY, ARGUS_SETTINGS_OLD_KEY, ARGUS_SETTINGS_ROUTE } from '../lib/argusSettings';
 import { useIsFounder } from '../hooks/useIsFounder';
-import { LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
+import { CONSULTING_CLIENT_V2, LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
+import { clientConsultingRedirect } from '../lib/consultingClient';
 import { useLeadgenAccess } from '../hooks/useLeadgenAccess';
 import { productOfServiceKey } from '../config/productTheme';
 import { ProductGate } from '../components/ProductGate';
@@ -1129,20 +1130,20 @@ function ServiceRouterInner() {
       // client entry point (FeatureLocked link, old bookmarks, stale nav)
       // now lands on the real client surface at /app/consulting/*.
       case 'consulting_overview':
-        if (!effectiveIsFounder) return <Navigate to="/app/consulting/projects" replace />;
+        if (!effectiveIsFounder) return <Navigate to={clientConsultingRedirect('consulting_overview', CONSULTING_CLIENT_V2)} replace />;
         consultingPage = <ConsultingWorkOverviewPage />;
         break;
       case 'consulting_deliverables':
-        if (!effectiveIsFounder) return <Navigate to="/app/consulting/deliverables" replace />;
+        if (!effectiveIsFounder) return <Navigate to={clientConsultingRedirect('consulting_deliverables', CONSULTING_CLIENT_V2)} replace />;
         consultingPage = <ConsultingDeliverablesPage />;
         break;
       case 'consulting_calendar':
-        if (!effectiveIsFounder) return <Navigate to="/app/consulting/projects" replace />;
+        if (!effectiveIsFounder) return <Navigate to={clientConsultingRedirect('consulting_calendar', CONSULTING_CLIENT_V2)} replace />;
         consultingPage = <ConsultingCalendarPage />;
         break;
       // Founder-only utility surfaces (still accessible by URL)
       case 'consulting_access_log':
-        if (!effectiveIsFounder) return <Navigate to="/app/consulting/projects" replace />;
+        if (!effectiveIsFounder) return <Navigate to={clientConsultingRedirect('consulting_access_log', CONSULTING_CLIENT_V2)} replace />;
         consultingPage = <ConsultingAccessLogPage />;
         break;
       // Legacy "Build Your X" per-engagement task/deliverable pages —

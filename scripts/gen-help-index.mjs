@@ -145,6 +145,15 @@ export function menuTree() {
     }
     tree[root] = kids;
   }
+  // A client's Consulting menu (AppShell builds it from src/lib/consultingClient.ts:
+  // Home, Requests, Projects, Files, Access with the 17 Nov 2026 redesign on;
+  // Service Requests, Deliverables, Projects with it off). Its rows sit under the
+  // same rail button as the agency's, so "Consulting → Files" is a real path.
+  const consultingRoot = rail.consulting?.label || "Consulting";
+  if (tree[consultingRoot]) {
+    const clientRows = [...read("src/lib/consultingClient.ts").matchAll(/\{ key: "client_consulting_[a-z_]+", label: "([^"]+)"/g)].map((m) => m[1]);
+    for (const label of clientRows) if (!tree[consultingRoot].some((k) => k.label === label)) tree[consultingRoot].push({ label });
+  }
   tree.Home = [];
   // A rail entry with no menu of its own is a root too (Ask IDA, 11 Nov 2026: the full chat page).
   for (const r of Object.values(rail)) if (!(r.label in tree) && r.label !== "Home") tree[r.label] = [];

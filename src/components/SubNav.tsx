@@ -55,6 +55,12 @@ export interface SubNavItem extends VisibilityRules {
   /** The role whose Needs you count shows beside the row (ARGUS → Agents). */
   needRole?: string;
   /**
+   * A plain number beside the row, read by the menu's owner (the client's
+   * Consulting menu: Home's Needs you, open Requests, open Projects; approved
+   * client mockup 17 Nov 2026). Nothing shows for 0 or no number.
+   */
+  count?: number;
+  /**
    * The Needs you count of every role, added up, beside the row (Settings > IDA > Agents, 12 Nov
    * 2026: the jobs left the menu; "one total on the Agents row; each job shows its own").
    */
@@ -1814,6 +1820,15 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
                             className="ml-auto flex-shrink-0 rounded-full bg-amber-400/90 px-1.5 text-[10px] font-bold text-[#0B1C24]"
                           >
                             {needsTotal(needCounts, ROLE_NAV.map((r) => r.role))}
+                          </span>
+                        )}
+                        {(item.count || 0) > 0 && !item.locked && (
+                          <span
+                            data-row-count={item.key}
+                            aria-label={`${item.count}`}
+                            className="ml-auto flex-shrink-0 text-[11px] font-semibold opacity-70"
+                          >
+                            {item.count}
                           </span>
                         )}
                         {item.needRole && !item.locked && (needCounts[item.needRole] || 0) > 0 && (

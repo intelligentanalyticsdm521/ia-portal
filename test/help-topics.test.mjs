@@ -34,6 +34,8 @@ const SCOPE_TOPICS = [
   "find-your-way-around", "business-profile-brand-kit", "team-roles-agency", "what-reaches-your-phone", "install-the-app", "choose-your-plans" /* 16 Nov 2026: the pricing page */, "plan-limits" /* 16 Nov 2026: 3.9 plan limit screens */,
   // 11 Nov 2026: business groups, phase 1 (the business picker and the group bill).
   "business-group", "group-bill",
+  // 17 Nov 2026: a client's Consulting, the approved client mockup's seven topics (CONSULTING_CLIENT_V2 is on in the test runner).
+  "consulting-home", "consulting-requests", "consulting-approve", "consulting-projects", "consulting-files", "consulting-forms", "consulting-access",
   // 11 Nov 2026: Ask IDA's group (the approved Ask IDA chat): ask-ida took in ask-argus-projects; ask-argus-do-it moved in.
   "ask-ida", "ask-argus-do-it",
   "spark-basics", "contacts-companies", "group-contacts" /* 11 Nov 2026: business groups phase 2 */, "set-up-lead-gen", "first-lead-run", "website-chat" /* 15 Nov 2026: Ask your business, Phase 1 */, "email-campaign", "newsletter-studio", "landing-page-studio", "pipeline-deals", "sales-addon", "property-maps",

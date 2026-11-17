@@ -195,7 +195,10 @@ describe("3. How To: every walkthrough and section has its own page, in the walk
     assert.deepEqual(placed.map(([id]) => id).sort(), HELP_TOPICS.map((t) => t.id).sort(), "each once");
     for (const [id, group] of placed) {
       const t = HELP_TOPICS.find((x) => x.id === id);
-      if (RAIL.includes(t.path[0])) assert.equal(group, t.path[0], id);
+      // A topic that names a walkthrough's own section sits there (help/helpTree.ts placeHowTo):
+      // a client's Consulting How Tos (17 Nov 2026) sit in Settings > Your consulting, with their Tour.
+      if (t.section) assert.ok(TREE.some((g) => g.label === group && g.sections.some((s) => s.label === t.section && s.howTos.some((h) => h.id === id))), id);
+      else if (RAIL.includes(t.path[0])) assert.equal(group, t.path[0], id);
     }
     const where = (id) => TREE.flatMap((g) => g.sections.filter((s) => s.howTos.some((t) => t.id === id)).map((s) => `${g.label} > ${s.label}`))[0];
     assert.equal(where("set-up-lead-gen"), "CRM & Marketing > Create your cold email sender");

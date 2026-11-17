@@ -88,6 +88,9 @@ import { TOPIC as askArgusDoIt } from "./howto/ask-argus-do-it";
 import { TOPIC as argusPermissions } from "./howto/argus-permissions";
 // 13 Nov 2026 (Brandon): how IDA's models use a business's data, and the opt-out row (Settings > IDA > How IDA works for you since 14 Nov).
 import { TOPIC as howIdaLearns } from "./howto/how-ida-learns";
+// 17 Nov 2026: a client's Consulting, the seven topics of the approved client mockup (on with CONSULTING_CLIENT_V2).
+import { CONSULTING_CLIENT_TOPICS } from "./howto/consulting-client";
+import { CONSULTING_CLIENT_V2 } from "../config/featureFlags";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
 import { TOPIC as readingInsights } from "./howto/reading-insights";
 
@@ -96,6 +99,7 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency, whatReachesYourPhone, installTheApp, chooseYourPlans, planLimits, businessGroup, groupBill,
+  ...(CONSULTING_CLIENT_V2 ? CONSULTING_CLIENT_TOPICS : []),
   askIda, askArgusDoIt,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,

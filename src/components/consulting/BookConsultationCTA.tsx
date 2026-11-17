@@ -33,13 +33,13 @@ export function BookConsultationCTA({ variant = "compact", bookUrl }: Props) {
               <Calendar className="w-7 h-7 text-slate-700" />
             </div>
             <h1 className="text-2xl font-bold text-slate-900 mb-2">
-              Book a consultation to unlock consulting
+              Book a discovery call to unlock consulting
             </h1>
             <p className="text-sm text-slate-600 mb-8 leading-relaxed">
               Our consulting workspace: Service Requests, Projects, and
               Deliverables: becomes available once you have an active Build
               Your Brand subscription or an open project with our team. Book
-              a free consultation to talk through what you need.
+              a discovery call to talk through what you need.
             </p>
             <a
               href={href}
@@ -47,7 +47,7 @@ export function BookConsultationCTA({ variant = "compact", bookUrl }: Props) {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 transition-colors"
             >
-              Book my consultation
+              Book my discovery call
               <ExternalLink className="w-4 h-4" />
             </a>
           </div>
@@ -66,7 +66,7 @@ export function BookConsultationCTA({ variant = "compact", bookUrl }: Props) {
           Need more consulting support?
         </div>
         <div className="text-xs text-slate-600 mt-0.5">
-          Book a free consultation to start a new project or add Build Your
+          Book a discovery call to start a new project or add Build Your
           Brand to your account.
         </div>
       </div>
@@ -76,7 +76,7 @@ export function BookConsultationCTA({ variant = "compact", bookUrl }: Props) {
         rel="noopener noreferrer"
         className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition-colors flex-shrink-0"
       >
-        Book consultation
+        Book a discovery call
         <ExternalLink className="w-3.5 h-3.5" />
       </a>
     </div>

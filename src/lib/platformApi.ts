@@ -600,6 +600,8 @@ export interface ConsultingClient {
 }
 export interface ConsultingAccessEntry {
   user_email: string | null;
+  /** The person's name from core.users (platform-api, 17 Nov 2026); null for an unknown email. */
+  user_name?: string | null;
   action: string;
   summary: string | null;
   metadata_json: string | null;
@@ -636,7 +638,7 @@ export function getConsultingClients(params: {
 
 export function getConsultingManaged(params: {
   baseUrl: string; bearerToken: string; tenantId: string;
-}): Promise<{ managed: boolean; activeGrants: number }> {
+}): Promise<{ managed: boolean; activeGrants: number; people?: Array<{ name: string | null }> }> {
   return consultingGet({ ...params, path: '/consulting/managed' });
 }
 

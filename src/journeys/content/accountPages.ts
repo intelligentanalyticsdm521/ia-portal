@@ -8,6 +8,8 @@
 // Each id is "settings.<help index id>" (src/help/helpTerms.ts EXTRA_PAGES
 // names the same id as its tourStep). Plain words, American spelling.
 import type { JourneyStep } from "../types";
+import { CONSULTING_CLIENT_V2 } from "../../config/featureFlags";
+import { CONSULTING_CLIENT_V1_STEPS, CONSULTING_CLIENT_V2_STEPS } from "./consultingClientPages";
 
 const step = (id: string, label: string, route: string, title: string, body: string, sectionLabel = "Your account", doIt?: JourneyStep["doIt"]): JourneyStep => ({
   id: `settings.${id}`, label, sectionLabel, route, keywords: [label.toLowerCase()],
@@ -357,7 +359,7 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   GROUP_CONTACT_OVERLAP_STEP,
   step("team_access", "Team access", "/app/team-access", "Team access: who sees which product", "Which products each person on your team can open."),
   ADD_WEBSITE_STEP,
-  step("consulting_client_projects", "Your projects", "/app/consulting/projects", "Your projects: the work we are doing for you", "Each project with its milestones and what is next.", "Consulting"),
-  step("consulting_client_deliverables", "Your deliverables", "/app/consulting/deliverables", "Your deliverables", "Everything we delivered: logos, copy, designs and documents, to review and download.", "Consulting"),
-  step("consulting_client_requests", "Your requests", "/app/consulting/requests", "Your requests", "Ask us for work and follow each request.", "Consulting"),
+  // A client's Consulting (17 Nov 2026): the redesign's seven topics with the switch on,
+  // the old three stops with it off (journeys/content/consultingClientPages.ts).
+  ...(CONSULTING_CLIENT_V2 ? CONSULTING_CLIENT_V2_STEPS : CONSULTING_CLIENT_V1_STEPS),
 ];
