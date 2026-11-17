@@ -42,7 +42,7 @@ export const TOPIC: HelpTopic = {
       heading: "What it is",
       text: [
         `The ${P} is the fifth piece of IDA's series. Each product writes its own strategy and report: the ${MANAGER_NAMES.arion.plan} (run by the ${MANAGER_NAMES.arion.name}), the ${MANAGER_NAMES.spark.plan} (the ${MANAGER_NAMES.spark.name}), the ${MANAGER_NAMES.oliver.plan} (the ${MANAGER_NAMES.oliver.name}) and the ${MANAGER_NAMES.stella.plan} (the ${MANAGER_NAMES.stella.name}). Your ${BM} reads all four and writes one plan for the whole business.`,
-        "The reports never disagree. Every finding gets one verdict (Doing well, Watch or Focus here), set once she has read all four, and every page shows that same verdict. A product page may say a number went up or down; that is a fact. Whether it is good for the business is the shared verdict, and when looking downstream changed it, her note sits under the finding.",
+        "The reports never disagree. Every finding gets one verdict (On track, Keep an eye on or Needs attention), set once she has read all four, and every page shows that same verdict. Watch and Focus are your own focus setting, never a verdict. A product page may say a number went up or down; that is a fact. Whether it is good for the business is the shared verdict, and when looking downstream changed it, her note sits under the finding.",
         "All five reports come from one run, once a month. Run again writes all five again from one set of numbers.",
       ],
     },
@@ -54,7 +54,7 @@ export const TOPIC: HelpTopic = {
         "Pick the plan's Year at the top. Your focus beside it lists the strategies on Focus; Change takes you to Your focus.",
         "Read Where the business stands: her summary of the year, then the cards (revenue, profit after everything, what you earn for every hour of all the work).",
         "Read What each kind of job really earns. Click a kind of job to open its money from revenue to profit, its hours by kind, its quotes won and what is missing; Back to the plan returns.",
-        "Read The four strategies: each one's status (On track, Watch or Focus here), its manager, your focus, its quarter and Open the strategy.",
+        "Read The four strategies: each one's status (On track, Keep an eye on or Needs attention), its manager, your focus, its quarter and Open the strategy.",
         "Read What IDA found, one verdict each, with her downstream notes under the findings she changed.",
       ],
     },
@@ -98,6 +98,10 @@ export const TOPIC: HelpTopic = {
       asks: ["set my focus", "focus watch off", "what does watch mean", "why is off grayed out"],
       steps: [
         "Under Your focus, pick Focus, Watch or Off for each strategy. IDA never picks it for you.",
+        "On a Business plan, when you pick Focus for a strategy whose manager is switched off, IDA offers to switch it on, because Focus includes that manager's weekly work. Press Switch the manager on (it starts on Ask me first) or Not now. Nothing is switched unless you press it, and your focus is saved either way.",
+        "IDA comments on an expense account only when it is 5% or more of your spending for the quarter. Smaller accounts get no verdict and no comment; their numbers are on your Financial Strategy's Report under Detailed report.",
+        "On a Business plan, when you pick Focus for a strategy whose manager is switched off, IDA offers to switch it on, because Focus includes that manager's weekly work. Press Switch the manager on (it starts on Ask me first) or Not now. Nothing is switched unless you press it, and your focus is saved either way.",
+        "IDA comments on an expense account only when it is 5% or more of your spending for the quarter. Smaller accounts get no verdict and no comment; their numbers are on your Financial Strategy's Report under Detailed report.",
         "Focus: the full strategy, the manager's weekly work, and changes proposed.",
         "Watch: the report only. The numbers are read and the verdicts shown, with no weekly work and no changes proposed.",
         "Off is only offered for a product your business does not have.",

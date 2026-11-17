@@ -24,16 +24,18 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { useProductAccess } from "../../hooks/useProductAccess";
+import { useJobWriter } from "../../hooks/useTeam";
+import { agentRoute } from "../../lib/team";
 import { openAskArgus } from "../../lib/askArgusOpen";
 import { ULTRA_UPGRADE_ROUTE, money, profitState, rankingRows, barWidth, numOrDash, daysOrDash, sureLine, type ProfitPayload, type ProfitSettings } from "../../lib/profitPlan";
 import { MANAGER_NAMES } from "../../lib/managerNames";
 import { Counted, JobsWithoutService, OneType } from "../stella/ProfitPlanPage";
 import {
-  BP_TABS, BP_WORDS, FOCUS_CHOICES, FOCUS_WORDS, PIECE_COLOR, PIECE_LABEL, STATUS_WORDS, STEP_SKIP_REASONS,
+  BP_TABS, BP_WORDS, FOCUS_CHOICES, FOCUS_WORDS, OFFER_WORDS, PIECE_COLOR, PIECE_LABEL, SMALL_WORDS, smallRuleShort, STATUS_WORDS, STEP_SKIP_REASONS, offerPatch, smallAccountRows,
   approveBusinessPlan, bpTabFrom, decideStep, decideUpdate, decisionLine, defaultPlanYear, focusMeaning, focusSummary, getBusinessPlan,
   movementLine, noteWho, notReadWords, planStamp, planYears, refusalWords, runBusinessPlan, setPieceFocus, statusTone, stepButtons, stepChangeStarter,
   stepPill, strategyLine, strategyMeta, updateChangeStarter, verdictPill, verdictTone, waitingUpdates, whoName, worthWords,
-  type BusinessPlanPage, type Finding, type Focus, type Piece, type PlanApi, type PlanDecision, type PlanStep, type PlatformUpdate, type Strategy,
+  type BusinessPlanPage, type Finding, type Focus, type ManagerOffer, type Piece, type SmallAccounts, type PlanApi, type PlanDecision, type PlanStep, type PlatformUpdate, type Strategy,
 } from "../../lib/businessPlan";
 
 const INK = "#0B1020";
@@ -104,6 +106,24 @@ export function StrategicBusinessPlanPage({ chat, onAsk }: StrategicBusinessPlan
   const [notNow, setNotNow] = useState(false);
   const [profit, setProfit] = useState<ProfitPayload | null>(null);
   const { isLockedOnRail } = useProductAccess();
+  // Choosing Focus while that manager is off: LUMEN's offer to switch it on (17 Nov 2026, item 6). It asks; only
+  // the owner's click switches it, through the role's own write (the same one Settings > IDA > Agents uses).
+  const [offer, setOffer] = useState<ManagerOffer | null>(null);
+  const [offerRefusal, setOfferRefusal] = useState<string | null>(null);
+  const writer = useJobWriter();
+  const pickFocus = async (s: Strategy, f: Focus) => {
+    setOfferRefusal(null);
+    await doing(`focus:${s.piece}`, async () => {
+      const r = await setPieceFocus(lumen, s.piece, f);
+      setOffer(f === "focus" ? r.managerOffer ?? null : null);
+    }, `${s.strategyName}: ${FOCUS_WORDS[f]}.`);
+  };
+  const switchManagerOn = async () => {
+    if (!offer) return;
+    const out = await writer.write({ job_key: offer.role, display_name: offer.managerName, enabled: false, mode: "review" }, offerPatch());
+    if (out.ok) { setNotice(OFFER_WORDS.switched(offer.managerName)); setOffer(null); setOfferRefusal(null); }
+    else setOfferRefusal(out.words);
+  };
 
   const ask = useCallback((text: string) => { if (onAsk) onAsk(text); else openAskArgus({ newChat: true, message: text }); }, [onAsk]);
   const year = yearParam || page?.plan?.year || defaultPlanYear();
@@ -199,13 +219,16 @@ export function StrategicBusinessPlanPage({ chat, onAsk }: StrategicBusinessPlan
                   onChange={(s) => ask(stepChangeStarter(s))} />
                 <StrategiesBox strategies={page.strategies} findings={page.findings} />
                 <FindingsBox findings={page.findings} />
+                <SmallAccounts small={page.smallAccounts ?? null} ruleOnly />
                 <UpdatesBox updates={page.updates} busy={busy}
                   onDecide={(u, body) => void doing(`update:${u.id}`, () => decideUpdate(lumen, u.id, body))}
                   onChange={(u) => ask(updateChangeStarter(u))} />
               </>
             )}
             <FocusBox strategies={page.strategies} busy={busy} hasNot={(p) => isLockedOnRail(p) === true}
-              onPick={(s, f) => void doing(`focus:${s.piece}`, () => setPieceFocus(lumen, s.piece, f), `${s.strategyName}: ${FOCUS_WORDS[f]}.`)} />
+              onPick={(s, f) => void pickFocus(s, f)} />
+            <ManagerOfferBox offer={offer} busy={!!offer && writer.busy === offer.role} refusal={offerRefusal} onYes={() => void switchManagerOn()}
+              onNo={() => { if (offer) setNotice(OFFER_WORDS.kept(offer.managerName)); setOffer(null); setOfferRefusal(null); }} />
             {(page.notRead || []).length > 0 && <p className="m-0 text-[12px]" style={{ color: MUTED }} data-sbp-not-read><b>{BP_WORDS.notRead}:</b> {notReadWords(page.notRead)}</p>}
             {plan && (
               <div className="flex flex-wrap items-center gap-2" data-tour="sbp-run-again">
@@ -441,6 +464,64 @@ export function FindingCard({ f, showPiece }: { f: Finding; showPiece?: boolean 
           <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: UVT }}>{noteWho(f)}</span>
           <span style={{ color: INK }}>{f.downstreamNote}</span>
         </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The small-account rule (Brandon, 17 Nov 2026, approvals item 4): the rule in one plain line, and the detailed report:
+ * the expense accounts under 5% of spending with their numbers. Nothing is said about them: no verdict, no praise, no
+ * recommendation, no arrow. `ruleOnly` (the plan page) shows the line and where the list is.
+ */
+export function SmallAccounts({ small, ruleOnly }: { small: SmallAccounts | null; ruleOnly?: boolean }) {
+  if (!small || !small.rule) return null;
+  const rows = smallAccountRows(small);
+  return (
+    <div className="flex flex-col gap-1.5" data-small>
+      <p className="m-0 text-[12px]" style={{ color: MUTED }} data-small-rule>{ruleOnly ? smallRuleShort(small) : small.rule}</p>
+      {!ruleOnly && rows.length > 0 && (
+        <details className="rounded-lg border bg-white px-3 py-2" style={{ borderColor: LINE }} data-small-accounts>
+          <summary className="cursor-pointer text-[12.5px] font-semibold" style={{ color: INK }}>{SMALL_WORDS.open(rows.length)}</summary>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full text-[12.5px]">
+              <thead><tr className="text-left text-[11px] uppercase tracking-wide" style={{ color: MUTED }}>
+                <th className="py-1 pr-2">{SMALL_WORDS.account}</th><th className="py-1 pr-2 text-right">{small.period}</th><th className="py-1 pr-2 text-right">{small.before}</th><th className="py-1 text-right">{SMALL_WORDS.budget}</th>
+              </tr></thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.key} className="border-t" style={{ borderColor: LINE }} data-small-account={r.key}>
+                    <td className="py-1 pr-2">{r.name}</td><td className="py-1 pr-2 text-right">{r.amount}</td><td className="py-1 pr-2 text-right">{r.before}</td><td className="py-1 text-right">{r.budget}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Focus chosen while that strategy's manager is switched off (17 Nov 2026, item 6): the server's offer, as a question
+ * with two buttons. Nothing is switched until the owner presses yes. No offer (other plans, or already on): nothing.
+ */
+export function ManagerOfferBox({ offer, busy, refusal, onYes, onNo }: { offer: ManagerOffer | null; busy: boolean; refusal: string | null; onYes: () => void; onNo: () => void }) {
+  if (!offer) return null;
+  return (
+    <div role="group" aria-label={offer.yes} className="flex flex-col gap-2 rounded-xl border px-3.5 py-3" style={{ borderColor: UV, background: TINT }} data-manager-offer={offer.piece}>
+      <p className="m-0 text-[13px]" style={{ color: INK }}>{offer.words}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Btn primary disabled={busy} onClick={onYes} data={{ "data-offer-yes": "" }}>{offer.yes}</Btn>
+        <Btn disabled={busy} onClick={onNo} data={{ "data-offer-no": "" }}>{offer.no}</Btn>
+      </div>
+      {refusal && (
+        // The switch's own answer, as it is (a manager first needs the day and time the owner picks on its page:
+        // IDA never picks them), with the way there. Not an error: nothing was switched and the focus is saved.
+        <p className="m-0 text-[12.5px]" style={{ color: INK }} role="status" data-offer-refusal>
+          {refusal} <Link to={agentRoute(offer.piece, null, offer.role)} className="font-semibold underline" style={{ color: UVT }} data-offer-open-agents>{OFFER_WORDS.openAgents(offer.managerName)}</Link>
+        </p>
       )}
     </div>
   );

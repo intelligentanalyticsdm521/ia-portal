@@ -47,7 +47,7 @@ export const TOPIC: HelpTopic = {
         `Open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. It opens on Report; What your jobs earn is under the findings.`,
         "Read What IDA found: the kinds of job that earn the most and the least for every hour of work. Show the math for opens the one that earns least; See the plan opens your Strategic Business Plan on Ask IDA.",
         "Read the four cards: Money collected, Profit after everything, Hours of work, all in, and Profit per hour of work.",
-        "Read Which jobs pay best for the work they take. Each row is a kind of job, ranked by Profit per hour of work, with its Jobs, Profit per job, Work per job, Calls and emails per job won and Margin after everything. A gray row says Too few to judge.",
+        "Read Which jobs pay best for the work they take. Each row is a kind of job, ranked by Profit per hour of work, with its Jobs, Profit per job, Work per job, Calls and emails per job won and Margin after everything. A gray row says Too few to judge. Jobs with no service are left out of the ranking; How sure IDA is says how many there are.",
         "Click a kind of job to open One job type. Pick another from Kind of job at the top; Back to the report returns.",
         "On One job type read the six cards, then Where the money goes (from Money collected down to Profit), Where the hours go (crew, driving, selling, office, return visits) and What the numbers are made of. The line under Where the money goes says what the Service profitability card (Invoicing & Administration, OLIVER's Insights) says today for the same service, and that it counts crew pay at the hourly rate only, so you can see why the two differ.",
         "Read How sure IDA is at the bottom of What your jobs earn: where each finished job's crew hours came from, how much drive time was recorded, and how many jobs have no service set.",
@@ -106,10 +106,10 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Troubleshooting: A job type shows Not set",
-      asks: ["a job type shows not set", "jobs have no service set", "pick a service for each job"],
+      heading: "Troubleshooting: Some jobs have no service set",
+      asks: ["a job type shows not set", "jobs have no service set", "pick a service for each job", "jobs are missing from the ranking"],
       steps: [
-        "Not set holds the finished jobs that have no service picked, so IDA cannot say what kind of job they are.",
+        "Finished jobs with no service picked are left out of the ranking, because IDA cannot say what kind of job they are. How sure IDA is says how many there are.",
         `Open Ledger & Reporting → Insights → ${MANAGER_NAMES.stella.plan}. In How sure IDA is, press pick one for each.`,
         "Pick a service for each job in the list, one pick each. Nothing else on the job changes. Press Done when you are finished.",
       ],

@@ -116,8 +116,9 @@ export const MANAGER_WORDS = Object.freeze({
   // The Strategic Business Plan (approved 17 Nov 2026): the Report's stamp, Run again, and where the Strategy's "how" lives.
   openPlan: "Open the plan",
   runAgain: "Run again runs all five",
-  doingWell: "Doing well",
-  focusHere: "Focus here",
+  // The Report's two columns, in the verdict words of 17 Nov 2026 (lib/businessPlan.ts VERDICT_WORDS; pinned by test).
+  doingWell: "On track",
+  focusHere: "Needs attention, or keep an eye on",
   reportEmpty: "No findings for this quarter yet. They are written at the next run of your Strategic Business Plan.",
   howWorks: (m: ManagerDef) => `How the manager works (voice, rules, never-list, approvals, rhythm) stays in its Playbook: Settings > IDA > Agents > ${m.name} > Playbook.`,
   weeksOf: (label: string) => `Weeks of ${label}`,
