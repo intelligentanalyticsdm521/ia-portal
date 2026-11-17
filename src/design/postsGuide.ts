@@ -47,7 +47,7 @@ export interface FeatureInfo {
 export const FEATURE_INFO: Readonly<Record<Feature, FeatureInfo>> = {
   hero: { name: "Heading band", what: "A wide band at the top with your heading, a line under it and a button.", onKey: "show_hero" },
   featured: { name: "Featured post", what: "One post shown big above the rest.", onKey: "show_featured" },
-  filter: { name: "Filter bar", what: "Tabs for your categories, so readers jump to what they want.", onKey: "filter_bar" },
+  filter: { name: "Filter bar", what: "Tabs for your categories, so readers jump to what they want: on your website each tab opens every post in that topic, page by page.", onKey: "filter_bar" },
   cards: { name: "Post cards", what: "What each post's card shows, and how many sit in a row.", onKey: null },
   pagination: { name: "Page numbers", what: "How readers get to older posts: page numbers or a Load more button.", onKey: null },
   subscribe: { name: "Subscribe bar", what: "A sign-up box. Sign-ups go to your SPARK contacts on the list you pick.", onKey: "show_subscribe" },

@@ -176,6 +176,9 @@
     { "q": "End one product (cancel a subscription)", "intent": "account", "expect": "choose-your-plans#steps-end-one-product-cancel-a-subscription" },
     { "q": "IDA's answer didn't help, now what", "intent": "troubleshoot", "expect": "trouble:ida" },
     { "q": "how do I make a proposal by asking IDA", "intent": "howto", "expect": "quotes-proposals#make-a-proposal-by-asking-ida" },
-    { "q": "how do I start a project in ask ida", "intent": "howto", "expect": "ask-ida#steps-projects" }
+    { "q": "how do I start a project in ask ida", "intent": "howto", "expect": "ask-ida#steps-projects" },
+    { "q": "why does my blog filter only show a few posts", "intent": "troubleshoot", "expect": "trouble:filterbar" },
+    { "q": "I'm having problems with my category tabs", "intent": "troubleshoot", "expect": "trouble:filterbar" },
+    { "q": "how do I turn on the filter bar on my blog", "intent": "howto", "expect": "blog-page#filter-bar-your-posts-by-topic" }
   ]
 }

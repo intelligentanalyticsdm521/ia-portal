@@ -5,6 +5,8 @@ import type { HelpTopic } from "./types";
 // src/design/postsGuide.ts (Set up with IDA: Basics, Look, Features, Review), src/design/ui/DesignBuilder.tsx
 // (Set up with IDA | All settings on a selected Posts widget) and src/design/widgets/posts.ts (the 13 looks
 // and the 14 panels). Approved mockups MOCKUP_POSTS_LANDING_FLOW_2026-11-11 and MOCKUP_BLOG_PAGE_GUIDED_2026-11-12.
+// The filter bar's topic pages (D-POSTS-FILTER-TABS-PAGE-ONLY, 17 Nov 2026) read from src/arion/sites/postPages.ts
+// (Listing) and the Filter bar and Pagination panels in src/design/widgets/posts.ts.
 export const TOPIC: HelpTopic = {
   id: "blog-page",
   group: "arion",
@@ -32,7 +34,7 @@ export const TOPIC: HelpTopic = {
     "set up with ida",
   ],
   minutes: 7,
-  updated: "2026-11-12",
+  updated: "2026-11-17",
   sections: [
     {
       heading: "What your blog page is",
@@ -73,6 +75,26 @@ export const TOPIC: HelpTopic = {
         "The Stats strip counts its numbers when you publish (posts, posts this month, topics, days publishing). A number that is not counted yet, like subscribers or views, is left out; it is never made up.",
         "Posts per page sets how many show on the blog page; page 2 and on are made for you at publish, in the same look. Load more shows the next ones on the same page.",
         "A Posts widget on any other page (your home page, for example) can use a look too: click it and pick one under Look (skin), or use Set up with IDA.",
+      ],
+    },
+    {
+      heading: "Filter bar: your posts by topic",
+      text: [
+        "The filter bar is the row of category tabs over your posts: All, then one tab for each category that has posts. Turn it on in Website Studio: click the posts on the page, open All settings, and in the Filter bar group turn on Show the filter bar. Most tabs shown sets how many sit in the row; the rest go under the More topics button (Words on the button for the rest sets its words).",
+        "On your published website each tab opens that topic's own pages: every post in that category, Posts per page at a time, with page 1, 2 and on (for example /news/category/tips/). The tab you are on is lit, and All takes you back to the first page. Page 2 and on, and every topic page, keep the same look and the same filter bar.",
+        "A tab only holds the posts the block is filled from (its Fill from): a block filled from one blog page shows that blog page's posts, never another one's.",
+        "A Link to all posts (in the Pagination group of All settings) that points at a blog page, like Older articles going to /blog/page/2/, takes you to the next page of the list you are on, so you stay on the same look and topic. It is left off the last page.",
+        "In Website Studio the tabs show and hide the posts on the page, so you can try them; the topic pages are made when you publish. They are kept out of search; your site's own category pages (/category/...) are the ones search shows.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: the filter bar",
+      steps: [
+        "A tab shows only a few posts: the topic pages are made when you publish. Press Publish now (Digital Presence → Website → Pages), then reload the page and click the tab again.",
+        "No filter bar on the page: it shows only when two or more categories have posts. Give your posts their categories (Digital Presence → Website → Posts, open the post, Category), then press Publish now.",
+        "A post is missing from its tab: check that the post is published and has that category, and that the Posts block's Fill from holds the blog page the post is on.",
+        "The filter bar is gone on another page: each Posts block has its own settings. Click the posts on that page in Website Studio, open All settings, turn on Show the filter bar in the Filter bar group, then press Publish now.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
   ],

@@ -91,6 +91,7 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "landing", kind: "object", area: "website", label: "landing pages", words: ["landing page", "landing pages"] },
   { id: "header", kind: "object", area: "website", label: "headers and footers", words: ["header", "footer", "headers", "footers", "headers and footers", "menu bar"] },
   { id: "comments", kind: "object", area: "website", label: "comments", words: ["comment", "comments", "commenting"] },
+  { id: "filterbar", kind: "object", area: "filterbar", label: "your blog's filter bar", words: ["filter bar", "blog filter", "category filter", "categories filter", "topic filter", "filter tabs", "category tabs", "categories tabs", "topic tabs", "tabs by topic", "filter by topic", "filter by category", "more topics"] },
   { id: "blog", kind: "object", area: "website", label: "blog posts", words: ["blog", "blog post", "blog posts", "article", "articles"] },
   { id: "workflow", kind: "object", area: "workflows", label: "workflows", words: ["workflow", "workflows", "journey", "journeys", "automation", "automations", "sequence", "drip", "flow"] },
   { id: "report", kind: "object", area: "reports", label: "reports", words: ["report", "reports", "profit and loss", "p and l", "pnl", "p l", "balance sheet", "cash flow", "dashboard", "insights", "numbers"] },
@@ -159,6 +160,6 @@ const NETWORK_OBJECTS_LIST = ["linkedin", "facebook", "instagram", "tiktok", "yo
 export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
   "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "gbp", "bank", "stripe", "quickbooks", "tax1099",
   "team", "invoice", "proposal", "quote", "payout", "payment", "worker", "job", "booking", "campaign", "sender", "textmsg", "lead", "workflow", "report",
-  "comments", "blog", "landing", "header", "brandkit", "website", "review", "logo", "password", "notification", "app", "idaperm", "businessgroup", "plan", "account", "social", "google",
+  "comments", "filterbar", "blog", "landing", "header", "brandkit", "website", "review", "logo", "password", "notification", "app", "idaperm", "businessgroup", "plan", "account", "social", "google",
   "expense", "company", "contact", "ticket", "project", "chat", "data",
 ]);
