@@ -17,6 +17,7 @@ import { SparkPlanCardDetails } from '../../components/billing/SparkPlanCardDeta
 import { StellaPlanCardDetails } from '../../components/billing/StellaPlanCardDetails';
 import { ArgusPlanCardDetails } from '../../components/billing/ArgusPlanCardDetails';
 import { STELLA_CARD_DESC } from '../../lib/stellaPlans';
+import { argusCardLevel } from '../../lib/argusPlans';
 import { SubscriptionHistoryList } from '../../components/SubscriptionHistoryList';
 import { useBillingViewer } from '../../hooks/useBillingViewer';
 import { tierDisplayName } from '../../lib/tierLabels';
@@ -594,6 +595,8 @@ export function SubscriptionBillingTab() {
     ended: { text: "Ended", cls: "bg-gray-100 text-gray-600 border border-gray-200" },
     never: { text: "Not subscribed", cls: "bg-gray-100 text-gray-500" },
   };
+  // ARGUS included with another product's plan (D-ARGUS-CARD-NOT-SUBSCRIBED-WHEN-INCLUDED, 17 Nov 2026).
+  const INCLUDED_BADGE = { text: "Included", cls: BADGE.active.cls };
 
   return (
     <div className="space-y-6">
@@ -639,7 +642,6 @@ export function SubscriptionBillingTab() {
             ? planCardLine(p.key as GatedProduct, row).state
             : isActive ? (sub?.cancel_at_period_end ? "ending" : "active")
             : hestiaLive ? (hestiaLive.cancel_at_period_end ? "ending" : "active") : "never";
-          const badge = loading ? null : BADGE[state];
           // Product-aware: OLIVER "lite" is sold as "Payments" (free, 21 Oct 2026).
           const tierLabel = sub?.tier ? tierDisplayName(p.key, sub.tier) : null;
           // SPARK draws its own tier, volume, price and meters (12 Nov 2026, SparkPlanCardDetails).
@@ -651,6 +653,10 @@ export function SubscriptionBillingTab() {
           // ARGUS draws its own plan, the level its products include and its plans (16 Nov 2026, ArgusPlanCardDetails).
           const isArgus = p.key === "argus";
           const ownCard = isSpark || isStella || isArgus;
+          // The ARGUS card said "ARGUS Business, included with your SPARK Business plan." beside NOT SUBSCRIBED
+          // (walk 17 Nov 2026): when its line says included, the badge says Included, from the same fact.
+          const argusIncluded = isArgus && !isOwner && !!argusCardLevel(sub, (data?.subscriptions || []).filter((s) => rowIsLive(s))).via;
+          const badge = loading ? null : argusIncluded ? INCLUDED_BADGE : BADGE[state];
           return (
             <div
               key={p.key}

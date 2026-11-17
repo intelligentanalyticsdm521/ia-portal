@@ -79,6 +79,14 @@ function flowStart(flow: InteractiveFlow): number {
   return n > 0 && n < flow.steps.length ? n : 0;
 }
 
+/**
+ * D-TOUR-NO-ESCAPE-WHEN-STUCK (17 Nov 2026): how long the page may sit dimmed with no card while the
+ * runner waits for the step's route before it says "This step could not be shown".
+ */
+export const STUCK_CARD_MS = 4000;
+export const STUCK_WORDS = "This step could not be shown";
+export const END_TOUR_LABEL = "End tour";
+
 function completedKey(id: string) { return `walkthrough:interactive:completed:${id}`; }
 export function isInteractiveCompleted(id: string): boolean {
   try { return localStorage.getItem(completedKey(id)) === "1"; }
@@ -117,6 +125,8 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
   /** The tooltip's real rendered height, so placement can't cover the target. */
   const tooltipEl = useRef<HTMLDivElement | null>(null);
   const [tooltipH, setTooltipH] = useState(0);
+  /** Dimmed with no card for a while: the step could not be shown (see STUCK_CARD_MS). */
+  const [stuck, setStuck] = useState(false);
 
   const step = flow.steps[stepIdx];
 
@@ -325,6 +335,34 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, step, location.pathname, location.search]);
 
+  // D-TOUR-NO-ESCAPE-WHEN-STUCK (17 Nov 2026): the step waits for atRoute(step.route, ...) before it looks
+  // for its target, so a route that never matches left the page dimmed with no card; Escape did nothing and
+  // only a reload got out. While no card shows, Escape ends the tour, and after a short wait a small card
+  // says so with End tour. Ending this way is not finishing: the walk is not marked done.
+  const routePending = !!(open && step?.route && !atRoute(step.route, location.pathname, location.search));
+  useEffect(() => {
+    setStuck(false);
+    if (!open || !step || ready) return;
+    // Waiting on the route: about 4 s. Looking for the target: its own wait ends in the "can't find" card
+    // first, so this is only the backstop after it.
+    const wait = routePending
+      ? STUCK_CARD_MS
+      : Math.max(STUCK_CARD_MS, (step.waitForMs ?? 4000) + TOUR_TARGET_OPEN_MS + 1000);
+    const t = window.setTimeout(() => setStuck(true), wait);
+    return () => clearTimeout(t);
+  }, [open, step, ready, routePending]);
+
+  useEffect(() => {
+    if (!open || ready) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      onClose();
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [open, ready, onClose]);
+
   // For advance === 'route', watch pathname change and advance when it does
   useEffect(() => {
     if (!open || !step || (step.advance ?? "click") !== "route") return;
@@ -460,6 +498,35 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
       aria-label={flow.title}
     >
       <div style={spotlightStyle} />
+      {!ready && stuck && (
+        <div
+          className="fixed z-[9999] rounded-xl bg-white shadow-2xl border-2"
+          style={{ left: `calc(50% - ${tooltipW / 2}px)`, top: "calc(50% - 60px)", width: tooltipW, borderColor: accent, pointerEvents: "auto" }}
+          data-walk-stuck
+        >
+          <div
+            className="flex items-center justify-between rounded-t-lg px-3 py-2"
+            style={{ background: accent, color: textOnColor(accent) }}
+          >
+            <span className="text-[10px] font-bold uppercase tracking-wider">
+              {flow.title} · {stepIdx + 1} of {flow.steps.length}
+            </span>
+          </div>
+          <div className="p-4">
+            <div className="text-sm font-bold text-slate-900">{STUCK_WORDS}</div>
+          </div>
+          <div className="flex items-center justify-end border-t border-slate-100 px-3 py-2">
+            <button
+              onClick={onClose}
+              className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold"
+              style={{ background: accent, color: textOnColor(accent) }}
+              data-walk-end-tour
+            >
+              {END_TOUR_LABEL}
+            </button>
+          </div>
+        </div>
+      )}
       {ready && (
         <div
           ref={tooltipEl}
