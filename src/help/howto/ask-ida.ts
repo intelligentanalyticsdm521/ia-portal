@@ -83,8 +83,8 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: start a project",
       steps: [
         "A project is a plain folder you make yourself for chats that belong together, like Winter snow routes. None are made for you.",
-        "Press + New project on the left of the full page. Type a name. Instructions are optional: they go with every question asked in the project. Press Save.",
-        "Once it is saved, Edit adds documents (a PDF, a Word document (.docx), or a text, Markdown or CSV file, up to 10 MB) that IDA reads whenever you work in the project.",
+        "Press + New project on the left of the full page. Type a name. Instructions are optional, up to 2,000 characters: they go with every question asked in the project. Press Save.",
+        "Once it is saved, Edit adds documents (a PDF, a Word document (.docx), or a text, Markdown or CSV file, up to 10 MB) that IDA reads whenever you work in the project. IDA reads the first 20,000 characters of each document and 60,000 across them, newest first, so split a long document into parts; a longer one says so under its name.",
         "To put a chat in a project, open the chat and pick the project in the Project box at its top, or No project to take it out.",
         "Edit, archive or delete projects opens the list: Archive puts a project away with its chats, out of your chat list (Restore brings them back), and Delete removes the project; its chats stay, under Other chats.",
       ],
