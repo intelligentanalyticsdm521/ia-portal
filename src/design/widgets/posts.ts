@@ -30,6 +30,7 @@
  * (arion/sites/postPages.ts).
  */
 import { esc, safeHref } from "../html";
+import { FORM_JS } from "./formScript";
 import { asImage, pictureHtml } from "../images";
 import { cssColor } from "../tokens";
 import { FONT_CHOICES } from "../fonts";
@@ -593,6 +594,8 @@ function subscribeBar(L: Look, focus: string): string {
   const shown = L.b("show_subscribe");
   if (!shown && !(focus === "subscribe" && L.ctx.preview)) return "";
   L.ctx.use?.("subscribe");
+  // The form script (fetch + the thank-you words): without it the browser posts plainly and leaves the website.
+  L.ctx.use?.("formjs");
   const id = L.w.id;
   const btnColor = color(L.o("subscribe_button_color"));
   const redirect = L.s("subscribe_redirect_url");
@@ -834,7 +837,7 @@ export const POSTS: WidgetDef = {
     + ".ds-post .ds-cat{justify-self:start;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--ds-cat-1);padding:.2em .6em;border-radius:999px}.ds-post:nth-child(6n+2) .ds-cat{background:var(--ds-cat-2)}.ds-post:nth-child(6n+3) .ds-cat{background:var(--ds-cat-3)}.ds-post:nth-child(6n+4) .ds-cat{background:var(--ds-cat-4)}"
     + ".ds-post h3{margin:0;font-family:var(--ds-font-heading);font-size:1.15rem;line-height:1.3}.ds-post h3 a{color:inherit;text-decoration:none}.ds-post p{margin:0;color:var(--ds-muted)}.ds-post time{font-size:.8rem;color:var(--ds-muted)}",
   extraCss: { base: BASE_CSS, ...PIECE_CSS },
-  extraJs: { filterjs: { id: "posts-filter", code: FILTER_JS }, morejs: { id: "posts-more", code: MORE_JS } },
+  extraJs: { filterjs: { id: "posts-filter", code: FILTER_JS }, morejs: { id: "posts-more", code: MORE_JS }, formjs: FORM_JS },
   render(w, ctx) {
     return w.options?.post_skin ? renderLooked(w, ctx) : renderLegacy(w, ctx);
   },

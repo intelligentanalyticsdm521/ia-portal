@@ -377,6 +377,10 @@
     { "q": "how do I turn on the filter bar on my blog", "intent": "howto", "expect": "blog-page#filter-bar-your-posts-by-topic" },
     { "q": "how do I choose which categories show on my blog page", "intent": "howto", "expect": "blog-page#choose-which-posts-a-page-shows" },
     { "q": "how do I leave a category out of my articles page", "intent": "howto", "expect": "blog-page#choose-which-posts-a-page-shows" },
-    { "q": "I'm having problems with the wrong posts showing on my blog page", "intent": "troubleshoot", "expect": "trouble:postquery" }
+    { "q": "I'm having problems with the wrong posts showing on my blog page", "intent": "troubleshoot", "expect": "trouble:postquery" },
+    { "q": "where do my newsletter sign-ups go", "intent": "howto", "expect": "blog-page#where-your-newsletter-sign-ups-go" },
+    { "q": "I'm having problems with my website sign-up form", "intent": "troubleshoot", "expect": "trouble:signup" },
+    { "q": "who signed up for my newsletter on my website", "intent": "howto", "expect": "blog-page#where-your-newsletter-sign-ups-go" },
+    { "q": "my subscribe box on my blog takes people to an error page", "intent": "troubleshoot", "expect": "trouble:signup" }
   ]
 }

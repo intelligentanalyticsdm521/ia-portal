@@ -101,6 +101,30 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "Where your newsletter sign-ups go",
+      asks: ["where do my newsletter sign-ups go", "who signed up on my website", "where do subscribers from my blog go"],
+      text: [
+        "A contact you deleted is not used again: they come back as a new contact.",
+        "Your visitor stays on your page and sees your Thank-you words. When After signing up, go to has an address, they go there.",
+      ],
+      steps: [
+        "Everyone who signs up in the Subscribe bar goes to your SPARK contacts (CRM & Marketing → CRM → Contacts): a new contact, or the one you already have with that email. A sign-up says yes to your marketing email, so they can get your newsletter.",
+        "They join the SPARK list named in the Subscribe bar's setting SPARK list (the tag sign-ups get). When none of your lists has that name, they get a tag with that name instead, so you can still find them.",
+        "To see who signed up, open CRM & Marketing → CRM → Lists and click that list (for example Newsletter), or open CRM & Marketing → CRM → Contacts and look for the tag.",
+        "To change the list, open Digital Presence → Website → Pages, press Edit on the page, click the posts on the page, and in All settings → Subscribe bar type the list's name in SPARK list (the tag sign-ups get). Publish the page again.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: I'm having problems with my website sign-up form",
+      asks: ["I'm having problems with my website sign-up form", "my subscribe box sends people to an error page"],
+      steps: [
+        "The visitor left your website after signing up: publish the page again from Digital Presence → Website → Pages, so it gets the newest sign-up script. Then sign up once yourself to check: you stay on the page and see your Thank-you words.",
+        "The sign-up is not on your list: check the list's name in the Subscribe bar's SPARK list setting matches a list on CRM & Marketing → CRM → Lists. A name with no list gives a tag of that name instead.",
+        "A sign-up shows as spam: a robot check stops very fast or repeated sends. Wait a moment and send it once.",
+        "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer. Say which page the form is on and when you signed up.",
+      ],
+    },
+    {
       heading: "Good to know",
       text: [
         "The Stats strip counts its numbers when you publish (posts, posts this month, topics, days publishing). A number that is not counted yet, like subscribers or views, is left out; it is never made up.",
