@@ -605,7 +605,7 @@ export const HESTIA_PAGES: PageContentMap = withPlanWords({
   [hestiaKey("setup")]: {
     title: "Organization Setup: the details everything depends on",
     body:
-      "Settings > Organization Setup lists its sections on the left in three groups: Your organization, Clients and intake, and Money. Pick one; only that section shows, and it saves on its own button. Intake requests comes with HESTIA Premium and Taking donations with HESTIA Pro; on a lower plan the section says Not in your plan.",
+      "Settings > Organization Setup lists its sections on the left in three groups: Your organization, Clients and intake, and Money. Pick one; only that section shows, and it saves on its own button. Intake requests comes with HESTIA Premium; Receipt wording and Taking donations come with HESTIA Pro. On a lower plan the section says Not in your plan.",
     onPage: [
       {
         title: "The sections and their status",

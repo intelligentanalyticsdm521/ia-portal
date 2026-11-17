@@ -124,9 +124,10 @@ export function ForgeSetupPage() {
     setParams((cur) => { const next = new URLSearchParams(cur); next.set('section', id); return next; }, { replace: true });
   }, [setParams]);
   /* The plan ladder (17 Nov 2026): Organization Setup is on every plan, and
-     the two sections that belong to a higher plan (Intake requests, Taking
-     donations) stay in the list and show the "Not in your plan" card over
-     themselves. forge-api refuses their saves either way. */
+     the sections that belong to a higher plan (Intake requests, Taking
+     donations, and Receipt wording, which is Fundraising's: acknowledgements
+     are issued for gifts) stay in the list and show the "Not in your plan"
+     card over themselves. forge-api refuses their saves either way. */
   const plan = useForgePlan();
   const intakeLock = featureLock('intake', plan);
   const donateLock = featureLock('fundraising', plan);
@@ -216,7 +217,7 @@ export function ForgeSetupPage() {
   const statusOf = (id: SetupSectionId) => {
     /* A section the plan does not have says the plan that has it, where its status would be. */
     if (id === 'intake' && intakeLock) return { text: intakeLock.planLabel, tone: 'slate' as const };
-    if (id === 'donate' && donateLock) return { text: donateLock.planLabel, tone: 'slate' as const };
+    if ((id === 'donate' || id === 'receipt') && donateLock) return { text: donateLock.planLabel, tone: 'slate' as const };
     if ((id === 'legal' || id === 'fiscal' || id === 'receipt') && sectionDirty(id, settings, savedSettings)) return UNSAVED_STATUS;
     if (id === 'limit' && limitDirty) return UNSAVED_STATUS;
     return sectionStatus(id, {
@@ -390,6 +391,7 @@ export function ForgeSetupPage() {
       </SetupPanel>
 
       <SetupPanel id="receipt" active={section}>
+      <PlanLockedSection lock={donateLock} description="Who signs your gift acknowledgements, how they are numbered, and the statement printed on every one.">
       <Card title={sectionLabel('receipt')} action={saveButton('receipt')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Signed by" value={settings.receipt_signer_name ?? ''} onChange={(v) => set('receipt_signer_name', v)} />
@@ -412,6 +414,7 @@ export function ForgeSetupPage() {
           </span>
         </label>
       </Card>
+      </PlanLockedSection>
       </SetupPanel>
 
       {/* Phase 3 (D6): the intake switch and the website form's key. Saved on
