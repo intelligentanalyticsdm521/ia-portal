@@ -139,3 +139,16 @@ test("a filter bar that is off makes no topic pages, and the Studio preview's ta
   assert.match(c.html, /data-filter="all"/);
   assert.match(c.html, /data-filter="tips"/);
 });
+
+test("the live set-up since 17 Nov: the blog page itself is /articles/ (the owner's page, Fill from landing:articles, filter bar on)", () => {
+  const ART = { ...INS, slug: "articles", name: "Articles" };
+  const s = iaSampleSite();
+  s.pages.push({ ...s.pages[0], id: "art", title: "Articles", meta: { slug: "articles" }, sections: [{ id: "h", columns: [{ id: "hc", widgets: [{ id: "t", type: "heading", content: { text: "Articles" }, options: { level: "h1" } }] }] }, { id: "s", columns: [{ id: "c", widgets: [{ id: "posts-4066", type: "posts", content: { posts: [], source: "landing:articles" }, options: articlesOptions({ archive_link: "/articles/page/2/" }) }] }] }] });
+  const f = compileForPublish(s, { extraPages: (x) => withPostPages(x, { ...content(), landings: [ART, OTHER] }) });
+  const p2 = f["articles/page/2/index.html"];
+  assert.match(p2, /<h1[^>]*>Articles<\/h1>/, "page 2 is the owner's page, not a bare list");
+  assert.equal(bar(p2), bar(f["articles/index.html"]), "page 2 keeps page 1's filter bar");
+  assert.match(p2, /<a href="\/articles\/page\/3\/">Older articles<\/a>/);
+  const all = (f["articles/category/brandons-take/index.html"] ?? "") + (f["articles/category/brandons-take/page/2/index.html"] ?? "");
+  assert.deepEqual([...new Set([...all.matchAll(/href="\/articles\/(post-\d+)\/"/g)].map((m) => m[1]))].sort(), [...takeSlugs].sort());
+});
