@@ -25,6 +25,7 @@ import { deserialise, type BuilderDocument } from "../../builder/model";
 import { DOCUMENT_CSS, makeContext, renderDocument } from "../../builder/render";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { useOliverApi } from "../../hooks/useOliverApi";
+import { openModal } from "../../lib/modalOpen";
 import { MeasurePropertyDialog } from "../propertyMeasure/MeasurePropertyDialog";
 import {
   customerFormRefusal, customerPatch, customerReason, orderedProblems, outlinedBoxes, sendIsOn, sendLine, usd, wrongHeading,
@@ -87,6 +88,8 @@ export function ProposalReview({ proposalId, onClose, onOpenStudio }: ProposalRe
     }
   }, [api, proposalId]);
   useEffect(() => { void load(); }, [load]);
+  // The review owns the screen: the floating Ask IDA button steps aside (it sat over the Numbers panel).
+  useEffect(() => openModal(), []);
 
   const doc: BuilderDocument | null = useMemo(() => (check?.document ? deserialise(check.document) : null), [check?.document]);
   const html = useMemo(() => {
@@ -244,7 +247,7 @@ export function ProposalReview({ proposalId, onClose, onOpenStudio }: ProposalRe
                     {p.kind === "service" && (
                       <>
                         <b>{p.text}</b>
-                        <div style={{ color: C.muted }}>To add it: OLIVER &gt; Catalog, add the service with its price, then make the proposal again. To leave it out, do nothing.</div>
+                        <div style={{ color: C.muted }}>To add it: Invoicing &amp; Administration &gt; Products &amp; Services, add the service with its price, then make the proposal again. To leave it out, do nothing.</div>
                       </>
                     )}
                     {p.kind === "measure" && (

@@ -29,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "how do I add a line to a quote",
   ],
   minutes: 5,
-  updated: "2026-11-16",
+  updated: "2026-11-17",
   sections: [
     {
       heading: "What quotes and proposals are",
@@ -69,9 +69,9 @@ export const TOPIC: HelpTopic = {
       heading: "Make and send a proposal",
       asks: ["how do I make a proposal", "write a proposal for a customer"],
       steps: [
-        "On Invoicing & Administration → Billing → Quotes & Proposals, click Create a proposal.",
-        "Document Studio opens on the start screen every studio has: your saved proposal templates and the ready-made ones, each with its picture. Click the one closest to the job and press Load, or press Start from an empty page.",
-        "On the right, with nothing selected, This proposal: type a customer's name under Customer and pick them, tick the locations it covers, and set Good until. Then change the sections, the services and the prices: click a part to change it on the right; Have IDA write a section (on the right) or Ask IDA (top bar) writes for you.",
+        "On Invoicing & Administration → Billing → Quotes & Proposals, click Create a proposal. The start box opens: 1 Customer, 2 Template, 3 Locations.",
+        "Pick the customer (search, or one under Recent), pick a template and press Use and its name, tick the locations and press Fill the proposal. The proposal opens filled, as the customer will see it, with What's wrong and Send to customer. The steps are under Steps: make a proposal from a customer and a template.",
+        "For a one-off design, press Start blank on the template step (Document Studio opens with the customer loaded), or More and then Open in Document Studio (one-off design) on the filled proposal. In Document Studio, with nothing selected, This proposal on the right has the customer, the locations and Good until; click a part to change it on the right; Have IDA write a section (on the right) or Ask IDA (top bar) writes for you.",
         "Product Cards and Product Line Items (widgets on the left, Document group) open your Products & Services: tick what goes on the page and press Add; the lines land after what you have selected. With SPARK Pro, Property Maps (the same group) opens the measuring box: click Add (the number of) lines to the proposal and the map picture and one priced line per shape land after what you selected, or after your last priced line. Without SPARK Pro it says which plan it comes with.",
         "Click Send to customer (top right) to email it. Or click Save draft to keep working on it later; Document Studio stays open and says it saved.",
         "To reuse it, click Save as template and name it. Next time it is on the start screen under Your templates. Right-click one section and Save as template keeps just that section, as a block.",
@@ -126,6 +126,77 @@ export const TOPIC: HelpTopic = {
         "For a table of items and prices, add the table block and click Add a row (hover text: Add another row to this list) for each extra line. Leave a row's words empty and it is dropped.",
         "To start a new paragraph in a text block, use the New paragraph button in the text controls, or press Enter.",
         "Check the preview, then send it. See Make and send a proposal for the sending steps.",
+      ],
+    },
+    // Proposal flow, Slice 1 (approved 17 Nov 2026): customer > template > locations, the filled preview, What's wrong, the send gate.
+    {
+      heading: "Steps: make a proposal from a customer and a template",
+      asks: [
+        "how do I make a proposal for a customer with several locations",
+        "how do I start a proposal from one of my templates",
+        "how do I make one proposal for four properties",
+        "where do I pick the customer for a proposal",
+      ],
+      steps: [
+        "Open Invoicing & Administration → Billing → Quotes & Proposals and click Create a proposal. From a customer's own card, click + New proposal at the top instead: the customer is already picked and you start on the template.",
+        "1 Customer. Type in Search customers by name, email, phone or company, or pick one under Recent. Each card says Individual or Business, how many locations it has, and carries a yellow tag when you do not have their real name or contact yet. + New customer adds one here: pick Individual or Business; a business needs only its business name, and you can tick the box that says you do not have their real name or contact yet.",
+        "2 Template. Your templates and IDA templates are two tabs; every card is drawn in your brand kit and its details say what it fills from (the customer, a block for each location, Property Maps, your prices, your proposal fields). Click a card, then press Use and its name. Start blank opens Document Studio with the customer loaded, for a one-off design. Back returns to the customer.",
+        "3 Locations, for a business with several. Every location is ticked; untick the ones this proposal does not cover. Each row shows Map saved and the date, or No map yet. A saved map is loaded and nothing is used up. Press Fill the proposal. A person, or a business with one location, skips this step.",
+        "The proposal opens as the customer will see it: Preview as and their name at the top, the page on the left, and on the right What's wrong (or Ready to send), the Numbers and the line that says whether Send is on.",
+        "Numbers lists each location with its Per storm and Season amounts and a row for all of them. The two are never added together. Click a location to change How many and Price each for this proposal; it saves when you leave the box.",
+        "Save draft keeps it and returns to the list, where a draft has Preview to open this screen again. Send to customer emails it. More has Open in Document Studio (one-off design).",
+      ],
+    },
+    {
+      heading: "Steps: fix a proposal that will not send",
+      asks: [
+        "why is send to customer turned off on my proposal",
+        "I'm having problems sending a proposal to a customer with no real name yet",
+        "what does before this can be sent mean on a proposal",
+        "my proposal says a field is not set",
+      ],
+      steps: [
+        "Open the draft: Invoicing & Administration → Billing → Quotes & Proposals, then Preview on its row. The line under the Numbers says why Send is off, for example Send is off: 4 things are missing.",
+        "A field that is not set (for example Severe-event threshold is not set for your business): type the value in the box under it and press Save for every proposal, which also saves it under Account menu (top right) → Business settings → Your business → Proposal fields. Use on this proposal only keeps it on this one proposal.",
+        "Before this can be sent lists what is missing on the customer record. A customer added before you had their real details needs a real business name, a contact first and last name, and an email. Press Fix it on the customer record: the record opens over the proposal with those boxes outlined. Fill them, untick the box at the bottom and press Save customer.",
+        "The same proposal now reads the record: the real name is on the page, the yellow tag is gone and the line says Send is on and where it goes. Nothing is rebuilt and no second proposal is made. A proposal already sent keeps the words it was sent with.",
+        "A location with no measurement (for example a location has no measurement for Walks) does not stop a send. Press Measure on the map to open Property Maps on that location's own address and save its shapes, or Type the size to type it in the Numbers; one typed size answers every line at that location that counts it.",
+        "A service that is not in your services and prices was left out of the proposal and is named here. Add it under Invoicing & Administration → Products & Services → Products & Services with its price, then make the proposal again.",
+        "Still off? A proposal that is accepted or declined cannot be sent again; make a new one from the customer.",
+      ],
+    },
+    {
+      heading: "Steps: make a template that repeats for each location",
+      asks: [
+        "how do I make a proposal template that repeats for each location",
+        "how do I make a line use the measured size of the lot",
+        "how do I set a minimum price for a line on a proposal",
+        "where is repeat for each location",
+      ],
+      steps: [
+        "Open Invoicing & Administration → Billing → Quotes & Proposals, click Create a proposal, then No customer yet: make or edit a template. Document Studio opens; pick a template to change (Snow removal (standard) already has a block that repeats) or start from an empty page.",
+        "Put the parts that belong to one location in one box: the service address fields, the lines and a Totals block. Click the box, and on the right tick Repeat for each location. The box says Repeats for each location. A template has one such box.",
+        "Click a line in the box. How many comes from says where its count comes from when a proposal is filled: A number I type, Measured area: Paved lot, per 1,000 sq ft, Measured area: Walks, per 1,000 sq ft, or Count. A measured line takes its size from each location's saved map.",
+        "How it is charged sets the basis (One time, Per push, Per visit, Per application, Per event, Per month, Once a season). Totals add up within each basis and are never added together. Minimum for this line is the smallest amount the line is charged at: when the size times the price is under it, the line is charged the minimum and says so.",
+        "Words in the template that depend on how you work (trigger depth, payment terms and the like) fill from your proposal fields. Click Save as template and name it. It is then under Your templates when you create a proposal.",
+        "When a proposal is made from it, the box is copied once for each location ticked, in order, each with its own address, sizes, lines and totals.",
+      ],
+    },
+    {
+      heading: "Steps: set your proposal fields",
+      asks: [
+        "where do I set the trigger depth for my proposals",
+        "how do I set my payment terms once for every proposal",
+        "where are proposal fields",
+        "how do I turn on the season estimate on a proposal",
+      ],
+      steps: [
+        "Open Account menu (top right) → Business settings → Your business and scroll to Proposal fields.",
+        "Each row is one fact about how your business works: Trigger depth, Severe-event threshold, Response time, Season starts, Season ends, Payment terms, Minimum charge and Storms to plan for. What it means is beside it, and Used by names the templates that use it.",
+        "Type the values and press Save and the number of changes. A row marked Blank has no value yet; a proposal that needs it lists it under What's wrong with a box to fill it there.",
+        "+ Add a field adds one of your own: give it a name, a value and what it means, then press Add field.",
+        "Storms to plan for turns on the Season estimate row on a proposal's totals: per storm times that number, plus once a season. The row says it is a planning figure, not a price. Leave it blank and no estimate is printed.",
+        "A value typed on one proposal (Use on this proposal only) wins over the field for that proposal; every other proposal keeps reading the field.",
       ],
     },
     // 17 Nov 2026 (D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER): every button on the list and on an open quote, read from the code.

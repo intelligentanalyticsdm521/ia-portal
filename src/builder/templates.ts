@@ -621,7 +621,6 @@ const SHIPPED_RAW: ShippedTemplate[] = [
       "locations", "multi-location", "bid", "property maps", "per push", "commercial"],
     useCase: "A snow removal proposal for a customer with one or several locations. One block repeats for each location: its address, its Property Maps sizes, plowing, sidewalks, add-ons and its totals. The lines use your own services and prices by name.",
     bestFor: "Snow contractors bidding several properties for one customer: pick the customer, tick the locations and the proposal fills itself.",
-    featured: true,
     build: snowRemovalStandardDocument,
   },
   {

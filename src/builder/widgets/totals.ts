@@ -22,6 +22,7 @@ import type { WidgetDef } from "../registry";
 import { bar, pictureFrom } from "../pictures";
 import { basisGroups as basisGroupsOf, money, seasonEstimate, widgetTotals } from "../totals";
 import { editRun } from "./text";
+import { fill } from "../merge";
 import { BINDING_CONTROLS, bindingDefaults } from "./binding";
 
 /**
@@ -95,7 +96,12 @@ export function renderTotals(w: Widget, ctx: RenderContext): string {
   }
   const s = t.settings;
 
-  const siteRows = t.sites.map((site) => row(site.name, money(site.subtotal, ctx.currency))).join("");
+  /* A site's name is the heading of its box, and a heading can carry a merge
+     tag (a location block's "Location {{location.number}}"). It is filled
+     here like any other words on the page, so a totals row never prints a
+     raw tag. */
+  const siteName = (name: string) => fill(name, ctx.merge || {}, "view");
+  const siteRows = t.sites.map((site) => row(siteName(site.name), money(site.subtotal, ctx.currency))).join("");
   const taxLabel = s.taxRatePercent != null
     ? `Tax${s.taxRatePercent ? ` ${trimPct(s.taxRatePercent)}%` : ""}${s.taxLabel ? ` · ${s.taxLabel}` : ""}`
     : "";
@@ -124,7 +130,7 @@ export function renderTotals(w: Widget, ctx: RenderContext): string {
   if (t.groups) {
     const groups = t.groups;
     const siteGroupRows = t.sites.map((site) => (basisGroupsOf(site.lines) || [{ key: "", label: "", amount: site.subtotal }])
-      .map((g) => row(g.label ? `${site.name}: ${g.label}` : site.name, money(g.amount, ctx.currency))).join("")).join("");
+      .map((g) => row(g.label ? `${siteName(site.name)}: ${g.label}` : siteName(site.name), money(g.amount, ctx.currency))).join("")).join("");
     const adj = [
       s.taxRatePercent ? `tax ${trimPct(s.taxRatePercent)}%` : "",
       s.discountPercent ? `discount ${trimPct(s.discountPercent)}%` : "",

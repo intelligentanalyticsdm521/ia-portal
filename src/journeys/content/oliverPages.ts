@@ -295,7 +295,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "Create a proposal",
         body:
-          "A pitch document, for when you're selling the work, not just pricing it. It opens Document Studio (the same Design Studio as every studio) on its start screen: your proposal templates and the ready-made ones, or an empty page. Pick the customer under This proposal on the right, add parts from the widgets on the left, then Send to customer, or Save draft. Save as template keeps one for next time. What you change on a part's Style tab is on the customer's copy and the PDF exactly as you see it.",
+          "A pitch document, for when you're selling the work, not just pricing it. It starts with the customer: pick who it is for (or + New customer), pick a template (Your templates or IDA templates, each drawn in your brand kit), and for a customer with several locations tick the ones it covers, then Fill the proposal. It opens as the customer will see it, titled Preview as and their name, with What's wrong on the right, the Numbers, Save draft and Send to customer. Document Studio is for making or changing a template, or a one-off design: No customer yet: make or edit a template, or Start blank.",
         targetSelector: '[data-tour="oliver-proposal-create"]',
         placement: "bottom",
       },
@@ -332,7 +332,30 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: '[data-tour="oliver-quote-actions"]',
         advance: "next",
         title: "Stop here: Cancel",
-        body: "Save as draft keeps the quote without sending it. Create & send emails it to the customer now. For practice, press Cancel and nothing is saved. Click Finish when you have.",
+        body: "Save as draft keeps the quote without sending it. Create & send emails it to the customer now. For practice, press Cancel and nothing is saved. Click Next when you have.",
+        placement: "top",
+      },
+      // Proposal flow (approved 17 Nov 2026): a proposal starts with the customer. The practice stops before anything is made.
+      {
+        targetSelector: '[data-tour="oliver-proposal-create"]',
+        advance: "click",
+        title: "Start a proposal",
+        body: "Click Create a proposal. The start box opens on step 1, Customer. Nothing is made until you press Fill the proposal, and we stop before that.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="proposal-start-search"]',
+        advance: "next",
+        waitForMs: 2500,
+        title: "Who is it for?",
+        body: "Type a name, email, phone or company to find a customer, or pick one under Recent. Each card says Individual or Business, how many locations they have, and a yellow tag when their real name or contact is not known yet. Click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="proposal-start-no-customer"]',
+        advance: "next",
+        title: "The door into Document Studio",
+        body: "No customer yet: make or edit a template opens Document Studio. That is where a template is made or changed; an everyday proposal never needs it. For practice, close the box with the X at the top right: nothing was made. Click Finish when you have.",
         placement: "top",
       },
     ],

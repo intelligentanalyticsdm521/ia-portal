@@ -208,7 +208,7 @@ export function TemplateLibrary(p: TemplateLibraryProps) {
         <ChipRow label={p.categories ? "Category" : "What it is for"} chips={purposes} value={purpose} onChange={setPurpose} />
 
         <p className="tl-how">
-          Click a template to look at it, then press <b>{loadLabel || "Load"}</b> at the bottom to open it.
+          Click a template to look at it, then press <b>{loadLabel || p.loadVerb || "Load"}</b> at the bottom to {p.loadVerb ? "use" : "open"} it.
         </p>
 
         <Grid
