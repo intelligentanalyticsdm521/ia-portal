@@ -54,6 +54,14 @@ function GoButton({ children, onClick, disabled, ...rest }: { children: React.Re
   );
 }
 
+/**
+ * What the Skip button sends (walk 18 Nov 2026: "Skip this one." made IDA ask what it meant and repeat the
+ * question). LUMEN's plan chat reads an answer starting "Skip this question" as: leave it out, ask the next.
+ */
+export function skipAnswer(question: string): string {
+  return `Skip this question: "${String(question || "").slice(0, 200)}"`;
+}
+
 /** Plain words (LUMEN sends plain text, never markdown), with numbered or bulleted lines laid out. */
 export function DoText({ text }: { text: string }) {
   const lines = text.split("\n");
@@ -314,8 +322,8 @@ function BubblePart({ p, busy, onAsk, onOpen, chatShare, onSeeAll, onShowWork }:
           {p.step && p.total ? <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Question {p.step} of {p.total}</span> : null}
           <b className="block text-slate-900">{p.question}</b>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {p.chips.map((c) => <button key={c} type="button" disabled={busy} onClick={() => onAsk(c)} className={PLAIN} data-do-chip={c}>{c}</button>)}
-            {p.skip && <button type="button" disabled={busy} onClick={() => onAsk("Skip this one.")} className={`${PLAIN} text-slate-600`} data-do-chip-skip>Skip</button>}
+            {p.chips.filter((c) => !/^skip\b/i.test(c.trim())).map((c) => <button key={c} type="button" disabled={busy} onClick={() => onAsk(c)} className={PLAIN} data-do-chip={c}>{c}</button>)}
+            {p.skip && <button type="button" disabled={busy} onClick={() => onAsk(skipAnswer(p.question))} className={`${PLAIN} text-slate-600`} data-do-chip-skip>Skip</button>}
           </div>
           {p.note && <span className="mt-1 block text-[11px] text-slate-600">{p.note}</span>}
         </div>
