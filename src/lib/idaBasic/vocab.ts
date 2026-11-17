@@ -71,6 +71,9 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "stripe", kind: "object", area: "payments", label: "Stripe", words: ["stripe", "stripe account", "card processing", "merchant account", "payment processor"] },
   { id: "quickbooks", kind: "object", area: "connections", label: "QuickBooks", words: ["quickbooks", "quick books", "qbo", "intuit"] },
   { id: "account", kind: "object", area: "account", label: "your account", words: ["account", "my account", "the account", "whole account", "entire account", "ida account", "platform account", "profile"] },
+  // 17 Nov 2026 (add-ons walk, step 1): "how do I buy an add-on" was read as the verb "add" with no object
+  // and answered "Buy HESTIA on the pricing page". An add-on is its own thing.
+  { id: "addon", kind: "object", area: "account", label: "add-ons", words: ["add-on", "add-ons", "addon", "addons", "add on", "add ons", "extra user", "extra users", "extra website", "extra websites", "extra storage", "extra mailbox", "extra sender"] },
   { id: "plan", kind: "object", area: "account", label: "your plan", words: ["plan", "plans", "subscription", "subscriptions", "tier", "pricing", "billing", "membership", "package", "my bill", "what i pay"] },
   { id: "team", kind: "object", area: "account", label: "your team", words: ["team member", "team members", "teammate", "teammates", "user", "users", "login for", "staff login", "office manager", "my assistant", "my partner", "accountant", "bookkeeper", "role", "roles", "permissions", "access", "their access", "someone access"] },
   { id: "idaperm", kind: "object", area: "ida", label: "what IDA may do", words: ["what ida may do", "ida may do", "what ida can do", "ida permissions", "allow ida", "let ida"] },

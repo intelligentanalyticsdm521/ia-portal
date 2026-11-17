@@ -48,7 +48,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Steps: add one",
+      heading: "Steps: buy an add-on",
       steps: [
         "On the add-on's row, press Add. For Digital Marketing press Choose, then pick Essentials, Growth or Authority.",
         "A window shows the price before anything is charged. Today: what is charged now for the rest of this billing period. Then what it costs each month from your next bill.",
@@ -59,7 +59,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Steps: change or remove one",
+      heading: "Steps: change or remove an add-on",
       steps: [
         "For an add-on you have more than one of, press Change. Use Remove some instead to take some off: the window shows your new monthly price and the unused time that comes off your next bill.",
         "For Digital Marketing, press Change and pick another level. Switching shows the new level for the rest of this period, the old level you won't use taken off, and the total today.",

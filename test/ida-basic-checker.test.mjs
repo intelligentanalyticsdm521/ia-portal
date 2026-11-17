@@ -276,3 +276,17 @@ describe("why can't I connect instagram, at the plan's number of networks", () =
     assert.ok(!read("src/help/howto/creative-studio-posts.ts").includes('ask IDA \\"is LinkedIn connected\\"'));
   });
 });
+
+// 17 Nov 2026, the add-ons walk, step 1 (clicked on DEV by Claude): "how do I buy an add-on" was answered
+// "Buy HESTIA on the pricing page" (the word "add-on" was read as the verb "add" with no object).
+// MUTATION (made, red here, restored): the "addon" concept removed from vocab.ts -> red.
+test("how do I buy an add-on: the add-ons How To, never HESTIA", () => {
+  for (const q of ["how do I buy an add-on", "buy an add-on"]) {
+    const r = basicRoute(q, [], DEPS);
+    assert.equal(r.kind, "answer", q);
+    assert.equal(r.result.doc?.id, "buy-add-ons#steps-buy-an-add-on", q);
+    assert.ok(!/HESTIA/.test(r.message.text), q);
+  }
+  assert.equal(basicRoute("how do I remove an add-on", [], DEPS).result.doc?.id, "buy-add-ons#steps-change-or-remove-an-add-on");
+  assert.equal(basicRoute("how do I buy HESTIA", [], DEPS).result.doc?.id, "hestia-plans#steps-buy-hestia-on-the-pricing-page");
+});
