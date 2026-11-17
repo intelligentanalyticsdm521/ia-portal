@@ -3,7 +3,10 @@ import type { HelpTopic } from "./types";
 // Words checked against src/pages/spark/SparkLeadInboxPage.tsx (tabs, New B2B
 // Lead Run, the row menu and the picked-rows bar), src/pages/spark/SparkLeadGenNewPage.tsx
 // (New B2B Lead Search), src/pages/spark/SparkLeadGenJobPage.tsx (the run page) and
-// src/components/spark/SavedSearchesList.tsx, 31 Oct 2026.
+// src/components/spark/SavedSearchesList.tsx, 31 Oct 2026. The lead fit check
+// (18 Nov 2026): the Fit column, chips and Check fit on SparkLeadInboxPage.tsx,
+// Is it a fit? in components/spark/LeadFitPanel.tsx, the strong fit questions in
+// components/spark/LeadFitQuestions.tsx, the Fit pill and opener on SparkCallListPage.tsx.
 export const TOPIC: HelpTopic = {
   id: "first-lead-run",
   group: "spark",
@@ -32,7 +35,7 @@ export const TOPIC: HelpTopic = {
     "how do I mark new leads as seen",
   ],
   minutes: 6,
-  updated: "2026-11-16",
+  updated: "2026-11-17",
   sections: [
     {
       heading: "What it is",
@@ -51,6 +54,7 @@ export const TOPIC: HelpTopic = {
         "Under Location, pick the State, the Radius (miles) and the Cities. ZIP codes fill in from your cities by themselves.",
         "Under Volume & filters, set Max leads. The label shows how many you have left.",
         "Read the right side: what the search will use, the estimated time, and a note if the search looks too tight to fill.",
+        "Optional: under Who is a good customer?, below your two ideal customer questions, Strong fit questions (up to five) says what a strong fit is for you. Click Ask IDA to suggest (IDA reads your own won deals, paid invoices and kinds of job, never another business's) and Accept, Edit or Remove each suggestion, or Start from a preset; mark each question Must have, Nice to have or Deal-breaker, or click Add a question to write your own. The last box is the question you close the call opener with. They are saved with the search and answered when you click Check fit; nothing is left out because of them.",
         "Click Start Search. To keep these settings for next time, click Save this search and give it a name.",
       ],
     },
@@ -62,6 +66,20 @@ export const TOPIC: HelpTopic = {
         "Open a row for the lead's own window: notes, tags, the chat, and Add to call list.",
         "A row's menu (the dots at the right) has Move to contacts, Make a deal, Add to call list, Modify lifecycle, Suppress domain and Dismiss.",
         "Tick several rows and the bar above the list offers Move to contacts, Modify lifecycle and Add to call list for all of them.",
+      ],
+    },
+    {
+      heading: "Steps: check if a lead is a fit",
+      asks: ["is this lead a good fit", "what does strong fit mean", "how do I check fit on my leads", "what does check fit cost"],
+      text: [
+        "On SPARK Pro each business lead with a website says whether it is a fit for what you sell: Strong fit, Maybe, Not a fit or Not checked. Every reason is a sentence or a link on the business's own website, never a guess. A free check runs on every new lead; homeowner leads get no verdict. The fit sits beside the score and does not change it.",
+      ],
+      steps: [
+        "Open CRM & Marketing → Leads → Lead Inbox. The Fit column sits right after Score; point at a pill for the reasons.",
+        "Click a Fit chip (All, Strong fit, Maybe, Not a fit, Not checked) to see only those leads; each chip says how many. Click the Fit heading to put Strong fit first.",
+        "To read more of a business's website, open its row menu (the dots) and click Check fit. It reads up to 3 more pages (About, Team, Careers) and answers your strong fit questions.",
+        "To check several, tick their rows. The bar says how many you picked and about what Check fit costs in all (about half a cent a lead, at no charge to you); click Check fit. If today's limit is reached, the page says so.",
+        "Click a row to open the lead. On Overview, Is it a fit? shows the verdict, Why (each reason with the page it came from), What their website shows, and Open the call with: one line to start the call, with Copy. Check again reads the website again.",
       ],
     },
     {

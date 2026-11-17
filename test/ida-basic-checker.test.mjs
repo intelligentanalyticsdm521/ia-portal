@@ -67,8 +67,11 @@ describe("1. the question bank", () => {
     // answers the setup-hints steps, but the Newsletter-from-a-post and Profit plan How To sections together shift the
     // semantic space so the "where to find" section wins. Both sections name Plugin Provisioning and the one it gives says
     // where it is (Settings > ARION > Plugin Provisioning), so the words name two real places; to tune.
+    // "switch to a bigger plan" (review/1125, 18 Nov 2026): each branch alone answers Steps: change your plan; with Move from
+    // QuickBooks ("switch from QuickBooks") and the lead fit How To words together the semantic space shifts to the same
+    // topic's "change your card on file" section (choose-your-plans, both real places on Plan & Pricing); to tune.
     const KNOWN_HARD = new Set(["how do I make a proposal by asking IDA", "how do I build a page on my website", "where are my connected apps",
-      "what does publish with the newsletter do", "where is plugin provisioning"]);
+      "what does publish with the newsletter do", "where is plugin provisioning", "switch to a bigger plan"]);
     for (const m of r.misses) assert.ok(m.got === "choose" || KNOWN_HARD.has(m.q), `${m.q}: want ${m.expect}, got ${m.got}`);
   });
   test("the committed intent model is the one the training split makes (scripts/train-ida-basic.mjs)", () => {

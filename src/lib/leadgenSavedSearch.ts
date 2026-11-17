@@ -13,6 +13,7 @@
 
 import type { ExpandedKeyword } from "./leadgenCategories";
 import { rolesFromSaved, questionsFromSaved } from "./leadSearchOptions";
+import { type FitQuestionRow, type FitQuestionsPayload, fitRowsFromSaved } from "./leadFit";
 
 export const LEAD_INBOX_PATH = "/app/services/spark_lead_inbox";
 /** The Lead Inbox's Saved Searches tab. */
@@ -69,6 +70,8 @@ export interface SavedSearch {
   target_roles?: string[] | null;
   /** The topics the client typed (searched first); the rest of expanded_terms were added. */
   primary_terms?: string[] | null;
+  /** 18 Nov 2026 (lead fit check): up to five strong fit questions, the call opener's closing ask, the preset it started from. */
+  fit_questions?: FitQuestionsPayload | null;
 }
 
 type SearchMode = "strict" | "focused" | "balanced" | "broad";
@@ -90,6 +93,10 @@ export interface PrefilledForm {
   idealQuestions: [string, string];
   targetRoles: string[];
   rolesOther: string;
+  // 18 Nov 2026 — the strong fit questions (lib/leadFit.ts).
+  fitRows: FitQuestionRow[];
+  fitAsk: string;
+  fitPreset: string | null;
 }
 
 const norm = (s: string) => String(s || "").trim().toLowerCase();
@@ -154,6 +161,7 @@ export function prefillFromSaved(p: SavedSearch, fallbackMaxLeads = 100): Prefil
   const zips = (p.zip_codes || []).map((z) => ({ zip: String(z) }));
   const mode = MODES.includes(p.search_mode as SearchMode) ? (p.search_mode as SearchMode) : "balanced";
   const maxLeads = Number(p.max_results_per_run ?? p.max_leads) || fallbackMaxLeads;
+  const fit = fitRowsFromSaved(p.fit_questions);
   return {
     categories,
     terms,
@@ -170,6 +178,9 @@ export function prefillFromSaved(p: SavedSearch, fallbackMaxLeads = 100): Prefil
     idealQuestions: questionsFromSaved(p.ideal_questions),
     targetRoles: rolesFromSaved(p.target_roles).picked,
     rolesOther: rolesFromSaved(p.target_roles).other,
+    fitRows: fit.rows,
+    fitAsk: fit.ask,
+    fitPreset: fit.preset,
   };
 }
 

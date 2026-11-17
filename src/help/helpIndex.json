@@ -3,7 +3,7 @@
  "counts": {
   "pages": 344,
   "pages_answerable": 246,
-  "controls": 63,
+  "controls": 67,
   "features": 205,
   "pages_with_tour": 246,
   "topics": 72
@@ -16847,10 +16847,10 @@
     "CRM & Marketing",
     "Outreach",
     "Call list",
-    "Filters (Workflow, Source or saved search, Score, Lifecycle status, Due, Priority, Tag) and Sort by"
+    "Filters (Workflow, Source or saved search, Score, Lifecycle status, Due, Priority, Tag, Fit) and Sort by"
    ],
    "route": "/app/services/spark_call_list",
-   "answer": "Narrow the list by workflow, saved search, score, lifecycle status, due day, priority or tag, and sort by Score, Due date or Last engagement. The filters stay in the address, so a saved link opens the same view.",
+   "answer": "Narrow the list by workflow, saved search, score, lifecycle status, due day, priority, tag or fit, and sort by Score, Due date or Last engagement. The filters stay in the address, so a saved link opens the same view.",
    "asks": [
     "filter my call list",
     "only show hot leads to call",
@@ -16873,6 +16873,46 @@
    "inMenu": true,
    "parent": "spark_call_list",
    "selector": "[data-call-filters]"
+  },
+  {
+   "id": "spark_call_list#fit-and-the-call-opener",
+   "kind": "control",
+   "name": "Fit and the call opener",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Outreach",
+   "path": [
+    "CRM & Marketing",
+    "Outreach",
+    "Call list",
+    "a row > Fit beside the score, Open the call with under the phone number"
+   ],
+   "route": "/app/services/spark_call_list",
+   "answer": "On SPARK Pro a lead checked for fit shows Strong fit, Maybe, Not a fit or Not checked beside its score, and Open the call with gives one line to start the call, built from what their own website says. The Fit filter shows only the leads with that fit.",
+   "asks": [
+    "what should I say when I call",
+    "call opener",
+    "only call strong fit leads"
+   ],
+   "synonyms": [
+    "opener",
+    "strong fit"
+   ],
+   "feature": {
+    "key": "spark_call_list",
+    "product": "spark",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Pro"
+   },
+   "related": [
+    "spark_call_list"
+   ],
+   "tourStep": "spark.spark_call_list",
+   "inMenu": true,
+   "parent": "spark_call_list",
+   "selector": "[data-call-opener]"
   },
   {
    "id": "spark_journey_builder#switch",
@@ -17506,6 +17546,84 @@
    "selector": null
   },
   {
+   "id": "spark_lead_inbox#fit-column-and-fit-chips",
+   "kind": "control",
+   "name": "Fit column and Fit chips",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Leads",
+   "path": [
+    "CRM & Marketing",
+    "Leads",
+    "Lead Inbox",
+    "the Fit column after Score, and the Fit chips"
+   ],
+   "route": "/app/services/spark_lead_inbox",
+   "answer": "On SPARK Pro each business lead with a website says whether it is a fit: Strong fit, Maybe, Not a fit or Not checked, with the reasons from its own website when you point at it. The Fit chips show only those leads, with how many of each; the Fit heading puts Strong fit first. Homeowner leads get no verdict.",
+   "asks": [
+    "is this lead a good fit",
+    "show only strong fit leads",
+    "what does not a fit mean",
+    "sort leads by fit"
+   ],
+   "synonyms": [
+    "strong fit",
+    "lead fit"
+   ],
+   "feature": {
+    "key": "spark_lead_inbox",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "leads_package",
+    "availability": "live",
+    "plan": "the leads package add-on"
+   },
+   "related": [
+    "spark_lead_inbox"
+   ],
+   "tourStep": "spark.spark_lead_inbox",
+   "inMenu": true,
+   "parent": "spark_lead_inbox",
+   "selector": "[data-lead-fit-chips]"
+  },
+  {
+   "id": "spark_lead_inbox#check-fit",
+   "kind": "control",
+   "name": "Check fit",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Leads",
+   "path": [
+    "CRM & Marketing",
+    "Leads",
+    "Lead Inbox",
+    "a row's menu > Check fit (or tick rows > Check fit)"
+   ],
+   "route": "/app/services/spark_lead_inbox",
+   "answer": "Reads up to 3 more pages of the business's own website (About, Team, Careers) and answers your strong fit questions, each with the sentence or link it came from. Ticked rows show the cost first (about half a cent a lead, at no charge to you). The lead's window then shows Is it a fit?: the verdict, Why, What their website shows and a line to open the call with.",
+   "asks": [
+    "how do I check if a lead is a fit",
+    "check fit on my leads",
+    "what does check fit cost"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_lead_inbox",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "leads_package",
+    "availability": "live",
+    "plan": "the leads package add-on"
+   },
+   "related": [
+    "spark_lead_inbox"
+   ],
+   "tourStep": "spark.spark_lead_inbox",
+   "inMenu": true,
+   "parent": "spark_lead_inbox",
+   "selector": "[data-row-fit-check]"
+  },
+  {
    "id": "spark_lead_inbox#new-b2b-lead-run",
    "kind": "control",
    "name": "New B2B Lead Run",
@@ -17543,6 +17661,48 @@
    "inMenu": true,
    "parent": "spark_lead_inbox",
    "selector": null
+  },
+  {
+   "id": "spark_leadgen_new#strong-fit-questions",
+   "kind": "control",
+   "name": "Strong fit questions",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Leads",
+   "path": [
+    "CRM & Marketing",
+    "Leads",
+    "Find leads",
+    "Who is a good customer? > Strong fit questions (up to five)"
+   ],
+   "route": "/app/services/spark_leadgen_new",
+   "answer": "Up to five plain yes/no questions about the business you want to sell to, each marked Must have, Nice to have or Deal-breaker, saved with the search. Ask IDA to suggest reads your own won deals, paid invoices and kinds of job (never another business's); Accept, Edit or Remove each one, or Start from a preset. Check fit answers them from each lead's own website. They label and sort your leads; nothing is left out because of them.",
+   "asks": [
+    "what is a strong fit question",
+    "tell IDA what a good lead looks like",
+    "set deal breakers for my leads",
+    "suggest questions for my lead search"
+   ],
+   "synonyms": [
+    "fit questions",
+    "deal-breaker",
+    "must have"
+   ],
+   "feature": {
+    "key": "spark_leadgen_new",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "leads_package",
+    "availability": "live",
+    "plan": "the leads package add-on"
+   },
+   "related": [
+    "spark_leadgen_new"
+   ],
+   "tourStep": "spark.spark_find_leads",
+   "inMenu": true,
+   "parent": "spark_leadgen_new",
+   "selector": "[data-testid='leadgen-fit-questions']"
   },
   {
    "id": "spark_deals#call",

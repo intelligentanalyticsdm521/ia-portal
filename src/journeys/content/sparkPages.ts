@@ -622,7 +622,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_lead_inbox: {
     title: "Lead Inbox: every new lead, before it becomes a contact",
     body:
-      "New leads in one queue: website forms, chats, texts, calls, and the businesses a lead search found. Each one is scored hot, warm or cold with a sentence saying why. Work it daily: how fast you answer is the strongest sign of whether you win the job.",
+      "New leads in one queue: website forms, chats, texts, calls, and the businesses a lead search found. Each one is scored hot, warm or cold with a sentence saying why, and on SPARK Pro each business lead also says whether it is a fit: Strong fit, Maybe, Not a fit or Not checked. Work it daily: how fast you answer is the strongest sign of whether you win the job.",
     onPage: [
       {
         title: "Act on a row, or on many",
@@ -643,6 +643,21 @@ export const SPARK_PAGES: PageContentMap = {
         body:
           "The Saved Searches tab keeps the searches you saved. Click one to open it filled in, change anything, and run it, or press Run again. Each run has its own page showing its progress; when the search is complete it brings you back here to the new rows.",
       },
+      // 18 Nov 2026: the lead fit check (approved mockup screens 1 and 2).
+      {
+        title: "Is it a fit? The Fit column and chips",
+        body:
+          "On SPARK Pro the Fit column sits right after Score: Strong fit (green), Maybe (amber), Not a fit (gray) or Not checked. Point at a pill for the reasons. The Fit chips (All, Strong fit, Maybe, Not a fit, Not checked) show only those leads, with how many of each, and clicking the Fit heading puts Strong fit first. A free check runs on every new business lead with a website; homeowner leads get no verdict.",
+        targetSelector: "[data-lead-fit-chips], [data-tour='lead-tab-inbox']",
+        placement: "bottom",
+      },
+      {
+        title: "Check fit reads a little more of their website",
+        body:
+          "Check fit reads up to 3 more pages of the business's own website (About, Team, Careers) and answers your strong fit questions, each with the sentence or link it came from. Use it from a row's menu, or tick rows and press Check fit in the bar: it says the cost first (about half a cent a lead), at no charge to you. Open a lead to see Is it a fit? on its Overview: the verdict, Why, What their website shows, and a line to open the call with, with Copy.",
+        targetSelector: "[data-lead-bulk-bar], [data-tour='lead-row-menu']",
+        placement: "bottom",
+      },
     ],
     doIt: [
       {
@@ -650,6 +665,13 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "next",
         title: "The Lead Inbox tab",
         body: "Every new lead is a row here, scored hot, warm or cold with the reason. A row's menu has Move to contacts, Make a deal, Add to call list and Modify lifecycle. Tick several rows and the same buttons appear in a bar above the list.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-lead-fit-chips], [data-tour="lead-tab-inbox"]',
+        advance: "next",
+        title: "Is it a fit?",
+        body: "On SPARK Pro, the Fit column after Score says Strong fit, Maybe, Not a fit or Not checked; point at a pill for the reasons. Click a Fit chip (Strong fit, say) to see only those leads, then All to see everyone. To read more of a business's website, open a row's menu and press Check fit, or tick rows and press Check fit in the bar (it says the cost first, at no charge to you). For practice, just look.",
         placement: "bottom",
       },
       {
@@ -687,7 +709,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_call_list: {
     title: "Call list: who to call, hottest first",
     body:
-      "The people to call today: calls your workflows asked for and people you added by hand, hottest first. Each row has the phone number, why now (they opened or clicked), the latest note, and five buttons for how the call went.",
+      "The people to call today: calls your workflows asked for and people you added by hand, hottest first. Each row has the phone number, why now (they opened or clicked), the latest note, and five buttons for how the call went. On SPARK Pro a lead's row also shows its Fit beside the score and, when there is one, the line to open the call with under the phone number.",
     onPage: [
       {
         title: "The five outcome buttons",
@@ -708,13 +730,21 @@ export const SPARK_PAGES: PageContentMap = {
         body:
           "A row opens the person's own window, a contact's or a lead's, so you can add a note or a tag while you are on the phone.",
       },
+      // 18 Nov 2026: the lead fit check (approved mockup screen 4).
+      {
+        title: "Fit and the line to open the call with",
+        body:
+          "A lead checked for fit shows Strong fit, Maybe, Not a fit or Not checked beside its score; point at it for the reasons. Under the phone number, Open the call with gives you one line built from what their own website says. The Fit filter shows only the leads with that fit.",
+        targetSelector: "[data-call-opener], [data-call-fit], [data-call-list]",
+        placement: "left",
+      },
     ],
     doIt: [
       {
         targetSelector: "[data-call-filters]",
         advance: "next",
         title: "Narrow the list",
-        body: "Pick a value in any filter: Workflow, Source or saved search, Score, Score at least, Lifecycle status, Due, Priority or Tag. Clear filters puts it back. Try one, then press Next.",
+        body: "Pick a value in any filter: Workflow, Source or saved search, Score, Score at least, Lifecycle status, Due, Priority, Tag or Fit (Fit shows once a lead on the list has been checked). Clear filters puts it back. Try one, then press Next.",
         placement: "bottom",
       },
       {
@@ -745,6 +775,14 @@ export const SPARK_PAGES: PageContentMap = {
           "New search is the lead search itself, with the live preview on the right. Search profiles keeps the searches you set up to run again. A search uses the leads you have and is never charged.",
         targetSelector: "[data-find-leads-tab], [data-leads-plan-card], [data-find-leads-refused], .spark-page",
         placement: "bottom",
+      },
+      // 18 Nov 2026: the strong fit questions (approved mockup screen 3, the global version).
+      {
+        title: "Strong fit questions (up to five)",
+        body:
+          "Under Who is a good customer?, after your two ideal customer questions, write up to five plain yes/no questions about the business you want to sell to, and mark each one Must have, Nice to have or Deal-breaker. Ask IDA to suggest reads your own won deals, paid invoices and kinds of job (never another business's) and adds suggestions you Accept, Edit or Remove; Start from a preset fills in a ready set. The last box is the question you close the call opener with. They are saved with the search, and they label and sort your leads; nothing is left out because of them.",
+        targetSelector: "[data-testid='leadgen-fit-questions'], [data-find-leads-tab], .spark-page",
+        placement: "top",
       },
     ],
   },

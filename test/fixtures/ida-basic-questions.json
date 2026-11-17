@@ -416,6 +416,8 @@
     { "q": "how do I start reminders on the invoices I carried over", "intent": "howto", "expect": "move-from-quickbooks#carried-over-invoices-start-chasing-them" },
     { "q": "how do I check my totals match quickbooks", "intent": "howto", "expect": "move-from-quickbooks#do-the-totals-match-quickbooks" },
     { "q": "I only have invoicing, can I bring my quickbooks customers over", "intent": "howto", "expect": "move-from-quickbooks#invoicing-only-bring-your-quickbooks-customers-over" },
-    { "q": "how do I import invoices from jobber", "intent": "howto", "expect": "move-from-quickbooks#import-from-wave-jobber-or-housecall-pro-one-list-at-a-time" }
+    { "q": "how do I import invoices from jobber", "intent": "howto", "expect": "move-from-quickbooks#import-from-wave-jobber-or-housecall-pro-one-list-at-a-time" },
+    { "q": "how do I check if a lead is a good fit", "intent": "howto", "expect": "first-lead-run#steps-check-if-a-lead-is-a-fit" },
+    { "q": "what does check fit cost on my leads", "intent": "howto", "expect": "first-lead-run#steps-check-if-a-lead-is-a-fit" }
   ]
 }
