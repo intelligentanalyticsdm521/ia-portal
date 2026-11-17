@@ -529,7 +529,10 @@ describe("the shipped library holds nothing this build cannot draw", () => {
     const [row] = section.columns[0].widgets;
     assert.equal(row.kind, "container");
     assert.equal(row.style.direction, "row");
-    assert.deepEqual(row.children.map((c) => c.kind), ["image", "container"]);
+    // D-DOC-TEMPLATE-NO-BRANDING: the logo is the business's own (Custom Field
+    // business_info.logo), so the band shows it without the author picking one.
+    assert.deepEqual(row.children.map((c) => c.kind), ["custom_field", "container"]);
+    assert.equal(row.children[0].props.field, "business_info.logo");
     assert.deepEqual(row.children[1].children.map((c) => c.kind), ["heading", "paragraph"]);
     assert.ok(PREMADE_SECTIONS.some((p) => p.key === "document_header"));
   });
@@ -550,7 +553,8 @@ describe("the Commercial snow & ice agreement, rebuilt (D-164 unchanged)", () =>
   test("it is built from the new set, and the old kinds are nowhere in it", () => {
     const kinds = new Set(kindsIn(doc));
     for (const gone of DELETED_KINDS) assert.equal(kinds.has(gone), false, gone);
-    for (const wanted of ["image", "heading", "paragraph", "data_table", "alert", "price_line", "custom_field", "signature"]) {
+    // "image" left with D-DOC-TEMPLATE-NO-BRANDING: the cover's logo is the brand logo Custom Field.
+    for (const wanted of ["heading", "paragraph", "data_table", "alert", "price_line", "custom_field", "signature"]) {
       assert.ok(kinds.has(wanted), `the agreement lost its ${wanted}`);
     }
   });
@@ -701,7 +705,9 @@ describe("every widget the panel offers draws something", () => {
       for (const col of t.build().columns) walk(col.widgets);
     }
     // ASSERT PRESENCE: the nine really do place the parts they promise.
-    for (const k of ["container", "heading", "paragraph", "image", "list",
+    // "image" left with D-DOC-TEMPLATE-NO-BRANDING: the Title page's mark is the
+    // business's logo (Custom Field business_info.logo), not an empty Image.
+    for (const k of ["container", "heading", "paragraph", "list",
       "custom_field", "catalog_card", "price_line", "totals", "signature", "divider"]) {
       assert.ok(seen.has(k), `no section template ever places a ${k}`);
     }

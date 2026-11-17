@@ -698,8 +698,12 @@ describe("priced on one basis, or not at all", () => {
     // …and the pane reads the rule rather than a second copy of it.
     assert.ok(BUILDER.includes("pricingBasisOf(doc)"),
       "the builder works out for itself whether the document totals");
-    assert.ok(/perEventBasis\s*\?\s*PER_EVENT_SENTENCE/.test(BUILDER),
-      "the running total in the pane still prints a figure for a per-event document");
+    // D-SNOW-TEMPLATE-NEVER-TOTALS: the pane prints a total PER BASIS
+    // (documentBasisGroups), never one figure across bases; the sentence is
+    // only the fallback.
+    assert.ok(/perEventBasis\s*\?\s*\(basisRows \?[^:]+:\s*PER_EVENT_SENTENCE\)/.test(BUILDER),
+      "the running total in the pane still prints one figure for a per-event document");
+    assert.ok(BUILDER.includes("documentBasisGroups(doc)"), "the pane does not total by basis");
   });
 
   test("the Quotes & Proposals row prints the word, not a sum", () => {

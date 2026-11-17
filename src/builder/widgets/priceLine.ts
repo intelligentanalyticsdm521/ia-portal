@@ -153,6 +153,17 @@ export function renderPriceLine(w: Widget, ctx: RenderContext): string {
   </div>`;
 }
 
+/** The bases the "How it is charged" control offers; "" is One time (no cadence). */
+export const PRICE_LINE_BASES = [
+  { value: "", label: "One time" },
+  { value: "per push", label: "Per push" },
+  { value: "per visit", label: "Per visit" },
+  { value: "per application", label: "Per application" },
+  { value: "per event", label: "Per event" },
+  { value: "per month", label: "Per month" },
+  { value: "per season", label: "Once a season" },
+];
+
 export const PRICE_LINE_DEF: WidgetDef = {
   kind: "price_line",
   label: "Product Line Item",
@@ -187,6 +198,18 @@ export const PRICE_LINE_DEF: WidgetDef = {
     { key: "bullets", label: "What is included", type: "list", tab: "content", section: "Line item" },
     { key: "quantity", label: "How many", type: "number", tab: "content", section: "Line item" },
     { key: "unit_price", label: "Price each", type: "money", tab: "content", section: "Line item" },
+    /* HOW IT IS CHARGED (D-SNOW-TEMPLATE-NEVER-TOTALS; approved proposal-flow
+       design §6.1). The line's billing basis was stored (`cadence`) and
+       printed but had no control, so a template's sample lines could never be
+       put on one basis. The totals add up within each basis
+       (totals.ts `basisGroups`). A stored basis this list does not name (a
+       catalogue's "monthly", Property Maps' "per inch") still shows as itself. */
+    {
+      key: "cadence", label: "How it is charged", type: "select",
+      tab: "content", section: "Line item",
+      options: PRICE_LINE_BASES,
+      help: "Totals add up within each one: Per storm, Once a season, Per month, One time",
+    },
     {
       key: "unit_label", label: "What one of them is", type: "text",
       tab: "content", section: "Line item",

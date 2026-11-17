@@ -656,6 +656,10 @@ export function DefinitionControls(p: DefinitionControlsProps) {
                   <select style={INPUT} value={String(valueOf(c) ?? "")}
                     onChange={(e) => patch(c, optionValue(c, e.target.value))}>
                     {controlOptions(c).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    {/* A STORED VALUE THE LIST DOES NOT NAME shows as itself, not as the
+                        first option (a price line's "monthly" from the catalogue). */}
+                    {valueOf(c) != null && String(valueOf(c)) !== "" && !controlOptions(c).some((o) => o.value === String(valueOf(c)))
+                      && <option value={String(valueOf(c))}>{String(valueOf(c))}</option>}
                   </select>
                 ) : null)}
                 {c.type === "number" && (
