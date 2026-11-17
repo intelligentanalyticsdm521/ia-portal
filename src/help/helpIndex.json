@@ -17357,7 +17357,7 @@
     "a row's menu > Check fit (or tick rows > Check fit)"
    ],
    "route": "/app/services/spark_lead_inbox",
-   "answer": "Reads up to 3 more pages of the business's own website (About, Team, Careers) and answers your strong fit questions, each with the sentence or link it came from. Ticked rows show the cost first (about half a cent a lead, paid by IA). The lead's window then shows Is it a fit?: the verdict, Why, What their website shows and a line to open the call with.",
+   "answer": "Reads up to 3 more pages of the business's own website (About, Team, Careers) and answers your strong fit questions, each with the sentence or link it came from. Ticked rows show the cost first (about half a cent a lead, at no charge to you). The lead's window then shows Is it a fit?: the verdict, Why, What their website shows and a line to open the call with.",
    "asks": [
     "how do I check if a lead is a fit",
     "check fit on my leads",

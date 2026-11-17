@@ -16,6 +16,12 @@
 // call) and a saved search's fit_questions.
 //
 // Words: plain, American spelling, no em dashes, never "tenant" or "credits".
+// The platform that pays for the deeper read is named from the brand file.
+
+import { BRAND } from "../config/brand";
+
+/** Who pays for the deeper read: the platform (scope Q3), by its brand's initials. */
+export const FIT_PAYER = BRAND.platformShortName;
 
 export type FitVerdict = "strong" | "maybe" | "not_a_fit" | "not_checked";
 export type FitWeight = "must" | "nice" | "dealbreaker";
@@ -218,7 +224,7 @@ export function costDollars(n: number, costPerLead: number): string {
 
 /** The bulk bar's line (mockup screen 1). */
 export function bulkCostLine(n: number, costPerLead: number): string {
-  return `${n} picked. Check fit reads up to 3 more pages of each website: about $${costDollars(n, costPerLead)} in all, paid by IA.`;
+  return `${n} picked. Check fit reads up to 3 more pages of each website: about $${costDollars(n, costPerLead)} in all, paid by ${FIT_PAYER}.`;
 }
 
 /** The short cost words (scope section 6): "25 leads, about $0.13". */
@@ -227,9 +233,9 @@ export function costShort(n: number, costPerLead: number): string {
 }
 
 /** The lead window's line after only the free check (approved words). */
-export const FIT_FREE_ONLY_LINE = "Free check only. Check fit reads up to 3 more pages of their website (About, Team, Careers): about half a cent, paid by IA.";
+export const FIT_FREE_ONLY_LINE = `Free check only. Check fit reads up to 3 more pages of their website (About, Team, Careers): about half a cent, paid by ${FIT_PAYER}.`;
 /** A lead the check never ran on (an older lead). */
-export const FIT_NEVER_CHECKED_LINE = "Not checked yet. Check fit reads up to 3 more pages of their website (About, Team, Careers): about half a cent, paid by IA.";
+export const FIT_NEVER_CHECKED_LINE = `Not checked yet. Check fit reads up to 3 more pages of their website (About, Team, Careers): about half a cent, paid by ${FIT_PAYER}.`;
 
 function dateWords(iso: string | null | undefined, locale?: string): string | null {
   if (!iso) return null;

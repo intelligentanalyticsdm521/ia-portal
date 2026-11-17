@@ -654,7 +654,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Check fit reads a little more of their website",
         body:
-          "Check fit reads up to 3 more pages of the business's own website (About, Team, Careers) and answers your strong fit questions, each with the sentence or link it came from. Use it from a row's menu, or tick rows and press Check fit in the bar: it says the cost first (about half a cent a lead), and IA pays it. Open a lead to see Is it a fit? on its Overview: the verdict, Why, What their website shows, and a line to open the call with, with Copy.",
+          "Check fit reads up to 3 more pages of the business's own website (About, Team, Careers) and answers your strong fit questions, each with the sentence or link it came from. Use it from a row's menu, or tick rows and press Check fit in the bar: it says the cost first (about half a cent a lead), at no charge to you. Open a lead to see Is it a fit? on its Overview: the verdict, Why, What their website shows, and a line to open the call with, with Copy.",
         targetSelector: "[data-lead-bulk-bar], [data-tour='lead-row-menu']",
         placement: "bottom",
       },
@@ -671,7 +671,7 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: '[data-lead-fit-chips], [data-tour="lead-tab-inbox"]',
         advance: "next",
         title: "Is it a fit?",
-        body: "On SPARK Pro, the Fit column after Score says Strong fit, Maybe, Not a fit or Not checked; point at a pill for the reasons. Click a Fit chip (Strong fit, say) to see only those leads, then All to see everyone. To read more of a business's website, open a row's menu and press Check fit, or tick rows and press Check fit in the bar (it says the cost first; IA pays it). For practice, just look.",
+        body: "On SPARK Pro, the Fit column after Score says Strong fit, Maybe, Not a fit or Not checked; point at a pill for the reasons. Click a Fit chip (Strong fit, say) to see only those leads, then All to see everyone. To read more of a business's website, open a row's menu and press Check fit, or tick rows and press Check fit in the bar (it says the cost first, at no charge to you). For practice, just look.",
         placement: "bottom",
       },
       {

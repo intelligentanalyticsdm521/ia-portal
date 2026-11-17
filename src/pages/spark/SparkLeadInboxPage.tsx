@@ -70,7 +70,7 @@ import { RowActions } from "../../components/mobile/Sheet";
 import {
   type FitCounts, type FitCheckMeta, type FitFilter, type FitBulkChunkResult,
   FIT_FILTERS, fitChipLabel, fitQueryValue, fitPill, fitTip, bulkCostLine, chunkIds,
-  bulkResultLine, singleResultLine, canCheckFit,
+  bulkResultLine, singleResultLine, canCheckFit, FIT_PAYER,
 } from "../../lib/leadFit";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -105,6 +105,13 @@ const TAB_INFO: Record<TabKey, { title: string; body: React.ReactNode }> = {
           the score chip for the breakdown; a lead capped at cold says why first.
           A lead not scored yet shows a dash. A person (a homeowner, say) is listed
           by their name; the line under it is their company when they have one, else their email.
+        </p>
+        <p>
+          On SPARK Pro the <strong>Fit</strong> column says whether a business lead is a fit for what
+          you sell: Strong fit, Maybe, Not a fit or Not checked, with the reasons from its own website
+          when you point at it. <strong>Check fit</strong> (a row&apos;s menu, or the picked rows) reads up
+          to 3 more pages of their website and answers your strong fit questions; {FIT_PAYER} pays for it.
+          Homeowner leads get no verdict.
         </p>
         <p>
           The <strong>Verified</strong> column tells you whether the lead passed our
@@ -1571,7 +1578,7 @@ function LeadInboxTab() {
                         >
                           {fitPill(l.fit_verdict)!.label}
                         </span>
-                      ) : <span className="text-slate-400 text-xs">—</span>}
+                      ) : null}
                     </td>
                   )}
                   {/* Locked (unpaid run): the server masks email/phone — "j•••@example.com" — until the invoice is paid. */}
@@ -1678,7 +1685,7 @@ function LeadInboxTab() {
                               onClick={() => void checkFitOne(l)}
                               disabled={!canCheckFit(l)}
                               title={canCheckFit(l)
-                                ? "Reads up to 3 more pages of their website (About, Team, Careers) and answers your strong fit questions: about half a cent, paid by IA."
+                                ? `Reads up to 3 more pages of their website (About, Team, Careers) and answers your strong fit questions: about half a cent, paid by ${FIT_PAYER}.`
                                 : "Fit is checked for business leads with a website. Homeowner leads get no verdict."}
                               className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
                               data-row-fit-check
