@@ -4,26 +4,41 @@
 //   SPARK > Insights > <SPARK's plan>    (the Growth plan by calendar quarter, LUMEN il.growth_plan)
 //   ARION > Insights > <ARION's plan>    (the ARION manager's Playbook)
 //   OLIVER > Insights > <OLIVER's plan>  (the OLIVER manager's Playbook)
-//   STELLA > Insights > <STELLA's plan>  (coming soon)
+//   STELLA > Insights > <STELLA's plan>  (the Financial Strategy: its Report holds What your jobs earn; the rest soon)
 // The names and titles come from ONE table, src/lib/managerNames.ts (through lib/managers.ts).
 //
 // The house look of the Insights BI pages: breadcrumb, the title with its question, the pill tab row, the
-// slicer bar with Year and Quarter in place of Date range. Four buttons across the top: Plan | Results |
-// Adjustments | Needs you (question 17: nothing more). Year and Quarter: last, this and next quarter; later
+// slicer bar with Year and Quarter in place of Date range. Four buttons across the top: Report | Strategy |
+// Adjustments | Needs you, Report first (the Strategic Business Plan, approved 17 Nov 2026, question 6 A: Report holds
+// the run's findings, each with the shared verdict and IDA's downstream note, then everything Results showed; Strategy
+// is the old Plan; Adjustments cards say where a change came from). The Report is the SAME run as the Strategic
+// Business Plan (GET /il/managers/:kind/report, never a fresher solo run): "Same run as your Strategic Business Plan,
+// <day>", Open the plan, Run again runs all five. STELLA's Financial Strategy Report also holds What your jobs earn and
+// the One job type drill-in (moved from the Profit plan, question 5 A; the engine is oliver-api's /profit-plan).
+// (Until 17 Nov 2026: Plan | Results | Adjustments | Needs you, question 17.) Year and Quarter: last, this and next quarter; later
 // quarters are disabled. Needs you ignores the filter (always this week). "Talk it through with IDA" opens
 // the plan chat with the product's starter.
 //
 // The page key is a catalog row (min_tier business): PlanWall shows Pro the plan card instead of this page.
 // LUMEN answers { enabled: false } until IDA_MANAGERS_ENABLED is on; then the page says so and draws nothing.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { useStellaApi } from "../../hooks/useStellaApi";
 import { openAskArgus } from "../../lib/askArgusOpen";
 import {
   MANAGER_WORDS, PLAN_QUESTION, PLAN_TABS, dollars, planCardTitle, planSections, planTabFrom, quarterLine, sourceTag, waitingCount,
   type ManagerDef, type PlanTab,
 } from "../../lib/managers";
 import { MANAGER_NAMES } from "../../lib/managerNames";
+import { roleRoute } from "../../lib/agentNav";
+import {
+  BUSINESS_PLAN_ROUTE, findingCards, fromWords, getManagerReport, refusalWords, runBusinessPlan, sameRunLine, splitFindings,
+  type ManagerReport, type PlanApi,
+} from "../../lib/businessPlan";
+import { FindingCard } from "../ida/StrategicBusinessPlanPage";
+import { Earn, Locked, OneType } from "../stella/ProfitPlanPage";
+import { PP_WORDS, ULTRA_UPGRADE_ROUTE, profitState, type ProfitPayload } from "../../lib/profitPlan";
 
 const LINE = "#E2E6EF";
 const INK = "#0B1020";
@@ -174,17 +189,17 @@ export function ManagerPlanPage({ m }: { m: ManagerDef }) {
       {notice && <div role="status" className="rounded-lg bg-slate-50 px-3 py-2 text-[12.5px] ring-1 ring-slate-200" data-notice>{notice}</div>}
       {error && <div role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-800 ring-1 ring-rose-200">{error}</div>}
       {data && !data.enabled && <p className="text-[13px]" style={{ color: MUTED }} data-managers-off>{data.message || "This page is not switched on yet."}</p>}
-      {data?.soon && <p className="text-[13px]" style={{ color: MUTED }} data-manager-soon>{data.message || MANAGER_WORDS.soon(m)}</p>}
+      {data?.soon && tab !== "report" && <p className="text-[13px]" style={{ color: MUTED }} data-manager-soon>{data.message || MANAGER_WORDS.soon(m)}</p>}
 
-      {data?.enabled && !data.soon && tab === "plan" && (m.kind === "spark" ? <GrowthPlanTab data={data} busy={busy} act={act} talk={talk} /> : <PlaybookPlanTab data={data} m={m} talk={talk} />)}
-      {data?.enabled && !data.soon && tab === "results" && (m.kind === "spark" ? <GrowthResultsTab data={data} go={go} /> : <PlaybookResultsTab data={data} />)}
+      {tab === "report" && <ReportTab m={m} data={data} go={go} year={year} quarter={quarter} typeKey={params.get("type")} />}
+      {data?.enabled && !data.soon && tab === "strategy" && (m.kind === "spark" ? <GrowthPlanTab data={data} busy={busy} act={act} talk={talk} /> : <PlaybookPlanTab data={data} m={m} talk={talk} />)}
       {data?.enabled && !data.soon && tab === "adjustments" && <AdjustmentsTab data={data} busy={busy} act={act} />}
       {data?.enabled && !data.soon && tab === "needs-you" && <NeedsYouTab data={data} busy={busy} act={act} go={go} />}
     </div>
   );
 }
 
-/* ── Plan ─────────────────────────────────────────────────────────────────── */
+/* ── Strategy (the old Plan) ─────────────────────────────────────────────── */
 
 const JOB = (words: Record<string, string>, s: string) => words?.[s] || s;
 
@@ -209,6 +224,9 @@ function GrowthPlanBlock({ p, jobWords, head, actions, quarterLabel }: { p: Any;
         <tbody>{(p.lines || []).map((l: Any) => <tr key={l.id} className="border-t" style={{ borderColor: LINE }} data-plan-line={l.id}><td>{l.weeks}</td><td>{l.title}</td><td>{String(l.home || "").toUpperCase()}</td><td>{dollars(l.budgetCents)}</td><td>{l.target?.target ?? l.target?.name ?? "not set"}<Tag source={l.target?.source} /></td><td>{JOB(jobWords, l.job)}</td></tr>)}</tbody></table>
       {(p.bestCustomers || []).length > 0 && <p className="mt-2 text-[12.5px]"><b>Best customers</b> {p.bestCustomers.slice(0, 5).map((b: Any) => b.customerName).filter(Boolean).join(", ")} <Tag source="your_data" /></p>}
       {p.positioning && <p className="mt-1 text-[12.5px]"><b>Positioning and offer</b> {String(p.positioning)} {p.offer ? String(p.offer) : ""}</p>}
+      {/* The Growth Strategy's two new headings (scope 2.2, row 6): Call scripts and Closing, from the plan chat. */}
+      <p className="mt-1 text-[12.5px]" data-plan-heading="call-scripts"><b>Call scripts</b> {p.callScripts ? String(p.callScripts) : <span style={{ color: MUTED }}>Not written yet. Talk it through with IDA to add them.</span>}</p>
+      <p className="mt-1 text-[12.5px]" data-plan-heading="closing"><b>Closing</b> {p.closing ? String(p.closing) : <span style={{ color: MUTED }}>Not written yet. Talk it through with IDA to add how a deal is closed.</span>}</p>
       {(p.notRead || []).length > 0 && <p className="mt-1 text-[12px]" style={{ color: MUTED }}><b>Not read</b> {p.notRead.map((n: Any) => `${n.source}: ${n.reason}`).join("; ")}</p>}
     </Card>
   );
@@ -251,17 +269,122 @@ function PlaybookPlanTab({ data, m, talk }: { data: Any; m: ManagerDef; talk: ()
   const p = data.plan;
   if (p.empty) return <Card title={p.emptyWords} tour="manager-plan-empty"><div className="mt-1"><Btn onClick={talk} primary>{MANAGER_WORDS.talk}</Btn></div></Card>;
   return (
-    <Card title={`The plan (${m.name}'s Playbook, v${p.active.version})`} tour="manager-plan-document" right={<Btn onClick={talk} data="change-with-ida">Change it with IDA</Btn>}>
+    <Card title={`Current strategy${data.plan?.quarter?.label ? `, ${data.plan.quarter.label}` : ""} · version ${p.active.version}`} tour="manager-plan-document" right={<Btn onClick={talk} data="change-with-ida">Change it with IDA</Btn>}>
       {p.nextNote && <p className="mb-2 text-[12px]" style={{ color: MUTED }}>{p.nextNote}</p>}
       <dl className="grid gap-2 text-[12.5px]">
         {planSections(p.active.bodyMd).map((s, i) => <div key={i} data-plan-section={s.heading}><dt className="font-semibold">{s.heading}</dt><dd className="m-0 whitespace-pre-wrap">{s.text}</dd></div>)}
       </dl>
-      {(p.versions || []).length > 1 && <p className="mt-2 text-[12px]" style={{ color: MUTED }} data-version-history>History: {p.versions.map((v: Any) => `version ${v.version}`).join(", ")}.</p>}
+      <p className="mt-2 text-[12.5px]" data-playbook-link>{MANAGER_WORDS.howWorks(m)} <Link to={roleRoute(m.role, "playbook")} className="underline">Open the Playbook</Link></p>
+      {(p.versions || []).length > 1 && <p className="mt-2 text-[12px]" style={{ color: MUTED }} data-version-history>Version history: {p.versions.map((v: Any) => `version ${v.version}`).join(", ")}.</p>}
     </Card>
   );
 }
 
-/* ── Results ──────────────────────────────────────────────────────────────── */
+/* ── Report (the run's findings, then everything Results showed) ─────────────── */
+
+/**
+ * Report (question 6 A): the run's findings from the SAME run as the Strategic Business Plan (verdict + IDA's downstream
+ * note under the finding; movement as a fact), the stamp "Same run as your Strategic Business Plan, <day>", Open the plan
+ * and Run again (runs all five); then what Results showed (SPARK's scorecard, lines and reviews; the others' weeks of the
+ * quarter). STELLA's also holds What your jobs earn and One job type (question 5 A).
+ */
+export function ReportTab({ m, data, go, year, quarter, typeKey }: { m: ManagerDef; data: PagePayload | null; go: (n: Record<string, string | null>) => void; year: string | null; quarter: string | null; typeKey: string | null }) {
+  const lumen = useSparkApi() as unknown as PlanApi & { ready: boolean };
+  const [report, setReport] = useState<ManagerReport | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const load = useCallback(() => {
+    if (!lumen.ready) return;
+    getManagerReport(lumen, m.kind, { year, quarter })
+      .then((r) => { setReport(r); setError(null); })
+      .catch((e: unknown) => { setReport(null); setError(refusalWords(e, "Your report could not be read just now.")); });
+  }, [lumen, m.kind, year, quarter]);
+  useEffect(() => { load(); }, [load]);
+  const runAgain = async () => {
+    setRunning(true);
+    try { await runBusinessPlan(lumen); setSaid("Done. The five reports were written again from one set of numbers."); load(); }
+    catch (e) { setSaid(refusalWords(e)); }
+    finally { setRunning(false); }
+  };
+  const stamp = sameRunLine(report?.runAt);
+  const cards = findingCards(report?.findings);
+  const { well, focus } = splitFindings(report?.findings);
+  const results = data?.enabled && !data.soon ? data.results : null;
+  return (
+    <div className="flex flex-col gap-2.5" data-manager-report={m.kind} data-tour="manager-report">
+      <div className="flex flex-wrap items-center gap-2 text-[12px]" style={{ color: MUTED }} data-same-run>
+        {stamp && <span className="rounded-full px-2.5 py-px font-semibold" style={{ background: "rgba(139,61,255,.08)", color: "#7A36E0" }}>{stamp}</span>}
+        <Link to={BUSINESS_PLAN_ROUTE} className="underline" data-open-plan>{MANAGER_WORDS.openPlan}</Link>
+        <span>·</span>
+        <button type="button" className="underline disabled:opacity-50" disabled={running} onClick={() => void runAgain()} data-action="run-again">{MANAGER_WORDS.runAgain}</button>
+      </div>
+      {said && <div role="status" className="rounded-lg bg-slate-50 px-3 py-2 text-[12.5px] ring-1 ring-slate-200">{said}</div>}
+      {error && <div role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-800 ring-1 ring-rose-200" data-report-error>{error}</div>}
+      {cards.length > 0 && (
+        <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]" data-report-cards>
+          {cards.map((c) => (
+            <div key={c.key} className="rounded-lg border bg-white px-2.5 py-1.5" style={{ borderColor: LINE }}>
+              <div className="text-[11.5px]" style={{ color: MUTED }}>{c.label}</div>
+              <div className="text-[17px] font-semibold">{c.big}</div>
+              {c.sub && <div className="text-[11.5px]" style={{ color: c.movement === "up" ? "#1D9E75" : c.movement === "down" ? "#D85A30" : MUTED }}>{c.sub}</div>}
+            </div>
+          ))}
+        </div>
+      )}
+      {report && report.findings.length === 0 && <p className="text-[12.5px]" style={{ color: MUTED }} data-report-empty>{MANAGER_WORDS.reportEmpty}</p>}
+      {report && report.findings.length > 0 && (
+        <div className="grid gap-3 md:grid-cols-2" data-tour="manager-report-findings">
+          <div className="flex flex-col gap-2" data-findings="doing-well"><h3 className="m-0 text-[13px] font-bold" style={{ color: INK }}>{MANAGER_WORDS.doingWell}</h3>{well.map((f) => <FindingCard key={f.key} f={f} />)}</div>
+          <div className="flex flex-col gap-2" data-findings="focus-here"><h3 className="m-0 text-[13px] font-bold" style={{ color: INK }}>{MANAGER_WORDS.focusHere}</h3>{focus.map((f) => <FindingCard key={f.key} f={f} />)}</div>
+        </div>
+      )}
+      {(report?.notRead || []).length > 0 && <p className="text-[12px]" style={{ color: MUTED }} data-report-not-read>Not read this run: {report!.notRead.join("; ")}.</p>}
+      {m.kind === "stella" && <StellaEarnings typeKey={typeKey} go={go} />}
+      {results && (m.kind === "spark" ? <GrowthResultsTab data={data} go={go} /> : <PlaybookResultsTab data={data} />)}
+    </div>
+  );
+}
+
+/**
+ * STELLA's Financial Strategy Report: What your jobs earn (the ranking, What IDA found, the cards, How sure IDA is) and the
+ * One job type drill-in, as the Profit plan drew them (pages/stella/ProfitPlanPage Earn and OneType, kept as is). Its plan
+ * and How it's counted moved to the Strategic Business Plan (question 5 A), so See the plan and How it's counted open there.
+ */
+function StellaEarnings({ typeKey, go }: { typeKey: string | null; go: (n: Record<string, string | null>) => void }) {
+  const { get, ready } = useStellaApi();
+  const navigate = useNavigate();
+  const [d, setD] = useState<ProfitPayload | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const load = useCallback(() => {
+    if (!ready) return;
+    get<ProfitPayload>("/profit-plan").then((r) => { setD(r); setErr(null); }).catch((e: Any) => { setD(null); setErr(e?.body?.message || PP_WORDS.readFailed); });
+  }, [get, ready]);
+  useEffect(() => { load(); }, [load]);
+  const state = profitState(d);
+  const toPlan = () => navigate(BUSINESS_PLAN_ROUTE);
+  const toCounted = () => navigate(`${BUSINESS_PLAN_ROUTE}&tab=counted`);
+  return (
+    <section className="flex flex-col gap-2" data-stella-earnings data-tour="stella-report-earn">
+      <h3 className="m-0 text-[13px] font-bold" style={{ color: INK }}>What your jobs earn</h3>
+      {err && <div role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-800 ring-1 ring-rose-200">{err}</div>}
+      {d && state === "off" && <p className="text-[12.5px]" style={{ color: MUTED }}>{d.message || "This page is not switched on yet."}</p>}
+      {d && state === "locked" && <Locked words={d.words} onUpgrade={() => navigate(ULTRA_UPGRADE_ROUTE)} />}
+      {d && state === "undecided" && <p className="text-[12.5px]" style={{ color: MUTED }}>{d.message}</p>}
+      {d && state === "nojobs" && <p className="text-[12.5px]" style={{ color: MUTED }}>{d.noJobsWords}</p>}
+      {d && state === "ready" && (typeKey
+        ? <div className="flex flex-col gap-2" data-stella-one-type>
+            <div><button type="button" className="text-[12.5px] font-semibold underline" onClick={() => go({ type: null })} data-back-to-report>Back to the report</button></div>
+            <OneType d={d} typeKey={typeKey} onPick={(k) => go({ type: k })} onCounted={toCounted} />
+          </div>
+        : <Earn d={d} stepsN={null} onType={(k) => { if (k) go({ type: k }); }} onPlan={toPlan} onCounted={toCounted} reload={load} say={setSaid} />)}
+      {said && <div role="status" className="rounded-lg bg-slate-50 px-3 py-2 text-[12.5px] ring-1 ring-slate-200">{said}</div>}
+    </section>
+  );
+}
+
+/* ── What Results showed (now below the findings on Report) ─────────────────── */
 
 function GrowthResultsTab({ data, go }: { data: Any; go: (n: Record<string, string | null>) => void }) {
   const r = data.results;
@@ -294,7 +417,7 @@ function PlaybookResultsTab({ data }: { data: Any }) {
   const r = data.results;
   if (r.empty) return <Card title={r.emptyWords || "Nothing to judge yet."}><span /></Card>;
   return (
-    <Card title={`Weeks of ${r.quarter.label}`} tour="manager-results-weeks">
+    <Card title={MANAGER_WORDS.weeksOf(r.quarter.label)} tour="manager-results-weeks">
       {(r.weeks || []).length === 0 ? <p className="text-[12.5px]" style={{ color: MUTED }}>No week planned yet in this quarter.</p>
         : r.weeks.map((w: Any) => <div key={w.weekStart} className="border-t py-1.5 text-[12.5px]" style={{ borderColor: LINE }}><b>{w.title}</b> {(w.happened || []).join(" ")} <span style={{ color: MUTED }}>({w.status === "approved" ? "approved" : w.status === "skipped" ? "skipped" : "waits for you"})</span></div>)}
     </Card>
@@ -312,7 +435,7 @@ function AdjustmentsTab({ data, busy, act }: { data: Any; busy: boolean; act: (p
         {a.endedNote && <p className="text-[12.5px]" style={{ color: MUTED }}>{a.endedNote}</p>}
         {a.waiting.map((c: Any) => (
           <div key={c.id} className="mt-2 rounded-lg border p-2.5" style={{ borderColor: LINE }} data-change={c.id}>
-            <div className="text-[13px] font-semibold">{c.title} <span className="ml-1 text-[11.5px] font-normal" style={{ color: MUTED }}>Waits for you{c.review ? `, ${c.review}` : ""}</span></div>
+            <div className="text-[13px] font-semibold">{c.title} <span className="ml-1 text-[11.5px] font-normal" style={{ color: MUTED }}>Waits for you{c.review ? `, ${c.review}` : ""} · <span data-change-from>{fromWords(c)}</span></span></div>
             <WasNow was={c.was} now={c.now} why={c.why} />
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Btn primary disabled={busy} data="approve-change" onClick={() => act(`changes/${c.id}/decide`, { decision: "approve" })}>{MANAGER_WORDS.approve}</Btn>
@@ -325,7 +448,7 @@ function AdjustmentsTab({ data, busy, act }: { data: Any; busy: boolean; act: (p
       </Card>
       <Card title={`History, ${a.quarter.label}`} tour="manager-adjustments-history">
         {(a.history || []).length === 0 ? <p className="text-[12.5px]" style={{ color: MUTED }}>No changes yet.</p>
-          : a.history.map((h: Any) => <div key={h.id} className="border-t py-1.5 text-[12.5px]" style={{ borderColor: LINE }} data-history={h.status}>{h.review ? `${h.review} · ` : ""}{h.status === "approved" ? "Approved" : "Declined"}: {h.title || h.now || "a change"}{h.madeVersion ? ` → version ${h.madeVersion}` : ""}{h.note ? `. Your note: "${h.note}"` : ""}</div>)}
+          : a.history.map((h: Any) => <div key={h.id} className="border-t py-1.5 text-[12.5px]" style={{ borderColor: LINE }} data-history={h.status}>{h.review ? `${h.review} · ` : ""}{h.status === "approved" ? "Approved" : "Declined"}: {h.title || h.now || "a change"}{h.madeVersion ? ` → version ${h.madeVersion}` : ""}{h.note ? `. Your note: "${h.note}"` : ""} <span style={{ color: MUTED }} data-change-from>· {fromWords(h)}</span></div>)}
       </Card>
     </div>
   );

@@ -11,7 +11,7 @@
 // them out). Only the business's own numbers: no peer benchmarks, no other business's numbers anywhere.
 //
 // PURE: no React, no fetch, no import.meta (test/profit-plan.test.mjs imports it directly).
-import { MANAGER_NAMES } from "./managerNames";
+import { BUSINESS_PLAN_NAMES, MANAGER_NAMES } from "./managerNames";
 
 export const PROFIT_PLAN_KEY = "stella_ia_insights_books_plan";
 export const PROFIT_PLAN_ROUTE = `/app/services/${PROFIT_PLAN_KEY}`;
@@ -140,10 +140,12 @@ export const PP_WORDS = Object.freeze({
   privacyRest: "Never another IDA customer's.",
   marginsLine: "Counts costs marked for a job and overhead. Crew pay counts only when payroll is marked for the job.",
   serviceLine: "Counts crew pay at the hourly rate only.",
-  fullPicture: `See the full picture in ${MANAGER_NAMES.stella.plan}`,
+  // Scope row 21 (the Strategic Business Plan, approved 17 Nov 2026): the full picture is the whole business's plan.
+  fullPicture: `See the full picture in your ${BUSINESS_PLAN_NAMES.plan}`,
   needsYouTitle: "Needs you",
   needsYouSub: "from your approved plan steps",
-  needsYouEmpty: `Nothing approved yet. Approve a step on Ledger & Reporting > Insights > ${MANAGER_NAMES.stella.plan} > Your plan and it shows here.`,
+  // The plan's steps moved to Ask IDA > Strategic Business Plan > Your actionable plan (question 5 A).
+  needsYouEmpty: `Nothing approved yet. Approve a step on Ask IDA > ${BUSINESS_PLAN_NAMES.plan} > Your actionable plan and it shows here.`,
   noTypes: "No finished jobs in the last 12 months yet.",
   noPlan: "IDA has no plan for this month yet.",
   saved: "Saved. The ranking is worked out again with your numbers.",

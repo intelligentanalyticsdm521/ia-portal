@@ -7,7 +7,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { IDA_MANAGERS_ENABLED } from "../../../config/featureFlags";
-import { PP_WORDS, PROFIT_PLAN_ROUTE, type NeedsYouPayload } from "../../../lib/profitPlan";
+import { PP_WORDS, type NeedsYouPayload } from "../../../lib/profitPlan";
+// The plan's steps moved to Ask IDA > Strategic Business Plan (approved 17 Nov 2026, question 5 A): each line opens there.
+import { BUSINESS_PLAN_ROUTE } from "../../../lib/businessPlan";
 
 export function ProfitPlanNeedsYou() {
   const { get, ready } = useStellaApi();
@@ -34,7 +36,7 @@ export function ProfitPlanNeedsYou() {
           <ul className="mt-1 space-y-1">
             {items.map((i) => (
               <li key={i.stepId} className="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-slate-200 py-1 text-sm text-slate-800" data-profit-needs-line={i.stepId}>
-                <Link to={`${PROFIT_PLAN_ROUTE}?tab=plan`} className="min-w-0 text-slate-800 no-underline"><b>{i.who}:</b> {i.title}</Link>
+                <Link to={BUSINESS_PLAN_ROUTE} className="min-w-0 text-slate-800 no-underline"><b>{i.who}:</b> {i.title}</Link>
                 <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">{PP_WORDS.needsYouTitle}</span>
               </li>
             ))}

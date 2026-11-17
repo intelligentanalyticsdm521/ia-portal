@@ -8,8 +8,10 @@
 //   ARION > Insights > <ARION's plan>     arion_ia_insights_presence_plan
 //   SPARK > Insights > <SPARK's plan>     spark_ia_insights_growth_plan
 //   OLIVER > Insights > <OLIVER's plan>   oliver_ia_insights_office_plan
-//   STELLA > Insights > <STELLA's plan>   stella_ia_insights_books_plan (IDA Ultra's Profit Analyst engine: its own page,
-//                                         pages/stella/ProfitPlanPage; the Team role stays soon)
+//   STELLA > Insights > <STELLA's plan>   stella_ia_insights_books_plan (the Financial Strategy on this same page since the
+//                                         Strategic Business Plan, approved 17 Nov 2026: its Report holds the Profit
+//                                         Analyst's What your jobs earn and One job type; the Team role stays soon)
+// The fifth piece, the Strategic Business Plan (the IDA Business Manager), lives on Ask IDA, not here: lib/businessPlan.ts.
 // RE-GATED 17 Nov 2026 (Brandon: the managers are IDA Ultra only, the four move together): each page key is a
 // catalog row platform-api decides by the IDA level Ultra (lib/idaTier.js IDA_GATED_FEATURES), so the menu's
 // lock and PlanWall judge it like any page ("IDA Ultra"): no tier is written here. The names and plan titles
@@ -43,8 +45,8 @@ export const MANAGERS: ReadonlyArray<ManagerDef> = Object.freeze([
   { kind: "arion", role: "arion.manager", agent: "arion", feature: "arion_manager", page: "arion_ia_insights_presence_plan", name: N.arion.name, plan: N.arion.plan, area: "digital presence", starter: "Plan my digital presence", howTo: "Let IDA manage your digital presence", path: ["Digital Presence", "Insights", N.arion.plan], state: "live" },
   { kind: "spark", role: "spark.manager", agent: "spark", feature: "spark_manager", page: "spark_ia_insights_growth_plan", name: N.spark.name, plan: N.spark.plan, area: "growth", starter: "Plan my growth", howTo: "Let IDA manage your growth", path: ["CRM & Marketing", "Insights", N.spark.plan], state: "live" },
   { kind: "oliver", role: "oliver.manager", agent: "oliver", feature: "oliver_manager", page: "oliver_ia_insights_office_plan", name: N.oliver.name, plan: N.oliver.plan, area: "office", starter: "Plan my office week", howTo: "Let IDA manage your office", path: ["Invoicing & Administration", "Insights", N.oliver.plan], state: "live" },
-  // STELLA's manager does IDA Ultra's Profit Analyst work (approved 17 Nov 2026): its plan page is pages/stella/ProfitPlanPage
-  // (review/1125); the Team role stays soon (platform 201/205 keep it planned).
+  // STELLA's manager is the Finance Manager (Financial Strategy): its page is ManagerPlanPage like the others, its Report
+  // also holds the Profit Analyst's ranking (approved 17 Nov 2026); the Team role stays soon (platform 201/205 keep it planned).
   { kind: "stella", role: "stella.manager", agent: "stella", feature: "stella_manager", page: "stella_ia_insights_books_plan", name: N.stella.name, plan: N.stella.plan, area: "profit", starter: "Plan my profit", howTo: "Let IDA manage your profit", path: ["Ledger & Reporting", "Insights", N.stella.plan], state: "soon" },
 ] as ManagerDef[]);
 
@@ -67,20 +69,26 @@ export function idaManagersFlag(env: Record<string, unknown> | undefined | null)
   return v === "1" || v === "true" || v === "on" || v === "yes";
 }
 
-/** The four buttons across the top (question 17: nothing more). */
-export type PlanTab = "plan" | "results" | "adjustments" | "needs-you";
+/**
+ * The four buttons across the top: Report | Strategy | Adjustments | Needs you, Report first (the Strategic Business Plan,
+ * approved 17 Nov 2026, question 6 A: four buttons, nothing dropped). Report holds the run's findings and everything
+ * Results showed; Strategy is the old Plan. An old link (?tab=plan, ?tab=results) lands where its part went.
+ */
+export type PlanTab = "report" | "strategy" | "adjustments" | "needs-you";
 export const PLAN_TABS: ReadonlyArray<{ key: PlanTab; label: string }> = Object.freeze([
-  { key: "plan", label: "Plan" },
-  { key: "results", label: "Results" },
+  { key: "report", label: "Report" },
+  { key: "strategy", label: "Strategy" },
   { key: "adjustments", label: "Adjustments" },
   { key: "needs-you", label: "Needs you" },
 ]);
 export function planTabFrom(v: string | null | undefined): PlanTab {
-  return (PLAN_TABS.find((t) => t.key === v)?.key || "plan") as PlanTab;
+  if (v === "plan") return "strategy";
+  if (v === "results") return "report";
+  return (PLAN_TABS.find((t) => t.key === v)?.key || "report") as PlanTab;
 }
 
-/** The page's question under its title (the mockup's words). */
-export const PLAN_QUESTION = "Is the plan working, and what comes next?";
+/** The page's question under its title (the Strategic Business Plan mockup's words, scope row 1). */
+export const PLAN_QUESTION = "Is the strategy working, and what comes next?";
 
 /** The words a page's parts say (no dashes, no vendor names, IDA). */
 export const MANAGER_WORDS = Object.freeze({
@@ -98,13 +106,21 @@ export const MANAGER_WORDS = Object.freeze({
   decideNow: "Decide now",
   // Ask IDA > Needs you does not list a manager's week yet, so the page names only Home (built).
   alsoOnHome: "Home shows a line for this list under IDA, this morning.",
-  agentsCard: (m: ManagerDef) => `The ${m.plan}, its results, its changes and what needs you are on ${m.path.join(" > ")}.`,
+  agentsCard: (m: ManagerDef) => `The ${m.plan}, its report, its changes and what needs you are on ${m.path.join(" > ")}.`,
   agentsOpen: (m: ManagerDef) => `Open the ${m.plan}`,
   // 17 Nov 2026: the managers are IDA Ultra (platform-api's IDA level gate); the same words as LUMEN's refusal.
   proLine: (m: ManagerDef) => `The ${m.name} comes with ${MANAGER_GATE}: ${MANAGER_GATE_WORDS}. Without it, IDA does the jobs you switch on.`,
   soon: (m: ManagerDef) => `The ${m.name} is coming soon.`,
   usage: (pct: number) => `This week used about ${pct}% of this month's IDA usage.`,
   usageEstimate: (pct: number) => `This week should use about ${pct}% of this month's IDA usage.`,
+  // The Strategic Business Plan (approved 17 Nov 2026): the Report's stamp, Run again, and where the Strategy's "how" lives.
+  openPlan: "Open the plan",
+  runAgain: "Run again runs all five",
+  doingWell: "Doing well",
+  focusHere: "Focus here",
+  reportEmpty: "No findings for this quarter yet. They are written at the next run of your Strategic Business Plan.",
+  howWorks: (m: ManagerDef) => `How the manager works (voice, rules, never-list, approvals, rhythm) stays in its Playbook: Settings > IDA > Agents > ${m.name} > Playbook.`,
+  weeksOf: (label: string) => `Weeks of ${label}`,
 });
 
 /**
@@ -119,12 +135,12 @@ export function planCardTitle(p: { when?: string | null; quarterLabel?: string |
   return p.quarterLabel ? `The plan for ${p.quarterLabel}` : "The plan";
 }
 
-/** "Q4 2026 · this quarter · Mon 5 Oct to Sun 3 Jan · week 8 of 13 · plan version 4". PURE. */
+/** "Q4 2026 · this quarter · Mon 5 Oct to Sun 3 Jan · week 9 of 13 · version 1" (the mockup's). PURE. */
 export function quarterLine(q: { label: string; when: string; start: string; end: string; weeks: number }, opts: { weekOf?: number | null; version?: number | null } = {}): string {
   const when = q.when === "this" ? "this quarter" : q.when === "last" ? "last quarter" : q.when === "next" ? "next quarter" : null;
   const parts = [q.label, when, `${dayLabel(q.start)} to ${dayLabel(q.end)}`];
   if (opts.weekOf) parts.push(`week ${opts.weekOf} of ${q.weeks}`);
-  if (opts.version) parts.push(`plan version ${opts.version}`);
+  if (opts.version) parts.push(`version ${opts.version}`);
   return parts.filter(Boolean).join(" · ");
 }
 

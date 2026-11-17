@@ -56,6 +56,9 @@ import {
 import { AGENT_FEATURE_KEY, YOUR_BUSINESS_ROUTE, agentOfJobView, agentRow, roleCards, waitingByJob, type AgentKey, type JobView, type NeedsSource, type TeamEmployee } from "../../lib/team";
 import { ROLE_NAV, roleNavOf, roleNavRoute } from "../../lib/agentNav";
 import { CHAT_ROLE_KEY } from "../../lib/askArgus";
+import { IDA_MANAGERS_ENABLED } from "../../config/featureFlags";
+import { BUSINESS_PLAN_ROUTE, BP_WORDS } from "../../lib/businessPlan";
+import { BUSINESS_PLAN_NAMES } from "../../lib/managerNames";
 import { USAGE_PLAN_ROUTE, agentSwitchOn, hasNoPool, usedPercent, usedWords, type CreditBalance, type UsagePlanAnswer } from "../../lib/usagePlan";
 
 // -- Agents ------------------------------------------------------------------------------------------
@@ -150,6 +153,19 @@ function IdaAgentsPage() {
     <div className="flex flex-col gap-3" data-ida-agents data-tour="ida-agents">
       <p className="text-sm text-slate-600">{AGENTS_PAGE_INTRO}</p>
       <BriefCard />
+      {/* The IDA Business Manager's own card (the Strategic Business Plan, approved 17 Nov 2026, scope row 14): IDA's
+          manager over the four, so it sits above the platform agents; behind VITE_IDA_MANAGERS like the managers. */}
+      {IDA_MANAGERS_ENABLED && (
+        <section className="flex min-w-0 flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3" data-ida-agent="ida" data-manager-card="ida" data-tour="ida-business-manager-card">
+          <span className="flex items-center">
+            <span className="mr-2 inline-block h-3 w-3 flex-none rounded-sm" style={{ background: IDA_ACCENT }} aria-hidden />
+            <b className="text-slate-900">{BUSINESS_PLAN_NAMES.name}</b>
+          </span>
+          <p className="text-xs text-slate-600">{BP_WORDS.agentsLine}</p>
+          <p className="text-[13px] text-slate-700">{BP_WORDS.agentsCard}</p>
+          <div><Link to={BUSINESS_PLAN_ROUTE} className="inline-block rounded-lg border border-slate-900 bg-slate-900 px-3 py-1.5 text-[12.5px] font-semibold text-white" data-manager-plan-link>{BP_WORDS.agentsOpen}</Link></div>
+        </section>
+      )}
       {failed && <p className="text-xs text-rose-700" role="alert">We couldn&rsquo;t read which jobs are on just now. The list below is every job.</p>}
       <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {IDA_AGENTS.map((a: IdaAgent) => {

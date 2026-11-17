@@ -8,6 +8,8 @@
 //   ARION  Digital Brand Manager / Digital Brand Strategy
 //   SPARK  Growth Manager / Growth Strategy (not Growth Analyst, not Growth Strategist)
 //   OLIVER Operations Manager / Operations Strategy, STELLA Finance Manager / Financial Strategy (all four final, 17 Nov)
+//   IDA    IDA Business Manager / Strategic Business Plan (the fifth row: the whole business; Ask IDA > Strategic Business
+//          Plan; approved 17 Nov 2026, MOCKUP_STRATEGIC_BUSINESS_PLAN_2026-11-17; contract BUILD_SBP_CONTRACT_2026-11-18)
 //
 // PURE: no React (tests import it directly).
 
@@ -18,6 +20,15 @@ export const MANAGER_NAMES: Readonly<Record<ManagerNameKind, Readonly<{ name: st
   spark: Object.freeze({ name: "Growth Manager", plan: "Growth Strategy" }),
   oliver: Object.freeze({ name: "Operations Manager", plan: "Operations Strategy" }),
   stella: Object.freeze({ name: "Finance Manager", plan: "Financial Strategy" }),
+});
+
+/** The fifth row of the one table: IDA's own manager, who reads all four and writes the one plan (key "ida"). */
+export const BUSINESS_PLAN_NAMES: Readonly<{ name: string; plan: string }> = Object.freeze({ name: "IDA Business Manager", plan: "Strategic Business Plan" });
+
+/** All five rows, in the series' order (arion, spark, oliver, stella, ida): the names test reads this. */
+export const SERIES_NAMES: Readonly<Record<ManagerNameKind | "ida", Readonly<{ name: string; plan: string }>>> = Object.freeze({
+  ...MANAGER_NAMES,
+  ida: BUSINESS_PLAN_NAMES,
 });
 
 /** The gate in words (17 Nov 2026: the managers are IDA Ultra only; platform-api decides it by the IDA level). */

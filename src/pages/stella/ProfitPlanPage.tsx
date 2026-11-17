@@ -174,7 +174,7 @@ function Tabs({ tab, onPick }: { tab: ProfitTab; onPick: (t: ProfitTab) => void 
   );
 }
 
-function Locked({ words, onUpgrade }: { words?: ProfitPayload["words"]; onUpgrade: () => void }) {
+export function Locked({ words, onUpgrade }: { words?: ProfitPayload["words"]; onUpgrade: () => void }) {
   if (!words) return null;
   return (
     <div style={{ ...box, display: "flex", flexDirection: "column", gap: 8, maxWidth: 640 }} data-pp-locked>
@@ -189,7 +189,7 @@ function Locked({ words, onUpgrade }: { words?: ProfitPayload["words"]; onUpgrad
 
 // ── What your jobs earn ─────────────────────────────────────────────────────
 
-function Earn({ d, stepsN, onType, onPlan, onCounted, reload, say }: { d: ProfitPayload; stepsN: number | null; onType: (k: string | null) => void; onPlan: () => void; onCounted: () => void; reload: () => void; say: (t: string) => void }) {
+export function Earn({ d, stepsN, onType, onPlan, onCounted, reload, say }: { d: ProfitPayload; stepsN: number | null; onType: (k: string | null) => void; onPlan: () => void; onCounted: () => void; reload: () => void; say: (t: string) => void }) {
   const { ranked, tooFew } = rankingRows(d.types);
   const minJobs = d.settings?.minJobs ?? 8;
   const max = Math.max(0, ...ranked.map((t) => t.profitPerHour));
@@ -283,14 +283,14 @@ function Earn({ d, stepsN, onType, onPlan, onCounted, reload, say }: { d: Profit
 }
 
 /** "Only your business's numbers. Never another IDA customer's.": the server's line, its first sentence bold. */
-function PrivacyLine({ line }: { line?: string }) {
+export function PrivacyLine({ line }: { line?: string }) {
   const l = line || `${PP_WORDS.onlyYours} ${PP_WORDS.privacyRest}`;
   const at = l.indexOf(". ");
   return at < 0 ? <b>{l}</b> : <><b>{l.slice(0, at + 1)}</b> {l.slice(at + 2)}</>;
 }
 
 /** The jobs with no service: each gets one service pick (one click each). Nothing else changes on the job. */
-function JobsWithoutService({ onDone, onPicked }: { onDone: () => void; onPicked: () => void }) {
+export function JobsWithoutService({ onDone, onPicked }: { onDone: () => void; onPicked: () => void }) {
   const { get, post, ready } = useStellaApi();
   const [list, setList] = useState<{ jobs: Array<{ job_id: string; job_number: string | null; title: string | null; scheduled_date: string | null }>; services: Array<{ service_offering_id: string; name: string }> } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -330,7 +330,7 @@ function JobsWithoutService({ onDone, onPicked }: { onDone: () => void; onPicked
 
 // ── One job type ────────────────────────────────────────────────────────────
 
-function OneType({ d, typeKey, onPick, onCounted }: { d: ProfitPayload; typeKey: string | null; onPick: (k: string) => void; onCounted: () => void }) {
+export function OneType({ d, typeKey, onPick, onCounted }: { d: ProfitPayload; typeKey: string | null; onPick: (k: string) => void; onCounted: () => void }) {
   const types = d.types || [];
   const { ranked, tooFew } = rankingRows(types);
   const ordered = [...ranked, ...tooFew];
@@ -418,7 +418,7 @@ function WfRow({ label, left, width, color, value }: { label: ReactNode; left: n
 
 // ── Your plan ───────────────────────────────────────────────────────────────
 
-function Plan({ p, busy, setBusy, setPlan, say, onType }: { p: PlanPayload | null; busy: string | null; setBusy: (v: string | null) => void; setPlan: (fn: (x: PlanPayload | null) => PlanPayload | null) => void; say: (t: string) => void; onType: (k: string | null) => void }) {
+export function Plan({ p, busy, setBusy, setPlan, say, onType }: { p: PlanPayload | null; busy: string | null; setBusy: (v: string | null) => void; setPlan: (fn: (x: PlanPayload | null) => PlanPayload | null) => void; say: (t: string) => void; onType: (k: string | null) => void }) {
   const { post } = useStellaApi();
   const [skipping, setSkipping] = useState<Record<string, string>>({});
   const reasons = p?.skipReasons?.length ? p.skipReasons : [...DEFAULT_SKIP_REASONS];
@@ -551,7 +551,7 @@ function NumField({ id, label, unit, value, min, max, onCommit, data }: { id: st
   );
 }
 
-function Counted({ s, save }: { s: ProfitSettings; save: (patch: Partial<ProfitSettings>, words: string) => Promise<void> }) {
+export function Counted({ s, save }: { s: ProfitSettings; save: (patch: Partial<ProfitSettings>, words: string) => Promise<void> }) {
   const grid: CSSProperties = { display: "grid", gridTemplateColumns: "minmax(160px, max-content) 1fr", gap: "8px 14px", alignItems: "center" };
   const choice = (name: string, value: string, opts: ReadonlyArray<{ v: string; b: string; rest: string }>, onPick: (v: string) => void, data: string) => (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
