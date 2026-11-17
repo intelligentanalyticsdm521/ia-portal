@@ -217,8 +217,12 @@ test("the real configuration and the access calls go through the release switch"
   assert.doesNotMatch(cfg, /export const FORGE_ENTITIES: Record/, "nothing else exports the unswitched configuration");
   const hooks = read("src/pages/forge/useForge.ts");
   const body = (name) => hooks.slice(hooks.indexOf(`export function ${name}(`), hooks.indexOf("\n}\n", hooks.indexOf(`export function ${name}(`)));
-  assert.match(body("useForgeAccess"), /if \(!accessEnabled\) return;[\s\S]*withParams\(getMyAccess\)/,
+  /* 17 Nov 2026 (the plan ladder): useForgeAccess is useForgeAccessState's answer; the call and its
+     release switch live there, and there is still exactly one /me/access call in the file. */
+  assert.match(body("useForgeAccess"), /return useForgeAccessState\(\)\.access;/);
+  assert.match(body("useForgeAccessState"), /if \(!accessEnabled\) return;[\s\S]*withParams\(getMyAccess\)/,
     "no /me/access call before the release");
+  assert.equal(hooks.split("withParams(getMyAccess)").length - 1, 1, "one place asks /me/access");
   assert.match(body("useOrgMembers"), /if \(!accessEnabled\) return;[\s\S]*withParams\(listOrgMembers\)/,
     "no /members call before the release");
 });

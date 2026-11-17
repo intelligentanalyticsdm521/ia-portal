@@ -10,6 +10,10 @@
 // and test/help-topics.test.mjs plus test/forge-hestia-tutorials.test.mjs check
 // every path and every Tour / Self Guided id.
 //
+// 17 Nov 2026 (the HESTIA plan ladder): each document says which plan has what ("Your plan"), in the words of
+// pages/forge/hestiaPlanLadder.json; test/forge-hestia-tutorials.test.mjs holds the two together. Prices are
+// on the lock card and in Plan & Pricing, never written here.
+//
 // Plain words, American spelling, never the word "tenant". Money is never
 // moved as practice: where a button records a gift, the steps say what it does.
 import { screenRoute } from "../../pages/forge/forgeSoftware";
@@ -17,7 +21,7 @@ import type { HelpTopic } from "./types";
 
 const R = (p: string) => screenRoute("hestia", p);
 const S = (p: string) => `forge.forge_hestia_${p || "overview"}`;
-const UPDATED = "2026-11-13";
+const UPDATED = "2026-11-17";
 
 export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
   {
@@ -50,6 +54,15 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
           "Open HESTIA → Home → Overview. Each tile counts something (clients, active assistance, gifts) and opens the records behind it.",
           "On any list, Open shows a record as a window over the page; a linked name (a client, a donor) opens that record on top too. Close it and you are back where you were.",
           "In a form, a search box (Client, Donor, Fund) lists matches as you type; click anywhere else and the list closes.",
+        ],
+      },
+      {
+        heading: "Your plan",
+        text: [
+          "HESTIA has three plans: Standard, Pro and Premium. Every plan has Home (Overview, Reports, the Board summary), Programs (Clients, Assistance, Services), Grants, Volunteers, Providers, Organization Setup and Customize.",
+          "HESTIA Pro adds Fundraising (Donations, Campaigns, Pledges, Recurring Gifts, Funds, Acknowledgements, and the fundraising reports), People with merging (under Contacts), Board review, Scheduled report emails and Email acknowledgements to donors.",
+          "HESTIA Premium adds Intake (under Programs) and Roles (under Settings).",
+          "On a plan without it, the menu row stays where it is with a small lock, and the page says Not in your plan with the plan that has it, that plan's price and a View plans button. An administrator changes the plan in Account menu (top right) → Business settings → Plan & Pricing, on the FORGE card.",
         ],
       },
       {
@@ -88,6 +101,14 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
           "Export the report with CSV, Excel or PDF; the file uses the filters you picked.",
           "Press Email on a schedule to send the report every week, month or quarter to the people you pick. Scheduled emails at the top lists every report set to email itself.",
           "Press Board summary at the top for the one-page, printable summary for your board.",
+        ],
+      },
+      {
+        heading: "Your plan",
+        text: [
+          "Reports is on every HESTIA plan: the Overview, Programs, Grants and Money & compliance dashboards, their reports, the downloads and the Board summary.",
+          "The Fundraising dashboard and its reports (and Acknowledgements outstanding, under Money & compliance) come with HESTIA Pro. On HESTIA Standard the Fundraising tab and those reports stay listed with a small lock; opening one says Not in your plan, with the plan that has it and a View plans button.",
+          "Scheduled emails come with HESTIA Pro. On HESTIA Standard the Scheduled emails button says so, with a View plans link. On a plan that has them, while the switch is off under HESTIA → Settings → Customize → Features, it says they are turned off and who can turn them on.",
         ],
       },
       {
@@ -140,6 +161,13 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
         ],
       },
       {
+        heading: "Your plan",
+        text: [
+          "Clients, Assistance and Services are on every HESTIA plan, with the Assigned to field and the My clients box.",
+          "Board review comes with HESTIA Pro, and Intake with HESTIA Premium. On a plan without it, the menu row stays where it is with a small lock, and the page says Not in your plan with the plan that has it, that plan's price and a View plans button. An administrator changes the plan in Account menu (top right) → Business settings → Plan & Pricing, on the FORGE card.",
+        ],
+      },
+      {
         heading: "Good to know",
         text: [
           "Total units and Unit of measure show once HESTIA → Settings → Organization Setup → What your forms ask → Record units of service is on.",
@@ -179,6 +207,13 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
           "Open HESTIA → Fundraising → Pledges. Each pledge shows Pledged, Paid so far and Still owed.",
           "Open a pledge. Its Overview shows Paid so far and Still owed, worked out from the gifts toward it.",
           "Click the Gifts toward it tab to see those gifts. Add a gift opens a gift form with this pledge's donor, this pledge and today's date filled in; type the Amount and press Create Donation, and Still owed goes down.",
+        ],
+      },
+      {
+        heading: "Your plan",
+        text: [
+          "Fundraising comes with HESTIA Pro and HESTIA Premium: Donations, Campaigns, Pledges, Recurring Gifts, Funds and Acknowledgements, the fundraising reports, and taking donations online.",
+          "On HESTIA Standard the six Fundraising rows stay in the menu with a small lock. Each page says Not in your plan, with HESTIA Pro, its price and a View plans button. An administrator changes the plan in Account menu (top right) → Business settings → Plan & Pricing, on the FORGE card.",
         ],
       },
       {
@@ -250,6 +285,13 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
         ],
       },
       {
+        heading: "Your plan",
+        text: [
+          "Volunteers and Providers are on every HESTIA plan. People, and merging two records of the same person, come with HESTIA Pro.",
+          "On HESTIA Standard the People row stays in the menu with a small lock, and the page says Not in your plan with a View plans button. The People to review tile on the Overview still counts them.",
+        ],
+      },
+      {
         heading: "Good to know",
         text: [
           "No Hours tab? An administrator turns on Volunteer hours in HESTIA → Settings → Customize → Features.",
@@ -287,6 +329,14 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
           "Open HESTIA → Settings → Roles and find What board members see in Reports.",
           "Tick the dashboards and reports board members may open. Unticking an area hides its dashboard and every report in it. The Board summary has its own tick.",
           "Changes save as you make them.",
+        ],
+      },
+      {
+        heading: "Your plan",
+        text: [
+          "Organization Setup and Customize are on every HESTIA plan. Roles comes with HESTIA Premium; on a lower plan its row has a small lock and the page says Not in your plan, with a View plans button.",
+          "In Organization Setup, Intake requests comes with HESTIA Premium and Taking donations with HESTIA Pro. On a lower plan the section stays in the list, shows the plan that has it where its status would be, and says Not in your plan when opened.",
+          "Under HESTIA → Settings → Customize → Features, Documents, Volunteer hours, Outcomes and Payments on assistance are on every plan. Board review, Scheduled report emails and Email acknowledgements to donors come with HESTIA Pro; on HESTIA Standard each shows locked, with the plan that has it and a View plans link, and cannot be switched on.",
         ],
       },
       {

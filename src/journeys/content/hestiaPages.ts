@@ -27,6 +27,7 @@
 import type { PageContentMap } from "../pageGuide";
 import type { JourneyStep } from "../types";
 import { screenRoute } from "../../pages/forge/forgeSoftware";
+import { LOWEST_PLAN, PLAN_LADDER, planLabel } from "../../pages/forge/forgePlan";
 
 const R = (path: string) => screenRoute("hestia", path);
 const T = (anchor: string) => `[data-tour=${JSON.stringify(anchor)}]`;
@@ -85,7 +86,26 @@ export const HESTIA_PICKER_STEP: JourneyStep = {
 
 /* --------------------------------------------------------------- the pages */
 
-export const HESTIA_PAGES: PageContentMap = {
+/**
+ * The plan ladder in the Tour (17 Nov 2026, Gate B): the menu stop of every
+ * page that belongs to a plan above the lowest says which plan has it and
+ * what a lower plan sees there. Read from the plan table
+ * (pages/forge/hestiaPlanLadder.json), so a changed row changes the Tour.
+ */
+export const planWords = (path: string): string => {
+  const row = PLAN_LADDER.features.find((f) => f.plan !== LOWEST_PLAN && (f.screens ?? []).includes(path));
+  return row
+    ? ` It comes with ${planLabel(row.plan)}. On a plan without it, this menu row has a small lock and the page says Not in your plan, with a View plans button.`
+    : "";
+};
+const withPlanWords = (pages: PageContentMap): PageContentMap => Object.fromEntries(
+  Object.entries(pages).map(([key, c]) => {
+    const words = planWords(key.replace(/^forge_hestia_/, ""));
+    return [key, words && c.body ? { ...c, body: `${c.body}${words}` } : c];
+  }),
+);
+
+export const HESTIA_PAGES: PageContentMap = withPlanWords({
   // Home
   [hestiaKey("")]: {
     title: "Overview: the organization at a glance",
@@ -104,7 +124,7 @@ export const HESTIA_PAGES: PageContentMap = {
   [hestiaKey("reports")]: {
     title: "Reports: dashboards first, full reports one click away",
     body:
-      "Home > Reports opens on the Overview dashboard. Programs, Fundraising, Grants and Money & compliance each have their own dashboard, and All reports lists every report.",
+      "Home > Reports opens on the Overview dashboard. Programs, Fundraising, Grants and Money & compliance each have their own dashboard, and All reports lists every report. The Fundraising dashboard and its reports come with HESTIA Pro; on HESTIA Standard they stay listed with a small lock.",
     onPage: [
       {
         title: "The dashboards",
@@ -585,7 +605,7 @@ export const HESTIA_PAGES: PageContentMap = {
   [hestiaKey("setup")]: {
     title: "Organization Setup: the details everything depends on",
     body:
-      "Settings > Organization Setup lists its sections on the left in three groups: Your organization, Clients and intake, and Money. Pick one; only that section shows, and it saves on its own button.",
+      "Settings > Organization Setup lists its sections on the left in three groups: Your organization, Clients and intake, and Money. Pick one; only that section shows, and it saves on its own button. Intake requests comes with HESTIA Premium and Taking donations with HESTIA Pro; on a lower plan the section says Not in your plan.",
     onPage: [
       {
         title: "The sections and their status",
@@ -634,7 +654,7 @@ export const HESTIA_PAGES: PageContentMap = {
   [hestiaKey("customize")]: {
     title: "Customize: your lists, fields and names",
     body:
-      "Settings > Customize sets your own dropdown lists, your own fields, what you call each record, and which features are on (Board review, Volunteer hours, Documents and more).",
+      "Settings > Customize sets your own dropdown lists, your own fields, what you call each record, and which features are on (Board review, Volunteer hours, Documents and more). A feature that belongs to a higher plan shows locked, with the plan that has it and a View plans link.",
   },
   [hestiaKey("roles")]: {
     title: "Roles: who can do what",
@@ -650,7 +670,7 @@ export const HESTIA_PAGES: PageContentMap = {
       },
     ],
   },
-};
+});
 
 /** How people ask for each HESTIA page (Ask ARGUS matches these; journeys/index.ts searchJourneySteps). */
 export const HESTIA_KEYWORDS: Record<string, string[]> = {

@@ -238,7 +238,8 @@ test("a refusal's own sentence is what the person sees; anything else gets the f
     "describeError shows a refusal's sentence everywhere");
   assert.equal(describeError(new ForgeApiError(400, "missing_required_field"), "this value"), "Unable to load this value (400).");
   const useForge = stripComments(read("src/pages/forge/useForge.ts"));
-  assert.match(useForge, /export \{ describeError \} from '\.\/forgeErrors';/,
+  // 17 Nov 2026: isInformation (a switched-off feature is not an error) is exported beside it, from the same file.
+  assert.match(useForge, /export \{ describeError, isInformation \} from '\.\/forgeErrors';/,
     "every screen's describeError is that one rule");
 });
 

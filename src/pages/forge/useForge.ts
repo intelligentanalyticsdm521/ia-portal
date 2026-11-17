@@ -37,7 +37,7 @@ export function useForgeApi() {
 
 /* Lives in forgeErrors.ts (pure, so it can be tested); re-exported here so
    every screen keeps importing it from where it always has. */
-export { describeError } from './forgeErrors';
+export { describeError, isInformation } from './forgeErrors';
 
 /* Who am I in HESTIA — fetched once per organization and shared by every
    screen for a minute, rather than once per list, modal and form. A role an
@@ -49,15 +49,27 @@ const accessCache = new Map<string, { at: number; promise: Promise<MyAccess> }>(
 export function forgetForgeAccess() { accessCache.clear(); }
 
 export function useForgeAccess(): MyAccess | null {
+  return useForgeAccessState().access;
+}
+
+/**
+ * The same answer, with whether it is in yet. `settled` is true once
+ * /me/access has answered OR failed (17 Nov 2026, the plan ladder): a page
+ * above the lowest plan waits for it before drawing itself or its lock, so a
+ * reload on a locked page never flashes the page first. `load` false asks
+ * nothing (the menu asks only on the FORGE nav).
+ */
+export function useForgeAccessState(load = true): { access: MyAccess | null; settled: boolean } {
   const { ready, withParams, tenantId } = useForgeApi();
   const [access, setAccess] = useState<MyAccess | null>(null);
+  const [settled, setSettled] = useState(!accessEnabled);
 
   useEffect(() => {
     /* Before the Phase 3 access release there is no /me/access to ask, and
        every screen behaves as it always has (writeAllowed(null) is yes; the
        API is the gate). */
     if (!accessEnabled) return;
-    if (!ready || !tenantId) return;
+    if (!load || !ready || !tenantId) return;
     let cancelled = false;
     let hit = accessCache.get(tenantId);
     if (!hit || Date.now() - hit.at > ACCESS_TTL_MS) {
@@ -66,12 +78,12 @@ export function useForgeAccess(): MyAccess | null {
       hit.promise.catch(() => accessCache.delete(tenantId));
     }
     hit.promise
-      .then((a) => { if (!cancelled) setAccess(a); })
-      .catch((err) => console.error(err));
+      .then((a) => { if (!cancelled) { setAccess(a); setSettled(true); } })
+      .catch((err) => { if (!cancelled) setSettled(true); console.error(err); });
     return () => { cancelled = true; };
-  }, [ready, tenantId, withParams]);
+  }, [load, ready, tenantId, withParams]);
 
-  return access;
+  return { access, settled };
 }
 
 /** The organization's members, for "Assigned to". Names only. */

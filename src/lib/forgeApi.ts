@@ -335,6 +335,13 @@ export interface MyAccess {
   /** Staff limited to the clients assigned to them. */
   restrictedToAssigned: boolean;
   userId: string | null;
+  /** The organization's HESTIA plan (standard | pro | premium); absent from an API older than the plan ladder (17 Nov 2026). */
+  plan?: string | null;
+  /** "HESTIA Standard" */
+  planLabel?: string | null;
+  planPriceMonthly?: number | null;
+  /** Each row of the plan table (pages/forge/hestiaPlanLadder.json): the plan that has it, and whether this plan is below it. */
+  planFeatures?: Record<string, { plan: string; locked: boolean }>;
 }
 
 export interface OrgMember {
@@ -1071,6 +1078,11 @@ export interface FeatureState {
   on: boolean;
   updated_at: string | null;
   updated_by: string | null;
+  /** The plan that has this switch, and whether the organization's plan is below it (a locked switch reads as off). */
+  plan?: string;
+  plan_label?: string;
+  plan_price_monthly?: number;
+  locked?: boolean;
 }
 export type FeatureSet = Partial<Record<FeatureKey, FeatureState>>;
 

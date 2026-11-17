@@ -160,7 +160,9 @@ test("the menu leaves Intake out until the organization turns it on", () => {
   const nav = stripComments(read("src/components/SubNav.tsx"));
   assert.match(nav, /const intakeOn = intakeShown\(forgeIntake\.settings\);/);
   assert.match(nav, /const optInOn = \{ intake: intakeOn, board_review: featureOn\(forgeFeatures\.features, "board_review"\) \};/);
-  assert.match(nav, /\.filter\(\(it\) => productKey !== "forge" \|\| optInShown\(it\.key, optInOn\)\)/);
+  /* 17 Nov 2026 (the plan ladder): still left out until its switch is on (optInShown), unless the plan does
+     not have it, when it is shown locked (forgePlan.optInRowShown; test/forge-plan-ladder.test.mjs). */
+  assert.match(nav, /\.filter\(\(it\) => productKey !== "forge" \|\| optInRowShown\(it\.key, forgePlan, optInShown\(it\.key, optInOn\)\)\)/);
   /* Each opt-in screen answers to its OWN switch, and unknown is off. */
   assert.match(sw, /return !k \|\| on\[k\] === true;/);
   assert.match(sw, /\{ path: 'board-review', label: 'Board review', kind: 'board_review', unreleased: true, optIn: 'board_review', section: 'Programs' \}/,

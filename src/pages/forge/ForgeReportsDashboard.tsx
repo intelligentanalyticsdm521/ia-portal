@@ -25,7 +25,12 @@ import {
   getReportDashboard, listReportSchedules,
   type DashInsight, type DashKpi, type DashVisual, type ReportAreaKey, type ReportDashboard, type ReportSchedule, type ReportSummary,
 } from '../../lib/forgeApi';
-import { describeError, useForgeApi } from './useForge';
+import { describeError, isInformation, useForgeApi } from './useForge';
+import { Lock } from 'lucide-react';
+import { featureOn, useForgeFeatures } from './forgeFeatures';
+import { PlanLockNote, useForgePlan } from './ForgePlanLock';
+import { switchLock } from './forgePlan';
+import { FEATURE_OFF_WORDS } from './forgeFeatureWords';
 import { recipientsWords } from './forgeEmail';
 import {
   AREA_LABEL, COMPARE_CHOICES, DEFAULT_SLICERS, PERIOD_CHOICES, REPORT_TABS, areaOfReport, formatValue, kpiChange, sliceBy,
@@ -56,8 +61,15 @@ const BTN = 'inline-flex h-[30px] shrink-0 items-center whitespace-nowrap rounde
 const BTN_P = 'inline-flex h-[30px] shrink-0 items-center whitespace-nowrap rounded-lg bg-[color:var(--fr-anchor)] px-3 text-[12.5px] font-medium text-white hover:brightness-110';
 export const reportButtonClass = { plain: BTN, primary: BTN_P };
 
-export function ReportTabs({ tab, areas, onTab }: {
+/** The small lock beside a tab or a report the organization's plan does not have (the menu's lock). */
+export function LockMark() {
+  return <Lock size={11} aria-label="Not in your plan" className="ml-1 inline-block align-[-1px] opacity-70" data-report-lock />;
+}
+
+export function ReportTabs({ tab, areas, onTab, lockedTabs }: {
   tab: string; areas?: Array<{ key: ReportAreaKey; shown: boolean }>; onTab: (t: ReportAreaKey | 'all') => void;
+  /** Areas the organization's plan does not have: the tab stays, with a lock (17 Nov 2026). */
+  lockedTabs?: string[];
 }) {
   const shown = REPORT_TABS.filter((t) => t.key === 'all' || !areas || areas.find((a) => a.key === t.key)?.shown !== false);
   return (
@@ -66,7 +78,7 @@ export function ReportTabs({ tab, areas, onTab }: {
         <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => onTab(t.key)} data-tour={`forge-reports-tab-${t.key}`}
           className={`whitespace-nowrap rounded-md px-3 py-[5px] text-[13px] font-medium ${tab === t.key
             ? 'bg-[color:var(--fr-anchor)] text-white' : 'text-[color:var(--fr-slate)] hover:text-[color:var(--fr-ink)]'}`}>
-          {t.label}
+          {t.label}{lockedTabs?.includes(t.key) ? <LockMark /> : null}
         </button>
       ))}
     </div>
@@ -228,14 +240,29 @@ export function ScheduledEmailsDialog({ onClose, onOpenReport, titleOf }: {
   const { ready, withParams } = useForgeApi();
   const [list, setList] = useState<ReportSchedule[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /* D-HESTIA-OFF-FEATURE-RED-ALERT (17 Nov 2026): with Scheduled report emails
+     switched off, or on a plan without them, this dialog asked the API anyway
+     and showed its answer as a red error. Off and "not in your plan" are plain
+     information: said in ordinary ink, and nothing is asked of the API. */
+  const [info, setInfo] = useState<string | null>(null);
+  const plan = useForgePlan();
+  const planLock = switchLock('report_email', plan);
+  const { features, loaded: featuresLoaded } = useForgeFeatures();
+  const off = featuresLoaded && !featureOn(features, 'report_email');
   useEffect(() => {
-    if (!ready) return undefined;
+    if (!ready || planLock || !featuresLoaded || off) return undefined;
     let cancelled = false;
     withParams((p) => listReportSchedules(p))
       .then((s) => { if (!cancelled) setList(s); })
-      .catch((err) => { if (!cancelled) setError(describeError(err, 'the scheduled emails')); console.error(err); });
+      .catch((err) => {
+        if (!cancelled) {
+          if (isInformation(err)) setInfo(describeError(err, 'the scheduled emails'));
+          else setError(describeError(err, 'the scheduled emails'));
+        }
+        console.error(err);
+      });
     return () => { cancelled = true; };
-  }, [ready, withParams]);
+  }, [ready, withParams, planLock, featuresLoaded, off]);
   return (
     <ReportDialog onClose={onClose} wide label="Scheduled emails">
       <h2 className="mb-1 text-[17px] font-semibold">Scheduled emails</h2>
@@ -243,7 +270,9 @@ export function ScheduledEmailsDialog({ onClose, onOpenReport, titleOf }: {
         Every report set to email itself. Open a report to add, change, run or stop one. Sent only to people in your
         organization; each person gets only what their own role lets them see.
       </p>
-      {error ? <p role="alert" className="mt-3 text-sm text-[color:var(--fr-down)]">{error}</p>
+      {planLock ? <p className="mt-3" data-scheduled-emails="locked"><PlanLockNote lock={planLock} /></p>
+        : off || info ? <p className="mt-3 text-sm text-[color:var(--fr-slate)]" data-scheduled-emails="off">{info ?? FEATURE_OFF_WORDS.report_email}</p>
+        : error ? <p role="alert" className="mt-3 text-sm text-[color:var(--fr-down)]">{error}</p>
         : !list ? <p className="mt-3 text-sm text-[color:var(--fr-mut)]">Loading the scheduled emails…</p>
           : list.length === 0 ? <p className="mt-3 text-sm text-[color:var(--fr-slate)]">No report is emailed on a schedule yet. Open a report and press Email on a schedule.</p>
             : (
@@ -466,7 +495,9 @@ export function DashboardView({ area, slicers, setSlicers, catalogue, boardSumma
 
 /* --------------------------------------------------------- All reports */
 
-export function AllReportsView({ catalogue, boardSummaryTo, areas, onReport, onTab, onSchedules }: {
+export function AllReportsView({ catalogue, boardSummaryTo, areas, onReport, onTab, onSchedules, lockedReport }: {
+  /** A report the organization's plan does not have: listed with a lock (17 Nov 2026). */
+  lockedReport?: (key: string) => boolean;
   catalogue: ReportSummary[]; boardSummaryTo: string | null; areas?: Array<{ key: ReportAreaKey; shown: boolean }>;
   onReport: (k: string) => void; onTab: (t: ReportAreaKey | 'all') => void; onSchedules: () => void;
 }) {
@@ -495,7 +526,7 @@ export function AllReportsView({ catalogue, boardSummaryTo, areas, onReport, onT
             </h3>
             {catalogue.filter((r) => areaOfReport(r) === a && match(r)).map((r) => (
               <button key={r.key} type="button" onClick={() => onReport(r.key)} className="w-full rounded-md p-1.5 text-left hover:bg-[color:var(--fr-hover)]">
-                <b className="block text-[12.5px] font-semibold">{r.title}</b>
+                <b className="block text-[12.5px] font-semibold">{r.title}{lockedReport?.(r.key) ? <LockMark /> : null}</b>
                 <small className="line-clamp-2 text-[11px] leading-[14px] text-[color:var(--fr-mut)]">{r.description}</small>
               </button>
             ))}
