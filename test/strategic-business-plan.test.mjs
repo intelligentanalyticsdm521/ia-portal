@@ -243,3 +243,11 @@ test("the Strategy tab shows plan.strategy even when the Playbook plan is empty"
   assert.match(src, /if \(p\.empty && !strategy\) return/);
   assert.match(src, /s\.text \|\| "Not set yet\."/);
 });
+
+// Walk 18 Nov 2026: Adjustments history said "From: this page" for a card approved from the plan (LUMEN sends `from`).
+test("fromWords reads LUMEN's `from` too", async () => {
+  const { fromWords } = await import("../src/lib/businessPlan.ts");
+  assert.equal(fromWords({ from: "business_plan" }), "From: your Strategic Business Plan");
+  assert.equal(fromWords({ from: "product" }), "From: this page");
+  assert.equal(fromWords({ proposedFrom: "business_plan" }), "From: your Strategic Business Plan");
+});

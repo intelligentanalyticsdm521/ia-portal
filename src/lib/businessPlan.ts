@@ -303,8 +303,9 @@ export function sameRunLine(runAt: string | null | undefined): string | null {
   return d ? `Same run as your ${BUSINESS_PLAN_NAMES.plan}, ${d}` : null;
 }
 /** An Adjustments card's origin (il.strategy_change.proposed_from): this page, or the Strategic Business Plan. PURE. */
-export function fromWords(c: { proposedFrom?: string | null; proposed_from?: string | null } | null | undefined): string {
-  const from = c?.proposedFrom ?? c?.proposed_from ?? null;
+export function fromWords(c: { proposedFrom?: string | null; proposed_from?: string | null; from?: string | null } | null | undefined): string {
+  // LUMEN's managers page sends `from` on Adjustments (walk 18 Nov 2026: an approved card from the plan said "From: this page").
+  const from = c?.proposedFrom ?? c?.proposed_from ?? c?.from ?? null;
   return from === "business_plan" ? `From: your ${BUSINESS_PLAN_NAMES.plan}` : "From: this page";
 }
 
