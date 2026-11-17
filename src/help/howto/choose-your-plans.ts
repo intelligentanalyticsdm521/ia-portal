@@ -98,6 +98,8 @@ export const TOPIC: HelpTopic = {
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
     {
       heading: "Steps: change your plan",
+      // 18 Nov 2026: the payment fees section (invoices-getting-paid) pulled "switch to a bigger plan" toward the card-on-file steps.
+      asks: ["move up to a bigger plan", "upgrade or downgrade my plan"],
       steps: [
         "Open Account menu (top right) → Business settings → Plan & Pricing.",
         "On the product's card, press Manage plan. The product's plan page opens with every plan side by side.",

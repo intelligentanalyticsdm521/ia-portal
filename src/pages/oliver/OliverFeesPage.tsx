@@ -5,15 +5,20 @@
 // received." and link "See fees" here). Stripe's rate is shown as Stripe's,
 // ours as ours, never blended into one number that reads as ours. Data is
 // live from oliver-api GET /tier-limits/fees (lib/iaFee.js feeBreakdown).
+// 18 Nov 2026 (Brandon, pricing v12.75): the rates are marketed ALL-IN. Each
+// plan leads with the all-in rate per card payment (Stripe's inside), then our
+// part and Stripe's part beside it. No plan has a cap, so the cap column and
+// the cap words are gone.
 import { useEffect, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { tierDisplayName } from "../../lib/tierLabels";
 import { BRAND } from "../../config/brand";
-import { ourFeeCell } from "../../lib/publicFees";
+import { ourFeeCell, allInWords, type AllInFee } from "../../lib/publicFees";
 
 interface FeeBreakdown {
   tier: string;
+  allIn?: AllInFee;
   stripe: { percent: number; flat: number; note: string };
   ia: { percent: number; flat: number; cap: number | null; note: string };
   blendedCard: { percent: number; flat: number; label: string };
@@ -57,7 +62,7 @@ export function OliverFeesPage() {
   return (
     <OliverPageWrapper
       title="Processing fees"
-      subtitle="Exactly what you pay per transaction: full breakdown by plan"
+      subtitle="What each card payment costs in all, plan by plan, and how it splits"
       error={error}
       loading={loading}
     >
@@ -74,9 +79,9 @@ export function OliverFeesPage() {
           <div>
             <div className="card-ttl">How card processing is charged</div>
             <div className="card-sub">
-              Two separate fees on each payment you collect: Stripe's own card
-              processing, charged by Stripe, and our per-payment fee, with its
-              cap. Your plan's monthly price is on Plan &amp; Pricing.
+              Each card payment you collect costs one rate in all. Inside it are
+              Stripe's own card processing, charged by Stripe, and our part. No
+              caps. Your plan's monthly price is on Plan &amp; Pricing.
             </div>
           </div>
         </div>
@@ -85,9 +90,9 @@ export function OliverFeesPage() {
             <thead>
               <tr className="text-left text-slate-600 border-b border-slate-200">
                 <th className="py-2 pr-3 font-semibold">Plan</th>
-                <th className="py-2 px-3 font-semibold">Our fee</th>
-                <th className="py-2 px-3 font-semibold">Our cap per payment</th>
-                <th className="py-2 pl-3 font-semibold">Stripe's processing (charged by Stripe)</th>
+                <th className="py-2 px-3 font-semibold">Per card payment, in all</th>
+                <th className="py-2 px-3 font-semibold">Our part</th>
+                <th className="py-2 pl-3 font-semibold">Stripe's part (charged by Stripe)</th>
               </tr>
             </thead>
             <tbody>
@@ -106,18 +111,12 @@ export function OliverFeesPage() {
                       </span>
                     )}
                   </td>
+                  <td className="py-3 px-3 text-slate-800" data-fee-all-in>
+                    <div className="font-semibold">{allInWords(r)}</div>
+                  </td>
                   <td className="py-3 px-3 text-slate-700">
                     <div className="font-medium">{ourFeeCell(r.ia)}</div>
                     <div className="text-[11px] text-slate-500 mt-0.5">{r.ia.note}</div>
-                  </td>
-                  <td className="py-3 px-3 text-slate-700">
-                    {r.ia.cap != null ? (
-                      <span className="inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-xs font-medium">
-                        capped at {money(r.ia.cap)}
-                      </span>
-                    ) : (
-                      <span className="text-slate-400">—</span>
-                    )}
                   </td>
                   <td className="py-3 pl-3 text-slate-700">
                     <div className="font-medium">{r.stripe.percent}% + {money(r.stripe.flat)}</div>
@@ -140,18 +139,21 @@ export function OliverFeesPage() {
               </div>
             </div>
           </div>
-          <div className="px-4 pb-4 grid gap-3 sm:grid-cols-2">
-            <div className="rounded border-2 border-[#1A7DB5] p-3 bg-sky-50/50">
+          <div className="px-4 pb-4 grid gap-3 sm:grid-cols-3">
+            <div className="rounded border-2 border-[#1A7DB5] p-3 bg-sky-50/50" data-fee-all-in-mine>
               <div className="text-[11px] uppercase tracking-wide text-[#1A7DB5]">
-                Our fee
+                Per card payment, in all
               </div>
-              <div className="text-lg font-bold text-slate-800 mt-1">{ourFeeCell(mine.ia)}</div>
-              <div className="text-[11px] text-slate-500 mt-1">
-                {mine.ia.cap != null ? `Capped at ${money(mine.ia.cap)} per payment` : "No cap"}
-              </div>
+              <div className="text-lg font-bold text-slate-800 mt-1">{allInWords(mine)}</div>
+              <div className="text-[11px] text-slate-500 mt-1">No cap</div>
             </div>
             <div className="rounded border border-slate-200 p-3">
-              <div className="text-[11px] uppercase tracking-wide text-slate-500">Stripe's processing</div>
+              <div className="text-[11px] uppercase tracking-wide text-slate-500">Our part</div>
+              <div className="text-lg font-bold text-slate-800 mt-1">{ourFeeCell(mine.ia)}</div>
+              <div className="text-[11px] text-slate-500 mt-1">{mine.ia.note}</div>
+            </div>
+            <div className="rounded border border-slate-200 p-3">
+              <div className="text-[11px] uppercase tracking-wide text-slate-500">Stripe's part</div>
               <div className="text-lg font-bold text-slate-800 mt-1">
                 {mine.stripe.percent}% + {money(mine.stripe.flat)}
               </div>
@@ -184,10 +186,10 @@ export function OliverFeesPage() {
             </div>
             Collected at the time the customer pays, as a Stripe Connect
             application fee on the same transaction: there is no separate
-            invoice and nothing is billed to you later. Where a cap is shown, the
-            platform fee never exceeds that amount on a single transaction
-            regardless of size. Plans with no platform fee are charged nothing on
-            top of Stripe.
+            invoice and nothing is billed to you later. There is no cap: the
+            rate is the same on every payment, whatever its size. Plans with no
+            platform fee are charged nothing on top of Stripe. A payment link
+            keeps the rate in effect when it was sent.
           </div>
           <div>
             <div className="font-semibold text-slate-800 mb-1">Refunds and disputes</div>
