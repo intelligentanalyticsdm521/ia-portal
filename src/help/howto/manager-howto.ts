@@ -41,7 +41,7 @@ export function managerTopic(h: ManagerHowTo): HelpTopic {
     selfGuided: [`${h.journey}.${h.pageKey}`],
     asks: h.asks,
     minutes: 4,
-    updated: "2026-11-16",
+    updated: "2026-11-17",
     sections: [
       {
         heading: "What it is",
@@ -69,7 +69,8 @@ export function managerTopic(h: ManagerHowTo): HelpTopic {
         text: [
           "Ask me first is the default: everything waits for your yes. On Business you may set Automatic, but IDA never spends on ads, refunds, pays a bill or closes a month on its own, whatever is set.",
           "Each week card says how much of this month's IDA usage the week uses. You can tell IDA to ask you before a week would use more than a number you choose.",
-          "The same list is in Ask IDA's Needs you list and on Home under IDA, this morning, one line per manager.",
+          "Home shows one line per manager under IDA, this morning; it opens this list.",
+          "A draft plan has Approve the plan, Change something and Not now. Not now leaves the draft as it is: it keeps waiting for your OK on the Plan tab and on Needs you, and Decide now brings the buttons back. A draft is titled by its quarter: Next quarter's plan, or This quarter's plan for a first plan that starts this quarter.",
           ...(h.extra || []),
         ],
       },

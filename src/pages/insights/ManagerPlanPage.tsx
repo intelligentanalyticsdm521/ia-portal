@@ -19,7 +19,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { openAskArgus } from "../../lib/askArgusOpen";
 import {
-  MANAGER_WORDS, PLAN_QUESTION, PLAN_TABS, dollars, planSections, planTabFrom, quarterLine, sourceTag, waitingCount,
+  MANAGER_WORDS, PLAN_QUESTION, PLAN_TABS, dollars, planCardTitle, planSections, planTabFrom, quarterLine, sourceTag, waitingCount,
   type ManagerDef, type PlanTab,
 } from "../../lib/managers";
 
@@ -186,11 +186,11 @@ export function ManagerPlanPage({ m }: { m: ManagerDef }) {
 
 const JOB = (words: Record<string, string>, s: string) => words?.[s] || s;
 
-function GrowthPlanBlock({ p, jobWords, head, actions }: { p: Any; jobWords: Record<string, string>; head: React.ReactNode; actions?: React.ReactNode }) {
+function GrowthPlanBlock({ p, jobWords, head, actions, quarterLabel }: { p: Any; jobWords: Record<string, string>; head: React.ReactNode; actions?: React.ReactNode; quarterLabel?: string }) {
   const g = p.goal || {};
   const pick = (k: string) => g.inputs?.[k] || null;
   return (
-    <Card title={p.status === "draft" ? "Next quarter's plan" : p.when === "last" ? "Last quarter's plan" : "This quarter's plan"} tour="growth-plan-card" right={head}>
+    <Card title={planCardTitle({ when: p.when, quarterLabel })} tour="growth-plan-card" right={head}>
       {actions}
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4" data-tour="growth-plan-goal">
         <div className="rounded-lg border px-2.5 py-1.5" style={{ borderColor: LINE }}><div className="text-[11.5px]" style={{ color: MUTED }}>New revenue needed, 12 months</div><div className="text-[17px] font-semibold">{dollars(g.newRevenueCents)}</div><Tag source={pick("goalCents")?.source} /></div>
@@ -212,23 +212,31 @@ function GrowthPlanBlock({ p, jobWords, head, actions }: { p: Any; jobWords: Rec
   );
 }
 
-function GrowthPlanTab({ data, busy, act, talk }: { data: Any; busy: boolean; act: (p: string, b: Record<string, unknown>) => void; talk: () => void }) {
+export function GrowthPlanTab({ data, busy, act, talk }: { data: Any; busy: boolean; act: (p: string, b: Record<string, unknown>) => void; talk: () => void }) {
   const p = data.plan;
+  // D-MANAGER-PAGE-WORDS (17 Nov 2026): Not now did nothing. It now puts the draft's buttons away for this
+  // visit and says the draft waits; nothing is sent. Decide now brings the buttons back.
+  const [notNowId, setNotNowId] = useState<string | null>(null);
   if (p.empty) {
     return <Card title={p.emptyWords} tour="growth-plan-empty"><p className="text-[12.5px]" style={{ color: MUTED }}>Pick another quarter, or talk it through with IDA to write one.</p><div className="mt-2"><Btn onClick={talk} primary>{MANAGER_WORDS.talk}</Btn></div></Card>;
   }
   return (
     <div className="flex flex-col gap-2.5">
       {p.approved && (
-        <GrowthPlanBlock p={p.approved} jobWords={p.jobWords} head={<span className="text-[12px]" style={{ color: MUTED }}>version {p.approved.version} &middot; {p.approved.when === "last" ? "Ended" : "Approved"} &middot; runs {p.approved.runs}</span>} />
+        <GrowthPlanBlock p={p.approved} jobWords={p.jobWords} quarterLabel={p.quarter?.label} head={<span className="text-[12px]" style={{ color: MUTED }}>version {p.approved.version} &middot; {p.approved.when === "last" ? "Ended" : "Approved"} &middot; runs {p.approved.runs}</span>} />
       )}
       {p.draft && (
-        <GrowthPlanBlock p={{ ...p.draft, status: "draft" }} jobWords={p.jobWords}
+        <GrowthPlanBlock p={{ ...p.draft, status: "draft" }} jobWords={p.jobWords} quarterLabel={p.quarter?.label}
           head={<span className="text-[12px]" style={{ color: MUTED }}>Draft, waits for your OK &middot; would run {p.draft.runs}</span>}
-          actions={<div className="mb-2 flex flex-wrap gap-2" data-tour="growth-plan-approve">
+          actions={notNowId === p.draft.id
+            ? <div className="mb-2 flex flex-wrap items-center gap-2 text-[12.5px]" data-not-now-note>
+                <span style={{ color: MUTED }}>{MANAGER_WORDS.notNowNote}</span>
+                <Btn data="decide-now" onClick={() => setNotNowId(null)}>{MANAGER_WORDS.decideNow}</Btn>
+              </div>
+            : <div className="mb-2 flex flex-wrap gap-2" data-tour="growth-plan-approve">
             <Btn primary disabled={busy} data="approve-plan" onClick={() => act(`plans/${p.draft.id}/approve`, {})}>{MANAGER_WORDS.approvePlan}</Btn>
             <Btn onClick={talk} data="change-plan">{MANAGER_WORDS.change}</Btn>
-            <Btn data="not-now">{MANAGER_WORDS.notNow}</Btn>
+            <Btn data="not-now" onClick={() => setNotNowId(p.draft.id)}>{MANAGER_WORDS.notNow}</Btn>
             <span className="self-center text-[12px]" style={{ color: MUTED }}>Approve it now and it starts on its first Monday; the plan running now keeps running until then.</span>
           </div>} />
       )}
@@ -358,7 +366,7 @@ function NeedsYouTab({ data, busy, act, go }: { data: Any; busy: boolean; act: (
         </div>
       ))}
       <p className="text-[12px]" style={{ color: MUTED }} data-filter-note>{n.filterNote || MANAGER_WORDS.filterNote}</p>
-      <p className="text-[12px]" style={{ color: MUTED }}>The same list is in Ask IDA &gt; Needs you and on Home under IDA, this morning. <Link to="/app" className="underline">Home</Link></p>
+      <p className="text-[12px]" style={{ color: MUTED }} data-also-on-home>{MANAGER_WORDS.alsoOnHome} <Link to="/app" className="underline">Home</Link></p>
     </div>
   );
 }
