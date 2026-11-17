@@ -10,7 +10,7 @@ import { useAppState } from '../../app/AppState';
 import { useBrandKit } from '../../brand/BrandKitProvider';
 import { loadBrandIcon } from '../../design/ui/useBrandIcon';
 import { useLumenApi } from '../../hooks/useLumenApi';
-import { compileForPublish, originFor, postsStep, withLocalMedia } from './sitePublish';
+import { compileAndPublish } from './sitePublish';
 import { accountDesign } from './siteEnv';
 import { useSiteOps, type PublishEnv, type PublishResult } from './siteOpsApi';
 import type { DesignSite } from '../../design/schema';
@@ -58,14 +58,8 @@ export function SitePublishBar({ siteId, env = 'production', loadSite, origin, o
         return;
       }
       const prep = prepare ? await prepare(site) : { site };
-      // The website's posts are compiled with it (piece 5); a caller's own extra pages first.
-      const addPosts = await postsStep(ops, siteId);
-      const extraPages = (x: DesignSite) => addPosts(prep.extraPages ? prep.extraPages(x) : x);
-      // The environment's public address: the sitemap, robots.txt and canonical links (piece 6).
-      const address = origin ?? await originFor(ops, siteId, env);
-      const files = compileForPublish(prep.site, { kit, brandIcon: await loadBrandIcon(lumen.get, kit), origin: address, formAction: prep.formAction, extraPages });
-      const withMedia = await withLocalMedia(files);
-      const r = await ops.publish(siteId, env, withMedia, label || undefined);
+      // The posts, the public address and the files: one publish (sitePublish.compileAndPublish).
+      const r = await compileAndPublish(ops, { siteId, env, site: prep.site, kit, brandIcon: await loadBrandIcon(lumen.get, kit), origin, formAction: prep.formAction, extraPages: prep.extraPages, label });
       setResult(r);
       onPublished?.(r);
     } catch (e) {

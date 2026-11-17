@@ -146,7 +146,7 @@ export interface DesignBuilderProps {
    * proposal"). A promise that answers true says the work is saved (Website
    * Studio on a WordPress page: Publish wrote it to the website).
    */
-  onApply?: (site: DesignSite) => void | Promise<boolean | void>;
+  onApply?: (site: DesignSite) => void | Promise<boolean | string | void>;
   /** Logo mode: upload the SVG and make it the Brand kit's logo. */
   onSetBusinessLogo?: (svg: string, version: string) => Promise<void>;
   /** Logo/icon mode: keep the icon in the business's library. */
@@ -316,6 +316,13 @@ export interface DesignBuilderProps {
   part?: { kind: PartKind; previews: { id: string; title: string; before: Section[]; after: Section[] }[]; start?: number } | null;
   /** Website Studio on a post's body: one page, no page list; the title and details stay in Website > Posts. */
   post?: { title: string } | null;
+  /** The Save button's word (a post on the Newsletters page: "Save draft", 17 Nov 2026). Default Save / Save draft. */
+  saveLabel?: string;
+  /**
+   * After an explicit Save reached the account: what else the save does, and the words to show (a post on
+   * the Newsletters page: its newsletter issue made or updated from it, Newsletter from a post, 17 Nov 2026).
+   */
+  afterSave?: (site: DesignSite) => Promise<string | null>;
   /** The business's booking page, for the templates' Book now buttons. */
   booking?: { label: string; href: string } | null;
   /**
@@ -1142,7 +1149,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     const at = edits;
     const r = props.onApply(site);
     // A final action that answers true has saved the work (a WordPress page published): nothing is left to ask about on Back.
-    if (r && typeof (r as Promise<unknown>).then === "function") void (r as Promise<unknown>).then((ok) => { if (ok === true) setSavedEdits(at); }, () => undefined);
+    // Words instead of true: saved, and they are said (a post's Publish with the newsletter, 17 Nov 2026).
+    if (r && typeof (r as Promise<unknown>).then === "function") void (r as Promise<unknown>).then((ok) => { if (ok === true || typeof ok === "string") setSavedEdits(at); if (typeof ok === "string") setMessage(ok); }, (e) => setMessage((e as Error)?.message || "That did not work. Your work is still here."));
   };
   const sendTest = async () => {
     if (!props.onSendTest) return;
@@ -1229,7 +1237,13 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const save = () => {
     if (props.account) {
       explicitSave.current = true;
-      void saveToAccount().then((ok) => setMessage(ok ? "Saved to your account." : `Saved in this browser only: your account did not answer (${accountReasonRef.current ?? "no reply"}). It goes to your account on the next save that works.`));
+      void saveToAccount().then(async (ok) => {
+        if (ok && props.afterSave) {
+          try { setMessage((await props.afterSave(site)) || "Saved to your account."); } catch (e) { setMessage(`Saved to your account. ${(e as Error).message || ""}`.trim()); }
+          return;
+        }
+        setMessage(ok ? "Saved to your account." : `Saved in this browser only: your account did not answer (${accountReasonRef.current ?? "no reply"}). It goes to your account on the next save that works.`);
+      });
       return;
     }
     if (props.onSaveDraft) { void saveDraft(false); return; }
@@ -1413,7 +1427,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
      Save as template · Send me a test · the final action (product color).
      Newsletter Studio's own order (28 Oct 2026) is folded into it. */
   const themeButton = <button type="button" style={ghost} aria-expanded={themeOpen} onClick={() => setThemeOpen((o) => !o)}>Theme: {SKIN_LABELS[site.theme.skin] ?? site.theme.skin} · {site.theme.scheme} · {site.theme.preset}</button>;
-  const saveButton = <button type="button" style={ghost} onClick={save} disabled={savingDraft} data-testid="ds-save">{props.onSaveDraft ? "Save draft" : "Save"}</button>;
+  const saveButton = <button type="button" style={ghost} onClick={save} disabled={savingDraft} data-testid="ds-save">{props.saveLabel ?? (props.onSaveDraft ? "Save draft" : "Save")}</button>;
   // Versions (the website): beside where it is kept.
   const versionsButton = props.versions ? <button type="button" style={ghost} aria-expanded={versionsOpen} data-testid="ds-versions-open" data-tour="ds-versions" title="Your last saves, kept on your account: open one to restore it" onClick={() => { setVersionsOpen((o) => !o); }}>Versions</button> : null;
   // Where the design is kept (props.account): on the account, or in this browser only, said plainly.

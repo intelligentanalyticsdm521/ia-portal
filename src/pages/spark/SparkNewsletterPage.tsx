@@ -27,7 +27,7 @@
  * → emailSender → the webhooks function), not a preview renderer, so what
  * arrives is what a subscriber would get.
  */
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
@@ -35,12 +35,17 @@ import { SparkTable } from "../../components/spark/SparkTable";
 import { Plus, Newspaper, FileText, Trash2, MoreHorizontal, FolderOpen, Mail, Send, Globe, Undo2 } from "lucide-react";
 import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
 import { EmailStudio } from "../../design/ui/EmailStudio";
-import { PullFromWebsiteModal, webVersionOf } from "../../design/ui/NewsletterReformat";
+import { PullFromWebsiteModal, webVersionOf, type StudioPostSource } from "../../design/ui/NewsletterReformat";
+import { postBodyHtml, postUrl } from "../../arion/sites/newsletterPost";
+import { mediaBaseOf } from "../../arion/sites/useNewsletterPost";
 import { NewsletterScheduleWindow, NewsletterSettingsWindow, type ScheduleBody, type SettingsBody } from "../../design/ui/NewsletterSchedule";
 import { webHtml } from "../../design/email/webFormat";
 import { readStudioDesign, type FinishedEmail } from "../../design/email/finish";
 import type { DesignSite } from "../../design/schema";
 import { useAppState } from "../../app/AppState";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSiteOps } from "../../arion/sites/siteOpsApi";
+import { useNewsletterPost } from "../../arion/sites/useNewsletterPost";
 // 27 Oct 2026 (Brandon's walk before the 29 Oct send): drafts kept on the
 // account, the business's real details, a past issue or a saved template as
 // the next issue. 11 Nov 2026 (one Creative Studio): "New issue" opens the
@@ -65,6 +70,11 @@ interface NewsletterIssue {
   /** Draft -> Published -> Sent, and the slot it will take (LUMEN GET /newsletters, migration 229). */
   status?: "draft" | "published" | "sent";
   goes_out?: { web_at: string | null; email_at: string | null } | null;
+  /** Newsletter from a post (migration 351): written as a post on the Newsletters page, its post, and the post changed after the email was edited. */
+  from_post?: boolean | null;
+  site_id?: string | null;
+  site_post_id?: string | null;
+  post_changed?: boolean;
 }
 
 const STATUS_PILL: Record<"draft" | "published" | "sent", string> = {
@@ -117,7 +127,7 @@ export function SparkNewsletterPage() {
   const [menuFor, setMenuFor] = useState<number | null>(null);
 
   /** The issue open in Newsletter Studio (Email Studio, newsletter type): a row (`stored`), a design made here (`initial`), or nothing yet (the start screen). */
-  const [studio, setStudio] = useState<{ issue: NewsletterIssue | null; initial: DesignSite | null; stored?: StoredEmail | null; notice: string | null; post: { id: number; url: string | null } | null } | null>(null);
+  const [studio, setStudio] = useState<{ issue: NewsletterIssue | null; initial: DesignSite | null; stored?: StoredEmail | null; notice: string | null; post: { id: number | null; url: string | null } | null } | null>(null);
   const [lists, setLists] = useState<Array<{ id: number; name: string }>>([]);
   /** Newsletter settings and the schedule (LUMEN GET /newsletter-settings). */
   const [settings, setSettings] = useState<NewsletterSettings | null>(null);
@@ -134,6 +144,51 @@ export function SparkNewsletterPage() {
   const nextIssue = list.reduce((m, n) => Math.max(m, n.issue_number || 0), 0) + 1;
   const todayLabel = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const statusOf = (n: NewsletterIssue) => n.status ?? "draft";
+  /* Newsletter from a post (approved mockup 17 Nov 2026; Brandon: "I'd prefer the website studio"): + New post
+     opens Website Studio's + New post on the Newsletters page; a row written as a post opens its post there. */
+  const navigate = useNavigate();
+  const siteOps = useSiteOps();
+  const npost = useNewsletterPost();
+  const fromPostRow = (n: NewsletterIssue) => !!(n.from_post && n.site_id && n.site_post_id);
+  const openPost = (n: NewsletterIssue) => { setMenuFor(null); navigate(`/app/services/arion_website_posts?siteId=${encodeURIComponent(String(n.site_id))}&studio=post&id=${encodeURIComponent(String(n.site_post_id))}`); };
+  async function newPost() {
+    setActionError(null);
+    try {
+      const home = await siteOps.newsletterHome();
+      navigate(home ? `/app/services/arion_website_posts?siteId=${encodeURIComponent(home.siteId)}&newpost=newsletter&landing=${encodeURIComponent(home.landing.landingId)}` : "/app/services/arion_website_posts?newpost=newsletter");
+    } catch (err) { setActionError(`Could not open your Newsletters page: ${plainError(err)}`); }
+  }
+  const refreshFromPost = (n: NewsletterIssue) => rowAction(n, "refresh", async () => npost.refresh({ id: n.id, issue_number: n.issue_number, site_id: String(n.site_id), site_post_id: String(n.site_post_id), wp_post_url: n.wp_post_url }));
+  /* + Website post reads the Website Studio site's posts too (scope: "made to read Website Studio posts too"):
+     its Blog and Portfolio posts, as a copy; a post on the Newsletters page is already an issue. */
+  const studioPosts = useMemo<StudioPostSource>(() => {
+    const where = new Map<string, { siteId: string; postId: string; url: string | null }>();
+    return {
+      list: async () => {
+        const home = await siteOps.newsletterHome();
+        if (!home) return [];
+        const st = await siteOps.postsState(home.siteId);
+        const landing = new Map(st.landings.map((l) => [String(l.landingId).toLowerCase(), l]));
+        return st.posts
+          .filter((p) => !p.trashed && p.status === "published" && landing.get(String(p.landingId).toLowerCase())?.kind !== "newsletter")
+          .map((p) => {
+            const key = `${home.siteId}:${p.postId}`;
+            const url = postUrl(home.domain, landing.get(String(p.landingId).toLowerCase())?.slug ?? "", p.slug);
+            where.set(key, { siteId: home.siteId, postId: String(p.postId), url });
+            return { id: key, title: p.title, excerpt: p.excerpt, url };
+          });
+      },
+      read: async (key) => {
+        const w = where.get(key);
+        if (!w) throw new Error("That post is not on your website any more.");
+        const p = await siteOps.getPost(w.siteId, w.postId);
+        return { title: p.title, content_html: postBodyHtml(p, mediaBaseOf(w.siteId)), excerpt: p.excerpt, url: w.url };
+      },
+    };
+  }, [siteOps]);
+  // Open in Newsletter Studio from a post (?issue=<id>): the list says which row is that post's issue.
+  const [params] = useSearchParams();
+  const askedIssue = Number(params.get("issue")) || null;
   /**
    * "New issue" opens Newsletter Studio on the shared start screen; an issue
    * opens itself, whatever made it (an older builder issue is converted when
@@ -164,6 +219,11 @@ export function SparkNewsletterPage() {
     } catch (err) { setError(err); } finally { setLoading(false); }
   }, [get, ready]);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!askedIssue) return;
+    const n = list.find((x) => x.id === askedIssue);
+    if (n) setFlash(`Issue #${n.issue_number} “${n.title}” is the post you came from${fromPostRow(n) ? ": its ⋯ menu opens the email or the post" : ""}.`);
+  }, [askedIssue, list.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const loadSettings = useCallback(async () => {
     try {
       const r = await get<{ data: NewsletterSettings }>("/api/v1/newsletter-settings");
@@ -228,7 +288,7 @@ export function SparkNewsletterPage() {
       const r = await put<{ data?: NewsletterIssue }>(`/api/v1/newsletters/${studio.issue.id}`, payload);
       row = ((r as any)?.data ?? studio.issue) as NewsletterIssue;
     } else {
-      if (studio.post) { payload.wp_post_id = studio.post.id; payload.wp_post_url = studio.post.url; }
+      if (studio.post?.id) { payload.wp_post_id = studio.post.id; payload.wp_post_url = studio.post.url; }
       const r = await post<{ data?: NewsletterIssue }>("/api/v1/newsletters", payload);
       row = ((r as any)?.data ?? r) as NewsletterIssue;
       // The builder stays open on the row that now exists, so the next save updates it.
@@ -301,7 +361,9 @@ export function SparkNewsletterPage() {
     setMenuFor(null);
     setConfirmAsk({
       title: `Post issue #${n.issue_number} “${n.title}” on your website now?`,
-      body: `It is posted on your website now (a website built in Website Studio shows it at its next Publish), with the ${settings?.web_category || "Newsletter"} category and the ${settings?.web_tag || "Newsletter"} tag.`,
+      body: fromPostRow(n)
+        ? "Its post on your Newsletters page is published as you wrote it, with its own Category and Tags, and shows on your live website at its next Publish."
+        : `It is posted on your website now (a website built in Website Studio shows it at its next Publish), with the ${settings?.web_category || "Newsletter"} category and the ${settings?.web_tag || "Newsletter"} tag.`,
       confirmLabel: "Yes, post it now",
       onConfirm: () => { void rowAction(n, "post", async () => { const r: any = await post(`/api/v1/newsletters/${n.id}/publish`, webBodyOf(n)); const note = (r?.data ?? r)?.wp_warning; return note ? `Issue #${n.issue_number} is posted to your website. ${note}` : `Issue #${n.issue_number} is live on your website.`; }); },
     });
@@ -372,7 +434,8 @@ export function SparkNewsletterPage() {
           (email, your website, or both), the email list, the website category and tag, and the reminders you get when
           nothing is published.
           <br /><br />
-          <strong>+ Website post</strong> starts a new issue from a post on your website. Each issue's ⋯ menu can send it
+          <strong>+ New post</strong> writes the next issue as a post on your website's Newsletters page, in Website Studio:
+          its email is made from the post. <strong>+ Website post</strong> starts a new issue from a post on your website. Each issue's ⋯ menu can send it
           now or post it on your website now, whatever the schedule.
         </>
       }
@@ -383,6 +446,9 @@ export function SparkNewsletterPage() {
           </button>
           <button onClick={() => setScheduleOpen(true)} disabled={!settings} className="spark-btn spark-btn-secondary whitespace-nowrap" title="When issues go out by themselves" data-testid="newsletter-schedule-open" data-tour="newsletter-schedule">
             Schedule: {scheduleSummary(settings)}
+          </button>
+          <button onClick={() => { void newPost(); }} className="spark-btn spark-btn-secondary whitespace-nowrap" title="Write the next issue as a post on your website's Newsletters page, in Website Studio" data-testid="newsletter-new-post" data-tour="newsletter-new-post">
+            <Plus className="h-3.5 w-3.5" /> New post
           </button>
           <button onClick={() => setPulling(true)} className="spark-btn spark-btn-secondary whitespace-nowrap" title="Start a new issue from a post on your website" data-tour="newsletter-from-post">
             <Plus className="h-3.5 w-3.5" /> Website post
@@ -424,7 +490,18 @@ export function SparkNewsletterPage() {
             cell: n => <span className="font-mono text-xs text-slate-500">#{n.issue_number}</span>,
           },
           { key: "title", header: "Title", width: "wide",
-            cell: n => <span className="font-medium">{n.title}</span>,
+            cell: n => (
+              <div>
+                <span className="font-medium">{n.title}</span>
+                {n.from_post && <div className="text-xs text-slate-500" data-testid="newsletter-from-post-line">From your Newsletters page</div>}
+                {n.post_changed && statusOf(n) !== "sent" && (
+                  <div className="text-xs text-amber-800" data-testid="newsletter-post-changed" data-tour="newsletter-post-changed">
+                    The post changed after you edited the email.{" "}
+                    <button type="button" className="underline font-semibold" disabled={busyId === n.id || !fromPostRow(n)} onClick={(e) => { e.stopPropagation(); void refreshFromPost(n); }}>Refresh from the post</button>
+                  </div>
+                )}
+              </div>
+            ),
           },
           { key: "status", header: "Status", width: "compact",
             cell: n => <span className={`text-xs px-2 py-0.5 rounded ${STATUS_PILL[statusOf(n)]}`} data-testid="newsletter-status">{STATUS_WORDS[statusOf(n)]}</span>,
@@ -448,8 +525,13 @@ export function SparkNewsletterPage() {
                   <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
                   <div role="menu" className="absolute right-0 z-50 mt-1 w-56 rounded-md border border-slate-200 bg-white p-1 shadow-lg">
                     <button role="menuitem" type="button" className={item} onClick={() => { setMenuFor(null); openIssue(n); }}>
-                      <FolderOpen className="h-3.5 w-3.5" /> Open
+                      <FolderOpen className="h-3.5 w-3.5" /> {fromPostRow(n) ? "Open (the email)" : "Open"}
                     </button>
+                    {fromPostRow(n) && (
+                      <button role="menuitem" type="button" className={item} data-testid="newsletter-open-post" title="Open the post in Website Studio" onClick={() => openPost(n)}>
+                        <Globe className="h-3.5 w-3.5" /> Open the post
+                      </button>
+                    )}
                     <button role="menuitem" type="button" className={item} disabled={!n.content_html} onClick={() => { void sendTestOf(n); }}>
                       <Mail className="h-3.5 w-3.5" /> Send me a test
                     </button>
@@ -485,7 +567,7 @@ export function SparkNewsletterPage() {
           extraTemplates={pastIssueTemplates}
           prepare={(d) => asNextIssue(d, { issue: nextIssue, dateLabel: todayLabel, business })}
           issue={studio.issue?.issue_number ?? nextIssue}
-          draftKey={studio.issue ? `newsletter-${studio.issue.id}` : studio.post ? `newsletter-post-${studio.post.id}` : "newsletter-new"}
+          draftKey={studio.issue ? `newsletter-${studio.issue.id}` : studio.post ? `newsletter-post-${studio.post.id ?? studio.post.url ?? "studio"}` : "newsletter-new"}
           applyLabel="Publish"
           notice={studio.notice}
           business={business}
@@ -507,6 +589,7 @@ export function SparkNewsletterPage() {
           api={spark}
           businessName={businessName}
           nextIssue={nextIssue}
+          studio={studioPosts}
           onClose={() => setPulling(false)}
           onPulled={({ site, changes, post: from }) => {
             setPulling(false);
