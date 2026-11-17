@@ -233,6 +233,9 @@ test("Gate B: the How To sections, each with the real path and the page's words 
     "See what each kind of job really earns", "Set how long things take you", "Approve, skip or change a plan step", "Where an approved step goes",
     "Troubleshooting: A job type says Too few to judge", "Troubleshooting: Hours are missing on some jobs", "Troubleshooting: A job type shows Not set", "Troubleshooting: Drive time says estimated",
     "Troubleshooting: I'm having problems with my Financial Strategy", "Good to know",
+    // 17 Nov 2026 (D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER, the How To gaps read from FinancialStrategyPage): the page's four
+    // tabs, and which "plan" is which (Financial Strategy, Strategic Business Plan, a budget, the subscription).
+    "Steps: the four tabs of the Financial Strategy page", "Steps: Financial Strategy, Strategic Business Plan, budget or subscription plan: which is which",
   ]);
   const steps = t.sections.flatMap((s) => s.steps || []).join("\n");
   // 18 Nov 2026 (the Strategic Business Plan, question 5 A): How it's counted and the plan's steps moved to Ask IDA.

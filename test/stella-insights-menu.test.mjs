@@ -188,7 +188,8 @@ describe("5. Help says where it is now", () => {
   test("the How To topics name the new path, never the row under Dashboard", () => {
     for (const f of ["reports-close-month", "stella-basics", "insights-basics"]) {
       const s = read(`src/help/howto/${f}.ts`);
-      assert.doesNotMatch(s, /Ledger & Reporting → Insights(?! → (?:Overview|Trends|Reports))/, `${f} still says Ledger & Reporting → Insights`);
+      // 17 Nov 2026: Financial Strategy is a row of the Insights group too (SubNav stella_ia_insights_books_plan).
+      assert.doesNotMatch(s, /Ledger & Reporting → Insights(?! → (?:Overview|Trends|Reports|Financial Strategy))/, `${f} still says Ledger & Reporting → Insights`);
     }
     assert.match(read("src/help/howto/reports-close-month.ts"), /path: \["Ledger & Reporting", "Insights", "Overview"\]/);
   });
