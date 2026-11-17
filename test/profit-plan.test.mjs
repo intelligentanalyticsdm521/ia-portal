@@ -1,0 +1,206 @@
+// test/profit-plan.test.mjs - IDA Ultra's Profit Analyst, the Portal (approved by Brandon 17 Nov 2026:
+// walks/MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17, every question on its Recommended answer; scope
+// SCOPE_IDA_ULTRA_PROFIT_ANALYST_2026-11-17 sections 6 to 9).
+//
+//   Ledger & Reporting > Insights > Profit plan (key stella_ia_insights_books_plan), four tabs as drawn,
+//   the one line on Margins and Service profitability (the link for Ultra only), Home's Needs you lines,
+//   the Trends Unit Economics section, the locked card (the server's words, never a price).
+//
+// MUTATION CHECKS (broken on purpose, seen red, restored):
+//   P1 profitState stops reading `locked`                              -> "the answers in the contract's order" RED
+//   P2 rankingRows stops sorting by profit per hour                    -> "the ranking" RED
+//   P3 madeOf says "estimated" whatever the drive setting              -> "what the numbers are made of" RED
+//   P4 ProfitPlanNeedsYou reads without the managers switch            -> "Home: Needs you" RED
+//   P5 the ranking table loses its "Calls and emails per job won" column -> "What your jobs earn: as drawn" RED
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {
+  PROFIT_TABS, PROFIT_PLAN_KEY, PROFIT_PLAN_ROUTE, ULTRA_UPGRADE_ROUTE, PP_WORDS, MINUTE_FIELDS, DEFAULT_SKIP_REASONS,
+  profitTabFrom, profitState, isUltraOpen, subLine, rankingRows, worstType, tooFewWords, barWidth, money, hrs,
+  waterfallRows, hourRows, oldMarginLine, lostQuotesLine, touchesLine, madeOf, sureLine, planBoxTitle, approvedCountWords,
+  approvedPill, skippedPill, changeStarter, lastMonthDone, headlineLinks, needsYouLine, trendReport, TREND_SECTION,
+} from "../src/lib/profitPlan.ts";
+import { STELLA_DASHBOARDS } from "../src/analytics/stellaDashboards.ts";
+import { stellaData } from "../src/analytics/insightsData.ts";
+import { areaVisuals, withReportDataPoints } from "../src/analytics/insightsBI.ts";
+import { categoryOf } from "../src/analytics/reportCategories.ts";
+
+const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+
+const T = (o) => ({
+  key: "x", name: "X", jobs: 10, ranked: true, rank: 1, tooFew: false, revenue: 1000, avgPrice: 100, crewPay: 300, costs: 100, mileage: 20, cardFees: 30, leadSpend: 40, overhead: 60, returnCost: 0, profit: 450,
+  profitPerHour: 20, profitPerJob: 45, margin: 45, effortHours: 22.5, effortPerJob: 2.25, crewHours: 15, crewPerJob: 1.5, driveHours: 3, sellHours: 3, officeHours: 1, returnHours: 0.5,
+  calls: 12, emails: 20, visits: 0, touchesPerWin: 3.2, quotes: 14, quotesWon: 10, quotesLost: 4, winPct: 71, daysToPaid: 9,
+  hoursLogged: { n: 9, of: 10 }, driveRecorded: { n: 6, of: 10 }, driveEstimated: 4, oldMarginPct: 78, ...o,
+});
+
+test("four tabs in the mockup's order; What your jobs earn opens first", () => {
+  assert.deepEqual(PROFIT_TABS.map((t) => t.label), ["What your jobs earn", "One job type", "Your plan", "How it's counted"]);
+  assert.equal(profitTabFrom(null), "earn");
+  assert.equal(profitTabFrom("counted"), "counted");
+  assert.equal(profitTabFrom("results"), "earn");
+  assert.equal(PROFIT_PLAN_KEY, "stella_ia_insights_books_plan", "the catalog key is kept, never a new one");
+  assert.equal(PROFIT_PLAN_ROUTE, "/app/services/stella_ia_insights_books_plan");
+});
+
+test("the answers in the contract's order: off, locked, undecided, no jobs, ready (P1)", () => {
+  assert.equal(profitState(null), "off");
+  assert.equal(profitState({ enabled: false, message: "x" }), "off");
+  assert.equal(profitState({ enabled: true, locked: true, words: {} }), "locked");
+  assert.equal(profitState({ enabled: true, locked: true, noJobs: true }), "locked", "locked before no jobs");
+  assert.equal(profitState({ enabled: true, undecided: true }), "undecided");
+  assert.equal(profitState({ enabled: true, locked: false, noJobs: true }), "nojobs");
+  assert.equal(profitState({ enabled: true, locked: false }), "ready");
+  assert.equal(isUltraOpen({ enabled: true, locked: false }), true);
+  assert.equal(isUltraOpen({ enabled: true, locked: true }), false);
+  assert.equal(isUltraOpen({ enabled: false }), false);
+  assert.equal(isUltraOpen({ enabled: true }), false, "locked must be said false, not left out");
+});
+
+test("the line under the title (Checked ... left out when null)", () => {
+  assert.equal(subLine({ period: { label: "Dec 2025 to Nov 2026" }, checked: { on: "2026-11-01", next: "2026-12-01" } }),
+    "Your Profit Analyst, part of IDA Ultra. Last 12 months, Dec 2025 to Nov 2026. Checked 1 Nov; next check 1 Dec.");
+  assert.equal(subLine({ period: { label: "Dec 2025 to Nov 2026" }, checked: { on: null, next: "2026-12-01" } }),
+    "Your Profit Analyst, part of IDA Ultra. Last 12 months, Dec 2025 to Nov 2026.");
+});
+
+test("the ranking: ranked rows by profit per hour, then Too few to judge; the worst type names the headline link (P2)", () => {
+  const types = [T({ key: "a", name: "A", profitPerHour: 5 }), T({ key: "b", name: "B", profitPerHour: 30 }), T({ key: "c", name: "C", ranked: false, tooFew: true, rank: null, jobs: 3 }), T({ key: "d", name: "D", profitPerHour: -0.63 })];
+  const r = rankingRows(types);
+  assert.deepEqual(r.ranked.map((t) => t.key), ["b", "a", "d"]);
+  assert.deepEqual(r.tooFew.map((t) => t.key), ["c"]);
+  assert.equal(worstType(types).key, "d");
+  assert.equal(tooFewWords({ jobs: 3 }, 8), "Too few to judge (3 jobs; needs 8)");
+  assert.deepEqual(headlineLinks(types, 5), { math: "Show the math for D", mathKey: "d", plan: "See the plan (5 steps)" });
+  assert.equal(headlineLinks([], null).math, null);
+  assert.equal(barWidth(30, 30), 80);
+  assert.equal(barWidth(-0.63, 30) >= 2, true);
+  assert.equal(money(-0.63, true), "-$0.63");
+  assert.equal(money(30250), "$30,250");
+  assert.equal(hrs(29.44), "29.4 h");
+});
+
+test("One job type: the money rows and the hours rows in the mockup's order, the lines (P3)", () => {
+  const t = T({});
+  assert.deepEqual(waterfallRows(t).map((r) => r.label), ["Crew pay (incl. drive time)", "Materials and job costs", "Mileage", "Card fees", "Lead spend", "Share of overhead"]);
+  assert.deepEqual(hourRows(t).map((r) => r.label), ["Crew on the job", "Driving", "Selling (calls, emails, quote visits)", "Office (reminders, scheduling)", "Return visits"]);
+  assert.equal(oldMarginLine(t), "What Operations > Insights > Service profitability says today for this service: 78% margin (it counts crew pay at the hourly rate only).");
+  assert.equal(oldMarginLine({ oldMarginPct: null }), null);
+  assert.equal(lostQuotesLine(t, { call: 10, email: 5, visit: 45, reminder: 5, schedule: 4 }), "Selling time counts 4 lost quotes too: the work to win a job includes the ones you did not win. Your minutes: a call 10, an email 5, a quote visit 45");
+  assert.equal(touchesLine(t), "12 calls, 20 emails");
+  assert.equal(touchesLine({ calls: 1, emails: 2, visits: 3 }), "1 calls, 2 emails, 3 quote visits");
+  const est = madeOf(t, { drive: "estimate", overhead: "hours" });
+  assert.deepEqual(est.map((r) => r.k), ["Money", "Crew", "Driving", "Costs", "Selling", "Leads", "Overhead"]);
+  assert.match(est[2].v, /the rest estimated from the distance between that day's jobs/);
+  assert.match(madeOf(t, { drive: "leave", overhead: "revenue" })[2].v, /the rest left out\./);
+  assert.equal(madeOf(t, { drive: "leave", overhead: "revenue" })[6].v, "Shared by money collected (as Allocations does today)");
+  assert.equal(est[1].v, "Hours on the Job Board x each worker's pay (hourly, per job, or salary). Hours logged on 9 of 10 jobs.");
+});
+
+test("How sure IDA is", () => {
+  const s = sureLine({ hoursLogged: { n: 648, of: 688 }, driveRecorded: { n: 444, of: 688 }, driveMode: "estimate", notSet: { n: 12 } });
+  assert.equal(s.text, "Hours logged on 648 of 688 finished jobs (94%). Drive time recorded on 444 of 688 (65%); the rest estimated from the distance between the day's jobs.");
+  assert.equal(s.notSet, "12 jobs have no service set:");
+  assert.equal(sureLine({ hoursLogged: { n: 1, of: 1 }, driveRecorded: { n: 0, of: 1 }, driveMode: "leave", notSet: { n: 0 } }).notSet, null);
+});
+
+test("Your plan: the box, the pills, Change's starter, last month", () => {
+  assert.equal(planBoxTitle("December"), "Your plan for December");
+  assert.equal(approvedCountWords(2, 5), "2 of 5 approved");
+  assert.equal(approvedPill({ planName: "Office plan", checklist: false }), "Approved: on the Office plan");
+  assert.equal(approvedPill({ planName: "Office plan", checklist: true }), "Approved: on your checklist");
+  assert.equal(skippedPill({ skipReason: "Not now, ask me next month" }), "Skipped: Not now, ask me next month");
+  assert.equal(changeStarter({ rank: 1, title: "Raise the one-time mow price" }), "Change step 1 of my Profit plan: Raise the one-time mow price");
+  assert.deepEqual([...DEFAULT_SKIP_REASONS], ["Not for us", "Not now, ask me next month", "The numbers look wrong", "Something else"]);
+  assert.equal(lastMonthDone({ status: "done", skipReason: null }), "Done");
+  assert.equal(lastMonthDone({ status: "skipped", skipReason: "Not now" }), "Skipped: Not now");
+  assert.equal(needsYouLine({ who: "Office Manager", title: "Answer install quotes" }), "Office Manager: Answer install quotes");
+  assert.deepEqual(MINUTE_FIELDS.map((f) => f.label), ["A sales call", "A sales email", "A quote visit", "A payment reminder", "Scheduling one job"]);
+});
+
+test("What your jobs earn: as drawn (headings, cards, columns, words) (P5)", () => {
+  const page = read("src/pages/stella/ProfitPlanPage.tsx");
+  const heads = [...page.slice(page.indexOf("<thead>"), page.indexOf("</thead>")).matchAll(/<th style=\{thN?\}[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]);
+  assert.deepEqual(heads, ["#", "Kind of job", "Profit per hour of work", "", "Jobs", "Profit per job", "Work per job", "Calls and emails per job won", "Margin after everything"]);
+  for (const c of ["Money collected", "Profit after everything", "Hours of work, all in", "Profit per hour of work", "Jobs, average price", "Work per job, all in", "Quotes won", "Calls and emails per job won", "First contact to paid"]) {
+    assert.ok(page.includes(`label="${c}"`), `card ${c}`);
+  }
+  for (const w of ["paid invoices, 12 months", "% of what you collected", "crew, drive, selling, office, return visits", "across all jobs", "crew alone: ", "middle job", " a job`"]) assert.ok(page.includes(w), w);
+  for (const k of ["rankingTitle", "rankingSub", "headlineEyebrow", "formula", "howCounted", "sureTitle", "pickOne", "moneyTitle", "hoursTitle", "madeOfTitle", "minutesTitle", "overheadTitle", "driveTitle", "tooFewTitle", "whoseTitle", "lastMonth", "asksOnceMore", "whySkip", "skipIt", "cancel", "approve", "skip", "change", "undo"]) {
+    assert.ok(page.includes(`PP_WORDS.${k}`), `the page says ${k}`);
+  }
+  assert.equal(PP_WORDS.rankingTitle, "Which jobs pay best for the work they take");
+  assert.equal(PP_WORDS.overheadTitle, "Sharing overhead (truck, insurance, phone, software, your time)");
+  assert.equal(PP_WORDS.driveTitle, "Drive time when the crew did not tap On my way");
+  assert.match(page, /openAskArgus\(\{ newChat: true, message: changeStarter\(s\) \}\)/, "Change opens the plan chat on that step");
+  assert.match(page, /navigate\(ULTRA_UPGRADE_ROUTE\)/, "See IDA Ultra opens Plan & Pricing");
+  assert.equal(ULTRA_UPGRADE_ROUTE, "/app/settings/plan-pricing#addons");
+  assert.match(page, /await put\("\/profit-plan\/settings", patch\); say\(words\); load\(\);/, "saving re-reads the numbers");
+  for (const p of ["/profit-plan/steps/${s.id}/${path}", "/profit-plan/jobs-without-service", "/profit-plan/jobs/${jobId}/service", "\"/profit-plan/plan\""]) assert.ok(page.includes(p), p);
+});
+
+test("no price, no other business's numbers, plain words", () => {
+  const files = ["src/pages/stella/ProfitPlanPage.tsx", "src/lib/profitPlan.ts", "src/components/argus/do/ProfitPlanNeedsYou.tsx", "src/components/insights/ProfitPlanLine.tsx"].map(read).join("\n")
+    .split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n"); // what a person reads, not the comments
+  assert.doesNotMatch(files, /\$149|per month|\/mo\b/i, "no price typed");
+  assert.doesNotMatch(files, /businesses like you|peer|benchmark|industry average|tenant|—|–/i);
+  assert.doesNotMatch(files, /Anthropic|Claude|OpenAI|GPT/);
+});
+
+test("the menu: Ledger & Reporting > Insights > Profit plan, between Trends and Reports, on the planned key", () => {
+  const nav = read("src/components/SubNav.tsx");
+  const i = nav.indexOf(`id: "stella_insights_trends_view", label: "Trends"`);
+  const j = nav.indexOf(`{ key: "stella_ia_insights_books_plan", label: "Profit plan", route: "/app/services/stella_ia_insights_books_plan" }`);
+  const k = nav.indexOf(`{ key: "stella_ledger_reports", label: "Reports"`);
+  assert.ok(i > 0 && j > i && k > j, "Overview, Trends, Profit plan, Reports");
+  assert.match(read("src/pages/ServiceRouter.tsx"), /case 'stella_ia_insights_books_plan': stellaPage = <ProfitPlanPage \/>;/);
+  assert.match(read("src/config/serviceCatalog.ts"), /key: 'stella_ia_insights_books_plan', displayName: 'Profit plan'/);
+});
+
+test("Margins and Service profitability: one line each; the link only for Ultra (asked once, behind the managers switch)", () => {
+  const ue = read("src/pages/stella/StellaUnitEconomicsPages.tsx");
+  assert.match(ue, /<ProfitPlanLine where="margins" line=\{PP_WORDS\.marginsLine\}/);
+  assert.ok(ue.indexOf("<ProfitPlanLine") < ue.indexOf("Totals KPI tiles"), "above the tiles");
+  assert.ok(ue.indexOf(`data-tour="stella-margins-period"`) < ue.indexOf("<ProfitPlanLine"), "under the period picker");
+  const ol = read("src/pages/oliver/OliverInsightsPage.tsx");
+  assert.match(ol, /<ProfitPlanLine where="service-profitability" line=\{PP_WORDS\.serviceLine\}/);
+  assert.equal(PP_WORDS.marginsLine, "Counts costs marked for a job and overhead. Crew pay counts only when payroll is marked for the job.");
+  assert.equal(PP_WORDS.serviceLine, "Counts crew pay at the hourly rate only.");
+  assert.equal(PP_WORDS.fullPicture, "See the full picture in Profit plan");
+  const line = read("src/components/insights/ProfitPlanLine.tsx");
+  assert.match(line, /\{ultra && <> <Link to=\{PROFIT_PLAN_ROUTE\}/);
+  const hook = read("src/hooks/useProfitPlanOpen.ts");
+  assert.match(hook, /if \(!IDA_MANAGERS_ENABLED \|\| !ready\) return;/);
+  assert.match(hook, /setOpen\(isUltraOpen\(r\)\)/);
+});
+
+test("Home: Needs you lines beside the managers' lines, behind the managers switch (P4)", () => {
+  const sum = read("src/components/argus/do/ArgusDailySummary.tsx");
+  assert.match(sum, /<ManagerMorningLines \/>\n\s*<ProfitPlanNeedsYou \/>/);
+  const ny = read("src/components/argus/do/ProfitPlanNeedsYou.tsx");
+  assert.match(ny, /if \(!IDA_MANAGERS_ENABLED \|\| !ready\) return;/);
+  assert.match(ny, /"\/profit-plan\/needs-you"/);
+  assert.match(ny, /if \(!data \|\| !data\.enabled \|\| data\.locked\) return null;/);
+  assert.match(ny, /<b>\{i\.who\}:<\/b> \{i\.title\}/);
+  assert.equal(PP_WORDS.needsYouEmpty, "Nothing approved yet. Approve a step on Ledger & Reporting > Insights > Profit plan > Your plan and it shows here.");
+});
+
+test("Trends: Unit Economics' first section is profit per hour of work by kind of job, Ultra only", () => {
+  const ue = STELLA_DASHBOARDS.find((d) => d.key === "unit_economics");
+  assert.equal(ue.question, "What does each job really earn?");
+  assert.deepEqual(ue.sections.map((s) => [s.key, s.label, s.metrics.length]), [["job_types", "Profit per hour of work by kind of job", 0]]);
+  assert.equal(trendReport({ enabled: true, locked: true, rows: [{ name: "A", profitPerHour: 1, ranked: true }] }), null, "locked: no section");
+  assert.equal(trendReport({ enabled: false }), null);
+  const rep = trendReport({ enabled: true, locked: false, rows: [{ name: "Few", profitPerHour: 50, ranked: false }, { name: "Low", profitPerHour: 5, ranked: true }, { name: "High", profitPerHour: 30, ranked: true }] });
+  assert.equal(rep.section, TREND_SECTION);
+  assert.deepEqual(rep.items.map((i) => [i.name, i.extra.profit_per_hour]), [["High", 30], ["Low", 5], ["Few", 50]]);
+  assert.equal(categoryOf("stella", rep), "Job profit");
+  const model = withReportDataPoints(stellaData({ [rep.id]: rep }).model);
+  const area = model.trends.find((a) => a.key === "unit_economics");
+  assert.equal(area.sections[0].reports[0].id, "stella_profit_per_hour", "the area holds the report");
+  const v = areaVisuals(area, undefined, model, { product: "stella", view: "area", group: "trends", area: "unit_economics", range: 3, compare: "prev" });
+  assert.ok(v.visuals.some((x) => x.kind === "toplist" && x.report.id === "stella_profit_per_hour"), "the area draws it");
+  const pages = read("src/pages/insights/ProductInsightsPages.tsx");
+  assert.match(pages, /if \(!IDA_MANAGERS_ENABLED \|\| !ready\) return;\n\s*let gone = false;\n\s*get<TrendPayload>\("\/profit-plan\/trend"\)/);
+});

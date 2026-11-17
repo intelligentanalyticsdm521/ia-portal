@@ -16,7 +16,8 @@ export const OTHER_CATEGORY = "Other";
 
 /** The category chips of each product, in the order they show (the headline topic first). */
 export const REPORT_CATEGORIES: Readonly<Record<InsightsProduct, readonly string[]>> = Object.freeze({
-  stella: ["Financial statements", "Money owed", "Tax reports", "Accountant & ledger", "Budgets", "Payroll", "Your own reports"],
+  // "Job profit" (17 Nov 2026): Unit Economics, the Profit Analyst's profit per hour of work by kind of job (IDA Ultra).
+  stella: ["Financial statements", "Money owed", "Tax reports", "Accountant & ledger", "Job profit", "Budgets", "Payroll", "Your own reports"],
   arion: ["SEO", "Website", "Content", "Site health", "Google Business & reviews", "Social"],
   spark: ["Contacts", "Leads", "Campaigns", "Deliverability", "Automations", "Customers", "Activity & records"],
   oliver: ["Money", "Jobs", "Quotes", "Team", "Customers"],
@@ -32,6 +33,7 @@ const BY_SECTION: Readonly<Record<InsightsProduct, Readonly<Record<string, strin
     "books.tax": "Tax reports",
     "books.ledger": "Accountant & ledger",
     books: "Accountant & ledger",
+    unit_economics: "Job profit",
   },
   arion: {
     search_visibility: "SEO",

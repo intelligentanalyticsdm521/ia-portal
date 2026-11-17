@@ -16,9 +16,10 @@
 //   books.ledger               Trial balance · General ledger
 //
 // "books" is the sixth dashboard the scope adds for the plain records an
-// accountant asks for. Unit Economics and Expenses carry no catalog report yet
-// (their reports arrive with STELLA Trends); they are declared so the order of
-// the nav is the order of the catalog when they do.
+// accountant asks for. Expenses carries no catalog report yet (its reports
+// arrive with STELLA Trends); it is declared so the order of the nav is the
+// order of the catalog when they do. Unit Economics' first section (17 Nov 2026)
+// holds the Profit Analyst's profit per hour of work by kind of job (Ultra only).
 //
 // Metrics: the Trends pages are still "coming soon" for STELLA, and nothing
 // computes a STELLA metric series yet. A metric declared here with no producer
@@ -42,9 +43,15 @@ export const STELLA_DASHBOARDS: DashboardDef[] = [
     ],
   },
   {
+    // Its first section (IDA Ultra's Profit Analyst, approved 17 Nov 2026, MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17):
+    // profit per hour of work by kind of job. Its producer is oliver-api GET /profit-plan/trend, the same numbers as
+    // Insights > Profit plan; the Portal reads it into one report, stella_profit_per_hour (lib/profitPlan trendReport),
+    // for an Ultra business only. The section carries no metric: the trend endpoint has no monthly series.
     key: "unit_economics", label: "Unit Economics",
     question: "What does each job really earn?",
-    sections: [],
+    sections: [
+      { key: "job_types", label: "Profit per hour of work by kind of job", weight: 1, metrics: [] },
+    ],
   },
   {
     key: "expenses", label: "Expenses",
