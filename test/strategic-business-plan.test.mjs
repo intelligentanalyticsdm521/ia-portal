@@ -264,4 +264,7 @@ test("the Business Manager's and the managers' starters always go to IDA's AI", 
   const { readFileSync } = await import("node:fs");
   const page = readFileSync(new URL("../src/pages/argus/AskArgusPage.tsx", import.meta.url), "utf8");
   assert.match(page, /isAiStarter\(text, MANAGERS\.map\(\(m\) => m\.starter\)\) \? \(\{ kind: "research" \} as const\) : routeLocally/);
+  // ...and the do-chat beside the plan (the panel the starter actually uses when IDA can do work).
+  const doChat = readFileSync(new URL("../src/components/argus/do/ArgusDoChat.tsx", import.meta.url), "utf8");
+  assert.match(doChat, /if \(isAiStarter\(text, MANAGERS\.map\(\(m\) => m\.starter\)\)\) \{ ask\(text\); return; \}\n\s*const r = doRoute\(/);
 });

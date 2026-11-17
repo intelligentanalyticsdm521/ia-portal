@@ -61,6 +61,8 @@ import { HelpAnswerParts } from "../HelpAnswerParts";
 import { TicketForm } from "../TicketForm";
 import { ArgusDoParts } from "./ArgusDoParts";
 import { useIdaWebsitePublisher } from "../../../arion/sites/useIdaWebsitePublisher";
+import { isAiStarter } from "../../../lib/businessPlan";
+import { MANAGERS } from "../../../lib/managers";
 
 export interface FreeHelp {
   localDeps: BubbleDeps;
@@ -145,6 +147,9 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     const turns: Turn[] = state.entries.slice(-12).flatMap((e): Turn[] => (e.from === "you" ? [{ from: "you", text: e.text }] : e.from === "help" ? [{ from: "ida", text: e.message.text, basic: e.message.basic ?? null }] : []));
     const lastTrouble = [...turns].reverse().find((x) => x.from === "ida")?.basic?.trouble;
     if (lastTrouble && (text === FIXED_LABEL || text === DIDNT_WORK_LABEL)) logBasic({ event: text === FIXED_LABEL ? "fixed" : "not_fixed", question: text, intent: "feedback", sections: [], confidence: 1 }, lastTrouble.area);
+    // The managers' and the Business Manager's starters always go to IDA's AI (walk 18 Nov 2026: "Talk through my
+    // Strategic Business Plan" got IDA Basic's trouble answer on an Ultra business).
+    if (isAiStarter(text, MANAGERS.map((m) => m.starter))) { ask(text); return; }
     const r = doRoute(text, pathname, { ...free.localDeps, turns, business: free.business ?? null });
     if (r.kind === "do") {
       // Only for products the business does not have: said plainly, with that product's plans (no AI usage).
