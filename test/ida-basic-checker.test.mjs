@@ -359,3 +359,32 @@ describe("7. a website post's category or tag (D-ASK-IDA-POST-CATEGORY-MISROUTE)
     assert.equal(TROUBLE.test(BRANDON.replace(EDITION_ISSUE, " ")), false, "the edition rule is what takes it out");
   });
 });
+
+describe("8. a website's newsletter sign-ups (D-SUBSCRIBE-NO-SPARK-CONTACT, D-SUBSCRIBE-REDIRECT-API-HOST, 17 Nov 2026)", () => {
+  const WHERE = "blog-page#where-your-newsletter-sign-ups-go";
+  test("\"where do my newsletter sign-ups go\": SPARK contacts, the list named in the Subscribe bar, else a tag", () => {
+    const r = basicRoute("where do my newsletter sign-ups go", [], DEPS);
+    assert.equal(r.result.kind, "answer");
+    assert.equal(r.result.doc.id, WHERE);
+    assert.match(r.message.text, /SPARK contacts/);
+    assert.match(r.message.text, /SPARK list \(the tag sign-ups get\)/);
+    assert.match(r.message.text, /a tag with that name instead/);
+    assert.match(r.message.text, /CRM & Marketing → CRM → Lists/);
+  });
+  test("\"I'm having problems with my website sign-up form\": republish first, then the list name, then the ticket", () => {
+    const q = "I'm having problems with my website sign-up form";
+    const r1 = basicRoute(q, [], DEPS);
+    assert.equal(r1.result.kind, "trouble");
+    assert.equal(r1.result.area, "signup");
+    assert.match(r1.message.text, /publish the page again from Digital Presence → Website → Pages/);
+    assert.deepEqual(r1.message.suggestions, [DIDNT_WORK_LABEL, FIXED_LABEL]);
+    const turns = [{ from: "you", text: q }, { from: "ida", text: r1.message.text, basic: r1.message.basic }];
+    const r2 = basicRoute(DIDNT_WORK_LABEL, turns, DEPS);
+    assert.equal(r2.result.step, 2);
+    assert.match(r2.message.text, /SPARK list setting matches a list/);
+  });
+  test("a SPARK form's trouble is still the forms area; the website sign-up words are what move it", () => {
+    assert.equal(basicRoute("my qr code form is not working", [], DEPS).result.area, "forms");
+    assert.equal(AREAS.signup.section, "blog-page#troubleshooting-i-m-having-problems-with-my-website-sign-up-form");
+  });
+});
