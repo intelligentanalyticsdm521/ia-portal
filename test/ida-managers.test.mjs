@@ -23,7 +23,8 @@ test("the four managers and their plan pages (question 18): the catalog's keys, 
     ["arion.manager", "arion_manager", "arion_ia_insights_presence_plan", "Digital presence plan"],
     ["spark.manager", "spark_manager", "spark_ia_insights_growth_plan", "Growth plan"],
     ["oliver.manager", "oliver_manager", "oliver_ia_insights_office_plan", "Office plan"],
-    ["stella.manager", "stella_manager", "stella_ia_insights_books_plan", "Books plan"],
+    // 17 Nov 2026: STELLA's page is IDA Ultra's Profit plan (the planned Books plan row, same key; pages/stella/ProfitPlanPage).
+    ["stella.manager", "stella_manager", "stella_ia_insights_books_plan", "Profit plan"],
   ]);
   assert.equal(managerOfPage("spark_ia_insights_growth_plan").name, "Growth manager");
   assert.equal(managerOfRole("oliver.manager").starter, "Plan my office week");
@@ -55,11 +56,11 @@ test("the switch: VITE_IDA_MANAGERS off by default; each Insights menu has its p
   assert.equal(idaManagersFlag({}), false);
   assert.equal(idaManagersFlag({ VITE_IDA_MANAGERS: "1" }), true);
   const nav = read("src/components/SubNav.tsx");
-  // STELLA's Books plan row ships with the STELLA agent (question 11); its page is routed already.
-  for (const m of MANAGERS.filter((x) => x.state === "live")) assert.ok(nav.includes(`{ key: "${m.page}", label: "${m.plan}", route: "/app/services/${m.page}" }`), `${m.page} row`);
-  assert.ok(!nav.includes(`{ key: "stella_ia_insights_books_plan"`), "no STELLA row before its agent");
+  // STELLA's row is the Profit plan (IDA Ultra's Profit Analyst, approved 17 Nov 2026) on the Books plan's key: its own page.
+  for (const m of MANAGERS) assert.ok(nav.includes(`{ key: "${m.page}", label: "${m.plan}", route: "/app/services/${m.page}" }`), `${m.page} row`);
   const router = read("src/pages/ServiceRouter.tsx");
-  for (const m of MANAGERS) assert.match(router, new RegExp(`case '${m.page}': [a-z]+Page = <ManagerPlanPage`), `${m.page} has its page`);
+  for (const m of MANAGERS.filter((x) => x.kind !== "stella")) assert.match(router, new RegExp(`case '${m.page}': [a-z]+Page = <ManagerPlanPage`), `${m.page} has its page`);
+  assert.match(router, /case 'stella_ia_insights_books_plan': stellaPage = <ProfitPlanPage \/>;/, "the Profit plan has its page");
 });
 
 test("Gate D parity: every role and menu row is as before; the manager's card is first once the server has its role, never before (M3)", () => {

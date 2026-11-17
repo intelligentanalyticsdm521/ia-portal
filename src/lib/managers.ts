@@ -8,7 +8,8 @@
 //   ARION > Insights > Digital presence plan    arion_ia_insights_presence_plan
 //   SPARK > Insights > Growth plan              spark_ia_insights_growth_plan
 //   OLIVER > Insights > Office plan             oliver_ia_insights_office_plan
-//   STELLA > Insights > Books plan              stella_ia_insights_books_plan (coming soon, with the STELLA agent)
+//   STELLA > Insights > Profit plan             stella_ia_insights_books_plan (IDA Ultra's Profit Analyst, 17 Nov 2026:
+//                                               its own page, pages/stella/ProfitPlanPage; the STELLA agent's role stays soon)
 // Each page key is a catalog row (min_tier business), so the menu's lock and PlanWall judge it like any
 // page: no tier is written here. Behind VITE_IDA_MANAGERS (off): off, no menu row and no Home line.
 //
@@ -37,7 +38,7 @@ export const MANAGERS: ReadonlyArray<ManagerDef> = Object.freeze([
   { kind: "arion", role: "arion.manager", agent: "arion", feature: "arion_manager", page: "arion_ia_insights_presence_plan", name: "Digital presence manager", plan: "Digital presence plan", area: "digital presence", starter: "Plan my digital presence", howTo: "Let IDA manage your digital presence", path: ["Digital Presence", "Insights", "Digital presence plan"], state: "live" },
   { kind: "spark", role: "spark.manager", agent: "spark", feature: "spark_manager", page: "spark_ia_insights_growth_plan", name: "Growth manager", plan: "Growth plan", area: "growth", starter: "Plan my growth", howTo: "Let IDA manage your growth", path: ["CRM & Marketing", "Insights", "Growth plan"], state: "live" },
   { kind: "oliver", role: "oliver.manager", agent: "oliver", feature: "oliver_manager", page: "oliver_ia_insights_office_plan", name: "Office manager", plan: "Office plan", area: "office", starter: "Plan my office week", howTo: "Let IDA manage your office", path: ["Invoicing & Administration", "Insights", "Office plan"], state: "live" },
-  { kind: "stella", role: "stella.manager", agent: "stella", feature: "stella_manager", page: "stella_ia_insights_books_plan", name: "Books manager", plan: "Books plan", area: "books", starter: "Plan my books", howTo: "Let IDA manage your books", path: ["Ledger & Reporting", "Insights", "Books plan"], state: "soon" },
+  { kind: "stella", role: "stella.manager", agent: "stella", feature: "stella_manager", page: "stella_ia_insights_books_plan", name: "Profit Analyst", plan: "Profit plan", area: "profit", starter: "Plan my profit", howTo: "Let IDA manage your books", path: ["Ledger & Reporting", "Insights", "Profit plan"], state: "soon" },
 ] as ManagerDef[]);
 
 export const MANAGER_ROLES: ReadonlySet<string> = new Set(MANAGERS.map((m) => m.role));

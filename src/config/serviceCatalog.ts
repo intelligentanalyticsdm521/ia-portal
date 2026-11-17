@@ -224,7 +224,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // redesign lands, following THAT structure (founder direction).
   { key: 'stella_ia_insights_trends', displayName: 'Trends', section: 'STELLA', route: '/app/services/stella_ia_insights_trends', description: 'Income vs expenses, spend trajectory, and margin trends over time. Follows the platform insights redesign.' },
   { key: 'stella_ia_insights_intelligence', displayName: 'Intelligence', section: 'STELLA', route: '/app/services/stella_ia_insights_intelligence', description: 'IL-generated financial insights: anomalies, cost variance, and cash-flow signals. Follows the platform insights redesign.' },
-  { key: 'stella_ia_insights_books_plan', displayName: 'Books plan', section: 'STELLA', route: '/app/services/stella_ia_insights_books_plan', description: 'The Books manager: coming soon, with the STELLA agent (Business).' },
+  { key: 'stella_ia_insights_books_plan', displayName: 'Profit plan', section: 'STELLA', route: '/app/services/stella_ia_insights_books_plan', description: 'Your Profit Analyst, part of IDA Ultra: what each kind of job really earns per hour of work, and a plan you approve step by step.' },
   // DATABASE MANAGER — retired 22 Oct 2026 (Brandon: customers never add or
   // change platform data except through the products' own screens); its keys
   // are gone (their addresses redirect, stella/stellaNavMap). Tags (23 Oct

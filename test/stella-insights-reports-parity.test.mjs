@@ -51,7 +51,8 @@ test("2. the BI tabs show Trends for STELLA too; OLIVER unchanged", () => {
 test("3. the menu: Insights > Overview, Trends, Reports (Reports a row of its own again)", () => {
   const g = SUB_NAV_CONFIGS.stella.groups.find((x) => x.sectionId === "stella_insights");
   const rows = g.items.filter((i) => !i.merged);
-  assert.deepEqual(rows.map((r) => [r.label, r.key]), [["Overview", "stella_ia_insights_trends"], ["Trends", "stella_ia_insights_trends"], ["Reports", "stella_ledger_reports"]]);
+  // 17 Nov 2026: Profit plan (IDA Ultra's Profit Analyst, MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17) sits between Trends and Reports, as drawn.
+  assert.deepEqual(rows.map((r) => [r.label, r.key]), [["Overview", "stella_ia_insights_trends"], ["Trends", "stella_ia_insights_trends"], ["Profit plan", "stella_ia_insights_books_plan"], ["Reports", "stella_ledger_reports"]]);
   assert.equal(rows[1].id, "stella_insights_trends_view", "Trends has its own Tour stop");
   assert.equal(SUB_NAV_CONFIGS.stella.groups.at(-1), g, "Insights is still the last group");
 });

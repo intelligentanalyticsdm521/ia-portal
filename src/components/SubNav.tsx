@@ -990,7 +990,10 @@ const STELLA_NAV: SubNavConfig = {
         { key: "stella_ia_insights_trends", label: "Overview", route: "/app/services/stella_ia_insights_trends", activeRoutes: ["/app/services/stella_ia_insights_intelligence"] },
         { key: "stella_ia_insights_trends", id: "stella_insights_trends_view", label: "Trends", route: "/app/services/stella_ia_insights_trends?g=trends" },
         { key: "stella_ia_insights_intelligence", label: "Intelligence", route: "/app/services/stella_ia_insights_intelligence", merged: true },
-        // IDA as your manager (question 11): the Books plan row ships with the STELLA agent (its page is routed already).
+        // IDA Ultra's Profit Analyst (approved by Brandon 17 Nov 2026, MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17, question 2):
+        // the Profit plan, in place of the planned Books plan row and on its catalog key, like Growth plan, Office plan and
+        // Digital presence plan (its catalog row locks it; until oliver-api's switch is on the page says it is not switched on yet).
+        { key: "stella_ia_insights_books_plan", label: "Profit plan", route: "/app/services/stella_ia_insights_books_plan" },
         { key: "stella_ledger_reports", label: "Reports", route: "/app/services/stella_ledger_reports" },
       ],
     },
