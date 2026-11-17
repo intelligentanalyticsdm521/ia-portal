@@ -45,7 +45,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: invite someone",
-      asks: ["invite my office manager", "add a user to my account", "give someone a login"],
+      asks: ["invite my office manager", "add a user to my account", "give someone a login", "how do I add a team member", "add someone to my team"],
       steps: [
         "Open Account menu (top right) → Business settings → Team Members.",
         "Press Invite teammate.",

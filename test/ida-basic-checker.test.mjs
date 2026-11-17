@@ -81,18 +81,18 @@ describe("1. the question bank", () => {
       assert.ok(areas.has(need), `the bank asks about ${need}`);
     }
   });
-  test(`code-written bank, tuned split: top-1 holds ${FLOOR_CODE_TUNED * 100}% (now ${(100 * r.code.top1Train).toFixed(1)}%)`, () => {
+  test(`code-written bank, tuned split: top-1 holds ${Math.round(FLOOR_CODE_TUNED * 100)}% (now ${(100 * r.code.top1Train).toFixed(1)}%)`, () => {
     assert.ok(r.code.top1Train >= FLOOR_CODE_TUNED, String(r.code.top1Train));
   });
-  test(`code-written bank, HELD-OUT third (never tuned against): top-1 holds ${FLOOR_CODE_HELD_OUT * 100}% (now ${(100 * r.code.top1HeldOut).toFixed(1)}%)`, () => {
+  test(`code-written bank, HELD-OUT third (never tuned against): top-1 holds ${Math.round(FLOOR_CODE_HELD_OUT * 100)}% (now ${(100 * r.code.top1HeldOut).toFixed(1)}%)`, () => {
     // The held-out misses are never printed here: reading them is tuning against them.
     assert.ok(r.code.top1HeldOut >= FLOOR_CODE_HELD_OUT, String(r.code.top1HeldOut));
   });
   const heldOutWrong = r.misses.filter((m) => m.bank !== "first" && m.split === "test" && m.got.includes("#")).length / r.code.heldOut;
-  test(`code-written bank, held-out: answered with the wrong section at most ${WRONG_ANSWER_CEILING * 100}% of the time (now ${(100 * heldOutWrong).toFixed(1)}%)`, () => {
+  test(`code-written bank, held-out: answered with the wrong section at most ${(WRONG_ANSWER_CEILING * 100).toFixed(1)}% of the time (now ${(100 * heldOutWrong).toFixed(1)}%)`, () => {
     assert.ok(heldOutWrong <= WRONG_ANSWER_CEILING, String(heldOutWrong));
   });
-  test(`the first bank (16 Nov) holds ${FLOOR_FIRST * 100}% (now ${(100 * r.first.top1).toFixed(1)}%)`, () => {
+  test(`the first bank (16 Nov) holds ${Math.round(FLOOR_FIRST * 100)}% (now ${(100 * r.first.top1).toFixed(1)}%)`, () => {
     assert.ok(r.first.top1 >= FLOOR_FIRST, JSON.stringify(r.misses.filter((m) => m.bank === "first" && m.got !== "choose"), null, 1));
   });
   test("a \"Do you mean\" offers the right section more often than not", () => {

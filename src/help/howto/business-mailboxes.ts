@@ -49,6 +49,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Make a mailbox",
+      asks: ["set up a mailbox for my business", "create a business email address", "make a new mailbox"],
       steps: [
         "Open Digital Presence → Hosting → Mailboxes. The top line says how many of your plan's mailboxes are used, for example 2 of 3 used (ARION Pro).",
         "Press Add mailbox.",
