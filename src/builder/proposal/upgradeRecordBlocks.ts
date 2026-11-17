@@ -140,6 +140,21 @@ export function customFields(
   })));
 }
 
+/**
+ * THE BUSINESS'S LOGO, as a shipped template's title band places it
+ * (D-DOC-TEMPLATE-NO-BRANDING, 17 Nov 2026).
+ *
+ * The bands used to hold an EMPTY Image ("the author picks a picture"), and
+ * nothing filled an empty Image from Brand Identity, so no shipped template
+ * ever showed the business's logo. A Custom Field on `business_info.logo` is
+ * the business's own logo, read live from Brand Identity on the canvas, the
+ * customer's page and the PDF (oliver-api lib/proposalContext.js
+ * `business_info.logo`), and it follows the brand kit when it changes.
+ */
+export function brandLogo(): Node {
+  return makeWidget("custom_field", customFieldProps("business_info.logo", { show_label: false }));
+}
+
 export function fieldsContainer(
   record: RecordKind,
   opts: {

@@ -20,7 +20,7 @@ import { esc } from "../esc";
 import type { RenderContext } from "../render";
 import type { WidgetDef } from "../registry";
 import { bar, pictureFrom } from "../pictures";
-import { money, widgetTotals } from "../totals";
+import { basisGroups as basisGroupsOf, money, widgetTotals } from "../totals";
 import { editRun } from "./text";
 import { BINDING_CONTROLS, bindingDefaults } from "./binding";
 
@@ -35,6 +35,10 @@ import { BINDING_CONTROLS, bindingDefaults } from "./binding";
  */
 export const NO_BUSINESS_RATE_SENTENCE =
   "No tax rate set for this business - set one under Settings > Billing";
+
+/** Said to the AUTHOR when a flat amount off cannot be split across billing bases. */
+export const FLAT_DISCOUNT_ACROSS_BASES_SENTENCE =
+  "A fixed amount off is not taken here: these lines are charged on different bases. Use a percent discount instead.";
 
 /** One line of the block. */
 function row(label: string, amount: string, cls = "", accent = ""): string {
@@ -68,11 +72,21 @@ export function renderTotals(w: Widget, ctx: RenderContext): string {
       },
       discountFromPercent: 0,
       discountFromCoupon: ctx.totals.discount,
+      groups: null,
+      flatDiscountSkipped: false,
     };
   // INSIDE A PROPERTY BOX this is that property's subtotal and nothing else —
   // one line, the same one line the composite it replaced printed. The tax and
   // the discount belong to the DOCUMENT; printing them under each property
   // would charge the tax as many times as there are addresses.
+  if ((t as any).scopedTo && t.groups) {
+    // BY BASIS inside a property: one line per basis, never one sum across them.
+    const head = p.heading || "Subtotal for this property";
+    return t.groups.map((g, i) => `<div class="bx-site-sub" data-basis="${esc(g.key)}">`
+      + `<span${ctx.mode === "edit" && i === 0 ? ` data-edit="heading"` : ""}>${esc(`${head}: ${g.label}`)}</span>`
+      + `<span class="bx-strong">${esc(money(g.amount, ctx.currency))}</span>`
+      + `</div>`).join("");
+  }
   if ((t as any).scopedTo) {
     return `<div class="bx-site-sub">`
       + `<span${ctx.mode === "edit" ? ` data-edit="heading"` : ""}>${esc(p.heading || "Subtotal for this property")}</span>`
@@ -102,6 +116,33 @@ export function renderTotals(w: Widget, ctx: RenderContext): string {
   const couponRow = t.discountFromCoupon
     ? row(`Discount: ${s.coupon?.code || "coupon"}`, `−${money(t.discountFromCoupon, ctx.currency)}`)
     : "";
+
+  /* TOTALS BY BILLING BASIS (D-SNOW-TEMPLATE-NEVER-TOTALS). Lines charged on
+     different bases are never added together; each basis gets its own total,
+     and each property its own row per basis. Tax and per-cent discounts are
+     already in each figure, and the note under the rows says so. */
+  if (t.groups) {
+    const groups = t.groups;
+    const siteGroupRows = t.sites.map((site) => (basisGroupsOf(site.lines) || [{ key: "", label: "", amount: site.subtotal }])
+      .map((g) => row(g.label ? `${site.name}: ${g.label}` : site.name, money(g.amount, ctx.currency))).join("")).join("");
+    const adj = [
+      s.taxRatePercent ? `tax ${trimPct(s.taxRatePercent)}%` : "",
+      s.discountPercent ? `discount ${trimPct(s.discountPercent)}%` : "",
+      s.coupon?.percentOff ? `discount ${s.coupon.code}` : "",
+    ].filter(Boolean);
+    const note = adj.length ? `<div class="bx-card-note">Each total includes ${esc(adj.join(" and "))}.</div>` : "";
+    const flatWarn = t.flatDiscountSkipped && ctx.mode === "edit"
+      ? `<div class="bx-total-warn" data-flat-discount-skipped="1">${esc(FLAT_DISCOUNT_ACROSS_BASES_SENTENCE)}</div>`
+      : "";
+    return `<div class="bx-totals" data-by-basis="1">
+    ${editRun("heading", p.heading, "bx-h bx-h2", "Your total", ctx)}
+    ${siteGroupRows}
+    ${groups.map((g) => row(g.label, money(g.amount, ctx.currency), "bx-total-grand", ctx.accent)).join("")}
+    ${note}
+    ${flatWarn}
+    ${unresolved}
+  </div>`;
+  }
 
   return `<div class="bx-totals">
     ${editRun("heading", p.heading, "bx-h bx-h2", "Your total", ctx)}
