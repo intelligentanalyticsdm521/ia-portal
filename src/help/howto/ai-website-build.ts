@@ -47,6 +47,15 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: [
+        "will the ai make up reviews for my website",
+        "does the ai invent facts about my business",
+        "does building my site use my ai usage",
+        "who pays for the ai that builds my website",
+        "what does the ai write on my website",
+        "when can a new business build its website",
+        "what does the ai leave out",
+      ],
       text: [
         "The AI writes every page of your website from what you tell it: your business details, then a few questions from IDA. It only writes what you gave it. Anything it does not know is left out, never made up, and there are no reviews on your website until you have real ones.",
         "A new business builds its website right after paying for ARION, as soon as it has created its sign-in (the way back to the website and the portal). A business that already has a website uses Update my whole site with AI on Digital Presence → Website → Overview: the same steps, filled in from your Business Profile. The AI for the build is on us; it does not use your AI and agent usage.",
@@ -54,6 +63,20 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: right after paying, create your sign-in",
+      asks: [
+        "i just paid for arion what happens next",
+        "create my sign-in button",
+        "it says payment received",
+        "it says we are setting up your account",
+        "check again after paying",
+        "i lost the page after i paid",
+        "the email payment received create your sign-in",
+        "continue building my website link",
+        "i bought arion with another product what are the steps",
+        "the website steps will not start",
+        "type the code and pick a password after paying",
+        "finish setup button",
+      ],
       steps: [
         "If your payment is still being confirmed, the page says Your payment went through. We are setting up your account. It moves on by itself as soon as it is ready, usually in under a minute; Check again asks at once.",
         "Right after you pay for ARION, the page shows Payment received with your plan, then First, create your sign-in, with the email you paid with under Your email.",
@@ -65,6 +88,23 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: your business and IDA's questions",
+      asks: [
+        "how does the ai website builder work",
+        "what questions does ida ask to build my site",
+        "skip idas questions and just build the site",
+        "tell us about your business",
+        "how many questions does ida ask",
+        "skip the rest and build with what you have",
+        "here's what i learned",
+        "looks right button",
+        "change something ida learned about me",
+        "ida could not ask its questions right now",
+        "continue without questions",
+        "i closed ida by accident during the build",
+        "quick answers under the question",
+        "does each service get its own page",
+        "question 1 of about 6",
+      ],
       steps: [
         "Check Tell us about your business: your business name, what you do, your services (one per line; each gets its own page), where you work, phone, email, hours and the rest. It is filled in from your Business Profile, and what you change is saved back to it.",
         "Press Next. IDA opens on the side (on a phone it fills the screen), in the same look as Ask IDA.",
@@ -78,6 +118,19 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: the Shop and your products",
+      asks: [
+        "add my products while the ai builds my site",
+        "your shop products rows",
+        "tick the pages i want built",
+        "which pages are always built",
+        "the shop page is locked in the website steps",
+        "comes with arion pro see pro",
+        "upload a photo for a product in the build",
+        "i have no products yet for the shop page",
+        "why is shop already ticked",
+        "add a product row during the website build",
+        "type a price for a product in the build",
+      ],
       steps: [
         "On Pages, tick the pages you want. Home and Contact are always built; Contact has a form connected to your CRM.",
         "Shop (your products, prices, photos and checkout) comes with ARION Pro. On another plan it shows locked with Comes with ARION Pro and See Pro, which opens the plans.",
@@ -88,6 +141,21 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: check and build",
+      asks: [
+        "here's the website i'll build",
+        "build my website button",
+        "build the new version button",
+        "fast website or wordpress which do i pick",
+        "buy a domain or bring a domain i own",
+        "how long does the ai build take",
+        "see what ida learned",
+        "does updating my whole site replace my pages",
+        "i refreshed the page did i lose my answers",
+        "your website is ready",
+        "read back the website before it is built",
+        "what it says about you",
+        "does my address change when i update my whole site",
+      ],
       steps: [
         "The last step shows Here's the website I'll build: Pages lists every page, each service with what IDA learned about it and the Shop with how many products, and What it says about you lists what the pages will say, in your words, with No reviews until you have real ones.",
         "Change something goes back to your business details. See what IDA learned opens IDA's summary again.",
@@ -99,6 +167,22 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: when your website is written from your answers",
+      asks: [
+        "year you started box",
+        "use my own job photos",
+        "how many photos can i upload for the build",
+        "what photo size and type is allowed",
+        "try another style button",
+        "your website can say more",
+        "add them and build again",
+        "what are the drawn stand-in pictures",
+        "it says use a year like 2016",
+        "what is the ida basic check on ready",
+        "roofing or plumbing website with no ai writing",
+        "say how long i have been in business",
+        "change the photo on my home page top",
+        "is my old style kept when i try another",
+      ],
       text: [
         "For some kinds of business (lawn care, cleaning, roofing, heating and cooling, plumbing and electrical, with more to come) your website can be written from your own answers in our library of website words, with no AI writing. It says only what you told us: a sentence that needs something you did not give is left out, never guessed. When it is switched on for your website, these steps show.",
       ],
@@ -113,12 +197,32 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Put the old version back",
+      open: { label: "Open Pages", route: "/app/services/arion_website_pages" },
+      asks: [
+        "i dont like the new ai version of my site",
+        "undo update my whole site",
+        "get my website back from before the ai update",
+        "the ai rebuild ruined my site",
+        "is my old website kept after an ai update",
+        "restore the version from before the update",
+      ],
       text: [
         "Update my whole site keeps the version you had before. To put it back, open Digital Presence → Website → Pages, press Edit on any page, then Versions at the top of Website Studio, and Restore on the version from before the update. Publish now sends it live.",
       ],
     },
     {
       heading: "Steps: the Website Tour",
+      open: { label: "Open Pages", route: "/app/services/arion_website_pages" },
+      asks: [
+        "my site was just built what do i do first",
+        "see the website tour again",
+        "where is your new website in help",
+        "replace the sample reviews and stand-in pictures",
+        "first look at the pages the ai built",
+        "what does the tour after the build show",
+        "search score and speed beside each page",
+        "the tour started by itself",
+      ],
       steps: [
         "Open Digital Presence → Website → Pages. Every page the AI built is listed, with its search score and speed.",
         "Press Edit on Home. Website Studio opens on it: click any word or picture to change it; it saves to your account as you go. Replace the marked stand-in pictures and sample reviews with your own.",

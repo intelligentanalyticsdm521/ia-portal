@@ -39,6 +39,16 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "Create your agency",
+      asks: [
+        "sign up as an agency",
+        "start your agency on getida.ai",
+        "create agency button",
+        "the ida partner terms",
+        "does someone approve my new agency",
+        "do i wait for approval before clients",
+        "go to your agency button",
+        "who is the agency owner",
+      ],
       text: [
         "Start on getida.ai: For agencies, then Start your agency. Sign in or create your account first; you come straight back.",
       ],
@@ -52,6 +62,17 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Your clients",
+      asks: [
+        "add a client to my agency",
+        "onboard client button",
+        "onboard a new client",
+        "the client onboarding wizard",
+        "view as a client",
+        "do the work inside a client's portal",
+        "who can see my agency's clients",
+        "is what i do in a client's portal recorded",
+        "my agency's client list",
+      ],
       text: [
         "Consulting, Clients lists only your agency's own clients. Nobody outside your agency sees them.",
         "Onboard client opens the same onboarding wizard every agency uses, for your clients only: their business, their products, their plan and their welcome email. The person who onboards a client can open it straight away.",
@@ -60,6 +81,16 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Your team: who can open which client",
+      asks: [
+        "give my employee access to one client",
+        "limit a staff member to certain clients",
+        "all clients checkbox",
+        "change button beside a person",
+        "take a client away from someone on my team",
+        "what happens to access when a client leaves my agency",
+        "assign clients to my team",
+      ],
+      open: { label: "Open Team Members", route: "/app/settings/team-members" },
       steps: [
         "Open Account menu (top right) → Business settings → Team Members.",
         "Invite teammate invites a person by email and gives them a role, as for any business.",
@@ -70,6 +101,22 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Your brand, and what your clients see",
+      asks: [
+        "use my own portal address",
+        "send email as my agency",
+        "white label my agency's client screens",
+        "my logo on my clients' screens",
+        "portal.youragency.com",
+        "dns record for my agency's own address",
+        "check the record button",
+        "how long do new dns records take",
+        "my agency's two colors",
+        "the support email and phone my clients see",
+        "sender name and address for my agency",
+        "why does mail go out from ida's address",
+        "see what my clients see",
+      ],
+      open: { label: "Open Your brand", route: "/app/settings/brand" },
       steps: [
         "Open Settings, then Your agency, then Your brand.",
         "Name your clients see; your logo for light and dark backgrounds, and your icon; two colors. Anything left blank shows IDA's.",
@@ -81,6 +128,14 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Powered by IDA",
+      asks: [
+        "remove powered by ida",
+        "hide the powered by line",
+        "the small line at the bottom of my clients' screens",
+        "what does the white-label plan switch off",
+        "can i turn off powered by ida",
+      ],
+      open: { label: "Open Your brand", route: "/app/settings/brand" },
       text: [
         "Your clients' screens end with a small line: Help with your support email, and Powered by IDA. It is shown on every plan; on the white-label plan you can switch Powered by IDA off on Your brand.",
       ],

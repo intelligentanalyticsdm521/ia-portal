@@ -36,6 +36,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What it is",
+      asks: ["i dont see connect your ai in settings", "connect your ai is missing from the menu", "what is connect your ai", "add ida to my own ai app", "use ida as a connector", "can my ai app see my other businesses", "can my ai app allow its own request", "does looking from my ai app cost usage", "what can my ai app see", "does my ai app follow what ida may do"],
       text: [
         "If you already work in your own AI app, you can add IDA to it as a connector. Your app can then look at your customers, invoices, inquiries, books and numbers, and ask IDA to do work, like sending payment reminders or drafting an invoice.",
         "It only ever sees the one business you pick when you connect it. It never sees any other business.",
@@ -45,6 +46,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: connect your AI app",
+      asks: ["where is the connector address", "copy the connector address", "your connector address", "look only or allow which do i pick", "what does look only mean", "allow look only or cancel", "pick the business when connecting my ai", "paste the address into my ai app", "why is only look only offered", "hook up my ai assistant to ida", "link my ai chat app to my account", "sign in page that my ai app opens"],
       steps: [
         "Open Settings (the gear) → IDA → Connect your AI.",
         "Under Your connector address, press Copy.",
@@ -56,6 +58,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: allow or refuse what your app asks for",
+      open: { label: "Open Ask IDA", route: "/app/services/argus_chat?view=chats" },
+      asks: ["my ai app asked ida to do something", "approve a request from my ai app", "chat named connected ai", "notification that my ai app wants to do something", "who asked on the card", "say no to what my ai app asked for", "who can press always allow for an ai app", "when does my ai app hear my answer", "my ai app says it is waiting for my ok"],
       steps: [
         "When your app asks IDA to do something set to Ask first, open the notification on your phone, or open Ask IDA and the chat named Connected AI with the app's name and the day.",
         "The card says what would be done, who asked (the app, for the person who connected it), and whether it can be undone.",
@@ -64,6 +68,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: disconnect an app",
+      asks: ["disconnect my ai app", "remove an ai app", "unlink my ai assistant", "how fast does a disconnected ai app stop", "stops within 15 minutes", "use a disconnected ai app again", "cut off an ai apps access", "revoke my ai app"],
       steps: [
         "Open Settings (the gear) → IDA → Connect your AI.",
         "Under Connected apps, find the app and the person, and press Disconnect.",
@@ -72,6 +77,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["who connected this ai app", "connected apps list columns", "when was my ai app last used", "what does can look and do work mean", "a person was removed does their ai app still work", "can a consultant connect an ai app for a client", "look-only account and its ai app", "see which ai apps are connected and by whom"],
       text: [
         "Connected apps shows each app, who connected it, Can (Look and do work, or Look only), when it was connected and when it was last used.",
         "If a person is removed from the business, their app stops within 15 minutes. If their account becomes look-only, their app can only look.",

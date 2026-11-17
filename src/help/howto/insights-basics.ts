@@ -42,6 +42,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What Insights are",
+      asks: ["what are insights", "which scores make up the pulse", "what are the scores out of 100", "what does the sentence under a score say"],
       text: [
         "Insights turn your own data into scores out of 100 and reports. Each score shows the change since last month and one sentence on what moved it.",
         "The Business Pulse is one score for the whole business, from your Digital Presence, CRM & Marketing and Invoicing & Administration scores. Its sentence says which product moved it.",
@@ -49,6 +50,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: find your scores",
+      asks: ["where do i see my scores", "where is my arion score", "where is my business pulse score", "what is under insights in digital presence", "insights for jobs and invoices", "insights for marketing", "insights for my website and search", "insights for my books", "overview trends and intelligence pages", "where things are heading over the next 3 months", "next three months projected", "does ledger and reporting have an intelligence page", "which product has reports as its own menu row", "where is the accountant pack", "where are the insights menus", "all my scores in one place", "how is my business doing"],
       steps: [
         "For everything at once, open Automations → Insights → Insights. The Business Pulse is first, then your cross-product numbers (click one for its trend), Doing well and Focus, and Score by product: the arrow on each product opens its own Insights.",
         "For your website and search, open Digital Presence → Insights → Overview: one screen with your ARION score and key numbers, Doing well and Focus (three to five of each), and six charts. Click any item for What this means.",
@@ -60,6 +62,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["is the business pulse like a dashboard light", "do intelligence areas need a bigger plan", "what fills in a score with nothing connected", "which how to explains the three levels of insights"],
       text: [
         "A score with nothing connected yet says so (Not connected yet, or No score yet). Connecting the account it needs, like Google Analytics, fills it in.",
         "Treat the Business Pulse as a dashboard light: it tells you where to look. The areas take you to the report. The How To \"Reading your Insights\" explains the three levels: the dashboard, an area, and a report as a full table.",
@@ -71,7 +74,7 @@ export const TOPIC: HelpTopic = {
     // (the Overview / Trends / Intelligence tabs), pages/insights/ProductInsightsPages.tsx and ManagerPlanPage.tsx.
     {
       heading: "Steps: read the Business Pulse and the whole-business page in Automations",
-      asks: ["what is my business pulse score", "one score for my whole business", "which product is dragging my score down"],
+      asks: ["what is my business pulse score", "one score for my whole business", "which product is dragging my score down", "hover the business pulse", "trends tab on the whole business page", "intelligence tab on argus insights", "score by product bars", "arrow on a product bar", "the whole business page is blank", "read the argus insights page"],
       steps: [
         "Open Automations → Insights → Insights.",
         "The Business Pulse is the first number: one score out of 100 for the whole business, with how much it moved since last month. Hover it for the detail.",
@@ -82,7 +85,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: open a product's strategy page (Growth, Operations, Digital Brand, Financial)",
-      asks: ["where is my growth strategy", "where is the operations strategy page", "what are the strategy pages under insights"],
+      asks: ["where is my growth strategy", "where is the operations strategy page", "what are the strategy pages under insights", "digital brand strategy page", "financial strategy page", "year and quarter on a strategy page", "is a strategy page the same as my pricing plan", "one strategy for each product"],
       steps: [
         "Open the product's Insights group and click its strategy row: CRM & Marketing → Insights → Growth Strategy, Invoicing & Administration → Insights → Operations Strategy, Digital Presence → Insights → Digital Brand Strategy, or Ledger & Reporting → Insights → Financial Strategy.",
         "Each page has four tabs: Report (how the strategy is working), Strategy (the plan for the quarter), Adjustments (changes IDA proposes, each with Was, Now and Why) and Needs you (this week's card).",
@@ -93,7 +96,8 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: when a score or a page says Not connected yet, No score yet or Not enough data yet",
-      asks: ["why is my insights page blank", "my score says no score yet", "insights says not connected yet"],
+      open: { label: "Open Insights Overview", route: "/app/services/arion_ia_insights_health" },
+      asks: ["why is my insights page blank", "my score says no score yet", "insights says not connected yet", "not enough data yet on insights", "why are there no scores on my insights yet", "first month nothing to compare", "sample data not your numbers", "insights says a problem on our side try again", "my insights numbers are empty", "a score is missing", "new business has no score", "are these my real numbers on insights"],
       steps: [
         "Open Digital Presence → Insights → Overview (or the same page in another product's menu) and read the words where the number should be.",
         "Not connected yet: the number needs an account that is not connected, such as Google Analytics or Search Console for your website. Connect it and the number fills in.",

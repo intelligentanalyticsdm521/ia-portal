@@ -38,6 +38,7 @@ export const TOPIC: HelpTopic = {
   sections: [
     {
       heading: "What HESTIA is",
+      asks: ["hestia for nonprofits", "is hestia part of forge", "is hestia one price for the whole organization", "custom data solutions says book a discovery call", "ida visual analytics card says book a discovery call", "what are forges other lines"],
       text: [
         "HESTIA for Nonprofits is case management, volunteers, funders and grants in one place, with fundraising on the way. It is part of FORGE, the software built for you on the same platform, and it is one price for your whole organization.",
         "FORGE's other lines, Custom Data Solutions and IDA Visual Analytics, are set up with you, so their card says Book a discovery call instead.",
@@ -45,6 +46,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: buy HESTIA on the pricing page",
+      asks: ["buy hestia", "sign up for hestia", "see hestia plans button", "monthly or annual hestia", "annual takes 10% off", "continue to checkout", "get hestia for my non-profit as a new customer", "what happens after i pay for hestia", "starter lists", "purchase the nonprofit software"],
       steps: [
         "Open the pricing page. On the FORGE card, press See HESTIA plans.",
         "Choose Monthly or Annual at the top. Annual takes 10% off, and each plan shows its yearly total.",
@@ -55,6 +57,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: add HESTIA to a business you already have",
+      asks: ["add hestia to my business", "get hestia on an account i already have", "hestia on the forge card", "add the nonprofit software to my existing account", "see the hestia price before i pay"],
       steps: [
         "Open Account menu (top right) → Business settings → Plan & Pricing.",
         "On the FORGE card, press the HESTIA plan you want. You see the price on the payment page before you pay.",
@@ -62,6 +65,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "What each plan has",
+      asks: ["what does each hestia plan include", "hestia standard vs pro vs premium", "compare hestia plans", "what does hestia pro add", "what does hestia premium add", "which hestia plan has fundraising", "which hestia plan has intake and roles", "what is on every hestia plan", "which plan limits staff to their own clients"],
       text: [
         "Every plan has Overview, Reports and the Board summary, Clients, Assistance and Services (with Assigned to and My clients), Funders and Funding Applications, Volunteers and Providers, Organization Setup and Customize, and the switches Documents, Volunteer hours, Outcomes and Payments on assistance.",
         "HESTIA Pro adds Fundraising (Donations, Campaigns, Pledges, Recurring Gifts, Funds, Acknowledgements and the fundraising reports), People with merging, Board review, Scheduled report emails and Email acknowledgements to donors.",
@@ -70,6 +74,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "What you see for a feature above your plan",
+      asks: ["what happens to a feature above my hestia plan", "is anything hidden on a lower hestia plan", "greyed page says not in your plan", "tip on a locked menu row", "what happens to my records if i move down", "do i lose data when i downgrade hestia", "a features switch shows locked"],
       text: [
         "Nothing is hidden. The menu row stays where it is with a small lock, and its tip names the plan that has it.",
         "The page says Not in your plan over a greyed view of itself, with the feature's name, the plan that has it, that plan's monthly price and a View plans button that opens Plan & Pricing.",
@@ -79,6 +84,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Staff users and volunteers",
+      asks: ["how many staff users on hestia pro", "how many staff users does standard include", "premium staff users", "do volunteers count as users", "are volunteers free", "what is a staff user", "invite teammate says my plan is full", "add more staff users", "does a waiting invitation count as a user", "will anyone be switched off when the plan is full"],
       text: [
         "Standard includes 5 staff users, Pro 10 and Premium 25. A staff user is anyone who signs in to your business, or has an invitation waiting. Volunteers are records in HESTIA and never sign in, so they are always free.",
         "When your plan is full, Invite teammate says so and holds the next invitation back. Nobody already on your team is ever switched off. To invite more, contact us to add staff users, or move to the next plan in Plan & Pricing.",
@@ -86,6 +92,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Good to know",
+      asks: ["cancel hestia", "end hestia", "change my hestia plan", "what happens to my records when hestia ends", "do the tour and self guided press any buttons", "move hestia up or down a plan"],
       text: [
         "Changing or ending HESTIA is done in Plan & Pricing, on the FORGE card. When it ends, HESTIA's pages go away from the menu; your records stay.",
         "This Tour and Self Guided only point at buttons; they never press one.",
