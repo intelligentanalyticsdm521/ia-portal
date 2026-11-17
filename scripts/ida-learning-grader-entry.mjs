@@ -7,12 +7,18 @@
 //   in:  [{ q, expect, ... }]   expect = the How To section id the question was written FROM
 //   out: [{ ...row, got, ok, sameTopic, offeredRight, options, confidence }]
 //
-// The grading rule is scripts/ida-basic-eval.mjs grade() for a How To question (got === expect); the export's
+// The grading rule is scripts/ida-basic-eval.mjs grade() for a How To question (the expected section, its `also`
+// list, or an equivalent section); the export's
 // --selfcheck proves both give the same verdict on every How To question in the bank. Nothing here answers a
 // customer and nothing here calls any outside service.
 import { readFileSync } from "node:fs";
 import { basicRoute } from "../src/lib/idaBasic/route.ts";
 import INDEX from "../src/help/helpIndex.json";
+import EQUIV_FILE from "../test/fixtures/ida-basic-equivalents.json";
+
+// Sections that give the same answer (test/fixtures/ida-basic-equivalents.json), as ida-basic-eval reads them.
+const EQUIV = new Map();
+for (const g of EQUIV_FILE.groups || []) for (const id of g) EQUIV.set(id, g.filter((x) => x !== id));
 
 const DEPS = { index: INDEX, features: null, flowNames: [], business: "Cold Start Test Co" };
 
@@ -31,7 +37,10 @@ export function gradeOne(item) {
   const options = res && res.kind === "choose" ? res.options.map((d) => d.id) : [];
   const topicOf = (id) => String(id || "").split("#")[0];
   const confidence = res && typeof res.confidence === "number" ? Number(res.confidence.toFixed(3)) : null;
-  return { ...item, got, ok: got === item.expect, sameTopic: topicOf(got) === topicOf(item.expect), offeredRight: options.includes(item.expect), options, confidence };
+  // Right: the section it was written from, the ones written beside it (also), and a section that gives the same answer.
+  const right = new Set([item.expect, ...(item.also || [])]);
+  for (const id of [...right]) for (const e of EQUIV.get(id) || []) right.add(e);
+  return { ...item, got, ok: right.has(got), sameTopic: topicOf(got) === topicOf(item.expect), offeredRight: options.some((o) => right.has(o)), options, confidence };
 }
 
 export function gradeAll(items) { return items.map(gradeOne); }
