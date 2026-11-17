@@ -1,9 +1,12 @@
 // HowToIndex - the Help page's list (/app/help): the left rail's groups, each with its
 // full walkthrough's How To, then each section's How To. PURE (the tree comes in), so a
 // test can draw it; no launch buttons here (the header's Help dropdown launches).
+// 17 Nov 2026 (D-HOWTO-TOPIC-SECTIONS-NOT-SHOWN): each group also lists its Help topics' own How Tos
+// (/app/help/<topic id>, pages/help/TopicHowTo.tsx), so "Every How To" really lists every How To.
 import { Link } from "react-router-dom";
 import { BookOpen } from "lucide-react";
 import { docRoute } from "../../help/helpDocs";
+import { howToRoute } from "../../help/topics";
 import { railGroupColor } from "../../config/productTheme";
 import type { HelpTreeGroup } from "../../help/helpTree";
 
@@ -29,6 +32,17 @@ export function HowToIndex({ tree }: { tree: HelpTreeGroup[] }) {
               </li>
             ))}
           </ul>
+          {g.sections.some((s) => s.howTos.length > 0) && (
+            <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 pl-5 text-xs" data-help-topic-docs={g.key}>
+              {g.sections.flatMap((s) => s.howTos).map((t) => (
+                <li key={t.id}>
+                  <Link to={howToRoute(t.id)} className="font-medium text-slate-700 underline hover:text-iadm-blue80" data-help-topic-doc={t.id}>
+                    How To: {t.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       ))}
     </div>

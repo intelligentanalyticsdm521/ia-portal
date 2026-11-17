@@ -33,7 +33,7 @@ export default function HelpPage() {
         <h1 className="text-2xl font-semibold text-slate-900">Help</h1>
         <p className="mt-1 text-sm text-slate-600">
           Every walkthrough written out, step by step: the same steps the Tour shows, numbered, for when you
-          would rather read it. Open a full walkthrough or one section.
+          would rather read it. Open a full walkthrough, one section, or a How To.
         </p>
         <p className="mt-2 text-sm text-slate-600">
           To take a Tour or do it Self Guided, press Help (the ? at the top of every page).

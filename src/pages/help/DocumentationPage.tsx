@@ -16,6 +16,7 @@ import { launchJourneyStep } from "../../components/walkthroughs/walkthroughLaun
 import { useHelpTree } from "../../help/useHelpTree";
 import { DOCS_ROUTE, docRoute, findDoc, groupDoc, sectionDoc, type SectionDoc } from "../../help/helpDocs";
 import type { HelpWalk } from "../../help/helpTree";
+import { howToRoute } from "../../help/topics";
 
 const LINK = "font-medium text-iadm-darkBlue underline hover:text-iadm-blue80";
 
@@ -54,6 +55,14 @@ function SectionGuide({ doc, heading = "h2" }: { doc: SectionDoc; heading?: "h1"
           {H === "h1" ? doc.section.label : <Link to={docRoute(doc.group.key, doc.section.label)} className="hover:underline">{doc.section.label}</Link>}
         </H>
         <WalkLinks walk={doc.section} />
+        {/* 17 Nov 2026: the Help topics of this section, each its own How To (pages/help/TopicHowTo.tsx). */}
+        {doc.section.howTos.length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500" data-doc-topics>
+            {doc.section.howTos.map((t) => (
+              <Link key={t.id} to={howToRoute(t.id)} className={LINK} data-doc-topic={t.id}>How To: {t.title}</Link>
+            ))}
+          </div>
+        )}
       </div>
       {doc.pages.map((p) => (
         <div key={p.stepId} className="space-y-2" data-doc-page={p.stepId}>
