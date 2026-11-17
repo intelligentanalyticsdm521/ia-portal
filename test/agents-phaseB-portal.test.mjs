@@ -384,7 +384,9 @@ test("Ask IDA's full page is the old ARGUS AI page (11 Nov 2026, approved Ask ID
 
 test("the page routes cheapest first, and a yes is the only way an action is sent", () => {
   // 21 Oct 2026: the help index and the business's workflow names ride in the local deps (lib/askArgus.ts helpRoute).
-  assert.match(chatPage, /const route = routeLocally\(text, !!pending, localDeps\);/);
+  // 18 Nov 2026 (D-SBP-STARTER-ROUTED-TO-BASIC, feat/sbp-1125 5eed7f69): a manager's or the Business Manager's starter
+  // always goes to IDA's AI; everything else still routes locally first.
+  assert.match(chatPage, /const route = !pending && isAiStarter\(text, MANAGERS\.map\(\(m\) => m\.starter\)\) \? \(\{ kind: "research" \} as const\) : routeLocally\(text, !!pending, localDeps\);/);
   assert.match(chatPage, /const call = actionCall\(m\.action, true, \{ question, projectId \}\);\s*if \(!call\) return;/);
   assert.match(chatPage, /if \(!m\.action \|\| m\.action\.state !== "asking"\) return;/, "only a waiting action can be confirmed");
   assert.match(chatPage, /await spark\.post<unknown>\(RESEARCH_PATH, researchBody\(text, current, proj\)\)/);
