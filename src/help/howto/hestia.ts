@@ -335,7 +335,7 @@ export const HESTIA_HOWTO: readonly HelpTopic[] = Object.freeze([
         heading: "Your plan",
         text: [
           "Organization Setup and Customize are on every HESTIA plan. Roles comes with HESTIA Premium; on a lower plan its row has a small lock and the page says Not in your plan, with a View plans button.",
-          "In Organization Setup, Intake requests comes with HESTIA Premium and Taking donations with HESTIA Pro. On a lower plan the section stays in the list, shows the plan that has it where its status would be, and says Not in your plan when opened.",
+          "In Organization Setup, Intake requests comes with HESTIA Premium; Receipt wording and Taking donations come with HESTIA Pro. On a lower plan the section stays in the list, shows the plan that has it where its status would be, and says Not in your plan when opened.",
           "Under HESTIA → Settings → Customize → Features, Documents, Volunteer hours, Outcomes and Payments on assistance are on every plan. Board review, Scheduled report emails and Email acknowledgements to donors come with HESTIA Pro; on HESTIA Standard each shows locked, with the plan that has it and a View plans link, and cannot be switched on.",
         ],
       },

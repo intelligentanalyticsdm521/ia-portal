@@ -20,7 +20,10 @@
 //   Customize       a switch above the plan is drawn locked and cannot be
 //                   ticked: a Standard administrator cannot turn on a Pro one
 //   Reports         the fundraising reports and dashboard are listed, locked
-//   Setup           Intake requests and Taking donations are locked sections
+//   Setup           Intake requests, Taking donations and Receipt wording
+//                   (Fundraising's; Brandon 17 Nov, item 25) are locked sections
+//   Overview        "People to review" stays on every plan and opens People,
+//                   which shows the HESTIA Pro card (Brandon 17 Nov, item 22)
 //   plain words     D-HESTIA-OFF-FEATURE-RED-ALERT: "turned off" and "not in
 //                   your plan" are information, never a red error
 //
@@ -35,6 +38,10 @@
 //   isInformation always false                        -> "a switched-off feature is information, never a red error"
 //   the Scheduled emails dialog asks the API when off -> "a switched-off feature is information, never a red error"
 //   one plan changed in hestiaPlanLadder.json         -> "the table is the approved mapping", "the table is the file forge-api carries"
+//   (17 Nov) PlanLockedSection taken off Receipt wording -> "Receipt wording is locked with Fundraising …"
+//   (17 Nov) the receipt status back to Set / Not set yet on Standard -> "Receipt wording is locked with Fundraising …"
+//   (17 Nov) the People to review tile hidden below Pro -> "the Overview's People to review tile stays on every plan …"
+//   (17 Nov) the tile sent somewhere other than People  -> "the Overview's People to review tile stays on every plan …"
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -292,6 +299,43 @@ test("Organization Setup stays on every plan, with Intake requests and Taking do
   assert.match(page, /useForgeIntake\(plan !== null && !intakeLock\)/, "a plan without Intake never asks for the intake setting");
 });
 
+test("Receipt wording is locked with Fundraising (HESTIA Pro) on Standard, the same way as Taking donations", () => {
+  const page = read("src/pages/forge/ForgeSetupPage.tsx").replace(/\r\n/g, "\n");
+  /* The same lock (Fundraising's), the same wrapper, over the real card, Save button and all. */
+  assert.match(page, /<SetupPanel id="receipt" active=\{section\}>\s*<PlanLockedSection lock=\{donateLock\} description="[^"]+">\s*<Card title=\{sectionLabel\('receipt'\)\} action=\{saveButton\('receipt'\)\}>/);
+  assert.match(page, /<SetupPanel id="donate" active=\{section\}>\s*<PlanLockedSection lock=\{donateLock\}/);
+  assert.match(page, /const donateLock = featureLock\('fundraising', plan\);/);
+  const receipt = page.slice(page.indexOf('<SetupPanel id="receipt"'), page.indexOf("{intakeReleased && ("));
+  assert.match(receipt, /<\/Card>\s*<\/PlanLockedSection>\s*<\/SetupPanel>/, "the whole card is under the lock");
+  /* Where its status would be, the section says the plan that has it. */
+  assert.match(page, /if \(\(id === 'donate' \|\| id === 'receipt'\) && donateLock\) return \{ text: donateLock\.planLabel, tone: 'slate' as const \};/);
+  /* On Standard that is HESTIA Pro; on Pro and Premium nothing is locked. */
+  assert.equal(featureLock("fundraising", "standard")?.planLabel, "HESTIA Pro");
+  assert.equal(featureLock("fundraising", "pro"), null);
+  assert.equal(featureLock("fundraising", "premium"), null);
+  /* The other two typed sections stay open on every plan. */
+  for (const id of ["legal", "fiscal"]) {
+    assert.match(page, new RegExp(`<SetupPanel id="${id}" active=\\{section\\}>\\s*<Card `), `${id} is not under a lock`);
+  }
+});
+
+test("the Overview's People to review tile stays on every plan and opens People, which shows the HESTIA Pro card on Standard", () => {
+  const page = read("src/pages/forge/ForgeOverviewPage.tsx").replace(/\r\n/g, "\n");
+  /* The tile is drawn whenever the API sent the people numbers: nothing about the plan decides it. */
+  assert.match(page, /const pp = peopleRecordsEnabled \? data\?\.people \?\? null : null;/);
+  assert.match(page, /\{pp && \(\s*\/\*[^*]*\*\/\s*<StatTile\s+label=\{`\$\{names\('people'\)\.plural\} to review`\}[\s\S]*?to=\{`\$\{R\('people'\)\}\?needs_review=1`\}\s*\/>/);
+  assert.doesNotMatch(page, /useForgePlan|featureLock|screenLock/, "the Overview is a Standard screen: it reads no plan");
+  /* Where it goes is People, and People below Pro is the platform's Not in your plan card (the router test above). */
+  assert.deepEqual(screenLock("people", "standard"), {
+    feature: "people", label: "People",
+    what: "One record per person or organization: donor, volunteer, board member, or someone you serve.",
+    plan: "pro", planLabel: "HESTIA Pro", priceMonthly: 275,
+  });
+  assert.equal(screenLock("people", "pro"), null);
+  /* A refused read under the card is not a red error. */
+  assert.match(read("src/pages/forge/ForgeLayout.tsx"), /\{error && !underPlanLock && \(/);
+});
+
 /* ------------------------------------------------------------ plain words */
 
 test("a switched-off feature is information, never a red error (D-HESTIA-OFF-FEATURE-RED-ALERT)", () => {
@@ -349,7 +393,9 @@ test("the Tour and the How To say which plan has what, in the plan table's words
     assert.doesNotMatch(HESTIA_PAGES[hestiaKey(p)].body, /Not in your plan/);
   }
   assert.match(HESTIA_PAGES[hestiaKey("customize")].body, /A feature that belongs to a higher plan shows locked/);
-  assert.match(HESTIA_PAGES[hestiaKey("setup")].body, /Intake requests comes with HESTIA Premium and Taking donations with HESTIA Pro/);
+  assert.match(HESTIA_PAGES[hestiaKey("setup")].body, /Intake requests comes with HESTIA Premium; Receipt wording and Taking donations come with HESTIA Pro/);
+  assert.match((HESTIA_HOWTO.find((t) => t.id === "hestia-settings")?.sections.find((s) => s.heading === "Your plan")?.text ?? []).join(" "),
+    /In Organization Setup, Intake requests comes with HESTIA Premium; Receipt wording and Taking donations come with HESTIA Pro\./);
   assert.match(HESTIA_PAGES[hestiaKey("reports")].body, /The Fundraising dashboard and its reports come with HESTIA Pro/);
 
   /* The How To: every HESTIA document that touches a plan-owned feature has a "Your plan" section that agrees with the table. */
