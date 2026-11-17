@@ -80,7 +80,11 @@ export interface RouteDeps {
 function topicCard(doc: SectionDoc, deps: RouteDeps): HelpCard | null {
   const p = prepareIndex(deps.index);
   const e = p.byId.get(`topic:${doc.topicId}`);
-  return e ? toCard(e, deps.features ?? null, p.byId) : null;
+  if (!e) return null;
+  const card = toCard(e, deps.features ?? null, p.byId);
+  // The section's own page, when its steps start somewhere else than its topic's (HowToSection.open): the button goes
+  // where the steps begin. Tour, Self Guided and Read it stay the topic's.
+  return doc.open ? { ...card, route: doc.open.route, open: doc.open.label } : card;
 }
 
 const SOCIAL_SECTIONS = new Set(["creative-studio-posts#steps-disconnect-a-social-channel", "creative-studio-posts#steps-reconnect-a-channel-that-expired", "creative-studio-posts#troubleshooting-social-posts"]);

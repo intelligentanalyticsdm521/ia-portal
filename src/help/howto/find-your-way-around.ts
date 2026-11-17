@@ -145,6 +145,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: change your own name (your profile)",
       asks: ["how do I update my own profile", "change my name on my account", "add a profile photo"],
+      open: { label: "Open Account Settings", route: "/app/account" },
       steps: [
         "Open Account menu (top right) → Account Settings. It opens on the Profile tab (the other tabs are Notifications and Sign-in).",
         "Type your First name and Last name. This is the name shown on anything you send or approve inside the platform.",

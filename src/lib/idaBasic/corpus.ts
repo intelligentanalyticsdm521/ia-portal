@@ -55,6 +55,8 @@ export interface SectionDoc {
   text: string[];
   /** How an owner asks for exactly this job (HowToSection.asks). */
   asks: string[];
+  /** The page its steps start on, when it is not its topic's Open page (HowToSection.open). */
+  open: { label: string; route: string } | null;
   /** Actions, objects and products its heading (and for objects, its title) names. */
   actions: string[];
   objects: string[];
@@ -170,6 +172,7 @@ function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionD
     steps: s.steps || [],
     text: s.text || [],
     asks: s.asks || [],
+    open: s.open || null,
     actions: headConcepts.filter((c) => ACTION_IDS.has(c)),
     headObjects: headConcepts.filter((c) => OBJECT_IDS.has(c)),
     overview: /-basics$|^find-your-way-around$/.test(t.id),
