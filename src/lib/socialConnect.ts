@@ -159,6 +159,39 @@ export function connectCard(network: Network | null, state: ConnectState | null,
 const numbered = (steps: string[]) => steps.map((s, i) => `${i + 1}. ${s}`).join("\n");
 const whose = (business: string | null | undefined) => (business ? ` for ${business}` : "");
 
+/** The catalog row that holds how many networks a plan connects (platform-api lib/socialOAuth/networkCap.js). */
+export const NETWORK_CAP_FEATURE = "my_brand_social_networks";
+/** Plan & Pricing, where the way up is. */
+const PLAN_PRICING_ROUTE = "/app/settings/plan-pricing";
+export const PLAN_PRICING_CARD: HelpCard = { id: "settings_plan_pricing", name: "Plan & Pricing", answer: "", path: "", route: PLAN_PRICING_ROUTE, stepId: null, needs: null, open: "Open Plan & Pricing" };
+
+/**
+ * The plan's network number is in use and this network is not one of them (17 Nov 2026 walk, step 1:
+ * "why can't I connect instagram" on ARION Free with Facebook connected was told "press Connect",
+ * which only shows the red box). Null when the network is connected or expired (reconnecting is
+ * always allowed), when the plan has no number, or when nothing can be read: the answer then stays
+ * the usual one. PURE.
+ */
+export function networkCapReached(network: Network, conns: SocialConnectionLike[] | null, features: Record<string, FeatureAnswerLike> | null | undefined): { limit: number; using: string[] } | null {
+  if (!conns || !features) return null;
+  const e = features[NETWORK_CAP_FEATURE] as (FeatureAnswerLike & { limit?: unknown }) | undefined;
+  if (!e || e.allowed !== true) return null;
+  const limit = Number(e.limit);
+  if (e.limit == null || !Number.isInteger(limit) || limit < 1) return null;
+  if (stateOf(network, conns)?.kind !== "none") return null;
+  const using = [...new Set(conns.filter((c) => c.status === "active").map((c) => String(c.platform).toLowerCase()))];
+  if (using.length < limit) return null;
+  return { limit, using: using.map((p) => NETWORK_NAMES[p as Network] || p) };
+}
+
+/** "Instagram isn't connected for X. Your plan connects 1 social network, and Facebook is using it. ..." */
+export function networkCapWords(network: Network, cap: { limit: number; using: string[] }, business?: string | null): string {
+  const name = NETWORK_NAMES[network];
+  const n = cap.limit;
+  const list = cap.using.length <= 1 ? cap.using.join("") : `${cap.using.slice(0, -1).join(", ")} and ${cap.using[cap.using.length - 1]}`;
+  return `${name} isn't connected${whose(business)}. Your plan connects ${n} social network${n === 1 ? "" : "s"}, and ${list} ${cap.using.length === 1 ? "is" : "are"} using ${n === 1 ? "it" : "them"}. To connect ${name}, disconnect ${cap.using.length === 1 ? cap.using[0] : "one of them"} on Social Channels, or move up to a plan that connects more on Plan & Pricing.`;
+}
+
 /**
  * The answer to a connect question, from the business's own connections.
  * `conns` null: the list could not be read (the steps are still given).
@@ -203,6 +236,14 @@ export function connectAnswer(network: Network | null, conns: SocialConnectionLi
     return {
       text: `${name} is connected${who}${state.name ? ` as ${state.name}` : ""}. To post there, open ${CONNECT_PATH_WORDS}, press + New post and tick ${name} under Destinations.`,
       pages: [connectCard(network, state, null)],
+    };
+  }
+  const cap = needs ? null : networkCapReached(network, conns, opts.features);
+  if (cap) {
+    return {
+      text: networkCapWords(network, cap, opts.business),
+      pages: [connectCard(null, null, null), PLAN_PRICING_CARD],
+      tone: "warn",
     };
   }
   const lead = needs

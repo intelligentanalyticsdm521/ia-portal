@@ -168,7 +168,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
       store.addLocal([{ from: "you", text }]);
       setFreeBusy(true);
       try {
-        const shown = await withLive(route.message, { ...free.sources(), business: free.business ?? null });
+        const shown = await withLive(route.message, { ...free.sources(), business: free.business ?? null, index: HELP_INDEX });
         store.addLocal([{ from: "help", message: shown }]);
       } finally {
         setFreeBusy(false);

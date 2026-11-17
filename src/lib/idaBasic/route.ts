@@ -22,7 +22,7 @@ import { AREAS } from "./areas";
 import { CONCEPT_BY_ID, NETWORK_OBJECTS } from "./vocab";
 import { dataIntentOf, type DataIntent } from "../askArgusData";
 import { prepareIndex, toCard, type FeatureAnswerLike, type HelpCard, type HelpIndex } from "../helpAnswer";
-import { connectCard, stateOf, NETWORK_NAMES, type Network, type SocialConnectionLike } from "../socialConnect";
+import { connectCard, networkCapReached, networkCapWords, stateOf, NETWORK_NAMES, PLAN_PRICING_CARD, type Network, type SocialConnectionLike } from "../socialConnect";
 import type { ChatMessage } from "../askArgus";
 
 /** What IDA Basic keeps on an answer: what it was about, and what the ticket needs. */
@@ -198,11 +198,24 @@ export function basicRoute(text: string, turns: readonly Turn[], deps: RouteDeps
  * for what to press. `conns` null: it could not be read (said plainly). `errors`: the
  * recent failed posts' reasons, which go into the ticket (never on screen).
  */
-export function withLiveState(m: Message, conns: SocialConnectionLike[] | null, opts: { business?: string | null; errors?: string[] } = {}): Message {
+export function withLiveState(m: Message, conns: SocialConnectionLike[] | null, opts: { business?: string | null; errors?: string[]; features?: Record<string, FeatureAnswerLike> | null; index?: HelpIndex | null } = {}): Message {
   const meta = (m as { basic?: BasicMessageMeta }).basic;
   if (!meta || meta.state !== "social") return m;
   const who = opts.business ? ` for ${opts.business}` : "";
   const nets: Network[] = meta.network && NETWORK_OBJECTS.has(meta.network) && meta.network in NETWORK_NAMES ? [meta.network as Network] : ["linkedin", "facebook", "instagram"];
+  // The plan's networks are all in use and this one is not among them (17 Nov 2026 walk, step 1):
+  // the answer is the plan limit, not "press Connect" (which only shows the red box). Its Tour,
+  // Self Guided and Read it are the plan limits How To's; the buttons open Social Channels and Plan & Pricing.
+  const cap = nets.length === 1 ? networkCapReached(nets[0], conns, opts.features) : null;
+  if (cap) {
+    const p = opts.index ? prepareIndex(opts.index) : null;
+    const e = p?.byId.get("topic:plan-limits");
+    const topic = e && p ? toCard(e, opts.features ?? null, p.byId) : null;
+    const pages = [connectCard(null, null, null), ...(topic ? [topic] : [PLAN_PRICING_CARD])];
+    const rest = { ...(m as Record<string, unknown>) };
+    delete rest.suggestions;
+    return { ...rest, text: networkCapWords(nets[0], cap, opts.business), pages, basic: { ...meta, ticket: null } } as Message;
+  }
   const lines = nets.map((n) => {
     const s = stateOf(n, conns);
     const name = NETWORK_NAMES[n];

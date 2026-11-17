@@ -7,11 +7,16 @@
 
 import { withLiveState, type BasicMessageMeta, type Message } from "./route";
 import type { SocialConnectionLike } from "../socialConnect";
+import type { FeatureAnswerLike, HelpIndex } from "../helpAnswer";
 
 export interface LiveReaders {
   socialConnections?: (() => Promise<SocialConnectionLike[]>) | null;
   recentSocialErrors?: (() => Promise<string[]>) | null;
   business?: string | null;
+  /** The plan answer: a network past the plan's number of networks says so (17 Nov 2026). */
+  features?: Record<string, FeatureAnswerLike> | null;
+  /** The Help index, for the plan limits How To's Tour, Self Guided and Read it. */
+  index?: HelpIndex | null;
 }
 
 /** The message with its live state, when it asks for one; unchanged otherwise (or when nothing can be read). */
@@ -22,5 +27,5 @@ export async function withLive(m: Message, readers: LiveReaders): Promise<Messag
   if (readers.socialConnections) { try { conns = await readers.socialConnections(); } catch { conns = null; } }
   let errors: string[] = [];
   if (meta.ticket && readers.recentSocialErrors) { try { errors = await readers.recentSocialErrors(); } catch { errors = []; } }
-  return withLiveState(m, conns, { business: readers.business ?? null, errors });
+  return withLiveState(m, conns, { business: readers.business ?? null, errors, features: readers.features ?? null, index: readers.index ?? null });
 }

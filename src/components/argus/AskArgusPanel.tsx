@@ -382,7 +382,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
     if (route.kind === "answer") {
       logBasic(route.log, route.message.basic?.trouble?.area);
       // The business's live state in front ("LinkedIn is connected for ... as ..."), when the answer asks for it.
-      const shown = route.message.basic?.state ? await withLive(route.message, { ...free.sources(), business: free.business }) : route.message;
+      const shown = route.message.basic?.state ? await withLive(route.message, { ...free.sources(), business: free.business, index: HELP_INDEX }) : route.message;
       say(chatId, shown);
       return;
     }

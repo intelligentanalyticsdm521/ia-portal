@@ -240,3 +240,39 @@ describe("6. MUTATIONS: each part, switched off, turns a passing question red", 
     assert.ok(q.actions.includes("export"));
   });
 });
+
+// 17 Nov 2026, the plan limits walk, step 1 (clicked on DEV by Claude): "why can't I connect instagram" on
+// ARION Free with Facebook connected got "Instagram isn't connected ... press Connect", and Connect only shows
+// the red box. At the plan's number of networks the answer is the plan limit: which network uses it, and the
+// way up. A business with room (or with no number) keeps the usual answer.
+// MUTATIONS (each made, red here, restored): networkCapReached always null -> "at the limit" red;
+// the stateOf check dropped (an expired network counted as a new one) -> "reconnecting" red.
+import { connectAnswer, networkCapReached } from "../src/lib/socialConnect.ts";
+describe("why can't I connect instagram, at the plan's number of networks", () => {
+  const FREE = { my_brand_social_networks: { allowed: true, limit: 1 } };
+  const FB = [{ platform: "facebook", status: "active", display_name: "Walk PL ARION Free" }];
+  test("at the limit: the plan limit, the network using it, Social Channels and the plan limits How To", () => {
+    const r = basicRoute("why can't I connect instagram", [], DEPS);
+    assert.equal(r.kind, "answer");
+    const live = withLiveState(r.message, FB, { business: "Walk PL ARION Free", features: FREE, index: INDEX });
+    assert.equal(live.text, "Instagram isn't connected for Walk PL ARION Free. Your plan connects 1 social network, and Facebook is using it. To connect Instagram, disconnect Facebook on Social Channels, or move up to a plan that connects more on Plan & Pricing.");
+    assert.ok(!/press Connect/.test(live.text));
+    assert.equal(live.pages[0].id, "my_brand_social_channels");
+    assert.equal(live.pages[1].topic, "plan-limits");
+    assert.ok(!live.suggestions, "not a troubleshooting step: no That didn't work / That fixed it");
+    const a = connectAnswer("instagram", FB, { business: "Walk PL ARION Free", features: FREE });
+    assert.match(a.text, /^Instagram isn't connected for Walk PL ARION Free\. Your plan connects 1 social network, and Facebook is using it\./);
+    assert.equal(a.pages[1].route, "/app/settings/plan-pricing");
+  });
+  test("with room, no number, or reconnecting: the usual answer", () => {
+    const r = basicRoute("why can't I connect instagram", [], DEPS);
+    const pro = withLiveState(r.message, FB, { business: "Walk MG Pro all three", features: { my_brand_social_networks: { allowed: true, limit: null } }, index: INDEX });
+    assert.match(pro.text, /^Instagram isn't connected for Walk MG Pro all three\.\n\n/);
+    assert.equal(networkCapReached("instagram", FB, { my_brand_social_networks: { allowed: true, limit: 2 } }), null);
+    assert.equal(networkCapReached("instagram", FB, null), null);
+    assert.equal(networkCapReached("facebook", [{ platform: "facebook", status: "expired" }, { platform: "linkedin", status: "active" }], FREE), null, "reconnecting is always allowed");
+  });
+  test("the troubleshooting step names the network asked about, never LinkedIn for everyone", () => {
+    assert.ok(!read("src/help/howto/creative-studio-posts.ts").includes('ask IDA \\"is LinkedIn connected\\"'));
+  });
+});
