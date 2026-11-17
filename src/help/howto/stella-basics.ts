@@ -180,6 +180,7 @@ export const TOPIC: HelpTopic = {
         "A reconciliation will not reach a zero Difference: open Ledger & Reporting → Ledger → Accounting and check the Opening balance and Closing balance match your statement. Then look for a line cleared twice, or a bank line still in the Inbox.",
         "A journal entry will not save: it must show Balanced, with the two sides equal.",
         "A chart of accounts import is wrong: open Ledger & Reporting → Ledger → Chart of Accounts, find the import under Recent imports and click Yes, undo it, then import again with the right types.",
+        "Your books do not match QuickBooks after the move, or the start date is wrong: open Ledger & Reporting → Ledger → Accounting → Move from QuickBooks and read Do the totals match? Each check that differs lists both figures. A file run on the wrong date or a wrong start date: click Undo the move, then bring the files in again.",
         "Still wrong? Open Ask IDA, click the I'm stuck button and send the support ticket. It carries what you tried.",
       ],
     },

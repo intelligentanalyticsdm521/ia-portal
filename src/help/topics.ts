@@ -66,6 +66,7 @@ import { TOPIC as stellaBasics } from "./howto/stella-basics";
 import { TOPIC as bankInbox } from "./howto/bank-inbox";
 import { TOPIC as importStatement } from "./howto/import-statement";
 import { TOPIC as reportsCloseMonth } from "./howto/reports-close-month";
+import { TOPIC as moveFromQuickBooks } from "./howto/move-from-quickbooks";
 // 16 Nov 2026: STELLA's Custom Reporting moved to FORGE, IDA Visual Analytics & Custom Reports (Brandon).
 import { TOPIC as customReports } from "./howto/custom-reports";
 // 17 Nov 2026: IDA Ultra's Profit Analyst, Ledger & Reporting > Insights > Profit plan (MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17).
@@ -132,7 +133,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   askIda, askArgusDoIt, idaWebsiteChanges,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, payEstimate, manageOffice,
-  stellaBasics, bankInbox, importStatement, payrollRuns, reportsCloseMonth, customReports, profitPlan,
+  stellaBasics, moveFromQuickBooks, bankInbox, importStatement, payrollRuns, reportsCloseMonth, customReports, profitPlan,
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, creativeStudioPosts, planYourSocialMedia, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile, manageDigitalPresence,
   headersFooters,
   argusBasics, argusPermissions, connectYourAi, idaLearning, agentsPlaybookNeedsYou,

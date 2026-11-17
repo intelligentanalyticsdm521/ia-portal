@@ -1,5 +1,9 @@
-// AccountingPage — Opening Balances · Journal Entries · Bank Reconciliation ·
-// Audit Log · Document Library · Compliance Reminders.
+// AccountingPage — Move from QuickBooks · Opening Balances · Journal Entries ·
+// Bank Reconciliation · Audit Log · Document Library · Compliance Reminders.
+//
+// 18 Nov 2026 (Brandon approved MOCKUP_QUICKBOOKS_SWITCH_2026-11-17, Q1): "Move from
+// QuickBooks" is the new FIRST tab (?tab=move). Every STELLA plan, Free included (Q11), so
+// it is never walled. Both Dashboards' "Moving from QuickBooks?" line opens it.
 //
 // 22 Oct 2026 (Brandon): the Database Manager is retired; its two pages that are
 // the bookkeeper's own screens moved here as tabs. Document Library is STELLA
@@ -30,6 +34,7 @@ import { StellaShell, StellaTabs, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } fro
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { BankStatementImport } from "./BankStatementImport";
 import { OpeningBalances } from "./OpeningBalances";
+import { MoveFromQuickBooks } from "./MoveFromQuickBooks";
 import { DocumentLibrary } from "./DocumentLibrary";
 import { ComplianceReminders } from "./ComplianceReminders";
 import { PlanWall } from "../../../components/PlanWall";
@@ -48,7 +53,7 @@ type JEntry = {
 
 // ?tab= opens a tab directly — Overview → Finish setup → "Import a bank
 // statement" lands on Bank Reconciliation, where the statement import lives.
-const ACCOUNTING_TABS = ["opening", "journal", "reconcile", "audit", "documents", "compliance"];
+const ACCOUNTING_TABS = ["move", "opening", "journal", "reconcile", "audit", "documents", "compliance"];
 /** The catalog key each walled tab answers to (the tabs not listed are every STELLA plan). */
 export const ACCOUNTING_TAB_FEATURES = {
   journal: "stella_journal_entries",
@@ -75,6 +80,7 @@ export function StellaAccountingPage() {
     >
       <StellaTabs
         tabs={[
+          { key: "move", label: "Move from QuickBooks" },
           { key: "opening", label: "Opening Balances" },
           { key: "journal", label: "Journal Entries" },
           { key: "reconcile", label: "Bank Reconciliation" },
@@ -85,6 +91,7 @@ export function StellaAccountingPage() {
         active={tab} onChange={setTab}
         dataTour="stella-accounting-tabs"
       />
+      {tab === "move" && <MoveFromQuickBooks scope="full" />}
       {tab === "opening" && <OpeningBalances />}
       {tab === "journal" && <PlanWall serviceKey={ACCOUNTING_TAB_FEATURES.journal}><JournalTab /></PlanWall>}
       {tab === "reconcile" && <ReconcileTab />}

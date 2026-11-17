@@ -11,12 +11,28 @@
  *
  * Backend: oliver-api POST /imports/{contacts|jobs|invoices},
  * GET /imports, POST /imports/:batchId/include-in-books.
+ *
+ * Move from QuickBooks (Brandon approved 18 Nov 2026, MOCKUP_QUICKBOOKS_SWITCH_2026-11-17
+ * screen 5; nothing on this page is removed, Gate D test/move-from-quickbooks-parity):
+ *   Q2  the way in is Invoicing & Administration > Customers > Contacts > Import (top right,
+ *       beside Add); choosing QuickBooks Online here points at Move from QuickBooks, and the
+ *       single list can still come over from here.
+ *   Q3  with a start date set, "Bring N into your books" brings only invoices dated on or after
+ *       it ("Bring 3 dated after your start date into your books"); older ones read "history,
+ *       not income". With no start date it works as before.
+ *   Q1  a business with Invoicing and no Ledger & Reporting moves from QuickBooks HERE:
+ *       ?move=quickbooks shows the same Move from QuickBooks page (customers, products and open
+ *       invoices). A business with Ledger & Reporting is sent to the Accounting tab.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { OliverPageWrapper } from '../../components/OliverPageWrapper';
 import { PageHeader } from '../../components/oliver/ui';
 import { useOliverApi } from '../../hooks/useOliverApi';
+import { useHasStella } from '../../hooks/useHasStella';
+import { MoveFromQuickBooks } from '../stella/accounting/MoveFromQuickBooks';
+import { MOVE_LINE, MOVE_ROUTES, IMPORT_POINTER, usDate } from '../stella/accounting/moveQboWords';
 import {
   CSV_PRESETS, TARGET_FIELDS, buildMapping, detectPreset, getPreset,
   missingRequired, presetsFor, presetWarning, projectRow,
@@ -60,6 +76,12 @@ interface BatchRow {
   included_in_books_at: string | null;
   invoices_held_from_books: number;
   invoices_in_books: number;
+  /** Q3: of those held, dated on or after the books' start date; null with no start date. */
+  invoices_held_after_start?: number | null;
+  /** Q3: of those held, dated before the start date (history, never income); null with no start date. */
+  invoices_history_before_start?: number | null;
+  /** The day the books start in IDA (Move from QuickBooks, else Opening Balances); null when not set. */
+  books_start_date?: string | null;
   created_at: string;
 }
 
@@ -118,6 +140,28 @@ function uuid(): string {
 // ─── page ────────────────────────────────────────────────────────────────
 
 export function OliverCustomerImportPage() {
+  const [params] = useSearchParams();
+  const hasStella = useHasStella();
+  if (params.get('move') === 'quickbooks') {
+    // Q1: with Ledger & Reporting the move is its Accounting tab; without it, this same page.
+    if (hasStella === true) return <Navigate to={MOVE_ROUTES.stella} replace />;
+    return (
+      <OliverPageWrapper title="Move from QuickBooks" loading={hasStella === null} error={null}>
+        <PageHeader
+          title="Move from QuickBooks"
+          subtitle="Bring your customers, products and open invoices over from QuickBooks Online in one pass, then check the totals."
+          actions={<Link to="/app/services/oliver_contacts" className="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-iadm-ink hover:bg-slate-50">Back to Contacts</Link>}
+        />
+        <div className="max-w-5xl mx-auto">
+          {hasStella === false && <MoveFromQuickBooks scope="oliver" />}
+        </div>
+      </OliverPageWrapper>
+    );
+  }
+  return <ImportFromAnotherSystem hasStella={hasStella} />;
+}
+
+function ImportFromAnotherSystem({ hasStella }: { hasStella: boolean | null }) {
   const api = useOliverApi();
   const [entity, setEntity] = useState<ImportEntity>('contacts');
   const [history, setHistory] = useState<BatchRow[]>([]);
@@ -144,6 +188,7 @@ export function OliverCustomerImportPage() {
       <PageHeader
         title="Import from another system"
         subtitle="Bring your customers, jobs and invoices across from QuickBooks Online, Wave, Jobber or Housecall Pro."
+        actions={<Link to="/app/services/oliver_contacts" data-tour="import-back-to-contacts" className="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-iadm-ink hover:bg-slate-50">Back to Contacts</Link>}
       />
 
       <div className="max-w-5xl mx-auto space-y-6">
@@ -171,6 +216,7 @@ export function OliverCustomerImportPage() {
           entity={entity}
           blurb={TABS.find((t) => t.key === entity)!.blurb}
           onImported={loadHistory}
+          hasStella={hasStella}
         />
 
         <HistoryPanel
@@ -186,10 +232,11 @@ export function OliverCustomerImportPage() {
 
 // ─── one entity's import flow ────────────────────────────────────────────
 
-function ImportPanel({ entity, blurb, onImported }: {
+function ImportPanel({ entity, blurb, onImported, hasStella }: {
   entity: ImportEntity;
   blurb: string;
   onImported: () => void;
+  hasStella: boolean | null;
 }) {
   const api = useOliverApi();
   const [presetKey, setPresetKey] = useState<string>('');
@@ -324,11 +371,15 @@ function ImportPanel({ entity, blurb, onImported }: {
           <label className="block w-full border-2 border-dashed border-slate-300 rounded-xl px-4 py-3 text-center cursor-pointer hover:bg-slate-50">
             <input ref={fileInput} type="file" accept=".csv,text/csv" className="hidden" onChange={handleFile} />
             <span className="text-sm text-slate-600">
-              {fileName ? <><span className="font-medium text-iadm-ink">{fileName}</span> — {rows.length.toLocaleString()} rows</> : 'Choose a CSV file'}
+              {fileName ? <><span className="font-medium text-iadm-ink">{fileName}</span>, {rows.length.toLocaleString()} rows</> : 'Choose a CSV file'}
             </span>
           </label>
         </div>
       </div>
+
+      {preset?.vendor === 'quickbooks_online' && (
+        <QuickBooksPointer hasStella={hasStella} />
+      )}
 
       {warning && (
         <div className="bg-amber-50 border border-amber-200 text-amber-900 text-sm rounded-lg px-4 py-3">
@@ -353,7 +404,7 @@ function ImportPanel({ entity, blurb, onImported }: {
                 <div key={f.key}>
                   <label htmlFor={`map-${entity}-${f.key}`} className="block text-xs font-medium text-slate-600 mb-1">
                     {f.label}
-                    {f.hint && <span className="text-slate-400 font-normal"> — {f.hint}</span>}
+                    {f.hint && <span className="text-slate-400 font-normal">: {f.hint}</span>}
                   </label>
                   <select
                     id={`map-${entity}-${f.key}`}
@@ -452,6 +503,26 @@ function ImportPanel({ entity, blurb, onImported }: {
   );
 }
 
+// ─── the QuickBooks choice points at Move from QuickBooks (Q2) ────────────
+
+export function QuickBooksPointer({ hasStella }: { hasStella: boolean | null }) {
+  const route = hasStella === false ? MOVE_ROUTES.oliver : MOVE_ROUTES.stella;
+  return (
+    <div data-tour="import-qbo-pointer" className="space-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm" style={{ background: '#FDF1F7', borderColor: '#FCE8F2', color: '#0B1C24' }}>
+        <div className="min-w-[16rem] flex-1">
+          <span className="font-semibold">{MOVE_LINE.title}</span>{' '}
+          {hasStella === false ? IMPORT_POINTER.textOliver : IMPORT_POINTER.text}
+        </div>
+        <Link to={route} className="rounded-lg px-4 py-2 text-sm font-semibold text-white" style={{ background: '#C2367F' }}>
+          {MOVE_LINE.button}
+        </Link>
+      </div>
+      <p className="text-xs text-slate-500">{IMPORT_POINTER.after}</p>
+    </div>
+  );
+}
+
 // ─── result summary ──────────────────────────────────────────────────────
 
 function ResultBlock({ title, result, done }: { title: string; result: ImportResponse; done?: boolean }) {
@@ -523,6 +594,7 @@ function HistoryPanel({ rows, loading, error, onChanged }: {
   rows: BatchRow[]; loading: boolean; error: string | null; onChanged: () => void;
 }) {
   const api = useOliverApi();
+  const startDate = rows.find((r) => r.books_start_date)?.books_start_date || null;
   const [working, setWorking] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -584,7 +656,7 @@ function HistoryPanel({ rows, loading, error, onChanged }: {
                     {entityLabel(b.entity)}
                     <span className="text-slate-400"> · {vendorLabel(b.source_vendor)}</span>
                   </td>
-                  <td className="px-3 py-2 max-w-[16rem] truncate text-slate-600" title={b.file_name || ''}>{b.file_name || '—'}</td>
+                  <td className="px-3 py-2 max-w-[16rem] truncate text-slate-600" title={b.file_name || ''}>{b.file_name || ''}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{b.created_count}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{b.updated_count}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{b.skipped_count}</td>
@@ -592,22 +664,7 @@ function HistoryPanel({ rows, loading, error, onChanged }: {
                     {b.errored_count}
                   </td>
                   <td className="px-3 py-2">
-                    {b.entity !== 'invoices' ? (
-                      <span className="text-slate-300">—</span>
-                    ) : b.invoices_held_from_books > 0 ? (
-                      <button
-                        type="button"
-                        disabled={working === b.batch_id}
-                        onClick={() => includeInBooks(b.batch_id)}
-                        className="text-xs px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-50"
-                      >
-                        {working === b.batch_id
-                          ? 'Working…'
-                          : `Bring ${b.invoices_held_from_books} into your books`}
-                      </button>
-                    ) : (
-                      <span className="text-xs text-emerald-700">In your books</span>
-                    )}
+                    <BooksCell b={b} working={working === b.batch_id} onBring={() => includeInBooks(b.batch_id)} />
                   </td>
                 </tr>
               ))}
@@ -617,12 +674,46 @@ function HistoryPanel({ rows, loading, error, onChanged }: {
       )}
 
       <p className="text-xs text-slate-500">
-        Invoices you import are history from your old system, so they are kept out of your STELLA
-        income until you bring them in here. That stops the same money being counted twice in the
-        month you switch over.
+        {startDate
+          ? 'Invoices dated before your start date are history from your old system: they show on each customer and are never counted as income. Invoices on or after it belong in your books.'
+          : 'Invoices you import are history from your old system, so they are kept out of your STELLA income until you bring them in here. That stops the same money being counted twice in the month you switch over.'}
       </p>
     </section>
   );
+}
+
+/**
+ * The Books column (Q3). With a start date: "Bring 3 dated after your start date into your books"
+ * and "415 before 11/01/2026: history, not income"; nothing after it: "History: not income". With
+ * no start date, as before: "Bring 12 into your books". Not for lists.
+ */
+export function BooksCell({ b, working, onBring }: { b: BatchRow; working: boolean; onBring: () => void }) {
+  if (b.entity !== 'invoices') return <span className="text-xs text-slate-400">not for lists</span>;
+  const dated = !!b.books_start_date && b.invoices_held_after_start !== null && b.invoices_held_after_start !== undefined;
+  const history = Number(b.invoices_history_before_start || 0);
+  const after = dated ? Number(b.invoices_held_after_start || 0) : b.invoices_held_from_books;
+  const historyLine = dated && history > 0
+    ? <div className="mt-1 text-xs text-slate-500">{history.toLocaleString()} before {usDate(b.books_start_date)}: history, not income</div>
+    : null;
+  if (after > 0) {
+    return (
+      <>
+        <button
+          type="button"
+          disabled={working}
+          onClick={onBring}
+          className="text-xs px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-50"
+        >
+          {working ? 'Working…' : dated ? `Bring ${after} dated after your start date into your books` : `Bring ${after} into your books`}
+        </button>
+        {historyLine}
+      </>
+    );
+  }
+  if (dated && history > 0) {
+    return <><span className="text-xs text-slate-600">History: not income</span>{historyLine}</>;
+  }
+  return <span className="text-xs text-emerald-700">In your books</span>;
 }
 
 function entityLabel(e: string): string {

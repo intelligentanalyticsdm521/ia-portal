@@ -51,6 +51,7 @@ export const STELLA_DASHBOARD_READS = {
   periods: "/ledger/periods",
   lastMonth: (start: string, end: string) => `/ledger/transactions?from=${start}&to=${end}&limit=1`,
   lastMonthVoid: (start: string, end: string) => `/ledger/transactions?from=${start}&to=${end}&status=void&limit=1`,
+  move: "/ledger/move",
 } as const;
 
 type Paged = { pagination?: { total?: number } };
@@ -71,6 +72,8 @@ export function StellaDashboardPage() {
   const [loading, setLoading] = useState(true);
   // The P&L and cash cards (mobile app scope) read the same overview answer.
   const [glance, setGlance] = useState<GlanceOverview | null>(null);
+  // "Moving from QuickBooks?" (approved 18 Nov 2026): shown until a move has come over.
+  const [moveDone, setMoveDone] = useState<boolean | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -88,14 +91,17 @@ export function StellaDashboardPage() {
         return null;
       }
     };
-    const [setup, overview, apAging, periods, lastMonth, lastMonthVoid] = await Promise.all([
+    const [setup, overview, apAging, periods, lastMonth, lastMonthVoid, move] = await Promise.all([
       loadStellaSetup({ get, getFull }, browserStorage(), businessId, { bankSyncLocked }),
       read(get<OverviewInput>(R.overview)),
       read(get<ApAgingInput>(R.apAging)),
       read(get<PeriodInput[]>(R.periods)),
       read(getFull<Paged>(R.lastMonth(lm.start, lm.end))),
       read(getFull<Paged>(R.lastMonthVoid(lm.start, lm.end))),
+      // Not a failure the page reports: a move read that fails just hides the line.
+      get<{ move_id: string } | null>(R.move).catch(() => undefined),
     ]);
+    setMoveDone(move === undefined ? null : !!move);
     // Nothing answered at all: the service is down, not deployed here, or
     // refusing this business / this person for good.
     const none = !overview && !apAging && !periods && !lastMonth && !setup.plaidStatus && setup.bookedCount === null;
@@ -154,7 +160,7 @@ export function StellaDashboardPage() {
       ) : needs ? (
         <>
         <StellaGlanceCards overview={glance} bankSyncLocked={bankSyncLocked} />
-        <StellaDashboardView setupSteps={setupSteps} needs={needs} allowedServiceKeys={roleInfo.allowedServiceKeys} features={featureGate.features} />
+        <StellaDashboardView setupSteps={setupSteps} needs={needs} allowedServiceKeys={roleInfo.allowedServiceKeys} features={featureGate.features} showMoveLine={moveDone === false} />
         </>
       ) : null}
     </StellaShell>
