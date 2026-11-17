@@ -49,3 +49,16 @@ export function mediaProblem(platform: string, attachments: AttachmentLike[]): s
   if (odd) return "JPG, PNG or GIF pictures only";
   return null;
 }
+
+/** Networks retired from the composer (X, 16 Nov 2026, platform migration 182). */
+export const RETIRED_NETWORKS: readonly string[] = Object.freeze(["x"]);
+
+/**
+ * The networks the composer draws (Live Previews, the per-network text tabs):
+ * every network that is not retired, plus a retired one only when the post
+ * being edited already names it (an old X post still opens with its card).
+ * Order kept. PURE (D-COMPOSER-X-PREVIEW, 17 Nov 2026).
+ */
+export function networksShown<T extends { key: string }>(all: readonly T[], chosen: { has(k: string): boolean }): T[] {
+  return all.filter((d) => !RETIRED_NETWORKS.includes(d.key) || chosen.has(d.key));
+}
