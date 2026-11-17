@@ -31,8 +31,10 @@ export const TOPIC: HelpTopic = {
     "how do I send my newsletter now",
     "how do I send a test of my newsletter",
     "where is the newsletter",
+    "how do I make my newsletter a post",
+    "what does publish with the newsletter do",
   ],
-  minutes: 7,
+  minutes: 9,
   updated: "2026-11-17",
   sections: [
     {
@@ -68,9 +70,27 @@ export const TOPIC: HelpTopic = {
         "Save as template keeps this issue's design; next time it is on the start screen under Your templates.",
       ],
     },
+    // Newsletter from a post (approved by Brandon 17 Nov 2026; words read from src/arion/sites/PostsHub.tsx,
+    // NewsletterPostBox.tsx, newsletterPost.ts, design/ui/DesignBuilderDoor.tsx and pages/spark/SparkNewsletterPage.tsx).
+    {
+      heading: "Steps: newsletter posts on your Newsletters page",
+      asks: ["how do I write my newsletter as a post", "what does publish with the newsletter do", "how do I make an issue from a post on my newsletters page"],
+      steps: [
+        "Open CRM & Marketing → Outreach → Newsletter Studio and press + New post (or open Digital Presence → Website → Posts and press + New post). You need a posts page that lists Newsletter issues, your Newsletters page; with no posts page yet, Create your blog page first opens Website Studio on one (under Basics, pick Newsletter issues).",
+        "Set up the post opens with Landing page on your Newsletters page. Its Category and Tags are filled from Newsletter settings (On your website); change them for this post if you like: the post's own Category and Tags are the ones it keeps.",
+        "The box This post is Issue #N of your newsletter says when it goes: Website, live as soon as you press Publish with the newsletter; Email, the slot's day and time, to your email list (with no schedule set, when you press Send now in Newsletter Studio). Open in Newsletter Studio opens the list there.",
+        "Type the Title (it is the email's subject too), the Summary and the rest, then press Next: choose a template and pick one, or Start from an empty post. The post is made as a draft, and it is the next issue in Newsletter Studio, a Draft.",
+        "Build the issue's body in Website Studio, the editor every post uses. Its top bar reads Save draft and Publish with the newsletter.",
+        "Save draft keeps the post a draft and the issue a Draft, and makes the issue's email from the post again. Send me a test in the post's Details box mails you that email, exactly as a subscriber gets it.",
+        "Publish with the newsletter publishes the post (dated now), publishes your website (your pages as saved, and this post), so the post is live right away, and makes the issue Published: it waits in the schedule's queue, and only the email waits for its time.",
+        "The email is made from the post for inboxes: one 600px column, your logo on top, the unsubscribe footer, pictures at their full address, links in full, and a Read it on our website button to the post. It follows the post every time you save the post, until you change the email in Newsletter Studio.",
+        "In Newsletter Studio the issue's row says From your Newsletters page. Its ... menu has Open (the email) and Open the post (Website Studio). If you changed the email there and then the post, the row says The post changed after you edited the email, with Refresh from the post: the email is made from the post again, and follows it from then on.",
+      ],
+    },
     // D-NEWSLETTER-TO-STUDIO-SITE (17 Nov 2026): a website built in Website Studio gets the issue on its Newsletters page.
     {
       heading: "Steps: where your newsletter goes on your website",
+      asks: ["how does my newsletter get on my website", "where does my newsletter show on my website"],
       steps: [
         "A website built in Website Studio: each issue becomes a post on your Newsletters page, the posts page that lists Newsletter issues (Digital Presence → Website → Posts shows it). It gets your Category and Tag from Newsletter settings.",
         "Save draft keeps the issue there as a draft post, so its web address exists from the first save. When its slot comes (Website post at), or you press Post to my website now, the post is published.",
@@ -88,6 +108,10 @@ export const TOPIC: HelpTopic = {
         "It went on the wrong posts page, or with the wrong category: make a posts page that lists Newsletter issues (Digital Presence → Website → Posts), and in Newsletter settings type your own Category and Tag under On your website. A post already made keeps its page; change its category in its Details.",
         "Nothing went out by itself: the Schedule button reads Schedule: none until you set one, and only a Published issue goes (a Draft waits). The issue's Goes out column shows the slot it takes.",
         "The email did not arrive: Newsletter settings needs an Email list with people in it, and Send me a test shows the email as a real send. Emails and campaigns troubles are in the How To Send an email campaign.",
+        "Your newsletter post is not sending: open the post in Digital Presence → Website → Posts and check its box says This post is Issue #N of your newsletter (only a post on your Newsletters page is an issue; a Blog or Portfolio post never is). Then press Publish with the newsletter: Save draft keeps the issue a Draft, and a Draft never goes. In Newsletter Studio its Status then reads Published and Goes out shows the email time; Schedule: none means it goes only when you press Send now.",
+        "The email does not show your latest change to the post: you changed the email in Newsletter Studio, so it keeps your changes. Its row says The post changed after you edited the email: press Refresh from the post.",
+        "The issue's activity says its post is not on your website any more: the post is in the trash. Open Digital Presence → Website → Posts, press Trash, then Restore on the post, and press Post to my website now on the issue's ... menu (or wait for its slot).",
+        "The post did not go live when you pressed Publish with the newsletter: the message says your website did not publish and why. Press Publish now at the top of Digital Presence → Website → Posts. A post dated later shows at the first Publish after its date.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
@@ -95,14 +119,14 @@ export const TOPIC: HelpTopic = {
       heading: "Start from a website post",
       steps: [
         "Click + Website post (its hover text says Start a new issue from a post on your website).",
-        "Pick a post. It is re-formatted for email and opens in Newsletter Studio for you to check.",
+        "Pick a post: your WordPress posts, and the Blog and Portfolio posts of your website built in Website Studio (a post on your Newsletters page is already an issue). It is re-formatted for email and opens in Newsletter Studio for you to check.",
         "Click Save draft or Publish.",
       ],
     },
     {
       heading: "An issue's ... menu",
       text: [
-        "Open opens the issue. Send me a test mails it to you. Send now sends it to your list now, whatever the schedule; it asks first, because an email cannot be taken back. Post to my website now publishes it on your website with your Category and Tag (on a website built in Website Studio, it shows at your next Publish); it asks first too. Back to draft takes a published issue out of the queue. Delete, in red, asks first; an issue already on your website, or one a send was built from, can't be deleted.",
+        "Open opens the issue (an issue written as a post on your Newsletters page reads Open (the email), with Open the post beside it, which opens the post in Website Studio). Send me a test mails it to you. Send now sends it to your list now, whatever the schedule; it asks first, because an email cannot be taken back. Post to my website now publishes it on your website with your Category and Tag (on a website built in Website Studio, it shows at your next Publish); it asks first too. Back to draft takes a published issue out of the queue. Delete, in red, asks first; an issue already on your website, or one a send was built from, can't be deleted.",
       ],
     },
   ],

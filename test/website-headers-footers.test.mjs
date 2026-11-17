@@ -434,7 +434,8 @@ describe("the screens", () => {
     assert.match(h, /onClick=\{\(\) => \(landings\.length \? setSetup\(true\) : setNeedLanding\(true\)\)\}>\+ New post<\/button>/);
     assert.match(h, /<StudioTemplatePicker kind="post"/);
     assert.match(h, /await ops\.savePostDesign\(siteId, String\(saved\.postId\), \{ sections,/);
-    assert.match(h, /onMade=\{\(postId\) => \{ setSetup\(false\); void load\(\); editBody\(postId\); \}\}/);
+    // 17 Nov 2026: a post on the Newsletters page says which issue it is as the Studio opens (onMade's words).
+    assert.match(h, /onMade=\{\(postId, said\) => \{ setSetup\(false\); setSetupLanding\(null\); if \(said\) setNote\(said\); void load\(\); editBody\(postId\); \}\}/);
     assert.match(h, /data-testid="post-edit"[\s\S]{0,200}onClick=\{\(\) => editBody\(String\(p\.postId\)\)\}>Edit<\/button>/);
     for (const words of ["Title", "Address", "Category", "Tags", "Summary (excerpt)", "Share picture", "Search title", "Search description", "Whatever fits this post"]) assert.ok(h.includes(words), `the post setup has ${words}`);
   });

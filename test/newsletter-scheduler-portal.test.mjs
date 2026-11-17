@@ -84,7 +84,8 @@ test("the list: #, Title, Status, Goes out, ⋯ — and the removed buttons are 
 test("each row's ⋯ menu: Open; Send me a test; (line) Send now; Post to my website now; Back to draft; (line) Delete (red)", () => {
   const menu = page.slice(page.indexOf('role="menu"'), page.indexOf("/* The older builder") > 0 ? page.indexOf("{/* The older builder") : undefined);
   const items = [...menu.matchAll(/<\/?[A-Za-z0-9]+ className="h-3\.5 w-3\.5" \/> ([^<\n]+)/g)].map((m) => m[1].trim());
-  assert.deepEqual(items, ["Open", "Send me a test", "Send now", "Post to my website now", "Back to draft", "Delete"]);
+  // 17 Nov 2026 (Newsletter from a post): an issue written as a post reads Open (the email) and Open the post.
+  assert.deepEqual(items, ['{fromPostRow(n) ? "Open (the email)" : "Open"}', "Open the post", "Send me a test", "Send now", "Post to my website now", "Back to draft", "Delete"]);
   const lines = [...menu.matchAll(/border-t border-slate-100/g)].length;
   assert.equal(lines, 2, "two lines: before Send now and before Delete");
   assert.ok(menu.indexOf("my-1 border-t") < menu.indexOf("Send now") && menu.lastIndexOf("my-1 border-t") < menu.indexOf("Delete") && menu.lastIndexOf("my-1 border-t") > menu.indexOf("Back to draft"));

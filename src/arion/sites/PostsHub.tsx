@@ -42,6 +42,9 @@ import { useAccountWebTemplates, useSiteDesign, useSiteRef, startingSite } from 
 import { changeSiteDesign } from './siteDesignStore';
 import { ensureBlogPage } from '../../design/blogPage';
 import { useTextEntry } from '../../lib/textEntry';
+import { NewsletterPostBox } from './NewsletterPostBox';
+import { newsletterLandingOf, startingTerms, type ForPost } from './newsletterPost';
+import { useNewsletterPost } from './useNewsletterPost';
 
 const KIND_WORDS: Record<LandingKind, string> = { blog: 'Blog', newsletter: 'Newsletter', portfolio: 'Portfolio' };
 const small: React.CSSProperties = { fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border, #CBD5E1)', background: 'var(--surface, #fff)', cursor: 'pointer', minHeight: 36, color: 'var(--text-primary, #0B1C24)' };
@@ -145,9 +148,22 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       && (!q || p.title.toLowerCase().includes(q)));
   }, [data, view, landingFilter, typed]);
 
+  /* Newsletter Studio's + New post (Newsletter from a post, 17 Nov 2026): ?newpost=newsletter&landing=<id>
+     opens + New post on the Newsletters page; no landing page yet: the "Create your blog page first" popup. */
+  const [setupLanding, setSetupLanding] = useState<string | null>(null);
+  useEffect(() => {
+    if (!data || params.get('newpost') !== 'newsletter') return;
+    const want = params.get('landing');
+    const nl = data.landings.find((l) => (want ? String(l.landingId).toLowerCase() === want.toLowerCase() : l.kind === 'newsletter'));
+    const next = new URLSearchParams(params); next.delete('newpost'); next.delete('landing');
+    setParams(next, { replace: true });
+    if (!data.landings.length) { setNeedLanding(true); return; }
+    setSetupLanding(nl?.landingId ?? null);
+    setSetup(true);
+  }, [data, params, setParams]);
   const backToPost = params.get('back') === 'post';
   const studio = (
-    <DesignBuilderDoor target={studioOn ? target : null} media={null} siteKey={builderSiteKey(siteId, siteEnv)} siteId={siteId} env={siteEnv}
+    <DesignBuilderDoor target={studioOn ? target : null} media={null} siteKey={builderSiteKey(siteId, siteEnv)} siteId={siteId} env={siteEnv} domain={domain}
       guideOn={target?.kind === 'page' ? params.get('guide') : null}
       // The guide's Back to your post: out of the Studio, straight into + New post on the blog page just made.
       onBackToPost={target?.kind === 'page' && backToPost ? () => { setParams(closeStudio(params), { replace: false }); void load().then(() => setSetup(true)); } : null}
@@ -177,9 +193,9 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
   };
   if (setup && data) {
     return (
-      <PostSetup siteId={siteId} env={siteEnv} state={data} domain={domain}
-        onCancel={() => setSetup(false)}
-        onMade={(postId) => { setSetup(false); void load(); editBody(postId); }} />
+      <PostSetup siteId={siteId} env={siteEnv} state={data} domain={domain} initialLanding={setupLanding}
+        onCancel={() => { setSetup(false); setSetupLanding(null); }}
+        onMade={(postId, said) => { setSetup(false); setSetupLanding(null); if (said) setNote(said); void load(); editBody(postId); }} />
     );
   }
   if (editing) {
@@ -569,6 +585,17 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
   const known = (kind: 'category' | 'tag') => state.terms.filter((t) => t.kind === kind).map((t) => t.name);
   const shownImage = f.image?.src?.startsWith('/media/') ? `${mediaBase}${f.image.src}` : f.image?.src;
   const seo = scoreSeo(factsFromPost({ ...f, slug: address }));
+  // A post on the Newsletters page is an issue (Newsletter from a post, 17 Nov 2026): its box, and
+  // Save draft / Publish with the newsletter.
+  const nl = newsletterLandingOf(state.landings, f.landingId);
+  const npost = useNewsletterPost();
+  const [box, setBox] = useState<ForPost | null>(null);
+  const [boxError, setBoxError] = useState<string | null>(null);
+  const [testing, setTesting] = useState<string | null>(null);
+  useEffect(() => {
+    if (!nl) { setBox(null); return; }
+    npost.box(post ? { postId: post.postId, source: post.source, sourceRef: post.sourceRef ?? null } : null).then((b) => { setBox(b); setBoxError(null); }, (e) => setBoxError((e as Error).message));
+  }, [nl?.landingId, post?.postId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async (status: 'draft' | 'published') => {
     setBusy(true); setError(null);
@@ -577,12 +604,25 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
       const typedOrPasted = textEntry.read();
       const body: PostInput = { ...rest, slug: address, status, excerpt: f.excerpt || null, authorName: f.authorName || null, seoTitle: f.seoTitle || null, seoDescription: f.seoDescription || null, focusKeyword: f.focusKeyword || null, ...(typedOrPasted ? { textEntry: typedOrPasted } : {}) };
       const saved = post ? await ops.updatePost(siteId, post.postId, body) : await ops.createPost(siteId, body);
+      if (nl) {
+        // The issue follows its post: Save draft = a Draft issue; Publish with the newsletter = the website now, the issue Published.
+        try {
+          if (status === 'published') { onClose(await npost.publishWithNewsletter(siteId, domain, saved, nl, state.terms)); return; }
+          const out = await npost.sync(siteId, domain, await ops.getPost(siteId, saved.postId), nl);
+          onClose(out.skipped === 'sent'
+            ? `"${saved.title}" is saved as a draft. Issue #${out.row?.issue_number} was already sent, so its email does not change.`
+            : `"${saved.title}" is saved as a draft. Issue #${out.row?.issue_number} stays a Draft in Newsletter Studio.`);
+        } catch (e) { onClose(`"${saved.title}" is saved. Newsletter Studio did not take its issue: ${(e as Error).message || 'try again'}.`); }
+        return;
+      }
       const live = saved.status === 'published' && !isFuture(saved.publishedAt);
       onClose(status === 'draft'
         ? `"${saved.title}" is saved as a draft.`
         : `"${saved.title}" is ${live ? 'published' : `scheduled for ${longDay(saved.publishedAt)}`}. It goes on your website the next time you publish (the Publish bar above).`);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
+  const issueId = box?.issue?.id ?? null;
+  const sendTest = issueId ? () => { setTesting('…'); npost.sendTest(issueId).then((m) => setTesting(m), (e) => setTesting((e as Error).message)); } : null;
 
   if (!full) return <Loading message="Opening the post…" />;
   return (
@@ -625,10 +665,12 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
               </label>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="button" style={small} disabled={busy || !f.title.trim()} onClick={() => void save('draft')}>Save draft</button>
-                <button type="button" className="abtn abtn-sky" disabled={busy || !f.title.trim() || !f.landingId} onClick={() => void save('published')}>{busy ? 'Saving…' : f.status === 'published' && post ? 'Update' : 'Publish'}</button>
+                <button type="button" className="abtn abtn-sky" data-testid="post-publish" data-tour={nl ? 'posts-publish-newsletter' : undefined} disabled={busy || !f.title.trim() || !f.landingId} onClick={() => void save('published')}>{busy ? 'Saving…' : nl ? 'Publish with the newsletter' : f.status === 'published' && post ? 'Update' : 'Publish'}</button>
               </div>
+              {nl && <span style={hint}>Save draft: the issue stays a Draft. Publish with the newsletter: the issue is Published (in the queue) and your website is published now, so the post is live; the email goes at its time.</span>}
             </div>
           </Card>
+          {nl && <NewsletterPostBox box={box} error={boxError} onSendTest={sendTest} testing={testing === '…'} testNote={testing && testing !== '…' ? testing : null} />}
           <Card title="Landing page">
             <label className="wpp-sr" htmlFor="post-landing">Landing page</label>
             <select id="post-landing" style={field} value={f.landingId} onChange={(e) => set('landingId', e.target.value)}>
@@ -691,12 +733,29 @@ function Offered({ kind, names, onAdd }: { kind: 'category' | 'tag'; names: stri
  * is made as a draft with its body from the template, then Website Studio
  * opens on it; Details on the list holds the date and Publish.
  */
-export function PostSetup({ siteId, env, state, domain, onCancel, onMade }: { siteId: string; env: import('./siteOpsApi').PublishEnv; state: PostsState; domain: string | null; onCancel: () => void; onMade: (postId: string) => void }) {
+export function PostSetup({ siteId, env, state, domain, initialLanding = null, onCancel, onMade }: { siteId: string; env: import('./siteOpsApi').PublishEnv; state: PostsState; domain: string | null; initialLanding?: string | null; onCancel: () => void; onMade: (postId: string, said?: string | null) => void }) {
   const ops = useSiteOps();
   const { kit } = useBrandKit();
   const { site } = useSiteDesign(siteId, env);
   const rows = useAccountWebTemplates();
-  const [f, setF] = useState({ landingId: state.landings[0]?.landingId ?? '', title: '', slug: '', slugTouched: false, categories: [] as string[], tags: [] as string[], excerpt: '', image: null as SitePost['image'], seoTitle: '', seoDescription: '', parts: {} as PartChoice });
+  const first = (initialLanding && state.landings.find((l) => String(l.landingId).toLowerCase() === initialLanding.toLowerCase())?.landingId) || state.landings[0]?.landingId || '';
+  const [f, setF] = useState({ landingId: first, title: '', slug: '', slugTouched: false, categories: [] as string[], tags: [] as string[], excerpt: '', image: null as SitePost['image'], seoTitle: '', seoDescription: '', parts: {} as PartChoice });
+  /* The Newsletters page (Newsletter from a post, 17 Nov 2026): the post is the next issue; its Category and
+     Tags start with Newsletter settings' (question 5: then the post's own win). */
+  const nl = newsletterLandingOf(state.landings, f.landingId);
+  const npost = useNewsletterPost();
+  const [box, setBox] = useState<ForPost | null>(null);
+  const [boxError, setBoxError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!nl) { setBox(null); return; }
+    let live = true;
+    npost.box(null).then((b) => {
+      if (!live) return;
+      setBox(b); setBoxError(null);
+      setF((x) => ({ ...x, ...startingTerms(b, x) }));
+    }, (e) => { if (live) setBoxError((e as Error).message); });
+    return () => { live = false; };
+  }, [nl?.landingId]); // eslint-disable-line react-hooks/exhaustive-deps
   const [step, setStep] = useState<'setup' | 'template'>('setup');
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -722,7 +781,15 @@ export function PostSetup({ siteId, env, state, domain, onCancel, onMade }: { si
       const taken = new Set<string>();
       const sections = (from?.pages[0]?.sections ?? []).map((s) => copySection(base, s, taken));
       await ops.savePostDesign(siteId, String(saved.postId), { sections, ...(f.parts.header || f.parts.footer ? { parts: f.parts } : {}) });
-      onMade(String(saved.postId));
+      // On the Newsletters page the post is the next issue from its first save (a Draft until Publish with the newsletter).
+      let said: string | null = null;
+      if (nl) {
+        try {
+          const out = await npost.sync(siteId, domain, await ops.getPost(siteId, String(saved.postId)), nl);
+          said = `"${saved.title}" is Issue #${out.row?.issue_number} of your newsletter, a Draft in Newsletter Studio. Write it here, then press Publish with the newsletter.`;
+        } catch (e) { said = `"${saved.title}" is made. Newsletter Studio did not take its issue yet (${(e as Error).message || 'try again'}); it does at the post's next save.`; }
+      }
+      onMade(String(saved.postId), said);
     } catch (e) {
       setError(`The post was not made: ${(e as Error).message || 'try again'}.`);
       setBusy(false);
@@ -752,9 +819,9 @@ export function PostSetup({ siteId, env, state, domain, onCancel, onMade }: { si
           <label style={label}>Address <span style={hint}>{domain || ''}/{landing?.slug ?? '…'}/{address || '…'}/ Filled from the title.</span>
             <input data-testid="post-setup-address" style={field} value={address} onChange={(e) => setF((x) => ({ ...x, slug: e.target.value, slugTouched: true }))} />
           </label>
-          <label style={label}>Category<NamesInput id="post-setup-categories" names={f.categories} setNames={(n) => set('categories', n)} known={known('category')} placeholder="Add a category, then Enter" /></label>
+          <label style={label}><span>Category{nl && box && <span style={hint}> Filled from Newsletter settings</span>}</span><NamesInput id="post-setup-categories" names={f.categories} setNames={(n) => set('categories', n)} known={known('category')} placeholder="Add a category, then Enter" /></label>
           <Offered kind="category" names={known('category').filter((n) => !f.categories.includes(n))} onAdd={(n) => set('categories', [...f.categories, n])} />
-          <label style={label}>Tags<NamesInput id="post-setup-tags" names={f.tags} setNames={(n) => set('tags', n)} known={known('tag')} placeholder="Add a tag, then Enter" /></label>
+          <label style={label}><span>Tags{nl && box && <span style={hint}> Filled from Newsletter settings</span>}</span><NamesInput id="post-setup-tags" names={f.tags} setNames={(n) => set('tags', n)} known={known('tag')} placeholder="Add a tag, then Enter" /></label>
           <Offered kind="tag" names={known('tag').filter((n) => !f.tags.includes(n))} onAdd={(n) => set('tags', [...f.tags, n])} />
           <label style={label}>Summary (excerpt) <span style={hint}>Shows on the post's card in your lists. Empty: the first words of the post.</span>
             <textarea data-testid="post-setup-excerpt" style={{ ...field, minHeight: 64 }} value={f.excerpt} onChange={(e) => set('excerpt', e.target.value)} />
@@ -782,6 +849,7 @@ export function PostSetup({ siteId, env, state, domain, onCancel, onMade }: { si
               </select>
             </label>
           ))}
+          {nl && <NewsletterPostBox box={box} error={boxError} onSendTest={null} />}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
             <button type="button" style={small} onClick={onCancel}>Cancel</button>
             <button type="button" className="abtn abtn-sky" data-testid="post-setup-next" disabled={!f.title.trim() || !f.landingId} onClick={() => setStep('template')}>Next: choose a template</button>

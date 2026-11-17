@@ -9246,9 +9246,10 @@
     "how do I email a list",
     "where are my campaigns",
     "how do I see who opened my campaign",
-    "how do I A/B test a subject line",
-    "does an A/B test pick the winner by itself",
-    "my list is too small for an A/B test"
+    "how do I change the address my emails come from",
+    "how do I change where replies go",
+    "how do I make an email signature",
+    "how do I add a signature to my emails"
    ],
    "synonyms": [
     "Create and send an email campaign"
@@ -9336,7 +9337,9 @@
     "which page does my newsletter post to",
     "how do I send my newsletter now",
     "how do I send a test of my newsletter",
-    "where is the newsletter"
+    "where is the newsletter",
+    "how do I make my newsletter a post",
+    "what does publish with the newsletter do"
    ],
    "synonyms": [
     "Write, publish and schedule your newsletter"
@@ -9850,10 +9853,10 @@
     "crew portal",
     "where do bookings go",
     "publish my customer portal",
-    "add bookings to my google calendar",
-    "add bookings to my outlook calendar",
-    "sync bookings with my calendar",
-    "stop double booking"
+    "how do I put a book now button on my website",
+    "how do I embed my booking page",
+    "how do I add a question to my booking page",
+    "how do I add a category to my booking page"
    ],
    "synonyms": [
     "Set up your booking page and customer portal"

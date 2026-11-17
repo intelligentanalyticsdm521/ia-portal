@@ -30,9 +30,10 @@ export const TOPIC: HelpTopic = {
     "how do I email a list",
     "where are my campaigns",
     "how do I see who opened my campaign",
-    "how do I A/B test a subject line",
-    "does an A/B test pick the winner by itself",
-    "my list is too small for an A/B test",
+    "how do I change the address my emails come from",
+    "how do I change where replies go",
+    "how do I make an email signature",
+    "how do I add a signature to my emails",
   ],
   minutes: 5,
   updated: "2026-11-16",
@@ -61,6 +62,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "A/B test the subject line",
+      asks: ["how do I A/B test a subject line", "does an A/B test pick the winner by itself", "my list is too small for an A/B test"],
       text: [
         "An A/B test sends two subject lines to slices of your list and lets the better one go to everyone else. The body, the sender and the list are the same for both.",
         "Tests that finish by themselves: after the wait you set (4 hours unless you change it), the test picks the winner and sends it to the people who were held back, then tells you how it went. Clicks pick the winner unless you choose opens, because Apple Mail can overstate opens. If the two are too close to call, your first email (A) is sent to everyone else and the note says so.",
@@ -96,7 +98,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: set the address your email comes from and where replies go",
-      asks: ["what address do my emails come from", "how do I send from my own domain", "where do replies to my campaigns go", "how do I change the address my emails come from", "how do I change where replies go"],
+      asks: ["what address do my emails come from", "how do I send from my own domain", "where do replies to my campaigns go"],
       steps: [
         "Open Settings (the gear) → SPARK → Senders and click Add sender.",
         "Under Send emails from, type an address on a domain you control, usually your website's domain (your own name at your own domain). Do not use a Gmail or Outlook address: those providers will not let IDA send as them.",
@@ -107,7 +109,7 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: make an email signature",
-      asks: ["how do I add my name and phone to the bottom of emails", "where do I set my email sign off", "how do I pick a default signature", "how do I make an email signature", "how do I add a signature to my emails"],
+      asks: ["how do I add my name and phone to the bottom of emails", "where do I set my email sign off", "how do I pick a default signature"],
       steps: [
         "Open Settings (the gear) → SPARK → Signatures and click Add signature.",
         "Type a Name for it (for example Friendly closer) and the Body, your closing text. The Live preview shows it the way recipients will see it.",

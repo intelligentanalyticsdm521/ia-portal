@@ -47,13 +47,16 @@ import { splitBody } from "../../arion/sites/postPages";
 import { saveTemplate as saveAccountTemplate } from "../accountStore";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { useBlogGuideHost } from "../../arion/sites/blogGuide";
+import { newsletterLandingOf, savedWords } from "../../arion/sites/newsletterPost";
+import { useNewsletterPost } from "../../arion/sites/useNewsletterPost";
+import type { PostsState } from "../../arion/sites/siteOpsApi";
 
 /** The dev publish target (scripts/design/dev-publish.mjs). Dev builds only. */
 const PUBLISH_URL = import.meta.env.DEV ? String(import.meta.env.VITE_DESIGN_PUBLISH_URL || "http://127.0.0.1:5190") : null;
 
 type Phase =
   | { at: "opening" }
-  | { at: "builder"; real: DesignSite; onAccount: boolean; notice: string | null; post?: SitePost | null }
+  | { at: "builder"; real: DesignSite; onAccount: boolean; notice: string | null; post?: SitePost | null; posts?: PostsState | null }
   | { at: "move"; browser: DesignSite }
   | { at: "choose"; browser: DesignSite; account: SiteDesignRow }
   | { at: "missing"; words: string };
@@ -108,13 +111,17 @@ export interface DesignBuilderDoorProps {
   guideOn?: string | null;
   /** The guide's Back to your post (+ New post sent the owner here). */
   onBackToPost?: (() => void) | null;
+  /** The website's own address (a post's address in its newsletter email). */
+  domain?: string | null;
 }
 
-export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", target, onClose, onEditPart, booking, guideOn, onBackToPost }: DesignBuilderDoorProps) {
+export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", target, onClose, onEditPart, booking, guideOn, onBackToPost, domain = null }: DesignBuilderDoorProps) {
   const { kit } = useBrandKit();
   const { active } = useAppState();
   const ops = useSiteOps();
   const lumen = useLumenApi();
+  // A post on the Newsletters page is a newsletter issue (Newsletter from a post, 17 Nov 2026).
+  const npost = useNewsletterPost();
   const open = !!target;
   // The Shop widgets sell from this business's OLIVER shop (SCOPE_ARION_REDESIGN step 6).
   const shopKnown = useShopContextLoader();
@@ -158,9 +165,10 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
       realRef.current = real;
       if (target.kind === "post") {
         try {
-          const post = await ops.getPost(ref.siteId, target.id);
+          // The site's landing pages and terms with it: a post on the Newsletters page is a newsletter issue.
+          const [post, posts] = await Promise.all([ops.getPost(ref.siteId, target.id), ops.postsState(ref.siteId).catch(() => null)]);
           if (!live) return;
-          setPhase({ at: "builder", real, onAccount: true, notice, post });
+          setPhase({ at: "builder", real, onAccount: true, notice, post, posts });
         } catch (e) {
           if (live) setPhase({ at: "missing", words: `That post could not be opened: ${(e as Error).message || "try again"}.` });
         }
@@ -306,6 +314,29 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
   const w = working && !("missing" in working) ? working : null;
   const part: SitePart | null = w && "part" in w ? (w.part ?? null) : null;
   const post: SitePost | null = w && "post" in w ? (w.post ?? null) : null;
+  /* A post on the Newsletters page (Newsletter from a post, approved mockup 17 Nov 2026): the top bar reads
+     Save draft (Save once it is published) | Publish with the newsletter, and each save makes the issue's
+     email from the post (by code). */
+  const posts = phase.at === "builder" ? phase.posts ?? null : null;
+  const nlLanding = post && posts ? newsletterLandingOf(posts.landings, post.landingId) : null;
+  const newsletter = nlLanding && post && ref && target?.kind === "post" ? {
+    saveLabel: post.status === "published" ? "Save" : "Save draft",
+    afterSave: async () => {
+      const full = await ops.getPost(ref.siteId, target.id);
+      try {
+        const out = await npost.sync(ref.siteId, domain, full, nlLanding);
+        return savedWords({ issue: out.row?.issue_number, status: full.status, followed: out.followed, skipped: out.skipped });
+      } catch (e) { return `Saved to your account. Newsletter Studio did not take this issue: ${(e as Error).message || "try again"}.`; }
+    },
+    onApply: async (s: DesignSite) => {
+      await save(s, null, "save");
+      const full = await ops.getPost(ref.siteId, target.id);
+      const said = await npost.publishWithNewsletter(ref.siteId, domain, full, nlLanding, posts?.terms ?? []);
+      // The post is published now: the next save keeps it so (Save, not Save draft).
+      setPhase((p) => (p.at === "builder" && p.post ? { ...p, post: { ...p.post, status: "published" } } : p));
+      return said;
+    },
+  } : null;
 
   return (
     <>
@@ -355,6 +386,10 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
           onEditPart={onEditPart}
           part={part ? { kind: part.kind, previews: partPreviews(phase.real, part.kind), start: firstPageOf(phase.real, part) } : null}
           post={post ? { title: post.title } : null}
+          saveLabel={newsletter?.saveLabel}
+          afterSave={newsletter?.afterSave}
+          onApply={newsletter?.onApply}
+          applyLabel={newsletter ? "Publish with the newsletter" : undefined}
           onSaveTemplate={saveAsTemplate}
           account={phase.onAccount && ref ? { id: target.kind === "post" ? target.id : ref.siteId, save, where: target.kind === "post" ? "This post's body is kept on your business's account: it saves there as you work." : env === "staging" ? "Your staging website is kept on your business's account: it saves there as you work." : "Your website is kept on your business's account: it saves there as you work, and Publish sends this copy." } : null}
           versions={phase.onAccount && !declined.current ? versions : null}

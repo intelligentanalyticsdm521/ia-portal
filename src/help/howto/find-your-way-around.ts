@@ -98,6 +98,7 @@ export const TOPIC: HelpTopic = {
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
     {
       heading: "Troubleshooting: signing in",
+      asks: ["it keeps logging me out", "I keep getting signed out", "I can't sign in"],
       steps: [
         "Forgot your password? On the sign-in screen, choose Forgot password. A reset goes to your email. Nobody here, including us, can set a password for you.",
         "Signed out by itself: after 90 minutes without using the platform you are signed out to keep your account safe. Sign in again.",
