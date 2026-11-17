@@ -1,0 +1,208 @@
+{
+  "$comment": "Production oliver-api GET /signup/catalog?billing=monthly (public, the call sign-up and the Portal plan-limit boxes make), read 2026-11-17 01:20Z for test/plan-limit-prices-catalog.test.mjs. Prices only.",
+  "arion": {
+    "product": "arion",
+    "plans": [
+      {
+        "key": "standard",
+        "name": "Standard",
+        "monthly_usd": 49.99,
+        "pricing": {
+          "monthly_usd": 49.99,
+          "annual_usd": 539.89
+        }
+      },
+      {
+        "key": "pro",
+        "name": "Pro",
+        "monthly_usd": 99.99,
+        "pricing": {
+          "monthly_usd": 99.99,
+          "annual_usd": 1079.89
+        }
+      },
+      {
+        "key": "business",
+        "name": "Business",
+        "monthly_usd": 199.99,
+        "pricing": {
+          "monthly_usd": 199.99,
+          "annual_usd": 2159.89
+        }
+      }
+    ]
+  },
+  "oliver": {
+    "product": "oliver",
+    "plans": [
+      {
+        "key": "lite",
+        "name": "Payments",
+        "free": true,
+        "monthly_usd": 0,
+        "pricing": {
+          "monthly_usd": 0,
+          "annual_usd": 0
+        }
+      },
+      {
+        "key": "standard",
+        "name": "Standard",
+        "monthly_usd": 49.99,
+        "pricing": {
+          "monthly_usd": 49.99,
+          "annual_usd": 539.89
+        }
+      },
+      {
+        "key": "pro",
+        "name": "Pro",
+        "monthly_usd": 99.99,
+        "pricing": {
+          "monthly_usd": 99.99,
+          "annual_usd": 1079.89
+        }
+      },
+      {
+        "key": "business",
+        "name": "Business",
+        "monthly_usd": 199.99,
+        "pricing": {
+          "monthly_usd": 199.99,
+          "annual_usd": 2159.89
+        }
+      }
+    ]
+  },
+  "spark": {
+    "product": "spark",
+    "volumes": [
+      {
+        "key": "standard_5k",
+        "volume": "5k",
+        "contacts": 1000,
+        "emails": 5000,
+        "monthly_usd": 19.99,
+        "pricing": {
+          "monthly_usd": 19.99,
+          "annual_usd": 215.89
+        }
+      },
+      {
+        "key": "standard_10k",
+        "volume": "10k",
+        "contacts": 2500,
+        "emails": 10000,
+        "monthly_usd": 29.99,
+        "pricing": {
+          "monthly_usd": 29.99,
+          "annual_usd": 323.89
+        }
+      },
+      {
+        "key": "standard_15k",
+        "volume": "15k",
+        "contacts": 5000,
+        "emails": 15000,
+        "monthly_usd": 39.99,
+        "pricing": {
+          "monthly_usd": 39.99,
+          "annual_usd": 431.89
+        }
+      },
+      {
+        "key": "standard_25k",
+        "volume": "25k",
+        "contacts": 10000,
+        "emails": 25000,
+        "monthly_usd": 59.99,
+        "pricing": {
+          "monthly_usd": 59.99,
+          "annual_usd": 647.89
+        }
+      },
+      {
+        "key": "standard_50k",
+        "volume": "50k",
+        "contacts": 20000,
+        "emails": 50000,
+        "monthly_usd": 89.99,
+        "pricing": {
+          "monthly_usd": 89.99,
+          "annual_usd": 971.89
+        }
+      },
+      {
+        "key": "standard_100k",
+        "volume": "100k",
+        "contacts": 40000,
+        "emails": 100000,
+        "monthly_usd": 129.99,
+        "pricing": {
+          "monthly_usd": 129.99,
+          "annual_usd": 1403.89
+        }
+      },
+      {
+        "key": "standard_150k",
+        "volume": "150k",
+        "contacts": 60000,
+        "emails": 150000,
+        "monthly_usd": 169.99,
+        "pricing": {
+          "monthly_usd": 169.99,
+          "annual_usd": 1835.89
+        }
+      },
+      {
+        "key": "standard_250k",
+        "volume": "250k",
+        "contacts": 100000,
+        "emails": 250000,
+        "monthly_usd": 229.99,
+        "pricing": {
+          "monthly_usd": 229.99,
+          "annual_usd": 2483.89
+        }
+      },
+      {
+        "key": "standard_350k",
+        "volume": "350k",
+        "contacts": 140000,
+        "emails": 350000,
+        "monthly_usd": 299.99,
+        "pricing": {
+          "monthly_usd": 299.99,
+          "annual_usd": 3239.89
+        }
+      },
+      {
+        "key": "standard_500k",
+        "volume": "500k",
+        "contacts": 200000,
+        "emails": 500000,
+        "monthly_usd": 399.99,
+        "pricing": {
+          "monthly_usd": 399.99,
+          "annual_usd": 4319.89
+        }
+      }
+    ],
+    "featureAddons": {
+      "pro": {
+        "monthly_usd": 49.99,
+        "pricing": {
+          "monthly_usd": 49.99,
+          "annual_usd": 539.89
+        }
+      },
+      "business": {
+        "monthly_usd": 99.99,
+        "pricing": {
+          "monthly_usd": 99.99,
+          "annual_usd": 1079.89
+        }
+      }
+    }
+  }
+}
