@@ -52,7 +52,9 @@ test("Plan & Pricing (OLIVER): Payments is $0 and Free, no fee numbers on the ca
 test("the Fees page is the one place with numbers, and Stripe's rate is shown as Stripe's", () => {
   const src = read("src/pages/oliver/OliverFeesPage.tsx");
   assert.match(src, /feeTerms/);
-  assert.match(src, /Stripe's processing \(charged by Stripe\)/);
+  // 18 Nov 2026 (pricing v12.75): the all-in rate first, then our part and Stripe's part.
+  assert.match(src, /Per card payment, in all/);
+  assert.match(src, /Stripe's part \(charged by Stripe\)/);
   assert.doesNotMatch(src, /Combined \(shown on Plan &amp; Pricing\)/);
   assert.doesNotMatch(src, /Total per transaction/);
 });

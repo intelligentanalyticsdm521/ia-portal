@@ -93,6 +93,28 @@ export const TOPIC: HelpTopic = {
         "The fees are on the Fees page, linked from See the full breakdown in Payments & payouts.",
       ],
     },
+    // 18 Nov 2026 (Brandon, pricing v12.75): the rates are marketed all-in, no caps. These words
+    // follow oliver-api lib/iaFee.js (test/help-fees-v12-75.test.mjs pins them to it).
+    {
+      heading: "Payment fees: what each card payment costs",
+      asks: [
+        "what are your payment fees",
+        "how much do you charge per card payment",
+        "what does a card payment cost me",
+        "is there a fee on payments",
+        "what is the processing fee",
+        "how much is the fee on the business plan",
+        "what fees do I pay when a customer pays by card",
+        "card processing fees on each plan",
+        "fees on the free standard pro and business plans",
+      ],
+      steps: [
+        "Open Account menu (top right) → Business settings → Plan & Pricing, find Payments & payouts and click See the full breakdown. The Fees page lists every plan; YOUR PLAN marks yours.",
+        "Per card payment, in all is what one card payment costs you, Stripe's processing included: Free 3.25% + 45¢, Standard 2.99% + 40¢, Pro 2.9% + 40¢, Business 2.9% + 30¢, which is Stripe's own rate with no fee from us.",
+        "Our part and Stripe's part show how that rate splits. Stripe's 2.9% + 30¢ is inside every rate and is charged by Stripe. There is no cap: the rate is the same on every payment, whatever its size.",
+        "A payment link keeps the rate in effect when it was sent; a new rate counts from the next payment link.",
+      ],
+    },
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
     {
       heading: "Troubleshooting: invoices and payments",

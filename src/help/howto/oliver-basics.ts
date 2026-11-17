@@ -91,7 +91,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "OLIVER has four plans: Payments (free), Standard, Pro and Business. Plan & Pricing shows each plan's monthly price. A business that already pays for OLIVER keeps the price it pays today.",
         "Users: Payments 1, Standard 1, Pro 5, Business 10. Standard, Pro and Business can add more users for a monthly price per user; Payments has one user.",
-        "Payments: invoices with card and bank payment links, deposits and partial payments, automatic payment reminders, quotes and proposals with e-signature, 25 price book items, 1 document design and 1 GB of storage. No jobs.",
+        "Payments: invoices with card payment links, deposits and partial payments, automatic payment reminders, quotes and proposals with e-signature, 25 price book items, 1 document design and 1 GB of storage. No jobs.",
         "Standard adds jobs (board, kanban, archive), the calendar and job offers, the customer portal on your own domain, recurring invoices for a fixed amount and recurring jobs you approve: 100 price book items, 3 document designs and 10 GB of storage.",
         "Pro adds automations, the crew app, service plans (recurring jobs and their billing), Good/Better/Best options, time tracking and booking pages: 500 price book items, 10 document designs and 50 GB of storage. The OLIVER agent is an add-on on Pro.",
         "Business adds the dispatch board, territories and routing, your own automation rules, job costing, contractor payouts, roles and permissions, approvals, the audit log and multiple locations: unlimited price book items and document designs, 200 GB of storage, and the OLIVER agent included.",
