@@ -193,7 +193,7 @@ test("One job type: a ranking row opens it; the select, six cards, the money, th
   assert.match(t, /"On my way" to start on 31 of 58 jobs; the rest estimated from the distance between that day's jobs\./);
   await setValue(v.host.querySelector("[data-pp-type-select]"), "gutter");
   assert.match(where(v.host), /type=gutter/);
-  assert.match(text(v.host), /Not known/, "no days to paid yet");
+  assert.equal(v.host.querySelector('[data-pp-card="First contact to paid"]').textContent.includes("-"), true, "no days to paid yet: the dash");
   assert.doesNotMatch(text(v.host), /Service profitability says today/, "no old figure: no line");
   v.unmount();
 });
@@ -294,5 +294,24 @@ test("Locked: the server's words, See IDA Ultra opens Plan & Pricing's add-ons; 
   v = ui.mount();
   await settle();
   assert.match(text(v.host), /The Profit Analyst needs finished jobs in Operations to work out what each kind of job earns\./);
+  v.unmount();
+});
+
+test("a kind of job with no won quotes, no decided quotes and no paid date shows the dash, never null or NaN", async () => {
+  // pa-oliver lib/profitAnalyst/sheet.js sends touchesPerWin, winPct and daysToPaid as null (weekly mowing booked without quotes).
+  const mow = { ...TYPES[0], key: "mow", name: "Weekly mowing", jobs: 412, rank: 1, profitPerHour: 17.89, calls: 0, emails: 0, visits: 0, quotes: 0, quotesWon: 0, quotesLost: 0, touchesPerWin: null, winPct: null, daysToPaid: null };
+  fake({ "/profit-plan": { ...PAGE(), types: [mow, TYPES[1]] } });
+  const v = ui.mount();
+  await settle();
+  const row = v.host.querySelector('[data-pp-row="mow"]');
+  const cells = [...row.querySelectorAll("td")].map((td) => td.textContent);
+  assert.equal(cells[7], "-", "Calls and emails per job won");
+  assert.doesNotMatch(text(v.host), /null|NaN|undefined/);
+  await click(v.host.querySelector('[data-pp-type-link="mow"]'));
+  const card = (l) => v.host.querySelector(`[data-pp-card="${l}"]`).textContent;
+  assert.equal(card("Quotes won"), "Quotes won-0 of 0 quotes");
+  assert.equal(card("Calls and emails per job won"), "Calls and emails per job won-0 calls, 0 emails");
+  assert.equal(card("First contact to paid"), "First contact to paid-middle job");
+  assert.doesNotMatch(text(v.host), /null|NaN|undefined/);
   v.unmount();
 });

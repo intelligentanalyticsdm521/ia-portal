@@ -31,7 +31,7 @@ import {
   PP_WORDS, PROFIT_TABS, PROFIT_PLAN_PATH, MINUTE_FIELDS, OVERHEAD_CHOICES, DRIVE_CHOICES, DEFAULT_SKIP_REASONS, ULTRA_UPGRADE_ROUTE,
   profitTabFrom, profitState, subLine, rankingRows, tooFewWords, barWidth, money, hrs, waterfallRows, hourRows, oldMarginLine,
   lostQuotesLine, touchesLine, madeOf, sureLine, planBoxTitle, approvedCountWords, approvedPill, skippedPill, changeStarter,
-  lastMonthDone, headlineLinks,
+  lastMonthDone, headlineLinks, numOrDash, pctOrDash, daysOrDash,
   type ProfitPayload, type PlanPayload, type PlanStep, type JobType, type ProfitSettings, type ProfitTab,
 } from "../../lib/profitPlan";
 
@@ -246,7 +246,7 @@ function Earn({ d, stepsN, onType, onPlan, onCounted, reload, say }: { d: Profit
                   <td style={tdN}>{x.jobs}</td>
                   <td style={{ ...tdN, color: x.profitPerJob < 0 ? NEG : INK }}>{money(x.profitPerJob)}</td>
                   <td style={tdN}>{Number(x.effortPerJob).toFixed(1)} h</td>
-                  <td style={tdN}>{x.touchesPerWin}</td>
+                  <td style={tdN}>{numOrDash(x.touchesPerWin)}</td>
                   <td style={{ ...tdN, color: x.margin < 0 ? NEG : INK }}>{Math.round(x.margin)}%</td>
                 </tr>
               ))}
@@ -355,9 +355,9 @@ function OneType({ d, typeKey, onPick, onCounted }: { d: ProfitPayload; typeKey:
         <Card label="Profit per hour of work" big={money(t.profitPerHour, true)} sub={`${hrs(t.effortHours)} of work for ${money(t.profit)}`} neg={t.profitPerHour < 0} />
         <Card label="Jobs, average price" big={String(t.jobs)} sub={`${money(t.avgPrice)} a job`} />
         <Card label="Work per job, all in" big={`${Number(t.effortPerJob).toFixed(1)} h`} sub={`crew alone: ${Number(t.crewPerJob).toFixed(1)} h`} />
-        <Card label="Quotes won" big={`${Math.round(t.winPct)}%`} sub={`${t.quotesWon} of ${t.quotes} quotes`} />
-        <Card label="Calls and emails per job won" big={String(t.touchesPerWin)} sub={touchesLine(t)} />
-        <Card label="First contact to paid" big={t.daysToPaid == null ? "Not known" : `${t.daysToPaid} days`} sub="middle job" />
+        <Card label="Quotes won" big={pctOrDash(t.winPct)} sub={`${t.quotesWon ?? 0} of ${t.quotes ?? 0} quotes`} />
+        <Card label="Calls and emails per job won" big={numOrDash(t.touchesPerWin)} sub={touchesLine(t)} />
+        <Card label="First contact to paid" big={daysOrDash(t.daysToPaid)} sub="middle job" />
       </div>
 
       <div style={box} data-tour="profit-plan-money" data-pp-waterfall>

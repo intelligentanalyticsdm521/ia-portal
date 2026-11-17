@@ -266,3 +266,76 @@ test("IDA Basic answers the three questions with the Profit plan (B1)", () => {
   assert.ok(index.entries.some((e) => e.id === "topic:profit-plan"), "the help index has the topic");
   assert.ok(index.entries.some((e) => e.id === "stella_ia_insights_books_plan" && e.name === "Profit plan"), "and the page");
 });
+
+// -- Gate B+: IDA Basic's data reader, the business's OWN Profit plan numbers (17 Nov 2026) ---------------------------
+//   D1 the kind of job named in the question is never found      -> "the reader's line" RED
+//   D2 withLive skips the Profit plan reader                       -> "withLive reads the Profit plan" RED
+//   D3 the Profit plan section's answer asks for no live state     -> "the route asks for it" RED
+import { profitAnswer, typeNamedIn, typeLine, PROFIT_DATA_SECTION } from "../src/lib/profitPlan.ts";
+import { withProfitState, basicRoute } from "../src/lib/idaBasic/route.ts";
+import { withLive } from "../src/lib/idaBasic/live.ts";
+import { INDEX as HELP_IDX } from "../scripts/ida-basic-eval.mjs";
+
+const PLAN_OF = () => ({
+  enabled: true, locked: false, period: { label: "Dec 2025 to Nov 2026" }, settings: { minJobs: 8 }, noJobsWords: "The Profit Analyst needs finished jobs in Operations to work out what each kind of job earns.",
+  types: [
+    T({ key: "install", name: "Landscape install (beds, edging, small patios)", jobs: 11, profitPerHour: 30 }),
+    T({ key: "mow", name: "Weekly mowing", jobs: 412, profitPerHour: 17.89 }),
+    T({ key: "oneoff", name: "One-time mow (overgrown yards)", jobs: 58, profitPerHour: -0.63 }),
+    T({ key: "gutter", name: "Gutter cleaning", jobs: 3, ranked: false, tooFew: true, rank: null }),
+  ],
+});
+
+test("the reader's line: the named kind of job, Too few to judge, the most and least profitable, locked, off (D1)", () => {
+  const p = PLAN_OF();
+  assert.equal(typeNamedIn("what's my profit per hour on weekly mowing", p.types).key, "mow");
+  assert.equal(typeNamedIn("profit per hour on one-time mows for overgrown yards", p.types).key, "oneoff");
+  assert.equal(typeNamedIn("what's my most profitable kind of job", p.types), null);
+  assert.equal(profitAnswer(p, "what's my profit per hour on weekly mowing").text,
+    "Weekly mowing earns $17.89 for every hour of work it takes (412 jobs, Dec 2025 to Nov 2026). See Ledger & Reporting > Insights > Profit plan.");
+  assert.equal(profitAnswer(p, "how much profit per hour do I make on gutter cleaning").text,
+    "Gutter cleaning has too few finished jobs to judge (3 jobs, Dec 2025 to Nov 2026; needs 8). See Ledger & Reporting > Insights > Profit plan.");
+  assert.match(profitAnswer(p, "what's my most profitable kind of job").text, /^Your most profitable kind of job for the work it takes: Landscape install \(beds, edging, small patios\) earns \$30\.00 for every hour/);
+  assert.match(profitAnswer(p, "which jobs lose money after all the work").text, /^The kind of job that earns least for the work it takes: One-time mow \(overgrown yards\) loses \$0\.63 for every hour of work it takes \(58 jobs/);
+  const w = { badge: "Comes with IDA Ultra", title: "t", body: "The Profit Analyst comes with IDA Ultra.", small: "IDA Ultra comes with the Business plan, or add it to your plan.", button: "See IDA Ultra" };
+  assert.deepEqual(profitAnswer({ enabled: true, locked: true, words: w }, "x"), { text: "Comes with IDA Ultra. The Profit Analyst comes with IDA Ultra. IDA Ultra comes with the Business plan, or add it to your plan.", locked: true });
+  assert.equal(profitAnswer({ enabled: false, message: "off" }, "x"), null, "off: the How To as today");
+  assert.equal(profitAnswer(null, "x"), null, "no reader: the How To as today");
+  assert.equal(profitAnswer({ enabled: true, undecided: true }, "x"), null);
+  assert.equal(profitAnswer({ ...p, noJobs: true, types: [] }, "x").text, p.noJobsWords);
+  assert.equal(typeLine(p.types[1], p), "Weekly mowing earns $17.89 for every hour of work it takes (412 jobs, Dec 2025 to Nov 2026).");
+});
+
+test("the route asks for the Profit plan's numbers on its section, with the question (D3)", () => {
+  const deps = { index: HELP_IDX, features: null, flowNames: [], business: "Cold Start Test Co" };
+  for (const q of ["what's my profit per hour on weekly mowing", "how much profit per hour do I make on cleanups", "what's my most profitable kind of job"]) {
+    const r = basicRoute(q, [], deps);
+    assert.equal(r.kind, "answer", q);
+    assert.equal(r.result.doc.id, PROFIT_DATA_SECTION, q);
+    assert.equal(r.message.basic.state, "profit", q);
+    assert.equal(r.message.basic.asked, q);
+  }
+  const other = basicRoute("how do I add a worker", [], deps);
+  assert.notEqual(other.message?.basic?.state, "profit");
+});
+
+test("withLive reads the Profit plan: the line in front, locked adds Plan & Pricing, a failed read keeps the How To (D2)", async () => {
+  const m = { text: "Open Ledger & Reporting → Insights → Profit plan.", pages: [{ id: "topic:profit-plan" }], basic: { objects: [], action: null, section: PROFIT_DATA_SECTION, state: "profit", asked: "what's my profit per hour on weekly mowing" } };
+  const shown = await withLive(m, { profitPlan: async () => PLAN_OF() });
+  assert.equal(shown.text, `Weekly mowing earns $17.89 for every hour of work it takes (412 jobs, Dec 2025 to Nov 2026). See Ledger & Reporting > Insights > Profit plan.\n\n${m.text}`);
+  const locked = await withLive(m, { profitPlan: async () => ({ enabled: true, locked: true, words: { badge: "Comes with IDA Ultra", body: "b.", small: "s." } }) });
+  assert.match(locked.text, /^Comes with IDA Ultra\. b\. s\./);
+  assert.deepEqual(locked.pages.map((p) => p.id), ["topic:profit-plan", "settings_plan_pricing"]);
+  assert.equal(await withLive(m, { profitPlan: async () => { throw new Error("403"); } }), m);
+  assert.equal(await withLive(m, {}), m);
+  assert.equal(await withLive(m, { profitPlan: async () => ({ enabled: false }) }), m);
+  assert.equal(withProfitState({ ...m, basic: { ...m.basic, state: null } }, PLAN_OF()).text, m.text, "only on the Profit plan's answer");
+  const hook = read("src/hooks/useFreeAnswers.ts");
+  assert.match(hook, /profitPlan: stella\.ready \? \(\) => stella\.get<[^>]+>\("\/profit-plan"\) : null,/);
+});
+
+test("the STELLA manager's words say Profit Analyst (no Books manager left in the Portal)", () => {
+  for (const f of ["src/lib/team.ts", "src/lib/agentNav.ts", "src/help/howto/agents-playbook-needs-you.ts", "src/lib/managers.ts"]) assert.doesNotMatch(read(f), /Books manager/, f);
+  assert.match(read("src/lib/team.ts"), /name: "Profit Analyst", line: "Works out what each kind of job really earns per hour of all the work it takes, and a plan you approve step by step\. Comes with IDA Ultra\."/);
+  assert.match(read("src/lib/agentNav.ts"), /\{ role: "stella\.manager", agent: "stella", short: "Profit Analyst" \}/);
+});

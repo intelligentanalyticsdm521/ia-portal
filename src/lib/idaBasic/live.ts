@@ -5,7 +5,8 @@
 //
 // PURE: no React, no fetch (the readers are passed in).
 
-import { withLiveState, type BasicMessageMeta, type Message } from "./route";
+import { withLiveState, withProfitState, type BasicMessageMeta, type Message } from "./route";
+import type { ProfitPayload } from "../profitPlan";
 import type { SocialConnectionLike } from "../socialConnect";
 import type { FeatureAnswerLike, HelpIndex } from "../helpAnswer";
 
@@ -17,11 +18,19 @@ export interface LiveReaders {
   features?: Record<string, FeatureAnswerLike> | null;
   /** The Help index, for the plan limits How To's Tour, Self Guided and Read it. */
   index?: HelpIndex | null;
+  /** IDA Ultra's Profit plan, oliver-api GET /profit-plan (17 Nov 2026); null when it can't be read here. */
+  profitPlan?: (() => Promise<ProfitPayload>) | null;
 }
 
 /** The message with its live state, when it asks for one; unchanged otherwise (or when nothing can be read). */
 export async function withLive(m: Message, readers: LiveReaders): Promise<Message> {
   const meta = (m as { basic?: BasicMessageMeta | null }).basic;
+  if (meta?.state === "profit") {
+    // The business's own numbers in front of the Profit plan's How To; no reader or a failed read: the How To alone.
+    let plan: ProfitPayload | null = null;
+    if (readers.profitPlan) { try { plan = await readers.profitPlan(); } catch { plan = null; } }
+    return withProfitState(m, plan);
+  }
   if (!meta || meta.state !== "social") return m;
   let conns: SocialConnectionLike[] | null = null;
   if (readers.socialConnections) { try { conns = await readers.socialConnections(); } catch { conns = null; } }

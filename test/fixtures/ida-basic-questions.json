@@ -402,6 +402,8 @@
     { "q": "where do I add an extra website", "intent": "whereis", "expect": "buy-add-ons#where-add-ons-are" },
     { "q": "I'm having problems with my profit plan", "intent": "troubleshoot", "expect": "trouble:profitplan" },
     { "q": "which jobs lose money after all the work", "intent": "howto", "expect": "profit-plan#see-what-each-kind-of-job-really-earns" },
-    { "q": "what's my most profitable kind of job", "intent": "howto", "expect": "profit-plan#see-what-each-kind-of-job-really-earns" }
+    { "q": "what's my most profitable kind of job", "intent": "howto", "expect": "profit-plan#see-what-each-kind-of-job-really-earns" },
+    { "q": "what's my profit per hour on weekly mowing", "intent": "data", "expect": "profit-plan#see-what-each-kind-of-job-really-earns" },
+    { "q": "how much profit per hour do I make on cleanups", "intent": "data", "expect": "profit-plan#see-what-each-kind-of-job-really-earns" }
   ]
 }

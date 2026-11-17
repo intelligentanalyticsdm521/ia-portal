@@ -56,7 +56,7 @@ export const MANAGER_NAV: ReadonlyArray<RoleNav> = Object.freeze([
   { role: "arion.manager", agent: "arion", short: "Digital presence manager" },
   { role: "spark.manager", agent: "spark", short: "Growth manager" },
   { role: "oliver.manager", agent: "oliver", short: "Office manager" },
-  { role: "stella.manager", agent: "stella", short: "Books manager" },
+  { role: "stella.manager", agent: "stella", short: "Profit Analyst" },
 ] as RoleNav[]);
 
 /** "ARION - Social". */

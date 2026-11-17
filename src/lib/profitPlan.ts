@@ -43,7 +43,9 @@ export interface JobType {
   revenue: number; avgPrice: number; crewPay: number; costs: number; mileage: number; cardFees: number; leadSpend: number; overhead: number; returnCost: number; profit: number;
   profitPerHour: number; profitPerJob: number; margin: number;
   effortHours: number; effortPerJob: number; crewHours: number; crewPerJob: number; driveHours: number; sellHours: number; officeHours: number; returnHours: number;
-  calls: number; emails: number; visits: number; touchesPerWin: number; quotes: number; quotesWon: number; quotesLost: number; winPct: number; daysToPaid: number | null;
+  // touchesPerWin, winPct and daysToPaid are null when a kind of job has no won quotes, no quotes decided or no paid date
+  // (weekly mowing booked without quotes): the page shows the mockup's dash.
+  calls: number; emails: number; visits: number; touchesPerWin: number | null; quotes: number; quotesWon: number; quotesLost: number; winPct: number | null; daysToPaid: number | null;
   hoursLogged: NM; driveRecorded: NM; driveEstimated: number;
   oldMarginPct: number | null;
 }
@@ -164,6 +166,15 @@ export function money(n: number | null | undefined, cents = false): string {
   const s = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
   return `${v < 0 ? "-" : ""}$${s}`;
 }
+/** A number the server could not work out (null) is the mockup's dash. PURE. */
+export const DASH = "-";
+const known = (v: number | null | undefined): v is number => v != null && Number.isFinite(Number(v));
+/** "4.9", or "-" when there is no number. PURE. */
+export function numOrDash(v: number | null | undefined): string { return known(v) ? String(v) : DASH; }
+/** "72%", or "-". PURE. */
+export function pctOrDash(v: number | null | undefined): string { return known(v) ? `${Math.round(Number(v))}%` : DASH; }
+/** "9 days", or "-". PURE. */
+export function daysOrDash(v: number | null | undefined): string { return known(v) ? `${v} ${Number(v) === 1 ? "day" : "days"}` : DASH; }
 /** "29.4 h". PURE. */
 export function hrs(n: number | null | undefined): string {
   const v = Number(n);
@@ -305,4 +316,71 @@ export function trendReport(t: TrendPayload | null | undefined): {
     columns: [{ key: "profit_per_hour", label: "Profit per hour of work", format: "currency" }, { key: "ranked", label: "Ranked", format: "text" }],
     items: rows.map((r) => ({ name: r.name, series: [], extra: { profit_per_hour: r.profitPerHour, ranked: r.ranked ? "Ranked" : "Too few to judge" } })),
   };
+}
+
+// -- IDA Basic's data reader (Gate B+, 17 Nov 2026): "what's my profit per hour on weekly mowing" ------------------
+//
+// Answered from the business's OWN numbers (GET /profit-plan), never a model and never another business's numbers.
+// lib/idaBasic/live.ts reads the Profit plan when IDA Basic's answer is the Profit plan's "See what each kind of job
+// really earns"; this writes the sentence that goes in front of the How To. null: say nothing new (off, a failed read,
+// or a plan that could not be read), and the How To answers as before.
+
+export const PROFIT_DATA_SECTION = "profit-plan#see-what-each-kind-of-job-really-earns";
+const PROFIT_PLAN_WHERE = "See Ledger & Reporting > Insights > Profit plan.";
+const NAME_STOP = new Set(["and", "the", "with", "per", "for", "job", "jobs", "work", "small", "one", "time"]);
+
+function words(s: string): string[] {
+  return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").filter(Boolean);
+}
+const stem = (w: string) => w.replace(/(ing|es|s)$/, "");
+
+/** The kind of job the question names ("weekly mowing"), by its name's words; null when none is named. PURE. */
+export function typeNamedIn(question: string, types: JobType[] | null | undefined): JobType | null {
+  const q = new Set(words(question).map(stem));
+  let best: { t: JobType; score: number } | null = null;
+  for (const t of types || []) {
+    const ws = words(t.name).filter((w) => w.length >= 3 && !NAME_STOP.has(w)).map(stem);
+    if (!ws.length) continue;
+    const hit = ws.filter((w) => q.has(w)).length;
+    if (!hit) continue;
+    const score = hit / ws.length + hit * 0.01;
+    if (!best || score > best.score || (score === best.score && t.ranked && !best.t.ranked)) best = { t, score };
+  }
+  return best ? best.t : null;
+}
+
+/** One kind of job's line: its profit for every hour of work, its jobs and the period; or Too few to judge. PURE. */
+export function typeLine(t: JobType, p: Pick<ProfitPayload, "period" | "settings">): string {
+  const period = p.period?.label ? `, ${p.period.label}` : "";
+  if (!t.ranked || t.tooFew) return `${t.name} has too few finished jobs to judge (${t.jobs} ${t.jobs === 1 ? "job" : "jobs"}${period}; needs ${p.settings?.minJobs ?? 8}).`;
+  const verb = t.profitPerHour < 0 ? `loses ${money(-t.profitPerHour, true)}` : `earns ${money(t.profitPerHour, true)}`;
+  return `${t.name} ${verb} for every hour of work it takes (${t.jobs} ${t.jobs === 1 ? "job" : "jobs"}${period}).`;
+}
+
+/**
+ * IDA Basic's answer from the business's own Profit plan. { text, locked } or null (say nothing new). PURE.
+ *   a kind of job named      its line (ranked or Too few to judge)
+ *   "least", "lose", "worst"  the kind of job that earns least
+ *   otherwise                the top ranked kind of job
+ */
+export function profitAnswer(p: ProfitPayload | null | undefined, question: string): { text: string; locked: boolean } | null {
+  const st = profitState(p);
+  if (!p || st === "off" || st === "undecided") return null;
+  if (st === "locked") {
+    const w = p.words;
+    return w ? { text: `${w.badge}. ${w.body} ${w.small}`, locked: true } : null;
+  }
+  if (st === "nojobs" || !(p.types || []).length) return p.noJobsWords ? { text: p.noJobsWords, locked: false } : null;
+  const named = typeNamedIn(question, p.types);
+  if (named) return { text: `${typeLine(named, p)} ${PROFIT_PLAN_WHERE}`, locked: false };
+  const { ranked } = rankingRows(p.types);
+  if (!ranked.length) {
+    const t = (p.types || [])[0];
+    return { text: `${typeLine(t, p)} ${PROFIT_PLAN_WHERE}`, locked: false };
+  }
+  if (/\b(least|lose|loses|losing|lost|worst|lowest)\b/i.test(question)) {
+    const w = ranked[ranked.length - 1];
+    return { text: `The kind of job that earns least for the work it takes: ${typeLine(w, p)} ${PROFIT_PLAN_WHERE}`, locked: false };
+  }
+  return { text: `Your most profitable kind of job for the work it takes: ${typeLine(ranked[0], p)} ${PROFIT_PLAN_WHERE}`, locked: false };
 }

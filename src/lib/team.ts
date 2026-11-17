@@ -187,7 +187,8 @@ export const MANAGER_ROLE_DEFS: ReadonlyArray<RoleDef> = Object.freeze([
   { key: "arion.manager", agent: "arion", name: "Digital presence manager", line: "Runs your Digital presence plan every week: social, blog, Google profile, reviews and SEO, with one Approve the week. Business.", manager: true },
   { key: "spark.manager", agent: "spark", name: "Growth manager", line: "Runs your Growth plan's SPARK lines every week and judges them on your Growth scorecard, with one Approve the week. Business.", manager: true },
   { key: "oliver.manager", agent: "oliver", name: "Office manager", line: "Runs your Office plan every week: money due, quote follow-ups, inquiries, crews and margins, with one Approve the week. Business.", manager: true },
-  { key: "stella.manager", agent: "stella", name: "Books manager", line: "Gets each month's books ready by your close day and asks you before it closes. Business.", soon: true, manager: true },
+  // 17 Nov 2026: the STELLA manager is IDA Ultra's Profit Analyst (approved, MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17, question 1).
+  { key: "stella.manager", agent: "stella", name: "Profit Analyst", line: "Works out what each kind of job really earns per hour of all the work it takes, and a plan you approve step by step. Comes with IDA Ultra.", soon: true, manager: true },
 ]);
 
 /**
